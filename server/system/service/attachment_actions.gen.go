@@ -768,38 +768,6 @@ func AttachmentErrInvalidAvatarFileSize(mm ...*attachmentActionProps) *errors.Er
 	return e
 }
 
-// AttachmentErrInvalidAvatarGenerateFontFile returns "system:attachment.invalidAvatarGenerateFontFile" as *errors.Error
-//
-// This function is auto-generated.
-func AttachmentErrInvalidAvatarGenerateFontFile(mm ...*attachmentActionProps) *errors.Error {
-	var p = &attachmentActionProps{}
-	if len(mm) > 0 {
-		p = mm[0]
-	}
-
-	var e = errors.New(
-		errors.KindInternal,
-
-		p.Format("failed to generate avatar initial, font file configuration is invalid", nil),
-
-		errors.Meta("type", "invalidAvatarGenerateFontFile"),
-		errors.Meta("resource", "system:attachment"),
-
-		errors.Meta(attachmentPropsMetaKey{}, p),
-
-		// translation namespace & key
-		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
-		errors.Meta(locale.ErrorMetaKey{}, "attachment.errors.invalidAvatarGenerateFontFile"),
-
-		errors.StackSkip(1),
-	)
-
-	if len(mm) > 0 {
-	}
-
-	return e
-}
-
 // *********************************************************************************************************************
 // *********************************************************************************************************************
 

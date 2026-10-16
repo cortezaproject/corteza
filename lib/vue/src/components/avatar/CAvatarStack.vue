@@ -7,6 +7,8 @@
         :name="p.name"
         :initials="p.initials"
         :tooltip="p.tooltip || p.name"
+        :color="p.color"
+        :bg-color="p.bgColor"
       />
       <CAvatar
         v-if="stack.more"

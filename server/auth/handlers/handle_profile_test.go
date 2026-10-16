@@ -54,6 +54,7 @@ func Test_profileForm(t *testing.T) {
 		"name":              user.Name,
 		"avatarUrl":         avatarUrl,
 		"preferredLanguage": user.Meta.PreferredLanguage,
+		"initials":          service.UserInitials(user),
 		"initialTextColor":  user.Meta.AvatarColor,
 		"initialBgColor":    user.Meta.AvatarBgColor,
 		"mentionEmails":     "1",
@@ -124,6 +125,7 @@ func Test_profileFormProc(t *testing.T) {
 				"name":             "name",
 				"initialBgColor":   "",
 				"initialTextColor": "",
+				"initials":         "NA",
 				"avatarUrl":        "//system/attachment/avatar/0/original/avatar",
 				"mentionEmails":    "1",
 			},
@@ -156,6 +158,7 @@ func Test_profileFormProc(t *testing.T) {
 				"name":             "name",
 				"initialBgColor":   "",
 				"initialTextColor": "",
+				"initials":         "NA",
 				"avatarUrl":        "//system/attachment/avatar/0/original/avatar",
 				"mentionEmails":    "1",
 			},
@@ -188,6 +191,7 @@ func Test_profileFormProc(t *testing.T) {
 				"name":             "name",
 				"initialBgColor":   "",
 				"initialTextColor": "",
+				"initials":         "NA",
 				"avatarUrl":        "//system/attachment/avatar/0/original/avatar",
 				"mentionEmails":    "1",
 			},
@@ -220,6 +224,7 @@ func Test_profileFormProc(t *testing.T) {
 				"name":             "name",
 				"initialBgColor":   "",
 				"initialTextColor": "",
+				"initials":         "NA",
 				"avatarUrl":        "//system/attachment/avatar/0/original/avatar",
 				"mentionEmails":    "1",
 			},
@@ -252,6 +257,7 @@ func Test_profileFormProc(t *testing.T) {
 				"name":             "name",
 				"initialBgColor":   "",
 				"initialTextColor": "",
+				"initials":         "NA",
 				"avatarUrl":        "//system/attachment/avatar/0/original/avatar",
 				"mentionEmails":    "1",
 			},
@@ -342,6 +348,39 @@ func Test_profileFormProcMentionEmails(t *testing.T) {
 
 			require.NotNil(t, saved)
 			require.Equal(t, c.wantOff, saved.Meta.MentionEmailsOff)
+		})
+	}
+}
+
+// Only an uploaded avatar is shown as a picture; a user with an old initials
+// image, or none, is shown by their initials.
+func Test_profileFormAvatarPicture(t *testing.T) {
+	cases := []struct {
+		name    string
+		meta    types.UserMeta
+		picture bool
+	}{
+		{"uploaded", types.UserMeta{AvatarID: 5, AvatarKind: types.AttachmentKindAvatar}, true},
+		{"old initials image", types.UserMeta{AvatarID: 5, AvatarKind: types.AttachmentKindAvatarInitials}, false},
+		{"none", types.UserMeta{}, false},
+	}
+
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			user := makeMockUser()
+			user.Name = "Ada Lovelace"
+			user.Meta = &c.meta
+
+			authHandlers := prepareClientAuthHandlers(nil, &settings.Settings{ProfileAvatarEnabled: true})
+			authHandlers.UserService = &userServiceMocked{
+				findByAny: func(context.Context, interface{}) (*types.User, error) { return user, nil },
+			}
+			authReq := prepareClientAuthReq(authHandlers, &http.Request{URL: &url.URL{}}, user)
+			authReq.SetKV(map[string]string{})
+
+			require.NoError(t, authHandlers.profileForm(authReq))
+			require.Equal(t, c.picture, authReq.Data["isAvatar"])
+			require.Equal(t, "AL", authReq.Data["form"].(map[string]string)["initials"])
 		})
 	}
 }

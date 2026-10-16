@@ -183,7 +183,7 @@ func Test_createUserHandle(t *testing.T) {
 	}
 }
 
-func Test_processAvatarInitials(t *testing.T) {
+func TestUserInitials(t *testing.T) {
 	// Define test cases
 	tests := []struct {
 		name            string
@@ -258,7 +258,7 @@ func Test_processAvatarInitials(t *testing.T) {
 	// Run test cases
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			initial := processAvatarInitials(tc.user)
+			initial := UserInitials(tc.user)
 			assert.Equal(t, tc.expectedInitial, initial)
 		})
 	}

@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"fmt"
-	"github.com/crusttech/human/server/assets"
 	"github.com/crusttech/human/server/pkg/actionlog"
 	intAuth "github.com/crusttech/human/server/pkg/auth"
 	files "github.com/crusttech/human/server/pkg/objstore"
@@ -13,10 +12,7 @@ import (
 	"github.com/crusttech/human/server/system/types"
 	"github.com/disintegration/imaging"
 	"github.com/edwvee/exiffix"
-	"github.com/fogleman/gg"
-	"github.com/golang/freetype/truetype"
 	"go.uber.org/zap"
-	"golang.org/x/image/font"
 	"image"
 	"image/gif"
 	"io"
@@ -57,7 +53,6 @@ type (
 		CreateAutomationAttachment(ctx context.Context, name string, size int64, fh io.ReadSeeker, labels map[string]string) (*types.Attachment, error)
 		CreateChatbotAttachment(ctx context.Context, chatbotID uint64, name string, size int64, fh io.ReadSeeker) (*types.Attachment, error)
 		CreateAuthAttachment(ctx context.Context, name string, size int64, fh io.ReadSeeker, labels map[string]string) (*types.Attachment, error)
-		CreateAvatarInitialsAttachment(ctx context.Context, initials string, bgColor string, textColor string) (att *types.Attachment, err error)
 		OpenOriginal(att *types.Attachment) (io.ReadSeekCloser, error)
 		OpenPreview(att *types.Attachment) (io.ReadSeekCloser, error)
 		DeleteByID(ctx context.Context, ID uint64) error
@@ -330,92 +325,6 @@ func (svc attachment) CreateAuthAttachment(ctx context.Context, name string, siz
 	return att, svc.recordAction(ctx, aaProps, AttachmentActionCreate, err)
 }
 
-func (svc attachment) CreateAvatarInitialsAttachment(ctx context.Context, initials string, bgColor string, textColor string) (att *types.Attachment, err error) {
-	var (
-		aaProps       = &attachmentActionProps{}
-		currentUserID = intAuth.GetIdentityFromContext(ctx).Identity()
-	)
-
-	if bgColor == "" {
-		bgColor = svc.opt.AvatarInitialsBackgroundColor
-	}
-
-	if textColor == "" {
-		textColor = svc.opt.AvatarInitialsColor
-	}
-
-	// Set initials image background color and
-	// draw the initials text in the center of the image
-	dc := gg.NewContext(avatarWidth, avatarHeight)
-	dc.SetHexColor(bgColor)
-	dc.Clear()
-
-	fontBytes, err := svc.processFontsFile()
-	if err != nil {
-		return nil, err
-	}
-
-	// Get the font face properties
-	f, _ := truetype.Parse(fontBytes)
-
-	face := truetype.NewFace(f, &truetype.Options{
-		Size:    120,
-		DPI:     72,
-		Hinting: font.HintingFull,
-	})
-
-	// set initials text color
-	dc.SetFontFace(face)
-	dc.SetHexColor(textColor)
-
-	textWidth, textHeight := dc.MeasureString(initials)
-	dc.DrawString(initials, (avatarWidth-textWidth)/2, (avatarHeight+textHeight)/2.2)
-
-	// Generate and save the initials image in PNG format
-	err = func() (err error) {
-		att = &types.Attachment{
-			OwnerID: currentUserID,
-			Name:    initials,
-			Kind:    types.AttachmentKindAvatarInitials,
-		}
-
-		att.ID = nextID()
-		att.CreatedAt = *now()
-		att.Meta.Original.Extension = "png"
-		att.Meta.Labels = map[string]string{"key": types.AttachmentKindAvatarInitials}
-
-		if att.Meta.Original.Image == nil {
-			att.Meta.Original.Image = &types.AttachmentImageMeta{}
-		}
-
-		att.Meta.Original.Image.Initial = initials
-		att.Meta.Original.Image.InitialColor = textColor
-		att.Meta.Original.Image.BackgroundColor = bgColor
-
-		att.Url = svc.files.Original(att.ID, att.Meta.Original.Extension)
-		aaProps.setUrl(att.Url)
-
-		aaProps.setAttachment(att)
-
-		var buf = &bytes.Buffer{}
-		if err = imaging.Encode(buf, dc.Image(), imaging.PNG); err != nil {
-			return err
-		}
-
-		if err = svc.files.Save(att.Url, buf); err != nil {
-			return AttachmentErrFailedToStoreFile(aaProps).Wrap(err)
-		}
-
-		if err = store.CreateAttachment(ctx, svc.store, att); err != nil {
-			return
-		}
-
-		return nil
-	}()
-
-	return att, nil
-}
-
 func (svc attachment) create(ctx context.Context, name string, size int64, fh io.ReadSeeker, att *types.Attachment) (err error) {
 	var (
 		avatar  image.Image
@@ -601,33 +510,4 @@ func (svc attachment) processImage(original io.ReadSeeker, att *types.Attachment
 	att.PreviewUrl = svc.files.Preview(att.ID, meta.Extension)
 
 	return svc.files.Save(att.PreviewUrl, buf)
-}
-
-// processFontsFile checks if the file exists and has the correct file extension,
-// It validates the file path provided in the AVATAR_INITIALS_FONT_PATH environment variable,
-// then reads and returns the file content
-func (svc attachment) processFontsFile() (fontBytes []byte, err error) {
-	ext := strings.ToLower(filepath.Ext(svc.opt.AvatarInitialsFontPath))
-	if ext != ".ttf" {
-		err = fmt.Errorf("invalid font file extension, please provide a truetype font (.ttf) file")
-		svc.logger.Error(err.Error())
-		return nil, AttachmentErrInvalidAvatarGenerateFontFile().Wrap(err)
-	}
-
-	assetsFile := assets.Files(svc.logger, "")
-	fontFile, err := assetsFile.Open(svc.opt.AvatarInitialsFontPath)
-	if err != nil {
-		err = fmt.Errorf("%w : please ensure that the correct AVATAR_INITIALS_FONT_PATH is set", err)
-		svc.logger.Error(err.Error())
-		return nil, AttachmentErrInvalidAvatarGenerateFontFile().Wrap(err)
-	}
-
-	fontBytes, err = io.ReadAll(fontFile)
-	if err != nil {
-		err = fmt.Errorf("failed to read font file: %w", err)
-		svc.logger.Error(err.Error())
-		return nil, AttachmentErrInvalidAvatarGenerateFontFile().Wrap(err)
-	}
-
-	return fontBytes, nil
 }

@@ -3,6 +3,9 @@ export interface AvatarPerson {
   name: string
   // What the avatar's tooltip says; the name when empty.
   tooltip?: string
+  // Initials colours; the theme's when empty.
+  color?: string
+  bgColor?: string
 }
 
 export interface AvatarStack<P extends AvatarPerson> {
@@ -47,10 +50,20 @@ export function avatarStack<P extends AvatarPerson>(people: P[], max = 3): Avata
   return { shown, more: Math.max((people || []).length - max, 0) }
 }
 
-// Where a user's avatar picture is served from, or '' when they have none;
-// `baseURL` is the system API's.
-export function userAvatarSrc(baseURL: string, user?: { meta?: { avatarID?: string } }): string {
-  const avatarID = user?.meta?.avatarID
-  if (!avatarID || avatarID === '0') return ''
+type AvatarUser = {
+  meta?: { avatarID?: string; avatarKind?: string; avatarColor?: string; avatarBgColor?: string }
+}
+
+// Where a user's uploaded avatar picture is served from, or '' when they have
+// none; everyone else is shown by initials. `baseURL` is the system API's.
+export function userAvatarSrc(baseURL: string, user?: AvatarUser): string {
+  const { avatarID, avatarKind } = user?.meta || {}
+  if (avatarKind !== 'avatar' || !avatarID || avatarID === '0') return ''
   return `${baseURL}/attachment/avatar/${avatarID}/original/profile-photo-avatar`
+}
+
+// The colours a user picked for their initials; a missing one is the theme's.
+export function userAvatarColors(user?: AvatarUser): { color?: string; bgColor?: string } {
+  const { avatarColor, avatarBgColor } = user?.meta || {}
+  return { color: avatarColor || undefined, bgColor: avatarBgColor || undefined }
 }

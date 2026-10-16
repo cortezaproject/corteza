@@ -66,10 +66,6 @@ func (spy *orgTreeSpy) RemoveGroupRole(group id.ID, roles ...id.ID) error {
 	return nil
 }
 
-func (avatarStub) CreateAvatarInitialsAttachment(context.Context, string, string, string) (*types.Attachment, error) {
-	return &types.Attachment{ID: nextID(), Meta: types.AttachmentMeta{Original: types.AttachmentFileMeta{Image: &types.AttachmentImageMeta{}}}}, nil
-}
-
 func (avatarStub) FindByID(context.Context, uint64) (*types.Attachment, error) {
 	return &types.Attachment{Meta: types.AttachmentMeta{Labels: map[string]string{"key": types.AttachmentKindAvatar}}}, nil
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { avatarStack } from './avatars'
+import { avatarStack, userAvatarColors, userAvatarSrc } from './avatars'
 
 describe('avatarStack', () => {
   const m = (id: string, name: string) => ({ id, name })
@@ -23,5 +23,33 @@ describe('avatarStack', () => {
     const initials = same.shown.map(a => a.initials)
     expect(new Set(initials).size).toBe(2)
     expect(initials[0]).toBe('AB')
+  })
+})
+
+describe('userAvatarSrc', () => {
+  it('serves only an uploaded picture; initials users have none', () => {
+    const meta = (avatarKind: string, avatarID = '42') => ({ meta: { avatarID, avatarKind } })
+
+    expect(userAvatarSrc('/api/system', meta('avatar'))).toBe(
+      '/api/system/attachment/avatar/42/original/profile-photo-avatar',
+    )
+    expect(userAvatarSrc('/api/system', meta('avatar-initials'))).toBe('')
+    expect(userAvatarSrc('/api/system', meta(''))).toBe('')
+    expect(userAvatarSrc('/api/system', meta('avatar', '0'))).toBe('')
+    expect(userAvatarSrc('/api/system', undefined)).toBe('')
+  })
+})
+
+describe('userAvatarColors', () => {
+  it("takes the user's colours and leaves a missing one to the theme", () => {
+    expect(userAvatarColors({ meta: { avatarColor: '#fff', avatarBgColor: '#123' } })).toEqual({
+      color: '#fff',
+      bgColor: '#123',
+    })
+    expect(userAvatarColors({ meta: { avatarColor: '', avatarBgColor: '#123' } })).toEqual({
+      color: undefined,
+      bgColor: '#123',
+    })
+    expect(userAvatarColors(undefined)).toEqual({ color: undefined, bgColor: undefined })
   })
 })

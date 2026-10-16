@@ -82,5 +82,3 @@ errors:
     message: "file size is too large"
     severity: warning
 
-  - error: invalidAvatarGenerateFontFile
-    message: "failed to generate avatar initial, font file configuration is invalid"

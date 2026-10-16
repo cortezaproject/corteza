@@ -1,38 +1,37 @@
 package service
 
 import (
-	"context"
 	"testing"
 
-	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/system/types"
 	"github.com/stretchr/testify/require"
 )
 
-type goneAvatar struct {
-	AttachmentService
-	created bool
-}
+// An update carries whatever meta the client sends; the avatar picture in it is
+// the stored one, so an update can neither drop nor swap it.
+func TestKeepAvatar(t *testing.T) {
+	t.Run("an update without the avatar keeps the stored picture", func(t *testing.T) {
+		upd := &types.UserMeta{AvatarColor: "#fff"}
+		keepAvatar(upd, &types.UserMeta{AvatarID: 42, AvatarKind: types.AttachmentKindAvatar})
 
-func (goneAvatar) FindByID(context.Context, uint64) (*types.Attachment, error) {
-	return nil, store.ErrNotFound
-}
+		require.Equal(t, uint64(42), upd.AvatarID)
+		require.Equal(t, types.AttachmentKindAvatar, upd.AvatarKind)
+		require.Equal(t, "#fff", upd.AvatarColor)
+	})
 
-func (a *goneAvatar) CreateAvatarInitialsAttachment(context.Context, string, string, string) (*types.Attachment, error) {
-	a.created = true
-	att := &types.Attachment{ID: 99}
-	att.Meta.Original.Image = &types.AttachmentImageMeta{}
-	return att, nil
-}
+	t.Run("an update naming another attachment keeps the stored picture", func(t *testing.T) {
+		upd := &types.UserMeta{AvatarID: 7, AvatarKind: types.AttachmentKindAvatar}
+		keepAvatar(upd, &types.UserMeta{})
 
-// A user whose avatar attachment is gone can still be saved: the avatar is
-// made again rather than the save failing on the lookup.
-func TestAvatarInitialReplacesAMissingAttachment(t *testing.T) {
-	att := &goneAvatar{}
-	svc := user{services: &userServices{att: att}}
-	u := &types.User{Name: "Plain Home", Meta: &types.UserMeta{AvatarID: 42}}
+		require.Zero(t, upd.AvatarID)
+		require.Empty(t, upd.AvatarKind)
+	})
 
-	require.NoError(t, svc.generateUserAvatarInitial(context.Background(), u))
-	require.True(t, att.created)
-	require.Equal(t, uint64(99), u.Meta.AvatarID)
+	t.Run("a user stored without meta has no picture", func(t *testing.T) {
+		upd := &types.UserMeta{AvatarID: 7, AvatarKind: types.AttachmentKindAvatar}
+		keepAvatar(upd, nil)
+
+		require.Zero(t, upd.AvatarID)
+		require.Empty(t, upd.AvatarKind)
+	})
 }

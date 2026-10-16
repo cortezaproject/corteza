@@ -2,26 +2,15 @@
   <div class="flex flex-col gap-4">
     <!-- Avatar Preview -->
     <CFormGroup :label="$t('system.users.editor.avatar.preview')">
-      <div class="relative pointer-events-none">
-        <Button
-          rounded
-          variant="outlined"
-          severity="secondary"
-          size="large"
-          class="text-color !p-0 !w-10 !h-10"
-        >
-          <template #default>
-            <Avatar
-              :image="avatarImage || undefined"
-              :label="!avatarImage ? initials : undefined"
-              :icon="!avatarImage && !initials ? 'pi pi-user' : undefined"
-              shape="circle"
-              class="!w-full !h-full !text-sm"
-              @error="avatarBroken = true"
-            />
-          </template>
-        </Button>
-      </div>
+      <CAvatar
+        :name="user.name || user.email || user.handle || ''"
+        :src="userAvatarSrc($SystemAPI.baseURL, user)"
+        :color="userAvatarColors(user).color"
+        :bg-color="userAvatarColors(user).bgColor"
+        tooltip=""
+        size="lg"
+        :lift="false"
+      />
     </CFormGroup>
 
     <!-- Upload -->
@@ -36,9 +25,8 @@
       />
     </CFormGroup>
 
-    <!-- Removal is for an uploaded avatar only: every other user wears a
-         generated initials avatar, which the server re-creates the moment it is
-         deleted, so the button would promise something it cannot do. -->
+    <!-- Removal is for an uploaded picture only; without one the user is
+         shown by their initials. -->
     <div v-if="hasUploadedAvatar && !disabled">
       <Button
         :label="$t('system.users.editor.avatar.remove')"
@@ -54,9 +42,10 @@
 </template>
 
 <script setup>
-import { computed, inject, ref, watch } from 'vue'
+import { computed, inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { system } from '@planetcrust/human-js'
+import { components, userAvatarColors, userAvatarSrc } from '@planetcrust/human-vue'
 
 const props = defineProps({
   disabled: { type: Boolean, default: false },
@@ -68,6 +57,7 @@ const props = defineProps({
 
 const emit = defineEmits(['update:user'])
 
+const { CAvatar } = components
 const { t } = useI18n()
 const $toast = inject('$toast')
 const $SystemAPI = inject('$SystemAPI')
@@ -76,50 +66,10 @@ const fileInput = ref(null)
 const removing = ref(false)
 const uploading = ref(false)
 
-// Both avatar kinds are attachments; the image is served from the attachment
-// endpoint, not from the user's own /avatar path, which only accepts a POST.
-const avatarURL = computed(() => {
-  const attachmentID = props.user?.meta?.avatarID
-  if (!attachmentID || attachmentID === '0') {
-    return ''
-  }
-  return (
-    $SystemAPI.baseURL +
-    $SystemAPI.attachmentOriginalEndpoint({ attachmentID, kind: 'avatar', name: 'avatar' })
-  )
-})
-
-// A user can carry an avatarID whose attachment is gone, and the broken image
-// that draws says less about the account than the initials do.
-const avatarBroken = ref(false)
-watch(avatarURL, () => {
-  avatarBroken.value = false
-})
-
-const avatarImage = computed(() => (avatarBroken.value ? '' : avatarURL.value))
-
 const hasUploadedAvatar = computed(() => props.user?.meta?.avatarKind === 'avatar')
 
-const initials = computed(() => {
-  const name = props.user?.name
-  if (name) {
-    return name
-      .split(' ')
-      .map(n => n[0])
-      .join('')
-      .toUpperCase()
-      .slice(0, 2)
-  }
-  const email = props.user?.email
-  if (email) return email[0].toUpperCase()
-  const handle = props.user?.handle
-  if (handle) return handle[0].toUpperCase()
-  return ''
-})
-
-// Uploading and removing both leave the server holding an avatar the caller
-// cannot predict — a delete regenerates initials under a fresh attachment ID —
-// so the new state is read back rather than guessed. Only the avatar half of
+// Uploading and removing both change the avatar the server holds, so the new
+// state is read back rather than guessed. Only the avatar half of
 // meta is taken: the rest of the draft is what the human has typed and not saved.
 async function refreshAvatarMeta() {
   const raw = await $SystemAPI.userRead({ userID: props.user.userID })

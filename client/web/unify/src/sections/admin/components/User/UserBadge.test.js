@@ -13,6 +13,7 @@ vi.mock('@planetcrust/human-vue', async () => {
   return {
     components: { CAvatar: { name: 'CAvatar', props: ['name', 'src'], template: '<i />' } },
     userAvatarSrc: () => '',
+    userAvatarColors: () => ({}),
     useUserStore: () => ({
       findByID: id => store.set.find(u => u.userID === id),
       resolveUsers: store.resolveUsers,

@@ -8945,24 +8945,6 @@ JWT secret shared with the discovery searcher for signing search tokens
 
 ## attachment
 
-### `AVATAR_INITIALS_BACKGROUND_COLOR` {#AVATAR\_INITIALS\_BACKGROUND\_COLOR}
-
-**Type** `string` · **Default** `#F3F3F3`
-
-Avatar initials background color
-
-### `AVATAR_INITIALS_COLOR` {#AVATAR\_INITIALS\_COLOR}
-
-**Type** `string` · **Default** `#0B344E`
-
-Avatar initials text color
-
-### `AVATAR_INITIALS_FONT_PATH` {#AVATAR\_INITIALS\_FONT\_PATH}
-
-**Type** `string` · **Default** `fonts/Poppins-Regular.ttf`
-
-Avatar initials font file path
-
 ### `ATTACHMENT_AVATAR_MAX_FILE_SIZE` {#ATTACHMENT\_AVATAR\_MAX\_FILE\_SIZE}
 
 **Type** `int64` · **Default** `1000000`

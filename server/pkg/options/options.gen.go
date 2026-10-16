@@ -274,10 +274,7 @@ type (
 	}
 
 	AttachmentOpt struct {
-		AvatarMaxFileSize             int64  `env:"ATTACHMENT_AVATAR_MAX_FILE_SIZE"`
-		AvatarInitialsFontPath        string `env:"AVATAR_INITIALS_FONT_PATH"`
-		AvatarInitialsBackgroundColor string `env:"AVATAR_INITIALS_BACKGROUND_COLOR"`
-		AvatarInitialsColor           string `env:"AVATAR_INITIALS_COLOR"`
+		AvatarMaxFileSize int64 `env:"ATTACHMENT_AVATAR_MAX_FILE_SIZE"`
 	}
 
 	WebappOpt struct {
@@ -1113,10 +1110,7 @@ func Discovery() (o *DiscoveryOpt) {
 // This function is auto-generated
 func Attachment() (o *AttachmentOpt) {
 	o = &AttachmentOpt{
-		AvatarMaxFileSize:             1000000,
-		AvatarInitialsFontPath:        "fonts/Poppins-Regular.ttf",
-		AvatarInitialsBackgroundColor: "#F3F3F3",
-		AvatarInitialsColor:           "#0B344E",
+		AvatarMaxFileSize: 1000000,
 	}
 
 	// Custom defaults

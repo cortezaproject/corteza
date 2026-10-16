@@ -1976,36 +1976,6 @@ JWT secret shared with the discovery searcher for signing search tokens
 
 ## attachment
 
-### `AVATAR_INITIALS_BACKGROUND_COLOR` {#AVATAR_INITIALS_BACKGROUND_COLOR}
-
-<div class="env-meta">
-
-**Type** `string` · **Default** `#F3F3F3`
-
-</div>
-
-Avatar initials background color
-
-### `AVATAR_INITIALS_COLOR` {#AVATAR_INITIALS_COLOR}
-
-<div class="env-meta">
-
-**Type** `string` · **Default** `#0B344E`
-
-</div>
-
-Avatar initials text color
-
-### `AVATAR_INITIALS_FONT_PATH` {#AVATAR_INITIALS_FONT_PATH}
-
-<div class="env-meta">
-
-**Type** `string` · **Default** `fonts/Poppins-Regular.ttf`
-
-</div>
-
-Avatar initials font file path
-
 ### `ATTACHMENT_AVATAR_MAX_FILE_SIZE` {#ATTACHMENT_AVATAR_MAX_FILE_SIZE}
 
 <div class="env-meta">

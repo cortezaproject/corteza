@@ -126,7 +126,8 @@
                 </div>
                 {{ else }}
                 <div class="avatar-preview avatar-initials" id="avatarInitials"
-                     style="background-color: {{ if .form.initialBgColor }}{{ .form.initialBgColor }}{{ else }}#e4e4e7{{ end }}; color: {{ if .form.initialTextColor }}{{ .form.initialTextColor }}{{ else }}#3f3f46{{ end }};">
+                     style="background-color: {{ if .form.initialBgColor }}{{ .form.initialBgColor }}{{ else }}var(--auth-surface-200){{ end }}; color: {{ if .form.initialTextColor }}{{ .form.initialTextColor }}{{ else }}var(--auth-text-color){{ end }};">
+                    {{ .form.initials }}
                 </div>
                 {{ end }}
                 <div class="d-flex align-items-center" style="gap: 0.5rem;">

@@ -3,6 +3,8 @@
     <CAvatar
       :name="user.name || user.email"
       :src="userAvatarSrc($SystemAPI.baseURL, user)"
+      :color="userAvatarColors(user).color"
+      :bg-color="userAvatarColors(user).bgColor"
       tooltip=""
       :lift="false"
     />
@@ -12,7 +14,7 @@
 </template>
 
 <script setup>
-import { components, userAvatarSrc, useUserStore } from '@planetcrust/human-vue'
+import { components, userAvatarColors, userAvatarSrc, useUserStore } from '@planetcrust/human-vue'
 import { computed, inject, watch } from 'vue'
 
 // A user in a list cell: their avatar and name, or `fallback` when there is

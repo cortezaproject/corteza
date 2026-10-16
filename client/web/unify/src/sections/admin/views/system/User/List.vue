@@ -56,6 +56,8 @@
           <CAvatar
             :name="data.name || data.email"
             :src="userAvatarSrc($SystemAPI.baseURL, data)"
+            :color="userAvatarColors(data).color"
+            :bg-color="userAvatarColors(data).bgColor"
             tooltip=""
             size="lg"
             :lift="false"
@@ -126,6 +128,7 @@ import {
   useRBACStore,
   useResourceList,
   useUserStore,
+  userAvatarColors,
   userAvatarSrc,
 } from '@planetcrust/human-vue'
 import { computed, inject, ref, watch } from 'vue'

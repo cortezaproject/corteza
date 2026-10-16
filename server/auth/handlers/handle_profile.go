@@ -46,6 +46,7 @@ func (h *AuthHandlers) profileForm(req *request.AuthReq) (err error) {
 			"name":              u.Name,
 			"preferredLanguage": preferredLanguage,
 			"avatarUrl":         avatarUrl,
+			"initials":          service.UserInitials(u),
 			"initialTextColor":  u.Meta.AvatarColor,
 			"initialBgColor":    u.Meta.AvatarBgColor,
 			"mentionEmails":     mentionEmailsFormValue(u.Meta),
@@ -56,8 +57,10 @@ func (h *AuthHandlers) profileForm(req *request.AuthReq) (err error) {
 	req.Data["avatarEnabled"] = h.Settings.ProfileAvatarEnabled
 
 	if h.Settings.ProfileAvatarEnabled {
-		req.Data["isAvatar"] = u.Meta.AvatarID != 0
-		req.Data["isUploadedAvatar"] = u.Meta.AvatarID != 0 && u.Meta.AvatarKind == types.AttachmentKindAvatar
+		// Only an uploaded avatar is a picture; everyone else is shown by initials
+		uploaded := u.Meta.AvatarID != 0 && u.Meta.AvatarKind == types.AttachmentKindAvatar
+		req.Data["isAvatar"] = uploaded
+		req.Data["isUploadedAvatar"] = uploaded
 	}
 
 	return nil
@@ -155,14 +158,14 @@ func (h *AuthHandlers) profileProc(req *request.AuthReq) error {
 		service.UserErrHandleNotUnique().Is(err),
 		service.UserErrNotAllowedToUpdate().Is(err),
 		service.AttachmentErrInvalidAvatarFileType().Is(err),
-		service.AttachmentErrInvalidAvatarFileSize().Is(err),
-		service.AttachmentErrInvalidAvatarGenerateFontFile().Is(err):
+		service.AttachmentErrInvalidAvatarFileSize().Is(err):
 		req.SetKV(map[string]string{
 			"error":            errorText(req, err),
 			"email":            u.Email,
 			"handle":           u.Handle,
 			"name":             u.Name,
 			"avatarUrl":        avatarUrl,
+			"initials":         service.UserInitials(u),
 			"initialTextColor": u.Meta.AvatarColor,
 			"initialBgColor":   u.Meta.AvatarBgColor,
 			"mentionEmails":    mentionEmailsFormValue(u.Meta),

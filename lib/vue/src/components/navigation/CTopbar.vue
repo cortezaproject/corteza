@@ -102,6 +102,7 @@
               <Avatar
                 :image="avatar || undefined"
                 :label="!avatar ? userInitials : undefined"
+                :style="avatar ? undefined : avatarColors"
                 :icon="!avatar && !userInitials ? 'pi pi-user' : undefined"
                 shape="circle"
                 class="!w-full !h-full !text-sm"
@@ -120,7 +121,8 @@
 import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useInternalLink } from '../../composables/useInternalLink'
 import { useBrandLogo } from '../../composables/useBrandLogo'
-import { userAvatarSrc } from '../../utils/avatars'
+import { userAvatarColors, userAvatarSrc } from '../../utils/avatars'
+import { useUserStore } from '../../stores/useUserStore'
 import CNotificationButton from '../notifications/CNotificationButton.vue'
 import CAgentSidebarButton from '../agent/CAgentSidebarButton.vue'
 
@@ -366,7 +368,23 @@ const profileMenuItems = computed(() => {
   return items
 })
 
-const avatar = computed(() => userAvatarSrc($SystemAPI.baseURL, $Auth.user))
+// The signed-in user's full record carries their avatar's kind and colours,
+// which the session's copy does not
+const userStore = useUserStore()
+const me = computed(() => userStore.findByID($Auth.user?.userID) || $Auth.user)
+watch(
+  () => $Auth.user?.userID,
+  id => {
+    if (id) userStore.resolveUsers([id]).catch(() => {})
+  },
+  { immediate: true },
+)
+
+const avatar = computed(() => userAvatarSrc($SystemAPI.baseURL, me.value))
+const avatarColors = computed(() => {
+  const { color, bgColor } = userAvatarColors(me.value)
+  return { color, backgroundColor: bgColor }
+})
 
 const userInitials = computed(() => {
   const name = $Auth.user?.name

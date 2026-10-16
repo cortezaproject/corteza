@@ -370,7 +370,8 @@ func syntheticUser(src synteticUserDataGen) (r *types.User) {
 	return
 }
 
-func processAvatarInitials(u *types.User) (initial string) {
+// UserInitials are the letters a user without an avatar picture is shown by
+func UserInitials(u *types.User) (initial string) {
 	var (
 		chars string
 		parts []string
@@ -433,62 +434,6 @@ func processAvatarInitials(u *types.User) (initial string) {
 	return
 }
 
-func (svc user) generateUserAvatarInitial(ctx context.Context, u *types.User) (err error) {
-	var (
-		att *types.Attachment
-	)
-
-	initial := processAvatarInitials(u)
-
-	if u.Meta == nil {
-		u.Meta = &types.UserMeta{}
-	}
-
-	if u.Meta.AvatarID != 0 {
-		att, err = svc.services.att.FindByID(ctx, u.Meta.AvatarID)
-		if err != nil && !errors.IsNotFound(err) {
-			return err
-		}
-	}
-
-	// An avatar whose attachment is gone is replaced like a missing one.
-	if att != nil {
-		if att.Meta.Labels["key"] == types.AttachmentKindAvatar {
-			return nil
-		}
-
-		colorLogic := att.Meta.Original.Image.BackgroundColor == u.Meta.AvatarBgColor && att.Meta.Original.Image.InitialColor == u.Meta.AvatarColor
-		if att.Meta.Original.Image.Initial == initial && colorLogic {
-			return nil
-		}
-
-		if err = svc.services.att.DeleteByID(ctx, att.ID); err != nil {
-			return err
-		}
-	}
-
-	if att, err = svc.services.att.CreateAvatarInitialsAttachment(ctx, initial, u.Meta.AvatarBgColor, u.Meta.AvatarColor); err != nil {
-		return err
-	}
-
-	if u.Meta == nil {
-		u.Meta = &types.UserMeta{}
-	}
-
-	u.Meta.AvatarID = att.ID
-	u.Meta.AvatarKind = types.AttachmentKindAvatarInitials
-
-	if u.Meta.AvatarBgColor == "" {
-		u.Meta.AvatarBgColor = att.Meta.Original.Image.BackgroundColor
-	}
-
-	if u.Meta.AvatarColor == "" {
-		u.Meta.AvatarColor = att.Meta.Original.Image.InitialColor
-	}
-
-	return nil
-}
-
 // --- on-hooks called by generated wrappers ---
 
 func (svc *user) onLookup(ctx context.Context, ID uint64, aProps *userActionProps) (*types.User, error) {
@@ -498,13 +443,6 @@ func (svc *user) onLookup(ctx context.Context, ID uint64, aProps *userActionProp
 	}
 
 	aProps.setUser(u)
-
-	// Auto-generate avatar initials when profile avatar is enabled and user has none
-	if svc.services.settings.Auth.Internal.ProfileAvatar.Enabled && u.Meta.AvatarID == 0 && u.Meta.AvatarColor == "" {
-		if err = svc.generateUserAvatarInitial(ctx, u); err != nil {
-			return nil, err
-		}
-	}
 
 	if !svc.canReadUser(ctx, u) {
 		return nil, UserErrNotAllowedToRead()
@@ -612,10 +550,6 @@ func (svc *user) onCreate(ctx context.Context, new *types.User) error {
 		new.Meta = &types.UserMeta{}
 	}
 
-	if err := svc.generateUserAvatarInitial(ctx, new); err != nil {
-		return err
-	}
-
 	new.Meta.Theme = sass.LightTheme
 
 	new.ID = nextID()
@@ -679,11 +613,8 @@ func (svc *user) onUpdate(ctx context.Context, s store.Storer, upd, res *types.U
 	res.Kind = upd.Kind
 	if upd.Meta != nil {
 		svc.keepHomeApplication(ctx, upd, res)
+		keepAvatar(upd.Meta, res.Meta)
 		res.Meta = upd.Meta
-	}
-
-	if err := svc.generateUserAvatarInitial(ctx, res); err != nil {
-		return err
 	}
 
 	if err := svc.services.eventbus.WaitFor(ctx, event.UserBeforeUpdate(upd, res)); err != nil {
@@ -712,6 +643,17 @@ func (svc *user) onUpdate(ctx context.Context, s store.Storer, upd, res *types.U
 
 // keepHomeApplication keeps the user's home application as it was when they
 // change their own without the permission to pick one.
+// keepAvatar carries the stored avatar picture into an update's meta; only an
+// upload or a delete of the avatar changes it
+func keepAvatar(upd, stored *types.UserMeta) {
+	if stored == nil {
+		upd.AvatarID, upd.AvatarKind = 0, ""
+		return
+	}
+
+	upd.AvatarID, upd.AvatarKind = stored.AvatarID, stored.AvatarKind
+}
+
 func (svc *user) keepHomeApplication(ctx context.Context, upd, res *types.User) {
 	var was uint64
 	if res.Meta != nil {
@@ -1196,10 +1138,7 @@ func (svc *user) onDeleteAvatar(ctx context.Context, aProps *userActionProps, us
 	}
 
 	u.Meta.AvatarID = 0
-
-	if err = svc.generateUserAvatarInitial(ctx, u); err != nil {
-		return err
-	}
+	u.Meta.AvatarKind = ""
 
 	return store.UpdateUser(ctx, svc.store, u)
 }
@@ -1218,10 +1157,6 @@ func (svc *user) onGenerateAvatar(ctx context.Context, aProps *userActionProps, 
 
 	u.Meta.AvatarColor = initialColor
 	u.Meta.AvatarBgColor = bgColor
-
-	if err = svc.generateUserAvatarInitial(ctx, u); err != nil {
-		return err
-	}
 
 	return store.UpdateUser(ctx, svc.store, u)
 }

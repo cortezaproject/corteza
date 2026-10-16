@@ -106,4 +106,21 @@ describe('CAvatar', () => {
     loaded.w.unmount()
     expect(loaded.img.getAttribute('src')).toBe('/avatar/1')
   })
+
+  it("draws initials in the user's colours, or the theme's when there are none", async () => {
+    const { default: CAvatar } = await import('./CAvatar.vue')
+    const mountAvatar = (props: Record<string, unknown>) =>
+      mount(CAvatar, {
+        props: { name: 'Kai Tan', ...props },
+        global: { directives: { tooltip: {} } },
+      })
+
+    const coloured = mountAvatar({ color: '#ffffff', bgColor: '#112233' }).element as HTMLElement
+    expect(coloured.style.color).toBe('rgb(255, 255, 255)')
+    expect(coloured.style.backgroundColor).toBe('rgb(17, 34, 51)')
+
+    const plain = mountAvatar({})
+    expect((plain.element as HTMLElement).style.backgroundColor).toBe('')
+    expect(plain.classes()).toContain('bg-emphasis')
+  })
 })
