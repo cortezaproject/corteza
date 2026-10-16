@@ -181,6 +181,16 @@ export function getTheme(theme: Theme) {
         z-index: 1;
       }
 
+      /* The last column's grip stays inside the table, or it scrolls it */
+      .p-datatable-thead > tr > th:last-child > .p-datatable-column-resizer {
+        width: 0.625rem !important;
+        right: 0 !important;
+      }
+
+      .p-datatable-thead > tr > th:last-child > .p-datatable-column-resizer::after {
+        right: 0;
+      }
+
       /* Frozen headers stay above the grips of columns scrolled under them */
       .p-datatable-thead > tr > th.p-datatable-frozen-column {
         z-index: 2;
