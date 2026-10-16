@@ -255,6 +255,9 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  // { key, header, sortable, class, style, pt, frozen, alignFrozen, wrap }; a
+  // `wrap` column takes the room the others leave, as `name` does unless
+  // `wrap: false`
   fields: {
     type: Array,
     default: () => [],
@@ -356,7 +359,7 @@ const { masked, sortingColumn, sortStarted } = useTableBusy(() => props.loading)
 
 const tableRef = ref(null)
 useGrowOnlyColumns(() => tableRef.value?.$el, [() => props.items, () => props.fields], {
-  fit: true,
+  flexible: key => props.fields.find(f => f.key === key)?.wrap ?? key === 'name',
 })
 
 function onSort(event) {

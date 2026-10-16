@@ -16,11 +16,13 @@ const List = defineComponent({
   props: {
     rows: { type: Array as () => Row[], required: true },
     headerKey: { type: Number, default: 0 },
-    fit: { type: Boolean, default: false },
+    flexible: { type: Function, default: undefined },
   },
   setup(props) {
     const root = ref<HTMLElement>()
-    useGrowOnlyColumns(root, [() => props.rows, () => props.headerKey], { fit: props.fit })
+    useGrowOnlyColumns(root, [() => props.rows, () => props.headerKey], {
+      flexible: props.flexible as ((field: string) => boolean) | undefined,
+    })
     return () =>
       h('div', { ref: root }, [
         h('table', { style: 'width: 100%; min-width: 50rem' }, [
@@ -151,25 +153,11 @@ describe('useGrowOnlyColumns', () => {
   })
 })
 
-// With `fit`, `name` holds wrapping text: at the table's own width it is never
-// wider than WRAPPED, while `set` keeps its natural width.
-const WRAPPED = 100
-
-function measureFit(this: HTMLTableCellElement) {
-  const table = this.closest('table')!
-  const index = [...this.parentElement!.children].indexOf(this)
-  const cells = [...table.querySelectorAll(`tbody td:nth-child(${index + 1})`)]
-  const content = Math.max(0, ...cells.map(td => (td.textContent || '').length * 10))
-  const held = parseFloat(this.style.minWidth) || 0
-  const wraps = this.dataset.field === 'name' && table.style.width !== 'max-content'
-  return { width: Math.max(wraps ? Math.min(content, WRAPPED) : content, held) } as DOMRect
-}
-
-describe('useGrowOnlyColumns with fit', () => {
+describe('useGrowOnlyColumns with a flexible column', () => {
   let wrapper: VueWrapper
 
   beforeEach(() => {
-    HTMLTableCellElement.prototype.getBoundingClientRect = measureFit
+    HTMLTableCellElement.prototype.getBoundingClientRect = measure
   })
 
   afterEach(() => {
@@ -178,12 +166,15 @@ describe('useGrowOnlyColumns with fit', () => {
   })
 
   async function show(first: Row[]) {
-    wrapper = mount(List, { props: { rows: [], fit: true }, attachTo: document.body })
+    wrapper = mount(List, {
+      props: { rows: [], flexible: (field: string) => field === 'name' },
+      attachTo: document.body,
+    })
     await wrapper.setProps({ rows: first })
     await nextTick()
   }
 
-  it('leaves a column that wraps to the room the others leave', async () => {
+  it('never holds the flexible column, so it takes the room the others leave', async () => {
     await show([{ name: 'x'.repeat(40), set: 'x'.repeat(15) }])
 
     expect(held(wrapper, 'name')).toBe('')
@@ -193,22 +184,8 @@ describe('useGrowOnlyColumns with fit', () => {
   it('still holds the other columns at the widest they have been', async () => {
     await show([{ name: 'x'.repeat(40), set: 'x'.repeat(15) }])
 
-    await wrapper.setProps({ rows: [{ name: 'x'.repeat(40), set: 'x'.repeat(5) }] })
+    await wrapper.setProps({ rows: [{ name: 'x'.repeat(60), set: 'x'.repeat(5) }] })
     expect(held(wrapper, 'set')).toBe('150px')
     expect(held(wrapper, 'name')).toBe('')
-  })
-
-  it('holds a column whose content fits without wrapping', async () => {
-    await show([{ name: 'x'.repeat(8), set: 'x'.repeat(15) }])
-
-    expect(held(wrapper, 'name')).toBe('80px')
-  })
-
-  it('puts the table back after measuring', async () => {
-    await show([{ name: 'x'.repeat(40), set: 'x'.repeat(15) }])
-
-    const table = wrapper.find('table').element as HTMLTableElement
-    expect(table.style.width).toBe('100%')
-    expect(table.style.minWidth).toBe('50rem')
   })
 })

@@ -287,6 +287,7 @@ const fields = [
     header: t('automation.scripts.list.columns.triggers'),
     sortable: false,
     style: 'min-width: 16rem',
+    wrap: true,
     pt: topAligned,
   },
   changedAtField(t('general.columns.changedAt'), {
