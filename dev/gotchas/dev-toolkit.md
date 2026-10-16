@@ -76,6 +76,10 @@ A session that rebases `main` on the primary gives every landed commit a new has
 
 A worktree that adds a package lands its `package.json` and lockfile, but the primary's `node_modules` stays as it was, and its vite answers the importing module with a 500 (`Failed to resolve import`). Run `pnpm install --frozen-lockfile` in the primary after landing new dependencies; it restarts nothing.
 
+### `land` deletes the demo with the worktree
+
+`land` without `--keep` removes the checkout and drops its database, so the screenshots `uiverify.mjs` wrote under the worktree's `dev/mcp/.state/shots/` and the records the demo showed go with it. Copy the shots to the scratchpad first, or `land --keep` until the human has seen the demo.
+
 ### Recovering a half-finished `land` or `rm`
 
 An interrupted `land` or `rm` can leave the database, slot file, registry JSON or branch behind. Run both with the primary's `dev/agent/worktree.sh`; never `gc --reap`, which drops any database it thinks unclaimed, a peer's mid-`new` one included. By hand: drop exactly that worktree's DB with the primary DSN's user, remove `.state/worktrees/<name>.json` and `.slot-N`, then `git worktree prune` and `git branch -d <name>`.
