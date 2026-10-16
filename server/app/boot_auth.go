@@ -49,6 +49,7 @@ func (app *HumanApp) initAuth(ctx context.Context) (err error) {
 	// set webapp base path in auth server
 	// @todo refactor, consider passing this into the functions that need it instead of setting it globally
 	authHandlers.WebappBasePath = app.Opt.HTTPServer.WebappBaseUrl
+	authHandlers.ApiBasePath = app.Opt.HTTPServer.ApiBaseUrl
 
 	auth.DefaultSigner = auth.HmacSigner(app.Opt.Auth.Secret)
 

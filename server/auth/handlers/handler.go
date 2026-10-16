@@ -423,6 +423,8 @@ func (h *AuthHandlers) enrichTmplData(req *request.AuthReq) interface{} {
 	d["settings"] = dSettings
 
 	d["authBg"] = template.CSS(h.bgStylesData())
+	d["brandLogo"], d["brandIcon"] = brandLogos(service.CurrentSettings, cast.ToString(d["theme"]))
+	d["brandStyle"] = brandStyle(service.CurrentSettings, cast.ToString(d["theme"]))
 
 	return d
 }

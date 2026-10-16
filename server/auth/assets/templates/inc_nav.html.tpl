@@ -5,7 +5,7 @@
 							data-test-id="logo"
 							class="logo"
 							alt="Company logo"
-							src="{{ links.Assets }}/logo.svg"
+							src="{{ default (print links.Assets "/logo.svg") .brandLogo }}"
 						>
         </a>
     </div>

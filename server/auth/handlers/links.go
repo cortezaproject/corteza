@@ -59,6 +59,7 @@ var (
 	stripSchema             = regexp.MustCompile(`(.*\/\/)`)
 	BasePath         string = "/"
 	WebappBasePath   string = "/"
+	ApiBasePath      string = "/api"
 )
 
 func GetLinks() Links {

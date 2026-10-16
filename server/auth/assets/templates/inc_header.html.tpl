@@ -1,13 +1,13 @@
 <!doctype html>
 {{- $rtl := list "ar" "he" "fa" "ur" "ps" "sd" -}}
-<html data-color-mode="{{ .theme }}" lang="{{ language }}" dir="{{ if has (language | splitList "-" | first) $rtl }}rtl{{ else }}ltr{{ end }}">
+<html data-color-mode="{{ .theme }}" lang="{{ language }}" dir="{{ if has (language | splitList "-" | first) $rtl }}rtl{{ else }}ltr{{ end }}"{{ with .brandStyle }} style="{{ . }}"{{ end }}>
 
 <head>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<link rel="preconnect" href="https://fonts.googleapis.com">
 	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-	<link rel="icon" id="favicon" type="image/png" href="{{ links.Assets }}/icon.svg">
+	<link rel="icon" id="favicon" href="{{ default (print links.Assets "/icon.svg") .brandIcon }}">
 
 	<!-- Fonts -->
 	<link href="{{ links.AuthAssets }}/fonts.css" rel="stylesheet">
