@@ -60,7 +60,7 @@ const sections = computed(() => [
     items: props.partials.map(p => ({
       key: p.templateID,
       label: p.meta?.short || p.handle,
-      value: `{{template "${p.handle}" }}`,
+      value: `{{template "${p.handle}" .}}`,
     })),
   },
   {
