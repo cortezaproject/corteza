@@ -30,13 +30,6 @@ type (
 			}
 		} `json:"-"`
 
-		General struct {
-			Mail struct {
-				Header string `kv:"header.en"`
-				Footer string `kv:"footer.en"`
-			}
-		} `json:"-"`
-
 		Notification struct {
 			// Minutes a mention notification stays unread before it is emailed
 			MentionEmailDelay int `kv:"mention-email-delay" json:"mentionEmailDelay"`
