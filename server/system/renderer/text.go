@@ -20,24 +20,18 @@ func preprocPlainTemplate(tpl io.Reader, pp map[string]io.Reader) (*template.Tem
 			"env": envGetter(),
 		})
 
-	// Prep the original template
-	t, err := gtpl.Parse(string(bb))
-	if err != nil {
-		return nil, err
-	}
-
-	// Prep partials
+	// Partials first, so a template the rendered one defines (say, the
+	// content of a partial's {{block}}) replaces the partial's default
 	for _, p := range pp {
-		bb, err = ioutil.ReadAll(p)
+		pb, err := ioutil.ReadAll(p)
 		if err != nil {
 			return nil, err
 		}
 
-		t, err = gtpl.Parse(string(bb))
-		if err != nil {
+		if _, err = gtpl.Parse(string(pb)); err != nil {
 			return nil, err
 		}
 	}
 
-	return t, nil
+	return gtpl.Parse(string(bb))
 }
