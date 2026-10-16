@@ -22,6 +22,7 @@ import (
 	widgetRest "github.com/crusttech/human/server/system/rest/widget"
 	"github.com/crusttech/human/server/system/scim"
 	systemService "github.com/crusttech/human/server/system/service"
+	systemTypes "github.com/crusttech/human/server/system/types"
 	"github.com/go-chi/chi/v5"
 	"go.uber.org/zap"
 )
@@ -52,6 +53,7 @@ func (app *HumanApp) mountHttpRoutes(r chi.Router) {
 			files = assets.Files(app.Log, aPath)
 		)
 
+		mountBrandAssets(r, url, func() *systemTypes.AppSettings { return systemService.CurrentSettings })
 		r.Handle(url+"/*", http.StripPrefix(url+"/", http.FileServer(http.FS(files))))
 
 		if aPath != "" {

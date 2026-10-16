@@ -12,10 +12,10 @@ import (
 	"github.com/crusttech/human/server/system/types"
 )
 
-// brandLogos returns the URLs of the logo and the icon the auth pages show in
+// BrandLogos returns the URLs of the logo and the icon the auth pages show in
 // a theme, following the webapp's theming settings. A dark slot left empty
 // takes the light image.
-func brandLogos(s *types.AppSettings, theme string) (logo, icon string) {
+func BrandLogos(s *types.AppSettings, theme string) (logo, icon string) {
 	if s == nil {
 		s = &types.AppSettings{}
 	}
@@ -54,10 +54,10 @@ func brandAssetURL(value, key string) string {
 	return value
 }
 
-// brandStyle sets the auth pages' primary colour, its hover shade and the text
+// BrandStyle sets the auth pages' primary colour, its hover shade and the text
 // on it from the theme's primary colour; empty leaves the stylesheet's. The
 // dark theme takes the light one's where it sets none.
-func brandStyle(s *types.AppSettings, theme string) template.CSS {
+func BrandStyle(s *types.AppSettings, theme string) template.CSS {
 	hex := service.ThemePrimary(s, theme)
 	if hex == "" && theme == "dark" {
 		hex = service.ThemePrimary(s, "light")
