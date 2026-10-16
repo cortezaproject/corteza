@@ -78,3 +78,28 @@ func TestAttachmentDelete(t *testing.T) {
 	h.a.NotNil(a)
 	h.a.NotNil(a.DeletedAt)
 }
+
+// An attachment whose file is gone answers 404; once it is older than a file
+// system needs to show a new file, it does so without waiting.
+func TestAttachmentOriginalMissingFile(t *testing.T) {
+	h := newHelper(t)
+	h.clearAttachments()
+
+	a := &types.Attachment{
+		ID:        id.Next(),
+		CreatedAt: time.Now().Add(-2 * time.Minute),
+		Kind:      types.AttachmentKindAvatar,
+		Name:      "gone",
+	}
+	a.Url = service.DefaultObjectStore.Original(a.ID, "png")
+	h.a.NoError(store.CreateAttachment(context.Background(), service.DefaultStore, a))
+
+	started := time.Now()
+	h.apiInit().
+		Get(fmt.Sprintf("/attachment/%s/%d/original/gone", a.Kind, a.ID)).
+		Expect(t).
+		Status(http.StatusNotFound).
+		End()
+
+	h.a.Less(time.Since(started), time.Second)
+}

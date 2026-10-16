@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"github.com/crusttech/human/server/pkg/errors"
 	"io"
+	"io/fs"
 	"net/http"
 	"net/url"
 
@@ -149,6 +150,11 @@ func (ctrl Attachment) serve(att *types.Attachment, preview, download bool) (int
 			fh, err = ctrl.attachment.OpenPreview(att)
 		} else {
 			fh, err = ctrl.attachment.OpenOriginal(att)
+		}
+
+		if errors.Is(err, fs.ErrNotExist) {
+			w.WriteHeader(http.StatusNotFound)
+			return
 		}
 
 		if err != nil {

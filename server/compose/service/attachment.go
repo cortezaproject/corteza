@@ -229,7 +229,7 @@ func (svc attachment) OpenOriginal(att *types.Attachment) (io.ReadSeekCloser, er
 		return nil, nil
 	}
 
-	return svc.objects.Open(att.Url)
+	return objstore.OpenWritten(svc.objects, att.Url, att.CreatedAt)
 }
 
 func (svc attachment) OpenPreview(att *types.Attachment) (io.ReadSeekCloser, error) {
@@ -237,7 +237,7 @@ func (svc attachment) OpenPreview(att *types.Attachment) (io.ReadSeekCloser, err
 		return nil, nil
 	}
 
-	return svc.objects.Open(att.PreviewUrl)
+	return objstore.OpenWritten(svc.objects, att.PreviewUrl, att.CreatedAt)
 }
 
 func (svc attachment) CreatePageAttachment(ctx context.Context, namespaceID uint64, name string, size int64, fh io.ReadSeeker, pageID uint64) (att *types.Attachment, err error) {

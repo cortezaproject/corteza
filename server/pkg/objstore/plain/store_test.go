@@ -2,8 +2,11 @@ package plain
 
 import (
 	"bytes"
+	"errors"
 	"io"
+	"io/fs"
 	"testing"
+	"time"
 
 	"github.com/spf13/afero"
 	"github.com/stretchr/testify/require"
@@ -70,4 +73,15 @@ func TestStore(t *testing.T) {
 func TestStoreCheckFunc(t *testing.T) {
 	// Should not cause panic
 	require.True(t, (&store{}).check("") != nil, "Expecting an error to be returned on empty filename check")
+}
+
+func TestOpenOnceReportsAMissingFileAtOnce(t *testing.T) {
+	store, err := NewWithAfero(afero.NewMemMapFs(), "test")
+	require.NoError(t, err)
+
+	started := time.Now()
+	_, err = store.OpenOnce("test/missing.jpg")
+
+	require.True(t, errors.Is(err, fs.ErrNotExist), "got %v", err)
+	require.Less(t, time.Since(started), 200*time.Millisecond)
 }

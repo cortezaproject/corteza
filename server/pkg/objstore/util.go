@@ -6,6 +6,7 @@ import (
 	"io"
 	"mime/multipart"
 	"net/url"
+	"time"
 
 	"github.com/crusttech/human/server/pkg/http"
 )
@@ -50,4 +51,22 @@ func FromAny(file *multipart.FileHeader, url string) (io.ReadCloser, error) {
 		return FromMultipartFile(file)
 	}
 	return FromURL(url)
+}
+
+// settleTime is how long a newly written file may take to show on a slow or
+// shared file system
+const settleTime = time.Minute
+
+// OpenWritten opens a file written at writtenAt. A recent file is given the
+// store's time to appear; an older one that is missing is reported at once.
+func OpenWritten(s Store, filename string, writtenAt time.Time) (io.ReadSeekCloser, error) {
+	once, ok := s.(interface {
+		OpenOnce(string) (io.ReadSeekCloser, error)
+	})
+
+	if !ok || time.Since(writtenAt) < settleTime {
+		return s.Open(filename)
+	}
+
+	return once.OpenOnce(filename)
 }

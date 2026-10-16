@@ -138,7 +138,7 @@ func (svc attachment) OpenOriginal(att *types.Attachment) (io.ReadSeekCloser, er
 		return nil, nil
 	}
 
-	return svc.files.Open(att.Url)
+	return files.OpenWritten(svc.files, att.Url, att.CreatedAt)
 }
 
 func (svc attachment) OpenPreview(att *types.Attachment) (io.ReadSeekCloser, error) {
@@ -146,7 +146,7 @@ func (svc attachment) OpenPreview(att *types.Attachment) (io.ReadSeekCloser, err
 		return nil, nil
 	}
 
-	return svc.files.Open(att.PreviewUrl)
+	return files.OpenWritten(svc.files, att.PreviewUrl, att.CreatedAt)
 }
 
 func (svc attachment) CreateSettingsAttachment(ctx context.Context, name string, size int64, fh io.ReadSeeker, labels map[string]string) (att *types.Attachment, err error) {

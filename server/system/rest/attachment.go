@@ -2,8 +2,10 @@ package rest
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"net/http"
 	"net/url"
 
@@ -143,6 +145,11 @@ func (ctrl Attachment) serve(ctx context.Context, attachmentID uint64, preview, 
 			fh, err = ctrl.attachment.OpenPreview(att)
 		} else {
 			fh, err = ctrl.attachment.OpenOriginal(att)
+		}
+
+		if errors.Is(err, fs.ErrNotExist) {
+			w.WriteHeader(http.StatusNotFound)
+			return
 		}
 
 		if err != nil {

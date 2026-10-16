@@ -97,7 +97,7 @@ func (s *store) Open(filename string) (out io.ReadSeekCloser, err error) {
 	}
 
 	for i := 1; i <= 3; i++ {
-		out, err = s.fs.Open(filename)
+		out, err = s.OpenOnce(filename)
 		if err != nil {
 			time.Sleep(time.Millisecond * 500 * time.Duration(i))
 
@@ -108,6 +108,15 @@ func (s *store) Open(filename string) (out io.ReadSeekCloser, err error) {
 	}
 
 	return
+}
+
+// OpenOnce opens the file without waiting for a slow file system to show it
+func (s *store) OpenOnce(filename string) (io.ReadSeekCloser, error) {
+	if err := s.check(filename); err != nil {
+		return nil, err
+	}
+
+	return s.fs.Open(filename)
 }
 
 func (s *store) Healthcheck(ctx context.Context) error {
