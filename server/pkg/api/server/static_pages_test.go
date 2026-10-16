@@ -24,9 +24,15 @@ func TestStaticPagesStatus(t *testing.T) {
 	landing := serve("api-landing.html", http.StatusOK)
 	require.Equal(t, http.StatusOK, landing.Code)
 	require.Contains(t, landing.Header().Get("Content-Type"), "text/html")
-	require.Contains(t, landing.Body.String(), `href="/auth"`)
+	require.Contains(t, landing.Body.String(), `<a class="btn btn-primary" href="/auth">Login</a>`)
 
 	missing := serve("api-404.html", http.StatusNotFound)
 	require.Equal(t, http.StatusNotFound, missing.Code)
 	require.Contains(t, missing.Body.String(), "does not exist")
+
+	for _, page := range []string{landing.Body.String(), missing.Body.String()} {
+		require.Contains(t, page, `href="/assets/brand/icon"`, "the favicon follows the theme")
+		require.Contains(t, page, `src="/assets/brand/logo"`, "the logo follows the theme")
+		require.Contains(t, page, `href="/assets/brand/theme.css"`, "the primary colour follows the theme")
+	}
 }

@@ -272,7 +272,7 @@ func mountDebugLogViewer(r chi.Router, log *zap.Logger) {
 func handleStaticPages(log *zap.Logger, hOpt options.HttpServerOpt, aOpt options.AuthOpt, file string, status int) http.HandlerFunc {
 	// "good-enough" for now, plan to move to templates when
 	// merging with auth
-	const linkTpl = `<a class="btn btn-light font-weight-bold text-dark m-2" href="%s">%s</a>`
+	const linkTpl = `<a class="btn" href="%s">%s</a>`
 	var (
 		links = make([]string, 0)
 		buf   []byte
@@ -280,7 +280,7 @@ func handleStaticPages(log *zap.Logger, hOpt options.HttpServerOpt, aOpt options
 		placeholder = []byte("<!-- links -->")
 	)
 
-	links = append(links, fmt.Sprintf(linkTpl, aOpt.BaseURL, "Login"))
+	links = append(links, fmt.Sprintf(`<a class="btn btn-primary" href="%s">%s</a>`, aOpt.BaseURL, "Login"))
 
 	if hOpt.ApiEnabled {
 		links = append(links, fmt.Sprintf(linkTpl, "https://docs.planetcrust.com/", "Documentation"))
