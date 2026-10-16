@@ -5,11 +5,12 @@ import { join, dirname, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 // A list's name cell carries the resource name over a muted subtitle. The
-// list's table grows to fit its content (resizable columns in expand mode), so
-// an uncapped subtitle's one-line width becomes the column's width and pushes
-// every later column off the right-hand edge. The cap is a share of the view
-// container (`cqw`), so the subtitle wraps at the room the list has; a fixed
-// cap wraps it early on a wide screen. It wraps, never truncates.
+// list holds every column at its natural width except one that would wrap
+// (CResourceList's `fit`), and that one takes the room the others leave — so a
+// subtitle wraps, carries no width cap of its own (a fixed one wraps early on a
+// wide screen), and wraps anywhere, since one long unbroken string would
+// otherwise hold the column open. It sets `whitespace-normal`, since a list's
+// cells are `nowrap`, and it never truncates.
 
 const here = dirname(fileURLToPath(import.meta.url))
 const files = globSync('**/*.vue', { cwd: here })
@@ -23,9 +24,12 @@ function subtitleFaults(source) {
   for (const [, classes] of source.matchAll(CLASS_ATTR)) {
     const list = classes.split(/\s+/)
     if (!list.includes('text-xs') || !list.includes('text-muted-color')) continue
-    if (!list.some(c => ['truncate', 'break-words', 'break-all'].includes(c))) continue
+    const wraps = ['[overflow-wrap:anywhere]', 'break-all']
+    if (!list.some(c => ['truncate', 'break-words', ...wraps].includes(c))) continue
     if (list.includes('truncate')) bad.push(`truncated: ${classes}`)
-    else if (!list.some(c => /^max-w-\[\d+cqw\]$/.test(c))) bad.push(`no cqw cap: ${classes}`)
+    else if (list.some(c => c.startsWith('max-w-'))) bad.push(`width cap: ${classes}`)
+    else if (!list.some(c => wraps.includes(c))) bad.push(`not wrapping anywhere: ${classes}`)
+    else if (!list.includes('whitespace-normal')) bad.push(`inherits the cell's nowrap: ${classes}`)
   }
   return bad
 }
@@ -36,7 +40,7 @@ describe('list name-cell subtitles', () => {
   })
 
   it.each(files.map(f => [relative(here, f), f]))(
-    '%s wraps its subtitle within a share of the list',
+    '%s wraps its subtitle to the room its column has',
     (_name, file) => {
       expect(subtitleFaults(readFileSync(file, 'utf8'))).toEqual([])
     },

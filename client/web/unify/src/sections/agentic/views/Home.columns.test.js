@@ -1,9 +1,8 @@
 import { describe, it, expect, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 
-// The list has no handle column, and the description subtitle wraps within a
-// share of the list: uncapped, its one-line width widens the name cell until
-// every other column is pushed off the right-hand edge.
+// The list has no handle column, and the description subtitle wraps to the
+// room its column has, anywhere, with no width cap of its own.
 
 const h = vi.hoisted(() => ({ capturedFields: null, items: null }))
 
@@ -76,12 +75,12 @@ describe('agent list columns', () => {
     expect(h.capturedFields.map(f => f.key)).toEqual(['name', 'status', 'changedAt'])
   })
 
-  it('wraps the description subtitle within a share of the list', () => {
+  it('wraps the description subtitle to the room its column has', () => {
     const wrapper = mountHome([{ meta: { short: 'Probe', description: 'x'.repeat(400) } }])
     const subtitle = wrapper.findAll('span').find(s => s.text().startsWith('xxx'))
     expect(subtitle).toBeTruthy()
     expect(subtitle.classes()).not.toContain('truncate')
-    expect(subtitle.classes()).toContain('break-words')
-    expect(subtitle.classes().some(c => /^max-w-\[\d+cqw\]$/.test(c))).toBe(true)
+    expect(subtitle.classes()).toContain('[overflow-wrap:anywhere]')
+    expect(subtitle.classes().some(c => c.startsWith('max-w-'))).toBe(false)
   })
 })

@@ -13,6 +13,11 @@ import { onScopeDispose, toValue, watch, type MaybeRefOrGetter, type WatchSource
  * width of their own is theirs from then on, and a click on a resize grip is
  * never taken for a sort.
  *
+ * With `fit`, a column that comes out narrower at the table's own width than
+ * at its natural one holds wrapping text: it is not held, and takes the room
+ * the held columns leave, so the table fits its container wherever the
+ * unwrappable content allows.
+ *
  * @example
  * const table = ref()
  * useGrowOnlyColumns(() => table.value?.$el, [() => props.items, () => props.fields])
@@ -20,6 +25,7 @@ import { onScopeDispose, toValue, watch, type MaybeRefOrGetter, type WatchSource
 export function useGrowOnlyColumns(
   root: MaybeRefOrGetter<HTMLElement | null | undefined>,
   sources: WatchSource | WatchSource[],
+  { fit = false }: { fit?: boolean } = {},
 ) {
   const widest = new Map<string, number>()
   const userSized = new Set<string>()
@@ -34,15 +40,32 @@ export function useGrowOnlyColumns(
     // The width each column asks for on its own, before the table spreads its
     // spare room across them
     const { width, minWidth } = table.style
+    const pinned = headers.map(th => th.style.minWidth)
+    if (fit) headers.forEach(th => (th.style.minWidth = ''))
     table.style.width = 'max-content'
     table.style.minWidth = '0'
     const natural = headers.map(th => th.getBoundingClientRect().width)
+    let fitted: number[] = []
+    if (fit) {
+      table.style.width = '100%'
+      table.style.minWidth = minWidth
+      fitted = headers.map(th => th.getBoundingClientRect().width)
+    }
     table.style.width = width
     table.style.minWidth = minWidth
 
     headers.forEach((th, i) => {
       const field = th.dataset.field as string
-      if (userSized.has(field)) return
+      if (userSized.has(field)) {
+        th.style.minWidth = pinned[i]
+        return
+      }
+
+      if (fit && fitted[i] < natural[i] - 1) {
+        widest.delete(field)
+        th.style.minWidth = ''
+        return
+      }
 
       const held = Math.max(widest.get(field) || 0, Math.ceil(natural[i]))
       widest.set(field, held)

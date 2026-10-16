@@ -80,7 +80,7 @@
           </div>
           <span
             v-if="data.meta?.description"
-            class="text-xs text-muted-color whitespace-normal break-words max-w-[50cqw]"
+            class="text-xs text-muted-color whitespace-normal [overflow-wrap:anywhere]"
           >
             {{ data.meta.description }}
           </span>

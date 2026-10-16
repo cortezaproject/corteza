@@ -59,7 +59,7 @@
         </template>
 
         <template #body-name="{ data }">
-          <div class="flex flex-col gap-1 max-w-sm">
+          <div class="flex flex-col gap-1">
             <span v-if="data.label" class="font-medium whitespace-normal break-words">
               {{ data.label }}
             </span>
@@ -69,12 +69,14 @@
 
             <span
               v-if="data.description"
-              class="text-xs text-muted-color whitespace-normal break-words max-w-[50cqw]"
+              class="text-xs text-muted-color whitespace-normal [overflow-wrap:anywhere]"
             >
               {{ data.description }}
             </span>
 
-            <code class="text-xs text-muted-color break-all max-w-[50cqw]">{{ data.name }}</code>
+            <code class="text-xs text-muted-color whitespace-normal break-all">
+              {{ data.name }}
+            </code>
 
             <div v-if="data.errors && data.errors.length" class="flex flex-col gap-1 mt-1">
               <Message
@@ -105,7 +107,7 @@
         </template>
 
         <template #body-triggers="{ data }">
-          <div class="flex flex-col gap-1 max-w-md">
+          <div class="flex flex-col gap-1">
             <div
               v-for="(trigger, i) in triggerRows(data)"
               :key="`trigger-${i}`"

@@ -355,7 +355,9 @@ const expandedRows = ref([])
 const { masked, sortingColumn, sortStarted } = useTableBusy(() => props.loading)
 
 const tableRef = ref(null)
-useGrowOnlyColumns(() => tableRef.value?.$el, [() => props.items, () => props.fields])
+useGrowOnlyColumns(() => tableRef.value?.$el, [() => props.items, () => props.fields], {
+  fit: true,
+})
 
 function onSort(event) {
   emit('sort', event)
