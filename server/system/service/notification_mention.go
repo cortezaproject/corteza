@@ -36,10 +36,10 @@ var (
 	mentionEmailSubjectFallback = htpl.Must(htpl.New("subject").Parse(`{{ .Headline }}`))
 	mentionEmailContentFallback = htpl.Must(htpl.New("content").Parse(
 		`<div style="font-family: Helvetica Neue, Helvetica, Arial, sans-serif; color: #3a393c; font-size: 14px; line-height: 20px; max-width: 640px; margin: 0 auto; padding: 24px;">` +
-			`<h2 style="color: #E56B5B; text-align: center;">You were mentioned</h2>` +
+			`<h2 style="color: {{ .System.PrimaryColor }}; text-align: center;">You were mentioned</h2>` +
 			`<p>{{ .Headline }}:</p>` +
-			`{{ if .Excerpt }}<blockquote style="margin: 16px 0; padding: 12px 16px; border-left: 3px solid #E56B5B; background: #F7F8FA;">{{ .Excerpt }}</blockquote>{{ end }}` +
-			`{{ if .URL }}<p style="text-align: center; margin: 28px 0;"><a href="{{ .URL }}" style="background: #E56B5B; color: #FFFFFF; padding: 10px 22px; border-radius: 6px; text-decoration: none; display: inline-block;">Open the comment</a></p>{{ end }}` +
+			`{{ if .Excerpt }}<blockquote style="margin: 16px 0; padding: 12px 16px; border-left: 3px solid {{ .System.PrimaryColor }}; background: #F7F8FA;">{{ .Excerpt }}</blockquote>{{ end }}` +
+			`{{ if .URL }}<p style="text-align: center; margin: 28px 0;"><a href="{{ .URL }}" style="background: {{ .System.PrimaryColor }}; color: #FFFFFF; padding: 10px 22px; border-radius: 6px; text-decoration: none; display: inline-block;">Open the comment</a></p>{{ end }}` +
 			`<p style="font-size: 12px; color: #71717a;">You get this email because the notification was still unread. You can turn these emails off in your profile.</p>` +
 			`</div>`))
 )
@@ -198,7 +198,7 @@ func (svc *notification) mentionURL(ctx context.Context, n *types.Notification) 
 // renderMentionEmail renders the notification_mention templates, or the
 // built-in text where an instance has none.
 func (svc *notification) renderMentionEmail(ctx context.Context, payload map[string]interface{}) (subject, content string, err error) {
-	withMentionEmailDefaults(payload)
+	withSystemVariables(payload, CurrentSettings)
 
 	if s, c, ok := svc.renderMentionTemplates(ctx, payload); ok {
 		return s, c, nil
@@ -264,14 +264,6 @@ func MentionEmailsEnabled() bool {
 	return CurrentSettings == nil || !CurrentSettings.Notification.MentionEmailsDisabled
 }
 
-// smtpFrom is the sender address of the configured SMTP server.
-func smtpFrom() string {
-	if CurrentSettings == nil || len(CurrentSettings.SMTP.Servers) == 0 {
-		return ""
-	}
-	return CurrentSettings.SMTP.Servers[0].From
-}
-
 // mentionEmailTemplateID is the template picked for mention email bodies, 0
 // for the built-in one.
 func mentionEmailTemplateID() uint64 {
@@ -280,26 +272,4 @@ func mentionEmailTemplateID() uint64 {
 	}
 	id, _ := strconv.ParseUint(CurrentSettings.Notification.MentionEmailTemplateID, 10, 64)
 	return id
-}
-
-// withMentionEmailDefaults adds what the general email header and footer
-// read, where the payload does not already carry it.
-func withMentionEmailDefaults(payload map[string]interface{}) {
-	set := func(k string, v interface{}) {
-		if _, ok := payload[k]; !ok {
-			payload[k] = v
-		}
-	}
-
-	set("BaseURL", weburl.Base())
-	if CurrentSettings == nil {
-		set("Logo", htpl.URL(""))
-		set("SignatureName", "Human")
-		set("SignatureEmail", "")
-		return
-	}
-
-	set("Logo", htpl.URL(CurrentSettings.General.Mail.Logo))
-	set("SignatureName", firstNonEmpty(CurrentSettings.Auth.Mail.FromName, "Human"))
-	set("SignatureEmail", firstNonEmpty(CurrentSettings.Auth.Mail.FromAddress, smtpFrom()))
 }

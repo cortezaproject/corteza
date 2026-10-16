@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { fillMissing, getPath, setPath, templateVariables } from './previewVariables'
+import {
+  fillMissing,
+  getPath,
+  partialSnippet,
+  serverFilled,
+  setPath,
+  SYSTEM_VARIABLES,
+  templateVariables,
+} from './previewVariables'
 
 describe('templateVariables', () => {
   it('reads plain and nested fields', () => {
@@ -45,5 +53,24 @@ describe('paths and defaults', () => {
     expect(changed).toBe(true)
     expect(vars).toEqual({ name: 'Ana', order: { id: 'id' }, items: [{ title: 'title' }] })
     expect(fillMissing(vars, { fields: ['name'], lists: {} })).toBe(false)
+  })
+})
+
+describe('system variables', () => {
+  it('leaves what the server fills out of the sample data', () => {
+    const v = templateVariables(
+      '{{ .System.Logo }}{{ .System.PrimaryColor }}{{ .Logo }}{{ .SignatureName }}{{ .name }}{{range .System.Items}}{{.x}}{{end}}',
+    )
+    expect(v).toEqual({ fields: ['name'], lists: {} })
+  })
+
+  it('names exactly the fields the server sets on .System', () => {
+    expect(SYSTEM_VARIABLES).toEqual(['Name', 'Email', 'URL', 'Logo', 'Icon', 'PrimaryColor'])
+    expect(serverFilled('System.Logo')).toBe(true)
+    expect(serverFilled('Systemic')).toBe(false)
+  })
+
+  it('passes the data on to an included partial', () => {
+    expect(partialSnippet('email_general_header')).toBe('{{template "email_general_header" .}}')
   })
 })

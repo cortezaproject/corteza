@@ -1436,6 +1436,16 @@ templates:
           interpolate: Interpolate value
           iterator: Iterate over a set
           label: Snippets
+        system:
+          description: Filled in on every render from the current settings, so a change to the theme or the email sender shows in the next email.
+          label: System variables
+          variables:
+            Email: Sender address of system emails
+            Icon: Link to the theme's icon image
+            Logo: Link to the theme's logo image
+            Name: Sender name of system emails
+            PrimaryColor: The theme's primary colour, as a hex code
+            URL: Link to this Human instance
         title: Toolbox
     info:
       contentType:

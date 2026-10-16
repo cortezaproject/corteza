@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/tls"
 	"fmt"
-	htpl "html/template"
 	"io/ioutil"
 	"strings"
 
@@ -163,10 +162,7 @@ func (svc smtpConfigurationChecker) procEmailRecipients(m *gomail.Message, field
 // procEmailTemplate processes Email address template based on the template's subject ID and content ID
 func (svc smtpConfigurationChecker) procEmailTemplate(ctx context.Context, stId uint64, ctId uint64) (subjectTmp []byte, contentTmp []byte, err error) {
 	// Prepare payload
-	payload := map[string]interface{}{
-		"Logo":    htpl.URL(svc.settings.General.Mail.Logo),
-		"BaseURL": svc.opt.BaseURL,
-	}
+	payload := map[string]interface{}{}
 
 	// Render document
 	subject, err := svc.ts.Render(ctx, stId, "text/plain", payload, nil, types.TemplateRenderAux{})

@@ -4,6 +4,20 @@
 // inside `{{with .order}}` a `.total` is `order.total`. `$.name` always
 // reaches the root. Anything the scan cannot place is left to the JSON view.
 
+// Filled by the server on every render from the current settings: `.System`
+// and the older flat names the general email layout read before it.
+export const SYSTEM_VARIABLES = ['Name', 'Email', 'URL', 'Logo', 'Icon', 'PrimaryColor']
+const SERVER_FILLED = new Set(['Logo', 'BaseURL', 'SignatureName', 'SignatureEmail'])
+
+export function serverFilled(path) {
+  return path === 'System' || path.startsWith('System.') || SERVER_FILLED.has(path)
+}
+
+// The snippet that includes a partial, passing it the template's data
+export function partialSnippet(handle) {
+  return `{{template "${handle}" .}}`
+}
+
 const ACTION = /\{\{-?\s*([\s\S]*?)\s*-?\}\}/g
 const FIELD = /(\$?)(?<![\w)\]])\.([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*)/g
 const OPENS = /^(range|with|if|block|define)\b/
@@ -66,11 +80,15 @@ export function templateVariables(source = '') {
 
   // A path that is the parent of another is an object, not a field
   const all = [...fields].filter(f => !Object.keys(lists).includes(f))
-  const leaves = all.filter(f => !all.some(o => o.startsWith(`${f}.`)))
+  const leaves = all.filter(f => !all.some(o => o.startsWith(`${f}.`)) && !serverFilled(f))
 
   return {
     fields: leaves.sort(),
-    lists: Object.fromEntries(Object.entries(lists).map(([k, v]) => [k, [...v].sort()])),
+    lists: Object.fromEntries(
+      Object.entries(lists)
+        .filter(([k]) => !serverFilled(k))
+        .map(([k, v]) => [k, [...v].sort()]),
+    ),
   }
 }
 

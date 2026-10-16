@@ -137,6 +137,8 @@ func (svc *template) onRender(ctx context.Context, aProps *templateActionProps, 
 		return nil, err
 	}
 
+	variables = withSystemVariables(variables, CurrentSettings)
+
 	p := &renderer.RendererPayload{
 		Template:     svc.getRenderSource(tpl),
 		TemplateType: sourceType(tpl.Type),

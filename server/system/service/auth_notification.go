@@ -3,7 +3,6 @@ package service
 import (
 	"context"
 	"fmt"
-	htpl "html/template"
 	"io/ioutil"
 	"net/url"
 
@@ -105,8 +104,6 @@ func (svc authNotification) send(ctx context.Context, name, sendTo string, paylo
 	}
 
 	// Prepare payload
-	payload["Logo"] = htpl.URL(svc.settings.General.Mail.Logo)
-	payload["BaseURL"] = svc.opt.BaseURL
 	payload["EmailAddress"] = sendTo
 
 	// Render document
