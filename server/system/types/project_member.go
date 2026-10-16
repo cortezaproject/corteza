@@ -107,7 +107,7 @@ var (
 			"customApp", "chatbots", "externalForms", "pwa", "other", "guide",
 		},
 		ProjectStageGovern: {
-			"foundation", "dataGovernance", "dpia", "aiSystems", "riskScenarios", "runtimeEnforcement",
+			"sensitiveData", "dpia", "knowledgeBases", "aiSystems", "riskScenarios", "runtimeEnforcement",
 			"monitoringRules", "residualRisk",
 		},
 		ProjectStageManage: {
@@ -213,6 +213,39 @@ func ValidProjectArea(area string) bool {
 		return false
 	}
 	return !isSection || slices.Contains(sections, section)
+}
+
+// retiredProjectAreas are areas a stored matrix may still name: a section
+// that moved, by the area that now holds it, or one that is gone, by "".
+var retiredProjectAreas = map[string]string{
+	"govern.dataGovernance": "govern.knowledgeBases",
+	"govern.foundation":     "",
+}
+
+// UnmarshalJSON reads a matrix with each retired area under the area that
+// replaced it, its capabilities joined to any that area already holds.
+func (m *ProjectRoleMatrix) UnmarshalJSON(b []byte) error {
+	var raw map[string][]ProjectCapability
+	if err := json.Unmarshal(b, &raw); err != nil {
+		return err
+	}
+	if raw == nil {
+		*m = nil
+		return nil
+	}
+
+	out := make(ProjectRoleMatrix, len(raw))
+	for area, cc := range raw {
+		if to, retired := retiredProjectAreas[area]; retired {
+			if to == "" {
+				continue
+			}
+			area = to
+		}
+		out[area] = append(out[area], cc...)
+	}
+	*m = out
+	return nil
 }
 
 func ParseProjectRoleMatrix(ss []string) (m ProjectRoleMatrix, err error) {

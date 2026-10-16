@@ -121,7 +121,7 @@ import RelationChip from './RelationChip.vue'
 // One field of a module as a row of its table: label and key, kind and
 // Multiple, the module a relation points at or a Select's option labels, the
 // default value, the expression that calculates it, how it must be unique,
-// and its sensitivity level from the Sensitive Data Register — Internal by
+// and its sensitivity level from the Sensitive Data Registry — Internal by
 // default when no entry lists it — which opens that entry's summary. On an
 // editable version the rest of the row opens the field's dialog.
 const props = defineProps({
@@ -129,7 +129,7 @@ const props = defineProps({
   modules: { type: Array, default: () => [] },
   editable: { type: Boolean, default: false },
   uniqueMode: { type: String, default: '' },
-  // The Sensitive Data Register entry that classifies the field, if any.
+  // The Sensitive Data Registry entry that classifies the field, if any.
   sensitivity: { type: Object, default: null },
 })
 

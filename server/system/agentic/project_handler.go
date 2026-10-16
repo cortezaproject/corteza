@@ -382,8 +382,8 @@ func (h *projectHandler) create(ctx context.Context, req mcp.CallToolRequest) (*
 	extra["next"] = fmt.Sprintf(
 		"everything for this project takes projectID %d: members through system_project_member_*, "+
 			"Policies and Risk records through system_project_policy_*, system_project_sensitive_data_*, "+
-			"system_project_risk_framework_* and system_project_risk_scenario_*, Govern › Data Governance's "+
-			"knowledge register, personal data field groups and field classifications through "+
+			"system_project_risk_framework_* and system_project_risk_scenario_*, Govern › Knowledge Bases' "+
+			"knowledge register, and the personal data field groups and field classifications through "+
 			"system_project_knowledge_register_*, system_project_personal_data_* and "+
 			"system_project_field_classification_lookup and _set, and the build through "+
 			"system_project_<kind>_* (module, page, chart, record, knowledge_base, agent, chatbot, taq, workflow, "+

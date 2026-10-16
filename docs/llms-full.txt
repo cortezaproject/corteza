@@ -5358,7 +5358,7 @@ Set which of a version's end-user roles a person holds, or record on their behal
 
 &#x20;Listed under `/api/mcp/project`.
 
-Look up a project's field classifications (Govern › Data Governance) — the sensitivity level the project gives each field of its modules: public, internal, confidential or restricted, the same vocabulary as the sensitive data register (system\_project\_sensitive\_data\_\*). A field with no classification is unclassified and is not listed. Fields are named by their field name within the module; take module IDs from system\_project\_module\_lookup.
+Look up a project's field classifications (edited with the Sensitive Data Registry) — the sensitivity level the project gives each field of its modules: public, internal, confidential or restricted, the same vocabulary as the sensitive data register (system\_project\_sensitive\_data\_\*). A field with no classification is unclassified and is not listed. Fields are named by their field name within the module; take module IDs from system\_project\_module\_lookup.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -5372,7 +5372,7 @@ Look up a project's field classifications (Govern › Data Governance) — the s
 
 &#x20;Listed under `/api/mcp/project`.
 
-Classify one field of a draft project's module (Govern › Data Governance): set its level to public, internal, confidential or restricted — the same vocabulary as the sensitive data register — or send an empty level to leave it unclassified. A field has at most one classification, so this one tool creates, changes and clears it. Name the field by its field name within the module, as system\_project\_module\_lookup lists it; ask the user how sensitive a field is rather than guessing. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft.
+Classify one field of a draft project's module (edited with the Sensitive Data Registry): set its level to public, internal, confidential or restricted — the same vocabulary as the sensitive data register — or send an empty level to leave it unclassified. A field has at most one classification, so this one tool creates, changes and clears it. Name the field by its field name within the module, as system\_project\_module\_lookup lists it; ask the user how sensitive a field is rather than guessing. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -5519,7 +5519,7 @@ Remove an entry from a draft project's knowledge register. The delete is soft, b
 
 &#x20;Listed under `/api/mcp/project`.
 
-Look up a project's knowledge register (Govern › Data Governance) — the governance record of each knowledge base the application retrieves from: the modules it is built on, its provenance, owner, lifecycle status and reviews. Provide 'knowledgeRegisterID' to fetch one entry in full; omit it to list the project's entries in a compact form. This is the governance record, not the Build knowledge base an agent answers from (system\_project\_knowledge\_base\_\*); an entry may be bound to one through 'knowledgeBaseID'.
+Look up a project's knowledge register (Govern › Knowledge Bases) — the governance record of each knowledge base the application retrieves from: the modules it is built on, its provenance, owner, lifecycle status and reviews. Provide 'knowledgeRegisterID' to fetch one entry in full; omit it to list the project's entries in a compact form. This is the governance record, not the Build knowledge base an agent answers from (system\_project\_knowledge\_base\_\*); an entry may be bound to one through 'knowledgeBaseID'.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -5646,7 +5646,7 @@ Replace the capability matrix of one project role: what everyone holding it may 
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `capabilities` | string | Yes | JSON object: area → capabilities. {"setup":\["read"],"context":\["read","edit","request"],"build":\["read","edit","request"],"build.dataLayer":\["read"],"govern":\["read"],"manage":\["read"],"comply":\["read"]}. An area is a stage (setup, context, build, govern, manage, comply) or a section of one ("build.dataLayer"), which otherwise inherits its stage. Sections: setup (members, gates, auth, encryption, aiProviders, infraProviders, clients, cdn, connections, history); context (policies, sensitiveData, riskScenarios); build (dataLayer, connections, automations, agents, roles, permissions, users, pages, customApp, chatbots, externalForms, pwa, other, guide); govern (foundation, dataGovernance, dpia, aiSystems, riskScenarios, runtimeEnforcement, monitoringRules, residualRisk); manage (overview, board, activity, incidents, features, privacy, tasks, reviews, approvals, reports, backlog); comply (euAiAct, iso42001, uk, gdpr). Capabilities: read, edit, request (ask for approval), grant (approve). |
+| `capabilities` | string | Yes | JSON object: area → capabilities. {"setup":\["read"],"context":\["read","edit","request"],"build":\["read","edit","request"],"build.dataLayer":\["read"],"govern":\["read"],"manage":\["read"],"comply":\["read"]}. An area is a stage (setup, context, build, govern, manage, comply) or a section of one ("build.dataLayer"), which otherwise inherits its stage. Sections: setup (members, gates, auth, encryption, aiProviders, infraProviders, clients, cdn, connections, history); context (policies, sensitiveData, riskScenarios); build (dataLayer, connections, automations, agents, roles, permissions, users, pages, customApp, chatbots, externalForms, pwa, other, guide); govern (sensitiveData, dpia, knowledgeBases, aiSystems, riskScenarios, runtimeEnforcement, monitoringRules, residualRisk); manage (overview, board, activity, incidents, features, privacy, tasks, reviews, approvals, reports, backlog); comply (euAiAct, iso42001, uk, gdpr). Capabilities: read, edit, request (ask for approval), grant (approve). |
 | `projectID` | string | Yes | Project ID as a string: any version of the project. Members and role matrices are shared by every version. |
 | `role` | string | Yes | Project role: project-owner, builder, governance-owner, executive-authority or data-protection-officer. organisation-owner is implicit (the organisation's super-admins) and cannot be assigned. |
 
@@ -5937,7 +5937,7 @@ Revoke one capability of one end-user role on one resource of a draft project ve
 
 &#x20;Listed under `/api/mcp/project`.
 
-Add a personal data field group to a draft project (Govern › Data Governance): the fields of this project's modules declared as personal data, with the purposes they are processed for and the lawful basis of each. Ask the user which fields hold personal data and why they are processed rather than inventing it. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft.
+Add a personal data field group to a draft project (edited with the Sensitive Data Registry): the fields of this project's modules declared as personal data, with the purposes they are processed for and the lawful basis of each. Ask the user which fields hold personal data and why they are processed rather than inventing it. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -5961,7 +5961,7 @@ Remove a personal data field group from a draft project. The delete is soft, but
 
 &#x20;Listed under `/api/mcp/project`.
 
-Look up a project's personal data field groups (Govern › Data Governance) — the fields of this project's modules declared as personal data, with the purposes they are processed for. Provide 'personalDataGroupID' to fetch one group in full; omit it to list the project's groups in a compact form. A group names fields, not records: the sensitive data register (system\_project\_sensitive\_data\_\*) is where a kind of data is described.
+Look up a project's personal data field groups (edited with the Sensitive Data Registry) — the fields of this project's modules declared as personal data, with the purposes they are processed for. Provide 'personalDataGroupID' to fetch one group in full; omit it to list the project's groups in a compact form. A group names fields, not records: the sensitive data register (system\_project\_sensitive\_data\_\*) is where a kind of data is described.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |

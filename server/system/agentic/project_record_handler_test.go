@@ -374,7 +374,7 @@ func TestProjectRecordUpdateMergesOntoTheStoredRecord(t *testing.T) {
 		require.Len(t, got.Meta.Reviews, 1)
 		assert.Equal(t, "Accuracy", got.Meta.Reviews[0].Title)
 		assert.Equal(t, "decision-support", got.IntendedUse)
-		assert.Contains(t, out["url"], "/projects/1/govern/dataGovernance")
+		assert.Contains(t, out["url"], "/projects/1/govern/knowledgeBases")
 	})
 
 	t.Run("knowledge register: reviews are read by label and refused outside the vocabulary", func(t *testing.T) {
@@ -412,7 +412,7 @@ func TestProjectRecordUpdateMergesOntoTheStoredRecord(t *testing.T) {
 		assert.Equal(t, []string{"email", "phone"}, got.Meta.Picks[0].Fields)
 		require.Len(t, got.Meta.Purposes, 1)
 		assert.Equal(t, "contract", got.Meta.Purposes[0].Basis)
-		assert.Contains(t, out["url"], "/projects/1/govern/dataGovernance")
+		assert.Contains(t, out["url"], "/projects/1/context/sensitiveData")
 	})
 
 	t.Run("personal data: a basis is read by label and refused outside the vocabulary", func(t *testing.T) {
@@ -460,7 +460,7 @@ func TestProjectRecordUpdateMergesOntoTheStoredRecord(t *testing.T) {
 		assert.Equal(t, "phone", got.FieldName)
 		assert.Equal(t, "internal", got.Level)
 		assert.Equal(t, "phone", out["fieldName"])
-		assert.Contains(t, out["url"], "/projects/1/govern/dataGovernance")
+		assert.Contains(t, out["url"], "/projects/1/context/sensitiveData")
 
 		out, err = reg.call(t, "system_project_field_classification_set", map[string]any{
 			"projectID": pid(draftProjectID), "moduleID": "7", "fieldName": "email", "level": "Confidential",

@@ -1,4 +1,4 @@
-// Sensitive Data Register: vocabulary and the mapping between an API row and
+// Sensitive Data Registry: vocabulary and the mapping between an API row and
 // the flat entry the register edits. Keys are persisted; labels resolve under
 // `project.console.sensitiveData`. A stored value outside these lists is kept
 // and shown as written.

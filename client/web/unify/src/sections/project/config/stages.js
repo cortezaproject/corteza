@@ -122,9 +122,9 @@ export const STAGES = [
     hue: 'indigo',
     nav: 'steps',
     sections: [
-      section('foundation', 'pi-clone', 'indigo'),
-      section('dataGovernance', 'pi-eye-slash', 'teal'),
+      section('sensitiveData', 'pi-eye-slash', 'teal'),
       section('dpia', 'pi-clipboard', 'teal'),
+      section('knowledgeBases', 'pi-book', 'violet'),
       section('aiSystems', 'pi-microchip', 'violet'),
       section('riskScenarios', 'pi-exclamation-triangle', 'red'),
       section('runtimeEnforcement', 'pi-ban', 'rose'),
@@ -197,6 +197,14 @@ export const stageByKey = key =>
   STAGES.find(s => s.key === key) || OUTSIDE.find(s => s.key === key) || null
 
 export const stageIndex = key => STAGES.findIndex(s => s.key === key)
+
+// Sections that moved, by the one that now holds what they did.
+const RETIRED = { govern: { dataGovernance: 'knowledgeBases' } }
+
+// The section an unknown `key` of `stage` lands on: its heir when it moved,
+// else the stage's first.
+export const landingSection = (stage, key) =>
+  RETIRED[stage?.key]?.[key] || stage?.sections[0]?.key || ''
 
 // The sub-item of `section` named `key`, else its first; null when it has none.
 export const subOf = (section, key) =>

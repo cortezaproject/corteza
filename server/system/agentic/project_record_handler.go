@@ -961,7 +961,7 @@ func setKnowledgeReviews(args map[string]any, dst *[]sysTypes.ProjectKnowledgeRe
 }
 
 func knowledgeRegisterLinks(projectID uint64) map[string]string {
-	return map[string]string{"url": weburl.ProjectDataGovernance(projectID)}
+	return map[string]string{"url": weburl.ProjectKnowledgeBases(projectID)}
 }
 
 // --- personal data field groups ---
@@ -1188,7 +1188,7 @@ func setPersonalDataPurposes(args map[string]any, dst *[]sysTypes.ProjectPersona
 }
 
 func personalDataGroupLinks(projectID uint64) map[string]string {
-	return map[string]string{"url": weburl.ProjectDataGovernance(projectID)}
+	return map[string]string{"url": weburl.ProjectSensitiveData(projectID)}
 }
 
 // --- field classifications ---
@@ -1337,7 +1337,7 @@ func liveFieldClassification(ctx context.Context, projectID, moduleID uint64, fi
 }
 
 func fieldClassificationLinks(projectID uint64) map[string]string {
-	return map[string]string{"url": weburl.ProjectDataGovernance(projectID)}
+	return map[string]string{"url": weburl.ProjectSensitiveData(projectID)}
 }
 
 // --- risk scenarios ---

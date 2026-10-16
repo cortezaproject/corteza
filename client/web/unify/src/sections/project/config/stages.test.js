@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { HUES } from '@planetcrust/human-vue'
 import {
   CHANGELOG,
+  landingSection,
   OPERATIONS,
   PUBLISH,
   STAGES,
@@ -65,9 +66,9 @@ describe('STAGES', () => {
     [
       'govern',
       [
-        'foundation',
-        'dataGovernance',
+        'sensitiveData',
         'dpia',
+        'knowledgeBases',
         'aiSystems',
         'riskScenarios',
         'runtimeEnforcement',
@@ -161,5 +162,14 @@ describe('STAGES', () => {
     expect(subOf(s, '').key).toBe('taq')
     expect(subOf(s, 'nope').key).toBe('taq')
     expect(subOf(stageByKey('build').sections[0], 'tree')).toBeNull()
+  })
+})
+
+describe('landingSection', () => {
+  it('sends a section that moved to its heir, anything else to the first', () => {
+    const govern = stageByKey('govern')
+    expect(landingSection(govern, 'dataGovernance')).toBe('knowledgeBases')
+    expect(landingSection(govern, 'foundation')).toBe('sensitiveData')
+    expect(landingSection(stageByKey('build'), 'dataGovernance')).toBe('dataLayer')
   })
 })

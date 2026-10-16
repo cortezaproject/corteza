@@ -1,6 +1,7 @@
 package types
 
 import (
+	"encoding/json"
 	"os"
 	"regexp"
 	"strings"
@@ -90,4 +91,31 @@ func TestProjectStageSectionsMatchTheConsole(t *testing.T) {
 	require.True(t, ValidProjectArea("manage"))
 	require.False(t, ValidProjectArea("context.bogusSection"))
 	require.False(t, ValidProjectArea("publish"))
+}
+
+// TestProjectRoleMatrixReadsRetiredAreas reads a matrix stored before Govern
+// was split: Data Governance's capabilities land on Knowledge Bases, joined to
+// any it already holds, and Foundation's are dropped.
+func TestProjectRoleMatrixReadsRetiredAreas(t *testing.T) {
+	var m ProjectRoleMatrix
+	require.NoError(t, json.Unmarshal([]byte(`{
+		"govern": ["read"],
+		"govern.foundation": ["edit"],
+		"govern.dataGovernance": ["read", "edit"],
+		"govern.knowledgeBases": ["grant"]
+	}`), &m))
+
+	require.NotContains(t, m, "govern.foundation")
+	require.NotContains(t, m, "govern.dataGovernance")
+	norm, err := m.Normalize()
+	require.NoError(t, err)
+	require.Equal(t, ProjectRoleMatrix{
+		"govern":                {ProjectCapabilityRead},
+		"govern.knowledgeBases": {ProjectCapabilityRead, ProjectCapabilityEdit, ProjectCapabilityGrant},
+	}, norm)
+
+	var cfg ProjectConfig
+	require.NoError(t, json.Unmarshal([]byte(`{"roles":{"builder":{"govern.dataGovernance":["edit"]}}}`), &cfg))
+	got, _ := cfg.RoleMatrix(ProjectMemberRoleBuilder)
+	require.True(t, got.Allows("govern.knowledgeBases", ProjectCapabilityEdit))
 }

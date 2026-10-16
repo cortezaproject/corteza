@@ -922,9 +922,9 @@ console:
       endUsersHint: The groups this system acts on or is used by. Vulnerable groups named here carry through to the risk scenarios.
     governance:
       knowledgeBases: Knowledge bases used in this AI system
-      knowledgeBasesText: 'Drawn from Data Governance: any module included in this system that is registered as a knowledge base appears here.'
-      knowledgeBasesEmpty: None of the modules included in this system are registered as a knowledge base. Include that module in this system, or set its module in Govern › Data Governance › Knowledge bases.
-      knowledgeBasesNone: No knowledge bases are declared for this project yet. Add them in Govern › Data Governance › Knowledge bases.
+      knowledgeBasesText: 'Drawn from Govern › Knowledge Bases: any module included in this system that is registered as a knowledge base appears here.'
+      knowledgeBasesEmpty: None of the modules included in this system are registered as a knowledge base. Include that module in this system, or set its module in Govern › Knowledge Bases.
+      knowledgeBasesNone: No knowledge bases are declared for this project yet. Add them in Govern › Knowledge Bases.
       personalData: Personal data used in this AI system
       personalDataText: 'Drawn from Data Governance: personal data fields declared on the modules included in this system.'
       personalDataNone: This project records no personal data. Set it in Govern › Data Governance › Personal data.
@@ -1001,14 +1001,6 @@ console:
       controllerPlaceholder: Who determines the purposes of processing
       processor: Data processor name and address
       processorPlaceholder: Who processes the data on the controller's behalf
-      answers:
-        yes: 'Yes'
-        no: 'No'
-        unanswered: Not recorded yet
-    knowledgeBases:
-      title: Knowledge bases
-      text: The reference material this project retrieves from, and where it comes from.
-      question: Knowledge bases in this project?
       answers:
         yes: 'Yes'
         no: 'No'
@@ -1097,42 +1089,59 @@ console:
       public-task: Public task — Art. 6(1)(e)
       legitimate-interests: Legitimate interests — Art. 6(1)(f)
   knowledgeRegister:
-    new: Add knowledge base
+    new: New knowledge base
+    search: Search knowledge bases…
+    answeredNo: This version is recorded as having no knowledge bases. Adding one here switches that answer to Yes.
+    answerFailed: The knowledge base was saved, but the version could not be marked as having knowledge bases.
     count: 'No knowledge bases | 1 knowledge base | {count} knowledge bases'
-    moduleCount: 'No modules | 1 module | {count} modules'
     reviewCount: 'No reviews | 1 review | {count} reviews'
     empty: No knowledge bases added yet. Record one for every knowledge base this project retrieves from.
     emptyReadOnly: No knowledge bases are recorded on this version.
-    back: All of Data Governance
+    back: All knowledge bases
     untitled: Untitled knowledge base
     delete: Remove knowledge base
     deleteConfirm: Delete this knowledge base record? “{name}” and its reviews will be removed.
     noDocTypes: No document types recorded yet.
     noModules: No modules
     noReviews: No reviews recorded for this knowledge base.
-    thirdPartyChip: Third-party connection
+    thirdPartyChip: 'Third-party · {category}'
+    usedBy: 'Used by 1 AI system | Used by {count} AI systems'
+    notUsed: Not used by an AI system
+    usedByNone: No AI system includes any of this knowledge base's modules yet.
+    usedByNoModule: Pick the modules that hold this knowledge base to see which AI systems use it.
+    noReviewScheduled: No review scheduled
+    holds: 'Holds {types}'
+    from: 'from {source}'
+    nothingRecorded: No document types or provenance recorded yet.
+    updatedOn: 'Updated {day}'
+    createdOn: 'Created {day}'
+    noDates: No dates recorded yet
     addImport: Add an import date
     removeImport: Remove this date
     columns:
       entry: Knowledge base
       modules: Modules used as knowledge base
       reviews: Reviews
+      usedBy: Used by
     cards:
-      source:
-        title: Source
-        text: What the knowledge base is, the modules it is built on and where its material comes from.
+      entry:
+        title: The knowledge base
+        text: What it is, the modules that hold it and where it is in its lifecycle.
       use:
-        title: Use and risk
-        text: How the application relies on it, and whether a third party feeds it.
+        title: Source and use
+        text: What is stored, where it comes from, how the AI uses it, and whether a third party feeds it.
       dates:
         title: Dates
         text: When the material was created, last updated and imported.
       ownership:
-        title: Ownership
-        text: Who is accountable for the material, and under which law and language.
+        title: Ownership and jurisdiction
+        text: Who is accountable for it, and the country, legal domain and languages it covers.
+      usedBy:
+        title: Used by AI systems
+        text: Drawn from Govern › AI Systems — every system whose components include one of this knowledge base's modules.
       reviews:
-        title: Next review
-        text: The reviews planned or done against this knowledge base.
+        title: Notes and reviews
+        text: Anything a reviewer should know, and the reviews planned or done against this knowledge base.
     fields:
       name: Knowledge base name
       status: Lifecycle status
@@ -4182,11 +4191,11 @@ console:
   dataLayer:
     sensitivity:
       byDefault: '{level} · default'
-      fromEntry: 'From the Sensitive Data Register · {name}. Open the entry.'
-      notListed: 'Not in the Sensitive Data Register, so {level} by default. Open the register to classify it.'
+      fromEntry: 'From the Sensitive Data Registry · {name}. Open the entry.'
+      notListed: 'Not in the Sensitive Data Registry, so {level} by default. Open the register to classify it.'
       field: Data Layer field
       readOnly: Read only
-      missTitle: Not in the Sensitive Data Register
+      missTitle: Not in the Sensitive Data Registry
       missSub: No register entry lists this field as a location.
       missText: 'Fields that no register entry lists are treated as {level}. If this field holds sensitive data, add it as a database field location on a register entry and its classification here will follow.'
       none: None recorded
@@ -4464,7 +4473,7 @@ console:
     connections: Connections
     history: MCP sessions
     policies: Policies
-    sensitiveData: Sensitive Data Register
+    sensitiveData: Sensitive Data Registry
     riskScenarios: Risk Registry
     agents: Agents
     dataLayer: Data Layer
@@ -4479,8 +4488,7 @@ console:
     permissions: Permissions
     users: End-users
     guide: End-user guide
-    foundation: Foundation
-    dataGovernance: Data Governance
+    knowledgeBases: Knowledge Bases
     dpia: DPIA
     aiSystems: AI Systems
     runtimeEnforcement: Runtime Enforcement
@@ -4532,8 +4540,7 @@ console:
     permissions: What each end-user role may do in the running application — open it, work with the records in each module, view pages, use agents and chatbots, and run automations. Pick a records capability with the switch, then allow or deny it per role — on every record, or only on the records each person owns — and open a module to hide single fields from a role. Building and changing the application is not granted here.
     users: The people who use this application, and the access role each one holds. A user without a role can sign in and see nothing.
     guide: The written guide for the people who use this project day to day — what each page is for, who may do what, and the steps to follow when something needs a human.
-    foundation: 'The base the rest of the project is configured against: who this organisation is, what it is permitted to run on, its quality management system, and its GDPR position.'
-    dataGovernance: Classify every field by its data sensitivity level so governance and access controls can protect it appropriately.
+    knowledgeBases: Every body of reference material this project's AI retrieves from — what it holds, where it comes from, how it is used, who owns it and when it is reviewed. The same records appear on each AI system built on their modules.
     dpia: A Data Protection Impact Assessment covers one processing operation under GDPR Art. 35 — a named set of this project's resources that together process personal data for one purpose. Unlike an AI System, a process does not need to contain an AI Agent. Classify each process to see whether a DPIA is required.
     aiSystems: An AI System is the unit the EU AI Act regulates — a named set of this project's resources that work together for one intended purpose. Define them here before documenting each one.
     runtimeEnforcement: A runtime enforcement inspects every agentic turn before it reaches the screen and blocks or rephrases what its blacklist matches, logging every hit for the monitoring rules.

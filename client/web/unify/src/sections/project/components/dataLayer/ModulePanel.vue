@@ -247,7 +247,7 @@ const props = defineProps({
   project: { type: Object, required: true },
   editable: { type: Boolean, default: false },
   members: { type: Array, default: () => [] },
-  // The project's Sensitive Data Register entries, which classify its fields.
+  // The project's Sensitive Data Registry entries, which classify its fields.
   sensitiveData: { type: Array, default: () => [] },
 })
 

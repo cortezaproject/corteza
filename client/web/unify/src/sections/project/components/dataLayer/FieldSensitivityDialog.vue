@@ -133,7 +133,7 @@ import { formatDay } from '../../utils/time'
 import { isFieldLocation, LEVEL_TONE } from '../../config/sensitiveData'
 import StatusPill from '../StatusPill.vue'
 
-// Read-only summary of the Sensitive Data Register entry that classifies a
+// Read-only summary of the Sensitive Data Registry entry that classifies a
 // Data Layer field: its facts and every place it appears, this field
 // marked, with a way through to the entry. A field no entry lists says it
 // is Internal by default and leads to the register.

@@ -108,7 +108,7 @@ func (svc *projectSensitiveData) Create(ctx context.Context, new *types.ProjectS
 		if err = svc.checkScope(ctx, scope.CapWrite); err != nil {
 			return err
 		}
-		if !svc.ac.CanCreateProjectSensitiveData(ctx) && !svc.ac.CanEditSectionInProject(ctx, new.ProjectID, "context.sensitiveData") {
+		if !svc.ac.CanCreateProjectSensitiveData(ctx) && !svc.ac.CanEditSectionInProject(ctx, new.ProjectID, "context.sensitiveData", "govern.sensitiveData") {
 			return ProjectSensitiveDataErrNotAllowedToCreate()
 		}
 

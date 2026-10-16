@@ -169,7 +169,7 @@ import {
 import { rolesHeldBy, waitsOn } from '../config/approvals'
 import { stageSignoff } from '../config/gates'
 import { projectIcon, projectTile } from '../config/projects'
-import { STAGES, stageByKey, subOf } from '../config/stages'
+import { landingSection, STAGES, stageByKey, subOf } from '../config/stages'
 import {
   landingFor,
   operationsVersion,
@@ -380,7 +380,8 @@ watch(
 )
 
 // Normalise the route: no stage → the landing, once the chain's versions are
-// known; unknown stage → setup; no section → the first one.
+// known; unknown stage → setup; no section → the first one, and a section
+// that moved → the one that holds it now.
 watch(
   [stageKey, stage, section, project, loadedId],
   () => {
@@ -391,7 +392,8 @@ watch(
       return landing && go(landing.stage, undefined, true, landing.id)
     }
     if (!stage.value) return go('setup', undefined, true)
-    if (!section.value) return go(stage.value.key, stage.value.sections[0].key, true)
+    if (!section.value)
+      return go(stage.value.key, landingSection(stage.value, sectionKey.value), true)
   },
   { immediate: true },
 )

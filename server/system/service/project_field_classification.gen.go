@@ -108,7 +108,7 @@ func (svc *projectFieldClassification) Create(ctx context.Context, new *types.Pr
 		if err = svc.checkScope(ctx, scope.CapWrite); err != nil {
 			return err
 		}
-		if !svc.ac.CanCreateProjectFieldClassification(ctx) && !svc.ac.CanEditSectionInProject(ctx, new.ProjectID, "govern.dataGovernance") {
+		if !svc.ac.CanCreateProjectFieldClassification(ctx) && !svc.ac.CanEditSectionInProject(ctx, new.ProjectID, "context.sensitiveData", "govern.sensitiveData") {
 			return ProjectFieldClassificationErrNotAllowedToCreate()
 		}
 

@@ -263,7 +263,7 @@ func (h *projectHandler) registerKnowledgeRegisterTools() {
 	h.reg.RegisterTool(
 		mcp.NewTool("system_project_knowledge_register_lookup",
 			mcp.WithDescription(
-				"Look up a project's knowledge register (Govern › Data Governance) — the governance record of each "+
+				"Look up a project's knowledge register (Govern › Knowledge Bases) — the governance record of each "+
 					"knowledge base the application retrieves from: the modules it is built on, its provenance, "+
 					"owner, lifecycle status and reviews. Provide 'knowledgeRegisterID' to fetch one entry in full; "+
 					"omit it to list the project's entries in a compact form. This is the governance record, not "+
@@ -384,7 +384,7 @@ func (h *projectHandler) registerPersonalDataTools() {
 	h.reg.RegisterTool(
 		mcp.NewTool("system_project_personal_data_lookup",
 			mcp.WithDescription(
-				"Look up a project's personal data field groups (Govern › Data Governance) — the fields of this "+
+				"Look up a project's personal data field groups (edited with the Sensitive Data Registry) — the fields of this "+
 					"project's modules declared as personal data, with the purposes they are processed for. "+
 					"Provide 'personalDataGroupID' to fetch one group in full; omit it to list the project's "+
 					"groups in a compact form. A group names fields, not records: the sensitive data register "+
@@ -405,7 +405,7 @@ func (h *projectHandler) registerPersonalDataTools() {
 	h.reg.RegisterTool(
 		mcp.NewTool("system_project_personal_data_create",
 			mcp.WithDescription(
-				"Add a personal data field group to a draft project (Govern › Data Governance): the fields of this "+
+				"Add a personal data field group to a draft project (edited with the Sensitive Data Registry): the fields of this "+
 					"project's modules declared as personal data, with the purposes they are processed for and the "+
 					"lawful basis of each. Ask the user which fields hold personal data and why they are processed "+
 					"rather than inventing it."+draftRuleNote,
@@ -460,7 +460,7 @@ func (h *projectHandler) registerFieldClassificationTools() {
 	h.reg.RegisterTool(
 		mcp.NewTool("system_project_field_classification_lookup",
 			mcp.WithDescription(
-				"Look up a project's field classifications (Govern › Data Governance) — the sensitivity level the "+
+				"Look up a project's field classifications (edited with the Sensitive Data Registry) — the sensitivity level the "+
 					"project gives each field of its modules: public, internal, confidential or restricted, the same "+
 					"vocabulary as the sensitive data register (system_project_sensitive_data_*). A field with no "+
 					"classification is unclassified and is not listed. Fields are named by their field name within "+
@@ -481,7 +481,7 @@ func (h *projectHandler) registerFieldClassificationTools() {
 	h.reg.RegisterTool(
 		mcp.NewTool("system_project_field_classification_set",
 			mcp.WithDescription(
-				"Classify one field of a draft project's module (Govern › Data Governance): set its level to "+
+				"Classify one field of a draft project's module (edited with the Sensitive Data Registry): set its level to "+
 					"public, internal, confidential or restricted — the same vocabulary as the sensitive data "+
 					"register — or send an empty level to leave it unclassified. A field has at most one "+
 					"classification, so this one tool creates, changes and clears it. Name the field by its field "+

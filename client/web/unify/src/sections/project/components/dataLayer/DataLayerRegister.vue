@@ -280,7 +280,7 @@ const hasNamespace = computed(() => !!namespaceID.value && namespaceID.value !==
 
 const modules = ref([])
 
-// The Sensitive Data Register, which classifies each module's fields. A
+// The Sensitive Data Registry, which classifies each module's fields. A
 // register that cannot be read leaves every field at its default.
 const sensitiveData = useRecords(toRef(props, 'project'), {
   list: 'projectSensitiveDataList',

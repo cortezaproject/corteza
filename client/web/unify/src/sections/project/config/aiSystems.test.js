@@ -15,6 +15,7 @@ import {
   knowledgeBasesOf,
   parseEntry,
   pickableNodes,
+  systemsUsingModules,
 } from './aiSystems'
 
 const row = {
@@ -141,5 +142,22 @@ describe('AI system entries', () => {
     const entries = ['corteza::compose:module/9/20', 'corteza::system:knowledge-base/71']
     expect(knowledgeBasesOf(entries, [help, desk])).toEqual([{ ...help, modules: ['20'] }])
     expect(knowledgeBasesOf(['corteza::system:agent/30'], [help, desk])).toEqual([])
+  })
+})
+
+describe('systemsUsingModules', () => {
+  it('finds the systems built on any of the modules', () => {
+    const triage = {
+      id: '1',
+      entries: ['corteza::compose:module/9/20', 'corteza::system:agent/30'],
+    }
+    const desk = { id: '2', entries: ['corteza::compose:module/21'] }
+    const bare = { id: '3', entries: ['corteza::system:agent/30'] }
+    expect(systemsUsingModules([triage, desk, bare], ['20', '21']).map(s => s.id)).toEqual([
+      '1',
+      '2',
+    ])
+    expect(systemsUsingModules([triage, desk, bare], ['22'])).toEqual([])
+    expect(systemsUsingModules([triage], [])).toEqual([])
   })
 })

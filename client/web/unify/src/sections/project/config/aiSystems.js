@@ -182,6 +182,13 @@ export const knowledgeBasesOf = (entries, knowledgeBases) => {
 
 // A knowledge base row as the API returns it, with the ids of every module it
 // indexes across its namespaces.
+// The AI systems built on any of the modules `ids`: those a knowledge base
+// held in those modules reaches.
+export const systemsUsingModules = (systems, ids) => {
+  const held = new Set(ids)
+  return systems.filter(s => moduleIDs(s.entries).some(id => held.has(id)))
+}
+
 export const knowledgeBaseFromApi = raw => ({
   id: String(raw.knowledgeBaseID),
   name: raw.title || raw.handle || String(raw.knowledgeBaseID),

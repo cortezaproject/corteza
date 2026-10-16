@@ -108,7 +108,7 @@ var baseMarkers = []baseMarker{
 	// Govern › AI Systems was editable in a role's matrix but by nobody below
 	// an organisation admin.
 	{"AI system section editor", "project-context-editor", "corteza::system:project-ai-system/*", "resources.manage"},
-	// Govern › Data Governance's knowledge register shipped after the grants
+	// The knowledge register shipped after the grants
 	// above were marked.
 	{"knowledge register section editor", "project-context-editor", "corteza::system:project-knowledge-register/*", "update"},
 	{"personal data section editor", "project-context-editor", "corteza::system:project-personal-data-group/*", "update"},

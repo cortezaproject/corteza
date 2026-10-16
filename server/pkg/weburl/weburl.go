@@ -179,10 +179,10 @@ func ProjectSensitiveData(projectID uint64) string {
 	return idPath(projectID, "/projects/%d/context/sensitiveData")
 }
 
-// ProjectDataGovernance is the project's Data Governance section, in its
-// Govern stage: the knowledge register among them.
-func ProjectDataGovernance(projectID uint64) string {
-	return idPath(projectID, "/projects/%d/govern/dataGovernance")
+// ProjectKnowledgeBases is the project's knowledge register, in its Govern
+// stage.
+func ProjectKnowledgeBases(projectID uint64) string {
+	return idPath(projectID, "/projects/%d/govern/knowledgeBases")
 }
 
 // ProjectRiskScenarios is the project's risk scenarios and the frameworks they

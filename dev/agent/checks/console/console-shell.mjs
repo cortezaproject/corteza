@@ -99,7 +99,7 @@ drive('stage and section clicks route the pane', async page => {
   await page.click('[data-test-id="stage-govern"]', {
     until: '[data-test-id="section-residualRisk"]',
   })
-  expectPath(page, `${base}/govern/foundation`)
+  expectPath(page, `${base}/govern/sensitiveData`)
   await page.click('[data-test-id="section-residualRisk"]')
   expectPath(page, `${base}/govern/residualRisk`)
   check(
@@ -194,21 +194,21 @@ drive('nav: Build opens on Data Layer and lists the design order', async page =>
   check('build nav in design order', JSON.stringify(keys) === JSON.stringify(want), keys.join())
 })
 
-drive('v4 nav: Govern lists DPIA third', async page => {
+drive('nav: Govern lists the design order', async page => {
   const { projectID } = state()
-  await page.open(`${P}/${projectID}/govern/foundation`, { until: '[data-test-id="section-dpia"]' })
+  await page.open(`${P}/${projectID}/govern/sensitiveData`, { until: '[data-test-id="section-dpia"]' })
   const keys = await navKeys(page)
   const want = [
-    'foundation',
-    'dataGovernance',
+    'sensitiveData',
     'dpia',
+    'knowledgeBases',
     'aiSystems',
     'riskScenarios',
     'runtimeEnforcement',
     'monitoringRules',
     'residualRisk',
   ]
-  check('govern nav in v4 order', JSON.stringify(keys) === JSON.stringify(want), keys.join())
+  check('govern nav in design order', JSON.stringify(keys) === JSON.stringify(want), keys.join())
   await page.click('[data-test-id="section-dpia"]')
   expectPath(page, `${P}/${projectID}/govern/dpia`)
   check('DPIA pane titled', (await page.text('[data-test-id="section-pane"] h2')) === 'DPIA')

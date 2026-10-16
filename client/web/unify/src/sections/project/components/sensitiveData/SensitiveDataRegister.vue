@@ -545,7 +545,7 @@ import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import TagInput from '../shared/TagInput.vue'
 import StatusPill from '../StatusPill.vue'
 
-// Policies and Risk › Sensitive Data Register: one entry per kind of
+// Policies and Risk › Sensitive Data Registry, shown under Govern too: one entry per kind of
 // sensitive data the project touches, as cards or a list, filtered by
 // category, status and level; an entry opens in three parts — the entry itself, every place
 // it appears, and how it is handled. The explainer above the list stands in
@@ -558,9 +558,11 @@ const props = defineProps({
   view: { type: String, default: 'cards' },
 })
 
-// Writable on a draft by a role whose matrix allows edit here.
-const mayEdit = useAreaCapability(() => props.project, 'context.sensitiveData', 'edit')
-const editable = computed(() => props.editable && mayEdit.value)
+// Writable on a draft by a role whose matrix allows edit on either section the
+// register is shown in.
+const mayEditContext = useAreaCapability(() => props.project, 'context.sensitiveData', 'edit')
+const mayEditGovern = useAreaCapability(() => props.project, 'govern.sensitiveData', 'edit')
+const editable = computed(() => props.editable && (mayEditContext.value || mayEditGovern.value))
 
 const { CCard, CCardGrid, CEmptyState, CPill } = components
 const { t, te, locale } = useI18n()

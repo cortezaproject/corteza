@@ -6,9 +6,13 @@ const riskScenarios = defineAsyncComponent(
   () => import('../components/risk/RiskScenarioRegister.vue'),
 )
 
+const sensitiveData = defineAsyncComponent(
+  () => import('../components/sensitiveData/SensitiveDataRegister.vue'),
+)
+
 // Built section bodies, by stage and section key. A section missing here
-// renders its placeholder. Govern › Risk Scenarios is the same register as
-// Policies and Risk › Risk Scenarios.
+// renders its placeholder. Govern's Risk Scenarios and Sensitive Data
+// Registry are the same registers as Policies and Risk's.
 const BODIES = {
   setup: {
     members: defineAsyncComponent(() => import('../components/roles/RoleRegister.vue')),
@@ -19,9 +23,7 @@ const BODIES = {
   },
   context: {
     policies: defineAsyncComponent(() => import('../components/policies/PolicyRegister.vue')),
-    sensitiveData: defineAsyncComponent(
-      () => import('../components/sensitiveData/SensitiveDataRegister.vue'),
-    ),
+    sensitiveData,
     riskScenarios,
   },
   build: {
@@ -43,8 +45,9 @@ const BODIES = {
     customApp: defineAsyncComponent(() => import('../components/customApps/CustomAppRegister.vue')),
   },
   govern: {
-    dataGovernance: defineAsyncComponent(
-      () => import('../components/dataGovernance/DataGovernanceSection.vue'),
+    sensitiveData,
+    knowledgeBases: defineAsyncComponent(
+      () => import('../components/knowledgeBases/KnowledgeBaseRegister.vue'),
     ),
     aiSystems: defineAsyncComponent(() => import('../components/aiSystems/AiSystemRegister.vue')),
     riskScenarios,
@@ -66,7 +69,7 @@ const VIEWS = {
   setup: ['members', 'connections'],
   context: ['policies', 'sensitiveData', 'riskScenarios'],
   build: ['dataLayer', 'automations', 'agents', 'chatbots', 'roles', 'users'],
-  govern: ['dataGovernance', 'aiSystems', 'riskScenarios'],
+  govern: ['sensitiveData', 'knowledgeBases', 'aiSystems', 'riskScenarios'],
   manage: ['approvals'],
   operations: ['approvals'],
 }

@@ -131,7 +131,7 @@ project_sensitive_data: {
 		genAccessController: true
 
 		// Editors of its section write it in a project draft.
-		projectSections: ["context.sensitiveData"]
+		projectSections: ["context.sensitiveData", "govern.sensitiveData"]
 
 		// project-state lock: block writes unless the owning project is a draft
 		guard: true

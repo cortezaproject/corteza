@@ -157,8 +157,8 @@ project_knowledge_register: {
 		extraServices:       false
 		genAccessController: true
 
-		// Editors of Govern › Data Governance write it in a project draft.
-		projectSections: ["govern.dataGovernance"]
+		// Editors of Govern › Knowledge Bases write it in a project draft.
+		projectSections: ["govern.knowledgeBases"]
 
 		// project-state lock: block writes unless the owning project is a draft
 		guard: true

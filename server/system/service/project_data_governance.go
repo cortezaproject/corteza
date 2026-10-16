@@ -25,7 +25,7 @@ func (svc *project) SetDataGovernance(ctx context.Context, projectID uint64, ans
 		if err != nil {
 			return nil, err
 		}
-		if !acc.Can(types.ProjectStageGovern+".dataGovernance", types.ProjectCapabilityEdit) {
+		if !acc.Can(types.ProjectStageGovern+".knowledgeBases", types.ProjectCapabilityEdit) {
 			return nil, ProjectErrNotAllowedToEditDataGovernance(aProps)
 		}
 

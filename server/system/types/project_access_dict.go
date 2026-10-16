@@ -22,16 +22,18 @@ func (r ProjectFriaScenario) Dict() map[string]interface{} {
 }
 
 // The console sections each governance kind is edited in; edit on any of
-// them lets a project role write it. Risk scenarios are one register, shown
-// under Policies and Risk and under Govern.
+// them lets a project role write it. Risk scenarios and the sensitive data
+// register are one register each, shown under Policies and Risk and under
+// Govern; personal data groups and field classifications are edited where
+// the sensitive data register is.
 var (
 	ProjectPolicySections              = []string{"context.policies"}
-	ProjectSensitiveDataSections       = []string{"context.sensitiveData"}
+	ProjectSensitiveDataSections       = []string{"context.sensitiveData", "govern.sensitiveData"}
 	ProjectRiskSections                = []string{"context.riskScenarios", "govern.riskScenarios"}
 	ProjectAiSystemSections            = []string{"govern.aiSystems"}
-	ProjectKnowledgeRegisterSections   = []string{"govern.dataGovernance"}
-	ProjectPersonalDataGroupSections   = []string{"govern.dataGovernance"}
-	ProjectFieldClassificationSections = []string{"govern.dataGovernance"}
+	ProjectKnowledgeRegisterSections   = []string{"govern.knowledgeBases"}
+	ProjectPersonalDataGroupSections   = []string{"context.sensitiveData", "govern.sensitiveData"}
+	ProjectFieldClassificationSections = []string{"context.sensitiveData", "govern.sensitiveData"}
 )
 
 func (r ProjectFieldClassification) Dict() map[string]interface{} {

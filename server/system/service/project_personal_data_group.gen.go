@@ -108,7 +108,7 @@ func (svc *projectPersonalDataGroup) Create(ctx context.Context, new *types.Proj
 		if err = svc.checkScope(ctx, scope.CapWrite); err != nil {
 			return err
 		}
-		if !svc.ac.CanCreateProjectPersonalDataGroup(ctx) && !svc.ac.CanEditSectionInProject(ctx, new.ProjectID, "govern.dataGovernance") {
+		if !svc.ac.CanCreateProjectPersonalDataGroup(ctx) && !svc.ac.CanEditSectionInProject(ctx, new.ProjectID, "context.sensitiveData", "govern.sensitiveData") {
 			return ProjectPersonalDataGroupErrNotAllowedToCreate()
 		}
 

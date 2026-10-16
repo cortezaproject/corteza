@@ -108,7 +108,7 @@ func (svc *projectKnowledgeRegister) Create(ctx context.Context, new *types.Proj
 		if err = svc.checkScope(ctx, scope.CapWrite); err != nil {
 			return err
 		}
-		if !svc.ac.CanCreateProjectKnowledgeRegister(ctx) && !svc.ac.CanEditSectionInProject(ctx, new.ProjectID, "govern.dataGovernance") {
+		if !svc.ac.CanCreateProjectKnowledgeRegister(ctx) && !svc.ac.CanEditSectionInProject(ctx, new.ProjectID, "govern.knowledgeBases") {
 			return ProjectKnowledgeRegisterErrNotAllowedToCreate()
 		}
 

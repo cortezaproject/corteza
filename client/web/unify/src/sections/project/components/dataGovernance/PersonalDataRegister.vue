@@ -509,7 +509,7 @@ import PanelHeader from '../shared/PanelHeader.vue'
 import PanelMissing from '../shared/PanelMissing.vue'
 import PartHeading from '../shared/PartHeading.vue'
 import StatusPill from '../StatusPill.vue'
-import YesNo from './YesNo.vue'
+import YesNo from '../shared/YesNo.vue'
 
 // Govern › Data Governance › Personal data: whether the version collects
 // personal data, under whose responsibility, and the field groups that say

@@ -103,8 +103,8 @@ project_personal_data_group: {
 		extraServices:       false
 		genAccessController: true
 
-		// Editors of Govern › Data Governance write it in a project draft.
-		projectSections: ["govern.dataGovernance"]
+		// Editors of the sensitive data register write it in a project draft.
+		projectSections: ["context.sensitiveData", "govern.sensitiveData"]
 
 		// project-state lock: block writes unless the owning project is a draft
 		guard: true
