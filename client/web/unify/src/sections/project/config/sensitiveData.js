@@ -240,3 +240,19 @@ export const fieldSensitivity = (entries, module, field) =>
       (best, e) => (!best || SD_LEVELS.indexOf(e.level) > SD_LEVELS.indexOf(best.level) ? e : best),
       null,
     )
+
+// The register entries an AI system holds: those with a location in one of
+// its components — a database field of one of its modules (`modules`, each
+// { id, name, handle }), or any other location whose component names one of
+// its agents or connections (`names`).
+export const entriesInSystem = (entries, { modules = [], names = [] } = {}) => {
+  const ids = new Set(modules.map(m => String(m.id)))
+  const named = new Set(names.map(norm).filter(Boolean))
+  const inSystem = l => {
+    if (norm(l.kind) !== 'databasefield') return named.has(norm(l.place))
+    if (l.moduleID) return ids.has(l.moduleID)
+    const place = norm(String(l.place || '').replace(/\s*module\s*$/i, ''))
+    return !!place && modules.some(m => [m.name, m.handle].some(v => norm(v) === place))
+  }
+  return entries.filter(e => e.locations.some(inSystem))
+}

@@ -669,9 +669,7 @@ console:
     componentsIncluded: 'No components included | 1 component included | {count} components included'
     tags:
       knowledgeBases: 'No knowledge bases | 1 knowledge base | {count} knowledge bases'
-      knowledgeBasesNotRecorded: Knowledge bases not recorded yet
-      personalData: 'No personal data | 1 personal data field | {count} personal data fields'
-      personalDataNotRecorded: Personal data not recorded yet
+      personalData: 'No sensitive data | 1 sensitive data entry | {count} sensitive data entries'
     define:
       title: Define an AI system
       text: One intended purpose per system. Split anything that serves two.
@@ -925,13 +923,11 @@ console:
       knowledgeBasesText: 'Drawn from Govern › Knowledge Bases: any module included in this system that is registered as a knowledge base appears here.'
       knowledgeBasesEmpty: None of the modules included in this system are registered as a knowledge base. Include that module in this system, or set its module in Govern › Knowledge Bases.
       knowledgeBasesNone: No knowledge bases are declared for this project yet. Add them in Govern › Knowledge Bases.
-      personalData: Personal data used in this AI system
-      personalDataText: 'Drawn from Data Governance: personal data fields declared on the modules included in this system.'
-      personalDataNone: This project records no personal data. Set it in Govern › Data Governance › Personal data.
-      personalDataEmpty: None of the modules included in this system carry declared personal data fields. Add them in Govern › Data Governance › Personal data fields.
+      personalData: Sensitive data in this AI system
+      personalDataText: 'Drawn from the Sensitive Data Registry: every entry recorded as appearing in a module, agent, chatbot or connection this system includes.'
+      personalDataNone: The Sensitive Data Registry holds no entries yet. Add them in Policies and Risk › Sensitive Data Registry.
+      personalDataEmpty: No Sensitive Data Registry entry is recorded as appearing in this system's components. Add the place on the entry, under Where it appears.
       fieldCount: 'No fields | 1 field | {count} fields'
-      purposes: 'Purposes: {list}'
-      noPurposes: No purposes declared
       linked: Governance data linked
       unlinked: No governance data linked yet
     picker:

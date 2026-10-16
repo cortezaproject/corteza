@@ -3,6 +3,7 @@ import {
   blankEntry,
   blankLocation,
   categoryIcon,
+  entriesInSystem,
   fieldSensitivity,
   isFieldLocation,
   locationKindIcon,
@@ -185,5 +186,31 @@ describe('fieldSensitivity', () => {
     ]
     expect(fieldSensitivity(entries, module, field).id).toBe('2')
     expect(fieldSensitivity(entries, module, { name: 'name', label: 'Name' })).toBe(null)
+  })
+})
+
+describe('entriesInSystem', () => {
+  const at = (kind, place, extra = {}) => ({ kind, place, field: '', ...extra })
+  const entry = (id, ...locations) => ({ ...blankEntry(), id, locations })
+  const entries = [
+    entry('picked', at('database-field', 'Old name', { moduleID: '7', field: 'email' })),
+    entry('typed', at('database-field', 'Ticket module', { field: 'body' })),
+    entry('prompt', at('prompt', 'Triage assistant')),
+    entry('elsewhere', at('database-field', 'Invoice', { moduleID: '9' }), at('log', 'Nginx')),
+  ]
+
+  it('keeps the entries located in the system modules, agents and connections', () => {
+    const system = {
+      modules: [
+        { id: '7', name: 'Customer', handle: 'customer' },
+        { id: '8', name: 'Ticket', handle: 'ticket' },
+      ],
+      names: ['Triage assistant'],
+    }
+    expect(entriesInSystem(entries, system).map(e => e.id)).toEqual(['picked', 'typed', 'prompt'])
+  })
+
+  it('keeps none for a system with no components', () => {
+    expect(entriesInSystem(entries)).toEqual([])
   })
 })

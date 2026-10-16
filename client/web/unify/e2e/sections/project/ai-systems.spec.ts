@@ -80,12 +80,8 @@ test.describe.serial('an AI system defined in a project', () => {
         meta: {},
       })
       moduleID = module.moduleID
-      // The knowledge register, once the draft declares knowledge bases, is
-      // what the AI system's card draws from.
-      await call(page, '$SystemAPI', 'projectSetDataGovernance', {
-        projectID,
-        dataGovernance: { knowledgeBases: 'yes' },
-      })
+      // The knowledge register and the Sensitive Data Registry are what the
+      // AI system's cards draw from.
       await call(page, '$SystemAPI', 'projectKnowledgeRegisterCreate', {
         projectID,
         name: 'Support help centre',
@@ -99,6 +95,24 @@ test.describe.serial('an AI system defined in a project', () => {
         meta: { short: 'Support triage assistant' },
       })
       agentID = agent.agentID
+
+      await call(page, '$SystemAPI', 'projectSensitiveDataCreate', {
+        projectID,
+        name: 'Ticket text',
+        category: 'personal',
+        level: 'confidential',
+        purpose: 'Answering the customer',
+        locations: [
+          { id: 'l1', kind: 'database-field', place: 'Ticket', moduleID, field: 'subject' },
+        ],
+      })
+      await call(page, '$SystemAPI', 'projectSensitiveDataCreate', {
+        projectID,
+        name: 'Triage prompts',
+        category: 'personal',
+        level: 'internal',
+        locations: [{ id: 'l2', kind: 'prompt', place: 'Support triage assistant' }],
+      })
 
       const groups = await call(page, '$SystemAPI', 'userGroupList', { limit: 1 })
       for (const [email, role] of [
@@ -142,15 +156,23 @@ test.describe.serial('an AI system defined in a project', () => {
     await expect(byTestId(page, 'ais-panel-no-agent')).toBeVisible()
 
     // The knowledge-base card follows the modules picked: the module the
-    // register entry is built on brings it in, with that module named.
+    // register entry is built on brings it in, with that module named. The
+    // sensitive data card brings in each Registry entry recorded as appearing
+    // in a component picked: a field of the module, a prompt of the agent.
     await expect(byTestId(page, 'ais-governance-knowledgeBases-count')).toHaveText('0')
+    await expect(byTestId(page, 'ais-governance-personalData-count')).toHaveText('0')
     await byTestId(page, `ais-picker-item-module-${moduleID}`).click()
     await expect(byTestId(page, 'ais-governance-knowledgeBases-count')).toHaveText('1')
     await expect(byTestId(page, 'ais-governance-knowledgeBases')).toContainText(
       'Support help centre',
     )
     await expect(byTestId(page, 'ais-governance-knowledgeBases')).toContainText('Ticket')
+    await expect(byTestId(page, 'ais-governance-personalData-count')).toHaveText('1')
+    await expect(byTestId(page, 'ais-governance-personalData')).toContainText('Ticket text')
+    await expect(byTestId(page, 'ais-governance-personalData')).toContainText('Confidential')
     await byTestId(page, `ais-picker-item-agent-${agentID}`).click()
+    await expect(byTestId(page, 'ais-governance-personalData-count')).toHaveText('2')
+    await expect(byTestId(page, 'ais-governance-personalData')).toContainText('Triage prompts')
     await expect(byTestId(page, 'ais-panel-no-agent')).toHaveCount(0)
     await expect(byTestId(page, 'ais-picker-count')).toContainText('2 of 2')
 

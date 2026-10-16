@@ -110,8 +110,8 @@
             {{ knowledgeBasesLine(s) }}
           </CPill>
           <CPill
-            :tone="personalFieldCount(s) ? 'teal' : 'neutral'"
-            :icon="personalFieldCount(s) ? 'pi pi-shield' : 'pi pi-minus'"
+            :tone="personalOn(s).length ? 'teal' : 'neutral'"
+            :icon="personalOn(s).length ? 'pi pi-shield' : 'pi pi-minus'"
             :data-test-id="`ais-pd-${s.id}`"
           >
             {{ personalDataLine(s) }}
@@ -242,26 +242,14 @@
             :text="$t('project.console.aiSystems.governance.personalDataText')"
             :empty-text="
               $t(
-                `project.console.aiSystems.governance.${personalDataCollected ? 'personalDataEmpty' : 'personalDataNone'}`,
+                `project.console.aiSystems.governance.${sensitiveEntries.length ? 'personalDataEmpty' : 'personalDataNone'}`,
               )
             "
             icon="pi pi-shield"
             hue="teal"
             :items="usedPersonalData"
-            :count="usedPersonalData.reduce((n, m) => n + m.fields.length, 0)"
             test-id="ais-governance-personalData"
-          >
-            <template #item="{ item }">
-              <ModuleFields
-                :module="item.module"
-                :fields="item.fields"
-                :test-id="`ais-pd-${item.id}`"
-              />
-              <div class="mt-1.5 text-xs text-muted-color whitespace-normal break-words">
-                {{ item.detail }}
-              </div>
-            </template>
-          </GovernanceCard>
+          />
         </div>
       </template>
 
@@ -408,14 +396,8 @@
 import { components, hue, useConfirmDelete } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { namedFields } from '../../config/dataLayer'
+import { entriesInSystem, LEVEL_TONE, sensitiveDataFromApi } from '../../config/sensitiveData'
 import {
-  personalDataAnswers,
-  personalDataGroupFromApi,
-  personalDataOn,
-} from '../../config/personalData'
-import {
-  knowledgeBasesAnswer,
   knowledgeRegisterFromApi,
   STATUS_TONE as KR_STATUS_TONE,
 } from '../../config/knowledgeRegister'
@@ -455,7 +437,6 @@ import ClassificationTab from './ClassificationTab.vue'
 import ComponentPicker from './ComponentPicker.vue'
 import DocumentationTab from './DocumentationTab.vue'
 import GovernanceCard from './GovernanceCard.vue'
-import ModuleFields from '../shared/ModuleFields.vue'
 
 // Govern › AI Systems: the project's AI systems as cards or a list, each the
 // set of this project's resources that serve one intended purpose. One opens
@@ -531,29 +512,23 @@ const loadRegister = async () => {
   registerEntries.value = (set || []).map(knowledgeRegisterFromApi)
 }
 
-// Whether the version has answered that it retrieves from knowledge bases;
-// until it has, nothing is "declared" whatever the register holds.
-const knowledgeBasesDeclared = computed(() => knowledgeBasesAnswer(props.project) === 'yes')
+// Whether the project records any knowledge base at all.
+const knowledgeBasesDeclared = computed(() => registerEntries.value.length > 0)
 
-// The Data Governance field groups: the module fields declared as personal
-// data, matched to a system by the modules it includes.
-const personalGroups = ref([])
-const loadPersonalData = async () => {
-  const { set = [] } = await $SystemAPI.projectPersonalDataGroupList({
+// The Sensitive Data Registry, matched to a system by where each entry's data
+// appears among the system's components.
+const sensitiveEntries = ref([])
+const loadSensitiveData = async () => {
+  const { set = [] } = await $SystemAPI.projectSensitiveDataList({
     projectID: projectID.value,
     limit: 500,
   })
-  personalGroups.value = (set || []).map(personalDataGroupFromApi)
+  sensitiveEntries.value = (set || []).map(sensitiveDataFromApi)
 }
 
 // The project's modules with their fields, for the module chips and field
 // chips the governance cards show.
 const { load: loadModules, moduleOf } = useProjectModules(toRef(props, 'project'))
-
-// Whether the version has answered that it collects personal data.
-const personalDataCollected = computed(
-  () => personalDataAnswers(props.project).personalData === 'yes',
-)
 
 const moduleIDsOf = entries =>
   entries
@@ -561,10 +536,23 @@ const moduleIDsOf = entries =>
     .filter(e => e?.kind === 'module')
     .map(e => e.id)
 
-const personalOn = s =>
-  personalDataCollected.value ? personalDataOn(moduleIDsOf(s.entries), personalGroups.value) : []
+// The names of the agents, chatbots and connections a system includes, from
+// the project graph.
+const componentNames = entries => {
+  const keys = new Set(
+    entries
+      .map(parseEntry)
+      .filter(e => e && e.kind !== 'module')
+      .map(e => `${e.kind}:${e.id}`),
+  )
+  return graph.value.nodes.filter(n => keys.has(`${n.kind}:${n.id}`)).map(n => n.name)
+}
 
-const personalFieldCount = s => personalOn(s).reduce((n, m) => n + m.fields.length, 0)
+const personalOn = s =>
+  entriesInSystem(sensitiveEntries.value, {
+    modules: moduleIDsOf(s.entries).map(moduleOf),
+    names: componentNames(s.entries),
+  })
 
 onMounted(() =>
   Promise.all([
@@ -572,7 +560,7 @@ onMounted(() =>
     loadGraph(),
     loadScenarios(),
     loadRegister(),
-    loadPersonalData(),
+    loadSensitiveData(),
     loadModules(),
   ]).catch(err => $toast?.toastErrorHandler(t('project.console.panel.loadFailed'))(err)),
 )
@@ -604,19 +592,15 @@ const componentsLine = s => {
 // The card footer: whether governed data is linked to the system.
 const governanceLine = s =>
   t(
-    `project.console.aiSystems.governance.${knowledgeBasesOf(s.entries, registerEntries.value).length || personalFieldCount(s) ? 'linked' : 'unlinked'}`,
+    `project.console.aiSystems.governance.${knowledgeBasesOf(s.entries, registerEntries.value).length || personalOn(s).length ? 'linked' : 'unlinked'}`,
   )
 
 const personalDataLine = s => {
-  if (!personalDataCollected.value)
-    return t('project.console.aiSystems.tags.personalDataNotRecorded')
-  const count = personalFieldCount(s)
+  const count = personalOn(s).length
   return t('project.console.aiSystems.tags.personalData', { count }, count)
 }
 
 const knowledgeBasesLine = s => {
-  if (!knowledgeBasesDeclared.value)
-    return t('project.console.aiSystems.tags.knowledgeBasesNotRecorded')
   const count = knowledgeBasesOf(s.entries, registerEntries.value).length
   return t('project.console.aiSystems.tags.knowledgeBases', { count }, count)
 }
@@ -705,20 +689,26 @@ const usedKnowledgeBases = computed(() =>
     : [],
 )
 
-// The personal data declared on the modules the open system includes: one
-// row per module, its fields counted once and the purposes declared on them.
-const usedPersonalData = computed(() =>
-  draft.value
-    ? personalOn(draft.value).map(m => ({
-        id: m.moduleID,
-        module: moduleOf(m.moduleID),
-        fields: namedFields(moduleOf(m.moduleID), m.fields),
-        detail: m.purposes.length
-          ? t('project.console.aiSystems.governance.purposes', { list: m.purposes.join(' · ') })
-          : t('project.console.aiSystems.governance.noPurposes'),
-      }))
-    : [],
-)
+// The Sensitive Data Registry entries whose data appears in the open
+// system: each with its level, category and subject, its purpose, and the
+// system's modules it is held in.
+const usedPersonalData = computed(() => {
+  if (!draft.value) return []
+  const ids = new Set(moduleIDsOf(draft.value.entries))
+  return personalOn(draft.value).map(e => ({
+    id: e.id,
+    name: e.name,
+    status: { label: sdLabel('levels', e.level), tone: LEVEL_TONE[e.level] || 'draft' },
+    meta: [sdLabel('categories', e.category), e.subject].filter(Boolean).join(' · '),
+    detail: e.purpose,
+    modules: [...new Set(e.locations.map(l => l.moduleID).filter(id => ids.has(id)))].map(moduleOf),
+  }))
+})
+
+const sdLabel = (group, key) => {
+  const path = `project.console.sensitiveData.${group}.${key}`
+  return key && te(path) ? t(path) : key || ''
+}
 
 const krLabel = (group, key) => {
   const path = `project.console.knowledgeRegister.${group}.${key}`
