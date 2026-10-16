@@ -80,6 +80,10 @@ A worktree that adds a package lands its `package.json` and lockfile, but the pr
 
 `land` without `--keep` removes the checkout and drops its database, so the screenshots `uiverify.mjs` wrote under the worktree's `dev/mcp/.state/shots/` and the records the demo showed go with it. Copy the shots to the scratchpad first, or `land --keep` until the human has seen the demo.
 
+### A worktree has the database but not the attachment files
+
+`worktree.sh new` clones the database, not `server/var/store`, so most avatars and attachments are missing there. The plain store retries a missing file three times (0.5 + 1 + 1.5 s) before a 500, so every missing picture costs 3 s, and a page full of them stalls the browser's other requests. Copy the primary's `server/var/store` into the worktree when a task needs the pictures.
+
 ### Recovering a half-finished `land` or `rm`
 
 An interrupted `land` or `rm` can leave the database, slot file, registry JSON or branch behind. Run both with the primary's `dev/agent/worktree.sh`; never `gc --reap`, which drops any database it thinks unclaimed, a peer's mid-`new` one included. By hand: drop exactly that worktree's DB with the primary DSN's user, remove `.state/worktrees/<name>.json` and `.slot-N`, then `git worktree prune` and `git branch -d <name>`.
