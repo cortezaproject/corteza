@@ -2,7 +2,7 @@ templates:
   smtp_configuration_check_subject:
     type: text/plain
     meta:
-      short: SMTP configuration check content
+      short: SMTP configuration check subject
     template: SMTP connection check
 
   smtp_configuration_check_content:
@@ -11,7 +11,6 @@ templates:
       short: SMTP configuration check content
     template: |-
       {{template "email_general_header" .}}
-        <h2 style="color: #E56B5B;text-align: center;">SMTP configurations check</h2>
-        <p>Hello,</p>
-        <p>Your SMTP configuration test passed</p>
+        <h1 style="margin:0 0 12px;font-size:20px;line-height:28px;font-weight:600;color:#18181b;">Email is working</h1>
+        <p style="margin:0;">This test message was sent with the SMTP settings of {{ .System.Name }}. Nothing else needs doing.</p>
       {{template "email_general_footer" .}}

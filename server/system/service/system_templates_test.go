@@ -1,0 +1,132 @@
+package service
+
+import (
+	"context"
+	"io"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+	yaml "gopkg.in/yaml.v3"
+
+	"github.com/crusttech/human/server/pkg/options"
+	"github.com/crusttech/human/server/store"
+	"github.com/crusttech/human/server/system/types"
+)
+
+// shippedTemplatesTest stores every template the 002_templates config ships.
+func shippedTemplatesTest(t *testing.T) (context.Context, store.Storer, *template, map[string]uint64) {
+	ctx, s := newScenarioTestStore(t)
+
+	prevStore, prevRenderer, prevSettings := DefaultStore, DefaultRenderer, CurrentSettings
+	t.Cleanup(func() { DefaultStore, DefaultRenderer, CurrentSettings = prevStore, prevRenderer, prevSettings })
+	DefaultStore = s
+	r := Renderer(options.TemplateOpt{})
+	r.store, r.ac = s, allowTemplates{}
+	DefaultRenderer = r
+
+	ids := make(map[string]uint64)
+	files, err := filepath.Glob("../../provision/002_templates/*.yml")
+	require.NoError(t, err)
+	require.NotEmpty(t, files)
+
+	for _, f := range files {
+		raw, err := os.ReadFile(f)
+		require.NoError(t, err)
+		var doc struct {
+			Templates map[string]struct {
+				Type     string `yaml:"type"`
+				Partial  bool   `yaml:"partial"`
+				Template string `yaml:"template"`
+			} `yaml:"templates"`
+		}
+		require.NoError(t, yaml.Unmarshal(raw, &doc), f)
+
+		for h, d := range doc.Templates {
+			tpl, err := store.LookupTemplateByHandle(ctx, s, h)
+			if err == nil {
+				tpl.Template, tpl.Type, tpl.Partial = d.Template, types.DocumentType(d.Type), d.Partial
+				require.NoError(t, store.UpdateTemplate(ctx, s, tpl))
+			} else {
+				tpl = &types.Template{ID: nextID(), Handle: h, Type: types.DocumentType(d.Type), Partial: d.Partial, Template: d.Template, CreatedAt: *now()}
+				require.NoError(t, store.CreateTemplate(ctx, s, tpl))
+			}
+			ids[h] = tpl.ID
+		}
+	}
+
+	return ctx, s, r, ids
+}
+
+func renderShipped(ctx context.Context, t *testing.T, r *template, id uint64, vars map[string]interface{}) string {
+	out, err := r.Render(ctx, id, "text/plain", vars, nil, types.TemplateRenderAux{})
+	require.NoError(t, err)
+	raw, err := io.ReadAll(out)
+	require.NoError(t, err)
+	return string(raw)
+}
+
+// TL;DR: every shipped email renders in the shared layout with the current
+// logo, primary colour and signature, and leaves no value unfilled.
+func TestSystemTemplates_RenderWithBranding(t *testing.T) {
+	t.Setenv("DOMAIN", "h.test")
+	ctx, _, r, ids := shippedTemplatesTest(t)
+
+	CurrentSettings = themed("#2563EB")
+	CurrentSettings.Auth.Mail.FromName = "Acme"
+	CurrentSettings.Auth.Mail.FromAddress = "help@acme.test"
+
+	vars := func() map[string]interface{} {
+		return map[string]interface{}{
+			"URL": "https://h.test/auth/x?token=t", "EmailAddress": "ana@acme.test", "Code": "482913",
+			"Headline": "Ana mentioned you on Account", "Excerpt": "look",
+		}
+	}
+
+	contents := 0
+	for h, id := range ids {
+		if !strings.HasSuffix(h, "_content") && !strings.HasSuffix(h, "_subject") {
+			continue
+		}
+
+		out := renderShipped(ctx, t, r, id, vars())
+		require.NotContains(t, out, "<no value>", h)
+		require.NotContains(t, out, "ZgotmplZ", h)
+
+		if strings.HasSuffix(h, "_subject") {
+			require.NotContains(t, out, "<", h)
+			continue
+		}
+
+		contents++
+		require.Contains(t, out, `src="http://h.test/assets/logo.png"`, h)
+		require.Contains(t, out, `href="mailto:help@acme.test"`, h)
+		require.Contains(t, out, "Acme", h)
+		require.NotContains(t, out, systemDefaultPrimary, h)
+		if strings.Contains(out, "<a href=\"https://h.test/auth/x?token=t\"") {
+			require.Contains(t, out, "background:#2563EB", h)
+		}
+	}
+	require.Equal(t, 6, contents, "every shipped email body was rendered")
+}
+
+// TL;DR: a template rendered outside the system senders, as a workflow email
+// is, still gets the system variables the shared layout reads.
+func TestSystemTemplates_WorkflowEmailGetsBranding(t *testing.T) {
+	t.Setenv("DOMAIN", "h.test")
+	ctx, s, r, ids := shippedTemplatesTest(t)
+	CurrentSettings = themed("#0F766E")
+	CurrentSettings.UI.MainLogo = "attachment:7"
+
+	wf := &types.Template{ID: nextID(), Handle: "wf_record_changed", Type: "text/html", CreatedAt: *now(),
+		Template: `{{template "email_general_header" .}}{{template "record_table" .}}{{template "email_general_footer" .}}`}
+	require.NoError(t, store.CreateTemplate(ctx, s, wf))
+	require.NotZero(t, ids["record_table"])
+
+	out := renderShipped(ctx, t, r, wf.ID, map[string]interface{}{"values": map[string]interface{}{"Stage": "Won"}})
+	require.Regexp(t, `src="http://h\.test/(api/)?system/attachment/settings/7/original/ui\.main-logo"`, out)
+	require.Regexp(t, `>\s*Human\s*<`, out, "the sender name falls back to the built-in one")
+	require.Contains(t, out, "Won")
+}
