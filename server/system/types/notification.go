@@ -8,6 +8,7 @@ import (
 	"github.com/crusttech/human/server/pkg/id"
 
 	"github.com/crusttech/human/server/pkg/filter"
+	"github.com/crusttech/human/server/pkg/sql"
 )
 
 type (
@@ -44,7 +45,9 @@ func CastToNotificationKind(s string) NotificationKind {
 }
 
 func (nc *NotificationConfig) Scan(src interface{}) error {
-	return json.Unmarshal(src.([]byte), nc)
+	// drivers hand JSON over as bytes or as a string (SQL Server), and a panic
+	// here would leave the rows locked
+	return sql.ParseJSON(src, nc)
 }
 
 func (nc NotificationConfig) Value() (driver.Value, error) {
