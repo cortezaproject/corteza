@@ -42,9 +42,9 @@ import { kindTileUri, TILE_SIZE } from '../../utils/kindTile'
 use([CanvasRenderer, GraphChart, TooltipComponent])
 
 // A project's resources and the links between them, laid out by a force
-// simulation once per set of nodes and then held: ticking, filtering or a
-// theme change restyles the nodes but never moves them. Each node is its
-// kind's tile (`icon`, `hue`) with its name beside it. Chips count each kind
+// simulation once per set of nodes and size of box and then held: ticking,
+// filtering or a theme change restyles the nodes but never moves them. Each
+// node is its kind's tile (`icon`, `hue`) with its name beside it. Chips count each kind
 // and show or hide it, unless `filters` is off. With `selectable`, a click on a node emits `toggle`
 // and the nodes in `selected` (keys "<kind>:<id>") are ringed.
 const props = defineProps({
@@ -100,6 +100,31 @@ const shownNodes = computed(() =>
 // changes.
 let positions = null
 let laidOutFor = ''
+// Two invisible corners widening the held layout to the box's proportions:
+// echarts fits a layout to the box per axis, so one grown taller or wider
+// than the box would squash the tiles.
+let corners = []
+
+const cornersFor = (pos, width, height) => {
+  const at = Object.values(pos)
+  const [x0, x1] = [Math.min(0, ...at.map(p => p[0])), Math.max(width, ...at.map(p => p[0]))]
+  const [y0, y1] = [Math.min(0, ...at.map(p => p[1])), Math.max(height, ...at.map(p => p[1]))]
+  const ratio = width / height
+  const [w, h] = [x1 - x0, y1 - y0]
+  const [padX, padY] = w / h < ratio ? [(h * ratio - w) / 2, 0] : [0, (w / ratio - h) / 2]
+  const corner = (id, x, y) => ({
+    id,
+    x,
+    y,
+    fixed: true,
+    symbolSize: 0,
+    visible: false,
+    silent: true,
+    label: { show: false },
+    tooltip: { show: false },
+  })
+  return [corner('\u0000tl', x0 - padX, y0 - padY), corner('\u0000br', x1 + padX, y1 + padY)]
+}
 
 // Every node is drawn, so the drawing keeps its scale; a node filtered out is
 // invisible and inert rather than gone.
@@ -168,7 +193,7 @@ const series = (layout, all = false) => ({
   edgeSymbol: ['none', 'arrow'],
   edgeSymbolSize: 6,
   force: { repulsion: 1600, edgeLength: [120, 220], gravity: 0.03, layoutAnimation: false },
-  data: nodeData(all),
+  data: layout === 'none' ? nodeData(all).concat(corners) : nodeData(all),
   links: edgeData(all),
 })
 
@@ -202,6 +227,11 @@ const layOut = () => {
     chart.getHeight() - MARGIN.top - MARGIN.bottom,
     { tile: TILE_SIZE },
   )
+  corners = cornersFor(
+    positions,
+    chart.getWidth() - MARGIN.left - MARGIN.right,
+    chart.getHeight() - MARGIN.top - MARGIN.bottom,
+  )
   laidOutFor = props.nodes.map(keyOf).sort().join(',')
   chart.setOption({ series: [series('none')] })
 }
@@ -220,7 +250,16 @@ onMounted(() => {
     const node = props.nodes.find(n => keyOf(n) === p.data.id)
     if (node) emit('toggle', node)
   })
-  resize = new ResizeObserver(() => chart?.resize())
+  // A held layout stretched to a new box squashes the tiles, so a resize
+  // lays the nodes out again for the box they now have.
+  resize = new ResizeObserver(() => {
+    if (!chart) return
+    const size = `${chart.getWidth()}x${chart.getHeight()}`
+    chart.resize()
+    if (`${chart.getWidth()}x${chart.getHeight()}` === size) return
+    positions = null
+    render()
+  })
   resize.observe(canvas.value)
   render()
 })
