@@ -1,9 +1,9 @@
 import { describe, it, expect, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 
-// The list dropped its handle column, and the description subtitle carries a
-// bounded max-width: uncapped, a long description is a nowrap run that widens
-// the name cell until every other column is pushed off the right-hand edge.
+// The list has no handle column, and the description subtitle wraps within a
+// share of the list: uncapped, its one-line width widens the name cell until
+// every other column is pushed off the right-hand edge.
 
 const h = vi.hoisted(() => ({ capturedFields: null, items: null }))
 
@@ -76,11 +76,12 @@ describe('agent list columns', () => {
     expect(h.capturedFields.map(f => f.key)).toEqual(['name', 'status', 'changedAt'])
   })
 
-  it('bounds the description subtitle so it cannot widen the name cell', () => {
+  it('wraps the description subtitle within a share of the list', () => {
     const wrapper = mountHome([{ meta: { short: 'Probe', description: 'x'.repeat(400) } }])
     const subtitle = wrapper.findAll('span').find(s => s.text().startsWith('xxx'))
     expect(subtitle).toBeTruthy()
-    expect(subtitle.classes()).toContain('truncate')
-    expect(subtitle.classes().some(c => /^max-w-(?!full$)/.test(c))).toBe(true)
+    expect(subtitle.classes()).not.toContain('truncate')
+    expect(subtitle.classes()).toContain('break-words')
+    expect(subtitle.classes().some(c => /^max-w-\[\d+cqw\]$/.test(c))).toBe(true)
   })
 })

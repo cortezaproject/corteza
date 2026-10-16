@@ -52,7 +52,7 @@
           <span>{{ data.meta?.short || data.handle || '-' }}</span>
           <span
             v-if="data.meta?.description"
-            class="text-xs text-muted-color whitespace-normal break-words max-w-md"
+            class="text-xs text-muted-color whitespace-normal break-words max-w-[50cqw]"
           >
             {{ data.meta.description }}
           </span>

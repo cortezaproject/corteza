@@ -244,7 +244,7 @@
             <span class="text-sm whitespace-normal break-words">{{ data.name || '—' }}</span>
             <span
               v-if="data.meta?.subtitle"
-              class="text-xs text-muted-color whitespace-normal break-words"
+              class="text-xs text-muted-color whitespace-normal break-words max-w-[50cqw]"
               data-test-id="namespace-row-subtitle"
             >
               {{ data.meta.subtitle }}

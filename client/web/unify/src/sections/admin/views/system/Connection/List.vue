@@ -37,7 +37,7 @@
             <span class="text-sm whitespace-normal break-words">{{ nameOf(data) }}</span>
             <span
               v-if="isCatalog(data)"
-              class="text-xs text-muted-color whitespace-normal break-words"
+              class="text-xs text-muted-color whitespace-normal break-words max-w-[50cqw]"
             >
               {{ providerOf(data) }}
             </span>

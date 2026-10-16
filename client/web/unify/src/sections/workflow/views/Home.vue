@@ -71,7 +71,10 @@
               class="text-xs"
             />
           </div>
-          <span v-if="data.meta?.description" class="text-xs text-muted-color truncate max-w-md">
+          <span
+            v-if="data.meta?.description"
+            class="text-xs text-muted-color whitespace-normal break-words max-w-[50cqw]"
+          >
             {{ data.meta.description }}
           </span>
           <div

@@ -69,12 +69,12 @@
 
             <span
               v-if="data.description"
-              class="text-xs text-muted-color whitespace-normal break-words max-w-md"
+              class="text-xs text-muted-color whitespace-normal break-words max-w-[50cqw]"
             >
               {{ data.description }}
             </span>
 
-            <code class="text-xs text-muted-color break-all max-w-md">{{ data.name }}</code>
+            <code class="text-xs text-muted-color break-all max-w-[50cqw]">{{ data.name }}</code>
 
             <div v-if="data.errors && data.errors.length" class="flex flex-col gap-1 mt-1">
               <Message

@@ -59,7 +59,10 @@
       <template #body-name="{ data }">
         <div class="flex flex-col">
           <span>{{ data.name }}</span>
-          <span v-if="data.meta?.description" class="text-xs text-muted-color truncate max-w-md">
+          <span
+            v-if="data.meta?.description"
+            class="text-xs text-muted-color whitespace-normal break-words max-w-[50cqw]"
+          >
             {{ data.meta.description }}
           </span>
         </div>
