@@ -65,4 +65,51 @@ describe('SectionNav', () => {
   it('keeps the list shown from lg up', () => {
     expect(list(mountNav()).classes()).toContain('lg:block')
   })
+
+  // Build's steps sit under headings, each counting its steps, and number
+  // straight through them; the rail between steps breaks at a heading.
+  it('heads Build steps by group, numbered straight through', () => {
+    const wrapper = mountNav()
+    const heads = wrapper.findAll('[data-test-id^="nav-group-"]')
+    expect(heads.map(h => h.attributes('data-test-id'))).toEqual([
+      'nav-group-backend',
+      'nav-group-interface',
+      'nav-group-guides',
+    ])
+    expect(heads.map(h => h.find('span').text())).toEqual(['7', '6', '1'])
+    expect(heads[0].text()).toContain('project.console.groups.backend')
+
+    const rows = wrapper.findAll('[data-test-id^="section-"][data-state]')
+    expect(rows.map(r => r.attributes('data-test-id').replace('section-', ''))).toEqual([
+      'dataLayer',
+      'connections',
+      'automations',
+      'agents',
+      'roles',
+      'permissions',
+      'users',
+      'pages',
+      'customApp',
+      'chatbots',
+      'externalForms',
+      'pwa',
+      'other',
+      'guide',
+    ])
+    expect(rows[13].text()).toContain('14')
+
+    const list = wrapper.get('[data-test-id="nav-fold-list"]').element
+    const rails = [...list.querySelectorAll('div.border-l-2')]
+    expect(rails).toHaveLength(14 - 3)
+  })
+
+  it('names the web app, custom app and chatbots by their menu labels', () => {
+    const wrapper = mountNav()
+    expect(wrapper.get('[data-test-id="section-pages"]').text()).toContain(
+      'project.console.navLabels.pages',
+    )
+    expect(wrapper.get('[data-test-id="section-dataLayer"]').text()).toContain(
+      'project.console.sections.dataLayer',
+    )
+  })
 })

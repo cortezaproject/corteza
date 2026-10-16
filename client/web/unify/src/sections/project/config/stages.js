@@ -1,7 +1,7 @@
 // The six stages of a project, in order, each with its section list. Source of
 // truth for the stage bar and the section nav. `nav` picks how a stage's
-// sections are listed: `steps` (numbered, in order) or `groups` (grouped, with
-// counts). `hue` names a palette entry; label keys resolve under
+// sections are listed: `steps` (numbered, in order, under the stage's
+// `groups` headings when it has them) or `groups` (grouped, with counts). `hue` names a palette entry; label keys resolve under
 // `project.console`. A section with `subs` lists them under itself while it
 // is the current one; the first is shown when none is picked.
 
@@ -25,6 +25,17 @@ export const withSubs = (s, subs) => ({
   ...s,
   subs: subs.map(([key, icon]) => sub(s.key, key, icon)),
 })
+
+// `s` named in the section menu by its own label, not its section label.
+const navLabel = s => ({ ...s, navLabelKey: `project.console.navLabels.${s.key}` })
+
+// Build's steps, under headings: what the application holds and does, the
+// interfaces its end-users get, and its guides.
+const BUILD_GROUPS = [
+  { key: 'backend', labelKey: 'project.console.groups.backend' },
+  { key: 'interface', labelKey: 'project.console.groups.interface' },
+  { key: 'guides', labelKey: 'project.console.groups.guides' },
+]
 
 // Manage's sections, grouped: the monitors, the work categories and the
 // insights drawn from them. Operations shows the same list.
@@ -86,18 +97,22 @@ export const STAGES = [
     icon: 'pi pi-wrench',
     hue: 'teal',
     nav: 'steps',
+    groups: BUILD_GROUPS,
     sections: [
-      section('dataLayer', 'pi-database', 'indigo'),
-      section('connections', 'pi-link', 'teal'),
-      section('automations', 'pi-bolt', 'orange'),
-      section('agents', 'pi-sparkles', 'violet'),
-      section('chatbots', 'pi-comments', 'red'),
-      section('pages', 'pi-th-large', 'blue'),
-      section('roles', 'pi-id-card', 'purple'),
-      section('permissions', 'pi-lock', 'slate'),
-      section('users', 'pi-user', 'emerald'),
-      section('customApp', 'pi-window-maximize', 'teal'),
-      section('guide', 'pi-book', 'gray'),
+      section('dataLayer', 'pi-database', 'indigo', 'backend'),
+      section('connections', 'pi-link', 'teal', 'backend'),
+      section('automations', 'pi-bolt', 'orange', 'backend'),
+      section('agents', 'pi-sparkles', 'violet', 'backend'),
+      section('roles', 'pi-id-card', 'purple', 'backend'),
+      section('permissions', 'pi-lock', 'slate', 'backend'),
+      section('users', 'pi-user', 'emerald', 'backend'),
+      navLabel(section('pages', 'pi-th-large', 'blue', 'interface')),
+      navLabel(section('customApp', 'pi-window-maximize', 'teal', 'interface')),
+      navLabel(section('chatbots', 'pi-comments', 'red', 'interface')),
+      section('externalForms', 'pi-list', 'orange', 'interface'),
+      section('pwa', 'pi-mobile', 'blue', 'interface'),
+      section('other', 'pi-ellipsis-h', 'gray', 'interface'),
+      section('guide', 'pi-book', 'gray', 'guides'),
     ],
   },
   {

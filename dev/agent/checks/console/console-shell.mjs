@@ -169,7 +169,7 @@ drive('v4 nav: Setup lists ten sections in order with no Repository', async page
   expectPath(page, `${P}/${projectID}/setup/members`)
 })
 
-drive('v4 nav: Build opens on Data Layer and lists the v4 order', async page => {
+drive('nav: Build opens on Data Layer and lists the design order', async page => {
   const { projectID } = state()
   await page.open(`${P}/${projectID}/setup/members`, { until: '[data-test-id="stage-build"]' })
   await page.click('[data-test-id="stage-build"]', { until: '[data-test-id="section-dataLayer"]' })
@@ -180,15 +180,18 @@ drive('v4 nav: Build opens on Data Layer and lists the v4 order', async page => 
     'connections',
     'automations',
     'agents',
-    'chatbots',
-    'pages',
     'roles',
     'permissions',
     'users',
+    'pages',
     'customApp',
+    'chatbots',
+    'externalForms',
+    'pwa',
+    'other',
     'guide',
   ]
-  check('build nav in v4 order', JSON.stringify(keys) === JSON.stringify(want), keys.join())
+  check('build nav in design order', JSON.stringify(keys) === JSON.stringify(want), keys.join())
 })
 
 drive('v4 nav: Govern lists DPIA third', async page => {

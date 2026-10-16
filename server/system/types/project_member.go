@@ -103,8 +103,8 @@ var (
 		},
 		ProjectStageContext: {"policies", "sensitiveData", "riskScenarios"},
 		ProjectStageBuild: {
-			"dataLayer", "connections", "automations", "agents", "chatbots", "pages", "roles", "permissions",
-			"users", "customApp", "guide",
+			"dataLayer", "connections", "automations", "agents", "roles", "permissions", "users", "pages",
+			"customApp", "chatbots", "externalForms", "pwa", "other", "guide",
 		},
 		ProjectStageGovern: {
 			"foundation", "dataGovernance", "dpia", "aiSystems", "riskScenarios", "runtimeEnforcement",

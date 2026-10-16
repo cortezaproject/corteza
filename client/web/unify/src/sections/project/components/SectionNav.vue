@@ -20,7 +20,7 @@
       </span>
       <span class="flex-1 min-w-0 flex flex-col leading-tight">
         <span class="text-base font-semibold text-color whitespace-normal break-words">
-          {{ $t(currentSection.labelKey) }}
+          {{ $t(currentSection.navLabelKey || currentSection.labelKey) }}
         </span>
         <span v-if="currentSubItem" class="text-sm text-muted-color whitespace-normal break-words">
           {{ $t(currentSubItem.labelKey) }}
@@ -43,6 +43,17 @@
       <!-- Numbered steps, in order -->
       <template v-if="stage.nav !== 'groups'">
         <template v-for="(section, i) in stage.sections" :key="section.key">
+          <div
+            v-if="headingAt(i)"
+            class="px-3 pb-2 flex items-center gap-2 text-xs font-bold tracking-widest uppercase text-muted-color"
+            :class="i === 0 ? 'pt-1.5' : 'pt-4'"
+            :data-test-id="`nav-group-${headingAt(i).key}`"
+          >
+            {{ $t(headingAt(i).labelKey) }}
+            <span class="font-semibold tracking-normal rounded-full px-2 py-0.5 bg-emphasis">
+              {{ headingAt(i).count }}
+            </span>
+          </div>
           <button
             type="button"
             class="w-full flex items-center gap-3 min-h-12 py-2 px-3 rounded-lg border text-left transition-colors"
@@ -67,11 +78,11 @@
               class="flex-1 min-w-0 text-base leading-tight text-color"
               :class="isCurrent(section) ? 'font-semibold' : 'font-medium'"
             >
-              {{ $t(section.labelKey) }}
+              {{ $t(section.navLabelKey || section.labelKey) }}
             </span>
           </button>
           <div
-            v-if="i < stage.sections.length - 1"
+            v-if="i < stage.sections.length - 1 && !headingAt(i + 1)"
             class="h-2.5 ml-6 border-l-2"
             :class="i < currentIndex ? 'border-teal-600' : 'border-surface'"
           />
@@ -155,7 +166,8 @@ import { computed, ref } from 'vue'
 
 // Left section menu for one stage. Two shapes, chosen by `stage.nav`: the
 // numbered steps most stages use, where steps above the current one read as
-// passed, or grouped rows with count badges (Manage, Operations). Each row
+// passed, under count-badged headings when the stage has groups (Build), or
+// grouped rows with count badges (Manage, Operations). Each row
 // carries its section's solid hue tile. The current step lists its
 // sub-items, if it has any, under itself. Below lg the list folds behind a
 // row naming the current section and closes again once a row is picked;
@@ -210,6 +222,15 @@ const numberClass = i => {
   if (i < currentIndex.value)
     return 'bg-teal-50 text-teal-700 dark:bg-teal-950/40 dark:text-teal-300'
   return 'bg-emphasis text-muted-color'
+}
+
+// The heading over step `i` when it opens one of the stage's groups, with
+// the count of steps under it.
+const headingAt = i => {
+  const s = props.stage.sections
+  const g = props.stage.groups?.find(g => g.key === s[i]?.group)
+  if (!g || (i > 0 && s[i - 1].group === g.key)) return null
+  return { ...g, count: s.filter(x => x.group === g.key).length }
 }
 
 const groups = computed(() =>
