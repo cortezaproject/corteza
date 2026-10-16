@@ -26,6 +26,9 @@ _project_sensitive_dataDefs: {
 		{name: "ID", type: "string", json: "id,omitempty"},
 		{name: "Kind", type: "string", json: "kind,omitempty"},
 		{name: "Place", type: "string", json: "place,omitempty"},
+		// The project module a database-field location names, so the field
+		// keeps its level when the module is renamed; Field holds its name.
+		{name: "ModuleID", type: "string", json: "moduleID,omitempty"},
 		{name: "Field", type: "string", json: "field,omitempty"},
 		{name: "Region", type: "string", json: "region,omitempty"},
 		{name: "Persistence", type: "string", json: "persistence,omitempty"},

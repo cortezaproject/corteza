@@ -1321,6 +1321,10 @@ console:
       placePlaceholder: Module, agent or connection
       field: Field path
       fieldPlaceholder: e.g. customer.email
+      module: Module
+      moduleField: Field
+      pickModule: Pick a module
+      pickField: Pick a field
       region: Storage region
       persistence: Persistence
     categories:

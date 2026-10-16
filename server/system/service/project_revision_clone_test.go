@@ -457,7 +457,12 @@ func TestCreateRevision_CopiesEveryProjectScopedKind(t *testing.T) {
 		ProjectID: parent.ID,
 		Name:      "Customer email",
 		Level:     "confidential",
-		Meta:      types.ProjectSensitiveDataMeta{Countries: []string{"SI"}},
+		Meta: types.ProjectSensitiveDataMeta{
+			Countries: []string{"SI"},
+			Locations: []types.ProjectSensitiveDataLocation{
+				{ID: "l1", Kind: "database-field", Place: "Orders", ModuleID: strconv.FormatUint(orders.ID, 10), Field: "email"},
+			},
+		},
 		CreatedAt: time.Now(),
 	}))
 	require.NoError(t, store.CreateProjectKnowledgeRegister(ctx, s, &types.ProjectKnowledgeRegister{
@@ -627,6 +632,8 @@ func TestCreateRevision_CopiesEveryProjectScopedKind(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, draftData, 1)
 	require.Equal(t, []string{"SI"}, draftData[0].Meta.Countries)
+	// A database-field location names the draft's own module.
+	require.Equal(t, strconv.FormatUint(draftOrders.ID, 10), draftData[0].Meta.Locations[0].ModuleID)
 
 	draftRegister, _, err := store.SearchProjectKnowledgeRegisters(ctx, s, types.ProjectKnowledgeRegisterFilter{ProjectID: rev.ID})
 	require.NoError(t, err)

@@ -1157,6 +1157,7 @@
   "id": "string",
   "kind": "string",
   "place": "string",
+  "moduleID": "string",
   "field": "string",
   "region": "string",
   "persistence": "string"

@@ -56,6 +56,7 @@ describe('sensitive data register', () => {
       id: 'a',
       kind: 'database-field',
       place: 'Contact',
+      moduleID: '',
       field: 'email',
       region: 'eu-west-1',
       persistence: '',
@@ -159,6 +160,20 @@ describe('fieldSensitivity', () => {
     expect(isFieldLocation(at('Student module', 'dateOfBirth'), module, field)).toBe(true)
     expect(isFieldLocation(at('Student', 'name / date_of_birth'), module, field)).toBe(true)
     expect(isFieldLocation(at('Student', 'name, email'), module, field)).toBe(false)
+  })
+
+  it('matches a picked field by module id and field name, whatever the names say', () => {
+    const picked = {
+      kind: 'database-field',
+      place: 'Old name',
+      moduleID: '42',
+      field: 'dateOfBirth',
+    }
+    const renamed = { name: 'Pupil', handle: 'pupil', moduleID: '42' }
+    expect(isFieldLocation(picked, renamed, field)).toBe(true)
+    expect(isFieldLocation(picked, { ...renamed, moduleID: '43' }, field)).toBe(false)
+    expect(isFieldLocation(picked, { id: '42', name: 'Pupil' }, field)).toBe(true)
+    expect(isFieldLocation(picked, renamed, { name: 'email', label: 'Date of birth' })).toBe(false)
   })
 
   it('takes the most sensitive entry listing the field, or none', () => {

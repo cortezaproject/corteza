@@ -53,6 +53,7 @@ type (
 		ID          string `json:"id,omitempty"`
 		Kind        string `json:"kind,omitempty"`
 		Place       string `json:"place,omitempty"`
+		ModuleID    string `json:"moduleID,omitempty"`
 		Field       string `json:"field,omitempty"`
 		Region      string `json:"region,omitempty"`
 		Persistence string `json:"persistence,omitempty"`
@@ -261,6 +262,10 @@ func (r ProjectSensitiveDataLocation) Diff(cmp *ProjectSensitiveDataLocation) []
 
 	if r.Place != cmp.Place {
 		out = append(out, &revisions.Change{Key: "place", Old: []any{cmp.Place}, New: []any{r.Place}})
+	}
+
+	if r.ModuleID != cmp.ModuleID {
+		out = append(out, &revisions.Change{Key: "moduleID", Old: []any{cmp.ModuleID}, New: []any{r.ModuleID}})
 	}
 
 	if r.Field != cmp.Field {

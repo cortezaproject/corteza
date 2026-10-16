@@ -390,7 +390,40 @@
                 :data-test-id="`sdr-location-${i}-kind`"
               />
             </CFormGroup>
-            <CFormGroup :label="$t('project.console.sensitiveData.location.place')">
+            <template v-if="isFieldKind(loc.kind)">
+              <CFormGroup :label="$t('project.console.sensitiveData.location.module')">
+                <Select
+                  :model-value="loc.moduleID || null"
+                  :options="moduleOptions"
+                  option-label="label"
+                  option-value="value"
+                  filter
+                  :placeholder="
+                    loc.place || $t('project.console.sensitiveData.location.pickModule')
+                  "
+                  :disabled="!editable"
+                  :data-test-id="`sdr-location-${i}-module`"
+                  @update:model-value="pickModule(loc, $event)"
+                />
+              </CFormGroup>
+              <CFormGroup :label="$t('project.console.sensitiveData.location.moduleField')">
+                <Select
+                  v-model="loc.field"
+                  :options="fieldOptions(loc)"
+                  option-label="label"
+                  option-value="value"
+                  filter
+                  :placeholder="
+                    loc.moduleID
+                      ? $t('project.console.sensitiveData.location.pickField')
+                      : loc.field
+                  "
+                  :disabled="!editable || !loc.moduleID"
+                  :data-test-id="`sdr-location-${i}-module-field`"
+                />
+              </CFormGroup>
+            </template>
+            <CFormGroup v-else :label="$t('project.console.sensitiveData.location.place')">
               <InputText
                 v-model="loc.place"
                 :placeholder="$t('project.console.sensitiveData.location.placePlaceholder')"
@@ -398,7 +431,10 @@
                 :data-test-id="`sdr-location-${i}-place`"
               />
             </CFormGroup>
-            <CFormGroup :label="$t('project.console.sensitiveData.location.field')">
+            <CFormGroup
+              v-if="!isFieldKind(loc.kind)"
+              :label="$t('project.console.sensitiveData.location.field')"
+            >
               <InputText
                 v-model="loc.field"
                 :placeholder="$t('project.console.sensitiveData.location.fieldPlaceholder')"
@@ -511,6 +547,7 @@ import { useI18n } from 'vue-i18n'
 import { useAreaCapability } from '../../composables/useAreaCapability'
 import { useOpenPanel } from '../../composables/useOpenPanel'
 import { usePanelSave } from '../../composables/usePanelSave'
+import { useProjectModules } from '../../composables/useProjectModules'
 import { useRecords } from '../../composables/useRecords'
 import {
   blankEntry,
@@ -596,9 +633,9 @@ const records = useRecords(toRef(props, 'project'), {
 const { items, loading } = records
 
 onMounted(() =>
-  records
-    .load()
-    .catch(err => $toast?.toastErrorHandler(t('project.console.panel.loadFailed'))(err)),
+  Promise.all([records.load(), loadModules()]).catch(err =>
+    $toast?.toastErrorHandler(t('project.console.panel.loadFailed'))(err),
+  ),
 )
 
 // A key's label, or the stored value itself when it is not one of ours.
@@ -613,6 +650,20 @@ const choices = (group, keys, value, iconOf) =>
   withValue(keys, value).map(k => ({ value: k, label: label(group, k), icon: iconOf?.(k) }))
 
 const kindIcon = kind => locationKindIcon(kind, k => label('locationKinds', k))
+
+// A database-field location picks its module and field from the project's
+// own; the component keeps the module's name for display. One written as
+// text shows its text until a module is picked.
+const { modules, load: loadModules, moduleOf } = useProjectModules(toRef(props, 'project'))
+const isFieldKind = kind => kind === 'database-field'
+const moduleOptions = computed(() => modules.value.map(m => ({ value: m.id, label: m.name })))
+const fieldOptions = loc =>
+  moduleOf(loc.moduleID).fields.map(f => ({ value: f.name, label: f.label || f.name }))
+const pickModule = (loc, id) => {
+  loc.moduleID = id || ''
+  loc.place = id ? moduleOf(id).name : ''
+  loc.field = ''
+}
 
 const ownerName = id => props.members.find(m => m.id === id)?.name || ''
 const day = iso => formatDay(iso, locale.value)

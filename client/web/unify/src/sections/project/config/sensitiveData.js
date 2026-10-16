@@ -100,6 +100,7 @@ export const blankLocation = () => ({
   id: newLocationId(),
   kind: LOCATION_KINDS[0].key,
   place: '',
+  moduleID: '',
   field: '',
   region: '',
   persistence: PERSISTENCE[0],
@@ -147,6 +148,7 @@ export const sensitiveDataFromApi = raw => {
       id: l.id || newLocationId(),
       kind: l.kind || '',
       place: l.place || '',
+      moduleID: id(l.moduleID),
       field: l.field || '',
       region: l.region || '',
       persistence: l.persistence || '',
@@ -211,19 +213,22 @@ const norm = v =>
     .replace(/[^a-z0-9]/g, '')
 
 // Whether location `l` is field `field` of Data Layer module `module`: a
-// database-field location whose component names the module, by name or
-// handle with or without a trailing "module", and whose path — or one of
-// the paths it lists, split by "/" or "," — ends in the field, by name or
-// label.
+// database-field location naming the module by id and the field by name, or,
+// written as text, a component naming the module (by name or handle, with or
+// without a trailing "module") and a path — or one of the paths it lists,
+// split by "/" or "," — ending in the field (by name or label).
 export const isFieldLocation = (l, module, field) => {
   if (norm(l.kind) !== 'databasefield') return false
+  const leaves = String(l.field || '')
+    .split(/[/,]/)
+    .map(p => norm(p.split('.').pop()))
+    .filter(Boolean)
+  if (l.moduleID)
+    return l.moduleID === String(module.moduleID || module.id) && leaves.includes(norm(field.name))
   const place = norm(String(l.place || '').replace(/\s*module\s*$/i, ''))
   if (!place || ![module.name, module.handle].some(v => norm(v) === place)) return false
   const names = [field.name, field.label].map(norm).filter(Boolean)
-  return String(l.field || '')
-    .split(/[/,]/)
-    .map(p => norm(p.split('.').pop()))
-    .some(leaf => leaf && names.includes(leaf))
+  return leaves.some(leaf => names.includes(leaf))
 }
 
 // The register entry that classifies a Data Layer field: of the entries

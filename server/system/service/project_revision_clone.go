@@ -1246,8 +1246,9 @@ func (svc *project) cloneProjectPersonalDataGroups(ctx context.Context, s store.
 	return
 }
 
-// cloneProjectSensitiveData copies the Sensitive Data Register entries; they
-// are per revision like the FRIA scenarios.
+// cloneProjectSensitiveData copies the Sensitive Data Registry entries; they
+// are per revision like the FRIA scenarios. The module a database-field
+// location names follows the id map.
 func (svc *project) cloneProjectSensitiveData(ctx context.Context, s store.Storer, c *projectClone) (err error) {
 	dd, _, err := store.SearchProjectSensitiveDatas(ctx, s, types.ProjectSensitiveDataFilter{
 		ProjectID: c.parent.ID,
@@ -1264,6 +1265,12 @@ func (svc *project) cloneProjectSensitiveData(ctx context.Context, s store.Store
 
 		cp.ID = nextID()
 		cp.ProjectID = c.draft.ID
+		for i, l := range cp.Meta.Locations {
+			id, _ := strconv.ParseUint(l.ModuleID, 10, 64)
+			if mapped, ok := c.ids.get(resourceref.KindComposeModule, id); ok {
+				cp.Meta.Locations[i].ModuleID = strconv.FormatUint(mapped, 10)
+			}
+		}
 		cp.CreatedAt = *now()
 		cp.CreatedBy = invoker
 		cp.UpdatedAt, cp.UpdatedBy = nil, 0
