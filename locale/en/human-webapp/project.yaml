@@ -955,6 +955,11 @@ console:
       empty: No scenarios attributed to this system yet.
       saveFirst: Create the system first, then attribute scenarios to it.
   graph:
+    title: Dependency graph
+    wide: Fill this section
+    narrow: Back to the side panel
+    empty: This version holds no resources to draw yet.
+    loadFailed: The dependency graph could not be loaded
     chipTitle: Show or hide this kind
     aria: 'Diagram of {count} project resources and the links between them'
     kinds:
@@ -967,6 +972,9 @@ console:
       chatbot: Chatbots
       connection: Connections
       knowledge-base: Knowledge bases
+      app: Custom apps
+      role: End-user roles
+      user: End-users
     kind:
       module: Module
       page: Page
@@ -977,6 +985,9 @@ console:
       chatbot: Chatbot
       connection: Connection
       knowledge-base: Knowledge base
+      app: Custom app
+      role: End-user role
+      user: End-user
   dataGovernance:
     saveFailed: The answer could not be saved.
     answers:

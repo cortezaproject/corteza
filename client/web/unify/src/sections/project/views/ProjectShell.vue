@@ -67,8 +67,20 @@
           data-test-id="pane-top"
         >
           <PaneHeader :icon="section.icon" :tint="section.hue" :title="$t(section.labelKey)">
-            <template v-if="showViews && !phone" #actions>
+            <template v-if="(showViews && !phone) || hasGraph" #actions>
+              <Button
+                v-if="hasGraph"
+                :label="$t('project.console.graph.title')"
+                icon="pi pi-sitemap"
+                severity="secondary"
+                outlined
+                size="small"
+                :aria-pressed="graphOpen ? 'true' : 'false'"
+                data-test-id="dependency-graph-open"
+                @click="graphOpen = !graphOpen"
+              />
               <ScopeSegment
+                v-if="showViews && !phone"
                 :model-value="view"
                 :options="viewOptions"
                 test-id="view"
@@ -81,30 +93,38 @@
           <div id="pane-toolbar" class="empty:hidden" />
         </div>
 
-        <div
-          class="flex-1 min-h-0 overflow-auto border border-surface rounded-xl body-bg"
-          :class="{ 'rounded-t-none lg:rounded-t-xl': !section || itemOpen }"
-          data-test-id="pane-body"
-        >
-          <component
-            :is="body"
-            v-if="section && body"
-            :key="`${project.projectID}-${stageKey}-${sectionKey}`"
+        <div class="relative flex-1 min-h-0 flex flex-col">
+          <BuildGraphPanel
+            v-if="graphOpen && hasGraph"
+            v-model:wide="graphWide"
             :project="project"
-            :editable="isDraft"
-            :members="members"
-            :lead="lead"
-            :view="phone ? 'cards' : view"
-            v-bind="subProps"
+            @close="graphOpen = false"
           />
-          <SectionPlaceholder
-            v-else-if="section"
-            :icon="section.icon"
-            :tint="section.hue"
-            :title="$t(section.labelKey)"
-            :text="lead"
-            :note="$t('project.console.placeholder')"
-          />
+          <div
+            class="flex-1 min-h-0 overflow-auto border border-surface rounded-xl body-bg"
+            :class="{ 'rounded-t-none lg:rounded-t-xl': !section || itemOpen }"
+            data-test-id="pane-body"
+          >
+            <component
+              :is="body"
+              v-if="section && body"
+              :key="`${project.projectID}-${stageKey}-${sectionKey}`"
+              :project="project"
+              :editable="isDraft"
+              :members="members"
+              :lead="lead"
+              :view="phone ? 'cards' : view"
+              v-bind="subProps"
+            />
+            <SectionPlaceholder
+              v-else-if="section"
+              :icon="section.icon"
+              :tint="section.hue"
+              :title="$t(section.labelKey)"
+              :text="lead"
+              :note="$t('project.console.placeholder')"
+            />
+          </div>
         </div>
       </div>
     </div>
@@ -129,6 +149,7 @@ import { components } from '@planetcrust/human-vue'
 import { computed, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
+import BuildGraphPanel from '../components/BuildGraphPanel.vue'
 import PaneHeader from '../components/PaneHeader.vue'
 import ScopeSegment from '../components/ScopeSegment.vue'
 import SectionPlaceholder from '../components/SectionPlaceholder.vue'
@@ -141,6 +162,7 @@ import { useViewMode } from '../composables/useViewMode'
 import {
   itemIsOpen,
   sectionBody,
+  sectionHasGraph,
   sectionHasViews,
   sectionIsChainWide,
 } from '../config/sectionBodies'
@@ -253,6 +275,13 @@ onMounted(() => {
   phoneQuery?.addEventListener('change', onPhone)
 })
 onBeforeUnmount(() => phoneQuery?.removeEventListener('change', onPhone))
+
+// The dependency graph, opened from the section header and kept open, and
+// as wide, across the sections that offer it.
+const hasGraph = computed(() => sectionHasGraph(stageKey.value, sectionKey.value))
+const graphOpen = ref(false)
+const graphWide = ref(false)
+watch(graphOpen, open => open || (graphWide.value = false))
 
 const showViews = computed(
   () => sectionHasViews(stageKey.value, sectionKey.value) && !itemOpen.value,

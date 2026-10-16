@@ -128,7 +128,10 @@ drive('an empty data layer offers the single New module action', async page => {
     'Companion in the toolbar',
     (await count(page, `${tid('dl-toolbar')} ${tid('companion-open')}`)) === 1,
   )
-  check('no Dependency graph', (await page.raw.getByText('Dependency graph').count()) === 0)
+  check(
+    'Dependency graph in the header',
+    (await count(page, tid('dependency-graph-open'))) === 1,
+  )
   check('Cards/List toggle in the header', (await count(page, tid('view-list'))) === 1)
 })
 

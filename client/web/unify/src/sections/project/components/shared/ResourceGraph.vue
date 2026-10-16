@@ -1,5 +1,5 @@
 <template>
-  <div class="flex flex-col gap-3" :data-test-id="testId">
+  <div class="flex flex-col gap-3" :class="{ 'h-full': fill }" :data-test-id="testId">
     <div v-if="filters" class="flex flex-wrap gap-2">
       <button
         v-for="k in kindCounts"
@@ -20,7 +20,8 @@
     <div
       ref="canvas"
       class="w-full rounded-lg border border-surface bg-emphasis/40"
-      :style="{ height }"
+      :class="{ 'flex-1 min-h-0': fill }"
+      :style="fill ? {} : { height }"
       role="img"
       :aria-label="$t('project.console.graph.aria', { count: nodes.length })"
       :data-test-id="`${testId}-canvas`"
@@ -53,6 +54,8 @@ const props = defineProps({
   selectable: { type: Boolean, default: false },
   selected: { type: Object, default: () => new Set() },
   height: { type: String, default: '28rem' },
+  // Takes the height of its container instead of `height`.
+  fill: { type: Boolean, default: false },
   // Shows only the nodes in `selected`, in the places the whole layout gave
   // them.
   onlySelected: { type: Boolean, default: false },

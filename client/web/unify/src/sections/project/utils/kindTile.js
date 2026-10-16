@@ -7,9 +7,11 @@ import book from 'primeicons/raw-svg/book.svg?raw'
 import chartBar from 'primeicons/raw-svg/chart-bar.svg?raw'
 import comments from 'primeicons/raw-svg/comments.svg?raw'
 import database from 'primeicons/raw-svg/database.svg?raw'
+import idCard from 'primeicons/raw-svg/id-card.svg?raw'
 import link from 'primeicons/raw-svg/link.svg?raw'
 import sitemap from 'primeicons/raw-svg/sitemap.svg?raw'
 import sparkles from 'primeicons/raw-svg/sparkles.svg?raw'
+import user from 'primeicons/raw-svg/user.svg?raw'
 import windowMaximize from 'primeicons/raw-svg/window-maximize.svg?raw'
 
 // Keyed by the PrimeIcons class a kind uses elsewhere in the console.
@@ -19,9 +21,11 @@ const GLYPHS = {
   'pi-chart-bar': chartBar,
   'pi-comments': comments,
   'pi-database': database,
+  'pi-id-card': idCard,
   'pi-link': link,
   'pi-sitemap': sitemap,
   'pi-sparkles': sparkles,
+  'pi-user': user,
   'pi-window-maximize': windowMaximize,
 }
 
