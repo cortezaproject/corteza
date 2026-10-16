@@ -3,6 +3,8 @@ import {
   blankEntry,
   blankLocation,
   categoryIcon,
+  fieldSensitivity,
+  isFieldLocation,
   locationKindIcon,
   sensitiveDataFromApi,
   sensitiveDataMatches,
@@ -135,5 +137,38 @@ describe('sdTransitions', () => {
 
   it('treats an unknown status as a draft', () => {
     expect(sdTransitions('')).toEqual(sdTransitions('draft'))
+  })
+})
+
+describe('fieldSensitivity', () => {
+  const module = { name: 'Student', handle: 'student' }
+  const field = { name: 'dateOfBirth', label: 'Date of birth' }
+  const at = (place, path, kind = 'database-field') => ({ kind, place, field: path })
+  const entry = (id, level, ...locations) => ({ ...blankEntry(), id, level, locations })
+
+  it('matches a database field by module name or handle and the path leaf', () => {
+    expect(isFieldLocation(at('Student', 'student.dateOfBirth'), module, field)).toBe(true)
+    expect(isFieldLocation(at('student', 'date_of_birth'), module, field)).toBe(true)
+    expect(isFieldLocation(at('Student', 'Date of birth', 'Database field'), module, field)).toBe(
+      true,
+    )
+    expect(isFieldLocation(at('Teacher', 'dateOfBirth'), module, field)).toBe(false)
+    expect(isFieldLocation(at('Student', 'email'), module, field)).toBe(false)
+    expect(isFieldLocation(at('Student', 'dateOfBirth', 'log'), module, field)).toBe(false)
+    expect(isFieldLocation(at('', ''), module, field)).toBe(false)
+    expect(isFieldLocation(at('Student module', 'dateOfBirth'), module, field)).toBe(true)
+    expect(isFieldLocation(at('Student', 'name / date_of_birth'), module, field)).toBe(true)
+    expect(isFieldLocation(at('Student', 'name, email'), module, field)).toBe(false)
+  })
+
+  it('takes the most sensitive entry listing the field, or none', () => {
+    const entries = [
+      entry('1', 'internal', at('Student', 'dateOfBirth')),
+      entry('2', 'restricted', at('Student', 'student.dateOfBirth')),
+      entry('3', 'confidential', at('Student', 'dateOfBirth')),
+      entry('4', 'restricted', at('Student', 'email')),
+    ]
+    expect(fieldSensitivity(entries, module, field).id).toBe('2')
+    expect(fieldSensitivity(entries, module, { name: 'name', label: 'Name' })).toBe(null)
   })
 })

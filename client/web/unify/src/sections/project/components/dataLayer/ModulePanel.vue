@@ -125,7 +125,7 @@
           <div
             v-if="fields.length"
             :class="{ 'border-t': canEdit }"
-            class="hidden md:grid gap-x-4 px-4 py-3 border-b border-surface bg-emphasis text-muted-color font-semibold uppercase text-sm tracking-wide md:grid-cols-[minmax(10rem,1.3fr)_minmax(8rem,0.9fr)_minmax(10rem,1.6fr)_minmax(7rem,0.9fr)_minmax(10rem,1.4fr)_minmax(7rem,auto)]"
+            class="hidden md:grid gap-x-4 px-4 py-3 border-b border-surface bg-emphasis text-muted-color font-semibold uppercase text-sm tracking-wide md:grid-cols-[minmax(10rem,1.3fr)_minmax(8rem,0.9fr)_minmax(10rem,1.6fr)_minmax(7rem,0.9fr)_minmax(10rem,1.4fr)_minmax(7rem,auto)_minmax(8rem,auto)]"
             data-test-id="dl-fields-header"
           >
             <span>{{ $t('project.console.dataLayer.field.columns.field') }}</span>
@@ -136,6 +136,9 @@
             <span class="text-right">
               {{ $t('project.console.dataLayer.field.columns.unique') }}
             </span>
+            <span class="text-right">
+              {{ $t('project.console.dataLayer.field.columns.sensitivity') }}
+            </span>
           </div>
           <FieldRow
             v-for="f in fields"
@@ -144,7 +147,9 @@
             :modules="modules"
             :editable="canEdit"
             :unique-mode="uniqueMode(draft.module, f)"
+            :sensitivity="fieldSensitivity(sensitiveData, draft.module, f)"
             @open="openField(f)"
+            @sensitivity="sensitivityField = f"
           />
         </div>
         <RuleTab
@@ -174,6 +179,15 @@
         :is-new="!!editingField && fresh === editing"
         @delete="removeField(editingField)"
         @close="closeField"
+      />
+      <FieldSensitivityDialog
+        :field="sensitivityField"
+        :module="draft.module"
+        :entry="
+          sensitivityField ? fieldSensitivity(sensitiveData, draft.module, sensitivityField) : null
+        "
+        :members="members"
+        @close="sensitivityField = null"
       />
     </PanelBody>
   </div>
@@ -208,6 +222,7 @@ import {
   withModuleUi,
   withSelectOptions,
 } from '../../config/dataLayer'
+import { fieldSensitivity } from '../../config/sensitiveData'
 import { toVersion, VERSION_ICON, VERSION_TONE } from '../../stores/console'
 import CompanionBanner from '../../companion/CompanionBanner.vue'
 import ColorPicker from '../shared/ColorPicker.vue'
@@ -218,6 +233,7 @@ import PanelTabs from '../shared/PanelTabs.vue'
 import StatusPill from '../StatusPill.vue'
 import FieldDialog from './FieldDialog.vue'
 import FieldRow from './FieldRow.vue'
+import FieldSensitivityDialog from './FieldSensitivityDialog.vue'
 import RuleDialog from './RuleDialog.vue'
 import RuleTab from './RuleTab.vue'
 
@@ -230,9 +246,15 @@ const props = defineProps({
   modules: { type: Array, default: () => [] },
   project: { type: Object, required: true },
   editable: { type: Boolean, default: false },
+  members: { type: Array, default: () => [] },
+  // The project's Sensitive Data Register entries, which classify its fields.
+  sensitiveData: { type: Array, default: () => [] },
 })
 
 const { CPill } = components
+
+// The field whose register summary is open.
+const sensitivityField = ref(null)
 
 const emit = defineEmits(['saved', 'back'])
 

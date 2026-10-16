@@ -208,6 +208,8 @@
     :modules="modules"
     :project="project"
     :editable="editable"
+    :members="members"
+    :sensitive-data="sensitiveEntries"
     @saved="replaceModule"
     @back="close"
   />
@@ -224,9 +226,11 @@ import PanelMissing from '../shared/PanelMissing.vue'
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
 import { compose, NoID } from '@planetcrust/human-js'
 import { components, hue, isHue } from '@planetcrust/human-vue'
-import { computed, inject, onMounted, ref, watch } from 'vue'
+import { computed, inject, onMounted, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useOpenPanel } from '../../composables/useOpenPanel'
+import { useRecords } from '../../composables/useRecords'
+import { sensitiveDataFromApi } from '../../config/sensitiveData'
 import { relativeTime } from '../../utils/time'
 import { textMatches } from '../../config/registerFilters'
 import {
@@ -256,6 +260,7 @@ import RelationChip from './RelationChip.vue'
 const props = defineProps({
   project: { type: Object, required: true },
   editable: { type: Boolean, default: false },
+  members: { type: Array, default: () => [] },
   lead: { type: String, default: '' },
   view: { type: String, default: 'cards' },
 })
@@ -274,6 +279,14 @@ const namespaceID = computed(() => String(props.project.config?.namespaceID || '
 const hasNamespace = computed(() => !!namespaceID.value && namespaceID.value !== NoID)
 
 const modules = ref([])
+
+// The Sensitive Data Register, which classifies each module's fields. A
+// register that cannot be read leaves every field at its default.
+const sensitiveData = useRecords(toRef(props, 'project'), {
+  list: 'projectSensitiveDataList',
+  fromApi: sensitiveDataFromApi,
+})
+const sensitiveEntries = sensitiveData.items
 const query = ref('')
 
 const shown = computed(() =>
@@ -367,6 +380,7 @@ const load = async () => {
 onMounted(() => {
   if (hasNamespace.value) load()
   else loading.value = false
+  sensitiveData.load().catch(() => {})
 })
 
 const companion = useCompanionStore()

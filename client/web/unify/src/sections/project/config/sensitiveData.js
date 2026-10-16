@@ -204,3 +204,34 @@ export const sensitiveDataMatches = (
       .includes(q)
   )
 }
+
+const norm = v =>
+  String(v || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '')
+
+// Whether location `l` is field `field` of Data Layer module `module`: a
+// database-field location whose component names the module, by name or
+// handle with or without a trailing "module", and whose path — or one of
+// the paths it lists, split by "/" or "," — ends in the field, by name or
+// label.
+export const isFieldLocation = (l, module, field) => {
+  if (norm(l.kind) !== 'databasefield') return false
+  const place = norm(String(l.place || '').replace(/\s*module\s*$/i, ''))
+  if (!place || ![module.name, module.handle].some(v => norm(v) === place)) return false
+  const names = [field.name, field.label].map(norm).filter(Boolean)
+  return String(l.field || '')
+    .split(/[/,]/)
+    .map(p => norm(p.split('.').pop()))
+    .some(leaf => leaf && names.includes(leaf))
+}
+
+// The register entry that classifies a Data Layer field: of the entries
+// listing it as a location, the most sensitive; null when none does.
+export const fieldSensitivity = (entries, module, field) =>
+  entries
+    .filter(e => e.locations.some(l => isFieldLocation(l, module, field)))
+    .reduce(
+      (best, e) => (!best || SD_LEVELS.indexOf(e.level) > SD_LEVELS.indexOf(best.level) ? e : best),
+      null,
+    )

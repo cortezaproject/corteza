@@ -4169,6 +4169,18 @@ console:
     RecordRevisions: Change history
     Tabs: Tabs
   dataLayer:
+    sensitivity:
+      byDefault: '{level} · default'
+      fromEntry: 'From the Sensitive Data Register · {name}. Open the entry.'
+      notListed: 'Not in the Sensitive Data Register, so {level} by default. Open the register to classify it.'
+      field: Data Layer field
+      readOnly: Read only
+      missTitle: Not in the Sensitive Data Register
+      missSub: No register entry lists this field as a location.
+      missText: 'Fields that no register entry lists are treated as {level}. If this field holds sensitive data, add it as a database field location on a register entry and its classification here will follow.'
+      none: None recorded
+      openEntry: Open the register entry
+      openRegister: Open the register
     search: Search modules…
     new: New module
     module: Module
@@ -4248,6 +4260,7 @@ console:
         default: Default
         calculated: Calculated
         unique: Unique
+        sensitivity: Sensitivity
     tabs:
       fields: Fields
       sanitization: Sanitization

@@ -2,7 +2,7 @@
   <div
     :role="editable ? 'button' : undefined"
     :tabindex="editable ? 0 : undefined"
-    class="w-full text-left grid gap-x-4 gap-y-2 px-4 py-4 min-h-16 items-start border-b border-surface last:border-b-0 md:grid-cols-[minmax(10rem,1.3fr)_minmax(8rem,0.9fr)_minmax(10rem,1.6fr)_minmax(7rem,0.9fr)_minmax(10rem,1.4fr)_minmax(7rem,auto)]"
+    class="w-full text-left grid gap-x-4 gap-y-2 px-4 py-4 min-h-16 items-start border-b border-surface last:border-b-0 md:grid-cols-[minmax(10rem,1.3fr)_minmax(8rem,0.9fr)_minmax(10rem,1.6fr)_minmax(7rem,0.9fr)_minmax(10rem,1.4fr)_minmax(7rem,auto)_minmax(8rem,auto)]"
     :class="
       editable
         ? 'cursor-pointer hover:bg-emphasis focus-visible:outline-none focus-visible:bg-emphasis'
@@ -85,6 +85,26 @@
         {{ $t(`project.console.dataLayer.field.uniqueModes.${uniqueMode}`) }}
       </CPill>
     </span>
+
+    <span class="flex items-center md:justify-end">
+      <button
+        type="button"
+        class="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        :title="sensitivityTitle"
+        :data-state="sensitivity ? sensitivity.level : 'default'"
+        data-test-id="dl-field-sensitivity"
+        @click.stop="$emit('sensitivity')"
+        @keydown.enter.stop
+        @keydown.space.stop
+      >
+        <StatusPill v-if="sensitivity" :tone="LEVEL_TONE[sensitivity.level]">
+          {{ $t(`project.console.sensitiveData.levels.${sensitivity.level}`) }}
+        </StatusPill>
+        <CPill v-else tone="blue" variant="outline">
+          {{ $t('project.console.dataLayer.sensitivity.byDefault', { level: internal }) }}
+        </CPill>
+      </button>
+    </span>
   </div>
 </template>
 
@@ -93,26 +113,41 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { components } from '@planetcrust/human-vue'
 import { calculatedOf, defaultLabel, selectOptions, targetModuleID } from '../../config/dataLayer'
+import { LEVEL_TONE } from '../../config/sensitiveData'
+import StatusPill from '../StatusPill.vue'
 import KindChip from './KindChip.vue'
 import RelationChip from './RelationChip.vue'
 
 // One field of a module as a row of its table: label and key, kind and
 // Multiple, the module a relation points at or a Select's option labels, the
-// default value, the expression that calculates it, and how it must be
-// unique. On an editable version the whole row opens the field's dialog.
+// default value, the expression that calculates it, how it must be unique,
+// and its sensitivity level from the Sensitive Data Register — Internal by
+// default when no entry lists it — which opens that entry's summary. On an
+// editable version the rest of the row opens the field's dialog.
 const props = defineProps({
   field: { type: Object, required: true },
   modules: { type: Array, default: () => [] },
   editable: { type: Boolean, default: false },
   uniqueMode: { type: String, default: '' },
+  // The Sensitive Data Register entry that classifies the field, if any.
+  sensitivity: { type: Object, default: null },
 })
 
-defineEmits(['open'])
+defineEmits(['open', 'sensitivity'])
 
 const { CPill } = components
 const { t } = useI18n()
 
 const label = computed(() => props.field.label || props.field.name)
+
+const internal = computed(() => t('project.console.sensitiveData.levels.internal'))
+const sensitivityTitle = computed(() =>
+  props.sensitivity
+    ? t('project.console.dataLayer.sensitivity.fromEntry', {
+        name: props.sensitivity.name || t('project.console.sensitiveData.untitled'),
+      })
+    : t('project.console.dataLayer.sensitivity.notListed', { level: internal.value }),
+)
 const options = computed(() => selectOptions(props.field))
 const calculated = computed(() => calculatedOf(props.field))
 
