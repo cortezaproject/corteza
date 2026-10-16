@@ -13530,47 +13530,6 @@ export default class System {
     return `/projects/${projectID}/connections`
   }
 
-  // Set the version&#x27;s Data Governance answers
-  async projectSetDataGovernance(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const { projectID, dataGovernance } = (a as KV) || {}
-    if (!projectID) {
-      throw Error('field projectID is empty')
-    }
-    const cfg: AxiosRequestConfig = {
-      ...extra,
-      method: 'put',
-      url: this.projectSetDataGovernanceEndpoint({
-        projectID,
-      }),
-    }
-    cfg.data = {
-      dataGovernance,
-    }
-    return this.api()
-      .request(cfg)
-      .then(result => stdResolve(result))
-  }
-
-  projectSetDataGovernanceCancellable(
-    a: KV,
-    extra: AxiosRequestConfig = {},
-  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
-    const cancelTokenSource = axios.CancelToken.source()
-    const options = { ...extra, cancelToken: cancelTokenSource.token }
-
-    return {
-      response: () => this.projectSetDataGovernance(a, options),
-      cancel: () => {
-        cancelTokenSource.cancel()
-      },
-    }
-  }
-
-  projectSetDataGovernanceEndpoint(a: KV): string {
-    const { projectID } = a || {}
-    return `/projects/${projectID}/data-governance`
-  }
-
   // List the privacy notice acceptances recorded on the project, every version&#x27;s
   async projectListPrivacyNotices(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
     const { projectID } = (a as KV) || {}

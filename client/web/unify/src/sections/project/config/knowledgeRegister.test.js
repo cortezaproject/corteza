@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
   blankEntry,
-  knowledgeBasesAnswer,
   knowledgeRegisterFromApi,
   knowledgeRegisterMatches,
   knowledgeRegisterPayload,
@@ -67,13 +66,5 @@ describe('knowledge register entries', () => {
     expect(knowledgeRegisterMatches(e, { intendedUse: 'informational' })).toBe(false)
     expect(knowledgeRegisterMatches(e, {}, 'faq')).toBe(true)
     expect(knowledgeRegisterMatches(e, {}, 'nothing')).toBe(false)
-  })
-
-  it('reads the project-level answer', () => {
-    expect(knowledgeBasesAnswer({ config: { dataGovernance: { knowledgeBases: 'yes' } } })).toBe(
-      'yes',
-    )
-    expect(knowledgeBasesAnswer({ config: {} })).toBe('')
-    expect(knowledgeBasesAnswer(null)).toBe('')
   })
 })

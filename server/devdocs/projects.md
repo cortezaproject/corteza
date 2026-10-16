@@ -83,9 +83,9 @@ Not enforced yet:
 - The server does not require `aiSystemID` on a FRIA scenario.
 - `prohibited` does not block publish.
 
-## Data Governance
+## Knowledge bases and sensitive data
 
-1. A version's answers about its data — whether it retrieves from knowledge bases, whether it collects personal data, its controller and processor — live in `ProjectConfig.DataGovernance`, written only through `PUT /projects/{id}/data-governance` (`SetDataGovernance`), which takes Edit on `govern.knowledgeBases` and a draft; the config is copied with the version on branch. A role matrix stored before Govern was split names `govern.dataGovernance`; it reads as `govern.knowledgeBases`, and `govern.foundation` is dropped (`retiredProjectAreas`).
+1. Nothing stores whether a version retrieves from knowledge bases or holds personal data: the console reads it from the knowledge register and the Sensitive Data Registry. A role matrix stored before Govern was split names `govern.dataGovernance`; it reads as `govern.knowledgeBases`, and `govern.foundation` is dropped (`retiredProjectAreas`). A database-field location in the Sensitive Data Registry names its module by id (`ModuleID`, remapped on branch) and its field by name.
 2. The knowledge register (`ProjectKnowledgeRegister`, `system/project_knowledge_register.cue`) is one row per knowledge base the application retrieves from: the governance record (status, intended use, provenance, owner, reviews), not the Build knowledge base an agent answers from. A row may bind one of the project's own Build knowledge bases (`knowledge_base_id`, `checkKnowledgeBase`); its modules (`Meta.ModuleIDs`) are what an AI system is matched on. Rows are per revision, copied on branch with the knowledge base and module ids remapped, and soft-deleted with the project.
 3. The register is written only on a draft by whoever may edit Govern › Knowledge Bases (`govern.knowledgeBases`, `ProjectKnowledgeRegisterSections`); the owner, when set, must be a chain member. An update takes the meta as sent.
 

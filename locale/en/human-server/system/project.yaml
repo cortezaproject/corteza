@@ -29,8 +29,6 @@ errors:
   notAllowedToCreate: You don't have permission to create projects.
   notAllowedToDelete: You don't have permission to delete this project.
   notAllowedToEditConnections: You don't have permission to change which connectors this project may use.
-  invalidDataGovernanceAnswer: A data governance answer must be yes, no or left unanswered.
-  notAllowedToEditDataGovernance: You don't have permission to change this project's data governance answers.
   notAllowedToEditGates: You don't have permission to set the approval gates of this project.
   notAllowedToManageMembers: You don't have permission to manage this project's members.
   notAllowedToPublish: You don't have permission to publish this project.

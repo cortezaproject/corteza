@@ -28,6 +28,6 @@ defineEmits(['pick'])
 const { t } = useI18n()
 
 const options = computed(() =>
-  KR_ANSWERS.map(key => ({ key, label: t(`project.console.dataGovernance.answers.${key}`) })),
+  KR_ANSWERS.map(key => ({ key, label: t(`project.console.yesNo.${key}`) })),
 )
 </script>

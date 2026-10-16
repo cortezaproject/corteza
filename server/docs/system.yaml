@@ -8640,38 +8640,6 @@ paths:
                         application/json:
                             schema:
                                 type: object
-    /system/projects/{projectID}/data-governance:
-        put:
-            operationId: project.setDataGovernance
-            summary: Set the version's Data Governance answers
-            tags:
-                - Projects
-            parameters:
-                - name: projectID
-                  in: path
-                  required: true
-                  description: Project ID
-                  schema:
-                    type: string
-                    format: uint64
-                    description: 64-bit integer as a string
-            requestBody:
-                required: false
-                content:
-                    application/json:
-                        schema:
-                            type: object
-                            properties:
-                                dataGovernance:
-                                    type: object
-                                    description: 'The answers (knowledgeBases, personalData: yes|no|empty; controller, processor)'
-            responses:
-                "200":
-                    description: The result under "response", or the failure under "error".
-                    content:
-                        application/json:
-                            schema:
-                                type: object
     /system/projects/{projectID}/end-users:
         post:
             operationId: project.createEndUser

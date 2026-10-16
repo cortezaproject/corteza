@@ -47,14 +47,6 @@ type (
 		RolesChangedAt              map[ProjectMemberRole]time.Time         `json:"rolesChangedAt,omitempty"`
 		RolesPerVersion             bool                                    `json:"rolesPerVersion,omitempty"`
 		Gates                       *ProjectGates                           `json:"gates,omitempty"`
-		DataGovernance              *ProjectDataGovernance                  `json:"dataGovernance,omitempty"`
-	}
-
-	ProjectDataGovernance struct {
-		KnowledgeBases string `json:"knowledgeBases,omitempty"`
-		PersonalData   string `json:"personalData,omitempty"`
-		Controller     string `json:"controller,omitempty"`
-		Processor      string `json:"processor,omitempty"`
 	}
 
 	ProjectGates struct {
@@ -267,10 +259,6 @@ func (r ProjectConfig) Clone() *ProjectConfig {
 		dup.Gates = r.Gates.Clone()
 	}
 
-	if r.DataGovernance != nil {
-		dup.DataGovernance = r.DataGovernance.Clone()
-	}
-
 	return &dup
 }
 
@@ -317,52 +305,11 @@ func (r ProjectConfig) Diff(cmp *ProjectConfig) []*revisions.Change {
 		}
 	}
 
-	if (r.DataGovernance == nil) != (cmp.DataGovernance == nil) {
-		out = append(out, &revisions.Change{Key: "dataGovernance", Old: []any{cmp.DataGovernance}, New: []any{r.DataGovernance}})
-	} else if r.DataGovernance != nil {
-		for _, c := range r.DataGovernance.Diff(cmp.DataGovernance) {
-			c.Key = "dataGovernance." + c.Key
-			out = append(out, c)
-		}
-	}
-
 	return out
 }
 
 func (r *ProjectConfig) Scan(src any) error          { return sql.ParseJSON(src, r) }
 func (r ProjectConfig) Value() (driver.Value, error) { return json.Marshal(r) }
-
-func (r ProjectDataGovernance) Clone() *ProjectDataGovernance {
-	dup := r
-	return &dup
-}
-
-func (r ProjectDataGovernance) Diff(cmp *ProjectDataGovernance) []*revisions.Change {
-	out := make([]*revisions.Change, 0)
-	if cmp == nil {
-		cmp = &ProjectDataGovernance{}
-	}
-	if r.KnowledgeBases != cmp.KnowledgeBases {
-		out = append(out, &revisions.Change{Key: "knowledgeBases", Old: []any{cmp.KnowledgeBases}, New: []any{r.KnowledgeBases}})
-	}
-
-	if r.PersonalData != cmp.PersonalData {
-		out = append(out, &revisions.Change{Key: "personalData", Old: []any{cmp.PersonalData}, New: []any{r.PersonalData}})
-	}
-
-	if r.Controller != cmp.Controller {
-		out = append(out, &revisions.Change{Key: "controller", Old: []any{cmp.Controller}, New: []any{r.Controller}})
-	}
-
-	if r.Processor != cmp.Processor {
-		out = append(out, &revisions.Change{Key: "processor", Old: []any{cmp.Processor}, New: []any{r.Processor}})
-	}
-
-	return out
-}
-
-func (r *ProjectDataGovernance) Scan(src any) error          { return sql.ParseJSON(src, r) }
-func (r ProjectDataGovernance) Value() (driver.Value, error) { return json.Marshal(r) }
 
 func (r ProjectGates) Clone() *ProjectGates {
 	dup := r

@@ -182,10 +182,6 @@ test.describe.serial('a knowledge base recorded in Govern › Knowledge Bases', 
     expect(stored.meta.thirdPartyCategory).toBe('limited')
     expect(stored.meta.reviews[0].type).toBe('content-accuracy')
 
-    // The first entry answers the version's knowledge-base question.
-    const project = await call(page, '$SystemAPI', 'projectRead', { projectID })
-    expect(project.config.dataGovernance?.knowledgeBases).toBe('yes')
-
     await byTestId(page, `kr-used-by-${aiSystemID}`).click()
     await expect(page).toHaveURL(new RegExp(`/govern/aiSystems\\?panel=${aiSystemID}`))
     await expect(byTestId(page, 'ais-governance-knowledgeBases')).toContainText(NAME)

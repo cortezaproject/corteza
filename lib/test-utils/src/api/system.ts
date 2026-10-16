@@ -44,7 +44,6 @@ export type MockSystemAPI = {
   projectKnowledgeRegisterCreate: MockFn
   projectKnowledgeRegisterUpdate: MockFn
   projectKnowledgeRegisterDelete: MockFn
-  projectSetDataGovernance: MockFn
   projectRiskFrameworkList: MockFn
   projectRiskFrameworkRead: MockFn
   projectRiskFrameworkCreate: MockFn
@@ -120,7 +119,6 @@ export function createMockSystemAPI(overrides: Partial<MockSystemAPI> = {}): Moc
     projectKnowledgeRegisterCreate: vi.fn().mockResolvedValue({ projectKnowledgeRegisterID: '1' }),
     projectKnowledgeRegisterUpdate: vi.fn().mockResolvedValue({ projectKnowledgeRegisterID: '1' }),
     projectKnowledgeRegisterDelete: vi.fn().mockResolvedValue({}),
-    projectSetDataGovernance: vi.fn().mockResolvedValue({}),
 
     // Project risk frameworks.
     projectRiskFrameworkList: vi.fn().mockResolvedValue(listResult()),

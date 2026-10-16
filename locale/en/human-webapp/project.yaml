@@ -984,17 +984,14 @@ console:
       app: Custom app
       role: End-user role
       user: End-user
-  dataGovernance:
-    answers:
-      yes: 'Yes'
-      no: 'No'
+  yesNo:
+    yes: 'Yes'
+    no: 'No'
   fieldChips:
     remove: Remove {field}
   knowledgeRegister:
     new: New knowledge base
     search: Search knowledge bases…
-    answeredNo: This version is recorded as having no knowledge bases. Adding one here switches that answer to Yes.
-    answerFailed: The knowledge base was saved, but the version could not be marked as having knowledge bases.
     count: 'No knowledge bases | 1 knowledge base | {count} knowledge bases'
     reviewCount: 'No reviews | 1 review | {count} reviews'
     empty: No knowledge bases added yet. Record one for every knowledge base this project retrieves from.

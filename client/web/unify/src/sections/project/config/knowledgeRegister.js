@@ -194,7 +194,3 @@ export const knowledgeRegisterMatches = (e, filter = {}, query = '') => {
       .includes(q),
   )
 }
-
-// The project's answer to "Knowledge bases in this project?": yes, no or
-// empty while unanswered.
-export const knowledgeBasesAnswer = project => project?.config?.dataGovernance?.knowledgeBases || ''

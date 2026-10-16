@@ -5372,20 +5372,6 @@ endpoints:
                 name: connectionIDs,
                 title: IDs of the installed connectors the project may use,
               }
-      - name: setDataGovernance
-        method: PUT
-        title: Set the version's Data Governance answers
-        path: '/{projectID}/data-governance'
-        parameters:
-          path:
-            - { type: uint64, name: projectID, required: true, title: Project ID }
-          post:
-            - {
-                type: '*types.ProjectDataGovernance',
-                name: dataGovernance,
-                title: 'The answers (knowledgeBases, personalData: yes|no|empty; controller, processor)',
-                parser: 'types.ParseProjectDataGovernance',
-              }
       # End-users: the people holding the project's end-user roles. The
       # privacy notice, its versions and the acceptances of each are on the
       # chain root.

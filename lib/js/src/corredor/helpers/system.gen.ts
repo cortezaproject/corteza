@@ -2284,13 +2284,6 @@ export default class GeneratedSystemHelper {
     return this.SystemAPI.projectSetConnections(args, extra)
   }
 
-  // Set the version's Data Governance answers
-  async projectSetDataGovernance(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const args = argsOf(a, 'projectID')
-    args.projectID = await this.resolveRef('project', args.projectID, args)
-    return this.SystemAPI.projectSetDataGovernance(args, extra)
-  }
-
   // List the privacy notice acceptances recorded on the project, every version's
   async projectListPrivacyNotices(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
     const args = argsOf(a, 'projectID')

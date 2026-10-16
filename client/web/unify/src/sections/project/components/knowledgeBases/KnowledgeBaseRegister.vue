@@ -30,15 +30,6 @@
       </template>
     </RegisterToolbar>
 
-    <p
-      v-if="answer === 'no'"
-      class="m-0 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm text-amber-900 dark:border-amber-800/60 dark:bg-amber-950/30 dark:text-amber-200"
-      data-test-id="kr-answered-no"
-    >
-      <i class="pi pi-exclamation-triangle mt-0.5" />
-      {{ $t(`${T}.answeredNo`) }}
-    </p>
-
     <CCardGrid :min-width="CARD_MIN_WIDTH" :max-columns="CARD_COLUMNS" v-if="loading" loading />
 
     <CEmptyState v-else-if="!shown.length" data-test-id="kr-empty">
@@ -584,7 +575,6 @@ import {
   KR_LANGUAGES,
   KR_STATUSES,
   KR_USES,
-  knowledgeBasesAnswer,
   knowledgeRegisterFromApi,
   knowledgeRegisterMatches,
   knowledgeRegisterPayload,
@@ -593,7 +583,6 @@ import {
   withValue,
 } from '../../config/knowledgeRegister'
 import { aiSystemFromApi, knowledgeBaseFromApi, systemsUsingModules } from '../../config/aiSystems'
-import { useConsoleStore } from '../../stores/console'
 import { formatDay } from '../../utils/time'
 import OwnerSelect from '../shared/OwnerSelect.vue'
 import PartHeading from '../shared/PartHeading.vue'
@@ -611,8 +600,7 @@ import ReviewDialog from './ReviewDialog.vue'
 // the version retrieves from, as cards or a list, searched and filtered by
 // status; an entry opens in parts — the knowledge base, its source and use,
 // dates, ownership, the AI systems built on its modules, and notes and
-// reviews. A version answered as having no knowledge bases says so, and its
-// first entry turns the answer to yes.
+// reviews.
 const props = defineProps({
   project: { type: Object, required: true },
   editable: { type: Boolean, default: false },
@@ -630,7 +618,6 @@ const { t, te, locale } = useI18n()
 const route = useRoute()
 const $toast = inject('$toast', null)
 const $SystemAPI = inject('$SystemAPI')
-const store = useConsoleStore()
 const { confirmDelete } = useConfirmDelete()
 const { openId, open, replace, close } = useOpenPanel()
 
@@ -650,8 +637,6 @@ const records = useRecords(project, {
 })
 const { items, loading } = records
 const { modules, load: loadModules, moduleOf } = useProjectModules(project)
-
-const answer = computed(() => knowledgeBasesAnswer(props.project))
 
 // The project's Build knowledge bases, for the picker, and its AI systems,
 // for the ones each entry's modules reach.
@@ -798,14 +783,7 @@ const saving = usePanelSave({
   draft,
   editable,
   snapshot,
-  write: async e => {
-    const saved = await records.save(e)
-    if (answer.value !== 'yes')
-      await store
-        .setDataGovernance(props.project, { knowledgeBases: 'yes' })
-        .catch(err => $toast?.toastErrorHandler(t(`${T}.answerFailed`))(err))
-    return saved
-  },
+  write: records.save,
 
   meta: ['id', 'createdAt', 'updatedAt', 'updatedBy'],
   onCreated: saved => replace(saved.id),

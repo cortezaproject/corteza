@@ -983,12 +983,6 @@
   "requester": "ProjectMemberRole",
   "evidence": "string",
   "lapse": "string"
-},
-  "dataGovernance": {
-  "knowledgeBases": "string",
-  "personalData": "string",
-  "controller": "string",
-  "processor": "string"
 }
 },
   "meta": {

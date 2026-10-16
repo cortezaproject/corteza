@@ -65,7 +65,6 @@ type (
 
 		ListConnections(ctx context.Context, projectID uint64) (types.ProjectConnectorSet, error)
 		SetConnections(ctx context.Context, projectID uint64, connectionIDs []string) (types.ProjectConnectorSet, error)
-		SetDataGovernance(ctx context.Context, projectID uint64, answers *types.ProjectDataGovernance) (*types.ProjectDataGovernance, error)
 
 		ListPrivacyNotices(ctx context.Context, projectID uint64) (types.ProjectPrivacyNoticeSet, error)
 		SetPrivacyNotice(ctx context.Context, projectID, userID uint64, accepted bool, note string) (*types.ProjectPrivacyNotice, error)
@@ -232,10 +231,6 @@ func (ctrl *Project) SetConnections(ctx context.Context, r *request.ProjectSetCo
 
 type projectConnectorSetPayload struct {
 	Set types.ProjectConnectorSet `json:"set"`
-}
-
-func (ctrl *Project) SetDataGovernance(ctx context.Context, r *request.ProjectSetDataGovernance) (interface{}, error) {
-	return ctrl.svc.SetDataGovernance(ctx, r.ProjectID, r.DataGovernance)
 }
 
 func (ctrl *Project) SetPrivacyNotice(ctx context.Context, r *request.ProjectSetPrivacyNotice) (interface{}, error) {

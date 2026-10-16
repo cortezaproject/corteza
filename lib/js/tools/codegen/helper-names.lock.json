@@ -392,7 +392,6 @@
       "application bridge": "applicationBridge",
       "project changelog": "projectChangelog",
       "automationAttachment upload": "automationAttachmentUpload",
-      "project setDataGovernance": "projectSetDataGovernance",
       "projectKnowledgeRegister list": "findProjectKnowledgeRegisters",
       "projectKnowledgeRegister create": "createProjectKnowledgeRegister",
       "projectKnowledgeRegister read": "findProjectKnowledgeRegisterByID",
