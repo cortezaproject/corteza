@@ -82,15 +82,7 @@ func (svc notification) SendEmail(ctx context.Context, n *types.EmailNotificatio
 
 		msg.SetHeader("Subject", n.Subject)
 
-		if len(n.ContentHTML) > 0 {
-			msg.SetBody("text/html", n.ContentHTML)
-
-		}
-
-		if len(n.ContentPlain) > 0 || len(n.ContentHTML) == 0 {
-			// Make sure plain body is always set, even if empty
-			msg.SetBody("text/plain", n.ContentPlain)
-		}
+		setEmailBody(msg, n.ContentHTML, n.ContentPlain)
 
 		if err = svc.procEmailAttachments(ctx, msg, n.RemoteAttachments...); err != nil {
 
@@ -106,9 +98,10 @@ func (svc notification) SendEmail(ctx context.Context, n *types.EmailNotificatio
 // procEmailRecipients validates, resolves, formats and attaches set of recipients to message
 //
 // Supports 3 input formats:
-//  - <valid email>
-//  - <valid email><space><name...>
-//  - <userID>
+//   - <valid email>
+//   - <valid email><space><name...>
+//   - <userID>
+//
 // Last one is then translated into valid email + name (when/if possible)
 func (svc notification) procEmailRecipients(ctx context.Context, m *gomail.Message, field string, rr ...string) (err error) {
 	var (
@@ -220,4 +213,18 @@ func (svc notification) procEmailAttachments(ctx context.Context, message *gomai
 
 	wg.Wait()
 	return nil
+}
+
+// setEmailBody sets the plain and HTML bodies; given both, the HTML is the
+// alternative mail clients prefer. A message always carries a body, if empty.
+func setEmailBody(msg *gomail.Message, html, plain string) {
+	switch {
+	case html == "":
+		msg.SetBody("text/plain", plain)
+	case plain == "":
+		msg.SetBody("text/html", html)
+	default:
+		msg.SetBody("text/plain", plain)
+		msg.AddAlternative("text/html", html)
+	}
 }
