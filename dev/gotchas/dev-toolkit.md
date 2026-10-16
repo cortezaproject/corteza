@@ -82,7 +82,7 @@ A worktree that adds a package lands its `package.json` and lockfile, but the pr
 
 ### A worktree has the database but not the attachment files
 
-`worktree.sh new` clones the database, not `server/var/store`, so most avatars and attachments are missing there. The plain store retries a missing file three times (0.5 + 1 + 1.5 s) before a 500, so every missing picture costs 3 s, and a page full of them stalls the browser's other requests. Copy the primary's `server/var/store` into the worktree when a task needs the pictures.
+`worktree.sh new` clones the database, not `server/var/store`, so most uploaded avatars and attachments are missing there and answer 404. One written in the last minute is still retried for 3 s (0.5 + 1 + 1.5 s, `objstore.OpenWritten`), so a missing fresh upload is slow, not broken. Copy the primary's `server/var/store` into the worktree when a task needs the pictures.
 
 ### Recovering a half-finished `land` or `rm`
 
