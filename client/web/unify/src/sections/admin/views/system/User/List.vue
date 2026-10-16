@@ -72,7 +72,10 @@
                 {{ $t('system.users.list.unconfirmed') }}
               </CPill>
             </div>
-            <span v-if="data.name" class="text-xs text-muted-color whitespace-normal break-all">
+            <span
+              v-if="data.name"
+              class="text-xs text-muted-color whitespace-normal break-all mr-10"
+            >
               {{ data.email }}
             </span>
           </div>

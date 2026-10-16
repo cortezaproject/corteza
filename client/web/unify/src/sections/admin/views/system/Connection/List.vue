@@ -37,7 +37,7 @@
             <span class="text-sm whitespace-normal break-words">{{ nameOf(data) }}</span>
             <span
               v-if="isCatalog(data)"
-              class="text-xs text-muted-color whitespace-normal [overflow-wrap:anywhere]"
+              class="text-xs text-muted-color whitespace-normal [overflow-wrap:anywhere] mr-10"
             >
               {{ providerOf(data) }}
             </span>

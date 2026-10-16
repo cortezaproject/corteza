@@ -10,7 +10,8 @@ import { fileURLToPath } from 'node:url'
 // subtitle wraps, carries no width cap of its own (a fixed one wraps early on a
 // wide screen), and wraps anywhere, since one long unbroken string would
 // otherwise hold the column open. It sets `whitespace-normal`, since a list's
-// cells are `nowrap`, and it never truncates.
+// cells are `nowrap`, keeps a right margin so it wraps short of the next
+// column, and never truncates.
 
 const here = dirname(fileURLToPath(import.meta.url))
 const files = globSync('**/*.vue', { cwd: here })
@@ -30,6 +31,7 @@ function subtitleFaults(source) {
     else if (list.some(c => c.startsWith('max-w-'))) bad.push(`width cap: ${classes}`)
     else if (!list.some(c => wraps.includes(c))) bad.push(`not wrapping anywhere: ${classes}`)
     else if (!list.includes('whitespace-normal')) bad.push(`inherits the cell's nowrap: ${classes}`)
+    else if (!list.some(c => /^mr-\d+$/.test(c))) bad.push(`runs into the next column: ${classes}`)
   }
   return bad
 }

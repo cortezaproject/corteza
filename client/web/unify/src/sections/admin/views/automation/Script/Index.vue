@@ -69,12 +69,12 @@
 
             <span
               v-if="data.description"
-              class="text-xs text-muted-color whitespace-normal [overflow-wrap:anywhere]"
+              class="text-xs text-muted-color whitespace-normal [overflow-wrap:anywhere] mr-10"
             >
               {{ data.description }}
             </span>
 
-            <code class="text-xs text-muted-color whitespace-normal break-all">
+            <code class="text-xs text-muted-color whitespace-normal break-all mr-10">
               {{ data.name }}
             </code>
 
