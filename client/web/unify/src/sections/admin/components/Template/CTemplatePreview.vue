@@ -138,31 +138,68 @@
                 :aria-label="$t('system.templates.editor.content.preview.pdf.orientation')"
                 size="small"
               />
-              <InputNumber
-                v-model="options.margin"
-                v-tooltip.bottom="$t('system.templates.editor.content.preview.pdf.margin')"
+              <Select
+                v-model="marginChoice"
                 :aria-label="$t('system.templates.editor.content.preview.pdf.margin')"
-                :prefix="$t('system.templates.editor.content.preview.pdf.marginPrefix')"
+                :options="marginOptions"
+                option-label="label"
+                option-value="value"
+                size="small"
+                data-test-id="template-preview-margin"
+              >
+                <template #value="{ value }">
+                  {{
+                    $t('system.templates.editor.content.preview.pdf.marginValue', {
+                      name: marginOptions.find(o => o.value === value)?.name,
+                    })
+                  }}
+                </template>
+              </Select>
+              <InputNumber
+                v-if="marginChoice === CUSTOM"
+                v-model="options.margin"
+                :aria-label="$t('system.templates.editor.content.preview.pdf.customMargin')"
                 :suffix="$t('system.templates.editor.content.preview.pdf.marginSuffix')"
                 :min="0"
                 :max="3"
                 :step="0.1"
                 :min-fraction-digits="1"
                 :max-fraction-digits="2"
+                show-buttons
                 size="small"
-                input-class="!w-32"
+                input-class="!w-24"
+                data-test-id="template-preview-margin-custom"
               />
-              <InputNumber
-                v-model="scalePercent"
-                v-tooltip.bottom="$t('system.templates.editor.content.preview.pdf.contentScale')"
+              <Select
+                v-model="scaleChoice"
                 :aria-label="$t('system.templates.editor.content.preview.pdf.contentScale')"
-                :prefix="$t('system.templates.editor.content.preview.pdf.scalePrefix')"
+                :options="scaleOptions"
+                option-label="label"
+                option-value="value"
+                scroll-height="24rem"
+                size="small"
+                data-test-id="template-preview-scale"
+              >
+                <template #value="{ value }">
+                  {{
+                    value === CUSTOM
+                      ? $t('system.templates.editor.content.preview.pdf.scaleCustomValue')
+                      : $t('system.templates.editor.content.preview.pdf.scaleValue', { value })
+                  }}
+                </template>
+              </Select>
+              <InputNumber
+                v-if="scaleChoice === CUSTOM"
+                v-model="scalePercent"
+                :aria-label="$t('system.templates.editor.content.preview.pdf.customScale')"
                 suffix="%"
                 :min="10"
                 :max="200"
                 :step="10"
+                show-buttons
                 size="small"
-                input-class="!w-28"
+                input-class="!w-24"
+                data-test-id="template-preview-scale-custom"
               />
             </div>
 
@@ -281,6 +318,16 @@ const TYPE_ICON = {
   'text/plain': 'pi pi-align-left',
 }
 const PAGE_SIZES = ['A3', 'A4', 'A5', 'B5', 'Letter', 'Legal']
+// Margins in inches and scales in percent offered without typing; any other
+// value is shown as Custom with a number field beside it
+const MARGIN_PRESETS = [
+  { key: 'none', value: 0 },
+  { key: 'narrow', value: 0.3 },
+  { key: 'normal', value: 0.5 },
+  { key: 'wide', value: 1 },
+]
+const SCALE_PRESETS = [50, 75, 90, 100, 110, 125, 150, 200]
+const CUSTOM = 'custom'
 const VARIABLE_EXAMPLE = '{{.name}}'
 
 // What a template of each type is written in and what it renders to
@@ -350,6 +397,52 @@ const scalePercent = computed({
   get: () => Math.round(Number(options.contentScale || 1) * 100),
   set: v => {
     options.contentScale = (v ?? 100) / 100
+  },
+})
+
+// Custom stays picked while its number field is in use, even on a preset value
+const marginCustom = ref(false)
+const scaleCustom = ref(false)
+
+const marginOptions = computed(() => [
+  ...MARGIN_PRESETS.map(({ key, value }) => {
+    const name = t(`system.templates.editor.content.preview.pdf.marginPresets.${key}`)
+    return {
+      value,
+      name,
+      label: t('system.templates.editor.content.preview.pdf.marginOption', { name, value }),
+    }
+  }),
+  {
+    value: CUSTOM,
+    name: t('system.templates.editor.content.preview.pdf.custom'),
+    label: t('system.templates.editor.content.preview.pdf.customOption'),
+  },
+])
+
+const scaleOptions = computed(() => [
+  ...SCALE_PRESETS.map(value => ({ value, label: `${value}%` })),
+  { value: CUSTOM, label: t('system.templates.editor.content.preview.pdf.customOption') },
+])
+
+const marginChoice = computed({
+  get: () => {
+    const margin = Number(options.margin)
+    if (marginCustom.value || !MARGIN_PRESETS.some(p => p.value === margin)) return CUSTOM
+    return margin
+  },
+  set: v => {
+    marginCustom.value = v === CUSTOM
+    if (v !== CUSTOM) options.margin = v
+  },
+})
+
+const scaleChoice = computed({
+  get: () =>
+    scaleCustom.value || !SCALE_PRESETS.includes(scalePercent.value) ? CUSTOM : scalePercent.value,
+  set: v => {
+    scaleCustom.value = v === CUSTOM
+    if (v !== CUSTOM) scalePercent.value = v
   },
 })
 

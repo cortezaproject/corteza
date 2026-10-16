@@ -1393,12 +1393,23 @@ templates:
           contentScale: Content scale
           documentSize: Page size
           landscape: Landscape
-          margin: Page margin, in inches
-          marginPrefix: 'Margin '
+          custom: Custom
+          customMargin: Custom page margin, in inches
+          customOption: Custom…
+          customScale: Custom content scale, in percent
+          margin: Page margin
+          marginOption: '{name} — {value} in'
+          marginPresets:
+            narrow: Narrow
+            none: No margin
+            normal: Normal
+            wide: Wide
           marginSuffix: ' in'
+          marginValue: 'Margin: {name}'
           orientation: Orientation
           portrait: Portrait
-          scalePrefix: 'Scale '
+          scaleCustomValue: 'Scale: Custom'
+          scaleValue: 'Scale: {value}%'
         rendering: Rendering the preview…
         title: Live preview
         toolbar:
