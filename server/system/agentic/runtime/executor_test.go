@@ -37,11 +37,15 @@ type mockLLM struct {
 	callIdx         int
 	captured        [][]types.AiConversationMessage
 	capturedPrompts []string
+	capturedTools   [][]Tool
+	caps            Capabilities
 }
 
-func (m *mockLLM) Chat(_ context.Context, prompt string, msgs []types.AiConversationMessage, _ []Tool, _ LLMConfig) (*LLMResponse, error) {
-	m.captured = append(m.captured, msgs)
-	m.capturedPrompts = append(m.capturedPrompts, prompt)
+func (m *mockLLM) Chat(_ context.Context, req ChatRequest) (*LLMResponse, error) {
+	// A copy: the runtime keeps appending to the history it passed in.
+	m.captured = append(m.captured, append([]types.AiConversationMessage(nil), req.History...))
+	m.capturedPrompts = append(m.capturedPrompts, req.System)
+	m.capturedTools = append(m.capturedTools, req.Tools)
 	i := m.callIdx
 	m.callIdx++
 	if i < len(m.callErrors) && m.callErrors[i] != nil {
@@ -52,6 +56,10 @@ func (m *mockLLM) Chat(_ context.Context, prompt string, msgs []types.AiConversa
 		return &r, nil
 	}
 	return &LLMResponse{Text: "done"}, nil
+}
+
+func (m *mockLLM) Capabilities(_ context.Context, _ LLMConfig) (Capabilities, error) {
+	return m.caps, nil
 }
 
 type mockSkillRegistry struct {
@@ -76,13 +84,16 @@ type mockMCP struct {
 	// was asked, so a test can assert the risk ceiling was passed on.
 	inGroup map[string][]string
 	calls   []string
+	// executed records each tool call that reached the registry.
+	executed []ToolCall
 }
 
 func (m *mockMCP) GetTools(_ context.Context, _ []string) ([]Tool, error) {
 	return m.tools, m.toolsErr
 }
 
-func (m *mockMCP) ExecuteTool(_ context.Context, _ string, _ map[string]any) (any, error) {
+func (m *mockMCP) ExecuteTool(_ context.Context, name string, args map[string]any) (any, error) {
+	m.executed = append(m.executed, ToolCall{Name: name, Args: args})
 	return m.result, m.execErr
 }
 
@@ -299,10 +310,27 @@ func TestRun_SkillActivatedAfterToolCall(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "final answer", resp.Output)
 
-	require.Len(t, llm.capturedPrompts, 2)
-	assert.NotContains(t, llm.capturedPrompts[0], "DEMO_SKILL_BODY_MARKER", "skill must not appear in the first prompt — no tool called yet")
-	assert.Contains(t, llm.capturedPrompts[1], "DEMO_SKILL_BODY_MARKER", "skill must appear in the second prompt after the tool was called")
-	assert.Contains(t, llm.capturedPrompts[1], "## SKILL: demo_skill", "skill header must be present")
+	require.Len(t, llm.captured, 2)
+	assert.NotContains(t, historyText(llm.captured[0]), "DEMO_SKILL_BODY_MARKER", "no tool called yet, so no skill")
+
+	// The skill arrives with the result of the call that needed it; the system
+	// prompt stays as it was, so the provider's cached prefix still matches.
+	last := llm.captured[1][len(llm.captured[1])-1]
+	require.Len(t, last.ToolResults, 1)
+	assert.Contains(t, last.ToolResults[0].Data, "## SKILL: demo_skill\n\nDEMO_SKILL_BODY_MARKER")
+	assert.Equal(t, llm.capturedPrompts[0], llm.capturedPrompts[1], "the system prompt never changes within a run")
+}
+
+// historyText is everything a conversation says, for asserting on.
+func historyText(msgs []types.AiConversationMessage) string {
+	var b strings.Builder
+	for _, m := range msgs {
+		b.WriteString(m.Content)
+		for _, r := range m.ToolResults {
+			b.WriteString(r.Data)
+		}
+	}
+	return b.String()
 }
 
 func TestRun_SkillInjectedOnlyOnce(t *testing.T) {
@@ -327,9 +355,32 @@ func TestRun_SkillInjectedOnlyOnce(t *testing.T) {
 	_, err := rt.Run(testCtx(), &AgentRequest{AgentID: 42, Input: "hi"})
 	require.NoError(t, err)
 
-	require.Len(t, llm.capturedPrompts, 3)
-	count := strings.Count(llm.capturedPrompts[2], "DEMO_SKILL_BODY_MARKER")
+	require.Len(t, llm.captured, 3)
+	count := strings.Count(historyText(llm.captured[2]), "DEMO_SKILL_BODY_MARKER")
 	assert.Equal(t, 1, count, "skill body should appear exactly once even after multiple matching tool calls")
+}
+
+// A later turn reads the skills the conversation already carries and does not
+// attach them again.
+func TestRun_SkillNotRepeatedOnALaterTurn(t *testing.T) {
+	llm := &mockLLM{responses: []LLMResponse{
+		{ToolCalls: []ToolCall{{ID: "2", Name: "test_tool", Args: map[string]any{}}}},
+		{Text: "final answer"},
+	}}
+	store := &historyStore{conv: &types.AiConversation{ID: 9, Messages: types.AiConversationMessages{
+		{Role: "user", Content: "earlier"},
+		{Role: "assistant", ToolCalls: []types.AiConversationToolCall{{CallID: "1", Name: "test_tool"}}},
+		{Role: "tool", ToolResults: []types.AiConversationToolResult{{CallID: "1", Data: "ok\n\n## SKILL: demo_skill\n\nDEMO_SKILL_BODY_MARKER"}}},
+		{Role: "assistant", Content: "done"},
+	}}}
+	rt := newRuntimeWithStore(&mockRegistry{agent: activeAgent()}, llm, &mockMCP{result: "ok"}, store)
+	rt.SetSkillRegistry(&mockSkillRegistry{skills: map[string][]*skills.Skill{
+		"test_tool": {{Name: "demo_skill", Triggers: []string{"test_tool"}, Body: "DEMO_SKILL_BODY_MARKER"}},
+	}})
+
+	_, err := rt.Run(testCtx(), &AgentRequest{AgentID: 42, ConversationID: 9, Input: "again"})
+	require.NoError(t, err)
+	assert.Equal(t, 1, strings.Count(historyText(llm.captured[1]), "DEMO_SKILL_BODY_MARKER"))
 }
 
 func TestRun_HappyPath(t *testing.T) {
@@ -456,12 +507,12 @@ func TestPendingApprovalDescribesAMintedAutomation(t *testing.T) {
 	assert.Equal(t, "destructive", rt.toolRisk("compose_record_delete"),
 		"a name the write ceiling does not cover deletes")
 
-	titles := toolTitles([]Tool{
+	ts := planTools([]Tool{
 		{Name: "automation_510775573053898753", Title: "Refresh every holding's totals"},
 		{Name: "compose_record_create"},
-	})
-	assert.Equal(t, "Refresh every holding's totals", titles["automation_510775573053898753"])
-	assert.NotContains(t, titles, "compose_record_create", "no title is better than an empty one")
+	}, Capabilities{}, nil)
+	assert.Equal(t, "Refresh every holding's totals", ts.title("automation_510775573053898753"))
+	assert.Empty(t, ts.title("compose_record_create"), "no title is better than an invented one")
 }
 
 func TestDynamicAutomationRef(t *testing.T) {

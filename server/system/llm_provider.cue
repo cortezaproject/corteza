@@ -15,6 +15,7 @@ _llm_providerDefs: {
 				{ name: "Temperature", type: "float64", ptr: true, json: "temperature,omitempty" },
 				{ name: "Timeout", type: "string", json: "timeout" },
 				{ name: "Guard", type: _llm_providerDefs.LLMProviderGuardConfig, ptr: true, json: "guard,omitempty" },
+				{ name: "Profile", goType: "map[string]any", json: "profile,omitempty" },
 			]}
 			LLMProviderGuardConfig: { name: "LLMProviderGuardConfig", fields: [
 				{ name: "Enabled", type: "bool", json: "enabled" },

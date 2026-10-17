@@ -85,7 +85,7 @@ func TestBuildSystemPrompt(t *testing.T) {
 	)
 
 	prompt := func(a *types.Agent, unattended bool) string {
-		out, _ := (&runtime{}).buildSystemPrompt(context.Background(), a, nil, unattended)
+		out, _ := (&runtime{}).buildSystemPrompt(context.Background(), a, nil, unattended, "CT-test")
 		return out
 	}
 

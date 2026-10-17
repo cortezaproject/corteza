@@ -1,0 +1,81 @@
+{
+  "max_tokens": 4096,
+  "messages": [
+    {
+      "content": "You are Human's assistant.",
+      "role": "system"
+    },
+    {
+      "content": "Current date and time: Friday, 2026-10-16 09:00 UTC.\n\nHow many leads?",
+      "role": "user"
+    },
+    {
+      "content": "Checking.",
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "function": {
+            "arguments": "{\"module\":\"lead\"}",
+            "name": "compose_record_lookup"
+          },
+          "id": "call_1",
+          "type": "function"
+        },
+        {
+          "function": {
+            "arguments": "{}",
+            "name": "compose_module_lookup"
+          },
+          "id": "call_2",
+          "type": "function"
+        }
+      ]
+    },
+    {
+      "content": "{\"total\":3}",
+      "role": "tool",
+      "tool_call_id": "call_1"
+    },
+    {
+      "content": "Access denied",
+      "role": "tool",
+      "tool_call_id": "call_2"
+    },
+    {
+      "content": "There are 3 leads.",
+      "role": "assistant"
+    }
+  ],
+  "model": "model-x",
+  "prompt_cache_key": "human-conversation-9",
+  "stream": true,
+  "temperature": 0.2,
+  "tools": [
+    {
+      "function": {
+        "description": "Look up records.",
+        "name": "compose_record_lookup",
+        "parameters": {
+          "properties": {
+            "module": {
+              "type": "string"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "type": "function"
+    },
+    {
+      "function": {
+        "description": "Look up modules.",
+        "name": "compose_module_lookup",
+        "parameters": {
+          "properties": {},
+          "type": "object"
+        }
+      },
+      "type": "function"
+    }
+  ]
+}

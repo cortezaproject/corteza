@@ -680,7 +680,8 @@
   "provider": "string",
   "model": "string",
   "thresholds": "map[string]float64"
-}
+},
+  "profile": "map[string]any"
 },
   "createdAt": "time.Time",
   "updatedAt": "time.Time",

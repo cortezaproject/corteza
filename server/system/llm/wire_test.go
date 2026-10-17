@@ -1,0 +1,236 @@
+package llm
+
+import (
+	"encoding/json"
+	"flag"
+	"os"
+	"path/filepath"
+	"testing"
+
+	rt "github.com/crusttech/human/server/system/agentic/runtime"
+	sysTypes "github.com/crusttech/human/server/system/types"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+var update = flag.Bool("update", false, "rewrite the golden request files")
+
+func temp(v float64) *float64 { return &v }
+
+// sampleHistory is a conversation with every kind of message the runtime
+// stores: a turn context, a question, an assistant turn with the provider's own
+// record of it, parallel tool calls and their results, a refusal, and a reply.
+func sampleHistory(nativeAPI string) []sysTypes.AiConversationMessage {
+	native := map[string]string{
+		APIAnthropicMessages: `[{"type":"thinking","thinking":"Look it up.","signature":"sig-1"},{"type":"text","text":"Checking."},{"type":"tool_use","id":"call_1","name":"compose_record_lookup","input":{"module":"lead"}},{"type":"tool_use","id":"call_2","name":"compose_module_lookup","input":{}}]`,
+		APIOpenAIResponses:   `[{"type":"reasoning","id":"rs_1","encrypted_content":"enc-1","summary":[]},{"type":"function_call","id":"fc_1","call_id":"call_1","name":"compose_record_lookup","arguments":"{\"module\":\"lead\"}"},{"type":"function_call","id":"fc_2","call_id":"call_2","name":"compose_module_lookup","arguments":"{}"}]`,
+	}[nativeAPI]
+
+	assistant := sysTypes.AiConversationMessage{
+		Role:    "assistant",
+		Content: "Checking.",
+		ToolCalls: []sysTypes.AiConversationToolCall{
+			{CallID: "call_1", Name: "compose_record_lookup", Data: `{"module":"lead"}`},
+			{CallID: "call_2", Name: "compose_module_lookup", Data: `{}`},
+		},
+	}
+	if native != "" {
+		assistant.Native = &sysTypes.AiConversationNative{API: nativeAPI, Model: "model-x", Data: native}
+	}
+
+	return []sysTypes.AiConversationMessage{
+		{Role: "context", Content: "Current date and time: Friday, 2026-10-16 09:00 UTC."},
+		{Role: "user", Content: "How many leads?"},
+		assistant,
+		{Role: "tool", ToolResults: []sysTypes.AiConversationToolResult{{CallID: "call_1", Data: `{"total":3}`}}},
+		{Role: "tool", ToolResults: []sysTypes.AiConversationToolResult{{CallID: "call_2", Data: "Access denied", Error: "Access denied"}}},
+		{Role: "assistant", Content: "There are 3 leads."},
+	}
+}
+
+func sampleCall(api string, profile Profile) call {
+	return call{
+		model:       "model-x",
+		profile:     profile,
+		system:      "You are Human's assistant.",
+		history:     sampleHistory(api),
+		temperature: temp(0.2),
+		maxTokens:   4096,
+		cacheKey:    "human-conversation-9",
+		tools: []rt.Tool{
+			{Name: "compose_record_lookup", Description: "Look up records.", InputSchema: map[string]any{"type": "object", "properties": map[string]any{"module": map[string]any{"type": "string"}}}},
+			{Name: "compose_module_lookup", Description: "Look up modules.", Deferred: true},
+		},
+	}
+}
+
+func golden(t *testing.T, name string, v any) {
+	t.Helper()
+	got, err := json.MarshalIndent(v, "", "  ")
+	require.NoError(t, err)
+
+	path := filepath.Join("testdata", name)
+	if *update {
+		require.NoError(t, os.MkdirAll("testdata", 0o755))
+		require.NoError(t, os.WriteFile(path, append(got, '\n'), 0o644))
+	}
+	want, err := os.ReadFile(path)
+	require.NoError(t, err, "run with -update to write %s", path)
+	assert.JSONEq(t, string(want), string(got))
+}
+
+// What each adapter sends is pinned whole: cache breakpoints, deferred tools,
+// reasoning carried over, sampling parameters left out where the model refuses
+// them. A change to any of it shows up here as a diff to review.
+func TestRequestGoldens(t *testing.T) {
+	t.Run("anthropic current", func(t *testing.T) {
+		golden(t, "anthropic_current.json", anthropicRequest(sampleCall(APIAnthropicMessages, ResolveProfile("anthropic", "claude-opus-5-5", nil))))
+	})
+	t.Run("anthropic legacy", func(t *testing.T) {
+		golden(t, "anthropic_legacy.json", anthropicRequest(sampleCall(APIAnthropicMessages, ResolveProfile("anthropic", "claude-3-5-sonnet", nil))))
+	})
+	t.Run("openai responses reasoning", func(t *testing.T) {
+		golden(t, "openai_responses_reasoning.json", responsesRequest(sampleCall(APIOpenAIResponses, ResolveProfile("openai", "gpt-5.4", nil))))
+	})
+	t.Run("openai-compatible chat", func(t *testing.T) {
+		golden(t, "openai_chat.json", chatRequest(sampleCall("", ResolveProfile("mistral", "mistral-large-latest", nil))))
+	})
+}
+
+// stripCacheMarks removes cache breakpoints, which move forward with the
+// conversation by design; everything else must stay put.
+func stripCacheMarks(v any) any {
+	switch x := v.(type) {
+	case map[string]any:
+		out := map[string]any{}
+		for k, e := range x {
+			if k == "cache_control" {
+				continue
+			}
+			out[k] = stripCacheMarks(e)
+		}
+		return out
+	case []any:
+		out := make([]any, len(x))
+		for i, e := range x {
+			out[i] = stripCacheMarks(e)
+		}
+		return out
+	}
+	return v
+}
+
+func asJSON(t *testing.T, v any) []any {
+	t.Helper()
+	b, err := json.Marshal(v)
+	require.NoError(t, err)
+	var out []any
+	require.NoError(t, json.Unmarshal(b, &out))
+	return out
+}
+
+// A provider caches the request prefix. A turn that only adds messages must
+// leave the system prompt, the tools and every earlier message exactly as the
+// previous request sent them.
+func TestRequestsOnlyGrowAtTheEnd(t *testing.T) {
+	type build struct {
+		name, api string
+		profile   Profile
+		req       func(call) map[string]any
+		messages  string
+		fixed     []string
+	}
+	for _, b := range []build{
+		{"anthropic", APIAnthropicMessages, ResolveProfile("anthropic", "claude-opus-5-5", nil), anthropicRequest, "messages", []string{"system", "tools"}},
+		{"responses", APIOpenAIResponses, ResolveProfile("openai", "gpt-5.4", nil), responsesRequest, "input", []string{"instructions", "tools"}},
+		{"chat", "", ResolveProfile("mistral", "mistral-large", nil), chatRequest, "messages", []string{"tools"}},
+	} {
+		t.Run(b.name, func(t *testing.T) {
+			before := sampleCall(b.api, b.profile)
+			after := sampleCall(b.api, b.profile)
+			after.history = append(after.history,
+				sysTypes.AiConversationMessage{Role: "context", Content: "Current date and time: Friday, 2026-10-16 09:05 UTC."},
+				sysTypes.AiConversationMessage{Role: "user", Content: "And deals?"},
+			)
+
+			r1, r2 := b.req(before), b.req(after)
+			for _, k := range b.fixed {
+				assert.Equal(t, stripCacheMarks(asJSON(t, []any{r1[k]})), stripCacheMarks(asJSON(t, []any{r2[k]})), k)
+			}
+
+			m1 := stripCacheMarks(asJSON(t, r1[b.messages])).([]any)
+			m2 := stripCacheMarks(asJSON(t, r2[b.messages])).([]any)
+			require.Greater(t, len(m2), len(m1))
+			assert.Equal(t, m1, m2[:len(m1)], "earlier messages are sent exactly as before")
+		})
+	}
+}
+
+// A context message and the question after it are one user turn; the results
+// of parallel calls are one message, as the Messages API wants them.
+func TestAnthropicMergesTurnsOfOneRole(t *testing.T) {
+	msgs := anthropicMessages(sampleCall(APIAnthropicMessages, ResolveProfile("anthropic", "claude-opus-5-5", nil)))
+	require.Len(t, msgs, 4)
+
+	roles := make([]string, len(msgs))
+	for i, m := range msgs {
+		roles[i] = m.(map[string]any)["role"].(string)
+	}
+	assert.Equal(t, []string{"user", "assistant", "user", "assistant"}, roles)
+
+	results := msgs[2].(map[string]any)["content"].([]any)
+	require.Len(t, results, 2)
+	assert.Equal(t, true, results[1].(map[string]any)["is_error"])
+}
+
+// A turn the Messages API produced goes back verbatim, thinking signature and
+// all; a turn from elsewhere is rebuilt from its text and tool calls.
+func TestAnthropicReplaysItsOwnTurns(t *testing.T) {
+	c := sampleCall(APIAnthropicMessages, ResolveProfile("anthropic", "claude-opus-5-5", nil))
+	content := anthropicMessages(c)[1].(map[string]any)["content"].([]any)
+	assert.Equal(t, "thinking", content[0].(map[string]any)["type"])
+	assert.Equal(t, "sig-1", content[0].(map[string]any)["signature"])
+
+	c = sampleCall(APIOpenAIResponses, ResolveProfile("anthropic", "claude-opus-5-5", nil))
+	content = anthropicMessages(c)[1].(map[string]any)["content"].([]any)
+	assert.Equal(t, "text", content[0].(map[string]any)["type"])
+	assert.Equal(t, "tool_use", content[1].(map[string]any)["type"])
+}
+
+// Reasoning items are bound to the model that wrote them; another model gets
+// the turn rebuilt.
+func TestResponsesReplaysOnlyTheSameModel(t *testing.T) {
+	c := sampleCall(APIOpenAIResponses, ResolveProfile("openai", "gpt-5.4", nil))
+	assert.Equal(t, "reasoning", responsesInput(c)[2].(map[string]any)["type"])
+
+	c.model = "gpt-5.5"
+	assert.Equal(t, "assistant", responsesInput(c)[2].(map[string]any)["role"])
+}
+
+func TestResolveProfile(t *testing.T) {
+	cur := ResolveProfile("anthropic", "claude-opus-5-5", nil)
+	assert.Equal(t, APIAnthropicMessages, cur.API)
+	assert.False(t, cur.SendTemperature, "current Claude models reject temperature")
+	assert.Equal(t, "adaptive", cur.Thinking)
+	assert.True(t, cur.NativeToolSearch)
+	assert.Equal(t, "default", cur.Fallbacks)
+
+	assert.True(t, ResolveProfile("anthropic", "claude-3-5-sonnet-20241022", nil).SendTemperature)
+	assert.Empty(t, ResolveProfile("anthropic", "claude-sonnet-4-6", nil).Fallbacks)
+
+	assert.Equal(t, APIOpenAIResponses, ResolveProfile("openai", "gpt-5.4", nil).API)
+	assert.Equal(t, APIOpenAIChat, ResolveProfile("mistral", "mistral-large", nil).API)
+	assert.Equal(t, APIOpenAIChat, ResolveProfile("vllm-local", "llama", nil).API, "an unknown kind speaks the compatible API")
+
+	over := ResolveProfile("mistral", "mistral-large", map[string]any{"streamUsage": true, "upfrontTools": 40})
+	assert.True(t, over.StreamUsage)
+	assert.Equal(t, 40, over.UpfrontTools)
+	assert.True(t, over.RepairToolInput, "fields an override does not name keep their value")
+}
+
+func TestOutputCap(t *testing.T) {
+	assert.Equal(t, 8000, outputCap(8000, ResolveProfile("anthropic", "claude-opus-5-5", nil)))
+	assert.Equal(t, 32000, outputCap(0, ResolveProfile("anthropic", "claude-opus-5-5", nil)))
+	assert.Equal(t, 8192, outputCap(0, Profile{API: APIAnthropicMessages}), "the Messages API needs a cap")
+	assert.Equal(t, 0, outputCap(0, ResolveProfile("mistral", "mistral-large", nil)), "a compatible API gets none")
+}

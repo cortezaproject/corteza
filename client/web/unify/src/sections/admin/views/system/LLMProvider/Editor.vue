@@ -225,11 +225,13 @@ const pageTitle = computed(() =>
 const providerDefaultURLs = {
   mistral: 'https://api.mistral.ai/v1',
   anthropic: 'https://api.anthropic.com',
+  openai: 'https://api.openai.com/v1',
 }
 
 const providerOptions = computed(() => [
   { label: 'Mistral', value: 'mistral' },
   { label: 'Anthropic', value: 'anthropic' },
+  { label: 'OpenAI', value: 'openai' },
   { label: t('system.llmProviders.editor.info.providerOther'), value: 'other' },
 ])
 

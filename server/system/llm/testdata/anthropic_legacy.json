@@ -1,0 +1,108 @@
+{
+  "max_tokens": 4096,
+  "messages": [
+    {
+      "content": [
+        {
+          "text": "Current date and time: Friday, 2026-10-16 09:00 UTC.",
+          "type": "text"
+        },
+        {
+          "text": "How many leads?",
+          "type": "text"
+        }
+      ],
+      "role": "user"
+    },
+    {
+      "content": [
+        {
+          "signature": "sig-1",
+          "thinking": "Look it up.",
+          "type": "thinking"
+        },
+        {
+          "text": "Checking.",
+          "type": "text"
+        },
+        {
+          "id": "call_1",
+          "input": {
+            "module": "lead"
+          },
+          "name": "compose_record_lookup",
+          "type": "tool_use"
+        },
+        {
+          "id": "call_2",
+          "input": {},
+          "name": "compose_module_lookup",
+          "type": "tool_use"
+        }
+      ],
+      "role": "assistant"
+    },
+    {
+      "content": [
+        {
+          "content": "{\"total\":3}",
+          "tool_use_id": "call_1",
+          "type": "tool_result"
+        },
+        {
+          "content": "Access denied",
+          "is_error": true,
+          "tool_use_id": "call_2",
+          "type": "tool_result"
+        }
+      ],
+      "role": "user"
+    },
+    {
+      "content": [
+        {
+          "cache_control": {
+            "type": "ephemeral"
+          },
+          "text": "There are 3 leads.",
+          "type": "text"
+        }
+      ],
+      "role": "assistant"
+    }
+  ],
+  "model": "model-x",
+  "stream": true,
+  "system": [
+    {
+      "cache_control": {
+        "type": "ephemeral"
+      },
+      "text": "You are Human's assistant.",
+      "type": "text"
+    }
+  ],
+  "temperature": 0.2,
+  "tools": [
+    {
+      "description": "Look up records.",
+      "input_schema": {
+        "properties": {
+          "module": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "name": "compose_record_lookup"
+    },
+    {
+      "description": "Look up modules.",
+      "input_schema": {
+        "properties": {},
+        "type": "object"
+      },
+      "name": "compose_module_lookup"
+    }
+  ]
+}

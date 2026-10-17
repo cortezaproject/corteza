@@ -57,6 +57,9 @@ type (
 		// widget, or a run started by an automation. A tool set to "ask" is
 		// refused rather than stalling a run nothing will ever come back to.
 		Unattended bool `json:"-"`
+
+		// OnDelta receives the model's text as it streams in.
+		OnDelta func(Delta) `json:"-"`
 	}
 
 	// Attachment represents a file or image attached to the request.
@@ -117,13 +120,29 @@ type (
 		InputTokens   int `json:"inputTokens"`
 		OutputTokens  int `json:"outputTokens"`
 		ContextWindow int `json:"contextWindow"`
+		// CacheReadTokens and CacheWriteTokens are the input tokens served
+		// from, and written to, the provider's prompt cache.
+		CacheReadTokens  int `json:"cacheReadTokens,omitempty"`
+		CacheWriteTokens int `json:"cacheWriteTokens,omitempty"`
 	}
 
 	// LLMClient abstracts the LLM provider.
 	LLMClient interface {
-		// Chat interacts with the LLM.
-		// It takes the agent definition (for system prompt/config), current history, and available tools.
-		Chat(ctx context.Context, prompt string, history []types.AiConversationMessage, tools []Tool, config LLMConfig) (*LLMResponse, error)
+		// Chat sends one model turn and returns what the model answered,
+		// passing text to req.OnDelta as it arrives.
+		Chat(ctx context.Context, req ChatRequest) (*LLMResponse, error)
+
+		// Capabilities says what the model behind a config can do that changes
+		// how the runtime builds its requests.
+		Capabilities(ctx context.Context, config LLMConfig) (Capabilities, error)
+	}
+
+	ChatRequest struct {
+		System  string
+		History []types.AiConversationMessage
+		Tools   []Tool
+		Config  LLMConfig
+		OnDelta func(Delta)
 	}
 
 	LLMConfig struct {
@@ -131,12 +150,39 @@ type (
 		Model        string
 		Temperature  *float64
 		OutputTokens int
+
+		// CacheKey groups requests that share a prompt prefix, for providers
+		// that route caching by key.
+		CacheKey string
+	}
+
+	// Capabilities are the parts of a model profile the runtime acts on.
+	Capabilities struct {
+		// NativeToolSearch: deferred tools go to the provider, which searches
+		// and loads them itself.
+		NativeToolSearch bool
+		// UpfrontTools is how many tool definitions to send before the rest
+		// are deferred.
+		UpfrontTools int
+		// RepairToolInput: coerce tool arguments to their schema before a call.
+		RepairToolInput bool
+	}
+
+	// Delta is a piece of a model turn as it streams in: Kind is "text" or
+	// "reasoning".
+	Delta struct {
+		Kind string `json:"kind"`
+		Text string `json:"text"`
 	}
 
 	LLMResponse struct {
 		Text      string
+		Reasoning string
 		ToolCalls []ToolCall
 		Usage     Usage
+		// Native is the turn as the provider returned it, replayed verbatim to
+		// the same API so reasoning and cache prefixes survive.
+		Native *types.AiConversationNative
 	}
 
 	ToolCall struct {
@@ -208,6 +254,10 @@ type (
 		// the agent runtime itself never reads them.
 		Groups []string `json:"groups,omitempty"`
 		Risk   string   `json:"risk,omitempty"`
+
+		// Deferred tools are sent for the provider's own tool search to load
+		// on demand rather than as callable definitions.
+		Deferred bool `json:"-"`
 	}
 )
 

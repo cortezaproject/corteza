@@ -37,6 +37,13 @@ type (
 		Operator    string                     `json:"operator,omitempty"`
 		ToolCalls   []AiConversationToolCall   `json:"toolCalls,omitempty"`
 		ToolResults []AiConversationToolResult `json:"toolResults,omitempty"`
+		Native      *AiConversationNative      `json:"native,omitempty"`
+	}
+
+	AiConversationNative struct {
+		API   string `json:"api"`
+		Model string `json:"model"`
+		Data  string `json:"data"`
 	}
 
 	AiConversationToolCall struct {
@@ -139,6 +146,10 @@ func (r AiConversationMessage) Clone() *AiConversationMessage {
 		}
 	}
 
+	if r.Native != nil {
+		dup.Native = r.Native.Clone()
+	}
+
 	return &dup
 }
 
@@ -167,11 +178,48 @@ func (r AiConversationMessage) Diff(cmp *AiConversationMessage) []*revisions.Cha
 		out = append(out, &revisions.Change{Key: "toolResults", Old: []any{cmp.ToolResults}, New: []any{r.ToolResults}})
 	}
 
+	if (r.Native == nil) != (cmp.Native == nil) {
+		out = append(out, &revisions.Change{Key: "native", Old: []any{cmp.Native}, New: []any{r.Native}})
+	} else if r.Native != nil {
+		for _, c := range r.Native.Diff(cmp.Native) {
+			c.Key = "native." + c.Key
+			out = append(out, c)
+		}
+	}
+
 	return out
 }
 
 func (r *AiConversationMessage) Scan(src any) error          { return sql.ParseJSON(src, r) }
 func (r AiConversationMessage) Value() (driver.Value, error) { return json.Marshal(r) }
+
+func (r AiConversationNative) Clone() *AiConversationNative {
+	dup := r
+	return &dup
+}
+
+func (r AiConversationNative) Diff(cmp *AiConversationNative) []*revisions.Change {
+	out := make([]*revisions.Change, 0)
+	if cmp == nil {
+		cmp = &AiConversationNative{}
+	}
+	if r.API != cmp.API {
+		out = append(out, &revisions.Change{Key: "api", Old: []any{cmp.API}, New: []any{r.API}})
+	}
+
+	if r.Model != cmp.Model {
+		out = append(out, &revisions.Change{Key: "model", Old: []any{cmp.Model}, New: []any{r.Model}})
+	}
+
+	if r.Data != cmp.Data {
+		out = append(out, &revisions.Change{Key: "data", Old: []any{cmp.Data}, New: []any{r.Data}})
+	}
+
+	return out
+}
+
+func (r *AiConversationNative) Scan(src any) error          { return sql.ParseJSON(src, r) }
+func (r AiConversationNative) Value() (driver.Value, error) { return json.Marshal(r) }
 
 func (r AiConversationToolCall) Clone() *AiConversationToolCall {
 	dup := r

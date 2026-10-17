@@ -45,6 +45,7 @@ type (
 		Temperature *float64                `json:"temperature,omitempty"`
 		Timeout     string                  `json:"timeout"`
 		Guard       *LLMProviderGuardConfig `json:"guard,omitempty"`
+		Profile     map[string]any          `json:"profile,omitempty"`
 	}
 
 	LLMProviderGuardConfig struct {
@@ -179,6 +180,13 @@ func (r LLMProviderConfig) Clone() *LLMProviderConfig {
 		dup.Guard = r.Guard.Clone()
 	}
 
+	if r.Profile != nil {
+		dup.Profile = make(map[string]any, len(r.Profile))
+		for k, v := range r.Profile {
+			dup.Profile[k] = v
+		}
+	}
+
 	return &dup
 }
 
@@ -210,6 +218,10 @@ func (r LLMProviderConfig) Diff(cmp *LLMProviderConfig) []*revisions.Change {
 			c.Key = "guard." + c.Key
 			out = append(out, c)
 		}
+	}
+
+	if !reflect.DeepEqual(r.Profile, cmp.Profile) {
+		out = append(out, &revisions.Change{Key: "profile", Old: []any{cmp.Profile}, New: []any{r.Profile}})
 	}
 
 	return out

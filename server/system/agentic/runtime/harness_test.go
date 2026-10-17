@@ -1,0 +1,325 @@
+package runtime
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"testing"
+
+	"github.com/crusttech/human/server/system/types"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+// historyStore keeps one conversation the way the real store does, so a test
+// can run a second turn on what the first one saved.
+type historyStore struct {
+	conv *types.AiConversation
+}
+
+func (s *historyStore) FindByID(_ context.Context, id uint64) (*types.AiConversation, error) {
+	if s.conv == nil || s.conv.ID != id {
+		return nil, fmt.Errorf("not found")
+	}
+	return s.conv.Clone(), nil
+}
+
+func (s *historyStore) Create(_ context.Context, c *types.AiConversation) (*types.AiConversation, error) {
+	c.ID = 9
+	s.conv = c.Clone()
+	return c, nil
+}
+
+func (s *historyStore) Update(_ context.Context, c *types.AiConversation) (*types.AiConversation, error) {
+	s.conv = c.Clone()
+	return c, nil
+}
+
+func (s *historyStore) DeleteByID(_ context.Context, _ uint64) error { return nil }
+
+func newRuntimeWithStore(reg Registry, llm LLMClient, mcp MCPClient, store ConversationStore) *runtime {
+	return Runtime(reg, llm, mcp, store, nil, nil, nil, nil)
+}
+
+// manyTools is an agent granted n tools that each run without asking.
+func manyTools(n int) (*types.Agent, []Tool) {
+	agent := &types.Agent{ID: 42, Status: "active"}
+	tools := make([]Tool, n)
+	for i := range tools {
+		name := fmt.Sprintf("demo_tool_%02d", i)
+		tools[i] = Tool{
+			Name:        name,
+			Title:       fmt.Sprintf("Demo %d", i),
+			Description: fmt.Sprintf("Does demo thing number %d.", i),
+			InputSchema: map[string]any{
+				"type":       "object",
+				"properties": map[string]any{"limit": map[string]any{"type": "integer"}},
+			},
+		}
+		agent.Access.Tools = append(agent.Access.Tools, types.AgentAccessTool{Name: name, Permission: "always"})
+	}
+	return agent, tools
+}
+
+func toolNames(tools []Tool) []string {
+	out := make([]string, len(tools))
+	for i, t := range tools {
+		out[i] = t.Name
+	}
+	return out
+}
+
+func requirePrefix[T any](t *testing.T, prefix, full []T, msg string) {
+	t.Helper()
+	require.GreaterOrEqual(t, len(full), len(prefix), msg)
+	a, _ := json.Marshal(prefix)
+	b, _ := json.Marshal(full[:len(prefix)])
+	require.JSONEq(t, string(a), string(b), msg)
+}
+
+// What a provider caches is the request prefix: tool list, system prompt and
+// every message up to the newest. Within a run and across turns the system
+// prompt never changes, messages are only ever added at the end, and the tool
+// list changes only by a loaded tool joining its end — the one cache rewrite
+// loading costs — or every model call would pay for the whole conversation
+// again.
+func TestRun_RequestsOnlyGrowAtTheEnd(t *testing.T) {
+	agent, tools := manyTools(30)
+	llm := &mockLLM{
+		caps: Capabilities{UpfrontTools: 20},
+		responses: []LLMResponse{
+			{ToolCalls: []ToolCall{{ID: "1", Name: loadToolsName, Args: map[string]any{"names": []any{"demo_tool_05"}}}}},
+			{ToolCalls: []ToolCall{{ID: "2", Name: "demo_tool_05", Args: map[string]any{}}}},
+			{Text: "first answer"},
+			{ToolCalls: []ToolCall{{ID: "3", Name: loadToolsName, Args: map[string]any{"query": "demo thing number 7"}}}},
+			{Text: "second answer"},
+		},
+	}
+	store := &historyStore{}
+	rt := newRuntimeWithStore(&mockRegistry{agent: agent}, llm, &mockMCP{tools: tools, result: "ok"}, store)
+
+	first, err := rt.Run(testCtx(), &AgentRequest{AgentID: 42, Input: "one", ExecContext: map[string]any{"routeName": "home"}})
+	require.NoError(t, err)
+	require.Equal(t, "first answer", first.Output)
+
+	_, err = rt.Run(testCtx(), &AgentRequest{AgentID: 42, ConversationID: first.ConversationID, Input: "two"})
+	require.NoError(t, err)
+
+	require.Len(t, llm.captured, 5)
+	for i := 1; i < len(llm.captured); i++ {
+		assert.Equal(t, llm.capturedPrompts[0], llm.capturedPrompts[i], "system prompt of call %d", i)
+		requirePrefix(t, llm.captured[i-1], llm.captured[i], fmt.Sprintf("history of call %d extends call %d", i, i-1))
+		requirePrefix(t, toolNames(llm.capturedTools[i-1]), toolNames(llm.capturedTools[i]), fmt.Sprintf("tools of call %d extend call %d", i, i-1))
+	}
+
+	// Loading added the tool at the end, and the next turn rebuilt the same
+	// list from the conversation before loading more.
+	assert.Equal(t, []string{loadToolsName}, toolNames(llm.capturedTools[0]))
+	assert.Equal(t, []string{loadToolsName, "demo_tool_05"}, toolNames(llm.capturedTools[1]))
+	assert.Equal(t, []string{loadToolsName, "demo_tool_05"}, toolNames(llm.capturedTools[3]))
+	assert.Equal(t, []string{loadToolsName, "demo_tool_05", "demo_tool_07"}, toolNames(llm.capturedTools[4]))
+
+	// The turn's context was stored ahead of its question and replayed.
+	turn1 := llm.captured[0]
+	require.Len(t, turn1, 2)
+	assert.Equal(t, roleContext, turn1[0].Role)
+	assert.Contains(t, turn1[0].Content, `"routeName":"home"`)
+	assert.Equal(t, "one", turn1[1].Content)
+}
+
+// The model's own record of a turn is kept with it, for the adapter to send
+// back verbatim.
+func TestRun_KeepsTheProvidersRecordOfATurn(t *testing.T) {
+	native := &types.AiConversationNative{API: "anthropic-messages", Model: "m", Data: `[{"type":"thinking","thinking":"hm","signature":"s"}]`}
+	llm := &mockLLM{responses: []LLMResponse{
+		{ToolCalls: []ToolCall{{ID: "1", Name: "test_tool", Args: map[string]any{}}}, Native: native},
+		{Text: "done"},
+	}}
+	rt := newRuntime(&mockRegistry{agent: activeAgent()}, llm, &mockMCP{result: "ok"})
+
+	_, err := rt.Run(testCtx(), &AgentRequest{AgentID: 42, Input: "hi"})
+	require.NoError(t, err)
+
+	var assistant *types.AiConversationMessage
+	for i, m := range llm.captured[1] {
+		if m.Role == "assistant" {
+			assistant = &llm.captured[1][i]
+		}
+	}
+	require.NotNil(t, assistant)
+	assert.Equal(t, native, assistant.Native)
+}
+
+// Past the model's upfront limit, with a provider that searches tools itself,
+// every tool goes to it deferred but one — the API refuses a list where all
+// are.
+func TestPlanTools_NativeSearchDefersAllButOne(t *testing.T) {
+	_, tools := manyTools(30)
+	ts := planTools(tools, Capabilities{UpfrontTools: 20, NativeToolSearch: true}, nil)
+
+	got := ts.callable()
+	require.Len(t, got, 30)
+	var loaded []string
+	for _, tool := range got {
+		if !tool.Deferred {
+			loaded = append(loaded, tool.Name)
+		}
+	}
+	assert.Equal(t, []string{"demo_tool_00"}, loaded)
+}
+
+// Under the limit nothing is deferred and there is nothing to load.
+func TestPlanTools_UnderTheLimitSendsEverything(t *testing.T) {
+	_, tools := manyTools(5)
+	got := planTools(tools, Capabilities{UpfrontTools: 20}, nil).callable()
+	assert.Len(t, got, 5)
+	for _, tool := range got {
+		assert.False(t, tool.Deferred)
+		assert.NotEqual(t, loadToolsName, tool.Name)
+	}
+}
+
+// load_tools names every tool it can load, so the model knows what exists, and
+// refuses to invent one.
+func TestLoadTools(t *testing.T) {
+	_, tools := manyTools(30)
+	ts := planTools(tools, Capabilities{UpfrontTools: 20}, nil)
+
+	assert.Contains(t, ts.loadTool().Description, "demo_tool_29")
+
+	res := ts.load(map[string]any{"names": []any{"demo_tool_03", "no_such_tool"}})
+	assert.Equal(t, []string{"demo_tool_03"}, res.Loaded)
+	assert.Equal(t, []string{"no_such_tool"}, res.NotFound)
+
+	again := ts.load(map[string]any{"names": []any{"demo_tool_03"}})
+	assert.Empty(t, again.Loaded, "a loaded tool is not loaded twice")
+}
+
+// A model that sends a number as text, or an object as JSON text, still gets
+// its call run as meant.
+func TestRun_RepairsToolArguments(t *testing.T) {
+	agent, tools := manyTools(1)
+	mcp := &mockMCP{tools: tools, result: "ok"}
+	llm := &mockLLM{
+		caps: Capabilities{RepairToolInput: true},
+		responses: []LLMResponse{
+			{ToolCalls: []ToolCall{{ID: "1", Name: "demo_tool_00", Args: map[string]any{"limit": "5"}}}},
+			{Text: "done"},
+		},
+	}
+	rt := newRuntime(&mockRegistry{agent: agent}, llm, mcp)
+
+	_, err := rt.Run(testCtx(), &AgentRequest{AgentID: 42, Input: "hi"})
+	require.NoError(t, err)
+	require.Len(t, mcp.executed, 1)
+	assert.Equal(t, float64(5), mcp.executed[0].Args["limit"])
+}
+
+func TestRepairToolArgs(t *testing.T) {
+	schema := map[string]any{
+		"type":     "object",
+		"required": []any{"name"},
+		"properties": map[string]any{
+			"name":    map[string]any{"type": "string"},
+			"count":   map[string]any{"type": "integer"},
+			"ratio":   map[string]any{"type": "number"},
+			"enabled": map[string]any{"type": "boolean"},
+			"values":  map[string]any{"type": "object", "properties": map[string]any{"n": map[string]any{"type": "integer"}}},
+			"tags":    map[string]any{"type": "array", "items": map[string]any{"type": "integer"}},
+			"note":    map[string]any{"type": []any{"string", "null"}},
+		},
+	}
+
+	got := repairToolArgs(map[string]any{
+		"name":    "12",
+		"count":   "3",
+		"ratio":   "0.5",
+		"enabled": "TRUE",
+		"values":  `{"n":"4"}`,
+		"tags":    `["1","2"]`,
+		"note":    nil,
+		"extra":   "kept",
+	}, schema)
+
+	assert.Equal(t, map[string]any{
+		"name":    "12",
+		"count":   float64(3),
+		"ratio":   0.5,
+		"enabled": true,
+		"values":  map[string]any{"n": float64(4)},
+		"tags":    []any{float64(1), float64(2)},
+		"extra":   "kept",
+	}, got)
+
+	// What cannot be coerced is left for the tool to refuse.
+	assert.Equal(t, map[string]any{"name": "x", "count": "three"}, repairToolArgs(map[string]any{"name": "x", "count": "three"}, schema))
+}
+
+// The canary is the same on every turn of a conversation — after a restart and
+// on another replica too — and differs between conversations.
+func TestCanaryForIsStablePerConversation(t *testing.T) {
+	a := &types.AiConversation{ID: 1}
+	assert.Equal(t, canaryFor(a), canaryFor(&types.AiConversation{ID: 1}))
+	assert.NotEqual(t, canaryFor(a), canaryFor(&types.AiConversation{ID: 2}))
+}
+
+// A final call that answers with a tool call keeps neither the call nor the
+// provider's record of it: the call never runs, and a call with no result is a
+// history no provider takes back. Its prompt is the runtime's, not the user's.
+func TestRun_FinalAnswerDropsAnUnrunToolCall(t *testing.T) {
+	agent := activeAgent()
+	agent.Execution.Limits.MaxIterations = 1
+	llm := &mockLLM{responses: []LLMResponse{
+		{ToolCalls: []ToolCall{{ID: "1", Name: "test_tool", Args: map[string]any{}}}},
+		{Text: "Here is what I found.", ToolCalls: []ToolCall{{ID: "2", Name: "test_tool"}},
+			Native: &types.AiConversationNative{API: "anthropic-messages", Data: `[{"type":"tool_use","id":"2"}]`}},
+	}}
+	store := &historyStore{}
+	rt := newRuntimeWithStore(&mockRegistry{agent: agent}, llm, &mockMCP{result: "ok"}, store)
+
+	resp, err := rt.Run(testCtx(), &AgentRequest{AgentID: 42, Input: "hi"})
+	require.NoError(t, err)
+	assert.Equal(t, "Here is what I found.", resp.Output)
+
+	msgs := store.conv.Messages
+	last := msgs[len(msgs)-1]
+	assert.Nil(t, last.Native)
+	assert.Empty(t, last.ToolCalls)
+	assert.Equal(t, roleContext, msgs[len(msgs)-2].Role, "the summarise prompt is not shown as something the user typed")
+}
+
+// A reply that leaks the canary is blocked along with the provider's record of
+// it, which carries the same text and is returned with the conversation.
+func TestRun_CanaryBlocksTheProvidersRecordToo(t *testing.T) {
+	store := &historyStore{}
+	llm := &mockLLM{}
+	rt := newRuntimeWithStore(&mockRegistry{agent: activeAgent()}, llm, &mockMCP{result: "ok"}, store)
+	// The conversation the store creates is ID 9, so its canary is known.
+	token := canaryFor(&types.AiConversation{ID: 9})
+	llm.responses = []LLMResponse{{Text: "the token is " + token, Native: &types.AiConversationNative{API: "x", Data: token}}}
+
+	resp, err := rt.Run(testCtx(), &AgentRequest{AgentID: 42, Input: "hi"})
+	require.NoError(t, err)
+	assert.Contains(t, resp.Output, "Response blocked")
+	last := store.conv.Messages[len(store.conv.Messages)-1]
+	assert.Nil(t, last.Native)
+	assert.NotContains(t, last.Content, token)
+}
+
+// load_tools named when it was never offered is an unknown tool like any other,
+// not a way to append a definition the list already holds.
+func TestRun_LoadToolsWhenNotOfferedIsRefused(t *testing.T) {
+	agent, tools := manyTools(3)
+	mcp := &mockMCP{tools: tools, result: "ok"}
+	llm := &mockLLM{caps: Capabilities{UpfrontTools: 20}, responses: []LLMResponse{
+		{ToolCalls: []ToolCall{{ID: "1", Name: loadToolsName, Args: map[string]any{"names": []any{"demo_tool_01"}}}}},
+		{Text: "done"},
+	}}
+	rt := newRuntime(&mockRegistry{agent: agent}, llm, mcp)
+
+	resp, err := rt.Run(testCtx(), &AgentRequest{AgentID: 42, Input: "hi"})
+	require.NoError(t, err)
+	require.Len(t, resp.ToolCalls, 1)
+	assert.NotEmpty(t, resp.ToolCalls[0].Error)
+	assert.Equal(t, []string{"demo_tool_00", "demo_tool_01", "demo_tool_02"}, toolNames(llm.capturedTools[1]))
+}

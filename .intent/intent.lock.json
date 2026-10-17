@@ -592,9 +592,9 @@
       "t": "2026-08-13"
     },
     "client/web/unify/src/sections/admin/views/system/LLMProvider/Editor.vue": {
-      "h": "3302499d9a89",
+      "h": "b9f048608467",
       "doc": "client/web/unify/src/sections/admin/views/system/LLMProvider/Editor.intent.md",
-      "t": "2026-10-13"
+      "t": "2026-10-17"
     },
     "client/web/unify/src/sections/admin/views/system/LLMProvider/List.vue": {
       "h": "7892e79de664",
@@ -3452,9 +3452,19 @@
       "t": "2026-10-07"
     },
     "lib/vue/src/components/chatbot/CChatbotInbox.vue": {
-      "h": "32427f992c2e",
+      "h": "fde9cd6cc746",
       "doc": "lib/vue/src/components/chatbot/chatbot.intent.md",
-      "t": "2026-08-13"
+      "t": "2026-10-17"
+    },
+    "lib/vue/src/components/chatbot/exchange.test.ts": {
+      "h": "773d0543f99c",
+      "doc": "lib/vue/src/components/chatbot/chatbot.intent.md",
+      "t": "2026-10-17"
+    },
+    "lib/vue/src/components/chatbot/exchange.ts": {
+      "h": "2a5e379a464a",
+      "doc": "lib/vue/src/components/chatbot/chatbot.intent.md",
+      "t": "2026-10-17"
     },
     "lib/vue/src/components/chatbot/index.ts": {
       "h": "2f00425766b0",

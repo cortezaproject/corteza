@@ -2,7 +2,6 @@ package llm
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"strings"
 	"time"
@@ -255,22 +254,6 @@ func fetchModels(ctx context.Context, provider *sysTypes.LlmProvider, cred *sysT
 	}
 }
 
-// Prompt resolves the provider and its credential, then forwards the conversation to the LLM.
-// If model is non-empty it overrides the provider's configured model without changing the DB record.
-func (svc *Service) Prompt(ctx context.Context, providerID uint64, model string, temperature *float64, outputTokens int, messages []Message, tools []Tool) (*Response, error) {
-	provider, err := svc.resolveProvider(ctx, providerID)
-	if err != nil {
-		return nil, err
-	}
-
-	cred, err := store.LookupCredentialByID(ctx, svc.store, provider.CredentialID)
-	if err != nil {
-		return nil, fmt.Errorf("could not resolve credential for LLM provider: %w", err)
-	}
-
-	return svc.callProvider(ctx, provider, cred, model, temperature, outputTokens, messages, tools)
-}
-
 // resolveProvider finds the provider a request should go to, standing in for
 // the caller when it named none.
 //
@@ -316,95 +299,126 @@ func (svc *Service) soleActiveProvider(ctx context.Context) (*sysTypes.LlmProvid
 	return nil, fmt.Errorf("no LLM provider was named and there are several to choose from: %s — set execution.model.llmProviderID", strings.Join(names, ", "))
 }
 
-func (svc *Service) callProvider(ctx context.Context, provider *sysTypes.LlmProvider, cred *sysTypes.Credential, model string, temperature *float64, outputTokens int, messages []Message, tools []Tool) (*Response, error) {
-	// Agent-level temperature overrides provider default; fall back to provider if not set.
-	temp := temperature
-	if temp == nil {
-		temp = provider.Config.Temperature
+// defaultTimeout bounds one model turn when the provider sets no timeout of
+// its own. A streamed turn of a reasoning model can run for minutes.
+const defaultTimeout = 10 * time.Minute
+
+// Chat sends one model turn through the adapter the model's profile names.
+func (svc *Service) Chat(ctx context.Context, req rt.ChatRequest) (*rt.LLMResponse, error) {
+	c, err := svc.prepare(ctx, req.Config)
+	if err != nil {
+		return nil, err
+	}
+
+	c.system = req.System
+	c.history = req.History
+	c.tools = req.Tools
+	c.onDelta = req.OnDelta
+
+	stream, err := adapterFor(c.profile.API)
+	if err != nil {
+		return nil, err
+	}
+
+	t, err := stream(ctx, c)
+	if err != nil {
+		return nil, err
+	}
+
+	return &rt.LLMResponse{
+		Text:      t.text,
+		Reasoning: t.reasoning,
+		ToolCalls: t.toolCalls,
+		Usage:     t.usage,
+		Native:    t.native,
+	}, nil
+}
+
+// Capabilities are the parts of the model's profile the runtime builds its
+// requests around.
+func (svc *Service) Capabilities(ctx context.Context, config rt.LLMConfig) (rt.Capabilities, error) {
+	provider, err := svc.resolveProvider(ctx, config.ProviderID)
+	if err != nil {
+		return rt.Capabilities{}, err
+	}
+	p := ResolveProfile(provider.Provider, modelFor(provider, config.Model), provider.Config.Profile)
+	return rt.Capabilities{
+		NativeToolSearch: p.NativeToolSearch,
+		UpfrontTools:     p.UpfrontTools,
+		RepairToolInput:  p.RepairToolInput,
+	}, nil
+}
+
+// prepare resolves everything about a call that comes from configuration:
+// provider, credential, model and its profile, and the limits sent with it.
+func (svc *Service) prepare(ctx context.Context, config rt.LLMConfig) (call, error) {
+	provider, err := svc.resolveProvider(ctx, config.ProviderID)
+	if err != nil {
+		return call{}, err
+	}
+
+	cred, err := store.LookupCredentialByID(ctx, svc.store, provider.CredentialID)
+	if err != nil {
+		return call{}, fmt.Errorf("could not resolve credential for LLM provider: %w", err)
 	}
 
 	// A provider is reached with no model when neither the caller nor the
 	// provider names one, and every provider answers that the same unhelpful
 	// way — a 400 after the round trip, naming a parameter the caller never
 	// sent. Say which of the two places to set it instead.
-	if model == "" && provider.Config.Model == "" {
-		return nil, fmt.Errorf("no model named for LLM provider %d (%s): set execution.model.model on the agent, or config.model on the provider", provider.ID, provider.Provider)
+	model := modelFor(provider, config.Model)
+	if model == "" {
+		return call{}, fmt.Errorf("no model named for LLM provider %d (%s): set execution.model.model on the agent, or config.model on the provider", provider.ID, provider.Provider)
 	}
 
-	switch provider.Provider {
-	case "anthropic":
-		return promptAnthropic(ctx, provider, cred, model, temp, outputTokens, messages, tools, svc.anthropicAPIVersion)
-	default:
-		return promptOpenAI(ctx, provider, cred, model, temp, outputTokens, messages, tools)
-	}
-}
+	profile := ResolveProfile(provider.Provider, model, provider.Config.Profile)
 
-func (svc *Service) Chat(ctx context.Context, prompt string, history []sysTypes.AiConversationMessage, tools []rt.Tool, config rt.LLMConfig) (*rt.LLMResponse, error) {
-	messages := []Message{{Role: "system", Content: prompt}}
-	for _, m := range history {
-		messages = append(messages, fromConversationMessage(m))
+	// Agent-level temperature overrides provider default; fall back to provider if not set.
+	temp := config.Temperature
+	if temp == nil {
+		temp = provider.Config.Temperature
 	}
 
-	llmTools := make([]Tool, len(tools))
-	for i, t := range tools {
-		params := any(t.InputSchema)
-		if t.InputSchema == nil {
-			params = map[string]any{"type": "object", "properties": map[string]any{}}
-		}
-		llmTools[i] = Tool{
-			Type: "function",
-			Function: ToolFunction{
-				Name:        t.Name,
-				Description: t.Description,
-				Parameters:  params,
-			},
+	timeout := defaultTimeout
+	if provider.Config.Timeout != "" {
+		if d, err := time.ParseDuration(provider.Config.Timeout); err == nil && d > 0 {
+			timeout = d
 		}
 	}
 
-	resp, err := svc.Prompt(ctx, config.ProviderID, config.Model, config.Temperature, config.OutputTokens, messages, llmTools)
-
-	if err != nil {
-		return nil, err
-	}
-
-	var toolCalls []rt.ToolCall
-	for _, tc := range resp.Message.ToolCalls {
-		toolCalls = append(toolCalls, rt.ToolCall{
-			ID:   tc.ID,
-			Name: tc.Name,
-			Args: tc.Arguments,
-		})
-	}
-
-	return &rt.LLMResponse{
-		Text:      resp.Message.Content,
-		ToolCalls: toolCalls,
-		Usage: rt.Usage{
-			InputTokens:   resp.Usage.PromptTokens,
-			OutputTokens:  resp.Usage.CompletionTokens,
-			ContextWindow: resp.Usage.TotalTokens,
-		},
+	return call{
+		baseURL:          provider.Config.PromptURL,
+		apiKey:           cred.Credentials,
+		providerKind:     provider.Provider,
+		anthropicVersion: svc.anthropicAPIVersion,
+		timeout:          timeout,
+		model:            model,
+		profile:          profile,
+		temperature:      temp,
+		maxTokens:        outputCap(config.OutputTokens, profile),
+		cacheKey:         config.CacheKey,
 	}, nil
 }
 
-func fromConversationMessage(m sysTypes.AiConversationMessage) Message {
-	msg := Message{Role: m.Role, Content: m.Content}
-
-	for _, tc := range m.ToolCalls {
-		var args map[string]any
-		_ = json.Unmarshal([]byte(tc.Data), &args)
-		msg.ToolCalls = append(msg.ToolCalls, ToolCall{
-			ID:        tc.CallID,
-			Name:      tc.Name,
-			Arguments: args,
-		})
+// outputCap is the output token cap sent with a call: the agent's, else the
+// profile's. The Messages API requires one, and every Claude model accepts
+// 8192; elsewhere 0 sends none.
+func outputCap(agentCap int, p Profile) int {
+	switch {
+	case agentCap > 0:
+		return agentCap
+	case p.MaxOutput > 0:
+		return p.MaxOutput
+	case p.API == APIAnthropicMessages:
+		return 8192
 	}
+	return 0
+}
 
-	if len(m.ToolResults) > 0 {
-		msg.Role = "tool"
-		msg.ToolCallID = m.ToolResults[0].CallID
-		msg.Content = m.ToolResults[0].Data
+// modelFor is the model a call goes to: the caller's, else the provider's.
+func modelFor(provider *sysTypes.LlmProvider, model string) string {
+	if model != "" {
+		return model
 	}
-
-	return msg
+	return provider.Config.Model
 }

@@ -296,6 +296,7 @@
 import { renderMarkdown } from '@planetcrust/human-js'
 import { computed, inject, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import CChatComposer from '../agent/CChatComposer.vue'
+import { exchangeMessages } from './exchange'
 import { useConfirm } from 'primevue/useconfirm'
 
 const props = defineProps({
@@ -504,7 +505,7 @@ watch(
 )
 
 const visibleMessages = computed(() =>
-  messages.value.map(m => {
+  exchangeMessages(messages.value).map(m => {
     if (m.role === 'user') {
       return {
         ...m,

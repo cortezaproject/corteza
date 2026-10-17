@@ -1,0 +1,111 @@
+package llm
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"strings"
+	"time"
+
+	rt "github.com/crusttech/human/server/system/agentic/runtime"
+	sysTypes "github.com/crusttech/human/server/system/types"
+)
+
+// call is one model turn, resolved down to everything an adapter needs: where
+// to send it, how the model is driven, and the conversation in neutral form.
+type call struct {
+	baseURL          string
+	apiKey           string
+	providerKind     string
+	anthropicVersion string
+	timeout          time.Duration
+
+	model       string
+	profile     Profile
+	system      string
+	history     []sysTypes.AiConversationMessage
+	tools       []rt.Tool
+	temperature *float64
+	maxTokens   int
+	cacheKey    string
+	onDelta     func(rt.Delta)
+}
+
+// turn is what a model answered, in neutral form plus the provider's own
+// record of it.
+type turn struct {
+	text      string
+	reasoning string
+	toolCalls []rt.ToolCall
+	native    *sysTypes.AiConversationNative
+	usage     rt.Usage
+	stop      string
+}
+
+type adapter func(ctx context.Context, c call) (*turn, error)
+
+func adapterFor(api string) (adapter, error) {
+	switch api {
+	case APIAnthropicMessages:
+		return streamAnthropic, nil
+	case APIOpenAIResponses:
+		return streamResponses, nil
+	case APIOpenAIChat:
+		return streamChatCompletions, nil
+	}
+	return nil, fmt.Errorf("unknown LLM API %q in the model profile", api)
+}
+
+func (c call) delta(kind, text string) {
+	if c.onDelta != nil && text != "" {
+		c.onDelta(rt.Delta{Kind: kind, Text: text})
+	}
+}
+
+// Roles in a stored conversation. A context message is what the caller's
+// screen showed for a turn; it goes to a model as the user's.
+const (
+	roleUser      = "user"
+	roleAssistant = "assistant"
+	roleTool      = "tool"
+	roleContext   = "context"
+)
+
+// toolArgs decodes the arguments a stored tool call was made with.
+func toolArgs(data string) map[string]any {
+	args := map[string]any{}
+	if data != "" {
+		_ = json.Unmarshal([]byte(data), &args)
+	}
+	return args
+}
+
+// toolResultText is what a stored tool result says to a model.
+func toolResultText(r sysTypes.AiConversationToolResult) string {
+	if r.Data != "" {
+		return r.Data
+	}
+	if r.Error != "" {
+		return r.Error
+	}
+	return "(no output)"
+}
+
+// inputSchema is a tool's schema, or an empty object schema when it declares
+// none: every API requires one.
+func inputSchema(t rt.Tool) map[string]any {
+	if t.InputSchema == nil {
+		return map[string]any{"type": "object", "properties": map[string]any{}}
+	}
+	return t.InputSchema
+}
+
+func joinNonEmpty(parts []string, sep string) string {
+	out := parts[:0:0]
+	for _, p := range parts {
+		if strings.TrimSpace(p) != "" {
+			out = append(out, p)
+		}
+	}
+	return strings.Join(out, sep)
+}

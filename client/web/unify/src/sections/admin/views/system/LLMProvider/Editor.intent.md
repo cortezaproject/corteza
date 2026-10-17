@@ -20,6 +20,9 @@ and the API key — the credential AI features depend on.
 
 ## UX capabilities
 
+- Provider kinds offered: Mistral, Anthropic, OpenAI, and "other" (any
+  OpenAI-compatible server); the kind picks the server's model profile and so
+  the API it speaks.
 - Create mode requires provider + API key inline; edit mode moves the key to
   a dedicated "update key" dialog (write-only — entered fresh, never shown).
 - Provider and prompt URL sync both ways: picking a provider prefills its

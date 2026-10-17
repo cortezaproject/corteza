@@ -1,0 +1,16 @@
+data: {"id":"c1","object":"chat.completion.chunk","model":"mistral-large","choices":[{"index":0,"delta":{"role":"assistant","content":""},"finish_reason":null}]}
+
+data: {"id":"c1","object":"chat.completion.chunk","model":"mistral-large","choices":[{"index":0,"delta":{"content":"Look"},"finish_reason":null}]}
+
+data: {"id":"c1","object":"chat.completion.chunk","model":"mistral-large","choices":[{"index":0,"delta":{"content":"ing."},"finish_reason":null}]}
+
+data: {"id":"c1","object":"chat.completion.chunk","model":"mistral-large","choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"id":"abc123def","type":"function","function":{"name":"compose_record_lookup","arguments":"{\"module\":"}}]},"finish_reason":null}]}
+
+data: {"id":"c1","object":"chat.completion.chunk","model":"mistral-large","choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"function":{"arguments":"\"lead\",\"limit\":5}"}}]},"finish_reason":null}]}
+
+data: {"id":"c1","object":"chat.completion.chunk","model":"mistral-large","choices":[{"index":0,"delta":{"tool_calls":[{"index":1,"id":"xyz789ghi","type":"function","function":{"name":"compose_module_lookup","arguments":"{}"}}]},"finish_reason":"tool_calls"}]}
+
+data: {"id":"c1","object":"chat.completion.chunk","model":"mistral-large","choices":[],"usage":{"prompt_tokens":300,"completion_tokens":20,"total_tokens":320}}
+
+data: [DONE]
+

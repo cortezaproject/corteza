@@ -12,6 +12,12 @@ _ai_conversationDefs: {
 		{ name: "Operator", type: "string", json: "operator,omitempty" },
 		{ name: "ToolCalls", slice: true, type: _ai_conversationDefs.AiConversationToolCall, json: "toolCalls,omitempty" },
 		{ name: "ToolResults", slice: true, type: _ai_conversationDefs.AiConversationToolResult, json: "toolResults,omitempty" },
+		{ name: "Native", type: _ai_conversationDefs.AiConversationNative, ptr: true, json: "native,omitempty" },
+	]}
+	AiConversationNative: { name: "AiConversationNative", fields: [
+		{ name: "API", type: "string", json: "api" },
+		{ name: "Model", type: "string", json: "model" },
+		{ name: "Data", type: "string", json: "data" },
 	]}
 	AiConversationToolCall: { name: "AiConversationToolCall", fields: [
 		{ name: "CallID", type: "string", json: "callID" },

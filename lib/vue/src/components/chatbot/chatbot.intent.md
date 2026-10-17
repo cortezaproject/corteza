@@ -21,6 +21,8 @@ opinion on what wraps it.
 ## Map
 
 - `CChatbotInbox.vue` — session list + transcript + reply composer.
+- `exchange.ts` — `exchangeMessages`: the transcript without `context`
+  messages (what the agent was told about a turn, never part of the exchange).
 - `translations.ts` — `CHATBOT_INBOX_TRANSLATION_KEYS`, `makeChatbotInboxTranslations`.
 
 ## Contracts consumers rely on

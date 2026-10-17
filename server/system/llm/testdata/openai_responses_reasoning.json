@@ -1,0 +1,97 @@
+{
+  "include": ["reasoning.encrypted_content"],
+  "input": [
+    {
+      "content": [
+        {
+          "text": "Current date and time: Friday, 2026-10-16 09:00 UTC.",
+          "type": "input_text"
+        }
+      ],
+      "role": "user"
+    },
+    {
+      "content": [
+        {
+          "text": "How many leads?",
+          "type": "input_text"
+        }
+      ],
+      "role": "user"
+    },
+    {
+      "encrypted_content": "enc-1",
+      "id": "rs_1",
+      "summary": [],
+      "type": "reasoning"
+    },
+    {
+      "arguments": "{\"module\":\"lead\"}",
+      "call_id": "call_1",
+      "id": "fc_1",
+      "name": "compose_record_lookup",
+      "type": "function_call"
+    },
+    {
+      "arguments": "{}",
+      "call_id": "call_2",
+      "id": "fc_2",
+      "name": "compose_module_lookup",
+      "type": "function_call"
+    },
+    {
+      "call_id": "call_1",
+      "output": "{\"total\":3}",
+      "type": "function_call_output"
+    },
+    {
+      "call_id": "call_2",
+      "output": "Access denied",
+      "type": "function_call_output"
+    },
+    {
+      "content": [
+        {
+          "text": "There are 3 leads.",
+          "type": "output_text"
+        }
+      ],
+      "role": "assistant"
+    }
+  ],
+  "instructions": "You are Human's assistant.",
+  "max_output_tokens": 4096,
+  "model": "model-x",
+  "prompt_cache_key": "human-conversation-9",
+  "reasoning": {
+    "summary": "auto"
+  },
+  "store": false,
+  "stream": true,
+  "tools": [
+    {
+      "description": "Look up records.",
+      "name": "compose_record_lookup",
+      "parameters": {
+        "properties": {
+          "module": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "strict": false,
+      "type": "function"
+    },
+    {
+      "description": "Look up modules.",
+      "name": "compose_module_lookup",
+      "parameters": {
+        "properties": {},
+        "type": "object"
+      },
+      "strict": false,
+      "type": "function"
+    }
+  ]
+}
