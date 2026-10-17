@@ -68,14 +68,28 @@ body`)
 	}
 }
 
-func TestParseSkillRejectsNoTriggers(t *testing.T) {
-	src := []byte(`---
-name: x
----
-
-body`)
-	if _, err := parseSkill(src); err == nil {
-		t.Fatal("expected error for missing triggers")
+// A skill with no triggers is read by name only: it loads, and no tool's
+// result carries it.
+func TestSkillWithoutTriggersIsReadByNameOnly(t *testing.T) {
+	reg, err := LoadLibrary()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var guide *Skill
+	for _, s := range reg.All() {
+		if s.Name == "product_guide" {
+			guide = s
+		}
+	}
+	if guide == nil || len(guide.Triggers) != 0 {
+		t.Fatalf("product_guide should load with no triggers, got %+v", guide)
+	}
+	for _, tool := range []string{"compose_record_lookup", "system_skill_lookup"} {
+		for _, s := range reg.ForTool(tool) {
+			if s.Name == "product_guide" {
+				t.Errorf("%s carries product_guide", tool)
+			}
+		}
 	}
 }
 

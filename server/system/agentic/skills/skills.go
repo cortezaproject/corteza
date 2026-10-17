@@ -17,7 +17,9 @@ type (
 	Skill struct {
 		Name        string
 		Description string
-		Triggers    []string
+		// Triggers are the tools whose first result carries the skill; a
+		// skill with none is read only by name, through system_skill_lookup.
+		Triggers []string
 		// Announce is one sentence a client reads at initialize, for a skill
 		// that must be read before any of its trigger tools is called.
 		Announce string
@@ -133,9 +135,6 @@ func parseSkill(data []byte) (*Skill, error) {
 	}
 	if fm.Name == "" {
 		return nil, fmt.Errorf("skill missing name")
-	}
-	if len(fm.Triggers) == 0 {
-		return nil, fmt.Errorf("skill %q has no triggers", fm.Name)
 	}
 
 	body := strings.TrimSpace(strings.TrimPrefix(rest[end+4:], "\n"))
