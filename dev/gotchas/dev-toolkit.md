@@ -194,4 +194,4 @@ The `page` a check gets has `open`, `click`, `fill`, `back`, `text` and the like
 
 ## A worktree server does not rebuild for an embedded file
 
-The worktree server rebuilds on a `.go` write only. An edit to a file the binary embeds — a skill in `server/system/agentic/skills/library/`, `systemagents/assistant.md`, `runtime/human.md` — is not picked up, and `touch` on a `.go` file does not trigger the rebuild either. `worktree.sh down <name>` then `up <name>` does; a shipped agent's stored prompt is rewritten on that boot.
+The worktree server rebuilds on a `.go` write only. An edit to a file the binary embeds — a skill in `server/system/agentic/skills/library/`, `systemagents/assistant.md`, `runtime/human.md` — is not picked up, and `touch` on a `.go` file does not trigger the rebuild either. `worktree.sh down <name>` then `up <name>` does; a shipped agent's stored prompt is rewritten on that boot. Read the change back (`mcp.py call system_skill_lookup '{"skill":"<name>"}'`, or the agent's prompt) before testing against it: a restart run with its output silenced once left the old process serving.
