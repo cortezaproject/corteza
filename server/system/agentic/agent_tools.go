@@ -29,9 +29,11 @@ const (
 		`The platform context — what namespaces, modules and records are, and how to work with them — is not a setting: the server adds it to the prompt of any agent granted a tool in access.tools.`
 
 	agentExecutionDoc = `JSON object: which model runs it and how far it may go. ` +
-		`{"model":{"llmProviderID":"<id>","model":"claude-sonnet-5","temperature":0.2},"limits":{"maxIterations":10,"timeout":"5m","softLimitRatio":0.8,"contextWindow":200000,"outputTokens":8192}}. ` +
-		`'timeout' is a Go duration string. 'contextWindow' is NOT the model's window: it is a cumulative token budget for the whole conversation, checked after each iteration and across turns, and 'softLimitRatio' is the fraction of it at which the agent is told to wrap up. ` +
+		`{"model":{"llmProviderID":"<id>","model":"claude-sonnet-5","temperature":0.2,"effort":"balanced"},"limits":{"maxIterations":25,"timeout":"5m","softLimitRatio":0.8,"contextWindow":200000,"outputTokens":8192}}. ` +
+		`'timeout' is a Go duration string. 'contextWindow' is NOT the model's window: it is a cumulative, cost-weighted token budget for the whole conversation — tokens the provider serves from its prompt cache count at a tenth — checked after each iteration and across turns, and 'softLimitRatio' is the fraction of it at which the agent is told to wrap up. ` +
+		`'effort' is how hard a reasoning model works: "quick", "balanced" or "thorough"; omitted, the model's default applies, and a model that does not reason ignores it. ` +
 		`Omitting 'llmProviderID' is resolved when the agent RUNS, not when it is written: the instance's sole active provider is used, and where there are several the run fails naming them. So an agent created without one reads back with an empty 'model' object and is not necessarily broken — system_llm_provider_lookup says which case this instance is in, and is where an ID and a model name come from. ` +
+		`Omitting 'model' runs the provider's default model, or else the one Human recommends for that kind of provider (Anthropic, OpenAI and Mistral have one); the note returned on write says which. ` +
 		`Sending a 'temperature' makes the server call the provider to check it, which also validates 'llmProviderID' and the model name — an unrecognised model fails with the provider's own error. Omit temperature and none of that is checked: the model name is stored as given.`
 
 	agentAccessDoc = `JSON object: what the agent may reach. ` +

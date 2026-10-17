@@ -13,6 +13,7 @@ import (
 	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
 	"github.com/crusttech/human/server/system/agentic/projectlink"
 	"github.com/crusttech/human/server/system/agentic/runtime"
+	"github.com/crusttech/human/server/system/llm"
 	sysService "github.com/crusttech/human/server/system/service"
 	sysTypes "github.com/crusttech/human/server/system/types"
 	"github.com/mark3labs/mcp-go/mcp"
@@ -230,7 +231,7 @@ func (h *agentHandler) update(ctx context.Context, req mcp.CallToolRequest) (*mc
 		return nil, toolkit.Errf("agent update", err)
 	}
 
-	return toolkit.JSONResultWith(a, withNote(agentLinks(a), agentModelNote(ctx, a)))
+	return toolkit.JSONResultWith(a, withNote(agentLinks(a), joinNotes(systemAgentNote(a), agentModelNote(ctx, a))))
 }
 
 func (h *agentHandler) del(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
@@ -381,7 +382,8 @@ func (h *agentHandler) exec(ctx context.Context, req mcp.CallToolRequest) (*mcp.
 // and the provider it would run on names no default either. The run fails then,
 // and only then, so it is said where the agent is written.
 func agentModelNote(ctx context.Context, a *sysTypes.Agent) string {
-	if a == nil || a.Execution.Model.Model != "" || sysService.DefaultStore == nil {
+	// A shipped agent's model is Human's choice, not something to set.
+	if a == nil || a.Meta.System != "" || a.Execution.Model.Model != "" || sysService.DefaultStore == nil {
 		return ""
 	}
 
@@ -403,10 +405,25 @@ func agentModelNote(ctx context.Context, a *sysTypes.Agent) string {
 	if provider.Config.Model != "" {
 		return ""
 	}
+	if m := llm.RecommendedModel(provider.Provider); m != "" {
+		return fmt.Sprintf(
+			"This agent names no model and LLM provider %d (%s) has no default, so it runs on %s, the model Human recommends for that kind of provider. Set execution.model.model to choose another.",
+			provider.ID, provider.Provider, m,
+		)
+	}
 	return fmt.Sprintf(
 		"This agent cannot run yet: it names no model, and LLM provider %d (%s) has no default model. Set execution.model.model to a model that provider offers.",
 		provider.ID, provider.Provider,
 	)
+}
+
+// systemAgentNote says what an update did to an agent that ships with Human:
+// only its status and sidebar roles change, whatever else was sent.
+func systemAgentNote(a *sysTypes.Agent) string {
+	if a == nil || a.Meta.System == "" {
+		return ""
+	}
+	return "This agent ships with Human: only its status and meta.sidebarRoles can change. Anything else sent was left as the release has it; create an agent of your own to change what it does."
 }
 
 // joinNotes puts several notes into one, skipping the empty ones.

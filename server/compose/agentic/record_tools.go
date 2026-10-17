@@ -23,6 +23,8 @@ func (h *recordHandler) register() {
 					"Records are returned in full, including their values, so use 'limit' and narrow with "+
 					"'filter' rather than listing a whole module: a large module will exceed the result size "+
 					"limit and the call will fail. "+
+					"To count records, or to sum or average a field, use compose_record_report: it computes "+
+					"on the server, where counting a listed page yourself is slow and easy to get wrong. "+
 					"A Record or User value is stored as the bare ID of what it points at. The response carries "+
 					"'refs', a dictionary of every such ID to the name a person would see — read the name from "+
 					"there rather than looking each reference up one by one.",
