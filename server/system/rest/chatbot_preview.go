@@ -226,6 +226,7 @@ func (c *ChatbotPreviewController) stream(w http.ResponseWriter, r *http.Request
 	}
 	d := observability.NewSSEDispatcher(ps.ConversationID)
 	c.bus.Register(d)
+	defer c.bus.Unregister(d)
 	defer d.Close()
 	observability.PumpSSE(w, r, d)
 }
@@ -285,4 +286,3 @@ func previewJSON(w http.ResponseWriter, status int, v any) {
 	w.WriteHeader(status)
 	_ = json.NewEncoder(w).Encode(v)
 }
-

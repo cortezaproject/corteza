@@ -417,6 +417,7 @@ func (ctrl *ChatbotSession) Stream(w http.ResponseWriter, r *http.Request) {
 
 	d := observability.NewSSEDispatcher(convID)
 	ctrl.bus.Register(d)
+	defer ctrl.bus.Unregister(d)
 	defer d.Close()
 	observability.PumpSSE(w, r, d)
 }

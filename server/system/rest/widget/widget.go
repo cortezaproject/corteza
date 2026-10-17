@@ -390,6 +390,7 @@ func (c *Controller) stream(w http.ResponseWriter, r *http.Request) {
 
 	d := observability.NewSSEDispatcher(claims.Cid)
 	c.obsBus.Register(d)
+	defer c.obsBus.Unregister(d)
 	defer d.Close()
 
 	c.startFirstStep(r.Context(), chatbotFromCtx(r.Context()), claims)

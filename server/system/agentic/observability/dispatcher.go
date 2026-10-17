@@ -27,6 +27,19 @@ func (b *Bus) Register(d Dispatcher) {
 	b.dispatchers = append(b.dispatchers, d)
 }
 
+// Unregister removes a dispatcher, so one that served a single stream does not
+// outlive it.
+func (b *Bus) Unregister(d Dispatcher) {
+	b.l.Lock()
+	defer b.l.Unlock()
+	for i, x := range b.dispatchers {
+		if x == d {
+			b.dispatchers = append(b.dispatchers[:i:i], b.dispatchers[i+1:]...)
+			return
+		}
+	}
+}
+
 func (b *Bus) EmitSpan(span AgentSpan) {
 	b.l.RLock()
 	defer b.l.RUnlock()
