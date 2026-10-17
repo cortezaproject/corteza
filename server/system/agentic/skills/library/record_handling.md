@@ -42,7 +42,7 @@ If the namespace or module is not in that section:
 
 - If a TAQ exists for the operation, use it instead of `compose_record_create`.
 - All values the user provides are field values for the target record. Never treat a name, person, or any other value as a reference to look up in another module — put it directly into the field as given.
-- Call `compose_record_create` directly. Never call `compose_record_lookup` before creating, for any reason.
+- Call `compose_record_create` directly; do not look records up first just to check for duplicates.
 - Use values the user gives you directly — do not verify them with extra tool calls.
 - Never ask for namespace IDs, module IDs, or record IDs — resolve them with tools.
 - To find an existing record by value, use `compose_record_lookup` with a `filter`. `discovery_search` does full-text and fuzzy search across modules, but it is only registered when this instance has discovery configured — if it is not in your tool list, a `filter` is the only way.

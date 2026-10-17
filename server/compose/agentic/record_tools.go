@@ -18,8 +18,8 @@ func (h *recordHandler) register() {
 			mcp.WithDescription(
 				"Look up a record by ID, or list and filter records in a module. Provide 'recordID' to fetch "+
 					"one; omit it and use 'filter' to search by field values. "+
-					"Do NOT call this before creating a record — only use it when the user explicitly asks to "+
-					"search or check for existing records. "+
+					"Do NOT call this before a create just to check for duplicates: the module's own unique "+
+					"constraints decide. "+
 					"Records are returned in full, including their values, so use 'limit' and narrow with "+
 					"'filter' rather than listing a whole module: a large module will exceed the result size "+
 					"limit and the call will fail. "+
