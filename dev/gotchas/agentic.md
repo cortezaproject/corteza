@@ -16,7 +16,7 @@ A grant's empty `permission` resolves from risk (read → `always`, writes → `
 
 ## Model and limit defaults
 
-With no `llmProviderID` an agent uses the sole active provider and fails naming them when there are several; `execution.model.model` is still required unless the provider has `config.model`. `limits.contextWindow` is a cumulative token budget for the conversation, not the model's window.
+With no `llmProviderID` an agent uses the sole active provider and fails naming them when there are several; With no `execution.model.model` and no provider `config.model`, `llm.RecommendedModel` picks one for known kinds. `limits.contextWindow` is a cumulative, cost-weighted budget for the conversation (cache reads ×0.1, writes ×1.25), not the model's window.
 
 ## Each turn stores a context message, and requests only grow at the end
 
