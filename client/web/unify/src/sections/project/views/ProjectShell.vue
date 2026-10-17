@@ -212,18 +212,19 @@ const members = computed(() => store.membersFor(project.value))
 const isDraft = computed(() => version.value?.state === 'draft')
 
 // What the Assistant sees of the project open here: which one, which version,
-// and where in it the person is.
+// and where in it the person is, by the names the screen shows.
 useAgentScreen(() => {
   const p = project.value
   if (!p) return null
+  const sub = subOf(section.value, subKey.value)
   return {
     kind: 'project',
     projectID: p.projectID,
     name: p.meta?.name || p.handle || undefined,
     versionState: version.value?.state || undefined,
-    stage: stageKey.value || undefined,
-    section: sectionKey.value || undefined,
-    item: subKey.value || undefined,
+    stage: stage.value ? t(stage.value.labelKey) : stageKey.value || undefined,
+    section: section.value ? t(section.value.labelKey) : sectionKey.value || undefined,
+    item: sub ? t(sub.labelKey) : undefined,
   }
 })
 
