@@ -313,16 +313,43 @@ func agentHasPageTools(agent *types.Agent) bool {
 // buildSystemPrompt is the same text for every turn of a conversation, so a
 // provider can cache it: anything that changes by the turn — the time, what the
 // caller's screen shows — travels in the turn's context message instead.
+// toolUses is what the agent's grants say their tools are for, each said once
+// and labelled with the tools it covers: a group grant arrives here expanded,
+// one entry per member carrying the group's description.
+func toolUses(tools []types.AgentAccessTool) string {
+	var order []string
+	names := map[string][]string{}
+	for _, t := range tools {
+		desc := sanitizePromptInput(t.Description)
+		if desc == "" {
+			continue
+		}
+		if _, seen := names[desc]; !seen {
+			order = append(order, desc)
+		}
+		names[desc] = append(names[desc], t.Name)
+	}
+	if len(order) == 0 {
+		return ""
+	}
+
+	lines := make([]string, len(order))
+	for i, desc := range order {
+		if nn := names[desc]; len(nn) <= 3 {
+			lines[i] = "- " + strings.Join(nn, ", ") + ": " + desc
+		} else {
+			lines[i] = fmt.Sprintf("- %s (%d tools, %s among them)", desc, len(nn), strings.Join(nn[:2], ", "))
+		}
+	}
+	return "\n\n## What your tools are for\n\n" + strings.Join(lines, "\n")
+}
+
 func (r *runtime) buildSystemPrompt(ctx context.Context, agent *types.Agent, taqInfos map[uint64]*autoTypes.NgAutomation, unattended bool, canaryToken string) (string, string) {
 	systemPrompt := agent.Behavior.SystemPrompt
 	if len(agent.Access.Tools) > 0 {
 		systemPrompt = systemContextFor(agent) + "\n\n" + systemPrompt
 	}
-	for _, t := range agent.Access.Tools {
-		if t.Description != "" {
-			systemPrompt += "\n\n" + sanitizePromptInput(t.Description)
-		}
-	}
+	systemPrompt += toolUses(agent.Access.Tools)
 	if len(agent.Behavior.KnowledgeBases) > 0 {
 		if kbContext := knowledge.BuildContext(ctx, r.knowledgeBase, r.namespaceLookup, r.moduleLookup, agent.Behavior.KnowledgeBases); kbContext != "" {
 			systemPrompt += "\n\n" + kbContext

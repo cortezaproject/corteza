@@ -721,3 +721,18 @@ func TestRun_MalformedComposeCallNamesOnlyWhatTheModelSent(t *testing.T) {
 		`Not run: compose_record_create requires "values", which the call left out. It takes no "records". Its arguments are module, namespace, values. Call it again with them.`,
 		resp.ToolCalls[0].Error)
 }
+
+// A grant's description is said once, next to the tools it is about, however
+// many tools a group grant expanded into.
+func TestToolUses(t *testing.T) {
+	got := toolUses([]types.AgentAccessTool{
+		{Name: "record_create", Description: "Record a new loan"},
+		{Name: "a", Description: "Read the data"}, {Name: "b", Description: "Read the data"},
+		{Name: "c", Description: "Read the data"}, {Name: "d", Description: "Read the data"},
+		{Name: "e"},
+	})
+	assert.Equal(t, "\n\n## What your tools are for\n\n"+
+		"- record_create: Record a new loan\n"+
+		"- Read the data (4 tools, a, b among them)", got)
+	assert.Empty(t, toolUses([]types.AgentAccessTool{{Name: "x"}}))
+}
