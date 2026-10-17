@@ -143,31 +143,20 @@ describe('useAgentTurn', () => {
     expect(turn.executing.value).toBe(false)
   })
 
-  // A streamed turn hands text and tool calls on as they happen, then ends
-  // like any other turn.
+  // A streamed turn ends like any other: one reply, the conversation kept.
   it('streams a turn when it can', async () => {
-    const deltas: string[] = []
-    const tools: string[] = []
     const exec = vi.fn()
-    const stream = vi.fn(async (_req: any, h: any) => {
-      h.onTool({ phase: 'start', tool: 'compose_record_lookup' })
-      h.onDelta('text', 'There are ')
-      h.onTool({ phase: 'end', tool: 'compose_record_lookup' })
-      h.onDelta('text', '3.')
-      return { conversationID: '7', output: 'There are 3.', status: 'complete' }
-    })
-    const { turn, replies, convID } = setup(exec, {
-      stream,
-      onDelta: (_k: string, t: string) => deltas.push(t),
-      onTool: (e: any) => tools.push(`${e.phase}:${e.tool}`),
-    })
+    const stream = vi.fn(async () => ({
+      conversationID: '7',
+      output: 'There are 3.',
+      status: 'complete',
+    }))
+    const { turn, replies, convID } = setup(exec, { stream })
 
     await turn.send('how many?')
 
     expect(exec).not.toHaveBeenCalled()
     expect(stream.mock.calls[0][0]).toMatchObject({ agentID: '1', input: 'how many?' })
-    expect(deltas.join('')).toBe('There are 3.')
-    expect(tools).toEqual(['start:compose_record_lookup', 'end:compose_record_lookup'])
     expect(replies).toEqual(['There are 3.'])
     expect(convID()).toBe('7')
   })
@@ -177,7 +166,7 @@ describe('useAgentTurn', () => {
     const errors: any[] = []
     let stopped = ''
     const stream = vi.fn(
-      (_req: any, _h: any, signal: AbortSignal) =>
+      (_req: any, signal: AbortSignal) =>
         new Promise((_resolve, reject) =>
           signal.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError'))),
         ),

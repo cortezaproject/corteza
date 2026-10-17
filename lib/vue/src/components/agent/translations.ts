@@ -27,13 +27,9 @@ export interface AgentChatTranslations {
     deleteTooltip: string
     untitled: string
   }
-  // How a run in progress is shown: the model's reasoning, its tool calls, and
-  // stopping it.
+  // A finished reply's reasoning, and stopping a run.
   run: {
     reasoning: string
-    loadingTools: string
-    toolFailed: string
-    toolWaiting: string
     stop: string
     stopped: string
   }
@@ -70,9 +66,6 @@ export function makeAgentChatTranslations(t: TFn, prefix: string): AgentChatTran
     },
     run: {
       reasoning: k('run.reasoning'),
-      loadingTools: k('run.loadingTools'),
-      toolFailed: k('run.toolFailed'),
-      toolWaiting: k('run.toolWaiting'),
       stop: k('run.stop'),
       stopped: k('run.stopped'),
     },

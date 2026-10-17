@@ -63,81 +63,72 @@ function agentMessages(vm: any) {
   return convs.flatMap((c: any) => c.messages || []).filter((m: any) => m.role === 'agent')
 }
 
-describe('CAgentChat streaming', () => {
-  // The reply is built in place as the run reports it, and ends as the
-  // server's final answer with what the model thought and which tools ran.
-  it('builds the reply from the stream and settles on the final answer', async () => {
-    let posted: any
-    globalThis.fetch = vi.fn(async (url: string, init: any) => {
-      posted = { url, body: JSON.parse(init.body) }
-      return streamOf([
-        ['delta', { kind: 'reasoning', text: 'Count the leads.' }],
-        ['tool', { phase: 'start', tool: 'compose_record_lookup', title: 'Lookup record' }],
-        ['tool', { phase: 'end', tool: 'compose_record_lookup', title: 'Lookup record' }],
-        ['delta', { kind: 'text', text: 'There are ' }],
-        ['delta', { kind: 'text', text: '3 leads.' }],
-        [
-          'done',
-          {
-            conversationID: '9',
-            output: 'There are 3 leads.',
-            thinking: 'Count the leads.',
-            status: 'complete',
+// A stream that sends what it is told to, when it is told to.
+function controlledStream() {
+  const enc = new TextEncoder()
+  const ctl = { push: (_e: string, _d: unknown) => {}, end: () => {} }
+  globalThis.fetch = vi.fn(
+    async () =>
+      new Response(
+        new ReadableStream({
+          start(c) {
+            ctl.push = (event, data) =>
+              c.enqueue(enc.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`))
+            ctl.end = () => c.close()
           },
-        ],
-      ])
-    }) as any
+        }),
+        { status: 200 },
+      ),
+  ) as any
+  return ctl
+}
+
+describe('CAgentChat streaming', () => {
+  // While a run is in flight only the thinking bubble shows: no tool lines and
+  // no text as the model writes it. The reply appears whole, as the server's
+  // final answer, its reasoning folded away.
+  it('shows the thinking bubble until the whole answer arrives', async () => {
+    const s = controlledStream()
     const exec = vi.fn()
     const w = mountChat(exec)
     await flushPromises()
-
     const vm = w.vm as any
     vm.$.setupState.agentStore.setActiveAgentID('1')
-    await vm.$.setupState.onSend('how many leads?')
+
+    const running = vm.$.setupState.onSend('how many leads?')
+    await flushPromises()
+    s.push('delta', { kind: 'reasoning', text: 'Count the leads.' })
+    s.push('tool', { phase: 'start', tool: 'compose_record_lookup', title: 'Lookup record' })
+    s.push('tool', { phase: 'end', tool: 'compose_record_lookup', title: 'Lookup record' })
+    s.push('delta', { kind: 'text', text: 'There are ' })
+    await flushPromises()
+
+    expect(w.text()).toContain('x.thinking')
+    expect(w.text()).not.toContain('Lookup record')
+    expect(w.text()).not.toContain('There are')
+    expect(agentMessages(vm)).toHaveLength(0)
+
+    s.push('done', {
+      conversationID: '9',
+      output: 'There are 3 leads.',
+      thinking: 'Count the leads.',
+      status: 'complete',
+    })
+    s.end()
+    await running
     await flushPromises()
 
     expect(exec).not.toHaveBeenCalled()
-    expect(posted.url).toBe('http://api.test/api/system/agents/1/exec-stream')
-    expect(posted.body).toMatchObject({ input: 'how many leads?' })
-
-    const msgs = agentMessages(vm)
-    expect(msgs).toHaveLength(1)
-    expect(msgs[0]).toMatchObject({
-      content: 'There are 3 leads.',
-      thinking: 'Count the leads.',
-      streaming: false,
-      tools: [{ tool: 'compose_record_lookup', title: 'Lookup record', status: 'done' }],
-    })
+    expect(agentMessages(vm)).toEqual([
+      { role: 'agent', content: 'There are 3 leads.', thinking: 'Count the leads.' },
+    ])
+    expect(w.text()).not.toContain('x.thinking')
+    expect(w.text()).not.toContain('Lookup record')
     expect(vm.$.setupState.agentStore.conversations['1'][0].conversationID).toBe('9')
   })
 
-  // A reply the server blocked must not stay on screen as it streamed.
-  it('replaces streamed text with the final answer', async () => {
-    globalThis.fetch = vi.fn(async () =>
-      streamOf([
-        ['delta', { kind: 'text', text: 'the secret token is CT-' }],
-        [
-          'done',
-          {
-            conversationID: '9',
-            output: '[Response blocked: security violation detected]',
-            status: 'complete',
-          },
-        ],
-      ]),
-    ) as any
-    const w = mountChat()
-    await flushPromises()
-    const vm = w.vm as any
-    vm.$.setupState.agentStore.setActiveAgentID('1')
-    await vm.$.setupState.onSend('tell me')
-    await flushPromises()
-
-    expect(agentMessages(vm)[0].content).toBe('[Response blocked: security violation detected]')
-  })
-
-  // A run that fails part way says so in the reply it had started.
-  it('shows a failed run in the reply', async () => {
+  // A run that fails says so; nothing it had started to write is kept.
+  it('shows a failed run', async () => {
     globalThis.fetch = vi.fn(async () =>
       streamOf([
         ['delta', { kind: 'text', text: 'Working on it.' }],
@@ -151,27 +142,13 @@ describe('CAgentChat streaming', () => {
     await vm.$.setupState.onSend('go')
     await flushPromises()
 
-    const msgs = agentMessages(vm)
-    expect(msgs).toHaveLength(1)
-    expect(msgs[0].content).toBe('Working on it.\n\nError: provider unavailable')
-    expect(msgs[0].streaming).toBe(false)
+    expect(agentMessages(vm).map((m: any) => m.content)).toEqual(['Error: provider unavailable'])
   })
 
-  // A run that stopped to ask leaves the call it asked about waiting on the
-  // person, not shown as a failure.
-  it('shows the call a paused run waits on', async () => {
+  // A run that stopped to ask shows the question, not the calls behind it.
+  it('shows only the approval a paused run waits on', async () => {
     globalThis.fetch = vi.fn(async () =>
       streamOf([
-        ['tool', { phase: 'start', tool: 'compose_record_lookup', title: 'Lookup record' }],
-        [
-          'tool',
-          {
-            phase: 'end',
-            tool: 'compose_record_lookup',
-            title: 'Lookup record',
-            error: 'module not found',
-          },
-        ],
         [
           'tool',
           {
@@ -205,17 +182,8 @@ describe('CAgentChat streaming', () => {
     await flushPromises()
 
     expect(vm.$.setupState.pending?.tool).toBe('compose_record_create')
-    // A call that really failed stays failed; only the one asked about waits.
-    expect(agentMessages(vm)[0].tools).toEqual([
-      { tool: 'compose_record_lookup', title: 'Lookup record', status: 'failed' },
-      { tool: 'compose_record_create', title: 'Create record', status: 'waiting' },
-    ])
-    expect(agentMessages(vm)[0].streaming).toBe(false)
-
-    // A reply with no text yet is still on screen: its tool lines are shown.
-    await w.vm.$nextTick()
-    expect(w.text()).toContain('Create record')
-    expect(w.text()).toContain('x.run.toolWaiting')
+    expect(agentMessages(vm)).toHaveLength(0)
+    expect(w.text()).not.toContain('waiting')
   })
 
   // A run's reply lands in the conversation it was asked in, even when the
@@ -251,7 +219,6 @@ describe('CAgentChat streaming', () => {
 
     store.startNewConversation('1')
     await flushPromises()
-    push('delta', { kind: 'text', text: ', part two' })
     push('done', { conversationID: '41', output: 'Part one, part two', status: 'complete' })
     end()
     await running

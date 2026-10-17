@@ -3372,12 +3372,12 @@
       "t": "2026-07-23"
     },
     "lib/vue/src/components/agent/CAgentChat.stream.test.ts": {
-      "h": "977751a9f1fc",
+      "h": "0427d741db76",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
       "t": "2026-10-17"
     },
     "lib/vue/src/components/agent/CAgentChat.vue": {
-      "h": "5c988a53b2a0",
+      "h": "ca6a15584f4d",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
       "t": "2026-10-17"
     },
@@ -3397,7 +3397,7 @@
       "t": "2026-10-17"
     },
     "lib/vue/src/components/agent/CChatMessages.vue": {
-      "h": "8ffe9cedd42f",
+      "h": "4e2f6b3f4a64",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
       "t": "2026-10-17"
     },
@@ -3422,7 +3422,7 @@
       "t": "2026-10-17"
     },
     "lib/vue/src/components/agent/translations.ts": {
-      "h": "fc02120d3a61",
+      "h": "bfdcf996c701",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
       "t": "2026-10-17"
     },
@@ -4377,12 +4377,12 @@
       "t": "2026-10-17"
     },
     "lib/vue/src/composables/useAgentTurn.test.ts": {
-      "h": "a3b46d0ef846",
+      "h": "55b38580f57d",
       "doc": "lib/vue/src/composables/composables.intent.md",
       "t": "2026-10-17"
     },
     "lib/vue/src/composables/useAgentTurn.ts": {
-      "h": "517bc31a42b0",
+      "h": "ef122e6c8d28",
       "doc": "lib/vue/src/composables/composables.intent.md",
       "t": "2026-10-17"
     },

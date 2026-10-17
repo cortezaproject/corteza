@@ -29,33 +29,10 @@
             @click="onBubbleClick(msg)"
           >
             <template v-if="['agent', 'assistant'].includes(msg.role)">
-              <details
-                v-if="msg.thinking"
-                class="mb-2 text-sm text-muted-color"
-                :open="msg.streaming && !msg.content"
-              >
+              <details v-if="msg.thinking" class="mb-2 text-sm text-muted-color">
                 <summary class="cursor-pointer select-none">{{ labels.reasoning }}</summary>
                 <div class="mt-1 whitespace-pre-wrap break-words">{{ msg.thinking }}</div>
               </details>
-              <ul
-                v-if="msg.tools?.length"
-                class="mb-2 flex flex-col gap-1 text-sm text-muted-color"
-              >
-                <li v-for="(tool, i) in msg.tools" :key="i" class="flex items-start gap-2">
-                  <ProgressSpinner
-                    v-if="tool.status === 'running'"
-                    style="width: 14px; height: 14px"
-                    strokeWidth="5"
-                    class="mt-1 shrink-0"
-                  />
-                  <i v-else :class="['pi mt-1 shrink-0', toolIcon(tool.status)]" />
-                  <span class="whitespace-normal break-words">
-                    {{ toolLabel(tool) }}
-                    <template v-if="tool.status === 'failed'">— {{ labels.toolFailed }}</template>
-                    <template v-if="tool.status === 'waiting'">— {{ labels.toolWaiting }}</template>
-                  </span>
-                </li>
-              </ul>
               <div
                 v-if="msg.content"
                 class="rt-content"
@@ -76,8 +53,8 @@
         <slot name="empty" />
       </div>
 
-      <!-- Thinking bubble, until the reply itself starts to show -->
-      <div v-if="executing && !replyShowing" class="flex items-start">
+      <!-- Thinking bubble, while a run is in flight -->
+      <div v-if="executing" class="flex items-start">
         <div
           class="bg-emphasis text-color shadow-sm p-3 rounded-xl flex items-center gap-2 text-sm"
         >
@@ -113,30 +90,16 @@ import { renderMarkdown } from '@planetcrust/human-js'
 import CChatComposer from './CChatComposer.vue'
 import { handleInternalAnchorClick } from '../../utils/internalNav'
 
-// A tool call shown under a reply: running, done, failed, or waiting for the
-// person to approve it.
-interface ChatTool {
-  tool: string
-  title?: string
-  status: 'running' | 'done' | 'failed' | 'waiting'
-}
-
 interface ChatMessage {
   role: 'user' | 'agent' | 'assistant' | string
   content: string
   traceIndex?: number
-  // The model's reasoning summary, its tool calls, and whether the reply is
-  // still arriving.
+  // The model's reasoning summary.
   thinking?: string
-  tools?: ChatTool[]
-  streaming?: boolean
 }
 
 export interface ChatRunLabels {
   reasoning: string
-  loadingTools: string
-  toolFailed: string
-  toolWaiting: string
   stop: string
 }
 
@@ -182,9 +145,6 @@ const props = defineProps({
     type: Object as () => ChatRunLabels,
     default: () => ({
       reasoning: 'Thinking',
-      loadingTools: 'Finding the tools for this',
-      toolFailed: 'did not work',
-      toolWaiting: 'waiting for your approval',
       stop: 'Stop',
     }),
   },
@@ -205,32 +165,9 @@ const chatPromptRefs = ref<Record<number, HTMLElement>>({})
 
 const visibleMessages = computed(() =>
   props.messages.filter(
-    m =>
-      ['user', 'agent', 'assistant'].includes(m.role) &&
-      (m.content || m.thinking || m.tools?.length || m.streaming),
+    m => ['user', 'agent', 'assistant'].includes(m.role) && (m.content || m.thinking),
   ),
 )
-
-// The reply in progress is on screen, so the waiting bubble is not needed.
-const replyShowing = computed(
-  () => !!visibleMessages.value[visibleMessages.value.length - 1]?.streaming,
-)
-
-function toolLabel(tool: ChatTool): string {
-  if (tool.tool === 'load_tools') return props.labels.loadingTools
-  return tool.title || tool.tool.replace(/_/g, ' ')
-}
-
-function toolIcon(status: ChatTool['status']): string {
-  switch (status) {
-    case 'failed':
-      return 'pi-times-circle text-red-500'
-    case 'waiting':
-      return 'pi-pause-circle'
-    default:
-      return 'pi-check-circle text-green-600'
-  }
-}
 
 // A link to a screen of this app opens it in place; anything else keeps the
 // browser's own behaviour.
@@ -273,15 +210,11 @@ watch(
   () => scrollToBottom(),
 )
 
-// Follow a reply as it streams in, unless the person has scrolled up to read.
+// Keep the thinking bubble in view when a run starts.
 watch(
-  () => {
-    const m = props.messages[props.messages.length - 1]
-    return m ? `${m.content?.length || 0}:${m.thinking?.length || 0}:${m.tools?.length || 0}` : ''
-  },
-  () => {
-    const el = chatContainer.value
-    if (el && el.scrollHeight - el.scrollTop - el.clientHeight < 120) scrollToBottom()
+  () => props.executing,
+  on => {
+    if (on) scrollToBottom()
   },
 )
 

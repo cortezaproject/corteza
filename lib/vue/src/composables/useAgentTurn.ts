@@ -16,22 +16,6 @@ export type PendingApproval = {
   agentID: string
 }
 
-// A tool call starting or ending, as a streamed run reports it.
-export type ToolEvent = {
-  phase: 'start' | 'end'
-  tool: string
-  title?: string
-  error?: string
-  durationMs?: number
-  // The call did not run; it waits on the person's approval.
-  waiting?: boolean
-}
-
-export type StreamHandlers = {
-  onDelta: (kind: string, text: string) => void
-  onTool: (e: ToolEvent) => void
-}
-
 export type AgentTurnOptions = {
   // The agent this turn runs, read at call time: one chat switches agents.
   agentID: () => string | null | undefined
@@ -41,9 +25,7 @@ export type AgentTurnOptions = {
 
   // Runs the turn as a stream instead of exec, resolving with the same
   // response exec would. Aborting the signal stops the run.
-  stream?: (req: Record<string, unknown>, h: StreamHandlers, signal: AbortSignal) => Promise<any>
-  onDelta?: (kind: string, text: string, agentID: string) => void
-  onTool?: (e: ToolEvent, agentID: string) => void
+  stream?: (req: Record<string, unknown>, signal: AbortSignal) => Promise<any>
   // The person stopped the run before it finished.
   onStopped?: (agentID: string) => void
   // The turn is over, however it ended; res is undefined when it failed.
@@ -122,14 +104,7 @@ export function useAgentTurn(opts: AgentTurnOptions) {
       let res: any
       if (opts.stream) {
         controller = new AbortController()
-        res = await opts.stream(
-          req,
-          {
-            onDelta: (kind, text) => opts.onDelta?.(kind, text, agentID),
-            onTool: e => opts.onTool?.(e, agentID),
-          },
-          controller.signal,
-        )
+        res = await opts.stream(req, controller.signal)
       } else {
         res = await opts.exec(req)
       }

@@ -23,8 +23,9 @@ lives in `useAgentChatStore`; these components are the shared view over it.
 - `CAgentSidebar.vue` / `CAgentSidebarButton.vue` — right-sidebar host + topbar toggle.
 - `CChatMessages.vue` / `CChatComposer.vue` — message list and input; composer is
   also reused by chatbot/ (inbox reply box). An agent message may carry
-  `thinking` (a collapsed block), `tools` (one line per call: running, done,
-  failed, waiting) and `streaming`; links to this app's screens open in place.
+  `thinking` (a collapsed block); links to this app's screens open in place.
+  While a run is in flight the list shows the thinking bubble and nothing of
+  the run itself: no tool calls, no text as it is written.
 - `CConversationTabs.vue` — multi-conversation tab strip.
 - `translations.ts` — `AgentChatTranslations` contract + `makeAgentChatTranslations(t, prefix)`.
 - `sidebarAgents.ts` — which agents the drawer offers: switched on, and listing one of the person's roles; a shipped agent (`meta.system`) listing none is for everyone signed in. With one agent the header shows its name instead of a picker.
@@ -39,13 +40,12 @@ lives in `useAgentChatStore`; these components are the shared view over it.
   `contextProvider` (callable whose result is sent as `context` on agentExec —
   how the page block attaches record/page IDs without UI changes).
 - APIs arrive via inject (`$SystemAPI`, `$Auth`), never imports.
-- CAgentChat streams a turn through `agentExecStream` when the injected client
-  has it, building the reply in place in the conversation the run started in
-  (switching tab or agent mid-run does not move it), and offers Stop; the
-  final text is the server's, replacing what streamed. Without the route it
+- CAgentChat runs a turn through `agentExecStream` when the injected client
+  has it, for Stop and the conversation's ID as soon as it exists; the reply
+  is added whole, when the run ends, to the conversation the run started in
+  (switching tab or agent mid-run does not move it). Without the route it
   runs whole turns.
-  The `run` translations (reasoning, loadingTools, toolFailed, toolWaiting,
-  stop, stopped) label this.
+  The `run` translations (reasoning, stop, stopped) label this.
 
 ## When changing this
 

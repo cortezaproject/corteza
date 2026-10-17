@@ -321,11 +321,8 @@ sidebar:
   noAgents: No assistant agents are configured for your account.
   placeholder: Message...
   run:
-    loadingTools: Finding the tools for this
     reasoning: Thinking
     stop: Stop
     stopped: Stopped before finishing.
-    toolFailed: did not work
-    toolWaiting: waiting for your approval
   thinking: Thinking...
   title: Human Assistant
