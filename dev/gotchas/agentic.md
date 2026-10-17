@@ -22,6 +22,10 @@ With no `llmProviderID` an agent uses the sole active provider and fails naming 
 
 A new turn appends a `context` message (current time, plus the scoped, sanitized `ExecContext` the caller sent) before the user's message, and it is stored and replayed. Providers get it as the user's; chat views hide the `context` role. Skills ride on the first successful tool result that needs them, not the system prompt, and the canary is per conversation. Anything that edits earlier messages, reorders tools or changes the system prompt mid-conversation voids the provider's prompt cache (a tool loaded through `load_tools` rewrites it once, since tools come first) — `TestRun_RequestsOnlyGrowAtTheEnd` and `llm.TestRequestsOnlyGrowAtTheEnd` catch it.
 
+## Compaction stores a summary message
+
+Past 75% of the profile's `contextWindow` (per call input), the runtime asks the model for a summary and stores it as a `summary` message; adapters send history from the latest summary on, and skills attached before it are attached again (`skillsIn` reads from it). Profiles with `nativeCompaction` (current Claude) send `context_management` instead and the compaction block rides in `Native`. Test it live by setting a small `config.profile.contextWindow` on a provider.
+
 ## Past a profile's upfront limit, tools are deferred
 
 `llm.ResolveProfile` (provider kind + model prefix, overridden by `config.profile`) decides the API, caching, thinking and `upfrontTools` (20). Beyond that, Anthropic models get every tool with `defer_loading` and the API's own tool search; other providers get only `load_tools`, whose description lists every deferred name, and loaded tools are appended and rebuilt from history next turn. A tool called without loading still runs if granted.
