@@ -205,7 +205,12 @@ func intentDrifted(ctx context.Context, root string) []intentDrift {
 	// Non-zero exit is the signal, not an error: intent check fails precisely
 	// when it found drift to report.
 	stdout, _ := runAllowFail(ctx, root, "node", ".intent/intent.mjs", "check")
+	return parseIntentDrift(stdout)
+}
 
+// parseIntentDrift reads the drift lines of an intent check. A file no doc
+// governs is reported against no doc.
+func parseIntentDrift(stdout string) []intentDrift {
 	var out []intentDrift
 
 	for _, line := range strings.Split(stdout, "\n") {
@@ -218,6 +223,9 @@ func intentDrifted(ctx context.Context, root string) []intentDrift {
 
 		head := strings.TrimSpace(line[:arrow])
 		doc := strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(line[arrow+len("→"):]), "update & sync:"))
+		if doc == "NO GOVERNING DOC" {
+			doc = ""
+		}
 
 		file, reason := head, ""
 		if i := strings.Index(head, "("); i >= 0 {

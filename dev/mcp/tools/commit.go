@@ -336,25 +336,24 @@ func checkIntentPaired(ctx context.Context, root string, files []string) []strin
 		staged[f] = true
 	}
 
-	var governed []intentDrift
-	for _, d := range intentDrifted(ctx, root) {
-		if staged[d.File] {
-			governed = append(governed, d)
-		}
-	}
+	return intentPairingWarning(staged, intentDrifted(ctx, root))
+}
 
-	if len(governed) == 0 {
-		return nil
-	}
-
+// intentPairingWarning names the docs governing staged files that drifted; a
+// file no doc governs has nothing to pair with.
+func intentPairingWarning(staged map[string]bool, drift []intentDrift) []string {
 	docs := map[string]bool{}
-	named := make([]string, 0, len(governed))
-	for _, d := range governed {
-		if d.Doc == "" || docs[d.Doc] {
+	var named []string
+	for _, d := range drift {
+		if !staged[d.File] || d.Doc == "" || docs[d.Doc] {
 			continue
 		}
 		docs[d.Doc] = true
 		named = append(named, d.Doc)
+	}
+
+	if len(named) == 0 {
+		return nil
 	}
 
 	return []string{fmt.Sprintf("this commit changes code governed by %s, but carries no intent change. "+

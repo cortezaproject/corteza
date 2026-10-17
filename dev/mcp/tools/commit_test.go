@@ -166,6 +166,25 @@ func TestCheckIntentPairedStaysQuiet(t *testing.T) {
 	}
 }
 
+// A drifted file no doc governs needs no intent change in its commit; one a
+// doc governs names that doc.
+func TestIntentPairingWarningNamesOnlyGoverningDocs(t *testing.T) {
+	drift := parseIntentDrift("DRIFT — covered files changed:\n" +
+		"  a/Shell.vue  (changed)  → update & sync: NO GOVERNING DOC\n" +
+		"  b/Chat.vue  (changed)  → update & sync: b/agent.intent.md\n")
+	if len(drift) != 2 || drift[0].Doc != "" || drift[1].Doc != "b/agent.intent.md" {
+		t.Fatalf("parsed %+v", drift)
+	}
+
+	if got := intentPairingWarning(map[string]bool{"a/Shell.vue": true}, drift); len(got) != 0 {
+		t.Errorf("expected no warning for an ungoverned file, got %v", got)
+	}
+	got := intentPairingWarning(map[string]bool{"a/Shell.vue": true, "b/Chat.vue": true}, drift)
+	if len(got) != 1 || !strings.Contains(got[0], "governed by b/agent.intent.md,") {
+		t.Errorf("expected the governing doc named, got %v", got)
+	}
+}
+
 // TestCommitNamedFilesLeavesOtherStagedWork pins the shared-checkout case: a
 // path staged before the call, here a deletion, is not swept into a commit
 // that named other files, and a deletion that is named still commits.
