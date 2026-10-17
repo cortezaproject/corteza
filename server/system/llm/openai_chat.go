@@ -178,9 +178,14 @@ func streamChatCompletions(ctx context.Context, c call) (*turn, error) {
 			return nil
 		}
 
-		if s := str(delta["content"]); s != "" {
-			text.WriteString(s)
-			c.delta("text", s)
+		say, thought := chatContent(delta["content"])
+		if say != "" {
+			text.WriteString(say)
+			c.delta("text", say)
+		}
+		if thought != "" {
+			think.WriteString(thought)
+			c.delta("reasoning", thought)
 		}
 		// Reasoning models behind compatible servers stream their thinking
 		// under one of these names.
@@ -240,4 +245,32 @@ func streamChatCompletions(ctx context.Context, c call) (*turn, error) {
 	t.text = text.String()
 	t.reasoning = think.String()
 	return t, nil
+}
+
+// chatContent reads a streamed content delta: a string, or a list of typed
+// parts, the way Mistral streams a reasoning model's output. A text part is
+// the answer and a thinking part, itself a list of text parts, is reasoning;
+// one chunk may carry both.
+func chatContent(v any) (text, thinking string) {
+	switch c := v.(type) {
+	case string:
+		return c, ""
+	case []any:
+		var t, th strings.Builder
+		for _, raw := range c {
+			part, _ := raw.(map[string]any)
+			switch str(part["type"]) {
+			case "text":
+				t.WriteString(str(part["text"]))
+			case "thinking":
+				inner, _ := part["thinking"].([]any)
+				for _, r := range inner {
+					ip, _ := r.(map[string]any)
+					th.WriteString(str(ip["text"]))
+				}
+			}
+		}
+		return t.String(), th.String()
+	}
+	return "", ""
 }

@@ -174,3 +174,21 @@ func TestProviderError(t *testing.T) {
 	assert.EqualError(t, providerError(422, []byte(`{"message":"Extra inputs are not permitted"}`)), "Extra inputs are not permitted (HTTP 422)")
 	assert.EqualError(t, providerError(500, []byte(`oops`)), "HTTP 500: oops")
 }
+
+// Mistral streams a reasoning model's output as typed parts, and one chunk
+// can close the thinking and open the answer: the answer starts there, not at
+// the first plain string.
+func TestStreamChatCompletions_TypedParts(t *testing.T) {
+	var body map[string]any
+	srv := replay(t, "mistral_reasoning_stream.sse", &body, nil)
+	defer srv.Close()
+
+	c, deltas := streamCall(srv.URL, ResolveProfile("mistral", "zai-glm-5-3", nil))
+	got, err := streamChatCompletions(context.Background(), c)
+	require.NoError(t, err)
+
+	assert.Equal(t, "Hello there, my wonderful friend!", got.text)
+	assert.Equal(t, "Five words, warm.", got.reasoning)
+	assert.Equal(t, got.text, deltaText(*deltas, "text"))
+	assert.Equal(t, got.reasoning, deltaText(*deltas, "reasoning"))
+}
