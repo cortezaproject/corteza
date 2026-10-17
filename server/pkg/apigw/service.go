@@ -91,10 +91,10 @@ func (s *apigw) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	s.mu.RLock()
 	mx := s.mx
 	empty := len(s.routes) == 0
-	enabled := s.cfg.Enabled
+	cfg := s.cfg
 	s.mu.RUnlock()
 
-	if !enabled {
+	if !cfg.Enabled {
 		http.NotFound(w, r)
 		return
 	}
@@ -105,7 +105,7 @@ func (s *apigw) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if empty {
-		helperDefaultResponse(s.cfg, s.pr, s.log)(w, r)
+		helperDefaultResponse(cfg, s.pr, s.log)(w, r)
 		return
 	}
 
