@@ -19,9 +19,10 @@
           optionValue="agentID"
           size="small"
           class="!border-0 !shadow-none !bg-transparent"
+          label-class="!whitespace-normal break-words"
         >
           <template #value="slotProps">
-            <span v-if="slotProps.value" class="font-semibold text-base text-color truncate">
+            <span v-if="slotProps.value" class="font-semibold text-base text-color">
               {{
                 visibleAgents.find(a => a.agentID === slotProps.value)?.meta?.short ||
                 visibleAgents.find(a => a.agentID === slotProps.value)?.handle
@@ -32,7 +33,7 @@
             <span>{{ slotProps.option.meta?.short || slotProps.option.handle }}</span>
           </template>
         </Select>
-        <span v-else class="font-semibold text-base text-color truncate block">
+        <span v-else class="font-semibold text-base text-color whitespace-normal break-words block">
           {{ translations.noAgents }}
         </span>
       </div>
