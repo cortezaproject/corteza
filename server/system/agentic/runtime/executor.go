@@ -102,11 +102,11 @@ func (r *runtime) Run(ctx context.Context, req *AgentRequest) (*AgentResponse, e
 	//
 	// The returned conv carries the post-write UpdatedAt; reassign so the
 	// final save doesn't trip the stale-data check.
-	// A resume comes back with the tool approved and nothing new to say. The
-	// turn still needs a user message: the history it is resuming ends in tool
-	// results that say the work was not done, and something has to tell the
-	// agent it may now do it.
-	if req.Input == "" && len(req.ApprovedTools) > 0 {
+	// A resume with nothing new to say runs the calls the person was asked
+	// about, as they were put to them; only a history with none waiting falls
+	// back to telling the agent in words.
+	resume := req.Input == "" && len(req.ApprovedTools) > 0 && len(waitingCalls(conversation.Messages)) > 0
+	if req.Input == "" && len(req.ApprovedTools) > 0 && !resume {
 		req.Input = "I approved " + strings.Join(req.ApprovedTools, ", ") + ". Go ahead."
 	}
 
@@ -164,7 +164,7 @@ func (r *runtime) Run(ctx context.Context, req *AgentRequest) (*AgentResponse, e
 	// 5. Execution Loop
 	execResult, runErr := r.runExecutionLoop(
 		ctx, agent, conversation, systemPrompt, canaryToken, planTools(tools, caps, conversation.Messages), caps, config,
-		approvedSet(req.ApprovedTools), req.Unattended, runHooks{onDelta: screenDeltas(req.OnDelta, canaryToken), onTool: req.OnTool}, tc,
+		approvedSet(req.ApprovedTools), req.Unattended, resume, runHooks{onDelta: screenDeltas(req.OnDelta, canaryToken), onTool: req.OnTool}, tc,
 	)
 
 	// End root span
@@ -493,6 +493,7 @@ func (r *runtime) runExecutionLoop(
 	config LLMConfig,
 	approved map[string]bool,
 	unattended bool,
+	resume bool,
 	hooks runHooks,
 	tc traceCtx,
 ) (*executionResult, error) {
@@ -520,6 +521,26 @@ func (r *runtime) runExecutionLoop(
 	var windDownInjected bool
 	var thinking string
 	activatedSkills := skillsIn(conversation.Messages)
+
+	// The approved calls run before the model is asked anything: approving a
+	// call is approving that call, not inviting the model to make another.
+	// Their results take the place of the ones that said they were waiting.
+	if resume {
+		calls := waitingCalls(conversation.Messages)
+		conversation.Messages = conversation.Messages[:len(conversation.Messages)-len(calls)]
+		if caps.RepairToolInput {
+			calls = toolset.repair(calls)
+		}
+		results, infos, pending := r.executeTools(ctx, agent, calls, approved, unattended, toolset, hooks, tc)
+		if r.skills != nil {
+			attachSkills(results, calls, r.skills, activatedSkills)
+		}
+		conversation.Messages = append(conversation.Messages, results...)
+		executedTools = append(executedTools, infos...)
+		if pending != nil {
+			return &executionResult{Usage: usage, ExecutedTools: executedTools, InitialTokens: initialTokenCount, Pending: pending}, nil
+		}
+	}
 
 	for i := 0; i < maxIterations; i++ {
 		if ctx.Err() != nil {
@@ -778,6 +799,53 @@ func (r *runtime) runExecutionLoop(
 		Decisions:     decisions,
 		InitialTokens: initialTokenCount,
 	}, nil
+}
+
+// waitingPrefix starts the result of a call held for the person's approval.
+const waitingPrefix = "Not executed: waiting for the user to approve "
+
+// waitingCalls are the calls a paused run left waiting, read back from the
+// results that end the conversation and the turn that made them.
+func waitingCalls(history []types.AiConversationMessage) []ToolCall {
+	start := len(history)
+	for start > 0 {
+		m := history[start-1]
+		if m.Role != "tool" || len(m.ToolResults) != 1 || !strings.HasPrefix(m.ToolResults[0].Data, waitingPrefix) {
+			break
+		}
+		start--
+	}
+	if start == len(history) {
+		return nil
+	}
+
+	var made []types.AiConversationToolCall
+	for i := start - 1; i >= 0; i-- {
+		if history[i].Role == "assistant" {
+			made = history[i].ToolCalls
+			break
+		}
+	}
+	byID := make(map[string]types.AiConversationToolCall, len(made))
+	for _, c := range made {
+		byID[c.CallID] = c
+	}
+
+	calls := make([]ToolCall, 0, len(history)-start)
+	for _, m := range history[start:] {
+		c, ok := byID[m.ToolResults[0].CallID]
+		if !ok {
+			return nil
+		}
+		args := map[string]any{}
+		if c.Data != "" {
+			if err := json.Unmarshal([]byte(c.Data), &args); err != nil {
+				return nil
+			}
+		}
+		calls = append(calls, ToolCall{ID: c.CallID, Name: c.Name, Args: args})
+	}
+	return calls
 }
 
 // joinThinking adds one model call's reasoning summary to a run's.
@@ -1177,7 +1245,7 @@ func (r *runtime) executeTools(ctx context.Context, agent *types.Agent, calls []
 			// pick the work up once the user has answered.
 			// Calls earlier in the batch already ran and have their results;
 			// a second one for the same call is a history providers refuse.
-			waiting := "Not executed: waiting for the user to approve " + call.Name + "."
+			waiting := waitingPrefix + call.Name + "."
 			for _, c := range calls[at:] {
 				infos = append(infos, ToolCallInfo{Tool: c.Name, Args: c.Args, Error: waiting, Waiting: true})
 				messages = append(messages, types.AiConversationMessage{

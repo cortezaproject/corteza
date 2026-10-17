@@ -736,3 +736,50 @@ func TestToolUses(t *testing.T) {
 		"- Read the data (4 tools, a, b among them)", got)
 	assert.Empty(t, toolUses([]types.AgentAccessTool{{Name: "x"}}))
 }
+
+// Approving a paused call runs that call, with the arguments the person was
+// shown, before the model is asked anything; the model then answers from its
+// result rather than being told to make the call again.
+func TestRun_ResumeRunsTheApprovedCall(t *testing.T) {
+	agent := activeAgent()
+	agent.Access.Tools = append(agent.Access.Tools, types.AgentAccessTool{Name: "ask_tool", Permission: "ask"})
+	llm := &mockLLM{responses: []LLMResponse{
+		{ToolCalls: []ToolCall{{ID: "1", Name: "ask_tool", Args: map[string]any{"record": "42"}}}},
+		{Text: "Cancelled booking 42."},
+	}}
+	mcp := &mockMCP{result: "deleted"}
+	store := &historyStore{}
+	rt := newRuntimeWithStore(&mockRegistry{agent: agent}, llm, mcp, store)
+
+	first, err := rt.Run(testCtx(), &AgentRequest{AgentID: 42, Input: "cancel 42"})
+	require.NoError(t, err)
+	require.Equal(t, StatusAwaitingApproval, first.Status)
+	require.Empty(t, mcp.executed)
+
+	resp, err := rt.Run(testCtx(), &AgentRequest{AgentID: 42, ConversationID: store.conv.ID, ApprovedTools: []string{"ask_tool"}})
+	require.NoError(t, err)
+	assert.Equal(t, "Cancelled booking 42.", resp.Output)
+
+	require.Len(t, mcp.executed, 1)
+	assert.Equal(t, "ask_tool", mcp.executed[0].Name)
+	assert.Equal(t, "42", mcp.executed[0].Args["record"], "the call as it was approved")
+
+	// The model's next request ends in the call's real result, once.
+	seen := llm.captured[1]
+	last := seen[len(seen)-1]
+	require.Len(t, last.ToolResults, 1)
+	assert.Equal(t, "1", last.ToolResults[0].CallID)
+	assert.NotContains(t, last.ToolResults[0].Data, waitingPrefix)
+	results := 0
+	for _, m := range store.conv.Messages {
+		for _, r := range m.ToolResults {
+			if r.CallID == "1" {
+				results++
+			}
+		}
+		if m.Role == "user" {
+			assert.Equal(t, "cancel 42", m.Content, "no made-up approval message")
+		}
+	}
+	assert.Equal(t, 1, results, "one result per call")
+}
