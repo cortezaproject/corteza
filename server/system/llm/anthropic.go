@@ -128,14 +128,23 @@ func anthropicMessages(c call) []any {
 		msgs = append(msgs, msg{role: role, blocks: blocks})
 	}
 
+	searching := false
+	for _, t := range c.tools {
+		if t.Deferred && c.profile.NativeToolSearch {
+			searching = true
+		}
+	}
+
 	for _, m := range c.history {
 		switch m.Role {
 		case roleAssistant:
 			if m.Native != nil && m.Native.API == APIAnthropicMessages {
 				var blocks []any
-				if json.Unmarshal([]byte(m.Native.Data), &blocks) == nil && len(blocks) > 0 {
-					add(roleAssistant, blocks...)
-					continue
+				if json.Unmarshal([]byte(m.Native.Data), &blocks) == nil {
+					if kept := replayable(blocks, searching, c.profile.NativeCompaction); len(kept) > 0 {
+						add(roleAssistant, kept...)
+						continue
+					}
 				}
 			}
 			var blocks []any
@@ -189,6 +198,33 @@ func anthropicMessages(c call) []any {
 		}
 	}
 
+	return out
+}
+
+// replayable is what of a stored turn this request can take back. Tool search
+// and compaction blocks belong to features the request has to switch on; sent
+// to one that does not — the agent moved to an older model, or holds few
+// enough tools that none are deferred — they are refused, so they are left out.
+func replayable(blocks []any, searching, compacting bool) []any {
+	out := make([]any, 0, len(blocks))
+	for _, raw := range blocks {
+		b, _ := raw.(map[string]any)
+		switch str(b["type"]) {
+		case "server_tool_use":
+			if !searching && strings.HasPrefix(str(b["name"]), "tool_search") {
+				continue
+			}
+		case "tool_search_tool_result":
+			if !searching {
+				continue
+			}
+		case "compaction":
+			if !compacting {
+				continue
+			}
+		}
+		out = append(out, raw)
+	}
 	return out
 }
 

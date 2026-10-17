@@ -288,3 +288,30 @@ func TestAnthropicNativeCompaction(t *testing.T) {
 	assert.False(t, asked)
 	assert.Empty(t, anthropicBetas(legacy))
 }
+
+// A stored turn's tool search and compaction blocks go back only to a request
+// that has those features on; elsewhere they would be refused.
+func TestAnthropicReplayLeavesOutFeaturesTheRequestLacks(t *testing.T) {
+	native := `[{"type":"compaction","content":"earlier"},{"type":"server_tool_use","id":"s1","name":"tool_search_tool_bm25","input":{"query":"records"}},{"type":"tool_search_tool_result","tool_use_id":"s1","content":{}},{"type":"text","text":"Found it."}]`
+	c := sampleCall(APIAnthropicMessages, ResolveProfile("anthropic", "claude-opus-5-5", nil))
+	c.history = []sysTypes.AiConversationMessage{
+		{Role: "user", Content: "find"},
+		{Role: "assistant", Content: "Found it.", Native: &sysTypes.AiConversationNative{API: APIAnthropicMessages, Data: native}},
+	}
+
+	types := func(c call) []string {
+		var out []string
+		for _, b := range anthropicMessages(c)[1].(map[string]any)["content"].([]any) {
+			out = append(out, b.(map[string]any)["type"].(string))
+		}
+		return out
+	}
+
+	// Deferred tools and compaction on: everything goes back.
+	assert.Equal(t, []string{"compaction", "server_tool_use", "tool_search_tool_result", "text"}, types(c))
+
+	// No deferred tools, and an older model without compaction: only the text.
+	c.tools = []rt.Tool{{Name: "compose_record_lookup"}}
+	c.profile = ResolveProfile("anthropic", "claude-3-5-sonnet", nil)
+	assert.Equal(t, []string{"text"}, types(c))
+}
