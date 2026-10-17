@@ -26,6 +26,7 @@ _agentDefs: {
 					{name: "LLMProviderID", type: "uint64", json: "llmProviderID,string,omitempty"},
 					{name: "Model", type:         "string", json: "model,omitempty"},
 					{name: "Temperature", ptr:    true, type:     "float64", json: "temperature,omitempty"},
+					{name: "Effort", type:        "string", json: "effort,omitempty"},
 	]}
 
 	AgentExecutionLimits: {name: "AgentExecutionLimits", fields: [

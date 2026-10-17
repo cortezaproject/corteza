@@ -58,6 +58,14 @@ type Profile struct {
 	// Fallbacks is the server-side refusal fallback mode ("default"), for the
 	// models that support it.
 	Fallbacks string `json:"fallbacks"`
+
+	// ContextWindow is the most input the model takes, in tokens. Near it the
+	// conversation is compacted.
+	ContextWindow int `json:"contextWindow"`
+
+	// NativeCompaction lets the provider compact the conversation itself;
+	// otherwise the runtime summarises older turns.
+	NativeCompaction bool `json:"nativeCompaction"`
 }
 
 type profileRule struct {
@@ -75,6 +83,8 @@ var (
 		NativeToolSearch: true,
 		UpfrontTools:     20,
 		RepairToolInput:  true,
+		ContextWindow:    1000000,
+		NativeCompaction: true,
 	}
 
 	anthropicLegacy = Profile{
@@ -84,6 +94,7 @@ var (
 		Caching:         "explicit",
 		UpfrontTools:    20,
 		RepairToolInput: true,
+		ContextWindow:   200000,
 	}
 
 	openaiReasoning = Profile{
@@ -93,6 +104,7 @@ var (
 		Caching:         "key",
 		UpfrontTools:    20,
 		RepairToolInput: true,
+		ContextWindow:   128000,
 	}
 
 	openaiClassic = Profile{
@@ -102,6 +114,7 @@ var (
 		Caching:         "key",
 		UpfrontTools:    20,
 		RepairToolInput: true,
+		ContextWindow:   128000,
 	}
 
 	compatible = Profile{
@@ -110,6 +123,7 @@ var (
 		UpfrontTools:    20,
 		StreamUsage:     true,
 		RepairToolInput: true,
+		ContextWindow:   32000,
 	}
 
 	mistral = Profile{
@@ -118,6 +132,7 @@ var (
 		Caching:         "key",
 		UpfrontTools:    20,
 		RepairToolInput: true,
+		ContextWindow:   128000,
 	}
 )
 
@@ -183,4 +198,20 @@ func hasAnyPrefix(s string, prefixes []string) bool {
 		}
 	}
 	return false
+}
+
+// effortLevels map an agent's effort choice to the levels the reasoning APIs
+// take; "" leaves the profile's.
+var effortLevels = map[string]string{
+	"quick":    "low",
+	"balanced": "medium",
+	"thorough": "high",
+}
+
+// withEffort applies an agent's effort choice to a profile that reasons.
+func withEffort(p Profile, effort string) Profile {
+	if level, ok := effortLevels[effort]; ok && p.Thinking != "" {
+		p.Effort = level
+	}
+	return p
 }

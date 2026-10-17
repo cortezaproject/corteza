@@ -95,7 +95,7 @@ func TestStreamAnthropic(t *testing.T) {
 	assert.Equal(t, APIAnthropicMessages, got.native.API)
 
 	assert.Equal(t, true, body["stream"])
-	assert.Equal(t, "server-side-fallback-2026-07-01", headers.Get("anthropic-beta"))
+	assert.Equal(t, "server-side-fallback-2026-07-01,compact-2026-01-12", headers.Get("anthropic-beta"))
 	assert.Equal(t, "test-key", headers.Get("x-api-key"))
 }
 

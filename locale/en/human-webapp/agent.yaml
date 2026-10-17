@@ -21,6 +21,14 @@ editor:
     help: Explain what this agent does — visible to users who interact with it
     label: Description
   edit: Edit agent
+  effort:
+    help: How hard a reasoning model works on each answer. Quick is fastest and cheapest, Thorough takes longer and costs more. Models that do not reason ignore it
+    label: Effort
+    options:
+      balanced: Balanced
+      quick: Quick
+      thorough: Thorough
+    placeholder: The model's default
   guardrails:
     empty: No guardrails yet. Add one to get started.
     help: Rules the agent must follow (e.g. "Stay on topic").

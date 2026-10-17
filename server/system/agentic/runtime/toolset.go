@@ -441,10 +441,12 @@ func attachSkills(results []types.AiConversationMessage, calls []ToolCall, reg s
 	}
 }
 
-// skillsIn is the set of skills already attached somewhere in the history.
+// skillsIn is the set of skills attached in what the model still sees: a
+// skill attached before the latest summary is gone with the turns it
+// summarised, and is attached again when next needed.
 func skillsIn(history []types.AiConversationMessage) map[string]bool {
 	out := map[string]bool{}
-	for _, m := range history {
+	for _, m := range sinceSummary(history) {
 		for _, r := range m.ToolResults {
 			for _, line := range strings.Split(r.Data, "\n") {
 				if name, ok := strings.CutPrefix(line, skillHeader); ok {
@@ -477,5 +479,6 @@ func llmConfigFor(agent *types.Agent, conversation *types.AiConversation) LLMCon
 		Temperature:  agent.Execution.Model.Temperature,
 		OutputTokens: agent.Execution.Limits.OutputTokens,
 		CacheKey:     "human-conversation-" + strconv.FormatUint(conversation.ID, 10),
+		Effort:       agent.Execution.Model.Effort,
 	}
 }

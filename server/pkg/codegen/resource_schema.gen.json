@@ -711,7 +711,8 @@
   "model": {
   "llmProviderID": "uint64",
   "model": "string",
-  "temperature": "float64"
+  "temperature": "float64",
+  "effort": "string"
 },
   "limits": {
   "maxIterations": "int",

@@ -1,4 +1,11 @@
 {
+  "context_management": {
+    "edits": [
+      {
+        "type": "compact_20260112"
+      }
+    ]
+  },
   "fallbacks": "default",
   "max_tokens": 4096,
   "messages": [

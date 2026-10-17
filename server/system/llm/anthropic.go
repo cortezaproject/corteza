@@ -16,7 +16,10 @@ var anthropicToolSearch = map[string]any{
 	"name": "tool_search_tool_bm25",
 }
 
-const anthropicFallbackBeta = "server-side-fallback-2026-07-01"
+const (
+	anthropicFallbackBeta   = "server-side-fallback-2026-07-01"
+	anthropicCompactionBeta = "compact-2026-01-12"
+)
 
 // anthropicMaxContinuations bounds how often a turn the API paused (a long
 // server-side tool) is resumed before it is returned as it stands.
@@ -56,8 +59,25 @@ func anthropicRequest(c call) map[string]any {
 	if c.profile.Fallbacks != "" {
 		req["fallbacks"] = c.profile.Fallbacks
 	}
+	if c.profile.NativeCompaction {
+		req["context_management"] = map[string]any{
+			"edits": []any{map[string]any{"type": "compact_20260112"}},
+		}
+	}
 
 	return req
+}
+
+// anthropicBetas are the beta features a call's profile uses.
+func anthropicBetas(p Profile) string {
+	var betas []string
+	if p.Fallbacks != "" {
+		betas = append(betas, anthropicFallbackBeta)
+	}
+	if p.NativeCompaction {
+		betas = append(betas, anthropicCompactionBeta)
+	}
+	return strings.Join(betas, ",")
 }
 
 func anthropicTools(c call) []any {
@@ -237,8 +257,8 @@ func anthropicRoundTrip(ctx context.Context, c call, req map[string]any, t *turn
 		"x-api-key":         c.apiKey,
 		"anthropic-version": c.anthropicVersion,
 	}
-	if c.profile.Fallbacks != "" {
-		headers["anthropic-beta"] = anthropicFallbackBeta
+	if betas := anthropicBetas(c.profile); betas != "" {
+		headers["anthropic-beta"] = betas
 	}
 
 	resp, err := postStream(ctx, strings.TrimRight(c.baseURL, "/")+"/v1/messages", headers, req, c.timeout)

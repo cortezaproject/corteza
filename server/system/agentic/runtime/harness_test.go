@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"testing"
 
+	"github.com/crusttech/human/server/system/agentic/skills"
 	"github.com/crusttech/human/server/system/types"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -367,4 +368,52 @@ func TestRun_KeepsAndReturnsTheReasoning(t *testing.T) {
 		}
 	}
 	assert.Equal(t, []string{"Need the count.", "Three it is."}, stored)
+}
+
+// Near the model's window the conversation is summarised: the summary is
+// stored at the end, every later request starts from it, and a skill attached
+// before it is attached again when next needed.
+func TestRun_CompactsNearTheWindow(t *testing.T) {
+	store := &historyStore{}
+	llm := &mockLLM{
+		caps: Capabilities{ContextWindow: 1000},
+		responses: []LLMResponse{
+			{ToolCalls: []ToolCall{{ID: "1", Name: "test_tool", Args: map[string]any{}}}, Usage: Usage{InputTokens: 900}},
+			{Text: "They asked for X; test_tool ran and returned ok."},
+			{ToolCalls: []ToolCall{{ID: "2", Name: "test_tool", Args: map[string]any{}}}, Usage: Usage{InputTokens: 120}},
+			{Text: "done"},
+		},
+	}
+	rt := newRuntimeWithStore(&mockRegistry{agent: activeAgent()}, llm, &mockMCP{result: "ok"}, store)
+	rt.SetSkillRegistry(&mockSkillRegistry{skills: map[string][]*skills.Skill{
+		"test_tool": {{Name: "demo_skill", Triggers: []string{"test_tool"}, Body: "DEMO_SKILL_BODY_MARKER"}},
+	}})
+
+	resp, err := rt.Run(testCtx(), &AgentRequest{AgentID: 42, Input: "do X"})
+	require.NoError(t, err)
+	assert.Equal(t, "done", resp.Output)
+
+	require.Len(t, llm.captured, 4)
+	assert.Equal(t, compactionPrompt, llm.capturedPrompts[1], "the second call summarises")
+
+	var summaries int
+	for _, m := range store.conv.Messages {
+		if m.Role == roleSummary {
+			summaries++
+			assert.Contains(t, m.Content, "test_tool ran")
+		}
+	}
+	assert.Equal(t, 1, summaries)
+
+	// The skill the summarised turns carried is attached again.
+	last := llm.captured[3][len(llm.captured[3])-1]
+	assert.Contains(t, last.ToolResults[0].Data, "DEMO_SKILL_BODY_MARKER")
+}
+
+// A provider that compacts by itself is left to it.
+func TestNeedsCompaction(t *testing.T) {
+	assert.True(t, needsCompaction(Capabilities{ContextWindow: 1000}, Usage{InputTokens: 800}))
+	assert.False(t, needsCompaction(Capabilities{ContextWindow: 1000}, Usage{InputTokens: 700}))
+	assert.False(t, needsCompaction(Capabilities{ContextWindow: 1000, NativeCompaction: true}, Usage{InputTokens: 990}))
+	assert.False(t, needsCompaction(Capabilities{}, Usage{InputTokens: 1 << 30}), "an unknown window is never compacted against")
 }

@@ -7,6 +7,7 @@ describe('exchangeMessages', () => {
       { role: 'context', content: 'Current date and time: Friday, 2026-10-16 09:00 UTC.' },
       { role: 'user', content: 'Hello' },
       { role: 'assistant', content: 'Hi' },
+      { role: 'summary', content: 'Summary of the conversation so far: greetings.' },
     ]
     expect(exchangeMessages(msgs).map(m => m.role)).toEqual(['user', 'assistant'])
   })

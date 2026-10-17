@@ -157,6 +157,10 @@ type (
 		// CacheKey groups requests that share a prompt prefix, for providers
 		// that route caching by key.
 		CacheKey string
+
+		// Effort is the agent's choice of how hard a reasoning model works:
+		// "quick", "balanced" or "thorough"; "" leaves the model's default.
+		Effort string
 	}
 
 	// Capabilities are the parts of a model profile the runtime acts on.
@@ -169,6 +173,11 @@ type (
 		UpfrontTools int
 		// RepairToolInput: coerce tool arguments to their schema before a call.
 		RepairToolInput bool
+		// ContextWindow is the most input the model takes, in tokens; 0 when
+		// unknown.
+		ContextWindow int
+		// NativeCompaction: the provider compacts the conversation itself.
+		NativeCompaction bool
 	}
 
 	// Delta is a piece of a model turn as it streams in: Kind is "text" or

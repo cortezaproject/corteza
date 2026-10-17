@@ -597,6 +597,11 @@ func (r *runtime) runExecutionLoop(
 				break
 			}
 
+			if needsCompaction(caps, llmResp.Usage) {
+				r.compactConversation(ctx, conversation, toolset, config, &usage, tc)
+				activatedSkills = skillsIn(conversation.Messages)
+			}
+
 			if ctx.Err() != nil {
 				runErr = errTimeout()
 				break
@@ -640,6 +645,14 @@ func (r *runtime) runExecutionLoop(
 				Thinking: llmResp.Reasoning,
 			})
 			thinking = joinThinking(thinking, llmResp.Reasoning)
+
+			// Compacted after the answer, so the next turn starts within the
+			// model's window.
+			if needsCompaction(caps, llmResp.Usage) {
+				r.compactConversation(ctx, conversation, toolset, config, &usage, tc)
+				activatedSkills = skillsIn(conversation.Messages)
+			}
+
 			r.emitSpan(observability.AgentSpan{
 				ID:             sid(),
 				ParentID:       tc.SpanID,
@@ -734,6 +747,34 @@ func joinThinking(run, call string) string {
 		return call
 	}
 	return run + "\n\n" + call
+}
+
+// compactConversation summarises the conversation into its history. A failure
+// is reported and the run goes on: the next request still has the whole
+// conversation, and fails with the provider's own reason if it no longer fits.
+func (r *runtime) compactConversation(ctx context.Context, conversation *types.AiConversation, toolset *toolSet, config LLMConfig, usage *Usage, tc traceCtx) {
+	start := time.Now()
+	used, err := r.compact(ctx, conversation, toolset.callable(), config)
+	usage.accumulate(used)
+
+	span := observability.AgentSpan{
+		ID:             sid(),
+		ParentID:       tc.SpanID,
+		TraceID:        tc.TraceID,
+		Name:           "conversation.compact",
+		AgentID:        tc.AgentID,
+		UserID:         tc.UserID,
+		ConversationID: tc.ConvID,
+		StartedAt:      start,
+		EndedAt:        time.Now(),
+		Status:         observability.StatusOK,
+		Attributes:     map[string]any{"inputTokens": used.InputTokens, "outputTokens": used.OutputTokens},
+	}
+	if err != nil {
+		span.Status = observability.StatusError
+		span.Error = err
+	}
+	r.emitSpan(span)
 }
 
 // screenCanary blocks a reply that leaks the canary token. The provider's own

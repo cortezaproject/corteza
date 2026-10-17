@@ -59,6 +59,7 @@ type (
 		LLMProviderID uint64   `json:"llmProviderID,string,omitempty"`
 		Model         string   `json:"model,omitempty"`
 		Temperature   *float64 `json:"temperature,omitempty"`
+		Effort        string   `json:"effort,omitempty"`
 	}
 
 	AgentExecutionLimits struct {
@@ -342,6 +343,10 @@ func (r AgentExecutionModel) Diff(cmp *AgentExecutionModel) []*revisions.Change 
 
 	if !reflect.DeepEqual(r.Temperature, cmp.Temperature) {
 		out = append(out, &revisions.Change{Key: "temperature", Old: []any{cmp.Temperature}, New: []any{r.Temperature}})
+	}
+
+	if r.Effort != cmp.Effort {
+		out = append(out, &revisions.Change{Key: "effort", Old: []any{cmp.Effort}, New: []any{r.Effort}})
 	}
 
 	return out

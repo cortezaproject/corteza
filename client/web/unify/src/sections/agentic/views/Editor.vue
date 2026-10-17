@@ -167,6 +167,22 @@
                   :disabled="!canEdit"
                 />
               </CFormGroup>
+              <CFormGroup
+                :label="$t('agent.editor.effort.label')"
+                :description="$t('agent.editor.effort.help')"
+                input-id="effort"
+              >
+                <Select
+                  id="effort"
+                  v-model="agent.execution.model.effort"
+                  :options="effortOptions"
+                  optionLabel="label"
+                  optionValue="value"
+                  :placeholder="$t('agent.editor.effort.placeholder')"
+                  showClear
+                  :disabled="!canEdit"
+                />
+              </CFormGroup>
               <CInputToggleCard
                 :model-value="temperatureEnabled"
                 @update:model-value="toggleTemperature"
@@ -861,6 +877,14 @@ const isCreate = computed(() => !route.params.agentID)
 
 // Whether the backend would accept a write to this agent at all.
 const canEdit = computed(() => isCreate.value || !!agent.value?.canUpdateAgent)
+
+// How hard a reasoning model works; unset leaves the model's default.
+const effortOptions = computed(() =>
+  ['quick', 'balanced', 'thorough'].map(value => ({
+    value,
+    label: t(`agent.editor.effort.options.${value}`),
+  })),
+)
 
 const temperatureEnabled = computed(
   () =>

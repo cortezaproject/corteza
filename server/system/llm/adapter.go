@@ -63,13 +63,26 @@ func (c call) delta(kind, text string) {
 }
 
 // Roles in a stored conversation. A context message is what the caller's
-// screen showed for a turn; it goes to a model as the user's.
+// screen showed for a turn, and a summary stands in for the turns before it;
+// both go to a model as the user's.
 const (
 	roleUser      = "user"
 	roleAssistant = "assistant"
 	roleTool      = "tool"
 	roleContext   = "context"
+	roleSummary   = "summary"
 )
+
+// sinceSummary is the part of a conversation a model is sent: everything from
+// its latest summary on, the summary standing in for what came before.
+func sinceSummary(history []sysTypes.AiConversationMessage) []sysTypes.AiConversationMessage {
+	for i := len(history) - 1; i >= 0; i-- {
+		if history[i].Role == roleSummary {
+			return history[i:]
+		}
+	}
+	return history
+}
 
 // toolArgs decodes the arguments a stored tool call was made with.
 func toolArgs(data string) map[string]any {

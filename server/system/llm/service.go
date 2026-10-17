@@ -312,7 +312,7 @@ func (svc *Service) Chat(ctx context.Context, req rt.ChatRequest) (*rt.LLMRespon
 	}
 
 	c.system = req.System
-	c.history = req.History
+	c.history = sinceSummary(req.History)
 	c.tools = req.Tools
 	c.onDelta = req.OnDelta
 
@@ -371,6 +371,8 @@ func (svc *Service) Capabilities(ctx context.Context, config rt.LLMConfig) (rt.C
 		NativeToolSearch: p.NativeToolSearch,
 		UpfrontTools:     p.UpfrontTools,
 		RepairToolInput:  p.RepairToolInput,
+		ContextWindow:    p.ContextWindow,
+		NativeCompaction: p.NativeCompaction,
 	}, nil
 }
 
@@ -396,7 +398,7 @@ func (svc *Service) prepare(ctx context.Context, config rt.LLMConfig) (call, err
 		return call{}, fmt.Errorf("no model named for LLM provider %d (%s), and Human recommends none for that kind: set execution.model.model on the agent, or config.model on the provider", provider.ID, provider.Provider)
 	}
 
-	profile := ResolveProfile(provider.Provider, model, provider.Config.Profile)
+	profile := withEffort(ResolveProfile(provider.Provider, model, provider.Config.Profile), config.Effort)
 
 	// Agent-level temperature overrides provider default; fall back to provider if not set.
 	temp := config.Temperature

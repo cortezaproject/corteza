@@ -252,3 +252,39 @@ func TestModelFor(t *testing.T) {
 	assert.Equal(t, "codestral-latest", modelFor(p, "codestral-latest"))
 	assert.Equal(t, "", modelFor(&sysTypes.LlmProvider{Provider: "vllm-local"}, ""), "no guess for an unknown kind")
 }
+
+func TestWithEffort(t *testing.T) {
+	assert.Equal(t, "high", withEffort(ResolveProfile("anthropic", "claude-opus-5-5", nil), "thorough").Effort)
+	assert.Equal(t, "low", withEffort(ResolveProfile("openai", "gpt-5.4", nil), "quick").Effort)
+	assert.Empty(t, withEffort(ResolveProfile("anthropic", "claude-opus-5-5", nil), "").Effort, "no choice leaves the model's default")
+	assert.Empty(t, withEffort(ResolveProfile("mistral", "mistral-large", nil), "thorough").Effort, "a model that does not reason takes none")
+}
+
+// A model is sent the conversation from its latest summary on.
+func TestSinceSummary(t *testing.T) {
+	h := []sysTypes.AiConversationMessage{
+		{Role: "user", Content: "one"},
+		{Role: "summary", Content: "first summary"},
+		{Role: "user", Content: "two"},
+		{Role: "summary", Content: "second summary"},
+		{Role: "user", Content: "three"},
+	}
+	got := sinceSummary(h)
+	require.Len(t, got, 2)
+	assert.Equal(t, "second summary", got[0].Content)
+	assert.Equal(t, h[:1], sinceSummary(h[:1]), "no summary, everything")
+}
+
+// Current Claude models compact on the provider's side: the request asks for
+// it, under its beta.
+func TestAnthropicNativeCompaction(t *testing.T) {
+	cur := ResolveProfile("anthropic", "claude-opus-5-5", nil)
+	req := anthropicRequest(sampleCall(APIAnthropicMessages, cur))
+	assert.Equal(t, map[string]any{"edits": []any{map[string]any{"type": "compact_20260112"}}}, req["context_management"])
+	assert.Equal(t, "server-side-fallback-2026-07-01,compact-2026-01-12", anthropicBetas(cur))
+
+	legacy := ResolveProfile("anthropic", "claude-3-5-sonnet", nil)
+	_, asked := anthropicRequest(sampleCall(APIAnthropicMessages, legacy))["context_management"]
+	assert.False(t, asked)
+	assert.Empty(t, anthropicBetas(legacy))
+}
