@@ -18,9 +18,13 @@ A grant's empty `permission` resolves from risk (read → `always`, writes → `
 
 With no `llmProviderID` an agent uses the sole active provider and fails naming them when there are several; `execution.model.model` is still required unless the provider has `config.model`. `limits.contextWindow` is a cumulative token budget for the conversation, not the model's window.
 
-## Caller context is a user message
+## Each turn stores a context message, and requests only grow at the end
 
-The `AgentChat` block sends `{namespaceID, moduleID, recordID, pageID, recordValues, recordUnits}` as `ExecContext`; the runtime guards, scopes and sanitises it and sends it as a user-role message, and a plain-language instruction in a record field is still obeyed by some models. Insert anything before the last **user** message: from iteration 2 the tail is tool results, and splitting them fails with `Unexpected role 'tool' after role 'user'`.
+A new turn appends a `context` message (current time, plus the scoped, sanitized `ExecContext` the caller sent) before the user's message, and it is stored and replayed. Providers get it as the user's; chat views hide the `context` role. Skills ride on the first successful tool result that needs them, not the system prompt, and the canary is per conversation. Anything that edits earlier messages, reorders tools or changes the system prompt mid-conversation voids the provider's prompt cache (a tool loaded through `load_tools` rewrites it once, since tools come first) — `TestRun_RequestsOnlyGrowAtTheEnd` and `llm.TestRequestsOnlyGrowAtTheEnd` catch it.
+
+## Past a profile's upfront limit, tools are deferred
+
+`llm.ResolveProfile` (provider kind + model prefix, overridden by `config.profile`) decides the API, caching, thinking and `upfrontTools` (20). Beyond that, Anthropic models get every tool with `defer_loading` and the API's own tool search; other providers get only `load_tools`, whose description lists every deferred name, and loaded tools are appended and rebuilt from history next turn. A tool called without loading still runs if granted.
 
 ## Agents have no invocation switches
 
