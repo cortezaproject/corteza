@@ -478,6 +478,7 @@ func TestRun_UnattendedRefusesInsteadOfAsking(t *testing.T) {
 	require.Len(t, resp.ToolCalls, 1)
 	assert.Contains(t, resp.ToolCalls[0].Error, "nobody to ask")
 	assert.Contains(t, resp.ToolCalls[0].Error, "always")
+	assert.Contains(t, resp.ToolCalls[0].Error, "only the agent's administrator", "a widget visitor cannot grant it")
 }
 
 // An unattended run with the tool approved up front still goes through, so an

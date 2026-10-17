@@ -1045,7 +1045,7 @@ func (r *runtime) executeTools(ctx context.Context, agent *types.Agent, calls []
 			decision = policy.Decision{
 				Allowed: false,
 				Reason: fmt.Sprintf(
-					"%q needs approval and this run has nobody to ask; set its permission to %q on the agent to let it run unattended",
+					"%q needs approval and this run has nobody to ask, so it was not run; tell the person it cannot be done here: only the agent's administrator can let it run unattended, by setting its permission to %q",
 					call.Name, policy.PermissionAlways,
 				),
 			}
