@@ -143,7 +143,7 @@
            turn that happened. -->
       <template v-if="pending" #beforeComposer>
         <div
-          class="mx-4 mb-2 rounded-border border border-surface bg-emphasis p-3 flex flex-col gap-2"
+          class="mx-4 mb-3 rounded-xl border border-surface px-3.5 py-3 flex flex-col gap-2.5"
           data-testid="agent-approval"
         >
           <div class="flex items-start gap-2">

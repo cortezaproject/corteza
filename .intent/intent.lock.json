@@ -3377,7 +3377,7 @@
       "t": "2026-10-17"
     },
     "lib/vue/src/components/agent/CAgentChat.vue": {
-      "h": "ca6a15584f4d",
+      "h": "f611f6e1e543",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
       "t": "2026-10-17"
     },
@@ -3397,7 +3397,7 @@
       "t": "2026-10-17"
     },
     "lib/vue/src/components/agent/CChatMessages.vue": {
-      "h": "4e2f6b3f4a64",
+      "h": "ce207901549a",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
       "t": "2026-10-17"
     },

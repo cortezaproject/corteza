@@ -24,6 +24,8 @@ lives in `useAgentChatStore`; these components are the shared view over it.
 - `CChatMessages.vue` / `CChatComposer.vue` — message list and input; composer is
   also reused by chatbot/ (inbox reply box). An agent message may carry
   `thinking` (a collapsed block); links to this app's screens open in place.
+  Its markdown is styled at chat size (`chat-md`) over the shared rich-text
+  styles, which are sized for documents.
   While a run is in flight the list shows the thinking bubble and nothing of
   the run itself: no tool calls, no text as it is written.
 - `CConversationTabs.vue` — multi-conversation tab strip.

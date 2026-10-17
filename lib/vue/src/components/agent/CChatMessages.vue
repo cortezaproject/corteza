@@ -12,10 +12,10 @@
           <div
             :ref="el => assignMsgRef(el, msg)"
             :class="[
-              'p-3 xl:p-4 rounded-xl max-w-[85%] text-sm md:text-base transition-all duration-200',
+              'px-3.5 py-2.5 rounded-2xl text-sm leading-normal transition-all duration-200',
               msg.role === 'user'
-                ? 'bg-primary text-primary-contrast shadow-sm whitespace-pre-wrap'
-                : 'bg-emphasis text-color shadow-sm',
+                ? 'max-w-[85%] rounded-br-sm bg-primary text-primary-contrast whitespace-pre-wrap break-words [overflow-wrap:anywhere]'
+                : 'max-w-[92%] rounded-bl-sm bg-emphasis text-color',
               msg.traceIndex !== undefined ? 'cursor-pointer' : '',
               msg.traceIndex !== undefined && ['agent', 'assistant'].includes(msg.role)
                 ? 'hover:shadow-md'
@@ -29,13 +29,13 @@
             @click="onBubbleClick(msg)"
           >
             <template v-if="['agent', 'assistant'].includes(msg.role)">
-              <details v-if="msg.thinking" class="mb-2 text-sm text-muted-color">
+              <details v-if="msg.thinking" class="mb-2 text-xs text-muted-color">
                 <summary class="cursor-pointer select-none">{{ labels.reasoning }}</summary>
                 <div class="mt-1 whitespace-pre-wrap break-words">{{ msg.thinking }}</div>
               </details>
               <div
                 v-if="msg.content"
-                class="rt-content"
+                class="rt-content chat-md"
                 v-html="renderMarkdown(msg.content)"
                 @click="onContentClick"
               />
@@ -235,14 +235,71 @@ defineExpose({ scrollToBottom })
 </script>
 
 <style scoped>
-.rt-content :deep(p) {
-  margin-top: 0.25rem;
-  margin-bottom: 0.25rem;
+/* Markdown at chat size: the shared rich-text styles are made for documents. */
+.chat-md {
+  line-height: 1.55;
+  overflow-wrap: anywhere;
 }
-.rt-content :deep(p:first-child) {
-  margin-top: 0;
+.chat-md :deep(p) {
+  margin: 0 0 0.5rem !important;
 }
-.rt-content :deep(p:last-child) {
-  margin-bottom: 0;
+.chat-md :deep(> :last-child) {
+  margin-bottom: 0 !important;
+}
+.chat-md :deep(h1),
+.chat-md :deep(h2),
+.chat-md :deep(h3),
+.chat-md :deep(h4),
+.chat-md :deep(h5),
+.chat-md :deep(h6) {
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.3;
+  margin: 0.875rem 0 0.375rem;
+}
+.chat-md :deep(ul),
+.chat-md :deep(ol) {
+  margin: 0 0 0.5rem !important;
+  padding-left: 1.25rem;
+}
+.chat-md :deep(li) {
+  margin: 0.125rem 0;
+}
+.chat-md :deep(table) {
+  margin: 0.25rem 0 0.625rem;
+  font-size: 0.8125rem;
+}
+.chat-md :deep(table th),
+.chat-md :deep(table td) {
+  border: 0;
+  border-bottom: 1px solid var(--p-content-border-color);
+  padding: 0.375rem 0.5rem;
+}
+.chat-md :deep(table th) {
+  background: none;
+  font-weight: 600;
+}
+.chat-md :deep(code) {
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 0.8125rem;
+  padding: 0.0625rem 0.3125rem;
+  border-radius: 0.25rem;
+}
+.chat-md :deep(pre) {
+  margin: 0 0 0.5rem;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.8125rem;
+}
+.chat-md :deep(blockquote) {
+  margin: 0 0 0.5rem;
+  padding: 0.5rem 0.625rem;
+  border-left: 0;
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--p-primary-color) 10%, transparent);
+  font-size: 0.8125rem;
+  font-style: normal;
+}
+.chat-md :deep(a) {
+  text-underline-offset: 2px;
 }
 </style>
