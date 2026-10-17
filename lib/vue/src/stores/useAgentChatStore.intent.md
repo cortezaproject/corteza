@@ -39,5 +39,7 @@ component, not the store).
 - Tab `id`s are monotonically increasing per agent (max+1) — used as keys.
 - `openConversationFromHistory` focuses an already-open tab for the same
   conversationID, and reuses a single empty fresh tab instead of stacking.
+- A conversation opened from history keeps each message's role, content and
+  the model's `thinking`; tool calls are not replayed into the view.
 - `deleteConversation` soft-deletes server-side, then prunes both history and
   any open tabs for that conversationID.

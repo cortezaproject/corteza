@@ -11427,6 +11427,50 @@ export default class System {
     return `/agents/${agentID}/exec`
   }
 
+  // Execute agent, streaming the run as server-sent events
+  async agentExecStream(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { agentID, input, conversationID, context, approvedTools } = (a as KV) || {}
+    if (!agentID) {
+      throw Error('field agentID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: this.agentExecStreamEndpoint({
+        agentID,
+      }),
+    }
+    cfg.data = {
+      input,
+      conversationID,
+      context,
+      approvedTools,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  agentExecStreamCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.agentExecStream(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  agentExecStreamEndpoint(a: KV): string {
+    const { agentID } = a || {}
+    return `/agents/${agentID}/exec-stream`
+  }
+
   // List LLM providers
   async llmProviderList(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
     const { provider, status, query, limit, incTotal, pageCursor, sort } = (a as KV) || {}

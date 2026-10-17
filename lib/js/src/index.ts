@@ -11,6 +11,10 @@ export { NoID } from './cast'
 // Markdown renderer (shared by chat surfaces — agent chat, chatbot inbox, embeddable widget)
 export { renderMarkdown, sanitizeHtml } from './markdown'
 
+// POST requests answered with a stream of server-sent events (agent runs)
+export { postEventStream, parseEvents, StreamError } from './eventStream'
+export type { StreamEvent, StreamClient } from './eventStream'
+
 // Event bus for client-side event handling
 export * as eventbus from './eventbus'
 

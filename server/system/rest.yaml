@@ -4657,6 +4657,40 @@ endpoints:
                 required: false,
                 title: Tools the user has approved this agent to use in this conversation,
               }
+      - name: execStream
+        method: POST
+        title: Execute agent, streaming the run as server-sent events
+        path: '/{agentID}/exec-stream'
+        raw: true
+        parameters:
+          path:
+            - { type: uint64, name: agentID, required: true, title: Agent ID }
+          post:
+            - {
+                type: string,
+                name: input,
+                required: false,
+                title: User input message. Omit it when resuming a run with approvedTools.,
+              }
+            - {
+                type: uint64,
+                name: conversationID,
+                required: false,
+                title: Conversation ID for multi-turn,
+              }
+            - {
+                type: 'map[string]interface{}',
+                name: context,
+                parser: parseMapStringInterface,
+                required: false,
+                title: Caller-supplied execution context exposed to the agent prompt,
+              }
+            - {
+                type: '[]string',
+                name: approvedTools,
+                required: false,
+                title: Tools the user has approved this agent to use in this conversation,
+              }
 
   - title: LLM Providers
     path: '/llm-providers'

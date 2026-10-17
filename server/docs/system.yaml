@@ -523,6 +523,50 @@ paths:
                         application/json:
                             schema:
                                 type: object
+    /system/agents/{agentID}/exec-stream:
+        post:
+            operationId: agent.execStream
+            summary: Execute agent, streaming the run as server-sent events
+            tags:
+                - Agents
+            parameters:
+                - name: agentID
+                  in: path
+                  required: true
+                  description: Agent ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            requestBody:
+                required: false
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                approvedTools:
+                                    type: array
+                                    items:
+                                        type: string
+                                    description: Tools the user has approved this agent to use in this conversation
+                                context:
+                                    type: object
+                                    description: Caller-supplied execution context exposed to the agent prompt
+                                conversationID:
+                                    type: string
+                                    format: uint64
+                                    description: Conversation ID for multi-turn
+                                input:
+                                    type: string
+                                    description: User input message. Omit it when resuming a run with approvedTools.
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
     /system/agents/{agentID}/undelete:
         post:
             operationId: agent.undelete

@@ -1907,6 +1907,13 @@ export default class GeneratedSystemHelper {
     return this.SystemAPI.agentExec(args, extra)
   }
 
+  // Execute agent, streaming the run as server-sent events
+  async agentExecStream(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'agentID')
+    args.agentID = await this.resolveRef('agent', args.agentID, args)
+    return this.SystemAPI.agentExecStream(args, extra)
+  }
+
   // List LLM providers
   // Mirrors SystemAPI.llmProviderList.
   findLlmProviders(

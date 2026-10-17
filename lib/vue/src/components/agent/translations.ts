@@ -27,6 +27,16 @@ export interface AgentChatTranslations {
     deleteTooltip: string
     untitled: string
   }
+  // How a run in progress is shown: the model's reasoning, its tool calls, and
+  // stopping it.
+  run: {
+    reasoning: string
+    loadingTools: string
+    toolFailed: string
+    toolWaiting: string
+    stop: string
+    stopped: string
+  }
 }
 
 type TFn = (key: string, params?: Record<string, any>) => string
@@ -57,6 +67,14 @@ export function makeAgentChatTranslations(t: TFn, prefix: string): AgentChatTran
       loading: k('history.loading'),
       deleteTooltip: k('history.deleteTooltip'),
       untitled: k('history.untitled'),
+    },
+    run: {
+      reasoning: k('run.reasoning'),
+      loadingTools: k('run.loadingTools'),
+      toolFailed: k('run.toolFailed'),
+      toolWaiting: k('run.toolWaiting'),
+      stop: k('run.stop'),
+      stopped: k('run.stopped'),
     },
   }
 }

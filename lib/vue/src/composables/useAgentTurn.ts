@@ -16,12 +16,36 @@ export type PendingApproval = {
   agentID: string
 }
 
+// A tool call starting or ending, as a streamed run reports it.
+export type ToolEvent = {
+  phase: 'start' | 'end'
+  tool: string
+  title?: string
+  error?: string
+  durationMs?: number
+}
+
+export type StreamHandlers = {
+  onDelta: (kind: string, text: string) => void
+  onTool: (e: ToolEvent) => void
+}
+
 export type AgentTurnOptions = {
   // The agent this turn runs, read at call time: one chat switches agents.
   agentID: () => string | null | undefined
   conversationID: () => string | null | undefined
 
   exec: (req: Record<string, unknown>) => Promise<any>
+
+  // Runs the turn as a stream instead of exec, resolving with the same
+  // response exec would. Aborting the signal stops the run.
+  stream?: (req: Record<string, unknown>, h: StreamHandlers, signal: AbortSignal) => Promise<any>
+  onDelta?: (kind: string, text: string, agentID: string) => void
+  onTool?: (e: ToolEvent, agentID: string) => void
+  // The person stopped the run before it finished.
+  onStopped?: (agentID: string) => void
+  // The turn is over, however it ended; res is undefined when it failed.
+  onSettled?: (res: any, agentID: string) => void
 
   // Where a reply goes, and what the caller wants to do with the whole
   // response — record a trace, keep the returned context.
@@ -47,6 +71,9 @@ export function useAgentTurn(opts: AgentTurnOptions) {
   // not been told about, and nothing here can grant what the invoking user
   // could not do anyway.
   const approvedTools = ref<Record<string, string[]>>({})
+
+  // The run in flight, so Stop can end it.
+  let controller: AbortController | null = null
 
   function approvalKey(agentID: string) {
     return `${agentID}:${opts.conversationID() || 'new'}`
@@ -75,19 +102,35 @@ export function useAgentTurn(opts: AgentTurnOptions) {
 
     executing.value = true
     pending.value = null
+    let settled: any
 
     try {
       const conversationID = opts.conversationID()
       const context = opts.context?.()
       const approved = [...(approvedTools.value[approvalKey(agentID)] || []), ...once]
 
-      const res = await opts.exec({
+      const req = {
         agentID,
         input,
         ...(conversationID ? { conversationID } : {}),
         ...(context && Object.keys(context).length > 0 ? { context } : {}),
         ...(approved.length ? { approvedTools: approved } : {}),
-      })
+      }
+
+      let res: any
+      if (opts.stream) {
+        controller = new AbortController()
+        res = await opts.stream(
+          req,
+          {
+            onDelta: (kind, text) => opts.onDelta?.(kind, text, agentID),
+            onTool: e => opts.onTool?.(e, agentID),
+          },
+          controller.signal,
+        )
+      } else {
+        res = await opts.exec(req)
+      }
 
       opts.onResponse?.(res, agentID)
 
@@ -104,12 +147,22 @@ export function useAgentTurn(opts: AgentTurnOptions) {
             }
           : null
 
+      settled = res
       return res
     } catch (err: any) {
-      opts.onError?.(err, agentID)
+      if (controller?.signal.aborted) opts.onStopped?.(agentID)
+      else opts.onError?.(err, agentID)
     } finally {
+      controller = null
+      opts.onSettled?.(settled, agentID)
       executing.value = false
     }
+  }
+
+  // stop ends the run in flight. What the agent did before it is kept; the
+  // answer it was writing is not.
+  function stop() {
+    controller?.abort()
   }
 
   async function send(input: string) {
@@ -143,5 +196,5 @@ export function useAgentTurn(opts: AgentTurnOptions) {
     opts.onReply(opts.deniedMessage(), null, p.agentID)
   }
 
-  return { executing, pending, approvedTools, send, run, approve, deny }
+  return { executing, pending, approvedTools, send, run, approve, deny, stop }
 }

@@ -26,17 +26,19 @@ type (
 		Delete(context.Context, *request.AgentDelete) (interface{}, error)
 		Undelete(context.Context, *request.AgentUndelete) (interface{}, error)
 		Exec(context.Context, *request.AgentExec) (interface{}, error)
+		ExecStream(http.ResponseWriter, *http.Request)
 	}
 
 	// HTTP API interface
 	Agent struct {
-		List     func(http.ResponseWriter, *http.Request)
-		Create   func(http.ResponseWriter, *http.Request)
-		Read     func(http.ResponseWriter, *http.Request)
-		Update   func(http.ResponseWriter, *http.Request)
-		Delete   func(http.ResponseWriter, *http.Request)
-		Undelete func(http.ResponseWriter, *http.Request)
-		Exec     func(http.ResponseWriter, *http.Request)
+		List       func(http.ResponseWriter, *http.Request)
+		Create     func(http.ResponseWriter, *http.Request)
+		Read       func(http.ResponseWriter, *http.Request)
+		Update     func(http.ResponseWriter, *http.Request)
+		Delete     func(http.ResponseWriter, *http.Request)
+		Undelete   func(http.ResponseWriter, *http.Request)
+		Exec       func(http.ResponseWriter, *http.Request)
+		ExecStream func(http.ResponseWriter, *http.Request)
 	}
 )
 
@@ -154,6 +156,7 @@ func NewAgent(h AgentAPI) *Agent {
 
 			api.Send(w, r, value)
 		},
+		ExecStream: h.ExecStream,
 	}
 }
 
@@ -167,5 +170,6 @@ func (h Agent) MountRoutes(r chi.Router, middlewares ...func(http.Handler) http.
 		r.Delete("/agents/{agentID}", h.Delete)
 		r.Post("/agents/{agentID}/undelete", h.Undelete)
 		r.Post("/agents/{agentID}/exec", h.Exec)
+		r.Post("/agents/{agentID}/exec-stream", h.ExecStream)
 	})
 }

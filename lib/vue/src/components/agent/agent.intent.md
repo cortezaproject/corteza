@@ -22,7 +22,9 @@ lives in `useAgentChatStore`; these components are the shared view over it.
 - `CAgentChat.vue` — the full chat: agent picker, tabs, messages, composer, history.
 - `CAgentSidebar.vue` / `CAgentSidebarButton.vue` — right-sidebar host + topbar toggle.
 - `CChatMessages.vue` / `CChatComposer.vue` — message list and input; composer is
-  also reused by chatbot/ (inbox reply box).
+  also reused by chatbot/ (inbox reply box). An agent message may carry
+  `thinking` (a collapsed block), `tools` (one line per call: running, done,
+  failed, waiting) and `streaming`; links to this app's screens open in place.
 - `CConversationTabs.vue` — multi-conversation tab strip.
 - `translations.ts` — `AgentChatTranslations` contract + `makeAgentChatTranslations(t, prefix)`.
 
@@ -36,6 +38,11 @@ lives in `useAgentChatStore`; these components are the shared view over it.
   `contextProvider` (callable whose result is sent as `context` on agentExec —
   how the page block attaches record/page IDs without UI changes).
 - APIs arrive via inject (`$SystemAPI`, `$Auth`), never imports.
+- CAgentChat streams a turn through `agentExecStream` when the injected client
+  has it, building the reply in place, and offers Stop; the final text is the
+  server's, replacing what streamed. Without the route it runs whole turns.
+  The `run` translations (reasoning, loadingTools, toolFailed, toolWaiting,
+  stop, stopped) label this.
 
 ## When changing this
 

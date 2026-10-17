@@ -26,9 +26,10 @@ here may import from `lib/vue` or any app.
 
 ## Map
 
-- `src/index.ts` — public surface: namespaced exports (`compose`, `system`, `automation`, `apiClients`, `eventbus`, `corredor`, `validator`, `shared`, `fmt`) plus `NoID` and `renderMarkdown`.
+- `src/index.ts` — public surface: namespaced exports (`compose`, `system`, `automation`, `apiClients`, `eventbus`, `corredor`, `validator`, `shared`, `fmt`) plus `NoID`, `renderMarkdown` and `postEventStream`.
 - `src/cast.ts` — casting helpers (`Apply`, `HumanID`, `ISO8601Date`, `NoID`); every resource class builds on these.
 - `src/guards.ts` — structural type guards (`IsOf`, `AreObjectsOf`, …).
+- `src/eventStream.ts` — `postEventStream`: a POST answered with server-sent events (agent runs), read with fetch because EventSource sends no body or Authorization header; takes base URL and credentials from a generated client's `api()`. `parseEvents` splits buffered text into events.
 - `src/markdown.ts` — `renderMarkdown`: markdown-it + DOMPurify pipeline shared by all chat surfaces (agent chat, chatbot inbox, embeddable widget).
 - `src/api-clients/` — CODEGEN-OWNED (see below); each subsystem's axios client class.
 - `src/corredor/helpers/*.gen.ts` — CODEGEN-OWNED by the same chain: the scripting helper layer over those clients, named through an append-only lock.

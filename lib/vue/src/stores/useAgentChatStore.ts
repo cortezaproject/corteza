@@ -171,6 +171,7 @@ export const useAgentChatStore = defineStore('agentChat', () => {
     const messages = (conv.messages || []).map((m: any) => ({
       role: m.role === 'assistant' ? 'agent' : m.role,
       content: m.content || '',
+      thinking: m.thinking || '',
     }))
 
     // If the only tab is an empty, fresh one, reuse it instead of stacking.

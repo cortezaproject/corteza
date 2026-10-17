@@ -160,7 +160,7 @@ func (r *runtime) Run(ctx context.Context, req *AgentRequest) (*AgentResponse, e
 	// 5. Execution Loop
 	execResult, runErr := r.runExecutionLoop(
 		ctx, agent, conversation, systemPrompt, canaryToken, planTools(tools, caps, conversation.Messages), caps, config,
-		approvedSet(req.ApprovedTools), req.Unattended, req.OnDelta, tc,
+		approvedSet(req.ApprovedTools), req.Unattended, runHooks{onDelta: req.OnDelta, onTool: req.OnTool}, tc,
 	)
 
 	// End root span
@@ -460,7 +460,7 @@ func (r *runtime) runExecutionLoop(
 	config LLMConfig,
 	approved map[string]bool,
 	unattended bool,
-	onDelta func(Delta),
+	hooks runHooks,
 	tc traceCtx,
 ) (*executionResult, error) {
 	limits := agent.Execution.Limits
@@ -502,7 +502,7 @@ func (r *runtime) runExecutionLoop(
 			History: conversation.Messages,
 			Tools:   toolset.callable(),
 			Config:  config,
-			OnDelta: onDelta,
+			OnDelta: hooks.onDelta,
 		})
 
 		llmSpan := observability.AgentSpan{
@@ -581,7 +581,7 @@ func (r *runtime) runExecutionLoop(
 				calls = toolset.repair(calls)
 			}
 
-			results, infos, pending := r.executeTools(ctx, agent, calls, approved, unattended, toolset, tc)
+			results, infos, pending := r.executeTools(ctx, agent, calls, approved, unattended, toolset, hooks, tc)
 
 			// A skill arrives with the result of the first call that needs
 			// it, so the conversation only ever grows at the end.
@@ -700,7 +700,7 @@ func (r *runtime) runExecutionLoop(
 			History: conversation.Messages,
 			Tools:   toolset.callable(),
 			Config:  config,
-			OnDelta: onDelta,
+			OnDelta: hooks.onDelta,
 		}); llmErr != nil {
 			return &executionResult{InitialTokens: initialTokenCount, Usage: usage, ExecutedTools: executedTools, Decisions: decisions}, errLLM(llmErr)
 		} else {
@@ -837,18 +837,31 @@ func (u *Usage) accumulate(other Usage) {
 }
 
 // executeTools runs each tool call and returns conversation messages + telemetry info.
-func (r *runtime) executeTools(ctx context.Context, agent *types.Agent, calls []ToolCall, approved map[string]bool, unattended bool, toolset *toolSet, tc traceCtx) ([]types.AiConversationMessage, []ToolCallInfo, *PendingApproval) {
+func (r *runtime) executeTools(ctx context.Context, agent *types.Agent, calls []ToolCall, approved map[string]bool, unattended bool, toolset *toolSet, hooks runHooks, tc traceCtx) ([]types.AiConversationMessage, []ToolCallInfo, *PendingApproval) {
 	var (
 		messages []types.AiConversationMessage
 		infos    []ToolCallInfo
 	)
 
+	// Every call that ends gets an end event, whichever way it ended, before
+	// the next one starts; one that ran also got a start.
+	reported := 0
+	reportEnded := func() {
+		for ; reported < len(infos); reported++ {
+			info := infos[reported]
+			hooks.tool(ToolEvent{Phase: "end", Tool: info.Tool, Title: toolset.title(info.Tool), Error: info.Error, DurationMs: info.DurationMs})
+		}
+	}
+	defer reportEnded()
+
 	for _, call := range calls {
+		reportEnded()
 		start := time.Now()
 
 		// Loading tools is the runtime's own bookkeeping: it reaches nothing
 		// the agent was not already granted, so no policy applies to it.
 		if call.Name == loadToolsName && toolset.offersLoading() {
+			hooks.tool(ToolEvent{Phase: "start", Tool: call.Name, Title: toolset.title(call.Name)})
 			out := toolset.load(call.Args)
 			data, _ := json.Marshal(out)
 			infos = append(infos, ToolCallInfo{Tool: call.Name, Args: call.Args, Result: out, DurationMs: int(time.Since(start).Milliseconds())})
@@ -1156,6 +1169,7 @@ func (r *runtime) executeTools(ctx context.Context, agent *types.Agent, calls []
 			continue
 		}
 
+		hooks.tool(ToolEvent{Phase: "start", Tool: call.Name, Title: toolset.title(call.Name)})
 		result, execErr := r.mcp.ExecuteTool(ctx, executeToolName, executeArgs)
 		duration := int(time.Since(start).Milliseconds())
 
@@ -1240,6 +1254,18 @@ func (r *runtime) executeTools(ctx context.Context, agent *types.Agent, calls []
 	}
 
 	return messages, infos, nil
+}
+
+// runHooks are the caller's ears on a run as it happens.
+type runHooks struct {
+	onDelta func(Delta)
+	onTool  func(ToolEvent)
+}
+
+func (h runHooks) tool(e ToolEvent) {
+	if h.onTool != nil {
+		h.onTool(e)
+	}
 }
 
 // approvedSet is the tools the caller says the user has agreed to.

@@ -417,3 +417,63 @@ func TestNeedsCompaction(t *testing.T) {
 	assert.False(t, needsCompaction(Capabilities{ContextWindow: 1000, NativeCompaction: true}, Usage{InputTokens: 990}))
 	assert.False(t, needsCompaction(Capabilities{}, Usage{InputTokens: 1 << 30}), "an unknown window is never compacted against")
 }
+
+// A caller watching the run hears each tool call start and end, and a call
+// refused before it ran end with the reason.
+func TestRun_ReportsToolCallsAsTheyHappen(t *testing.T) {
+	agent := activeAgent()
+	llm := &mockLLM{responses: []LLMResponse{
+		{ToolCalls: []ToolCall{{ID: "1", Name: "test_tool", Args: map[string]any{}}, {ID: "2", Name: "not_granted", Args: map[string]any{}}, {ID: "3", Name: "test_tool", Args: map[string]any{}}}},
+		{Text: "done"},
+	}}
+	rt := newRuntime(&mockRegistry{agent: agent}, llm, &mockMCP{tools: []Tool{{Name: "test_tool", Title: "Test tool"}}, result: "ok"})
+
+	var events []ToolEvent
+	_, err := rt.Run(testCtx(), &AgentRequest{AgentID: 42, Input: "hi", OnTool: func(e ToolEvent) { events = append(events, e) }})
+	require.NoError(t, err)
+
+	require.Len(t, events, 5)
+	phases := make([]string, len(events))
+	for i, e := range events {
+		phases[i] = e.Phase + ":" + e.Tool
+	}
+	assert.Equal(t, []string{"start:test_tool", "end:test_tool", "end:not_granted", "start:test_tool", "end:test_tool"}, phases)
+	// Each call's end comes before the next call's start.
+	assert.Equal(t, ToolEvent{Phase: "start", Tool: "test_tool", Title: "Test tool"}, events[0])
+	assert.Equal(t, "end", events[1].Phase)
+	assert.Equal(t, "test_tool", events[1].Tool)
+	assert.Empty(t, events[1].Error)
+	assert.Equal(t, "end", events[2].Phase)
+	assert.Equal(t, "not_granted", events[2].Tool)
+	assert.NotEmpty(t, events[2].Error, "a refused call ends with why")
+}
+
+// Text reaches the caller as the model writes it.
+func TestRun_PassesDeltasThrough(t *testing.T) {
+	llm := &streamingLLM{chunks: []string{"Hel", "lo"}}
+	rt := newRuntime(&mockRegistry{agent: &types.Agent{ID: 42, Status: "active"}}, llm, &mockMCP{})
+
+	var got string
+	resp, err := rt.Run(testCtx(), &AgentRequest{AgentID: 42, Input: "hi", OnDelta: func(d Delta) { got += d.Text }})
+	require.NoError(t, err)
+	assert.Equal(t, "Hello", got)
+	assert.Equal(t, "Hello", resp.Output)
+}
+
+// streamingLLM answers in chunks through OnDelta, as the adapters do.
+type streamingLLM struct{ chunks []string }
+
+func (s *streamingLLM) Chat(_ context.Context, req ChatRequest) (*LLMResponse, error) {
+	text := ""
+	for _, c := range s.chunks {
+		if req.OnDelta != nil {
+			req.OnDelta(Delta{Kind: "text", Text: c})
+		}
+		text += c
+	}
+	return &LLMResponse{Text: text}, nil
+}
+
+func (s *streamingLLM) Capabilities(context.Context, LLMConfig) (Capabilities, error) {
+	return Capabilities{}, nil
+}

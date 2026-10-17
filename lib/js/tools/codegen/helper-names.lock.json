@@ -401,7 +401,8 @@
       "projectDpia create": "createProjectDpia",
       "projectDpia read": "findProjectDpiaByID",
       "projectDpia update": "updateProjectDpia",
-      "projectDpia delete": "deleteProjectDpia"
+      "projectDpia delete": "deleteProjectDpia",
+      "agent execStream": "agentExecStream"
     },
     "compose": {
       "namespace list": "findNamespaces",

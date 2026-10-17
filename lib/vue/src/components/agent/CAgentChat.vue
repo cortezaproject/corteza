@@ -123,7 +123,10 @@
       :disabled="!agentStore.activeAgentID"
       :placeholder="translations.placeholder"
       :thinking-label="translations.thinking"
+      :labels="translations.run"
+      stoppable
       @send="onSend"
+      @stop="turn.stop()"
     >
       <template #empty>{{ translations.empty }}</template>
 
@@ -179,8 +182,9 @@
 
 <script setup lang="ts">
 import { computed, inject, nextTick, onMounted, ref, watch } from 'vue'
+import { postEventStream } from '@planetcrust/human-js'
 import { useAgentChatStore } from '../../stores/useAgentChatStore'
-import { useAgentTurn } from '../../composables/useAgentTurn'
+import { useAgentTurn, type ToolEvent } from '../../composables/useAgentTurn'
 import CChatMessages from './CChatMessages.vue'
 import CConversationTabs from './CConversationTabs.vue'
 import type { AgentChatTranslations } from './translations'
@@ -332,20 +336,121 @@ const conversationTabs = computed(() =>
   })),
 )
 
+// The reply being streamed in, built up as the run reports it. It is the
+// message object in the store, so the list shows each change as it lands.
+let live: any = null
+
+function liveMessage(agentID: string) {
+  if (!live) {
+    agentStore.addMessage(agentID, {
+      role: 'agent',
+      content: '',
+      thinking: '',
+      tools: [],
+      streaming: true,
+    })
+    const msgs = (activeConversation.value as any)?.messages || []
+    live = msgs[msgs.length - 1]
+  }
+  return live
+}
+
+// finishLive closes the reply in progress. Calls a run paused on were not run:
+// they wait on the person.
+function finishLive(paused = false) {
+  if (!live) return
+  live.streaming = false
+  if (paused) {
+    for (const t of live.tools) {
+      if (t.status === 'running' || t.status === 'failed') t.status = 'waiting'
+    }
+  }
+  live = null
+}
+
+function onToolEvent(e: ToolEvent, agentID: string) {
+  const msg = liveMessage(agentID)
+  if (e.phase === 'start') {
+    msg.tools.push({ tool: e.tool, title: e.title, status: 'running' })
+    return
+  }
+  const running = [...msg.tools]
+    .reverse()
+    .find((t: any) => t.tool === e.tool && t.status === 'running')
+  if (running) running.status = e.error ? 'failed' : 'done'
+  else msg.tools.push({ tool: e.tool, title: e.title, status: e.error ? 'failed' : 'done' })
+}
+
+// streamRun runs a turn through the streaming route: text as the model writes
+// it, tool calls as they run, then the same response exec returns.
+function streamRun(req: any, h: any, signal: AbortSignal) {
+  let done: any
+  let failed: string | null = null
+  const { agentID, ...body } = req
+  return postEventStream(
+    $SystemAPI,
+    $SystemAPI.agentExecStreamEndpoint({ agentID }),
+    body,
+    e => {
+      if (e.event === 'delta') h.onDelta(e.data?.kind, e.data?.text || '')
+      else if (e.event === 'tool') h.onTool(e.data)
+      else if (e.event === 'done') done = e.data
+      else if (e.event === 'error') failed = e.data?.message || 'The run failed'
+    },
+    signal,
+  ).then(() => {
+    if (failed) throw new Error(failed)
+    if (!done) throw new Error('The run ended without an answer')
+    return done
+  })
+}
+
 const turn = useAgentTurn({
   agentID: () => agentStore.activeAgentID,
   conversationID: () => (activeConversation.value as any)?.conversationID,
   exec: (req: any) => $SystemAPI.agentExec(req),
+  // A client without the streaming route runs whole turns.
+  stream: typeof $SystemAPI?.agentExecStreamEndpoint === 'function' ? streamRun : undefined,
 
-  onReply: (content: string, _res: any, agentID: string) =>
-    agentStore.addMessage(agentID, { role: 'agent', content }),
+  onDelta: (kind: string, text: string, agentID: string) => {
+    const msg = liveMessage(agentID)
+    if (kind === 'reasoning') msg.thinking += text
+    else msg.content += text
+  },
+  onTool: onToolEvent,
+
+  onReply: (content: string, res: any, agentID: string) => {
+    if (live) {
+      // The final text is the server's: a reply it blocked differs from what
+      // streamed.
+      live.content = content
+      if (res?.thinking) live.thinking = res.thinking
+      return
+    }
+    agentStore.addMessage(agentID, { role: 'agent', content, thinking: res?.thinking || '' })
+  },
 
   onResponse: (res: any, agentID: string) => {
     if (res?.conversationID) agentStore.setConversationID(agentID, res.conversationID)
   },
 
-  onError: (err: any, agentID: string) =>
-    agentStore.addMessage(agentID, { role: 'agent', content: 'Error: ' + err.message }),
+  onSettled: (res: any) => finishLive(res?.status === 'awaiting_approval'),
+
+  onStopped: (agentID: string) => {
+    const msg = liveMessage(agentID)
+    const note = '_' + props.translations.run.stopped + '_'
+    msg.content = msg.content ? msg.content + '\n\n' + note : note
+    finishLive()
+  },
+
+  onError: (err: any, agentID: string) => {
+    if (live) {
+      live.content = (live.content ? live.content + '\n\n' : '') + 'Error: ' + err.message
+      finishLive()
+      return
+    }
+    agentStore.addMessage(agentID, { role: 'agent', content: 'Error: ' + err.message })
+  },
 
   context: () => (props.contextProvider ? props.contextProvider() : undefined),
   deniedMessage: () => props.translations.approval.denied,
@@ -445,6 +550,7 @@ defineExpose({
       conv.messages = (fresh.messages || []).map((m: any) => ({
         role: m.role === 'assistant' ? 'agent' : m.role,
         content: m.content || '',
+        thinking: m.thinking || '',
       }))
     } catch {
       // silent

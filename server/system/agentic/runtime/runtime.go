@@ -60,6 +60,20 @@ type (
 
 		// OnDelta receives the model's text as it streams in.
 		OnDelta func(Delta) `json:"-"`
+
+		// OnTool hears each tool call start and end, for a caller showing the
+		// run as it happens.
+		OnTool func(ToolEvent) `json:"-"`
+	}
+
+	// ToolEvent is a tool call starting ("start") or finishing ("end"); a call
+	// refused before it ran only ends, with the reason as Error.
+	ToolEvent struct {
+		Phase      string `json:"phase"`
+		Tool       string `json:"tool"`
+		Title      string `json:"title,omitempty"`
+		Error      string `json:"error,omitempty"`
+		DurationMs int    `json:"durationMs,omitempty"`
 	}
 
 	// Attachment represents a file or image attached to the request.

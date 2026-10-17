@@ -14,6 +14,15 @@
       @keydown.enter.exact.prevent="submit"
     />
     <Button
+      v-if="stoppable && loading"
+      icon="pi pi-stop-circle"
+      severity="secondary"
+      :aria-label="stopLabel"
+      v-tooltip.top="stopLabel"
+      @click="emit('stop')"
+    />
+    <Button
+      v-else
       icon="pi pi-send"
       :disabled="disabled || !text.trim()"
       :loading="loading"
@@ -47,10 +56,20 @@ const props = defineProps({
     type: Number,
     default: 6,
   },
+  // While loading, offers Stop in place of the send button.
+  stoppable: {
+    type: Boolean,
+    default: false,
+  },
+  stopLabel: {
+    type: String,
+    default: 'Stop',
+  },
 })
 
 const emit = defineEmits<{
   (_e: 'send', _input: string): void
+  (_e: 'stop'): void
 }>()
 
 const text = ref('')

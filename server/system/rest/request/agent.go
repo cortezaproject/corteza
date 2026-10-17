@@ -225,6 +225,33 @@ type (
 		// Tools the user has approved this agent to use in this conversation
 		ApprovedTools []string
 	}
+
+	AgentExecStream struct {
+		// AgentID PATH parameter
+		//
+		// Agent ID
+		AgentID uint64 `json:",string"`
+
+		// Input POST parameter
+		//
+		// User input message. Omit it when resuming a run with approvedTools.
+		Input string
+
+		// ConversationID POST parameter
+		//
+		// Conversation ID for multi-turn
+		ConversationID uint64 `json:",string"`
+
+		// Context POST parameter
+		//
+		// Caller-supplied execution context exposed to the agent prompt
+		Context map[string]interface{}
+
+		// ApprovedTools POST parameter
+		//
+		// Tools the user has approved this agent to use in this conversation
+		ApprovedTools []string
+	}
 )
 
 // NewAgentList request
@@ -1051,6 +1078,153 @@ func (r AgentExec) GetApprovedTools() []string {
 
 // Fill processes request and fills internal variables
 func (r *AgentExec) Fill(req *http.Request) (err error) {
+
+	if strings.HasPrefix(strings.ToLower(req.Header.Get("content-type")), "application/json") {
+		err = json.NewDecoder(req.Body).Decode(r)
+
+		switch {
+		case err == io.EOF:
+			err = nil
+		case err != nil:
+			return fmt.Errorf("error parsing http request body: %w", err)
+		}
+	}
+
+	{
+		// Caching 32MB to memory, the rest to disk
+		if err = req.ParseMultipartForm(32 << 20); err != nil && err != http.ErrNotMultipart {
+			return err
+		} else if err == nil {
+			// Multipart params
+
+			if val, ok := req.MultipartForm.Value["input"]; ok && len(val) > 0 {
+				r.Input, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["conversationID"]; ok && len(val) > 0 {
+				r.ConversationID, err = payload.ParseUint64(val[0]), nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["context[]"]; ok {
+				r.Context, err = parseMapStringInterface(val)
+				if err != nil {
+					return err
+				}
+			} else if val, ok := req.MultipartForm.Value["context"]; ok {
+				r.Context, err = parseMapStringInterface(val)
+				if err != nil {
+					return err
+				}
+			}
+
+		}
+	}
+
+	{
+		if err = req.ParseForm(); err != nil {
+			return err
+		}
+
+		// POST params
+
+		if val, ok := req.Form["input"]; ok && len(val) > 0 {
+			r.Input, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["conversationID"]; ok && len(val) > 0 {
+			r.ConversationID, err = payload.ParseUint64(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["context[]"]; ok {
+			r.Context, err = parseMapStringInterface(val)
+			if err != nil {
+				return err
+			}
+		} else if val, ok := req.Form["context"]; ok {
+			r.Context, err = parseMapStringInterface(val)
+			if err != nil {
+				return err
+			}
+		}
+
+		//if val, ok := req.Form["approvedTools[]"]; ok && len(val) > 0  {
+		//    r.ApprovedTools, err = val, nil
+		//    if err != nil {
+		//        return err
+		//    }
+		//}
+	}
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "agentID")
+		r.AgentID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewAgentExecStream request
+func NewAgentExecStream() *AgentExecStream {
+	return &AgentExecStream{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r AgentExecStream) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"agentID":        r.AgentID,
+		"input":          r.Input,
+		"conversationID": r.ConversationID,
+		"context":        r.Context,
+		"approvedTools":  r.ApprovedTools,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r AgentExecStream) GetAgentID() uint64 {
+	return r.AgentID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r AgentExecStream) GetInput() string {
+	return r.Input
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r AgentExecStream) GetConversationID() uint64 {
+	return r.ConversationID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r AgentExecStream) GetContext() map[string]interface{} {
+	return r.Context
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r AgentExecStream) GetApprovedTools() []string {
+	return r.ApprovedTools
+}
+
+// Fill processes request and fills internal variables
+func (r *AgentExecStream) Fill(req *http.Request) (err error) {
 
 	if strings.HasPrefix(strings.ToLower(req.Header.Get("content-type")), "application/json") {
 		err = json.NewDecoder(req.Body).Decode(r)
