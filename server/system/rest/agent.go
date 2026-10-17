@@ -44,6 +44,7 @@ type (
 		CanCreateAgent(context.Context) bool
 		CanUpdateAgent(context.Context, *types.Agent) bool
 		CanDeleteAgent(context.Context, *types.Agent) bool
+		CanCreateLlmProvider(context.Context) bool
 	}
 )
 

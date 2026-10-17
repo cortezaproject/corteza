@@ -34,6 +34,11 @@ agentChat:
     reasoning: Thinking
     stop: Stop
     stopped: Stopped before finishing.
+  setup:
+    chooseProvider: This agent can't answer yet. There are several AI providers and an administrator needs to choose which one it uses.
+    chooseProviderAdmin: There are several AI providers and this agent doesn't know which one to use. Choose one in [its settings]({link}), then ask again.
+    noProvider: This agent can't answer yet because no AI provider is set up. Ask an administrator to add one.
+    noProviderAdmin: This agent needs an AI provider before it can answer. Add one under [Administration → LLM providers](/admin/system/llm-providers), then ask again.
   thinking: Thinking...
   title: Agent Chat
 automation:

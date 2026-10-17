@@ -347,6 +347,19 @@ function startRun() {
   runConversation = activeConversation.value
 }
 
+// setupMessage is what a run that found no AI provider says instead of its
+// error; '' for any other failure.
+function setupMessage(err: any, agentID: string): string {
+  const s = props.translations.setup
+  switch (err?.code) {
+    case 'no_provider':
+      return err.canFix ? s.noProviderAdmin : s.noProvider
+    case 'provider_not_chosen':
+      return err.canFix ? s.chooseProviderAdmin(`/agentic/${agentID}/edit`) : s.chooseProvider
+  }
+  return ''
+}
+
 // addToRun puts a whole reply into the run's conversation.
 function addToRun(agentID: string, msg: any) {
   if (runConversation) runConversation.messages.push(msg)
@@ -358,7 +371,7 @@ function addToRun(agentID: string, msg: any) {
 // stops it; the reply is the same response exec returns.
 function streamRun(req: any, signal: AbortSignal) {
   let done: any
-  let failed: string | null = null
+  let failed: any = null
   const { agentID, ...body } = req
   return postEventStream(
     $SystemAPI,
@@ -368,11 +381,16 @@ function streamRun(req: any, signal: AbortSignal) {
       if (e.event === 'conversation' && runConversation && e.data?.conversationID)
         runConversation.conversationID = e.data.conversationID
       else if (e.event === 'done') done = e.data
-      else if (e.event === 'error') failed = e.data?.message || 'The run failed'
+      else if (e.event === 'error') failed = e.data || {}
     },
     signal,
   ).then(() => {
-    if (failed) throw new Error(failed)
+    if (failed) {
+      throw Object.assign(new Error(failed.message || 'The run failed'), {
+        code: failed.code,
+        canFix: !!failed.canFix,
+      })
+    }
     if (!done) throw new Error('The run ended without an answer')
     return done
   })
@@ -404,7 +422,10 @@ const turn = useAgentTurn({
   },
 
   onError: (err: any, agentID: string) => {
-    addToRun(agentID, { role: 'agent', content: 'Error: ' + err.message })
+    addToRun(agentID, {
+      role: 'agent',
+      content: setupMessage(err, agentID) || 'Error: ' + err.message,
+    })
   },
 
   context: () => (props.contextProvider ? props.contextProvider() : undefined),

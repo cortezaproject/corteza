@@ -47,7 +47,10 @@ lives in `useAgentChatStore`; these components are the shared view over it.
   is added whole, when the run ends, to the conversation the run started in
   (switching tab or agent mid-run does not move it). Without the route it
   runs whole turns.
-  The `run` translations (reasoning, stop, stopped) label this.
+  The `run` translations (reasoning, stop, stopped) label this. A run that
+  found no AI provider to use (none set up, or several and none chosen) shows
+  a `setup` message instead of its error: a step and a link for someone the
+  server says can fix it, "ask an administrator" for everyone else.
 
 ## When changing this
 

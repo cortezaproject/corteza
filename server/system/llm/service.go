@@ -280,6 +280,13 @@ func (svc *Service) resolveProvider(ctx context.Context, providerID uint64) (*sy
 	return provider, nil
 }
 
+// ErrNoProvider and ErrProviderNotChosen are why a run that names no provider
+// found none to use: none is active, or several are.
+var (
+	ErrNoProvider        = fmt.Errorf("no LLM provider is configured; add one before running an agent")
+	ErrProviderNotChosen = fmt.Errorf("no LLM provider was named and there are several to choose from")
+)
+
 func (svc *Service) soleActiveProvider(ctx context.Context) (*sysTypes.LlmProvider, error) {
 	set, _, err := store.SearchLlmProviders(ctx, svc.store, sysTypes.LlmProviderFilter{Status: "active"})
 	if err != nil {
@@ -288,7 +295,7 @@ func (svc *Service) soleActiveProvider(ctx context.Context) (*sysTypes.LlmProvid
 
 	switch len(set) {
 	case 0:
-		return nil, fmt.Errorf("no LLM provider is configured; add one before running an agent")
+		return nil, ErrNoProvider
 	case 1:
 		return set[0], nil
 	}
@@ -297,7 +304,7 @@ func (svc *Service) soleActiveProvider(ctx context.Context) (*sysTypes.LlmProvid
 	for _, p := range set {
 		names = append(names, fmt.Sprintf("%d (%s)", p.ID, p.Meta.Short))
 	}
-	return nil, fmt.Errorf("no LLM provider was named and there are several to choose from: %s — set execution.model.llmProviderID", strings.Join(names, ", "))
+	return nil, fmt.Errorf("%w: %s — set execution.model.llmProviderID", ErrProviderNotChosen, strings.Join(names, ", "))
 }
 
 // defaultTimeout bounds one model turn when the provider sets no timeout of

@@ -1,7 +1,9 @@
 package rest
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"strconv"
@@ -9,7 +11,9 @@ import (
 	"time"
 
 	"github.com/crusttech/human/server/system/agentic/runtime"
+	"github.com/crusttech/human/server/system/llm"
 	"github.com/crusttech/human/server/system/service"
+	"github.com/crusttech/human/server/system/types"
 	"github.com/go-chi/chi/v5"
 )
 
@@ -38,7 +42,8 @@ func (ctrl *Agent) ExecStream(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "agent: invalid agentID", http.StatusBadRequest)
 		return
 	}
-	if _, err := ctrl.agent.FindByID(ctx, agentID); err != nil {
+	agent, err := ctrl.agent.FindByID(ctx, agentID)
+	if err != nil {
 		http.Error(w, err.Error(), http.StatusNotFound)
 		return
 	}
@@ -77,10 +82,26 @@ func (ctrl *Agent) ExecStream(w http.ResponseWriter, r *http.Request) {
 		},
 	})
 	if err != nil {
-		out.send("error", map[string]any{"message": err.Error()})
+		out.send("error", ctrl.streamError(ctx, agent, err))
 		return
 	}
 	out.send("done", resp)
+}
+
+// streamError is a failed run as the chat shows it. A run that found no
+// provider to use carries a code, and whether the person asking can set one
+// up: add a provider, or choose this agent's.
+func (ctrl *Agent) streamError(ctx context.Context, agent *types.Agent, err error) map[string]any {
+	out := map[string]any{"message": err.Error()}
+	switch {
+	case errors.Is(err, llm.ErrNoProvider):
+		out["code"] = "no_provider"
+		out["canFix"] = ctrl.ac.CanCreateLlmProvider(ctx)
+	case errors.Is(err, llm.ErrProviderNotChosen):
+		out["code"] = "provider_not_chosen"
+		out["canFix"] = ctrl.ac.CanUpdateAgent(ctx, agent)
+	}
+	return out
 }
 
 // eventStream writes server-sent events to one response; safe for the run and

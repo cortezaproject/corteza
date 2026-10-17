@@ -1,11 +1,16 @@
 package rest
 
 import (
+	"context"
+	"fmt"
 	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/crusttech/human/server/pkg/errors"
+	"github.com/crusttech/human/server/system/llm"
+	"github.com/crusttech/human/server/system/types"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -58,4 +63,36 @@ func TestEventStreamKeepaliveStopsWriting(t *testing.T) {
 	out.mu.Lock()
 	defer out.mu.Unlock()
 	assert.Equal(t, n, rec.Body.Len())
+}
+
+type setupAccess struct{ providers, agents bool }
+
+func (setupAccess) CanGrant(context.Context) bool                       { return false }
+func (setupAccess) CanCreateAgent(context.Context) bool                 { return false }
+func (a setupAccess) CanUpdateAgent(context.Context, *types.Agent) bool { return a.agents }
+func (setupAccess) CanDeleteAgent(context.Context, *types.Agent) bool   { return false }
+func (a setupAccess) CanCreateLlmProvider(context.Context) bool         { return a.providers }
+
+// A run that found no provider says which setup is missing and whether the
+// person asking can do it, through however many wrappers the runtime added.
+func TestStreamErrorNamesTheMissingSetup(t *testing.T) {
+	wrapped := func(err error) error {
+		return errors.New(errors.KindExternal, "LLM request failed: "+err.Error(), errors.Wrap(err))
+	}
+	ctx := context.Background()
+	agent := &types.Agent{ID: 1}
+
+	admin := &Agent{ac: setupAccess{providers: true, agents: true}}
+	got := admin.streamError(ctx, agent, wrapped(llm.ErrNoProvider))
+	assert.Equal(t, "no_provider", got["code"])
+	assert.Equal(t, true, got["canFix"])
+
+	member := &Agent{ac: setupAccess{}}
+	got = member.streamError(ctx, agent, wrapped(fmt.Errorf("%w: a, b", llm.ErrProviderNotChosen)))
+	assert.Equal(t, "provider_not_chosen", got["code"])
+	assert.Equal(t, false, got["canFix"])
+
+	got = member.streamError(ctx, agent, wrapped(fmt.Errorf("rate limited")))
+	assert.NotContains(t, got, "code")
+	assert.Contains(t, got["message"], "rate limited")
 }

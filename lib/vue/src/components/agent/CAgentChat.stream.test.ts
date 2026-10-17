@@ -145,6 +145,37 @@ describe('CAgentChat streaming', () => {
     expect(agentMessages(vm).map((m: any) => m.content)).toEqual(['Error: provider unavailable'])
   })
 
+  // A run that found no AI provider says what is missing in plain words, and
+  // who can fix it: a setup step for someone allowed to, "ask an
+  // administrator" for everyone else.
+  it('explains a missing AI provider instead of showing the error', async () => {
+    const cases: [unknown, string][] = [
+      [
+        { message: 'no LLM provider', code: 'no_provider', canFix: true },
+        'x.setup.noProviderAdmin',
+      ],
+      [{ message: 'no LLM provider', code: 'no_provider', canFix: false }, 'x.setup.noProvider'],
+      [
+        { message: 'several', code: 'provider_not_chosen', canFix: false },
+        'x.setup.chooseProvider',
+      ],
+      [
+        { message: 'several', code: 'provider_not_chosen', canFix: true },
+        'x.setup.chooseProviderAdmin',
+      ],
+    ]
+    for (const [error, shown] of cases) {
+      globalThis.fetch = vi.fn(async () => streamOf([['error', error]])) as any
+      const w = mountChat()
+      await flushPromises()
+      const vm = w.vm as any
+      vm.$.setupState.agentStore.setActiveAgentID('1')
+      await vm.$.setupState.onSend('hi')
+      await flushPromises()
+      expect(agentMessages(vm).map((m: any) => m.content)).toEqual([shown])
+    }
+  })
+
   // A run that stopped to ask shows the question, not the calls behind it.
   it('shows only the approval a paused run waits on', async () => {
     globalThis.fetch = vi.fn(async () =>

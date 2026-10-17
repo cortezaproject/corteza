@@ -33,6 +33,14 @@ export interface AgentChatTranslations {
     stop: string
     stopped: string
   }
+  // What a run that found no AI provider to use says, to someone who can set
+  // one up and to someone who cannot.
+  setup: {
+    noProvider: string
+    noProviderAdmin: string
+    chooseProvider: string
+    chooseProviderAdmin: (link: string) => string
+  }
 }
 
 type TFn = (key: string, params?: Record<string, any>) => string
@@ -68,6 +76,12 @@ export function makeAgentChatTranslations(t: TFn, prefix: string): AgentChatTran
       reasoning: k('run.reasoning'),
       stop: k('run.stop'),
       stopped: k('run.stopped'),
+    },
+    setup: {
+      noProvider: k('setup.noProvider'),
+      noProviderAdmin: k('setup.noProviderAdmin'),
+      chooseProvider: k('setup.chooseProvider'),
+      chooseProviderAdmin: (link: string) => k('setup.chooseProviderAdmin', { link }),
     },
   }
 }
