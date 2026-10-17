@@ -997,7 +997,7 @@ it), **Labels** and **Status**. Only active agents can be invoked.
 
 ### Execution
 
-The **LLM Provider** and **Model**, and the limits of a run: **Temperature**,
+The **LLM Provider**, **Model** and **Effort**, and the limits of a run: **Temperature**,
 **Max Iterations** (how many think-and-act cycles it may take), **Token Limit**
 for the whole conversation, **Agent Response Limit** for one reply, and a
 **Timeout**.
@@ -1007,6 +1007,14 @@ recommends for that kind of provider. Models that do not take a temperature
 are sent none. The Token Limit counts what the conversation spends: tokens the
 provider serves from its prompt cache count at a tenth, since they cost about
 a tenth.
+
+**Effort** says how hard a reasoning model works on each answer: Quick is
+fastest and cheapest, Thorough takes longer and costs more, and left unset the
+model's own default applies. Models that do not reason ignore it.
+
+A conversation that grows close to what the model can take in is summarised,
+and continues from the summary. Some providers do this themselves; for the
+rest Human writes the summary.
 
 ### Behavior
 
