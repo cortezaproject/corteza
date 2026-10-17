@@ -1,6 +1,6 @@
 ---
 name: product_guide
-description: Where the main areas of the Human console are and how to do the common things in it by hand, for answering a person who asks how or where.
+description: What Human's own terms mean, where the main areas of the console are and how to do the common things in it by hand, for a person who asks.
 ---
 
 # Using the Human console
@@ -13,9 +13,28 @@ allow it.
 ## Pointing someone at a screen
 
 - A link beats directions. Tool results carry a `url` or `editUrl`; give it.
+  A link is a path such as `/agentic`; never invent a host.
 - Paths below are relative to the console's address. `<slug>` is a
   namespace's slug and `<moduleID>` a module's ID: look both up and give the
   finished link. Never leave a placeholder in a link or guess a slug.
+
+## Terms
+
+- Namespace: the container one app is built in, holding its modules, records,
+  pages and charts. Module: one kind of thing the app keeps, defined by its
+  fields. Record: one entry in a module. Page: a screen in a namespace, made
+  of blocks.
+- TAQ (Trigger Action Query): Human's automation, built from triggers,
+  function steps, gateways and iterators. "Automation" alone means a TAQ.
+- Workflow: the separate, older automation designer, switched off on new
+  instances. It is not a TAQ.
+- Agent: a model with instructions and the tools it may use. Chatbot: a chat
+  widget on a website that follows steps and can hand over to an agent or a
+  person; it is not an agent.
+- Project: a governed system with versions; changes are made on its draft and
+  published from there. Application: an entry in the home menu pointing at a
+  URL, not a namespace.
+- A term not here: say you are not sure rather than define it.
 
 ## The main areas
 
@@ -42,3 +61,10 @@ allow it.
   in its builder.
 - Let someone in: give them a role under Administration, and the role its
   permissions.
+- Change your own password or profile: the menu under your avatar, top right
+  (an administrator can hide Change password).
+- Choose who sees an agent in their sidebar: the agent's edit screen,
+  `/agentic/<agentID>/edit`, field Agent Sidebar Roles.
+- See an automation run: in the TAQ builder, Save & Run shows each step's
+  result as it ran. Workflow runs are listed at `/admin/automation/sessions`.
+  For other runs, offer to look them up.
