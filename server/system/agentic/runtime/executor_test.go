@@ -508,6 +508,12 @@ func TestPendingApprovalDescribesAMintedAutomation(t *testing.T) {
 	assert.Equal(t, "destructive", rt.toolRisk("compose_record_delete"),
 		"a name the write ceiling does not cover deletes")
 
+	// A project tool's risk is read from the project group.
+	rt = newRuntime(&mockRegistry{agent: activeAgent()}, nil, &mockMCP{inGroup: map[string][]string{
+		"project/write": {"system_project_record_update"},
+	}})
+	assert.Equal(t, "write", rt.toolRisk("system_project_record_update"))
+
 	ts := planTools([]Tool{
 		{Name: "automation_510775573053898753", Title: "Refresh every holding's totals"},
 		{Name: "compose_record_create"},

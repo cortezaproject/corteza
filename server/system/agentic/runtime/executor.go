@@ -1335,7 +1335,7 @@ func (r *runtime) toolRisk(name string) string {
 		return "write"
 	}
 
-	for _, group := range []string{"usage", "configuring"} {
+	for _, group := range grantGroups {
 		for _, n := range r.mcp.ToolNamesIn(group, "write") {
 			if n == name {
 				return "write"

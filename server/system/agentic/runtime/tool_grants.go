@@ -7,6 +7,10 @@ import (
 	"github.com/crusttech/human/server/system/types"
 )
 
+// grantGroups are the tool groups an agent's tools come from; a tool's risk is
+// read from whichever holds it.
+var grantGroups = []string{"usage", "configuring", "project"}
+
 // defaultGrantRisk is what a group grant permits when it does not say.
 //
 // Reading is the level that cannot damage anything, and a grant written without
@@ -119,7 +123,7 @@ func withResolvedPermissions(agent *types.Agent, reg MCPClient) *types.Agent {
 // set is the answer at the read ceiling — no separate risk lookup needed.
 func readOnlyTools(reg MCPClient) map[string]bool {
 	out := map[string]bool{}
-	for _, group := range []string{"usage", "configuring"} {
+	for _, group := range grantGroups {
 		for _, name := range reg.ToolNamesIn(group, "read") {
 			out[name] = true
 		}

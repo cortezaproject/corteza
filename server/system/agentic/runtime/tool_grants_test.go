@@ -186,3 +186,19 @@ func TestExpandToolGrantsPrefersTheNamedEntry(t *testing.T) {
 	require.Equal(t, "deny", modes["compose_record_create"], "the named entry must win")
 	require.Equal(t, "always", modes["compose_record_lookup"], "the rest still comes from the group")
 }
+
+// A project tool granted by name follows its own risk like any other: reading
+// runs unannounced, writing asks.
+func TestProjectToolsResolveByTheirRisk(t *testing.T) {
+	agent := &types.Agent{Access: types.AgentAccess{Tools: []types.AgentAccessTool{
+		{Name: "system_project_record_lookup"},
+		{Name: "system_project_record_update"},
+	}}}
+	reg := &mockMCP{inGroup: map[string][]string{
+		"project/read": {"system_project_record_lookup"},
+	}}
+
+	got := expandToolGrants(agent, reg).Access.Tools
+	require.Equal(t, "always", got[0].Permission)
+	require.Equal(t, "ask", got[1].Permission)
+}
