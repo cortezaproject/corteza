@@ -134,7 +134,7 @@ func draftOnly(p *sysTypes.Project) error {
 		return nil
 	}
 	return fmt.Errorf(
-		"project %s (%s) is not a draft; Claude may only change drafts — ask the owner to create a new revision in the console",
+		"project %s (%s) is not a draft; only a draft can be changed — ask the owner to create a new revision in the console",
 		projectName(p), p.Status,
 	)
 }

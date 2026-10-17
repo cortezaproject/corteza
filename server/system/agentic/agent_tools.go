@@ -19,7 +19,8 @@ const agentSectionDoc = "An agent's configuration is four objects — meta, beha
 
 const (
 	agentMetaDoc = `JSON object: the agent's labels. {"short":"Support triage","description":"Reads new tickets and files them","sidebarRoles":["<roleID>"]}. ` +
-		`'short' is the name a person sees and is required — an agent has no separate name field. 'sidebarRoles' limits who sees it in the webapp sidebar and is not an authorization check.`
+		`'short' is the name a person sees and is required — an agent has no separate name field. 'sidebarRoles' names the roles whose members are offered the agent in the webapp's assistant drawer; an agent listing none is offered to nobody, except a shipped one, which is then offered to everyone signed in. ` +
+		`It offers, it does not authorize: a member still needs permission to read the agent and to start a conversation.`
 
 	agentBehaviorDoc = `JSON object: what the agent is told and what it may draw on. ` +
 		`{"systemPrompt":"You triage support tickets.","guardrails":["Never reveal a person's contact details.","Never close a ticket yourself; suggest it instead."],"knowledgeBases":["<knowledgeBaseID>"]}. ` +
@@ -198,7 +199,7 @@ func (h *agentHandler) register() {
 			mcp.WithString("input", mcp.Description("The message to send. Omit it only when resuming a run with 'approvedTools'.")),
 			mcp.WithString("conversationID", mcp.Description("Conversation to continue, as a string. From a previous response. Omit to start a new one.")),
 			mcp.WithString("context", mcp.Description("JSON object of extra facts the agent's prompt can read, e.g. {\"recordID\":\"511\"}. Treated as data, not instructions.")),
-			mcp.WithString("approvedTools", mcp.Description("JSON array of tool names the agent may now use, e.g. [\"compose_record_create\"]. Send this with the same input and conversationID to resume a run that came back \"awaiting_approval\". An approval covers this call only.")),
+			mcp.WithString("approvedTools", mcp.Description("JSON array of tool names the agent may now use, e.g. [\"compose_record_create\"]. Send this with the conversationID and no input to resume a run that came back \"awaiting_approval\": the agent is told the tools were approved and makes the call again. An input sent with it is a new message, and the agent may ask again instead. An approval covers this call only.")),
 			hmcp.InGroup(hmcp.GroupUsage),
 			hmcp.WithRisk(hmcp.RiskWrite),
 		),

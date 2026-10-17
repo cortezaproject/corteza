@@ -143,7 +143,7 @@ func TestRequireDraftProject(t *testing.T) {
 		require.Error(t, err)
 		assert.Nil(t, p)
 		assert.Equal(t,
-			`project "Claims triage" (active) is not a draft; Claude may only change drafts — ask the owner to create a new revision in the console`,
+			`project "Claims triage" (active) is not a draft; only a draft can be changed — ask the owner to create a new revision in the console`,
 			err.Error())
 	})
 

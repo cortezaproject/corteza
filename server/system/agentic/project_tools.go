@@ -71,7 +71,7 @@ func (h *projectHandler) register() {
 			mcp.WithDescription(
 				"Change a draft project's name, description, icon or colour. Omit a field to leave it unchanged. "+
 					"Refused for any project that is not a draft: a published ('active') revision is changed by "+
-					"its owner creating a new revision in the console, and Claude writes only to that draft. "+
+					"its owner creating a new revision in the console, and these tools write only to that draft. "+
 					"Status, approval and namespace cannot be changed here.",
 			),
 			mcp.WithString("projectID", mcp.Required(), mcp.Description("ID of the draft project, as a string.")),

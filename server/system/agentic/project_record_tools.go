@@ -26,7 +26,7 @@ const (
 		"system_project_member_lookup, never guess one; the call fails for anyone else. Empty clears the owner."
 
 	draftRuleNote = " Refused unless the project is a draft: a published revision is changed by its owner " +
-		"creating a new revision in the console, and Claude writes only to that draft."
+		"creating a new revision in the console, and these tools write only to that draft."
 
 	mergeNote = " Only the arguments you send change; every other field, list included, keeps its stored value."
 
@@ -72,7 +72,7 @@ func (h *projectHandler) registerPolicyTools() {
 	h.reg.RegisterTool(
 		mcp.NewTool("system_project_policy_create",
 			mcp.WithDescription(
-				"Create a policy in a draft project. Claude writes 'text' policies: the body drafted as numbered "+
+				"Create a policy in a draft project. Write 'text' policies: the body drafted as numbered "+
 					"clauses, with the clause headings in 'clauses'. 'pdf' is for a signed document a person "+
 					"uploads in the console. Status starts at 'draft'; version starts at \"0.1\" by convention. "+
 					"Read the project_setup skill before the first policy."+draftRuleNote,

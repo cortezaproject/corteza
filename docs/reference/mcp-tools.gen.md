@@ -595,7 +595,7 @@ Create an AI agent. An agent's configuration is four objects — meta, behavior,
 | `behavior` | string |  | JSON object: what the agent is told and what it may draw on. {"systemPrompt":"You triage support tickets.","guardrails":["Never reveal a person's contact details.","Never close a ticket yourself; suggest it instead."],"knowledgeBases":["&lt;knowledgeBaseID>"]}. 'guardrails' are the agent's hard rules, one full sentence each: the runtime adds them after the prompt as non-negotiable system rules a user cannot talk the agent out of, and the console lists them on the agent. Every never/always/must-not rule (read-only, no decisions, no personal data, refuse X) goes in 'guardrails', not in a 'Hard rules' or 'Rules' part of 'systemPrompt'; 'systemPrompt' says what the agent does and how. An agent of a project may name only that project's knowledge bases (system_project_knowledge_base_lookup) or global ones, and its access.taqs and access.workflows only that project's automations or global ones. The platform context — what namespaces, modules and records are, and how to work with them — is not a setting: the server adds it to the prompt of any agent granted a tool in access.tools. |
 | `execution` | string |  | JSON object: which model runs it and how far it may go. {"model":{"llmProviderID":"&lt;id>","model":"claude-sonnet-5","temperature":0.2,"effort":"balanced"},"limits":{"maxIterations":25,"timeout":"5m","softLimitRatio":0.8,"contextWindow":200000,"outputTokens":8192}}. 'timeout' is a Go duration string. 'contextWindow' is NOT the model's window: it is a cumulative, cost-weighted token budget for the whole conversation — tokens the provider serves from its prompt cache count at a tenth — checked after each iteration and across turns, and 'softLimitRatio' is the fraction of it at which the agent is told to wrap up. 'effort' is how hard a reasoning model works: "quick", "balanced" or "thorough"; omitted, the model's default applies, and a model that does not reason ignores it. Omitting 'llmProviderID' is resolved when the agent RUNS, not when it is written: the instance's sole active provider is used, and where there are several the run fails naming them. So an agent created without one reads back with an empty 'model' object and is not necessarily broken — system_llm_provider_lookup says which case this instance is in, and is where an ID and a model name come from. Omitting 'model' runs the provider's default model, or else the one Human recommends for that kind of provider (Anthropic, OpenAI and Mistral have one); the note returned on write says which. Sending a 'temperature' makes the server call the provider to check it, which also validates 'llmProviderID' and the model name — an unrecognised model fails with the provider's own error. Omit temperature and none of that is checked: the model name is stored as given. |
 | `handle` | string |  | URL-friendly identifier, unique across agents. Use snake_case (lowercase letters, digits, underscores). |
-| `meta` | string |  | JSON object: the agent's labels. {"short":"Support triage","description":"Reads new tickets and files them","sidebarRoles":["&lt;roleID>"]}. 'short' is the name a person sees and is required — an agent has no separate name field. 'sidebarRoles' limits who sees it in the webapp sidebar and is not an authorization check. |
+| `meta` | string |  | JSON object: the agent's labels. {"short":"Support triage","description":"Reads new tickets and files them","sidebarRoles":["&lt;roleID>"]}. 'short' is the name a person sees and is required — an agent has no separate name field. 'sidebarRoles' names the roles whose members are offered the agent in the webapp's assistant drawer; an agent listing none is offered to nobody, except a shipped one, which is then offered to everyone signed in. It offers, it does not authorize: a member still needs permission to read the agent and to start a conversation. |
 | `namespace` | string |  | Compose namespace this agent is for, by handle, slug or ID. Sets 'access.allow' to that namespace, so whatever tools you grant are confined to it. It does NOT grant any tool: an agent scoped here and granted nothing still reaches nothing. Ignored when 'access' already says something. It is not stored — what is stored is the scope it produced. |
 | `status` | string |  | Lifecycle status; defaults to "active". |
 
@@ -618,7 +618,7 @@ Run an agent and return what it said. This is how you find out whether an agent 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
 | `agent` | string | Yes | Agent handle, or ID as a string to prevent precision loss. |
-| `approvedTools` | string |  | JSON array of tool names the agent may now use, e.g. ["compose_record_create"]. Send this with the same input and conversationID to resume a run that came back "awaiting_approval". An approval covers this call only. |
+| `approvedTools` | string |  | JSON array of tool names the agent may now use, e.g. ["compose_record_create"]. Send this with the conversationID and no input to resume a run that came back "awaiting_approval": the agent is told the tools were approved and makes the call again. An input sent with it is a new message, and the agent may ask again instead. An approval covers this call only. |
 | `context` | string |  | JSON object of extra facts the agent's prompt can read, e.g. {"recordID":"511"}. Treated as data, not instructions. |
 | `conversationID` | string |  | Conversation to continue, as a string. From a previous response. Omit to start a new one. |
 | `input` | string |  | The message to send. Omit it only when resuming a run with 'approvedTools'. |
@@ -662,7 +662,7 @@ Change an existing agent. An agent's configuration is four objects — meta, beh
 | `behavior` | string |  | JSON object: what the agent is told and what it may draw on. {"systemPrompt":"You triage support tickets.","guardrails":["Never reveal a person's contact details.","Never close a ticket yourself; suggest it instead."],"knowledgeBases":["&lt;knowledgeBaseID>"]}. 'guardrails' are the agent's hard rules, one full sentence each: the runtime adds them after the prompt as non-negotiable system rules a user cannot talk the agent out of, and the console lists them on the agent. Every never/always/must-not rule (read-only, no decisions, no personal data, refuse X) goes in 'guardrails', not in a 'Hard rules' or 'Rules' part of 'systemPrompt'; 'systemPrompt' says what the agent does and how. An agent of a project may name only that project's knowledge bases (system_project_knowledge_base_lookup) or global ones, and its access.taqs and access.workflows only that project's automations or global ones. The platform context — what namespaces, modules and records are, and how to work with them — is not a setting: the server adds it to the prompt of any agent granted a tool in access.tools. |
 | `execution` | string |  | JSON object: which model runs it and how far it may go. {"model":{"llmProviderID":"&lt;id>","model":"claude-sonnet-5","temperature":0.2,"effort":"balanced"},"limits":{"maxIterations":25,"timeout":"5m","softLimitRatio":0.8,"contextWindow":200000,"outputTokens":8192}}. 'timeout' is a Go duration string. 'contextWindow' is NOT the model's window: it is a cumulative, cost-weighted token budget for the whole conversation — tokens the provider serves from its prompt cache count at a tenth — checked after each iteration and across turns, and 'softLimitRatio' is the fraction of it at which the agent is told to wrap up. 'effort' is how hard a reasoning model works: "quick", "balanced" or "thorough"; omitted, the model's default applies, and a model that does not reason ignores it. Omitting 'llmProviderID' is resolved when the agent RUNS, not when it is written: the instance's sole active provider is used, and where there are several the run fails naming them. So an agent created without one reads back with an empty 'model' object and is not necessarily broken — system_llm_provider_lookup says which case this instance is in, and is where an ID and a model name come from. Omitting 'model' runs the provider's default model, or else the one Human recommends for that kind of provider (Anthropic, OpenAI and Mistral have one); the note returned on write says which. Sending a 'temperature' makes the server call the provider to check it, which also validates 'llmProviderID' and the model name — an unrecognised model fails with the provider's own error. Omit temperature and none of that is checked: the model name is stored as given. |
 | `handle` | string |  | New handle. Pass an empty string to clear it. |
-| `meta` | string |  | JSON object: the agent's labels. {"short":"Support triage","description":"Reads new tickets and files them","sidebarRoles":["&lt;roleID>"]}. 'short' is the name a person sees and is required — an agent has no separate name field. 'sidebarRoles' limits who sees it in the webapp sidebar and is not an authorization check. |
+| `meta` | string |  | JSON object: the agent's labels. {"short":"Support triage","description":"Reads new tickets and files them","sidebarRoles":["&lt;roleID>"]}. 'short' is the name a person sees and is required — an agent has no separate name field. 'sidebarRoles' names the roles whose members are offered the agent in the webapp's assistant drawer; an agent listing none is offered to nobody, except a shipped one, which is then offered to everyone signed in. It offers, it does not authorize: a member still needs permission to read the agent and to start a conversation. |
 | `status` | string |  | New lifecycle status. |
 
 ### `system_application_create` {#system_application_create}
@@ -1049,7 +1049,7 @@ Create an AI agent. Scoped to a project: resolves the project's namespace and li
 | `behavior` | string |  | JSON object: what the agent is told and what it may draw on. {"systemPrompt":"You triage support tickets.","guardrails":["Never reveal a person's contact details.","Never close a ticket yourself; suggest it instead."],"knowledgeBases":["&lt;knowledgeBaseID>"]}. 'guardrails' are the agent's hard rules, one full sentence each: the runtime adds them after the prompt as non-negotiable system rules a user cannot talk the agent out of, and the console lists them on the agent. Every never/always/must-not rule (read-only, no decisions, no personal data, refuse X) goes in 'guardrails', not in a 'Hard rules' or 'Rules' part of 'systemPrompt'; 'systemPrompt' says what the agent does and how. An agent of a project may name only that project's knowledge bases (system_project_knowledge_base_lookup) or global ones, and its access.taqs and access.workflows only that project's automations or global ones. The platform context — what namespaces, modules and records are, and how to work with them — is not a setting: the server adds it to the prompt of any agent granted a tool in access.tools. |
 | `execution` | string |  | JSON object: which model runs it and how far it may go. {"model":{"llmProviderID":"&lt;id>","model":"claude-sonnet-5","temperature":0.2,"effort":"balanced"},"limits":{"maxIterations":25,"timeout":"5m","softLimitRatio":0.8,"contextWindow":200000,"outputTokens":8192}}. 'timeout' is a Go duration string. 'contextWindow' is NOT the model's window: it is a cumulative, cost-weighted token budget for the whole conversation — tokens the provider serves from its prompt cache count at a tenth — checked after each iteration and across turns, and 'softLimitRatio' is the fraction of it at which the agent is told to wrap up. 'effort' is how hard a reasoning model works: "quick", "balanced" or "thorough"; omitted, the model's default applies, and a model that does not reason ignores it. Omitting 'llmProviderID' is resolved when the agent RUNS, not when it is written: the instance's sole active provider is used, and where there are several the run fails naming them. So an agent created without one reads back with an empty 'model' object and is not necessarily broken — system_llm_provider_lookup says which case this instance is in, and is where an ID and a model name come from. Omitting 'model' runs the provider's default model, or else the one Human recommends for that kind of provider (Anthropic, OpenAI and Mistral have one); the note returned on write says which. Sending a 'temperature' makes the server call the provider to check it, which also validates 'llmProviderID' and the model name — an unrecognised model fails with the provider's own error. Omit temperature and none of that is checked: the model name is stored as given. |
 | `handle` | string |  | URL-friendly identifier, unique across agents. Use snake_case (lowercase letters, digits, underscores). |
-| `meta` | string |  | JSON object: the agent's labels. {"short":"Support triage","description":"Reads new tickets and files them","sidebarRoles":["&lt;roleID>"]}. 'short' is the name a person sees and is required — an agent has no separate name field. 'sidebarRoles' limits who sees it in the webapp sidebar and is not an authorization check. |
+| `meta` | string |  | JSON object: the agent's labels. {"short":"Support triage","description":"Reads new tickets and files them","sidebarRoles":["&lt;roleID>"]}. 'short' is the name a person sees and is required — an agent has no separate name field. 'sidebarRoles' names the roles whose members are offered the agent in the webapp's assistant drawer; an agent listing none is offered to nobody, except a shipped one, which is then offered to everyone signed in. It offers, it does not authorize: a member still needs permission to read the agent and to start a conversation. |
 | `status` | string |  | Lifecycle status; defaults to "active". |
 
 ### `system_project_agent_delete` {#system_project_agent_delete}
@@ -1073,7 +1073,7 @@ Run an agent and return what it said. Scoped to a project: links what it creates
 | --- | --- | --- | --- |
 | `agent` | string | Yes | Agent handle, or ID as a string to prevent precision loss. |
 | `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
-| `approvedTools` | string |  | JSON array of tool names the agent may now use, e.g. ["system_project_record_create"]. Send this with the same input and conversationID to resume a run that came back "awaiting_approval". An approval covers this call only. |
+| `approvedTools` | string |  | JSON array of tool names the agent may now use, e.g. ["system_project_record_create"]. Send this with the conversationID and no input to resume a run that came back "awaiting_approval": the agent is told the tools were approved and makes the call again. An input sent with it is a new message, and the agent may ask again instead. An approval covers this call only. |
 | `context` | string |  | JSON object of extra facts the agent's prompt can read, e.g. {"recordID":"511"}. Treated as data, not instructions. |
 | `conversationID` | string |  | Conversation to continue, as a string. From a previous response. Omit to start a new one. |
 | `input` | string |  | The message to send. Omit it only when resuming a run with 'approvedTools'. |
@@ -1120,7 +1120,7 @@ Change an existing agent. Scoped to a project: links what it creates to the proj
 | `behavior` | string |  | JSON object: what the agent is told and what it may draw on. {"systemPrompt":"You triage support tickets.","guardrails":["Never reveal a person's contact details.","Never close a ticket yourself; suggest it instead."],"knowledgeBases":["&lt;knowledgeBaseID>"]}. 'guardrails' are the agent's hard rules, one full sentence each: the runtime adds them after the prompt as non-negotiable system rules a user cannot talk the agent out of, and the console lists them on the agent. Every never/always/must-not rule (read-only, no decisions, no personal data, refuse X) goes in 'guardrails', not in a 'Hard rules' or 'Rules' part of 'systemPrompt'; 'systemPrompt' says what the agent does and how. An agent of a project may name only that project's knowledge bases (system_project_knowledge_base_lookup) or global ones, and its access.taqs and access.workflows only that project's automations or global ones. The platform context — what namespaces, modules and records are, and how to work with them — is not a setting: the server adds it to the prompt of any agent granted a tool in access.tools. |
 | `execution` | string |  | JSON object: which model runs it and how far it may go. {"model":{"llmProviderID":"&lt;id>","model":"claude-sonnet-5","temperature":0.2,"effort":"balanced"},"limits":{"maxIterations":25,"timeout":"5m","softLimitRatio":0.8,"contextWindow":200000,"outputTokens":8192}}. 'timeout' is a Go duration string. 'contextWindow' is NOT the model's window: it is a cumulative, cost-weighted token budget for the whole conversation — tokens the provider serves from its prompt cache count at a tenth — checked after each iteration and across turns, and 'softLimitRatio' is the fraction of it at which the agent is told to wrap up. 'effort' is how hard a reasoning model works: "quick", "balanced" or "thorough"; omitted, the model's default applies, and a model that does not reason ignores it. Omitting 'llmProviderID' is resolved when the agent RUNS, not when it is written: the instance's sole active provider is used, and where there are several the run fails naming them. So an agent created without one reads back with an empty 'model' object and is not necessarily broken — system_llm_provider_lookup says which case this instance is in, and is where an ID and a model name come from. Omitting 'model' runs the provider's default model, or else the one Human recommends for that kind of provider (Anthropic, OpenAI and Mistral have one); the note returned on write says which. Sending a 'temperature' makes the server call the provider to check it, which also validates 'llmProviderID' and the model name — an unrecognised model fails with the provider's own error. Omit temperature and none of that is checked: the model name is stored as given. |
 | `handle` | string |  | New handle. Pass an empty string to clear it. |
-| `meta` | string |  | JSON object: the agent's labels. {"short":"Support triage","description":"Reads new tickets and files them","sidebarRoles":["&lt;roleID>"]}. 'short' is the name a person sees and is required — an agent has no separate name field. 'sidebarRoles' limits who sees it in the webapp sidebar and is not an authorization check. |
+| `meta` | string |  | JSON object: the agent's labels. {"short":"Support triage","description":"Reads new tickets and files them","sidebarRoles":["&lt;roleID>"]}. 'short' is the name a person sees and is required — an agent has no separate name field. 'sidebarRoles' names the roles whose members are offered the agent in the webapp's assistant drawer; an agent listing none is offered to nobody, except a shipped one, which is then offered to everyone signed in. It offers, it does not authorize: a member still needs permission to read the agent and to start a conversation. |
 | `status` | string |  | New lifecycle status. |
 
 ### `system_project_application_create` {#system_project_application_create}
@@ -1491,7 +1491,7 @@ Create a project: a new draft governed application, with its own compose namespa
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
 
-Add a DPIA process to a draft project: one processing operation of personal data for one purpose, the resources it runs on, its lawful basis and its screening answers. The screening (GDPR Art. 35) is five answers, and the result is worked out from them — out-of-scope, exempt, required, recommended or not-required, empty while unsettled; it is never sent. Ask the user each answer rather than inferring it. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft.
+Add a DPIA process to a draft project: one processing operation of personal data for one purpose, the resources it runs on, its lawful basis and its screening answers. The screening (GDPR Art. 35) is five answers, and the result is worked out from them — out-of-scope, exempt, required, recommended or not-required, empty while unsettled; it is never sent. Ask the user each answer rather than inferring it. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and these tools write only to that draft.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -1511,7 +1511,7 @@ Add a DPIA process to a draft project: one processing operation of personal data
 
 <Badge type="danger" text="Deletes" /> Listed under `/api/mcp/project`.
 
-Remove a DPIA process from a draft project. The delete is soft, but there is no undelete tool: treat it as final and confirm with the user first. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft.
+Remove a DPIA process from a draft project. The delete is soft, but there is no undelete tool: treat it as final and confirm with the user first. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and these tools write only to that draft.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -1537,7 +1537,7 @@ Look up a project's DPIA processes (Govern › DPIA) — one processing operatio
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
 
-Change a DPIA process of a draft project. Only the arguments you send change; every other field, list included, keeps its stored value. Vocabularies as in system_project_dpia_create: basis a|b|c|d|e|f, pdCats identity|ids|location|financial|employment|media|behaviour|children|special|criminal|none, mand a|b|c|none, list yes|no, crit 1-9|none, exempt list5|law|similar|none. The screening (GDPR Art. 35) is five answers, and the result is worked out from them — out-of-scope, exempt, required, recommended or not-required, empty while unsettled; it is never sent. Ask the user each answer rather than inferring it. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft.
+Change a DPIA process of a draft project. Only the arguments you send change; every other field, list included, keeps its stored value. Vocabularies as in system_project_dpia_create: basis a|b|c|d|e|f, pdCats identity|ids|location|financial|employment|media|behaviour|children|special|criminal|none, mand a|b|c|none, list yes|no, crit 1-9|none, exempt list5|law|similar|none. The screening (GDPR Art. 35) is five answers, and the result is worked out from them — out-of-scope, exempt, required, recommended or not-required, empty while unsettled; it is never sent. Ask the user each answer rather than inferring it. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and these tools write only to that draft.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -1736,7 +1736,7 @@ Change a knowledge base of a draft project. Only the arguments sent change: omit
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
 
-Add an entry to a draft project's knowledge register: one knowledge base the application retrieves from, the modules it is built on, where its material comes from, who owns it and how it is reviewed. Status starts at 'draft'. Ask the user for provenance, ownership and review plans rather than inventing them. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft.
+Add an entry to a draft project's knowledge register: one knowledge base the application retrieves from, the modules it is built on, where its material comes from, who owns it and how it is reviewed. Status starts at 'draft'. Ask the user for provenance, ownership and review plans rather than inventing them. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and these tools write only to that draft.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -1765,7 +1765,7 @@ Add an entry to a draft project's knowledge register: one knowledge base the app
 
 <Badge type="danger" text="Deletes" /> Listed under `/api/mcp/project`.
 
-Remove an entry from a draft project's knowledge register. The delete is soft, but there is no undelete tool: treat it as final and confirm with the user first. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft.
+Remove an entry from a draft project's knowledge register. The delete is soft, but there is no undelete tool: treat it as final and confirm with the user first. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and these tools write only to that draft.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -1794,7 +1794,7 @@ Look up a project's knowledge register (Govern › Knowledge Bases) — the gove
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
 
-Change an entry of a draft project's knowledge register. Only the arguments you send change; every other field, list included, keeps its stored value. Vocabularies: status draft|approved|archived|deprecated, intendedUse informational|decision-support|automated-decision, thirdParty yes|no, thirdPartyCategory high|limited|prohibited|minimal|not-applicable. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft.
+Change an entry of a draft project's knowledge register. Only the arguments you send change; every other field, list included, keeps its stored value. Vocabularies: status draft|approved|archived|deprecated, intendedUse informational|decision-support|automated-decision, thirdParty yes|no, thirdPartyCategory high|limited|prohibited|minimal|not-applicable. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and these tools write only to that draft.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -2194,7 +2194,7 @@ Revoke one capability of one end-user role on one resource of a draft project ve
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
 
-Create a policy in a draft project. Claude writes 'text' policies: the body drafted as numbered clauses, with the clause headings in 'clauses'. 'pdf' is for a signed document a person uploads in the console. Status starts at 'draft'; version starts at "0.1" by convention. Read the project_setup skill before the first policy. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft.
+Create a policy in a draft project. Write 'text' policies: the body drafted as numbered clauses, with the clause headings in 'clauses'. 'pdf' is for a signed document a person uploads in the console. Status starts at 'draft'; version starts at "0.1" by convention. Read the project_setup skill before the first policy. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and these tools write only to that draft.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -2217,7 +2217,7 @@ Create a policy in a draft project. Claude writes 'text' policies: the body draf
 
 <Badge type="danger" text="Deletes" /> Listed under `/api/mcp/project`.
 
-Delete a policy from a draft project. The delete is soft, but there is no undelete tool: treat it as final and confirm with the user first. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft.
+Delete a policy from a draft project. The delete is soft, but there is no undelete tool: treat it as final and confirm with the user first. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and these tools write only to that draft.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -2246,7 +2246,7 @@ Look up a project's policies — the written rules an application operates under
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
 
-Change a policy of a draft project. Only the arguments you send change; every other field, list included, keeps its stored value. Vocabularies as in system_project_policy_create: category use-conduct|data|oversight|assessments|security|procurement, status draft|active|archived, kind text|pdf. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft.
+Change a policy of a draft project. Only the arguments you send change; every other field, list included, keeps its stored value. Vocabularies as in system_project_policy_create: category use-conduct|data|oversight|assessments|security|procurement, status draft|active|archived, kind text|pdf. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and these tools write only to that draft.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -2371,7 +2371,7 @@ Update an existing record. Scoped to a project: resolves the project's namespace
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
 
-Create a custom risk framework in a draft project, for when the user's context calls for an instrument other than the built-in fundamental-rights framework ("rights"). A framework defines the vocabulary its scenarios pick from: the values it protects grouped by chapter, the parties, the priority groups, harm triggers and vectors, and benefit enablers and vectors. Propose it to the user and confirm before creating; then write scenarios with 'framework' set to its handle. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft.
+Create a custom risk framework in a draft project, for when the user's context calls for an instrument other than the built-in fundamental-rights framework ("rights"). A framework defines the vocabulary its scenarios pick from: the values it protects grouped by chapter, the parties, the priority groups, harm triggers and vectors, and benefit enablers and vectors. Propose it to the user and confirm before creating; then write scenarios with 'framework' set to its handle. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and these tools write only to that draft.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -2396,7 +2396,7 @@ Create a custom risk framework in a draft project, for when the user's context c
 
 <Badge type="danger" text="Deletes" /> Listed under `/api/mcp/project`.
 
-Delete a custom risk framework from a draft project. Refused while any scenario names its handle: move or delete those scenarios first. The delete is soft, but there is no undelete tool: treat it as final and confirm with the user first. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft.
+Delete a custom risk framework from a draft project. Refused while any scenario names its handle: move or delete those scenarios first. The delete is soft, but there is no undelete tool: treat it as final and confirm with the user first. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and these tools write only to that draft.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -2422,7 +2422,7 @@ Look up the risk frameworks a project's scenarios are assessed against: the buil
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
 
-Change a custom risk framework of a draft project. Only the arguments you send change; every other field, list included, keeps its stored value. The handle cannot change while scenarios name it, and a list sent cannot drop or rename an option a scenario holds — the refusal names each scenario and value to change first. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft.
+Change a custom risk framework of a draft project. Only the arguments you send change; every other field, list included, keeps its stored value. The handle cannot change while scenarios name it, and a list sent cannot drop or rename an option a scenario holds — the refusal names each scenario and value to change first. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and these tools write only to that draft.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -2448,7 +2448,7 @@ Change a custom risk framework of a draft project. Only the arguments you send c
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
 
-Create a risk scenario in a draft project. Every scenario sits under a framework, named by its handle in 'framework': "rights" (the default, the built-in fundamental-rights framework) or a custom framework of this project — create that first with system_project_risk_framework_create. 'kind' is harm (default) or benefit. 'rights' holds the selected framework values and 'vulnerableGroups' the priority groups, whichever the framework. Before writing option lists, call system_project_risk_framework_lookup for the framework (handle "rights" for the built-in one, 'riskFrameworkID' for a custom one) and name each chosen option by its 'key' or its 'label' ("humanDignity" or "Human Dignity" under "rights"); it is stored as the key. A value that names no option is refused. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft.
+Create a risk scenario in a draft project. Every scenario sits under a framework, named by its handle in 'framework': "rights" (the default, the built-in fundamental-rights framework) or a custom framework of this project — create that first with system_project_risk_framework_create. 'kind' is harm (default) or benefit. 'rights' holds the selected framework values and 'vulnerableGroups' the priority groups, whichever the framework. Before writing option lists, call system_project_risk_framework_lookup for the framework (handle "rights" for the built-in one, 'riskFrameworkID' for a custom one) and name each chosen option by its 'key' or its 'label' ("humanDignity" or "Human Dignity" under "rights"); it is stored as the key. A value that names no option is refused. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and these tools write only to that draft.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -2472,7 +2472,7 @@ Create a risk scenario in a draft project. Every scenario sits under a framework
 
 <Badge type="danger" text="Deletes" /> Listed under `/api/mcp/project`.
 
-Delete a risk scenario from a draft project. The delete is soft, but there is no undelete tool: treat it as final and confirm with the user first. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft.
+Delete a risk scenario from a draft project. The delete is soft, but there is no undelete tool: treat it as final and confirm with the user first. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and these tools write only to that draft.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -2499,7 +2499,7 @@ Look up a project's risk scenarios — what the application could do to people (
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
 
-Change a risk scenario of a draft project. Only the arguments you send change; every other field, list included, keeps its stored value. 'framework' is a framework handle ("rights" or a custom one of this project), 'kind' harm|benefit, 'severity' low|medium|high|critical. Before writing option lists, call system_project_risk_framework_lookup for the framework (handle "rights" for the built-in one, 'riskFrameworkID' for a custom one) and name each chosen option by its 'key' or its 'label' ("humanDignity" or "Human Dignity" under "rights"); it is stored as the key. A value that names no option is refused. Changing 'framework' or 'kind' re-checks the stored lists it reinterprets. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft.
+Change a risk scenario of a draft project. Only the arguments you send change; every other field, list included, keeps its stored value. 'framework' is a framework handle ("rights" or a custom one of this project), 'kind' harm|benefit, 'severity' low|medium|high|critical. Before writing option lists, call system_project_risk_framework_lookup for the framework (handle "rights" for the built-in one, 'riskFrameworkID' for a custom one) and name each chosen option by its 'key' or its 'label' ("humanDignity" or "Human Dignity" under "rights"); it is stored as the key. A value that names no option is refused. Changing 'framework' or 'kind' re-checks the stored lists it reinterprets. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and these tools write only to that draft.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -2664,7 +2664,7 @@ Rename a role or change its description. Scoped to a project: links what it crea
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
 
-Add an entry to a draft project's sensitive data register: one kind of data, whose it is, why it is held, every place it lands, and how long it is kept. Status starts at 'draft'. Ask the user for retention periods, recipients and countries rather than inventing them. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft.
+Add an entry to a draft project's sensitive data register: one kind of data, whose it is, why it is held, every place it lands, and how long it is kept. Status starts at 'draft'. Ask the user for retention periods, recipients and countries rather than inventing them. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and these tools write only to that draft.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -2691,7 +2691,7 @@ Add an entry to a draft project's sensitive data register: one kind of data, who
 
 <Badge type="danger" text="Deletes" /> Listed under `/api/mcp/project`.
 
-Remove an entry from a draft project's sensitive data register. The delete is soft, but there is no undelete tool: treat it as final and confirm with the user first. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft.
+Remove an entry from a draft project's sensitive data register. The delete is soft, but there is no undelete tool: treat it as final and confirm with the user first. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and these tools write only to that draft.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -2720,7 +2720,7 @@ Look up a project's sensitive data register — one entry per kind of data the a
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
 
-Change an entry of a draft project's sensitive data register. Only the arguments you send change; every other field, list included, keeps its stored value. Vocabularies: category personal|special-category|financial|credentials|derived|commercial, level public|internal|confidential|restricted, status draft|under-review|active|retired. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft.
+Change an entry of a draft project's sensitive data register. Only the arguments you send change; every other field, list included, keeps its stored value. Vocabularies: category personal|special-category|financial|credentials|derived|commercial, level public|internal|confidential|restricted, status draft|under-review|active|retired. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and these tools write only to that draft.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -2947,7 +2947,7 @@ Change an existing trigger: re-point it at another workflow or event, enable or 
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
 
-Change a draft project's name, description, icon or colour. Omit a field to leave it unchanged. Refused for any project that is not a draft: a published ('active') revision is changed by its owner creating a new revision in the console, and Claude writes only to that draft. Status, approval and namespace cannot be changed here.
+Change a draft project's name, description, icon or colour. Omit a field to leave it unchanged. Refused for any project that is not a draft: a published ('active') revision is changed by its owner creating a new revision in the console, and these tools write only to that draft. Status, approval and namespace cannot be changed here.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
