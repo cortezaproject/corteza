@@ -43,3 +43,18 @@ func TestInstructionsCarryRegistrantParagraphs(t *testing.T) {
 	assert.Equal(t, serverInstructions+"\n\nfirst\n\nsecond", instructions(reg))
 	assert.Equal(t, serverInstructions, instructions(NewRegistry()))
 }
+
+// A handler that panics fails its own call; the caller — an agent run, which
+// may sit in a background automation — gets an error, and the process lives.
+func TestExecuteToolRecoversAHandlerPanic(t *testing.T) {
+	reg := NewRegistry()
+	reg.RegisterTool(mcp.NewTool("boom"), "Boom", func(context.Context, mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+		var s []int
+		_ = s[1]
+		return nil, nil
+	})
+
+	res, err := reg.ExecuteTool(context.Background(), "boom", nil)
+	require.Nil(t, res)
+	require.ErrorContains(t, err, "tool boom failed unexpectedly")
+}

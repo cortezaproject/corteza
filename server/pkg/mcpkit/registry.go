@@ -228,7 +228,15 @@ func (r *Registry) Select(names []string) ([]ToolDef, error) {
 	return out, nil
 }
 
-func (r *Registry) ExecuteTool(ctx context.Context, toolName string, args map[string]any) (any, error) {
+func (r *Registry) ExecuteTool(ctx context.Context, toolName string, args map[string]any) (res any, err error) {
+	// A handler that panics fails its call, not the process: an agent's run
+	// may sit in a background automation, where nothing else would catch it.
+	defer func() {
+		if p := recover(); p != nil {
+			res, err = nil, fmt.Errorf("tool %s failed unexpectedly: %v", toolName, p)
+		}
+	}()
+
 	// Resolve first: agent definitions store tool names by value, so a stored
 	// pre-rename name reaches dispatch verbatim. GetTools and HasTool already
 	// resolve, so without this an aliased tool lists fine and fails on call.
