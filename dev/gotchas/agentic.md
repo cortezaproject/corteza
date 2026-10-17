@@ -24,7 +24,7 @@ A new turn appends a `context` message (current time, plus the scoped, sanitized
 
 ## The chat streams through its own raw route
 
-`POST /system/agents/{id}/exec-stream` (raw, `rest/agent_stream.go`) runs the same `Runtime.Run` with `OnDelta`/`OnTool` and answers with SSE: `delta`, `tool` (start/end, each end before the next start), then `done` (the exec response) or `error`. The browser reads it with `postEventStream` (lib/js, fetch: EventSource cannot POST or send Authorization). Closing the connection cancels the run's context. Text streams before the canary check runs on the final reply, so a blocked reply was briefly visible; `done` replaces it. Check it with `curl -N` and a `token.sh` token.
+`POST /system/agents/{id}/exec-stream` (raw, `rest/agent_stream.go`) runs the same `Runtime.Run` with `OnDelta`/`OnTool` and answers with SSE: `delta`, `tool` (start/end, each end before the next start), then `done` (the exec response) or `error`. The browser reads it with `postEventStream` (lib/js, fetch: EventSource cannot POST or send Authorization). A `conversation` event comes first, so a stopped first turn can still be continued. Closing the connection cancels the run's context; the run still saves what it did (`context.WithoutCancel`). Deltas pass through `screenDeltas`, which holds back anything that could be the start of the canary token. Check it with `curl -N` and a `token.sh` token.
 
 ## Compaction stores a summary message
 
