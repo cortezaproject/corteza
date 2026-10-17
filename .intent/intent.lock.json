@@ -3367,12 +3367,12 @@
       "t": "2026-07-23"
     },
     "lib/vue/src/components/agent/CAgentChat.stream.test.ts": {
-      "h": "8ba65fcdf377",
+      "h": "977751a9f1fc",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
       "t": "2026-10-17"
     },
     "lib/vue/src/components/agent/CAgentChat.vue": {
-      "h": "be541bcf05ed",
+      "h": "d458e4c7688d",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
       "t": "2026-10-17"
     },
@@ -4357,7 +4357,7 @@
       "t": "2026-10-17"
     },
     "lib/vue/src/composables/useAgentTurn.ts": {
-      "h": "f5686124e0b9",
+      "h": "517bc31a42b0",
       "doc": "lib/vue/src/composables/composables.intent.md",
       "t": "2026-10-17"
     },

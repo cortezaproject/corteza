@@ -162,6 +162,16 @@ describe('CAgentChat streaming', () => {
   it('shows the call a paused run waits on', async () => {
     globalThis.fetch = vi.fn(async () =>
       streamOf([
+        ['tool', { phase: 'start', tool: 'compose_record_lookup', title: 'Lookup record' }],
+        [
+          'tool',
+          {
+            phase: 'end',
+            tool: 'compose_record_lookup',
+            title: 'Lookup record',
+            error: 'module not found',
+          },
+        ],
         [
           'tool',
           {
@@ -169,6 +179,7 @@ describe('CAgentChat streaming', () => {
             tool: 'compose_record_create',
             title: 'Create record',
             error: 'Not executed: waiting for the user to approve compose_record_create.',
+            waiting: true,
           },
         ],
         [
@@ -194,9 +205,65 @@ describe('CAgentChat streaming', () => {
     await flushPromises()
 
     expect(vm.$.setupState.pending?.tool).toBe('compose_record_create')
+    // A call that really failed stays failed; only the one asked about waits.
     expect(agentMessages(vm)[0].tools).toEqual([
+      { tool: 'compose_record_lookup', title: 'Lookup record', status: 'failed' },
       { tool: 'compose_record_create', title: 'Create record', status: 'waiting' },
     ])
     expect(agentMessages(vm)[0].streaming).toBe(false)
+
+    // A reply with no text yet is still on screen: its tool lines are shown.
+    await w.vm.$nextTick()
+    expect(w.text()).toContain('Create record')
+    expect(w.text()).toContain('x.run.toolWaiting')
+  })
+
+  // A run's reply lands in the conversation it was asked in, even when the
+  // person opens another tab while it streams.
+  it('keeps a streaming reply in its own conversation', async () => {
+    const enc = new TextEncoder()
+    let push: (event: string, data: unknown) => void = () => {}
+    let end: () => void = () => {}
+    globalThis.fetch = vi.fn(
+      async () =>
+        new Response(
+          new ReadableStream({
+            start(c) {
+              push = (event, data) =>
+                c.enqueue(enc.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`))
+              end = () => c.close()
+            },
+          }),
+          { status: 200 },
+        ),
+    ) as any
+    const w = mountChat()
+    await flushPromises()
+    const vm = w.vm as any
+    const store = vm.$.setupState.agentStore
+    store.setActiveAgentID('1')
+
+    const running = vm.$.setupState.onSend('first question')
+    await flushPromises()
+    push('conversation', { conversationID: '41' })
+    push('delta', { kind: 'text', text: 'Part one' })
+    await flushPromises()
+
+    store.startNewConversation('1')
+    await flushPromises()
+    push('delta', { kind: 'text', text: ', part two' })
+    push('done', { conversationID: '41', output: 'Part one, part two', status: 'complete' })
+    end()
+    await running
+    await flushPromises()
+
+    const [first, second] = store.conversations['1']
+    expect(first.conversationID).toBe('41')
+    expect(first.messages.map((m: any) => m.content)).toEqual([
+      'first question',
+      'Part one, part two',
+    ])
+    expect(second.messages).toEqual([])
+    expect(second.conversationID).toBeFalsy()
   })
 })

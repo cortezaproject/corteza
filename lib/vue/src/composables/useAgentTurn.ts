@@ -23,6 +23,8 @@ export type ToolEvent = {
   title?: string
   error?: string
   durationMs?: number
+  // The call did not run; it waits on the person's approval.
+  waiting?: boolean
 }
 
 export type StreamHandlers = {

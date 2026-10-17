@@ -61,6 +61,10 @@ func (r *runtime) Run(ctx context.Context, req *AgentRequest) (*AgentResponse, e
 		return nil, err
 	}
 
+	if req.OnConversation != nil {
+		req.OnConversation(conversation.ID)
+	}
+
 	config := llmConfigFor(agent, conversation)
 	// A model whose capabilities cannot be read is still asked: the turn
 	// itself then fails with the provider's own reason.
@@ -160,7 +164,7 @@ func (r *runtime) Run(ctx context.Context, req *AgentRequest) (*AgentResponse, e
 	// 5. Execution Loop
 	execResult, runErr := r.runExecutionLoop(
 		ctx, agent, conversation, systemPrompt, canaryToken, planTools(tools, caps, conversation.Messages), caps, config,
-		approvedSet(req.ApprovedTools), req.Unattended, runHooks{onDelta: req.OnDelta, onTool: req.OnTool}, tc,
+		approvedSet(req.ApprovedTools), req.Unattended, runHooks{onDelta: screenDeltas(req.OnDelta, canaryToken), onTool: req.OnTool}, tc,
 	)
 
 	// End root span
@@ -203,14 +207,16 @@ func (r *runtime) Run(ctx context.Context, req *AgentRequest) (*AgentResponse, e
 		})
 	}
 
-	if runErr != nil {
-		return nil, runErr
+	// Saved whether or not the run finished: the tool calls that ran did
+	// what they did, and the next turn has to know. A stopped run's request
+	// context is already cancelled, so the save does not use it.
+	conversation.TokenCount = usage.ContextWindow
+	if _, err := r.conversationStore.Update(context.WithoutCancel(ctx), conversation); err != nil && runErr == nil {
+		return nil, fmt.Errorf("failed to save conversation: %w", err)
 	}
 
-	// Save conversation
-	conversation.TokenCount = usage.ContextWindow
-	if _, err := r.conversationStore.Update(ctx, conversation); err != nil {
-		return nil, fmt.Errorf("failed to save conversation: %w", err)
+	if runErr != nil {
+		return nil, runErr
 	}
 
 	resp := &AgentResponse{
@@ -504,6 +510,7 @@ func (r *runtime) runExecutionLoop(
 			Config:  config,
 			OnDelta: hooks.onDelta,
 		})
+		hooks.flush()
 
 		llmSpan := observability.AgentSpan{
 			ID:             llmSpanID,
@@ -695,13 +702,15 @@ func (r *runtime) runExecutionLoop(
 		})
 		// The same tools go with it, so the cached prefix still matches; a
 		// tool call in the answer is not run.
-		if llmResp, llmErr := r.llm.Chat(ctx, ChatRequest{
+		llmResp, llmErr := r.llm.Chat(ctx, ChatRequest{
 			System:  systemPrompt,
 			History: conversation.Messages,
 			Tools:   toolset.callable(),
 			Config:  config,
 			OnDelta: hooks.onDelta,
-		}); llmErr != nil {
+		})
+		hooks.flush()
+		if llmErr != nil {
 			return &executionResult{InitialTokens: initialTokenCount, Usage: usage, ExecutedTools: executedTools, Decisions: decisions}, errLLM(llmErr)
 		} else {
 			usage.accumulate(llmResp.Usage)
@@ -849,12 +858,12 @@ func (r *runtime) executeTools(ctx context.Context, agent *types.Agent, calls []
 	reportEnded := func() {
 		for ; reported < len(infos); reported++ {
 			info := infos[reported]
-			hooks.tool(ToolEvent{Phase: "end", Tool: info.Tool, Title: toolset.title(info.Tool), Error: info.Error, DurationMs: info.DurationMs})
+			hooks.tool(ToolEvent{Phase: "end", Tool: info.Tool, Title: toolset.title(info.Tool), Error: info.Error, DurationMs: info.DurationMs, Waiting: info.Waiting})
 		}
 	}
 	defer reportEnded()
 
-	for _, call := range calls {
+	for at, call := range calls {
 		reportEnded()
 		start := time.Now()
 
@@ -1114,9 +1123,11 @@ func (r *runtime) executeTools(ctx context.Context, agent *types.Agent, calls []
 			// provider will not take back: an assistant turn with tool calls
 			// and nothing answering them. Saying why leaves the model able to
 			// pick the work up once the user has answered.
+			// Calls earlier in the batch already ran and have their results;
+			// a second one for the same call is a history providers refuse.
 			waiting := "Not executed: waiting for the user to approve " + call.Name + "."
-			for _, c := range calls {
-				infos = append(infos, ToolCallInfo{Tool: c.Name, Args: c.Args, Error: waiting})
+			for _, c := range calls[at:] {
+				infos = append(infos, ToolCallInfo{Tool: c.Name, Args: c.Args, Error: waiting, Waiting: true})
 				messages = append(messages, types.AiConversationMessage{
 					Role:        "tool",
 					ToolResults: []types.AiConversationToolResult{{CallID: c.ID, Data: waiting, Error: waiting}},
@@ -1260,6 +1271,14 @@ func (r *runtime) executeTools(ctx context.Context, agent *types.Agent, calls []
 type runHooks struct {
 	onDelta func(Delta)
 	onTool  func(ToolEvent)
+}
+
+// flush lets through streamed text held back while it could have been the
+// start of the canary token.
+func (h runHooks) flush() {
+	if h.onDelta != nil {
+		h.onDelta(Delta{Kind: deltaFlush})
+	}
 }
 
 func (h runHooks) tool(e ToolEvent) {

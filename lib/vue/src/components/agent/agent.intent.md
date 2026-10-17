@@ -39,8 +39,10 @@ lives in `useAgentChatStore`; these components are the shared view over it.
   how the page block attaches record/page IDs without UI changes).
 - APIs arrive via inject (`$SystemAPI`, `$Auth`), never imports.
 - CAgentChat streams a turn through `agentExecStream` when the injected client
-  has it, building the reply in place, and offers Stop; the final text is the
-  server's, replacing what streamed. Without the route it runs whole turns.
+  has it, building the reply in place in the conversation the run started in
+  (switching tab or agent mid-run does not move it), and offers Stop; the
+  final text is the server's, replacing what streamed. Without the route it
+  runs whole turns.
   The `run` translations (reasoning, loadingTools, toolFailed, toolWaiting,
   stop, stopped) label this.
 

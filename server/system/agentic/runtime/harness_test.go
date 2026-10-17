@@ -477,3 +477,89 @@ func (s *streamingLLM) Chat(_ context.Context, req ChatRequest) (*LLMResponse, e
 func (s *streamingLLM) Capabilities(context.Context, LLMConfig) (Capabilities, error) {
 	return Capabilities{}, nil
 }
+
+// Streamed text never carries the canary token, even split across pieces;
+// text that only looked like its start is let through.
+func TestScreenDeltas(t *testing.T) {
+	var got string
+	screen := screenDeltas(func(d Delta) { got += d.Text }, "CT-abc123")
+
+	for _, piece := range []string{"Hello C", "T-x is fine, ", "and the token is CT-ab", "c123!", " more"} {
+		screen(Delta{Kind: "text", Text: piece})
+	}
+	screen(Delta{Kind: deltaFlush})
+	assert.Equal(t, "Hello CT-x is fine, and the token is ", got)
+
+	got = ""
+	screen(Delta{Kind: "text", Text: "ends on C"})
+	screen(Delta{Kind: deltaFlush})
+	assert.Equal(t, "ends on C", got, "held text goes out when the call ends")
+
+	var raw []Delta
+	plain := screenDeltas(func(d Delta) { raw = append(raw, d) }, "")
+	plain(Delta{Kind: deltaFlush})
+	plain(Delta{Kind: "text", Text: "x"})
+	assert.Equal(t, []Delta{{Kind: "text", Text: "x"}}, raw, "no canary, no flush marker passed on")
+}
+
+// A run that stops part way saves what it did: the tool that ran, and its
+// result, are there for the next turn to see.
+func TestRun_SavesWhatAStoppedRunDid(t *testing.T) {
+	store := &historyStore{}
+	ctx, cancel := context.WithCancel(testCtx())
+	llm := &mockLLM{responses: []LLMResponse{
+		{ToolCalls: []ToolCall{{ID: "1", Name: "test_tool", Args: map[string]any{}}}},
+	}}
+	mcp := &cancellingMCP{mockMCP: mockMCP{result: "created"}, cancel: cancel}
+	rt := newRuntimeWithStore(&mockRegistry{agent: activeAgent()}, llm, mcp, store)
+
+	_, err := rt.Run(ctx, &AgentRequest{AgentID: 42, Input: "create it"})
+	require.Error(t, err)
+
+	var results []string
+	for _, m := range store.conv.Messages {
+		for _, r := range m.ToolResults {
+			results = append(results, r.Data)
+		}
+	}
+	assert.Equal(t, []string{`"created"`}, results)
+}
+
+// cancellingMCP runs the tool, then stops the run — as Stop pressed while a
+// tool is working does.
+type cancellingMCP struct {
+	mockMCP
+	cancel func()
+}
+
+func (m *cancellingMCP) ExecuteTool(ctx context.Context, name string, args map[string]any) (any, error) {
+	defer m.cancel()
+	return m.mockMCP.ExecuteTool(ctx, name, args)
+}
+
+// The calls of a batch that ran before one stopped to ask keep their own
+// results; only the rest wait.
+func TestRun_OnlyUnrunCallsWait(t *testing.T) {
+	agent := activeAgent()
+	agent.Access.Tools = append(agent.Access.Tools, types.AgentAccessTool{Name: "ask_tool", Permission: "ask"})
+	llm := &mockLLM{responses: []LLMResponse{
+		{ToolCalls: []ToolCall{{ID: "1", Name: "test_tool", Args: map[string]any{}}, {ID: "2", Name: "ask_tool", Args: map[string]any{}}, {ID: "3", Name: "test_tool", Args: map[string]any{}}}},
+	}}
+	store := &historyStore{}
+	rt := newRuntimeWithStore(&mockRegistry{agent: agent}, llm, &mockMCP{result: "ok"}, store)
+
+	resp, err := rt.Run(testCtx(), &AgentRequest{AgentID: 42, Input: "go"})
+	require.NoError(t, err)
+	require.Equal(t, StatusAwaitingApproval, resp.Status)
+
+	perCall := map[string]int{}
+	for _, m := range store.conv.Messages {
+		for _, r := range m.ToolResults {
+			perCall[r.CallID]++
+		}
+	}
+	assert.Equal(t, map[string]int{"1": 1, "2": 1, "3": 1}, perCall, "one result per call")
+	assert.False(t, resp.ToolCalls[0].Waiting)
+	assert.True(t, resp.ToolCalls[1].Waiting)
+	assert.True(t, resp.ToolCalls[2].Waiting)
+}

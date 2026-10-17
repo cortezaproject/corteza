@@ -72,6 +72,9 @@ func (ctrl *Agent) ExecStream(w http.ResponseWriter, r *http.Request) {
 		ApprovedTools:  body.ApprovedTools,
 		OnDelta:        func(d runtime.Delta) { out.send("delta", d) },
 		OnTool:         func(e runtime.ToolEvent) { out.send("tool", e) },
+		OnConversation: func(id uint64) {
+			out.send("conversation", map[string]string{"conversationID": strconv.FormatUint(id, 10)})
+		},
 	})
 	if err != nil {
 		out.send("error", map[string]any{"message": err.Error()})
@@ -114,10 +117,14 @@ func (s *eventStream) send(event string, payload any) {
 }
 
 // keepalive sends a comment frame every interval until the returned stop is
-// called.
+// called. stop returns only once the sender has finished: the response must not
+// be written to after the handler returns.
 func (s *eventStream) keepalive(every time.Duration) (stop func()) {
 	done := make(chan struct{})
+	var wg sync.WaitGroup
+	wg.Add(1)
 	go func() {
+		defer wg.Done()
 		t := time.NewTicker(every)
 		defer t.Stop()
 		for {
@@ -126,11 +133,18 @@ func (s *eventStream) keepalive(every time.Duration) (stop func()) {
 				return
 			case <-t.C:
 				s.mu.Lock()
-				_, _ = s.w.Write([]byte(":\n\n"))
-				s.f.Flush()
+				select {
+				case <-done:
+				default:
+					_, _ = s.w.Write([]byte(":\n\n"))
+					s.f.Flush()
+				}
 				s.mu.Unlock()
 			}
 		}
 	}()
-	return func() { close(done) }
+	return func() {
+		close(done)
+		wg.Wait()
+	}
 }

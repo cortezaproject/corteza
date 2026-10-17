@@ -319,7 +319,11 @@ const activeConversationIndex = computed(() => {
 
 const filteredMessages = computed(() => {
   if (!activeConversation.value) return []
-  return (activeConversation.value as any).messages.filter((m: any) => m.content)
+  // A reply in progress shows as soon as it has anything: its reasoning or a
+  // tool call can come long before its first word.
+  return (activeConversation.value as any).messages.filter(
+    (m: any) => m.content || m.thinking || m.tools?.length || m.streaming,
+  )
 })
 
 function tabLabel(conv: any): string {
@@ -336,40 +340,47 @@ const conversationTabs = computed(() =>
   })),
 )
 
+// The conversation a run belongs to, fixed when the run starts: the person may
+// switch tab or agent while it streams, and its reply still lands where it was
+// asked.
+let runConversation: any = null
+
+function startRun() {
+  runConversation = activeConversation.value
+}
+
 // The reply being streamed in, built up as the run reports it. It is the
-// message object in the store, so the list shows each change as it lands.
+// message object in the conversation, so the list shows each change as it
+// lands.
 let live: any = null
 
-function liveMessage(agentID: string) {
-  if (!live) {
-    agentStore.addMessage(agentID, {
+function liveMessage() {
+  if (!live && runConversation) {
+    runConversation.messages.push({
       role: 'agent',
       content: '',
       thinking: '',
       tools: [],
       streaming: true,
     })
-    const msgs = (activeConversation.value as any)?.messages || []
-    live = msgs[msgs.length - 1]
+    live = runConversation.messages[runConversation.messages.length - 1]
   }
   return live
 }
 
-// finishLive closes the reply in progress. Calls a run paused on were not run:
-// they wait on the person.
-function finishLive(paused = false) {
-  if (!live) return
-  live.streaming = false
-  if (paused) {
-    for (const t of live.tools) {
-      if (t.status === 'running' || t.status === 'failed') t.status = 'waiting'
-    }
-  }
+function finishLive() {
+  if (live) live.streaming = false
   live = null
 }
 
-function onToolEvent(e: ToolEvent, agentID: string) {
-  const msg = liveMessage(agentID)
+function toolStatus(e: ToolEvent): string {
+  if (e.waiting) return 'waiting'
+  return e.error ? 'failed' : 'done'
+}
+
+function onToolEvent(e: ToolEvent) {
+  const msg = liveMessage()
+  if (!msg) return
   if (e.phase === 'start') {
     msg.tools.push({ tool: e.tool, title: e.title, status: 'running' })
     return
@@ -377,8 +388,14 @@ function onToolEvent(e: ToolEvent, agentID: string) {
   const running = [...msg.tools]
     .reverse()
     .find((t: any) => t.tool === e.tool && t.status === 'running')
-  if (running) running.status = e.error ? 'failed' : 'done'
-  else msg.tools.push({ tool: e.tool, title: e.title, status: e.error ? 'failed' : 'done' })
+  if (running) running.status = toolStatus(e)
+  else msg.tools.push({ tool: e.tool, title: e.title, status: toolStatus(e) })
+}
+
+// addToRun puts a whole reply into the run's conversation.
+function addToRun(agentID: string, msg: any) {
+  if (runConversation) runConversation.messages.push(msg)
+  else agentStore.addMessage(agentID, msg)
 }
 
 // streamRun runs a turn through the streaming route: text as the model writes
@@ -394,6 +411,8 @@ function streamRun(req: any, h: any, signal: AbortSignal) {
     e => {
       if (e.event === 'delta') h.onDelta(e.data?.kind, e.data?.text || '')
       else if (e.event === 'tool') h.onTool(e.data)
+      else if (e.event === 'conversation' && runConversation && e.data?.conversationID)
+        runConversation.conversationID = e.data.conversationID
       else if (e.event === 'done') done = e.data
       else if (e.event === 'error') failed = e.data?.message || 'The run failed'
     },
@@ -412,8 +431,9 @@ const turn = useAgentTurn({
   // A client without the streaming route runs whole turns.
   stream: typeof $SystemAPI?.agentExecStreamEndpoint === 'function' ? streamRun : undefined,
 
-  onDelta: (kind: string, text: string, agentID: string) => {
-    const msg = liveMessage(agentID)
+  onDelta: (kind: string, text: string) => {
+    const msg = liveMessage()
+    if (!msg) return
     if (kind === 'reasoning') msg.thinking += text
     else msg.content += text
   },
@@ -427,29 +447,33 @@ const turn = useAgentTurn({
       if (res?.thinking) live.thinking = res.thinking
       return
     }
-    agentStore.addMessage(agentID, { role: 'agent', content, thinking: res?.thinking || '' })
+    addToRun(agentID, { role: 'agent', content, thinking: res?.thinking || '' })
   },
 
   onResponse: (res: any, agentID: string) => {
-    if (res?.conversationID) agentStore.setConversationID(agentID, res.conversationID)
+    if (!res?.conversationID) return
+    if (runConversation) runConversation.conversationID = res.conversationID
+    else agentStore.setConversationID(agentID, res.conversationID)
   },
 
-  onSettled: (res: any) => finishLive(res?.status === 'awaiting_approval'),
+  onSettled: () => {
+    finishLive()
+    runConversation = null
+  },
 
-  onStopped: (agentID: string) => {
-    const msg = liveMessage(agentID)
+  onStopped: () => {
+    const msg = liveMessage()
+    if (!msg) return
     const note = '_' + props.translations.run.stopped + '_'
     msg.content = msg.content ? msg.content + '\n\n' + note : note
-    finishLive()
   },
 
   onError: (err: any, agentID: string) => {
     if (live) {
       live.content = (live.content ? live.content + '\n\n' : '') + 'Error: ' + err.message
-      finishLive()
       return
     }
-    agentStore.addMessage(agentID, { role: 'agent', content: 'Error: ' + err.message })
+    addToRun(agentID, { role: 'agent', content: 'Error: ' + err.message })
   },
 
   context: () => (props.contextProvider ? props.contextProvider() : undefined),
@@ -530,19 +554,27 @@ watch(
 // The turn itself is shared with the agent editor's chat; what this one does
 // with it — conversations kept in the store, a context provider from the page
 // around it — is its own.
-const { pending, approve: onApprove, deny: onDeny } = turn
+const { pending, deny: onDeny } = turn
+
+async function onApprove(forChat: boolean) {
+  startRun()
+  await turn.approve(forChat)
+}
 
 async function onSend(input: string) {
   if (!agentStore.activeAgentID) return
 
   agentStore.addMessage(agentStore.activeAgentID, { role: 'user', content: input })
+  startRun()
   await turn.send(input)
 }
 
 defineExpose({
   reloadAvailableAgents: fetchAvailableAgents,
   refreshActiveConversation: async () => {
-    if (!agentStore.activeAgentID) return
+    // A run in flight is writing into the conversation; replacing its
+    // messages now would cut the reply off. It refreshes itself on settling.
+    if (!agentStore.activeAgentID || executing.value) return
     const conv = activeConversation.value as any
     if (!conv?.conversationID) return
     try {

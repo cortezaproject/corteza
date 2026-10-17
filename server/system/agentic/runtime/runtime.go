@@ -64,6 +64,10 @@ type (
 		// OnTool hears each tool call start and end, for a caller showing the
 		// run as it happens.
 		OnTool func(ToolEvent) `json:"-"`
+
+		// OnConversation hears the conversation's ID as soon as the run has
+		// one, so a caller can continue it even if the run never finishes.
+		OnConversation func(uint64) `json:"-"`
 	}
 
 	// ToolEvent is a tool call starting ("start") or finishing ("end"); a call
@@ -74,6 +78,8 @@ type (
 		Title      string `json:"title,omitempty"`
 		Error      string `json:"error,omitempty"`
 		DurationMs int    `json:"durationMs,omitempty"`
+		// Waiting: the call did not run; it waits on the person's approval.
+		Waiting bool `json:"waiting,omitempty"`
 	}
 
 	// Attachment represents a file or image attached to the request.
@@ -130,6 +136,8 @@ type (
 		Result     any            `json:"result"`
 		Error      string         `json:"error,omitempty"`
 		DurationMs int            `json:"durationMs"`
+		// Waiting: the call did not run; it waits on the person's approval.
+		Waiting bool `json:"waiting,omitempty"`
 	}
 
 	// Usage tracks token usage.

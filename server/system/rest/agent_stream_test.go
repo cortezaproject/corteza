@@ -40,3 +40,22 @@ func TestEventStreamKeepalive(t *testing.T) {
 	assert.Contains(t, body, ":\n\n")
 	assert.True(t, strings.HasPrefix(body, ":\n\n"))
 }
+
+// Once stop returns, the keepalive has written its last frame: nothing touches
+// the response after the handler is done with it.
+func TestEventStreamKeepaliveStopsWriting(t *testing.T) {
+	rec := httptest.NewRecorder()
+	out, _ := newEventStream(rec)
+
+	stop := out.keepalive(time.Millisecond)
+	time.Sleep(10 * time.Millisecond)
+	stop()
+
+	out.mu.Lock()
+	n := rec.Body.Len()
+	out.mu.Unlock()
+	time.Sleep(10 * time.Millisecond)
+	out.mu.Lock()
+	defer out.mu.Unlock()
+	assert.Equal(t, n, rec.Body.Len())
+}
