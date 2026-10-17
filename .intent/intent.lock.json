@@ -592,7 +592,7 @@
       "t": "2026-08-13"
     },
     "client/web/unify/src/sections/admin/views/system/LLMProvider/Editor.vue": {
-      "h": "b9f048608467",
+      "h": "7ba7340fd772",
       "doc": "client/web/unify/src/sections/admin/views/system/LLMProvider/Editor.intent.md",
       "t": "2026-10-17"
     },
@@ -757,7 +757,7 @@
       "t": "2026-08-28"
     },
     "client/web/unify/src/sections/agentic/views/Editor.vue": {
-      "h": "717d8ef7d4c8",
+      "h": "9c56dfac9249",
       "doc": "client/web/unify/src/sections/agentic/views/Editor.intent.md",
       "t": "2026-10-17"
     },

@@ -379,11 +379,14 @@ async function handleUpdateApiKey() {
   }
 }
 
+// Both watchers answer the person's edits, never a load: a record swapped in
+// is taken as stored, so an existing provider opens clean and keeps its kind.
+
 // Prefill prompt URL when provider changes
 watch(
-  () => llmProvider.value?.provider,
-  newProvider => {
-    if (!llmProvider.value || !newProvider) return
+  () => [llmProvider.value, llmProvider.value?.provider],
+  ([record, newProvider], [prevRecord] = []) => {
+    if (!record || record !== prevRecord || !newProvider) return
     const currentURL = llmProvider.value.config?.promptURL || ''
     const defaultURLs = Object.values(providerDefaultURLs)
     // Only prefill if empty or is another provider's default
@@ -396,9 +399,9 @@ watch(
 
 // Switch provider when URL is manually changed
 watch(
-  () => llmProvider.value?.config?.promptURL,
-  newURL => {
-    if (!llmProvider.value || !newURL) return
+  () => [llmProvider.value, llmProvider.value?.config?.promptURL],
+  ([record, newURL], [prevRecord] = []) => {
+    if (!record || record !== prevRecord || !newURL) return
     // Find if URL matches a known provider
     const matchedProvider = Object.entries(providerDefaultURLs).find(([, url]) => url === newURL)
     if (matchedProvider) {

@@ -28,7 +28,8 @@ and the API key — the credential AI features depend on.
 - Provider and prompt URL sync both ways: picking a provider prefills its
   default URL, but only over an empty field or another provider's default —
   a hand-edited URL survives a provider switch. Typing a known default URL
-  switches the provider, anything else flips to "other".
+  switches the provider, anything else flips to "other". Both react to edits
+  only, never to loading a record: a stored provider opens as stored and clean.
 - Delete (gated by `canDeleteLlmProvider`); unsaved-changes guard on leave.
 
 ## Routes

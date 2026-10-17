@@ -154,7 +154,7 @@
                   resolve-sole
                   @update:model-value="revalidateField('llmProvider')"
                   @resolved="onProviderResolved"
-                  :disabled="!canEditDefinition"
+                  :disabled="!canEdit"
                 />
               </CFormGroup>
               <CFormGroup
@@ -169,7 +169,7 @@
                   v-model="agent.execution.model.model"
                   :llmProviderID="effectiveProviderID"
                   @update:model-value="revalidateField('llmModel')"
-                  :disabled="!canEditDefinition"
+                  :disabled="!canEdit"
                 />
               </CFormGroup>
               <CFormGroup
@@ -185,13 +185,13 @@
                   optionValue="value"
                   :placeholder="$t('agent.editor.effort.placeholder')"
                   showClear
-                  :disabled="!canEditDefinition"
+                  :disabled="!canEdit"
                 />
               </CFormGroup>
               <CInputToggleCard
                 :model-value="temperatureEnabled"
                 @update:model-value="toggleTemperature"
-                :disabled="!canEditDefinition"
+                :disabled="!canEdit"
               >
                 <template #label>
                   {{ $t('agent.editor.temperature.label') }}
@@ -208,7 +208,7 @@
                     :step="0.1"
                     class="w-full mt-3"
                     @click.stop.prevent
-                    :disabled="!canEditDefinition"
+                    :disabled="!canEdit"
                   />
                 </template>
               </CInputToggleCard>
@@ -903,8 +903,8 @@ const isCreate = computed(() => !route.params.agentID)
 // Whether the backend would accept a write to this agent at all.
 const canEdit = computed(() => isCreate.value || !!agent.value?.canUpdateAgent)
 
-// A shipped agent is the release's: an admin may switch it off and choose who
-// sees it, and nothing else.
+// A shipped agent is the release's: an admin may switch it off, choose who sees
+// it and pick the model it runs on, and nothing else.
 const isSystem = computed(() => !!agent.value?.meta?.system)
 const canEditDefinition = computed(() => canEdit.value && !isSystem.value)
 

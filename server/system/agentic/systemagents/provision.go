@@ -2,6 +2,7 @@ package systemagents
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"time"
@@ -20,26 +21,30 @@ type Granter interface {
 
 // Provision brings the instance's shipped agents in line with the catalogue.
 //
-// A missing agent is created, active and visible to everyone signed in. An
-// existing one gets the release's name, prompt and tools; its status and its
-// roles stay as an admin left them, since switching an agent off and choosing
-// who sees it are the two things an admin may change.
+// A missing agent is created, active and visible to everyone signed in, and
+// readers are given what running it takes — reading it, and starting a
+// conversation — where no rule says otherwise. That happens once: after it an
+// admin's choices are theirs, a revoked grant stays revoked.
 //
-// readers are given what running a shipped agent takes — reading it, and
-// starting a conversation — wherever no rule says otherwise: a rule an admin
-// set, allow or deny, is theirs and stays.
+// An existing one gets the release's name, prompt and tools; its status, roles,
+// provider and model stay as an admin left them. An agent of someone else's
+// that happens to carry the handle is left alone, and the error says so.
 func Provision(ctx context.Context, s store.Agents, g Granter, readers []uint64) error {
 	var needed []access
 	for _, def := range Catalogue {
-		a, err := upsert(ctx, s, def)
+		a, created, err := upsert(ctx, s, def)
 		if err != nil {
 			return fmt.Errorf("system agent %s: %w", def.Handle, err)
 		}
-		needed = append(needed, access{resource: a.RbacResource(), operation: "read"})
+		if created {
+			needed = append(needed,
+				access{resource: a.RbacResource(), operation: "read"},
+				access{resource: types.ComponentRbacResource(), operation: "ai-conversation.create"},
+			)
+		}
 	}
-	needed = append(needed, access{resource: types.ComponentRbacResource(), operation: "ai-conversation.create"})
 
-	if g == nil {
+	if g == nil || len(needed) == 0 {
 		return nil
 	}
 
@@ -72,16 +77,16 @@ func hasRule(rr rbac.RuleSet, a access) bool {
 	return false
 }
 
-func upsert(ctx context.Context, s store.Agents, def Definition) (*types.Agent, error) {
+func upsert(ctx context.Context, s store.Agents, def Definition) (a *types.Agent, created bool, err error) {
 	existing, err := store.LookupAgentByProjectIDHandle(ctx, s, 0, def.Handle)
 	if err != nil && !errors.Is(err, store.ErrNotFound) {
-		return nil, err
+		return nil, false, err
 	}
 
 	now := time.Now().Round(time.Second)
 
 	if existing == nil {
-		a := &types.Agent{
+		a = &types.Agent{
 			ID:        id.Next(),
 			Handle:    def.Handle,
 			Status:    "active",
@@ -89,23 +94,38 @@ func upsert(ctx context.Context, s store.Agents, def Definition) (*types.Agent, 
 			CreatedAt: now,
 		}
 		apply(a, def)
-		return a, store.CreateAgent(ctx, s, a)
+		return a, true, store.CreateAgent(ctx, s, a)
 	}
 
+	if existing.Meta.System != def.Handle {
+		return nil, false, fmt.Errorf("an agent of someone else's already has the handle %q; rename it so Human can ship its own", def.Handle)
+	}
+
+	before := fingerprint(existing)
 	apply(existing, def)
+	if existing.DeletedAt == nil && fingerprint(existing) == before {
+		// Already as the release has it: no new revision, so an editor open
+		// across a restart still saves.
+		return existing, false, nil
+	}
 	existing.DeletedAt = nil
 	existing.UpdatedAt = &now
 	existing.Revision++
-	return existing, store.UpdateAgent(ctx, s, existing)
+	return existing, false, store.UpdateAgent(ctx, s, existing)
 }
 
-// apply writes what the release owns onto an agent, leaving its status and
-// sidebar roles alone.
+// apply writes what the release owns onto an agent, leaving its status,
+// sidebar roles, provider and model alone.
 func apply(a *types.Agent, def Definition) {
 	a.Meta.Short = def.Name
 	a.Meta.Description = def.Description
 	a.Meta.System = def.Handle
 	a.Behavior = types.AgentBehavior{SystemPrompt: def.Prompt}
-	a.Execution.Model = types.AgentExecutionModel{}
 	a.Access = types.AgentAccess{Tools: append([]types.AgentAccessTool(nil), def.Tools...)}
+}
+
+// fingerprint is what apply decides, for telling whether it changed anything.
+func fingerprint(a *types.Agent) string {
+	b, _ := json.Marshal([]any{a.Meta, a.Behavior, a.Access})
+	return string(b)
 }

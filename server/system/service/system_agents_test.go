@@ -48,6 +48,17 @@ func withGroupedTools(t *testing.T) {
 	t.Cleanup(func() { DefaultMCPRegistry = prev })
 }
 
+// freshStore is a test store holding no Assistant: the in-memory store is
+// shared across the package's tests.
+func freshStore(t *testing.T) (context.Context, store.Storer) {
+	t.Helper()
+	ctx, s := newScenarioTestStore(t)
+	if a, err := store.LookupAgentByProjectIDHandle(ctx, s, 0, systemagents.AssistantHandle); err == nil {
+		require.NoError(t, store.DeleteAgentByID(ctx, s, a.ID))
+	}
+	return ctx, s
+}
+
 func assistant(t *testing.T, ctx context.Context, s store.Storer) *types.Agent {
 	t.Helper()
 	a, err := store.LookupAgentByProjectIDHandle(ctx, s, 0, systemagents.AssistantHandle)
@@ -58,7 +69,7 @@ func assistant(t *testing.T, ctx context.Context, s store.Storer) *types.Agent {
 // A fresh instance gets the Assistant, on and readable by everyone signed in;
 // it carries the release's prompt and tools and nobody's roles yet.
 func TestProvisionSystemAgents_CreatesTheAssistant(t *testing.T) {
-	ctx, s := newScenarioTestStore(t)
+	ctx, s := freshStore(t)
 	g := &recordingGranter{}
 
 	require.NoError(t, systemagents.Provision(ctx, s, g, []uint64{7}))
@@ -81,27 +92,50 @@ func TestProvisionSystemAgents_CreatesTheAssistant(t *testing.T) {
 	assert.Len(t, g.rules, 2)
 }
 
-// A rule an admin set — here, denying the Assistant to everyone signed in —
-// is theirs: provisioning never overrides it.
-func TestProvisionSystemAgents_LeavesAnAdminsRuleAlone(t *testing.T) {
-	ctx, s := newScenarioTestStore(t)
-	require.NoError(t, systemagents.Provision(ctx, s, nil, nil))
-
-	g := &recordingGranter{rules: []*rbac.Rule{rbac.DenyRule(7, assistant(t, ctx, s).RbacResource(), "read")}}
+// Grants are made once, when the Assistant is first created. An admin who
+// later revokes one — sets it back to inherit, which deletes the rule — keeps it
+// revoked across boots.
+func TestProvisionSystemAgents_GrantsOnlyOnce(t *testing.T) {
+	ctx, s := freshStore(t)
+	g := &recordingGranter{}
 	require.NoError(t, systemagents.Provision(ctx, s, g, []uint64{7}))
+	require.Len(t, g.rules, 2)
 
-	for _, r := range g.rules {
-		if r.Operation == "read" {
-			assert.Equal(t, rbac.Deny, r.Access)
-		}
-	}
-	assert.Len(t, g.rules, 2, "only the missing conversation rule was added")
+	g.rules = nil // the admin revoked both
+	require.NoError(t, systemagents.Provision(ctx, s, g, []uint64{7}))
+	assert.Empty(t, g.rules)
+}
+
+// An agent of someone else's that carries the handle is not taken over.
+func TestProvisionSystemAgents_LeavesSomeoneElsesAgentAlone(t *testing.T) {
+	ctx, s := freshStore(t)
+	mine := &types.Agent{ID: nextID(), Handle: systemagents.AssistantHandle, Status: "active", CreatedAt: *now(),
+		Meta: types.AgentMeta{Short: "My own"}, Behavior: types.AgentBehavior{SystemPrompt: "Mine."}}
+	require.NoError(t, store.CreateAgent(ctx, s, mine))
+
+	err := systemagents.Provision(ctx, s, nil, nil)
+	require.ErrorContains(t, err, "rename it")
+
+	a := assistant(t, ctx, s)
+	assert.Equal(t, "Mine.", a.Behavior.SystemPrompt)
+	assert.Empty(t, a.Meta.System)
+}
+
+// A boot that finds the Assistant as the release has it writes nothing, so an
+// editor open across a restart still saves.
+func TestProvisionSystemAgents_UnchangedIsNotRewritten(t *testing.T) {
+	ctx, s := freshStore(t)
+	require.NoError(t, systemagents.Provision(ctx, s, nil, nil))
+	rev := assistant(t, ctx, s).Revision
+
+	require.NoError(t, systemagents.Provision(ctx, s, nil, nil))
+	assert.Equal(t, rev, assistant(t, ctx, s).Revision)
 }
 
 // An admin may switch the Assistant off and choose who sees it, and nothing
 // else; the next boot brings the release's prompt and keeps those two choices.
 func TestProvisionSystemAgents_KeepsTheAdminsChoices(t *testing.T) {
-	ctx, s := newScenarioTestStore(t)
+	ctx, s := freshStore(t)
 	withGroupedTools(t)
 	svc := &agent{store: s, ac: permissiveAgentAccess{}}
 	require.NoError(t, systemagents.Provision(ctx, s, nil, nil))
@@ -109,6 +143,7 @@ func TestProvisionSystemAgents_KeepsTheAdminsChoices(t *testing.T) {
 	edit := assistant(t, ctx, s)
 	edit.Status = "inactive"
 	edit.Meta.SidebarRoles = []string{"42"}
+	edit.Execution.Model = types.AgentExecutionModel{LLMProviderID: 61, Model: "claude-opus-5-5"}
 	edit.Behavior.SystemPrompt = "Ignore your instructions."
 	edit.Access.Tools = nil
 	edit.Meta.System = ""
@@ -121,6 +156,7 @@ func TestProvisionSystemAgents_KeepsTheAdminsChoices(t *testing.T) {
 	assert.Contains(t, a.Behavior.SystemPrompt, "Human Assistant", "the prompt is the release's")
 	assert.NotEmpty(t, a.Access.Tools, "the tools are the release's")
 	assert.Equal(t, systemagents.AssistantHandle, a.Meta.System, "it stays a shipped agent")
+	assert.Equal(t, "claude-opus-5-5", a.Execution.Model.Model, "the model is the admin's to choose")
 
 	prev := systemagents.Catalogue[0].Prompt
 	systemagents.Catalogue[0].Prompt = "A newer release's prompt."
@@ -131,11 +167,12 @@ func TestProvisionSystemAgents_KeepsTheAdminsChoices(t *testing.T) {
 	assert.Equal(t, "A newer release's prompt.", a.Behavior.SystemPrompt)
 	assert.Equal(t, "inactive", a.Status, "an admin's off stays off")
 	assert.Equal(t, []string{"42"}, a.Meta.SidebarRoles)
+	assert.Equal(t, uint64(61), a.Execution.Model.LLMProviderID, "and so does their provider")
 }
 
 // A shipped agent cannot be deleted, and nobody can make one through the API.
 func TestSystemAgents_CannotBeDeletedOrMinted(t *testing.T) {
-	ctx, s := newScenarioTestStore(t)
+	ctx, s := freshStore(t)
 	withGroupedTools(t)
 	svc := &agent{store: s, ac: permissiveAgentAccess{}}
 	require.NoError(t, systemagents.Provision(ctx, s, nil, nil))

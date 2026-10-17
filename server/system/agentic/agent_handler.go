@@ -382,8 +382,7 @@ func (h *agentHandler) exec(ctx context.Context, req mcp.CallToolRequest) (*mcp.
 // and the provider it would run on names no default either. The run fails then,
 // and only then, so it is said where the agent is written.
 func agentModelNote(ctx context.Context, a *sysTypes.Agent) string {
-	// A shipped agent's model is Human's choice, not something to set.
-	if a == nil || a.Meta.System != "" || a.Execution.Model.Model != "" || sysService.DefaultStore == nil {
+	if a == nil || a.Execution.Model.Model != "" || sysService.DefaultStore == nil {
 		return ""
 	}
 
@@ -423,7 +422,7 @@ func systemAgentNote(a *sysTypes.Agent) string {
 	if a == nil || a.Meta.System == "" {
 		return ""
 	}
-	return "This agent ships with Human: only its status and meta.sidebarRoles can change. Anything else sent was left as the release has it; create an agent of your own to change what it does."
+	return "This agent ships with Human: only its status, meta.sidebarRoles and execution.model can change. Anything else sent was left as the release has it; create an agent of your own to change what it does."
 }
 
 // joinNotes puts several notes into one, skipping the empty ones.

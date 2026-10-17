@@ -93,8 +93,9 @@ step is not optional.
 ## Human ships its own Assistant
 
 An agent whose `meta.system` is set ships with Human — the Human Assistant is
-one. It is rewritten on every release: only its `status` and
-`meta.sidebarRoles` can change, and it cannot be deleted. To change what an
+one. It is rewritten on every release: only its `status`,
+`meta.sidebarRoles` and `execution.model` (which provider and model it runs on)
+can change, and it cannot be deleted. To change what an
 assistant does, create an agent of your own.
 
 ## Run it before you call it done

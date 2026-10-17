@@ -130,12 +130,14 @@ func validateAgent(res *types.Agent) error {
 
 // agentAccessErr is an access-reference failure as invalid agent data.
 // lockedUpdate is what an update may change on a shipped agent: whether it is
-// on, and which roles see it. Everything else is the release's, and is put back
-// as it was.
+// on, which roles see it, and which provider and model it runs on — an instance
+// with several providers has to name one. Everything else is the release's, and
+// is put back as it was.
 func lockedUpdate(res, upd *types.Agent) types.Agent {
 	out := *res
 	out.Meta.SidebarRoles = upd.Meta.SidebarRoles
 	out.Status = upd.Status
+	out.Execution.Model = upd.Execution.Model
 	return out
 }
 

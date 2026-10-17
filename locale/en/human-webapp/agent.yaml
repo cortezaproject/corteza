@@ -1,5 +1,5 @@
 editor:
-  builtIn: This agent ships with Human and is updated with each release. You can switch it off with Status and choose who sees it with Agent Sidebar Roles; with no roles listed, everyone signed in sees it. To change what it does, create your own agent.
+  builtIn: This agent ships with Human and is updated with each release. You can switch it off with Status, choose who sees it with Agent Sidebar Roles (with no roles listed, everyone signed in sees it), and pick the provider, model and effort it runs with. To change what it does, create your own agent.
   chat:
     approval:
       allow: Allow once
