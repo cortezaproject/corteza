@@ -24,6 +24,22 @@ const loadToolsName = "load_tools"
 // loadToolsLimit caps how many tools one search loads.
 const loadToolsLimit = 5
 
+// starterTools stay loaded whenever they are granted: the everyday reads most
+// questions begin with, so a first question does not cost a load_tools call.
+// Order is the order they are sent in.
+var starterTools = []string{
+	"discovery_search",
+	"compose_namespace_lookup",
+	"compose_module_lookup",
+	"compose_record_lookup",
+	"compose_record_report",
+	"system_skill_lookup",
+	"system_project_lookup",
+	"system_project_module_lookup",
+	"system_project_record_lookup",
+	"system_project_record_report",
+}
+
 // toolSet is the agent's granted tools split into what the model can call now
 // and what it has to load first.
 //
@@ -37,6 +53,7 @@ const loadToolsLimit = 5
 type toolSet struct {
 	all      map[string]Tool
 	order    []string
+	starter  []string
 	deferred []string
 	loaded   map[string]bool
 	native   bool
@@ -64,7 +81,21 @@ func planTools(tools []Tool, caps Capabilities, history []types.AiConversationMe
 
 	ts.active = true
 	ts.native = caps.NativeToolSearch
-	ts.deferred, ts.order = ts.order, nil
+
+	all := ts.order
+	ts.order = nil
+	for _, name := range starterTools {
+		if _, granted := ts.all[name]; granted {
+			ts.starter = append(ts.starter, name)
+			ts.loaded[name] = true
+		}
+	}
+	for _, name := range all {
+		if !ts.loaded[name] {
+			ts.deferred = append(ts.deferred, name)
+		}
+	}
+	ts.order = append(ts.order, ts.starter...)
 
 	if ts.native {
 		return ts
@@ -89,31 +120,19 @@ func (ts *toolSet) callable() []Tool {
 	}
 
 	if ts.native {
-		// Everything goes, deferred; one stays loaded because the API refuses
-		// a list in which every tool is deferred.
-		out := make([]Tool, 0, len(ts.deferred))
-		keep := ts.nativeKeep()
-		for _, name := range ts.deferred {
+		// The starter set goes loaded and everything else deferred. The API
+		// refuses a list in which every tool is deferred, so with no starter
+		// granted the first tool stays loaded.
+		out := ts.list(ts.starter)
+		for i, name := range ts.deferred {
 			t := ts.all[name]
-			t.Deferred = name != keep
+			t.Deferred = len(ts.starter) > 0 || i > 0
 			out = append(out, t)
 		}
 		return out
 	}
 
 	return append([]Tool{ts.loadTool()}, ts.list(ts.order)...)
-}
-
-// nativeKeep is the one tool left undeferred: the skill lookup when granted,
-// since it is the first thing a builder reaches for, else the first by name.
-func (ts *toolSet) nativeKeep() string {
-	if _, ok := ts.all["system_skill_lookup"]; ok {
-		return "system_skill_lookup"
-	}
-	if len(ts.deferred) > 0 {
-		return ts.deferred[0]
-	}
-	return ""
 }
 
 func (ts *toolSet) list(names []string) []Tool {

@@ -13,6 +13,7 @@ _ai_conversationDefs: {
 		{ name: "ToolCalls", slice: true, type: _ai_conversationDefs.AiConversationToolCall, json: "toolCalls,omitempty" },
 		{ name: "ToolResults", slice: true, type: _ai_conversationDefs.AiConversationToolResult, json: "toolResults,omitempty" },
 		{ name: "Native", type: _ai_conversationDefs.AiConversationNative, ptr: true, json: "native,omitempty" },
+		{ name: "Thinking", type: "string", json: "thinking,omitempty" },
 	]}
 	AiConversationNative: { name: "AiConversationNative", fields: [
 		{ name: "API", type: "string", json: "api" },

@@ -3,6 +3,7 @@ package llm
 import (
 	"context"
 	"fmt"
+	"math"
 	"strings"
 	"time"
 
@@ -325,13 +326,37 @@ func (svc *Service) Chat(ctx context.Context, req rt.ChatRequest) (*rt.LLMRespon
 		return nil, err
 	}
 
+	usage := t.usage
+	usage.ContextWindow = spend(usage)
+
 	return &rt.LLMResponse{
 		Text:      t.text,
 		Reasoning: t.reasoning,
 		ToolCalls: t.toolCalls,
-		Usage:     t.usage,
+		Usage:     usage,
 		Native:    t.native,
 	}, nil
+}
+
+// Price weights of cached input against fresh input: a cache read costs about
+// a tenth, and a cache write a quarter more, on every provider that bills them.
+const (
+	cacheReadWeight  = 0.1
+	cacheWriteWeight = 1.25
+)
+
+// spend is what one model call counts against an agent's token budget: tokens
+// weighted by what they cost, so a conversation read back from the cache uses
+// the budget at the rate it uses money.
+func spend(u rt.Usage) int {
+	fresh := u.InputTokens - u.CacheReadTokens - u.CacheWriteTokens
+	if fresh < 0 {
+		fresh = 0
+	}
+	return int(math.Round(float64(fresh) +
+		cacheReadWeight*float64(u.CacheReadTokens) +
+		cacheWriteWeight*float64(u.CacheWriteTokens) +
+		float64(u.OutputTokens)))
 }
 
 // Capabilities are the parts of the model's profile the runtime builds its
@@ -368,7 +393,7 @@ func (svc *Service) prepare(ctx context.Context, config rt.LLMConfig) (call, err
 	// sent. Say which of the two places to set it instead.
 	model := modelFor(provider, config.Model)
 	if model == "" {
-		return call{}, fmt.Errorf("no model named for LLM provider %d (%s): set execution.model.model on the agent, or config.model on the provider", provider.ID, provider.Provider)
+		return call{}, fmt.Errorf("no model named for LLM provider %d (%s), and Human recommends none for that kind: set execution.model.model on the agent, or config.model on the provider", provider.ID, provider.Provider)
 	}
 
 	profile := ResolveProfile(provider.Provider, model, provider.Config.Profile)
@@ -415,10 +440,14 @@ func outputCap(agentCap int, p Profile) int {
 	return 0
 }
 
-// modelFor is the model a call goes to: the caller's, else the provider's.
+// modelFor is the model a call goes to: the caller's, else the provider's,
+// else the one Human recommends for the provider's kind.
 func modelFor(provider *sysTypes.LlmProvider, model string) string {
-	if model != "" {
+	switch {
+	case model != "":
 		return model
+	case provider.Config.Model != "":
+		return provider.Config.Model
 	}
-	return provider.Config.Model
+	return RecommendedModel(provider.Provider)
 }

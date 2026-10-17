@@ -14,7 +14,7 @@ editor:
     toggleRawJson: Toggle raw JSON
     tokenUsage: '{input} in / {output} out / {total} total tokens'
   contextWindow:
-    help: Total number of tokens the whole conversation may use. When it is exceeded, the agent stops. Unlimited sets no cap
+    help: How much the whole conversation may spend, counted in tokens. Tokens the provider serves from its prompt cache count at a tenth, because they cost about a tenth. When the limit is passed, the agent stops. Unlimited sets no cap
     label: Token Limit
   create: Create agent
   description:
@@ -158,7 +158,7 @@ editor:
       description: Typical conversations with a few tool calls
       label: Moderate
     providerDefault:
-      description: No cap set here. The model's own limit applies, or 4,096 tokens on Anthropic
+      description: No cap set here. Human uses a cap suited to the model — 32,000 tokens on current Claude and OpenAI reasoning models — or the provider's own limit
       label: Provider default
     short:
       description: Brief answers of a paragraph or two

@@ -157,7 +157,6 @@ func streamChatCompletions(ctx context.Context, c call) (*turn, error) {
 			t.usage = rt.Usage{
 				InputTokens:     in,
 				OutputTokens:    out,
-				ContextWindow:   in + out,
 				CacheReadTokens: num(details["cached_tokens"]),
 			}
 		}

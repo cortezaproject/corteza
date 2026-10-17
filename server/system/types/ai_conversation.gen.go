@@ -38,6 +38,7 @@ type (
 		ToolCalls   []AiConversationToolCall   `json:"toolCalls,omitempty"`
 		ToolResults []AiConversationToolResult `json:"toolResults,omitempty"`
 		Native      *AiConversationNative      `json:"native,omitempty"`
+		Thinking    string                     `json:"thinking,omitempty"`
 	}
 
 	AiConversationNative struct {
@@ -185,6 +186,10 @@ func (r AiConversationMessage) Diff(cmp *AiConversationMessage) []*revisions.Cha
 			c.Key = "native." + c.Key
 			out = append(out, c)
 		}
+	}
+
+	if r.Thinking != cmp.Thinking {
+		out = append(out, &revisions.Change{Key: "thinking", Old: []any{cmp.Thinking}, New: []any{r.Thinking}})
 	}
 
 	return out

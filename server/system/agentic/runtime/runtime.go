@@ -71,7 +71,10 @@ type (
 
 	// AgentResponse represents the output of an agent execution.
 	AgentResponse struct {
-		Output         string         `json:"output"`
+		Output string `json:"output"`
+		// Thinking is the model's summary of its reasoning over the run, for
+		// a reader who wants to see how it got to Output.
+		Thinking       string         `json:"thinking,omitempty"`
 		ConversationID uint64         `json:"conversationID,string"`
 		ToolCalls      []ToolCallInfo `json:"toolCalls"`
 		Decisions      []DecisionInfo `json:"decisions"`

@@ -234,3 +234,21 @@ func TestOutputCap(t *testing.T) {
 	assert.Equal(t, 8192, outputCap(0, Profile{API: APIAnthropicMessages}), "the Messages API needs a cap")
 	assert.Equal(t, 0, outputCap(0, ResolveProfile("mistral", "mistral-large", nil)), "a compatible API gets none")
 }
+
+// The budget counts tokens at what they cost: a cache read at a tenth, a cache
+// write at a quarter more, fresh input and output in full.
+func TestSpend(t *testing.T) {
+	assert.Equal(t, 10+100+250+42, spend(rt.Usage{InputTokens: 1210, CacheReadTokens: 1000, CacheWriteTokens: 200, OutputTokens: 42}))
+	assert.Equal(t, 320, spend(rt.Usage{InputTokens: 300, OutputTokens: 20}), "nothing cached counts in full")
+}
+
+// An agent that names no model, on a provider that names none, runs on the
+// model Human recommends for the provider's kind.
+func TestModelFor(t *testing.T) {
+	p := &sysTypes.LlmProvider{Provider: "mistral"}
+	assert.Equal(t, "mistral-large-latest", modelFor(p, ""))
+	p.Config.Model = "mistral-small-latest"
+	assert.Equal(t, "mistral-small-latest", modelFor(p, ""))
+	assert.Equal(t, "codestral-latest", modelFor(p, "codestral-latest"))
+	assert.Equal(t, "", modelFor(&sysTypes.LlmProvider{Provider: "vllm-local"}, ""), "no guess for an unknown kind")
+}

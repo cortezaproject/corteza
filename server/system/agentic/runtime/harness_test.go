@@ -323,3 +323,48 @@ func TestRun_LoadToolsWhenNotOfferedIsRefused(t *testing.T) {
 	assert.NotEmpty(t, resp.ToolCalls[0].Error)
 	assert.Equal(t, []string{"demo_tool_00", "demo_tool_01", "demo_tool_02"}, toolNames(llm.capturedTools[1]))
 }
+
+// The everyday reads stay loaded when granted, so a first question does not
+// cost a load_tools call; with the provider's own search they are the tools
+// it gets undeferred.
+func TestPlanTools_StarterSetStaysLoaded(t *testing.T) {
+	_, tools := manyTools(30)
+	tools = append(tools, Tool{Name: "compose_record_lookup"}, Tool{Name: "system_skill_lookup"})
+
+	client := planTools(tools, Capabilities{UpfrontTools: 20}, nil)
+	assert.Equal(t, []string{loadToolsName, "compose_record_lookup", "system_skill_lookup"}, toolNames(client.callable()))
+	assert.NotContains(t, client.loadTool().Description, "compose_record_lookup", "a loaded tool is not offered for loading")
+	assert.Empty(t, client.load(map[string]any{"names": []any{"compose_record_lookup"}}).Loaded)
+
+	native := planTools(tools, Capabilities{UpfrontTools: 20, NativeToolSearch: true}, nil).callable()
+	var loaded []string
+	for _, tool := range native {
+		if !tool.Deferred {
+			loaded = append(loaded, tool.Name)
+		}
+	}
+	assert.Equal(t, []string{"compose_record_lookup", "system_skill_lookup"}, loaded)
+}
+
+// The model's reasoning summary is kept with the turn it belongs to and
+// returned with the run, for a chat to show beside the answer.
+func TestRun_KeepsAndReturnsTheReasoning(t *testing.T) {
+	store := &historyStore{}
+	llm := &mockLLM{responses: []LLMResponse{
+		{Reasoning: "Need the count.", ToolCalls: []ToolCall{{ID: "1", Name: "test_tool", Args: map[string]any{}}}},
+		{Reasoning: "Three it is.", Text: "There are 3."},
+	}}
+	rt := newRuntimeWithStore(&mockRegistry{agent: activeAgent()}, llm, &mockMCP{result: "ok"}, store)
+
+	resp, err := rt.Run(testCtx(), &AgentRequest{AgentID: 42, Input: "how many?"})
+	require.NoError(t, err)
+	assert.Equal(t, "Need the count.\n\nThree it is.", resp.Thinking)
+
+	var stored []string
+	for _, m := range store.conv.Messages {
+		if m.Role == "assistant" {
+			stored = append(stored, m.Thinking)
+		}
+	}
+	assert.Equal(t, []string{"Need the count.", "Three it is."}, stored)
+}

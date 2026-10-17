@@ -11,8 +11,8 @@ export const CONTEXT_WINDOW_PRESETS = [
   { key: 'extensive', value: 500000 },
 ]
 
-// The per-reply cap. 0 is not unlimited: it leaves the cap to the provider,
-// the model's own limit or 4096 on Anthropic.
+// The per-reply cap. 0 is not unlimited: it leaves the cap to the model's
+// profile on the server, or to the provider where the profile sets none.
 export const OUTPUT_TOKEN_PRESETS = [
   { key: 'providerDefault', value: 0 },
   { key: 'short', value: 500 },

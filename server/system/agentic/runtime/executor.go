@@ -215,6 +215,7 @@ func (r *runtime) Run(ctx context.Context, req *AgentRequest) (*AgentResponse, e
 
 	resp := &AgentResponse{
 		Output:         execResult.FinalResponse,
+		Thinking:       execResult.Thinking,
 		ConversationID: conversation.ID,
 		ToolCalls:      execResult.ExecutedTools,
 		Decisions:      decisions,
@@ -437,6 +438,7 @@ func (r *runtime) buildSystemPrompt(ctx context.Context, agent *types.Agent, taq
 
 type executionResult struct {
 	FinalResponse string
+	Thinking      string
 	Usage         Usage
 	ExecutedTools []ToolCallInfo
 	Decisions     []DecisionInfo
@@ -483,6 +485,7 @@ func (r *runtime) runExecutionLoop(
 	var decisions []DecisionInfo
 	var runErr error
 	var windDownInjected bool
+	var thinking string
 	activatedSkills := skillsIn(conversation.Messages)
 
 	for i := 0; i < maxIterations; i++ {
@@ -569,7 +572,9 @@ func (r *runtime) runExecutionLoop(
 				Content:   llmResp.Text,
 				ToolCalls: toAiToolCalls(llmResp.ToolCalls),
 				Native:    llmResp.Native,
+				Thinking:  llmResp.Reasoning,
 			})
+			thinking = joinThinking(thinking, llmResp.Reasoning)
 
 			calls := llmResp.ToolCalls
 			if caps.RepairToolInput {
@@ -629,10 +634,12 @@ func (r *runtime) runExecutionLoop(
 			finalResponse, native = r.screenCanary(llmResp.Text, llmResp.Native, canaryToken, tc)
 
 			conversation.Messages = append(conversation.Messages, types.AiConversationMessage{
-				Role:    "assistant",
-				Content: finalResponse,
-				Native:  native,
+				Role:     "assistant",
+				Content:  finalResponse,
+				Native:   native,
+				Thinking: llmResp.Reasoning,
 			})
+			thinking = joinThinking(thinking, llmResp.Reasoning)
 			r.emitSpan(observability.AgentSpan{
 				ID:             sid(),
 				ParentID:       tc.SpanID,
@@ -657,6 +664,7 @@ func (r *runtime) runExecutionLoop(
 	if pendingApproval != nil {
 		return &executionResult{
 			FinalResponse: finalResponse,
+			Thinking:      thinking,
 			Usage:         usage,
 			ExecutedTools: executedTools,
 			Decisions:     decisions,
@@ -698,20 +706,34 @@ func (r *runtime) runExecutionLoop(
 			}
 
 			conversation.Messages = append(conversation.Messages, types.AiConversationMessage{
-				Role:    "assistant",
-				Content: finalResponse,
-				Native:  native,
+				Role:     "assistant",
+				Content:  finalResponse,
+				Native:   native,
+				Thinking: llmResp.Reasoning,
 			})
+			thinking = joinThinking(thinking, llmResp.Reasoning)
 		}
 	}
 
 	return &executionResult{
 		FinalResponse: finalResponse,
+		Thinking:      thinking,
 		Usage:         usage,
 		ExecutedTools: executedTools,
 		Decisions:     decisions,
 		InitialTokens: initialTokenCount,
 	}, nil
+}
+
+// joinThinking adds one model call's reasoning summary to a run's.
+func joinThinking(run, call string) string {
+	switch {
+	case strings.TrimSpace(call) == "":
+		return run
+	case run == "":
+		return call
+	}
+	return run + "\n\n" + call
 }
 
 // screenCanary blocks a reply that leaks the canary token. The provider's own

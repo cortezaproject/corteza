@@ -278,7 +278,6 @@ func anthropicRoundTrip(ctx context.Context, c call, req map[string]any, t *turn
 			t.usage.InputTokens += in + read + write
 			t.usage.CacheReadTokens += read
 			t.usage.CacheWriteTokens += write
-			t.usage.ContextWindow += in + read + write
 
 		case "content_block_start":
 			idx := int(num(data["index"]))
@@ -332,9 +331,7 @@ func anthropicRoundTrip(ctx context.Context, c call, req map[string]any, t *turn
 				}
 			}
 			if u, _ := data["usage"].(map[string]any); u != nil {
-				out := num(u["output_tokens"])
-				t.usage.OutputTokens += out
-				t.usage.ContextWindow += out
+				t.usage.OutputTokens += num(u["output_tokens"])
 			}
 
 		case "error":

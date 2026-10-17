@@ -132,6 +132,20 @@ var profileRules = []profileRule{
 	{provider: "mistral", profile: mistral},
 }
 
+// recommendedModels are what an agent runs on when neither it nor its provider
+// names a model — the case for every agent Human ships.
+var recommendedModels = map[string]string{
+	"anthropic": "claude-opus-5-5",
+	"openai":    "gpt-5.4",
+	"mistral":   "mistral-large-latest",
+}
+
+// RecommendedModel is the model Human uses for a provider kind when nothing
+// names one; "" for a kind it has no recommendation for.
+func RecommendedModel(provider string) string {
+	return recommendedModels[provider]
+}
+
 func withFallbacks(p Profile) Profile {
 	p.Fallbacks = "default"
 	return p
