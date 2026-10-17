@@ -192,8 +192,15 @@ func Evaluate(ctx context.Context, agent *types.Agent, tool string, args ValueGe
 	// bounds everything it can reach, and the tool entry bounds that tool.
 	// Naming a namespace on the agent is the one setting that holds however
 	// its tools are granted, including the ones it inherits.
-	for _, allow := range [][]types.AgentAccessAllow{agent.Access.Allow, entry.Allow} {
-		d := checkAllow(allow, resource)
+	scopes := []struct {
+		allow []types.AgentAccessAllow
+		whose string
+	}{
+		{agent.Access.Allow, "the agent's scope"},
+		{entry.Allow, fmt.Sprintf("the scope of the agent's grant for %s", tool)},
+	}
+	for _, sc := range scopes {
+		d := checkAllow(sc.allow, resource, sc.whose)
 		if d.Allowed {
 			continue
 		}
@@ -561,6 +568,8 @@ func buildResource(tool string, args ValueGetter) (string, bool) {
 
 // checkAllow narrows a tool to the namespaces and modules an allow list names.
 // Each entry covers a namespace; an empty ModuleIDs covers every module in it.
+// whose names the list in a refusal, so the model can tell the person which
+// setting kept it out.
 //
 // An EMPTY list means the tool was not narrowed, and the agent reaches whatever
 // the invoking user's own permissions reach — it runs as that user, so RBAC is
@@ -568,7 +577,7 @@ func buildResource(tool string, args ValueGetter) (string, bool) {
 // unscoped grant was too broad to have been intended; that reading is what made
 // an agent unusable until every tool was scoped by hand, and it is the opposite
 // of the default this now has.
-func checkAllow(allow []types.AgentAccessAllow, resource string) Decision {
+func checkAllow(allow []types.AgentAccessAllow, resource, whose string) Decision {
 	if resource == "" || len(allow) == 0 {
 		return Decision{Allowed: true}
 	}
@@ -599,10 +608,12 @@ func checkAllow(allow []types.AgentAccessAllow, resource string) Decision {
 		modStr = parts[2]
 	}
 
+	nsListed := false
 	for _, a := range allow {
 		if fmt.Sprintf("%d", a.NamespaceID) != nsStr {
 			continue
 		}
+		nsListed = true
 		if len(a.ModuleIDs) == 0 {
 			return Decision{Allowed: true}
 		}
@@ -616,5 +627,8 @@ func checkAllow(allow []types.AgentAccessAllow, resource string) Decision {
 		}
 	}
 
-	return Decision{Allowed: false, Reason: "resource not in allow-list"}
+	if nsListed {
+		return Decision{Allowed: false, Reason: fmt.Sprintf("resource not in allow-list: module %s of namespace %s is outside %s", modStr, nsStr, whose)}
+	}
+	return Decision{Allowed: false, Reason: fmt.Sprintf("resource not in allow-list: namespace %s is outside %s", nsStr, whose)}
 }

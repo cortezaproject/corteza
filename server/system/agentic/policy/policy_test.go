@@ -63,6 +63,24 @@ func TestEvaluate(t *testing.T) {
 
 		out := Evaluate(ctx, agent, "compose_record_lookup", MapValues{"namespaceID": "200"}, nil)
 		assert.False(t, out.Allowed)
+		assert.Equal(t, "resource not in allow-list: namespace 200 is outside the agent's scope", out.Reason)
+	})
+
+	// A refusal says which namespace or module fell outside which setting, so
+	// the model can tell the person what kept it out.
+	t.Run("a refusal names what fell outside the tool's scope", func(t *testing.T) {
+		agent := &types.Agent{
+			Access: types.AgentAccess{
+				Tools: []types.AgentAccessTool{
+					{Name: "compose_module_update", Allow: []types.AgentAccessAllow{{NamespaceID: 1, ModuleIDs: types.AgentAccessIDList{10}}}},
+				},
+			},
+		}
+		d := Evaluate(ctx, agent, "compose_module_update", MapValues{"namespaceID": "2", "moduleID": "20"}, nil)
+		assert.Equal(t, "resource not in allow-list: namespace 2 is outside the scope of the agent's grant for compose_module_update", d.Reason)
+
+		d = Evaluate(ctx, agent, "compose_module_update", MapValues{"namespaceID": "1", "moduleID": "20"}, nil)
+		assert.Equal(t, "resource not in allow-list: module 20 of namespace 1 is outside the scope of the agent's grant for compose_module_update", d.Reason)
 	})
 
 	t.Run("a tool set to deny is refused whatever its scope says", func(t *testing.T) {
