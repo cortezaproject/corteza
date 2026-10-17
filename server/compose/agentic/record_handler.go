@@ -795,13 +795,29 @@ func parseValues(raw any) (cmpTypes.RecordValueSet, []string, error) {
 		if v == "" {
 			return nil, nil, toolkit.Requiredf("values is required")
 		}
+		if strings.HasPrefix(strings.TrimSpace(v), "[") {
+			var list []any
+			if err := json.Unmarshal([]byte(v), &list); err != nil {
+				return nil, nil, fmt.Errorf("invalid values JSON: %w", err)
+			}
+			var err error
+			if m, err = valuesFromList(list); err != nil {
+				return nil, nil, err
+			}
+			break
+		}
 		if err := json.Unmarshal([]byte(v), &m); err != nil {
 			return nil, nil, fmt.Errorf("invalid values JSON: %w", err)
 		}
 	case map[string]any:
 		m = v
+	case []any:
+		var err error
+		if m, err = valuesFromList(v); err != nil {
+			return nil, nil, err
+		}
 	default:
-		return nil, nil, fmt.Errorf("invalid values: expected JSON string or object")
+		return nil, nil, fmt.Errorf(`invalid values: send an object keyed by field name, such as {"status":"closed"}`)
 	}
 
 	// Map iteration is unordered and these become rows; fix an order so the
@@ -833,6 +849,46 @@ func parseValues(raw any) (cmpTypes.RecordValueSet, []string, error) {
 	}
 
 	return out, names, nil
+}
+
+// valuesFromList reads values given as the list a record lookup returns,
+// [{"name":"status","value":"closed"}], so a record read can be written back
+// as it came. Entries sharing a name are a multi-value field, in place order.
+func valuesFromList(list []any) (map[string]any, error) {
+	type entry struct {
+		value any
+		place float64
+	}
+	byName := map[string][]entry{}
+	var order []string
+	for _, item := range list {
+		e, ok := item.(map[string]any)
+		name, _ := e["name"].(string)
+		if !ok || name == "" {
+			return nil, fmt.Errorf(`invalid values: send an object keyed by field name, such as {"status":"closed"}, or the list a record lookup returns, [{"name":"status","value":"closed"}]`)
+		}
+		if _, seen := byName[name]; !seen {
+			order = append(order, name)
+		}
+		place, _ := e["place"].(float64)
+		byName[name] = append(byName[name], entry{value: e["value"], place: place})
+	}
+
+	m := make(map[string]any, len(order))
+	for _, name := range order {
+		ee := byName[name]
+		if len(ee) == 1 {
+			m[name] = ee[0].value
+			continue
+		}
+		sort.SliceStable(ee, func(i, j int) bool { return ee[i].place < ee[j].place })
+		vv := make([]any, len(ee))
+		for i, e := range ee {
+			vv[i] = e.value
+		}
+		m[name] = vv
+	}
+	return m, nil
 }
 
 // recordValueString renders one value the way the store keeps it: scalars as

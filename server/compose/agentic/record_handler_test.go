@@ -95,6 +95,23 @@ func TestParseValues(t *testing.T) {
 			input:   `{"tags":[["a","b"]]}`,
 			wantErr: true,
 		},
+		// The list a record lookup returns is written back as it came; a
+		// name given twice is a multi-value field, in place order.
+		{
+			name:  "the list a lookup returns",
+			input: []any{map[string]any{"name": "status", "value": "closed"}},
+			want:  []kv{{"status", "closed", 0}},
+		},
+		{
+			name:  "the list as JSON text, with a multi-value field",
+			input: `[{"name":"subject","value":"Printer"},{"name":"tags","value":"b","place":1},{"name":"tags","value":"a","place":0}]`,
+			want:  []kv{{"subject", "Printer", 0}, {"tags", "a", 0}, {"tags", "b", 1}},
+		},
+		{
+			name:    "a list entry without a name is refused",
+			input:   []any{map[string]any{"value": "closed"}},
+			wantErr: true,
+		},
 		{name: "invalid JSON string", input: `not json`, wantErr: true},
 		{name: "unsupported type", input: 42, wantErr: true},
 		{name: "nil", input: nil, wantErr: true},

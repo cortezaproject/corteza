@@ -246,6 +246,7 @@ const recordValuesDoc = `JSON object of field name to value: {"title":"Kickoff",
 	`A MULTI-VALUE field takes an array, and each element becomes one of the record's values in the ` +
 	`order given: {"tags":["red","blue"]}. A field whose value is itself structured takes an object, ` +
 	`stored as its JSON — a Geometry point is {"geo":{"coordinates":[46.05,14.51]}} (latitude first). ` +
+	`The list a record lookup returns, [{"name":"title","value":"Kickoff"}], is accepted as well. ` +
 	`Anything else is refused rather than guessed at. ` +
 	`A value written as ${userID} or ${user.email} is the user asking, the way a filter reads it: ` +
 	`{"reportedBy":"${userID}"} puts them in a User field. ` +
