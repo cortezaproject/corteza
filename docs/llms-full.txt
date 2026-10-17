@@ -555,6 +555,11 @@ Human remembers the widths in that browser.
 Everywhere else in Human the same three things are reachable from the top bar.
 The home screen shows them inline instead.
 
+In the Assistant a reply appears as the agent writes it. Above it, one line per
+tool the agent uses shows whether that step worked, and a collapsed
+**Thinking** section holds the model's reasoning when it gives one. **Stop**
+ends a run part way; a link to a screen of Human opens it in place.
+
 ## The app menu
 
 On a fresh install the menu lists **Projects**, **Agentic**, **Chatbot**,
