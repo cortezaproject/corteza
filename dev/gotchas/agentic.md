@@ -22,6 +22,10 @@ With no `llmProviderID` an agent uses the sole active provider and fails naming 
 
 A new turn appends a `context` message (current time, plus the scoped, sanitized `ExecContext` the caller sent) before the user's message, and it is stored and replayed. Providers get it as the user's; chat views hide the `context` role. Skills ride on the first successful tool result that needs them, not the system prompt, and the canary is per conversation. Anything that edits earlier messages, reorders tools or changes the system prompt mid-conversation voids the provider's prompt cache (a tool loaded through `load_tools` rewrites it once, since tools come first) — `TestRun_RequestsOnlyGrowAtTheEnd` and `llm.TestRequestsOnlyGrowAtTheEnd` catch it.
 
+## The chat streams through its own raw route
+
+`POST /system/agents/{id}/exec-stream` (raw, `rest/agent_stream.go`) runs the same `Runtime.Run` with `OnDelta`/`OnTool` and answers with SSE: `delta`, `tool` (start/end, each end before the next start), then `done` (the exec response) or `error`. The browser reads it with `postEventStream` (lib/js, fetch: EventSource cannot POST or send Authorization). Closing the connection cancels the run's context. Text streams before the canary check runs on the final reply, so a blocked reply was briefly visible; `done` replaces it. Check it with `curl -N` and a `token.sh` token.
+
 ## Compaction stores a summary message
 
 Past 75% of the profile's `contextWindow` (per call input), the runtime asks the model for a summary and stores it as a `summary` message; adapters send history from the latest summary on, and skills attached before it are attached again (`skillsIn` reads from it). Profiles with `nativeCompaction` (current Claude) send `context_management` instead and the compaction block rides in `Native`. Test it live by setting a small `config.profile.contextWindow` on a provider.
