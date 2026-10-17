@@ -207,6 +207,21 @@ func TestResponsesReplaysOnlyTheSameModel(t *testing.T) {
 	assert.Equal(t, "assistant", responsesInput(c)[2].(map[string]any)["role"])
 }
 
+// An assistant turn with no text and no tool calls is not sent: compatible
+// servers refuse it, and every later turn of the conversation with it.
+func TestChatLeavesOutAnEmptyAssistantTurn(t *testing.T) {
+	c := sampleCall(APIOpenAIChat, ResolveProfile("mistral", "mistral-large-latest", nil))
+	c.history = []sysTypes.AiConversationMessage{
+		{Role: "user", Content: "hi"},
+		{Role: "assistant", Content: ""},
+		{Role: "context", Content: "Please summarise."},
+	}
+	msgs := chatMessages(c)
+	require.Len(t, msgs, 2)
+	assert.Equal(t, "user", msgs[1].(map[string]any)["role"])
+	assert.Equal(t, "hi\n\nPlease summarise.", msgs[1].(map[string]any)["content"])
+}
+
 func TestResolveProfile(t *testing.T) {
 	cur := ResolveProfile("anthropic", "claude-opus-5-5", nil)
 	assert.Equal(t, APIAnthropicMessages, cur.API)

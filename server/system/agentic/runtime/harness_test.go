@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/crusttech/human/server/system/agentic/skills"
@@ -582,4 +583,28 @@ func TestRun_OnlyUnrunCallsWait(t *testing.T) {
 	assert.False(t, resp.ToolCalls[0].Waiting)
 	assert.True(t, resp.ToolCalls[1].Waiting)
 	assert.True(t, resp.ToolCalls[2].Waiting)
+}
+
+// A model that answers with nothing is asked again, and its empty turn is
+// neither sent back nor kept: providers refuse an assistant turn with no text
+// and no tool calls, and the conversation could never be continued.
+func TestRun_EmptyReplyIsAskedAgainNotKept(t *testing.T) {
+	llm := &mockLLM{responses: []LLMResponse{
+		{ToolCalls: []ToolCall{{ID: "1", Name: "test_tool", Args: map[string]any{}}}},
+		{Text: "  "},
+		{Text: "Here is what I found."},
+	}}
+	store := &historyStore{}
+	rt := newRuntimeWithStore(&mockRegistry{agent: activeAgent()}, llm, &mockMCP{result: "ok"}, store)
+
+	resp, err := rt.Run(testCtx(), &AgentRequest{AgentID: 42, Input: "hi"})
+	require.NoError(t, err)
+	assert.Equal(t, "Here is what I found.", resp.Output)
+
+	require.Len(t, llm.captured, 3)
+	for _, m := range append(llm.captured[2], store.conv.Messages...) {
+		if m.Role == "assistant" {
+			assert.True(t, strings.TrimSpace(m.Content) != "" || len(m.ToolCalls) > 0, "an empty assistant turn: %+v", m)
+		}
+	}
 }

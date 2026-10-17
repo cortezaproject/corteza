@@ -645,12 +645,16 @@ func (r *runtime) runExecutionLoop(
 			var native *types.AiConversationNative
 			finalResponse, native = r.screenCanary(llmResp.Text, llmResp.Native, canaryToken, tc)
 
-			conversation.Messages = append(conversation.Messages, types.AiConversationMessage{
-				Role:     "assistant",
-				Content:  finalResponse,
-				Native:   native,
-				Thinking: llmResp.Reasoning,
-			})
+			// An empty reply is not kept: the summarise request below asks
+			// again, and an empty assistant turn is one providers refuse.
+			if strings.TrimSpace(finalResponse) != "" {
+				conversation.Messages = append(conversation.Messages, types.AiConversationMessage{
+					Role:     "assistant",
+					Content:  finalResponse,
+					Native:   native,
+					Thinking: llmResp.Reasoning,
+				})
+			}
 			thinking = joinThinking(thinking, llmResp.Reasoning)
 
 			// Compacted after the answer, so the next turn starts within the
@@ -693,7 +697,7 @@ func (r *runtime) runExecutionLoop(
 		}, nil
 	}
 
-	if finalResponse == "" && ctx.Err() == nil {
+	if strings.TrimSpace(finalResponse) == "" && ctx.Err() == nil {
 		// The runtime's own request, so a context message: the model reads it
 		// as the user's, and nobody sees it as something they typed.
 		conversation.Messages = append(conversation.Messages, types.AiConversationMessage{

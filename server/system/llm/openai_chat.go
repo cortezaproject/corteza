@@ -52,7 +52,8 @@ func chatRequest(c call) map[string]any {
 
 // chatMessages turns the stored conversation into chat messages. User turns in
 // a row are joined into one: several compatible servers refuse two user
-// messages back to back.
+// messages back to back. An assistant turn with neither text nor tool calls is
+// left out, as those servers refuse it too.
 func chatMessages(c call) []any {
 	var out []any
 	if c.system != "" {
@@ -70,6 +71,9 @@ func chatMessages(c call) []any {
 	for _, m := range c.history {
 		switch m.Role {
 		case roleAssistant:
+			if strings.TrimSpace(m.Content) == "" && len(m.ToolCalls) == 0 {
+				continue
+			}
 			flushUser()
 			msg := map[string]any{"role": roleAssistant}
 			if m.Content != "" {
