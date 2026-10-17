@@ -371,7 +371,7 @@ func (r *runtime) buildSystemPrompt(ctx context.Context, agent *types.Agent, taq
 		"- If a tool call is denied, stop and tell the user exactly what was denied. Do not attempt a workaround, and do not offer to do it in another namespace or module instead."
 	// An unattended run has nobody to confirm with; tool permissions gate it instead.
 	if !unattended {
-		systemPrompt += "\n- Never perform a destructive action (delete, bulk delete) without confirming with the user first."
+		systemPrompt += "\n- Confirm a delete with the user first, unless the system asks them to approve the call itself."
 	}
 
 	// Citation instructions are for a person reading the answer; an unattended
@@ -1628,7 +1628,7 @@ func agentCanBuild(agent *types.Agent) bool {
 		return false
 	}
 	for _, t := range agent.Access.Tools {
-		if strings.HasSuffix(t.Name, "_create") {
+		if strings.HasSuffix(t.Name, "_namespace_create") || strings.HasSuffix(t.Name, "_module_create") {
 			return true
 		}
 	}

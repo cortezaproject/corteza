@@ -17,7 +17,7 @@ func agentWith(names ...string) *types.Agent {
 	return &types.Agent{Access: types.AgentAccess{Tools: tools}}
 }
 
-// TL;DR: an agent that cannot create anything is not told to create things.
+// TL;DR: an agent that cannot build a schema is not told to build one.
 // Example: the build guidance says not to tell the user something cannot be
 // done when creating a namespace, module or record would do it. Handed to a
 // read-only agent that is an instruction to attempt what the policy refuses —
@@ -43,8 +43,12 @@ func TestSystemContextFor(t *testing.T) {
 		require.NotEmpty(t, strings.TrimSpace(out))
 	})
 
-	t.Run("an agent that can create keeps it", func(t *testing.T) {
-		out := systemContextFor(agentWith("compose_record_lookup", "compose_record_create"))
+	t.Run("an agent that only writes records does not get it", func(t *testing.T) {
+		require.NotContains(t, systemContextFor(agentWith("compose_record_create", "system_project_record_create")), buildHeading)
+	})
+
+	t.Run("an agent that can build keeps it", func(t *testing.T) {
+		out := systemContextFor(agentWith("compose_record_lookup", "compose_module_create"))
 		require.Contains(t, out, buildHeading)
 		// The guidance itself, not just its heading.
 		require.Contains(t, out, "figure out what namespaces, modules, and fields would represent that data")
@@ -58,7 +62,7 @@ func TestSystemContextFor(t *testing.T) {
 	// The markers must never reach a model, whichever branch is taken.
 	t.Run("markers never leak", func(t *testing.T) {
 		require.NotContains(t, humanSystemContext, "<!-- build:start -->\n<!-- build:end -->")
-		for _, a := range []*types.Agent{agentWith("compose_record_create"), agentWith("compose_record_lookup")} {
+		for _, a := range []*types.Agent{agentWith("compose_module_create"), agentWith("compose_record_lookup")} {
 			out := systemContextFor(a)
 			require.NotContains(t, out, "build:end")
 		}
@@ -67,7 +71,8 @@ func TestSystemContextFor(t *testing.T) {
 
 func TestAgentCanBuild(t *testing.T) {
 	require.True(t, agentCanBuild(agentWith("compose_namespace_create")))
-	require.True(t, agentCanBuild(agentWith("compose_record_lookup", "system_user_create")))
+	require.True(t, agentCanBuild(agentWith("compose_record_lookup", "system_project_module_create")))
+	require.False(t, agentCanBuild(agentWith("compose_record_create", "system_user_create")))
 	require.False(t, agentCanBuild(agentWith("compose_record_lookup", "compose_record_update")))
 	require.False(t, agentCanBuild(agentWith()))
 	require.False(t, agentCanBuild(nil))
@@ -81,7 +86,7 @@ func TestBuildSystemPrompt(t *testing.T) {
 	const (
 		contextHeading = "# System Context"
 		denialRule     = "If a tool call is denied, stop and tell the user exactly what was denied."
-		confirmRule    = "Never perform a destructive action (delete, bulk delete) without confirming with the user first."
+		confirmRule    = "Confirm a delete with the user first, unless the system asks them to approve the call itself."
 	)
 
 	prompt := func(a *types.Agent, unattended bool) string {
