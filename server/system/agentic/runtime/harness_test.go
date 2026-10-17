@@ -411,9 +411,38 @@ func TestRun_CompactsNearTheWindow(t *testing.T) {
 	}
 	assert.Equal(t, 1, summaries)
 
-	// The skill the summarised turns carried is attached again.
-	last := llm.captured[3][len(llm.captured[3])-1]
-	assert.Contains(t, last.ToolResults[0].Data, "DEMO_SKILL_BODY_MARKER")
+	// The summary stands in for the earlier turn; the turn being run stays
+	// after it as it was, its question and the skill its result carried
+	// included, so the model is still answering what it was asked.
+	seen := sinceSummary(llm.captured[2])
+	require.Equal(t, roleSummary, seen[0].Role)
+	var asked, skill bool
+	for _, m := range seen {
+		asked = asked || (m.Role == "user" && m.Content == "do X")
+		for _, r := range m.ToolResults {
+			skill = skill || strings.Contains(r.Data, "DEMO_SKILL_BODY_MARKER")
+		}
+	}
+	assert.True(t, asked, "the question is kept")
+	assert.True(t, skill, "the skill is still in view")
+	for _, m := range llm.captured[1] {
+		assert.NotEqual(t, "do X", m.Content, "the summariser is given the earlier turns only")
+	}
+}
+
+// A turn with no earlier one to fold away is summarised whole; one after a
+// full exchange keeps itself out of the summary.
+func TestTurnStart(t *testing.T) {
+	m := func(roles ...string) []types.AiConversationMessage {
+		out := make([]types.AiConversationMessage, len(roles))
+		for i, r := range roles {
+			out[i] = types.AiConversationMessage{Role: r}
+		}
+		return out
+	}
+	assert.Equal(t, 4, turnStart(m("context", "user", "assistant", "tool")), "nothing before the turn")
+	assert.Equal(t, 3, turnStart(m("context", "user", "assistant", "context", "user", "assistant", "tool")))
+	assert.Equal(t, 6, turnStart(m("user", "assistant", "summary", "context", "user", "assistant")), "only a summary before it")
 }
 
 // A provider that compacts by itself is left to it.

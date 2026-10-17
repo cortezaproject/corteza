@@ -53,12 +53,42 @@ func needsCompaction(caps Capabilities, last Usage, history []types.AiConversati
 	return len(since) >= compactAfter
 }
 
-// compact asks the model to summarise the conversation and stores the summary
-// at its end, so every later request starts from it. The same tools go with
-// the request, as some providers refuse a history of tool calls without them;
-// a tool call in the answer is ignored.
-func (r *runtime) compact(ctx context.Context, conversation *types.AiConversation, tools []Tool, config LLMConfig) (Usage, error) {
-	history := append(append([]types.AiConversationMessage(nil), conversation.Messages...), types.AiConversationMessage{
+// turnStart is where the turn being run begins: its context message and the
+// person's message. With no earlier turn since the latest summary to fold
+// away, it is the end of the conversation, and the whole of it is summarised.
+func turnStart(history []types.AiConversationMessage) int {
+	start := -1
+	for i := len(history) - 1; i >= 0; i-- {
+		if history[i].Role == "user" {
+			start = i
+			break
+		}
+	}
+	if start > 0 && history[start-1].Role == roleContext {
+		start--
+	}
+
+	summary := -1
+	for i := start - 1; i >= 0; i-- {
+		if history[i].Role == roleSummary {
+			summary = i
+			break
+		}
+	}
+	// Under a full exchange before the turn, there is nothing to fold away.
+	if start-summary-1 < 2 {
+		return len(history)
+	}
+	return start
+}
+
+// compact asks the model to summarise the conversation up to keepFrom and
+// stores the summary there, so every later request starts from it; the turn
+// still being run stays after it word for word, its question included. The
+// same tools go with the request, as some providers refuse a history of tool
+// calls without them; a tool call in the answer is ignored.
+func (r *runtime) compact(ctx context.Context, conversation *types.AiConversation, keepFrom int, tools []Tool, config LLMConfig) (Usage, error) {
+	history := append(append([]types.AiConversationMessage(nil), conversation.Messages[:keepFrom]...), types.AiConversationMessage{
 		Role:    roleContext,
 		Content: "Summarise the conversation so far, as instructed.",
 	})
@@ -77,9 +107,12 @@ func (r *runtime) compact(ctx context.Context, conversation *types.AiConversatio
 	if summary == "" {
 		return resp.Usage, nil
 	}
-	conversation.Messages = append(conversation.Messages, types.AiConversationMessage{
+	msgs := make(types.AiConversationMessages, 0, len(conversation.Messages)+1)
+	msgs = append(msgs, conversation.Messages[:keepFrom]...)
+	msgs = append(msgs, types.AiConversationMessage{
 		Role:    roleSummary,
 		Content: "Summary of the conversation so far:\n\n" + summary,
 	})
+	conversation.Messages = append(msgs, conversation.Messages[keepFrom:]...)
 	return resp.Usage, nil
 }

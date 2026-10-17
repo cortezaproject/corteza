@@ -604,8 +604,10 @@ func (r *runtime) runExecutionLoop(
 				break
 			}
 
+			// Mid-turn, the turn itself is kept: the model is still
+			// answering its question.
 			if needsCompaction(caps, llmResp.Usage, conversation.Messages) {
-				r.compactConversation(ctx, conversation, toolset, config, &usage, tc)
+				r.compactConversation(ctx, conversation, turnStart(conversation.Messages), toolset, config, &usage, tc)
 				activatedSkills = skillsIn(conversation.Messages)
 			}
 
@@ -660,7 +662,7 @@ func (r *runtime) runExecutionLoop(
 			// Compacted after the answer, so the next turn starts within the
 			// model's window.
 			if needsCompaction(caps, llmResp.Usage, conversation.Messages) {
-				r.compactConversation(ctx, conversation, toolset, config, &usage, tc)
+				r.compactConversation(ctx, conversation, len(conversation.Messages), toolset, config, &usage, tc)
 				activatedSkills = skillsIn(conversation.Messages)
 			}
 
@@ -765,9 +767,9 @@ func joinThinking(run, call string) string {
 // compactConversation summarises the conversation into its history. A failure
 // is reported and the run goes on: the next request still has the whole
 // conversation, and fails with the provider's own reason if it no longer fits.
-func (r *runtime) compactConversation(ctx context.Context, conversation *types.AiConversation, toolset *toolSet, config LLMConfig, usage *Usage, tc traceCtx) {
+func (r *runtime) compactConversation(ctx context.Context, conversation *types.AiConversation, keepFrom int, toolset *toolSet, config LLMConfig, usage *Usage, tc traceCtx) {
 	start := time.Now()
-	used, err := r.compact(ctx, conversation, toolset.callable(), config)
+	used, err := r.compact(ctx, conversation, keepFrom, toolset.callable(), config)
 	usage.accumulate(used)
 
 	span := observability.AgentSpan{
