@@ -4,6 +4,7 @@ import (
 	"testing"
 	"time"
 
+	composeTypes "github.com/crusttech/human/server/compose/types"
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/system/types"
 	"github.com/stretchr/testify/require"
@@ -76,4 +77,28 @@ func TestProjectAccessIndex(t *testing.T) {
 	require.True(t, x.buildsAnywhere(builder), "a builder builds somewhere")
 	require.False(t, x.buildsAnywhere(endUser), "an end-user builds nowhere")
 	require.False(t, x.buildsAnywhere(gone), "a removed builder builds nowhere")
+}
+
+// A namespace's project is read once; a standalone namespace is read again
+// only after the TTL, not on every permission check that asks about it.
+func TestProjectAccessIndexNamespaces(t *testing.T) {
+	ctx, s := newScenarioTestStore(t)
+
+	p := &types.Project{ID: nextID(), Handle: "acc_ns", Status: types.ProjectStatusActive, CreatedAt: *now()}
+	require.NoError(t, store.CreateProject(ctx, s, p))
+
+	inProject := &composeTypes.Namespace{ID: nextID(), ProjectID: p.ID, Slug: "acc_ns_project", Name: "in project", CreatedAt: *now()}
+	alone := &composeTypes.Namespace{ID: nextID(), Slug: "acc_ns_alone", Name: "alone", CreatedAt: *now()}
+	require.NoError(t, store.CreateComposeNamespace(ctx, s, inProject, alone))
+
+	x := newProjectAccessIndex(s)
+	require.Equal(t, p.ID, x.namespaceProject(inProject.ID))
+	require.Zero(t, x.namespaceProject(alone.ID), "a standalone namespace belongs to no project")
+
+	alone.ProjectID = p.ID
+	require.NoError(t, store.UpdateComposeNamespace(ctx, s, alone))
+	require.Zero(t, x.namespaceProject(alone.ID), "a standalone namespace is not read on every check")
+
+	x.ttl = time.Nanosecond
+	require.Equal(t, p.ID, x.namespaceProject(alone.ID), "it is read again once the TTL passes")
 }

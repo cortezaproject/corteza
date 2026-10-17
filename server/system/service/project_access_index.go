@@ -22,8 +22,9 @@ type projectAccessIndex struct {
 	ttl time.Duration
 
 	mu    sync.Mutex
-	roots map[uint64]uint64 // version → chain root; a version's root never changes
-	nss   map[uint64]uint64 // namespace → its project version, which does not change
+	roots map[uint64]uint64    // version → chain root; a version's root never changes
+	nss   map[uint64]uint64    // namespace → its project version, which does not change
+	alone map[uint64]time.Time // standalone namespace → when it was read as one
 	snap  *projectAccessSnapshot
 }
 
@@ -58,6 +59,7 @@ func newProjectAccessIndex(s store.Storer) *projectAccessIndex {
 		ttl:   time.Minute,
 		roots: make(map[uint64]uint64),
 		nss:   make(map[uint64]uint64),
+		alone: make(map[uint64]time.Time),
 	}
 }
 
@@ -162,9 +164,16 @@ func (x *projectAccessIndex) coWorkers(userID uint64) []uint64 {
 func (x *projectAccessIndex) namespaceProject(namespaceID uint64) uint64 {
 	x.mu.Lock()
 	p, ok := x.nss[namespaceID]
+	readAt, alone := x.alone[namespaceID]
 	x.mu.Unlock()
 	if ok {
 		return p
+	}
+
+	// A standalone namespace is asked again once the TTL passes: one may join
+	// a project later. Every permission check asks, so it is not asked on each.
+	if alone && time.Since(readAt) < x.ttl {
+		return 0
 	}
 
 	ns, err := store.LookupComposeNamespaceByID(context.Background(), x.s, namespaceID)
@@ -172,12 +181,14 @@ func (x *projectAccessIndex) namespaceProject(namespaceID uint64) uint64 {
 		return 0
 	}
 
-	// A standalone namespace is asked again: one may join a project later.
+	x.mu.Lock()
 	if ns.ProjectID != 0 {
-		x.mu.Lock()
 		x.nss[namespaceID] = ns.ProjectID
-		x.mu.Unlock()
+		delete(x.alone, namespaceID)
+	} else {
+		x.alone[namespaceID] = time.Now()
 	}
+	x.mu.Unlock()
 	return ns.ProjectID
 }
 
