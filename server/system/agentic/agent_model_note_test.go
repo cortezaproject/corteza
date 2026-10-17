@@ -29,7 +29,7 @@ func TestAgentModelNote(t *testing.T) {
 
 	// A kind Human recommends a model for runs on it, and the note says which.
 	agent := &sysTypes.Agent{}
-	require.Contains(t, agentModelNote(ctx, agent), "runs on mistral-large-latest")
+	require.Contains(t, agentModelNote(ctx, agent), "runs on zai-glm-5-3")
 	require.NotContains(t, agentModelNote(ctx, agent), "cannot run")
 
 	// A kind it has nothing to recommend for cannot run.

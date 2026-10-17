@@ -261,7 +261,7 @@ func TestSpend(t *testing.T) {
 // model Human recommends for the provider's kind.
 func TestModelFor(t *testing.T) {
 	p := &sysTypes.LlmProvider{Provider: "mistral"}
-	assert.Equal(t, "mistral-large-latest", modelFor(p, ""))
+	assert.Equal(t, "zai-glm-5-3", modelFor(p, ""))
 	p.Config.Model = "mistral-small-latest"
 	assert.Equal(t, "mistral-small-latest", modelFor(p, ""))
 	assert.Equal(t, "codestral-latest", modelFor(p, "codestral-latest"))

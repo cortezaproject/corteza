@@ -152,7 +152,7 @@ var profileRules = []profileRule{
 var recommendedModels = map[string]string{
 	"anthropic": "claude-opus-5-5",
 	"openai":    "gpt-5.4",
-	"mistral":   "mistral-large-latest",
+	"mistral":   "zai-glm-5-3",
 }
 
 // RecommendedModel is the model Human uses for a provider kind when nothing
