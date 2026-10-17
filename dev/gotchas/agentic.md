@@ -26,6 +26,14 @@ A new turn appends a `context` message (current time, plus the scoped, sanitized
 
 `POST /system/agents/{id}/exec-stream` (raw, `rest/agent_stream.go`) runs the same `Runtime.Run` with `OnDelta`/`OnTool` and answers with SSE: `delta`, `tool` (start/end, each end before the next start), then `done` (the exec response) or `error`. The browser reads it with `postEventStream` (lib/js, fetch: EventSource cannot POST or send Authorization). A `conversation` event comes first, so a stopped first turn can still be continued. Closing the connection cancels the run's context; the run still saves what it did (`context.WithoutCancel`). Deltas pass through `screenDeltas`, which holds back anything that could be the start of the canary token. Check it with `curl -N` and a `token.sh` token.
 
+## The Human Assistant is provisioned on every boot
+
+`systemagents.Provision` (called from `service.Initialize` after roles) upserts the catalogue by handle (`human_assistant`, project 0), rewriting prompt, tools and `meta.system` but keeping `status` and `meta.sidebarRoles`. It grants the authenticated role `read` on it and `ai-conversation.create` only where that role has no rule for them, so an admin's deny stands. The service refuses edits other than status and roles, and deletion (`beforeDelete`). In the drawer a shipped agent with no roles is for everyone signed in (`sidebarAgents.ts`).
+
+## Screens describe themselves to the Assistant
+
+A view calls `useAgentScreen(() => ({ kind, ...ids and names }))`; the shell sends every registration as `context.screen.open` with `screen.title`. Keep descriptions small (no record lists). A unit test that mocks `@planetcrust/human-vue` must add `useAgentScreen: () => {}` or the view fails to mount. `agent-screen.test.js` lists the editors that must register.
+
 ## Compaction stores a summary message
 
 Past 75% of the profile's `contextWindow` (per call input), the runtime asks the model for a summary and stores it as a `summary` message; adapters send history from the latest summary on, and skills attached before it are attached again (`skillsIn` reads from it). Profiles with `nativeCompaction` (current Claude) send `context_management` instead and the compaction block rides in `Native`. Test it live by setting a small `config.profile.contextWindow` on a provider.
