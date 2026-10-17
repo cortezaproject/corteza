@@ -29,6 +29,20 @@ API endpoint) and an **API Key**.
 The API key is write-only: once saved it is never shown again, only replaced
 with **Update API Key**. Agents pick a provider and one of the models it offers.
 
+## The Human Assistant
+
+Human ships with one agent, the **Human Assistant**, offered in the Assistant on
+every screen. It can use every tool the person asking could use themselves:
+reads run straight away, and anything that changes data asks first. Each
+question carries what is open on screen — the record, page, TAQ, workflow,
+agent, chatbot, project, user or role — so "this" means what the person is
+looking at.
+
+The Human Assistant is updated with each release and cannot be edited or
+deleted. An admin can switch it off with **Status**, and choose who sees it with
+**Agent Sidebar Roles**: with no roles listed, everyone signed in does. To
+change what it does, create your own agent.
+
 ## The agent editor
 
 The editor has three tabs, **Configuration**, **Inspect** and **History**, with
