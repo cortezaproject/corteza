@@ -1,6 +1,7 @@
 package filter
 
 import (
+	"encoding/base64"
 	"fmt"
 	"testing"
 	"time"
@@ -270,4 +271,36 @@ func TestPagingCursor_timeSurvivesEncoding(t *testing.T) {
 				c.in.UTC(), enc0, got.UTC(), got.Sub(c.in))
 		})
 	}
+}
+
+// A cursor whose lists disagree with its keys — one a caller made up or cut
+// short — is refused, not read past its end. Reading it used to panic in Sort
+// and take the server down.
+func TestPagingCursorRefusesMalformedCursors(t *testing.T) {
+	enc := func(s string) string { return base64.StdEncoding.EncodeToString([]byte(s)) }
+
+	for name, cursor := range map[string]string{
+		"columns for fewer keys":  enc(`{"K":["ID","name"],"KK":[["ID"]],"V":[1,"a"],"M":["",""],"D":[false,false]}`),
+		"keys without directions": enc(`{"K":["ID"],"KK":[["ID"]],"V":[1],"M":[""]}`),
+		"keys without values":     enc(`{"K":["ID"],"KK":[["ID"]],"M":[""],"D":[false]}`),
+	} {
+		t.Run(name, func(t *testing.T) {
+			_, err := NewPaging(1, cursor)
+			require.ErrorIs(t, err, ErrInvalidCursor)
+		})
+	}
+
+	p := &PagingCursor{}
+	require.ErrorIs(t, p.UnmarshalJSON(nil), ErrInvalidCursor)
+
+	ok := enc(`{"K":["ID"],"KK":[["ID"]],"V":[510738942318542849],"M":[""],"D":[false],"R":false,"LT":false}`)
+	_, err := NewPaging(1, ok)
+	require.NoError(t, err, "a cursor the server made still reads")
+
+	// One without columns or modifiers reads too, and sorts without panicking.
+	bare := &PagingCursor{}
+	require.NoError(t, bare.UnmarshalJSON([]byte(`{"K":["ID"],"V":[1],"D":[false]}`)))
+	ss, err := bare.Sort(nil)
+	require.NoError(t, err)
+	require.Len(t, ss, 1)
 }

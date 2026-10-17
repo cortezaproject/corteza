@@ -76,6 +76,7 @@ type (
 
 var (
 	ErrIncompatibleSort = fmt.Errorf("sort incompatible with cursor; send empty sort")
+	ErrInvalidCursor    = fmt.Errorf("invalid page cursor; send the nextPageCursor or prevPageCursor exactly as a previous page returned it")
 )
 
 func NewPaging(limit uint, cursor string) (p Paging, err error) {
@@ -272,10 +273,14 @@ func (p *PagingCursor) UnmarshalJSON(in []byte) error {
 		err error
 	)
 
+	if len(in) == 0 {
+		return ErrInvalidCursor
+	}
+
 	// Decode the the string if it's not a JSON
 	if in[0] != byte('{') {
 		s := string(in)
-		if s[0] == '"' {
+		if len(s) >= 2 && s[0] == '"' {
 			s = s[1 : len(s)-1]
 		}
 		in, err = base64.StdEncoding.DecodeString(s)
@@ -286,6 +291,15 @@ func (p *PagingCursor) UnmarshalJSON(in []byte) error {
 
 	if err = json.Unmarshal(in, &aux); err != nil {
 		return err
+	}
+
+	// Every key carries a direction and a value, and its columns and modifier
+	// when the cursor has them at all; a cursor whose lists disagree was not
+	// made here, and reading it past the shortest list would panic.
+	n := len(aux.K)
+	if len(aux.D) != n || len(aux.V) != n ||
+		(len(aux.KK) != 0 && len(aux.KK) != n) || (len(aux.M) != 0 && len(aux.M) != n) {
+		return ErrInvalidCursor
 	}
 
 	p.keys = aux.K
@@ -350,12 +364,14 @@ func (p *PagingCursor) Sort(sort SortExprSet) (SortExprSet, error) {
 	if len(sort) == 0 {
 		// sort empty, create it from cursor
 		for k := range p.keys {
-			sort = append(sort, &SortExpr{
-				Column:     p.keys[k],
-				columns:    p.kk[k],
-				modifier:   p.modifier[k],
-				Descending: p.desc[k],
-			})
+			e := &SortExpr{Column: p.keys[k], Descending: p.desc[k]}
+			if k < len(p.kk) {
+				e.columns = p.kk[k]
+			}
+			if k < len(p.modifier) {
+				e.modifier = p.modifier[k]
+			}
+			sort = append(sort, e)
 		}
 		return sort, nil
 	}
