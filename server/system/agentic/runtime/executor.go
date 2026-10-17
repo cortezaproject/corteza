@@ -313,6 +313,21 @@ func agentHasPageTools(agent *types.Agent) bool {
 // buildSystemPrompt is the same text for every turn of a conversation, so a
 // provider can cache it: anything that changes by the turn — the time, what the
 // caller's screen shows — travels in the turn's context message instead.
+// readsOnly is whether every tool the agent holds only reads; an automation
+// grant runs steps that write.
+func (r *runtime) readsOnly(agent *types.Agent) bool {
+	if r.mcp == nil || len(agent.Access.Tools) == 0 || len(agent.Access.TAQs) > 0 || len(agent.Access.Workflows) > 0 {
+		return false
+	}
+	readOnly := readOnlyTools(r.mcp)
+	for _, t := range agent.Access.Tools {
+		if !readOnly[t.Name] {
+			return false
+		}
+	}
+	return true
+}
+
 // toolUses is what the agent's grants say their tools are for, each said once
 // and labelled with the tools it covers: a group grant arrives here expanded,
 // one entry per member carrying the group's description.
@@ -348,6 +363,9 @@ func (r *runtime) buildSystemPrompt(ctx context.Context, agent *types.Agent, taq
 	systemPrompt := agent.Behavior.SystemPrompt
 	if len(agent.Access.Tools) > 0 {
 		systemPrompt = systemContextFor(agent) + "\n\n" + systemPrompt
+	}
+	if r.readsOnly(agent) {
+		systemPrompt += "\n\nYou can only read: you cannot create, change or delete anything, so do not offer to."
 	}
 	systemPrompt += toolUses(agent.Access.Tools)
 	if len(agent.Behavior.KnowledgeBases) > 0 {

@@ -119,3 +119,24 @@ func TestBuildSystemPrompt(t *testing.T) {
 		require.NotContains(t, prompt(agentWith("compose_record_delete"), true), confirmRule)
 	})
 }
+
+// An agent whose tools only read is told so once, so it does not offer what
+// it cannot do; one that can write, or run an automation, is not.
+func TestBuildSystemPrompt_ReadOnlyAgent(t *testing.T) {
+	const line = "You can only read: you cannot create, change or delete anything, so do not offer to."
+	rt := &runtime{mcp: &mockMCP{inGroup: map[string][]string{
+		"usage/read": {"compose_record_lookup"},
+	}}}
+	prompt := func(a *types.Agent) string {
+		out, _ := rt.buildSystemPrompt(context.Background(), a, nil, false, "CT-test")
+		return out
+	}
+
+	require.Contains(t, prompt(agentWith("compose_record_lookup")), line)
+	require.NotContains(t, prompt(agentWith("compose_record_lookup", "compose_record_create")), line)
+
+	withTAQ := agentWith("compose_record_lookup")
+	withTAQ.Access.TAQs = []types.AgentAccessTAQ{{ID: 1}}
+	require.NotContains(t, prompt(withTAQ), line)
+	require.NotContains(t, prompt(&types.Agent{}), line)
+}
