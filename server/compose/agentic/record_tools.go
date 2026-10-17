@@ -23,8 +23,9 @@ func (h *recordHandler) register() {
 					"Records are returned in full, including their values, so use 'limit' and narrow with "+
 					"'filter' rather than listing a whole module: a large module will exceed the result size "+
 					"limit and the call will fail. "+
-					"To count records, or to sum or average a field, use compose_record_report: it computes "+
-					"on the server, where counting a listed page yourself is slow and easy to get wrong. "+
+					"To count records, set 'total' and read the number from the response: it is counted on "+
+					"the server, where counting listed pages yourself is easy to get wrong. To sum or average a "+
+					"field, use compose_record_report when you hold it. "+
 					"A Record or User value is stored as the bare ID of what it points at. The response carries "+
 					"'refs', a dictionary of every such ID to the name a person would see — read the name from "+
 					"there rather than looking each reference up one by one.",
@@ -60,6 +61,9 @@ func (h *recordHandler) register() {
 					"The response carries 'expanded': record ID -> path -> values. One level deep, at most 20 paths.")),
 			mcp.WithString("limit", mcp.Description("Maximum records to return, default 50, capped at 200.")),
 			mcp.WithString("pageCursor", mcp.Description("Cursor from a previous response, to fetch the next page.")),
+			mcp.WithBoolean("total", mcp.Description(
+				"Also return 'total': how many records match the filter in all, across every page. "+
+					"Use it to answer how many there are; set 'limit' to 1 when the records themselves are not needed.")),
 			hmcp.InGroup(hmcp.GroupUsage),
 			recordKeywords,
 			hmcp.WithRisk(hmcp.RiskRead),

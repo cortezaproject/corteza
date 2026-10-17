@@ -281,6 +281,8 @@ func (h *recordHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (*m
 	if f.Paging, err = filter.NewPaging(page.Limit, page.Cursor); err != nil {
 		return nil, fmt.Errorf("invalid pageCursor: %w", err)
 	}
+	wantTotal := toolkit.Bool(args, "total")
+	f.Paging.IncTotal = wantTotal
 
 	set, out, err := cmpService.DefaultRecord.Search(ctx, f)
 	if err != nil {
@@ -294,6 +296,9 @@ func (h *recordHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (*m
 	res := map[string]any{
 		"records":        set,
 		"nextPageCursor": out.NextPage,
+	}
+	if wantTotal {
+		res["total"] = out.Total
 	}
 	if refs := refLabels(ctx, mod, set); refs != nil {
 		res["refs"] = refs

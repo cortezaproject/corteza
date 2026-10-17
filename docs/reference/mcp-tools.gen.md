@@ -520,7 +520,7 @@ Put a proposed record in front of the user as an editable form, without saving a
 
 <Badge type="tip" text="Reads" /> Listed under `/api/mcp/usage`.
 
-Look up a record by ID, or list and filter records in a module. Provide 'recordID' to fetch one; omit it and use 'filter' to search by field values. Do NOT call this before creating a record — only use it when the user explicitly asks to search or check for existing records. Records are returned in full, including their values, so use 'limit' and narrow with 'filter' rather than listing a whole module: a large module will exceed the result size limit and the call will fail. To count records, or to sum or average a field, use compose_record_report: it computes on the server, where counting a listed page yourself is slow and easy to get wrong. A Record or User value is stored as the bare ID of what it points at. The response carries 'refs', a dictionary of every such ID to the name a person would see — read the name from there rather than looking each reference up one by one.
+Look up a record by ID, or list and filter records in a module. Provide 'recordID' to fetch one; omit it and use 'filter' to search by field values. Do NOT call this before creating a record — only use it when the user explicitly asks to search or check for existing records. Records are returned in full, including their values, so use 'limit' and narrow with 'filter' rather than listing a whole module: a large module will exceed the result size limit and the call will fail. To count records, set 'total' and read the number from the response: it is counted on the server, where counting listed pages yourself is easy to get wrong. To sum or average a field, use compose_record_report when you hold it. A Record or User value is stored as the bare ID of what it points at. The response carries 'refs', a dictionary of every such ID to the name a person would see — read the name from there rather than looking each reference up one by one.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -533,6 +533,7 @@ Look up a record by ID, or list and filter records in a module. Provide 'recordI
 | `recordID` | string |  | Record ID (as string to prevent precision loss). Omit to list or filter instead. |
 | `recordIDs` | string |  | Comma-separated record IDs to fetch in one call, e.g. "101,102,103" — use this instead of one call per ID. Takes precedence over 'filter'. |
 | `sort` | string |  | Order the records, e.g. "created_at DESC" or "stage, amount DESC". Names a field on this module, or one of recordID, createdAt, updatedAt, ownedBy — not a dotted path through a Record reference. Ordering happens in the database, so use it with 'limit' to ask for a top-N directly instead of paging the whole module and ordering the rows yourself. A 'pageCursor' carries the sort that produced it: pass the same expression or none. |
+| `total` | boolean |  | Also return 'total': how many records match the filter in all, across every page. Use it to answer how many there are; set 'limit' to 1 when the records themselves are not needed. |
 
 ### `compose_record_report` {#compose_record_report}
 
@@ -2307,7 +2308,7 @@ Put a proposed record in front of the user as an editable form, without saving a
 
 <Badge type="tip" text="Reads" /> Listed under `/api/mcp/project`.
 
-Look up a record by ID, or list and filter records in a module. Scoped to a project: resolves the project's namespace and links what it creates to the project. Provide 'recordID' to fetch one; omit it and use 'filter' to search by field values. Do NOT call this before creating a record — only use it when the user explicitly asks to search or check for existing records. Records are returned in full, including their values, so use 'limit' and narrow with 'filter' rather than listing a whole module: a large module will exceed the result size limit and the call will fail. To count records, or to sum or average a field, use system_project_record_report: it computes on the server, where counting a listed page yourself is slow and easy to get wrong. A Record or User value is stored as the bare ID of what it points at. The response carries 'refs', a dictionary of every such ID to the name a person would see — read the name from there rather than looking each reference up one by one.
+Look up a record by ID, or list and filter records in a module. Scoped to a project: resolves the project's namespace and links what it creates to the project. Provide 'recordID' to fetch one; omit it and use 'filter' to search by field values. Do NOT call this before creating a record — only use it when the user explicitly asks to search or check for existing records. Records are returned in full, including their values, so use 'limit' and narrow with 'filter' rather than listing a whole module: a large module will exceed the result size limit and the call will fail. To count records, set 'total' and read the number from the response: it is counted on the server, where counting listed pages yourself is easy to get wrong. To sum or average a field, use system_project_record_report when you hold it. A Record or User value is stored as the bare ID of what it points at. The response carries 'refs', a dictionary of every such ID to the name a person would see — read the name from there rather than looking each reference up one by one.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -2320,6 +2321,7 @@ Look up a record by ID, or list and filter records in a module. Scoped to a proj
 | `recordID` | string |  | Record ID (as string to prevent precision loss). Omit to list or filter instead. |
 | `recordIDs` | string |  | Comma-separated record IDs to fetch in one call, e.g. "101,102,103" — use this instead of one call per ID. Takes precedence over 'filter'. |
 | `sort` | string |  | Order the records, e.g. "created_at DESC" or "stage, amount DESC". Names a field on this module, or one of recordID, createdAt, updatedAt, ownedBy — not a dotted path through a Record reference. Ordering happens in the database, so use it with 'limit' to ask for a top-N directly instead of paging the whole module and ordering the rows yourself. A 'pageCursor' carries the sort that produced it: pass the same expression or none. |
+| `total` | boolean |  | Also return 'total': how many records match the filter in all, across every page. Use it to answer how many there are; set 'limit' to 1 when the records themselves are not needed. |
 
 ### `system_project_record_report` {#system_project_record_report}
 
