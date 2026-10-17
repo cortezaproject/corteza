@@ -26,6 +26,7 @@ sits beside a live, fully functional widget preview.
 - Toolbar above the panels (edit mode, hidden while Sessions is open): an Enabled/Disabled status pill and the permissions button (`canGrant`).
 - Save gated: a name or handle is required and every scenario needs a unique, non-empty id; create redirects to the edit route of the new chatbot.
 - Unsaved-changes guard via deep compare against a post-load/post-save snapshot; delete gated by `canDeleteChatbot`; widget-key regeneration behind a confirm (`chatbotRegenerateWidgetKey`).
+- Describes the chatbot to the Assistant while open (`useAgentScreen`), so "this" in a question means it.
 
 ## Routes
 

@@ -145,7 +145,7 @@
 </template>
 
 <script setup>
-import { components } from '@planetcrust/human-vue'
+import { components, useAgentScreen } from '@planetcrust/human-vue'
 import { computed, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -210,6 +210,22 @@ const versions = computed(() => store.versionsFor(project.value))
 const version = computed(() => (project.value ? toVersion(project.value) : null))
 const members = computed(() => store.membersFor(project.value))
 const isDraft = computed(() => version.value?.state === 'draft')
+
+// What the Assistant sees of the project open here: which one, which version,
+// and where in it the person is.
+useAgentScreen(() => {
+  const p = project.value
+  if (!p) return null
+  return {
+    kind: 'project',
+    projectID: p.projectID,
+    name: p.meta?.name || p.handle || undefined,
+    versionState: version.value?.state || undefined,
+    stage: stageKey.value || undefined,
+    section: sectionKey.value || undefined,
+    item: subKey.value || undefined,
+  }
+})
 
 // Each stage's approval-gate standing on the open version, read again on
 // every section switch so an edit elsewhere that lapsed a sign-off shows;

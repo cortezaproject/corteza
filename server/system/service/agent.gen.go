@@ -176,6 +176,10 @@ func (svc *agent) DeleteByID(ctx context.Context, ID uint64) (err error) {
 			return AgentErrNotAllowedToDelete()
 		}
 
+		if err = svc.beforeDelete(ctx, res); err != nil {
+			return err
+		}
+
 		res.DeletedAt = now()
 		if err = store.UpdateAgent(ctx, svc.store, res); err != nil {
 			return

@@ -215,7 +215,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useConfirm } from 'primevue/useconfirm'
 import { system } from '@planetcrust/human-js'
-import { components, useDraftGuard } from '@planetcrust/human-vue'
+import { components, useDraftGuard, useAgentScreen } from '@planetcrust/human-vue'
 import RoleMembers from '@/sections/admin/components/Role/RoleMembers.vue'
 import RolePermissionClone from '@/sections/admin/components/Role/RolePermissionClone.vue'
 
@@ -244,6 +244,19 @@ const saving = ref(false)
 const deleting = ref(false)
 const restoring = ref(false)
 const role = ref(null)
+
+// What the Assistant sees of the role being edited.
+useAgentScreen(() => {
+  const r = role.value
+  if (!r) return null
+  return {
+    kind: 'role',
+    roleID: r.roleID && r.roleID !== '0' ? r.roleID : undefined,
+    handle: r.handle || undefined,
+    name: r.name || undefined,
+    contextual: !!r.meta?.context?.expr || undefined,
+  }
+})
 const { capture, markSaved } = useDraftGuard({
   draft: role,
   busy: () => saving.value || deleting.value,

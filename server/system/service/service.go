@@ -13,6 +13,7 @@ import (
 	automationService "github.com/crusttech/human/server/automation/service"
 	discoveryService "github.com/crusttech/human/server/discovery/service"
 	"github.com/crusttech/human/server/pkg/actionlog"
+	internalAuth "github.com/crusttech/human/server/pkg/auth"
 	"github.com/crusttech/human/server/pkg/dal"
 	"github.com/crusttech/human/server/pkg/eventbus"
 	"github.com/crusttech/human/server/pkg/healthcheck"
@@ -32,6 +33,7 @@ import (
 	"github.com/crusttech/human/server/system/agentic/observability"
 	agenticRuntime "github.com/crusttech/human/server/system/agentic/runtime"
 	agenticSkills "github.com/crusttech/human/server/system/agentic/skills"
+	"github.com/crusttech/human/server/system/agentic/systemagents"
 	"github.com/crusttech/human/server/system/automation"
 	"github.com/crusttech/human/server/system/llm"
 	"github.com/crusttech/human/server/system/service/appstore"
@@ -433,6 +435,12 @@ func Initialize(ctx context.Context, log *zap.Logger, s store.Storer, ws websock
 
 	if err = initRoles(ctx, log.Named("rbac.roles"), c.RBAC, eventbus.Service(), rbac.Global()); err != nil {
 		return err
+	}
+
+	// The shipped agents, once the roles they are granted to exist. A failure
+	// leaves Human running without them rather than not running.
+	if err := systemagents.Provision(ctx, s, rbac.Global(), internalAuth.AuthenticatedRoles().IDs()); err != nil {
+		log.Error("could not provision system agents", zap.Error(err))
 	}
 
 	automationService.DefaultUser = DefaultUser

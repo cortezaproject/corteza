@@ -31,6 +31,7 @@ trigger/action/query building UX; all state and persistence logic lives in
 - Run: dirty flow forces save-first dialog; trigger properties (or agent-trigger input schema) collected via RunModal, else executes directly. Trace overlay shows status/duration banner, per-node executed tint, traversed edges, and a per-step I/O TracePanel for the selected node.
 - Toolbar: back, zoom in/out/fit (also middle-mouse double-click), undo/redo, save (Ctrl/Cmd+S). Delete/Backspace removes selection (with confirm from node menus); unsaved-changes route guard.
 - Header controls: enabled toggle, Run As user, per-TAQ permissions button, "show all configurations" preview toggle; topbar title click opens `TaqConfigModal` to edit name/description/labels/runAs, which saves immediately by design — metadata is independent of the graph's dirty/save cycle.
+- Describes the TAQ (name, state, steps, the selected step) to the Assistant while open (`useAgentScreen`), so "this" in a question means it.
 
 ## Data touched
 

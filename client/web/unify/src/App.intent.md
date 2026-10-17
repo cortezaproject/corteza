@@ -30,7 +30,7 @@ from the section's declaration — App.vue must know no section specifics.
 
 - Stores: applications, notifications, rightSidebar, workflowPrompts, rbac, users, namespaces (all from lib/vue).
 - `$Settings` (`ui.topbar`, `discovery.enabled`), `$Auth`, websocket, event bus.
-- Provides `$appIconMap`; agent context = route context + active section (+ section `agentContext` enrichment).
+- Provides `$appIconMap`; agent context = route context + active section + `screen` (the page title and what open screens describe of themselves through `useAgentScreen`) (+ section `agentContext` enrichment).
 
 ## When changing this
 

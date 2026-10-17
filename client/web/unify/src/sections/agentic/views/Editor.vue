@@ -61,14 +61,19 @@
                 input-id="name"
                 required
               >
-                <InputText id="name" name="name" v-model="agent.meta.short" :disabled="!canEdit" />
+                <InputText
+                  id="name"
+                  name="name"
+                  v-model="agent.meta.short"
+                  :disabled="!canEditDefinition"
+                />
               </CFormGroup>
               <CFormGroup
                 :label="$t('agent.editor.handle.label')"
                 :description="$t('agent.editor.handle.help')"
                 input-id="handle"
               >
-                <InputText id="handle" v-model="agent.handle" :disabled="!canEdit" />
+                <InputText id="handle" v-model="agent.handle" :disabled="!canEditDefinition" />
               </CFormGroup>
               <CFormGroup
                 class="md:col-span-2"
@@ -94,7 +99,7 @@
                   v-model="agent.meta.description"
                   rows="3"
                   autoResize
-                  :disabled="!canEdit"
+                  :disabled="!canEditDefinition"
                 />
               </CFormGroup>
               <CFormGroup
@@ -123,7 +128,7 @@
                   :name-label="$t('agent.editor.labels.name')"
                   :save-btn-label="$t('general.label.save')"
                   :cancel-btn-label="$t('general.label.cancel')"
-                  :disabled="!canEdit"
+                  :disabled="!canEditDefinition"
                 />
               </CFormGroup>
             </div>
@@ -149,7 +154,7 @@
                   resolve-sole
                   @update:model-value="revalidateField('llmProvider')"
                   @resolved="onProviderResolved"
-                  :disabled="!canEdit"
+                  :disabled="!canEditDefinition"
                 />
               </CFormGroup>
               <CFormGroup
@@ -164,7 +169,7 @@
                   v-model="agent.execution.model.model"
                   :llmProviderID="effectiveProviderID"
                   @update:model-value="revalidateField('llmModel')"
-                  :disabled="!canEdit"
+                  :disabled="!canEditDefinition"
                 />
               </CFormGroup>
               <CFormGroup
@@ -180,13 +185,13 @@
                   optionValue="value"
                   :placeholder="$t('agent.editor.effort.placeholder')"
                   showClear
-                  :disabled="!canEdit"
+                  :disabled="!canEditDefinition"
                 />
               </CFormGroup>
               <CInputToggleCard
                 :model-value="temperatureEnabled"
                 @update:model-value="toggleTemperature"
-                :disabled="!canEdit"
+                :disabled="!canEditDefinition"
               >
                 <template #label>
                   {{ $t('agent.editor.temperature.label') }}
@@ -203,7 +208,7 @@
                     :step="0.1"
                     class="w-full mt-3"
                     @click.stop.prevent
-                    :disabled="!canEdit"
+                    :disabled="!canEditDefinition"
                   />
                 </template>
               </CInputToggleCard>
@@ -220,7 +225,7 @@
                       v-model="agent.execution.limits.contextWindow"
                       input-id="contextWindow"
                       :presets="CONTEXT_WINDOW_PRESETS"
-                      :disabled="!canEdit"
+                      :disabled="!canEditDefinition"
                     />
                   </CFormGroup>
                   <CFormGroup
@@ -232,7 +237,7 @@
                       v-model="agent.execution.limits.outputTokens"
                       input-id="outputTokens"
                       :presets="OUTPUT_TOKEN_PRESETS"
-                      :disabled="!canEdit"
+                      :disabled="!canEditDefinition"
                     />
                   </CFormGroup>
                   <CFormGroup
@@ -247,7 +252,7 @@
                       :useGrouping="false"
                       :min="1"
                       :max="50"
-                      :disabled="!canEdit"
+                      :disabled="!canEditDefinition"
                       fluid
                     />
                   </CFormGroup>
@@ -260,7 +265,7 @@
                       id="timeout"
                       v-model="agent.execution.limits.timeout"
                       placeholder="30s"
-                      :disabled="!canEdit"
+                      :disabled="!canEditDefinition"
                       fluid
                     />
                   </CFormGroup>
@@ -288,7 +293,7 @@
                   v-model="agent.behavior.systemPrompt"
                   rows="6"
                   autoResize
-                  :disabled="!canEdit"
+                  :disabled="!canEditDefinition"
                 />
               </CFormGroup>
 
@@ -303,14 +308,14 @@
                     icon="pi pi-plus"
                     severity="secondary"
                     size="small"
-                    :disabled="!canEdit"
+                    :disabled="!canEditDefinition"
                     @click="addGuardrail"
                   />
                 </template>
                 <CFormList
                   v-model="agent.behavior.guardrails"
                   :empty-message="$t('agent.editor.guardrails.empty')"
-                  :disabled="!canEdit"
+                  :disabled="!canEditDefinition"
                 >
                   <template #row="{ index }">
                     <InputText
@@ -318,7 +323,7 @@
                       size="small"
                       class="w-full"
                       :placeholder="$t('agent.editor.guardrails.placeholder')"
-                      :disabled="!canEdit"
+                      :disabled="!canEditDefinition"
                     />
                   </template>
                 </CFormList>
@@ -353,7 +358,7 @@
                   :compose-context-empty="$t('agent.editor.knowledgeBases.composeContextEmpty')"
                   :save-label="$t('general.label.save')"
                   :cancel-label="$t('general.label.cancel')"
-                  :disabled="!canEdit"
+                  :disabled="!canEditDefinition"
                 />
               </CFormGroup>
             </div>
@@ -379,7 +384,7 @@
                 <CInputNamespace
                   :model-value="agentNamespaceID"
                   :placeholder="$t('agent.editor.tools.worksIn.placeholder')"
-                  :disabled="!canEdit"
+                  :disabled="!canEditDefinition"
                   @update:model-value="setAgentNamespace"
                 />
               </div>
@@ -413,7 +418,7 @@
                     severity="secondary"
                     size="small"
                     :loading="loadingTools"
-                    :disabled="!canEdit || toolsFailed"
+                    :disabled="!canEditDefinition || toolsFailed"
                     data-testid="browse-tools"
                     @click="toolDialogOpen = true"
                   />
@@ -426,7 +431,7 @@
                 :grants="agent.access.tools"
                 :namespaces="agent.access.allow || []"
                 :modules="scopeModules"
-                :disabled="!canEdit"
+                :disabled="!canEditDefinition"
                 @apply="onToolsApplied"
               />
 
@@ -569,7 +574,7 @@
                   v-model="taqPickerSelection"
                   :placeholder="$t('agent.editor.taqs.selectPlaceholder')"
                   @update:model-value="onTaqPickerSelect"
-                  :disabled="!canEdit"
+                  :disabled="!canEditDefinition"
                 />
               </div>
 
@@ -578,7 +583,7 @@
                 :items="agent.access.taqs"
                 item-key="id"
                 @remove="(_, idx) => removeTaq(idx)"
-                :disabled="!canEdit"
+                :disabled="!canEditDefinition"
               >
                 <template #default="{ item, index }">
                   <span class="font-medium text-color text-sm truncate block">
@@ -589,7 +594,7 @@
                     class="w-full mt-1"
                     size="small"
                     :placeholder="$t('agent.editor.taqs.descriptionPlaceholder')"
-                    :disabled="!canEdit"
+                    :disabled="!canEditDefinition"
                   />
                 </template>
               </CFormItemList>
@@ -607,7 +612,7 @@
                   v-model="workflowPickerSelection"
                   :placeholder="$t('agent.editor.workflows.selectPlaceholder')"
                   @update:model-value="onWorkflowPickerSelect"
-                  :disabled="!canEdit"
+                  :disabled="!canEditDefinition"
                 />
               </div>
 
@@ -616,7 +621,7 @@
                 :items="agent.access.workflows"
                 item-key="id"
                 @remove="(_, idx) => removeWorkflow(idx)"
-                :disabled="!canEdit"
+                :disabled="!canEditDefinition"
               >
                 <template #default="{ item, index }">
                   <span class="font-medium text-color text-sm truncate block">
@@ -627,7 +632,7 @@
                     class="w-full mt-1"
                     size="small"
                     :placeholder="$t('agent.editor.workflows.descriptionPlaceholder')"
-                    :disabled="!canEdit"
+                    :disabled="!canEditDefinition"
                   />
                 </template>
               </CFormItemList>
@@ -755,9 +760,13 @@
       {{ $t('general.editor.readOnly') }}
     </Message>
 
+    <Message v-if="canEdit && isSystem" severity="info" :closable="false">
+      {{ $t('agent.editor.builtIn') }}
+    </Message>
+
     <CEditorActions :back-to="true" @back="goBack({ name: 'agentic' })">
       <CInputDelete
-        v-if="!isCreate && agent.canDeleteAgent"
+        v-if="!isCreate && agent.canDeleteAgent && !isSystem"
         :label="$t('general.label.delete')"
         :message="$t('agent.list.delete')"
         :header="agent?.meta?.short || agent?.handle || $t('general.label.delete')"
@@ -779,7 +788,7 @@
 import { computed, inject, nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import { useAgentStore } from '@planetcrust/human-vue'
+import { useAgentStore, useAgentScreen } from '@planetcrust/human-vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useModuleStore, useHistoryBack, useDraftGuard } from '@planetcrust/human-vue'
 import { system } from '@planetcrust/human-js'
@@ -838,6 +847,22 @@ const moduleStore = useModuleStore()
 const loading = ref(false)
 const saving = ref(false)
 const agent = ref(null)
+
+// What the Assistant sees of the agent being edited.
+useAgentScreen(() => {
+  const a = agent.value
+  if (!a) return null
+  return {
+    kind: 'agent',
+    agentID: a.agentID && a.agentID !== '0' ? a.agentID : undefined,
+    handle: a.handle || undefined,
+    name: a.meta?.short || undefined,
+    status: a.status || undefined,
+    model: a.execution?.model?.model || undefined,
+    tools: (a.access?.tools || []).map(t => t.name || `${t.group}:${t.maxRisk || 'read'}`),
+    builtIn: !!a.meta?.system || undefined,
+  }
+})
 const { capture, markSaved } = useDraftGuard({
   draft: agent,
   busy: () => saving.value,
@@ -877,6 +902,11 @@ const isCreate = computed(() => !route.params.agentID)
 
 // Whether the backend would accept a write to this agent at all.
 const canEdit = computed(() => isCreate.value || !!agent.value?.canUpdateAgent)
+
+// A shipped agent is the release's: an admin may switch it off and choose who
+// sees it, and nothing else.
+const isSystem = computed(() => !!agent.value?.meta?.system)
+const canEditDefinition = computed(() => canEdit.value && !isSystem.value)
 
 // How hard a reasoning model works; unset leaves the model's default.
 const effortOptions = computed(() =>
@@ -1090,6 +1120,7 @@ const resolver = ref(({ values }) => {
   }
   // Provider/model selects are severed from form binding (novalidate), so
   // their values come from the agent itself, not from form values.
+  if (isSystem.value) return { errors }
   const { model } = agent.value?.execution?.model || {}
   if (!effectiveProviderID.value) {
     errors.llmProvider = [{ message: t('agent.editor.provider.required') }]

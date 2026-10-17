@@ -27,6 +27,7 @@ lives in `useAgentChatStore`; these components are the shared view over it.
   failed, waiting) and `streaming`; links to this app's screens open in place.
 - `CConversationTabs.vue` — multi-conversation tab strip.
 - `translations.ts` — `AgentChatTranslations` contract + `makeAgentChatTranslations(t, prefix)`.
+- `sidebarAgents.ts` — which agents the drawer offers: switched on, and listing one of the person's roles; a shipped agent (`meta.system`) listing none is for everyone signed in. With one agent the header shows its name instead of a picker.
 
 ## Contracts consumers rely on
 

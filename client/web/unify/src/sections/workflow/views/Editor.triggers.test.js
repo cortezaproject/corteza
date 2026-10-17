@@ -8,6 +8,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 vi.mock('@planetcrust/human-vue', () => ({
   useRBACStore: () => ({ can: () => true }),
   useUnsavedGuard: () => {},
+  useAgentScreen: () => {},
   useWorkflowStore: () => ({ updateInList: vi.fn(), removeFromList: vi.fn() }),
 }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: k => k }) }))

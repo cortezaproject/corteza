@@ -44,6 +44,7 @@ memberships, avatar, external auth links, and lifecycle.
   information panel, `passwordFooter` under the multi-factor authentication
   panel's toggles (raised by `UserSecurity` as `script`); both edit only, and a click
   dispatches the script on `$ScriptBus` with the user as the event's subject.
+- Describes the user to the Assistant while open (`useAgentScreen`), so "this" in a question means it.
 
 ## Routes
 

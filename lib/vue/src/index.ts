@@ -88,6 +88,8 @@ export {
   useSystemNotifications,
 } from './composables/useSystemNotifications'
 export { useAgentRouteContextProvider } from './composables/useAgentRouteContextProvider'
+export { useAgentScreen, agentScreen } from './composables/useAgentScreen'
+export type { ScreenDescription } from './composables/useAgentScreen'
 export { useUnsavedGuard } from './composables/useUnsavedGuard'
 export { useDraftGuard } from './composables/useDraftGuard'
 export { useHistoryBack } from './composables/useHistoryBack'

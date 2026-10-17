@@ -30,6 +30,7 @@ screen without saving round-trips elsewhere.
 - History view (edit mode): past `aiConversation`s, row click reopens one as a chat tab (deduped by ID).
 - Right: resizable, persisted chat column (`AiChat` + `CConversationTabs`, multi-conversation), placeholder in create mode; hidden on narrow viewports.
 - Unsaved-changes guard; delete gated by `canDeleteAgent`; create redirects to the edit route.
+- A shipped agent (`meta.system`) is read-only except Status and Agent Sidebar Roles: a note says so, Delete is hidden, and provider and model are not required (Human picks them). Describes the open agent to the Assistant (`useAgentScreen`).
 
 ## Access panel
 

@@ -127,6 +127,7 @@ import {
   components,
   providePermissions,
   useAgentRouteContextProvider,
+  agentScreen,
   useApplicationsStore,
   useNotificationsStore,
   useRBACStore,
@@ -227,6 +228,10 @@ const topbarSettings = computed(() => ({
 const baseAgentContext = useAgentRouteContextProvider(APP_KIND)
 const agentContextProvider = () => {
   const ctx = { ...baseAgentContext(), section: route.meta.section || '' }
+  // What the person is looking at: the screen's title, and whatever the open
+  // screens describe of themselves.
+  const open = agentScreen()
+  ctx.screen = { title: document.title, ...(open.length ? { open } : {}) }
   const enrich = activeSection.value?.agentContext
   return enrich ? enrich(ctx) : ctx
 }

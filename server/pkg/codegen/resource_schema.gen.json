@@ -700,7 +700,8 @@
   "meta": {
   "short": "string",
   "description": "string",
-  "sidebarRoles": "string"
+  "sidebarRoles": "string",
+  "system": "string"
 },
   "behavior": {
   "systemPrompt": "string",

@@ -4,8 +4,15 @@
     <div class="flex items-center gap-2 px-3 py-2 border-b border-surface shrink-0">
       <i class="pi pi-sparkles text-primary text-sm shrink-0" />
       <div class="flex-1 min-w-0">
+        <!-- One agent needs no picker: its name is the header. -->
+        <span
+          v-if="visibleAgents.length === 1"
+          class="font-semibold text-base text-color whitespace-normal break-words block"
+        >
+          {{ visibleAgents[0].meta?.short || visibleAgents[0].handle }}
+        </span>
         <Select
-          v-if="visibleAgents.length > 0"
+          v-else-if="visibleAgents.length > 1"
           v-model="agentStore.activeAgentID"
           :options="visibleAgents"
           optionLabel="meta.short"
@@ -186,6 +193,7 @@ import { postEventStream } from '@planetcrust/human-js'
 import { useAgentChatStore } from '../../stores/useAgentChatStore'
 import { useAgentTurn, type ToolEvent } from '../../composables/useAgentTurn'
 import CChatMessages from './CChatMessages.vue'
+import { sidebarAgents } from './sidebarAgents'
 import CConversationTabs from './CConversationTabs.vue'
 import type { AgentChatTranslations } from './translations'
 
@@ -260,14 +268,7 @@ async function fetchAvailableAgents() {
     const res = await $SystemAPI.agentList({ limit: 0 })
     const allAgents = res.set || []
 
-    // Sidebar mode — apply sidebarRoles gating before publishing to the store.
-    const userRoles = $Auth?.user?.roles || []
-    const configuredAgents = allAgents.filter((agent: any) => {
-      const sidebarRoles = agent.meta?.sidebarRoles || []
-      if (!Array.isArray(sidebarRoles) || sidebarRoles.length === 0) return false
-      return userRoles.includes('2') || sidebarRoles.some((r: string) => userRoles.includes(r))
-    })
-    agentStore.setAvailableAgents(configuredAgents)
+    agentStore.setAvailableAgents(sidebarAgents(allAgents, $Auth?.user?.roles || []))
   } catch {
     // silent
   }

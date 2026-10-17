@@ -16,6 +16,7 @@ import { inject, onMounted, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAgentChatStore } from '../../stores/useAgentChatStore'
 import { useRightSidebarStore } from '../../stores/useRightSidebarStore'
+import { sidebarAgents } from './sidebarAgents'
 
 const { t } = useI18n()
 const tooltipText = computed(() => t('agent.sidebar.title'))
@@ -31,16 +32,7 @@ onMounted(async () => {
   try {
     const res = await $SystemAPI.agentList({ limit: 0 })
     const allAgents = res.set || []
-    const userRoles = $Auth.user?.roles || []
-    const configuredAgents = allAgents.filter((agent: any) => {
-      const sidebarRoles = agent.meta?.sidebarRoles || []
-      if (!Array.isArray(sidebarRoles) || sidebarRoles.length === 0) return false
-
-      // Superadmin bypass (role ID 2) or explicit role check
-      return userRoles.includes('2') || sidebarRoles.some((r: string) => userRoles.includes(r))
-    })
-
-    agentStore.setAvailableAgents(configuredAgents)
+    agentStore.setAvailableAgents(sidebarAgents(allAgents, $Auth.user?.roles || []))
   } catch {
     // silent
   }

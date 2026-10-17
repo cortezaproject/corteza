@@ -30,6 +30,7 @@ consumes via a fixed contract; adding a section = drop a folder + register it in
 
 ## Map
 
+- `agent-screen.test.js` — every editor of something the Assistant works on registers a screen description.
 - `index.js` — section registry: ordered `sections` list, flattened `routes`, `sectionById()`.
 - `home`, `agentic`, `workflow`, `taq`, `admin`, `compose`, `chatbot`, `project`, `app`, `one` — the sections (order = app-list order). `project` is WIP in parts; its locked contracts live in `project/project.intent.md`. `app` is the per-application section (see `app/app.intent.md`). `one` ships switched off (see Access).
 

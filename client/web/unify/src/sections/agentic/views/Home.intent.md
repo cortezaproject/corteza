@@ -24,6 +24,7 @@ into the agent editor.
 - Row click opens the editor only when the row grants update or delete.
 - Create button gated by RBAC `agent.create`; wildcard permissions button (`corteza::system:agent/*`) gated by `grant`.
 - Per-row actions: permissions (per-agent resource), edit, duplicate (inactive copy with `_copy` handle and "(Copy)" name, then navigates to it), delete with confirm, or undelete for soft-deleted rows.
+- A shipped agent carries a square "Built in" type chip beside its name.
 
 ## Routes
 

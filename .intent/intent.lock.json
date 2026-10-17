@@ -167,9 +167,9 @@
       "t": "2026-10-12"
     },
     "client/web/unify/src/App.vue": {
-      "h": "d5ee061b1041",
+      "h": "5768f0d83ea2",
       "doc": "client/web/unify/src/App.intent.md",
-      "t": "2026-10-01"
+      "t": "2026-10-17"
     },
     "client/web/unify/src/config-check.js": {
       "h": "b8ddb8e7274a",
@@ -617,9 +617,9 @@
       "t": "2026-08-21"
     },
     "client/web/unify/src/sections/admin/views/system/Role/Editor.vue": {
-      "h": "23982c9133fc",
+      "h": "7aca7c455dff",
       "doc": "client/web/unify/src/sections/admin/views/system/Role/Editor.intent.md",
-      "t": "2026-10-13"
+      "t": "2026-10-17"
     },
     "client/web/unify/src/sections/admin/views/system/Role/List.vue": {
       "h": "55bf10f7b353",
@@ -662,9 +662,9 @@
       "t": "2026-10-13"
     },
     "client/web/unify/src/sections/admin/views/system/User/Editor.vue": {
-      "h": "dad6abe7df5f",
+      "h": "c440a70c1c59",
       "doc": "client/web/unify/src/sections/admin/views/system/User/Editor.intent.md",
-      "t": "2026-10-13"
+      "t": "2026-10-17"
     },
     "client/web/unify/src/sections/admin/views/system/User/List.vue": {
       "h": "49cc4135e2eb",
@@ -695,6 +695,11 @@
       "h": "797431e799aa",
       "doc": "client/web/unify/src/sections/admin/views/ui/Theming/Index.intent.md",
       "t": "2026-10-13"
+    },
+    "client/web/unify/src/sections/agent-screen.test.js": {
+      "h": "567d7bad8115",
+      "doc": "client/web/unify/src/sections/sections.intent.md",
+      "t": "2026-10-17"
     },
     "client/web/unify/src/sections/agentic/components/AgentToolDialog.test.ts": {
       "h": "0ee75895019f",
@@ -752,14 +757,14 @@
       "t": "2026-08-28"
     },
     "client/web/unify/src/sections/agentic/views/Editor.vue": {
-      "h": "545f7f9ac486",
+      "h": "717d8ef7d4c8",
       "doc": "client/web/unify/src/sections/agentic/views/Editor.intent.md",
       "t": "2026-10-17"
     },
     "client/web/unify/src/sections/agentic/views/Home.vue": {
-      "h": "f267e571a2b9",
+      "h": "a9ca6b5fef4c",
       "doc": "client/web/unify/src/sections/agentic/views/Home.intent.md",
-      "t": "2026-10-01"
+      "t": "2026-10-17"
     },
     "client/web/unify/src/sections/app/bridge.js": {
       "h": "162e2153e08d",
@@ -872,9 +877,9 @@
       "t": "2026-07-23"
     },
     "client/web/unify/src/sections/chatbot/views/Editor.vue": {
-      "h": "c70f061ab205",
+      "h": "8e8e42ed6036",
       "doc": "client/web/unify/src/sections/chatbot/views/Editor.intent.md",
-      "t": "2026-10-14"
+      "t": "2026-10-17"
     },
     "client/web/unify/src/sections/chatbot/views/Editor/General.vue": {
       "h": "1cded8857b08",
@@ -2152,9 +2157,9 @@
       "t": "2026-08-18"
     },
     "client/web/unify/src/sections/taq/views/Builder.vue": {
-      "h": "c4492e07b870",
+      "h": "a35b3799c190",
       "doc": "client/web/unify/src/sections/taq/views/Builder.intent.md",
-      "t": "2026-10-08"
+      "t": "2026-10-17"
     },
     "client/web/unify/src/sections/taq/views/List.vue": {
       "h": "59e27dce9976",
@@ -2427,9 +2432,9 @@
       "t": "2026-08-13"
     },
     "client/web/unify/src/sections/workflow/views/Editor.vue": {
-      "h": "350ad8c03f80",
+      "h": "9eb79ac006f9",
       "doc": "client/web/unify/src/sections/workflow/views/Editor.intent.md",
-      "t": "2026-08-13"
+      "t": "2026-10-17"
     },
     "client/web/unify/src/sections/workflow/views/Home.vue": {
       "h": "5b32ad4b56b2",
@@ -3372,7 +3377,7 @@
       "t": "2026-10-17"
     },
     "lib/vue/src/components/agent/CAgentChat.vue": {
-      "h": "d458e4c7688d",
+      "h": "5c988a53b2a0",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
       "t": "2026-10-17"
     },
@@ -3382,9 +3387,9 @@
       "t": "2026-08-13"
     },
     "lib/vue/src/components/agent/CAgentSidebarButton.vue": {
-      "h": "5f54012e592c",
+      "h": "d144c364bed5",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
-      "t": "2026-08-13"
+      "t": "2026-10-17"
     },
     "lib/vue/src/components/agent/CChatComposer.vue": {
       "h": "79617a3d06f7",
@@ -3405,6 +3410,16 @@
       "h": "e25e8f06e957",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
       "t": "2026-07-23"
+    },
+    "lib/vue/src/components/agent/sidebarAgents.test.ts": {
+      "h": "8857d2ea8b4b",
+      "doc": "lib/vue/src/components/agent/agent.intent.md",
+      "t": "2026-10-17"
+    },
+    "lib/vue/src/components/agent/sidebarAgents.ts": {
+      "h": "9df4709d22c1",
+      "doc": "lib/vue/src/components/agent/agent.intent.md",
+      "t": "2026-10-17"
     },
     "lib/vue/src/components/agent/translations.ts": {
       "h": "fc02120d3a61",
@@ -4351,6 +4366,16 @@
       "doc": "lib/vue/src/composables/composables.intent.md",
       "t": "2026-07-23"
     },
+    "lib/vue/src/composables/useAgentScreen.test.ts": {
+      "h": "d36a8613f351",
+      "doc": "lib/vue/src/composables/composables.intent.md",
+      "t": "2026-10-17"
+    },
+    "lib/vue/src/composables/useAgentScreen.ts": {
+      "h": "4d68d2d64c19",
+      "doc": "lib/vue/src/composables/composables.intent.md",
+      "t": "2026-10-17"
+    },
     "lib/vue/src/composables/useAgentTurn.test.ts": {
       "h": "a3b46d0ef846",
       "doc": "lib/vue/src/composables/composables.intent.md",
@@ -4587,9 +4612,9 @@
       "t": "2026-08-13"
     },
     "lib/vue/src/index.ts": {
-      "h": "2a7eca5bd2eb",
+      "h": "e6fae7f533a9",
       "doc": "lib/vue/vue.intent.md",
-      "t": "2026-10-07"
+      "t": "2026-10-17"
     },
     "lib/vue/src/libs/url.ts": {
       "h": "2ce73c48a4fa",

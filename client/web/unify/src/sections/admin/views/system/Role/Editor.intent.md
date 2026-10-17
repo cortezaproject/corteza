@@ -34,6 +34,7 @@ membership-based behavior, members, and lifecycle.
   slot `toolbar`, render as `CManualScriptButtons` in the top action row; a
   click dispatches the script on `$ScriptBus` with the role as the event's
   subject.
+- Describes the role to the Assistant while open (`useAgentScreen`), so "this" in a question means it.
 
 ## Routes
 

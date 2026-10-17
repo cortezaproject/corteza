@@ -52,7 +52,14 @@
 
       <template #body-name="{ data }">
         <div class="flex flex-col">
-          <span>{{ data.meta?.short || '-' }}</span>
+          <span class="flex items-center gap-2 flex-wrap">
+            {{ data.meta?.short || '-' }}
+            <CTypeChip
+              v-if="data.meta?.system"
+              icon="pi pi-box"
+              :label="$t('agent.list.builtIn')"
+            />
+          </span>
           <span
             v-if="data.meta?.description"
             class="text-xs text-muted-color whitespace-normal [overflow-wrap:anywhere] mr-10"
@@ -112,7 +119,8 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useAgentStore } from '@planetcrust/human-vue'
 
-const { CResourceList, CResourceStatusFilter, CRouterLinkButton, CViewContainer } = components
+const { CResourceList, CResourceStatusFilter, CRouterLinkButton, CTypeChip, CViewContainer } =
+  components
 
 const router = useRouter()
 const { t } = useI18n()

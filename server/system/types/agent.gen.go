@@ -42,6 +42,7 @@ type (
 		Short        string   `json:"short"`
 		Description  string   `json:"description,omitempty"`
 		SidebarRoles []string `json:"sidebarRoles,omitempty"`
+		System       string   `json:"system,omitempty"`
 	}
 
 	AgentBehavior struct {
@@ -247,6 +248,10 @@ func (r AgentMeta) Diff(cmp *AgentMeta) []*revisions.Change {
 
 	if !reflect.DeepEqual(r.SidebarRoles, cmp.SidebarRoles) {
 		out = append(out, &revisions.Change{Key: "sidebarRoles", Old: []any{cmp.SidebarRoles}, New: []any{r.SidebarRoles}})
+	}
+
+	if r.System != cmp.System {
+		out = append(out, &revisions.Change{Key: "system", Old: []any{cmp.System}, New: []any{r.System}})
 	}
 
 	return out

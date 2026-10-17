@@ -31,6 +31,7 @@ Sections use these instead of re-implementing per-app variants.
 ## Map
 
 - useAgentRouteContextProvider.ts — default route-snapshot context provider for CAgentSidebar; apps layer richer context on top.
+- useAgentScreen.ts — `useAgentScreen(describe)` registers what a mounted screen shows (kind, ID, name, small state) and `agentScreen()` reads every registration at question time; the shell sends it as context.screen.open.
 - useAgentTurn.ts — one agent turn for every chat: request assembly, the approval pause and resume, and — when the chat passes `stream` — text and tool calls as they happen, with `stop()` aborting the run (`onStopped`, not `onError`) and `onSettled` once the turn is over, however it ended.
 - useConfirmDelete.ts — standardized PrimeVue delete-confirmation dialog (labels, severities).
 - useFileUpload.ts — drag-and-drop + FormData upload, either through an API client's axios instance (auth + base URL) or by raw fetch against an endpoint URL + token. Both treat an `error` payload as a failure whatever the HTTP status, because the API reports one under 200; the raw path asks for JSON and falls back to reading a plain-text error's first line.

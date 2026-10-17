@@ -9,6 +9,7 @@ _agentDefs: {
 				{name: "Short", type:         "string", json: "short"},
 				{name: "Description", type:   "string", json: "description,omitempty"},
 				{name: "SidebarRoles", slice: true, type:     "string", json: "sidebarRoles,omitempty"},
+				{name: "System", type:        "string", json: "system,omitempty"},
 	]}
 
 	AgentBehavior: {name: "AgentBehavior", fields: [
@@ -207,6 +208,10 @@ agent: {
 		customBodyOps: ["lookup", "search", "create", "update"]
 
 		customFunctions: []
+
+		hooks: {
+			beforeDelete: true
+		}
 	}
 
 	refs: {

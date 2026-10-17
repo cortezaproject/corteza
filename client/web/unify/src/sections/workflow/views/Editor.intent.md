@@ -30,6 +30,7 @@ CRUD; the canvas/editing UX is delegated to `WorkflowEditor.vue` (see
   and triggers refetched. First save redirects to `workflow.edit`.
 - Unsaved-changes guard while dirty and not deleted; delete returns to the
   list, undelete restores in place.
+- Describes the workflow to the Assistant while open (`useAgentScreen`), so "this" in a question means it.
 
 ## Routes
 

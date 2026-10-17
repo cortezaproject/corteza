@@ -102,6 +102,7 @@ import {
   makeChatbotInboxTranslations,
   useHistoryBack,
   useDraftGuard,
+  useAgentScreen,
 } from '@planetcrust/human-vue'
 import { system } from '@planetcrust/human-js'
 import { computed, inject, onMounted, ref, watch } from 'vue'
@@ -139,6 +140,19 @@ const inboxTranslations = computed(() => makeChatbotInboxTranslations(t, 'chatbo
 const loading = ref(false)
 const saving = ref(false)
 const chatbot = ref(null)
+
+// What the Assistant sees of the chatbot being edited.
+useAgentScreen(() => {
+  const c = chatbot.value
+  if (!c) return null
+  return {
+    kind: 'chatbot',
+    chatbotID: c.chatbotID && c.chatbotID !== '0' ? c.chatbotID : undefined,
+    handle: c.handle || undefined,
+    name: c.name || undefined,
+    enabled: c.enabled,
+  }
+})
 const { capture, markSaved } = useDraftGuard({
   draft: chatbot,
   busy: () => saving.value,

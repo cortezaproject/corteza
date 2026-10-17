@@ -238,7 +238,13 @@ import { computed, inject, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { system } from '@planetcrust/human-js'
-import { components, resourceState, useDraftGuard, useUserStore } from '@planetcrust/human-vue'
+import {
+  components,
+  resourceState,
+  useDraftGuard,
+  useUserStore,
+  useAgentScreen,
+} from '@planetcrust/human-vue'
 import { useConfirm } from 'primevue/useconfirm'
 
 const {
@@ -278,6 +284,19 @@ const restoring = ref(false)
 const suspending = ref(false)
 const revoking = ref(false)
 const user = ref(null)
+
+// What the Assistant sees of the user being edited.
+useAgentScreen(() => {
+  const u = user.value
+  if (!u) return null
+  return {
+    kind: 'user',
+    userID: u.userID && u.userID !== '0' ? u.userID : undefined,
+    name: u.name || undefined,
+    email: u.email || undefined,
+    suspended: !!u.suspendedAt || undefined,
+  }
+})
 const { capture, markSaved } = useDraftGuard({
   draft: user,
   busy: () => saving.value || deleting.value,

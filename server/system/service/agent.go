@@ -69,6 +69,9 @@ func (svc *agent) onCreate(ctx context.Context, new *types.Agent) (err error) {
 		return
 	}
 
+	// Only the release makes an agent a shipped one.
+	new.Meta.System = ""
+
 	if new.Handle != "" && !handle.IsValid(new.Handle) {
 		return AgentErrInvalidHandle()
 	}
@@ -126,6 +129,30 @@ func validateAgent(res *types.Agent) error {
 }
 
 // agentAccessErr is an access-reference failure as invalid agent data.
+// lockedUpdate is what an update may change on a shipped agent: whether it is
+// on, and which roles see it. Everything else is the release's, and is put back
+// as it was.
+func lockedUpdate(res, upd *types.Agent) types.Agent {
+	out := *res
+	out.Meta.SidebarRoles = upd.Meta.SidebarRoles
+	out.Status = upd.Status
+	return out
+}
+
+// beforeDelete refuses to delete a shipped agent: the release brings it back on
+// the next boot, so the way to be rid of it is to switch it off.
+func (svc *agent) beforeDelete(_ context.Context, res *types.Agent) error {
+	if res.Meta.System != "" {
+		return errors.New(
+			errors.KindInvalidData,
+			"this agent ships with Human and cannot be deleted; switch it off instead",
+			errors.Meta("type", "systemAgent"),
+			errors.Meta("resource", "system:agent"),
+		)
+	}
+	return nil
+}
+
 func agentAccessErr(err error) error {
 	return errors.New(
 		errors.KindInvalidData,
@@ -142,6 +169,12 @@ func agentAccessErr(err error) error {
 func (svc *agent) onUpdate(ctx context.Context, s store.Storer, upd, res *types.Agent, aProps *agentActionProps, _ func() error, _ func() error) error {
 	if !svc.ac.CanUpdateAgent(ctx, upd) {
 		return AgentErrNotAllowedToUpdate()
+	}
+
+	if res.Meta.System != "" {
+		*upd = lockedUpdate(res, upd)
+	} else {
+		upd.Meta.System = ""
 	}
 
 	if err := validateAgent(upd); err != nil {

@@ -24,7 +24,7 @@ import { automation } from '@planetcrust/human-js'
 import { isEqual, pick, throttle } from 'lodash-es'
 
 let loadSeq = 0
-import { useRBACStore, useUnsavedGuard } from '@planetcrust/human-vue'
+import { useRBACStore, useUnsavedGuard, useAgentScreen } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -46,6 +46,20 @@ const processing = ref(true)
 const processingSave = ref(false)
 const processingDelete = ref(false)
 const workflow = ref({})
+
+// What the Assistant sees of this workflow while it is open.
+useAgentScreen(() => {
+  const wf = workflow.value
+  if (!wf) return null
+  return {
+    kind: 'workflow',
+    workflowID: wf.workflowID && wf.workflowID !== '0' ? wf.workflowID : undefined,
+    handle: wf.handle || undefined,
+    name: wf.meta?.name || undefined,
+    enabled: wf.enabled,
+    steps: Array.isArray(wf.steps) ? wf.steps.length : undefined,
+  }
+})
 const triggers = ref([])
 // Plain copies of the triggers as fetched; rendering attaches graph cells to them
 const storedTriggers = ref({})

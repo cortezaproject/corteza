@@ -490,7 +490,7 @@ import '@vue-flow/core/dist/theme-default.css'
 
 import { useFlowEditor } from '@/sections/taq/composables/useFlowEditor'
 import { isEdgeTraversed as edgeTraversed, traceFrameFor } from '@/sections/taq/utils/trace-path'
-import { useAutomationStore, useRBACStore } from '@planetcrust/human-vue'
+import { useAutomationStore, useRBACStore, useAgentScreen } from '@planetcrust/human-vue'
 import { components } from '@planetcrust/human-vue'
 
 const { CToolbar, CInputUser } = components
@@ -537,6 +537,20 @@ const router = useRouter()
 const store = useAutomationStore()
 const $AutomationAPI = inject('$AutomationAPI')
 const editor = useFlowEditor()
+
+// What the Assistant sees of this TAQ while it is open.
+useAgentScreen(() => ({
+  kind: 'taq',
+  taqID: editor.automationId.value || undefined,
+  handle: editor.automation.value?.handle || undefined,
+  name: editor.name.value || undefined,
+  enabled: editor.enabled.value,
+  project: editor.projectName.value || undefined,
+  readOnly: editor.readOnly.value || undefined,
+  unsavedChanges: editor.isDirty.value || undefined,
+  steps: editor.nodes.value.slice(0, 40).map(n => n.data?.label || n.type),
+  selectedStep: selectedNode.value?.data?.label || undefined,
+}))
 const { confirmDelete } = useConfirmDelete()
 const rightSidebarStore = useRightSidebarStore()
 const { t } = useI18n()
