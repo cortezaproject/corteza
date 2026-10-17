@@ -604,7 +604,7 @@ func (r *runtime) runExecutionLoop(
 				break
 			}
 
-			if needsCompaction(caps, llmResp.Usage) {
+			if needsCompaction(caps, llmResp.Usage, conversation.Messages) {
 				r.compactConversation(ctx, conversation, toolset, config, &usage, tc)
 				activatedSkills = skillsIn(conversation.Messages)
 			}
@@ -655,7 +655,7 @@ func (r *runtime) runExecutionLoop(
 
 			// Compacted after the answer, so the next turn starts within the
 			// model's window.
-			if needsCompaction(caps, llmResp.Usage) {
+			if needsCompaction(caps, llmResp.Usage, conversation.Messages) {
 				r.compactConversation(ctx, conversation, toolset, config, &usage, tc)
 				activatedSkills = skillsIn(conversation.Messages)
 			}

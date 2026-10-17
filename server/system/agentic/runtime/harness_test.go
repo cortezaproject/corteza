@@ -374,7 +374,12 @@ func TestRun_KeepsAndReturnsTheReasoning(t *testing.T) {
 // stored at the end, every later request starts from it, and a skill attached
 // before it is attached again when next needed.
 func TestRun_CompactsNearTheWindow(t *testing.T) {
-	store := &historyStore{}
+	// An earlier turn, so there is conversation enough to summarise.
+	store := &historyStore{conv: &types.AiConversation{ID: 9, Messages: types.AiConversationMessages{
+		{Role: "context", Content: "Current date and time: Friday."},
+		{Role: "user", Content: "hello"},
+		{Role: "assistant", Content: "Hi."},
+	}}}
 	llm := &mockLLM{
 		caps: Capabilities{ContextWindow: 1000},
 		responses: []LLMResponse{
@@ -389,7 +394,7 @@ func TestRun_CompactsNearTheWindow(t *testing.T) {
 		"test_tool": {{Name: "demo_skill", Triggers: []string{"test_tool"}, Body: "DEMO_SKILL_BODY_MARKER"}},
 	}})
 
-	resp, err := rt.Run(testCtx(), &AgentRequest{AgentID: 42, Input: "do X"})
+	resp, err := rt.Run(testCtx(), &AgentRequest{AgentID: 42, ConversationID: 9, Input: "do X"})
 	require.NoError(t, err)
 	assert.Equal(t, "done", resp.Output)
 
@@ -412,10 +417,25 @@ func TestRun_CompactsNearTheWindow(t *testing.T) {
 
 // A provider that compacts by itself is left to it.
 func TestNeedsCompaction(t *testing.T) {
-	assert.True(t, needsCompaction(Capabilities{ContextWindow: 1000}, Usage{InputTokens: 800}))
-	assert.False(t, needsCompaction(Capabilities{ContextWindow: 1000}, Usage{InputTokens: 700}))
-	assert.False(t, needsCompaction(Capabilities{ContextWindow: 1000, NativeCompaction: true}, Usage{InputTokens: 990}))
-	assert.False(t, needsCompaction(Capabilities{}, Usage{InputTokens: 1 << 30}), "an unknown window is never compacted against")
+	msgs := func(n int, lead ...types.AiConversationMessage) []types.AiConversationMessage {
+		out := append([]types.AiConversationMessage(nil), lead...)
+		for i := 0; i < n; i++ {
+			out = append(out, types.AiConversationMessage{Role: "user", Content: "x"})
+		}
+		return out
+	}
+	long := msgs(8)
+	assert.True(t, needsCompaction(Capabilities{ContextWindow: 1000}, Usage{InputTokens: 800}, long))
+	assert.False(t, needsCompaction(Capabilities{ContextWindow: 1000}, Usage{InputTokens: 700}, long))
+	assert.False(t, needsCompaction(Capabilities{ContextWindow: 1000, NativeCompaction: true}, Usage{InputTokens: 990}, long))
+	assert.False(t, needsCompaction(Capabilities{}, Usage{InputTokens: 1 << 30}, long), "an unknown window is never compacted against")
+
+	// When the fixed part of a request fills the window, a fresh summary is not
+	// summarised again at once.
+	summary := types.AiConversationMessage{Role: roleSummary, Content: "s"}
+	assert.False(t, needsCompaction(Capabilities{ContextWindow: 1000}, Usage{InputTokens: 900}, msgs(2, summary)))
+	assert.True(t, needsCompaction(Capabilities{ContextWindow: 1000}, Usage{InputTokens: 900}, msgs(6, summary)))
+	assert.False(t, needsCompaction(Capabilities{ContextWindow: 1000}, Usage{InputTokens: 900}, msgs(3)), "too little to summarise")
 }
 
 // A caller watching the run hears each tool call start and end, and a call

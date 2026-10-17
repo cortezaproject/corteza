@@ -32,12 +32,25 @@ func sinceSummary(history []types.AiConversationMessage) []types.AiConversationM
 	return history
 }
 
+// compactAfter is how many messages must follow the latest summary before
+// another is worth writing. A request also carries the system prompt, tools and
+// skills, which no summary shrinks; without this, a model whose window that
+// fixed part nearly fills would be summarised after every step.
+const compactAfter = 6
+
 // needsCompaction reports whether the last request came close enough to the
-// model's window that the next one might not fit. A provider that compacts by
-// itself never needs it.
-func needsCompaction(caps Capabilities, last Usage) bool {
-	return !caps.NativeCompaction && caps.ContextWindow > 0 &&
-		float64(last.InputTokens) > compactAt*float64(caps.ContextWindow)
+// model's window that the next one might not fit, and there is conversation
+// enough to summarise. A provider that compacts by itself never needs it.
+func needsCompaction(caps Capabilities, last Usage, history []types.AiConversationMessage) bool {
+	if caps.NativeCompaction || caps.ContextWindow <= 0 ||
+		float64(last.InputTokens) <= compactAt*float64(caps.ContextWindow) {
+		return false
+	}
+	since := sinceSummary(history)
+	if len(since) > 0 && since[0].Role == roleSummary {
+		return len(since)-1 >= compactAfter
+	}
+	return len(since) >= compactAfter
 }
 
 // compact asks the model to summarise the conversation and stores the summary
