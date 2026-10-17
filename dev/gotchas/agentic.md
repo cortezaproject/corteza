@@ -28,7 +28,7 @@ A new turn appends a `context` message (current time, plus the scoped, sanitized
 
 ## The Human Assistant is provisioned on every boot
 
-`systemagents.Provision` (called from `service.Initialize` after roles) upserts the catalogue by handle (`human_assistant`, project 0), rewriting prompt, tools and `meta.system` but keeping `status` and `meta.sidebarRoles`. It grants the authenticated role `read` on it and `ai-conversation.create` only where that role has no rule for them, so an admin's deny stands. The service refuses edits other than status and roles, and deletion (`beforeDelete`). In the drawer a shipped agent with no roles is for everyone signed in (`sidebarAgents.ts`).
+`systemagents.Provision` (called from `service.Initialize` after roles) upserts the catalogue by handle (`human_assistant`, project 0), rewriting prompt, tools and `meta.system` but keeping `status`, `meta.sidebarRoles` and `execution.model`; an unchanged one is not rewritten. Only when it creates the agent does it grant the authenticated role `read` on it and `ai-conversation.create` (where no rule exists), so later revokes stand. A global agent of someone else's with the same handle is left alone and the boot logs an error. The service refuses edits other than status, roles and execution.model, and deletion (`beforeDelete`). In the drawer a shipped agent with no roles is for everyone signed in (`sidebarAgents.ts`).
 
 ## Screens describe themselves to the Assistant
 
