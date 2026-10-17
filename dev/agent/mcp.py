@@ -70,9 +70,11 @@ def post(body, sid=None):
     # as an HTTPError traceback with nothing on stdout, so every caller parsing
     # stdout dies with "Expecting value: line 1 column 1" — a message about the
     # parser rather than about the server being mid-restart.
+    # An agent run is one call and can take minutes; the server stops a run
+    # whose caller has gone, so the wait covers the longest of them.
     for attempt in range(2):
         try:
-            with urllib.request.urlopen(req, timeout=60) as r:
+            with urllib.request.urlopen(req, timeout=300) as r:
                 raw = r.read().decode()
                 new_sid = r.headers.get("Mcp-Session-Id")
             break
