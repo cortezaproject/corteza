@@ -339,6 +339,16 @@ func (ts *toolSet) repair(calls []ToolCall) []ToolCall {
 	return out
 }
 
+// missing is what a call leaves out of the arguments its tool requires; ""
+// for a tool with no schema here.
+func (ts *toolSet) missing(name string, provided, sent map[string]any) string {
+	t, ok := ts.all[name]
+	if !ok || t.InputSchema == nil {
+		return ""
+	}
+	return missingArgs(name, provided, sent, t.InputSchema)
+}
+
 // title is the name a person would recognise a tool by.
 func (ts *toolSet) title(name string) string {
 	return ts.all[name].Title

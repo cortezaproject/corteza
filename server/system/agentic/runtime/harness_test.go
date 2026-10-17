@@ -608,3 +608,47 @@ func TestRun_EmptyReplyIsAskedAgainNotKept(t *testing.T) {
 		}
 	}
 }
+
+// A call that leaves out a required argument goes back to the model with what
+// the tool takes, and nobody is asked to approve it: approving it would only
+// have bought a failure. The corrected call is the one put to the person.
+func TestRun_MalformedCallIsNotPutToApproval(t *testing.T) {
+	agent := activeAgent()
+	agent.Access.Tools = append(agent.Access.Tools, types.AgentAccessTool{Name: "record_create", Permission: "ask"})
+	schema := map[string]any{
+		"type":       "object",
+		"properties": map[string]any{"module": map[string]any{"type": "string"}, "values": map[string]any{"type": "string"}},
+		"required":   []any{"module", "values"},
+	}
+	mcp := &mockMCP{tools: []Tool{{Name: "record_create", InputSchema: schema}}, result: "ok"}
+	llm := &mockLLM{responses: []LLMResponse{
+		{ToolCalls: []ToolCall{{ID: "1", Name: "record_create", Args: map[string]any{"module": "ticket", "records": []any{}}}}},
+		{ToolCalls: []ToolCall{{ID: "2", Name: "record_create", Args: map[string]any{"module": "ticket", "values": `{"title":"x"}`}}}},
+	}}
+	store := &historyStore{}
+	rt := newRuntimeWithStore(&mockRegistry{agent: agent}, llm, mcp, store)
+
+	resp, err := rt.Run(testCtx(), &AgentRequest{AgentID: 42, Input: "add a ticket"})
+	require.NoError(t, err)
+	require.Equal(t, StatusAwaitingApproval, resp.Status)
+	assert.Equal(t, "ticket", resp.PendingApproval.Args["module"])
+	assert.Equal(t, `{"title":"x"}`, resp.PendingApproval.Args["values"], "the approval is for the corrected call")
+
+	assert.Equal(t,
+		`Not run: record_create requires "values", which the call left out. It takes no "records". Its arguments are module, values. Call it again with them.`,
+		resp.ToolCalls[0].Error)
+	assert.False(t, resp.ToolCalls[0].Waiting)
+	assert.Empty(t, mcp.executed)
+}
+
+// An argument the grant fills in is not missing.
+func TestMissingArgs(t *testing.T) {
+	schema := map[string]any{"properties": map[string]any{"a": map[string]any{}}, "required": []string{"a"}}
+	assert.Empty(t, missingArgs("t", map[string]any{"a": "x"}, map[string]any{}, schema))
+	assert.Contains(t, missingArgs("t", map[string]any{"a": nil}, map[string]any{}, schema), `requires "a"`)
+	assert.Empty(t, missingArgs("t", map[string]any{}, map[string]any{}, map[string]any{}), "a schema requiring nothing")
+
+	// Only what the model sent is named as unknown, not what the runtime added.
+	got := missingArgs("t", map[string]any{"namespaceID": "1", "b": 2}, map[string]any{"b": 2}, schema)
+	assert.Equal(t, `Not run: t requires "a", which the call left out. It takes no "b". Its arguments are a. Call it again with them.`, got)
+}

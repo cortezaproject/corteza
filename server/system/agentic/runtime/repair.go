@@ -2,6 +2,8 @@ package runtime
 
 import (
 	"encoding/json"
+	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -20,12 +22,8 @@ func repairToolArgs(args map[string]any, schema map[string]any) map[string]any {
 		return args
 	}
 	required := map[string]bool{}
-	if req, ok := schema["required"].([]any); ok {
-		for _, r := range req {
-			if s, ok := r.(string); ok {
-				required[s] = true
-			}
-		}
+	for _, r := range requiredOf(schema) {
+		required[r] = true
 	}
 
 	out := make(map[string]any, len(args))
@@ -111,4 +109,58 @@ func schemaType(schema map[string]any) string {
 		}
 	}
 	return ""
+}
+
+// requiredOf lists the arguments a schema requires, whether it was decoded
+// from JSON or built in Go.
+func requiredOf(schema map[string]any) []string {
+	switch req := schema["required"].(type) {
+	case []string:
+		return req
+	case []any:
+		out := make([]string, 0, len(req))
+		for _, r := range req {
+			if s, ok := r.(string); ok {
+				out = append(out, s)
+			}
+		}
+		return out
+	}
+	return nil
+}
+
+// missingArgs says which required arguments a call leaves out of what it
+// will run with (provided), naming any the model sent that the tool does not
+// take and the ones it does; "" when none are missing.
+func missingArgs(name string, provided, sent map[string]any, schema map[string]any) string {
+	var missing []string
+	for _, r := range requiredOf(schema) {
+		if v, ok := provided[r]; !ok || v == nil {
+			missing = append(missing, fmt.Sprintf("%q", r))
+		}
+	}
+	if len(missing) == 0 {
+		return ""
+	}
+	slices.Sort(missing)
+
+	props, _ := schema["properties"].(map[string]any)
+	takes := make([]string, 0, len(props))
+	for k := range props {
+		takes = append(takes, k)
+	}
+	slices.Sort(takes)
+	var unknown []string
+	for k := range sent {
+		if _, ok := props[k]; !ok {
+			unknown = append(unknown, fmt.Sprintf("%q", k))
+		}
+	}
+	slices.Sort(unknown)
+
+	msg := fmt.Sprintf("Not run: %s requires %s, which the call left out.", name, strings.Join(missing, ", "))
+	if len(unknown) > 0 {
+		msg += fmt.Sprintf(" It takes no %s.", strings.Join(unknown, ", "))
+	}
+	return msg + fmt.Sprintf(" Its arguments are %s. Call it again with them.", strings.Join(takes, ", "))
 }

@@ -1108,6 +1108,21 @@ func (r *runtime) executeTools(ctx context.Context, agent *types.Agent, calls []
 			Details:        map[string]any{"tool": call.Name, "args": decision.SanitizedArgs},
 		})
 
+		// A call that leaves out a required argument goes back to the model
+		// before anyone is asked to approve it: it could only fail. Arguments
+		// the grant fills in count; an automation's pinned inputs are checked
+		// by the automation.
+		if _, isAutomation := dynamicAutomationRef(call.Name); !isAutomation {
+			if errMsg := toolset.missing(call.Name, decision.SanitizedArgs, call.Args); errMsg != "" {
+				infos = append(infos, ToolCallInfo{Tool: call.Name, Args: call.Args, Error: errMsg})
+				messages = append(messages, types.AiConversationMessage{
+					Role:        "tool",
+					ToolResults: []types.AiConversationToolResult{{CallID: call.ID, Data: errMsg, Error: errMsg}},
+				})
+				continue
+			}
+		}
+
 		// A tool the operator marked "ask" runs only once the user has said so.
 		// Stopping here rather than refusing is the whole point: the run is
 		// resumable, and the caller re-sends with the tool approved.
