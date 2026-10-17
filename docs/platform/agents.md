@@ -39,9 +39,10 @@ agent, chatbot, project, user or role — so "this" means what the person is
 looking at.
 
 The Human Assistant is updated with each release and cannot be edited or
-deleted. An admin can switch it off with **Status**, and choose who sees it with
-**Agent Sidebar Roles**: with no roles listed, everyone signed in does. To
-change what it does, create your own agent.
+deleted. An admin can switch it off with **Status**, choose who sees it with
+**Agent Sidebar Roles** (with no roles listed, everyone signed in does), and
+pick the **LLM Provider**, **Model** and **Effort** it runs with — needed when
+there is more than one provider. To change what it does, create your own agent.
 
 ## The agent editor
 
