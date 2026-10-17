@@ -57,3 +57,7 @@ No `invocation` object: sidebar visibility follows `meta.sidebarRoles` (a chat b
 ## A project session renames the tools it shows
 
 In a project session every description, `human_tool_load`/`human_tool_search` result, skill body and hint names the `system_project_*` tool instead of the generic one (`Registry.SetGroupToolNames`); data in results is never rewritten. Write descriptions with generic names and check with `mcp.py --group project schema <tool>`. Skills (`system/agentic/skills/library/*.md`) have strict frontmatter checked by `server/tests/mcp`.
+
+## A tool call's args carry the IDs the policy check resolved
+
+In `executeTools`, `policy.MapValues(call.Args)` is the same map, not a copy, so the `namespaceID`/`moduleID` the compose check resolves land in `call.Args` — and in `ToolCallInfo.Args`, the pending approval's args and the exec response's `toolCalls`. Something that needs what the model itself sent reads the `sent` clone taken before the check.
