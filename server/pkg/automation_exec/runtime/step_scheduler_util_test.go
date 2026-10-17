@@ -3,11 +3,13 @@ package runtime
 import (
 	"context"
 	"fmt"
+	"testing"
 
 	"github.com/crusttech/human/server/pkg/automation_exec/types"
 	"github.com/crusttech/human/server/pkg/cli"
 	"github.com/crusttech/human/server/pkg/expr"
 	"github.com/crusttech/human/server/pkg/id"
+	"github.com/stretchr/testify/require"
 )
 
 func init() {
@@ -80,4 +82,16 @@ func (m *mockGatewayHandler) Select(_ context.Context, _ map[string]*expr.Vars) 
 
 func (m *mockGatewayHandler) ExecN(_ context.Context, _ *types.ExecRequest) (types.ExecResponse, error) {
 	return nil, nil
+}
+
+// TL;DR: Frames are numbered by a counter, not by an ID from the generator each.
+// Example: a loop over 20,000 records no longer drains the server's ID generator.
+func TestFrameIDs_AreCounted(t *testing.T) {
+	prev := nextFrameNumber()
+	for i := 0; i < 1000; i++ {
+		next := nextFrameNumber()
+		require.Equal(t, prev+1, next, "consecutive frames take consecutive numbers")
+		prev = next
+	}
+	require.True(t, nextFrameID().Equal(id.MustNumID(prev+1)))
 }

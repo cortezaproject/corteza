@@ -3,6 +3,8 @@ package runtime
 import (
 	"context"
 	"fmt"
+	"sync"
+	"sync/atomic"
 
 	"github.com/crusttech/human/server/pkg/automation_exec/types"
 	"github.com/crusttech/human/server/pkg/expr"
@@ -10,6 +12,15 @@ import (
 )
 
 var (
+	// Frames are numbered by a counter that starts at a generator ID
+	//
+	// Every step, loop pass and branch is a frame, and the ID generator issues
+	// a limited number of IDs per 10 ms: a long loop drew them down and held
+	// back every other ID the server needed. Frames live in the execution's
+	// trace only; starting from a fresh ID keeps them unique after a restart.
+	frameIDs     atomic.Uint64
+	frameIDsInit sync.Once
+
 	ErrNoMoreSteps    = fmt.Errorf("scheduler: no runnable steps")
 	ErrStepNotFound   = fmt.Errorf("scheduler: step not found")
 	ErrOutputNotFound = fmt.Errorf("scheduler: output not found")
@@ -98,7 +109,7 @@ func (ss *scheduler) Next(ctx context.Context, globalVars *expr.Vars, entryPoint
 		current := ss.stack[len(ss.stack)-1]
 
 		if current.id.IsZero() {
-			current.id = id.MustNumID(id.Next())
+			current.id = nextFrameID()
 		}
 
 		switch current.typ {
@@ -241,7 +252,7 @@ func (ss *scheduler) OnStepComplete(ctx context.Context, stepID id.ID) error {
 
 		ss.stack = append(ss.stack, &frame{
 			typ:         frameTypeIterator,
-			id:          id.MustNumID(id.Next()),
+			id:          nextFrameID(),
 			parentID:    parentID,
 			stepID:      stepID,
 			step:        step,
@@ -264,7 +275,7 @@ func (ss *scheduler) OnStepComplete(ctx context.Context, stepID id.ID) error {
 
 		ss.stack = append(ss.stack, &frame{
 			typ:      frameTypeGateway,
-			id:       id.MustNumID(id.Next()),
+			id:       nextFrameID(),
 			parentID: parentID,
 			stepID:   stepID,
 			step:     step,
@@ -325,7 +336,7 @@ func (ss *scheduler) handleIterator(ctx context.Context, f *frame, globalVars *e
 			exitStep := &f.step.Children[1]
 			ss.stack = append(ss.stack, &frame{
 				typ:      frameTypeStep,
-				id:       id.MustNumID(id.Next()),
+				id:       nextFrameID(),
 				parentID: f.parentID, // sibling of iterator
 				stepID:   exitStep.ID,
 				step:     exitStep,
@@ -364,7 +375,7 @@ func (ss *scheduler) handleIterator(ctx context.Context, f *frame, globalVars *e
 
 	ss.stack = append(ss.stack, &frame{
 		typ:      frameTypeStep,
-		id:       id.MustNumID(id.Next()),
+		id:       nextFrameID(),
 		parentID: f.id,
 		stepID:   bodyStep.ID,
 		step:     bodyStep,
@@ -417,12 +428,12 @@ func (ss *scheduler) handleGateway(ctx context.Context, f *frame, globalVars *ex
 		nextStep := &f.step.Children[idx]
 		bid := f.branchID
 		if len(indices) > 1 {
-			bid = id.MustNumID(id.Next())
+			bid = nextFrameID()
 			ss.activeBranches[bid] = true
 		}
 		ss.stack = append(ss.stack, &frame{
 			typ:      frameTypeStep,
-			id:       id.MustNumID(id.Next()),
+			id:       nextFrameID(),
 			parentID: f.id,
 			stepID:   nextStep.ID,
 			step:     nextStep,
@@ -441,7 +452,7 @@ func (ss *scheduler) pushChildren(step *types.Step, parentID, branchID id.ID) {
 		child := &step.Children[0]
 		ss.stack = append(ss.stack, &frame{
 			typ:              frameTypeStep,
-			id:               id.MustNumID(id.Next()),
+			id:               nextFrameID(),
 			parentID:         parentID,
 			stepID:           child.ID,
 			step:             child,
@@ -457,12 +468,12 @@ func (ss *scheduler) pushChildren(step *types.Step, parentID, branchID id.ID) {
 
 	for i := len(step.Children) - 1; i >= 0; i-- {
 		child := &step.Children[i]
-		bid := id.MustNumID(id.Next())
+		bid := nextFrameID()
 		ss.activeBranches[bid] = true
 
 		ss.stack = append(ss.stack, &frame{
 			typ:              frameTypeStep,
-			id:               id.MustNumID(id.Next()),
+			id:               nextFrameID(),
 			parentID:         parentID,
 			stepID:           child.ID,
 			step:             child,
@@ -542,12 +553,12 @@ func (ss *scheduler) PushCatch(catchStepID id.ID, errVars map[string]expr.TypedV
 		return ErrStepNotFound
 	}
 
-	bid := id.MustNumID(id.Next())
+	bid := nextFrameID()
 	ss.activeBranches[bid] = true
 
 	ss.stack = append(ss.stack, &frame{
 		typ:      frameTypeStep,
-		id:       id.MustNumID(id.Next()),
+		id:       nextFrameID(),
 		stepID:   catchStepID,
 		step:     step,
 		handle:   step.Handle,
@@ -582,12 +593,12 @@ func (ss *scheduler) init(exe types.Executable) *scheduler {
 	for i := range exe.Steps {
 		step := &exe.Steps[i]
 		if len(step.Parents) == 0 {
-			bid := id.MustNumID(id.Next())
+			bid := nextFrameID()
 			ss.activeBranches[bid] = true
 
 			ss.stack = append(ss.stack, &frame{
 				typ:              frameTypeStep,
-				id:               id.MustNumID(id.Next()),
+				id:               nextFrameID(),
 				stepID:           step.ID,
 				step:             step,
 				handle:           step.Handle,
@@ -598,4 +609,13 @@ func (ss *scheduler) init(exe types.Executable) *scheduler {
 	}
 
 	return ss
+}
+
+func nextFrameID() id.ID {
+	return id.MustNumID(nextFrameNumber())
+}
+
+func nextFrameNumber() uint64 {
+	frameIDsInit.Do(func() { frameIDs.Store(id.Next()) })
+	return frameIDs.Add(1)
 }
