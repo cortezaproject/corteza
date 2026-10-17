@@ -258,7 +258,7 @@ func (h *recordHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (*m
 	if err != nil {
 		return nil, err
 	}
-	if err = checkSelectValues(mod, "record list", query); err != nil {
+	if err = checkFilterValues(mod, "record list", query); err != nil {
 		return nil, err
 	}
 
@@ -380,7 +380,7 @@ func (h *recordHandler) report(ctx context.Context, req mcp.CallToolRequest) (*m
 	if err != nil {
 		return nil, err
 	}
-	if err = checkSelectValues(mod, "record report", query); err != nil {
+	if err = checkFilterValues(mod, "record report", query); err != nil {
 		return nil, err
 	}
 

@@ -511,7 +511,7 @@ func checkChartModules(ctx context.Context, namespaceID uint64, reports []*cmpTy
 			)
 		}
 
-		if err = checkSelectValues(mod, fmt.Sprintf("report %d", i+1), r.Filter); err != nil {
+		if err = checkFilterValues(mod, fmt.Sprintf("report %d", i+1), r.Filter); err != nil {
 			return err
 		}
 

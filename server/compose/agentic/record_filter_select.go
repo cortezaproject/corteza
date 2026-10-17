@@ -20,8 +20,8 @@ import (
 // is not meant to be one of the declared values.
 var selectTerm = regexp.MustCompile(`(^|[^A-Za-z0-9_.])([A-Za-z_][A-Za-z0-9_]*)\s*(=|!=|<>)\s*'((?:[^'\\]|\\.)*)'`)
 
-// checkSelectValues refuses a comparison against a value a Select field does
-// not declare.
+// checkFilterValues refuses a comparison against a value a Select field does
+// not declare, and a Record or User field compared to anything but an ID.
 //
 // A Select stores the value and shows the text, and they differ by design —
 // `{"value":"offer","text":"Offer"}`. Filtering on the label is therefore the
@@ -36,7 +36,7 @@ var selectTerm = regexp.MustCompile(`(^|[^A-Za-z0-9_.])([A-Za-z_][A-Za-z0-9_]*)\
 // would guess, and guessing is what produced the wrong answer in the first
 // place. The shape of the refusal follows fieldNameError: say what failed, name
 // the legal values, and point at the near match.
-func checkSelectValues(mod *cmpTypes.Module, subject, expr string) error {
+func checkFilterValues(mod *cmpTypes.Module, subject, expr string) error {
 	if mod == nil || !strings.Contains(expr, "'") {
 		return nil
 	}
@@ -55,7 +55,20 @@ func checkSelectValues(mod *cmpTypes.Module, subject, expr string) error {
 		)
 
 		f := mod.Fields.FindByName(field)
-		if f == nil || f.Kind != "Select" {
+		if f == nil {
+			continue
+		}
+
+		// A Record or User field holds an ID; compared to a name, the query
+		// fails in the database with an error about bigint.
+		if (f.Kind == "Record" || f.Kind == "User") && literal != "" && !strings.Contains(literal, "${") {
+			if _, err := strconv.ParseUint(literal, 10, 64); err != nil {
+				return fmt.Errorf("%s failed: %s", subject, refValueMessage(f, literal))
+			}
+			continue
+		}
+
+		if f.Kind != "Select" {
 			continue
 		}
 
@@ -78,6 +91,15 @@ func checkSelectValues(mod *cmpTypes.Module, subject, expr string) error {
 	}
 
 	return nil
+}
+
+// refValueMessage says what a Record or User field holds and how to filter
+// through it instead.
+func refValueMessage(f *cmpTypes.ModuleField, literal string) string {
+	if f.Kind == "User" {
+		return fmt.Sprintf("%q is a User field and holds a user ID, not %q; compare it to a user ID, or ${userID} for the person asking", f.Name, literal)
+	}
+	return fmt.Sprintf("%q is a Record field and holds a record ID, not %q; compare it to that record's ID, or filter through it on a field of that record: %s.<field> = '%s'", f.Name, literal, f.Name, literal)
 }
 
 // selectOptionTexts maps each declared value to the text shown in its place.
@@ -252,7 +274,7 @@ func checkBlockFilters(load moduleLoader, subject string, options map[string]any
 			if expr == "" {
 				continue
 			}
-			if err := checkSelectValues(mod, subject, expr); err != nil {
+			if err := checkFilterValues(mod, subject, expr); err != nil {
 				return err
 			}
 		}

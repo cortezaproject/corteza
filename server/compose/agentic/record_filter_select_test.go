@@ -28,11 +28,12 @@ func selectModule() *cmpTypes.Module {
 			&cmpTypes.ModuleField{Name: "title", Kind: "String"},
 			&cmpTypes.ModuleField{Name: "candidate", Kind: "Record", Options: cmpTypes.ModuleFieldOptions{"moduleID": "2"}},
 			&cmpTypes.ModuleField{Name: "freeform", Kind: "Select"},
+			&cmpTypes.ModuleField{Name: "owner", Kind: "User"},
 		},
 	}
 }
 
-func Test_checkSelectValues(t *testing.T) {
+func Test_checkFilterValues(t *testing.T) {
 	tcc := []struct {
 		name string
 		expr string
@@ -57,11 +58,16 @@ func Test_checkSelectValues(t *testing.T) {
 		{"the check reaches into a conjunction", "is_active = true AND stage = 'Offer'", `"Offer" is not a value`},
 		{"a good term beside a bad one still fails", "stage = 'offer' OR stage = 'Rejected'", `"Rejected" is not a value`},
 		{"every term good passes", "stage = 'offer' OR stage = 'rejected'", ""},
+		{"a Record field compared to a name is refused", "candidate = 'Ana'", `"candidate" is a Record field and holds a record ID, not "Ana"`},
+		{"and is pointed through the reference", "candidate = 'Ana'", "candidate.<field> = 'Ana'"},
+		{"a Record field compared to an ID passes", "candidate = '518471510416752641'", ""},
+		{"a Record field compared to an interpolation passes", "candidate = '${record.recordID}'", ""},
+		{"a User field compared to an email is refused", "owner = 'ana@example.com'", "${userID} for the person asking"},
 	}
 
 	for _, tc := range tcc {
 		t.Run(tc.name, func(t *testing.T) {
-			err := checkSelectValues(selectModule(), "record list", tc.expr)
+			err := checkFilterValues(selectModule(), "record list", tc.expr)
 			if tc.errs == "" {
 				require.NoError(t, err)
 				return
@@ -73,8 +79,8 @@ func Test_checkSelectValues(t *testing.T) {
 	}
 }
 
-func Test_checkSelectValues_noModule(t *testing.T) {
-	require.NoError(t, checkSelectValues(nil, "record list", "stage = 'Offer'"))
+func Test_checkFilterValues_noModule(t *testing.T) {
+	require.NoError(t, checkFilterValues(nil, "record list", "stage = 'Offer'"))
 }
 
 func Test_checkBlockFilters(t *testing.T) {
