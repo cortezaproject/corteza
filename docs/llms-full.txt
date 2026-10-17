@@ -1002,6 +1002,12 @@ The **LLM Provider** and **Model**, and the limits of a run: **Temperature**,
 for the whole conversation, **Agent Response Limit** for one reply, and a
 **Timeout**.
 
+Left empty, the model is the provider's default model, or else the one Human
+recommends for that kind of provider. Models that do not take a temperature
+are sent none. The Token Limit counts what the conversation spends: tokens the
+provider serves from its prompt cache count at a tenth, since they cost about
+a tenth.
+
 ### Behavior
 
 * **System Prompt**: the instructions sent to the model at the start of every
