@@ -885,6 +885,10 @@ func (r *runtime) executeTools(ctx context.Context, agent *types.Agent, calls []
 			continue
 		}
 
+		// What the model sent, before the policy check adds the IDs it resolves
+		// to the same map.
+		sent := maps.Clone(call.Args)
+
 		policyStart := time.Now()
 		policyArgs := policy.MapValues(call.Args)
 		ns, isCompose, nsErr := composeNamespaceArg(ctx, r.nsModResolver, call.Name, call.Args)
@@ -1113,7 +1117,7 @@ func (r *runtime) executeTools(ctx context.Context, agent *types.Agent, calls []
 		// the grant fills in count; an automation's pinned inputs are checked
 		// by the automation.
 		if _, isAutomation := dynamicAutomationRef(call.Name); !isAutomation {
-			if errMsg := toolset.missing(call.Name, decision.SanitizedArgs, call.Args); errMsg != "" {
+			if errMsg := toolset.missing(call.Name, decision.SanitizedArgs, sent); errMsg != "" {
 				infos = append(infos, ToolCallInfo{Tool: call.Name, Args: call.Args, Error: errMsg})
 				messages = append(messages, types.AiConversationMessage{
 					Role:        "tool",

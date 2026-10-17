@@ -652,3 +652,43 @@ func TestMissingArgs(t *testing.T) {
 	got := missingArgs("t", map[string]any{"namespaceID": "1", "b": 2}, map[string]any{"b": 2}, schema)
 	assert.Equal(t, `Not run: t requires "a", which the call left out. It takes no "b". Its arguments are a. Call it again with them.`, got)
 }
+
+// fixedResolver resolves every namespace and module to the same IDs.
+type fixedResolver struct{}
+
+func (fixedResolver) Resolve(context.Context, string, string) (uint64, uint64, error) {
+	return 7, 8, nil
+}
+func (fixedResolver) LookupNamespace(context.Context, uint64) (NsHandle, error) {
+	return NsHandle{ID: 7}, nil
+}
+func (fixedResolver) LookupModule(context.Context, uint64, uint64) (ModHandle, error) {
+	return ModHandle{ID: 8, NamespaceID: 7}, nil
+}
+
+// The IDs the policy check resolves a compose call to are not the model's, and
+// a call sent back is not told it sent them.
+func TestRun_MalformedComposeCallNamesOnlyWhatTheModelSent(t *testing.T) {
+	agent := activeAgent()
+	agent.Access.Tools = append(agent.Access.Tools, types.AgentAccessTool{Name: "compose_record_create", Permission: "ask"})
+	schema := map[string]any{
+		"type": "object",
+		"properties": map[string]any{
+			"namespace": map[string]any{"type": "string"}, "module": map[string]any{"type": "string"}, "values": map[string]any{"type": "string"},
+		},
+		"required": []any{"namespace", "module", "values"},
+	}
+	mcp := &mockMCP{tools: []Tool{{Name: "compose_record_create", InputSchema: schema}}, result: "ok"}
+	llm := &mockLLM{responses: []LLMResponse{
+		{ToolCalls: []ToolCall{{ID: "1", Name: "compose_record_create", Args: map[string]any{"namespace": "desk", "module": "request", "records": []any{}}}}},
+		{Text: "done"},
+	}}
+	rt := newRuntime(&mockRegistry{agent: agent}, llm, mcp)
+	rt.nsModResolver = fixedResolver{}
+
+	resp, err := rt.Run(testCtx(), &AgentRequest{AgentID: 42, Input: "add one"})
+	require.NoError(t, err)
+	assert.Equal(t,
+		`Not run: compose_record_create requires "values", which the call left out. It takes no "records". Its arguments are module, namespace, values. Call it again with them.`,
+		resp.ToolCalls[0].Error)
+}
