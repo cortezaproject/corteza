@@ -4,10 +4,12 @@ import (
 	"bytes"
 	"context"
 	"io"
+	"strings"
 
 	atypes "github.com/crusttech/human/server/automation/types"
 	"github.com/crusttech/human/server/pkg/expr"
 	"github.com/crusttech/human/server/system/types"
+	"github.com/spf13/cast"
 )
 
 type (
@@ -405,8 +407,8 @@ func (h ngTemplatesHandler) Render() atypes.ConstructFunction {
 			{ArgumentName: "lookup", Types: []string{"ID", "Handle", "Template"}, Required: true},
 			{ArgumentName: "documentName", Types: []string{"String"}},
 			{ArgumentName: "documentType", Types: []string{"String"}},
-			{ArgumentName: "variables", Types: []string{"Vars"}},
-			{ArgumentName: "options", Types: []string{"RenderOptions"}},
+			{ArgumentName: "variables", Types: []string{"Vars", "Any"}, Aggregate: true},
+			{ArgumentName: "options", Types: []string{"RenderOptions", "String", "Any"}, Aggregate: true},
 		},
 
 		Results: []*atypes.Param{
@@ -416,6 +418,39 @@ func (h ngTemplatesHandler) Render() atypes.ConstructFunction {
 			{ArgumentName: "template", Types: []string{"Template"}},
 		},
 
+		// Fold the per-variable rows (each targeting a variable name) into a
+		// single nested Vars, so `order.total` reaches the template nested.
+		ArgsMerger: func(ctx context.Context, args atypes.ExprSet, raw []expr.TypedValue) (*expr.Vars, error) {
+			aux := map[string]any{}
+			vars := map[string]any{}
+			opts := map[string]string{}
+			for i, e := range args {
+				switch e.ArgumentName {
+				case "variables":
+					if e.Target != "" {
+						assignVarPath(vars, e.Target, raw[i])
+					}
+				case "options":
+					if e.Target != "" {
+						if s, cerr := cast.ToStringE(raw[i].Get()); cerr == nil {
+							opts[e.Target] = s
+						}
+					}
+				default:
+					aux[e.ArgumentName] = raw[i]
+				}
+			}
+
+			if len(vars) > 0 {
+				aux["variables"] = vars
+			}
+			if len(opts) > 0 {
+				aux["options"] = opts
+			}
+
+			return expr.NewVars(aux)
+		},
+
 		Segments: []atypes.ConstructSegment{{
 			Meta: atypes.ConstructSegmentMeta{},
 			Sections: []atypes.ConstructSection{{
@@ -423,9 +458,9 @@ func (h ngTemplatesHandler) Render() atypes.ConstructFunction {
 				Elements: []atypes.SectionElement{
 					{Input: atypes.SectionElementInput{Type: "TemplateSelector", Label: "Template", Argument: "lookup"}},
 					{Input: atypes.SectionElementInput{Type: "Expression", Label: "Document Name", Argument: "documentName"}},
-					{Input: atypes.SectionElementInput{Type: "DocumentType", Label: "Document Type", Argument: "documentType", Context: atypes.SectionElementInputContext{DependsOn: map[string]string{"templateId": "lookup"}}}},
+					{Input: atypes.SectionElementInput{Type: "DocumentType", Label: "Document Type", Argument: "documentType", Hidden: true, Context: atypes.SectionElementInputContext{DependsOn: map[string]string{"templateId": "lookup"}}}},
 					{Input: atypes.SectionElementInput{Type: "TemplateVariables", Label: "Variables", Argument: "variables", Context: atypes.SectionElementInputContext{DependsOn: map[string]string{"templateId": "lookup"}}}},
-					{Input: atypes.SectionElementInput{Type: "RenderOptions", Label: "Options", Argument: "options", Context: atypes.SectionElementInputContext{DependsOn: map[string]string{"documentType": "documentType"}}}},
+					{Input: atypes.SectionElementInput{Type: "RenderOptions", Label: "Options", Argument: "options", Context: atypes.SectionElementInputContext{DependsOn: map[string]string{"documentType": "documentType"}, VisibleWhen: map[string]string{"documentType": "application/pdf"}}}},
 				},
 			}},
 		}},
@@ -493,4 +528,20 @@ func (h ngTemplatesHandler) Render() atypes.ConstructFunction {
 			return
 		},
 	}
+}
+
+// assignVarPath writes v at a dotted variable name, building nested maps so a
+// variable like "order.total" becomes a nested Vars the template reads as
+// `{{ .order.total }}`.
+func assignVarPath(m map[string]any, path string, v any) {
+	keys := strings.Split(path, ".")
+	for _, k := range keys[:len(keys)-1] {
+		next, ok := m[k].(map[string]any)
+		if !ok {
+			next = map[string]any{}
+			m[k] = next
+		}
+		m = next
+	}
+	m[keys[len(keys)-1]] = v
 }

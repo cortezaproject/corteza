@@ -197,22 +197,12 @@ referencePanel:
     username: Username
   title: Step Results
 renderOptions:
-  add: Add option
   contentScale: Content scale (e.g. 1.0)
-  documentHeight: Height (e.g. 11in)
-  documentSize: Document size (a4, a3, b5, …)
-  documentWidth: Width (e.g. 8.5in)
-  margin: Margin — all sides
-  marginBottom: Margin — bottom
-  marginLeft: Margin — left
-  marginRight: Margin — right
-  marginTop: Margin — top
-  marginX: Margin — left + right
-  marginY: Margin — top + bottom
-  option: Option
-  orientation: Orientation (portrait / landscape)
-  pdfOnly: Applies to PDF output only.
-  remove: Remove
+  documentSize: Document size
+  landscape: Landscape
+  margin: Margin (e.g. 0.3in)
+  orientation: Orientation
+  portrait: Portrait
   value: Value
 replaceStep: Replace Step
 replaceTrigger: Replace Trigger
@@ -225,10 +215,8 @@ save: Save
 saveAndRun: Save & Run
 selectTrigger: Select Trigger
 templateVariables:
-  add: Add variable
-  name: Variable name
-  remove: Remove
-  value: Value
+  listNote: '{name} is a list — set it on the rendered record or in an earlier step.'
+  none: Select a template to load its variables, or it uses none.
 timezone:
   pick: Select a time zone
 title: TAQ Builder

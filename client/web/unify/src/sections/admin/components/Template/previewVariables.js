@@ -1,8 +1,13 @@
-// Reads the variables a Go template uses, for the preview's sample data.
-// `{{.order.total}}` is a field `order.total`; `{{range .items}}` makes
-// `items` a list whose element fields are the dotted names used inside it;
-// inside `{{with .order}}` a `.total` is `order.total`. `$.name` always
-// reaches the root. Anything the scan cannot place is left to the JSON view.
+// The template-variable scan is shared with the TAQ Render step's Variables
+// input; it lives in lib/vue. The preview drops the variables the server fills
+// in itself, and adds `fillMissing` to seed each remaining one with its name.
+import {
+  templateVariables as scanTemplateVariables,
+  getPath,
+  setPath,
+} from '@planetcrust/human-vue/src/components/input/templateVariables'
+
+export { getPath, setPath }
 
 // Filled by the server on every render from the current settings: `.System`
 // and the older flat names the general email layout read before it.
@@ -18,92 +23,13 @@ export function partialSnippet(handle) {
   return `{{template "${handle}" .}}`
 }
 
-const ACTION = /\{\{-?\s*([\s\S]*?)\s*-?\}\}/g
-const FIELD = /(\$?)(?<![\w)\]])\.([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*)/g
-const OPENS = /^(range|with|if|block|define)\b/
-const DOTTED = /^\.([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*)\s*$/
-
-// Returns { fields: ['name', 'order.total'], lists: { items: ['name', 'qty'] } }
+// Scan a template for its variables, dropping the ones the server fills itself.
 export function templateVariables(source = '') {
-  const fields = new Set()
-  const lists = {}
-  // Each scope is { prefix } for the root or a `with`, { list } inside a range
-  const scopes = [{ prefix: '' }]
-
-  const add = (path, scope) => {
-    if (scope.list) {
-      lists[scope.list].add(path)
-    } else {
-      fields.add(scope.prefix ? `${scope.prefix}.${path}` : path)
-    }
-  }
-
-  for (const [, raw] of source.matchAll(ACTION)) {
-    const action = raw.trim()
-    if (action.startsWith('/*')) continue
-
-    if (/^end\b/.test(action)) {
-      if (scopes.length > 1) scopes.pop()
-      continue
-    }
-
-    const scope = scopes[scopes.length - 1]
-    const opener = action.match(OPENS)?.[1]
-
-    if (opener === 'range' || opener === 'with') {
-      const arg = action.slice(opener.length).trim()
-      const path = arg.match(DOTTED)?.[1]
-      const full = path && !scope.list ? (scope.prefix ? `${scope.prefix}.${path}` : path) : null
-
-      if (opener === 'range' && full) {
-        lists[full] = lists[full] || new Set()
-        scopes.push({ list: full })
-      } else if (opener === 'with' && full) {
-        scopes.push({ prefix: full })
-      } else {
-        // A range or with over something the scan cannot follow
-        scopes.push({ list: null, opaque: true })
-      }
-      continue
-    }
-
-    if (opener) scopes.push({ ...scope })
-
-    for (const [, root, path] of action.matchAll(FIELD)) {
-      if (root) {
-        fields.add(path)
-      } else if (!scope.opaque) {
-        add(path, scope)
-      }
-    }
-  }
-
-  // A path that is the parent of another is an object, not a field
-  const all = [...fields].filter(f => !Object.keys(lists).includes(f))
-  const leaves = all.filter(f => !all.some(o => o.startsWith(`${f}.`)) && !serverFilled(f))
-
+  const { fields, lists } = scanTemplateVariables(source)
   return {
-    fields: leaves.sort(),
-    lists: Object.fromEntries(
-      Object.entries(lists)
-        .filter(([k]) => !serverFilled(k))
-        .map(([k, v]) => [k, [...v].sort()]),
-    ),
+    fields: fields.filter(f => !serverFilled(f)),
+    lists: Object.fromEntries(Object.entries(lists).filter(([k]) => !serverFilled(k))),
   }
-}
-
-export function getPath(obj, path) {
-  return path.split('.').reduce((o, k) => (o && typeof o === 'object' ? o[k] : undefined), obj)
-}
-
-export function setPath(obj, path, value) {
-  const keys = path.split('.')
-  let o = obj
-  for (const k of keys.slice(0, -1)) {
-    if (!o[k] || typeof o[k] !== 'object' || Array.isArray(o[k])) o[k] = {}
-    o = o[k]
-  }
-  o[keys[keys.length - 1]] = value
 }
 
 // Fills every detected variable that has no value yet with its own name, so

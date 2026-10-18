@@ -112,7 +112,14 @@ const emit = defineEmits([
 // Render the array editor so each element becomes a separate scalar row; the
 // server wraps those rows into an Array. FieldValueMap / WorkflowInputMap keep
 // their dedicated components.
-const AGGREGATE_MAP_TYPES = ['FieldValueMap', 'WorkflowInputMap', 'SheetRow', 'SheetGrid']
+const AGGREGATE_MAP_TYPES = [
+  'FieldValueMap',
+  'WorkflowInputMap',
+  'TemplateVariables',
+  'RenderOptions',
+  'SheetRow',
+  'SheetGrid',
+]
 const inputComponent = computed(() => {
   if (props.aggregate && !AGGREGATE_MAP_TYPES.includes(props.type)) {
     return resolveInputComponent('Array')
@@ -128,7 +135,13 @@ const isReferenceActive = computed(() => {
 })
 
 // Aggregate types handle their own per-row references (no whole-argument reference)
-const AGGREGATE_TYPES = ['FieldValueMap', 'WorkflowInputMap', 'Array']
+const AGGREGATE_TYPES = [
+  'FieldValueMap',
+  'WorkflowInputMap',
+  'TemplateVariables',
+  'RenderOptions',
+  'Array',
+]
 const isAggregate = computed(() => props.aggregate || AGGREGATE_TYPES.includes(props.type))
 
 const SELF_CONTAINED_TYPES = ['Worksheet', 'WorksheetName', 'GmailMessage']

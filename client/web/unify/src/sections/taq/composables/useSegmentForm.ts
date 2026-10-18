@@ -69,6 +69,18 @@ export function useSegmentForm(options: {
     return argumentName
   }
 
+  function resolveHidden(input: any) {
+    if (input.hidden) return true
+
+    const visibleWhen = input.context?.visibleWhen
+    if (!visibleWhen) return false
+
+    for (const [sourceArgument, required] of Object.entries(visibleWhen)) {
+      if (getEffectiveValue(sourceArgument) !== required) return true
+    }
+    return false
+  }
+
   function resolveDisabledState(context: any) {
     if (!context?.dependsOn) return { disabled: false, disabledPlaceholder: '' }
 
@@ -123,7 +135,13 @@ export function useSegmentForm(options: {
           .filter((el: any) => el.input)
           .map((element: any, elIdx: number) => {
             const param = getParam(element.input.argument)
-            const AGGREGATE_TYPES = ['FieldValueMap', 'WorkflowInputMap', 'Array']
+            const AGGREGATE_TYPES = [
+              'FieldValueMap',
+              'WorkflowInputMap',
+              'TemplateVariables',
+              'RenderOptions',
+              'Array',
+            ]
             const isAgg = param?.aggregate || AGGREGATE_TYPES.includes(element.input.type) || false
             const { disabled, disabledPlaceholder } = resolveDisabledState(element.input.context)
 
@@ -160,6 +178,7 @@ export function useSegmentForm(options: {
               options: inputOptions,
               isAggregate: isAgg,
               advanced: element.input.advanced || false,
+              hidden: resolveHidden(element.input),
               description: element.input.description || '',
             }
           }),

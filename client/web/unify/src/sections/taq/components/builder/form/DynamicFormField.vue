@@ -1,5 +1,5 @@
 <template>
-  <div class="flex flex-col gap-1">
+  <div v-show="!input.hidden" class="flex flex-col gap-1">
     <DynamicInput
       :type="input.type"
       :label="input.label"

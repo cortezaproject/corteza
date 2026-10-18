@@ -109,6 +109,10 @@ type (
 		Default     interface{}  `json:"default,omitempty"`
 		Disabled    bool         `json:"disabled,omitempty"`
 
+		// Hidden keeps the input out of the form while still binding its
+		// argument — for a value resolved for the user, not chosen by them.
+		Hidden bool `json:"hidden,omitempty"`
+
 		// Context defines data dependencies between inputs
 		Context SectionElementInputContext `json:"context,omitempty"`
 		// Visual is for styling/display options
@@ -130,5 +134,9 @@ type (
 		// e.g., {"namespaceID": "namespace"} means this input needs
 		// the value of "namespace" argument passed as "namespaceID" prop
 		DependsOn map[string]string `json:"dependsOn,omitempty"`
+
+		// VisibleWhen maps a source argument name to the value it must hold
+		// for this input to show; every pair must match, or the input hides.
+		VisibleWhen map[string]string `json:"visibleWhen,omitempty"`
 	}
 )

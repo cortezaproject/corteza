@@ -1,57 +1,22 @@
 <template>
-  <div v-if="isPdf" class="flex flex-col gap-3">
-    <div
-      v-for="(row, index) in rows"
-      :key="index"
-      class="rounded-lg border bg-[--p-content-background] p-3 flex flex-col gap-2"
-    >
-      <Select
-        v-model="row.key"
-        :options="availableKeys(index)"
-        option-label="label"
-        option-value="value"
-        :placeholder="t('builder.renderOptions.option')"
-        :disabled="disabled"
-        class="w-full"
-        @update:model-value="emitValue"
-      />
-      <InputText
-        v-model="row.value"
-        :placeholder="t('builder.renderOptions.value')"
-        :disabled="disabled || !row.key"
-        class="w-full"
-        @update:model-value="emitValue"
-      />
-      <div class="flex justify-end">
-        <Button
-          :label="t('builder.renderOptions.remove')"
-          icon="pi pi-times"
-          text
-          size="small"
-          :disabled="disabled"
-          @click="removeRow(index)"
-        />
-      </div>
-    </div>
-    <Button
-      :label="t('builder.renderOptions.add')"
-      icon="pi pi-plus"
-      text
-      size="small"
-      :disabled="disabled"
-      @click="addRow"
-    />
-  </div>
-  <p v-else class="text-xs text-muted-color m-0 italic">
-    {{ t('builder.renderOptions.pdfOnly') }}
-  </p>
+  <CInputTaqInputMap
+    v-if="isPdf"
+    :model-value="modelValue"
+    :fields="fields"
+    :disabled="disabled"
+    @update:model-value="$emit('update:modelValue', $event)"
+    @toggle-row-reference="$emit('toggleRowReference', $event)"
+  />
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import CInputTaqInputMap from './CInputTaqInputMap.vue'
 
 defineOptions({ inheritAttrs: false })
+
+const { t } = useI18n()
 
 const props = defineProps({
   modelValue: {
@@ -69,64 +34,88 @@ const props = defineProps({
   },
 })
 
-const emit = defineEmits(['update:modelValue'])
-
-const { t } = useI18n()
+defineEmits(['update:modelValue', 'toggleRowReference'])
 
 const isPdf = computed(() => props.documentType === 'application/pdf')
 
-// The Gotenberg PDF renderer's recognised option keys.
-const keyOptions = computed(() => [
-  { value: 'documentSize', label: t('builder.renderOptions.documentSize') },
-  { value: 'orientation', label: t('builder.renderOptions.orientation') },
-  { value: 'documentWidth', label: t('builder.renderOptions.documentWidth') },
-  { value: 'documentHeight', label: t('builder.renderOptions.documentHeight') },
-  { value: 'margin', label: t('builder.renderOptions.margin') },
-  { value: 'marginX', label: t('builder.renderOptions.marginX') },
-  { value: 'marginY', label: t('builder.renderOptions.marginY') },
-  { value: 'marginTop', label: t('builder.renderOptions.marginTop') },
-  { value: 'marginBottom', label: t('builder.renderOptions.marginBottom') },
-  { value: 'marginLeft', label: t('builder.renderOptions.marginLeft') },
-  { value: 'marginRight', label: t('builder.renderOptions.marginRight') },
-  { value: 'contentScale', label: t('builder.renderOptions.contentScale') },
-])
+// Document sizes the Gotenberg renderer recognises; it lower-cases these, so the
+// stored value is the canonical lower-case token and the label its display form.
+const DOCUMENT_SIZES = [
+  'a0',
+  'a1',
+  'a2',
+  'a3',
+  'a4',
+  'a5',
+  'a6',
+  'a7',
+  'a8',
+  'a9',
+  'a10',
+  'b0',
+  'b1',
+  'b2',
+  'b3',
+  'b4',
+  'b5',
+  'b6',
+  'b7',
+  'b8',
+  'b9',
+  'b10',
+  'c0',
+  'c1',
+  'c2',
+  'c3',
+  'c4',
+  'c5',
+  'c6',
+  'c7',
+  'c8',
+  'c9',
+  'c10',
+  'ansi a',
+  'ansi b',
+  'ansi c',
+  'ansi d',
+  'ansi e',
+  'junior legal',
+  'letter',
+  'legal',
+  'tabloid',
+]
 
-const rows = ref([])
+function sizeLabel(v) {
+  if (/^(ansi |[abc]\d)/.test(v)) return v.toUpperCase()
+  return v.replace(/\b\w/g, c => c.toUpperCase())
+}
 
-// The last value we emitted, so our own echo through modelValue does not rebuild
-// the rows mid-edit.
-let lastEmitted = null
-
-watch(
-  () => props.modelValue,
-  m => {
-    if (JSON.stringify(m || {}) === lastEmitted) return
-    rows.value = Object.keys(m || {}).map(k => ({ key: k, value: m[k] }))
+// The curated option rows, mirroring the template preview's toolbar.
+const fields = computed(() => [
+  {
+    field: 'documentSize',
+    label: t('builder.renderOptions.documentSize'),
+    placeholder: t('builder.renderOptions.value'),
+    options: DOCUMENT_SIZES.map(v => ({ value: v, label: sizeLabel(v) })),
   },
-  { immediate: true },
-)
-
-// Don't offer a key already chosen in another row (except this row's own).
-function availableKeys(index) {
-  const taken = rows.value.filter((_, i) => i !== index).map(r => r.key)
-  return keyOptions.value.filter(o => !taken.includes(o.value) || o.value === rows.value[index].key)
-}
-
-function addRow() {
-  rows.value.push({ key: '', value: '' })
-}
-
-function removeRow(index) {
-  rows.value.splice(index, 1)
-  emitValue()
-}
-
-function emitValue() {
-  const out = {}
-  for (const r of rows.value) {
-    if (r.key) out[r.key] = r.value
-  }
-  lastEmitted = JSON.stringify(out)
-  emit('update:modelValue', out)
-}
+  {
+    field: 'orientation',
+    label: t('builder.renderOptions.orientation'),
+    placeholder: t('builder.renderOptions.value'),
+    options: [
+      { value: 'portrait', label: t('builder.renderOptions.portrait') },
+      { value: 'landscape', label: t('builder.renderOptions.landscape') },
+    ],
+  },
+  {
+    field: 'margin',
+    label: t('builder.renderOptions.margin'),
+    placeholder: t('builder.renderOptions.value'),
+  },
+  {
+    field: 'contentScale',
+    label: t('builder.renderOptions.contentScale'),
+    placeholder: t('builder.renderOptions.value'),
+  },
+])
 </script>
