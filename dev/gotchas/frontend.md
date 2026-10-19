@@ -34,6 +34,7 @@ Traps in the unify webapp, lib/vue, Vue 3, PrimeVue, Tailwind, CodeMirror and i1
 
 - `CDraggableList` (`lib/vue/src/components/drag/`) is the one flat-list primitive. vue-draggable-plus clones a crossing item with `JSON.parse(JSON.stringify(item))`, which `compose.Record.toJSON` turns into a blank card, so `clone` defaults to identity. Never wrap the `v-for` in a `v-if` on length, never put `a` in `filter`; give `<a>`/`<img>` items `draggable="false"`.
 - SortableJS re-evaluates only on pointer moves; drop areas that appear at drag start must take no room; a refused `onMove` bubbles to the parent list; wrapping `options.onMove` before a drag is undone at drag start; a prop-backed `defineModel` lags the DOM until `nextTick`. Pace playwright moves (8 px, 25 ms).
+- `CResourceTable`'s `reorderableRows` is PrimeVue's HTML5 row drag. Bound to an RBAC computed, the handle column (`[data-pc-section="reorderablerowhandle"]`) appears only after the store loads, a beat after the rows do; playwright must wait for the handle and `networkidle` before `mouse.down`, or the drag silently does nothing (`e2e/sections/admin/code-snippets.spec.ts`).
 - A drag fires `click` on the common ancestor of mousedown and mouseup targets, and PrimeVue `Slider` releases on `document`, so `@click.stop` on the slider never sees it (`CInputToggleCard` compares the `pointerdown` target).
 
 ## Expressions, CodeMirror and dates
