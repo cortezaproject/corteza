@@ -62,6 +62,20 @@ var Action = &dal.Model{
 		},
 
 		&dal.Attribute{
+			Ident: "TraceID",
+			Type:  &dal.TypeText{Length: 256},
+			Store: &dal.CodecAlias{Ident: "trace_id"},
+		},
+
+		&dal.Attribute{
+			Ident: "ParentActionID",
+			Type: &dal.TypeID{HasDefault: true,
+				DefaultValue: 0,
+			},
+			Store: &dal.CodecAlias{Ident: "rel_parent_action"},
+		},
+
+		&dal.Attribute{
 			Ident: "Resource",
 			Type:  &dal.TypeText{Length: 512},
 			Store: &dal.CodecAlias{Ident: "resource"},

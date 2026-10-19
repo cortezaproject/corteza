@@ -330,7 +330,7 @@ func (svc *ngAutomation) ExecTriggered(ctx context.Context, automationID uint64,
 			return err
 		}
 
-		out, err = svc.execAndWait(ctx, automationID, p, false)
+		out, err = svc.execAndWait(aProps.begin(ctx), automationID, p, false)
 		return err
 	}()
 
@@ -350,7 +350,7 @@ func (svc *ngAutomation) canRun(ctx context.Context, atm *types.NgAutomation) er
 	return nil
 }
 
-func (svc *ngAutomation) onExec(ctx context.Context, _ *ngAutomationActionProps, automationID uint64, p types.NgAutomationExecParams) (executionID id.ID, err error) {
+func (svc *ngAutomation) onExec(ctx context.Context, props *ngAutomationActionProps, automationID uint64, p types.NgAutomationExecParams) (executionID id.ID, err error) {
 	atm, loadErr := loadNgAutomation(ctx, svc.store, automationID)
 	if loadErr != nil {
 		return id.Zero(), loadErr
@@ -383,7 +383,7 @@ func (svc *ngAutomation) onExec(ctx context.Context, _ *ngAutomationActionProps,
 		return
 	}
 
-	executionID, err = eng.Execute(ctx, id.MustNumID(automationID), 0, execTypes.ExecutionParams{
+	executionID, err = eng.Execute(props.begin(ctx), id.MustNumID(automationID), 0, execTypes.ExecutionParams{
 		EntryPoint:   p.EntryPoint,
 		Input:        p.Input,
 		EventType:    p.EventType,
@@ -396,8 +396,8 @@ func (svc *ngAutomation) onExec(ctx context.Context, _ *ngAutomationActionProps,
 	return
 }
 
-func (svc *ngAutomation) onExecAndWait(ctx context.Context, _ *ngAutomationActionProps, automationID uint64, p types.NgAutomationExecParams) (out *execTypes.ExecutionResult, err error) {
-	return svc.execAndWait(ctx, automationID, p, true)
+func (svc *ngAutomation) onExecAndWait(ctx context.Context, props *ngAutomationActionProps, automationID uint64, p types.NgAutomationExecParams) (out *execTypes.ExecutionResult, err error) {
+	return svc.execAndWait(props.begin(ctx), automationID, p, true)
 }
 
 func (svc *ngAutomation) execAndWait(ctx context.Context, automationID uint64, p types.NgAutomationExecParams, checkAccess bool) (out *execTypes.ExecutionResult, err error) {

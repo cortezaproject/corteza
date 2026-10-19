@@ -30,6 +30,8 @@ type (
 		ActorID            uint64                 `db:"actor_id"`
 		RequestOrigin      string                 `db:"request_origin"`
 		RequestID          string                 `db:"request_id"`
+		TraceID            string                 `db:"trace_id"`
+		ParentActionID     uint64                 `db:"parent_action_id"`
 		Resource           string                 `db:"resource"`
 		TenantID           uint64                 `db:"tenant_id"`
 		ProjectID          uint64                 `db:"project_id"`
@@ -1388,6 +1390,8 @@ func (aux *auxActionlog) encode(res *actionlogType.Action) (_ error) {
 	aux.ActorID = res.ActorID
 	aux.RequestOrigin = res.RequestOrigin
 	aux.RequestID = res.RequestID
+	aux.TraceID = res.TraceID
+	aux.ParentActionID = res.ParentActionID
 	aux.Resource = res.Resource
 	aux.TenantID = res.TenantID
 	aux.ProjectID = res.ProjectID
@@ -1415,6 +1419,8 @@ func (aux auxActionlog) decode() (res *actionlogType.Action, _ error) {
 	res.ActorID = aux.ActorID
 	res.RequestOrigin = aux.RequestOrigin
 	res.RequestID = aux.RequestID
+	res.TraceID = aux.TraceID
+	res.ParentActionID = aux.ParentActionID
 	res.Resource = aux.Resource
 	res.TenantID = aux.TenantID
 	res.ProjectID = aux.ProjectID
@@ -1442,6 +1448,8 @@ func (aux *auxActionlog) scan(row scanner) error {
 		&aux.ActorID,
 		&aux.RequestOrigin,
 		&aux.RequestID,
+		&aux.TraceID,
+		&aux.ParentActionID,
 		&aux.Resource,
 		&aux.TenantID,
 		&aux.ProjectID,

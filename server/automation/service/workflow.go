@@ -606,6 +606,8 @@ func (svc *workflow) onExec(ctx context.Context, aProps *workflowActionProps, wo
 		return nil, 0, nil, WorkflowErrNotAllowedToExecute()
 	}
 
+	ctx = aProps.begin(ctx)
+
 	if p.Trace && !svc.ac.CanUpdateWorkflow(ctx, wf) {
 		// trace skips trigger checks and returns the whole scope,
 		// it is meant for users that design the workflow

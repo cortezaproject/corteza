@@ -2,6 +2,10 @@ package actionlog
 
 import (
 	"context"
+	"strconv"
+
+	"github.com/crusttech/human/server/pkg/id"
+	"github.com/go-chi/chi/v5/middleware"
 )
 
 // Key to use when setting the request ID.
@@ -35,4 +39,54 @@ func RequestOriginFromContext(ctx context.Context) string {
 	}
 
 	return ""
+}
+
+type (
+	traceKey  struct{}
+	parentKey struct{}
+)
+
+// WithTrace marks ctx as part of the trace traceID; "" leaves it unmarked.
+func WithTrace(ctx context.Context, traceID string) context.Context {
+	if traceID == "" {
+		return ctx
+	}
+	return context.WithValue(ctx, traceKey{}, traceID)
+}
+
+// TraceFromContext is the trace ctx belongs to: the one set with WithTrace,
+// else the ID of the request it serves, else "".
+func TraceFromContext(ctx context.Context) string {
+	if v, ok := ctx.Value(traceKey{}).(string); ok {
+		return v
+	}
+	return middleware.GetReqID(ctx)
+}
+
+// WithParent marks ctx as running the consequences of action actionID.
+func WithParent(ctx context.Context, actionID uint64) context.Context {
+	if actionID == 0 {
+		return ctx
+	}
+	return context.WithValue(ctx, parentKey{}, actionID)
+}
+
+// ParentFromContext is the action whose consequences ctx runs, or 0.
+func ParentFromContext(ctx context.Context) uint64 {
+	v, _ := ctx.Value(parentKey{}).(uint64)
+	return v
+}
+
+// Begin reserves the ID of an action that has its own consequences, before
+// they run. The returned context runs them: same trace, the reserved action
+// as their parent. The action itself is recorded later, with the reserved ID.
+func Begin(ctx context.Context) (context.Context, uint64) {
+	actionID := id.Next()
+
+	traceID := TraceFromContext(ctx)
+	if traceID == "" {
+		traceID = strconv.FormatUint(actionID, 10)
+	}
+
+	return WithParent(WithTrace(ctx, traceID), actionID), actionID
 }

@@ -265,6 +265,18 @@ resources: { [key=_]: {"handle": key, "component": "system", "platform": "cortez
 					ident: "requestID"
 					dal: { type: "Text", length: 256 }
 				}
+				trace_id: {
+					ident: "traceID"
+					expIdent: "TraceID"
+					dal: { type: "Text", length: 256 }
+				}
+				parent_action_id: {
+					ident: "parentActionID"
+					expIdent: "ParentActionID"
+					goType: "uint64"
+					storeIdent: "rel_parent_action"
+					dal: { type: "ID", default: 0 }
+				}
 				resource:  {
 					dal: { type: "Text", length: 512 }
 				}
@@ -335,6 +347,7 @@ resources: { [key=_]: {"handle": key, "component": "system", "platform": "cortez
 				before_action_id: { goType: "uint64", ident: "beforeActionID" }
 				actor_id: { goType: "[]uint64", ident: "actorID" }
 				origin: { storeIdent: "request_origin" }
+				trace_id: { ident: "traceID" }
 				resource: {}
 				tenant_id: schema.TenantFilterField
 				project_id: schema.ProjectFilterField
@@ -345,7 +358,7 @@ resources: { [key=_]: {"handle": key, "component": "system", "platform": "cortez
 				limit: { goType: "uint" }
 			}
 
-			byValue: ["action", "resource", "origin", "actor_id", "tenant_id", "project_id", "root_project_id", "resource_project_id", "resource_revision_id" ]
+			byValue: ["action", "resource", "origin", "trace_id", "actor_id", "tenant_id", "project_id", "root_project_id", "resource_project_id", "resource_revision_id" ]
 		}
 
 		store: {

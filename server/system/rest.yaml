@@ -3039,6 +3039,10 @@ endpoints:
               required: false
               title: Origin
               type: string
+            - name: traceID
+              required: false
+              title: Filter by the trace an event belongs to
+              type: string
             - type: uint
               name: limit
               title: Limit

@@ -60,6 +60,10 @@ type (
 
 		// lookups the run shares with the run that started it
 		cache *ctxcache.Cache
+
+		// the action-log trace and parent action the run continues
+		traceID  string
+		parentID uint64
 	}
 
 	sessionAccessController interface {
@@ -299,7 +303,7 @@ func (svc *session) Start(ctx context.Context, g *wfexec.Graph, ssp types.Sessio
 		cache = ctxcache.New(sessionLookupCacheTTL)
 	}
 
-	ses, err := svc.spawn(g, ssp.WorkflowID, ssp.ProjectID, ssp.Trace, ssp.CallStack, ssp.Runner, ssp.Invoker, cache)
+	ses, err := svc.spawn(ctx, g, ssp.WorkflowID, ssp.ProjectID, ssp.Trace, ssp.CallStack, ssp.Runner, ssp.Invoker, cache)
 	if err != nil {
 		return
 	}
@@ -389,7 +393,7 @@ func (svc *session) Cancel(ctx context.Context, sessionID uint64) (err error) {
 //
 // We need initial context for the session because we want to catch all cancellations or timeouts from there
 // and not from any potential HTTP requests or similar temporary context that can prematurely destroy a workflow session
-func (svc *session) spawn(g *wfexec.Graph, workflowID, projectID uint64, trace bool, callStack []uint64, runner, invoker auth.Identifiable, cache *ctxcache.Cache) (ses *types.Session, err error) {
+func (svc *session) spawn(ctx context.Context, g *wfexec.Graph, workflowID, projectID uint64, trace bool, callStack []uint64, runner, invoker auth.Identifiable, cache *ctxcache.Cache) (ses *types.Session, err error) {
 	s := &spawn{
 		workflowID: workflowID,
 		projectID:  projectID,
@@ -400,6 +404,8 @@ func (svc *session) spawn(g *wfexec.Graph, workflowID, projectID uint64, trace b
 		invoker:    invoker,
 		runner:     runner,
 		cache:      cache,
+		traceID:    actionlog.TraceFromContext(ctx),
+		parentID:   actionlog.ParentFromContext(ctx),
 	}
 
 	// Send new-session request
@@ -497,6 +503,7 @@ func (svc *session) newExecSession(ctx context.Context, s *spawn) *wfexec.Sessio
 	// runner is used as identity and for access control
 	execCtx = auth.SetIdentityToContext(execCtx, s.runner)
 	execCtx = projectrun.With(execCtx, s.projectID)
+	execCtx = actionlog.WithParent(actionlog.WithTrace(execCtx, s.traceID), s.parentID)
 
 	// Encode invoker into execution context
 	// invoker is used

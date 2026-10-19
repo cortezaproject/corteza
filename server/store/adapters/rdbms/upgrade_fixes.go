@@ -121,6 +121,7 @@ var (
 		fix_2026_07_14_addRelRootProjectOnActionlog,
 		fix_2026_07_14_makeActionlogJsonColsNullable,
 		fix_2026_07_28_addRelResourceRevisionOnActionlog,
+		fix_2026_10_19_addTraceOnActionlog,
 	}
 )
 
@@ -309,6 +310,60 @@ func fix_2026_07_28_addRelResourceRevisionOnActionlog(ctx context.Context, s *St
 		Type:       "BTREE",
 		Fields:     []*ddl.IndexField{{Column: "rel_resource_revision"}},
 	})
+}
+
+// Adds trace_id and rel_parent_action (+ an index each), which tie an
+// action-log event to the chain it belongs to and to the event it is a
+// consequence of. Existing rows stay untraced.
+func fix_2026_10_19_addTraceOnActionlog(ctx context.Context, s *Store) error {
+	if _, err := s.DataDefiner.TableLookup(ctx, "actionlog"); err != nil {
+		if errors.IsNotFound(err) {
+			return nil
+		}
+		return err
+	}
+
+	parent := systemModel.Action.Attributes.FindByIdent("ParentActionID")
+	if parent == nil {
+		return fmt.Errorf("actionlog model is missing the ParentActionID attribute")
+	}
+
+	for _, c := range []struct {
+		attr  *dal.Attribute
+		index string
+	}{
+		// the default lets the column be added to a table that has rows
+		{&dal.Attribute{
+			Ident: "TraceID",
+			Type:  &dal.TypeText{Length: 256, HasDefault: true, DefaultValue: ""},
+			Store: &dal.CodecAlias{Ident: "trace_id"},
+		}, "actionlog_trace_id"},
+		{parent, "actionlog_rel_parent_action"},
+	} {
+		if err := addColumn(ctx, s, "actionlog", c.attr); err != nil {
+			return err
+		}
+
+		idx, err := s.DataDefiner.IndexLookup(ctx, c.index, "actionlog")
+		if err != nil && !errors.IsNotFound(err) {
+			return err
+		}
+		if idx != nil {
+			continue
+		}
+
+		err = s.DataDefiner.IndexCreate(ctx, "actionlog", &ddl.Index{
+			TableIdent: "actionlog",
+			Ident:      c.index,
+			Type:       "BTREE",
+			Fields:     []*ddl.IndexField{{Column: c.attr.StoreIdent()}},
+		})
+		if err != nil {
+			return err
+		}
+	}
+
+	return nil
 }
 
 // Drops NOT NULL from delta and old_state on actionlog. When the actionlog

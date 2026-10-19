@@ -32,6 +32,9 @@ type (
 		diff                []*revisions.Change
 		old                 json.RawMessage
 		before              any
+
+		// the ID reserved by begin
+		actionID uint64
 	}
 
 	dalSchemaAlterationAction struct {
@@ -114,6 +117,15 @@ func (p *dalSchemaAlterationActionProps) setFilter(filter *types.DalSchemaAltera
 func (p *dalSchemaAlterationActionProps) setDiff(diff []*revisions.Change) *dalSchemaAlterationActionProps {
 	p.diff = diff
 	return p
+}
+
+// begin reserves the ID of the action these props describe, before what it
+// causes runs: the returned context runs that, with the action as its parent.
+//
+// This function is auto-generated.
+func (p *dalSchemaAlterationActionProps) begin(ctx context.Context) context.Context {
+	ctx, p.actionID = actionlog.Begin(ctx)
+	return ctx
 }
 
 // setOld stores the full JSON snapshot of the resource before the update.
@@ -292,7 +304,12 @@ func (e *dalSchemaAlterationAction) ToAction() *actionlog.Action {
 			resourceRevisionID = resourceProjectID
 		}
 	}
+	var actionID uint64
+	if e.props != nil {
+		actionID = e.props.actionID
+	}
 	return &actionlog.Action{
+		ID:                 actionID,
 		Resource:           resource,
 		ResourceProjectID:  resourceProjectID,
 		ResourceRevisionID: resourceRevisionID,

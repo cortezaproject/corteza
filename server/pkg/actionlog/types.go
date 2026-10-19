@@ -114,6 +114,14 @@ type (
 		// Request ID
 		RequestID string `json:"requestID"`
 
+		// TraceID is shared by every action of one chain of cause and effect:
+		// a request, the automations it triggers and what they do.
+		TraceID string `json:"traceID"`
+
+		// ParentActionID is the action this one is a consequence of, 0 for
+		// the first of a trace.
+		ParentActionID uint64 `json:"parentActionID,string"`
+
 		// This can contain a series of IP addresses (when proxied)
 		// https://en.wikipedia.org/wiki/X-Forwarded-For#Format
 		ActorIPAddr string `json:"actorIPAddr"`
@@ -174,6 +182,7 @@ type (
 
 		ActorID       []string `json:"actorID"`
 		Origin        string   `json:"origin"`
+		TraceID       string   `json:"traceID"`
 		Resource      string   `json:"resource"`
 		TenantID      uint64   `json:"tenantID,string"`
 		ProjectID     uint64   `json:"projectID,string"`

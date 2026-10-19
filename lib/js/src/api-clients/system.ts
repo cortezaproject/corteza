@@ -6737,6 +6737,7 @@ export default class System {
       action,
       actorID,
       origin,
+      traceID,
       limit,
     } = (a as KV) || {}
     const cfg: AxiosRequestConfig = {
@@ -6755,6 +6756,7 @@ export default class System {
       action,
       actorID,
       origin,
+      traceID,
       limit,
     }
 

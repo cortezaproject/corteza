@@ -29,6 +29,9 @@ type (
 		diff       []*revisions.Change
 		old        json.RawMessage
 		before     any
+
+		// the ID reserved by begin
+		actionID uint64
 	}
 
 	nodeAction struct {
@@ -87,6 +90,15 @@ func (p *nodeActionProps) setFilter(filter *types.NodeFilter) *nodeActionProps {
 func (p *nodeActionProps) setDiff(diff []*revisions.Change) *nodeActionProps {
 	p.diff = diff
 	return p
+}
+
+// begin reserves the ID of the action these props describe, before what it
+// causes runs: the returned context runs that, with the action as its parent.
+//
+// This function is auto-generated.
+func (p *nodeActionProps) begin(ctx context.Context) context.Context {
+	ctx, p.actionID = actionlog.Begin(ctx)
+	return ctx
 }
 
 // setOld stores the full JSON snapshot of the resource before the update.
@@ -233,7 +245,12 @@ func (e *nodeAction) ToAction() *actionlog.Action {
 			resourceRevisionID = resourceProjectID
 		}
 	}
+	var actionID uint64
+	if e.props != nil {
+		actionID = e.props.actionID
+	}
 	return &actionlog.Action{
+		ID:                 actionID,
 		Resource:           resource,
 		ResourceProjectID:  resourceProjectID,
 		ResourceRevisionID: resourceRevisionID,

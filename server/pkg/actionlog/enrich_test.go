@@ -2,9 +2,11 @@ package actionlog
 
 import (
 	"context"
+	"strconv"
 	"testing"
 
 	"github.com/crusttech/human/server/pkg/auth"
+	"github.com/go-chi/chi/v5/middleware"
 	"github.com/lestrrat-go/jwx/jwt"
 	"github.com/stretchr/testify/require"
 )
@@ -42,4 +44,25 @@ func TestActorIPAddr(t *testing.T) {
 	} {
 		require.Equal(t, want, actorIPAddr(in), in)
 	}
+}
+
+func TestEnrichTrail(t *testing.T) {
+	req := require.New(t)
+
+	root := enrich(context.Background(), &Action{})
+	req.NotZero(root.ID)
+	req.Equal(strconv.FormatUint(root.ID, 10), root.TraceID, "an action outside any trace starts its own")
+	req.Zero(root.ParentActionID)
+
+	req.Equal("req-1", enrich(context.WithValue(context.Background(), middleware.RequestIDKey, "req-1"), &Action{}).TraceID)
+
+	ctx, causeID := Begin(context.Background())
+	cause := enrich(context.Background(), &Action{ID: causeID})
+	req.Equal(causeID, cause.ID, "a reserved ID is kept")
+
+	effect := enrich(ctx, &Action{})
+	req.Equal(cause.TraceID, effect.TraceID)
+	req.Equal(causeID, effect.ParentActionID)
+
+	req.Zero(enrich(ctx, &Action{ID: causeID}).ParentActionID, "an action is never its own parent")
 }

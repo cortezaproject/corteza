@@ -72,6 +72,7 @@ func (ctrl *Actionlog) List(ctx context.Context, r *request.ActionlogList) (inte
 			ResourceRevisionID: r.RevisionID,
 			Action:             r.Action,
 			Origin:             r.Origin,
+			TraceID:            r.TraceID,
 			Limit:              r.Limit,
 		}
 	)

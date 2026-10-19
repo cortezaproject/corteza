@@ -747,22 +747,23 @@ func (svc record) Bulk(ctx context.Context, skipFailed bool, oo ...*types.Record
 				r.Values = r.Values.Set(rv)
 			}
 
+			opCtx := aProp.begin(ctx)
 			switch p.Operation {
 			case types.OperationTypeCreate:
 				action = RecordActionCreate
-				r, dupErrors, err = svc.create(ctx, r)
+				r, dupErrors, err = svc.create(opCtx, r)
 
 			case types.OperationTypeUpdate:
 				action = RecordActionUpdate
-				r, _, _, dupErrors, err = svc.update(ctx, r)
+				r, _, _, dupErrors, err = svc.update(opCtx, r)
 
 			case types.OperationTypeDelete:
 				action = RecordActionDelete
-				r, err = svc.delete(ctx, r.NamespaceID, r.ModuleID, r.ID)
+				r, err = svc.delete(opCtx, r.NamespaceID, r.ModuleID, r.ID)
 
 			case types.OperationTypePatch:
 				action = RecordActionPatch
-				r, dupErrors, err = svc.patch(ctx, r, r.Values)
+				r, dupErrors, err = svc.patch(opCtx, r, r.Values)
 			}
 
 			aProp.setChanged(r)
@@ -1483,7 +1484,7 @@ func (svc record) Create(ctx context.Context, new *types.Record) (rec *types.Rec
 	)
 
 	err = func() error {
-		rec, dd, err = svc.create(ctx, new)
+		rec, dd, err = svc.create(aProps.begin(ctx), new)
 		aProps.setRecord(rec)
 		return err
 	}()
@@ -1556,7 +1557,7 @@ func (svc record) Update(ctx context.Context, upd *types.Record) (rec *types.Rec
 	)
 
 	err = func() error {
-		rec, oldRec, _, dd, err = svc.update(ctx, upd)
+		rec, oldRec, _, dd, err = svc.update(aProps.begin(ctx), upd)
 		aProps.setRecord(rec)
 		return err
 	}()
@@ -1827,7 +1828,7 @@ func (svc record) DeleteByID(ctx context.Context, namespaceID, moduleID uint64, 
 
 	for _, recordID := range recordIDs {
 		err := func() (err error) {
-			r, err = svc.delete(ctx, namespaceID, moduleID, recordID)
+			r, err = svc.delete(aProps.begin(ctx), namespaceID, moduleID, recordID)
 			aProps.setRecord(r)
 
 			// Record each record deletion action
@@ -1887,7 +1888,7 @@ func (svc record) UndeleteByID(ctx context.Context, namespaceID, moduleID uint64
 
 	for _, recordID := range recordIDs {
 		err := func() (err error) {
-			r, err = svc.undelete(ctx, namespaceID, moduleID, recordID)
+			r, err = svc.undelete(aProps.begin(ctx), namespaceID, moduleID, recordID)
 			if err != nil {
 				return svc.recordAction(ctx, aProps, RecordActionUndelete, err)
 			}

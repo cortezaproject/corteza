@@ -148,6 +148,12 @@ paths:
                   description: Origin
                   schema:
                     type: string
+                - name: traceID
+                  in: query
+                  required: false
+                  description: Filter by the trace an event belongs to
+                  schema:
+                    type: string
                 - name: limit
                   in: query
                   required: false

@@ -85,6 +85,11 @@ type (
 		// Origin
 		Origin string
 
+		// TraceID GET parameter
+		//
+		// Filter by the trace an event belongs to
+		TraceID string
+
 		// Limit GET parameter
 		//
 		// Limit
@@ -172,6 +177,7 @@ func (r ActionlogList) Auditable() map[string]interface{} {
 		"action":            r.Action,
 		"actorID":           r.ActorID,
 		"origin":            r.Origin,
+		"traceID":           r.TraceID,
 		"limit":             r.Limit,
 	}
 }
@@ -224,6 +230,11 @@ func (r ActionlogList) GetActorID() []string {
 // Auditable returns all auditable/loggable parameters
 func (r ActionlogList) GetOrigin() string {
 	return r.Origin
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ActionlogList) GetTraceID() string {
+	return r.TraceID
 }
 
 // Auditable returns all auditable/loggable parameters
@@ -299,6 +310,12 @@ func (r *ActionlogList) Fill(req *http.Request) (err error) {
 		}
 		if val, ok := tmp["origin"]; ok && len(val) > 0 {
 			r.Origin, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["traceID"]; ok && len(val) > 0 {
+			r.TraceID, err = val[0], nil
 			if err != nil {
 				return err
 			}

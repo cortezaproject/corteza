@@ -8,6 +8,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/crusttech/human/server/pkg/actionlog"
 	"github.com/crusttech/human/server/pkg/auth"
 	"github.com/crusttech/human/server/pkg/automation_exec/runtime"
 	"github.com/crusttech/human/server/pkg/automation_exec/types"
@@ -103,6 +104,10 @@ type RuntimeEntry struct {
 
 	invoker auth.Identifiable
 	runner  auth.Identifiable
+
+	// the action-log trace and parent action the run continues
+	traceID  string
+	parentID uint64
 }
 
 //
@@ -223,6 +228,9 @@ func (rm *runtimeManager) Start(ctx context.Context, executableID id.ID, revisio
 
 		runner:  runner,
 		invoker: invoker,
+
+		traceID:  actionlog.TraceFromContext(ctx),
+		parentID: actionlog.ParentFromContext(ctx),
 	}
 
 	rm.mu.Lock()
@@ -355,6 +363,7 @@ func (rm *runtimeManager) processQueue(ctx context.Context) {
 		// runner is used as identity and for access control
 		execCtx = auth.SetIdentityToContext(execCtx, entry.runner)
 		execCtx = projectrun.With(execCtx, entry.executable.ProjectID)
+		execCtx = actionlog.WithParent(actionlog.WithTrace(execCtx, entry.traceID), entry.parentID)
 
 		// Encode invoker into execution context
 		// invoker is used

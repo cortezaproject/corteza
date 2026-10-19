@@ -65,6 +65,8 @@ func NewService(s actionlogStore, logger, tee *zap.Logger, policy policyMatcher)
 			zap.Time("timestamp", a.Timestamp),
 			zap.String("requestOrigin", a.RequestOrigin),
 			zap.String("requestID", a.RequestID),
+			zap.String("traceID", a.TraceID),
+			zap.Uint64("parentActionID", a.ParentActionID),
 			zap.String("actorIPAddr", a.ActorIPAddr),
 			zap.Uint64("actorID", a.ActorID),
 			zap.String("resource", a.Resource),
@@ -89,7 +91,6 @@ func (svc *service) Record(ctx context.Context, a *Action) {
 	}
 
 	a = enrich(ctx, a)
-	a.ID = id.Next()
 
 	for _, fn := range svc.listeners {
 		fn(a)
@@ -116,6 +117,8 @@ func (svc *service) log(a *Action) {
 		zap.Time("timestamp", a.Timestamp),
 		zap.String("requestOrigin", a.RequestOrigin),
 		zap.String("requestID", a.RequestID),
+		zap.String("traceID", a.TraceID),
+		logger.Uint64("parentActionID", a.ParentActionID),
 		zap.String("actorIPAddr", a.ActorIPAddr),
 		logger.Uint64("actorID", a.ActorID),
 		zap.String("resource", a.Resource),
@@ -182,6 +185,18 @@ func enrich(ctx context.Context, a *Action) *Action {
 	// Relies on chi's middleware to get to the request ID
 	// This does not hurt us for now.
 	a.RequestID = middleware.GetReqID(ctx)
+
+	if a.ID == 0 {
+		a.ID = id.Next()
+	}
+
+	// an action outside any trace starts its own
+	if a.TraceID = TraceFromContext(ctx); a.TraceID == "" {
+		a.TraceID = strconv.FormatUint(a.ID, 10)
+	}
+	if a.ParentActionID = ParentFromContext(ctx); a.ParentActionID == a.ID {
+		a.ParentActionID = 0
+	}
 
 	// uses pkg/auth to extract stored identity from context
 	a.ActorID = auth.GetIdentityFromContext(ctx).Identity()
