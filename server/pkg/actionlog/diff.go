@@ -16,12 +16,14 @@ type DiffStater interface {
 
 // DiffResourceState computes a field-level diff between old and updated resource states.
 func DiffResourceState(old, updated any) []*revisions.Change {
-	if d, ok := old.(DiffStater); ok {
-		old = d.DiffState()
-	}
-	if d, ok := updated.(DiffStater); ok {
-		updated = d.DiffState()
-	}
-	changes, _ := revisions.DiffAny(updated, old, diffSkip...)
+	changes, _ := revisions.DiffAny(LoggedState(updated), LoggedState(old), diffSkip...)
 	return changes
+}
+
+// LoggedState is resource v as an entry keeps it, in its delta and old state.
+func LoggedState(v any) any {
+	if d, ok := v.(DiffStater); ok {
+		return d.DiffState()
+	}
+	return v
 }

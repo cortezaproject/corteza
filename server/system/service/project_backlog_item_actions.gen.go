@@ -113,11 +113,12 @@ func (p *projectBacklogItemActionProps) begin(ctx context.Context) context.Conte
 	return ctx
 }
 
-// setOld stores the full JSON snapshot of the resource before the update.
+// setOld stores the JSON snapshot of the resource before the update, in the
+// shape the action log diffs it.
 //
 // This function is auto-generated.
 func (p *projectBacklogItemActionProps) setOld(v any) *projectBacklogItemActionProps {
-	p.old, _ = json.Marshal(v)
+	p.old, _ = json.Marshal(actionlog.LoggedState(v))
 	return p
 }
 

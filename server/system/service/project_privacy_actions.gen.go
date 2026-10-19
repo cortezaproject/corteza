@@ -113,11 +113,12 @@ func (p *projectPrivacyActionProps) begin(ctx context.Context) context.Context {
 	return ctx
 }
 
-// setOld stores the full JSON snapshot of the resource before the update.
+// setOld stores the JSON snapshot of the resource before the update, in the
+// shape the action log diffs it.
 //
 // This function is auto-generated.
 func (p *projectPrivacyActionProps) setOld(v any) *projectPrivacyActionProps {
-	p.old, _ = json.Marshal(v)
+	p.old, _ = json.Marshal(actionlog.LoggedState(v))
 	return p
 }
 

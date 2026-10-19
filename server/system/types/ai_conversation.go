@@ -23,3 +23,14 @@ type (
 		filter.Paging
 	}
 )
+
+// DiffState is the conversation as the action log keeps it: how many messages
+// it holds, not what they say.
+func (c AiConversation) DiffState() any {
+	type plain AiConversation
+	return struct {
+		*plain
+		Messages     *struct{} `json:"messages,omitempty"`
+		MessageCount int       `json:"messageCount"`
+	}{plain: (*plain)(&c), MessageCount: len(c.Messages)}
+}
