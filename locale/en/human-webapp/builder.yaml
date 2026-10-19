@@ -147,6 +147,7 @@ nodePicker:
       branch:
         description: Split flow
         label: Branch
+  pinned: Add a branch or a loop directly
   searchSteps: Search steps...
   searchTriggers: Search triggers...
 nodes:
