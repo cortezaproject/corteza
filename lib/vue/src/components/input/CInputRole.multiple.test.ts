@@ -87,4 +87,16 @@ describe('CInputRole multiple', () => {
 
     expect(w.emitted('update:modelValue')?.at(-1)).toEqual([['R2', 'R3']])
   })
+
+  it('clears the picked roles when the model is emptied', async () => {
+    const { w, release, vm } = mountRole(['R2'])
+    release()
+    await flushPromises()
+    expect(vm().selectedRoles).toEqual(['R2'])
+
+    await w.setProps({ modelValue: [] })
+    await flushPromises()
+
+    expect(vm().selectedRoles).toEqual([])
+  })
 })

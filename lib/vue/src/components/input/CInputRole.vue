@@ -229,7 +229,11 @@ async function loadRoleById(roleID) {
 }
 
 async function loadRolesByIds(roleIDs) {
-  if (!roleIDs?.length || !$SystemAPI) return
+  if (!roleIDs?.length) {
+    selectedRoles.value = []
+    return
+  }
+  if (!$SystemAPI) return
   loading.value = true
   try {
     // Ensure all roleIDs are in options
