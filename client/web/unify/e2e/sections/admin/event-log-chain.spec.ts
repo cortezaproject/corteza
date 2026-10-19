@@ -1,8 +1,10 @@
 import { byTestId, expect, test } from '../../fixtures'
 
-// Contract under test: sections/admin/views/system/ActionLog — expanding an
-// event shows its details and the trace it belongs to as a tree of causes,
-// each entry indented under the one it resulted from, the event itself marked.
+// Contract under test: sections/admin/views/system/ActionLog — a row names
+// the resource it acted on (a record by its module); expanding it shows its
+// details and the trace it belongs to as a tree of causes, each entry indented
+// under the one it resulted from, the event itself marked; picking a resource
+// type offers only the actions logged for it and shows as a chip.
 //
 // The chain is a record create that sets off a TAQ, and the TAQ's update of
 // that record: create → TAQ exec → update. A tree that lost the parent link
@@ -13,6 +15,7 @@ import { byTestId, expect, test } from '../../fixtures'
 const STAMP = Date.now()
 const SLUG = `e2e_event_log_${STAMP}`
 const TAQ = `e2e_event_log_stamp_${STAMP}`
+const MODULE = `e2e Note ${STAMP}`
 
 test.describe.serial('the event log', () => {
   let namespaceID = ''
@@ -29,7 +32,7 @@ test.describe.serial('the event log', () => {
     namespaceID = ns.namespaceID
     const mod = await api.compose('moduleCreate', {
       namespaceID,
-      name: 'Note',
+      name: MODULE,
       handle: 'e2e_note',
       meta: {},
       fields: [
@@ -111,10 +114,11 @@ test.describe.serial('the event log', () => {
     test.skip(!recordID, 'the record could not be created')
 
     await page.goto('/admin/system/event-log')
-    const row = page
-      .locator('tbody tr', { hasText: recordID })
-      .filter({ hasText: 'Update' })
+    const row = byTestId(page, 'event-cell')
+      .filter({ hasText: 'Record update' })
+      .filter({ has: byTestId(page, 'event-resource').filter({ hasText: MODULE }) })
       .first()
+      .locator('xpath=ancestor::tr')
     await expect(row).toBeVisible({ timeout: 30000 })
     await row.locator('button').first().click()
 
@@ -135,5 +139,28 @@ test.describe.serial('the event log', () => {
     await expect(update).toHaveCount(1)
     await expect(update).toContainText('Record update')
     await expect(update).toHaveAttribute('data-depth', '2')
+  })
+
+  test('narrows the actions to a picked resource type, shown as a chip', async ({ page }) => {
+    await page.goto('/admin/system/event-log')
+    await expect(byTestId(page, 'event-cell').first()).toBeVisible({ timeout: 30000 })
+
+    await byTestId(page, 'filter-open').click()
+    await byTestId(page, 'filter-resource').click()
+    await page.getByRole('option', { name: 'Record', exact: true }).click()
+
+    await byTestId(page, 'filter-action').click()
+    const options = page.getByRole('option')
+    await expect(options.filter({ hasText: /^Update$/ })).toHaveCount(1)
+    await expect(options.filter({ hasText: /^Authenticate$/ })).toHaveCount(0)
+    await options.filter({ hasText: /^Update$/ }).click()
+
+    const chips = byTestId(page, 'active-filters')
+    await expect(chips).toContainText('Record')
+    await expect(chips).toContainText('Update')
+
+    const events = byTestId(page, 'event-cell')
+    await expect(events.first()).toContainText('Record update')
+    for (const text of await events.allInnerTexts()) expect(text).toContain('Record update')
   })
 })

@@ -10,6 +10,8 @@
       :fields="fields"
       :items="items"
       :filter="filter"
+      :filter-defaults="FILTER_DEFAULTS"
+      :filter-labels="filterLabels"
       :sorting="{}"
       :pagination="{}"
       :loading="loading && items.length === 0"
@@ -17,127 +19,111 @@
       hide-search
       hide-pagination
       class="flex-1 min-h-0"
+      @update:filter="setFilter"
     >
       <template #header>
-        <div class="flex flex-col gap-3 w-full">
-          <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-3 w-full">
-            <CFormGroup :label="$t('system.actionlog.list.filter.from')">
-              <CInputDateTime
-                v-model="filter.from"
-                value-type="date"
-                size="small"
-                @update:model-value="reload"
-              />
-            </CFormGroup>
-
-            <CFormGroup :label="$t('system.actionlog.list.filter.to')">
-              <CInputDateTime
-                v-model="filter.to"
-                value-type="date"
-                size="small"
-                @update:model-value="reload"
-              />
-            </CFormGroup>
-
-            <CFormGroup :label="$t('system.actionlog.list.filter.actor')">
-              <CInputUser v-model="filter.actorID" size="small" @update:modelValue="reload" />
-            </CFormGroup>
-
-            <CFormGroup :label="$t('system.actionlog.list.filter.origin')">
-              <Select
-                v-model="filter.origin"
-                :options="originOptions"
-                option-label="label"
-                option-value="value"
-                filter
-                show-clear
-                size="small"
-                @update:modelValue="reload"
-              />
-            </CFormGroup>
-
-            <CFormGroup :label="$t('system.actionlog.list.filter.resource')">
-              <Select
-                v-model="filter.resource"
-                :options="resourceOptions"
-                option-label="label"
-                option-value="value"
-                filter
-                show-clear
-                size="small"
-                data-test-id="filter-resource"
-                @update:modelValue="reload"
-              />
-            </CFormGroup>
-
-            <CFormGroup :label="$t('system.actionlog.list.filter.action')">
-              <Select
-                v-model="filter.action"
-                :options="actionOptions"
-                option-label="label"
-                option-value="value"
-                filter
-                show-clear
-                size="small"
-                @update:modelValue="reload"
-              />
-            </CFormGroup>
-
-            <CFormGroup :label="$t('system.actionlog.list.filter.severity')">
-              <Select
-                v-model="filter.severity"
-                :options="severityOptions"
-                option-label="label"
-                option-value="value"
-                show-clear
-                size="small"
-                @update:modelValue="reload"
-              />
-            </CFormGroup>
-          </div>
-
-          <div
-            v-if="drilled.length"
-            class="flex flex-wrap items-center gap-2"
-            data-test-id="active-filters"
-          >
-            <span class="text-sm text-muted-color">
-              {{ $t('system.actionlog.list.filter.only') }}
-            </span>
-            <Button
-              v-for="d in drilled"
-              :key="d.field"
-              :label="`${$t(d.label)}: ${d.value}`"
-              icon="pi pi-times"
-              icon-pos="right"
-              severity="secondary"
+        <div class="flex flex-wrap items-center gap-2">
+          <Select
+            v-model="filter.range"
+            :options="rangeOptions"
+            option-label="label"
+            option-value="value"
+            size="small"
+            :aria-label="$t('system.actionlog.list.range.label')"
+            data-test-id="filter-range"
+            @update:model-value="reload"
+          />
+          <template v-if="filter.range === 'custom'">
+            <CInputDateTime
+              v-model="filter.from"
+              value-type="date"
               size="small"
-              outlined
-              @click="drillDown(d.field, filter[d.field])"
+              :placeholder="$t('system.actionlog.list.filter.from')"
+              @update:model-value="reload"
             />
-          </div>
+            <span class="text-muted-color">–</span>
+            <CInputDateTime
+              v-model="filter.to"
+              value-type="date"
+              size="small"
+              :placeholder="$t('system.actionlog.list.filter.to')"
+              @update:model-value="reload"
+            />
+          </template>
         </div>
       </template>
 
-      <template #body-timestamp="{ data }">
-        <span class="inline-block min-w-36 max-w-48 whitespace-normal">
-          {{ locFullDateTime(data.timestamp) }}
-        </span>
+      <template #filter>
+        <Button
+          :label="$t('general.filter.label')"
+          icon="pi pi-filter"
+          severity="secondary"
+          size="small"
+          outlined
+          data-test-id="filter-open"
+          @click="filterMenu.toggle($event)"
+        />
       </template>
 
-      <template #body-description="{ data }">
-        <span class="inline-block min-w-48 max-w-80 whitespace-normal break-words">
-          {{ data.description }}
-        </span>
+      <template #body-timestamp="{ data }">
+        <div
+          class="flex flex-col min-w-28 whitespace-nowrap"
+          v-tooltip.top="locFullDateTime(data.timestamp)"
+        >
+          <span>{{ relativeTime(data.timestamp, locale) }}</span>
+          <span class="text-xs text-muted-color">{{ formatDate(data.timestamp, locale) }}</span>
+        </div>
+      </template>
+
+      <template #body-event="{ data }">
+        <div class="flex flex-col min-w-64 max-w-[40rem]" data-test-id="event-cell">
+          <div class="flex flex-wrap items-baseline gap-x-1.5">
+            <i
+              v-if="Number(data.severity) <= 3"
+              v-tooltip.top="severityLabel(data.severity)"
+              class="pi pi-times-circle text-red-500 self-center"
+            />
+            <i
+              v-else-if="Number(data.severity) === 4"
+              v-tooltip.top="severityLabel(data.severity)"
+              class="pi pi-exclamation-triangle text-orange-500 self-center"
+            />
+            <span
+              :class="[
+                'font-medium cursor-pointer hover:underline',
+                isEventFiltered(data) ? 'text-primary' : '',
+              ]"
+              @click.stop="drillEvent(data)"
+            >
+              {{ describeEvent(data.resource, data.action) }}
+            </span>
+            <template v-if="names.resourceName(data.resource)">
+              <span class="text-muted-color">·</span>
+              <span
+                :class="linkClass(filter.resource === data.resource)"
+                data-test-id="event-resource"
+                @click.stop="drill('resource', data.resource)"
+              >
+                {{ names.resourceName(data.resource) }}
+              </span>
+            </template>
+          </div>
+          <span
+            v-if="telling(data.description)"
+            class="text-sm text-muted-color whitespace-normal break-words"
+          >
+            {{ data.description }}
+          </span>
+        </div>
       </template>
 
       <template #body-actor="{ data }">
-        <div class="flex flex-col">
+        <div class="flex flex-col min-w-40">
           <span
-            v-if="data.actor || data.actorID"
+            v-if="data.actor || given(data.actorID)"
             v-tooltip.top="data.actorID"
-            :class="filterLinkClass(filter.actorID, data.actorID)"
-            @click.stop="drillDown('actorID', data.actorID)"
+            :class="linkClass(filter.actorID === data.actorID)"
+            @click.stop="drill('actorID', data.actorID)"
           >
             {{ actorLabel(data) }}
           </span>
@@ -149,16 +135,16 @@
             {{ $t('system.actionlog.list.via') }}
             <span
               v-if="given(data.agentID)"
-              :class="filterLinkClass(filter.agentID, data.agentID)"
-              @click.stop="drillDown('agentID', data.agentID)"
+              :class="linkClass(filter.agentID === data.agentID)"
+              @click.stop="drill('agentID', data.agentID)"
             >
               {{ names.name('agent', data.agentID) }}
             </span>
             <template v-if="given(data.agentID) && given(data.authClientID)">·</template>
             <span
               v-if="given(data.authClientID)"
-              :class="filterLinkClass(filter.authClientID, data.authClientID)"
-              @click.stop="drillDown('authClientID', data.authClientID)"
+              :class="linkClass(filter.authClientID === data.authClientID)"
+              @click.stop="drill('authClientID', data.authClientID)"
             >
               {{ names.name('client', data.authClientID) }}
             </span>
@@ -169,51 +155,11 @@
       <template #body-project="{ data }">
         <span
           v-if="given(data.projectID)"
-          v-tooltip.top="data.projectID"
-          :class="filterLinkClass(filter.projectID, data.projectID)"
-          @click.stop="drillDown('projectID', data.projectID)"
+          :class="linkClass(filter.projectID === data.projectID)"
+          @click.stop="drill('projectID', data.projectID)"
         >
           {{ names.name('project', data.projectID) }}
         </span>
-      </template>
-
-      <template #body-resource="{ data }">
-        <span
-          v-if="data.resource"
-          v-tooltip.top="data.resource"
-          :class="[
-            filterLinkClass(filter.resource, data.resource),
-            'inline-block max-w-56 whitespace-normal break-all',
-          ]"
-          @click.stop="drillDown('resource', data.resource)"
-        >
-          {{ resourceLabel(data.resource) }}
-        </span>
-      </template>
-
-      <template #body-action="{ data }">
-        <span
-          v-if="data.action"
-          v-tooltip.top="data.action"
-          :class="filterLinkClass(filter.action, data.action)"
-          @click.stop="drillDown('action', data.action)"
-        >
-          {{ actionLabel(data.action) }}
-        </span>
-      </template>
-
-      <template #body-requestOrigin="{ data }">
-        <span v-if="data.requestOrigin" v-tooltip.top="data.requestOrigin">
-          {{ originLabel(data.requestOrigin) }}
-        </span>
-      </template>
-
-      <template #body-severity="{ data }">
-        <CPill :tone="pillTone(severityMap[data.severity]?.severity ?? 'info')" variant="outline">
-          {{
-            $t('system.actionlog.list.severity.' + (severityMap[data.severity]?.label ?? 'info'))
-          }}
-        </CPill>
       </template>
 
       <template v-if="items.length" #footer>
@@ -245,38 +191,111 @@
         </div>
       </template>
     </CResourceList>
+
+    <Popover ref="filterMenu">
+      <div class="flex flex-col gap-4 p-2 w-72" data-test-id="filter-menu">
+        <CFormGroup :label="$t('system.actionlog.list.filter.actor')">
+          <CInputUser v-model="filter.actorID" size="small" @update:model-value="reload" />
+        </CFormGroup>
+
+        <CFormGroup :label="$t('system.actionlog.list.filter.resource')">
+          <Select
+            v-model="filter.resource"
+            :options="resourceOptions"
+            option-label="label"
+            option-value="value"
+            filter
+            show-clear
+            size="small"
+            data-test-id="filter-resource"
+            @update:model-value="onResourcePicked"
+          />
+        </CFormGroup>
+
+        <CFormGroup
+          :label="$t('system.actionlog.list.filter.action')"
+          :description="
+            filter.resource ? $t('system.actionlog.list.filter.actionsOfType') : undefined
+          "
+        >
+          <Select
+            v-model="filter.action"
+            :options="actionOptions"
+            option-label="label"
+            option-value="value"
+            :loading="loadingActions"
+            filter
+            show-clear
+            size="small"
+            data-test-id="filter-action"
+            @update:model-value="reload"
+          />
+        </CFormGroup>
+
+        <CFormGroup :label="$t('system.actionlog.list.filter.severity')">
+          <Select
+            v-model="filter.severity"
+            :options="severityOptions"
+            option-label="label"
+            option-value="value"
+            show-clear
+            size="small"
+            @update:model-value="reload"
+          />
+        </CFormGroup>
+
+        <CFormGroup :label="$t('system.actionlog.list.filter.origin')">
+          <Select
+            v-model="filter.origin"
+            :options="ORIGINS"
+            option-label="label"
+            option-value="value"
+            filter
+            show-clear
+            size="small"
+            @update:model-value="reload"
+          />
+        </CFormGroup>
+      </div>
+    </Popover>
   </CViewContainer>
 </template>
 
 <script setup>
-import { pillTone } from '@/sections/admin/components/pillTone'
 import { inject, reactive, computed, onMounted, onBeforeUnmount, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { components, filters } from '@planetcrust/human-vue'
+import { describeEvent } from '@/sections/admin/components/Dashboard/eventLabel'
+import { formatDate, relativeTime } from '@/sections/project/utils/time'
 import {
   RESOURCE_TYPES,
   COMMON_ACTIONS,
   ORIGINS,
   SEVERITY_MAP,
   actionLabel,
-  resourceLabel,
   originLabel,
+  resourceID,
+  resourceType,
+  resourceTypeLabel,
 } from './vocab'
-import { useNames } from './names'
-import { buildParams } from './params'
+import { namedByParent, useNames } from './names'
+import { RANGES, buildParams } from './params'
 import EntryDetails from './EntryDetails.vue'
 import ChainTree from './ChainTree.vue'
 
-const { CInputDateTime, CInputUser, CPill, CResourceList, CViewContainer } = components
+const { CInputDateTime, CInputUser, CResourceList, CViewContainer } = components
 const { locFullDateTime } = filters
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const $SystemAPI = inject('$SystemAPI')
+const $ComposeAPI = inject('$ComposeAPI')
+const $AutomationAPI = inject('$AutomationAPI')
 
 const items = ref([])
 const loading = ref(false)
 
-const filter = reactive({
+const FILTER_DEFAULTS = {
+  range: 'any',
   from: null,
   to: null,
   resource: '',
@@ -287,124 +306,154 @@ const filter = reactive({
   authClientID: '',
   projectID: '',
   severity: null,
-})
+}
+
+const filter = reactive({ ...FILTER_DEFAULTS })
 
 // The entry whose details are open in each expanded row, once one is picked
 // from its chain; the row's own until then.
 const selected = reactive({})
 
-const names = useNames($SystemAPI)
+const names = useNames({ system: $SystemAPI, compose: $ComposeAPI, automation: $AutomationAPI })
 
 const given = id => id && id !== '0'
 
-// Severity (uint8 0–7) → Tag severity + label key; shared via ActionLog vocab.
-const severityMap = SEVERITY_MAP
-
 const fields = [
-  {
-    key: 'timestamp',
-    sortable: false,
-    header: t('system.actionlog.list.columns.timestamp'),
-  },
-  {
-    key: 'actor',
-    sortable: false,
-    header: t('system.actionlog.list.columns.actor'),
-  },
-  {
-    key: 'requestOrigin',
-    sortable: false,
-    header: t('system.actionlog.list.columns.requestOrigin'),
-  },
-  {
-    key: 'project',
-    sortable: false,
-    header: t('system.actionlog.list.columns.project'),
-  },
-  {
-    key: 'resource',
-    sortable: false,
-    header: t('system.actionlog.list.columns.resource'),
-  },
-  {
-    key: 'action',
-    sortable: false,
-    header: t('system.actionlog.list.columns.action'),
-  },
-  {
-    key: 'description',
-    sortable: false,
-    header: t('system.actionlog.list.columns.description'),
-  },
-  {
-    key: 'severity',
-    sortable: false,
-    header: t('system.actionlog.list.columns.severity'),
-    class: 'text-right',
-    pt: { columnHeaderContent: 'justify-end' },
-  },
+  { key: 'timestamp', sortable: false, header: t('system.actionlog.list.columns.when') },
+  { key: 'event', sortable: false, header: t('system.actionlog.list.columns.event') },
+  { key: 'actor', sortable: false, header: t('system.actionlog.list.columns.who') },
+  { key: 'project', sortable: false, header: t('system.actionlog.list.columns.project') },
 ]
 
-// Authoritative option lists from server enums; actions also merge any unusual
-// values present in loaded items so service-specific names stay discoverable.
-// If user drills down by clicking a row, filter.resource may carry an ID
-// suffix that's not in RESOURCE_TYPES. Append it as a virtual option so the
-// Select can render it instead of going blank with only the clear button.
-const resourceOptions = computed(() => {
-  const v = filter.resource
-  if (!v) return RESOURCE_TYPES
-  if (RESOURCE_TYPES.some(o => o.value === v)) return RESOURCE_TYPES
-  return [...RESOURCE_TYPES, { value: v, label: resourceLabel(v) }]
-})
+const rangeOptions = RANGES.map(r => ({
+  value: r.key,
+  label: t(`system.actionlog.list.range.${r.key}`),
+}))
 
-const originOptions = ORIGINS
-
-const actionOptions = computed(() => {
-  const known = new Set(COMMON_ACTIONS.map(o => o.value))
-  const extras = [...new Set(items.value.map(i => i.action).filter(v => v && !known.has(v)))].map(
-    value => ({ value, label: actionLabel(value) }),
-  )
-  return [...COMMON_ACTIONS, ...extras].sort((a, b) => a.label.localeCompare(b.label))
-})
+const severityLabel = s => t('system.actionlog.list.severity.' + (SEVERITY_MAP[s]?.label ?? 'info'))
 
 // "At least as severe as", from the most severe down to Info.
 const severityOptions = [0, 3, 4, 5, 6].map(value => ({
   value,
-  label: t('system.actionlog.list.filter.atLeast', {
-    severity: t('system.actionlog.list.severity.' + SEVERITY_MAP[value].label),
-  }),
+  label: t('system.actionlog.list.filter.atLeast', { severity: severityLabel(value) }),
 }))
 
-// The filters set only by clicking a value in a row, shown so they can be cleared.
-const DRILLED = [
-  ['agentID', 'system.actionlog.list.details.agent', 'agent'],
-  ['authClientID', 'system.actionlog.list.details.client', 'client'],
-  ['projectID', 'system.actionlog.list.details.project', 'project'],
-]
+// A resource type, or one resource picked from a row: its type and name, and
+// its ID where the name is its parent's or unknown.
+const resourceText = v => {
+  const parts = [resourceTypeLabel(v), names.resourceName(v)]
+  if (resourceID(v) && (!parts[1] || namedByParent(v))) parts.push(resourceID(v))
+  return parts.filter(Boolean).join(' · ')
+}
 
-const drilled = computed(() =>
-  DRILLED.filter(([field]) => filter[field]).map(([field, label, kind]) => ({
-    field,
-    label,
-    value: names.name(kind, filter[field]),
-  })),
-)
+// The types to pick from, plus the one resource a row's click filtered on.
+const resourceOptions = computed(() => {
+  const v = filter.resource
+  if (!v || RESOURCE_TYPES.some(o => o.value === v)) return RESOURCE_TYPES
+  return [...RESOURCE_TYPES, { value: v, label: resourceText(v) }]
+})
 
-// Click a cell value to filter by it; click the active filter value to clear it
-function drillDown(field, value) {
-  filter[field] = filter[field] === value ? '' : value
+// The actions logged for the picked resource type, read from the log itself;
+// without a type, the common ones and any the loaded rows carry.
+const typeActions = ref([])
+const loadingActions = ref(false)
+
+const actionOptions = computed(() => {
+  const values = filter.resource
+    ? typeActions.value
+    : [...new Set([...COMMON_ACTIONS.map(o => o.value), ...items.value.map(i => i.action)])]
+  return values
+    .filter(Boolean)
+    .map(value => ({ value, label: actionLabel(value) }))
+    .sort((a, b) => a.label.localeCompare(b.label))
+})
+
+async function loadTypeActions() {
+  typeActions.value = []
+  if (!filter.resource) return
+  loadingActions.value = true
+  try {
+    const { set } = await $SystemAPI.actionlogReport({
+      dimensions: ['action'],
+      metrics: ['count'],
+      from: new Date(0).toISOString(),
+      to: new Date().toISOString(),
+      resource: resourceType(filter.resource),
+      limit: 500,
+    })
+    typeActions.value = (set ?? []).map(r => r.dimensions?.action)
+  } catch {
+    typeActions.value = []
+  } finally {
+    loadingActions.value = false
+  }
+}
+
+function onResourcePicked() {
+  loadTypeActions()
   reload()
 }
 
-function filterLinkClass(currentFilterValue, cellValue) {
-  const isActive = currentFilterValue === cellValue
-  return [
-    'cursor-pointer hover:underline',
-    isActive ? 'text-primary font-medium' : 'text-primary-500',
-  ]
+// Every filter set, as a removable chip above the table.
+const filterLabels = computed(() => ({
+  actorID: {
+    label: t('system.actionlog.list.filter.actor'),
+    value: id => names.name('user', id),
+  },
+  resource: { label: t('system.actionlog.list.filter.resource'), value: resourceText },
+  action: { label: t('system.actionlog.list.filter.action'), value: actionLabel },
+  severity: {
+    label: t('system.actionlog.list.filter.severity'),
+    value: s => severityOptions.find(o => o.value === s)?.label ?? s,
+  },
+  origin: { label: t('system.actionlog.list.filter.origin'), value: originLabel },
+  agentID: {
+    label: t('system.actionlog.list.details.agent'),
+    value: id => names.name('agent', id),
+  },
+  authClientID: {
+    label: t('system.actionlog.list.details.client'),
+    value: id => names.name('client', id),
+  },
+  projectID: {
+    label: t('system.actionlog.list.details.project'),
+    value: id => names.name('project', id),
+  },
+}))
+
+function setFilter(changes) {
+  Object.assign(filter, changes)
+  if ('resource' in changes) loadTypeActions()
+  reload()
 }
 
+// Click a value in a row to filter by it; click it again to clear it.
+function drill(field, value) {
+  setFilter({ [field]: filter[field] === value ? FILTER_DEFAULTS[field] : value })
+}
+
+const isEventFiltered = data =>
+  filter.resource === resourceType(data.resource) && filter.action === data.action
+
+// The event's label filters by its kind: the resource type and the action.
+function drillEvent(data) {
+  setFilter(
+    isEventFiltered(data)
+      ? { resource: '', action: '' }
+      : { resource: resourceType(data.resource), action: data.action },
+  )
+}
+
+const linkClass = active => [
+  'cursor-pointer hover:underline',
+  active ? 'text-primary font-medium' : 'text-primary-500',
+]
+
 const hasVia = e => given(e.agentID) || given(e.authClientID)
+
+// A description that only repeats the event with its resource's ID ("updated
+// 5187…") adds nothing the row does not say; the panel keeps it.
+const telling = d => !!d && !/^[a-z]+ \d+$/i.test(d.trim())
 
 // Sequence token: discard responses from filter changes that have been superseded.
 let loadSeq = 0
@@ -448,6 +497,8 @@ function actorLabel(data) {
 function loadOlder() {
   load(false)
 }
+
+const filterMenu = ref()
 
 // An expanded event's panel spans what the table shows, not the table's full
 // scrolled width, so none of it sits off to the side.

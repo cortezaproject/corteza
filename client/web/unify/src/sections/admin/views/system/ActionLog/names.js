@@ -1,30 +1,78 @@
 import { ref } from 'vue'
 
 // What an event-log entry names by ID — its actor and invoker, agent, auth
-// client and project — read once each and kept for the page's lifetime. The
-// IDs are historical, so a read that fails (a deleted user) leaves the ID
-// showing, silently.
+// client, project and the resource it acted on — read once each and kept for
+// the page's lifetime. The IDs are historical, so a read that fails (a deleted
+// user) leaves the ID showing, silently.
+
+// The name a read resource goes by, whatever its kind calls it.
+const nameOf = r =>
+  r?.name || r?.title || r?.meta?.name || r?.meta?.short || r?.handle || r?.slug || r?.email
+
 const KINDS = {
-  user: {
-    read: (api, id) => api.userRead({ userID: id }),
-    name: u => u.name || u.handle || u.email,
-  },
-  agent: {
-    read: (api, id) => api.agentRead({ agentID: id }),
-    name: a => a.meta?.short || a.handle,
-  },
-  client: {
-    read: (api, id) => api.authClientRead({ clientID: id }),
-    name: c => c.meta?.name || c.handle,
-  },
-  project: {
-    read: (api, id) => api.projectRead({ projectID: id }),
-    name: p => p.meta?.short || p.handle,
-  },
-  role: {
-    read: (api, id) => api.roleRead({ roleID: id }),
-    name: r => r.name || r.handle,
-  },
+  user: (apis, id) => apis.system.userRead({ userID: id }),
+  agent: (apis, id) => apis.system.agentRead({ agentID: id }),
+  client: (apis, id) => apis.system.authClientRead({ clientID: id }),
+  project: (apis, id) => apis.system.projectRead({ projectID: id }),
+  role: (apis, id) => apis.system.roleRead({ roleID: id }),
+  // id is a resourceTarget key
+  resource: (apis, id) => TARGETS[id.slice(0, id.indexOf('/'))](apis, id.split('/').slice(1)),
+}
+
+// How the object a resource string names is read, by resource type, from the
+// IDs after the type. A record is named by its module, a field by its module.
+const TARGETS = {
+  'compose:namespace': (apis, [namespaceID]) => apis.compose.namespaceRead({ namespaceID }),
+  'compose:module': (apis, [namespaceID, moduleID]) =>
+    apis.compose.moduleRead({ namespaceID, moduleID }),
+  'compose:page': (apis, [namespaceID, pageID]) => apis.compose.pageRead({ namespaceID, pageID }),
+  'compose:chart': (apis, [namespaceID, chartID]) =>
+    apis.compose.chartRead({ namespaceID, chartID }),
+  'automation:workflow': (apis, [workflowID]) => apis.automation.workflowRead({ workflowID }),
+  'automation:ng-automation': (apis, [automationID]) =>
+    apis.automation.ngAutomationRead({ automationID }),
+  'system:user': (apis, [userID]) => apis.system.userRead({ userID }),
+  'system:role': (apis, [roleID]) => apis.system.roleRead({ roleID }),
+  'system:user-group': (apis, [userGroupID]) => apis.system.userGroupRead({ userGroupID }),
+  'system:agent': (apis, [agentID]) => apis.system.agentRead({ agentID }),
+  'system:project': (apis, [projectID]) => apis.system.projectRead({ projectID }),
+  'system:auth-client': (apis, [clientID]) => apis.system.authClientRead({ clientID }),
+  'system:application': (apis, [applicationID]) => apis.system.applicationRead({ applicationID }),
+  'system:template': (apis, [templateID]) => apis.system.templateRead({ templateID }),
+  'system:chatbot': (apis, [chatbotID]) => apis.system.chatbotRead({ chatbotID }),
+  'system:llm-provider': (apis, [llmProviderID]) => apis.system.llmProviderRead({ llmProviderID }),
+  'system:knowledge-base': (apis, [knowledgeBaseID]) =>
+    apis.system.knowledgeBaseRead({ knowledgeBaseID }),
+  'system:connection': (apis, [connectionID]) => apis.system.connectionRead({ connectionID }),
+}
+
+// Resource types named by an object above them: [type, its IDs to keep].
+const NAMED_BY = {
+  'compose:record': ['compose:module', 2],
+  'compose:module-field': ['compose:module', 2],
+}
+
+const given = id => id && id !== '0'
+
+// resourceTarget is the key of what names a resource string — `type/id…` —
+// or '' when nothing does: a type with no reader, a wildcard, a missing ID.
+export function resourceTarget(resource) {
+  if (!resource) return ''
+  const [head, ...ids] = resource.split('/')
+  let type = head.replace(/^corteza::/, '')
+  let keep = ids.length
+  if (NAMED_BY[type]) [type, keep] = NAMED_BY[type]
+  const path = ids.slice(0, keep)
+  if (!TARGETS[type] || path.length < keep || path.length === 0) return ''
+  if (path.some(id => !given(id) || id === '*')) return ''
+  return [type, ...path].join('/')
+}
+
+// namedByParent says a resource's name is its parent's — a record's is its
+// module's — so the name alone does not single it out.
+export function namedByParent(resource) {
+  const type = (resource || '').split('/')[0].replace(/^corteza::/, '')
+  return !!NAMED_BY[type]
 }
 
 // The IDs of each kind an entry names.
@@ -34,11 +82,10 @@ export const namedIn = e => ({
   client: [e.authClientID],
   project: [e.projectID],
   role: Array.isArray(e.meta?.actorRoleIDs) ? e.meta.actorRoleIDs : [],
+  resource: [resourceTarget(e.resource)],
 })
 
-const given = id => id && id !== '0'
-
-export function useNames($SystemAPI) {
+export function useNames(apis) {
   const cache = ref(Object.fromEntries(Object.keys(KINDS).map(k => [k, new Map()])))
   const asked = new Set()
 
@@ -59,9 +106,8 @@ export function useNames($SystemAPI) {
 
     const read = await Promise.all(
       wanted.map(([kind, id]) =>
-        KINDS[kind]
-          .read($SystemAPI, id)
-          .then(r => KINDS[kind].name(r))
+        KINDS[kind](apis, id)
+          .then(nameOf)
           .catch(() => null),
       ),
     )
@@ -79,5 +125,12 @@ export function useNames($SystemAPI) {
     return cache.value[kind].get(id) || id
   }
 
-  return { resolve, name }
+  // resourceName is the name of what a resource string names, '' until read
+  // or when nothing names it.
+  function resourceName(resource) {
+    const target = resourceTarget(resource)
+    return (target && cache.value.resource.get(target)) || ''
+  }
+
+  return { resolve, name, resourceName }
 }

@@ -11,14 +11,10 @@ actionlog:
       truncated: Only the first {limit} events of this chain are shown.
       untraced: This event was logged before events were linked to their causes, so it has no recorded chain.
     columns:
-      action: Action
-      actor: User
-      description: Description
+      event: Event
       project: Project
-      requestOrigin: Origin
-      resource: Resource
-      severity: Severity
-      timestamp: Timestamp
+      when: When
+      who: Who
     details:
       actor: User
       actorIPAddr: IP address
@@ -44,12 +40,12 @@ actionlog:
       who: Who acted
     filter:
       action: Action
+      actionsOfType: Actions logged for this resource type
       actor: User
       atLeast: '{severity} or more severe'
       choose-date: Choose a date
       from: Starting from
       no-time: No time selected
-      only: 'Only events with:'
       origin: Origin
       resource: Resource
       search: Search
@@ -58,6 +54,14 @@ actionlog:
       today: Today
     loadOlder: Load older events
     loading: Loading events
+    range:
+      1h: Last hour
+      24h: Last 24 hours
+      30d: Last 30 days
+      7d: Last 7 days
+      any: Any time
+      custom: Custom range
+      label: Time range
     severity:
       alert: Alert
       critical: Critical
