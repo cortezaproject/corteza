@@ -25,7 +25,7 @@ func TestAttributeToProject(t *testing.T) {
 
 	for path, want := range map[string]uint64{
 		"/projects/42/tasks":   42,
-		"/tasks?projectID=7":   7,
+		"/tasks?projectID=7":   0,
 		"/tasks":               0,
 		"/projects/nope/tasks": 0,
 	} {

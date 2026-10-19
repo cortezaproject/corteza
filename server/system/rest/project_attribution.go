@@ -9,15 +9,10 @@ import (
 )
 
 // attributeToProject attributes what a request records in the action log to
-// the project its route or query names.
+// the project its route names.
 func attributeToProject(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		raw := chi.URLParam(r, "projectID")
-		if raw == "" {
-			raw = r.URL.Query().Get("projectID")
-		}
-
-		if projectID, _ := strconv.ParseUint(raw, 10, 64); projectID != 0 {
+		if projectID, _ := strconv.ParseUint(chi.URLParam(r, "projectID"), 10, 64); projectID != 0 {
 			r = r.WithContext(actionlog.WithProject(r.Context(), projectID))
 		}
 

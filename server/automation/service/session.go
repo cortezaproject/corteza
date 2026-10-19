@@ -404,7 +404,7 @@ func (svc *session) spawn(ctx context.Context, g *wfexec.Graph, workflowID, proj
 		invoker:    invoker,
 		runner:     runner,
 		cache:      cache,
-		traceID:    actionlog.TraceFromContext(ctx),
+		traceID:    traceOf(ctx),
 		parentID:   actionlog.ParentFromContext(ctx),
 	}
 
@@ -733,4 +733,13 @@ func loadSession(ctx context.Context, s store.Storer, sessionID uint64) (res *ty
 	}
 
 	return
+}
+
+// traceOf is the action-log trace a run continues, a new one when it was
+// started outside any (a schedule).
+func traceOf(ctx context.Context) string {
+	if t := actionlog.TraceFromContext(ctx); t != "" {
+		return t
+	}
+	return actionlog.NewTrace()
 }

@@ -229,7 +229,7 @@ func (rm *runtimeManager) Start(ctx context.Context, executableID id.ID, revisio
 		runner:  runner,
 		invoker: invoker,
 
-		traceID:  actionlog.TraceFromContext(ctx),
+		traceID:  traceOf(ctx),
 		parentID: actionlog.ParentFromContext(ctx),
 	}
 
@@ -520,4 +520,13 @@ func (rm *runtimeManager) validateGlobalState(global *expr.Vars) (out *expr.Vars
 	}
 
 	return
+}
+
+// traceOf is the action-log trace a run continues, a new one when it was
+// started outside any.
+func traceOf(ctx context.Context) string {
+	if t := actionlog.TraceFromContext(ctx); t != "" {
+		return t
+	}
+	return actionlog.NewTrace()
 }

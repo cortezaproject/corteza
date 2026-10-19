@@ -31,8 +31,9 @@ type (
 		old      json.RawMessage
 		before   any
 
-		// the ID reserved by begin
+		// the ID reserved by begin, and when it was
 		actionID uint64
+		beganAt  time.Time
 	}
 
 	reminderAction struct {
@@ -103,10 +104,12 @@ func (p *reminderActionProps) setDiff(diff []*revisions.Change) *reminderActionP
 
 // begin reserves the ID of the action these props describe, before what it
 // causes runs: the returned context runs that, with the action as its parent.
+// The action is logged at the time it began, ahead of what it caused.
 //
 // This function is auto-generated.
 func (p *reminderActionProps) begin(ctx context.Context) context.Context {
 	ctx, p.actionID = actionlog.Begin(ctx)
+	p.beganAt = time.Now()
 	return ctx
 }
 
@@ -327,12 +330,16 @@ func (e *reminderAction) ToAction() *actionlog.Action {
 			resourceRevisionID = resourceProjectID
 		}
 	}
-	var actionID uint64
+	var (
+		actionID uint64
+		beganAt  time.Time
+	)
 	if e.props != nil {
-		actionID = e.props.actionID
+		actionID, beganAt = e.props.actionID, e.props.beganAt
 	}
 	return &actionlog.Action{
 		ID:                 actionID,
+		Timestamp:          beganAt,
 		Resource:           resource,
 		ResourceProjectID:  resourceProjectID,
 		ResourceRevisionID: resourceRevisionID,

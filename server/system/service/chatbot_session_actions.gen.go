@@ -30,8 +30,9 @@ type (
 		old     json.RawMessage
 		before  any
 
-		// the ID reserved by begin
+		// the ID reserved by begin, and when it was
 		actionID uint64
+		beganAt  time.Time
 	}
 
 	chatbotSessionAction struct {
@@ -94,10 +95,12 @@ func (p *chatbotSessionActionProps) setDiff(diff []*revisions.Change) *chatbotSe
 
 // begin reserves the ID of the action these props describe, before what it
 // causes runs: the returned context runs that, with the action as its parent.
+// The action is logged at the time it began, ahead of what it caused.
 //
 // This function is auto-generated.
 func (p *chatbotSessionActionProps) begin(ctx context.Context) context.Context {
 	ctx, p.actionID = actionlog.Begin(ctx)
+	p.beganAt = time.Now()
 	return ctx
 }
 
@@ -231,12 +234,16 @@ func (e *chatbotSessionAction) ToAction() *actionlog.Action {
 	var resourceProjectID uint64
 	var resourceRevisionID uint64
 
-	var actionID uint64
+	var (
+		actionID uint64
+		beganAt  time.Time
+	)
 	if e.props != nil {
-		actionID = e.props.actionID
+		actionID, beganAt = e.props.actionID, e.props.beganAt
 	}
 	return &actionlog.Action{
 		ID:                 actionID,
+		Timestamp:          beganAt,
 		Resource:           resource,
 		ResourceProjectID:  resourceProjectID,
 		ResourceRevisionID: resourceRevisionID,

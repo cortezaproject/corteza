@@ -2,6 +2,8 @@ package actionlog
 
 import (
 	"context"
+	"net/http"
+	"net/http/httptest"
 	"strconv"
 	"testing"
 
@@ -55,7 +57,8 @@ func TestEnrichTrail(t *testing.T) {
 	req.Equal(strconv.FormatUint(root.ID, 10), root.TraceID, "an action outside any trace starts its own")
 	req.Zero(root.ParentActionID)
 
-	req.Equal("req-1", enrich(context.WithValue(context.Background(), middleware.RequestIDKey, "req-1"), &Action{}).TraceID)
+	req.Equal(strconv.FormatUint(root.ID, 10), enrich(context.WithValue(context.Background(), middleware.RequestIDKey, "req-1"), &Action{ID: root.ID}).TraceID, "a client's request ID is no trace")
+	req.Equal("t-1", enrich(WithTrace(context.Background(), "t-1"), &Action{}).TraceID)
 
 	ctx, causeID := Begin(context.Background())
 	cause := enrich(context.Background(), &Action{ID: causeID})
@@ -107,4 +110,23 @@ func TestEnrichProject(t *testing.T) {
 
 	a = enrich(WithProject(context.Background(), 4), &Action{ProjectID: 6})
 	req.Equal(uint64(6), a.ProjectID, "an action's own project wins")
+}
+
+func TestTraceRequests(t *testing.T) {
+	var got string
+	h := TraceRequests(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+		got = TraceFromContext(r.Context())
+	}))
+
+	r := httptest.NewRequest(http.MethodGet, "/", nil)
+	r.Header.Set(middleware.RequestIDHeader, "forged")
+	middleware.RequestID(h).ServeHTTP(httptest.NewRecorder(), r)
+
+	require.NotEmpty(t, got)
+	require.NotEqual(t, "forged", got, "the client cannot name the trace")
+}
+
+func TestEnrichProjectPrefersTheResources(t *testing.T) {
+	a := enrich(WithProject(context.Background(), 4), &Action{ResourceProjectID: 8})
+	require.Equal(t, uint64(8), a.ProjectID)
 }

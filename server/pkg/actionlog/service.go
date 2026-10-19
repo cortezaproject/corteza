@@ -244,12 +244,16 @@ func enrich(ctx context.Context, a *Action) *Action {
 		a.RootProjectID = sc.RootProjectID
 	}
 
-	// the project of the route or the automation run the action came through
+	// the project of the affected resource, else of the route or automation
+	// run the action came through
+	if a.ProjectID == 0 {
+		a.ProjectID = a.ResourceProjectID
+	}
 	if a.ProjectID == 0 {
 		a.ProjectID = ProjectFromContext(ctx)
 	}
 	if a.RootProjectID == 0 && a.ProjectID != 0 && projectRoot != nil {
-		a.RootProjectID = projectRoot(ctx, a.ProjectID)
+		a.RootProjectID = projectRoot(context.WithoutCancel(ctx), a.ProjectID)
 	}
 
 	// Default ResourceRevisionID to ResourceProjectID: every projects row is

@@ -7,6 +7,7 @@ import (
 	"os"
 	"runtime/debug"
 
+	"github.com/crusttech/human/server/pkg/actionlog"
 	"github.com/crusttech/human/server/pkg/api"
 	"github.com/crusttech/human/server/pkg/locale"
 	"github.com/crusttech/human/server/pkg/logger"
@@ -21,6 +22,7 @@ func BaseMiddleware(isProduction bool, log *zap.Logger) []func(http.Handler) htt
 		middleware.RealIP,
 		api.RemoteAddrToContext,
 		middleware.RequestID,
+		actionlog.TraceRequests,
 		api.DebugToContext(isProduction),
 		contextLogger(log),
 	}

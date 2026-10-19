@@ -52,11 +52,18 @@ func (r *runtime) Run(ctx context.Context, req *AgentRequest) (resp *AgentRespon
 	var run RunRecord
 	ctx, finishRun := r.record().RunStarted(ctx, agent)
 	defer func() {
+		p := recover()
 		run.Err = err
+		if p != nil {
+			run.Err = fmt.Errorf("agent run panicked: %v", p)
+		}
 		if resp != nil {
 			run.ConversationID, run.Status = resp.ConversationID, resp.Status
 		}
 		finishRun(run)
+		if p != nil {
+			panic(p)
+		}
 	}()
 
 	// Pre-fetch all TAQ infos once to avoid N+1 lookups across tool building,

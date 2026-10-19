@@ -56,3 +56,36 @@ func TestStart_RunContinuesTheTrail(t *testing.T) {
 		t.Errorf("parent = %d, want %d", got, causeID)
 	}
 }
+
+// TL;DR: A run started outside any trace (a schedule) starts its own.
+func TestStart_RunWithoutTrailStartsATrace(t *testing.T) {
+	h := &trailHandler{traceID: make(chan string, 1), parentID: make(chan uint64, 1)}
+	exec := types.Executable{
+		ID:       id.MustNumID(id.Next()),
+		Revision: 1,
+		Steps: []types.Step{
+			{ID: id.MustNumID(id.Next()), Handle: "trail", Kind: "action", Handler: h},
+		},
+	}
+	rm := newRM(t, &mockRegistry{exec: exec}, &mockLedger{}, &mockGovernor{}, Config{
+		MaxConcurrent: 1,
+		SlotTimeout:   5 * time.Second,
+	})
+
+	eid, err := rm.Start(context.Background(), exec.ID, 1, types.ExecutionParams{})
+	if err != nil {
+		t.Fatalf("Start: %v", err)
+	}
+	e, err := rm.Get(eid)
+	if err != nil {
+		t.Fatalf("Get: %v", err)
+	}
+	waitDone(t, e.Done)
+
+	if got := <-h.traceID; got == "" {
+		t.Error("run has no trace")
+	}
+	if got := <-h.parentID; got != 0 {
+		t.Errorf("parent = %d, want 0", got)
+	}
+}

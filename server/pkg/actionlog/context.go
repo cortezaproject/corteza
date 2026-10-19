@@ -2,11 +2,11 @@ package actionlog
 
 import (
 	"context"
+	"net/http"
 	"strconv"
 
 	"github.com/crusttech/human/server/pkg/id"
 	"github.com/crusttech/human/server/pkg/projectrun"
-	"github.com/go-chi/chi/v5/middleware"
 )
 
 // Key to use when setting the request ID.
@@ -55,13 +55,23 @@ func WithTrace(ctx context.Context, traceID string) context.Context {
 	return context.WithValue(ctx, traceKey{}, traceID)
 }
 
-// TraceFromContext is the trace ctx belongs to: the one set with WithTrace,
-// else the ID of the request it serves, else "".
+// TraceFromContext is the trace ctx belongs to, or "".
 func TraceFromContext(ctx context.Context) string {
-	if v, ok := ctx.Value(traceKey{}).(string); ok {
-		return v
-	}
-	return middleware.GetReqID(ctx)
+	v, _ := ctx.Value(traceKey{}).(string)
+	return v
+}
+
+// NewTrace is the ID of a trace that starts with no action of its own.
+func NewTrace() string {
+	return strconv.FormatUint(id.Next(), 10)
+}
+
+// TraceRequests starts a trace for each HTTP request. The ID is the
+// server's own: a request ID can come from the client.
+func TraceRequests(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		next.ServeHTTP(w, r.WithContext(WithTrace(r.Context(), NewTrace())))
+	})
 }
 
 // WithParent marks ctx as running the consequences of action actionID.
