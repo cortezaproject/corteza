@@ -3,7 +3,7 @@
 
 const RESOURCE_LABELS = {
   'corteza::automation': 'Automation',
-  'corteza::automation:ng-automation': 'Automation (NG)',
+  'corteza::automation:ng-automation': 'TAQ',
   'corteza::automation:session': 'Automation session',
   'corteza::automation:trigger': 'Automation trigger',
   'corteza::automation:workflow': 'Workflow',
@@ -178,6 +178,8 @@ const ACTION_LABELS = {
   // Workflow / iterators
   execute: 'Execute',
   run: 'Run',
+  exec: 'Run in background',
+  execAndWait: 'Run and wait',
   apply: 'Apply',
   preprocess: 'Preprocess',
   iteratorInvoked: 'Iterator invoked',
@@ -318,6 +320,8 @@ const ACTION_VERBS = {
   impersonate: 'impersonated',
   execute: 'executed',
   run: 'ran',
+  exec: 'started',
+  execAndWait: 'ran',
   apply: 'applied',
   clone: 'cloned',
   export: 'exported',

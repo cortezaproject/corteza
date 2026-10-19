@@ -12,7 +12,14 @@ describe('event labels', () => {
     expect(describeEvent('corteza::compose:module', 'reloadDALModels')).toBe(
       'Module reload DAL models',
     )
-    expect(describeEvent('system:user', 'execAndWait')).toBe('User exec and wait')
+    expect(describeEvent('system:user', 'getExecutionTrace')).toBe('User get execution trace')
+  })
+
+  it('calls an NG automation a TAQ, and says how it was run', () => {
+    const taq = 'corteza::automation:ng-automation/1'
+    expect(describeEvent(taq, 'execAndWait')).toBe('TAQ run and wait')
+    expect(describeEvent(taq, 'exec')).toBe('TAQ run in background')
+    expect(describeEvent(taq, 'run')).toBe('TAQ run')
   })
 
   it('reads an unknown resource type from its last segment', () => {
