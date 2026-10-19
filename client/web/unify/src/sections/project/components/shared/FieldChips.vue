@@ -3,7 +3,7 @@
     <span
       v-for="f in fields.slice(0, max)"
       :key="f.name"
-      class="inline-flex items-center gap-1 rounded-md border border-surface px-1.5 py-0.5 text-xs text-color whitespace-normal break-words"
+      class="inline-flex items-center gap-1.5 rounded-md border border-surface px-2 py-1 text-xs text-color whitespace-normal break-words"
       :class="{ 'pr-0.5': removable }"
       :title="kindLabelKey(f.kind) ? $t(kindLabelKey(f.kind)) : f.kind"
       :data-test-id="`${testId}-field`"
@@ -25,7 +25,7 @@
     </span>
     <span
       v-if="fields.length > max"
-      class="inline-flex items-center rounded-md bg-emphasis px-1.5 py-0.5 text-xs font-semibold text-muted-color"
+      class="inline-flex items-center rounded-md bg-emphasis px-2 py-1 text-xs font-semibold text-muted-color"
       :data-test-id="`${testId}-more-fields`"
     >
       {{ $t('project.console.dataLayer.moreFields', { count: fields.length - max }) }}

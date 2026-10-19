@@ -5,7 +5,9 @@ import CTypeChip from './CTypeChip.vue'
 describe('CTypeChip', () => {
   it('draws a square chip with its icon and label', () => {
     const w = mount(CTypeChip, { props: { icon: 'pi pi-database', label: 'Leads · Record page' } })
-    expect(w.classes()).toEqual(expect.arrayContaining(['rounded-md', 'border']))
+    expect(w.classes()).toEqual(
+      expect.arrayContaining(['rounded-md', 'border', 'px-2', 'py-1', 'text-xs']),
+    )
     expect(w.classes()).not.toContain('rounded-full')
     expect(w.find('i.pi-database').exists()).toBe(true)
     expect(w.text()).toBe('Leads · Record page')

@@ -1,6 +1,6 @@
 <template>
   <span
-    class="inline-flex items-center gap-1 rounded-md border border-surface px-1.5 py-0.5 text-xs font-semibold text-color whitespace-normal break-words"
+    class="inline-flex items-center gap-1.5 rounded-md border border-surface px-2 py-1 text-xs font-semibold text-color whitespace-normal break-words"
   >
     <i :class="[icon, tone.text]" class="text-[0.7rem]" aria-hidden="true" />
     <slot>{{ label }}</slot>

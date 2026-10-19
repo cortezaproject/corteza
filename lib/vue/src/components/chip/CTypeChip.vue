@@ -1,6 +1,6 @@
 <template>
   <span
-    class="inline-flex items-center gap-1 rounded-md border border-surface px-1.5 py-0.5 text-xs text-color whitespace-normal break-words"
+    class="inline-flex items-center gap-1.5 rounded-md border border-surface px-2 py-1 text-xs text-color whitespace-normal break-words"
   >
     <i v-if="icon" :class="icon" class="text-[0.7rem] text-muted-color shrink-0" />
     <slot>{{ label }}</slot>
