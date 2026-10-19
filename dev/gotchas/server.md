@@ -152,6 +152,7 @@ The generated `Update` clones `old` straight after `load<X>`, before a hand-writ
 ## Tests
 
 - Integration suites under `server/tests/` truncate tables between tests and use in-memory SQLite unless `INTEGRATION_DSN` is set (then `go test -p 1`). Run with `LOCALE_DEVELOPMENT_MODE=true LOCALE_PATH=<repo>/locale`; a primary can hide a bad `LOCALE_PATH` with a gitignored `pkg/locale/src/en/`, so a suite green there can fail in a worktree with `could not find en in loaded languages`. With no locale loaded, `AssertError` compares the translation key.
+- Integration suites never run activation, so `helpers.NewIntegrationTestApp` loads an empty org tree in its place; and `tests/system/user_group_test.go` truncates user groups, taking the provisioned `default-root` with it. A test that creates a user calls `h.defaultUserGroup()` first, or the create is refused with `noDefaultUserGroup`.
 - `go build ./...` never compiles `_test.go`; `go vet ./...` finds test-only breaks after a rename.
 - This WSL2 clock steps back ~1.5 s every 30 s; time-based failures in 30 s bursts are the clock.
 - `xss.RichText` decodes entities in text but keeps `<` escaped, so no depth of encoding becomes markup (`TestRichTextNeverTurnsTextIntoMarkup`). Probe a sanitiser with the payload encoded once through six times, read back through write, read and list.

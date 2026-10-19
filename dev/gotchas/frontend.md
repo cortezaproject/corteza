@@ -104,6 +104,10 @@ One `<Menu popup>` serving several buttons (a row's Add menu) closes itself on a
 
 `Select` reads `''` as nothing chosen, so an option like "Any role" with value `''` never shows as selected and the field renders empty. Give that option a stand-in value and map it back on change, the way the companion's `FieldsKind.vue` does (`NONE`).
 
+### A PrimeVue `Select` bound to whole objects needs a `data-key`
+
+Without `option-value` or `data-key`, `Select` finds the chosen option by deep equality, so an object fetched by ID next to options fetched as a list never matches when the two responses differ by a field (a list's `memberCount`), and the field renders empty while the model holds a valid ID. `CInputUserGroup` sets `data-key="userGroupID"`; a picker that keeps whole objects names its ID field the same way.
+
 ### `bg-emphasis` sets the text colour too
 
 The tailwindcss-primeui `bg-emphasis` (and `hover:bg-emphasis`) sets `color: var(--p-content-hover-color)` as well as the background, and it sorts after `text-primary`, `text-color` and `text-muted-color`, so a text colour on the same element loses. Put the colour on a child (the label span), or the element shows the hover colour whatever class it carries.
