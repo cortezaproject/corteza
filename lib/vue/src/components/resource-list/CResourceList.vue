@@ -14,22 +14,22 @@
     }"
   >
     <template v-if="title || $slots.header || $slots.filter || !hideSearch" #header>
-      <!-- Same shape as a CEditorSection header -->
+      <!-- Same shape as a project pane header -->
       <header
         v-if="title"
-        class="flex items-start gap-3 px-4 py-3 border-b"
+        class="flex items-center gap-3 p-3 border-b"
         data-test-id="resource-list-intro"
       >
         <span
           v-if="icon"
-          class="w-8 h-8 rounded-lg grid place-items-center shrink-0 bg-primary text-primary-contrast"
+          class="w-10 h-10 rounded-lg grid place-items-center shrink-0 text-lg bg-emphasis text-muted-color"
           data-list-part="icon"
         >
           <i :class="icon" />
         </span>
-        <div class="flex-1 min-w-0 self-center">
+        <div class="flex-1 min-w-0">
           <h2
-            class="text-base font-semibold leading-tight text-color whitespace-normal break-words"
+            class="text-lg font-semibold leading-tight text-color whitespace-normal break-words"
             data-list-part="title"
           >
             {{ title }}
