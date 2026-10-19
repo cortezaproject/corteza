@@ -16,7 +16,9 @@ tests: []
 ## Intention
 
 Create a workflow or edit its admin-facing metadata (name, handle,
-description, enabled, trace) — not the visual workflow builder.
+description, enabled) — not the visual workflow builder. Tracing is not a
+workflow setting: a run is traced only when the exec asks for it (the builder's
+test run).
 
 ## UX capabilities
 
@@ -32,5 +34,5 @@ description, enabled, trace) — not the visual workflow builder.
 ## When changing this
 
 - New editable fields must join both the update payload and the initial clone, or the dirty check breaks.
-- Payload sends only handle/enabled/trace/meta — never steps or triggers.
+- Payload sends only handle/enabled/meta — never steps or triggers.
 - Keep parity with `../Taq/Editor.vue`; handle regex must stay aligned with server rules.

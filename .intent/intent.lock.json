@@ -422,9 +422,9 @@
       "t": "2026-08-21"
     },
     "client/web/unify/src/sections/admin/views/automation/Workflow/Editor.vue": {
-      "h": "6decc1e074c2",
+      "h": "b313fcc57989",
       "doc": "client/web/unify/src/sections/admin/views/automation/Workflow/Editor.intent.md",
-      "t": "2026-10-13"
+      "t": "2026-10-19"
     },
     "client/web/unify/src/sections/admin/views/automation/Workflow/List.vue": {
       "h": "fb4ff2fb6474",
