@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { automationLabel, automationRoute, runDuration, runRoute, runStatusSeverity } from './runs'
+import {
+  automationLabel,
+  automationRoute,
+  runDuration,
+  runKindIcon,
+  runRoute,
+  runStatusSeverity,
+} from './runs'
 
 describe('runs log', () => {
   it('opens each kind of run in its own detail page and editor', () => {
@@ -40,5 +47,11 @@ describe('runs log', () => {
     expect(runStatusSeverity('failed')).toBe('danger')
     expect(runStatusSeverity('waiting')).toBe('warn')
     expect(runStatusSeverity('paused')).toBe('secondary')
+  })
+
+  it('gives each engine its own icon', () => {
+    expect(runKindIcon('taq')).toBe('pi pi-bolt')
+    expect(runKindIcon('workflow')).toBe('pi pi-sitemap')
+    expect(runKindIcon('other')).toBe('')
   })
 })

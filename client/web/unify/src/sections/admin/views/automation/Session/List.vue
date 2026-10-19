@@ -49,16 +49,29 @@
           </template>
 
           <template #body-kind="{ data }">
-            <CTypeChip
-              :icon="data.kind === 'taq' ? 'pi pi-bolt' : 'pi pi-sitemap'"
-              :label="$t(`automation.sessions.list.kind.${data.kind}`)"
-            />
+            <RunKindChip :kind="data.kind" />
           </template>
 
           <template #body-status="{ data }">
-            <CPill :tone="pillTone(runStatusSeverity(data.status))" variant="outline">
-              {{ $t(`automation.sessions.list.status.${data.status}`) }}
-            </CPill>
+            <RunStatusPill :status="data.status" />
+          </template>
+
+          <template #filter-chip-kind="{ value }">
+            <RunKindChip :kind="value" />
+          </template>
+
+          <template #filter-chip-status="{ value }">
+            <RunStatusPill :status="value" />
+          </template>
+
+          <template #filter-chip-automationID="{ value, text }">
+            <span class="inline-flex items-center gap-1">
+              <i
+                v-if="automationKind(value)"
+                :class="[runKindIcon(automationKind(value)), 'text-xs text-muted-color']"
+              />
+              {{ text }}
+            </span>
           </template>
 
           <template #body-trigger="{ data }">
@@ -112,7 +125,8 @@
                   :value="opt.value"
                 />
                 <label :for="`kind-${opt.value || 'all'}`" class="text-sm cursor-pointer">
-                  {{ opt.label }}
+                  <RunKindChip v-if="opt.value" :kind="opt.value" />
+                  <template v-else>{{ opt.label }}</template>
                 </label>
               </div>
             </div>
@@ -128,15 +142,16 @@
                   :value="opt.value"
                 />
                 <label :for="`status-${opt.value || 'all'}`" class="text-sm cursor-pointer">
-                  {{ opt.label }}
+                  <RunStatusPill v-if="opt.value" :status="opt.value" />
+                  <template v-else>{{ opt.label }}</template>
                 </label>
               </div>
             </div>
 
-            <CFormGroup
-              :label="$t('automation.sessions.list.columns.automation')"
-              input-id="runs-filter-automation"
-            >
+            <div class="flex flex-col gap-2">
+              <label for="runs-filter-automation" class="font-medium text-sm text-primary">
+                {{ $t('automation.sessions.list.columns.automation') }}
+              </label>
               <Select
                 v-model="filter.automationID"
                 input-id="runs-filter-automation"
@@ -149,8 +164,25 @@
                 show-clear
                 size="small"
                 class="w-full"
-              />
-            </CFormGroup>
+              >
+                <template #value="{ value, placeholder }">
+                  <span v-if="value" class="inline-flex items-center gap-2">
+                    <i
+                      v-if="automationKind(value)"
+                      :class="[runKindIcon(automationKind(value)), 'text-xs text-muted-color']"
+                    />
+                    {{ automationOptions.find(o => o.value === value)?.label || value }}
+                  </span>
+                  <span v-else>{{ placeholder }}</span>
+                </template>
+                <template #option="{ option }">
+                  <span class="inline-flex items-center gap-2 whitespace-normal break-words">
+                    <i :class="[runKindIcon(option.kind), 'text-xs text-muted-color']" />
+                    {{ option.label }}
+                  </span>
+                </template>
+              </Select>
+            </div>
           </div>
         </Popover>
       </template>
@@ -160,7 +192,6 @@
 
 <script setup>
 import { useActors } from '@/sections/admin/components/Dashboard/useActors'
-import { pillTone } from '@/sections/admin/components/pillTone'
 import { computed, inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { components, filters, useResourceList } from '@planetcrust/human-vue'
@@ -171,10 +202,12 @@ import {
   automationRoute,
   runDuration,
   runRoute,
-  runStatusSeverity,
+  runKindIcon,
 } from './runs'
+import RunKindChip from './RunKindChip.vue'
+import RunStatusPill from './RunStatusPill.vue'
 
-const { CPill, CResourceList, CTypeChip, CViewContainer } = components
+const { CResourceList, CViewContainer } = components
 const { locDateTime } = filters
 
 const { t } = useI18n()
@@ -192,7 +225,6 @@ const fields = [
   },
   { key: 'kind', sortable: false, header: t('automation.sessions.list.columns.kind') },
   { key: 'status', sortable: false, header: t('automation.sessions.list.columns.status') },
-  { key: 'startedAt', sortable: false, header: t('automation.sessions.list.columns.startedAt') },
   { key: 'duration', sortable: false, header: t('automation.sessions.list.columns.duration') },
   {
     key: 'trigger',
@@ -201,6 +233,7 @@ const fields = [
     header: t('automation.sessions.list.columns.trigger'),
   },
   { key: 'startedBy', sortable: false, header: t('automation.sessions.list.columns.startedBy') },
+  { key: 'startedAt', sortable: false, header: t('automation.sessions.list.columns.startedAt') },
 ]
 
 const {
@@ -251,22 +284,29 @@ async function loadAutomations() {
       $AutomationAPI.ngAutomationList({ limit: 500, disabled: 1 }).catch(() => ({ set: [] })),
       $AutomationAPI.workflowList({ limit: 500, disabled: 1 }).catch(() => ({ set: [] })),
     ])
-    const taqKind = t('automation.sessions.list.kind.taq')
-    const wfKind = t('automation.sessions.list.kind.workflow')
     automationOptions.value = [
       ...(taqs?.set || []).map(a => ({
         value: a.automationID,
-        label: `${a.meta?.short || a.handle || a.automationID} · ${taqKind}`,
+        kind: 'taq',
+        label: a.meta?.short || a.handle || a.automationID,
       })),
       ...(workflows?.set || []).map(w => ({
         value: w.workflowID,
-        label: `${w.meta?.name || w.handle || w.workflowID} · ${wfKind}`,
+        kind: 'workflow',
+        label: w.meta?.name || w.handle || w.workflowID,
       })),
     ].sort((a, b) => a.label.localeCompare(b.label))
   } finally {
     automationsLoading.value = false
   }
 }
+
+function automationKind(id) {
+  return automationOptions.value.find(o => o.value === id)?.kind || ''
+}
+
+// A filter opened from a link names its automation before the menu is opened
+if (filter.automationID) loadAutomations()
 
 const filterLabels = computed(() => ({
   kind: {

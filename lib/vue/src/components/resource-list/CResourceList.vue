@@ -52,7 +52,9 @@
             </template>
             <template v-else>
               <span class="font-semibold text-primary">{{ chip.label }}</span>
-              <span>{{ chip.value }}</span>
+              <slot :name="`filter-chip-${chip.key}`" :value="filter[chip.key]" :text="chip.value">
+                <span>{{ chip.value }}</span>
+              </slot>
             </template>
           </Chip>
           <Button

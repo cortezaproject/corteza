@@ -472,22 +472,32 @@
       "t": "2026-09-23"
     },
     "client/web/unify/src/sections/admin/views/automation/Session/List.vue": {
-      "h": "7622dca3e9de",
+      "h": "764e49b81417",
       "doc": "client/web/unify/src/sections/admin/views/automation/Session/List.intent.md",
       "t": "2026-10-19"
     },
+    "client/web/unify/src/sections/admin/views/automation/Session/RunKindChip.vue": {
+      "h": "c44404591ec8",
+      "doc": "client/web/unify/src/sections/admin/views/automation/Session/Session.intent.md",
+      "t": "2026-10-19"
+    },
     "client/web/unify/src/sections/admin/views/automation/Session/runs.js": {
-      "h": "e5fecaef9d3a",
+      "h": "9babe63f7117",
       "doc": "client/web/unify/src/sections/admin/views/automation/Session/Session.intent.md",
       "t": "2026-10-19"
     },
     "client/web/unify/src/sections/admin/views/automation/Session/runs.test.js": {
-      "h": "bf4644a2ad0f",
+      "h": "7f98edc7eae3",
+      "doc": "client/web/unify/src/sections/admin/views/automation/Session/Session.intent.md",
+      "t": "2026-10-19"
+    },
+    "client/web/unify/src/sections/admin/views/automation/Session/RunStatusPill.vue": {
+      "h": "49470ced8d24",
       "doc": "client/web/unify/src/sections/admin/views/automation/Session/Session.intent.md",
       "t": "2026-10-19"
     },
     "client/web/unify/src/sections/admin/views/automation/Session/TaqRun.vue": {
-      "h": "6a00bd3ba996",
+      "h": "526d497c9edf",
       "doc": "client/web/unify/src/sections/admin/views/automation/Session/TaqRun.intent.md",
       "t": "2026-10-19"
     },
@@ -4412,12 +4422,12 @@
       "t": "2026-08-13"
     },
     "lib/vue/src/components/resource-list/CResourceList.state.test.ts": {
-      "h": "a894e483d3ab",
+      "h": "5b72becce81c",
       "doc": "lib/vue/src/components/resource-list/resource-list.intent.md",
-      "t": "2026-09-25"
+      "t": "2026-10-19"
     },
     "lib/vue/src/components/resource-list/CResourceList.vue": {
-      "h": "ae5521b2449b",
+      "h": "d16f4400704e",
       "doc": "lib/vue/src/components/resource-list/resource-list.intent.md",
       "t": "2026-10-19"
     },

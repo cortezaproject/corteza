@@ -51,6 +51,8 @@ composing a DataTable by hand.
   filter a screen labels in `filterLabels` (compared against `filterDefaults`
   from `useResourceList`) is a chip too: `{ key: label }` for a '0'/'1'/'2'
   filter that is not a state, `{ key: { label, value } }` for anything else.
+  A `filter-chip-<key>` slot (`{ value, text }`) renders a labelled chip's
+  value the screen's own way, such as the chip or pill its rows show.
   Removing a chip, or Reset filter, emits `update:filter` with Active and the
   defaults. The search box is never a chip.
 - `reorderableRows` adds a drag-handle column and emits `row-reorder`

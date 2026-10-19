@@ -33,13 +33,7 @@
               <span class="text-xs text-muted-color">
                 {{ $t('automation.sessions.taqRun.info.status') }}
               </span>
-              <CPill
-                :tone="pillTone(runStatusSeverity(run.status))"
-                variant="outline"
-                class="self-start"
-              >
-                {{ $t(`automation.sessions.list.status.${run.status}`) }}
-              </CPill>
+              <RunStatusPill :status="run.status" class="self-start" />
             </div>
 
             <div class="flex flex-col gap-1">
@@ -156,14 +150,14 @@
 
 <script setup>
 import { useActors } from '@/sections/admin/components/Dashboard/useActors'
-import { pillTone } from '@/sections/admin/components/pillTone'
 import { inject, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { components, filters } from '@planetcrust/human-vue'
-import { automationLabel, automationRoute, runDuration, runRoute, runStatusSeverity } from './runs'
+import { automationLabel, automationRoute, runDuration, runRoute } from './runs'
+import RunStatusPill from './RunStatusPill.vue'
 
-const { CEditorSection, CEditorSections, CPill, CTypeChip, CViewContainer } = components
+const { CEditorSection, CEditorSections, CTypeChip, CViewContainer } = components
 const { locFullDateTime } = filters
 
 const route = useRoute()

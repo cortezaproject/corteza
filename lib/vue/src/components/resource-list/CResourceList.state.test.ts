@@ -88,6 +88,27 @@ describe('CResourceList active filters', () => {
     expect(custom).toEqual(['Kind', 'is bot'])
   })
 
+  it('lets the screen render the value of a labelled filter', () => {
+    const w = mount(CResourceList, {
+      props: {
+        primaryKey: 'id',
+        fields: [{ key: 'name', header: 'Name' }],
+        items,
+        filter: { kind: 'bot' },
+        filterDefaults: { kind: undefined },
+        filterLabels: { kind: { label: 'Kind', value: (v: string) => `is ${v}` } },
+        sorting: {},
+        pagination: { total: items.length, limit: 10, page: 1 },
+      },
+      slots: {
+        'filter-chip-kind': `<template #filter-chip-kind="{ value, text }"><b data-test-id="own">{{ value }} / {{ text }}</b></template>`,
+      },
+    })
+    const chip = chipsOf(w)[0]
+    expect(chip.find('[data-test-id="own"]').text()).toBe('bot / is bot')
+    expect(chip.text()).not.toContain('is bot is bot')
+  })
+
   it('puts a removed status back to Active, and reset clears everything', async () => {
     const w = mountFiltered({ query: 'q', suspended: '1', deleted: '2', kind: 'bot' })
     await w.find('[data-pc-name="chip"] [data-pc-section="removeicon"]').trigger('click')

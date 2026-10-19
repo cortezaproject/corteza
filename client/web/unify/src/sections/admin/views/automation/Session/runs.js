@@ -4,6 +4,15 @@ export const RUN_STATUSES = ['running', 'waiting', 'completed', 'failed', 'cance
 
 export const RUN_KINDS = ['taq', 'workflow']
 
+const KIND_ICON = {
+  taq: 'pi pi-bolt',
+  workflow: 'pi pi-sitemap',
+}
+
+export function runKindIcon(kind) {
+  return KIND_ICON[kind] || ''
+}
+
 const STATUS_SEVERITY = {
   running: 'info',
   waiting: 'warn',
