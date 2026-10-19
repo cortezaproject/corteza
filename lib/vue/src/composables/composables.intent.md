@@ -62,7 +62,10 @@ Sections use these instead of re-implementing per-app variants.
   keys would otherwise land in the host's URL, where a key such as `page` can
   mean something else. Every query
   param it does not own is assigned into `filter`, declared or not, so any list
-  filter is reachable and testable by URL (`?status=archived`).
+  filter is reachable and testable by URL (`?status=archived`). A filter
+  declared as a list (`status: []`) goes into the URL as repeated keys
+  (`?status=failed&status=cancelled`) and comes back a list, a single value
+  included; an empty list is left out of the URL and the request.
 - `changedAt` is the one column key `useResourceList` rewrites: it sends
   `coalesce(deletedAt, updatedAt, createdAt)` so the column orders by the value
   it displays. Sorting such a column on `updatedAt` alone gives every

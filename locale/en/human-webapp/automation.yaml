@@ -78,7 +78,6 @@ sessions:
       status: Status
       trigger: Trigger
     filter:
-      all: All
       anyAutomation: Any TAQ or workflow
     kind:
       taq: TAQ

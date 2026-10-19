@@ -34,6 +34,13 @@ interface CancellableResponse<T = any> {
   cancel: () => void
 }
 
+// A filter value worth sending: an empty list filters nothing, like an empty
+// string
+function isSet(value: unknown): boolean {
+  if (Array.isArray(value)) return value.length > 0
+  return value !== null && value !== undefined && value !== ''
+}
+
 export function useResourceList<T = any>(
   apiFn: (_params: ListParams) => CancellableResponse,
   options: {
@@ -135,6 +142,8 @@ export function useResourceList<T = any>(
       const value = r2[key]
       if (typeof filter[key] === 'boolean') {
         processedFilter[key] = value === 'true'
+      } else if (Array.isArray(filter[key])) {
+        processedFilter[key] = ([] as unknown[]).concat(value ?? []).filter(v => v !== '')
       } else {
         processedFilter[key] = value
       }
@@ -161,7 +170,7 @@ export function useResourceList<T = any>(
 
     const filterParams: Record<string, any> = {}
     for (const [key, value] of Object.entries(filter)) {
-      if (value !== null && value !== undefined && value !== '') {
+      if (isSet(value)) {
         filterParams[key] = value
       }
     }
@@ -187,10 +196,14 @@ export function useResourceList<T = any>(
         sortDesc: sorting.sortDesc?.toString() || 'false',
         ...Object.fromEntries(
           Object.entries(filter)
-            .filter(([, value]) => value !== null && value !== undefined && value !== '')
+            .filter(([, value]) => isSet(value))
             .map(([key, value]) => [
               key,
-              typeof value === 'boolean' ? value.toString() : String(value),
+              Array.isArray(value)
+                ? value.map(String)
+                : typeof value === 'boolean'
+                  ? value.toString()
+                  : String(value),
             ]),
         ),
         page: page.toString(),

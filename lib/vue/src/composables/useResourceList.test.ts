@@ -346,6 +346,34 @@ describe('useResourceList', () => {
     })
   })
 
+  describe('list filters', () => {
+    it('carries a list filter through the URL as repeated keys and back as a list', async () => {
+      const api = makeAPI([])
+      const { router, list } = mountList(api, { filter: { status: [] }, immediate: false })
+      await router.push('/list?status=failed')
+      await flushPromises()
+      expect(list.filter.status).toEqual(['failed'])
+
+      list.filter.status = ['failed', 'cancelled']
+      list.filterList()
+      await flushPromises()
+      expect(router.currentRoute.value.query.status).toEqual(['failed', 'cancelled'])
+      expect(api).toHaveBeenLastCalledWith(
+        expect.objectContaining({ status: ['failed', 'cancelled'] }),
+      )
+    })
+
+    it('leaves an empty list out of the URL and the request', async () => {
+      const api = makeAPI([])
+      const { router, list } = mountList(api, { filter: { status: [] }, immediate: false })
+      await router.push('/list')
+      list.filterList()
+      await flushPromises()
+      expect(router.currentRoute.value.query).not.toHaveProperty('status')
+      expect(api.mock.calls.at(-1)[0]).not.toHaveProperty('status')
+    })
+  })
+
   describe('syncRoute', () => {
     it('mirrors the list into the URL by default', async () => {
       const { router, list } = mountList(makeAPI([{ id: 1 }]), { immediate: false })

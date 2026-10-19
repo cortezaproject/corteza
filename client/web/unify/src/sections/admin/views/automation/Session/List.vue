@@ -57,11 +57,11 @@
           </template>
 
           <template #filter-chip-kind="{ value }">
-            <RunKindChip :kind="value" />
+            <RunKindChip v-for="kind in value" :key="kind" :kind="kind" />
           </template>
 
           <template #filter-chip-status="{ value }">
-            <RunStatusPill :status="value" />
+            <RunStatusPill v-for="status in value" :key="status" :status="status" />
           </template>
 
           <template #filter-chip-automationID="{ value, text }">
@@ -118,15 +118,10 @@
               <span class="font-medium text-sm text-primary">
                 {{ $t('automation.sessions.list.columns.kind') }}
               </span>
-              <div v-for="opt in kindOptions" :key="opt.value" class="flex items-center gap-2">
-                <RadioButton
-                  v-model="filter.kind"
-                  :inputId="`kind-${opt.value || 'all'}`"
-                  :value="opt.value"
-                />
-                <label :for="`kind-${opt.value || 'all'}`" class="text-sm cursor-pointer">
-                  <RunKindChip v-if="opt.value" :kind="opt.value" />
-                  <template v-else>{{ opt.label }}</template>
+              <div v-for="kind in RUN_KINDS" :key="kind" class="flex items-center gap-2">
+                <Checkbox v-model="filter.kind" :inputId="`kind-${kind}`" :value="kind" />
+                <label :for="`kind-${kind}`" class="cursor-pointer">
+                  <RunKindChip :kind="kind" />
                 </label>
               </div>
             </div>
@@ -135,15 +130,10 @@
               <span class="font-medium text-sm text-primary">
                 {{ $t('automation.sessions.list.columns.status') }}
               </span>
-              <div v-for="opt in statusOptions" :key="opt.value" class="flex items-center gap-2">
-                <RadioButton
-                  v-model="filter.status"
-                  :inputId="`status-${opt.value || 'all'}`"
-                  :value="opt.value"
-                />
-                <label :for="`status-${opt.value || 'all'}`" class="text-sm cursor-pointer">
-                  <RunStatusPill v-if="opt.value" :status="opt.value" />
-                  <template v-else>{{ opt.label }}</template>
+              <div v-for="status in RUN_STATUSES" :key="status" class="flex items-center gap-2">
+                <Checkbox v-model="filter.status" :inputId="`status-${status}`" :value="status" />
+                <label :for="`status-${status}`" class="cursor-pointer">
+                  <RunStatusPill :status="status" />
                 </label>
               </div>
             </div>
@@ -245,29 +235,28 @@ const {
   pagination,
   handlePageChange,
   filterList,
-} = useResourceList(params => $AutomationAPI.runListCancellable({ ...params }), {
-  filter: { kind: '', status: '', automationID: '' },
-  // The server lists runs newest first and takes no sort.
-  sorting: {},
-  pagination: { limit: 50 },
-})
+} = useResourceList(
+  // The server takes one kind; both ticked is the same as none
+  ({ kind, ...params }) =>
+    $AutomationAPI.runListCancellable({
+      ...params,
+      kind: kind?.length === 1 ? kind[0] : undefined,
+    }),
+  {
+    filter: { kind: [], status: [], automationID: '' },
+    // The server lists runs newest first and takes no sort.
+    sorting: {},
+    pagination: { limit: 50 },
+  },
+)
 
 watch(items, rr => actors.resolve((rr || []).map(r => r.startedBy)))
 
 watch(
   () => [filter.kind, filter.status, filter.automationID],
   () => filterList(),
+  { deep: true },
 )
-
-const kindOptions = [
-  { value: '', label: t('automation.sessions.list.filter.all') },
-  ...RUN_KINDS.map(k => ({ value: k, label: t(`automation.sessions.list.kind.${k}`) })),
-]
-
-const statusOptions = [
-  { value: '', label: t('automation.sessions.list.filter.all') },
-  ...RUN_STATUSES.map(s => ({ value: s, label: t(`automation.sessions.list.status.${s}`) })),
-]
 
 // TAQs and workflows, for the automation filter; read once, when the filter
 // first opens
@@ -311,11 +300,19 @@ if (filter.automationID) loadAutomations()
 const filterLabels = computed(() => ({
   kind: {
     label: t('automation.sessions.list.columns.kind'),
-    value: v => t(`automation.sessions.list.kind.${v}`),
+    value: vv =>
+      []
+        .concat(vv)
+        .map(v => t(`automation.sessions.list.kind.${v}`))
+        .join(', '),
   },
   status: {
     label: t('automation.sessions.list.columns.status'),
-    value: v => t(`automation.sessions.list.status.${v}`),
+    value: vv =>
+      []
+        .concat(vv)
+        .map(v => t(`automation.sessions.list.status.${v}`))
+        .join(', '),
   },
   automationID: {
     label: t('automation.sessions.list.columns.automation'),
