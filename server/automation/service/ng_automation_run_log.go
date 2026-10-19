@@ -17,7 +17,7 @@ const (
 )
 
 // recordNgAutomationRun writes one action-log entry per terminal TAQ
-// execution.
+// execution, the same entry recordWorkflowRun writes for a workflow session.
 func recordNgAutomationRun(ctx context.Context, ex execTypes.Execution) {
 	if DefaultActionlog == nil {
 		return

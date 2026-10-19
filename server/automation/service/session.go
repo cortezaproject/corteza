@@ -631,6 +631,9 @@ func (svc *session) stateChangeHandler(ctx context.Context) wfexec.StateChangeHa
 
 		ses.FlushCounter++
 
+		// a session is reported as finished once, however often it is told
+		wasFinished := ses.CompletedAt != nil
+
 		var (
 			// By default, we want to update session when new status is prompted, delayed, completed, canceled or failed
 			// But if status is active, we'll flush it every X frames (sessionStateFlushFrequency)
@@ -719,6 +722,10 @@ func (svc *session) stateChangeHandler(ctx context.Context) wfexec.StateChangeHa
 			)
 
 			log.Error("failed to update session", zap.Error(err))
+		}
+
+		if !wasFinished && ses.CompletedAt != nil {
+			recordWorkflowRun(ctx, ses)
 		}
 
 		return
