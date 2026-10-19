@@ -52,6 +52,7 @@ const navItems = computed(() => [
     .map(w => ({
       _id: w.workflowID,
       _parentId: 'workflows',
+      _icon: 'pi pi-sitemap',
       _label: w.meta?.name || w.handle || t('workflow.untitled'),
       _search: w.handle || '',
       _route: { name: 'workflow.edit', params: { workflowID: w.workflowID } },

@@ -16,8 +16,20 @@
     >
       <template #default>
         <div class="flex items-center gap-2 flex-1 cursor-pointer overflow-hidden">
-          <img v-if="itemIconIsImage" :src="itemIcon" class="h-4 w-4 object-contain" :alt="label" />
-          <i v-else-if="itemIcon" :class="itemIcon" />
+          <span
+            v-if="itemIcon"
+            class="w-7 h-7 rounded-md grid place-items-center shrink-0 text-xs transition-colors"
+            :class="itemIsActive ? 'bg-primary text-primary-contrast' : 'bg-emphasis'"
+            data-nav-part="icon"
+          >
+            <img
+              v-if="itemIconIsImage"
+              :src="itemIcon"
+              class="h-4 w-4 object-contain"
+              :alt="label"
+            />
+            <i v-else :class="itemIcon" />
+          </span>
           <span class="truncate">{{ label }}</span>
         </div>
         <!-- Trailing marker. The default is the value/severity Tag the badge

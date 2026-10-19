@@ -55,6 +55,7 @@ const navItems = computed(() => [
     .map(a => ({
       _id: a.automationID,
       _parentId: 'automations',
+      _icon: 'pi pi-bolt',
       _label: a.meta?.short || t('list.untitled'),
       _search: a.handle || '',
       _route: { name: 'taq.builder-edit', params: { id: a.automationID } },

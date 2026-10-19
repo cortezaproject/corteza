@@ -53,6 +53,7 @@ const navItems = computed(() => [
     .map(a => ({
       _id: a.agentID,
       _parentId: 'agents',
+      _icon: 'pi pi-android',
       _label: a.meta?.short || a.handle || t('agent.list.untitled'),
       _search: a.handle || '',
       _route: { name: 'agentic.edit', params: { agentID: a.agentID } },

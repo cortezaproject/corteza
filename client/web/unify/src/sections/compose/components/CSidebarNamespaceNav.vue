@@ -77,6 +77,7 @@ const navItems = computed(() => [
   ...filteredNamespaces.value.map(ns => ({
     _id: ns.namespaceID,
     _parentId: 'namespaces',
+    _icon: 'pi pi-th-large',
     _label: ns.name || ns.slug || ns.namespaceID,
     _route: {
       name: 'namespace.edit',

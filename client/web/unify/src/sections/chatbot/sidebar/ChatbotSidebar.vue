@@ -60,6 +60,7 @@ const navItems = computed(() => [
     .map(c => ({
       _id: c.chatbotID,
       _parentId: 'chatbots',
+      _icon: 'pi pi-comments',
       _label: c.name || c.handle || t('chatbot.list.unnamed') || c.chatbotID,
       _search: c.handle || '',
       _route: { name: 'chatbot.edit', params: { chatbotID: c.chatbotID } },
