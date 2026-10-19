@@ -2,9 +2,12 @@ package service
 
 import (
 	"context"
+	"fmt"
 	"testing"
 
 	"github.com/crusttech/human/server/pkg/actionlog"
+	"github.com/crusttech/human/server/pkg/errors"
+	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
 	agenticRuntime "github.com/crusttech/human/server/system/agentic/runtime"
 	"github.com/crusttech/human/server/system/types"
 	"github.com/stretchr/testify/require"
@@ -48,4 +51,31 @@ func TestAgent_RecordsRunsAsTheCauseOfTheirWork(t *testing.T) {
 	req.True(run.Timestamp.Before(tool.Timestamp), "the run began before its tool call")
 	req.Equal("3", run.Meta["conversationID"])
 	req.Equal("read", tool.Meta["risk"])
+}
+
+// A tool call turned away for what it asked is a Warning; a tool that broke
+// is an Error.
+func TestAgent_ToolCallFailureSeverity(t *testing.T) {
+	req := require.New(t)
+	a := &types.Agent{ID: 7, Handle: "triage"}
+
+	for _, tc := range []struct {
+		name string
+		err  error
+		want actionlog.Severity
+	}{
+		{"bad arguments", toolkit.WithCode(fmt.Errorf("module is required"), toolkit.CodeInvalidArgument, ""), actionlog.Warning},
+		{"another service's missing resource", errors.New(errors.KindInternal, "record not found", errors.Meta("type", "notFound")), actionlog.Warning},
+		{"broken tool", fmt.Errorf("connection reset"), actionlog.Error},
+	} {
+		log := &agentRunLog{}
+		svc := &agent{actionlog: log}
+
+		_, finishTool := svc.ToolCalled(context.Background(), a, "compose_record_lookup", "read")
+		finishTool(tc.err)
+
+		req.Len(log.recorded, 1, tc.name)
+		req.Equal(tc.want, log.recorded[0].Severity, tc.name)
+		req.Equal(tc.err.Error(), log.recorded[0].Error, tc.name)
+	}
 }

@@ -3,6 +3,10 @@ package service
 import (
 	"context"
 
+	"github.com/crusttech/human/server/pkg/actionlog"
+	"github.com/crusttech/human/server/pkg/errors"
+	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
+	agenticMcp "github.com/crusttech/human/server/system/agentic/mcp"
 	agenticRuntime "github.com/crusttech/human/server/system/agentic/runtime"
 	"github.com/crusttech/human/server/system/types"
 )
@@ -29,8 +33,37 @@ func (svc *agent) ToolCalled(ctx context.Context, a *types.Agent, tool, risk str
 	toolCtx := props.begin(ctx)
 
 	return toolCtx, func(err error) {
-		_ = svc.recordAction(ctx, props, AgentActionToolCall, err)
+		_ = svc.recordAction(ctx, props, AgentActionToolCall, toolCallFailure(err))
 	}
+}
+
+// toolCallFailure is err as a tool call's entry records it: a Warning when the
+// call was turned away for what it asked (its arguments, a resource that is
+// not there or not the caller's), an Error when the tool itself failed.
+func toolCallFailure(err error) error {
+	if err == nil {
+		return nil
+	}
+
+	var code string
+	var coded toolkit.Coded
+	if errors.As(err, &coded) {
+		code = coded.ToolErrorCode()
+	} else {
+		code, _ = agenticMcp.ClassifyError(err)
+	}
+
+	if code == "" || code == toolkit.CodeFailed {
+		return err
+	}
+
+	return errors.New(
+		errors.KindInternal,
+		err.Error(),
+		errors.Meta("type", code),
+		errors.Meta(agentSeverityMetaKey{}, actionlog.Warning),
+		errors.Wrap(err),
+	)
 }
 
 func (svc *agent) ToolRefused(ctx context.Context, a *types.Agent, tool, reason string) {
