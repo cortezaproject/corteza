@@ -130,11 +130,9 @@ code. Generated files need no glob; `\*\*/*.gen.\*` already excludes them.
         from/to + `metrics:['count']`. The REAL remaining gates are different:
     - [ ] **Scenario persistence** — `scenario_id` on any rule has nothing to
           point at while scenarios live in `governanceByProject`.
-    - [ ] **Resource-TYPE filtering on the actionlog** — the stored `resource`
-          column holds the full ref (`corteza::compose:module/42`) and the
-          filter does exact equality, so "all Module events" is not
-          expressible. This is ALSO a live bug in the existing ActivityPanel
-          resource filter, not just a future blocker.
+    - [x] **Resource-TYPE filtering on the actionlog** — the store's
+          `resource` filter matches the type and everything under it
+          (`= X OR LIKE 'X/%'`), so "all Module events" is one filter.
     - [ ] **A condition evaluator** over action meta/delta — none of the
           mockup's predicates (`meta.*`, `delta.*`) have a query surface.
           `actionlog.RegisterListener` and eventbus's `ConstraintMatcher` are
