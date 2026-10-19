@@ -11,7 +11,8 @@ touched-by:
   - client/web/unify/src/sections/taq/views/Builder.vue
   - client/web/unify/src/sections/taq/components/builder/form/FunctionForm.vue
   - client/web/unify/src/sections/taq/components/builder/form/TriggerForm.vue
-tests: []
+tests:
+  - client/web/unify/src/sections/taq/composables/useFlowEditor.history.test.ts
 ---
 
 # TAQ composables
@@ -42,5 +43,7 @@ The builder's logic layer, kept out of the components.
   (no incoming edge, non-trigger) are recursively removed.
 - History is JSON snapshots capped at 100; `isDirty` compares history index to
   last-saved index — bump `lastSavedHistoryIndex` on any new save path.
+  Loading a TAQ starts a fresh history, so undo never reaches into the TAQ
+  shown before.
 - Exec runs with `trace: true` then fetches frames; frames match nodes by
   `handle` first, `stepID` fallback.

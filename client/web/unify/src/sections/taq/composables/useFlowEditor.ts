@@ -177,6 +177,8 @@ export function useFlowEditor() {
       })
       nodes.value = state.nodes
       edges.value = state.edges
+      history.value = []
+      historyIndex.value = -1
 
       nextTick(() => {
         saveToHistory()
