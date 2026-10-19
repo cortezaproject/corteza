@@ -485,7 +485,7 @@ func SinkErrMissingSignature(mm ...*sinkActionProps) *errors.Error {
 		errors.Meta("resource", "system:sink"),
 
 		errors.Meta(sinkPropsMetaKey{}, p),
-		errors.Meta(sinkSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(sinkSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -518,7 +518,7 @@ func SinkErrInvalidSignatureParam(mm ...*sinkActionProps) *errors.Error {
 		errors.Meta("resource", "system:sink"),
 
 		errors.Meta(sinkPropsMetaKey{}, p),
-		errors.Meta(sinkSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(sinkSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -551,7 +551,7 @@ func SinkErrBadSinkParamEncoding(mm ...*sinkActionProps) *errors.Error {
 		errors.Meta("resource", "system:sink"),
 
 		errors.Meta(sinkPropsMetaKey{}, p),
-		errors.Meta(sinkSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(sinkSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -584,7 +584,7 @@ func SinkErrInvalidSignature(mm ...*sinkActionProps) *errors.Error {
 		errors.Meta("resource", "system:sink"),
 
 		errors.Meta(sinkPropsMetaKey{}, p),
-		errors.Meta(sinkSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(sinkSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -617,7 +617,7 @@ func SinkErrInvalidSinkRequestUrlParams(mm ...*sinkActionProps) *errors.Error {
 		errors.Meta("resource", "system:sink"),
 
 		errors.Meta(sinkPropsMetaKey{}, p),
-		errors.Meta(sinkSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(sinkSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -650,7 +650,7 @@ func SinkErrInvalidHttpMethod(mm ...*sinkActionProps) *errors.Error {
 		errors.Meta("resource", "system:sink"),
 
 		errors.Meta(sinkPropsMetaKey{}, p),
-		errors.Meta(sinkSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(sinkSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -683,7 +683,7 @@ func SinkErrInvalidContentType(mm ...*sinkActionProps) *errors.Error {
 		errors.Meta("resource", "system:sink"),
 
 		errors.Meta(sinkPropsMetaKey{}, p),
-		errors.Meta(sinkSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(sinkSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -716,7 +716,7 @@ func SinkErrInvalidPath(mm ...*sinkActionProps) *errors.Error {
 		errors.Meta("resource", "system:sink"),
 
 		errors.Meta(sinkPropsMetaKey{}, p),
-		errors.Meta(sinkSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(sinkSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -749,7 +749,7 @@ func SinkErrMisplacedSignature(mm ...*sinkActionProps) *errors.Error {
 		errors.Meta("resource", "system:sink"),
 
 		errors.Meta(sinkPropsMetaKey{}, p),
-		errors.Meta(sinkSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(sinkSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -782,7 +782,7 @@ func SinkErrSignatureExpired(mm ...*sinkActionProps) *errors.Error {
 		errors.Meta("resource", "system:sink"),
 
 		errors.Meta(sinkPropsMetaKey{}, p),
-		errors.Meta(sinkSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(sinkSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -815,7 +815,7 @@ func SinkErrContentLengthExceedsMaxAllowedSize(mm ...*sinkActionProps) *errors.E
 		errors.Meta("resource", "system:sink"),
 
 		errors.Meta(sinkPropsMetaKey{}, p),
-		errors.Meta(sinkSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(sinkSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -848,7 +848,7 @@ func SinkErrProcessingError(mm ...*sinkActionProps) *errors.Error {
 		errors.Meta("resource", "system:sink"),
 
 		errors.Meta(sinkPropsMetaKey{}, p),
-		errors.Meta(sinkSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(sinkSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -892,7 +892,7 @@ func (svc sink) recordAction(ctx context.Context, props *sinkActionProps, action
 
 	// Extracting error information and recording it as action
 	a.Error = err.Error()
-	a.Severity = actionlog.Alert
+	a.Severity = actionlog.Warning
 	// the action's own message describes it succeeding
 	a.Description = "failed: " + a.Description
 

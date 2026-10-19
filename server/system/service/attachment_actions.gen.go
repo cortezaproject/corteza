@@ -496,7 +496,7 @@ func AttachmentErrNotAllowedToListAttachments(mm ...*attachmentActionProps) *err
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(attachmentLogMetaKey{}, "failed to list attachment; insufficient permissions"),
 		errors.Meta(attachmentPropsMetaKey{}, p),
-		errors.Meta(attachmentSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(attachmentSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -531,7 +531,7 @@ func AttachmentErrNotAllowedToCreate(mm ...*attachmentActionProps) *errors.Error
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(attachmentLogMetaKey{}, "failed to create attachment; insufficient permissions"),
 		errors.Meta(attachmentPropsMetaKey{}, p),
-		errors.Meta(attachmentSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(attachmentSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -566,7 +566,7 @@ func AttachmentErrNotAllowedToDelete(mm ...*attachmentActionProps) *errors.Error
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(attachmentLogMetaKey{}, "failed to delete attachment; insufficient permissions"),
 		errors.Meta(attachmentPropsMetaKey{}, p),
-		errors.Meta(attachmentSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(attachmentSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -601,7 +601,7 @@ func AttachmentErrNotAllowedToCreateEmptyAttachment(mm ...*attachmentActionProps
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(attachmentLogMetaKey{}, "failed to create attachment; empty file"),
 		errors.Meta(attachmentPropsMetaKey{}, p),
-		errors.Meta(attachmentSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(attachmentSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -634,7 +634,7 @@ func AttachmentErrFailedToExtractMimeType(mm ...*attachmentActionProps) *errors.
 		errors.Meta("resource", "system:attachment"),
 
 		errors.Meta(attachmentPropsMetaKey{}, p),
-		errors.Meta(attachmentSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(attachmentSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -667,7 +667,7 @@ func AttachmentErrFailedToStoreFile(mm ...*attachmentActionProps) *errors.Error 
 		errors.Meta("resource", "system:attachment"),
 
 		errors.Meta(attachmentPropsMetaKey{}, p),
-		errors.Meta(attachmentSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(attachmentSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -700,7 +700,7 @@ func AttachmentErrFailedToProcessImage(mm ...*attachmentActionProps) *errors.Err
 		errors.Meta("resource", "system:attachment"),
 
 		errors.Meta(attachmentPropsMetaKey{}, p),
-		errors.Meta(attachmentSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(attachmentSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -810,7 +810,7 @@ func (svc attachment) recordAction(ctx context.Context, props *attachmentActionP
 
 	// Extracting error information and recording it as action
 	a.Error = err.Error()
-	a.Severity = actionlog.Alert
+	a.Severity = actionlog.Warning
 	// the action's own message describes it succeeding
 	a.Description = "failed: " + a.Description
 

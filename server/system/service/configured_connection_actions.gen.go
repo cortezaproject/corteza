@@ -575,7 +575,7 @@ func ConfiguredConnectionErrCannotUpdateInstalled(mm ...*configuredConnectionAct
 		errors.Meta("resource", "system:configured-connection"),
 
 		errors.Meta(configuredConnectionPropsMetaKey{}, p),
-		errors.Meta(configuredConnectionSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(configuredConnectionSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -610,7 +610,7 @@ func ConfiguredConnectionErrNotAllowedToRead(mm ...*configuredConnectionActionPr
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(configuredConnectionLogMetaKey{}, "failed to read {{connection.name}}; insufficient permissions"),
 		errors.Meta(configuredConnectionPropsMetaKey{}, p),
-		errors.Meta(configuredConnectionSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(configuredConnectionSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -645,7 +645,7 @@ func ConfiguredConnectionErrNotAllowedToCreate(mm ...*configuredConnectionAction
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(configuredConnectionLogMetaKey{}, "failed to create configured connections; insufficient permissions"),
 		errors.Meta(configuredConnectionPropsMetaKey{}, p),
-		errors.Meta(configuredConnectionSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(configuredConnectionSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -680,7 +680,7 @@ func ConfiguredConnectionErrNotAllowedToSearch(mm ...*configuredConnectionAction
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(configuredConnectionLogMetaKey{}, "failed to search for connections; insufficient permissions"),
 		errors.Meta(configuredConnectionPropsMetaKey{}, p),
-		errors.Meta(configuredConnectionSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(configuredConnectionSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -715,7 +715,7 @@ func ConfiguredConnectionErrNotAllowedToInstall(mm ...*configuredConnectionActio
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(configuredConnectionLogMetaKey{}, "failed to install connection; insufficient permissions"),
 		errors.Meta(configuredConnectionPropsMetaKey{}, p),
-		errors.Meta(configuredConnectionSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(configuredConnectionSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -750,7 +750,7 @@ func ConfiguredConnectionErrNotAllowedToDelete(mm ...*configuredConnectionAction
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(configuredConnectionLogMetaKey{}, "failed to delete {{connection.name}}; insufficient permissions"),
 		errors.Meta(configuredConnectionPropsMetaKey{}, p),
-		errors.Meta(configuredConnectionSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(configuredConnectionSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -785,7 +785,7 @@ func ConfiguredConnectionErrNotAllowedToUpdate(mm ...*configuredConnectionAction
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(configuredConnectionLogMetaKey{}, "failed to update {{connection.name}}; insufficient permissions"),
 		errors.Meta(configuredConnectionPropsMetaKey{}, p),
-		errors.Meta(configuredConnectionSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(configuredConnectionSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -818,7 +818,7 @@ func ConfiguredConnectionErrOtherProject(mm ...*configuredConnectionActionProps)
 		errors.Meta("resource", "system:configured-connection"),
 
 		errors.Meta(configuredConnectionPropsMetaKey{}, p),
-		errors.Meta(configuredConnectionSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(configuredConnectionSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -851,7 +851,7 @@ func ConfiguredConnectionErrNotPermittedInProject(mm ...*configuredConnectionAct
 		errors.Meta("resource", "system:configured-connection"),
 
 		errors.Meta(configuredConnectionPropsMetaKey{}, p),
-		errors.Meta(configuredConnectionSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(configuredConnectionSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -884,7 +884,7 @@ func ConfiguredConnectionErrProjectNotFound(mm ...*configuredConnectionActionPro
 		errors.Meta("resource", "system:configured-connection"),
 
 		errors.Meta(configuredConnectionPropsMetaKey{}, p),
-		errors.Meta(configuredConnectionSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(configuredConnectionSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -928,7 +928,7 @@ func (svc configuredConnection) recordAction(ctx context.Context, props *configu
 
 	// Extracting error information and recording it as action
 	a.Error = err.Error()
-	a.Severity = actionlog.Alert
+	a.Severity = actionlog.Warning
 	// the action's own message describes it succeeding
 	a.Description = "failed: " + a.Description
 

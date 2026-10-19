@@ -510,7 +510,7 @@ func DalSchemaAlterationErrNotAllowedToManage(mm ...*dalSchemaAlterationActionPr
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(dalSchemaAlterationLogMetaKey{}, "failed to manage DAL schema alterations; insufficient permissions"),
 		errors.Meta(dalSchemaAlterationPropsMetaKey{}, p),
-		errors.Meta(dalSchemaAlterationSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(dalSchemaAlterationSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -554,7 +554,7 @@ func (svc dalSchemaAlteration) recordAction(ctx context.Context, props *dalSchem
 
 	// Extracting error information and recording it as action
 	a.Error = err.Error()
-	a.Severity = actionlog.Alert
+	a.Severity = actionlog.Warning
 	// the action's own message describes it succeeding
 	a.Description = "failed: " + a.Description
 

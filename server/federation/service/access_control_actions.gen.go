@@ -265,7 +265,7 @@ func AccessControlErrNotAllowedToSetPermissions(mm ...*accessControlActionProps)
 		errors.Meta("resource", "federation:access_control"),
 
 		errors.Meta(accessControlPropsMetaKey{}, p),
-		errors.Meta(accessControlSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(accessControlSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "federation"),
@@ -309,7 +309,7 @@ func (svc accessControl) recordAction(ctx context.Context, props *accessControlA
 
 	// Extracting error information and recording it as action
 	a.Error = err.Error()
-	a.Severity = actionlog.Alert
+	a.Severity = actionlog.Warning
 	// the action's own message describes it succeeding
 	a.Description = "failed: " + a.Description
 

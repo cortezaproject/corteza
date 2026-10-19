@@ -7,7 +7,7 @@ service: attachment
 defaultActionSeverity: notice
 
 # default severity for errors
-defaultErrorSeverity: alert
+defaultErrorSeverity: warning
 
 import:
   - github.com/crusttech/human/server/compose/types

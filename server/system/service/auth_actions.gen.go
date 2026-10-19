@@ -787,7 +787,7 @@ func AuthErrInvalidEmailFormat(mm ...*authActionProps) *errors.Error {
 		errors.Meta("resource", "system:auth"),
 
 		errors.Meta(authPropsMetaKey{}, p),
-		errors.Meta(authSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(authSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -820,7 +820,7 @@ func AuthErrInvalidHandle(mm ...*authActionProps) *errors.Error {
 		errors.Meta("resource", "system:auth"),
 
 		errors.Meta(authPropsMetaKey{}, p),
-		errors.Meta(authSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(authSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1015,7 +1015,7 @@ func AuthErrFailedUnconfirmedEmail(mm ...*authActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(authLogMetaKey{}, "failed to log-in with with unconfirmed email"),
 		errors.Meta(authPropsMetaKey{}, p),
-		errors.Meta(authSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(authSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1048,7 +1048,7 @@ func AuthErrInternalLoginDisabledByConfig(mm ...*authActionProps) *errors.Error 
 		errors.Meta("resource", "system:auth"),
 
 		errors.Meta(authPropsMetaKey{}, p),
-		errors.Meta(authSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(authSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1081,7 +1081,7 @@ func AuthErrInternalSignupDisabledByConfig(mm ...*authActionProps) *errors.Error
 		errors.Meta("resource", "system:auth"),
 
 		errors.Meta(authPropsMetaKey{}, p),
-		errors.Meta(authSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(authSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1114,7 +1114,7 @@ func AuthErrPasswordChangeFailedForUnknownUser(mm ...*authActionProps) *errors.E
 		errors.Meta("resource", "system:auth"),
 
 		errors.Meta(authPropsMetaKey{}, p),
-		errors.Meta(authSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(authSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1147,7 +1147,7 @@ func AuthErrPasswordResetFailedOldPasswordCheckFailed(mm ...*authActionProps) *e
 		errors.Meta("resource", "system:auth"),
 
 		errors.Meta(authPropsMetaKey{}, p),
-		errors.Meta(authSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(authSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1180,7 +1180,7 @@ func AuthErrPasswordSetFailedReusedPasswordCheckFailed(mm ...*authActionProps) *
 		errors.Meta("resource", "system:auth"),
 
 		errors.Meta(authPropsMetaKey{}, p),
-		errors.Meta(authSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(authSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1213,7 +1213,7 @@ func AuthErrPasswordCreateFailedForUnknownUser(mm ...*authActionProps) *errors.E
 		errors.Meta("resource", "system:auth"),
 
 		errors.Meta(authPropsMetaKey{}, p),
-		errors.Meta(authSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(authSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1246,7 +1246,7 @@ func AuthErrPasswordResetDisabledByConfig(mm ...*authActionProps) *errors.Error 
 		errors.Meta("resource", "system:auth"),
 
 		errors.Meta(authPropsMetaKey{}, p),
-		errors.Meta(authSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(authSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1279,7 +1279,7 @@ func AuthErrPasswordCreateDisabledByConfig(mm ...*authActionProps) *errors.Error
 		errors.Meta("resource", "system:auth"),
 
 		errors.Meta(authPropsMetaKey{}, p),
-		errors.Meta(authSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(authSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1312,7 +1312,7 @@ func AuthErrPasswordNotSecure(mm ...*authActionProps) *errors.Error {
 		errors.Meta("resource", "system:auth"),
 
 		errors.Meta(authPropsMetaKey{}, p),
-		errors.Meta(authSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(authSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1580,7 +1580,7 @@ func AuthErrNotImpersonating(mm ...*authActionProps) *errors.Error {
 		errors.Meta("resource", "system:auth"),
 
 		errors.Meta(authPropsMetaKey{}, p),
-		errors.Meta(authSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(authSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1912,7 +1912,7 @@ func AuthErrRateLimitExceeded(mm ...*authActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(authLogMetaKey{}, "rate limit exceeded for {{user}}"),
 		errors.Meta(authPropsMetaKey{}, p),
-		errors.Meta(authSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(authSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -2022,7 +2022,7 @@ func (svc auth) recordAction(ctx context.Context, props *authActionProps, action
 
 	// Extracting error information and recording it as action
 	a.Error = err.Error()
-	a.Severity = actionlog.Alert
+	a.Severity = actionlog.Warning
 	// the action's own message describes it succeeding
 	a.Description = "failed: " + a.Description
 

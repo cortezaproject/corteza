@@ -261,7 +261,7 @@ func SettingsErrNotAllowedToRead(mm ...*settingsActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(settingsLogMetaKey{}, "failed to read {{settings.name}}; insufficient permissions"),
 		errors.Meta(settingsPropsMetaKey{}, p),
-		errors.Meta(settingsSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(settingsSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -296,7 +296,7 @@ func SettingsErrNotAllowedToManage(mm ...*settingsActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(settingsLogMetaKey{}, "failed to manage {{settings.name}}; insufficient permissions"),
 		errors.Meta(settingsPropsMetaKey{}, p),
-		errors.Meta(settingsSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(settingsSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -505,7 +505,7 @@ func (svc settings) recordAction(ctx context.Context, props *settingsActionProps
 
 	// Extracting error information and recording it as action
 	a.Error = err.Error()
-	a.Severity = actionlog.Alert
+	a.Severity = actionlog.Warning
 	// the action's own message describes it succeeding
 	a.Description = "failed: " + a.Description
 

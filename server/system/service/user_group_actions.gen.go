@@ -696,7 +696,7 @@ func UserGroupErrMissingSelfID(mm ...*userGroupActionProps) *errors.Error {
 		errors.Meta("resource", "system:user-group"),
 
 		errors.Meta(userGroupPropsMetaKey{}, p),
-		errors.Meta(userGroupSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(userGroupSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -729,7 +729,7 @@ func UserGroupErrInvalidSelfID(mm ...*userGroupActionProps) *errors.Error {
 		errors.Meta("resource", "system:user-group"),
 
 		errors.Meta(userGroupPropsMetaKey{}, p),
-		errors.Meta(userGroupSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(userGroupSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -762,7 +762,7 @@ func UserGroupErrInvalidUpdateStructure(mm ...*userGroupActionProps) *errors.Err
 		errors.Meta("resource", "system:user-group"),
 
 		errors.Meta(userGroupPropsMetaKey{}, p),
-		errors.Meta(userGroupSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(userGroupSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -999,7 +999,7 @@ func UserGroupErrNotAllowedToRead(mm ...*userGroupActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(userGroupLogMetaKey{}, "failed to read {{userGroup.handle}}; insufficient permissions"),
 		errors.Meta(userGroupPropsMetaKey{}, p),
-		errors.Meta(userGroupSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(userGroupSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1034,7 +1034,7 @@ func UserGroupErrNotAllowedToSearch(mm ...*userGroupActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(userGroupLogMetaKey{}, "failed to search for userGroups; insufficient permissions"),
 		errors.Meta(userGroupPropsMetaKey{}, p),
-		errors.Meta(userGroupSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(userGroupSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1069,7 +1069,7 @@ func UserGroupErrNotAllowedToListUserGroups(mm ...*userGroupActionProps) *errors
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(userGroupLogMetaKey{}, "failed to list userGroup; insufficient permissions"),
 		errors.Meta(userGroupPropsMetaKey{}, p),
-		errors.Meta(userGroupSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(userGroupSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1104,7 +1104,7 @@ func UserGroupErrNotAllowedToCreate(mm ...*userGroupActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(userGroupLogMetaKey{}, "failed to create userGroups; insufficient permissions"),
 		errors.Meta(userGroupPropsMetaKey{}, p),
-		errors.Meta(userGroupSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(userGroupSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1139,7 +1139,7 @@ func UserGroupErrNotAllowedToUpdate(mm ...*userGroupActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(userGroupLogMetaKey{}, "failed to update {{userGroup.handle}}; insufficient permissions"),
 		errors.Meta(userGroupPropsMetaKey{}, p),
-		errors.Meta(userGroupSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(userGroupSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1174,7 +1174,7 @@ func UserGroupErrNotAllowedToDelete(mm ...*userGroupActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(userGroupLogMetaKey{}, "failed to delete {{userGroup.handle}}; insufficient permissions"),
 		errors.Meta(userGroupPropsMetaKey{}, p),
-		errors.Meta(userGroupSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(userGroupSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1209,7 +1209,7 @@ func UserGroupErrNotAllowedToUndelete(mm ...*userGroupActionProps) *errors.Error
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(userGroupLogMetaKey{}, "failed to undelete {{userGroup.handle}}; insufficient permissions"),
 		errors.Meta(userGroupPropsMetaKey{}, p),
-		errors.Meta(userGroupSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(userGroupSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1314,7 +1314,7 @@ func UserGroupErrNotAllowedToManageMembers(mm ...*userGroupActionProps) *errors.
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(userGroupLogMetaKey{}, "failed to manage {{userGroup.handle}} members; insufficient permissions"),
 		errors.Meta(userGroupPropsMetaKey{}, p),
-		errors.Meta(userGroupSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(userGroupSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1358,7 +1358,7 @@ func (svc userGroup) recordAction(ctx context.Context, props *userGroupActionPro
 
 	// Extracting error information and recording it as action
 	a.Error = err.Error()
-	a.Severity = actionlog.Alert
+	a.Severity = actionlog.Warning
 	// the action's own message describes it succeeding
 	a.Description = "failed: " + a.Description
 

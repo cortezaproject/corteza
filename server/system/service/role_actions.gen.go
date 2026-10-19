@@ -929,7 +929,7 @@ func RoleErrSearchByMemberUserGroup(mm ...*roleActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(roleLogMetaKey{}, "failed to search or list roles; can't search by both member and user group"),
 		errors.Meta(rolePropsMetaKey{}, p),
-		errors.Meta(roleSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(roleSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -964,7 +964,7 @@ func RoleErrNotAllowedToRead(mm ...*roleActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(roleLogMetaKey{}, "failed to read {{role.handle}}; insufficient permissions"),
 		errors.Meta(rolePropsMetaKey{}, p),
-		errors.Meta(roleSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(roleSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -999,7 +999,7 @@ func RoleErrNotAllowedToSearch(mm ...*roleActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(roleLogMetaKey{}, "failed to search or list roles; insufficient permissions"),
 		errors.Meta(rolePropsMetaKey{}, p),
-		errors.Meta(roleSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(roleSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1034,7 +1034,7 @@ func RoleErrNotAllowedToCreate(mm ...*roleActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(roleLogMetaKey{}, "failed to create role; insufficient permissions"),
 		errors.Meta(rolePropsMetaKey{}, p),
-		errors.Meta(roleSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(roleSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1069,7 +1069,7 @@ func RoleErrNotAllowedToUpdate(mm ...*roleActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(roleLogMetaKey{}, "failed to update {{role.handle}}; insufficient permissions"),
 		errors.Meta(rolePropsMetaKey{}, p),
-		errors.Meta(roleSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(roleSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1104,7 +1104,7 @@ func RoleErrNotAllowedToDelete(mm ...*roleActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(roleLogMetaKey{}, "failed to delete {{role.handle}}; insufficient permissions"),
 		errors.Meta(rolePropsMetaKey{}, p),
-		errors.Meta(roleSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(roleSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1139,7 +1139,7 @@ func RoleErrNotAllowedToUndelete(mm ...*roleActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(roleLogMetaKey{}, "failed to undelete {{role.handle}}; insufficient permissions"),
 		errors.Meta(rolePropsMetaKey{}, p),
-		errors.Meta(roleSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(roleSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1174,7 +1174,7 @@ func RoleErrNotAllowedToArchive(mm ...*roleActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(roleLogMetaKey{}, "failed to archive {{role.handle}}; insufficient permissions"),
 		errors.Meta(rolePropsMetaKey{}, p),
-		errors.Meta(roleSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(roleSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1209,7 +1209,7 @@ func RoleErrNotAllowedToUnarchive(mm ...*roleActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(roleLogMetaKey{}, "failed to unarchive {{role.handle}}; insufficient permissions"),
 		errors.Meta(rolePropsMetaKey{}, p),
-		errors.Meta(roleSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(roleSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1244,7 +1244,7 @@ func RoleErrNotAllowedToCloneRules(mm ...*roleActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(roleLogMetaKey{}, "failed to clone rules of {{role.handle}}; insufficient permissions"),
 		errors.Meta(rolePropsMetaKey{}, p),
-		errors.Meta(roleSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(roleSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1279,7 +1279,7 @@ func RoleErrNotAllowedToManageMembers(mm ...*roleActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(roleLogMetaKey{}, "failed to manage {{role.handle}} members; insufficient permissions"),
 		errors.Meta(rolePropsMetaKey{}, p),
-		errors.Meta(roleSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(roleSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1393,7 +1393,7 @@ func (svc role) recordAction(ctx context.Context, props *roleActionProps, action
 
 	// Extracting error information and recording it as action
 	a.Error = err.Error()
-	a.Severity = actionlog.Alert
+	a.Severity = actionlog.Warning
 	// the action's own message describes it succeeding
 	a.Description = "failed: " + a.Description
 

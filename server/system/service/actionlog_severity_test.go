@@ -21,9 +21,9 @@ func TestRecordAction_Failure(t *testing.T) {
 		desc string
 	}{
 		"declared on the error":  {RoleErrNotFound(), actionlog.Warning, "failed: looked-up for a readers"},
-		"service error default":  {RoleErrNotAllowedToRead(), actionlog.Alert, "failed to read readers; insufficient permissions"},
+		"service error default":  {RoleErrNotAllowedToRead(), actionlog.Warning, "failed to read readers; insufficient permissions"},
 		"generic error":          {RoleErrGeneric(), actionlog.Error, "failed to complete request due to internal error"},
-		"error from another pkg": {fmt.Errorf("boom"), actionlog.Alert, "failed: looked-up for a readers"},
+		"error from another pkg": {fmt.Errorf("boom"), actionlog.Warning, "failed: looked-up for a readers"},
 	} {
 		log := &recordingActionlog{}
 		svc := role{actionlog: log}

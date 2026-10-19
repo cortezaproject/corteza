@@ -937,7 +937,7 @@ func UserErrNotAllowedToRead(mm ...*userActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(userLogMetaKey{}, "failed to read {{user.handle}}; insufficient permissions"),
 		errors.Meta(userPropsMetaKey{}, p),
-		errors.Meta(userSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(userSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -972,7 +972,7 @@ func UserErrNotAllowedToSearch(mm ...*userActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(userLogMetaKey{}, "failed to search for users; insufficient permissions"),
 		errors.Meta(userPropsMetaKey{}, p),
-		errors.Meta(userSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(userSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1007,7 +1007,7 @@ func UserErrNotAllowedToListUsers(mm ...*userActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(userLogMetaKey{}, "failed to list user; insufficient permissions"),
 		errors.Meta(userPropsMetaKey{}, p),
-		errors.Meta(userSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(userSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1042,7 +1042,7 @@ func UserErrNotAllowedToCreate(mm ...*userActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(userLogMetaKey{}, "failed to create users; insufficient permissions"),
 		errors.Meta(userPropsMetaKey{}, p),
-		errors.Meta(userSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(userSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1077,7 +1077,7 @@ func UserErrNotAllowedToCreateSystem(mm ...*userActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(userLogMetaKey{}, "failed to create system users"),
 		errors.Meta(userPropsMetaKey{}, p),
-		errors.Meta(userSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(userSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1112,7 +1112,7 @@ func UserErrNotAllowedToUpdate(mm ...*userActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(userLogMetaKey{}, "failed to update {{user.handle}}; insufficient permissions"),
 		errors.Meta(userPropsMetaKey{}, p),
-		errors.Meta(userSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(userSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1147,7 +1147,7 @@ func UserErrNotAllowedToUpdateSystem(mm ...*userActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(userLogMetaKey{}, "failed to update system users"),
 		errors.Meta(userPropsMetaKey{}, p),
-		errors.Meta(userSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(userSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1182,7 +1182,7 @@ func UserErrNotAllowedToDelete(mm ...*userActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(userLogMetaKey{}, "failed to delete {{user.handle}}; insufficient permissions"),
 		errors.Meta(userPropsMetaKey{}, p),
-		errors.Meta(userSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(userSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1217,7 +1217,7 @@ func UserErrNotAllowedToUndelete(mm ...*userActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(userLogMetaKey{}, "failed to undelete {{user.handle}}; insufficient permissions"),
 		errors.Meta(userPropsMetaKey{}, p),
-		errors.Meta(userSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(userSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1252,7 +1252,7 @@ func UserErrNotAllowedToSuspend(mm ...*userActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(userLogMetaKey{}, "failed to suspend {{user.handle}}; insufficient permissions"),
 		errors.Meta(userPropsMetaKey{}, p),
-		errors.Meta(userSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(userSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1287,7 +1287,7 @@ func UserErrNotAllowedToUnsuspend(mm ...*userActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(userLogMetaKey{}, "failed to unsuspend {{user.handle}}; insufficient permissions"),
 		errors.Meta(userPropsMetaKey{}, p),
-		errors.Meta(userSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(userSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1425,7 +1425,7 @@ func UserErrPasswordNotSecure(mm ...*userActionProps) *errors.Error {
 		errors.Meta("resource", "system:user"),
 
 		errors.Meta(userPropsMetaKey{}, p),
-		errors.Meta(userSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(userSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1526,7 +1526,7 @@ func UserErrNotAllowedToDeleteAvatar(mm ...*userActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(userLogMetaKey{}, "failed to delete {{user.handle}}'s avatar; insufficient permissions"),
 		errors.Meta(userPropsMetaKey{}, p),
-		errors.Meta(userSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(userSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1570,7 +1570,7 @@ func (svc user) recordAction(ctx context.Context, props *userActionProps, action
 
 	// Extracting error information and recording it as action
 	a.Error = err.Error()
-	a.Severity = actionlog.Alert
+	a.Severity = actionlog.Warning
 	// the action's own message describes it succeeding
 	a.Description = "failed: " + a.Description
 

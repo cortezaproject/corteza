@@ -696,7 +696,7 @@ func ConnectionErrNotAllowedToRead(mm ...*connectionActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(connectionLogMetaKey{}, "failed to read {{connection.handle}}; insufficient permissions"),
 		errors.Meta(connectionPropsMetaKey{}, p),
-		errors.Meta(connectionSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(connectionSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -731,7 +731,7 @@ func ConnectionErrNotAllowedToSearch(mm ...*connectionActionProps) *errors.Error
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(connectionLogMetaKey{}, "failed to search for connections; insufficient permissions"),
 		errors.Meta(connectionPropsMetaKey{}, p),
-		errors.Meta(connectionSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(connectionSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -766,7 +766,7 @@ func ConnectionErrNotAllowedToCreate(mm ...*connectionActionProps) *errors.Error
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(connectionLogMetaKey{}, "failed to create connections; insufficient permissions"),
 		errors.Meta(connectionPropsMetaKey{}, p),
-		errors.Meta(connectionSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(connectionSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -801,7 +801,7 @@ func ConnectionErrNotAllowedToUpdate(mm ...*connectionActionProps) *errors.Error
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(connectionLogMetaKey{}, "failed to update {{connection.handle}}; insufficient permissions"),
 		errors.Meta(connectionPropsMetaKey{}, p),
-		errors.Meta(connectionSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(connectionSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -836,7 +836,7 @@ func ConnectionErrNotAllowedToDelete(mm ...*connectionActionProps) *errors.Error
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(connectionLogMetaKey{}, "failed to delete {{connection.handle}}; insufficient permissions"),
 		errors.Meta(connectionPropsMetaKey{}, p),
-		errors.Meta(connectionSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(connectionSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -871,7 +871,7 @@ func ConnectionErrNotAllowedToUndelete(mm ...*connectionActionProps) *errors.Err
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(connectionLogMetaKey{}, "failed to undelete {{connection.handle}}; insufficient permissions"),
 		errors.Meta(connectionPropsMetaKey{}, p),
-		errors.Meta(connectionSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(connectionSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -915,7 +915,7 @@ func (svc connection) recordAction(ctx context.Context, props *connectionActionP
 
 	// Extracting error information and recording it as action
 	a.Error = err.Error()
-	a.Severity = actionlog.Alert
+	a.Severity = actionlog.Warning
 	// the action's own message describes it succeeding
 	a.Description = "failed: " + a.Description
 

@@ -417,7 +417,7 @@ func CredentialsErrNotAllowedToManage(mm ...*credentialsActionProps) *errors.Err
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(credentialsLogMetaKey{}, "failed to manage credentials for {{user.handle}}; insufficient permissions"),
 		errors.Meta(credentialsPropsMetaKey{}, p),
-		errors.Meta(credentialsSeverityMetaKey{}, actionlog.Alert),
+		errors.Meta(credentialsSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -461,7 +461,7 @@ func (svc credentials) recordAction(ctx context.Context, props *credentialsActio
 
 	// Extracting error information and recording it as action
 	a.Error = err.Error()
-	a.Severity = actionlog.Alert
+	a.Severity = actionlog.Warning
 	// the action's own message describes it succeeding
 	a.Description = "failed: " + a.Description
 
