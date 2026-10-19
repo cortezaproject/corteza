@@ -1,0 +1,114 @@
+import type { Page } from '@playwright/test'
+import { byTestId, expect, test } from '../../fixtures'
+
+// Contract under test (views/Builder.vue, composables/useFlowEditor.ts):
+// - the TAQ's own settings — enabled, name, description, run as, labels — are
+//   edits like any change to the graph: they undo, and reach the server only
+//   through Save;
+// - the step picker's search lists matches from every group at once.
+//
+// What each would have caught:
+// - Enabled flipped outside the undo history, so leaving the page dropped it
+//   with no warning;
+// - renaming in the settings dialog saved the whole graph, unsaved edits
+//   included;
+// - a search for a step showed only the first group with a match.
+//
+// One TAQ is made through the API and deleted afterwards; it starts off.
+
+const NAME = 'e2e-builder-edits'
+
+let automationID = ''
+
+test.beforeAll(async ({ api }) => {
+  const taq = await api.automation('ngAutomationCreate', {
+    meta: { short: NAME, description: '' },
+    enabled: false,
+    triggers: [
+      {
+        triggerID: '1',
+        handle: 'trigger_1',
+        meta: { short: 'Manual' },
+        enabled: true,
+        resourceType: 'compose:record',
+        eventType: 'onManual',
+        constraints: [],
+      },
+    ],
+    steps: [
+      {
+        stepID: '2',
+        handle: 'step_2',
+        meta: { short: 'Tell nobody' },
+        kind: 'function',
+        ref: 'notificationSend',
+        arguments: [
+          { argumentName: 'recipient', value: '1', type: 'ID' },
+          { argumentName: 'title', value: 'Hello', type: 'String' },
+        ],
+      },
+      { stepID: '3', handle: 'step_3', kind: 'termination', ref: 'termination', arguments: [] },
+    ],
+    paths: [
+      { parentID: '1', childID: '2' },
+      { parentID: '2', childID: '3' },
+    ],
+  })
+  automationID = taq.automationID
+})
+
+test.afterAll(async ({ api }) => {
+  if (automationID) await api.automation('ngAutomationDelete', { automationID })
+})
+
+async function openBuilder(page: Page) {
+  await page.goto(`/taq/builder/${automationID}`)
+  await expect(page.locator('.vue-flow__node-step')).toHaveCount(1, { timeout: 30000 })
+}
+
+test('flipping Enabled is an edit that undo takes back', async ({ page }) => {
+  await openBuilder(page)
+  const undo = byTestId(page, 'taq-undo')
+  await expect(undo).toBeDisabled()
+
+  await page.locator('#taq-enabled').click()
+  await expect(page.locator('#taq-enabled')).toBeChecked()
+  await expect(undo).toBeEnabled()
+
+  await undo.click()
+  await expect(page.locator('#taq-enabled')).not.toBeChecked()
+  await expect(undo).toBeDisabled()
+})
+
+test('renaming in the settings dialog does not save', async ({ page }) => {
+  await openBuilder(page)
+
+  const writes: string[] = []
+  page.on('request', r => {
+    if (r.method() !== 'GET' && r.url().includes('/ng-automation/')) writes.push(r.url())
+  })
+
+  await page.locator('#topbar-title').click()
+  const dialog = page.getByRole('dialog')
+  await dialog.locator('input').first().fill(`${NAME} renamed`)
+  await dialog.getByRole('button', { name: 'Apply' }).click()
+
+  await expect(page.locator('#topbar-title')).toContainText(`${NAME} renamed`)
+  await expect(byTestId(page, 'taq-undo')).toBeEnabled()
+  expect(writes).toEqual([])
+})
+
+test('searching the step picker lists matches from every group', async ({ page }) => {
+  await openBuilder(page)
+
+  await page.locator('.edge-button button').first().click()
+  const picker = page.getByRole('dialog')
+  await expect(picker.locator('.node-item').first()).toBeVisible({ timeout: 30000 })
+
+  // "send" names a notification step and an email step, which live in two
+  // different groups.
+  await picker.getByRole('textbox').fill('send')
+  const items = picker.locator('.node-item')
+  await expect(items.filter({ hasText: 'Notification' }).first()).toBeVisible()
+  await expect(items.filter({ hasText: /email/i }).first()).toBeVisible()
+})

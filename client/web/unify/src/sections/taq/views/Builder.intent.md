@@ -10,7 +10,8 @@ depends-on:
 touched-by:
   - client/web/unify/src/sections/taq/index.js
   - client/web/unify/src/sections/admin/views/automation/Taq/Editor.vue
-tests: []
+tests:
+  - client/web/unify/e2e/sections/taq/builder-edits.spec.ts
 ---
 
 # TAQ Builder view
@@ -30,7 +31,7 @@ trigger/action/query building UX; all state and persistence logic lives in
 - Selecting a node opens the resizable config sidebar (segment-driven forms, constraints, gateway type, branch conditions, metadata) and highlights the ancestor path; clicking an argument's link opens the reference panel to bind upstream outputs (`{scope, source}`) to arguments or condition sides — including condition rows addressed as `condition:<edgeId>:<side>:<rowIndex>`.
 - Run: dirty flow forces save-first dialog; trigger properties (or agent-trigger input schema) collected via RunModal, else executes directly. Trace overlay shows status/duration banner, per-node executed tint, traversed edges, and a per-step I/O TracePanel for the selected node.
 - Toolbar: back, zoom in/out/fit (also middle-mouse double-click), undo/redo, save (Ctrl/Cmd+S). Delete/Backspace removes selection (with confirm from node menus); unsaved-changes route guard.
-- Header controls: enabled toggle, Run As user, per-TAQ permissions button, "show all configurations" preview toggle; topbar title click opens `TaqConfigModal` to edit name/description/labels/runAs, which saves immediately by design — metadata is independent of the graph's dirty/save cycle.
+- Header controls: enabled toggle, Run As user, per-TAQ permissions button, "show all configurations" preview toggle; topbar title click opens `TaqConfigModal` to edit name/description/labels/runAs. The TAQ's own settings — enabled, name, description, labels, run as — are edits like any change to the graph: they undo and redo, mark the TAQ unsaved, and reach the server only through Save; the dialog's Apply only edits.
 - Describes the TAQ (name, state, steps, the selected step) to the Assistant while open (`useAgentScreen`), so "this" in a question means it.
 
 ## Data touched

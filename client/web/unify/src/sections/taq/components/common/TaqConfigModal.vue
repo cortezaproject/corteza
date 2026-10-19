@@ -72,7 +72,7 @@
           @click="emit('update:visible', false)"
         />
         <Button
-          :label="mode === 'create' ? $t('list.button.create') : $t('builder.save')"
+          :label="mode === 'create' ? $t('list.button.create') : $t('builder.generalConfig.apply')"
           size="small"
           :disabled="!form.name.trim() || processing"
           :loading="processing"

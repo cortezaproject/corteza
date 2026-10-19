@@ -13,6 +13,7 @@ touched-by:
   - client/web/unify/src/sections/taq/components/builder/form/TriggerForm.vue
 tests:
   - client/web/unify/src/sections/taq/composables/useFlowEditor.history.test.ts
+  - client/web/unify/src/sections/taq/composables/useFlowEditor.settings.test.ts
 ---
 
 # TAQ composables
@@ -23,7 +24,7 @@ The builder's logic layer, kept out of the components.
 
 ## Map
 
-- `useFlowEditor.ts` — the entire editor model: load/save/exec a TAQ (loading ensures the TAQ's project's catalog alongside its project status), node/edge mutation (add, replace, delete-with-reconnect, branch outputs, gateway type, edge conditions), snapshot undo/redo, dirty tracking, trace state, `getUpstreamResults` (reference panel sources incl. always-present invoker/runner system-user fields), `getTriggerProperties` (RunModal inputs).
+- `useFlowEditor.ts` — the entire editor model: load/save/exec a TAQ (loading ensures the TAQ's project's catalog alongside its project status), node/edge mutation (add, replace, delete-with-reconnect, branch outputs, gateway type, edge conditions), snapshot undo/redo covering the TAQ's own settings (`updateSettings`: enabled, name, description, labels, run as), dirty tracking, trace state, `getUpstreamResults` (reference panel sources incl. always-present invoker/runner system-user fields), `getTriggerProperties` (RunModal inputs).
 - `useSegmentForm.ts` — shared segment-form processing for FunctionForm/TriggerForm: flattens catalog segments into renderable inputs, resolves `context.dependsOn` (disabled placeholders, cascade-clears dependents on change, design-time reference resolution), detects aggregate types (FieldValueMap/WorkflowInputMap/Array). An input's placeholder asks for what the field takes: a typed-value field reads "Enter …", a selector "Select …", decided by the input registry rather than by a list kept here.
 
 ## When changing this
@@ -41,7 +42,7 @@ The builder's logic layer, kept out of the components.
   state does not survive; a new TAQ rewrites the URL to its id.
 - Delete keeps every parent a non-leaf: terminations are re-added and orphans
   (no incoming edge, non-trigger) are recursively removed.
-- History is JSON snapshots capped at 100; `isDirty` compares history index to
+- History is JSON snapshots of nodes, edges and settings, capped at 100; `isDirty` compares history index to
   last-saved index — bump `lastSavedHistoryIndex` on any new save path.
   Loading a TAQ starts a fresh history, so undo never reaches into the TAQ
   shown before.

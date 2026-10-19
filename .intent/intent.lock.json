@@ -191,6 +191,11 @@
       "doc": "client/web/unify/e2e/e2e.intent.md",
       "t": "2026-10-19"
     },
+    "client/web/unify/e2e/sections/taq/builder-edits.spec.ts": {
+      "h": "896bcaaf71d4",
+      "doc": "client/web/unify/e2e/e2e.intent.md",
+      "t": "2026-10-19"
+    },
     "client/web/unify/e2e/sections/taq/corredor-step.spec.ts": {
       "h": "27dd53df21f8",
       "doc": "client/web/unify/e2e/e2e.intent.md",
@@ -2152,9 +2157,9 @@
       "t": "2026-08-13"
     },
     "client/web/unify/src/sections/taq/components/common/TaqConfigModal.vue": {
-      "h": "89f8d055fbd4",
+      "h": "a4aa42b101af",
       "doc": "client/web/unify/src/sections/taq/components/common/common.intent.md",
-      "t": "2026-08-13"
+      "t": "2026-10-19"
     },
     "client/web/unify/src/sections/taq/components/common/TaqIcon.vue": {
       "h": "671fd9d2df77",
@@ -2201,10 +2206,20 @@
       "doc": "client/web/unify/src/sections/taq/components/flow/flow.intent.md",
       "t": "2026-07-23"
     },
+    "client/web/unify/src/sections/taq/composables/useFlowEditor.history.test.ts": {
+      "h": "75228dbaa3f2",
+      "doc": "client/web/unify/src/sections/taq/composables/composables.intent.md",
+      "t": "2026-10-19"
+    },
     "client/web/unify/src/sections/taq/composables/useFlowEditor.project.test.ts": {
       "h": "c3e7ebd3df9d",
       "doc": "client/web/unify/src/sections/taq/composables/composables.intent.md",
       "t": "2026-10-08"
+    },
+    "client/web/unify/src/sections/taq/composables/useFlowEditor.settings.test.ts": {
+      "h": "14dc24fe3ef2",
+      "doc": "client/web/unify/src/sections/taq/composables/composables.intent.md",
+      "t": "2026-10-19"
     },
     "client/web/unify/src/sections/taq/composables/useFlowEditor.ts": {
       "h": "0de3f4a4ea97",
@@ -2262,9 +2277,9 @@
       "t": "2026-08-18"
     },
     "client/web/unify/src/sections/taq/views/Builder.vue": {
-      "h": "a35b3799c190",
+      "h": "7b29e8e428c7",
       "doc": "client/web/unify/src/sections/taq/views/Builder.intent.md",
-      "t": "2026-10-17"
+      "t": "2026-10-19"
     },
     "client/web/unify/src/sections/taq/views/List.vue": {
       "h": "59e27dce9976",

@@ -23,6 +23,13 @@ import {
 const { NgAutomation } = automation
 type NgAutomationInstance = InstanceType<typeof NgAutomation>
 
+interface TaqSettings {
+  meta: NgAutomationInstance['meta']
+  labels: NgAutomationInstance['labels']
+  runAs: NgAutomationInstance['runAs']
+  enabled: NgAutomationInstance['enabled']
+}
+
 interface InsertionPoint {
   first?: boolean
   edgeId?: string
@@ -84,23 +91,41 @@ export function useFlowEditor() {
   const automationId = computed(() => automation.value.automationID)
   const isEmpty = computed(() => nodes.value.length === 0)
 
-  const name = computed({
-    get: () => automation.value.meta?.short || t('builder.newTaq'),
-    set: (val: string) => {
-      automation.value.meta = { ...automation.value.meta, short: val }
-    },
-  })
+  const name = computed(() => automation.value.meta?.short || t('builder.newTaq'))
+  const enabled = computed(() => automation.value.enabled ?? false)
 
-  const enabled = computed({
-    get: () => automation.value.enabled ?? false,
-    set: (val: boolean) => {
-      automation.value.enabled = val
-    },
-  })
+  // The TAQ's own settings, kept in undo history next to the graph and saved
+  // with it.
+  function settingsSnapshot(): TaqSettings {
+    const a = automation.value
+    return {
+      meta: { ...a.meta },
+      labels: { ...a.labels },
+      runAs: a.runAs,
+      enabled: a.enabled,
+    }
+  }
+
+  function applySettings(settings?: TaqSettings) {
+    if (!settings) return
+    automation.value.meta = { ...settings.meta }
+    automation.value.labels = { ...settings.labels }
+    automation.value.runAs = settings.runAs
+    automation.value.enabled = settings.enabled
+  }
+
+  function updateSettings(update: Partial<TaqSettings>) {
+    applySettings({ ...settingsSnapshot(), ...update })
+    saveToHistory()
+  }
 
   // History management
   function saveToHistory() {
-    const state = JSON.stringify({ nodes: nodes.value, edges: edges.value })
+    const state = JSON.stringify({
+      nodes: nodes.value,
+      edges: edges.value,
+      settings: settingsSnapshot(),
+    })
     history.value = history.value.slice(0, historyIndex.value + 1)
     history.value.push(state)
     // Cap history to prevent unbounded memory growth
@@ -120,6 +145,7 @@ export function useFlowEditor() {
     const state = JSON.parse(history.value[historyIndex.value])
     nodes.value = state.nodes
     edges.value = state.edges
+    applySettings(state.settings)
   }
 
   function redo() {
@@ -128,6 +154,7 @@ export function useFlowEditor() {
     const state = JSON.parse(history.value[historyIndex.value])
     nodes.value = state.nodes
     edges.value = state.edges
+    applySettings(state.settings)
   }
 
   // A TAQ of a project revision that is not a draft cannot be saved.
@@ -1631,6 +1658,7 @@ export function useFlowEditor() {
     updateNodeData,
     updateEdgeCondition,
     updateGatewayType,
+    updateSettings,
     saveToHistory,
     getUpstreamResults,
     getTriggerProperties,

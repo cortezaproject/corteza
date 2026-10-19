@@ -91,6 +91,7 @@ form:
   selectFirst: Select {field} first
   selectPlaceholder: Select {field}
 generalConfig:
+  apply: Apply
   header: General Configuration
   runAs: Run as
   runAsHint: When not set, the automation runs as whoever triggered it.

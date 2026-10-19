@@ -78,6 +78,7 @@
               size="small"
               :loading="editor.running.value"
               :disabled="!editor.enabled.value || editor.running.value"
+              data-test-id="taq-run"
               @click="onRunClick"
             />
           </template>
@@ -139,6 +140,7 @@
         <div
           v-if="isTraceActive"
           class="bg-surface rounded-lg border border-surface px-3 py-2 shadow-sm flex items-center gap-2 w-fit"
+          data-test-id="taq-trace-status"
         >
           <Tag
             :severity="editor.traceStatus.value === 'failed' ? 'danger' : 'success'"
@@ -318,6 +320,7 @@
                 icon="pi pi-undo"
                 severity="secondary"
                 :disabled="!editor.canUndo.value"
+                data-test-id="taq-undo"
                 @click="editor.undo"
               />
               <Button
@@ -566,7 +569,7 @@ const runAsModel = computed(() => {
 })
 
 function updateRunAs(val) {
-  editor.automation.value.runAs = val || '0'
+  editor.updateSettings({ runAs: val || '0' })
 }
 
 // VueFlow instance for viewport control and selection
@@ -615,14 +618,11 @@ const showUnsavedDialog = ref(false)
 const showConfigDialog = ref(false)
 
 function handleConfigSave({ name, description, labels, runAs }) {
-  editor.name.value = name
-  editor.automation.value.meta = {
-    ...editor.automation.value.meta,
-    description: description,
-  }
-  editor.automation.value.labels = labels || {}
-  editor.automation.value.runAs = runAs || '0'
-  editor.save()
+  editor.updateSettings({
+    meta: { ...editor.automation.value.meta, short: name, description },
+    labels: labels || {},
+    runAs: runAs || '0',
+  })
 }
 
 // Provide active reference argument to descendant components (DynamicInput, CInputFieldValueMap)
@@ -751,7 +751,7 @@ function fitToScreen() {
 }
 
 function toggleEnabled(val) {
-  editor.enabled.value = val
+  editor.updateSettings({ enabled: val })
 }
 
 function togglePreviews() {
