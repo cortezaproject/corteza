@@ -1829,7 +1829,7 @@ func (svc record) DeleteByID(ctx context.Context, namespaceID, moduleID uint64, 
 	for _, recordID := range recordIDs {
 		err := func() (err error) {
 			r, err = svc.delete(aProps.begin(ctx), namespaceID, moduleID, recordID)
-			aProps.setRecord(r)
+			aProps.setRecord(recordOrRef(r, namespaceID, moduleID, recordID))
 
 			// Record each record deletion action
 			return svc.recordAction(ctx, aProps, RecordActionDelete, err)
@@ -1889,13 +1889,9 @@ func (svc record) UndeleteByID(ctx context.Context, namespaceID, moduleID uint64
 	for _, recordID := range recordIDs {
 		err := func() (err error) {
 			r, err = svc.undelete(aProps.begin(ctx), namespaceID, moduleID, recordID)
-			if err != nil {
-				return svc.recordAction(ctx, aProps, RecordActionUndelete, err)
-			}
-			aProps.setRecord(r)
-
-			if err = dalutils.ComposeRecordUpdate(ctx, svc.dal, m, r); err != nil {
-				return err
+			aProps.setRecord(recordOrRef(r, namespaceID, moduleID, recordID))
+			if err == nil {
+				err = dalutils.ComposeRecordUpdate(ctx, svc.dal, m, r)
 			}
 
 			return svc.recordAction(ctx, aProps, RecordActionUndelete, err)
@@ -1907,6 +1903,14 @@ func (svc record) UndeleteByID(ctx context.Context, namespaceID, moduleID uint64
 	}
 
 	return nil
+}
+
+// recordOrRef is r, or a reference to the record by its IDs when there is none.
+func recordOrRef(r *types.Record, namespaceID, moduleID, recordID uint64) *types.Record {
+	if r != nil {
+		return r
+	}
+	return &types.Record{ID: recordID, NamespaceID: namespaceID, ModuleID: moduleID}
 }
 
 func (svc record) Organize(ctx context.Context, namespaceID, moduleID, recordID uint64, posField, position, filter, grpField, group string) (err error) {
