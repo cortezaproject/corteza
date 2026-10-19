@@ -31,7 +31,7 @@ func Test0008_iterator_role_members(t *testing.T) {
 	addRoleMember(ctx, req, "r1", "u1", "u2", "u3", "u4", "u5")
 
 	var (
-		_, trace = mustExecWorkflow(ctx, t, "testing", autTypes.WorkflowExecParams{})
+		_, trace = mustExecWorkflow(ctx, t, "testing", autTypes.WorkflowExecParams{Trace: true})
 	)
 
 	// 6x iterator, 5x continue, 1x terminator, 1x completed

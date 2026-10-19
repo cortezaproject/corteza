@@ -1295,9 +1295,6 @@ paths:
                                 steps:
                                     type: object
                                     description: Workflow steps definition
-                                trace:
-                                    type: boolean
-                                    description: Trace workflow execution
                             required:
                                 - ownedBy
                                 - runAs
@@ -1404,9 +1401,6 @@ paths:
                                 steps:
                                     type: object
                                     description: Workflow steps definition
-                                trace:
-                                    type: boolean
-                                    description: Trace workflow execution
                                 updatedAt:
                                     type: string
                                     format: date-time

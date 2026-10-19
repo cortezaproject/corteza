@@ -28,7 +28,7 @@ func Test0009_iterator_templates(t *testing.T) {
 	loadScenario(ctx, t)
 
 	var (
-		_, trace = mustExecWorkflow(ctx, t, "testing", autTypes.WorkflowExecParams{})
+		_, trace = mustExecWorkflow(ctx, t, "testing", autTypes.WorkflowExecParams{Trace: true})
 	)
 
 	// 6x iterator, 5x continue, 1x terminator, 1x completed
@@ -69,7 +69,7 @@ func Test0009_iterator_templates_chunked(t *testing.T) {
 	loadScenarioWithName(ctx, t, "S0009_iterator_templates")
 
 	var (
-		_, trace = mustExecWorkflow(ctx, t, "testing", autTypes.WorkflowExecParams{})
+		_, trace = mustExecWorkflow(ctx, t, "testing", autTypes.WorkflowExecParams{Trace: true})
 	)
 
 	// 6x iterator, 5x continue, 1x terminator, 1x completed
@@ -105,7 +105,7 @@ func Test0009_iterator_templates_limited(t *testing.T) {
 	loadScenarioWithName(ctx, t, "iterator_templates_limit")
 
 	var (
-		_, trace = mustExecWorkflow(ctx, t, "testing", autTypes.WorkflowExecParams{})
+		_, trace = mustExecWorkflow(ctx, t, "testing", autTypes.WorkflowExecParams{Trace: true})
 	)
 
 	// 3x iterator, 2x continue, 1x terminator, 1x completed

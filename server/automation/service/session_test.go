@@ -267,3 +267,45 @@ func TestSessionWatchSurvivesPanic(t *testing.T) {
 		req.FailNow("session watcher stopped after a panic")
 	}
 }
+
+// A finished traced session leaves the pool but its stacktrace stays readable
+// until traceRetention has passed
+func TestSession_gcKeepsTracedStacktrace(t *testing.T) {
+	var (
+		req       = require.New(t)
+		ref       = time.Now()
+		completed = ref
+
+		traced = &types.Session{ID: 1, CompletedAt: &completed}
+		plain  = &types.Session{ID: 2, CompletedAt: &completed}
+
+		svc = &session{
+			pool:   map[uint64]*types.Session{1: traced, 2: plain},
+			traces: make(map[uint64]keptTrace),
+		}
+	)
+
+	traced.Traced()
+	traced.AppendRuntimeStacktrace(&wfexec.Frame{StepID: 10, CreatedAt: ref})
+
+	now = func() *time.Time { return &ref }
+	defer func() { now = func() *time.Time { c := time.Now(); return &c } }()
+
+	svc.gc()
+	req.Empty(svc.pool)
+
+	trace, ok := svc.tracedStacktrace(1)
+	req.True(ok)
+	req.Len(trace, 1)
+
+	_, ok = svc.tracedStacktrace(2)
+	req.False(ok)
+
+	later := ref.Add(traceRetention + time.Second)
+	now = func() *time.Time { return &later }
+
+	svc.gc()
+
+	_, ok = svc.tracedStacktrace(1)
+	req.False(ok)
+}

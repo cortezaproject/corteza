@@ -1,7 +1,6 @@
 workflows:
   runner:
     enabled: true
-    trace: true
     runAs: wf-runner
     triggers:
       - enabled: true

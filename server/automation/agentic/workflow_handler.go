@@ -142,7 +142,6 @@ func (h *workflowHandler) create(ctx context.Context, req mcp.CallToolRequest) (
 			Description: toolkit.Str(args, "description"),
 			SubWorkflow: toolkit.Bool(args, "subWorkflow"),
 		},
-		Trace: toolkit.Bool(args, "trace"),
 
 		// A workflow nobody asked to disable is meant to run. toolkit.Bool alone
 		// would read an absent flag as false and quietly store a workflow that
@@ -228,10 +227,6 @@ func (h *workflowHandler) update(ctx context.Context, req mcp.CallToolRequest) (
 
 	if _, given := args["enabled"]; given {
 		upd.Enabled = toolkit.Bool(args, "enabled")
-	}
-
-	if _, given := args["trace"]; given {
-		upd.Trace = toolkit.Bool(args, "trace")
 	}
 
 	if _, given := args["subWorkflow"]; given {
@@ -336,7 +331,7 @@ func (h *workflowHandler) exec(ctx context.Context, req mcp.CallToolRequest) (*m
 		return nil, err
 	}
 
-	params := autoTypes.WorkflowExecParams{}
+	params := autoTypes.WorkflowExecParams{Trace: toolkit.Bool(args, "trace")}
 
 	if inputMap, err := parseInput(args["input"]); err != nil {
 		return nil, err
@@ -357,6 +352,13 @@ func (h *workflowHandler) exec(ctx context.Context, req mcp.CallToolRequest) (*m
 			)
 		}
 		return nil, toolkit.Errf("workflow execution", err)
+	}
+
+	if params.Trace {
+		return toolkit.JSONResult(map[string]any{
+			"executionID": strconv.FormatUint(sessionID, 10),
+			"output":      result,
+		})
 	}
 
 	return toolkit.JSONResult(result)

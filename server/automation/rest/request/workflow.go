@@ -121,11 +121,6 @@ type (
 		// Is workflow enabled
 		Enabled bool
 
-		// Trace POST parameter
-		//
-		// Trace workflow execution
-		Trace bool
-
 		// KeepSessions POST parameter
 		//
 		// Keep old workflow sessions
@@ -182,11 +177,6 @@ type (
 		//
 		// Is workflow enabled
 		Enabled bool
-
-		// Trace POST parameter
-		//
-		// Trace workflow execution
-		Trace bool
 
 		// KeepSessions POST parameter
 		//
@@ -473,7 +463,6 @@ func (r WorkflowCreate) Auditable() map[string]interface{} {
 		"labels":       r.Labels,
 		"meta":         r.Meta,
 		"enabled":      r.Enabled,
-		"trace":        r.Trace,
 		"keepSessions": r.KeepSessions,
 		"scope":        r.Scope,
 		"steps":        r.Steps,
@@ -506,11 +495,6 @@ func (r WorkflowCreate) GetMeta() *types.WorkflowMeta {
 // Auditable returns all auditable/loggable parameters
 func (r WorkflowCreate) GetEnabled() bool {
 	return r.Enabled
-}
-
-// Auditable returns all auditable/loggable parameters
-func (r WorkflowCreate) GetTrace() bool {
-	return r.Trace
 }
 
 // Auditable returns all auditable/loggable parameters
@@ -604,13 +588,6 @@ func (r *WorkflowCreate) Fill(req *http.Request) (err error) {
 
 			if val, ok := req.MultipartForm.Value["enabled"]; ok && len(val) > 0 {
 				r.Enabled, err = payload.ParseBool(val[0]), nil
-				if err != nil {
-					return err
-				}
-			}
-
-			if val, ok := req.MultipartForm.Value["trace"]; ok && len(val) > 0 {
-				r.Trace, err = payload.ParseBool(val[0]), nil
 				if err != nil {
 					return err
 				}
@@ -727,13 +704,6 @@ func (r *WorkflowCreate) Fill(req *http.Request) (err error) {
 			}
 		}
 
-		if val, ok := req.Form["trace"]; ok && len(val) > 0 {
-			r.Trace, err = payload.ParseBool(val[0]), nil
-			if err != nil {
-				return err
-			}
-		}
-
 		if val, ok := req.Form["keepSessions"]; ok && len(val) > 0 {
 			r.KeepSessions, err = payload.ParseInt(val[0]), nil
 			if err != nil {
@@ -808,7 +778,6 @@ func (r WorkflowUpdate) Auditable() map[string]interface{} {
 		"labels":       r.Labels,
 		"meta":         r.Meta,
 		"enabled":      r.Enabled,
-		"trace":        r.Trace,
 		"keepSessions": r.KeepSessions,
 		"scope":        r.Scope,
 		"steps":        r.Steps,
@@ -842,11 +811,6 @@ func (r WorkflowUpdate) GetMeta() *types.WorkflowMeta {
 // Auditable returns all auditable/loggable parameters
 func (r WorkflowUpdate) GetEnabled() bool {
 	return r.Enabled
-}
-
-// Auditable returns all auditable/loggable parameters
-func (r WorkflowUpdate) GetTrace() bool {
-	return r.Trace
 }
 
 // Auditable returns all auditable/loggable parameters
@@ -938,13 +902,6 @@ func (r *WorkflowUpdate) Fill(req *http.Request) (err error) {
 
 			if val, ok := req.MultipartForm.Value["enabled"]; ok && len(val) > 0 {
 				r.Enabled, err = payload.ParseBool(val[0]), nil
-				if err != nil {
-					return err
-				}
-			}
-
-			if val, ok := req.MultipartForm.Value["trace"]; ok && len(val) > 0 {
-				r.Trace, err = payload.ParseBool(val[0]), nil
 				if err != nil {
 					return err
 				}
@@ -1056,13 +1013,6 @@ func (r *WorkflowUpdate) Fill(req *http.Request) (err error) {
 
 		if val, ok := req.Form["enabled"]; ok && len(val) > 0 {
 			r.Enabled, err = payload.ParseBool(val[0]), nil
-			if err != nil {
-				return err
-			}
-		}
-
-		if val, ok := req.Form["trace"]; ok && len(val) > 0 {
-			r.Trace, err = payload.ParseBool(val[0]), nil
 			if err != nil {
 				return err
 			}

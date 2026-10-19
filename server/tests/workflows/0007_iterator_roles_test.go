@@ -28,7 +28,7 @@ func Test0007_iterator_roles(t *testing.T) {
 	loadScenario(ctx, t)
 
 	var (
-		_, trace = mustExecWorkflow(ctx, t, "testing", autTypes.WorkflowExecParams{})
+		_, trace = mustExecWorkflow(ctx, t, "testing", autTypes.WorkflowExecParams{Trace: true})
 	)
 
 	// 6x iterator, 5x continue, 1x terminator, 1x completed
@@ -69,7 +69,7 @@ func Test0008_iterator_roles_chunked(t *testing.T) {
 	loadScenarioWithName(ctx, t, "S0007_iterator_roles")
 
 	var (
-		_, trace = mustExecWorkflow(ctx, t, "testing", autTypes.WorkflowExecParams{})
+		_, trace = mustExecWorkflow(ctx, t, "testing", autTypes.WorkflowExecParams{Trace: true})
 	)
 
 	// 6x iterator, 5x continue, 1x terminator, 1x completed
@@ -105,7 +105,7 @@ func Test0008_iterator_roles_limited(t *testing.T) {
 	loadScenarioWithName(ctx, t, "iterator_roles_limit")
 
 	var (
-		_, trace = mustExecWorkflow(ctx, t, "testing", autTypes.WorkflowExecParams{})
+		_, trace = mustExecWorkflow(ctx, t, "testing", autTypes.WorkflowExecParams{Trace: true})
 	)
 
 	// 3x iterator, 2x continue, 1x terminator, 1x completed

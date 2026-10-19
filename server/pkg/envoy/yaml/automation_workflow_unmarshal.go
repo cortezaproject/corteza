@@ -71,8 +71,6 @@ func (wrap *automationWorkflow) UnmarshalYAML(n *yaml.Node) (err error) {
 			return v.Decode(&wrap.res.Meta)
 		case "enabled":
 			return y7s.DecodeScalar(v, "workflow enabled", &wrap.res.Enabled)
-		case "trace":
-			return y7s.DecodeScalar(v, "workflow trace", &wrap.res.Trace)
 		case "keepSessions":
 			return y7s.DecodeScalar(v, "workflow keepSessions", &wrap.res.KeepSessions)
 		case "scope":

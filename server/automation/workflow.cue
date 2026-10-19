@@ -132,10 +132,6 @@ workflow: {
 				goType:   "bool"
 				dal: {type: "Boolean", default: true}
 			}
-			trace: {
-				goType: "bool"
-				dal: {type: "Boolean", default: false}
-			}
 			keep_sessions: {
 				goType: "int"
 				dal: {type: "Number", default: 0, meta: {"rdbms:type": "integer"}}

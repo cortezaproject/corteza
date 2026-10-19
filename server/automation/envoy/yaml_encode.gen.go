@@ -174,7 +174,6 @@ func (e YamlEncoder) encodeWorkflow(ctx context.Context, p envoyx.EncodeParams, 
 		"scope", res.Scope,
 		"steps", auxSteps,
 		"tenantID", res.TenantID,
-		"trace", res.Trace,
 		"updatedAt", auxUpdatedAt,
 		"updatedBy", auxUpdatedBy,
 	)

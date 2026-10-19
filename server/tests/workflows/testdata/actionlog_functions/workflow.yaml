@@ -1,7 +1,6 @@
 workflows:
   logger:
     enabled: true
-    trace: true
     triggers:
       - enabled: true
         stepID: 10

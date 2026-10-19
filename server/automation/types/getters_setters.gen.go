@@ -42,8 +42,6 @@ func (r *Workflow) GetValue(name string, pos uint) (any, error) {
 		return r.RunAs, nil
 	case "tenantID", "TenantID":
 		return r.TenantID, nil
-	case "trace", "Trace":
-		return r.Trace, nil
 	case "updatedAt", "UpdatedAt":
 		return r.UpdatedAt, nil
 	case "updatedBy", "UpdatedBy":
@@ -83,8 +81,6 @@ func (r *Workflow) SetValue(name string, pos uint, value any) (err error) {
 		return cast2.Uint64(value, &r.RunAs)
 	case "tenantID", "TenantID":
 		return cast2.Uint64(value, &r.TenantID)
-	case "trace", "Trace":
-		return cast2.Bool(value, &r.Trace)
 	case "updatedAt", "UpdatedAt":
 		return cast2.TimePtr(value, &r.UpdatedAt)
 	case "updatedBy", "UpdatedBy":

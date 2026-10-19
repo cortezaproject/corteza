@@ -72,7 +72,6 @@ endpoints:
                 parser: 'types.ParseWorkflowMeta',
               }
             - { name: enabled, type: bool, title: 'Is workflow enabled' }
-            - { name: trace, type: bool, title: 'Trace workflow execution' }
             - { name: keepSessions, type: int, title: 'Keep old workflow sessions' }
             - {
                 name: scope,
@@ -115,7 +114,6 @@ endpoints:
                 parser: 'types.ParseWorkflowMeta',
               }
             - { name: enabled, type: bool, title: 'Is workflow enabled' }
-            - { name: trace, type: bool, title: 'Trace workflow execution' }
             - { name: keepSessions, type: int, title: 'Keep old workflow sessions' }
             - {
                 name: scope,

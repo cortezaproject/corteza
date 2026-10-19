@@ -1,7 +1,6 @@
 workflows:
   case1:
     enabled: true
-    trace: true
     triggers:
       - enabled: true
         stepID: 10
@@ -41,7 +40,6 @@ workflows:
 
   case2:
     enabled: true
-    trace: true
     triggers:
       - enabled: true
         stepID: 10
@@ -81,7 +79,6 @@ workflows:
 
   case3:
     enabled: true
-    trace: true
     triggers:
       - enabled: true
         stepID: 10

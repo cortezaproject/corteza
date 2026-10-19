@@ -85,7 +85,6 @@ func (wf *automationWorkflow) MarshalYAML() (interface{}, error) {
 		"meta", wf.res.Meta,
 		"enabled", wf.res.Enabled,
 
-		"trace", wf.res.Trace,
 		"keepSessions", wf.res.KeepSessions,
 
 		"scope", wf.res.Scope,

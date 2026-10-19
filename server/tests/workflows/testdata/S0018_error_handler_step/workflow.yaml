@@ -1,7 +1,6 @@
 workflows:
   error_handler_results:
     enabled: true
-    trace: true
     triggers:
       - enabled: true
         stepID: 1

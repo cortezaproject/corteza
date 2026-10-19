@@ -17,7 +17,7 @@ func Test0013_gateway_exclusive(t *testing.T) {
 	loadScenario(ctx, t)
 
 	t.Run("first path match", func(t *testing.T) {
-		_, trace := mustExecWorkflow(ctx, t, "case1", autTypes.WorkflowExecParams{})
+		_, trace := mustExecWorkflow(ctx, t, "case1", autTypes.WorkflowExecParams{Trace: true})
 
 		req.Len(trace, 4)
 		req.Equal(uint64(10), trace[0].StepID)
@@ -27,7 +27,7 @@ func Test0013_gateway_exclusive(t *testing.T) {
 	})
 
 	t.Run("second path match", func(t *testing.T) {
-		_, trace := mustExecWorkflow(ctx, t, "case2", autTypes.WorkflowExecParams{})
+		_, trace := mustExecWorkflow(ctx, t, "case2", autTypes.WorkflowExecParams{Trace: true})
 
 		req.Len(trace, 4)
 		req.Equal(uint64(10), trace[0].StepID)
@@ -37,7 +37,7 @@ func Test0013_gateway_exclusive(t *testing.T) {
 	})
 
 	t.Run("default path match", func(t *testing.T) {
-		_, trace := mustExecWorkflow(ctx, t, "case3", autTypes.WorkflowExecParams{})
+		_, trace := mustExecWorkflow(ctx, t, "case3", autTypes.WorkflowExecParams{Trace: true})
 
 		req.Len(trace, 4)
 		req.Equal(uint64(10), trace[0].StepID)

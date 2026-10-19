@@ -167,10 +167,8 @@ workflows:
       invalid-handle-characters: Should be at least 2 characters long. Can contain only letters, numbers, underscores and dots. Must end with letter or number
       name: Name
       openBuilder: Open builder
-      sectionDescription: "This workflow's name, handle and description, whether it is enabled, and whether its runs are traced for debugging."
+      sectionDescription: "This workflow's name, handle and description, and whether it is enabled."
       title: Basic information
-      trace: Trace
-      traceHint: Record every step and its variables on every run of this workflow, including runs started by its triggers. Meant for debugging; each run stores far more, so turn it off once the workflow works.
       updatedAt: Updated at
     new: New Workflow
     permissions: Permissions
@@ -207,6 +205,4 @@ workflows:
       filters:
         deleted: Deleted
     title: Workflows
-    tracing: Tracing
-    tracingHint: Every run keeps a snapshot of each step's variables, for debugging.
     yaml: YAML

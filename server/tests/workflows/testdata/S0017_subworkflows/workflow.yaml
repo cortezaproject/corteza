@@ -1,7 +1,6 @@
 workflows:
   sub:
     enabled: true
-    trace: true
 
     steps:
       - stepID: 1
@@ -16,7 +15,6 @@ workflows:
 
   main:
     enabled: true
-    trace: true
     triggers:
       - enabled: true
         stepID: 1

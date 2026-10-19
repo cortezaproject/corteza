@@ -1,7 +1,6 @@
 workflows:
   nested_iterators:
     enabled: true
-    trace: true
     triggers: [ { enabled: true, stepID: 10001 } ]
 
     steps:

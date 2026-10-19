@@ -64,15 +64,6 @@
             <CPill v-if="!data.enabled" tone="amber" variant="outline" icon="pi pi-ban">
               {{ $t('general.label.disabled') }}
             </CPill>
-            <CPill
-              v-if="data.trace"
-              v-tooltip.bottom="$t('automation.workflows.list.tracingHint')"
-              tone="violet"
-              variant="outline"
-              icon="pi pi-eye"
-            >
-              {{ $t('automation.workflows.list.tracing') }}
-            </CPill>
           </div>
           <span
             v-if="data.meta?.description"

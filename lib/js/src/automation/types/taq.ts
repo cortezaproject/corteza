@@ -140,8 +140,6 @@ export class NgAutomation {
   public meta: NgAutomationMeta = { short: '' }
   public enabled = true
 
-  public trace = false
-
   public triggers: NgAutomationTrigger[] = []
   public steps: NgAutomationStep[] = []
   public paths: NgAutomationPath[] = []
@@ -184,7 +182,7 @@ export class NgAutomation {
 
     Apply(this, t, String, 'handle')
 
-    Apply(this, t, Boolean, 'enabled', 'trace')
+    Apply(this, t, Boolean, 'enabled')
     Apply(this, t, Number, 'keepSessions')
 
     Apply(this, t, ISO8601Date, 'createdAt', 'updatedAt', 'deletedAt')
@@ -264,7 +262,6 @@ export class NgAutomation {
       labels: this.labels,
       meta: this.meta,
       enabled: this.enabled,
-      trace: this.trace,
       triggers: this.triggers,
       steps: this.steps,
       paths: this.paths,

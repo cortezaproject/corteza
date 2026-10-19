@@ -17,7 +17,7 @@ func Test0011_termination_explicit(t *testing.T) {
 	loadScenario(ctx, t)
 
 	var (
-		_, trace = mustExecWorkflow(ctx, t, "testing", autTypes.WorkflowExecParams{})
+		_, trace = mustExecWorkflow(ctx, t, "testing", autTypes.WorkflowExecParams{Trace: true})
 	)
 
 	req.Len(trace, 3)

@@ -1,7 +1,6 @@
 workflows:
   jwt_generate:
     enabled: true
-    trace: true
 
     triggers:
       - enabled: true

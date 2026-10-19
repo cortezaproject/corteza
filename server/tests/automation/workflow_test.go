@@ -209,7 +209,6 @@ func TestWorkflowCreateFull(t *testing.T) {
 				Visual:      map[string]interface{}{"foo": "bar"},
 			},
 			Enabled:      true,
-			Trace:        true,
 			KeepSessions: 10000,
 			Scope: func() *expr.Vars {
 				o := &expr.Vars{}

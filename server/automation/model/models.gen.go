@@ -634,14 +634,6 @@ var Workflow = &dal.Model{
 		},
 
 		&dal.Attribute{
-			Ident: "Trace",
-			Type: &dal.TypeBoolean{HasDefault: true,
-				DefaultValue: false,
-			},
-			Store: &dal.CodecAlias{Ident: "trace"},
-		},
-
-		&dal.Attribute{
 			Ident: "KeepSessions",
 			Type: &dal.TypeNumber{HasDefault: true,
 				DefaultValue: 0,

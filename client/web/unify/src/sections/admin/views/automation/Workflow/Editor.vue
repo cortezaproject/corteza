@@ -61,12 +61,6 @@
               v-model="workflow.enabled"
               :label="$t('automation.workflows.editor.info.enabled')"
             />
-
-            <CInputToggleCard
-              v-model="workflow.trace"
-              :label="$t('automation.workflows.editor.info.trace')"
-              :description="$t('automation.workflows.editor.info.traceHint')"
-            />
           </div>
         </CEditorSection>
 
@@ -171,7 +165,7 @@ const resolver = ref(({ values }) => {
 async function loadWorkflow() {
   const workflowID = route.params.workflowID
   if (!workflowID) {
-    workflow.value = new automation.Workflow({ enabled: true, trace: false, meta: {} })
+    workflow.value = new automation.Workflow({ enabled: true, meta: {} })
     capture()
     return
   }
@@ -210,7 +204,6 @@ async function handleSubmit({ valid }) {
     const payload = {
       handle: workflow.value.handle,
       enabled: workflow.value.enabled,
-      trace: workflow.value.trace,
       meta: workflow.value.meta,
     }
 

@@ -38,7 +38,7 @@ type (
 		Input  *expr.Vars `json:"input"`
 		Output *expr.Vars `json:"output"`
 
-		// Stacktrace that gets stored (if/when configured)
+		// Stacktrace that gets stored; only a failed run that was not traced has one
 		Stacktrace Stacktrace `json:"stacktrace"`
 
 		CreatedAt time.Time  `json:"createdAt,omitempty"`
@@ -163,6 +163,28 @@ func (s *Session) Traced() {
 	s.runtimeOpts.traced = true
 }
 
+// IsTraced reports whether the session was started with tracing requested
+func (s *Session) IsTraced() bool {
+	return s.runtimeOpts.traced
+}
+
+// Trace returns the session's stacktrace
+//
+// A traced session's stacktrace is never stored, so it is read from the
+// runtime one; any other session returns what gets stored with it.
+func (s *Session) Trace() Stacktrace {
+	s.stl.Lock()
+	defer s.stl.Unlock()
+
+	if !s.runtimeOpts.traced {
+		return s.Stacktrace
+	}
+
+	out := make(Stacktrace, len(s.RuntimeStacktrace))
+	copy(out, s.RuntimeStacktrace)
+	return out
+}
+
 // KeepsFrameScope reports whether frames have to carry a snapshot of the scope
 //
 // The whole stacktrace is only ever read back for sessions that asked to be
@@ -204,10 +226,10 @@ func (s *Session) WaitResults(ctx context.Context) (*expr.Vars, wfexec.SessionSt
 	defer s.l.RUnlock()
 
 	if err := s.session.WaitUntil(ctx, wfexec.SessionFailed, wfexec.SessionCompleted); err != nil {
-		return nil, -1, s.Stacktrace, err
+		return nil, -1, s.Trace(), err
 	}
 
-	return s.session.Result(), s.session.Status(), s.Stacktrace, nil
+	return s.session.Result(), s.session.Status(), s.Trace(), nil
 }
 
 func (s *Session) Apply(ssp SessionStartParams) {
@@ -222,12 +244,6 @@ func (s *Session) Apply(ssp SessionStartParams) {
 	if ssp.KeepFor > 0 {
 		at := time.Now().Add(time.Duration(ssp.KeepFor) * time.Second)
 		s.PurgeAt = &at
-	}
-
-	if ssp.Trace {
-		// set Stacktrace prop to signal status handler
-		// that we're interested in storing stacktrace
-		s.Stacktrace = Stacktrace{}
 	}
 }
 
@@ -330,12 +346,14 @@ func (s *Session) hasDuplicate(stepID uint64) bool {
 	return false
 }
 
+// CopyRuntimeStacktrace sets the stacktrace that gets stored with the session
+//
+// Only a failed session that was not traced stores one.
 func (s *Session) CopyRuntimeStacktrace() {
 	s.stl.Lock()
 	defer s.stl.Unlock()
 
-	if s.Stacktrace != nil || s.Error != "" {
-		// Save stacktrace when we know we're tracing workflows OR whenever there is an error...
+	if !s.runtimeOpts.traced && s.Error != "" {
 		s.Stacktrace = s.RuntimeStacktrace
 	}
 }

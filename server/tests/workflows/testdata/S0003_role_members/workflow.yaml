@@ -1,7 +1,6 @@
 workflows:
   role-members:
     enabled: true
-    trace: true
     triggers:
       - enabled: true
         stepID: 10

@@ -1,7 +1,6 @@
 workflows:
   invoker:
     enabled: true
-    trace: true
     triggers:
       - enabled: true
         stepID: 1
@@ -17,7 +16,6 @@ workflows:
 
   runner:
     enabled: true
-    trace: true
     runAs: wf-runner
     triggers:
       - enabled: true

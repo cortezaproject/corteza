@@ -1,7 +1,6 @@
 workflows:
   error_step_with_title:
     enabled: true
-    trace: true
     triggers:
       - enabled: true
         stepID: 1
@@ -15,7 +14,6 @@ workflows:
 
   error_step_without_title:
     enabled: true
-    trace: true
     triggers:
       - enabled: true
         stepID: 1
@@ -28,7 +26,6 @@ workflows:
 
   failing_argument:
     enabled: true
-    trace: true
     triggers:
       - enabled: true
         stepID: 1

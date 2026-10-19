@@ -28,7 +28,7 @@ func Test_iterator_sequence_complex(t *testing.T) {
 	loadNewScenario(ctx, t)
 
 	var (
-		_, trace = mustExecWorkflow(ctx, t, "testing", autTypes.WorkflowExecParams{})
+		_, trace = mustExecWorkflow(ctx, t, "testing", autTypes.WorkflowExecParams{Trace: true})
 	)
 
 	req.Len(trace, 7)

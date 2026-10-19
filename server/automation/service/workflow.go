@@ -191,7 +191,6 @@ func (svc *workflow) Create(ctx context.Context, new *types.Workflow) (wf *types
 			Labels:       new.Labels,
 			Meta:         new.Meta,
 			Enabled:      new.Enabled,
-			Trace:        new.Trace,
 			KeepSessions: new.KeepSessions,
 
 			Scope: new.Scope,
@@ -373,10 +372,6 @@ func (svc *workflow) onUpdate(ctx context.Context, s store.Storer, upd, res *typ
 	if upd.Labels != nil && label.Changed(res.Labels, upd.Labels) {
 		labelsChanged = true
 		res.Labels = upd.Labels
-	}
-	if res.Trace != upd.Trace {
-		changed = true
-		res.Trace = upd.Trace
 	}
 	if res.KeepSessions != upd.KeepSessions {
 		changed = true
@@ -797,7 +792,7 @@ func (svc *workflow) exec(ctx context.Context, wf *types.Workflow, p types.Workf
 		WorkflowID:   wf.ID,
 		ProjectID:    wf.ProjectID,
 		KeepFor:      wf.KeepSessions,
-		Trace:        wf.Trace || p.Trace,
+		Trace:        p.Trace,
 		Input:        scope,
 		StepID:       p.StepID,
 		EventType:    p.EventType,
@@ -849,7 +844,6 @@ func makeWorkflowHandler(svc *workflow, wf *types.Workflow, t *types.Trigger) ev
 			ResourceType: t.ResourceType,
 			Input:        t.Input.MustMerge(scope),
 
-			Trace: wf.Trace,
 			Async: false,
 		})
 

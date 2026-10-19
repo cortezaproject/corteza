@@ -1,7 +1,6 @@
 workflows:
   testing:
     enabled: true
-    trace: false
     triggers:
       - enabled: true
         stepID: 10

@@ -28,7 +28,7 @@ func Test0006_iterator_users(t *testing.T) {
 	loadScenario(ctx, t)
 
 	var (
-		_, trace = mustExecWorkflow(ctx, t, "testing", autTypes.WorkflowExecParams{})
+		_, trace = mustExecWorkflow(ctx, t, "testing", autTypes.WorkflowExecParams{Trace: true})
 	)
 
 	// 6x iterator, 5x continue, 1x terminator, 1x completed
@@ -69,7 +69,7 @@ func Test0006_iterator_users_chunked(t *testing.T) {
 	loadScenarioWithName(ctx, t, "S0006_iterator_users")
 
 	var (
-		_, trace = mustExecWorkflow(ctx, t, "testing", autTypes.WorkflowExecParams{})
+		_, trace = mustExecWorkflow(ctx, t, "testing", autTypes.WorkflowExecParams{Trace: true})
 	)
 
 	// 6x iterator, 5x continue, 1x terminator, 1x completed
@@ -105,7 +105,7 @@ func Test0006_iterator_users_limited(t *testing.T) {
 	loadScenarioWithName(ctx, t, "iterator_users_limit")
 
 	var (
-		_, trace = mustExecWorkflow(ctx, t, "testing", autTypes.WorkflowExecParams{})
+		_, trace = mustExecWorkflow(ctx, t, "testing", autTypes.WorkflowExecParams{Trace: true})
 	)
 
 	// 3x iterator, 2x continue, 1x terminator, 1x completed

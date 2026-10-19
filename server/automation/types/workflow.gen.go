@@ -25,7 +25,6 @@ type (
 		Handle       string                           `json:"handle"`
 		Meta         *WorkflowMeta                    `json:"meta,omitempty"`
 		Enabled      bool                             `json:"enabled"`
-		Trace        bool                             `json:"trace"`
 		KeepSessions int                              `json:"keepSessions"`
 		Scope        *expr.Vars                       `json:"scope"`
 		Steps        WorkflowStepSet                  `json:"steps"`
@@ -156,10 +155,6 @@ func (r Workflow) Diff(cmp *Workflow) []*revisions.Change {
 
 	if r.Enabled != cmp.Enabled {
 		out = append(out, &revisions.Change{Key: "enabled", Old: []any{cmp.Enabled}, New: []any{r.Enabled}})
-	}
-
-	if r.Trace != cmp.Trace {
-		out = append(out, &revisions.Change{Key: "trace", Old: []any{cmp.Trace}, New: []any{r.Trace}})
 	}
 
 	if r.KeepSessions != cmp.KeepSessions {

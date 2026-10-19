@@ -36,8 +36,16 @@ type (
 		log          *zap.Logger
 		mux          sync.RWMutex
 		pool         map[uint64]*types.Session
+		traces       map[uint64]keptTrace
 		spawnQueue   chan *spawn
 		promptSender promptSender
+	}
+
+	// keptTrace is the stacktrace of a finished traced session, held in memory
+	// until it expires
+	keptTrace struct {
+		trace   types.Stacktrace
+		expires time.Time
 	}
 
 	spawn struct {
@@ -77,6 +85,10 @@ const (
 	// keeps long-running and resumed runs close to the changes made meanwhile.
 	sessionLookupCacheTTL = 10 * time.Second
 
+	// how long a traced session's stacktrace stays readable after it finishes;
+	// it is never stored, so this is the only copy
+	traceRetention = 30 * time.Minute
+
 	// how often sessions past their purge time are deleted from the store
 	sessionPurgeInterval = time.Hour
 )
@@ -89,6 +101,7 @@ func Session(log *zap.Logger, opt options.WorkflowOpt, ps promptSender) *session
 		store:        DefaultStore,
 		ac:           DefaultAccessControl,
 		pool:         make(map[uint64]*types.Session),
+		traces:       make(map[uint64]keptTrace),
 		spawnQueue:   make(chan *spawn),
 		promptSender: ps,
 	}
@@ -106,6 +119,12 @@ func (svc *session) Search(ctx context.Context, filter types.SessionFilter) (rr 
 
 		if rr, f, err = store.SearchAutomationSessions(ctx, svc.store, filter); err != nil {
 			return err
+		}
+
+		for _, ses := range rr {
+			if trace, ok := svc.tracedStacktrace(ses.ID); ok {
+				ses.Stacktrace = trace
+			}
 		}
 
 		return nil
@@ -136,7 +155,30 @@ func (svc *session) LookupByID(ctx context.Context, sessionID uint64) (res *type
 		return nil
 	})
 
+	if err == nil {
+		if trace, ok := svc.tracedStacktrace(sessionID); ok {
+			res.Stacktrace = trace
+		}
+	}
+
 	return res, svc.recordAction(ctx, sap, SessionActionLookup, err)
+}
+
+// tracedStacktrace returns the in-memory stacktrace of a traced session, while
+// it runs and for traceRetention after it finishes
+func (svc *session) tracedStacktrace(sessionID uint64) (types.Stacktrace, bool) {
+	svc.mux.RLock()
+	defer svc.mux.RUnlock()
+
+	if ses := svc.pool[sessionID]; ses != nil && ses.IsTraced() {
+		return ses.Trace(), true
+	}
+
+	if kept, ok := svc.traces[sessionID]; ok {
+		return kept.trace, true
+	}
+
+	return nil, false
 }
 
 // managesSessionsOfAll answers whether a search names workflows and the caller
@@ -493,7 +535,17 @@ func (svc *session) gc() {
 
 	for _, s := range svc.pool {
 		if s.GC() {
+			if s.IsTraced() {
+				svc.traces[s.ID] = keptTrace{trace: s.Trace(), expires: now().Add(traceRetention)}
+			}
+
 			delete(svc.pool, s.ID)
+		}
+	}
+
+	for id, kept := range svc.traces {
+		if now().After(kept.expires) {
+			delete(svc.traces, id)
 		}
 	}
 }

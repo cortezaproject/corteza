@@ -31,7 +31,6 @@ export class Workflow {
   public projectID = NoID
   public handle = ''
   public enabled = false
-  public trace = false
   public keepSessions = 0
   public labels: Record<string, string> = {}
   public meta: Meta = {
@@ -71,7 +70,7 @@ export class Workflow {
     Apply(this, w, HumanID, 'workflowID', 'projectID')
     Apply(this, w, String, 'handle')
 
-    Apply(this, w, Boolean, 'enabled', 'trace')
+    Apply(this, w, Boolean, 'enabled')
     Apply(this, w, Number, 'keepSessions')
 
     Apply(this, w, ISO8601Date, 'createdAt', 'updatedAt', 'deletedAt')

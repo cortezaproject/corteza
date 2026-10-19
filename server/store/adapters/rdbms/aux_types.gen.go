@@ -285,7 +285,6 @@ type (
 		Handle       string                          `db:"handle"`
 		Meta         *automationType.WorkflowMeta    `db:"meta"`
 		Enabled      bool                            `db:"enabled"`
-		Trace        bool                            `db:"trace"`
 		KeepSessions int                             `db:"keep_sessions"`
 		Scope        *expr.Vars                      `db:"scope"`
 		Steps        automationType.WorkflowStepSet  `db:"steps"`
@@ -2308,7 +2307,6 @@ func (aux *auxAutomationWorkflow) encode(res *automationType.Workflow) (_ error)
 	aux.Handle = res.Handle
 	aux.Meta = res.Meta
 	aux.Enabled = res.Enabled
-	aux.Trace = res.Trace
 	aux.KeepSessions = res.KeepSessions
 	aux.Scope = res.Scope
 	aux.Steps = res.Steps
@@ -2336,7 +2334,6 @@ func (aux auxAutomationWorkflow) decode() (res *automationType.Workflow, _ error
 	res.Handle = aux.Handle
 	res.Meta = aux.Meta
 	res.Enabled = aux.Enabled
-	res.Trace = aux.Trace
 	res.KeepSessions = aux.KeepSessions
 	res.Scope = aux.Scope
 	res.Steps = aux.Steps
@@ -2364,7 +2361,6 @@ func (aux *auxAutomationWorkflow) scan(row scanner) error {
 		&aux.Handle,
 		&aux.Meta,
 		&aux.Enabled,
-		&aux.Trace,
 		&aux.KeepSessions,
 		&aux.Scope,
 		&aux.Steps,

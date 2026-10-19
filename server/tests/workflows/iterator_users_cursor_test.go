@@ -40,7 +40,7 @@ func Test_iterator_users_cursor(t *testing.T) {
 	req.NoError(input.Set("cursor", expr.Must(expr.NewString(uf.NextPage.Encode()))))
 
 	var (
-		_, trace = mustExecWorkflow(ctx, t, "testing", autTypes.WorkflowExecParams{Input: input})
+		_, trace = mustExecWorkflow(ctx, t, "testing", autTypes.WorkflowExecParams{Input: input, Trace: true})
 	)
 
 	// 3 of the 5 users remain: 4x iterator, 3x continue, 1x terminator, 1x completed

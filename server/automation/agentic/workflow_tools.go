@@ -111,7 +111,6 @@ func (h *workflowHandler) register() {
 			mcp.WithString("paths", mcp.Description(workflowPathsDoc)),
 			mcp.WithString("scope", mcp.Description("JSON object of variables every run starts with, e.g. {\"retries\":3}. Input passed to automation_workflow_exec, and input carried by a trigger, is merged over this.")),
 			mcp.WithString("runAs", mcp.Description("User ID as a string (to prevent precision loss) whose permissions the workflow's steps run with. Omit to run as whoever or whatever started it. Interval and timestamp triggers only register on a workflow that has one. A user that cannot be loaded fails the whole call.")),
-			mcp.WithBoolean("trace", mcp.Description("Keep a full step-by-step trace of every run. Useful while building; it makes every run store more, so turn it off once the workflow works.")),
 			mcp.WithBoolean("subWorkflow", mcp.Description("Mark this workflow as one that only other workflows call, through their 'exec-workflow' steps. Triggers on a sub-workflow are stored but never registered, so set this only when nothing should fire it directly.")),
 			hmcp.InGroup(hmcp.GroupConfiguring),
 			hmcp.WithRisk(hmcp.RiskWrite),
@@ -155,7 +154,6 @@ func (h *workflowHandler) register() {
 			mcp.WithString("paths", mcp.Description("Replaces the stored paths wholesale. "+workflowPathsDoc)),
 			mcp.WithString("scope", mcp.Description("JSON object of variables every run starts with. Replaces the stored set wholesale; {} clears it.")),
 			mcp.WithString("runAs", mcp.Description("User ID as a string (to prevent precision loss) whose permissions the steps run with. An empty string clears it, and interval or timestamp triggers on this workflow then stop registering.")),
-			mcp.WithBoolean("trace", mcp.Description("Keep a full step-by-step trace of every run, triggered ones included. Useful while building; it makes every run store more, so turn it off once the workflow works.")),
 			mcp.WithBoolean("subWorkflow", mcp.Description("Mark the workflow as one that only other workflows call. Turning this on unregisters its triggers.")),
 			hmcp.InGroup(hmcp.GroupConfiguring),
 			hmcp.WithRisk(hmcp.RiskWrite),
@@ -220,6 +218,7 @@ func (h *workflowHandler) register() {
 			),
 			mcp.WithString("workflow", mcp.Required(), mcp.Description("Workflow ID as string (to prevent precision loss) or handle")),
 			mcp.WithString("input", mcp.Description("JSON object of input variables")),
+			mcp.WithBoolean("trace", mcp.Description("Run it as a test: every step is kept with its variables, and the result is {executionID, output} instead of the output alone. Pass that executionID to automation_workflow_execution_trace within 30 minutes; the trace is held in memory only and never stored. Needs update permission on the workflow, and also runs a disabled one.")),
 			hmcp.InGroup(hmcp.GroupUsage),
 			hmcp.WithRisk(hmcp.RiskWrite),
 		),
@@ -256,8 +255,9 @@ func (h *workflowHandler) register() {
 					"and error. This is the tool for diagnosing why a run failed — an expression naming a "+
 					"variable the run does not have (\"unknown parameter\", \"no such key\") shows here with the "+
 					"step it failed on. Any frame that recorded an error is also listed under 'failedSteps'. "+
-					"Frames carry each step's whole scope only when the workflow has 'trace' on (or the run was "+
-					"started with it); otherwise they record the step, its timing and its error. "+
+					"A run started with 'trace' (automation_workflow_exec) keeps every step with its whole scope, "+
+					"readable for 30 minutes after it finishes and never stored. Any other run keeps frames only "+
+					"when it failed: its last 64 steps, with the scope only on the step it failed on. "+
 					"Get the executionID from automation_workflow_executions, or from a failed "+
 					"automation_workflow_exec. A long run can exceed the result size limit.",
 			),

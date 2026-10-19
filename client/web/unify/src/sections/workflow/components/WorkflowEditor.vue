@@ -2047,9 +2047,8 @@ async function testWorkflow(input = {}) {
   const testParams = {
     workflowID: workflow.value.workflowID,
     stepID: trg?.stepID || '0',
-    // Dry run is the design/test path — always traced, so every step keeps its
-    // variables; an untraced session keeps its last 64 steps, with variables
-    // only on the step it ends on.
+    // Dry run is the design/test path — always traced: every step keeps its
+    // variables, readable from the session for 30 minutes and never stored.
     trace: true,
     wait: false,
     async: true,

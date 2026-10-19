@@ -43,7 +43,7 @@ func Test_iterator_reminders_total(t *testing.T) {
 	}
 
 	var (
-		_, trace = mustExecWorkflow(ctx, t, "testing", autTypes.WorkflowExecParams{})
+		_, trace = mustExecWorkflow(ctx, t, "testing", autTypes.WorkflowExecParams{Trace: true})
 	)
 
 	// 6x iterator, 5x continue, 1x terminator, 1x completed

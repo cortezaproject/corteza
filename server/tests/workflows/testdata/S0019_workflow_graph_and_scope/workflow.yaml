@@ -2,7 +2,6 @@ workflows:
   # 1. iterator placed inside a parallel fork/join
   iterator_in_fork:
     enabled: true
-    trace: true
     triggers:
       - enabled: true
         stepID: 10
@@ -45,7 +44,6 @@ workflows:
   # 3a. variable created mid-branch in a non-first branch
   join_new_var:
     enabled: true
-    trace: true
     triggers:
       - enabled: true
         stepID: 10
@@ -85,7 +83,6 @@ workflows:
   # 3b. variable that already existed before the fork, changed mid-branch
   join_existing_var:
     enabled: true
-    trace: true
     triggers:
       - enabled: true
         stepID: 9
@@ -130,7 +127,6 @@ workflows:
   # 2. error handler registered, then a normal step runs before the error
   errhandler_after_step:
     enabled: true
-    trace: true
     triggers:
       - enabled: true
         stepID: 1
@@ -162,7 +158,6 @@ workflows:
   # 3c. a nested parallel section must not claim variables it never changed
   join_nested:
     enabled: true
-    trace: true
     triggers:
       - enabled: true
         stepID: 9
