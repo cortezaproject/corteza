@@ -711,11 +711,12 @@ func (svc *role) onUndelete(ctx context.Context, s store.Storer, res *types.Role
 	return nil
 }
 
-func (svc *role) onArchive(ctx context.Context, _ *roleActionProps, roleID uint64) error {
+func (svc *role) onArchive(ctx context.Context, aProps *roleActionProps, roleID uint64) error {
 	r, err := svc.findByID(ctx, roleID)
 	if err != nil {
 		return err
 	}
+	aProps.setRole(r)
 
 	if err = svc.guard(ctx, r); err != nil {
 		return err
@@ -743,11 +744,12 @@ func (svc *role) onArchive(ctx context.Context, _ *roleActionProps, roleID uint6
 	return nil
 }
 
-func (svc *role) onUnarchive(ctx context.Context, _ *roleActionProps, roleID uint64) error {
+func (svc *role) onUnarchive(ctx context.Context, aProps *roleActionProps, roleID uint64) error {
 	r, err := svc.findByID(ctx, roleID)
 	if err != nil {
 		return err
 	}
+	aProps.setRole(r)
 
 	if err = svc.guard(ctx, r); err != nil {
 		return err
@@ -855,7 +857,7 @@ func (svc *role) onMembership(ctx context.Context, _ *roleActionProps, userID ui
 	return mm, nil
 }
 
-func (svc *role) onMemberList(ctx context.Context, _ *roleActionProps, roleID uint64) (mm types.RoleMemberSet, err error) {
+func (svc *role) onMemberList(ctx context.Context, aProps *roleActionProps, roleID uint64) (mm types.RoleMemberSet, err error) {
 	if roleID == 0 {
 		return nil, RoleErrInvalidID()
 	}
@@ -864,6 +866,7 @@ func (svc *role) onMemberList(ctx context.Context, _ *roleActionProps, roleID ui
 	if err != nil {
 		return nil, err
 	}
+	aProps.setRole(r)
 
 	if svc.IsClosed(r) || svc.IsContextual(r) {
 		return nil, RoleErrNotAllowedToManageMembers()
@@ -955,6 +958,7 @@ func (svc *role) onMemberAddGroup(ctx context.Context, aProps *roleActionProps, 
 		return err
 	}
 	aProps.setRole(r)
+	aProps.setGroup(&types.UserGroup{ID: userGroupID})
 
 	if err = svc.guardMembers(ctx, r); err != nil {
 		return err
@@ -1059,6 +1063,7 @@ func (svc *role) onMemberRemoveGroup(ctx context.Context, aProps *roleActionProp
 		return err
 	}
 	aProps.setRole(r)
+	aProps.setGroup(&types.UserGroup{ID: userGroupID})
 
 	if err = svc.guardMembers(ctx, r); err != nil {
 		return err

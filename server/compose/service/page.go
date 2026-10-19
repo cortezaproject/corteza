@@ -605,7 +605,8 @@ func (svc *page) onUpdate(ctx context.Context, s store.Storer, upd *types.Page, 
 	if err != nil {
 		return err
 	}
-	_, err = svc.updater(ctx, s, ns, res, PageActionUpdate, svc.handleUpdate(ctx, upd))
+	// Update records the action
+	_, err = svc.updater(ctx, s, ns, res, nil, svc.handleUpdate(ctx, upd))
 	if err != nil {
 		return err
 	}
@@ -621,8 +622,13 @@ func (svc *page) onDelete(ctx context.Context, s store.Storer, namespaceID uint6
 		}
 	)
 
+	// the page itself is recorded by Delete, the pages deleted with it here
 	deleteOne := func(ns *types.Namespace, p *types.Page) error {
-		_, err := svc.updater(ctx, s, ns, p, PageActionDelete, svc.handleDelete)
+		action := PageActionDelete
+		if p.ID == res.ID {
+			action = nil
+		}
+		_, err := svc.updater(ctx, s, ns, p, action, svc.handleDelete)
 		return err
 	}
 
@@ -694,7 +700,8 @@ func (svc *page) onUndelete(ctx context.Context, s store.Storer, namespaceID uin
 	if err != nil {
 		return err
 	}
-	_, err = svc.updater(ctx, s, ns, res, PageActionUpdate, svc.handleUndelete)
+	// Undelete records the action
+	_, err = svc.updater(ctx, s, ns, res, nil, svc.handleUndelete)
 	return err
 }
 
@@ -735,7 +742,7 @@ func (svc *page) onTree(ctx context.Context, _ *pageActionProps, namespaceID uin
 	return tree, nil
 }
 
-func (svc *page) onReorder(ctx context.Context, _ *pageActionProps, namespaceID uint64, parentID uint64, pageIDs []uint64) error {
+func (svc *page) onReorder(ctx context.Context, aProps *pageActionProps, namespaceID uint64, parentID uint64, pageIDs []uint64) error {
 	var (
 		ns  *types.Namespace
 		p   *types.Page
@@ -746,7 +753,7 @@ func (svc *page) onReorder(ctx context.Context, _ *pageActionProps, namespaceID 
 		if ns, err = loadNamespace(ctx, s, namespaceID); err != nil {
 			return err
 		}
-		_ = ns
+		aProps.setNamespace(ns)
 
 		if parentID == 0 {
 			if !svc.ac.CanCreatePageOnNamespace(ctx, ns) {
@@ -758,6 +765,7 @@ func (svc *page) onReorder(ctx context.Context, _ *pageActionProps, namespaceID 
 			} else if err != nil {
 				return err
 			}
+			aProps.setPage(p)
 			if !svc.ac.CanUpdatePage(ctx, p) {
 				return PageErrNotAllowedToUpdate()
 			}
@@ -767,15 +775,17 @@ func (svc *page) onReorder(ctx context.Context, _ *pageActionProps, namespaceID 
 	})
 }
 
-func (svc *page) onUpdateIcon(ctx context.Context, _ *pageActionProps, namespaceID uint64, pageID uint64, icon *types.PageConfigIcon) (out *types.PageConfigIcon, err error) {
+func (svc *page) onUpdateIcon(ctx context.Context, aProps *pageActionProps, namespaceID uint64, pageID uint64, icon *types.PageConfigIcon) (out *types.PageConfigIcon, err error) {
 	err = store.Tx(ctx, svc.store, func(ctx context.Context, s store.Storer) (err error) {
 		ns, p, err := loadPageCombo(ctx, s, namespaceID, pageID)
 		if err != nil {
 			return err
 		}
+		aProps.setNamespace(ns).setPage(p)
 
 		p.Config.NavItem.Icon = icon
-		p, err = svc.updater(ctx, svc.store, ns, p, PageActionUpdate, svc.handleUpdate(ctx, p))
+		// UpdateIcon records the action
+		p, err = svc.updater(ctx, svc.store, ns, p, nil, svc.handleUpdate(ctx, p))
 		if err != nil {
 			return err
 		}

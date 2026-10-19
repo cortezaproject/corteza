@@ -1104,6 +1104,7 @@ func (svc *user) onUploadAvatar(ctx context.Context, aProps *userActionProps, us
 	if err != nil {
 		return err
 	}
+	aProps.setUser(u)
 
 	if userID != internalAuth.GetIdentityFromContext(ctx).Identity() {
 		if !svc.ac.CanUpdateUser(ctx, u) {
@@ -1145,6 +1146,7 @@ func (svc *user) onDeleteAvatar(ctx context.Context, aProps *userActionProps, us
 	if err != nil {
 		return err
 	}
+	aProps.setUser(u)
 
 	if u.Kind == types.SystemUser {
 		return UserErrNotAllowedToDeleteAvatar()

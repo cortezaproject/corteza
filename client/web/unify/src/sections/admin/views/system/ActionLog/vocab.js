@@ -141,6 +141,8 @@ const ACTION_LABELS = {
   // Roles & members
   memberAdd: 'Add member',
   memberRemove: 'Remove member',
+  memberAddGroup: 'Add user group',
+  memberRemoveGroup: 'Remove user group',
   members: 'List members',
   grant: 'Grant',
   impersonate: 'Impersonate',
@@ -304,6 +306,8 @@ const ACTION_VERBS = {
   members: 'listed members of',
   memberAdd: 'added a member to',
   memberRemove: 'removed a member from',
+  memberAddGroup: 'added a user group to',
+  memberRemoveGroup: 'removed a user group from',
   grant: 'changed permissions on',
   impersonate: 'impersonated',
   execute: 'executed',

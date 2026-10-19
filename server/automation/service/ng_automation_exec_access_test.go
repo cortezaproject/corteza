@@ -3,11 +3,13 @@ package service
 import (
 	"context"
 	"fmt"
+	"strconv"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 
 	"github.com/crusttech/human/server/automation/types"
+	"github.com/crusttech/human/server/pkg/actionlog"
 	"github.com/crusttech/human/server/pkg/errors"
 	systemTypes "github.com/crusttech/human/server/system/types"
 )
@@ -83,6 +85,37 @@ func TestNgAutomation_ExecTriggeredSkipsAccess(t *testing.T) {
 	h.svc.ac = ngAutomationExecAccess{}
 	_, err := h.svc.ExecTriggered(h.ctx, a.ID, types.NgAutomationExecParams{})
 	require.Equal(t, "disabled", execRefusal(err), "%v", err)
+}
+
+// A triggered run is logged against the TAQ it ran.
+func TestNgAutomation_ExecTriggeredIsLoggedOnItsTAQ(t *testing.T) {
+	h := newTAQProjectHarness(t)
+	p := h.project(t, systemTypes.ProjectStatusDraft)
+	a := h.seedTAQ(t, validTAQ(p.ID, "triggered", false))
+
+	log := &recordingActionlog{}
+	h.svc.ac = ngAutomationExecAccess{}
+	h.svc.actionlog = log
+	_, _ = h.svc.ExecTriggered(h.ctx, a.ID, types.NgAutomationExecParams{})
+
+	require.Len(t, log.recorded, 1)
+	id := strconv.FormatUint(a.ID, 10)
+	require.Contains(t, log.recorded[0].Description, id)
+	require.Contains(t, log.recorded[0].Resource, id)
+}
+
+type recordingActionlog struct{ recorded []*actionlog.Action }
+
+func (r *recordingActionlog) Record(_ context.Context, a *actionlog.Action) {
+	r.recorded = append(r.recorded, a)
+}
+
+func (r *recordingActionlog) Find(context.Context, actionlog.Filter) (actionlog.ActionSet, actionlog.Filter, error) {
+	return nil, actionlog.Filter{}, nil
+}
+
+func (r *recordingActionlog) Report(context.Context, actionlog.ReportRequest) (actionlog.ReportRowSet, error) {
+	return nil, nil
 }
 
 func (ngAutomationExecAccess) CanBuildInProject(context.Context, uint64) bool { return true }

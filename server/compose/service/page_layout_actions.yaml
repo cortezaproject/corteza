@@ -42,7 +42,7 @@ actions:
     log: "updated {{pageLayout}}"
 
   - action: reorder
-    log: "reordered {{pageLayout}}"
+    log: "reordered page layouts in {{namespace}}"
 
   - action: delete
     log: "deleted {{pageLayout}}"

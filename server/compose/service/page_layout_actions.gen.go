@@ -389,7 +389,7 @@ func PageLayoutActionReorder(props ...*pageLayoutActionProps) *pageLayoutAction 
 		timestamp: time.Now(),
 		resource:  "compose:page-layout",
 		action:    "reorder",
-		log:       "reordered {{pageLayout}}",
+		log:       "reordered page layouts in {{namespace}}",
 		severity:  actionlog.Notice,
 	}
 

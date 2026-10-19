@@ -506,11 +506,9 @@ func renamedOrRetypedField(new, old types.ModuleFieldSet) *types.ModuleField {
 }
 
 func (svc *module) createModule(ctx context.Context, new *types.Module) (*types.Module, error) {
-	var (
-		ns     *types.Namespace
-		aProps = &moduleActionProps{module: new}
-	)
+	var ns *types.Namespace
 
+	// Create records the action
 	err := store.Tx(ctx, svc.store, func(ctx context.Context, s store.Storer) (err error) {
 		if !handle.IsValid(new.Handle) {
 			return ModuleErrInvalidHandle()
@@ -525,8 +523,6 @@ func (svc *module) createModule(ctx context.Context, new *types.Module) (*types.
 		if ns, err = loadNamespace(ctx, s, new.NamespaceID); err != nil {
 			return err
 		}
-
-		aProps.setNamespace(ns)
 
 		// Publishing locks what a revision built (guardNamespaceWritable /
 		// guardProjectWritable in guard.go); Update/Delete/Undelete already
@@ -617,8 +613,6 @@ func (svc *module) createModule(ctx context.Context, new *types.Module) (*types.
 			return err
 		}
 
-		aProps.setChanged(new)
-
 		if err = svc.services.eventbus.WaitFor(ctx, event.ModuleBeforeCreate(new, nil, ns)); err != nil {
 			return err
 		}
@@ -658,7 +652,7 @@ func (svc *module) createModule(ctx context.Context, new *types.Module) (*types.
 		return nil
 	})
 
-	return new, svc.recordAction(ctx, aProps, ModuleActionCreate, err)
+	return new, err
 }
 
 // SearchSensitive will list all module with at least one private module field

@@ -42,8 +42,8 @@ func TestProjectAiSystemIsWrittenOnlyOnADraft(t *testing.T) {
 	const locked = "the project is read-only — only draft projects can be modified"
 	requireErrMessage(t, svc.beforeCreate(ctx, &types.ProjectAiSystem{ProjectID: rev.ID}), locked)
 	requireErrMessage(t, svc.guard(ctx, g), locked)
-	requireErrMessage(t, svc.onMemberAdd(ctx, nil, g.ID, resourceref.KindAgent+"/1"), locked)
-	requireErrMessage(t, svc.onMemberRemove(ctx, nil, g.ID, resourceref.KindAgent+"/1"), locked)
+	requireErrMessage(t, svc.onMemberAdd(ctx, &projectAiSystemActionProps{}, g.ID, resourceref.KindAgent+"/1"), locked)
+	requireErrMessage(t, svc.onMemberRemove(ctx, &projectAiSystemActionProps{}, g.ID, resourceref.KindAgent+"/1"), locked)
 }
 
 func TestProjectAiSystem_RiskClassIsAnArt6Tier(t *testing.T) {

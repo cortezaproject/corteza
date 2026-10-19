@@ -152,11 +152,12 @@ func (svc *projectAiSystem) onMemberList(ctx context.Context, _ *projectAiSystem
 	return set, err
 }
 
-func (svc *projectAiSystem) onMemberAdd(ctx context.Context, _ *projectAiSystemActionProps, projectAiSystemID uint64, resourceRef string) error {
+func (svc *projectAiSystem) onMemberAdd(ctx context.Context, aProps *projectAiSystemActionProps, projectAiSystemID uint64, resourceRef string) error {
 	g, err := loadProjectAiSystem(ctx, svc.store, projectAiSystemID)
 	if err != nil {
 		return err
 	}
+	aProps.setProjectAiSystem(g)
 
 	if err = guardProjectWritable(ctx, svc.store, g.ProjectID); err != nil {
 		return err
@@ -183,11 +184,12 @@ func (svc *projectAiSystem) onMemberAdd(ctx context.Context, _ *projectAiSystemA
 	})
 }
 
-func (svc *projectAiSystem) onMemberRemove(ctx context.Context, _ *projectAiSystemActionProps, projectAiSystemID uint64, resourceRef string) error {
+func (svc *projectAiSystem) onMemberRemove(ctx context.Context, aProps *projectAiSystemActionProps, projectAiSystemID uint64, resourceRef string) error {
 	g, err := loadProjectAiSystem(ctx, svc.store, projectAiSystemID)
 	if err != nil {
 		return err
 	}
+	aProps.setProjectAiSystem(g)
 
 	if err = guardProjectWritable(ctx, svc.store, g.ProjectID); err != nil {
 		return err

@@ -662,6 +662,44 @@ func RoleActionMemberRemove(props ...*roleActionProps) *roleAction {
 	return a
 }
 
+// RoleActionMemberAddGroup returns "system:role.memberAddGroup" action
+//
+// This function is auto-generated.
+func RoleActionMemberAddGroup(props ...*roleActionProps) *roleAction {
+	a := &roleAction{
+		timestamp: time.Now(),
+		resource:  "system:role",
+		action:    "memberAddGroup",
+		log:       "added user group {{group}} to {{role}}",
+		severity:  actionlog.Notice,
+	}
+
+	if len(props) > 0 {
+		a.props = props[0]
+	}
+
+	return a
+}
+
+// RoleActionMemberRemoveGroup returns "system:role.memberRemoveGroup" action
+//
+// This function is auto-generated.
+func RoleActionMemberRemoveGroup(props ...*roleActionProps) *roleAction {
+	a := &roleAction{
+		timestamp: time.Now(),
+		resource:  "system:role",
+		action:    "memberRemoveGroup",
+		log:       "removed user group {{group}} from {{role}}",
+		severity:  actionlog.Notice,
+	}
+
+	if len(props) > 0 {
+		a.props = props[0]
+	}
+
+	return a
+}
+
 // RoleActionCloneRules returns "system:role.cloneRules" action
 //
 // This function is auto-generated.

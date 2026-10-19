@@ -457,7 +457,7 @@ func PageActionReorder(props ...*pageActionProps) *pageAction {
 		timestamp: time.Now(),
 		resource:  "compose:page",
 		action:    "reorder",
-		log:       "reordered {{page}}",
+		log:       "reordered pages in {{namespace}}",
 		severity:  actionlog.Notice,
 	}
 

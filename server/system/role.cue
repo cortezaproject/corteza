@@ -183,7 +183,7 @@ role: {
 			{
 				name:   "MemberAddGroup"
 				cap:    "write"
-				action: "MemberAdd"
+				action: "MemberAddGroup"
 				args: [{name: "roleID", goType: "uint64"}, {name: "userGroupID", goType: "uint64"}]
 				results: [{name: "err", goType: "error"}]
 			},
@@ -197,7 +197,7 @@ role: {
 			{
 				name:   "MemberRemoveGroup"
 				cap:    "write"
-				action: "MemberRemove"
+				action: "MemberRemoveGroup"
 				args: [{name: "roleID", goType: "uint64"}, {name: "userGroupID", goType: "uint64"}]
 				results: [{name: "err", goType: "error"}]
 			},

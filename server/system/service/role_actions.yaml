@@ -77,6 +77,12 @@ actions:
   - action: memberRemove
     log: "removed {{member.email}} from {{role}}"
 
+  - action: memberAddGroup
+    log: "added user group {{group}} to {{role}}"
+
+  - action: memberRemoveGroup
+    log: "removed user group {{group}} from {{role}}"
+
   - action: cloneRules
     log: "cloned rules from {{role}}"
 

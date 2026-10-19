@@ -504,7 +504,8 @@ func (svc *pageLayout) onUpdate(ctx context.Context, s store.Storer, upd *types.
 	if err != nil {
 		return err
 	}
-	_, err = svc.updater(ctx, s, ns, pg, res, PageLayoutActionUpdate, svc.handleUpdate(ctx, upd))
+	// Update records the action
+	_, err = svc.updater(ctx, s, ns, pg, res, nil, svc.handleUpdate(ctx, upd))
 	if err != nil {
 		return err
 	}
@@ -520,7 +521,8 @@ func (svc *pageLayout) onDelete(ctx context.Context, s store.Storer, namespaceID
 	if err != nil {
 		return err
 	}
-	_, err = svc.updater(ctx, s, ns, pg, res, PageLayoutActionDelete, svc.handleDelete)
+	// Delete records the action
+	_, err = svc.updater(ctx, s, ns, pg, res, nil, svc.handleDelete)
 	return err
 }
 
@@ -533,7 +535,8 @@ func (svc *pageLayout) onUndelete(ctx context.Context, s store.Storer, namespace
 	if err != nil {
 		return err
 	}
-	_, err = svc.updater(ctx, s, ns, pg, res, PageLayoutActionUpdate, svc.handleUndelete)
+	// Undelete records the action
+	_, err = svc.updater(ctx, s, ns, pg, res, nil, svc.handleUndelete)
 	return err
 }
 
@@ -557,7 +560,7 @@ func (svc *pageLayout) onFindByPageLayoutID(ctx context.Context, _ *pageLayoutAc
 	})
 }
 
-func (svc *pageLayout) onReorder(ctx context.Context, _ *pageLayoutActionProps, namespaceID uint64, pageID uint64, pageLayoutIDs []uint64) error {
+func (svc *pageLayout) onReorder(ctx context.Context, aProps *pageLayoutActionProps, namespaceID uint64, pageID uint64, pageLayoutIDs []uint64) error {
 	var (
 		p   *types.Page
 		err error
@@ -574,6 +577,7 @@ func (svc *pageLayout) onReorder(ctx context.Context, _ *pageLayoutActionProps, 
 			return PageLayoutErrNotAllowedToUpdate()
 		}
 
+		aProps.setNamespace(&types.Namespace{ID: namespaceID})
 		return store.ReorderComposePageLayouts(ctx, s, namespaceID, pageID, pageLayoutIDs)
 	})
 }

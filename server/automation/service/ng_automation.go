@@ -323,7 +323,7 @@ func (svc *ngAutomation) UndeleteByID(ctx context.Context, ngAutomationID uint64
 // Who may fire those was settled when they were configured, so the read and
 // execute checks every other run passes through do not apply.
 func (svc *ngAutomation) ExecTriggered(ctx context.Context, automationID uint64, p types.NgAutomationExecParams) (out *execTypes.ExecutionResult, err error) {
-	aProps := &ngAutomationActionProps{}
+	aProps := &ngAutomationActionProps{ngAutomation: &types.NgAutomation{ID: automationID}}
 
 	err = func() error {
 		if err := svc.checkScope(ctx, scope.CapWrite); err != nil {

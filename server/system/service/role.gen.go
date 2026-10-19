@@ -403,7 +403,7 @@ func (svc *role) MemberAddGroup(ctx context.Context, roleID uint64, userGroupID 
 		return err
 	}()
 
-	return svc.recordAction(ctx, aProps, RoleActionMemberAdd, err)
+	return svc.recordAction(ctx, aProps, RoleActionMemberAddGroup, err)
 }
 
 func (svc *role) MemberRemove(ctx context.Context, roleID uint64, memberID uint64) (err error) {
@@ -437,5 +437,5 @@ func (svc *role) MemberRemoveGroup(ctx context.Context, roleID uint64, userGroup
 		return err
 	}()
 
-	return svc.recordAction(ctx, aProps, RoleActionMemberRemove, err)
+	return svc.recordAction(ctx, aProps, RoleActionMemberRemoveGroup, err)
 }
