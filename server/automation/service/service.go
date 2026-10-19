@@ -108,6 +108,7 @@ func Initialize(ctx context.Context, log *zap.Logger, s store.Storer, ws websock
 	DefaultWorkflow.services.triggers = DefaultTrigger
 
 	execLog := DefaultLogger.Named("automation-execution")
+	failInterruptedNgExecutions(ctx, s, execLog)
 
 	// Populate the runtime for the current (mocked single) scope into the
 	// global scope registry. The engine is built with the app-lifetime ctx,

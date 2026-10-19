@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/crusttech/human/server/automation/types"
 	"github.com/crusttech/human/server/pkg/automation_exec/ledger"
@@ -129,4 +130,33 @@ func TestNgAutomation_KeepSessions(t *testing.T) {
 	stored, err = store.LookupAutomationNgAutomationByID(h.ctx, h.s, res.ID)
 	req.NoError(err)
 	req.Equal(86400, stored.KeepSessions)
+}
+
+// TL;DR: at startup, runs a previous server left unfinished are marked failed; finished runs are left alone.
+// Example: the server is restarted mid-import; the import's run reads failed with
+// "interrupted", not running forever.
+func TestNgExecutions_RestartFailsInterruptedRuns(t *testing.T) {
+	h := newTAQProjectHarness(t)
+	req := require.New(t)
+
+	started := time.Now().Add(-time.Hour).UTC()
+	running := &types.NgExecution{ID: id.Next(), Status: string(execTypes.StatusRunning), CreatedAt: started}
+	paused := &types.NgExecution{ID: id.Next(), Status: string(execTypes.StatusPaused), CreatedAt: started}
+	done := &types.NgExecution{ID: id.Next(), Status: string(execTypes.StatusCompleted), CreatedAt: started, CompletedAt: &started}
+	req.NoError(store.CreateAutomationNgExecution(h.ctx, h.s, running, paused, done))
+
+	failInterruptedNgExecutions(h.ctx, h.s, zap.NewNop())
+
+	for _, ex := range []*types.NgExecution{running, paused} {
+		row, err := store.LookupAutomationNgExecutionByID(h.ctx, h.s, ex.ID)
+		req.NoError(err)
+		req.Equal(string(execTypes.StatusFailed), row.Status)
+		req.Equal(ngExecutionInterrupted, row.Error)
+		req.NotNil(row.CompletedAt)
+	}
+
+	row, err := store.LookupAutomationNgExecutionByID(h.ctx, h.s, done.ID)
+	req.NoError(err)
+	req.Equal(string(execTypes.StatusCompleted), row.Status)
+	req.Empty(row.Error)
 }

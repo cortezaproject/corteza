@@ -21,7 +21,39 @@ const (
 
 	// runs the per-TAQ list returns, newest first
 	ngExecutionListLimit = 100
+
+	// the error a run left unfinished by a stopped server is closed with
+	ngExecutionInterrupted = "interrupted: the server stopped before the run finished"
 )
+
+// failInterruptedNgExecutions marks failed the runs a previous server process
+// left unfinished, since nothing is left to finish them; it runs before the
+// engine starts any run of its own
+func failInterruptedNgExecutions(ctx context.Context, s store.AutomationNgExecutions, log *zap.Logger) {
+	rows, _, err := store.SearchAutomationNgExecutions(ctx, s, types.NgExecutionFilter{
+		Status: []string{string(execTypes.StatusCreated), string(execTypes.StatusRunning), string(execTypes.StatusPaused)},
+	})
+	if err != nil {
+		log.Error("failed to find interrupted TAQ executions", zap.Error(err))
+		return
+	}
+
+	at := time.Now().UTC()
+	for _, row := range rows {
+		row.Status = string(execTypes.StatusFailed)
+		row.Error = ngExecutionInterrupted
+		row.CompletedAt = &at
+		row.UpdatedAt = &at
+
+		if err = store.UpdateAutomationNgExecution(ctx, s, row); err != nil {
+			log.Error("failed to close interrupted TAQ execution", zap.Uint64("executionID", row.ID), zap.Error(err))
+		}
+	}
+
+	if len(rows) > 0 {
+		log.Info("closed TAQ executions interrupted by a restart", zap.Int("count", len(rows)))
+	}
+}
 
 // storeNgExecution returns the ledger's store: every TAQ run is written when
 // it starts and whenever its status changes
