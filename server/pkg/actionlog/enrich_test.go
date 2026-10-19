@@ -66,3 +66,27 @@ func TestEnrichTrail(t *testing.T) {
 
 	req.Zero(enrich(ctx, &Action{ID: causeID}).ParentActionID, "an action is never its own parent")
 }
+
+func TestEnrichActingIdentities(t *testing.T) {
+	req := require.New(t)
+
+	tm, err := auth.NewTokenIssuer(auth.WithSecretSigner("test"))
+	req.NoError(err)
+	signed, err := tm.Sign(auth.WithIdentity(auth.Authenticated(2, 5)), auth.WithClientID(42))
+	req.NoError(err)
+	token, err := jwt.Parse(signed)
+	req.NoError(err)
+
+	ctx := auth.SetIdentityToContext(context.Background(), auth.IdentityWithAgent(auth.IdentityFromToken(token), 9))
+	ctx = auth.SetInvokerToContext(ctx, auth.Authenticated(3))
+
+	a := enrich(ctx, &Action{})
+	req.Equal(uint64(2), a.ActorID)
+	req.Equal(uint64(9), a.AgentID)
+	req.Equal(uint64(42), a.AuthClientID)
+	req.Equal(uint64(3), a.InvokerID)
+	req.Contains(a.Meta[MetaActorRoleIDs], "5")
+
+	self := auth.SetInvokerToContext(auth.SetIdentityToContext(context.Background(), auth.Authenticated(2)), auth.Authenticated(2))
+	req.Zero(enrich(self, &Action{}).InvokerID, "an actor is not its own invoker")
+}

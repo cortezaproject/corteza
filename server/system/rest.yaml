@@ -3043,6 +3043,14 @@ endpoints:
               required: false
               title: Filter by the trace an event belongs to
               type: string
+            - name: agentID
+              required: false
+              title: Filter by the agent that acted
+              type: uint64
+            - name: authClientID
+              required: false
+              title: Filter by the auth client the actor used
+              type: uint64
             - type: uint
               name: limit
               title: Limit

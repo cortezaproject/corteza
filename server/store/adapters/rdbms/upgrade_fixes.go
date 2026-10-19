@@ -122,6 +122,7 @@ var (
 		fix_2026_07_14_makeActionlogJsonColsNullable,
 		fix_2026_07_28_addRelResourceRevisionOnActionlog,
 		fix_2026_10_19_addTraceOnActionlog,
+		fix_2026_10_19_addActingIdentitiesOnActionlog,
 	}
 )
 
@@ -357,6 +358,55 @@ func fix_2026_10_19_addTraceOnActionlog(ctx context.Context, s *Store) error {
 			Ident:      c.index,
 			Type:       "BTREE",
 			Fields:     []*ddl.IndexField{{Column: c.attr.StoreIdent()}},
+		})
+		if err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+// Adds rel_agent, rel_auth_client and rel_invoker, which say who acted beside
+// the actor: the agent, the auth client and who started the work. The agent
+// and the client are indexed. Existing rows stay 0.
+func fix_2026_10_19_addActingIdentitiesOnActionlog(ctx context.Context, s *Store) error {
+	if _, err := s.DataDefiner.TableLookup(ctx, "actionlog"); err != nil {
+		if errors.IsNotFound(err) {
+			return nil
+		}
+		return err
+	}
+
+	for _, c := range []struct{ attr, index string }{
+		{"AgentID", "actionlog_rel_agent"},
+		{"AuthClientID", "actionlog_rel_auth_client"},
+		{"InvokerID", ""},
+	} {
+		attr := systemModel.Action.Attributes.FindByIdent(c.attr)
+		if attr == nil {
+			return fmt.Errorf("actionlog model is missing the %s attribute", c.attr)
+		}
+		if err := addColumn(ctx, s, "actionlog", attr); err != nil {
+			return err
+		}
+		if c.index == "" {
+			continue
+		}
+
+		idx, err := s.DataDefiner.IndexLookup(ctx, c.index, "actionlog")
+		if err != nil && !errors.IsNotFound(err) {
+			return err
+		}
+		if idx != nil {
+			continue
+		}
+
+		err = s.DataDefiner.IndexCreate(ctx, "actionlog", &ddl.Index{
+			TableIdent: "actionlog",
+			Ident:      c.index,
+			Type:       "BTREE",
+			Fields:     []*ddl.IndexField{{Column: attr.StoreIdent()}},
 		})
 		if err != nil {
 			return err

@@ -63,3 +63,18 @@ func TestImpersonatorDecoding(t *testing.T) {
 	req.NoError(err)
 	req.Zero(IdentityFromToken(token).ImpersonatorID())
 }
+
+func TestClientDecoding(t *testing.T) {
+	var (
+		req     = require.New(t)
+		tm, err = NewTokenIssuer(WithSecretSigner("test"))
+	)
+	req.NoError(err)
+
+	signed, err := tm.Sign(WithIdentity(&identity{id: 2}), WithClientID(42))
+	req.NoError(err)
+	token, err := jwt.Parse(signed)
+	req.NoError(err)
+	req.Equal(uint64(42), IdentityFromToken(token).ClientID())
+	req.Equal(uint64(42), IdentityWithAgent(IdentityFromToken(token), 9).ClientID())
+}

@@ -73,6 +73,8 @@ func (ctrl *Actionlog) List(ctx context.Context, r *request.ActionlogList) (inte
 			Action:             r.Action,
 			Origin:             r.Origin,
 			TraceID:            r.TraceID,
+			AgentID:            r.AgentID,
+			AuthClientID:       r.AuthClientID,
 			Limit:              r.Limit,
 		}
 	)

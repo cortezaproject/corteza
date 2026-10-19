@@ -90,6 +90,16 @@ type (
 		// Filter by the trace an event belongs to
 		TraceID string
 
+		// AgentID GET parameter
+		//
+		// Filter by the agent that acted
+		AgentID uint64 `json:",string"`
+
+		// AuthClientID GET parameter
+		//
+		// Filter by the auth client the actor used
+		AuthClientID uint64 `json:",string"`
+
 		// Limit GET parameter
 		//
 		// Limit
@@ -178,6 +188,8 @@ func (r ActionlogList) Auditable() map[string]interface{} {
 		"actorID":           r.ActorID,
 		"origin":            r.Origin,
 		"traceID":           r.TraceID,
+		"agentID":           r.AgentID,
+		"authClientID":      r.AuthClientID,
 		"limit":             r.Limit,
 	}
 }
@@ -235,6 +247,16 @@ func (r ActionlogList) GetOrigin() string {
 // Auditable returns all auditable/loggable parameters
 func (r ActionlogList) GetTraceID() string {
 	return r.TraceID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ActionlogList) GetAgentID() uint64 {
+	return r.AgentID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ActionlogList) GetAuthClientID() uint64 {
+	return r.AuthClientID
 }
 
 // Auditable returns all auditable/loggable parameters
@@ -316,6 +338,18 @@ func (r *ActionlogList) Fill(req *http.Request) (err error) {
 		}
 		if val, ok := tmp["traceID"]; ok && len(val) > 0 {
 			r.TraceID, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["agentID"]; ok && len(val) > 0 {
+			r.AgentID, err = payload.ParseUint64(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["authClientID"]; ok && len(val) > 0 {
+			r.AuthClientID, err = payload.ParseUint64(val[0]), nil
 			if err != nil {
 				return err
 			}

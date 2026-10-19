@@ -366,9 +366,8 @@ func (rm *runtimeManager) processQueue(ctx context.Context) {
 		execCtx = actionlog.WithParent(actionlog.WithTrace(execCtx, entry.traceID), entry.parentID)
 
 		// Encode invoker into execution context
-		// invoker is used
-		// @todo :)
-		// execCtx = context.WithValue(execCtx, workflowInvokerCtxKey{}, ent)
+		// invoker is who started the run, recorded beside the runner
+		execCtx = auth.SetInvokerToContext(execCtx, entry.invoker)
 
 		err := rm.startQueued(execCtx, entry)
 		if err != nil {

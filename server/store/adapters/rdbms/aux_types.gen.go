@@ -28,6 +28,9 @@ type (
 		Timestamp          time.Time              `db:"timestamp"`
 		ActorIPAddr        string                 `db:"actor_ip_addr"`
 		ActorID            uint64                 `db:"actor_id"`
+		AgentID            uint64                 `db:"agent_id"`
+		AuthClientID       uint64                 `db:"auth_client_id"`
+		InvokerID          uint64                 `db:"invoker_id"`
 		RequestOrigin      string                 `db:"request_origin"`
 		RequestID          string                 `db:"request_id"`
 		TraceID            string                 `db:"trace_id"`
@@ -1388,6 +1391,9 @@ func (aux *auxActionlog) encode(res *actionlogType.Action) (_ error) {
 	aux.Timestamp = res.Timestamp
 	aux.ActorIPAddr = res.ActorIPAddr
 	aux.ActorID = res.ActorID
+	aux.AgentID = res.AgentID
+	aux.AuthClientID = res.AuthClientID
+	aux.InvokerID = res.InvokerID
 	aux.RequestOrigin = res.RequestOrigin
 	aux.RequestID = res.RequestID
 	aux.TraceID = res.TraceID
@@ -1417,6 +1423,9 @@ func (aux auxActionlog) decode() (res *actionlogType.Action, _ error) {
 	res.Timestamp = aux.Timestamp
 	res.ActorIPAddr = aux.ActorIPAddr
 	res.ActorID = aux.ActorID
+	res.AgentID = aux.AgentID
+	res.AuthClientID = aux.AuthClientID
+	res.InvokerID = aux.InvokerID
 	res.RequestOrigin = aux.RequestOrigin
 	res.RequestID = aux.RequestID
 	res.TraceID = aux.TraceID
@@ -1446,6 +1455,9 @@ func (aux *auxActionlog) scan(row scanner) error {
 		&aux.Timestamp,
 		&aux.ActorIPAddr,
 		&aux.ActorID,
+		&aux.AgentID,
+		&aux.AuthClientID,
+		&aux.InvokerID,
 		&aux.RequestOrigin,
 		&aux.RequestID,
 		&aux.TraceID,

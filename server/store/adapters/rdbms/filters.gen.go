@@ -297,6 +297,14 @@ func ActionlogFilter(d drivers.Dialect, f actionlogType.Filter) (ee []goqu.Expre
 		ee = append(ee, goqu.C("trace_id").Eq(f.TraceID))
 	}
 
+	if f.AgentID > 0 {
+		ee = append(ee, goqu.C("rel_agent").Eq(f.AgentID))
+	}
+
+	if f.AuthClientID > 0 {
+		ee = append(ee, goqu.C("rel_auth_client").Eq(f.AuthClientID))
+	}
+
 	if len(f.ActorID) > 0 {
 		ee = append(ee, goqu.C("actor_id").In(f.ActorID))
 	}

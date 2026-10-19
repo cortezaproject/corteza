@@ -199,7 +199,26 @@ func enrich(ctx context.Context, a *Action) *Action {
 	}
 
 	// uses pkg/auth to extract stored identity from context
-	a.ActorID = auth.GetIdentityFromContext(ctx).Identity()
+	actor := auth.GetIdentityFromContext(ctx)
+	a.ActorID = actor.Identity()
+	a.AgentID = auth.GetAgentIDFromContext(ctx)
+	a.AuthClientID = auth.GetClientIDFromContext(ctx)
+
+	if invokerID := auth.GetInvokerIDFromContext(ctx); invokerID != a.ActorID {
+		a.InvokerID = invokerID
+	}
+
+	if roles := actor.Roles(); a.ActorID != 0 && len(roles) > 0 {
+		if a.Meta == nil {
+			a.Meta = Meta{}
+		}
+
+		ids := make([]string, len(roles))
+		for i, r := range roles {
+			ids[i] = strconv.FormatUint(r, 10)
+		}
+		a.Meta[MetaActorRoleIDs] = ids
+	}
 
 	// the user really acting when the actor is being impersonated
 	if impersonatorID := auth.GetImpersonatorIDFromContext(ctx); impersonatorID != 0 {

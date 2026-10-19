@@ -50,6 +50,30 @@ var Action = &dal.Model{
 		},
 
 		&dal.Attribute{
+			Ident: "AgentID",
+			Type: &dal.TypeID{HasDefault: true,
+				DefaultValue: 0,
+			},
+			Store: &dal.CodecAlias{Ident: "rel_agent"},
+		},
+
+		&dal.Attribute{
+			Ident: "AuthClientID",
+			Type: &dal.TypeID{HasDefault: true,
+				DefaultValue: 0,
+			},
+			Store: &dal.CodecAlias{Ident: "rel_auth_client"},
+		},
+
+		&dal.Attribute{
+			Ident: "InvokerID",
+			Type: &dal.TypeID{HasDefault: true,
+				DefaultValue: 0,
+			},
+			Store: &dal.CodecAlias{Ident: "rel_invoker"},
+		},
+
+		&dal.Attribute{
 			Ident: "RequestOrigin",
 			Type:  &dal.TypeText{Length: 32},
 			Store: &dal.CodecAlias{Ident: "request_origin"},

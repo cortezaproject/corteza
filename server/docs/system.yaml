@@ -154,6 +154,22 @@ paths:
                   description: Filter by the trace an event belongs to
                   schema:
                     type: string
+                - name: agentID
+                  in: query
+                  required: false
+                  description: Filter by the agent that acted
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: authClientID
+                  in: query
+                  required: false
+                  description: Filter by the auth client the actor used
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
                 - name: limit
                   in: query
                   required: false

@@ -258,6 +258,27 @@ resources: { [key=_]: {"handle": key, "component": "system", "platform": "cortez
 					ident: "actorID"
 					dal: { type: "Ref", refModelResType: "corteza::system:user" }
 				}
+				agent_id: {
+					ident: "agentID"
+					expIdent: "AgentID"
+					goType: "uint64"
+					storeIdent: "rel_agent"
+					dal: { type: "ID", default: 0 }
+				}
+				auth_client_id: {
+					ident: "authClientID"
+					expIdent: "AuthClientID"
+					goType: "uint64"
+					storeIdent: "rel_auth_client"
+					dal: { type: "ID", default: 0 }
+				}
+				invoker_id: {
+					ident: "invokerID"
+					expIdent: "InvokerID"
+					goType: "uint64"
+					storeIdent: "rel_invoker"
+					dal: { type: "ID", default: 0 }
+				}
 				request_origin: {
 					dal: { type: "Text", length: 32 }
 				}
@@ -348,6 +369,8 @@ resources: { [key=_]: {"handle": key, "component": "system", "platform": "cortez
 				actor_id: { goType: "[]uint64", ident: "actorID" }
 				origin: { storeIdent: "request_origin" }
 				trace_id: { ident: "traceID" }
+				agent_id: { goType: "uint64", ident: "agentID", storeIdent: "rel_agent" }
+				auth_client_id: { goType: "uint64", ident: "authClientID", storeIdent: "rel_auth_client" }
 				resource: {}
 				tenant_id: schema.TenantFilterField
 				project_id: schema.ProjectFilterField
@@ -358,7 +381,7 @@ resources: { [key=_]: {"handle": key, "component": "system", "platform": "cortez
 				limit: { goType: "uint" }
 			}
 
-			byValue: ["action", "resource", "origin", "trace_id", "actor_id", "tenant_id", "project_id", "root_project_id", "resource_project_id", "resource_revision_id" ]
+			byValue: ["action", "resource", "origin", "trace_id", "agent_id", "auth_client_id", "actor_id", "tenant_id", "project_id", "root_project_id", "resource_project_id", "resource_revision_id" ]
 		}
 
 		store: {

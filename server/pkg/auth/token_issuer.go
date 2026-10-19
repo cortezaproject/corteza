@@ -245,8 +245,9 @@ func IdentityFromToken(token jwt.Token) *identity {
 	}
 
 	var (
-		roles, _ = token.Get("roles")
-		act, _   = token.Get("act")
+		roles, _    = token.Get("roles")
+		act, _      = token.Get("act")
+		clientID, _ = token.Get("clientID")
 
 		i = Authenticated(
 			cast.ToUint64(token.Subject()),
@@ -257,6 +258,8 @@ func IdentityFromToken(token jwt.Token) *identity {
 	if act, ok := act.(map[string]interface{}); ok {
 		i.impersonatorID = cast.ToUint64(act["sub"])
 	}
+
+	i.clientID = cast.ToUint64(clientID)
 
 	return i
 }

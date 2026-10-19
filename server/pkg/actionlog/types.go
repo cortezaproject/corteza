@@ -93,6 +93,9 @@ func (s OldState) Value() (driver.Value, error) {
 // actor was being impersonated
 const MetaImpersonatorID = "impersonatorID"
 
+// MetaActorRoleIDs is the meta key holding the roles the actor acted with
+const MetaActorRoleIDs = "actorRoleIDs"
+
 type (
 	// Any additional data
 	// that can be packed with the raised audit event
@@ -128,6 +131,18 @@ type (
 
 		// ID of the user (if not anonymous)
 		ActorID uint64 `json:"actorID,string"`
+
+		// AgentID is the agent acting on the actor's behalf, 0 when the actor
+		// acted directly.
+		AgentID uint64 `json:"agentID,string"`
+
+		// AuthClientID is the auth client whose token the actor used (the web
+		// app, an MCP client, a script), 0 when the action came without one.
+		AuthClientID uint64 `json:"authClientID,string"`
+
+		// InvokerID is who started the work the actor did, when that is not
+		// the actor: the user whose change ran an automation as its run-as user.
+		InvokerID uint64 `json:"invokerID,string"`
 
 		// Resource
 		Resource string `json:"resource"`
@@ -183,6 +198,8 @@ type (
 		ActorID       []string `json:"actorID"`
 		Origin        string   `json:"origin"`
 		TraceID       string   `json:"traceID"`
+		AgentID       uint64   `json:"agentID,string"`
+		AuthClientID  uint64   `json:"authClientID,string"`
 		Resource      string   `json:"resource"`
 		TenantID      uint64   `json:"tenantID,string"`
 		ProjectID     uint64   `json:"projectID,string"`

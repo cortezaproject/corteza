@@ -6,6 +6,7 @@ import (
 
 type (
 	identityCtxKey struct{}
+	invokerCtxKey  struct{}
 )
 
 func SetIdentityToContext(ctx context.Context, identity Identifiable) context.Context {
@@ -46,6 +47,35 @@ func GetAgentIDFromContext(ctx context.Context) uint64 {
 func GetImpersonatorIDFromContext(ctx context.Context) uint64 {
 	if ii, ok := GetIdentityFromContext(ctx).(ImpersonatorIdentifiable); ok {
 		return ii.ImpersonatorID()
+	}
+
+	return 0
+}
+
+// GetClientIDFromContext returns the auth client the context identity's token
+// was issued to, or 0 when the identity did not come from a token.
+func GetClientIDFromContext(ctx context.Context) uint64 {
+	if ci, ok := GetIdentityFromContext(ctx).(ClientIdentifiable); ok {
+		return ci.ClientID()
+	}
+
+	return 0
+}
+
+// SetInvokerToContext records who started the work ctx runs, when it runs
+// under another identity (an automation's run-as user).
+func SetInvokerToContext(ctx context.Context, invoker Identifiable) context.Context {
+	if invoker == nil {
+		return ctx
+	}
+	return context.WithValue(ctx, invokerCtxKey{}, invoker)
+}
+
+// GetInvokerIDFromContext returns who started the work ctx runs, or 0 when
+// no invoker was set.
+func GetInvokerIDFromContext(ctx context.Context) uint64 {
+	if i := GetIdentityFromContextWithKey(ctx, invokerCtxKey{}); i != nil {
+		return i.Identity()
 	}
 
 	return 0

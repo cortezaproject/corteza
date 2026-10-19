@@ -508,6 +508,7 @@ func (svc *session) newExecSession(ctx context.Context, s *spawn) *wfexec.Sessio
 	// Encode invoker into execution context
 	// invoker is used
 	execCtx = context.WithValue(execCtx, workflowInvokerCtxKey{}, s.invoker)
+	execCtx = auth.SetInvokerToContext(execCtx, s.invoker)
 
 	if s.cache != nil {
 		execCtx = ctxcache.With(execCtx, s.cache)
