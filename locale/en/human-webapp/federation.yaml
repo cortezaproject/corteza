@@ -57,6 +57,7 @@ nodes:
       name: Name
       status: Status
       tags: ''
+    description: Other Human servers this one is paired with, sharing data between them through federation.
     filter:
       query:
         placeholder: Search for nodes

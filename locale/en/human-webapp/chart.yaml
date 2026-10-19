@@ -491,6 +491,7 @@ list:
     handle: Handle
     name: Name
   delete: Delete this chart?
+  description: Charts built on this namespace's records, grouping a module's data and adding it up into figures you can place on any page.
 name: Chart name
 navigation:
   chart: Charts

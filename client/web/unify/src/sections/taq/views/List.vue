@@ -5,6 +5,9 @@
 
   <CViewContainer>
     <CResourceList
+      icon="pi pi-bolt"
+      :title="$t('list.title')"
+      :description="$t('list.description')"
       ref="resourceListRef"
       primary-key="automationID"
       :fields="listFields"

@@ -23,6 +23,9 @@
       </Message>
 
       <CResourceList
+        icon="pi pi-file-edit"
+        :title="$t('automation.scripts.list.title')"
+        :description="$t('automation.scripts.list.description')"
         primary-key="name"
         :fields="fields"
         :items="paged"

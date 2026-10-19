@@ -292,6 +292,7 @@ list:
     status: Status
   create: Create agent
   delete: Are you sure you want to delete this agent?
+  description: AI agents people can chat with right inside Human, from the ones built in to the ones you create.
   searchPlaceholder: Search for agents
   status:
     active: Active

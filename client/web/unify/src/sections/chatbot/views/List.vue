@@ -5,6 +5,9 @@
 
   <CViewContainer>
     <CResourceList
+      icon="pi pi-comments"
+      :title="$t('chatbot.list.title')"
+      :description="$t('chatbot.list.description')"
       ref="resourceListRef"
       primary-key="chatbotID"
       :fields="fields"

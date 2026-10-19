@@ -6,6 +6,7 @@ columns:
   enabled: Enabled
   name: Name
 delete: Delete
+description: Trigger Action Queries (TAQs), automations that react the moment something happens and carry out their steps on their own.
 dialog:
   create:
     createError: Failed to create TAQ. Please try again.

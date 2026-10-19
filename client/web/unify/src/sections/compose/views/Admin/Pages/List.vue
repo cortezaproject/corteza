@@ -6,6 +6,11 @@
   <CViewContainer class="flex flex-col">
     <Card class="flex-1 overflow-auto min-w-0 w-full" :pt="{ body: { class: 'p-0' } }">
       <template #header>
+        <CResourceListHeading
+          icon="pi pi-objects-column"
+          :title="$t('page.navigation.page')"
+          :description="$t('page.list.description')"
+        />
         <!-- Header: Create + permissions on the left, search on the right -->
         <div class="flex items-center justify-between gap-3 p-3 border-b">
           <div class="flex items-center gap-2">
@@ -141,7 +146,13 @@ import PageTreeDragLayer from './PageTreeDragLayer.vue'
 import PageTreeHidden from './PageTreeHidden.vue'
 import { findNode, splitHidden, usePageTreeDrag } from './usePageTreeDrag'
 
-const { CInputSearch, CPermissionsButton, CRouterLinkButton, CViewContainer } = components
+const {
+  CInputSearch,
+  CPermissionsButton,
+  CResourceListHeading,
+  CRouterLinkButton,
+  CViewContainer,
+} = components
 const { t } = useI18n()
 const router = useRouter()
 const $toast = inject('$toast')

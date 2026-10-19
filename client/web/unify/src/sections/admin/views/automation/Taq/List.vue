@@ -5,6 +5,9 @@
 
   <CViewContainer>
     <CResourceList
+      icon="pi pi-microchip-ai"
+      :title="$t('automation.taq.list.title')"
+      :description="$t('automation.taq.list.description')"
       ref="resourceListRef"
       primary-key="automationID"
       :fields="fields"

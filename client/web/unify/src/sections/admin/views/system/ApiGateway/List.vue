@@ -41,6 +41,9 @@
       </div>
     </CEditorSection>
     <CResourceList
+      icon="pi pi-sliders-h"
+      :title="$t('system.apigw.list.title')"
+      :description="$t('system.apigw.list.description')"
       ref="resourceListRef"
       primary-key="routeID"
       :fields="fields"

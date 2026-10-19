@@ -5,6 +5,9 @@
 
   <CViewContainer>
     <CResourceList
+      icon="pi pi-android"
+      :title="$t('agent.list.title')"
+      :description="$t('agent.list.description')"
       ref="resourceListRef"
       primary-key="agentID"
       :fields="agentFields"

@@ -5,6 +5,9 @@
 
   <CViewContainer>
     <CResourceList
+      icon="pi pi-database"
+      :title="$t('module.navigation.module')"
+      :description="$t('module.list.description')"
       ref="resourceListRef"
       primary-key="moduleID"
       :fields="moduleFields"

@@ -15,6 +15,7 @@ actionlog:
       project: Project
       when: When
       who: Who
+    description: The audit trail of Human, recording who did what, to which resource and when.
     details:
       actor: User
       actorIPAddr: IP address
@@ -173,6 +174,7 @@ apigw:
       method: Method
       state: State
     delete: Delete
+    description: Custom HTTP endpoints Human answers on, each running incoming requests through its own chain of filters.
     export: Export
     filterForm:
       handle:
@@ -241,12 +243,14 @@ apigw:
       request: Request
       response: Response
       title: Request Details
+    intro: Every request the integration gateway has recorded, grouped by route, with how many came in, how large they were and how long they took.
     label: Profiler
     purge:
       all: Purge requests for all routes
       this: Purge requests for this route
     purgeAll: Purge all
     refreshingIn: Refreshing in {seconds}s
+    routeIntro: Each request recorded on this route, with its status, its timing and the request and response themselves.
     title: Integration Gateway Profiler
   settings:
     description: Whether the integration gateway profiler records requests, and whether the proxy follows redirects.
@@ -343,6 +347,7 @@ applications:
       opensAt: Path
       state: State
     delete: Delete
+    description: The apps people launch from the app selector, whether a section of Human, a link elsewhere or a custom app built right here.
     export: Export
     filterForm:
       query:
@@ -464,6 +469,7 @@ authclients:
     default: Default
     defaultHint: The client the Human web applications sign in through, named in the server configuration; it cannot be disabled.
     delete: Delete
+    description: OAuth2 clients that let other applications sign people in with Human, or let machines call Human's API on their own.
     filterForm:
       query:
         label: Filter clients list
@@ -516,6 +522,7 @@ code-snippets:
     columns:
       name: Name
       status: Status
+    description: Scripts added to every page of the application, ideal for analytics, chat widgets and other third-party tools, loaded in the order shown.
     empty: No code snippets yet
     new: New Code Snippet
     order: Pages load the snippets in this order; drag a row to change it.
@@ -708,6 +715,7 @@ connections:
     createLabel: New Connection
     customTitle: Custom connectors
     deleteConfirm: Delete this custom connector?
+    description: The outside services your automations can talk to, from ready-made connectors in the library to custom ones you define yourself.
     filterForm:
       deleted:
         label: Deleted connections
@@ -858,6 +866,7 @@ data-sources:
       name: Name
       ownership: Ownership
     delete: Delete
+    description: The databases your records live in, with where each one is hosted and who is responsible for it.
     filterForm:
       query:
         placeholder: Search for data sources
@@ -967,6 +976,7 @@ labels:
       name: Name
       resources: Resources
     createLabel: New Label
+    description: Labels that tie namespaces, agents and TAQs together into projects, with how many resources carry each one.
     filterForm:
       query:
         placeholder: Search for labels
@@ -1014,6 +1024,7 @@ llmProviders:
       model: Default model
       provider: Provider
       status: Status
+    description: The AI model providers your agents run on, such as OpenAI, Anthropic or Mistral, each with its connection status.
     filterForm:
       deleted:
         label: Deleted providers
@@ -1095,6 +1106,7 @@ queues:
       queue: Queue
       state: State
     delete: Delete
+    description: Messaging queues that carry messages from your workflows to the consumers that process them.
     export: Export
     filterForm:
       handle:
@@ -1160,6 +1172,7 @@ roles:
       name: Name
       state: State
     delete: Delete
+    description: Roles decide what people can do in Human, whether through direct membership, a contextual rule that applies when it matches, or the system roles built in.
     filterForm:
       query:
         label: Filter roles list
@@ -1536,6 +1549,7 @@ templates:
       state: State
       type: Type
     delete: Delete
+    description: Reusable HTML, plain-text and PDF templates Human uses to produce documents and messages, including the shared headers and footers inside them.
     export: Export
     filterForm:
       handle:
@@ -1637,6 +1651,7 @@ user-groups:
         short: Name
       reportsTo: Reports to
     delete: Delete
+    description: Groups that organise users into a hierarchy and give every member the roles the group carries.
     export: Export
     filterForm:
       query:
@@ -1777,7 +1792,7 @@ users:
       name: Name
       userGroup: User group
     delete: Delete
-    description: Every account that can sign in, people and system users alike. Open a user to change their details, roles and sign-in security.
+    description: Everyone who can sign in to Human, from the people on your team to the system accounts that work behind the scenes.
     export: Export
     filterForm:
       query:

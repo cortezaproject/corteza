@@ -5,6 +5,9 @@
 
   <CViewContainer>
     <CResourceList
+      icon="pi pi-th-large"
+      :title="$t('system.applications.list.title')"
+      :description="$t('system.applications.list.description')"
       ref="resourceListRef"
       primary-key="applicationID"
       :fields="fields"

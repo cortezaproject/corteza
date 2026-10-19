@@ -5,6 +5,9 @@
 
   <CViewContainer>
     <CResourceList
+      icon="pi pi-sitemap"
+      :title="$t('federation.nodes.list.title')"
+      :description="$t('federation.nodes.list.description')"
       ref="resourceListRef"
       primary-key="nodeID"
       :fields="fields"

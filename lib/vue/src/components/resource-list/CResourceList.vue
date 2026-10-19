@@ -14,35 +14,7 @@
     }"
   >
     <template v-if="title || $slots.header || $slots.filter || !hideSearch" #header>
-      <!-- Same shape as a project pane header -->
-      <header
-        v-if="title"
-        class="flex items-center gap-3 p-3 border-b"
-        data-test-id="resource-list-intro"
-      >
-        <span
-          v-if="icon"
-          class="w-10 h-10 rounded-lg grid place-items-center shrink-0 text-lg bg-emphasis text-muted-color"
-          data-list-part="icon"
-        >
-          <i :class="icon" />
-        </span>
-        <div class="flex-1 min-w-0">
-          <h2
-            class="text-lg font-semibold leading-tight text-color whitespace-normal break-words"
-            data-list-part="title"
-          >
-            {{ title }}
-          </h2>
-          <p
-            v-if="description"
-            class="text-sm text-muted-color mt-0.5 whitespace-normal break-words"
-            data-list-part="description"
-          >
-            {{ description }}
-          </p>
-        </div>
-      </header>
+      <CResourceListHeading v-if="title" :icon="icon" :title="title" :description="description" />
       <div
         v-if="$slots.header || $slots.filter || !hideSearch"
         class="flex flex-wrap items-center justify-between gap-3 p-3 w-full"
@@ -286,6 +258,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CInputSearch from '../input/CInputSearch.vue'
 import CPager from './CPager.vue'
+import CResourceListHeading from './CResourceListHeading.vue'
 import { CHANGED_AT_KEY, changedAtTitle, resourceState } from '../../composables/useChangedAt'
 import { statusFilter, statusOf } from '../../composables/useResourceStatus'
 import { useTableBusy } from '../../composables/useTableBusy'

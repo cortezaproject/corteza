@@ -5,6 +5,9 @@
 
   <CViewContainer>
     <CResourceList
+      icon="pi pi-chart-line"
+      :title="`${$t('system.apigw.profiler.title')} — ${decodedRoute}`"
+      :description="$t('system.apigw.profiler.routeIntro')"
       primary-key="hitID"
       :fields="hitFields"
       :items="items"

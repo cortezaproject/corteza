@@ -66,6 +66,9 @@
 
     <div class="flex-1 min-h-0">
       <CResourceList
+        icon="pi pi-database"
+        :title="$t('system.data-sources.list.title')"
+        :description="$t('system.data-sources.list.description')"
         ref="resourceListRef"
         primary-key="connectionID"
         :fields="fields"

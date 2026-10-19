@@ -5,6 +5,7 @@ scripts:
       kind: Where it runs
       name: Script
       triggers: Triggers and security
+    description: Scripted automations deployed to this server, with the events that fire them and the rules on who may run them. They are written and deployed outside Human, so this view is read-only.
     extensionNone: Outside any extension
     filterForm:
       extension:
@@ -77,6 +78,7 @@ sessions:
       startedBy: Started by
       status: Status
       trigger: Trigger
+    description: A record of every automation run, TAQs and workflows alike, with what started it, who ran it, how it ended and how long it took.
     filter:
       anyAutomation: Any TAQ or workflow
     kind:
@@ -137,6 +139,7 @@ taq:
       name: Name
       runsAs: Runs as
       startsOn: Starts on
+    description: Trigger Action Queries (TAQs), automations that react the moment something happens and carry out their steps on their own.
     filterForm:
       query:
         placeholder: Search for TAQs
@@ -183,6 +186,7 @@ workflows:
       startsOn: Starts on
       state: State
     delete: Delete
+    description: Visual automations built as a flow of steps, started by the triggers you set and run as the user you choose.
     export: Export
     filterForm:
       query:

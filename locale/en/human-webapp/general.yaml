@@ -378,5 +378,6 @@ webcam:
   tooltip: Open webcam to capture photo
 without: Without
 workflow:
+  description: Visual automations you build step by step on a canvas, each switched on or off as you need it.
   searchPlaceholder: Search for workflows
 workflow-list: List of Workflows

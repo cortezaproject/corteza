@@ -13,6 +13,9 @@
     >
       <template #content>
         <CResourceList
+          icon="pi pi-play"
+          :title="$t('automation.sessions.list.title')"
+          :description="$t('automation.sessions.list.description')"
           primary-key="runID"
           :fields="fields"
           :items="items"

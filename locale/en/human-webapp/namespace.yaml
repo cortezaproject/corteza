@@ -50,6 +50,7 @@ manage:
     confirm: Are you sure you want to delete this namespace?
     error: Failed to delete namespace
     success: Namespace deleted successfully
+  description: Self-contained spaces for your applications, each holding its own modules, records, pages and charts.
   disabled: Disabled
   list-view: Back to namespace list
   table:

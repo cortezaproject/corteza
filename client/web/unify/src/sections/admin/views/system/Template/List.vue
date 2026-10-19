@@ -5,6 +5,9 @@
 
   <CViewContainer>
     <CResourceList
+      icon="pi pi-file"
+      :title="$t('system.templates.list.title')"
+      :description="$t('system.templates.list.description')"
       ref="resourceListRef"
       primary-key="templateID"
       :fields="fields"

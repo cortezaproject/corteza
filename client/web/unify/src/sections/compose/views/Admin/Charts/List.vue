@@ -5,6 +5,9 @@
 
   <CViewContainer>
     <CResourceList
+      icon="pi pi-chart-bar"
+      :title="$t('chart.navigation.chart')"
+      :description="$t('chart.list.description')"
       ref="resourceListRef"
       primary-key="chartID"
       :fields="chartFields"

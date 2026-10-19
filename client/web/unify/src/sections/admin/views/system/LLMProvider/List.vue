@@ -5,6 +5,9 @@
 
   <CViewContainer>
     <CResourceList
+      icon="pi pi-sparkles"
+      :title="$t('system.llmProviders.list.title')"
+      :description="$t('system.llmProviders.list.description')"
       ref="resourceListRef"
       primary-key="llmProviderID"
       :fields="fields"

@@ -5,6 +5,9 @@
 
   <CViewContainer>
     <CResourceList
+      icon="pi pi-share-alt"
+      :title="$t('automation.workflows.list.title')"
+      :description="$t('automation.workflows.list.description')"
       ref="resourceListRef"
       primary-key="workflowID"
       :fields="fields"

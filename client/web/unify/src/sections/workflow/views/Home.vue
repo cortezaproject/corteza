@@ -5,6 +5,9 @@
 
   <CViewContainer>
     <CResourceList
+      icon="pi pi-sitemap"
+      :title="$t('general.workflow-list')"
+      :description="$t('general.workflow.description')"
       ref="resourceListRef"
       primary-key="workflowID"
       :fields="workflowFields"

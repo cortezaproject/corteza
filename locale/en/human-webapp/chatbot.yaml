@@ -264,6 +264,7 @@ list:
     name: Name
   create: Create chatbot
   delete: Are you sure you want to delete this chatbot?
+  description: Chat widgets for your websites that guide visitors through a journey of steps, with an AI agent answering along the way.
   duplicateNameSuffix: '{name} (Copy)'
   enabled:
     'off': Disabled

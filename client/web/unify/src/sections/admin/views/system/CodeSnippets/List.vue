@@ -5,6 +5,9 @@
 
   <CViewContainer>
     <CResourceList
+      icon="pi pi-code"
+      :title="$t('system.code-snippets.list.title')"
+      :description="$t('system.code-snippets.list.description')"
       primary-key="id"
       :fields="fields"
       :items="visible"

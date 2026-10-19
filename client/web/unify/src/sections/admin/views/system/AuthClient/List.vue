@@ -5,6 +5,9 @@
 
   <CViewContainer>
     <CResourceList
+      icon="pi pi-key"
+      :title="$t('system.authclients.list.title')"
+      :description="$t('system.authclients.list.description')"
       ref="resourceListRef"
       primary-key="authClientID"
       :fields="fields"

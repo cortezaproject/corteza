@@ -87,6 +87,7 @@ list:
   deleteKeepSubPages: Delete, and move its sub-pages up a level
   deleteWithSubPages: Delete, together with all of its sub-pages
   deleteWithSubPagesConfirm: Are you sure you want to delete this page and every page nested beneath it?
+  description: The pages people browse in this namespace, arranged into the menu they see, along with the hidden pages kept out of it.
   dragToMove: Drag to move this page
   dropToHide: Drop a page here to take it out of the navigation; drag one into the tree above to put it back
   hiddenPages: Hidden pages

@@ -8,63 +8,64 @@
       v-if="viewMode === 'cards'"
       class="h-full w-full max-w-7xl mx-auto flex flex-col min-w-0 overflow-hidden gap-4"
     >
-      <Card
-        :pt="{
-          body: { class: 'p-3' },
-          content: { class: 'flex flex-wrap items-center justify-between gap-3' },
-        }"
-        class="shrink-0"
-      >
+      <Card :pt="{ body: { class: 'p-0' } }" class="shrink-0 overflow-hidden">
         <template #content>
-          <div class="flex-1 min-w-0 flex items-center gap-2">
-            <CRouterLinkButton
-              v-if="governedOnly && canCreateProject"
-              :to="{ name: 'project.list' }"
-              :label="$t('namespace.manage.toolbar.buttons.new-project')"
-              icon="pi pi-plus"
-              size="small"
-              data-test-id="namespace-new-project"
-            />
-            <template v-else-if="!governedOnly">
+          <CResourceListHeading
+            icon="pi pi-th-large"
+            :title="$t('namespace.title')"
+            :description="$t('namespace.manage.description')"
+          />
+          <div class="p-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex-1 min-w-0 flex items-center gap-2">
               <CRouterLinkButton
-                v-if="canCreate"
-                :to="{ name: 'namespace.create' }"
-                :label="$t('namespace.manage.toolbar.buttons.create')"
+                v-if="governedOnly && canCreateProject"
+                :to="{ name: 'project.list' }"
+                :label="$t('namespace.manage.toolbar.buttons.new-project')"
                 icon="pi pi-plus"
                 size="small"
+                data-test-id="namespace-new-project"
               />
-              <NamespaceImporter v-if="canCreate" @imported="onImported" @failed="onFailed" />
-            </template>
-            <CPermissionsButton
-              v-if="canGrant"
-              v-tooltip.bottom="$t('general.label.permissions')"
-              resource="corteza::compose:namespace/*"
-            />
-          </div>
-          <div class="flex-1 flex items-center justify-end gap-2">
-            <ScopeSegment
-              :model-value="viewMode"
-              :options="viewModeOptions"
-              test-id="namespace-view"
-              @update:model-value="viewMode = $event"
-            />
-            <Divider layout="vertical" class="!mx-1 !my-0 h-6" />
-            <Button
-              :label="$t('general.filter.label')"
-              icon="pi pi-filter"
-              severity="secondary"
-              size="small"
-              outlined
-              :badge="filterBadge"
-              data-test-id="namespace-filter"
-              @click="toggleFilterMenu"
-            />
-            <CInputSearch
-              v-model="query"
-              :placeholder="$t('namespace.searchPlaceholder')"
-              size="small"
-              class="flex-1 min-w-0 max-w-xl"
-            />
+              <template v-else-if="!governedOnly">
+                <CRouterLinkButton
+                  v-if="canCreate"
+                  :to="{ name: 'namespace.create' }"
+                  :label="$t('namespace.manage.toolbar.buttons.create')"
+                  icon="pi pi-plus"
+                  size="small"
+                />
+                <NamespaceImporter v-if="canCreate" @imported="onImported" @failed="onFailed" />
+              </template>
+              <CPermissionsButton
+                v-if="canGrant"
+                v-tooltip.bottom="$t('general.label.permissions')"
+                resource="corteza::compose:namespace/*"
+              />
+            </div>
+            <div class="flex-1 flex items-center justify-end gap-2">
+              <ScopeSegment
+                :model-value="viewMode"
+                :options="viewModeOptions"
+                test-id="namespace-view"
+                @update:model-value="viewMode = $event"
+              />
+              <Divider layout="vertical" class="!mx-1 !my-0 h-6" />
+              <Button
+                :label="$t('general.filter.label')"
+                icon="pi pi-filter"
+                severity="secondary"
+                size="small"
+                outlined
+                :badge="filterBadge"
+                data-test-id="namespace-filter"
+                @click="toggleFilterMenu"
+              />
+              <CInputSearch
+                v-model="query"
+                :placeholder="$t('namespace.searchPlaceholder')"
+                size="small"
+                class="flex-1 min-w-0 max-w-xl"
+              />
+            </div>
           </div>
         </template>
       </Card>
@@ -153,6 +154,9 @@
     </div>
 
     <CResourceList
+      icon="pi pi-th-large"
+      :title="$t('namespace.title')"
+      :description="$t('namespace.manage.description')"
       v-else
       primary-key="namespaceID"
       :fields="namespaceFields"
@@ -320,6 +324,7 @@ const {
   CPermissionsButton,
   CPill,
   CResourceList,
+  CResourceListHeading,
   CResourceStatusFilter,
   CRouterLinkButton,
   CViewContainer,

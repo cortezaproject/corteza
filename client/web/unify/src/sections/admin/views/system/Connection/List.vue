@@ -5,6 +5,9 @@
 
   <CViewContainer>
     <CResourceList
+      icon="pi pi-link"
+      :title="$t('system.connections.list.title')"
+      :description="$t('system.connections.list.description')"
       v-if="viewMode === 'list'"
       primary-key="connectionID"
       :fields="listFields"
@@ -67,16 +70,23 @@
       </template>
     </CResourceList>
     <div v-else class="h-full w-full flex flex-col min-w-0 overflow-hidden gap-4">
-      <Card :pt="{ body: { class: 'p-3' } }" class="shrink-0">
+      <Card :pt="{ body: { class: 'p-0' } }" class="shrink-0 overflow-hidden">
         <template #content>
-          <ConnectorListToolbar
-            v-model:view-mode="viewMode"
-            v-model:search="search"
-            :active-filters="activeFilters"
-            :can-create="canCreate"
-            :can-grant="canGrant"
-            @filter="filterMenu.toggle($event)"
+          <CResourceListHeading
+            icon="pi pi-link"
+            :title="$t('system.connections.list.title')"
+            :description="$t('system.connections.list.description')"
           />
+          <div class="p-3">
+            <ConnectorListToolbar
+              v-model:view-mode="viewMode"
+              v-model:search="search"
+              :active-filters="activeFilters"
+              :can-create="canCreate"
+              :can-grant="canGrant"
+              @filter="filterMenu.toggle($event)"
+            />
+          </div>
         </template>
       </Card>
 
@@ -276,8 +286,16 @@ import { connectorProvider, connectorTags } from '../../../../project/config/con
 import { CARD_COLUMNS, CARD_MIN_WIDTH } from '../../../../project/config/projects'
 import { relativeTime } from '../../../../project/utils/time'
 
-const { CCard, CCardGrid, CInputDelete, CPill, CResourceList, CTypeChip, CViewContainer } =
-  components
+const {
+  CCard,
+  CCardGrid,
+  CInputDelete,
+  CPill,
+  CResourceList,
+  CResourceListHeading,
+  CTypeChip,
+  CViewContainer,
+} = components
 
 const router = useRouter()
 const { t, te, locale } = useI18n()

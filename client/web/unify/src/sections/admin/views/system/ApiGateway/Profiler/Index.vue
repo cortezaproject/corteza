@@ -5,6 +5,9 @@
 
   <CViewContainer>
     <CResourceList
+      icon="pi pi-chart-line"
+      :title="$t('system.apigw.profiler.title')"
+      :description="$t('system.apigw.profiler.intro')"
       primary-key="path"
       :fields="profilerFields"
       :items="items"

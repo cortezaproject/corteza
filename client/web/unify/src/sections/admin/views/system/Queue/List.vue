@@ -5,6 +5,9 @@
 
   <CViewContainer>
     <CResourceList
+      icon="pi pi-inbox"
+      :title="$t('system.queues.list.title')"
+      :description="$t('system.queues.list.description')"
       ref="resourceListRef"
       primary-key="queueID"
       :fields="fields"

@@ -5,6 +5,9 @@
 
   <CViewContainer>
     <CResourceList
+      icon="pi pi-id-card"
+      :title="$t('system.roles.list.title')"
+      :description="$t('system.roles.list.description')"
       ref="resourceListRef"
       primary-key="roleID"
       :fields="roleListFields"
