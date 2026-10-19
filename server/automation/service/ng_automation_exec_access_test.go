@@ -87,7 +87,7 @@ func TestNgAutomation_ExecTriggeredSkipsAccess(t *testing.T) {
 	require.Equal(t, "disabled", execRefusal(err), "%v", err)
 }
 
-// A triggered run is logged against the TAQ it ran.
+// A triggered run is logged against the TAQ it ran, and the TAQ's project.
 func TestNgAutomation_ExecTriggeredIsLoggedOnItsTAQ(t *testing.T) {
 	h := newTAQProjectHarness(t)
 	p := h.project(t, systemTypes.ProjectStatusDraft)
@@ -100,8 +100,9 @@ func TestNgAutomation_ExecTriggeredIsLoggedOnItsTAQ(t *testing.T) {
 
 	require.Len(t, log.recorded, 1)
 	id := strconv.FormatUint(a.ID, 10)
-	require.Contains(t, log.recorded[0].Description, id)
+	require.Contains(t, log.recorded[0].Description, "triggered", "named by its handle")
 	require.Contains(t, log.recorded[0].Resource, id)
+	require.Equal(t, p.ID, log.recorded[0].ResourceProjectID)
 }
 
 type recordingActionlog struct{ recorded []*actionlog.Action }

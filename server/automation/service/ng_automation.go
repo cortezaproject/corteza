@@ -330,7 +330,7 @@ func (svc *ngAutomation) ExecTriggered(ctx context.Context, automationID uint64,
 			return err
 		}
 
-		out, err = svc.execAndWait(aProps.begin(ctx), automationID, p, false)
+		out, err = svc.execAndWait(aProps.begin(ctx), aProps, automationID, p, false)
 		return err
 	}()
 
@@ -355,6 +355,8 @@ func (svc *ngAutomation) onExec(ctx context.Context, props *ngAutomationActionPr
 	if loadErr != nil {
 		return id.Zero(), loadErr
 	}
+
+	props.setNgAutomation(atm)
 
 	if err = svc.canRun(ctx, atm); err != nil {
 		return id.Zero(), err
@@ -397,15 +399,17 @@ func (svc *ngAutomation) onExec(ctx context.Context, props *ngAutomationActionPr
 }
 
 func (svc *ngAutomation) onExecAndWait(ctx context.Context, props *ngAutomationActionProps, automationID uint64, p types.NgAutomationExecParams) (out *execTypes.ExecutionResult, err error) {
-	return svc.execAndWait(props.begin(ctx), automationID, p, true)
+	return svc.execAndWait(props.begin(ctx), props, automationID, p, true)
 }
 
-func (svc *ngAutomation) execAndWait(ctx context.Context, automationID uint64, p types.NgAutomationExecParams, checkAccess bool) (out *execTypes.ExecutionResult, err error) {
+func (svc *ngAutomation) execAndWait(ctx context.Context, props *ngAutomationActionProps, automationID uint64, p types.NgAutomationExecParams, checkAccess bool) (out *execTypes.ExecutionResult, err error) {
 	entryPoint := p.EntryPoint
 	atm, loadErr := loadNgAutomation(ctx, svc.store, automationID)
 	if loadErr != nil {
 		return nil, loadErr
 	}
+
+	props.setNgAutomation(atm)
 
 	if checkAccess {
 		if err = svc.canRun(ctx, atm); err != nil {
