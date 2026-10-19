@@ -46,8 +46,9 @@ type (
 		props *notificationActionProps
 	}
 
-	notificationLogMetaKey   struct{}
-	notificationPropsMetaKey struct{}
+	notificationLogMetaKey      struct{}
+	notificationPropsMetaKey    struct{}
+	notificationSeverityMetaKey struct{}
 )
 
 var (
@@ -301,8 +302,9 @@ func NotificationErrGeneric(mm ...*notificationActionProps) *errors.Error {
 		errors.Meta("resource", "compose:notification"),
 
 		// action log entry; no formatting, it will be applied inside recordAction fn.
-		errors.Meta(notificationLogMetaKey{}, "{err}"),
+		errors.Meta(notificationLogMetaKey{}, "{{err}}"),
 		errors.Meta(notificationPropsMetaKey{}, p),
+		errors.Meta(notificationSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -335,6 +337,7 @@ func NotificationErrFailedToLoadUser(mm ...*notificationActionProps) *errors.Err
 		errors.Meta("resource", "compose:notification"),
 
 		errors.Meta(notificationPropsMetaKey{}, p),
+		errors.Meta(notificationSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -367,6 +370,7 @@ func NotificationErrInvalidReceipientFormat(mm ...*notificationActionProps) *err
 		errors.Meta("resource", "compose:notification"),
 
 		errors.Meta(notificationPropsMetaKey{}, p),
+		errors.Meta(notificationSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -401,6 +405,7 @@ func NotificationErrNotAllowedToSend(mm ...*notificationActionProps) *errors.Err
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(notificationLogMetaKey{}, "failed to send email notification; insufficient permissions"),
 		errors.Meta(notificationPropsMetaKey{}, p),
+		errors.Meta(notificationSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -433,6 +438,7 @@ func NotificationErrNoRecipients(mm ...*notificationActionProps) *errors.Error {
 		errors.Meta("resource", "compose:notification"),
 
 		errors.Meta(notificationPropsMetaKey{}, p),
+		errors.Meta(notificationSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -465,6 +471,7 @@ func NotificationErrFailedToDownloadAttachment(mm ...*notificationActionProps) *
 		errors.Meta("resource", "compose:notification"),
 
 		errors.Meta(notificationPropsMetaKey{}, p),
+		errors.Meta(notificationSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -508,14 +515,21 @@ func (svc notification) recordAction(ctx context.Context, props *notificationAct
 
 	// Extracting error information and recording it as action
 	a.Error = err.Error()
+	a.Severity = actionlog.Error
+	// the action's own message describes it succeeding
+	a.Description = "failed: " + a.Description
 
 	switch c := err.(type) {
 	case *errors.Error:
 		m := c.Meta()
 
 		a.Error = err.Error()
-		a.Severity = actionlog.Severity(m.AsInt("severity"))
-		a.Description = props.Format(m.AsString(notificationLogMetaKey{}), err)
+		if s, ok := m[notificationSeverityMetaKey{}].(actionlog.Severity); ok {
+			a.Severity = s
+		}
+		if log := m.AsString(notificationLogMetaKey{}); log != "" {
+			a.Description = props.Format(log, err)
+		}
 
 		if p, has := m[notificationPropsMetaKey{}]; has {
 			a.Meta = p.(*notificationActionProps).Serialize()

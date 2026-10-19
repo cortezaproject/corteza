@@ -45,8 +45,9 @@ type (
 		props *projectPolicyActionProps
 	}
 
-	projectPolicyLogMetaKey   struct{}
-	projectPolicyPropsMetaKey struct{}
+	projectPolicyLogMetaKey      struct{}
+	projectPolicyPropsMetaKey    struct{}
+	projectPolicySeverityMetaKey struct{}
 )
 
 var (
@@ -396,8 +397,9 @@ func ProjectPolicyErrGeneric(mm ...*projectPolicyActionProps) *errors.Error {
 		errors.Meta("resource", "system:project-policy"),
 
 		// action log entry; no formatting, it will be applied inside recordAction fn.
-		errors.Meta(projectPolicyLogMetaKey{}, "{err}"),
+		errors.Meta(projectPolicyLogMetaKey{}, "{{err}}"),
 		errors.Meta(projectPolicyPropsMetaKey{}, p),
+		errors.Meta(projectPolicySeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -430,6 +432,7 @@ func ProjectPolicyErrNotFound(mm ...*projectPolicyActionProps) *errors.Error {
 		errors.Meta("resource", "system:project-policy"),
 
 		errors.Meta(projectPolicyPropsMetaKey{}, p),
+		errors.Meta(projectPolicySeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -462,6 +465,7 @@ func ProjectPolicyErrInvalidID(mm ...*projectPolicyActionProps) *errors.Error {
 		errors.Meta("resource", "system:project-policy"),
 
 		errors.Meta(projectPolicyPropsMetaKey{}, p),
+		errors.Meta(projectPolicySeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -494,6 +498,7 @@ func ProjectPolicyErrMissingProject(mm ...*projectPolicyActionProps) *errors.Err
 		errors.Meta("resource", "system:project-policy"),
 
 		errors.Meta(projectPolicyPropsMetaKey{}, p),
+		errors.Meta(projectPolicySeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -526,6 +531,7 @@ func ProjectPolicyErrOwnerNotMember(mm ...*projectPolicyActionProps) *errors.Err
 		errors.Meta("resource", "system:project-policy"),
 
 		errors.Meta(projectPolicyPropsMetaKey{}, p),
+		errors.Meta(projectPolicySeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -558,6 +564,7 @@ func ProjectPolicyErrStaleData(mm ...*projectPolicyActionProps) *errors.Error {
 		errors.Meta("resource", "system:project-policy"),
 
 		errors.Meta(projectPolicyPropsMetaKey{}, p),
+		errors.Meta(projectPolicySeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -592,6 +599,7 @@ func ProjectPolicyErrNotAllowedToCreate(mm ...*projectPolicyActionProps) *errors
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(projectPolicyLogMetaKey{}, "failed to create a policy; insufficient permissions"),
 		errors.Meta(projectPolicyPropsMetaKey{}, p),
+		errors.Meta(projectPolicySeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -626,6 +634,7 @@ func ProjectPolicyErrNotAllowedToRead(mm ...*projectPolicyActionProps) *errors.E
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(projectPolicyLogMetaKey{}, "failed to read {{projectPolicy.title}}; insufficient permissions"),
 		errors.Meta(projectPolicyPropsMetaKey{}, p),
+		errors.Meta(projectPolicySeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -660,6 +669,7 @@ func ProjectPolicyErrNotAllowedToSearch(mm ...*projectPolicyActionProps) *errors
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(projectPolicyLogMetaKey{}, "failed to search or list policies; insufficient permissions"),
 		errors.Meta(projectPolicyPropsMetaKey{}, p),
+		errors.Meta(projectPolicySeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -694,6 +704,7 @@ func ProjectPolicyErrNotAllowedToUpdate(mm ...*projectPolicyActionProps) *errors
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(projectPolicyLogMetaKey{}, "failed to update {{projectPolicy.title}}; insufficient permissions"),
 		errors.Meta(projectPolicyPropsMetaKey{}, p),
+		errors.Meta(projectPolicySeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -728,6 +739,7 @@ func ProjectPolicyErrNotAllowedToDelete(mm ...*projectPolicyActionProps) *errors
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(projectPolicyLogMetaKey{}, "failed to delete {{projectPolicy.title}}; insufficient permissions"),
 		errors.Meta(projectPolicyPropsMetaKey{}, p),
+		errors.Meta(projectPolicySeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -771,14 +783,21 @@ func (svc projectPolicy) recordAction(ctx context.Context, props *projectPolicyA
 
 	// Extracting error information and recording it as action
 	a.Error = err.Error()
+	a.Severity = actionlog.Error
+	// the action's own message describes it succeeding
+	a.Description = "failed: " + a.Description
 
 	switch c := err.(type) {
 	case *errors.Error:
 		m := c.Meta()
 
 		a.Error = err.Error()
-		a.Severity = actionlog.Severity(m.AsInt("severity"))
-		a.Description = props.Format(m.AsString(projectPolicyLogMetaKey{}), err)
+		if s, ok := m[projectPolicySeverityMetaKey{}].(actionlog.Severity); ok {
+			a.Severity = s
+		}
+		if log := m.AsString(projectPolicyLogMetaKey{}); log != "" {
+			a.Description = props.Format(log, err)
+		}
 
 		if p, has := m[projectPolicyPropsMetaKey{}]; has {
 			a.Meta = p.(*projectPolicyActionProps).Serialize()

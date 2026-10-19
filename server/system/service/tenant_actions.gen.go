@@ -45,8 +45,9 @@ type (
 		props *tenantActionProps
 	}
 
-	tenantLogMetaKey   struct{}
-	tenantPropsMetaKey struct{}
+	tenantLogMetaKey      struct{}
+	tenantPropsMetaKey    struct{}
+	tenantSeverityMetaKey struct{}
 )
 
 var (
@@ -605,8 +606,9 @@ func TenantErrGeneric(mm ...*tenantActionProps) *errors.Error {
 		errors.Meta("resource", "system:tenant"),
 
 		// action log entry; no formatting, it will be applied inside recordAction fn.
-		errors.Meta(tenantLogMetaKey{}, "{err}"),
+		errors.Meta(tenantLogMetaKey{}, "{{err}}"),
 		errors.Meta(tenantPropsMetaKey{}, p),
+		errors.Meta(tenantSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -639,6 +641,7 @@ func TenantErrNotFound(mm ...*tenantActionProps) *errors.Error {
 		errors.Meta("resource", "system:tenant"),
 
 		errors.Meta(tenantPropsMetaKey{}, p),
+		errors.Meta(tenantSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -671,6 +674,7 @@ func TenantErrInvalidID(mm ...*tenantActionProps) *errors.Error {
 		errors.Meta("resource", "system:tenant"),
 
 		errors.Meta(tenantPropsMetaKey{}, p),
+		errors.Meta(tenantSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -703,6 +707,7 @@ func TenantErrInvalidHandle(mm ...*tenantActionProps) *errors.Error {
 		errors.Meta("resource", "system:tenant"),
 
 		errors.Meta(tenantPropsMetaKey{}, p),
+		errors.Meta(tenantSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -735,6 +740,7 @@ func TenantErrHandleNotUnique(mm ...*tenantActionProps) *errors.Error {
 		errors.Meta("resource", "system:tenant"),
 
 		errors.Meta(tenantPropsMetaKey{}, p),
+		errors.Meta(tenantSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -767,6 +773,7 @@ func TenantErrInvalidStatus(mm ...*tenantActionProps) *errors.Error {
 		errors.Meta("resource", "system:tenant"),
 
 		errors.Meta(tenantPropsMetaKey{}, p),
+		errors.Meta(tenantSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -799,6 +806,7 @@ func TenantErrStaleData(mm ...*tenantActionProps) *errors.Error {
 		errors.Meta("resource", "system:tenant"),
 
 		errors.Meta(tenantPropsMetaKey{}, p),
+		errors.Meta(tenantSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -833,6 +841,7 @@ func TenantErrNotAllowedToCreate(mm ...*tenantActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(tenantLogMetaKey{}, "failed to create a tenant; insufficient permissions"),
 		errors.Meta(tenantPropsMetaKey{}, p),
+		errors.Meta(tenantSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -867,6 +876,7 @@ func TenantErrNotAllowedToRead(mm ...*tenantActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(tenantLogMetaKey{}, "failed to read {{tenant.handle}}; insufficient permissions"),
 		errors.Meta(tenantPropsMetaKey{}, p),
+		errors.Meta(tenantSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -901,6 +911,7 @@ func TenantErrNotAllowedToSearch(mm ...*tenantActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(tenantLogMetaKey{}, "failed to search or list tenants; insufficient permissions"),
 		errors.Meta(tenantPropsMetaKey{}, p),
+		errors.Meta(tenantSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -935,6 +946,7 @@ func TenantErrNotAllowedToUpdate(mm ...*tenantActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(tenantLogMetaKey{}, "failed to update {{tenant.handle}}; insufficient permissions"),
 		errors.Meta(tenantPropsMetaKey{}, p),
+		errors.Meta(tenantSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -969,6 +981,7 @@ func TenantErrNotAllowedToDelete(mm ...*tenantActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(tenantLogMetaKey{}, "failed to delete {{tenant.handle}}; insufficient permissions"),
 		errors.Meta(tenantPropsMetaKey{}, p),
+		errors.Meta(tenantSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1003,6 +1016,7 @@ func TenantErrNotAllowedToSuspend(mm ...*tenantActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(tenantLogMetaKey{}, "failed to suspend {{tenant.handle}}; insufficient permissions"),
 		errors.Meta(tenantPropsMetaKey{}, p),
+		errors.Meta(tenantSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1037,6 +1051,7 @@ func TenantErrNotAllowedToManageMembers(mm ...*tenantActionProps) *errors.Error 
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(tenantLogMetaKey{}, "failed to manage members of {{tenant.handle}}; insufficient permissions"),
 		errors.Meta(tenantPropsMetaKey{}, p),
+		errors.Meta(tenantSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1069,6 +1084,7 @@ func TenantErrInvalidRole(mm ...*tenantActionProps) *errors.Error {
 		errors.Meta("resource", "system:tenant"),
 
 		errors.Meta(tenantPropsMetaKey{}, p),
+		errors.Meta(tenantSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1101,6 +1117,7 @@ func TenantErrInvalidMemberStatus(mm ...*tenantActionProps) *errors.Error {
 		errors.Meta("resource", "system:tenant"),
 
 		errors.Meta(tenantPropsMetaKey{}, p),
+		errors.Meta(tenantSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1133,6 +1150,7 @@ func TenantErrMemberNotFound(mm ...*tenantActionProps) *errors.Error {
 		errors.Meta("resource", "system:tenant"),
 
 		errors.Meta(tenantPropsMetaKey{}, p),
+		errors.Meta(tenantSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1165,6 +1183,7 @@ func TenantErrMemberAlreadyExists(mm ...*tenantActionProps) *errors.Error {
 		errors.Meta("resource", "system:tenant"),
 
 		errors.Meta(tenantPropsMetaKey{}, p),
+		errors.Meta(tenantSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1197,6 +1216,7 @@ func TenantErrUserAlreadyInTenant(mm ...*tenantActionProps) *errors.Error {
 		errors.Meta("resource", "system:tenant"),
 
 		errors.Meta(tenantPropsMetaKey{}, p),
+		errors.Meta(tenantSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1240,14 +1260,21 @@ func (svc tenant) recordAction(ctx context.Context, props *tenantActionProps, ac
 
 	// Extracting error information and recording it as action
 	a.Error = err.Error()
+	a.Severity = actionlog.Error
+	// the action's own message describes it succeeding
+	a.Description = "failed: " + a.Description
 
 	switch c := err.(type) {
 	case *errors.Error:
 		m := c.Meta()
 
 		a.Error = err.Error()
-		a.Severity = actionlog.Severity(m.AsInt("severity"))
-		a.Description = props.Format(m.AsString(tenantLogMetaKey{}), err)
+		if s, ok := m[tenantSeverityMetaKey{}].(actionlog.Severity); ok {
+			a.Severity = s
+		}
+		if log := m.AsString(tenantLogMetaKey{}); log != "" {
+			a.Description = props.Format(log, err)
+		}
 
 		if p, has := m[tenantPropsMetaKey{}]; has {
 			a.Meta = p.(*tenantActionProps).Serialize()

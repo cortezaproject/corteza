@@ -44,8 +44,9 @@ type (
 		props *nodeActionProps
 	}
 
-	nodeLogMetaKey   struct{}
-	nodePropsMetaKey struct{}
+	nodeLogMetaKey      struct{}
+	nodePropsMetaKey    struct{}
+	nodeSeverityMetaKey struct{}
 )
 
 var (
@@ -537,8 +538,9 @@ func NodeErrGeneric(mm ...*nodeActionProps) *errors.Error {
 		errors.Meta("resource", "federation:node"),
 
 		// action log entry; no formatting, it will be applied inside recordAction fn.
-		errors.Meta(nodeLogMetaKey{}, "{err}"),
+		errors.Meta(nodeLogMetaKey{}, "{{err}}"),
 		errors.Meta(nodePropsMetaKey{}, p),
+		errors.Meta(nodeSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "federation"),
@@ -571,6 +573,7 @@ func NodeErrNotFound(mm ...*nodeActionProps) *errors.Error {
 		errors.Meta("resource", "federation:node"),
 
 		errors.Meta(nodePropsMetaKey{}, p),
+		errors.Meta(nodeSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "federation"),
@@ -603,6 +606,7 @@ func NodeErrInvalidID(mm ...*nodeActionProps) *errors.Error {
 		errors.Meta("resource", "federation:node"),
 
 		errors.Meta(nodePropsMetaKey{}, p),
+		errors.Meta(nodeSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "federation"),
@@ -635,6 +639,7 @@ func NodeErrPairingURIInvalid(mm ...*nodeActionProps) *errors.Error {
 		errors.Meta("resource", "federation:node"),
 
 		errors.Meta(nodePropsMetaKey{}, p),
+		errors.Meta(nodeSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "federation"),
@@ -667,6 +672,7 @@ func NodeErrPairingURITokenInvalid(mm ...*nodeActionProps) *errors.Error {
 		errors.Meta("resource", "federation:node"),
 
 		errors.Meta(nodePropsMetaKey{}, p),
+		errors.Meta(nodeSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "federation"),
@@ -699,6 +705,7 @@ func NodeErrPairingURISourceIDInvalid(mm ...*nodeActionProps) *errors.Error {
 		errors.Meta("resource", "federation:node"),
 
 		errors.Meta(nodePropsMetaKey{}, p),
+		errors.Meta(nodeSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "federation"),
@@ -731,6 +738,7 @@ func NodeErrPairingTokenInvalid(mm ...*nodeActionProps) *errors.Error {
 		errors.Meta("resource", "federation:node"),
 
 		errors.Meta(nodePropsMetaKey{}, p),
+		errors.Meta(nodeSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "federation"),
@@ -765,6 +773,7 @@ func NodeErrNotAllowedToCreate(mm ...*nodeActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(nodeLogMetaKey{}, "could not create nodes; insufficient permissions"),
 		errors.Meta(nodePropsMetaKey{}, p),
+		errors.Meta(nodeSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "federation"),
@@ -799,6 +808,7 @@ func NodeErrNotAllowedToSearch(mm ...*nodeActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(nodeLogMetaKey{}, "could not search or list nodes; insufficient permissions"),
 		errors.Meta(nodePropsMetaKey{}, p),
+		errors.Meta(nodeSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "federation"),
@@ -833,6 +843,7 @@ func NodeErrNotAllowedToManage(mm ...*nodeActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(nodeLogMetaKey{}, "could not manage {{node}}; insufficient permissions"),
 		errors.Meta(nodePropsMetaKey{}, p),
+		errors.Meta(nodeSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "federation"),
@@ -867,6 +878,7 @@ func NodeErrNotAllowedToPair(mm ...*nodeActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(nodeLogMetaKey{}, "could not pair {{node}}; insufficient permissions"),
 		errors.Meta(nodePropsMetaKey{}, p),
+		errors.Meta(nodeSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "federation"),
@@ -899,6 +911,7 @@ func NodeErrStaleData(mm ...*nodeActionProps) *errors.Error {
 		errors.Meta("resource", "federation:node"),
 
 		errors.Meta(nodePropsMetaKey{}, p),
+		errors.Meta(nodeSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "federation"),
@@ -942,14 +955,21 @@ func (svc node) recordAction(ctx context.Context, props *nodeActionProps, action
 
 	// Extracting error information and recording it as action
 	a.Error = err.Error()
+	a.Severity = actionlog.Error
+	// the action's own message describes it succeeding
+	a.Description = "failed: " + a.Description
 
 	switch c := err.(type) {
 	case *errors.Error:
 		m := c.Meta()
 
 		a.Error = err.Error()
-		a.Severity = actionlog.Severity(m.AsInt("severity"))
-		a.Description = props.Format(m.AsString(nodeLogMetaKey{}), err)
+		if s, ok := m[nodeSeverityMetaKey{}].(actionlog.Severity); ok {
+			a.Severity = s
+		}
+		if log := m.AsString(nodeLogMetaKey{}); log != "" {
+			a.Description = props.Format(log, err)
+		}
 
 		if p, has := m[nodePropsMetaKey{}]; has {
 			a.Meta = p.(*nodeActionProps).Serialize()

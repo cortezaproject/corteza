@@ -45,8 +45,9 @@ type (
 		props *agentActionProps
 	}
 
-	agentLogMetaKey   struct{}
-	agentPropsMetaKey struct{}
+	agentLogMetaKey      struct{}
+	agentPropsMetaKey    struct{}
+	agentSeverityMetaKey struct{}
 )
 
 var (
@@ -415,8 +416,9 @@ func AgentErrGeneric(mm ...*agentActionProps) *errors.Error {
 		errors.Meta("resource", "system:agent"),
 
 		// action log entry; no formatting, it will be applied inside recordAction fn.
-		errors.Meta(agentLogMetaKey{}, "{err}"),
+		errors.Meta(agentLogMetaKey{}, "{{err}}"),
 		errors.Meta(agentPropsMetaKey{}, p),
+		errors.Meta(agentSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -449,6 +451,7 @@ func AgentErrNotFound(mm ...*agentActionProps) *errors.Error {
 		errors.Meta("resource", "system:agent"),
 
 		errors.Meta(agentPropsMetaKey{}, p),
+		errors.Meta(agentSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -481,6 +484,7 @@ func AgentErrInvalidID(mm ...*agentActionProps) *errors.Error {
 		errors.Meta("resource", "system:agent"),
 
 		errors.Meta(agentPropsMetaKey{}, p),
+		errors.Meta(agentSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -513,6 +517,7 @@ func AgentErrStaleData(mm ...*agentActionProps) *errors.Error {
 		errors.Meta("resource", "system:agent"),
 
 		errors.Meta(agentPropsMetaKey{}, p),
+		errors.Meta(agentSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -547,6 +552,7 @@ func AgentErrNotAllowedToCreate(mm ...*agentActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(agentLogMetaKey{}, "failed to create an agent; insufficient permissions"),
 		errors.Meta(agentPropsMetaKey{}, p),
+		errors.Meta(agentSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -581,6 +587,7 @@ func AgentErrNotAllowedToRead(mm ...*agentActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(agentLogMetaKey{}, "failed to read {{agent.handle}}; insufficient permissions"),
 		errors.Meta(agentPropsMetaKey{}, p),
+		errors.Meta(agentSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -615,6 +622,7 @@ func AgentErrNotAllowedToSearch(mm ...*agentActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(agentLogMetaKey{}, "failed to search or list agents; insufficient permissions"),
 		errors.Meta(agentPropsMetaKey{}, p),
+		errors.Meta(agentSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -649,6 +657,7 @@ func AgentErrNotAllowedToUpdate(mm ...*agentActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(agentLogMetaKey{}, "failed to update {{agent.handle}}; insufficient permissions"),
 		errors.Meta(agentPropsMetaKey{}, p),
+		errors.Meta(agentSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -683,6 +692,7 @@ func AgentErrNotAllowedToDelete(mm ...*agentActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(agentLogMetaKey{}, "failed to delete {{agent.handle}}; insufficient permissions"),
 		errors.Meta(agentPropsMetaKey{}, p),
+		errors.Meta(agentSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -715,6 +725,7 @@ func AgentErrInvalidHandle(mm ...*agentActionProps) *errors.Error {
 		errors.Meta("resource", "system:agent"),
 
 		errors.Meta(agentPropsMetaKey{}, p),
+		errors.Meta(agentSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -747,6 +758,7 @@ func AgentErrMissingName(mm ...*agentActionProps) *errors.Error {
 		errors.Meta("resource", "system:agent"),
 
 		errors.Meta(agentPropsMetaKey{}, p),
+		errors.Meta(agentSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -790,14 +802,21 @@ func (svc agent) recordAction(ctx context.Context, props *agentActionProps, acti
 
 	// Extracting error information and recording it as action
 	a.Error = err.Error()
+	a.Severity = actionlog.Error
+	// the action's own message describes it succeeding
+	a.Description = "failed: " + a.Description
 
 	switch c := err.(type) {
 	case *errors.Error:
 		m := c.Meta()
 
 		a.Error = err.Error()
-		a.Severity = actionlog.Severity(m.AsInt("severity"))
-		a.Description = props.Format(m.AsString(agentLogMetaKey{}), err)
+		if s, ok := m[agentSeverityMetaKey{}].(actionlog.Severity); ok {
+			a.Severity = s
+		}
+		if log := m.AsString(agentLogMetaKey{}); log != "" {
+			a.Description = props.Format(log, err)
+		}
 
 		if p, has := m[agentPropsMetaKey{}]; has {
 			a.Meta = p.(*agentActionProps).Serialize()

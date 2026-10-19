@@ -44,8 +44,9 @@ type (
 		props *chatbotSessionActionProps
 	}
 
-	chatbotSessionLogMetaKey   struct{}
-	chatbotSessionPropsMetaKey struct{}
+	chatbotSessionLogMetaKey      struct{}
+	chatbotSessionPropsMetaKey    struct{}
+	chatbotSessionSeverityMetaKey struct{}
 )
 
 var (
@@ -352,8 +353,9 @@ func ChatbotSessionErrGeneric(mm ...*chatbotSessionActionProps) *errors.Error {
 		errors.Meta("resource", "system:chatbot-session"),
 
 		// action log entry; no formatting, it will be applied inside recordAction fn.
-		errors.Meta(chatbotSessionLogMetaKey{}, "{err}"),
+		errors.Meta(chatbotSessionLogMetaKey{}, "{{err}}"),
 		errors.Meta(chatbotSessionPropsMetaKey{}, p),
+		errors.Meta(chatbotSessionSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -386,6 +388,7 @@ func ChatbotSessionErrChatbotNoScenarios(mm ...*chatbotSessionActionProps) *erro
 		errors.Meta("resource", "system:chatbot-session"),
 
 		errors.Meta(chatbotSessionPropsMetaKey{}, p),
+		errors.Meta(chatbotSessionSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -418,6 +421,7 @@ func ChatbotSessionErrSessionNotActive(mm ...*chatbotSessionActionProps) *errors
 		errors.Meta("resource", "system:chatbot-session"),
 
 		errors.Meta(chatbotSessionPropsMetaKey{}, p),
+		errors.Meta(chatbotSessionSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -450,6 +454,7 @@ func ChatbotSessionErrSessionNotFound(mm ...*chatbotSessionActionProps) *errors.
 		errors.Meta("resource", "system:chatbot-session"),
 
 		errors.Meta(chatbotSessionPropsMetaKey{}, p),
+		errors.Meta(chatbotSessionSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -482,6 +487,7 @@ func ChatbotSessionErrNoActiveStep(mm ...*chatbotSessionActionProps) *errors.Err
 		errors.Meta("resource", "system:chatbot-session"),
 
 		errors.Meta(chatbotSessionPropsMetaKey{}, p),
+		errors.Meta(chatbotSessionSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -514,6 +520,7 @@ func ChatbotSessionErrScenarioOutOfRange(mm ...*chatbotSessionActionProps) *erro
 		errors.Meta("resource", "system:chatbot-session"),
 
 		errors.Meta(chatbotSessionPropsMetaKey{}, p),
+		errors.Meta(chatbotSessionSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -546,6 +553,7 @@ func ChatbotSessionErrScenarioNotMessage(mm ...*chatbotSessionActionProps) *erro
 		errors.Meta("resource", "system:chatbot-session"),
 
 		errors.Meta(chatbotSessionPropsMetaKey{}, p),
+		errors.Meta(chatbotSessionSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -578,6 +586,7 @@ func ChatbotSessionErrScenarioNotForm(mm ...*chatbotSessionActionProps) *errors.
 		errors.Meta("resource", "system:chatbot-session"),
 
 		errors.Meta(chatbotSessionPropsMetaKey{}, p),
+		errors.Meta(chatbotSessionSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -610,6 +619,7 @@ func ChatbotSessionErrScenarioNotConsent(mm ...*chatbotSessionActionProps) *erro
 		errors.Meta("resource", "system:chatbot-session"),
 
 		errors.Meta(chatbotSessionPropsMetaKey{}, p),
+		errors.Meta(chatbotSessionSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -642,6 +652,7 @@ func ChatbotSessionErrAgentUnavailable(mm ...*chatbotSessionActionProps) *errors
 		errors.Meta("resource", "system:chatbot-session"),
 
 		errors.Meta(chatbotSessionPropsMetaKey{}, p),
+		errors.Meta(chatbotSessionSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -674,6 +685,7 @@ func ChatbotSessionErrAgentNotConfigured(mm ...*chatbotSessionActionProps) *erro
 		errors.Meta("resource", "system:chatbot-session"),
 
 		errors.Meta(chatbotSessionPropsMetaKey{}, p),
+		errors.Meta(chatbotSessionSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -706,6 +718,7 @@ func ChatbotSessionErrHandoffNotFound(mm ...*chatbotSessionActionProps) *errors.
 		errors.Meta("resource", "system:chatbot-session"),
 
 		errors.Meta(chatbotSessionPropsMetaKey{}, p),
+		errors.Meta(chatbotSessionSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -738,6 +751,7 @@ func ChatbotSessionErrHandoffNotRequested(mm ...*chatbotSessionActionProps) *err
 		errors.Meta("resource", "system:chatbot-session"),
 
 		errors.Meta(chatbotSessionPropsMetaKey{}, p),
+		errors.Meta(chatbotSessionSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -770,6 +784,7 @@ func ChatbotSessionErrHandoffNotActive(mm ...*chatbotSessionActionProps) *errors
 		errors.Meta("resource", "system:chatbot-session"),
 
 		errors.Meta(chatbotSessionPropsMetaKey{}, p),
+		errors.Meta(chatbotSessionSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -802,6 +817,7 @@ func ChatbotSessionErrBadHandoffID(mm ...*chatbotSessionActionProps) *errors.Err
 		errors.Meta("resource", "system:chatbot-session"),
 
 		errors.Meta(chatbotSessionPropsMetaKey{}, p),
+		errors.Meta(chatbotSessionSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -845,14 +861,21 @@ func (svc chatbotSession) recordAction(ctx context.Context, props *chatbotSessio
 
 	// Extracting error information and recording it as action
 	a.Error = err.Error()
+	a.Severity = actionlog.Error
+	// the action's own message describes it succeeding
+	a.Description = "failed: " + a.Description
 
 	switch c := err.(type) {
 	case *errors.Error:
 		m := c.Meta()
 
 		a.Error = err.Error()
-		a.Severity = actionlog.Severity(m.AsInt("severity"))
-		a.Description = props.Format(m.AsString(chatbotSessionLogMetaKey{}), err)
+		if s, ok := m[chatbotSessionSeverityMetaKey{}].(actionlog.Severity); ok {
+			a.Severity = s
+		}
+		if log := m.AsString(chatbotSessionLogMetaKey{}); log != "" {
+			a.Description = props.Format(log, err)
+		}
 
 		if p, has := m[chatbotSessionPropsMetaKey{}]; has {
 			a.Meta = p.(*chatbotSessionActionProps).Serialize()

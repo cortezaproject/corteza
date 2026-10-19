@@ -43,8 +43,9 @@ type (
 		props *credentialsActionProps
 	}
 
-	credentialsLogMetaKey   struct{}
-	credentialsPropsMetaKey struct{}
+	credentialsLogMetaKey      struct{}
+	credentialsPropsMetaKey    struct{}
+	credentialsSeverityMetaKey struct{}
 )
 
 var (
@@ -313,8 +314,9 @@ func CredentialsErrGeneric(mm ...*credentialsActionProps) *errors.Error {
 		errors.Meta("resource", "system:credentials"),
 
 		// action log entry; no formatting, it will be applied inside recordAction fn.
-		errors.Meta(credentialsLogMetaKey{}, "{err}"),
+		errors.Meta(credentialsLogMetaKey{}, "{{err}}"),
 		errors.Meta(credentialsPropsMetaKey{}, p),
+		errors.Meta(credentialsSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -347,6 +349,7 @@ func CredentialsErrNotFound(mm ...*credentialsActionProps) *errors.Error {
 		errors.Meta("resource", "system:credentials"),
 
 		errors.Meta(credentialsPropsMetaKey{}, p),
+		errors.Meta(credentialsSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -379,6 +382,7 @@ func CredentialsErrInvalidID(mm ...*credentialsActionProps) *errors.Error {
 		errors.Meta("resource", "system:credentials"),
 
 		errors.Meta(credentialsPropsMetaKey{}, p),
+		errors.Meta(credentialsSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -413,6 +417,7 @@ func CredentialsErrNotAllowedToManage(mm ...*credentialsActionProps) *errors.Err
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(credentialsLogMetaKey{}, "failed to manage credentials for {{user.handle}}; insufficient permissions"),
 		errors.Meta(credentialsPropsMetaKey{}, p),
+		errors.Meta(credentialsSeverityMetaKey{}, actionlog.Alert),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -456,14 +461,21 @@ func (svc credentials) recordAction(ctx context.Context, props *credentialsActio
 
 	// Extracting error information and recording it as action
 	a.Error = err.Error()
+	a.Severity = actionlog.Alert
+	// the action's own message describes it succeeding
+	a.Description = "failed: " + a.Description
 
 	switch c := err.(type) {
 	case *errors.Error:
 		m := c.Meta()
 
 		a.Error = err.Error()
-		a.Severity = actionlog.Severity(m.AsInt("severity"))
-		a.Description = props.Format(m.AsString(credentialsLogMetaKey{}), err)
+		if s, ok := m[credentialsSeverityMetaKey{}].(actionlog.Severity); ok {
+			a.Severity = s
+		}
+		if log := m.AsString(credentialsLogMetaKey{}); log != "" {
+			a.Description = props.Format(log, err)
+		}
 
 		if p, has := m[credentialsPropsMetaKey{}]; has {
 			a.Meta = p.(*credentialsActionProps).Serialize()

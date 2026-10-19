@@ -45,8 +45,9 @@ type (
 		props *moduleMappingActionProps
 	}
 
-	moduleMappingLogMetaKey   struct{}
-	moduleMappingPropsMetaKey struct{}
+	moduleMappingLogMetaKey      struct{}
+	moduleMappingPropsMetaKey    struct{}
+	moduleMappingSeverityMetaKey struct{}
 )
 
 var (
@@ -383,8 +384,9 @@ func ModuleMappingErrGeneric(mm ...*moduleMappingActionProps) *errors.Error {
 		errors.Meta("resource", "federation:module_mapping"),
 
 		// action log entry; no formatting, it will be applied inside recordAction fn.
-		errors.Meta(moduleMappingLogMetaKey{}, "{err}"),
+		errors.Meta(moduleMappingLogMetaKey{}, "{{err}}"),
 		errors.Meta(moduleMappingPropsMetaKey{}, p),
+		errors.Meta(moduleMappingSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "federation"),
@@ -417,6 +419,7 @@ func ModuleMappingErrNotFound(mm ...*moduleMappingActionProps) *errors.Error {
 		errors.Meta("resource", "federation:module_mapping"),
 
 		errors.Meta(moduleMappingPropsMetaKey{}, p),
+		errors.Meta(moduleMappingSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "federation"),
@@ -449,6 +452,7 @@ func ModuleMappingErrComposeModuleNotFound(mm ...*moduleMappingActionProps) *err
 		errors.Meta("resource", "federation:module_mapping"),
 
 		errors.Meta(moduleMappingPropsMetaKey{}, p),
+		errors.Meta(moduleMappingSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "federation"),
@@ -481,6 +485,7 @@ func ModuleMappingErrComposeNamespaceNotFound(mm ...*moduleMappingActionProps) *
 		errors.Meta("resource", "federation:module_mapping"),
 
 		errors.Meta(moduleMappingPropsMetaKey{}, p),
+		errors.Meta(moduleMappingSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "federation"),
@@ -513,6 +518,7 @@ func ModuleMappingErrFederationModuleNotFound(mm ...*moduleMappingActionProps) *
 		errors.Meta("resource", "federation:module_mapping"),
 
 		errors.Meta(moduleMappingPropsMetaKey{}, p),
+		errors.Meta(moduleMappingSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "federation"),
@@ -545,6 +551,7 @@ func ModuleMappingErrNodeNotFound(mm ...*moduleMappingActionProps) *errors.Error
 		errors.Meta("resource", "federation:module_mapping"),
 
 		errors.Meta(moduleMappingPropsMetaKey{}, p),
+		errors.Meta(moduleMappingSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "federation"),
@@ -577,6 +584,7 @@ func ModuleMappingErrModuleMappingExists(mm ...*moduleMappingActionProps) *error
 		errors.Meta("resource", "federation:module_mapping"),
 
 		errors.Meta(moduleMappingPropsMetaKey{}, p),
+		errors.Meta(moduleMappingSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "federation"),
@@ -611,6 +619,7 @@ func ModuleMappingErrNotAllowedToMap(mm ...*moduleMappingActionProps) *errors.Er
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(moduleMappingLogMetaKey{}, "could not manage mapping; insufficient permissions"),
 		errors.Meta(moduleMappingPropsMetaKey{}, p),
+		errors.Meta(moduleMappingSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "federation"),
@@ -654,14 +663,21 @@ func (svc moduleMapping) recordAction(ctx context.Context, props *moduleMappingA
 
 	// Extracting error information and recording it as action
 	a.Error = err.Error()
+	a.Severity = actionlog.Error
+	// the action's own message describes it succeeding
+	a.Description = "failed: " + a.Description
 
 	switch c := err.(type) {
 	case *errors.Error:
 		m := c.Meta()
 
 		a.Error = err.Error()
-		a.Severity = actionlog.Severity(m.AsInt("severity"))
-		a.Description = props.Format(m.AsString(moduleMappingLogMetaKey{}), err)
+		if s, ok := m[moduleMappingSeverityMetaKey{}].(actionlog.Severity); ok {
+			a.Severity = s
+		}
+		if log := m.AsString(moduleMappingLogMetaKey{}); log != "" {
+			a.Description = props.Format(log, err)
+		}
 
 		if p, has := m[moduleMappingPropsMetaKey{}]; has {
 			a.Meta = p.(*moduleMappingActionProps).Serialize()

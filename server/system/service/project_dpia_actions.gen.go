@@ -45,8 +45,9 @@ type (
 		props *projectDpiaActionProps
 	}
 
-	projectDpiaLogMetaKey   struct{}
-	projectDpiaPropsMetaKey struct{}
+	projectDpiaLogMetaKey      struct{}
+	projectDpiaPropsMetaKey    struct{}
+	projectDpiaSeverityMetaKey struct{}
 )
 
 var (
@@ -396,8 +397,9 @@ func ProjectDpiaErrGeneric(mm ...*projectDpiaActionProps) *errors.Error {
 		errors.Meta("resource", "system:project-dpia"),
 
 		// action log entry; no formatting, it will be applied inside recordAction fn.
-		errors.Meta(projectDpiaLogMetaKey{}, "{err}"),
+		errors.Meta(projectDpiaLogMetaKey{}, "{{err}}"),
 		errors.Meta(projectDpiaPropsMetaKey{}, p),
+		errors.Meta(projectDpiaSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -430,6 +432,7 @@ func ProjectDpiaErrNotFound(mm ...*projectDpiaActionProps) *errors.Error {
 		errors.Meta("resource", "system:project-dpia"),
 
 		errors.Meta(projectDpiaPropsMetaKey{}, p),
+		errors.Meta(projectDpiaSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -462,6 +465,7 @@ func ProjectDpiaErrInvalidID(mm ...*projectDpiaActionProps) *errors.Error {
 		errors.Meta("resource", "system:project-dpia"),
 
 		errors.Meta(projectDpiaPropsMetaKey{}, p),
+		errors.Meta(projectDpiaSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -494,6 +498,7 @@ func ProjectDpiaErrMissingProject(mm ...*projectDpiaActionProps) *errors.Error {
 		errors.Meta("resource", "system:project-dpia"),
 
 		errors.Meta(projectDpiaPropsMetaKey{}, p),
+		errors.Meta(projectDpiaSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -526,6 +531,7 @@ func ProjectDpiaErrMissingName(mm ...*projectDpiaActionProps) *errors.Error {
 		errors.Meta("resource", "system:project-dpia"),
 
 		errors.Meta(projectDpiaPropsMetaKey{}, p),
+		errors.Meta(projectDpiaSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -558,6 +564,7 @@ func ProjectDpiaErrInvalidBasis(mm ...*projectDpiaActionProps) *errors.Error {
 		errors.Meta("resource", "system:project-dpia"),
 
 		errors.Meta(projectDpiaPropsMetaKey{}, p),
+		errors.Meta(projectDpiaSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -590,6 +597,7 @@ func ProjectDpiaErrInvalidClassification(mm ...*projectDpiaActionProps) *errors.
 		errors.Meta("resource", "system:project-dpia"),
 
 		errors.Meta(projectDpiaPropsMetaKey{}, p),
+		errors.Meta(projectDpiaSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -622,6 +630,7 @@ func ProjectDpiaErrInvalidResourceRef(mm ...*projectDpiaActionProps) *errors.Err
 		errors.Meta("resource", "system:project-dpia"),
 
 		errors.Meta(projectDpiaPropsMetaKey{}, p),
+		errors.Meta(projectDpiaSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -654,6 +663,7 @@ func ProjectDpiaErrStaleData(mm ...*projectDpiaActionProps) *errors.Error {
 		errors.Meta("resource", "system:project-dpia"),
 
 		errors.Meta(projectDpiaPropsMetaKey{}, p),
+		errors.Meta(projectDpiaSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -688,6 +698,7 @@ func ProjectDpiaErrNotAllowedToCreate(mm ...*projectDpiaActionProps) *errors.Err
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(projectDpiaLogMetaKey{}, "failed to create a DPIA process; insufficient permissions"),
 		errors.Meta(projectDpiaPropsMetaKey{}, p),
+		errors.Meta(projectDpiaSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -722,6 +733,7 @@ func ProjectDpiaErrNotAllowedToRead(mm ...*projectDpiaActionProps) *errors.Error
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(projectDpiaLogMetaKey{}, "failed to read {{projectDpia.name}}; insufficient permissions"),
 		errors.Meta(projectDpiaPropsMetaKey{}, p),
+		errors.Meta(projectDpiaSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -756,6 +768,7 @@ func ProjectDpiaErrNotAllowedToSearch(mm ...*projectDpiaActionProps) *errors.Err
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(projectDpiaLogMetaKey{}, "failed to search or list DPIA processes; insufficient permissions"),
 		errors.Meta(projectDpiaPropsMetaKey{}, p),
+		errors.Meta(projectDpiaSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -790,6 +803,7 @@ func ProjectDpiaErrNotAllowedToUpdate(mm ...*projectDpiaActionProps) *errors.Err
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(projectDpiaLogMetaKey{}, "failed to update {{projectDpia.name}}; insufficient permissions"),
 		errors.Meta(projectDpiaPropsMetaKey{}, p),
+		errors.Meta(projectDpiaSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -824,6 +838,7 @@ func ProjectDpiaErrNotAllowedToDelete(mm ...*projectDpiaActionProps) *errors.Err
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(projectDpiaLogMetaKey{}, "failed to delete {{projectDpia.name}}; insufficient permissions"),
 		errors.Meta(projectDpiaPropsMetaKey{}, p),
+		errors.Meta(projectDpiaSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -867,14 +882,21 @@ func (svc projectDpia) recordAction(ctx context.Context, props *projectDpiaActio
 
 	// Extracting error information and recording it as action
 	a.Error = err.Error()
+	a.Severity = actionlog.Error
+	// the action's own message describes it succeeding
+	a.Description = "failed: " + a.Description
 
 	switch c := err.(type) {
 	case *errors.Error:
 		m := c.Meta()
 
 		a.Error = err.Error()
-		a.Severity = actionlog.Severity(m.AsInt("severity"))
-		a.Description = props.Format(m.AsString(projectDpiaLogMetaKey{}), err)
+		if s, ok := m[projectDpiaSeverityMetaKey{}].(actionlog.Severity); ok {
+			a.Severity = s
+		}
+		if log := m.AsString(projectDpiaLogMetaKey{}); log != "" {
+			a.Description = props.Format(log, err)
+		}
 
 		if p, has := m[projectDpiaPropsMetaKey{}]; has {
 			a.Meta = p.(*projectDpiaActionProps).Serialize()

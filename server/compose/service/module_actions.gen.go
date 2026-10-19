@@ -45,8 +45,9 @@ type (
 		props *moduleActionProps
 	}
 
-	moduleLogMetaKey   struct{}
-	modulePropsMetaKey struct{}
+	moduleLogMetaKey      struct{}
+	modulePropsMetaKey    struct{}
+	moduleSeverityMetaKey struct{}
 )
 
 var (
@@ -477,8 +478,9 @@ func ModuleErrGeneric(mm ...*moduleActionProps) *errors.Error {
 		errors.Meta("resource", "compose:module"),
 
 		// action log entry; no formatting, it will be applied inside recordAction fn.
-		errors.Meta(moduleLogMetaKey{}, "{err}"),
+		errors.Meta(moduleLogMetaKey{}, "{{err}}"),
 		errors.Meta(modulePropsMetaKey{}, p),
+		errors.Meta(moduleSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -511,6 +513,7 @@ func ModuleErrNotFound(mm ...*moduleActionProps) *errors.Error {
 		errors.Meta("resource", "compose:module"),
 
 		errors.Meta(modulePropsMetaKey{}, p),
+		errors.Meta(moduleSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -543,6 +546,7 @@ func ModuleErrNamespaceNotFound(mm ...*moduleActionProps) *errors.Error {
 		errors.Meta("resource", "compose:module"),
 
 		errors.Meta(modulePropsMetaKey{}, p),
+		errors.Meta(moduleSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -575,6 +579,7 @@ func ModuleErrInvalidID(mm ...*moduleActionProps) *errors.Error {
 		errors.Meta("resource", "compose:module"),
 
 		errors.Meta(modulePropsMetaKey{}, p),
+		errors.Meta(moduleSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -607,6 +612,7 @@ func ModuleErrInvalidHandle(mm ...*moduleActionProps) *errors.Error {
 		errors.Meta("resource", "compose:module"),
 
 		errors.Meta(modulePropsMetaKey{}, p),
+		errors.Meta(moduleSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -641,6 +647,7 @@ func ModuleErrHandleNotUnique(mm ...*moduleActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(moduleLogMetaKey{}, "used duplicate handle ({{module.handle}}) for module"),
 		errors.Meta(modulePropsMetaKey{}, p),
+		errors.Meta(moduleSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -675,6 +682,7 @@ func ModuleErrNameNotUnique(mm ...*moduleActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(moduleLogMetaKey{}, "used duplicate name ({{module.name}}) for module"),
 		errors.Meta(modulePropsMetaKey{}, p),
+		errors.Meta(moduleSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -707,6 +715,7 @@ func ModuleErrFieldNameReserved(mm ...*moduleActionProps) *errors.Error {
 		errors.Meta("resource", "compose:module"),
 
 		errors.Meta(modulePropsMetaKey{}, p),
+		errors.Meta(moduleSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -739,6 +748,7 @@ func ModuleErrDefaultSchemaAlteration(mm ...*moduleActionProps) *errors.Error {
 		errors.Meta("resource", "compose:module"),
 
 		errors.Meta(modulePropsMetaKey{}, p),
+		errors.Meta(moduleSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -771,6 +781,7 @@ func ModuleErrFieldLocked(mm ...*moduleActionProps) *errors.Error {
 		errors.Meta("resource", "compose:module"),
 
 		errors.Meta(modulePropsMetaKey{}, p),
+		errors.Meta(moduleSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -803,6 +814,7 @@ func ModuleErrStaleData(mm ...*moduleActionProps) *errors.Error {
 		errors.Meta("resource", "compose:module"),
 
 		errors.Meta(modulePropsMetaKey{}, p),
+		errors.Meta(moduleSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -835,6 +847,7 @@ func ModuleErrInvalidNamespaceID(mm ...*moduleActionProps) *errors.Error {
 		errors.Meta("resource", "compose:module"),
 
 		errors.Meta(modulePropsMetaKey{}, p),
+		errors.Meta(moduleSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -869,6 +882,7 @@ func ModuleErrNotAllowedToRead(mm ...*moduleActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(moduleLogMetaKey{}, "could not read {{module}}; insufficient permissions"),
 		errors.Meta(modulePropsMetaKey{}, p),
+		errors.Meta(moduleSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -903,6 +917,7 @@ func ModuleErrNotAllowedToSearch(mm ...*moduleActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(moduleLogMetaKey{}, "could not search or list modules; insufficient permissions"),
 		errors.Meta(modulePropsMetaKey{}, p),
+		errors.Meta(moduleSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -937,6 +952,7 @@ func ModuleErrNotAllowedToReadNamespace(mm ...*moduleActionProps) *errors.Error 
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(moduleLogMetaKey{}, "could not read namespace {{namespace}}; insufficient permissions"),
 		errors.Meta(modulePropsMetaKey{}, p),
+		errors.Meta(moduleSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -971,6 +987,7 @@ func ModuleErrNotAllowedToListModules(mm ...*moduleActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(moduleLogMetaKey{}, "could not list modules; insufficient permissions"),
 		errors.Meta(modulePropsMetaKey{}, p),
+		errors.Meta(moduleSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -1005,6 +1022,7 @@ func ModuleErrNotAllowedToCreate(mm ...*moduleActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(moduleLogMetaKey{}, "could not create modules; insufficient permissions"),
 		errors.Meta(modulePropsMetaKey{}, p),
+		errors.Meta(moduleSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -1039,6 +1057,7 @@ func ModuleErrNotAllowedToUpdate(mm ...*moduleActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(moduleLogMetaKey{}, "could not update {{module}}; insufficient permissions"),
 		errors.Meta(modulePropsMetaKey{}, p),
+		errors.Meta(moduleSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -1073,6 +1092,7 @@ func ModuleErrNotAllowedToDelete(mm ...*moduleActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(moduleLogMetaKey{}, "could not delete {{module}}; insufficient permissions"),
 		errors.Meta(modulePropsMetaKey{}, p),
+		errors.Meta(moduleSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -1107,6 +1127,7 @@ func ModuleErrNotAllowedToUndelete(mm ...*moduleActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(moduleLogMetaKey{}, "could not undelete {{module}}; insufficient permissions"),
 		errors.Meta(modulePropsMetaKey{}, p),
+		errors.Meta(moduleSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -1141,6 +1162,7 @@ func ModuleErrDedupConfigurationInvalidMissingConstraint(mm ...*moduleActionProp
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(moduleLogMetaKey{}, "missing constraint on deduplication configuration for module"),
 		errors.Meta(modulePropsMetaKey{}, p),
+		errors.Meta(moduleSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -1184,14 +1206,21 @@ func (svc module) recordAction(ctx context.Context, props *moduleActionProps, ac
 
 	// Extracting error information and recording it as action
 	a.Error = err.Error()
+	a.Severity = actionlog.Error
+	// the action's own message describes it succeeding
+	a.Description = "failed: " + a.Description
 
 	switch c := err.(type) {
 	case *errors.Error:
 		m := c.Meta()
 
 		a.Error = err.Error()
-		a.Severity = actionlog.Severity(m.AsInt("severity"))
-		a.Description = props.Format(m.AsString(moduleLogMetaKey{}), err)
+		if s, ok := m[moduleSeverityMetaKey{}].(actionlog.Severity); ok {
+			a.Severity = s
+		}
+		if log := m.AsString(moduleLogMetaKey{}); log != "" {
+			a.Description = props.Format(log, err)
+		}
 
 		if p, has := m[modulePropsMetaKey{}]; has {
 			a.Meta = p.(*moduleActionProps).Serialize()

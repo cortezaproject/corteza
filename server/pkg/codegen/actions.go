@@ -147,7 +147,7 @@ func actionNormalize(d *actionsDef) error {
 	d.Errors = append([]*errorDef{{
 		Error:    "generic",
 		Message:  "failed to complete request due to internal error",
-		Log:      "{err}",
+		Log:      "{{err}}",
 		Severity: "error",
 	}}, d.Errors...)
 
@@ -279,6 +279,12 @@ func (e errorDef) SeverityConstName() string {
 	return severityConstName(e.Severity)
 }
 
+// DefaultErrorSeverityConstName is the severity of a failure that carries no
+// severity of its own: an error from another service or package.
+func (d actionsDef) DefaultErrorSeverityConstName() string {
+	return severityConstName(d.DefaultErrorSeverity)
+}
+
 func severityConstName(s string) string {
 	switch strings.ToLower(s) {
 	case "emergency":
@@ -296,7 +302,7 @@ func severityConstName(s string) string {
 	case "debug":
 		return "actionlog.Debug"
 	default:
-		return "actionlog.Err"
+		return "actionlog.Error"
 	}
 }
 

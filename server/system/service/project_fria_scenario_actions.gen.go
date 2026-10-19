@@ -45,8 +45,9 @@ type (
 		props *projectFriaScenarioActionProps
 	}
 
-	projectFriaScenarioLogMetaKey   struct{}
-	projectFriaScenarioPropsMetaKey struct{}
+	projectFriaScenarioLogMetaKey      struct{}
+	projectFriaScenarioPropsMetaKey    struct{}
+	projectFriaScenarioSeverityMetaKey struct{}
 )
 
 var (
@@ -396,8 +397,9 @@ func ProjectFriaScenarioErrGeneric(mm ...*projectFriaScenarioActionProps) *error
 		errors.Meta("resource", "system:project-fria-scenario"),
 
 		// action log entry; no formatting, it will be applied inside recordAction fn.
-		errors.Meta(projectFriaScenarioLogMetaKey{}, "{err}"),
+		errors.Meta(projectFriaScenarioLogMetaKey{}, "{{err}}"),
 		errors.Meta(projectFriaScenarioPropsMetaKey{}, p),
+		errors.Meta(projectFriaScenarioSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -430,6 +432,7 @@ func ProjectFriaScenarioErrNotFound(mm ...*projectFriaScenarioActionProps) *erro
 		errors.Meta("resource", "system:project-fria-scenario"),
 
 		errors.Meta(projectFriaScenarioPropsMetaKey{}, p),
+		errors.Meta(projectFriaScenarioSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -462,6 +465,7 @@ func ProjectFriaScenarioErrInvalidID(mm ...*projectFriaScenarioActionProps) *err
 		errors.Meta("resource", "system:project-fria-scenario"),
 
 		errors.Meta(projectFriaScenarioPropsMetaKey{}, p),
+		errors.Meta(projectFriaScenarioSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -494,6 +498,7 @@ func ProjectFriaScenarioErrMissingProject(mm ...*projectFriaScenarioActionProps)
 		errors.Meta("resource", "system:project-fria-scenario"),
 
 		errors.Meta(projectFriaScenarioPropsMetaKey{}, p),
+		errors.Meta(projectFriaScenarioSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -526,6 +531,7 @@ func ProjectFriaScenarioErrUnknownFramework(mm ...*projectFriaScenarioActionProp
 		errors.Meta("resource", "system:project-fria-scenario"),
 
 		errors.Meta(projectFriaScenarioPropsMetaKey{}, p),
+		errors.Meta(projectFriaScenarioSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -558,6 +564,7 @@ func ProjectFriaScenarioErrStaleData(mm ...*projectFriaScenarioActionProps) *err
 		errors.Meta("resource", "system:project-fria-scenario"),
 
 		errors.Meta(projectFriaScenarioPropsMetaKey{}, p),
+		errors.Meta(projectFriaScenarioSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -592,6 +599,7 @@ func ProjectFriaScenarioErrNotAllowedToCreate(mm ...*projectFriaScenarioActionPr
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(projectFriaScenarioLogMetaKey{}, "failed to create a FRIA risk scenario; insufficient permissions"),
 		errors.Meta(projectFriaScenarioPropsMetaKey{}, p),
+		errors.Meta(projectFriaScenarioSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -626,6 +634,7 @@ func ProjectFriaScenarioErrNotAllowedToRead(mm ...*projectFriaScenarioActionProp
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(projectFriaScenarioLogMetaKey{}, "failed to read {{projectFriaScenario.title}}; insufficient permissions"),
 		errors.Meta(projectFriaScenarioPropsMetaKey{}, p),
+		errors.Meta(projectFriaScenarioSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -660,6 +669,7 @@ func ProjectFriaScenarioErrNotAllowedToSearch(mm ...*projectFriaScenarioActionPr
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(projectFriaScenarioLogMetaKey{}, "failed to search or list FRIA risk scenarios; insufficient permissions"),
 		errors.Meta(projectFriaScenarioPropsMetaKey{}, p),
+		errors.Meta(projectFriaScenarioSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -694,6 +704,7 @@ func ProjectFriaScenarioErrNotAllowedToUpdate(mm ...*projectFriaScenarioActionPr
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(projectFriaScenarioLogMetaKey{}, "failed to update {{projectFriaScenario.title}}; insufficient permissions"),
 		errors.Meta(projectFriaScenarioPropsMetaKey{}, p),
+		errors.Meta(projectFriaScenarioSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -728,6 +739,7 @@ func ProjectFriaScenarioErrNotAllowedToDelete(mm ...*projectFriaScenarioActionPr
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(projectFriaScenarioLogMetaKey{}, "failed to delete {{projectFriaScenario.title}}; insufficient permissions"),
 		errors.Meta(projectFriaScenarioPropsMetaKey{}, p),
+		errors.Meta(projectFriaScenarioSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -771,14 +783,21 @@ func (svc projectFriaScenario) recordAction(ctx context.Context, props *projectF
 
 	// Extracting error information and recording it as action
 	a.Error = err.Error()
+	a.Severity = actionlog.Error
+	// the action's own message describes it succeeding
+	a.Description = "failed: " + a.Description
 
 	switch c := err.(type) {
 	case *errors.Error:
 		m := c.Meta()
 
 		a.Error = err.Error()
-		a.Severity = actionlog.Severity(m.AsInt("severity"))
-		a.Description = props.Format(m.AsString(projectFriaScenarioLogMetaKey{}), err)
+		if s, ok := m[projectFriaScenarioSeverityMetaKey{}].(actionlog.Severity); ok {
+			a.Severity = s
+		}
+		if log := m.AsString(projectFriaScenarioLogMetaKey{}); log != "" {
+			a.Description = props.Format(log, err)
+		}
 
 		if p, has := m[projectFriaScenarioPropsMetaKey{}]; has {
 			a.Meta = p.(*projectFriaScenarioActionProps).Serialize()

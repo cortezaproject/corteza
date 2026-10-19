@@ -45,8 +45,9 @@ type (
 		props *projectKnowledgeRegisterActionProps
 	}
 
-	projectKnowledgeRegisterLogMetaKey   struct{}
-	projectKnowledgeRegisterPropsMetaKey struct{}
+	projectKnowledgeRegisterLogMetaKey      struct{}
+	projectKnowledgeRegisterPropsMetaKey    struct{}
+	projectKnowledgeRegisterSeverityMetaKey struct{}
 )
 
 var (
@@ -396,8 +397,9 @@ func ProjectKnowledgeRegisterErrGeneric(mm ...*projectKnowledgeRegisterActionPro
 		errors.Meta("resource", "system:project-knowledge-register"),
 
 		// action log entry; no formatting, it will be applied inside recordAction fn.
-		errors.Meta(projectKnowledgeRegisterLogMetaKey{}, "{err}"),
+		errors.Meta(projectKnowledgeRegisterLogMetaKey{}, "{{err}}"),
 		errors.Meta(projectKnowledgeRegisterPropsMetaKey{}, p),
+		errors.Meta(projectKnowledgeRegisterSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -430,6 +432,7 @@ func ProjectKnowledgeRegisterErrNotFound(mm ...*projectKnowledgeRegisterActionPr
 		errors.Meta("resource", "system:project-knowledge-register"),
 
 		errors.Meta(projectKnowledgeRegisterPropsMetaKey{}, p),
+		errors.Meta(projectKnowledgeRegisterSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -462,6 +465,7 @@ func ProjectKnowledgeRegisterErrInvalidID(mm ...*projectKnowledgeRegisterActionP
 		errors.Meta("resource", "system:project-knowledge-register"),
 
 		errors.Meta(projectKnowledgeRegisterPropsMetaKey{}, p),
+		errors.Meta(projectKnowledgeRegisterSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -494,6 +498,7 @@ func ProjectKnowledgeRegisterErrMissingProject(mm ...*projectKnowledgeRegisterAc
 		errors.Meta("resource", "system:project-knowledge-register"),
 
 		errors.Meta(projectKnowledgeRegisterPropsMetaKey{}, p),
+		errors.Meta(projectKnowledgeRegisterSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -526,6 +531,7 @@ func ProjectKnowledgeRegisterErrOwnerNotMember(mm ...*projectKnowledgeRegisterAc
 		errors.Meta("resource", "system:project-knowledge-register"),
 
 		errors.Meta(projectKnowledgeRegisterPropsMetaKey{}, p),
+		errors.Meta(projectKnowledgeRegisterSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -558,6 +564,7 @@ func ProjectKnowledgeRegisterErrKnowledgeBaseNotInProject(mm ...*projectKnowledg
 		errors.Meta("resource", "system:project-knowledge-register"),
 
 		errors.Meta(projectKnowledgeRegisterPropsMetaKey{}, p),
+		errors.Meta(projectKnowledgeRegisterSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -590,6 +597,7 @@ func ProjectKnowledgeRegisterErrStaleData(mm ...*projectKnowledgeRegisterActionP
 		errors.Meta("resource", "system:project-knowledge-register"),
 
 		errors.Meta(projectKnowledgeRegisterPropsMetaKey{}, p),
+		errors.Meta(projectKnowledgeRegisterSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -624,6 +632,7 @@ func ProjectKnowledgeRegisterErrNotAllowedToCreate(mm ...*projectKnowledgeRegist
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(projectKnowledgeRegisterLogMetaKey{}, "failed to create a knowledge register entry; insufficient permissions"),
 		errors.Meta(projectKnowledgeRegisterPropsMetaKey{}, p),
+		errors.Meta(projectKnowledgeRegisterSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -658,6 +667,7 @@ func ProjectKnowledgeRegisterErrNotAllowedToRead(mm ...*projectKnowledgeRegister
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(projectKnowledgeRegisterLogMetaKey{}, "failed to read {{projectKnowledgeRegister.name}}; insufficient permissions"),
 		errors.Meta(projectKnowledgeRegisterPropsMetaKey{}, p),
+		errors.Meta(projectKnowledgeRegisterSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -692,6 +702,7 @@ func ProjectKnowledgeRegisterErrNotAllowedToSearch(mm ...*projectKnowledgeRegist
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(projectKnowledgeRegisterLogMetaKey{}, "failed to search or list knowledge register entries; insufficient permissions"),
 		errors.Meta(projectKnowledgeRegisterPropsMetaKey{}, p),
+		errors.Meta(projectKnowledgeRegisterSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -726,6 +737,7 @@ func ProjectKnowledgeRegisterErrNotAllowedToUpdate(mm ...*projectKnowledgeRegist
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(projectKnowledgeRegisterLogMetaKey{}, "failed to update {{projectKnowledgeRegister.name}}; insufficient permissions"),
 		errors.Meta(projectKnowledgeRegisterPropsMetaKey{}, p),
+		errors.Meta(projectKnowledgeRegisterSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -760,6 +772,7 @@ func ProjectKnowledgeRegisterErrNotAllowedToDelete(mm ...*projectKnowledgeRegist
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(projectKnowledgeRegisterLogMetaKey{}, "failed to delete {{projectKnowledgeRegister.name}}; insufficient permissions"),
 		errors.Meta(projectKnowledgeRegisterPropsMetaKey{}, p),
+		errors.Meta(projectKnowledgeRegisterSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -803,14 +816,21 @@ func (svc projectKnowledgeRegister) recordAction(ctx context.Context, props *pro
 
 	// Extracting error information and recording it as action
 	a.Error = err.Error()
+	a.Severity = actionlog.Error
+	// the action's own message describes it succeeding
+	a.Description = "failed: " + a.Description
 
 	switch c := err.(type) {
 	case *errors.Error:
 		m := c.Meta()
 
 		a.Error = err.Error()
-		a.Severity = actionlog.Severity(m.AsInt("severity"))
-		a.Description = props.Format(m.AsString(projectKnowledgeRegisterLogMetaKey{}), err)
+		if s, ok := m[projectKnowledgeRegisterSeverityMetaKey{}].(actionlog.Severity); ok {
+			a.Severity = s
+		}
+		if log := m.AsString(projectKnowledgeRegisterLogMetaKey{}); log != "" {
+			a.Description = props.Format(log, err)
+		}
 
 		if p, has := m[projectKnowledgeRegisterPropsMetaKey{}]; has {
 			a.Meta = p.(*projectKnowledgeRegisterActionProps).Serialize()

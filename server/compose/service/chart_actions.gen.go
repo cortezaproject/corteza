@@ -45,8 +45,9 @@ type (
 		props *chartActionProps
 	}
 
-	chartLogMetaKey   struct{}
-	chartPropsMetaKey struct{}
+	chartLogMetaKey      struct{}
+	chartPropsMetaKey    struct{}
+	chartSeverityMetaKey struct{}
 )
 
 var (
@@ -468,8 +469,9 @@ func ChartErrGeneric(mm ...*chartActionProps) *errors.Error {
 		errors.Meta("resource", "compose:chart"),
 
 		// action log entry; no formatting, it will be applied inside recordAction fn.
-		errors.Meta(chartLogMetaKey{}, "{err}"),
+		errors.Meta(chartLogMetaKey{}, "{{err}}"),
 		errors.Meta(chartPropsMetaKey{}, p),
+		errors.Meta(chartSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -502,6 +504,7 @@ func ChartErrNotFound(mm ...*chartActionProps) *errors.Error {
 		errors.Meta("resource", "compose:chart"),
 
 		errors.Meta(chartPropsMetaKey{}, p),
+		errors.Meta(chartSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -534,6 +537,7 @@ func ChartErrNamespaceNotFound(mm ...*chartActionProps) *errors.Error {
 		errors.Meta("resource", "compose:chart"),
 
 		errors.Meta(chartPropsMetaKey{}, p),
+		errors.Meta(chartSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -566,6 +570,7 @@ func ChartErrModuleNotFound(mm ...*chartActionProps) *errors.Error {
 		errors.Meta("resource", "compose:chart"),
 
 		errors.Meta(chartPropsMetaKey{}, p),
+		errors.Meta(chartSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -598,6 +603,7 @@ func ChartErrInvalidID(mm ...*chartActionProps) *errors.Error {
 		errors.Meta("resource", "compose:chart"),
 
 		errors.Meta(chartPropsMetaKey{}, p),
+		errors.Meta(chartSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -630,6 +636,7 @@ func ChartErrInvalidHandle(mm ...*chartActionProps) *errors.Error {
 		errors.Meta("resource", "compose:chart"),
 
 		errors.Meta(chartPropsMetaKey{}, p),
+		errors.Meta(chartSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -664,6 +671,7 @@ func ChartErrHandleNotUnique(mm ...*chartActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(chartLogMetaKey{}, "used duplicate handle ({{chart.handle}}) for chart"),
 		errors.Meta(chartPropsMetaKey{}, p),
+		errors.Meta(chartSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -696,6 +704,7 @@ func ChartErrStaleData(mm ...*chartActionProps) *errors.Error {
 		errors.Meta("resource", "compose:chart"),
 
 		errors.Meta(chartPropsMetaKey{}, p),
+		errors.Meta(chartSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -728,6 +737,7 @@ func ChartErrInvalidNamespaceID(mm ...*chartActionProps) *errors.Error {
 		errors.Meta("resource", "compose:chart"),
 
 		errors.Meta(chartPropsMetaKey{}, p),
+		errors.Meta(chartSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -762,6 +772,7 @@ func ChartErrNotAllowedToRead(mm ...*chartActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(chartLogMetaKey{}, "could not read {{chart}}; insufficient permissions"),
 		errors.Meta(chartPropsMetaKey{}, p),
+		errors.Meta(chartSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -796,6 +807,7 @@ func ChartErrNotAllowedToSearch(mm ...*chartActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(chartLogMetaKey{}, "could not search or list charts; insufficient permissions"),
 		errors.Meta(chartPropsMetaKey{}, p),
+		errors.Meta(chartSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -830,6 +842,7 @@ func ChartErrNotAllowedToReadNamespace(mm ...*chartActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(chartLogMetaKey{}, "could not read namespace {{namespace}}; insufficient permissions"),
 		errors.Meta(chartPropsMetaKey{}, p),
+		errors.Meta(chartSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -864,6 +877,7 @@ func ChartErrNotAllowedToCreate(mm ...*chartActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(chartLogMetaKey{}, "could not create charts; insufficient permissions"),
 		errors.Meta(chartPropsMetaKey{}, p),
+		errors.Meta(chartSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -898,6 +912,7 @@ func ChartErrNotAllowedToUpdate(mm ...*chartActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(chartLogMetaKey{}, "could not update {{chart}}; insufficient permissions"),
 		errors.Meta(chartPropsMetaKey{}, p),
+		errors.Meta(chartSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -932,6 +947,7 @@ func ChartErrNotAllowedToDelete(mm ...*chartActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(chartLogMetaKey{}, "could not delete {{chart}}; insufficient permissions"),
 		errors.Meta(chartPropsMetaKey{}, p),
+		errors.Meta(chartSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -966,6 +982,7 @@ func ChartErrNotAllowedToUndelete(mm ...*chartActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(chartLogMetaKey{}, "could not undelete {{chart}}; insufficient permissions"),
 		errors.Meta(chartPropsMetaKey{}, p),
+		errors.Meta(chartSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -1009,14 +1026,21 @@ func (svc chart) recordAction(ctx context.Context, props *chartActionProps, acti
 
 	// Extracting error information and recording it as action
 	a.Error = err.Error()
+	a.Severity = actionlog.Error
+	// the action's own message describes it succeeding
+	a.Description = "failed: " + a.Description
 
 	switch c := err.(type) {
 	case *errors.Error:
 		m := c.Meta()
 
 		a.Error = err.Error()
-		a.Severity = actionlog.Severity(m.AsInt("severity"))
-		a.Description = props.Format(m.AsString(chartLogMetaKey{}), err)
+		if s, ok := m[chartSeverityMetaKey{}].(actionlog.Severity); ok {
+			a.Severity = s
+		}
+		if log := m.AsString(chartLogMetaKey{}); log != "" {
+			a.Description = props.Format(log, err)
+		}
 
 		if p, has := m[chartPropsMetaKey{}]; has {
 			a.Meta = p.(*chartActionProps).Serialize()

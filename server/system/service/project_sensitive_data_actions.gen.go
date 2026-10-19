@@ -45,8 +45,9 @@ type (
 		props *projectSensitiveDataActionProps
 	}
 
-	projectSensitiveDataLogMetaKey   struct{}
-	projectSensitiveDataPropsMetaKey struct{}
+	projectSensitiveDataLogMetaKey      struct{}
+	projectSensitiveDataPropsMetaKey    struct{}
+	projectSensitiveDataSeverityMetaKey struct{}
 )
 
 var (
@@ -396,8 +397,9 @@ func ProjectSensitiveDataErrGeneric(mm ...*projectSensitiveDataActionProps) *err
 		errors.Meta("resource", "system:project-sensitive-data"),
 
 		// action log entry; no formatting, it will be applied inside recordAction fn.
-		errors.Meta(projectSensitiveDataLogMetaKey{}, "{err}"),
+		errors.Meta(projectSensitiveDataLogMetaKey{}, "{{err}}"),
 		errors.Meta(projectSensitiveDataPropsMetaKey{}, p),
+		errors.Meta(projectSensitiveDataSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -430,6 +432,7 @@ func ProjectSensitiveDataErrNotFound(mm ...*projectSensitiveDataActionProps) *er
 		errors.Meta("resource", "system:project-sensitive-data"),
 
 		errors.Meta(projectSensitiveDataPropsMetaKey{}, p),
+		errors.Meta(projectSensitiveDataSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -462,6 +465,7 @@ func ProjectSensitiveDataErrInvalidID(mm ...*projectSensitiveDataActionProps) *e
 		errors.Meta("resource", "system:project-sensitive-data"),
 
 		errors.Meta(projectSensitiveDataPropsMetaKey{}, p),
+		errors.Meta(projectSensitiveDataSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -494,6 +498,7 @@ func ProjectSensitiveDataErrMissingProject(mm ...*projectSensitiveDataActionProp
 		errors.Meta("resource", "system:project-sensitive-data"),
 
 		errors.Meta(projectSensitiveDataPropsMetaKey{}, p),
+		errors.Meta(projectSensitiveDataSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -526,6 +531,7 @@ func ProjectSensitiveDataErrOwnerNotMember(mm ...*projectSensitiveDataActionProp
 		errors.Meta("resource", "system:project-sensitive-data"),
 
 		errors.Meta(projectSensitiveDataPropsMetaKey{}, p),
+		errors.Meta(projectSensitiveDataSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -558,6 +564,7 @@ func ProjectSensitiveDataErrStaleData(mm ...*projectSensitiveDataActionProps) *e
 		errors.Meta("resource", "system:project-sensitive-data"),
 
 		errors.Meta(projectSensitiveDataPropsMetaKey{}, p),
+		errors.Meta(projectSensitiveDataSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -592,6 +599,7 @@ func ProjectSensitiveDataErrNotAllowedToCreate(mm ...*projectSensitiveDataAction
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(projectSensitiveDataLogMetaKey{}, "failed to create a sensitive data register entry; insufficient permissions"),
 		errors.Meta(projectSensitiveDataPropsMetaKey{}, p),
+		errors.Meta(projectSensitiveDataSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -626,6 +634,7 @@ func ProjectSensitiveDataErrNotAllowedToRead(mm ...*projectSensitiveDataActionPr
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(projectSensitiveDataLogMetaKey{}, "failed to read {{projectSensitiveData.name}}; insufficient permissions"),
 		errors.Meta(projectSensitiveDataPropsMetaKey{}, p),
+		errors.Meta(projectSensitiveDataSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -660,6 +669,7 @@ func ProjectSensitiveDataErrNotAllowedToSearch(mm ...*projectSensitiveDataAction
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(projectSensitiveDataLogMetaKey{}, "failed to search or list sensitive data register entries; insufficient permissions"),
 		errors.Meta(projectSensitiveDataPropsMetaKey{}, p),
+		errors.Meta(projectSensitiveDataSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -694,6 +704,7 @@ func ProjectSensitiveDataErrNotAllowedToUpdate(mm ...*projectSensitiveDataAction
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(projectSensitiveDataLogMetaKey{}, "failed to update {{projectSensitiveData.name}}; insufficient permissions"),
 		errors.Meta(projectSensitiveDataPropsMetaKey{}, p),
+		errors.Meta(projectSensitiveDataSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -728,6 +739,7 @@ func ProjectSensitiveDataErrNotAllowedToDelete(mm ...*projectSensitiveDataAction
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(projectSensitiveDataLogMetaKey{}, "failed to delete {{projectSensitiveData.name}}; insufficient permissions"),
 		errors.Meta(projectSensitiveDataPropsMetaKey{}, p),
+		errors.Meta(projectSensitiveDataSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -771,14 +783,21 @@ func (svc projectSensitiveData) recordAction(ctx context.Context, props *project
 
 	// Extracting error information and recording it as action
 	a.Error = err.Error()
+	a.Severity = actionlog.Error
+	// the action's own message describes it succeeding
+	a.Description = "failed: " + a.Description
 
 	switch c := err.(type) {
 	case *errors.Error:
 		m := c.Meta()
 
 		a.Error = err.Error()
-		a.Severity = actionlog.Severity(m.AsInt("severity"))
-		a.Description = props.Format(m.AsString(projectSensitiveDataLogMetaKey{}), err)
+		if s, ok := m[projectSensitiveDataSeverityMetaKey{}].(actionlog.Severity); ok {
+			a.Severity = s
+		}
+		if log := m.AsString(projectSensitiveDataLogMetaKey{}); log != "" {
+			a.Description = props.Format(log, err)
+		}
 
 		if p, has := m[projectSensitiveDataPropsMetaKey{}]; has {
 			a.Meta = p.(*projectSensitiveDataActionProps).Serialize()

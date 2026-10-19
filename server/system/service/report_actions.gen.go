@@ -45,8 +45,9 @@ type (
 		props *reportActionProps
 	}
 
-	reportLogMetaKey   struct{}
-	reportPropsMetaKey struct{}
+	reportLogMetaKey      struct{}
+	reportPropsMetaKey    struct{}
+	reportSeverityMetaKey struct{}
 )
 
 var (
@@ -463,8 +464,9 @@ func ReportErrGeneric(mm ...*reportActionProps) *errors.Error {
 		errors.Meta("resource", "system:report"),
 
 		// action log entry; no formatting, it will be applied inside recordAction fn.
-		errors.Meta(reportLogMetaKey{}, "{err}"),
+		errors.Meta(reportLogMetaKey{}, "{{err}}"),
 		errors.Meta(reportPropsMetaKey{}, p),
+		errors.Meta(reportSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -497,6 +499,7 @@ func ReportErrNotFound(mm ...*reportActionProps) *errors.Error {
 		errors.Meta("resource", "system:report"),
 
 		errors.Meta(reportPropsMetaKey{}, p),
+		errors.Meta(reportSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -529,6 +532,7 @@ func ReportErrInvalidID(mm ...*reportActionProps) *errors.Error {
 		errors.Meta("resource", "system:report"),
 
 		errors.Meta(reportPropsMetaKey{}, p),
+		errors.Meta(reportSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -561,6 +565,7 @@ func ReportErrStaleData(mm ...*reportActionProps) *errors.Error {
 		errors.Meta("resource", "system:report"),
 
 		errors.Meta(reportPropsMetaKey{}, p),
+		errors.Meta(reportSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -595,6 +600,7 @@ func ReportErrNotAllowedToRead(mm ...*reportActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(reportLogMetaKey{}, "failed to read {{report}}; insufficient permissions"),
 		errors.Meta(reportPropsMetaKey{}, p),
+		errors.Meta(reportSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -629,6 +635,7 @@ func ReportErrNotAllowedToSearch(mm ...*reportActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(reportLogMetaKey{}, "failed to search for reports; insufficient permissions"),
 		errors.Meta(reportPropsMetaKey{}, p),
+		errors.Meta(reportSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -663,6 +670,7 @@ func ReportErrNotAllowedToListReports(mm ...*reportActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(reportLogMetaKey{}, "failed to list report; insufficient permissions"),
 		errors.Meta(reportPropsMetaKey{}, p),
+		errors.Meta(reportSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -697,6 +705,7 @@ func ReportErrNotAllowedToCreate(mm ...*reportActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(reportLogMetaKey{}, "failed to create report; insufficient permissions"),
 		errors.Meta(reportPropsMetaKey{}, p),
+		errors.Meta(reportSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -731,6 +740,7 @@ func ReportErrNotAllowedToUpdate(mm ...*reportActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(reportLogMetaKey{}, "failed to update {{report}}; insufficient permissions"),
 		errors.Meta(reportPropsMetaKey{}, p),
+		errors.Meta(reportSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -765,6 +775,7 @@ func ReportErrNotAllowedToDelete(mm ...*reportActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(reportLogMetaKey{}, "failed to delete {{report}}; insufficient permissions"),
 		errors.Meta(reportPropsMetaKey{}, p),
+		errors.Meta(reportSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -799,6 +810,7 @@ func ReportErrNotAllowedToUndelete(mm ...*reportActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(reportLogMetaKey{}, "failed to undelete {{report}}; insufficient permissions"),
 		errors.Meta(reportPropsMetaKey{}, p),
+		errors.Meta(reportSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -833,6 +845,7 @@ func ReportErrNotAllowedToRun(mm ...*reportActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(reportLogMetaKey{}, "failed to run {{report}}; insufficient permissions"),
 		errors.Meta(reportPropsMetaKey{}, p),
+		errors.Meta(reportSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -867,6 +880,7 @@ func ReportErrInvalidConfiguration(mm ...*reportActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(reportLogMetaKey{}, "failed to run {{report}}; invalid configuration"),
 		errors.Meta(reportPropsMetaKey{}, p),
+		errors.Meta(reportSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -899,6 +913,7 @@ func ReportErrInvalidHandle(mm ...*reportActionProps) *errors.Error {
 		errors.Meta("resource", "system:report"),
 
 		errors.Meta(reportPropsMetaKey{}, p),
+		errors.Meta(reportSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -942,14 +957,21 @@ func (svc report) recordAction(ctx context.Context, props *reportActionProps, ac
 
 	// Extracting error information and recording it as action
 	a.Error = err.Error()
+	a.Severity = actionlog.Error
+	// the action's own message describes it succeeding
+	a.Description = "failed: " + a.Description
 
 	switch c := err.(type) {
 	case *errors.Error:
 		m := c.Meta()
 
 		a.Error = err.Error()
-		a.Severity = actionlog.Severity(m.AsInt("severity"))
-		a.Description = props.Format(m.AsString(reportLogMetaKey{}), err)
+		if s, ok := m[reportSeverityMetaKey{}].(actionlog.Severity); ok {
+			a.Severity = s
+		}
+		if log := m.AsString(reportLogMetaKey{}); log != "" {
+			a.Description = props.Format(log, err)
+		}
 
 		if p, has := m[reportPropsMetaKey{}]; has {
 			a.Meta = p.(*reportActionProps).Serialize()

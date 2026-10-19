@@ -45,8 +45,9 @@ type (
 		props *templateActionProps
 	}
 
-	templateLogMetaKey   struct{}
-	templatePropsMetaKey struct{}
+	templateLogMetaKey      struct{}
+	templatePropsMetaKey    struct{}
+	templateSeverityMetaKey struct{}
 )
 
 var (
@@ -462,8 +463,9 @@ func TemplateErrGeneric(mm ...*templateActionProps) *errors.Error {
 		errors.Meta("resource", "system:template"),
 
 		// action log entry; no formatting, it will be applied inside recordAction fn.
-		errors.Meta(templateLogMetaKey{}, "{err}"),
+		errors.Meta(templateLogMetaKey{}, "{{err}}"),
 		errors.Meta(templatePropsMetaKey{}, p),
+		errors.Meta(templateSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -496,6 +498,7 @@ func TemplateErrNotFound(mm ...*templateActionProps) *errors.Error {
 		errors.Meta("resource", "system:template"),
 
 		errors.Meta(templatePropsMetaKey{}, p),
+		errors.Meta(templateSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -528,6 +531,7 @@ func TemplateErrInvalidID(mm ...*templateActionProps) *errors.Error {
 		errors.Meta("resource", "system:template"),
 
 		errors.Meta(templatePropsMetaKey{}, p),
+		errors.Meta(templateSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -560,6 +564,7 @@ func TemplateErrStaleData(mm ...*templateActionProps) *errors.Error {
 		errors.Meta("resource", "system:template"),
 
 		errors.Meta(templatePropsMetaKey{}, p),
+		errors.Meta(templateSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -592,6 +597,7 @@ func TemplateErrInvalidHandle(mm ...*templateActionProps) *errors.Error {
 		errors.Meta("resource", "system:template"),
 
 		errors.Meta(templatePropsMetaKey{}, p),
+		errors.Meta(templateSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -624,6 +630,7 @@ func TemplateErrMissingShort(mm ...*templateActionProps) *errors.Error {
 		errors.Meta("resource", "system:template"),
 
 		errors.Meta(templatePropsMetaKey{}, p),
+		errors.Meta(templateSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -658,6 +665,7 @@ func TemplateErrNotAllowedToRead(mm ...*templateActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(templateLogMetaKey{}, "failed to read {{template.handle}}; insufficient permissions"),
 		errors.Meta(templatePropsMetaKey{}, p),
+		errors.Meta(templateSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -692,6 +700,7 @@ func TemplateErrNotAllowedToSearch(mm ...*templateActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(templateLogMetaKey{}, "failed to search or list templates; insufficient permissions"),
 		errors.Meta(templatePropsMetaKey{}, p),
+		errors.Meta(templateSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -726,6 +735,7 @@ func TemplateErrNotAllowedToCreate(mm ...*templateActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(templateLogMetaKey{}, "failed to create template; insufficient permissions"),
 		errors.Meta(templatePropsMetaKey{}, p),
+		errors.Meta(templateSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -760,6 +770,7 @@ func TemplateErrNotAllowedToUpdate(mm ...*templateActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(templateLogMetaKey{}, "failed to update {{template.handle}}; insufficient permissions"),
 		errors.Meta(templatePropsMetaKey{}, p),
+		errors.Meta(templateSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -794,6 +805,7 @@ func TemplateErrNotAllowedToDelete(mm ...*templateActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(templateLogMetaKey{}, "failed to delete {{template.handle}}; insufficient permissions"),
 		errors.Meta(templatePropsMetaKey{}, p),
+		errors.Meta(templateSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -828,6 +840,7 @@ func TemplateErrNotAllowedToUndelete(mm ...*templateActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(templateLogMetaKey{}, "failed to undelete {{template.handle}}; insufficient permissions"),
 		errors.Meta(templatePropsMetaKey{}, p),
+		errors.Meta(templateSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -862,6 +875,7 @@ func TemplateErrNotAllowedToRender(mm ...*templateActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(templateLogMetaKey{}, "failed to render {{template.handle}}; insufficient permissions"),
 		errors.Meta(templatePropsMetaKey{}, p),
+		errors.Meta(templateSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -905,14 +919,21 @@ func (svc template) recordAction(ctx context.Context, props *templateActionProps
 
 	// Extracting error information and recording it as action
 	a.Error = err.Error()
+	a.Severity = actionlog.Error
+	// the action's own message describes it succeeding
+	a.Description = "failed: " + a.Description
 
 	switch c := err.(type) {
 	case *errors.Error:
 		m := c.Meta()
 
 		a.Error = err.Error()
-		a.Severity = actionlog.Severity(m.AsInt("severity"))
-		a.Description = props.Format(m.AsString(templateLogMetaKey{}), err)
+		if s, ok := m[templateSeverityMetaKey{}].(actionlog.Severity); ok {
+			a.Severity = s
+		}
+		if log := m.AsString(templateLogMetaKey{}); log != "" {
+			a.Description = props.Format(log, err)
+		}
 
 		if p, has := m[templatePropsMetaKey{}]; has {
 			a.Meta = p.(*templateActionProps).Serialize()

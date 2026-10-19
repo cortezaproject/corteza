@@ -45,8 +45,9 @@ type (
 		props *dalConnectionActionProps
 	}
 
-	dalConnectionLogMetaKey   struct{}
-	dalConnectionPropsMetaKey struct{}
+	dalConnectionLogMetaKey      struct{}
+	dalConnectionPropsMetaKey    struct{}
+	dalConnectionSeverityMetaKey struct{}
 )
 
 var (
@@ -411,8 +412,9 @@ func DalConnectionErrGeneric(mm ...*dalConnectionActionProps) *errors.Error {
 		errors.Meta("resource", "system:dal-connection"),
 
 		// action log entry; no formatting, it will be applied inside recordAction fn.
-		errors.Meta(dalConnectionLogMetaKey{}, "{err}"),
+		errors.Meta(dalConnectionLogMetaKey{}, "{{err}}"),
 		errors.Meta(dalConnectionPropsMetaKey{}, p),
+		errors.Meta(dalConnectionSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -445,6 +447,7 @@ func DalConnectionErrNotFound(mm ...*dalConnectionActionProps) *errors.Error {
 		errors.Meta("resource", "system:dal-connection"),
 
 		errors.Meta(dalConnectionPropsMetaKey{}, p),
+		errors.Meta(dalConnectionSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -477,6 +480,7 @@ func DalConnectionErrInvalidID(mm ...*dalConnectionActionProps) *errors.Error {
 		errors.Meta("resource", "system:dal-connection"),
 
 		errors.Meta(dalConnectionPropsMetaKey{}, p),
+		errors.Meta(dalConnectionSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -509,6 +513,7 @@ func DalConnectionErrMissingName(mm ...*dalConnectionActionProps) *errors.Error 
 		errors.Meta("resource", "system:dal-connection"),
 
 		errors.Meta(dalConnectionPropsMetaKey{}, p),
+		errors.Meta(dalConnectionSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -541,6 +546,7 @@ func DalConnectionErrInvalidEndpoint(mm ...*dalConnectionActionProps) *errors.Er
 		errors.Meta("resource", "system:dal-connection"),
 
 		errors.Meta(dalConnectionPropsMetaKey{}, p),
+		errors.Meta(dalConnectionSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -573,6 +579,7 @@ func DalConnectionErrStaleData(mm ...*dalConnectionActionProps) *errors.Error {
 		errors.Meta("resource", "system:dal-connection"),
 
 		errors.Meta(dalConnectionPropsMetaKey{}, p),
+		errors.Meta(dalConnectionSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -605,6 +612,7 @@ func DalConnectionErrExistsEndpoint(mm ...*dalConnectionActionProps) *errors.Err
 		errors.Meta("resource", "system:dal-connection"),
 
 		errors.Meta(dalConnectionPropsMetaKey{}, p),
+		errors.Meta(dalConnectionSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -637,6 +645,7 @@ func DalConnectionErrAlreadyExists(mm ...*dalConnectionActionProps) *errors.Erro
 		errors.Meta("resource", "system:dal-connection"),
 
 		errors.Meta(dalConnectionPropsMetaKey{}, p),
+		errors.Meta(dalConnectionSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -671,6 +680,7 @@ func DalConnectionErrNotAllowedToCreate(mm ...*dalConnectionActionProps) *errors
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(dalConnectionLogMetaKey{}, "failed to create a connection; insufficient permissions"),
 		errors.Meta(dalConnectionPropsMetaKey{}, p),
+		errors.Meta(dalConnectionSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -705,6 +715,7 @@ func DalConnectionErrNotAllowedToRead(mm ...*dalConnectionActionProps) *errors.E
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(dalConnectionLogMetaKey{}, "failed to read {{connection.handle}}; insufficient permissions"),
 		errors.Meta(dalConnectionPropsMetaKey{}, p),
+		errors.Meta(dalConnectionSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -739,6 +750,7 @@ func DalConnectionErrNotAllowedToSearch(mm ...*dalConnectionActionProps) *errors
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(dalConnectionLogMetaKey{}, "failed to search for connections; insufficient permissions"),
 		errors.Meta(dalConnectionPropsMetaKey{}, p),
+		errors.Meta(dalConnectionSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -773,6 +785,7 @@ func DalConnectionErrNotAllowedToUpdate(mm ...*dalConnectionActionProps) *errors
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(dalConnectionLogMetaKey{}, "failed to update {{connection.handle}}; insufficient permissions"),
 		errors.Meta(dalConnectionPropsMetaKey{}, p),
+		errors.Meta(dalConnectionSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -807,6 +820,7 @@ func DalConnectionErrNotAllowedToDelete(mm ...*dalConnectionActionProps) *errors
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(dalConnectionLogMetaKey{}, "failed to delete {{connection.handle}}; insufficient permissions"),
 		errors.Meta(dalConnectionPropsMetaKey{}, p),
+		errors.Meta(dalConnectionSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -841,6 +855,7 @@ func DalConnectionErrNotAllowedToUndelete(mm ...*dalConnectionActionProps) *erro
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(dalConnectionLogMetaKey{}, "failed to undelete {{connection.handle}}; insufficient permissions"),
 		errors.Meta(dalConnectionPropsMetaKey{}, p),
+		errors.Meta(dalConnectionSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -875,6 +890,7 @@ func DalConnectionErrNotAllowedToExec(mm ...*dalConnectionActionProps) *errors.E
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(dalConnectionLogMetaKey{}, "failed to exec {{connection.handle}}; insufficient permissions"),
 		errors.Meta(dalConnectionPropsMetaKey{}, p),
+		errors.Meta(dalConnectionSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -907,6 +923,7 @@ func DalConnectionErrInvalidHandle(mm ...*dalConnectionActionProps) *errors.Erro
 		errors.Meta("resource", "system:dal-connection"),
 
 		errors.Meta(dalConnectionPropsMetaKey{}, p),
+		errors.Meta(dalConnectionSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -950,14 +967,21 @@ func (svc dalConnection) recordAction(ctx context.Context, props *dalConnectionA
 
 	// Extracting error information and recording it as action
 	a.Error = err.Error()
+	a.Severity = actionlog.Error
+	// the action's own message describes it succeeding
+	a.Description = "failed: " + a.Description
 
 	switch c := err.(type) {
 	case *errors.Error:
 		m := c.Meta()
 
 		a.Error = err.Error()
-		a.Severity = actionlog.Severity(m.AsInt("severity"))
-		a.Description = props.Format(m.AsString(dalConnectionLogMetaKey{}), err)
+		if s, ok := m[dalConnectionSeverityMetaKey{}].(actionlog.Severity); ok {
+			a.Severity = s
+		}
+		if log := m.AsString(dalConnectionLogMetaKey{}); log != "" {
+			a.Description = props.Format(log, err)
+		}
 
 		if p, has := m[dalConnectionPropsMetaKey{}]; has {
 			a.Meta = p.(*dalConnectionActionProps).Serialize()

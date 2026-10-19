@@ -45,8 +45,9 @@ type (
 		props *queueActionProps
 	}
 
-	queueLogMetaKey   struct{}
-	queuePropsMetaKey struct{}
+	queueLogMetaKey      struct{}
+	queuePropsMetaKey    struct{}
+	queueSeverityMetaKey struct{}
 )
 
 var (
@@ -421,8 +422,9 @@ func QueueErrGeneric(mm ...*queueActionProps) *errors.Error {
 		errors.Meta("resource", "system:queue"),
 
 		// action log entry; no formatting, it will be applied inside recordAction fn.
-		errors.Meta(queueLogMetaKey{}, "{err}"),
+		errors.Meta(queueLogMetaKey{}, "{{err}}"),
 		errors.Meta(queuePropsMetaKey{}, p),
+		errors.Meta(queueSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -455,6 +457,7 @@ func QueueErrNotFound(mm ...*queueActionProps) *errors.Error {
 		errors.Meta("resource", "system:queue"),
 
 		errors.Meta(queuePropsMetaKey{}, p),
+		errors.Meta(queueSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -487,6 +490,7 @@ func QueueErrInvalidID(mm ...*queueActionProps) *errors.Error {
 		errors.Meta("resource", "system:queue"),
 
 		errors.Meta(queuePropsMetaKey{}, p),
+		errors.Meta(queueSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -519,6 +523,7 @@ func QueueErrInvalidConsumer(mm ...*queueActionProps) *errors.Error {
 		errors.Meta("resource", "system:queue"),
 
 		errors.Meta(queuePropsMetaKey{}, p),
+		errors.Meta(queueSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -551,6 +556,7 @@ func QueueErrStaleData(mm ...*queueActionProps) *errors.Error {
 		errors.Meta("resource", "system:queue"),
 
 		errors.Meta(queuePropsMetaKey{}, p),
+		errors.Meta(queueSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -583,6 +589,7 @@ func QueueErrAlreadyExists(mm ...*queueActionProps) *errors.Error {
 		errors.Meta("resource", "system:queue"),
 
 		errors.Meta(queuePropsMetaKey{}, p),
+		errors.Meta(queueSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -617,6 +624,7 @@ func QueueErrNotAllowedToCreate(mm ...*queueActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(queueLogMetaKey{}, "failed to create a queue; insufficient permissions"),
 		errors.Meta(queuePropsMetaKey{}, p),
+		errors.Meta(queueSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -651,6 +659,7 @@ func QueueErrNotAllowedToRead(mm ...*queueActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(queueLogMetaKey{}, "failed to read {{queue.queue}}; insufficient permissions"),
 		errors.Meta(queuePropsMetaKey{}, p),
+		errors.Meta(queueSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -685,6 +694,7 @@ func QueueErrNotAllowedToSearch(mm ...*queueActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(queueLogMetaKey{}, "failed to search or list; insufficient permissions"),
 		errors.Meta(queuePropsMetaKey{}, p),
+		errors.Meta(queueSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -719,6 +729,7 @@ func QueueErrNotAllowedToUpdate(mm ...*queueActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(queueLogMetaKey{}, "failed to update {{queue.queue}}; insufficient permissions"),
 		errors.Meta(queuePropsMetaKey{}, p),
+		errors.Meta(queueSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -753,6 +764,7 @@ func QueueErrNotAllowedToDelete(mm ...*queueActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(queueLogMetaKey{}, "failed to delete {{queue.queue}}; insufficient permissions"),
 		errors.Meta(queuePropsMetaKey{}, p),
+		errors.Meta(queueSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -787,6 +799,7 @@ func QueueErrNotAllowedToUndelete(mm ...*queueActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(queueLogMetaKey{}, "failed to undelete {{queue.queue}}; insufficient permissions"),
 		errors.Meta(queuePropsMetaKey{}, p),
+		errors.Meta(queueSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -821,6 +834,7 @@ func QueueErrNotAllowedToWriteTo(mm ...*queueActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(queueLogMetaKey{}, "failed to add message to {{queue.queue}}; insufficient permissions"),
 		errors.Meta(queuePropsMetaKey{}, p),
+		errors.Meta(queueSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -855,6 +869,7 @@ func QueueErrNotAllowedToReadFrom(mm ...*queueActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(queueLogMetaKey{}, "failed to read message from {{queue.queue}}; insufficient permissions"),
 		errors.Meta(queuePropsMetaKey{}, p),
+		errors.Meta(queueSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -898,14 +913,21 @@ func (svc queue) recordAction(ctx context.Context, props *queueActionProps, acti
 
 	// Extracting error information and recording it as action
 	a.Error = err.Error()
+	a.Severity = actionlog.Error
+	// the action's own message describes it succeeding
+	a.Description = "failed: " + a.Description
 
 	switch c := err.(type) {
 	case *errors.Error:
 		m := c.Meta()
 
 		a.Error = err.Error()
-		a.Severity = actionlog.Severity(m.AsInt("severity"))
-		a.Description = props.Format(m.AsString(queueLogMetaKey{}), err)
+		if s, ok := m[queueSeverityMetaKey{}].(actionlog.Severity); ok {
+			a.Severity = s
+		}
+		if log := m.AsString(queueLogMetaKey{}); log != "" {
+			a.Description = props.Format(log, err)
+		}
 
 		if p, has := m[queuePropsMetaKey{}]; has {
 			a.Meta = p.(*queueActionProps).Serialize()

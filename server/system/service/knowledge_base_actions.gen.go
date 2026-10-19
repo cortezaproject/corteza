@@ -45,8 +45,9 @@ type (
 		props *knowledgeBaseActionProps
 	}
 
-	knowledgeBaseLogMetaKey   struct{}
-	knowledgeBasePropsMetaKey struct{}
+	knowledgeBaseLogMetaKey      struct{}
+	knowledgeBasePropsMetaKey    struct{}
+	knowledgeBaseSeverityMetaKey struct{}
 )
 
 var (
@@ -425,8 +426,9 @@ func KnowledgeBaseErrGeneric(mm ...*knowledgeBaseActionProps) *errors.Error {
 		errors.Meta("resource", "system:knowledge-base"),
 
 		// action log entry; no formatting, it will be applied inside recordAction fn.
-		errors.Meta(knowledgeBaseLogMetaKey{}, "{err}"),
+		errors.Meta(knowledgeBaseLogMetaKey{}, "{{err}}"),
 		errors.Meta(knowledgeBasePropsMetaKey{}, p),
+		errors.Meta(knowledgeBaseSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -459,6 +461,7 @@ func KnowledgeBaseErrNotFound(mm ...*knowledgeBaseActionProps) *errors.Error {
 		errors.Meta("resource", "system:knowledge-base"),
 
 		errors.Meta(knowledgeBasePropsMetaKey{}, p),
+		errors.Meta(knowledgeBaseSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -491,6 +494,7 @@ func KnowledgeBaseErrInvalidID(mm ...*knowledgeBaseActionProps) *errors.Error {
 		errors.Meta("resource", "system:knowledge-base"),
 
 		errors.Meta(knowledgeBasePropsMetaKey{}, p),
+		errors.Meta(knowledgeBaseSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -523,6 +527,7 @@ func KnowledgeBaseErrStaleData(mm ...*knowledgeBaseActionProps) *errors.Error {
 		errors.Meta("resource", "system:knowledge-base"),
 
 		errors.Meta(knowledgeBasePropsMetaKey{}, p),
+		errors.Meta(knowledgeBaseSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -557,6 +562,7 @@ func KnowledgeBaseErrNotAllowedToCreate(mm ...*knowledgeBaseActionProps) *errors
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(knowledgeBaseLogMetaKey{}, "failed to create a knowledge base; insufficient permissions"),
 		errors.Meta(knowledgeBasePropsMetaKey{}, p),
+		errors.Meta(knowledgeBaseSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -591,6 +597,7 @@ func KnowledgeBaseErrNotAllowedToSearch(mm ...*knowledgeBaseActionProps) *errors
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(knowledgeBaseLogMetaKey{}, "failed to search or list knowledge bases; insufficient permissions"),
 		errors.Meta(knowledgeBasePropsMetaKey{}, p),
+		errors.Meta(knowledgeBaseSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -625,6 +632,7 @@ func KnowledgeBaseErrNotAllowedToRead(mm ...*knowledgeBaseActionProps) *errors.E
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(knowledgeBaseLogMetaKey{}, "failed to read {{knowledgeBase.handle}}; insufficient permissions"),
 		errors.Meta(knowledgeBasePropsMetaKey{}, p),
+		errors.Meta(knowledgeBaseSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -659,6 +667,7 @@ func KnowledgeBaseErrNotAllowedToUpdate(mm ...*knowledgeBaseActionProps) *errors
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(knowledgeBaseLogMetaKey{}, "failed to update {{knowledgeBase.handle}}; insufficient permissions"),
 		errors.Meta(knowledgeBasePropsMetaKey{}, p),
+		errors.Meta(knowledgeBaseSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -693,6 +702,7 @@ func KnowledgeBaseErrNotAllowedToDelete(mm ...*knowledgeBaseActionProps) *errors
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(knowledgeBaseLogMetaKey{}, "failed to delete {{knowledgeBase.handle}}; insufficient permissions"),
 		errors.Meta(knowledgeBasePropsMetaKey{}, p),
+		errors.Meta(knowledgeBaseSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -725,6 +735,7 @@ func KnowledgeBaseErrInvalidHandle(mm ...*knowledgeBaseActionProps) *errors.Erro
 		errors.Meta("resource", "system:knowledge-base"),
 
 		errors.Meta(knowledgeBasePropsMetaKey{}, p),
+		errors.Meta(knowledgeBaseSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -768,14 +779,21 @@ func (svc knowledgeBase) recordAction(ctx context.Context, props *knowledgeBaseA
 
 	// Extracting error information and recording it as action
 	a.Error = err.Error()
+	a.Severity = actionlog.Error
+	// the action's own message describes it succeeding
+	a.Description = "failed: " + a.Description
 
 	switch c := err.(type) {
 	case *errors.Error:
 		m := c.Meta()
 
 		a.Error = err.Error()
-		a.Severity = actionlog.Severity(m.AsInt("severity"))
-		a.Description = props.Format(m.AsString(knowledgeBaseLogMetaKey{}), err)
+		if s, ok := m[knowledgeBaseSeverityMetaKey{}].(actionlog.Severity); ok {
+			a.Severity = s
+		}
+		if log := m.AsString(knowledgeBaseLogMetaKey{}); log != "" {
+			a.Description = props.Format(log, err)
+		}
 
 		if p, has := m[knowledgeBasePropsMetaKey{}]; has {
 			a.Meta = p.(*knowledgeBaseActionProps).Serialize()

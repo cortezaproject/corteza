@@ -45,8 +45,9 @@ type (
 		props *projectActionProps
 	}
 
-	projectLogMetaKey   struct{}
-	projectPropsMetaKey struct{}
+	projectLogMetaKey      struct{}
+	projectPropsMetaKey    struct{}
+	projectSeverityMetaKey struct{}
 )
 
 var (
@@ -776,8 +777,9 @@ func ProjectErrGeneric(mm ...*projectActionProps) *errors.Error {
 		errors.Meta("resource", "system:project"),
 
 		// action log entry; no formatting, it will be applied inside recordAction fn.
-		errors.Meta(projectLogMetaKey{}, "{err}"),
+		errors.Meta(projectLogMetaKey{}, "{{err}}"),
 		errors.Meta(projectPropsMetaKey{}, p),
+		errors.Meta(projectSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -810,6 +812,7 @@ func ProjectErrNotFound(mm ...*projectActionProps) *errors.Error {
 		errors.Meta("resource", "system:project"),
 
 		errors.Meta(projectPropsMetaKey{}, p),
+		errors.Meta(projectSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -842,6 +845,7 @@ func ProjectErrInvalidID(mm ...*projectActionProps) *errors.Error {
 		errors.Meta("resource", "system:project"),
 
 		errors.Meta(projectPropsMetaKey{}, p),
+		errors.Meta(projectSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -874,6 +878,7 @@ func ProjectErrInvalidHandle(mm ...*projectActionProps) *errors.Error {
 		errors.Meta("resource", "system:project"),
 
 		errors.Meta(projectPropsMetaKey{}, p),
+		errors.Meta(projectSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -906,6 +911,7 @@ func ProjectErrHandleNotUnique(mm ...*projectActionProps) *errors.Error {
 		errors.Meta("resource", "system:project"),
 
 		errors.Meta(projectPropsMetaKey{}, p),
+		errors.Meta(projectSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -938,6 +944,7 @@ func ProjectErrInvalidStatus(mm ...*projectActionProps) *errors.Error {
 		errors.Meta("resource", "system:project"),
 
 		errors.Meta(projectPropsMetaKey{}, p),
+		errors.Meta(projectSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -970,6 +977,7 @@ func ProjectErrStaleData(mm ...*projectActionProps) *errors.Error {
 		errors.Meta("resource", "system:project"),
 
 		errors.Meta(projectPropsMetaKey{}, p),
+		errors.Meta(projectSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1004,6 +1012,7 @@ func ProjectErrNotAllowedToCreate(mm ...*projectActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(projectLogMetaKey{}, "failed to create a project; insufficient permissions"),
 		errors.Meta(projectPropsMetaKey{}, p),
+		errors.Meta(projectSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1038,6 +1047,7 @@ func ProjectErrNotAllowedToRead(mm ...*projectActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(projectLogMetaKey{}, "failed to read {{project.handle}}; insufficient permissions"),
 		errors.Meta(projectPropsMetaKey{}, p),
+		errors.Meta(projectSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1072,6 +1082,7 @@ func ProjectErrNotAllowedToSearch(mm ...*projectActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(projectLogMetaKey{}, "failed to search or list projects; insufficient permissions"),
 		errors.Meta(projectPropsMetaKey{}, p),
+		errors.Meta(projectSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1106,6 +1117,7 @@ func ProjectErrNotAllowedToUpdate(mm ...*projectActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(projectLogMetaKey{}, "failed to update {{project.handle}}; insufficient permissions"),
 		errors.Meta(projectPropsMetaKey{}, p),
+		errors.Meta(projectSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1140,6 +1152,7 @@ func ProjectErrNotAllowedToDelete(mm ...*projectActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(projectLogMetaKey{}, "failed to delete {{project.handle}}; insufficient permissions"),
 		errors.Meta(projectPropsMetaKey{}, p),
+		errors.Meta(projectSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1174,6 +1187,7 @@ func ProjectErrNotAllowedToManageMembers(mm ...*projectActionProps) *errors.Erro
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(projectLogMetaKey{}, "failed to manage members of {{project.handle}}; insufficient permissions"),
 		errors.Meta(projectPropsMetaKey{}, p),
+		errors.Meta(projectSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1208,6 +1222,7 @@ func ProjectErrNotAllowedToRevise(mm ...*projectActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(projectLogMetaKey{}, "failed to revise {{project.handle}}; insufficient permissions"),
 		errors.Meta(projectPropsMetaKey{}, p),
+		errors.Meta(projectSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1242,6 +1257,7 @@ func ProjectErrNotAllowedToPublish(mm ...*projectActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(projectLogMetaKey{}, "failed to publish {{project.handle}}; insufficient permissions"),
 		errors.Meta(projectPropsMetaKey{}, p),
+		errors.Meta(projectSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1276,6 +1292,7 @@ func ProjectErrNotAllowedToEditGates(mm ...*projectActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(projectLogMetaKey{}, "failed to set the approval gates of {{project.handle}}; insufficient permissions"),
 		errors.Meta(projectPropsMetaKey{}, p),
+		errors.Meta(projectSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1310,6 +1327,7 @@ func ProjectErrNotAllowedToRequestApproval(mm ...*projectActionProps) *errors.Er
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(projectLogMetaKey{}, "failed to request gate sign-off on {{project.handle}}; insufficient permissions"),
 		errors.Meta(projectPropsMetaKey{}, p),
+		errors.Meta(projectSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1344,6 +1362,7 @@ func ProjectErrNotAllowedToSignGate(mm ...*projectActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(projectLogMetaKey{}, "failed to sign a gate on {{project.handle}}; insufficient permissions"),
 		errors.Meta(projectPropsMetaKey{}, p),
+		errors.Meta(projectSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1376,6 +1395,7 @@ func ProjectErrCannotApproveOwnRequest(mm ...*projectActionProps) *errors.Error 
 		errors.Meta("resource", "system:project"),
 
 		errors.Meta(projectPropsMetaKey{}, p),
+		errors.Meta(projectSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1408,6 +1428,7 @@ func ProjectErrInvalidGates(mm ...*projectActionProps) *errors.Error {
 		errors.Meta("resource", "system:project"),
 
 		errors.Meta(projectPropsMetaKey{}, p),
+		errors.Meta(projectSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1440,6 +1461,7 @@ func ProjectErrGateNotInSet(mm ...*projectActionProps) *errors.Error {
 		errors.Meta("resource", "system:project"),
 
 		errors.Meta(projectPropsMetaKey{}, p),
+		errors.Meta(projectSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1472,6 +1494,7 @@ func ProjectErrGateRequestNotFound(mm ...*projectActionProps) *errors.Error {
 		errors.Meta("resource", "system:project"),
 
 		errors.Meta(projectPropsMetaKey{}, p),
+		errors.Meta(projectSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1504,6 +1527,7 @@ func ProjectErrGateRequestNotOpen(mm ...*projectActionProps) *errors.Error {
 		errors.Meta("resource", "system:project"),
 
 		errors.Meta(projectPropsMetaKey{}, p),
+		errors.Meta(projectSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1536,6 +1560,7 @@ func ProjectErrGateRequestOpen(mm ...*projectActionProps) *errors.Error {
 		errors.Meta("resource", "system:project"),
 
 		errors.Meta(projectPropsMetaKey{}, p),
+		errors.Meta(projectSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1568,6 +1593,7 @@ func ProjectErrGateAlreadySigned(mm ...*projectActionProps) *errors.Error {
 		errors.Meta("resource", "system:project"),
 
 		errors.Meta(projectPropsMetaKey{}, p),
+		errors.Meta(projectSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1600,6 +1626,7 @@ func ProjectErrGateRequestChanged(mm ...*projectActionProps) *errors.Error {
 		errors.Meta("resource", "system:project"),
 
 		errors.Meta(projectPropsMetaKey{}, p),
+		errors.Meta(projectSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1632,6 +1659,7 @@ func ProjectErrGateNoteRequired(mm ...*projectActionProps) *errors.Error {
 		errors.Meta("resource", "system:project"),
 
 		errors.Meta(projectPropsMetaKey{}, p),
+		errors.Meta(projectSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1664,6 +1692,7 @@ func ProjectErrGatesUnsigned(mm ...*projectActionProps) *errors.Error {
 		errors.Meta("resource", "system:project"),
 
 		errors.Meta(projectPropsMetaKey{}, p),
+		errors.Meta(projectSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1696,6 +1725,7 @@ func ProjectErrInvalidRole(mm ...*projectActionProps) *errors.Error {
 		errors.Meta("resource", "system:project"),
 
 		errors.Meta(projectPropsMetaKey{}, p),
+		errors.Meta(projectSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1728,6 +1758,7 @@ func ProjectErrImplicitRole(mm ...*projectActionProps) *errors.Error {
 		errors.Meta("resource", "system:project"),
 
 		errors.Meta(projectPropsMetaKey{}, p),
+		errors.Meta(projectSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1760,6 +1791,7 @@ func ProjectErrInvalidRoleCapabilities(mm ...*projectActionProps) *errors.Error 
 		errors.Meta("resource", "system:project"),
 
 		errors.Meta(projectPropsMetaKey{}, p),
+		errors.Meta(projectSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1792,6 +1824,7 @@ func ProjectErrMemberNotFound(mm ...*projectActionProps) *errors.Error {
 		errors.Meta("resource", "system:project"),
 
 		errors.Meta(projectPropsMetaKey{}, p),
+		errors.Meta(projectSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1824,6 +1857,7 @@ func ProjectErrEndUserRolesMissing(mm ...*projectActionProps) *errors.Error {
 		errors.Meta("resource", "system:project"),
 
 		errors.Meta(projectPropsMetaKey{}, p),
+		errors.Meta(projectSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1856,6 +1890,7 @@ func ProjectErrEndUserRoleNotInProject(mm ...*projectActionProps) *errors.Error 
 		errors.Meta("resource", "system:project"),
 
 		errors.Meta(projectPropsMetaKey{}, p),
+		errors.Meta(projectSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1888,6 +1923,7 @@ func ProjectErrNoDefaultUserGroup(mm ...*projectActionProps) *errors.Error {
 		errors.Meta("resource", "system:project"),
 
 		errors.Meta(projectPropsMetaKey{}, p),
+		errors.Meta(projectSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1920,6 +1956,7 @@ func ProjectErrPrivacyNoticeTitleMissing(mm ...*projectActionProps) *errors.Erro
 		errors.Meta("resource", "system:project"),
 
 		errors.Meta(projectPropsMetaKey{}, p),
+		errors.Meta(projectSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1952,6 +1989,7 @@ func ProjectErrPrivacyNoticeNoDraft(mm ...*projectActionProps) *errors.Error {
 		errors.Meta("resource", "system:project"),
 
 		errors.Meta(projectPropsMetaKey{}, p),
+		errors.Meta(projectSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1984,6 +2022,7 @@ func ProjectErrPrivacyNoticeBodyMissing(mm ...*projectActionProps) *errors.Error
 		errors.Meta("resource", "system:project"),
 
 		errors.Meta(projectPropsMetaKey{}, p),
+		errors.Meta(projectSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -2016,6 +2055,7 @@ func ProjectErrPrivacyNoticeNone(mm ...*projectActionProps) *errors.Error {
 		errors.Meta("resource", "system:project"),
 
 		errors.Meta(projectPropsMetaKey{}, p),
+		errors.Meta(projectSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -2048,6 +2088,7 @@ func ProjectErrPrivacyNoticeNotCurrent(mm ...*projectActionProps) *errors.Error 
 		errors.Meta("resource", "system:project"),
 
 		errors.Meta(projectPropsMetaKey{}, p),
+		errors.Meta(projectSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -2080,6 +2121,7 @@ func ProjectErrPrivacyNoticeNotEndUser(mm ...*projectActionProps) *errors.Error 
 		errors.Meta("resource", "system:project"),
 
 		errors.Meta(projectPropsMetaKey{}, p),
+		errors.Meta(projectSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -2114,6 +2156,7 @@ func ProjectErrNotAllowedToEditConnections(mm ...*projectActionProps) *errors.Er
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(projectLogMetaKey{}, "failed to change the permitted connectors of {{project.handle}}; insufficient permissions"),
 		errors.Meta(projectPropsMetaKey{}, p),
+		errors.Meta(projectSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -2146,6 +2189,7 @@ func ProjectErrConnectorNotInstalled(mm ...*projectActionProps) *errors.Error {
 		errors.Meta("resource", "system:project"),
 
 		errors.Meta(projectPropsMetaKey{}, p),
+		errors.Meta(projectSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -2178,6 +2222,7 @@ func ProjectErrConnectorInUse(mm ...*projectActionProps) *errors.Error {
 		errors.Meta("resource", "system:project"),
 
 		errors.Meta(projectPropsMetaKey{}, p),
+		errors.Meta(projectSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -2221,14 +2266,21 @@ func (svc project) recordAction(ctx context.Context, props *projectActionProps, 
 
 	// Extracting error information and recording it as action
 	a.Error = err.Error()
+	a.Severity = actionlog.Error
+	// the action's own message describes it succeeding
+	a.Description = "failed: " + a.Description
 
 	switch c := err.(type) {
 	case *errors.Error:
 		m := c.Meta()
 
 		a.Error = err.Error()
-		a.Severity = actionlog.Severity(m.AsInt("severity"))
-		a.Description = props.Format(m.AsString(projectLogMetaKey{}), err)
+		if s, ok := m[projectSeverityMetaKey{}].(actionlog.Severity); ok {
+			a.Severity = s
+		}
+		if log := m.AsString(projectLogMetaKey{}); log != "" {
+			a.Description = props.Format(log, err)
+		}
 
 		if p, has := m[projectPropsMetaKey{}]; has {
 			a.Meta = p.(*projectActionProps).Serialize()

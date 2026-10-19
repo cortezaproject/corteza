@@ -45,8 +45,9 @@ type (
 		props *applicationActionProps
 	}
 
-	applicationLogMetaKey   struct{}
-	applicationPropsMetaKey struct{}
+	applicationLogMetaKey      struct{}
+	applicationPropsMetaKey    struct{}
+	applicationSeverityMetaKey struct{}
 )
 
 var (
@@ -599,8 +600,9 @@ func ApplicationErrGeneric(mm ...*applicationActionProps) *errors.Error {
 		errors.Meta("resource", "system:application"),
 
 		// action log entry; no formatting, it will be applied inside recordAction fn.
-		errors.Meta(applicationLogMetaKey{}, "{err}"),
+		errors.Meta(applicationLogMetaKey{}, "{{err}}"),
 		errors.Meta(applicationPropsMetaKey{}, p),
+		errors.Meta(applicationSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -633,6 +635,7 @@ func ApplicationErrNotFound(mm ...*applicationActionProps) *errors.Error {
 		errors.Meta("resource", "system:application"),
 
 		errors.Meta(applicationPropsMetaKey{}, p),
+		errors.Meta(applicationSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -665,6 +668,7 @@ func ApplicationErrInvalidID(mm ...*applicationActionProps) *errors.Error {
 		errors.Meta("resource", "system:application"),
 
 		errors.Meta(applicationPropsMetaKey{}, p),
+		errors.Meta(applicationSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -697,6 +701,7 @@ func ApplicationErrStaleData(mm ...*applicationActionProps) *errors.Error {
 		errors.Meta("resource", "system:application"),
 
 		errors.Meta(applicationPropsMetaKey{}, p),
+		errors.Meta(applicationSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -731,6 +736,7 @@ func ApplicationErrNotAllowedToRead(mm ...*applicationActionProps) *errors.Error
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(applicationLogMetaKey{}, "failed to read {{application.name}}; insufficient permissions"),
 		errors.Meta(applicationPropsMetaKey{}, p),
+		errors.Meta(applicationSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -765,6 +771,7 @@ func ApplicationErrNotAllowedToSearch(mm ...*applicationActionProps) *errors.Err
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(applicationLogMetaKey{}, "failed to search or list applications; insufficient permissions"),
 		errors.Meta(applicationPropsMetaKey{}, p),
+		errors.Meta(applicationSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -799,6 +806,7 @@ func ApplicationErrNotAllowedToCreate(mm ...*applicationActionProps) *errors.Err
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(applicationLogMetaKey{}, "failed to create application; insufficient permissions"),
 		errors.Meta(applicationPropsMetaKey{}, p),
+		errors.Meta(applicationSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -833,6 +841,7 @@ func ApplicationErrNotAllowedToManageSource(mm ...*applicationActionProps) *erro
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(applicationLogMetaKey{}, "failed to set source of {{application.name}}; insufficient permissions"),
 		errors.Meta(applicationPropsMetaKey{}, p),
+		errors.Meta(applicationSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -865,6 +874,7 @@ func ApplicationErrDeclarationNotResolved(mm ...*applicationActionProps) *errors
 		errors.Meta("resource", "system:application"),
 
 		errors.Meta(applicationPropsMetaKey{}, p),
+		errors.Meta(applicationSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -897,6 +907,7 @@ func ApplicationErrUnknownNamespace(mm ...*applicationActionProps) *errors.Error
 		errors.Meta("resource", "system:application"),
 
 		errors.Meta(applicationPropsMetaKey{}, p),
+		errors.Meta(applicationSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -929,6 +940,7 @@ func ApplicationErrUnknownModule(mm ...*applicationActionProps) *errors.Error {
 		errors.Meta("resource", "system:application"),
 
 		errors.Meta(applicationPropsMetaKey{}, p),
+		errors.Meta(applicationSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -961,6 +973,7 @@ func ApplicationErrUnknownAutomation(mm ...*applicationActionProps) *errors.Erro
 		errors.Meta("resource", "system:application"),
 
 		errors.Meta(applicationPropsMetaKey{}, p),
+		errors.Meta(applicationSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -993,6 +1006,7 @@ func ApplicationErrUnknownChatbot(mm ...*applicationActionProps) *errors.Error {
 		errors.Meta("resource", "system:application"),
 
 		errors.Meta(applicationPropsMetaKey{}, p),
+		errors.Meta(applicationSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1025,6 +1039,7 @@ func ApplicationErrUndeclaredWrite(mm ...*applicationActionProps) *errors.Error 
 		errors.Meta("resource", "system:application"),
 
 		errors.Meta(applicationPropsMetaKey{}, p),
+		errors.Meta(applicationSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1057,6 +1072,7 @@ func ApplicationErrInvalidAsk(mm ...*applicationActionProps) *errors.Error {
 		errors.Meta("resource", "system:application"),
 
 		errors.Meta(applicationPropsMetaKey{}, p),
+		errors.Meta(applicationSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1091,6 +1107,7 @@ func ApplicationErrNotAllowedToManagePublic(mm ...*applicationActionProps) *erro
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(applicationLogMetaKey{}, "failed to change the public settings of {{application.name}}; insufficient permissions"),
 		errors.Meta(applicationPropsMetaKey{}, p),
+		errors.Meta(applicationSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1123,6 +1140,7 @@ func ApplicationErrPublicRunAsMissing(mm ...*applicationActionProps) *errors.Err
 		errors.Meta("resource", "system:application"),
 
 		errors.Meta(applicationPropsMetaKey{}, p),
+		errors.Meta(applicationSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1155,6 +1173,7 @@ func ApplicationErrPublicRunAsInvalid(mm ...*applicationActionProps) *errors.Err
 		errors.Meta("resource", "system:application"),
 
 		errors.Meta(applicationPropsMetaKey{}, p),
+		errors.Meta(applicationSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1189,6 +1208,7 @@ func ApplicationErrNotAllowedToSetPublicRunAs(mm ...*applicationActionProps) *er
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(applicationLogMetaKey{}, "failed to change the public settings of {{application.name}}; may not impersonate the run-as user"),
 		errors.Meta(applicationPropsMetaKey{}, p),
+		errors.Meta(applicationSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1221,6 +1241,7 @@ func ApplicationErrPublicLimitsInvalid(mm ...*applicationActionProps) *errors.Er
 		errors.Meta("resource", "system:application"),
 
 		errors.Meta(applicationPropsMetaKey{}, p),
+		errors.Meta(applicationSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1253,6 +1274,7 @@ func ApplicationErrNotCustom(mm ...*applicationActionProps) *errors.Error {
 		errors.Meta("resource", "system:application"),
 
 		errors.Meta(applicationPropsMetaKey{}, p),
+		errors.Meta(applicationSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1285,6 +1307,7 @@ func ApplicationErrLinkedElsewhere(mm ...*applicationActionProps) *errors.Error 
 		errors.Meta("resource", "system:application"),
 
 		errors.Meta(applicationPropsMetaKey{}, p),
+		errors.Meta(applicationSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1317,6 +1340,7 @@ func ApplicationErrNamespaceOutsideProject(mm ...*applicationActionProps) *error
 		errors.Meta("resource", "system:application"),
 
 		errors.Meta(applicationPropsMetaKey{}, p),
+		errors.Meta(applicationSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1349,6 +1373,7 @@ func ApplicationErrNotLinkable(mm ...*applicationActionProps) *errors.Error {
 		errors.Meta("resource", "system:application"),
 
 		errors.Meta(applicationPropsMetaKey{}, p),
+		errors.Meta(applicationSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1381,6 +1406,7 @@ func ApplicationErrSourceTooLarge(mm ...*applicationActionProps) *errors.Error {
 		errors.Meta("resource", "system:application"),
 
 		errors.Meta(applicationPropsMetaKey{}, p),
+		errors.Meta(applicationSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1415,6 +1441,7 @@ func ApplicationErrNotAllowedToUpdate(mm ...*applicationActionProps) *errors.Err
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(applicationLogMetaKey{}, "failed to update {{application.name}}; insufficient permissions"),
 		errors.Meta(applicationPropsMetaKey{}, p),
+		errors.Meta(applicationSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1449,6 +1476,7 @@ func ApplicationErrNotAllowedToDelete(mm ...*applicationActionProps) *errors.Err
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(applicationLogMetaKey{}, "failed to delete {{application.name}}; insufficient permissions"),
 		errors.Meta(applicationPropsMetaKey{}, p),
+		errors.Meta(applicationSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1483,6 +1511,7 @@ func ApplicationErrNotAllowedToUndelete(mm ...*applicationActionProps) *errors.E
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(applicationLogMetaKey{}, "failed to undelete {{application.name}}; insufficient permissions"),
 		errors.Meta(applicationPropsMetaKey{}, p),
+		errors.Meta(applicationSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1517,6 +1546,7 @@ func ApplicationErrNotAllowedToManageFlag(mm ...*applicationActionProps) *errors
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(applicationLogMetaKey{}, "failed to manage flags {{application.name}}; insufficient permissions"),
 		errors.Meta(applicationPropsMetaKey{}, p),
+		errors.Meta(applicationSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1551,6 +1581,7 @@ func ApplicationErrNotAllowedToManageFlagGlobal(mm ...*applicationActionProps) *
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(applicationLogMetaKey{}, "failed to manage global flags {{application.name}}; insufficient permissions"),
 		errors.Meta(applicationPropsMetaKey{}, p),
+		errors.Meta(applicationSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1594,14 +1625,21 @@ func (svc application) recordAction(ctx context.Context, props *applicationActio
 
 	// Extracting error information and recording it as action
 	a.Error = err.Error()
+	a.Severity = actionlog.Error
+	// the action's own message describes it succeeding
+	a.Description = "failed: " + a.Description
 
 	switch c := err.(type) {
 	case *errors.Error:
 		m := c.Meta()
 
 		a.Error = err.Error()
-		a.Severity = actionlog.Severity(m.AsInt("severity"))
-		a.Description = props.Format(m.AsString(applicationLogMetaKey{}), err)
+		if s, ok := m[applicationSeverityMetaKey{}].(actionlog.Severity); ok {
+			a.Severity = s
+		}
+		if log := m.AsString(applicationLogMetaKey{}); log != "" {
+			a.Description = props.Format(log, err)
+		}
 
 		if p, has := m[applicationPropsMetaKey{}]; has {
 			a.Meta = p.(*applicationActionProps).Serialize()

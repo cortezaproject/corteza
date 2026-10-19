@@ -45,8 +45,9 @@ type (
 		props *dataPrivacyActionProps
 	}
 
-	dataPrivacyLogMetaKey   struct{}
-	dataPrivacyPropsMetaKey struct{}
+	dataPrivacyLogMetaKey      struct{}
+	dataPrivacyPropsMetaKey    struct{}
+	dataPrivacySeverityMetaKey struct{}
 )
 
 var (
@@ -380,8 +381,9 @@ func DataPrivacyErrGeneric(mm ...*dataPrivacyActionProps) *errors.Error {
 		errors.Meta("resource", "system:data-privacy-request"),
 
 		// action log entry; no formatting, it will be applied inside recordAction fn.
-		errors.Meta(dataPrivacyLogMetaKey{}, "{err}"),
+		errors.Meta(dataPrivacyLogMetaKey{}, "{{err}}"),
 		errors.Meta(dataPrivacyPropsMetaKey{}, p),
+		errors.Meta(dataPrivacySeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -414,6 +416,7 @@ func DataPrivacyErrNotFound(mm ...*dataPrivacyActionProps) *errors.Error {
 		errors.Meta("resource", "system:data-privacy-request"),
 
 		errors.Meta(dataPrivacyPropsMetaKey{}, p),
+		errors.Meta(dataPrivacySeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -446,6 +449,7 @@ func DataPrivacyErrInvalidID(mm ...*dataPrivacyActionProps) *errors.Error {
 		errors.Meta("resource", "system:data-privacy-request"),
 
 		errors.Meta(dataPrivacyPropsMetaKey{}, p),
+		errors.Meta(dataPrivacySeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -478,6 +482,7 @@ func DataPrivacyErrInvalidKind(mm ...*dataPrivacyActionProps) *errors.Error {
 		errors.Meta("resource", "system:data-privacy-request"),
 
 		errors.Meta(dataPrivacyPropsMetaKey{}, p),
+		errors.Meta(dataPrivacySeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -510,6 +515,7 @@ func DataPrivacyErrInvalidStatus(mm ...*dataPrivacyActionProps) *errors.Error {
 		errors.Meta("resource", "system:data-privacy-request"),
 
 		errors.Meta(dataPrivacyPropsMetaKey{}, p),
+		errors.Meta(dataPrivacySeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -542,6 +548,7 @@ func DataPrivacyErrStaleData(mm ...*dataPrivacyActionProps) *errors.Error {
 		errors.Meta("resource", "system:data-privacy-request"),
 
 		errors.Meta(dataPrivacyPropsMetaKey{}, p),
+		errors.Meta(dataPrivacySeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -576,6 +583,7 @@ func DataPrivacyErrNotAllowedToRead(mm ...*dataPrivacyActionProps) *errors.Error
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(dataPrivacyLogMetaKey{}, "failed to read data privacy request; insufficient permissions"),
 		errors.Meta(dataPrivacyPropsMetaKey{}, p),
+		errors.Meta(dataPrivacySeverityMetaKey{}, actionlog.Alert),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -610,6 +618,7 @@ func DataPrivacyErrNotAllowedToSearch(mm ...*dataPrivacyActionProps) *errors.Err
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(dataPrivacyLogMetaKey{}, "failed to search or list data privacy requests; insufficient permissions"),
 		errors.Meta(dataPrivacyPropsMetaKey{}, p),
+		errors.Meta(dataPrivacySeverityMetaKey{}, actionlog.Alert),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -644,6 +653,7 @@ func DataPrivacyErrNotAllowedToCreate(mm ...*dataPrivacyActionProps) *errors.Err
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(dataPrivacyLogMetaKey{}, "failed to create data privacy request; insufficient permissions"),
 		errors.Meta(dataPrivacyPropsMetaKey{}, p),
+		errors.Meta(dataPrivacySeverityMetaKey{}, actionlog.Alert),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -678,6 +688,7 @@ func DataPrivacyErrNotAllowedToApprove(mm ...*dataPrivacyActionProps) *errors.Er
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(dataPrivacyLogMetaKey{}, "failed to approve/reject data privacy request; insufficient permissions"),
 		errors.Meta(dataPrivacyPropsMetaKey{}, p),
+		errors.Meta(dataPrivacySeverityMetaKey{}, actionlog.Alert),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -721,14 +732,21 @@ func (svc dataPrivacy) recordAction(ctx context.Context, props *dataPrivacyActio
 
 	// Extracting error information and recording it as action
 	a.Error = err.Error()
+	a.Severity = actionlog.Alert
+	// the action's own message describes it succeeding
+	a.Description = "failed: " + a.Description
 
 	switch c := err.(type) {
 	case *errors.Error:
 		m := c.Meta()
 
 		a.Error = err.Error()
-		a.Severity = actionlog.Severity(m.AsInt("severity"))
-		a.Description = props.Format(m.AsString(dataPrivacyLogMetaKey{}), err)
+		if s, ok := m[dataPrivacySeverityMetaKey{}].(actionlog.Severity); ok {
+			a.Severity = s
+		}
+		if log := m.AsString(dataPrivacyLogMetaKey{}); log != "" {
+			a.Description = props.Format(log, err)
+		}
 
 		if p, has := m[dataPrivacyPropsMetaKey{}]; has {
 			a.Meta = p.(*dataPrivacyActionProps).Serialize()

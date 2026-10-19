@@ -49,8 +49,9 @@ type (
 		props *roleActionProps
 	}
 
-	roleLogMetaKey   struct{}
-	rolePropsMetaKey struct{}
+	roleLogMetaKey      struct{}
+	rolePropsMetaKey    struct{}
+	roleSeverityMetaKey struct{}
 )
 
 var (
@@ -721,8 +722,9 @@ func RoleErrGeneric(mm ...*roleActionProps) *errors.Error {
 		errors.Meta("resource", "system:role"),
 
 		// action log entry; no formatting, it will be applied inside recordAction fn.
-		errors.Meta(roleLogMetaKey{}, "{err}"),
+		errors.Meta(roleLogMetaKey{}, "{{err}}"),
 		errors.Meta(rolePropsMetaKey{}, p),
+		errors.Meta(roleSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -755,6 +757,7 @@ func RoleErrNotFound(mm ...*roleActionProps) *errors.Error {
 		errors.Meta("resource", "system:role"),
 
 		errors.Meta(rolePropsMetaKey{}, p),
+		errors.Meta(roleSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -787,6 +790,7 @@ func RoleErrInvalidID(mm ...*roleActionProps) *errors.Error {
 		errors.Meta("resource", "system:role"),
 
 		errors.Meta(rolePropsMetaKey{}, p),
+		errors.Meta(roleSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -819,6 +823,7 @@ func RoleErrInvalidHandle(mm ...*roleActionProps) *errors.Error {
 		errors.Meta("resource", "system:role"),
 
 		errors.Meta(rolePropsMetaKey{}, p),
+		errors.Meta(roleSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -851,6 +856,7 @@ func RoleErrStaleData(mm ...*roleActionProps) *errors.Error {
 		errors.Meta("resource", "system:role"),
 
 		errors.Meta(rolePropsMetaKey{}, p),
+		errors.Meta(roleSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -885,6 +891,7 @@ func RoleErrSearchByMemberUserGroup(mm ...*roleActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(roleLogMetaKey{}, "failed to search or list roles; can't search by both member and user group"),
 		errors.Meta(rolePropsMetaKey{}, p),
+		errors.Meta(roleSeverityMetaKey{}, actionlog.Alert),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -919,6 +926,7 @@ func RoleErrNotAllowedToRead(mm ...*roleActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(roleLogMetaKey{}, "failed to read {{role.handle}}; insufficient permissions"),
 		errors.Meta(rolePropsMetaKey{}, p),
+		errors.Meta(roleSeverityMetaKey{}, actionlog.Alert),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -953,6 +961,7 @@ func RoleErrNotAllowedToSearch(mm ...*roleActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(roleLogMetaKey{}, "failed to search or list roles; insufficient permissions"),
 		errors.Meta(rolePropsMetaKey{}, p),
+		errors.Meta(roleSeverityMetaKey{}, actionlog.Alert),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -987,6 +996,7 @@ func RoleErrNotAllowedToCreate(mm ...*roleActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(roleLogMetaKey{}, "failed to create role; insufficient permissions"),
 		errors.Meta(rolePropsMetaKey{}, p),
+		errors.Meta(roleSeverityMetaKey{}, actionlog.Alert),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1021,6 +1031,7 @@ func RoleErrNotAllowedToUpdate(mm ...*roleActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(roleLogMetaKey{}, "failed to update {{role.handle}}; insufficient permissions"),
 		errors.Meta(rolePropsMetaKey{}, p),
+		errors.Meta(roleSeverityMetaKey{}, actionlog.Alert),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1055,6 +1066,7 @@ func RoleErrNotAllowedToDelete(mm ...*roleActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(roleLogMetaKey{}, "failed to delete {{role.handle}}; insufficient permissions"),
 		errors.Meta(rolePropsMetaKey{}, p),
+		errors.Meta(roleSeverityMetaKey{}, actionlog.Alert),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1089,6 +1101,7 @@ func RoleErrNotAllowedToUndelete(mm ...*roleActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(roleLogMetaKey{}, "failed to undelete {{role.handle}}; insufficient permissions"),
 		errors.Meta(rolePropsMetaKey{}, p),
+		errors.Meta(roleSeverityMetaKey{}, actionlog.Alert),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1123,6 +1136,7 @@ func RoleErrNotAllowedToArchive(mm ...*roleActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(roleLogMetaKey{}, "failed to archive {{role.handle}}; insufficient permissions"),
 		errors.Meta(rolePropsMetaKey{}, p),
+		errors.Meta(roleSeverityMetaKey{}, actionlog.Alert),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1157,6 +1171,7 @@ func RoleErrNotAllowedToUnarchive(mm ...*roleActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(roleLogMetaKey{}, "failed to unarchive {{role.handle}}; insufficient permissions"),
 		errors.Meta(rolePropsMetaKey{}, p),
+		errors.Meta(roleSeverityMetaKey{}, actionlog.Alert),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1191,6 +1206,7 @@ func RoleErrNotAllowedToCloneRules(mm ...*roleActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(roleLogMetaKey{}, "failed to clone rules of {{role.handle}}; insufficient permissions"),
 		errors.Meta(rolePropsMetaKey{}, p),
+		errors.Meta(roleSeverityMetaKey{}, actionlog.Alert),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1225,6 +1241,7 @@ func RoleErrNotAllowedToManageMembers(mm ...*roleActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(roleLogMetaKey{}, "failed to manage {{role.handle}} members; insufficient permissions"),
 		errors.Meta(rolePropsMetaKey{}, p),
+		errors.Meta(roleSeverityMetaKey{}, actionlog.Alert),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1259,6 +1276,7 @@ func RoleErrHandleNotUnique(mm ...*roleActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(roleLogMetaKey{}, "used duplicate handle ({{role.handle}}) for role"),
 		errors.Meta(rolePropsMetaKey{}, p),
+		errors.Meta(roleSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1293,6 +1311,7 @@ func RoleErrNameNotUnique(mm ...*roleActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(roleLogMetaKey{}, "used duplicate name ({{role.name}}) for role"),
 		errors.Meta(rolePropsMetaKey{}, p),
+		errors.Meta(roleSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1336,14 +1355,21 @@ func (svc role) recordAction(ctx context.Context, props *roleActionProps, action
 
 	// Extracting error information and recording it as action
 	a.Error = err.Error()
+	a.Severity = actionlog.Alert
+	// the action's own message describes it succeeding
+	a.Description = "failed: " + a.Description
 
 	switch c := err.(type) {
 	case *errors.Error:
 		m := c.Meta()
 
 		a.Error = err.Error()
-		a.Severity = actionlog.Severity(m.AsInt("severity"))
-		a.Description = props.Format(m.AsString(roleLogMetaKey{}), err)
+		if s, ok := m[roleSeverityMetaKey{}].(actionlog.Severity); ok {
+			a.Severity = s
+		}
+		if log := m.AsString(roleLogMetaKey{}); log != "" {
+			a.Description = props.Format(log, err)
+		}
 
 		if p, has := m[rolePropsMetaKey{}]; has {
 			a.Meta = p.(*roleActionProps).Serialize()

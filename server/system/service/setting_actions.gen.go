@@ -42,8 +42,9 @@ type (
 		props *settingsActionProps
 	}
 
-	settingsLogMetaKey   struct{}
-	settingsPropsMetaKey struct{}
+	settingsLogMetaKey      struct{}
+	settingsPropsMetaKey    struct{}
+	settingsSeverityMetaKey struct{}
 )
 
 var (
@@ -223,8 +224,9 @@ func SettingsErrGeneric(mm ...*settingsActionProps) *errors.Error {
 		errors.Meta("resource", "system:setting"),
 
 		// action log entry; no formatting, it will be applied inside recordAction fn.
-		errors.Meta(settingsLogMetaKey{}, "{err}"),
+		errors.Meta(settingsLogMetaKey{}, "{{err}}"),
 		errors.Meta(settingsPropsMetaKey{}, p),
+		errors.Meta(settingsSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -259,6 +261,7 @@ func SettingsErrNotAllowedToRead(mm ...*settingsActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(settingsLogMetaKey{}, "failed to read {{settings.name}}; insufficient permissions"),
 		errors.Meta(settingsPropsMetaKey{}, p),
+		errors.Meta(settingsSeverityMetaKey{}, actionlog.Alert),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -293,6 +296,7 @@ func SettingsErrNotAllowedToManage(mm ...*settingsActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(settingsLogMetaKey{}, "failed to manage {{settings.name}}; insufficient permissions"),
 		errors.Meta(settingsPropsMetaKey{}, p),
+		errors.Meta(settingsSeverityMetaKey{}, actionlog.Alert),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -325,6 +329,7 @@ func SettingsErrInvalidPasswordMinLength(mm ...*settingsActionProps) *errors.Err
 		errors.Meta("resource", "system:setting"),
 
 		errors.Meta(settingsPropsMetaKey{}, p),
+		errors.Meta(settingsSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -357,6 +362,7 @@ func SettingsErrInvalidPasswordMinUpperCase(mm ...*settingsActionProps) *errors.
 		errors.Meta("resource", "system:setting"),
 
 		errors.Meta(settingsPropsMetaKey{}, p),
+		errors.Meta(settingsSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -389,6 +395,7 @@ func SettingsErrInvalidPasswordMinLowerCase(mm ...*settingsActionProps) *errors.
 		errors.Meta("resource", "system:setting"),
 
 		errors.Meta(settingsPropsMetaKey{}, p),
+		errors.Meta(settingsSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -421,6 +428,7 @@ func SettingsErrInvalidPasswordMinNumCount(mm ...*settingsActionProps) *errors.E
 		errors.Meta("resource", "system:setting"),
 
 		errors.Meta(settingsPropsMetaKey{}, p),
+		errors.Meta(settingsSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -453,6 +461,7 @@ func SettingsErrInvalidPasswordMinSpecialCharCount(mm ...*settingsActionProps) *
 		errors.Meta("resource", "system:setting"),
 
 		errors.Meta(settingsPropsMetaKey{}, p),
+		errors.Meta(settingsSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -496,14 +505,21 @@ func (svc settings) recordAction(ctx context.Context, props *settingsActionProps
 
 	// Extracting error information and recording it as action
 	a.Error = err.Error()
+	a.Severity = actionlog.Alert
+	// the action's own message describes it succeeding
+	a.Description = "failed: " + a.Description
 
 	switch c := err.(type) {
 	case *errors.Error:
 		m := c.Meta()
 
 		a.Error = err.Error()
-		a.Severity = actionlog.Severity(m.AsInt("severity"))
-		a.Description = props.Format(m.AsString(settingsLogMetaKey{}), err)
+		if s, ok := m[settingsSeverityMetaKey{}].(actionlog.Severity); ok {
+			a.Severity = s
+		}
+		if log := m.AsString(settingsLogMetaKey{}); log != "" {
+			a.Description = props.Format(log, err)
+		}
 
 		if p, has := m[settingsPropsMetaKey{}]; has {
 			a.Meta = p.(*settingsActionProps).Serialize()

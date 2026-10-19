@@ -47,8 +47,9 @@ type (
 		props *dalSchemaAlterationActionProps
 	}
 
-	dalSchemaAlterationLogMetaKey   struct{}
-	dalSchemaAlterationPropsMetaKey struct{}
+	dalSchemaAlterationLogMetaKey      struct{}
+	dalSchemaAlterationPropsMetaKey    struct{}
+	dalSchemaAlterationSeverityMetaKey struct{}
 )
 
 var (
@@ -406,8 +407,9 @@ func DalSchemaAlterationErrGeneric(mm ...*dalSchemaAlterationActionProps) *error
 		errors.Meta("resource", "system:dal-schema-alteration"),
 
 		// action log entry; no formatting, it will be applied inside recordAction fn.
-		errors.Meta(dalSchemaAlterationLogMetaKey{}, "{err}"),
+		errors.Meta(dalSchemaAlterationLogMetaKey{}, "{{err}}"),
 		errors.Meta(dalSchemaAlterationPropsMetaKey{}, p),
+		errors.Meta(dalSchemaAlterationSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -440,6 +442,7 @@ func DalSchemaAlterationErrNotFound(mm ...*dalSchemaAlterationActionProps) *erro
 		errors.Meta("resource", "system:dal-schema-alteration"),
 
 		errors.Meta(dalSchemaAlterationPropsMetaKey{}, p),
+		errors.Meta(dalSchemaAlterationSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -472,6 +475,7 @@ func DalSchemaAlterationErrInvalidID(mm ...*dalSchemaAlterationActionProps) *err
 		errors.Meta("resource", "system:dal-schema-alteration"),
 
 		errors.Meta(dalSchemaAlterationPropsMetaKey{}, p),
+		errors.Meta(dalSchemaAlterationSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -506,6 +510,7 @@ func DalSchemaAlterationErrNotAllowedToManage(mm ...*dalSchemaAlterationActionPr
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(dalSchemaAlterationLogMetaKey{}, "failed to manage DAL schema alterations; insufficient permissions"),
 		errors.Meta(dalSchemaAlterationPropsMetaKey{}, p),
+		errors.Meta(dalSchemaAlterationSeverityMetaKey{}, actionlog.Alert),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -549,14 +554,21 @@ func (svc dalSchemaAlteration) recordAction(ctx context.Context, props *dalSchem
 
 	// Extracting error information and recording it as action
 	a.Error = err.Error()
+	a.Severity = actionlog.Alert
+	// the action's own message describes it succeeding
+	a.Description = "failed: " + a.Description
 
 	switch c := err.(type) {
 	case *errors.Error:
 		m := c.Meta()
 
 		a.Error = err.Error()
-		a.Severity = actionlog.Severity(m.AsInt("severity"))
-		a.Description = props.Format(m.AsString(dalSchemaAlterationLogMetaKey{}), err)
+		if s, ok := m[dalSchemaAlterationSeverityMetaKey{}].(actionlog.Severity); ok {
+			a.Severity = s
+		}
+		if log := m.AsString(dalSchemaAlterationLogMetaKey{}); log != "" {
+			a.Description = props.Format(log, err)
+		}
 
 		if p, has := m[dalSchemaAlterationPropsMetaKey{}]; has {
 			a.Meta = p.(*dalSchemaAlterationActionProps).Serialize()

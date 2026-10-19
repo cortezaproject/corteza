@@ -45,8 +45,9 @@ type (
 		props *notificationActionProps
 	}
 
-	notificationLogMetaKey   struct{}
-	notificationPropsMetaKey struct{}
+	notificationLogMetaKey      struct{}
+	notificationPropsMetaKey    struct{}
+	notificationSeverityMetaKey struct{}
 )
 
 var (
@@ -515,8 +516,9 @@ func NotificationErrGeneric(mm ...*notificationActionProps) *errors.Error {
 		errors.Meta("resource", "system:notification"),
 
 		// action log entry; no formatting, it will be applied inside recordAction fn.
-		errors.Meta(notificationLogMetaKey{}, "{err}"),
+		errors.Meta(notificationLogMetaKey{}, "{{err}}"),
 		errors.Meta(notificationPropsMetaKey{}, p),
+		errors.Meta(notificationSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -549,6 +551,7 @@ func NotificationErrNotFound(mm ...*notificationActionProps) *errors.Error {
 		errors.Meta("resource", "system:notification"),
 
 		errors.Meta(notificationPropsMetaKey{}, p),
+		errors.Meta(notificationSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -581,6 +584,7 @@ func NotificationErrInvalidID(mm ...*notificationActionProps) *errors.Error {
 		errors.Meta("resource", "system:notification"),
 
 		errors.Meta(notificationPropsMetaKey{}, p),
+		errors.Meta(notificationSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -613,6 +617,7 @@ func NotificationErrNotAllowedToRead(mm ...*notificationActionProps) *errors.Err
 		errors.Meta("resource", "system:notification"),
 
 		errors.Meta(notificationPropsMetaKey{}, p),
+		errors.Meta(notificationSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -645,6 +650,7 @@ func NotificationErrNotAllowedToCreate(mm ...*notificationActionProps) *errors.E
 		errors.Meta("resource", "system:notification"),
 
 		errors.Meta(notificationPropsMetaKey{}, p),
+		errors.Meta(notificationSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -677,6 +683,7 @@ func NotificationErrNotAllowedToUpdate(mm ...*notificationActionProps) *errors.E
 		errors.Meta("resource", "system:notification"),
 
 		errors.Meta(notificationPropsMetaKey{}, p),
+		errors.Meta(notificationSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -709,6 +716,7 @@ func NotificationErrNotAllowedToDelete(mm ...*notificationActionProps) *errors.E
 		errors.Meta("resource", "system:notification"),
 
 		errors.Meta(notificationPropsMetaKey{}, p),
+		errors.Meta(notificationSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -741,6 +749,7 @@ func NotificationErrNotAllowedToAssign(mm ...*notificationActionProps) *errors.E
 		errors.Meta("resource", "system:notification"),
 
 		errors.Meta(notificationPropsMetaKey{}, p),
+		errors.Meta(notificationSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -773,6 +782,7 @@ func NotificationErrStaleData(mm ...*notificationActionProps) *errors.Error {
 		errors.Meta("resource", "system:notification"),
 
 		errors.Meta(notificationPropsMetaKey{}, p),
+		errors.Meta(notificationSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -816,14 +826,21 @@ func (svc notification) recordAction(ctx context.Context, props *notificationAct
 
 	// Extracting error information and recording it as action
 	a.Error = err.Error()
+	a.Severity = actionlog.Error
+	// the action's own message describes it succeeding
+	a.Description = "failed: " + a.Description
 
 	switch c := err.(type) {
 	case *errors.Error:
 		m := c.Meta()
 
 		a.Error = err.Error()
-		a.Severity = actionlog.Severity(m.AsInt("severity"))
-		a.Description = props.Format(m.AsString(notificationLogMetaKey{}), err)
+		if s, ok := m[notificationSeverityMetaKey{}].(actionlog.Severity); ok {
+			a.Severity = s
+		}
+		if log := m.AsString(notificationLogMetaKey{}); log != "" {
+			a.Description = props.Format(log, err)
+		}
 
 		if p, has := m[notificationPropsMetaKey{}]; has {
 			a.Meta = p.(*notificationActionProps).Serialize()

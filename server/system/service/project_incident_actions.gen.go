@@ -45,8 +45,9 @@ type (
 		props *projectIncidentActionProps
 	}
 
-	projectIncidentLogMetaKey   struct{}
-	projectIncidentPropsMetaKey struct{}
+	projectIncidentLogMetaKey      struct{}
+	projectIncidentPropsMetaKey    struct{}
+	projectIncidentSeverityMetaKey struct{}
 )
 
 var (
@@ -396,8 +397,9 @@ func ProjectIncidentErrGeneric(mm ...*projectIncidentActionProps) *errors.Error 
 		errors.Meta("resource", "system:project-incident"),
 
 		// action log entry; no formatting, it will be applied inside recordAction fn.
-		errors.Meta(projectIncidentLogMetaKey{}, "{err}"),
+		errors.Meta(projectIncidentLogMetaKey{}, "{{err}}"),
 		errors.Meta(projectIncidentPropsMetaKey{}, p),
+		errors.Meta(projectIncidentSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -430,6 +432,7 @@ func ProjectIncidentErrNotFound(mm ...*projectIncidentActionProps) *errors.Error
 		errors.Meta("resource", "system:project-incident"),
 
 		errors.Meta(projectIncidentPropsMetaKey{}, p),
+		errors.Meta(projectIncidentSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -462,6 +465,7 @@ func ProjectIncidentErrInvalidID(mm ...*projectIncidentActionProps) *errors.Erro
 		errors.Meta("resource", "system:project-incident"),
 
 		errors.Meta(projectIncidentPropsMetaKey{}, p),
+		errors.Meta(projectIncidentSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -494,6 +498,7 @@ func ProjectIncidentErrMissingProject(mm ...*projectIncidentActionProps) *errors
 		errors.Meta("resource", "system:project-incident"),
 
 		errors.Meta(projectIncidentPropsMetaKey{}, p),
+		errors.Meta(projectIncidentSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -526,6 +531,7 @@ func ProjectIncidentErrInvalidRevision(mm ...*projectIncidentActionProps) *error
 		errors.Meta("resource", "system:project-incident"),
 
 		errors.Meta(projectIncidentPropsMetaKey{}, p),
+		errors.Meta(projectIncidentSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -558,6 +564,7 @@ func ProjectIncidentErrStaleData(mm ...*projectIncidentActionProps) *errors.Erro
 		errors.Meta("resource", "system:project-incident"),
 
 		errors.Meta(projectIncidentPropsMetaKey{}, p),
+		errors.Meta(projectIncidentSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -592,6 +599,7 @@ func ProjectIncidentErrNotAllowedToCreate(mm ...*projectIncidentActionProps) *er
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(projectIncidentLogMetaKey{}, "failed to create a project incident; insufficient permissions"),
 		errors.Meta(projectIncidentPropsMetaKey{}, p),
+		errors.Meta(projectIncidentSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -626,6 +634,7 @@ func ProjectIncidentErrNotAllowedToRead(mm ...*projectIncidentActionProps) *erro
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(projectIncidentLogMetaKey{}, "failed to read {{projectIncident.title}}; insufficient permissions"),
 		errors.Meta(projectIncidentPropsMetaKey{}, p),
+		errors.Meta(projectIncidentSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -660,6 +669,7 @@ func ProjectIncidentErrNotAllowedToSearch(mm ...*projectIncidentActionProps) *er
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(projectIncidentLogMetaKey{}, "failed to search or list project incidents; insufficient permissions"),
 		errors.Meta(projectIncidentPropsMetaKey{}, p),
+		errors.Meta(projectIncidentSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -694,6 +704,7 @@ func ProjectIncidentErrNotAllowedToUpdate(mm ...*projectIncidentActionProps) *er
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(projectIncidentLogMetaKey{}, "failed to update {{projectIncident.title}}; insufficient permissions"),
 		errors.Meta(projectIncidentPropsMetaKey{}, p),
+		errors.Meta(projectIncidentSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -728,6 +739,7 @@ func ProjectIncidentErrNotAllowedToDelete(mm ...*projectIncidentActionProps) *er
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(projectIncidentLogMetaKey{}, "failed to delete {{projectIncident.title}}; insufficient permissions"),
 		errors.Meta(projectIncidentPropsMetaKey{}, p),
+		errors.Meta(projectIncidentSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -771,14 +783,21 @@ func (svc projectIncident) recordAction(ctx context.Context, props *projectIncid
 
 	// Extracting error information and recording it as action
 	a.Error = err.Error()
+	a.Severity = actionlog.Error
+	// the action's own message describes it succeeding
+	a.Description = "failed: " + a.Description
 
 	switch c := err.(type) {
 	case *errors.Error:
 		m := c.Meta()
 
 		a.Error = err.Error()
-		a.Severity = actionlog.Severity(m.AsInt("severity"))
-		a.Description = props.Format(m.AsString(projectIncidentLogMetaKey{}), err)
+		if s, ok := m[projectIncidentSeverityMetaKey{}].(actionlog.Severity); ok {
+			a.Severity = s
+		}
+		if log := m.AsString(projectIncidentLogMetaKey{}); log != "" {
+			a.Description = props.Format(log, err)
+		}
 
 		if p, has := m[projectIncidentPropsMetaKey{}]; has {
 			a.Meta = p.(*projectIncidentActionProps).Serialize()

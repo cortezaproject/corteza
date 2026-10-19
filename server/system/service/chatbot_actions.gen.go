@@ -45,8 +45,9 @@ type (
 		props *chatbotActionProps
 	}
 
-	chatbotLogMetaKey   struct{}
-	chatbotPropsMetaKey struct{}
+	chatbotLogMetaKey      struct{}
+	chatbotPropsMetaKey    struct{}
+	chatbotSeverityMetaKey struct{}
 )
 
 var (
@@ -434,8 +435,9 @@ func ChatbotErrGeneric(mm ...*chatbotActionProps) *errors.Error {
 		errors.Meta("resource", "system:chatbot"),
 
 		// action log entry; no formatting, it will be applied inside recordAction fn.
-		errors.Meta(chatbotLogMetaKey{}, "{err}"),
+		errors.Meta(chatbotLogMetaKey{}, "{{err}}"),
 		errors.Meta(chatbotPropsMetaKey{}, p),
+		errors.Meta(chatbotSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -468,6 +470,7 @@ func ChatbotErrNotFound(mm ...*chatbotActionProps) *errors.Error {
 		errors.Meta("resource", "system:chatbot"),
 
 		errors.Meta(chatbotPropsMetaKey{}, p),
+		errors.Meta(chatbotSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -500,6 +503,7 @@ func ChatbotErrInvalidID(mm ...*chatbotActionProps) *errors.Error {
 		errors.Meta("resource", "system:chatbot"),
 
 		errors.Meta(chatbotPropsMetaKey{}, p),
+		errors.Meta(chatbotSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -532,6 +536,7 @@ func ChatbotErrStaleData(mm ...*chatbotActionProps) *errors.Error {
 		errors.Meta("resource", "system:chatbot"),
 
 		errors.Meta(chatbotPropsMetaKey{}, p),
+		errors.Meta(chatbotSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -566,6 +571,7 @@ func ChatbotErrNotAllowedToCreate(mm ...*chatbotActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(chatbotLogMetaKey{}, "failed to create a chatbot; insufficient permissions"),
 		errors.Meta(chatbotPropsMetaKey{}, p),
+		errors.Meta(chatbotSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -600,6 +606,7 @@ func ChatbotErrNotAllowedToRead(mm ...*chatbotActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(chatbotLogMetaKey{}, "failed to read {{chatbot.handle}}; insufficient permissions"),
 		errors.Meta(chatbotPropsMetaKey{}, p),
+		errors.Meta(chatbotSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -634,6 +641,7 @@ func ChatbotErrNotAllowedToSearch(mm ...*chatbotActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(chatbotLogMetaKey{}, "failed to search or list chatbots; insufficient permissions"),
 		errors.Meta(chatbotPropsMetaKey{}, p),
+		errors.Meta(chatbotSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -668,6 +676,7 @@ func ChatbotErrNotAllowedToUpdate(mm ...*chatbotActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(chatbotLogMetaKey{}, "failed to update {{chatbot.handle}}; insufficient permissions"),
 		errors.Meta(chatbotPropsMetaKey{}, p),
+		errors.Meta(chatbotSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -702,6 +711,7 @@ func ChatbotErrNotAllowedToDelete(mm ...*chatbotActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(chatbotLogMetaKey{}, "failed to delete {{chatbot.handle}}; insufficient permissions"),
 		errors.Meta(chatbotPropsMetaKey{}, p),
+		errors.Meta(chatbotSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -736,6 +746,7 @@ func ChatbotErrNotAllowedToSetRunAs(mm ...*chatbotActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(chatbotLogMetaKey{}, "failed to set run-as user on {{chatbot.handle}}; insufficient permissions"),
 		errors.Meta(chatbotPropsMetaKey{}, p),
+		errors.Meta(chatbotSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -768,6 +779,7 @@ func ChatbotErrConversationScenarioMissingAgent(mm ...*chatbotActionProps) *erro
 		errors.Meta("resource", "system:chatbot"),
 
 		errors.Meta(chatbotPropsMetaKey{}, p),
+		errors.Meta(chatbotSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -800,6 +812,7 @@ func ChatbotErrInvalidHandle(mm ...*chatbotActionProps) *errors.Error {
 		errors.Meta("resource", "system:chatbot"),
 
 		errors.Meta(chatbotPropsMetaKey{}, p),
+		errors.Meta(chatbotSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -843,14 +856,21 @@ func (svc chatbot) recordAction(ctx context.Context, props *chatbotActionProps, 
 
 	// Extracting error information and recording it as action
 	a.Error = err.Error()
+	a.Severity = actionlog.Error
+	// the action's own message describes it succeeding
+	a.Description = "failed: " + a.Description
 
 	switch c := err.(type) {
 	case *errors.Error:
 		m := c.Meta()
 
 		a.Error = err.Error()
-		a.Severity = actionlog.Severity(m.AsInt("severity"))
-		a.Description = props.Format(m.AsString(chatbotLogMetaKey{}), err)
+		if s, ok := m[chatbotSeverityMetaKey{}].(actionlog.Severity); ok {
+			a.Severity = s
+		}
+		if log := m.AsString(chatbotLogMetaKey{}); log != "" {
+			a.Description = props.Format(log, err)
+		}
 
 		if p, has := m[chatbotPropsMetaKey{}]; has {
 			a.Meta = p.(*chatbotActionProps).Serialize()

@@ -46,8 +46,9 @@ type (
 		props *workflowActionProps
 	}
 
-	workflowLogMetaKey   struct{}
-	workflowPropsMetaKey struct{}
+	workflowLogMetaKey      struct{}
+	workflowPropsMetaKey    struct{}
+	workflowSeverityMetaKey struct{}
 )
 
 var (
@@ -467,8 +468,9 @@ func WorkflowErrGeneric(mm ...*workflowActionProps) *errors.Error {
 		errors.Meta("resource", "automation:workflow"),
 
 		// action log entry; no formatting, it will be applied inside recordAction fn.
-		errors.Meta(workflowLogMetaKey{}, "{err}"),
+		errors.Meta(workflowLogMetaKey{}, "{{err}}"),
 		errors.Meta(workflowPropsMetaKey{}, p),
+		errors.Meta(workflowSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
@@ -501,6 +503,7 @@ func WorkflowErrNotFound(mm ...*workflowActionProps) *errors.Error {
 		errors.Meta("resource", "automation:workflow"),
 
 		errors.Meta(workflowPropsMetaKey{}, p),
+		errors.Meta(workflowSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
@@ -533,6 +536,7 @@ func WorkflowErrInvalidID(mm ...*workflowActionProps) *errors.Error {
 		errors.Meta("resource", "automation:workflow"),
 
 		errors.Meta(workflowPropsMetaKey{}, p),
+		errors.Meta(workflowSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
@@ -565,6 +569,7 @@ func WorkflowErrDisabled(mm ...*workflowActionProps) *errors.Error {
 		errors.Meta("resource", "automation:workflow"),
 
 		errors.Meta(workflowPropsMetaKey{}, p),
+		errors.Meta(workflowSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
@@ -597,6 +602,7 @@ func WorkflowErrInvalidHandle(mm ...*workflowActionProps) *errors.Error {
 		errors.Meta("resource", "automation:workflow"),
 
 		errors.Meta(workflowPropsMetaKey{}, p),
+		errors.Meta(workflowSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
@@ -629,6 +635,7 @@ func WorkflowErrMissingName(mm ...*workflowActionProps) *errors.Error {
 		errors.Meta("resource", "automation:workflow"),
 
 		errors.Meta(workflowPropsMetaKey{}, p),
+		errors.Meta(workflowSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
@@ -661,6 +668,7 @@ func WorkflowErrStaleData(mm ...*workflowActionProps) *errors.Error {
 		errors.Meta("resource", "automation:workflow"),
 
 		errors.Meta(workflowPropsMetaKey{}, p),
+		errors.Meta(workflowSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
@@ -695,6 +703,7 @@ func WorkflowErrNotAllowedToRead(mm ...*workflowActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(workflowLogMetaKey{}, "failed to read {{workflow.handle}}; insufficient permissions"),
 		errors.Meta(workflowPropsMetaKey{}, p),
+		errors.Meta(workflowSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
@@ -729,6 +738,7 @@ func WorkflowErrNotAllowedToSearch(mm ...*workflowActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(workflowLogMetaKey{}, "failed to search or list workflow; insufficient permissions"),
 		errors.Meta(workflowPropsMetaKey{}, p),
+		errors.Meta(workflowSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
@@ -763,6 +773,7 @@ func WorkflowErrNotAllowedToCreate(mm ...*workflowActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(workflowLogMetaKey{}, "failed to create workflow; insufficient permissions"),
 		errors.Meta(workflowPropsMetaKey{}, p),
+		errors.Meta(workflowSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
@@ -797,6 +808,7 @@ func WorkflowErrNotAllowedToUpdate(mm ...*workflowActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(workflowLogMetaKey{}, "failed to update {{workflow}}; insufficient permissions"),
 		errors.Meta(workflowPropsMetaKey{}, p),
+		errors.Meta(workflowSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
@@ -831,6 +843,7 @@ func WorkflowErrNotAllowedToDelete(mm ...*workflowActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(workflowLogMetaKey{}, "failed to delete {{workflow}}; insufficient permissions"),
 		errors.Meta(workflowPropsMetaKey{}, p),
+		errors.Meta(workflowSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
@@ -865,6 +878,7 @@ func WorkflowErrNotAllowedToUndelete(mm ...*workflowActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(workflowLogMetaKey{}, "failed to undelete {{workflow}}; insufficient permissions"),
 		errors.Meta(workflowPropsMetaKey{}, p),
+		errors.Meta(workflowSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
@@ -899,6 +913,7 @@ func WorkflowErrNotAllowedToExecute(mm ...*workflowActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(workflowLogMetaKey{}, "failed to execute {{workflow}}; insufficient permissions"),
 		errors.Meta(workflowPropsMetaKey{}, p),
+		errors.Meta(workflowSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
@@ -933,6 +948,7 @@ func WorkflowErrNotAllowedToSetRunAs(mm ...*workflowActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(workflowLogMetaKey{}, "failed to set run-as user on {{workflow}}; insufficient permissions"),
 		errors.Meta(workflowPropsMetaKey{}, p),
+		errors.Meta(workflowSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
@@ -967,6 +983,7 @@ func WorkflowErrNotAllowedToChangeOwner(mm ...*workflowActionProps) *errors.Erro
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(workflowLogMetaKey{}, "failed to change owner of {{workflow}}; insufficient permissions"),
 		errors.Meta(workflowPropsMetaKey{}, p),
+		errors.Meta(workflowSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
@@ -1001,6 +1018,7 @@ func WorkflowErrUnknownWorkflowStep(mm ...*workflowActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(workflowLogMetaKey{}, "failed to execute {{workflow}}; unknown workflow step"),
 		errors.Meta(workflowPropsMetaKey{}, p),
+		errors.Meta(workflowSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
@@ -1035,6 +1053,7 @@ func WorkflowErrHandleNotUnique(mm ...*workflowActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(workflowLogMetaKey{}, "duplicate handle used for workflow ({{workflow}})"),
 		errors.Meta(workflowPropsMetaKey{}, p),
+		errors.Meta(workflowSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
@@ -1069,6 +1088,7 @@ func WorkflowErrNotAllowedToExecuteCorredorStep(mm ...*workflowActionProps) *err
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(workflowLogMetaKey{}, "failed to execute {{workflow}} with corredorExec function step; corredor is disabled"),
 		errors.Meta(workflowPropsMetaKey{}, p),
+		errors.Meta(workflowSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
@@ -1103,6 +1123,7 @@ func WorkflowErrMaximumCallStackSizeExceeded(mm ...*workflowActionProps) *errors
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(workflowLogMetaKey{}, "maximum call stack size exceeded"),
 		errors.Meta(workflowPropsMetaKey{}, p),
+		errors.Meta(workflowSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
@@ -1146,14 +1167,21 @@ func (svc workflow) recordAction(ctx context.Context, props *workflowActionProps
 
 	// Extracting error information and recording it as action
 	a.Error = err.Error()
+	a.Severity = actionlog.Error
+	// the action's own message describes it succeeding
+	a.Description = "failed: " + a.Description
 
 	switch c := err.(type) {
 	case *errors.Error:
 		m := c.Meta()
 
 		a.Error = err.Error()
-		a.Severity = actionlog.Severity(m.AsInt("severity"))
-		a.Description = props.Format(m.AsString(workflowLogMetaKey{}), err)
+		if s, ok := m[workflowSeverityMetaKey{}].(actionlog.Severity); ok {
+			a.Severity = s
+		}
+		if log := m.AsString(workflowLogMetaKey{}); log != "" {
+			a.Description = props.Format(log, err)
+		}
 
 		if p, has := m[workflowPropsMetaKey{}]; has {
 			a.Meta = p.(*workflowActionProps).Serialize()

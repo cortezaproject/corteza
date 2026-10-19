@@ -45,8 +45,9 @@ type (
 		props *dalSensitivityLevelActionProps
 	}
 
-	dalSensitivityLevelLogMetaKey   struct{}
-	dalSensitivityLevelPropsMetaKey struct{}
+	dalSensitivityLevelLogMetaKey      struct{}
+	dalSensitivityLevelPropsMetaKey    struct{}
+	dalSensitivityLevelSeverityMetaKey struct{}
 )
 
 var (
@@ -411,8 +412,9 @@ func DalSensitivityLevelErrGeneric(mm ...*dalSensitivityLevelActionProps) *error
 		errors.Meta("resource", "system:dal-sensitivity-level"),
 
 		// action log entry; no formatting, it will be applied inside recordAction fn.
-		errors.Meta(dalSensitivityLevelLogMetaKey{}, "{err}"),
+		errors.Meta(dalSensitivityLevelLogMetaKey{}, "{{err}}"),
 		errors.Meta(dalSensitivityLevelPropsMetaKey{}, p),
+		errors.Meta(dalSensitivityLevelSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -445,6 +447,7 @@ func DalSensitivityLevelErrNotFound(mm ...*dalSensitivityLevelActionProps) *erro
 		errors.Meta("resource", "system:dal-sensitivity-level"),
 
 		errors.Meta(dalSensitivityLevelPropsMetaKey{}, p),
+		errors.Meta(dalSensitivityLevelSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -477,6 +480,7 @@ func DalSensitivityLevelErrInvalidID(mm ...*dalSensitivityLevelActionProps) *err
 		errors.Meta("resource", "system:dal-sensitivity-level"),
 
 		errors.Meta(dalSensitivityLevelPropsMetaKey{}, p),
+		errors.Meta(dalSensitivityLevelSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -509,6 +513,7 @@ func DalSensitivityLevelErrMissingName(mm ...*dalSensitivityLevelActionProps) *e
 		errors.Meta("resource", "system:dal-sensitivity-level"),
 
 		errors.Meta(dalSensitivityLevelPropsMetaKey{}, p),
+		errors.Meta(dalSensitivityLevelSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -541,6 +546,7 @@ func DalSensitivityLevelErrInvalidEndpoint(mm ...*dalSensitivityLevelActionProps
 		errors.Meta("resource", "system:dal-sensitivity-level"),
 
 		errors.Meta(dalSensitivityLevelPropsMetaKey{}, p),
+		errors.Meta(dalSensitivityLevelSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -573,6 +579,7 @@ func DalSensitivityLevelErrStaleData(mm ...*dalSensitivityLevelActionProps) *err
 		errors.Meta("resource", "system:dal-sensitivity-level"),
 
 		errors.Meta(dalSensitivityLevelPropsMetaKey{}, p),
+		errors.Meta(dalSensitivityLevelSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -605,6 +612,7 @@ func DalSensitivityLevelErrExistsEndpoint(mm ...*dalSensitivityLevelActionProps)
 		errors.Meta("resource", "system:dal-sensitivity-level"),
 
 		errors.Meta(dalSensitivityLevelPropsMetaKey{}, p),
+		errors.Meta(dalSensitivityLevelSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -637,6 +645,7 @@ func DalSensitivityLevelErrAlreadyExists(mm ...*dalSensitivityLevelActionProps) 
 		errors.Meta("resource", "system:dal-sensitivity-level"),
 
 		errors.Meta(dalSensitivityLevelPropsMetaKey{}, p),
+		errors.Meta(dalSensitivityLevelSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -669,6 +678,7 @@ func DalSensitivityLevelErrDeleteInUse(mm ...*dalSensitivityLevelActionProps) *e
 		errors.Meta("resource", "system:dal-sensitivity-level"),
 
 		errors.Meta(dalSensitivityLevelPropsMetaKey{}, p),
+		errors.Meta(dalSensitivityLevelSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -703,6 +713,7 @@ func DalSensitivityLevelErrNotAllowedToManage(mm ...*dalSensitivityLevelActionPr
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(dalSensitivityLevelLogMetaKey{}, "failed to Manage a sensitivityLevel; insufficient permissions"),
 		errors.Meta(dalSensitivityLevelPropsMetaKey{}, p),
+		errors.Meta(dalSensitivityLevelSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -735,6 +746,7 @@ func DalSensitivityLevelErrInvalidHandle(mm ...*dalSensitivityLevelActionProps) 
 		errors.Meta("resource", "system:dal-sensitivity-level"),
 
 		errors.Meta(dalSensitivityLevelPropsMetaKey{}, p),
+		errors.Meta(dalSensitivityLevelSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -778,14 +790,21 @@ func (svc dalSensitivityLevel) recordAction(ctx context.Context, props *dalSensi
 
 	// Extracting error information and recording it as action
 	a.Error = err.Error()
+	a.Severity = actionlog.Error
+	// the action's own message describes it succeeding
+	a.Description = "failed: " + a.Description
 
 	switch c := err.(type) {
 	case *errors.Error:
 		m := c.Meta()
 
 		a.Error = err.Error()
-		a.Severity = actionlog.Severity(m.AsInt("severity"))
-		a.Description = props.Format(m.AsString(dalSensitivityLevelLogMetaKey{}), err)
+		if s, ok := m[dalSensitivityLevelSeverityMetaKey{}].(actionlog.Severity); ok {
+			a.Severity = s
+		}
+		if log := m.AsString(dalSensitivityLevelLogMetaKey{}); log != "" {
+			a.Description = props.Format(log, err)
+		}
 
 		if p, has := m[dalSensitivityLevelPropsMetaKey{}]; has {
 			a.Meta = p.(*dalSensitivityLevelActionProps).Serialize()

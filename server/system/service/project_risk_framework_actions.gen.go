@@ -45,8 +45,9 @@ type (
 		props *projectRiskFrameworkActionProps
 	}
 
-	projectRiskFrameworkLogMetaKey   struct{}
-	projectRiskFrameworkPropsMetaKey struct{}
+	projectRiskFrameworkLogMetaKey      struct{}
+	projectRiskFrameworkPropsMetaKey    struct{}
+	projectRiskFrameworkSeverityMetaKey struct{}
 )
 
 var (
@@ -405,8 +406,9 @@ func ProjectRiskFrameworkErrGeneric(mm ...*projectRiskFrameworkActionProps) *err
 		errors.Meta("resource", "system:project-risk-framework"),
 
 		// action log entry; no formatting, it will be applied inside recordAction fn.
-		errors.Meta(projectRiskFrameworkLogMetaKey{}, "{err}"),
+		errors.Meta(projectRiskFrameworkLogMetaKey{}, "{{err}}"),
 		errors.Meta(projectRiskFrameworkPropsMetaKey{}, p),
+		errors.Meta(projectRiskFrameworkSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -439,6 +441,7 @@ func ProjectRiskFrameworkErrNotFound(mm ...*projectRiskFrameworkActionProps) *er
 		errors.Meta("resource", "system:project-risk-framework"),
 
 		errors.Meta(projectRiskFrameworkPropsMetaKey{}, p),
+		errors.Meta(projectRiskFrameworkSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -471,6 +474,7 @@ func ProjectRiskFrameworkErrInvalidID(mm ...*projectRiskFrameworkActionProps) *e
 		errors.Meta("resource", "system:project-risk-framework"),
 
 		errors.Meta(projectRiskFrameworkPropsMetaKey{}, p),
+		errors.Meta(projectRiskFrameworkSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -503,6 +507,7 @@ func ProjectRiskFrameworkErrMissingProject(mm ...*projectRiskFrameworkActionProp
 		errors.Meta("resource", "system:project-risk-framework"),
 
 		errors.Meta(projectRiskFrameworkPropsMetaKey{}, p),
+		errors.Meta(projectRiskFrameworkSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -535,6 +540,7 @@ func ProjectRiskFrameworkErrInvalidHandle(mm ...*projectRiskFrameworkActionProps
 		errors.Meta("resource", "system:project-risk-framework"),
 
 		errors.Meta(projectRiskFrameworkPropsMetaKey{}, p),
+		errors.Meta(projectRiskFrameworkSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -567,6 +573,7 @@ func ProjectRiskFrameworkErrHandleNotUnique(mm ...*projectRiskFrameworkActionPro
 		errors.Meta("resource", "system:project-risk-framework"),
 
 		errors.Meta(projectRiskFrameworkPropsMetaKey{}, p),
+		errors.Meta(projectRiskFrameworkSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -599,6 +606,7 @@ func ProjectRiskFrameworkErrHandleReserved(mm ...*projectRiskFrameworkActionProp
 		errors.Meta("resource", "system:project-risk-framework"),
 
 		errors.Meta(projectRiskFrameworkPropsMetaKey{}, p),
+		errors.Meta(projectRiskFrameworkSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -631,6 +639,7 @@ func ProjectRiskFrameworkErrInUse(mm ...*projectRiskFrameworkActionProps) *error
 		errors.Meta("resource", "system:project-risk-framework"),
 
 		errors.Meta(projectRiskFrameworkPropsMetaKey{}, p),
+		errors.Meta(projectRiskFrameworkSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -663,6 +672,7 @@ func ProjectRiskFrameworkErrStaleData(mm ...*projectRiskFrameworkActionProps) *e
 		errors.Meta("resource", "system:project-risk-framework"),
 
 		errors.Meta(projectRiskFrameworkPropsMetaKey{}, p),
+		errors.Meta(projectRiskFrameworkSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -697,6 +707,7 @@ func ProjectRiskFrameworkErrNotAllowedToCreate(mm ...*projectRiskFrameworkAction
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(projectRiskFrameworkLogMetaKey{}, "failed to create a risk framework; insufficient permissions"),
 		errors.Meta(projectRiskFrameworkPropsMetaKey{}, p),
+		errors.Meta(projectRiskFrameworkSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -731,6 +742,7 @@ func ProjectRiskFrameworkErrNotAllowedToRead(mm ...*projectRiskFrameworkActionPr
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(projectRiskFrameworkLogMetaKey{}, "failed to read {{projectRiskFramework.name}}; insufficient permissions"),
 		errors.Meta(projectRiskFrameworkPropsMetaKey{}, p),
+		errors.Meta(projectRiskFrameworkSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -765,6 +777,7 @@ func ProjectRiskFrameworkErrNotAllowedToSearch(mm ...*projectRiskFrameworkAction
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(projectRiskFrameworkLogMetaKey{}, "failed to search or list risk frameworks; insufficient permissions"),
 		errors.Meta(projectRiskFrameworkPropsMetaKey{}, p),
+		errors.Meta(projectRiskFrameworkSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -799,6 +812,7 @@ func ProjectRiskFrameworkErrNotAllowedToUpdate(mm ...*projectRiskFrameworkAction
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(projectRiskFrameworkLogMetaKey{}, "failed to update {{projectRiskFramework.name}}; insufficient permissions"),
 		errors.Meta(projectRiskFrameworkPropsMetaKey{}, p),
+		errors.Meta(projectRiskFrameworkSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -833,6 +847,7 @@ func ProjectRiskFrameworkErrNotAllowedToDelete(mm ...*projectRiskFrameworkAction
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(projectRiskFrameworkLogMetaKey{}, "failed to delete {{projectRiskFramework.name}}; insufficient permissions"),
 		errors.Meta(projectRiskFrameworkPropsMetaKey{}, p),
+		errors.Meta(projectRiskFrameworkSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -876,14 +891,21 @@ func (svc projectRiskFramework) recordAction(ctx context.Context, props *project
 
 	// Extracting error information and recording it as action
 	a.Error = err.Error()
+	a.Severity = actionlog.Error
+	// the action's own message describes it succeeding
+	a.Description = "failed: " + a.Description
 
 	switch c := err.(type) {
 	case *errors.Error:
 		m := c.Meta()
 
 		a.Error = err.Error()
-		a.Severity = actionlog.Severity(m.AsInt("severity"))
-		a.Description = props.Format(m.AsString(projectRiskFrameworkLogMetaKey{}), err)
+		if s, ok := m[projectRiskFrameworkSeverityMetaKey{}].(actionlog.Severity); ok {
+			a.Severity = s
+		}
+		if log := m.AsString(projectRiskFrameworkLogMetaKey{}); log != "" {
+			a.Description = props.Format(log, err)
+		}
 
 		if p, has := m[projectRiskFrameworkPropsMetaKey{}]; has {
 			a.Meta = p.(*projectRiskFrameworkActionProps).Serialize()

@@ -45,8 +45,9 @@ type (
 		props *namespaceActionProps
 	}
 
-	namespaceLogMetaKey   struct{}
-	namespacePropsMetaKey struct{}
+	namespaceLogMetaKey      struct{}
+	namespacePropsMetaKey    struct{}
+	namespaceSeverityMetaKey struct{}
 )
 
 var (
@@ -522,8 +523,9 @@ func NamespaceErrGeneric(mm ...*namespaceActionProps) *errors.Error {
 		errors.Meta("resource", "compose:namespace"),
 
 		// action log entry; no formatting, it will be applied inside recordAction fn.
-		errors.Meta(namespaceLogMetaKey{}, "{err}"),
+		errors.Meta(namespaceLogMetaKey{}, "{{err}}"),
 		errors.Meta(namespacePropsMetaKey{}, p),
+		errors.Meta(namespaceSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -556,6 +558,7 @@ func NamespaceErrNotFound(mm ...*namespaceActionProps) *errors.Error {
 		errors.Meta("resource", "compose:namespace"),
 
 		errors.Meta(namespacePropsMetaKey{}, p),
+		errors.Meta(namespaceSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -588,6 +591,7 @@ func NamespaceErrInvalidID(mm ...*namespaceActionProps) *errors.Error {
 		errors.Meta("resource", "compose:namespace"),
 
 		errors.Meta(namespacePropsMetaKey{}, p),
+		errors.Meta(namespaceSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -620,6 +624,7 @@ func NamespaceErrInvalidHandle(mm ...*namespaceActionProps) *errors.Error {
 		errors.Meta("resource", "compose:namespace"),
 
 		errors.Meta(namespacePropsMetaKey{}, p),
+		errors.Meta(namespaceSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -654,6 +659,7 @@ func NamespaceErrHandleNotUnique(mm ...*namespaceActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(namespaceLogMetaKey{}, "used duplicate handle ({{namespace.slug}}) for namespace"),
 		errors.Meta(namespacePropsMetaKey{}, p),
+		errors.Meta(namespaceSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -686,6 +692,7 @@ func NamespaceErrStaleData(mm ...*namespaceActionProps) *errors.Error {
 		errors.Meta("resource", "compose:namespace"),
 
 		errors.Meta(namespacePropsMetaKey{}, p),
+		errors.Meta(namespaceSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -720,6 +727,7 @@ func NamespaceErrUnsupportedExportFormat(mm ...*namespaceActionProps) *errors.Er
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(namespaceLogMetaKey{}, "could not export namespace {{namespace}}; unsupported format {{archiveFormat}}"),
 		errors.Meta(namespacePropsMetaKey{}, p),
+		errors.Meta(namespaceSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -754,6 +762,7 @@ func NamespaceErrUnsupportedImportFormat(mm ...*namespaceActionProps) *errors.Er
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(namespaceLogMetaKey{}, "could not import namespace {{namespace}}; unsupported format {{archiveFormat}}"),
 		errors.Meta(namespacePropsMetaKey{}, p),
+		errors.Meta(namespaceSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -788,6 +797,7 @@ func NamespaceErrImportMissingNamespace(mm ...*namespaceActionProps) *errors.Err
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(namespaceLogMetaKey{}, "could not import namespace; import source does not contain a namespace"),
 		errors.Meta(namespacePropsMetaKey{}, p),
+		errors.Meta(namespaceSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -822,6 +832,7 @@ func NamespaceErrImportSessionNotFound(mm ...*namespaceActionProps) *errors.Erro
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(namespaceLogMetaKey{}, "could not import namespace {{namespace}}; the import session does not exist"),
 		errors.Meta(namespacePropsMetaKey{}, p),
+		errors.Meta(namespaceSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -856,6 +867,7 @@ func NamespaceErrCloneMultiple(mm ...*namespaceActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(namespaceLogMetaKey{}, "could not clone namespaces; multiple duplications requested at once"),
 		errors.Meta(namespacePropsMetaKey{}, p),
+		errors.Meta(namespaceSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -890,6 +902,7 @@ func NamespaceErrNotAllowedToRead(mm ...*namespaceActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(namespaceLogMetaKey{}, "could not read {{namespace}}; insufficient permissions"),
 		errors.Meta(namespacePropsMetaKey{}, p),
+		errors.Meta(namespaceSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -924,6 +937,7 @@ func NamespaceErrNotAllowedToSearch(mm ...*namespaceActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(namespaceLogMetaKey{}, "could not search or list namespaces; insufficient permissions"),
 		errors.Meta(namespacePropsMetaKey{}, p),
+		errors.Meta(namespaceSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -958,6 +972,7 @@ func NamespaceErrNotAllowedToCreate(mm ...*namespaceActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(namespaceLogMetaKey{}, "could not create namespaces; insufficient permissions"),
 		errors.Meta(namespacePropsMetaKey{}, p),
+		errors.Meta(namespaceSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -992,6 +1007,7 @@ func NamespaceErrGovernedOnly(mm ...*namespaceActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(namespaceLogMetaKey{}, "could not create a namespace outside a project; the instance only allows governed projects"),
 		errors.Meta(namespacePropsMetaKey{}, p),
+		errors.Meta(namespaceSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -1026,6 +1042,7 @@ func NamespaceErrNotAllowedToUpdate(mm ...*namespaceActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(namespaceLogMetaKey{}, "could not update {{namespace}}; insufficient permissions"),
 		errors.Meta(namespacePropsMetaKey{}, p),
+		errors.Meta(namespaceSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -1060,6 +1077,7 @@ func NamespaceErrNotAllowedToDelete(mm ...*namespaceActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(namespaceLogMetaKey{}, "could not delete {{namespace}}; insufficient permissions"),
 		errors.Meta(namespacePropsMetaKey{}, p),
+		errors.Meta(namespaceSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -1094,6 +1112,7 @@ func NamespaceErrNotAllowedToUndelete(mm ...*namespaceActionProps) *errors.Error
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(namespaceLogMetaKey{}, "could not undelete {{namespace}}; insufficient permissions"),
 		errors.Meta(namespacePropsMetaKey{}, p),
+		errors.Meta(namespaceSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -1137,14 +1156,21 @@ func (svc namespace) recordAction(ctx context.Context, props *namespaceActionPro
 
 	// Extracting error information and recording it as action
 	a.Error = err.Error()
+	a.Severity = actionlog.Error
+	// the action's own message describes it succeeding
+	a.Description = "failed: " + a.Description
 
 	switch c := err.(type) {
 	case *errors.Error:
 		m := c.Meta()
 
 		a.Error = err.Error()
-		a.Severity = actionlog.Severity(m.AsInt("severity"))
-		a.Description = props.Format(m.AsString(namespaceLogMetaKey{}), err)
+		if s, ok := m[namespaceSeverityMetaKey{}].(actionlog.Severity); ok {
+			a.Severity = s
+		}
+		if log := m.AsString(namespaceLogMetaKey{}); log != "" {
+			a.Description = props.Format(log, err)
+		}
 
 		if p, has := m[namespacePropsMetaKey{}]; has {
 			a.Meta = p.(*namespaceActionProps).Serialize()

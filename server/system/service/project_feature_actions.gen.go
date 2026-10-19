@@ -45,8 +45,9 @@ type (
 		props *projectFeatureActionProps
 	}
 
-	projectFeatureLogMetaKey   struct{}
-	projectFeaturePropsMetaKey struct{}
+	projectFeatureLogMetaKey      struct{}
+	projectFeaturePropsMetaKey    struct{}
+	projectFeatureSeverityMetaKey struct{}
 )
 
 var (
@@ -396,8 +397,9 @@ func ProjectFeatureErrGeneric(mm ...*projectFeatureActionProps) *errors.Error {
 		errors.Meta("resource", "system:project-feature"),
 
 		// action log entry; no formatting, it will be applied inside recordAction fn.
-		errors.Meta(projectFeatureLogMetaKey{}, "{err}"),
+		errors.Meta(projectFeatureLogMetaKey{}, "{{err}}"),
 		errors.Meta(projectFeaturePropsMetaKey{}, p),
+		errors.Meta(projectFeatureSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -430,6 +432,7 @@ func ProjectFeatureErrNotFound(mm ...*projectFeatureActionProps) *errors.Error {
 		errors.Meta("resource", "system:project-feature"),
 
 		errors.Meta(projectFeaturePropsMetaKey{}, p),
+		errors.Meta(projectFeatureSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -462,6 +465,7 @@ func ProjectFeatureErrInvalidID(mm ...*projectFeatureActionProps) *errors.Error 
 		errors.Meta("resource", "system:project-feature"),
 
 		errors.Meta(projectFeaturePropsMetaKey{}, p),
+		errors.Meta(projectFeatureSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -494,6 +498,7 @@ func ProjectFeatureErrMissingProject(mm ...*projectFeatureActionProps) *errors.E
 		errors.Meta("resource", "system:project-feature"),
 
 		errors.Meta(projectFeaturePropsMetaKey{}, p),
+		errors.Meta(projectFeatureSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -526,6 +531,7 @@ func ProjectFeatureErrInvalidRevision(mm ...*projectFeatureActionProps) *errors.
 		errors.Meta("resource", "system:project-feature"),
 
 		errors.Meta(projectFeaturePropsMetaKey{}, p),
+		errors.Meta(projectFeatureSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -558,6 +564,7 @@ func ProjectFeatureErrStaleData(mm ...*projectFeatureActionProps) *errors.Error 
 		errors.Meta("resource", "system:project-feature"),
 
 		errors.Meta(projectFeaturePropsMetaKey{}, p),
+		errors.Meta(projectFeatureSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -592,6 +599,7 @@ func ProjectFeatureErrNotAllowedToCreate(mm ...*projectFeatureActionProps) *erro
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(projectFeatureLogMetaKey{}, "failed to create a project feature; insufficient permissions"),
 		errors.Meta(projectFeaturePropsMetaKey{}, p),
+		errors.Meta(projectFeatureSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -626,6 +634,7 @@ func ProjectFeatureErrNotAllowedToRead(mm ...*projectFeatureActionProps) *errors
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(projectFeatureLogMetaKey{}, "failed to read {{projectFeature.title}}; insufficient permissions"),
 		errors.Meta(projectFeaturePropsMetaKey{}, p),
+		errors.Meta(projectFeatureSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -660,6 +669,7 @@ func ProjectFeatureErrNotAllowedToSearch(mm ...*projectFeatureActionProps) *erro
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(projectFeatureLogMetaKey{}, "failed to search or list project features; insufficient permissions"),
 		errors.Meta(projectFeaturePropsMetaKey{}, p),
+		errors.Meta(projectFeatureSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -694,6 +704,7 @@ func ProjectFeatureErrNotAllowedToUpdate(mm ...*projectFeatureActionProps) *erro
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(projectFeatureLogMetaKey{}, "failed to update {{projectFeature.title}}; insufficient permissions"),
 		errors.Meta(projectFeaturePropsMetaKey{}, p),
+		errors.Meta(projectFeatureSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -728,6 +739,7 @@ func ProjectFeatureErrNotAllowedToDelete(mm ...*projectFeatureActionProps) *erro
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(projectFeatureLogMetaKey{}, "failed to delete {{projectFeature.title}}; insufficient permissions"),
 		errors.Meta(projectFeaturePropsMetaKey{}, p),
+		errors.Meta(projectFeatureSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -771,14 +783,21 @@ func (svc projectFeature) recordAction(ctx context.Context, props *projectFeatur
 
 	// Extracting error information and recording it as action
 	a.Error = err.Error()
+	a.Severity = actionlog.Error
+	// the action's own message describes it succeeding
+	a.Description = "failed: " + a.Description
 
 	switch c := err.(type) {
 	case *errors.Error:
 		m := c.Meta()
 
 		a.Error = err.Error()
-		a.Severity = actionlog.Severity(m.AsInt("severity"))
-		a.Description = props.Format(m.AsString(projectFeatureLogMetaKey{}), err)
+		if s, ok := m[projectFeatureSeverityMetaKey{}].(actionlog.Severity); ok {
+			a.Severity = s
+		}
+		if log := m.AsString(projectFeatureLogMetaKey{}); log != "" {
+			a.Description = props.Format(log, err)
+		}
 
 		if p, has := m[projectFeaturePropsMetaKey{}]; has {
 			a.Meta = p.(*projectFeatureActionProps).Serialize()

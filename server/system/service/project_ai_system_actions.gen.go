@@ -45,8 +45,9 @@ type (
 		props *projectAiSystemActionProps
 	}
 
-	projectAiSystemLogMetaKey   struct{}
-	projectAiSystemPropsMetaKey struct{}
+	projectAiSystemLogMetaKey      struct{}
+	projectAiSystemPropsMetaKey    struct{}
+	projectAiSystemSeverityMetaKey struct{}
 )
 
 var (
@@ -453,8 +454,9 @@ func ProjectAiSystemErrGeneric(mm ...*projectAiSystemActionProps) *errors.Error 
 		errors.Meta("resource", "system:project-ai-system"),
 
 		// action log entry; no formatting, it will be applied inside recordAction fn.
-		errors.Meta(projectAiSystemLogMetaKey{}, "{err}"),
+		errors.Meta(projectAiSystemLogMetaKey{}, "{{err}}"),
 		errors.Meta(projectAiSystemPropsMetaKey{}, p),
+		errors.Meta(projectAiSystemSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -487,6 +489,7 @@ func ProjectAiSystemErrNotFound(mm ...*projectAiSystemActionProps) *errors.Error
 		errors.Meta("resource", "system:project-ai-system"),
 
 		errors.Meta(projectAiSystemPropsMetaKey{}, p),
+		errors.Meta(projectAiSystemSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -519,6 +522,7 @@ func ProjectAiSystemErrInvalidID(mm ...*projectAiSystemActionProps) *errors.Erro
 		errors.Meta("resource", "system:project-ai-system"),
 
 		errors.Meta(projectAiSystemPropsMetaKey{}, p),
+		errors.Meta(projectAiSystemSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -551,6 +555,7 @@ func ProjectAiSystemErrInvalidHandle(mm ...*projectAiSystemActionProps) *errors.
 		errors.Meta("resource", "system:project-ai-system"),
 
 		errors.Meta(projectAiSystemPropsMetaKey{}, p),
+		errors.Meta(projectAiSystemSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -583,6 +588,7 @@ func ProjectAiSystemErrHandleNotUnique(mm ...*projectAiSystemActionProps) *error
 		errors.Meta("resource", "system:project-ai-system"),
 
 		errors.Meta(projectAiSystemPropsMetaKey{}, p),
+		errors.Meta(projectAiSystemSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -615,6 +621,7 @@ func ProjectAiSystemErrInvalidRiskClass(mm ...*projectAiSystemActionProps) *erro
 		errors.Meta("resource", "system:project-ai-system"),
 
 		errors.Meta(projectAiSystemPropsMetaKey{}, p),
+		errors.Meta(projectAiSystemSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -647,6 +654,7 @@ func ProjectAiSystemErrInvalidResourceRef(mm ...*projectAiSystemActionProps) *er
 		errors.Meta("resource", "system:project-ai-system"),
 
 		errors.Meta(projectAiSystemPropsMetaKey{}, p),
+		errors.Meta(projectAiSystemSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -679,6 +687,7 @@ func ProjectAiSystemErrStaleData(mm ...*projectAiSystemActionProps) *errors.Erro
 		errors.Meta("resource", "system:project-ai-system"),
 
 		errors.Meta(projectAiSystemPropsMetaKey{}, p),
+		errors.Meta(projectAiSystemSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -713,6 +722,7 @@ func ProjectAiSystemErrNotAllowedToCreate(mm ...*projectAiSystemActionProps) *er
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(projectAiSystemLogMetaKey{}, "failed to create an AI system; insufficient permissions"),
 		errors.Meta(projectAiSystemPropsMetaKey{}, p),
+		errors.Meta(projectAiSystemSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -747,6 +757,7 @@ func ProjectAiSystemErrNotAllowedToRead(mm ...*projectAiSystemActionProps) *erro
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(projectAiSystemLogMetaKey{}, "failed to read {{projectAiSystem.handle}}; insufficient permissions"),
 		errors.Meta(projectAiSystemPropsMetaKey{}, p),
+		errors.Meta(projectAiSystemSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -781,6 +792,7 @@ func ProjectAiSystemErrNotAllowedToSearch(mm ...*projectAiSystemActionProps) *er
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(projectAiSystemLogMetaKey{}, "failed to search or list AI systems; insufficient permissions"),
 		errors.Meta(projectAiSystemPropsMetaKey{}, p),
+		errors.Meta(projectAiSystemSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -815,6 +827,7 @@ func ProjectAiSystemErrNotAllowedToUpdate(mm ...*projectAiSystemActionProps) *er
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(projectAiSystemLogMetaKey{}, "failed to update {{projectAiSystem.handle}}; insufficient permissions"),
 		errors.Meta(projectAiSystemPropsMetaKey{}, p),
+		errors.Meta(projectAiSystemSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -849,6 +862,7 @@ func ProjectAiSystemErrNotAllowedToDelete(mm ...*projectAiSystemActionProps) *er
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(projectAiSystemLogMetaKey{}, "failed to delete {{projectAiSystem.handle}}; insufficient permissions"),
 		errors.Meta(projectAiSystemPropsMetaKey{}, p),
+		errors.Meta(projectAiSystemSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -883,6 +897,7 @@ func ProjectAiSystemErrNotAllowedToManageResources(mm ...*projectAiSystemActionP
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(projectAiSystemLogMetaKey{}, "failed to manage resources of {{projectAiSystem.handle}}; insufficient permissions"),
 		errors.Meta(projectAiSystemPropsMetaKey{}, p),
+		errors.Meta(projectAiSystemSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -926,14 +941,21 @@ func (svc projectAiSystem) recordAction(ctx context.Context, props *projectAiSys
 
 	// Extracting error information and recording it as action
 	a.Error = err.Error()
+	a.Severity = actionlog.Error
+	// the action's own message describes it succeeding
+	a.Description = "failed: " + a.Description
 
 	switch c := err.(type) {
 	case *errors.Error:
 		m := c.Meta()
 
 		a.Error = err.Error()
-		a.Severity = actionlog.Severity(m.AsInt("severity"))
-		a.Description = props.Format(m.AsString(projectAiSystemLogMetaKey{}), err)
+		if s, ok := m[projectAiSystemSeverityMetaKey{}].(actionlog.Severity); ok {
+			a.Severity = s
+		}
+		if log := m.AsString(projectAiSystemLogMetaKey{}); log != "" {
+			a.Description = props.Format(log, err)
+		}
 
 		if p, has := m[projectAiSystemPropsMetaKey{}]; has {
 			a.Meta = p.(*projectAiSystemActionProps).Serialize()

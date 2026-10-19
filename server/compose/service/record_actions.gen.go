@@ -52,8 +52,9 @@ type (
 		props *recordActionProps
 	}
 
-	recordLogMetaKey   struct{}
-	recordPropsMetaKey struct{}
+	recordLogMetaKey      struct{}
+	recordPropsMetaKey    struct{}
+	recordSeverityMetaKey struct{}
 )
 
 var (
@@ -859,8 +860,9 @@ func RecordErrGeneric(mm ...*recordActionProps) *errors.Error {
 		errors.Meta("resource", "compose:record"),
 
 		// action log entry; no formatting, it will be applied inside recordAction fn.
-		errors.Meta(recordLogMetaKey{}, "{err}"),
+		errors.Meta(recordLogMetaKey{}, "{{err}}"),
 		errors.Meta(recordPropsMetaKey{}, p),
+		errors.Meta(recordSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -893,6 +895,7 @@ func RecordErrNotFound(mm ...*recordActionProps) *errors.Error {
 		errors.Meta("resource", "compose:record"),
 
 		errors.Meta(recordPropsMetaKey{}, p),
+		errors.Meta(recordSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -925,6 +928,7 @@ func RecordErrNamespaceNotFound(mm ...*recordActionProps) *errors.Error {
 		errors.Meta("resource", "compose:record"),
 
 		errors.Meta(recordPropsMetaKey{}, p),
+		errors.Meta(recordSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -957,6 +961,7 @@ func RecordErrModuleNotFoundModule(mm ...*recordActionProps) *errors.Error {
 		errors.Meta("resource", "compose:record"),
 
 		errors.Meta(recordPropsMetaKey{}, p),
+		errors.Meta(recordSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -989,6 +994,7 @@ func RecordErrInvalidID(mm ...*recordActionProps) *errors.Error {
 		errors.Meta("resource", "compose:record"),
 
 		errors.Meta(recordPropsMetaKey{}, p),
+		errors.Meta(recordSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -1021,6 +1027,7 @@ func RecordErrInvalidNamespaceID(mm ...*recordActionProps) *errors.Error {
 		errors.Meta("resource", "compose:record"),
 
 		errors.Meta(recordPropsMetaKey{}, p),
+		errors.Meta(recordSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -1053,6 +1060,7 @@ func RecordErrInvalidModuleID(mm ...*recordActionProps) *errors.Error {
 		errors.Meta("resource", "compose:record"),
 
 		errors.Meta(recordPropsMetaKey{}, p),
+		errors.Meta(recordSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -1085,6 +1093,7 @@ func RecordErrStaleData(mm ...*recordActionProps) *errors.Error {
 		errors.Meta("resource", "compose:record"),
 
 		errors.Meta(recordPropsMetaKey{}, p),
+		errors.Meta(recordSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -1119,6 +1128,7 @@ func RecordErrNotAllowedToFilterByField(mm ...*recordActionProps) *errors.Error 
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(recordLogMetaKey{}, "failed to filter by field {{field}}; insufficient permissions to read field values"),
 		errors.Meta(recordPropsMetaKey{}, p),
+		errors.Meta(recordSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -1153,6 +1163,7 @@ func RecordErrNotAllowedToReportOnField(mm ...*recordActionProps) *errors.Error 
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(recordLogMetaKey{}, "failed to report on field {{field}}; insufficient permissions to read field values"),
 		errors.Meta(recordPropsMetaKey{}, p),
+		errors.Meta(recordSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -1187,6 +1198,7 @@ func RecordErrNotAllowedToSortByField(mm ...*recordActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(recordLogMetaKey{}, "failed to sort by field {{field}}; insufficient permissions to read field values"),
 		errors.Meta(recordPropsMetaKey{}, p),
+		errors.Meta(recordSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -1221,6 +1233,7 @@ func RecordErrNotAllowedToSummarizeField(mm ...*recordActionProps) *errors.Error
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(recordLogMetaKey{}, "failed to summarize field {{field}}; insufficient permissions to read field values"),
 		errors.Meta(recordPropsMetaKey{}, p),
+		errors.Meta(recordSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -1255,6 +1268,7 @@ func RecordErrNotAllowedToRead(mm ...*recordActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(recordLogMetaKey{}, "failed to read {{record}}; insufficient permissions"),
 		errors.Meta(recordPropsMetaKey{}, p),
+		errors.Meta(recordSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -1289,6 +1303,7 @@ func RecordErrNotAllowedToSearch(mm ...*recordActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(recordLogMetaKey{}, "failed to search or list records; insufficient permissions"),
 		errors.Meta(recordPropsMetaKey{}, p),
+		errors.Meta(recordSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -1323,6 +1338,7 @@ func RecordErrReportTooManyReadable(mm ...*recordActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(recordLogMetaKey{}, "failed to report; caller reads only some of more records than a report checks one by one"),
 		errors.Meta(recordPropsMetaKey{}, p),
+		errors.Meta(recordSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -1357,6 +1373,7 @@ func RecordErrNotAllowedToSearchRevisions(mm ...*recordActionProps) *errors.Erro
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(recordLogMetaKey{}, "failed to search or list record revisions; insufficient permissions"),
 		errors.Meta(recordPropsMetaKey{}, p),
+		errors.Meta(recordSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -1391,6 +1408,7 @@ func RecordErrRevisionsDisabledOnModule(mm ...*recordActionProps) *errors.Error 
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(recordLogMetaKey{}, "failed to search or list record revisions; disabled on module"),
 		errors.Meta(recordPropsMetaKey{}, p),
+		errors.Meta(recordSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -1425,6 +1443,7 @@ func RecordErrNotAllowedToReadNamespace(mm ...*recordActionProps) *errors.Error 
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(recordLogMetaKey{}, "failed to read namespace {{namespace}}; insufficient permissions"),
 		errors.Meta(recordPropsMetaKey{}, p),
+		errors.Meta(recordSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -1459,6 +1478,7 @@ func RecordErrNotAllowedToReadModule(mm ...*recordActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(recordLogMetaKey{}, "failed to read module {{module}}; insufficient permissions"),
 		errors.Meta(recordPropsMetaKey{}, p),
+		errors.Meta(recordSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -1493,6 +1513,7 @@ func RecordErrNotAllowedToListRecords(mm ...*recordActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(recordLogMetaKey{}, "failed to list record; insufficient permissions"),
 		errors.Meta(recordPropsMetaKey{}, p),
+		errors.Meta(recordSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -1527,6 +1548,7 @@ func RecordErrNotAllowedToCreate(mm ...*recordActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(recordLogMetaKey{}, "failed to create record; insufficient permissions"),
 		errors.Meta(recordPropsMetaKey{}, p),
+		errors.Meta(recordSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -1561,6 +1583,7 @@ func RecordErrNotAllowedToUpdate(mm ...*recordActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(recordLogMetaKey{}, "failed to update {{record}}; insufficient permissions"),
 		errors.Meta(recordPropsMetaKey{}, p),
+		errors.Meta(recordSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -1595,6 +1618,7 @@ func RecordErrNotAllowedToDelete(mm ...*recordActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(recordLogMetaKey{}, "failed to delete {{record}}; insufficient permissions"),
 		errors.Meta(recordPropsMetaKey{}, p),
+		errors.Meta(recordSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -1629,6 +1653,7 @@ func RecordErrNotAllowedToUndelete(mm ...*recordActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(recordLogMetaKey{}, "failed to undelete {{record}}; insufficient permissions"),
 		errors.Meta(recordPropsMetaKey{}, p),
+		errors.Meta(recordSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -1663,6 +1688,7 @@ func RecordErrNotAllowedToChangeFieldValue(mm ...*recordActionProps) *errors.Err
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(recordLogMetaKey{}, "failed to change value of field {{field}}; insufficient permissions"),
 		errors.Meta(recordPropsMetaKey{}, p),
+		errors.Meta(recordSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -1697,6 +1723,7 @@ func RecordErrMaxRecordsReached(mm ...*recordActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(recordLogMetaKey{}, "maximum number of records per namespace reached"),
 		errors.Meta(recordPropsMetaKey{}, p),
+		errors.Meta(recordSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -1731,6 +1758,7 @@ func RecordErrMissingPositionField(mm ...*recordActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(recordLogMetaKey{}, "position module field not found"),
 		errors.Meta(recordPropsMetaKey{}, p),
+		errors.Meta(recordSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -1765,6 +1793,7 @@ func RecordErrInvalidPositionFieldKind(mm ...*recordActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(recordLogMetaKey{}, "invalid position field {{positionField}} kind; kind must be 'Number'"),
 		errors.Meta(recordPropsMetaKey{}, p),
+		errors.Meta(recordSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -1799,6 +1828,7 @@ func RecordErrInvalidPositionFieldConfigMultiValue(mm ...*recordActionProps) *er
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(recordLogMetaKey{}, "invalid position field {{positionField}} configuration; field must not be multi-value"),
 		errors.Meta(recordPropsMetaKey{}, p),
+		errors.Meta(recordSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -1833,6 +1863,7 @@ func RecordErrInvalidPositionValueType(mm ...*recordActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(recordLogMetaKey{}, "invalid position value data type; value must be numeric"),
 		errors.Meta(recordPropsMetaKey{}, p),
+		errors.Meta(recordSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -1867,6 +1898,7 @@ func RecordErrMissingGroupField(mm ...*recordActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(recordLogMetaKey{}, "group module field not found"),
 		errors.Meta(recordPropsMetaKey{}, p),
+		errors.Meta(recordSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -1901,6 +1933,7 @@ func RecordErrInvalidGroupFieldConfigMultiValue(mm ...*recordActionProps) *error
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(recordLogMetaKey{}, "invalid group field {{groupField}} configuration; field must not be multi-value"),
 		errors.Meta(recordPropsMetaKey{}, p),
+		errors.Meta(recordSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -1935,6 +1968,7 @@ func RecordErrImportSessionAlreadActive(mm ...*recordActionProps) *errors.Error 
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(recordLogMetaKey{}, "failed to start import session"),
 		errors.Meta(recordPropsMetaKey{}, p),
+		errors.Meta(recordSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -1967,6 +2001,7 @@ func RecordErrFieldNotFound(mm ...*recordActionProps) *errors.Error {
 		errors.Meta("resource", "compose:record"),
 
 		errors.Meta(recordPropsMetaKey{}, p),
+		errors.Meta(recordSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -1999,6 +2034,7 @@ func RecordErrInvalidValueStructure(mm ...*recordActionProps) *errors.Error {
 		errors.Meta("resource", "compose:record"),
 
 		errors.Meta(recordPropsMetaKey{}, p),
+		errors.Meta(recordSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -2031,6 +2067,7 @@ func RecordErrUnknownBulkOperation(mm ...*recordActionProps) *errors.Error {
 		errors.Meta("resource", "compose:record"),
 
 		errors.Meta(recordPropsMetaKey{}, p),
+		errors.Meta(recordSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -2063,6 +2100,7 @@ func RecordErrInvalidReferenceFormat(mm ...*recordActionProps) *errors.Error {
 		errors.Meta("resource", "compose:record"),
 
 		errors.Meta(recordPropsMetaKey{}, p),
+		errors.Meta(recordSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -2095,6 +2133,7 @@ func RecordErrValueInput(mm ...*recordActionProps) *errors.Error {
 		errors.Meta("resource", "compose:record"),
 
 		errors.Meta(recordPropsMetaKey{}, p),
+		errors.Meta(recordSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -2138,14 +2177,21 @@ func (svc record) recordAction(ctx context.Context, props *recordActionProps, ac
 
 	// Extracting error information and recording it as action
 	a.Error = err.Error()
+	a.Severity = actionlog.Error
+	// the action's own message describes it succeeding
+	a.Description = "failed: " + a.Description
 
 	switch c := err.(type) {
 	case *errors.Error:
 		m := c.Meta()
 
 		a.Error = err.Error()
-		a.Severity = actionlog.Severity(m.AsInt("severity"))
-		a.Description = props.Format(m.AsString(recordLogMetaKey{}), err)
+		if s, ok := m[recordSeverityMetaKey{}].(actionlog.Severity); ok {
+			a.Severity = s
+		}
+		if log := m.AsString(recordLogMetaKey{}); log != "" {
+			a.Description = props.Format(log, err)
+		}
 
 		if p, has := m[recordPropsMetaKey{}]; has {
 			a.Meta = p.(*recordActionProps).Serialize()

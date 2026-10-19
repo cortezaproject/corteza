@@ -51,8 +51,9 @@ type (
 		props *attachmentActionProps
 	}
 
-	attachmentLogMetaKey   struct{}
-	attachmentPropsMetaKey struct{}
+	attachmentLogMetaKey      struct{}
+	attachmentPropsMetaKey    struct{}
+	attachmentSeverityMetaKey struct{}
 )
 
 var (
@@ -515,8 +516,9 @@ func AttachmentErrGeneric(mm ...*attachmentActionProps) *errors.Error {
 		errors.Meta("resource", "compose:attachment"),
 
 		// action log entry; no formatting, it will be applied inside recordAction fn.
-		errors.Meta(attachmentLogMetaKey{}, "{err}"),
+		errors.Meta(attachmentLogMetaKey{}, "{{err}}"),
 		errors.Meta(attachmentPropsMetaKey{}, p),
+		errors.Meta(attachmentSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -549,6 +551,7 @@ func AttachmentErrNotFound(mm ...*attachmentActionProps) *errors.Error {
 		errors.Meta("resource", "compose:attachment"),
 
 		errors.Meta(attachmentPropsMetaKey{}, p),
+		errors.Meta(attachmentSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -581,6 +584,7 @@ func AttachmentErrNamespaceNotFound(mm ...*attachmentActionProps) *errors.Error 
 		errors.Meta("resource", "compose:attachment"),
 
 		errors.Meta(attachmentPropsMetaKey{}, p),
+		errors.Meta(attachmentSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -613,6 +617,7 @@ func AttachmentErrModuleNotFound(mm ...*attachmentActionProps) *errors.Error {
 		errors.Meta("resource", "compose:attachment"),
 
 		errors.Meta(attachmentPropsMetaKey{}, p),
+		errors.Meta(attachmentSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -645,6 +650,7 @@ func AttachmentErrPageNotFound(mm ...*attachmentActionProps) *errors.Error {
 		errors.Meta("resource", "compose:attachment"),
 
 		errors.Meta(attachmentPropsMetaKey{}, p),
+		errors.Meta(attachmentSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -677,6 +683,7 @@ func AttachmentErrRecordNotFound(mm ...*attachmentActionProps) *errors.Error {
 		errors.Meta("resource", "compose:attachment"),
 
 		errors.Meta(attachmentPropsMetaKey{}, p),
+		errors.Meta(attachmentSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -709,6 +716,7 @@ func AttachmentErrInvalidID(mm ...*attachmentActionProps) *errors.Error {
 		errors.Meta("resource", "compose:attachment"),
 
 		errors.Meta(attachmentPropsMetaKey{}, p),
+		errors.Meta(attachmentSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -741,6 +749,7 @@ func AttachmentErrInvalidNamespaceID(mm ...*attachmentActionProps) *errors.Error
 		errors.Meta("resource", "compose:attachment"),
 
 		errors.Meta(attachmentPropsMetaKey{}, p),
+		errors.Meta(attachmentSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -773,6 +782,7 @@ func AttachmentErrInvalidModuleID(mm ...*attachmentActionProps) *errors.Error {
 		errors.Meta("resource", "compose:attachment"),
 
 		errors.Meta(attachmentPropsMetaKey{}, p),
+		errors.Meta(attachmentSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -805,6 +815,7 @@ func AttachmentErrInvalidModuleField(mm ...*attachmentActionProps) *errors.Error
 		errors.Meta("resource", "compose:attachment"),
 
 		errors.Meta(attachmentPropsMetaKey{}, p),
+		errors.Meta(attachmentSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -837,6 +848,7 @@ func AttachmentErrInvalidPageID(mm ...*attachmentActionProps) *errors.Error {
 		errors.Meta("resource", "compose:attachment"),
 
 		errors.Meta(attachmentPropsMetaKey{}, p),
+		errors.Meta(attachmentSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -869,6 +881,7 @@ func AttachmentErrInvalidRecordID(mm ...*attachmentActionProps) *errors.Error {
 		errors.Meta("resource", "compose:attachment"),
 
 		errors.Meta(attachmentPropsMetaKey{}, p),
+		errors.Meta(attachmentSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -903,6 +916,7 @@ func AttachmentErrTooLarge(mm ...*attachmentActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(attachmentLogMetaKey{}, "could not upload this file, file size too large"),
 		errors.Meta(attachmentPropsMetaKey{}, p),
+		errors.Meta(attachmentSeverityMetaKey{}, actionlog.Alert),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -937,6 +951,7 @@ func AttachmentErrNotAllowedToUploadThisType(mm ...*attachmentActionProps) *erro
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(attachmentLogMetaKey{}, "could not upload this file, file type not allowed"),
 		errors.Meta(attachmentPropsMetaKey{}, p),
+		errors.Meta(attachmentSeverityMetaKey{}, actionlog.Alert),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -971,6 +986,7 @@ func AttachmentErrNotAllowedToListAttachments(mm ...*attachmentActionProps) *err
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(attachmentLogMetaKey{}, "could not list attachments; insufficient permissions"),
 		errors.Meta(attachmentPropsMetaKey{}, p),
+		errors.Meta(attachmentSeverityMetaKey{}, actionlog.Alert),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -1005,6 +1021,7 @@ func AttachmentErrNotAllowedToCreate(mm ...*attachmentActionProps) *errors.Error
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(attachmentLogMetaKey{}, "could not create attachments; insufficient permissions"),
 		errors.Meta(attachmentPropsMetaKey{}, p),
+		errors.Meta(attachmentSeverityMetaKey{}, actionlog.Alert),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -1039,6 +1056,7 @@ func AttachmentErrNotAllowedToCreateEmptyAttachment(mm ...*attachmentActionProps
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(attachmentLogMetaKey{}, "failed to create attachment; empty file"),
 		errors.Meta(attachmentPropsMetaKey{}, p),
+		errors.Meta(attachmentSeverityMetaKey{}, actionlog.Alert),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -1071,6 +1089,7 @@ func AttachmentErrFailedToExtractMimeType(mm ...*attachmentActionProps) *errors.
 		errors.Meta("resource", "compose:attachment"),
 
 		errors.Meta(attachmentPropsMetaKey{}, p),
+		errors.Meta(attachmentSeverityMetaKey{}, actionlog.Alert),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -1103,6 +1122,7 @@ func AttachmentErrFailedToStoreFile(mm ...*attachmentActionProps) *errors.Error 
 		errors.Meta("resource", "compose:attachment"),
 
 		errors.Meta(attachmentPropsMetaKey{}, p),
+		errors.Meta(attachmentSeverityMetaKey{}, actionlog.Alert),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -1135,6 +1155,7 @@ func AttachmentErrFailedToProcessImage(mm ...*attachmentActionProps) *errors.Err
 		errors.Meta("resource", "compose:attachment"),
 
 		errors.Meta(attachmentPropsMetaKey{}, p),
+		errors.Meta(attachmentSeverityMetaKey{}, actionlog.Alert),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -1169,6 +1190,7 @@ func AttachmentErrNotAllowedToRead(mm ...*attachmentActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(attachmentLogMetaKey{}, "could not delete {{module}}; insufficient permissions"),
 		errors.Meta(attachmentPropsMetaKey{}, p),
+		errors.Meta(attachmentSeverityMetaKey{}, actionlog.Alert),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -1203,6 +1225,7 @@ func AttachmentErrNotAllowedToSearch(mm ...*attachmentActionProps) *errors.Error
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(attachmentLogMetaKey{}, "could not search or list modules; insufficient permissions"),
 		errors.Meta(attachmentPropsMetaKey{}, p),
+		errors.Meta(attachmentSeverityMetaKey{}, actionlog.Alert),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -1237,6 +1260,7 @@ func AttachmentErrNotAllowedToReadNamespace(mm ...*attachmentActionProps) *error
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(attachmentLogMetaKey{}, "could not delete {{namespace}}; insufficient permissions"),
 		errors.Meta(attachmentPropsMetaKey{}, p),
+		errors.Meta(attachmentSeverityMetaKey{}, actionlog.Alert),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -1271,6 +1295,7 @@ func AttachmentErrNotAllowedToReadPage(mm ...*attachmentActionProps) *errors.Err
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(attachmentLogMetaKey{}, "could not read {{page}}; insufficient permissions"),
 		errors.Meta(attachmentPropsMetaKey{}, p),
+		errors.Meta(attachmentSeverityMetaKey{}, actionlog.Alert),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -1305,6 +1330,7 @@ func AttachmentErrNotAllowedToReadRecord(mm ...*attachmentActionProps) *errors.E
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(attachmentLogMetaKey{}, "could not read {{record}}; insufficient permissions"),
 		errors.Meta(attachmentPropsMetaKey{}, p),
+		errors.Meta(attachmentSeverityMetaKey{}, actionlog.Alert),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -1339,6 +1365,7 @@ func AttachmentErrNotAllowedToUpdatePage(mm ...*attachmentActionProps) *errors.E
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(attachmentLogMetaKey{}, "could not update {{page}}; insufficient permissions"),
 		errors.Meta(attachmentPropsMetaKey{}, p),
+		errors.Meta(attachmentSeverityMetaKey{}, actionlog.Alert),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -1373,6 +1400,7 @@ func AttachmentErrNotAllowedToCreateRecords(mm ...*attachmentActionProps) *error
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(attachmentLogMetaKey{}, "could not create records; insufficient permissions"),
 		errors.Meta(attachmentPropsMetaKey{}, p),
+		errors.Meta(attachmentSeverityMetaKey{}, actionlog.Alert),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -1407,6 +1435,7 @@ func AttachmentErrNotAllowedToUpdateRecord(mm ...*attachmentActionProps) *errors
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(attachmentLogMetaKey{}, "could not update {{record}}; insufficient permissions"),
 		errors.Meta(attachmentPropsMetaKey{}, p),
+		errors.Meta(attachmentSeverityMetaKey{}, actionlog.Alert),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -1441,6 +1470,7 @@ func AttachmentErrNotAllowedToUpdateNamespace(mm ...*attachmentActionProps) *err
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(attachmentLogMetaKey{}, "could not update {{namespace}}; insufficient permissions"),
 		errors.Meta(attachmentPropsMetaKey{}, p),
+		errors.Meta(attachmentSeverityMetaKey{}, actionlog.Alert),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -1484,14 +1514,21 @@ func (svc attachment) recordAction(ctx context.Context, props *attachmentActionP
 
 	// Extracting error information and recording it as action
 	a.Error = err.Error()
+	a.Severity = actionlog.Alert
+	// the action's own message describes it succeeding
+	a.Description = "failed: " + a.Description
 
 	switch c := err.(type) {
 	case *errors.Error:
 		m := c.Meta()
 
 		a.Error = err.Error()
-		a.Severity = actionlog.Severity(m.AsInt("severity"))
-		a.Description = props.Format(m.AsString(attachmentLogMetaKey{}), err)
+		if s, ok := m[attachmentSeverityMetaKey{}].(actionlog.Severity); ok {
+			a.Severity = s
+		}
+		if log := m.AsString(attachmentLogMetaKey{}); log != "" {
+			a.Description = props.Format(log, err)
+		}
 
 		if p, has := m[attachmentPropsMetaKey{}]; has {
 			a.Meta = p.(*attachmentActionProps).Serialize()

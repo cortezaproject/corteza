@@ -45,8 +45,9 @@ type (
 		props *triggerActionProps
 	}
 
-	triggerLogMetaKey   struct{}
-	triggerPropsMetaKey struct{}
+	triggerLogMetaKey      struct{}
+	triggerPropsMetaKey    struct{}
+	triggerSeverityMetaKey struct{}
 )
 
 var (
@@ -425,8 +426,9 @@ func TriggerErrGeneric(mm ...*triggerActionProps) *errors.Error {
 		errors.Meta("resource", "automation:trigger"),
 
 		// action log entry; no formatting, it will be applied inside recordAction fn.
-		errors.Meta(triggerLogMetaKey{}, "{err}"),
+		errors.Meta(triggerLogMetaKey{}, "{{err}}"),
 		errors.Meta(triggerPropsMetaKey{}, p),
+		errors.Meta(triggerSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
@@ -459,6 +461,7 @@ func TriggerErrNotFound(mm ...*triggerActionProps) *errors.Error {
 		errors.Meta("resource", "automation:trigger"),
 
 		errors.Meta(triggerPropsMetaKey{}, p),
+		errors.Meta(triggerSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
@@ -491,6 +494,7 @@ func TriggerErrInvalidID(mm ...*triggerActionProps) *errors.Error {
 		errors.Meta("resource", "automation:trigger"),
 
 		errors.Meta(triggerPropsMetaKey{}, p),
+		errors.Meta(triggerSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
@@ -523,6 +527,7 @@ func TriggerErrStaleData(mm ...*triggerActionProps) *errors.Error {
 		errors.Meta("resource", "automation:trigger"),
 
 		errors.Meta(triggerPropsMetaKey{}, p),
+		errors.Meta(triggerSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
@@ -555,6 +560,7 @@ func TriggerErrInvalidInterval(mm ...*triggerActionProps) *errors.Error {
 		errors.Meta("resource", "automation:trigger"),
 
 		errors.Meta(triggerPropsMetaKey{}, p),
+		errors.Meta(triggerSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
@@ -587,6 +593,7 @@ func TriggerErrValueRequired(mm ...*triggerActionProps) *errors.Error {
 		errors.Meta("resource", "automation:trigger"),
 
 		errors.Meta(triggerPropsMetaKey{}, p),
+		errors.Meta(triggerSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
@@ -619,6 +626,7 @@ func TriggerErrInvalidTimestamp(mm ...*triggerActionProps) *errors.Error {
 		errors.Meta("resource", "automation:trigger"),
 
 		errors.Meta(triggerPropsMetaKey{}, p),
+		errors.Meta(triggerSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
@@ -651,6 +659,7 @@ func TriggerErrInvalidConstraint(mm ...*triggerActionProps) *errors.Error {
 		errors.Meta("resource", "automation:trigger"),
 
 		errors.Meta(triggerPropsMetaKey{}, p),
+		errors.Meta(triggerSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
@@ -685,6 +694,7 @@ func TriggerErrNotAllowedToRead(mm ...*triggerActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(triggerLogMetaKey{}, "failed to read {{trigger.ID}}; insufficient permissions"),
 		errors.Meta(triggerPropsMetaKey{}, p),
+		errors.Meta(triggerSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
@@ -719,6 +729,7 @@ func TriggerErrNotAllowedToSearch(mm ...*triggerActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(triggerLogMetaKey{}, "failed to search or list trigger; insufficient permissions"),
 		errors.Meta(triggerPropsMetaKey{}, p),
+		errors.Meta(triggerSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
@@ -753,6 +764,7 @@ func TriggerErrNotAllowedToCreate(mm ...*triggerActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(triggerLogMetaKey{}, "failed to create trigger; insufficient permissions"),
 		errors.Meta(triggerPropsMetaKey{}, p),
+		errors.Meta(triggerSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
@@ -787,6 +799,7 @@ func TriggerErrNotAllowedToUpdate(mm ...*triggerActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(triggerLogMetaKey{}, "failed to update {{trigger.ID}}; insufficient permissions"),
 		errors.Meta(triggerPropsMetaKey{}, p),
+		errors.Meta(triggerSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
@@ -821,6 +834,7 @@ func TriggerErrNotAllowedToDelete(mm ...*triggerActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(triggerLogMetaKey{}, "failed to delete {{trigger.ID}}; insufficient permissions"),
 		errors.Meta(triggerPropsMetaKey{}, p),
+		errors.Meta(triggerSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
@@ -855,6 +869,7 @@ func TriggerErrNotAllowedToUndelete(mm ...*triggerActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(triggerLogMetaKey{}, "failed to undelete {{trigger.ID}}; insufficient permissions"),
 		errors.Meta(triggerPropsMetaKey{}, p),
+		errors.Meta(triggerSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
@@ -898,14 +913,21 @@ func (svc trigger) recordAction(ctx context.Context, props *triggerActionProps, 
 
 	// Extracting error information and recording it as action
 	a.Error = err.Error()
+	a.Severity = actionlog.Error
+	// the action's own message describes it succeeding
+	a.Description = "failed: " + a.Description
 
 	switch c := err.(type) {
 	case *errors.Error:
 		m := c.Meta()
 
 		a.Error = err.Error()
-		a.Severity = actionlog.Severity(m.AsInt("severity"))
-		a.Description = props.Format(m.AsString(triggerLogMetaKey{}), err)
+		if s, ok := m[triggerSeverityMetaKey{}].(actionlog.Severity); ok {
+			a.Severity = s
+		}
+		if log := m.AsString(triggerLogMetaKey{}); log != "" {
+			a.Description = props.Format(log, err)
+		}
 
 		if p, has := m[triggerPropsMetaKey{}]; has {
 			a.Meta = p.(*triggerActionProps).Serialize()

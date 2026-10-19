@@ -43,8 +43,9 @@ type (
 		props *apigwFilterActionProps
 	}
 
-	apigwFilterLogMetaKey   struct{}
-	apigwFilterPropsMetaKey struct{}
+	apigwFilterLogMetaKey      struct{}
+	apigwFilterPropsMetaKey    struct{}
+	apigwFilterSeverityMetaKey struct{}
 )
 
 var (
@@ -342,8 +343,9 @@ func ApigwFilterErrGeneric(mm ...*apigwFilterActionProps) *errors.Error {
 		errors.Meta("resource", "system:filter"),
 
 		// action log entry; no formatting, it will be applied inside recordAction fn.
-		errors.Meta(apigwFilterLogMetaKey{}, "{err}"),
+		errors.Meta(apigwFilterLogMetaKey{}, "{{err}}"),
 		errors.Meta(apigwFilterPropsMetaKey{}, p),
+		errors.Meta(apigwFilterSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -376,6 +378,7 @@ func ApigwFilterErrNotFound(mm ...*apigwFilterActionProps) *errors.Error {
 		errors.Meta("resource", "system:filter"),
 
 		errors.Meta(apigwFilterPropsMetaKey{}, p),
+		errors.Meta(apigwFilterSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -408,6 +411,7 @@ func ApigwFilterErrInvalidID(mm ...*apigwFilterActionProps) *errors.Error {
 		errors.Meta("resource", "system:filter"),
 
 		errors.Meta(apigwFilterPropsMetaKey{}, p),
+		errors.Meta(apigwFilterSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -440,6 +444,7 @@ func ApigwFilterErrInvalidRoute(mm ...*apigwFilterActionProps) *errors.Error {
 		errors.Meta("resource", "system:filter"),
 
 		errors.Meta(apigwFilterPropsMetaKey{}, p),
+		errors.Meta(apigwFilterSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -472,6 +477,7 @@ func ApigwFilterErrStaleData(mm ...*apigwFilterActionProps) *errors.Error {
 		errors.Meta("resource", "system:filter"),
 
 		errors.Meta(apigwFilterPropsMetaKey{}, p),
+		errors.Meta(apigwFilterSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -506,6 +512,7 @@ func ApigwFilterErrAsyncRouteTooManyProcessers(mm ...*apigwFilterActionProps) *e
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(apigwFilterLogMetaKey{}, "failed to add {{filter}}; too many processers, async route"),
 		errors.Meta(apigwFilterPropsMetaKey{}, p),
+		errors.Meta(apigwFilterSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -540,6 +547,7 @@ func ApigwFilterErrAsyncRouteTooManyAfterFilters(mm ...*apigwFilterActionProps) 
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(apigwFilterLogMetaKey{}, "failed to add {{filter}}; too many afterfilters, async route"),
 		errors.Meta(apigwFilterPropsMetaKey{}, p),
+		errors.Meta(apigwFilterSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -583,14 +591,21 @@ func (svc apigwFilter) recordAction(ctx context.Context, props *apigwFilterActio
 
 	// Extracting error information and recording it as action
 	a.Error = err.Error()
+	a.Severity = actionlog.Error
+	// the action's own message describes it succeeding
+	a.Description = "failed: " + a.Description
 
 	switch c := err.(type) {
 	case *errors.Error:
 		m := c.Meta()
 
 		a.Error = err.Error()
-		a.Severity = actionlog.Severity(m.AsInt("severity"))
-		a.Description = props.Format(m.AsString(apigwFilterLogMetaKey{}), err)
+		if s, ok := m[apigwFilterSeverityMetaKey{}].(actionlog.Severity); ok {
+			a.Severity = s
+		}
+		if log := m.AsString(apigwFilterLogMetaKey{}); log != "" {
+			a.Description = props.Format(log, err)
+		}
 
 		if p, has := m[apigwFilterPropsMetaKey{}]; has {
 			a.Meta = p.(*apigwFilterActionProps).Serialize()

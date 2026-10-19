@@ -46,8 +46,9 @@ type (
 		props *ngAutomationActionProps
 	}
 
-	ngAutomationLogMetaKey   struct{}
-	ngAutomationPropsMetaKey struct{}
+	ngAutomationLogMetaKey      struct{}
+	ngAutomationPropsMetaKey    struct{}
+	ngAutomationSeverityMetaKey struct{}
 )
 
 var (
@@ -581,8 +582,9 @@ func NgAutomationErrGeneric(mm ...*ngAutomationActionProps) *errors.Error {
 		errors.Meta("resource", "automation:ng-automation"),
 
 		// action log entry; no formatting, it will be applied inside recordAction fn.
-		errors.Meta(ngAutomationLogMetaKey{}, "{err}"),
+		errors.Meta(ngAutomationLogMetaKey{}, "{{err}}"),
 		errors.Meta(ngAutomationPropsMetaKey{}, p),
+		errors.Meta(ngAutomationSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
@@ -615,6 +617,7 @@ func NgAutomationErrNotFound(mm ...*ngAutomationActionProps) *errors.Error {
 		errors.Meta("resource", "automation:ng-automation"),
 
 		errors.Meta(ngAutomationPropsMetaKey{}, p),
+		errors.Meta(ngAutomationSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
@@ -647,6 +650,7 @@ func NgAutomationErrInvalidID(mm ...*ngAutomationActionProps) *errors.Error {
 		errors.Meta("resource", "automation:ng-automation"),
 
 		errors.Meta(ngAutomationPropsMetaKey{}, p),
+		errors.Meta(ngAutomationSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
@@ -679,6 +683,7 @@ func NgAutomationErrDisabled(mm ...*ngAutomationActionProps) *errors.Error {
 		errors.Meta("resource", "automation:ng-automation"),
 
 		errors.Meta(ngAutomationPropsMetaKey{}, p),
+		errors.Meta(ngAutomationSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
@@ -711,6 +716,7 @@ func NgAutomationErrInvalidHandle(mm ...*ngAutomationActionProps) *errors.Error 
 		errors.Meta("resource", "automation:ng-automation"),
 
 		errors.Meta(ngAutomationPropsMetaKey{}, p),
+		errors.Meta(ngAutomationSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
@@ -743,6 +749,7 @@ func NgAutomationErrMissingName(mm ...*ngAutomationActionProps) *errors.Error {
 		errors.Meta("resource", "automation:ng-automation"),
 
 		errors.Meta(ngAutomationPropsMetaKey{}, p),
+		errors.Meta(ngAutomationSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
@@ -775,6 +782,7 @@ func NgAutomationErrStaleData(mm ...*ngAutomationActionProps) *errors.Error {
 		errors.Meta("resource", "automation:ng-automation"),
 
 		errors.Meta(ngAutomationPropsMetaKey{}, p),
+		errors.Meta(ngAutomationSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
@@ -809,6 +817,7 @@ func NgAutomationErrNotAllowedToRead(mm ...*ngAutomationActionProps) *errors.Err
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(ngAutomationLogMetaKey{}, "failed to read {{ngAutomation.handle}}; insufficient permissions"),
 		errors.Meta(ngAutomationPropsMetaKey{}, p),
+		errors.Meta(ngAutomationSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
@@ -843,6 +852,7 @@ func NgAutomationErrNotAllowedToSearch(mm ...*ngAutomationActionProps) *errors.E
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(ngAutomationLogMetaKey{}, "failed to search or list ngAutomation; insufficient permissions"),
 		errors.Meta(ngAutomationPropsMetaKey{}, p),
+		errors.Meta(ngAutomationSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
@@ -877,6 +887,7 @@ func NgAutomationErrNotAllowedToCreate(mm ...*ngAutomationActionProps) *errors.E
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(ngAutomationLogMetaKey{}, "failed to create ngAutomation; insufficient permissions"),
 		errors.Meta(ngAutomationPropsMetaKey{}, p),
+		errors.Meta(ngAutomationSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
@@ -911,6 +922,7 @@ func NgAutomationErrNotAllowedToUpdate(mm ...*ngAutomationActionProps) *errors.E
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(ngAutomationLogMetaKey{}, "failed to update {{ngAutomation}}; insufficient permissions"),
 		errors.Meta(ngAutomationPropsMetaKey{}, p),
+		errors.Meta(ngAutomationSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
@@ -945,6 +957,7 @@ func NgAutomationErrNotAllowedToDelete(mm ...*ngAutomationActionProps) *errors.E
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(ngAutomationLogMetaKey{}, "failed to delete {{ngAutomation}}; insufficient permissions"),
 		errors.Meta(ngAutomationPropsMetaKey{}, p),
+		errors.Meta(ngAutomationSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
@@ -979,6 +992,7 @@ func NgAutomationErrNotAllowedToUndelete(mm ...*ngAutomationActionProps) *errors
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(ngAutomationLogMetaKey{}, "failed to undelete {{ngAutomation}}; insufficient permissions"),
 		errors.Meta(ngAutomationPropsMetaKey{}, p),
+		errors.Meta(ngAutomationSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
@@ -1013,6 +1027,7 @@ func NgAutomationErrNotAllowedToExecute(mm ...*ngAutomationActionProps) *errors.
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(ngAutomationLogMetaKey{}, "failed to execute {{ngAutomation}}; insufficient permissions"),
 		errors.Meta(ngAutomationPropsMetaKey{}, p),
+		errors.Meta(ngAutomationSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
@@ -1047,6 +1062,7 @@ func NgAutomationErrUnknownNgAutomationStep(mm ...*ngAutomationActionProps) *err
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(ngAutomationLogMetaKey{}, "failed to execute {{ngAutomation}}; unknown ngAutomation step"),
 		errors.Meta(ngAutomationPropsMetaKey{}, p),
+		errors.Meta(ngAutomationSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
@@ -1081,6 +1097,7 @@ func NgAutomationErrHandleNotUnique(mm ...*ngAutomationActionProps) *errors.Erro
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(ngAutomationLogMetaKey{}, "duplicate handle used for ngAutomation ({{ngAutomation}})"),
 		errors.Meta(ngAutomationPropsMetaKey{}, p),
+		errors.Meta(ngAutomationSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
@@ -1115,6 +1132,7 @@ func NgAutomationErrNotAllowedToSetRunAs(mm ...*ngAutomationActionProps) *errors
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(ngAutomationLogMetaKey{}, "failed to set run-as user on {{ngAutomation}}; insufficient permissions"),
 		errors.Meta(ngAutomationPropsMetaKey{}, p),
+		errors.Meta(ngAutomationSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
@@ -1149,6 +1167,7 @@ func NgAutomationErrNotAllowedToChangeOwner(mm ...*ngAutomationActionProps) *err
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(ngAutomationLogMetaKey{}, "failed to change owner of {{ngAutomation}}; insufficient permissions"),
 		errors.Meta(ngAutomationPropsMetaKey{}, p),
+		errors.Meta(ngAutomationSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
@@ -1183,6 +1202,7 @@ func NgAutomationErrNotAllowedToExecuteCorredorStep(mm ...*ngAutomationActionPro
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(ngAutomationLogMetaKey{}, "failed to execute {{ngAutomation}} with corredorExec function step; corredor is disabled"),
 		errors.Meta(ngAutomationPropsMetaKey{}, p),
+		errors.Meta(ngAutomationSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
@@ -1217,6 +1237,7 @@ func NgAutomationErrMaximumCallStackSizeExceeded(mm ...*ngAutomationActionProps)
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(ngAutomationLogMetaKey{}, "maximum call stack size exceeded"),
 		errors.Meta(ngAutomationPropsMetaKey{}, p),
+		errors.Meta(ngAutomationSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
@@ -1260,14 +1281,21 @@ func (svc ngAutomation) recordAction(ctx context.Context, props *ngAutomationAct
 
 	// Extracting error information and recording it as action
 	a.Error = err.Error()
+	a.Severity = actionlog.Error
+	// the action's own message describes it succeeding
+	a.Description = "failed: " + a.Description
 
 	switch c := err.(type) {
 	case *errors.Error:
 		m := c.Meta()
 
 		a.Error = err.Error()
-		a.Severity = actionlog.Severity(m.AsInt("severity"))
-		a.Description = props.Format(m.AsString(ngAutomationLogMetaKey{}), err)
+		if s, ok := m[ngAutomationSeverityMetaKey{}].(actionlog.Severity); ok {
+			a.Severity = s
+		}
+		if log := m.AsString(ngAutomationLogMetaKey{}); log != "" {
+			a.Description = props.Format(log, err)
+		}
 
 		if p, has := m[ngAutomationPropsMetaKey{}]; has {
 			a.Meta = p.(*ngAutomationActionProps).Serialize()

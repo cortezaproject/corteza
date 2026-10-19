@@ -47,8 +47,9 @@ type (
 		props *exposedModuleActionProps
 	}
 
-	exposedModuleLogMetaKey   struct{}
-	exposedModulePropsMetaKey struct{}
+	exposedModuleLogMetaKey      struct{}
+	exposedModulePropsMetaKey    struct{}
+	exposedModuleSeverityMetaKey struct{}
 )
 
 var (
@@ -480,8 +481,9 @@ func ExposedModuleErrGeneric(mm ...*exposedModuleActionProps) *errors.Error {
 		errors.Meta("resource", "federation:exposed_module"),
 
 		// action log entry; no formatting, it will be applied inside recordAction fn.
-		errors.Meta(exposedModuleLogMetaKey{}, "{err}"),
+		errors.Meta(exposedModuleLogMetaKey{}, "{{err}}"),
 		errors.Meta(exposedModulePropsMetaKey{}, p),
+		errors.Meta(exposedModuleSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "federation"),
@@ -514,6 +516,7 @@ func ExposedModuleErrNotFound(mm ...*exposedModuleActionProps) *errors.Error {
 		errors.Meta("resource", "federation:exposed_module"),
 
 		errors.Meta(exposedModulePropsMetaKey{}, p),
+		errors.Meta(exposedModuleSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "federation"),
@@ -546,6 +549,7 @@ func ExposedModuleErrInvalidID(mm ...*exposedModuleActionProps) *errors.Error {
 		errors.Meta("resource", "federation:exposed_module"),
 
 		errors.Meta(exposedModulePropsMetaKey{}, p),
+		errors.Meta(exposedModuleSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "federation"),
@@ -578,6 +582,7 @@ func ExposedModuleErrStaleData(mm ...*exposedModuleActionProps) *errors.Error {
 		errors.Meta("resource", "federation:exposed_module"),
 
 		errors.Meta(exposedModulePropsMetaKey{}, p),
+		errors.Meta(exposedModuleSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "federation"),
@@ -612,6 +617,7 @@ func ExposedModuleErrNotUnique(mm ...*exposedModuleActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(exposedModuleLogMetaKey{}, "used duplicate node TODO - {{module.NodeID}} for this compose module TODO - module.rel_compose_module"),
 		errors.Meta(exposedModulePropsMetaKey{}, p),
+		errors.Meta(exposedModuleSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "federation"),
@@ -644,6 +650,7 @@ func ExposedModuleErrNodeNotFound(mm ...*exposedModuleActionProps) *errors.Error
 		errors.Meta("resource", "federation:exposed_module"),
 
 		errors.Meta(exposedModulePropsMetaKey{}, p),
+		errors.Meta(exposedModuleSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "federation"),
@@ -676,6 +683,7 @@ func ExposedModuleErrComposeModuleNotFound(mm ...*exposedModuleActionProps) *err
 		errors.Meta("resource", "federation:exposed_module"),
 
 		errors.Meta(exposedModulePropsMetaKey{}, p),
+		errors.Meta(exposedModuleSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "federation"),
@@ -708,6 +716,7 @@ func ExposedModuleErrComposeNamespaceNotFound(mm ...*exposedModuleActionProps) *
 		errors.Meta("resource", "federation:exposed_module"),
 
 		errors.Meta(exposedModulePropsMetaKey{}, p),
+		errors.Meta(exposedModuleSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "federation"),
@@ -740,6 +749,7 @@ func ExposedModuleErrRequestParametersInvalid(mm ...*exposedModuleActionProps) *
 		errors.Meta("resource", "federation:exposed_module"),
 
 		errors.Meta(exposedModulePropsMetaKey{}, p),
+		errors.Meta(exposedModuleSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "federation"),
@@ -774,6 +784,7 @@ func ExposedModuleErrNotAllowedToCreate(mm ...*exposedModuleActionProps) *errors
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(exposedModuleLogMetaKey{}, "could not create modules; insufficient permissions"),
 		errors.Meta(exposedModulePropsMetaKey{}, p),
+		errors.Meta(exposedModuleSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "federation"),
@@ -808,6 +819,7 @@ func ExposedModuleErrNotAllowedToManage(mm ...*exposedModuleActionProps) *errors
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(exposedModuleLogMetaKey{}, "could not manage {{module}}; insufficient permissions"),
 		errors.Meta(exposedModulePropsMetaKey{}, p),
+		errors.Meta(exposedModuleSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "federation"),
@@ -840,6 +852,7 @@ func ExposedModuleErrInvalidHandle(mm ...*exposedModuleActionProps) *errors.Erro
 		errors.Meta("resource", "federation:exposed_module"),
 
 		errors.Meta(exposedModulePropsMetaKey{}, p),
+		errors.Meta(exposedModuleSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "federation"),
@@ -883,14 +896,21 @@ func (svc exposedModule) recordAction(ctx context.Context, props *exposedModuleA
 
 	// Extracting error information and recording it as action
 	a.Error = err.Error()
+	a.Severity = actionlog.Error
+	// the action's own message describes it succeeding
+	a.Description = "failed: " + a.Description
 
 	switch c := err.(type) {
 	case *errors.Error:
 		m := c.Meta()
 
 		a.Error = err.Error()
-		a.Severity = actionlog.Severity(m.AsInt("severity"))
-		a.Description = props.Format(m.AsString(exposedModuleLogMetaKey{}), err)
+		if s, ok := m[exposedModuleSeverityMetaKey{}].(actionlog.Severity); ok {
+			a.Severity = s
+		}
+		if log := m.AsString(exposedModuleLogMetaKey{}); log != "" {
+			a.Description = props.Format(log, err)
+		}
 
 		if p, has := m[exposedModulePropsMetaKey{}]; has {
 			a.Meta = p.(*exposedModuleActionProps).Serialize()

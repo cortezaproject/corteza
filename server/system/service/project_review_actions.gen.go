@@ -45,8 +45,9 @@ type (
 		props *projectReviewActionProps
 	}
 
-	projectReviewLogMetaKey   struct{}
-	projectReviewPropsMetaKey struct{}
+	projectReviewLogMetaKey      struct{}
+	projectReviewPropsMetaKey    struct{}
+	projectReviewSeverityMetaKey struct{}
 )
 
 var (
@@ -396,8 +397,9 @@ func ProjectReviewErrGeneric(mm ...*projectReviewActionProps) *errors.Error {
 		errors.Meta("resource", "system:project-review"),
 
 		// action log entry; no formatting, it will be applied inside recordAction fn.
-		errors.Meta(projectReviewLogMetaKey{}, "{err}"),
+		errors.Meta(projectReviewLogMetaKey{}, "{{err}}"),
 		errors.Meta(projectReviewPropsMetaKey{}, p),
+		errors.Meta(projectReviewSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -430,6 +432,7 @@ func ProjectReviewErrNotFound(mm ...*projectReviewActionProps) *errors.Error {
 		errors.Meta("resource", "system:project-review"),
 
 		errors.Meta(projectReviewPropsMetaKey{}, p),
+		errors.Meta(projectReviewSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -462,6 +465,7 @@ func ProjectReviewErrInvalidID(mm ...*projectReviewActionProps) *errors.Error {
 		errors.Meta("resource", "system:project-review"),
 
 		errors.Meta(projectReviewPropsMetaKey{}, p),
+		errors.Meta(projectReviewSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -494,6 +498,7 @@ func ProjectReviewErrMissingProject(mm ...*projectReviewActionProps) *errors.Err
 		errors.Meta("resource", "system:project-review"),
 
 		errors.Meta(projectReviewPropsMetaKey{}, p),
+		errors.Meta(projectReviewSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -526,6 +531,7 @@ func ProjectReviewErrInvalidRevision(mm ...*projectReviewActionProps) *errors.Er
 		errors.Meta("resource", "system:project-review"),
 
 		errors.Meta(projectReviewPropsMetaKey{}, p),
+		errors.Meta(projectReviewSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -558,6 +564,7 @@ func ProjectReviewErrStaleData(mm ...*projectReviewActionProps) *errors.Error {
 		errors.Meta("resource", "system:project-review"),
 
 		errors.Meta(projectReviewPropsMetaKey{}, p),
+		errors.Meta(projectReviewSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -592,6 +599,7 @@ func ProjectReviewErrNotAllowedToCreate(mm ...*projectReviewActionProps) *errors
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(projectReviewLogMetaKey{}, "failed to create a project review; insufficient permissions"),
 		errors.Meta(projectReviewPropsMetaKey{}, p),
+		errors.Meta(projectReviewSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -626,6 +634,7 @@ func ProjectReviewErrNotAllowedToRead(mm ...*projectReviewActionProps) *errors.E
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(projectReviewLogMetaKey{}, "failed to read {{projectReview.title}}; insufficient permissions"),
 		errors.Meta(projectReviewPropsMetaKey{}, p),
+		errors.Meta(projectReviewSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -660,6 +669,7 @@ func ProjectReviewErrNotAllowedToSearch(mm ...*projectReviewActionProps) *errors
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(projectReviewLogMetaKey{}, "failed to search or list project reviews; insufficient permissions"),
 		errors.Meta(projectReviewPropsMetaKey{}, p),
+		errors.Meta(projectReviewSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -694,6 +704,7 @@ func ProjectReviewErrNotAllowedToUpdate(mm ...*projectReviewActionProps) *errors
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(projectReviewLogMetaKey{}, "failed to update {{projectReview.title}}; insufficient permissions"),
 		errors.Meta(projectReviewPropsMetaKey{}, p),
+		errors.Meta(projectReviewSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -728,6 +739,7 @@ func ProjectReviewErrNotAllowedToDelete(mm ...*projectReviewActionProps) *errors
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(projectReviewLogMetaKey{}, "failed to delete {{projectReview.title}}; insufficient permissions"),
 		errors.Meta(projectReviewPropsMetaKey{}, p),
+		errors.Meta(projectReviewSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -771,14 +783,21 @@ func (svc projectReview) recordAction(ctx context.Context, props *projectReviewA
 
 	// Extracting error information and recording it as action
 	a.Error = err.Error()
+	a.Severity = actionlog.Error
+	// the action's own message describes it succeeding
+	a.Description = "failed: " + a.Description
 
 	switch c := err.(type) {
 	case *errors.Error:
 		m := c.Meta()
 
 		a.Error = err.Error()
-		a.Severity = actionlog.Severity(m.AsInt("severity"))
-		a.Description = props.Format(m.AsString(projectReviewLogMetaKey{}), err)
+		if s, ok := m[projectReviewSeverityMetaKey{}].(actionlog.Severity); ok {
+			a.Severity = s
+		}
+		if log := m.AsString(projectReviewLogMetaKey{}); log != "" {
+			a.Description = props.Format(log, err)
+		}
 
 		if p, has := m[projectReviewPropsMetaKey{}]; has {
 			a.Meta = p.(*projectReviewActionProps).Serialize()

@@ -45,8 +45,9 @@ type (
 		props *pageLayoutActionProps
 	}
 
-	pageLayoutLogMetaKey   struct{}
-	pageLayoutPropsMetaKey struct{}
+	pageLayoutLogMetaKey      struct{}
+	pageLayoutPropsMetaKey    struct{}
+	pageLayoutSeverityMetaKey struct{}
 )
 
 var (
@@ -459,8 +460,9 @@ func PageLayoutErrGeneric(mm ...*pageLayoutActionProps) *errors.Error {
 		errors.Meta("resource", "compose:page-layout"),
 
 		// action log entry; no formatting, it will be applied inside recordAction fn.
-		errors.Meta(pageLayoutLogMetaKey{}, "{err}"),
+		errors.Meta(pageLayoutLogMetaKey{}, "{{err}}"),
 		errors.Meta(pageLayoutPropsMetaKey{}, p),
+		errors.Meta(pageLayoutSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -493,6 +495,7 @@ func PageLayoutErrNotFound(mm ...*pageLayoutActionProps) *errors.Error {
 		errors.Meta("resource", "compose:page-layout"),
 
 		errors.Meta(pageLayoutPropsMetaKey{}, p),
+		errors.Meta(pageLayoutSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -525,6 +528,7 @@ func PageLayoutErrNamespaceNotFound(mm ...*pageLayoutActionProps) *errors.Error 
 		errors.Meta("resource", "compose:page-layout"),
 
 		errors.Meta(pageLayoutPropsMetaKey{}, p),
+		errors.Meta(pageLayoutSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -557,6 +561,7 @@ func PageLayoutErrModuleNotFound(mm ...*pageLayoutActionProps) *errors.Error {
 		errors.Meta("resource", "compose:page-layout"),
 
 		errors.Meta(pageLayoutPropsMetaKey{}, p),
+		errors.Meta(pageLayoutSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -589,6 +594,7 @@ func PageLayoutErrInvalidID(mm ...*pageLayoutActionProps) *errors.Error {
 		errors.Meta("resource", "compose:page-layout"),
 
 		errors.Meta(pageLayoutPropsMetaKey{}, p),
+		errors.Meta(pageLayoutSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -621,6 +627,7 @@ func PageLayoutErrInvalidHandle(mm ...*pageLayoutActionProps) *errors.Error {
 		errors.Meta("resource", "compose:page-layout"),
 
 		errors.Meta(pageLayoutPropsMetaKey{}, p),
+		errors.Meta(pageLayoutSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -655,6 +662,7 @@ func PageLayoutErrHandleNotUnique(mm ...*pageLayoutActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(pageLayoutLogMetaKey{}, "used duplicate handle ({{pageLayout.handle}}) for page layout"),
 		errors.Meta(pageLayoutPropsMetaKey{}, p),
+		errors.Meta(pageLayoutSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -687,6 +695,7 @@ func PageLayoutErrStaleData(mm ...*pageLayoutActionProps) *errors.Error {
 		errors.Meta("resource", "compose:page-layout"),
 
 		errors.Meta(pageLayoutPropsMetaKey{}, p),
+		errors.Meta(pageLayoutSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -719,6 +728,7 @@ func PageLayoutErrInvalidNamespaceID(mm ...*pageLayoutActionProps) *errors.Error
 		errors.Meta("resource", "compose:page-layout"),
 
 		errors.Meta(pageLayoutPropsMetaKey{}, p),
+		errors.Meta(pageLayoutSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -753,6 +763,7 @@ func PageLayoutErrNotAllowedToRead(mm ...*pageLayoutActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(pageLayoutLogMetaKey{}, "could not read {{pageLayout}}; insufficient permissions"),
 		errors.Meta(pageLayoutPropsMetaKey{}, p),
+		errors.Meta(pageLayoutSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -787,6 +798,7 @@ func PageLayoutErrNotAllowedToSearch(mm ...*pageLayoutActionProps) *errors.Error
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(pageLayoutLogMetaKey{}, "could not search pageLayouts; insufficient permissions"),
 		errors.Meta(pageLayoutPropsMetaKey{}, p),
+		errors.Meta(pageLayoutSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -821,6 +833,7 @@ func PageLayoutErrNotAllowedToListPageLayouts(mm ...*pageLayoutActionProps) *err
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(pageLayoutLogMetaKey{}, "could not list pageLayouts; insufficient permissions"),
 		errors.Meta(pageLayoutPropsMetaKey{}, p),
+		errors.Meta(pageLayoutSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -855,6 +868,7 @@ func PageLayoutErrNotAllowedToCreate(mm ...*pageLayoutActionProps) *errors.Error
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(pageLayoutLogMetaKey{}, "could not create pageLayouts; insufficient permissions"),
 		errors.Meta(pageLayoutPropsMetaKey{}, p),
+		errors.Meta(pageLayoutSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -889,6 +903,7 @@ func PageLayoutErrNotAllowedToUpdate(mm ...*pageLayoutActionProps) *errors.Error
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(pageLayoutLogMetaKey{}, "could not update {{pageLayout}}; insufficient permissions"),
 		errors.Meta(pageLayoutPropsMetaKey{}, p),
+		errors.Meta(pageLayoutSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -923,6 +938,7 @@ func PageLayoutErrNotAllowedToDelete(mm ...*pageLayoutActionProps) *errors.Error
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(pageLayoutLogMetaKey{}, "could not delete {{pageLayout}}; insufficient permissions"),
 		errors.Meta(pageLayoutPropsMetaKey{}, p),
+		errors.Meta(pageLayoutSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -957,6 +973,7 @@ func PageLayoutErrNotAllowedToUndelete(mm ...*pageLayoutActionProps) *errors.Err
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(pageLayoutLogMetaKey{}, "could not undelete {{pageLayout}}; insufficient permissions"),
 		errors.Meta(pageLayoutPropsMetaKey{}, p),
+		errors.Meta(pageLayoutSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -1000,14 +1017,21 @@ func (svc pageLayout) recordAction(ctx context.Context, props *pageLayoutActionP
 
 	// Extracting error information and recording it as action
 	a.Error = err.Error()
+	a.Severity = actionlog.Error
+	// the action's own message describes it succeeding
+	a.Description = "failed: " + a.Description
 
 	switch c := err.(type) {
 	case *errors.Error:
 		m := c.Meta()
 
 		a.Error = err.Error()
-		a.Severity = actionlog.Severity(m.AsInt("severity"))
-		a.Description = props.Format(m.AsString(pageLayoutLogMetaKey{}), err)
+		if s, ok := m[pageLayoutSeverityMetaKey{}].(actionlog.Severity); ok {
+			a.Severity = s
+		}
+		if log := m.AsString(pageLayoutLogMetaKey{}); log != "" {
+			a.Description = props.Format(log, err)
+		}
 
 		if p, has := m[pageLayoutPropsMetaKey{}]; has {
 			a.Meta = p.(*pageLayoutActionProps).Serialize()

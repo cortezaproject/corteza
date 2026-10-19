@@ -43,8 +43,9 @@ type (
 		props *nodeSyncActionProps
 	}
 
-	nodeSyncLogMetaKey   struct{}
-	nodeSyncPropsMetaKey struct{}
+	nodeSyncLogMetaKey      struct{}
+	nodeSyncPropsMetaKey    struct{}
+	nodeSyncSeverityMetaKey struct{}
 )
 
 var (
@@ -291,8 +292,9 @@ func NodeSyncErrGeneric(mm ...*nodeSyncActionProps) *errors.Error {
 		errors.Meta("resource", "federation:node_sync"),
 
 		// action log entry; no formatting, it will be applied inside recordAction fn.
-		errors.Meta(nodeSyncLogMetaKey{}, "{err}"),
+		errors.Meta(nodeSyncLogMetaKey{}, "{{err}}"),
 		errors.Meta(nodeSyncPropsMetaKey{}, p),
+		errors.Meta(nodeSyncSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "federation"),
@@ -325,6 +327,7 @@ func NodeSyncErrNotFound(mm ...*nodeSyncActionProps) *errors.Error {
 		errors.Meta("resource", "federation:node_sync"),
 
 		errors.Meta(nodeSyncPropsMetaKey{}, p),
+		errors.Meta(nodeSyncSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "federation"),
@@ -357,6 +360,7 @@ func NodeSyncErrNodeNotFound(mm ...*nodeSyncActionProps) *errors.Error {
 		errors.Meta("resource", "federation:node_sync"),
 
 		errors.Meta(nodeSyncPropsMetaKey{}, p),
+		errors.Meta(nodeSyncSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "federation"),
@@ -400,14 +404,21 @@ func (svc nodeSync) recordAction(ctx context.Context, props *nodeSyncActionProps
 
 	// Extracting error information and recording it as action
 	a.Error = err.Error()
+	a.Severity = actionlog.Error
+	// the action's own message describes it succeeding
+	a.Description = "failed: " + a.Description
 
 	switch c := err.(type) {
 	case *errors.Error:
 		m := c.Meta()
 
 		a.Error = err.Error()
-		a.Severity = actionlog.Severity(m.AsInt("severity"))
-		a.Description = props.Format(m.AsString(nodeSyncLogMetaKey{}), err)
+		if s, ok := m[nodeSyncSeverityMetaKey{}].(actionlog.Severity); ok {
+			a.Severity = s
+		}
+		if log := m.AsString(nodeSyncLogMetaKey{}); log != "" {
+			a.Description = props.Format(log, err)
+		}
 
 		if p, has := m[nodeSyncPropsMetaKey{}]; has {
 			a.Meta = p.(*nodeSyncActionProps).Serialize()

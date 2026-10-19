@@ -45,8 +45,9 @@ type (
 		props *pageActionProps
 	}
 
-	pageLogMetaKey   struct{}
-	pagePropsMetaKey struct{}
+	pageLogMetaKey      struct{}
+	pagePropsMetaKey    struct{}
+	pageSeverityMetaKey struct{}
 )
 
 var (
@@ -527,8 +528,9 @@ func PageErrGeneric(mm ...*pageActionProps) *errors.Error {
 		errors.Meta("resource", "compose:page"),
 
 		// action log entry; no formatting, it will be applied inside recordAction fn.
-		errors.Meta(pageLogMetaKey{}, "{err}"),
+		errors.Meta(pageLogMetaKey{}, "{{err}}"),
 		errors.Meta(pagePropsMetaKey{}, p),
+		errors.Meta(pageSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -561,6 +563,7 @@ func PageErrNotFound(mm ...*pageActionProps) *errors.Error {
 		errors.Meta("resource", "compose:page"),
 
 		errors.Meta(pagePropsMetaKey{}, p),
+		errors.Meta(pageSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -593,6 +596,7 @@ func PageErrNamespaceNotFound(mm ...*pageActionProps) *errors.Error {
 		errors.Meta("resource", "compose:page"),
 
 		errors.Meta(pagePropsMetaKey{}, p),
+		errors.Meta(pageSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -625,6 +629,7 @@ func PageErrModuleNotFound(mm ...*pageActionProps) *errors.Error {
 		errors.Meta("resource", "compose:page"),
 
 		errors.Meta(pagePropsMetaKey{}, p),
+		errors.Meta(pageSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -657,6 +662,7 @@ func PageErrInvalidID(mm ...*pageActionProps) *errors.Error {
 		errors.Meta("resource", "compose:page"),
 
 		errors.Meta(pagePropsMetaKey{}, p),
+		errors.Meta(pageSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -689,6 +695,7 @@ func PageErrInvalidHandle(mm ...*pageActionProps) *errors.Error {
 		errors.Meta("resource", "compose:page"),
 
 		errors.Meta(pagePropsMetaKey{}, p),
+		errors.Meta(pageSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -723,6 +730,7 @@ func PageErrHandleNotUnique(mm ...*pageActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(pageLogMetaKey{}, "used duplicate handle ({{page.handle}}) for page"),
 		errors.Meta(pagePropsMetaKey{}, p),
+		errors.Meta(pageSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -757,6 +765,7 @@ func PageErrRecordPageNotUnique(mm ...*pageActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(pageLogMetaKey{}, "used module ({{page.moduleID}}) that already has a record page"),
 		errors.Meta(pagePropsMetaKey{}, p),
+		errors.Meta(pageSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -789,6 +798,7 @@ func PageErrStaleData(mm ...*pageActionProps) *errors.Error {
 		errors.Meta("resource", "compose:page"),
 
 		errors.Meta(pagePropsMetaKey{}, p),
+		errors.Meta(pageSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -821,6 +831,7 @@ func PageErrInvalidNamespaceID(mm ...*pageActionProps) *errors.Error {
 		errors.Meta("resource", "compose:page"),
 
 		errors.Meta(pagePropsMetaKey{}, p),
+		errors.Meta(pageSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -853,6 +864,7 @@ func PageErrDeleteAbortedForPageWithSubpages(mm ...*pageActionProps) *errors.Err
 		errors.Meta("resource", "compose:page"),
 
 		errors.Meta(pagePropsMetaKey{}, p),
+		errors.Meta(pageSeverityMetaKey{}, actionlog.Debug),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -885,6 +897,7 @@ func PageErrUnknownDeleteStrategy(mm ...*pageActionProps) *errors.Error {
 		errors.Meta("resource", "compose:page"),
 
 		errors.Meta(pagePropsMetaKey{}, p),
+		errors.Meta(pageSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -919,6 +932,7 @@ func PageErrNotAllowedToRead(mm ...*pageActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(pageLogMetaKey{}, "could not read {{page}}; insufficient permissions"),
 		errors.Meta(pagePropsMetaKey{}, p),
+		errors.Meta(pageSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -953,6 +967,7 @@ func PageErrNotAllowedToSearch(mm ...*pageActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(pageLogMetaKey{}, "could not search pages; insufficient permissions"),
 		errors.Meta(pagePropsMetaKey{}, p),
+		errors.Meta(pageSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -987,6 +1002,7 @@ func PageErrNotAllowedToReadNamespace(mm ...*pageActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(pageLogMetaKey{}, "could not read namespace {{namespace}}; insufficient permissions"),
 		errors.Meta(pagePropsMetaKey{}, p),
+		errors.Meta(pageSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -1021,6 +1037,7 @@ func PageErrNotAllowedToListPages(mm ...*pageActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(pageLogMetaKey{}, "could not list pages; insufficient permissions"),
 		errors.Meta(pagePropsMetaKey{}, p),
+		errors.Meta(pageSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -1055,6 +1072,7 @@ func PageErrNotAllowedToCreate(mm ...*pageActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(pageLogMetaKey{}, "could not create pages; insufficient permissions"),
 		errors.Meta(pagePropsMetaKey{}, p),
+		errors.Meta(pageSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -1089,6 +1107,7 @@ func PageErrNotAllowedToUpdate(mm ...*pageActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(pageLogMetaKey{}, "could not update {{page}}; insufficient permissions"),
 		errors.Meta(pagePropsMetaKey{}, p),
+		errors.Meta(pageSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -1123,6 +1142,7 @@ func PageErrNotAllowedToDelete(mm ...*pageActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(pageLogMetaKey{}, "could not delete {{page}}; insufficient permissions"),
 		errors.Meta(pagePropsMetaKey{}, p),
+		errors.Meta(pageSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -1157,6 +1177,7 @@ func PageErrNotAllowedToUndelete(mm ...*pageActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(pageLogMetaKey{}, "could not undelete {{page}}; insufficient permissions"),
 		errors.Meta(pagePropsMetaKey{}, p),
+		errors.Meta(pageSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -1200,14 +1221,21 @@ func (svc page) recordAction(ctx context.Context, props *pageActionProps, action
 
 	// Extracting error information and recording it as action
 	a.Error = err.Error()
+	a.Severity = actionlog.Error
+	// the action's own message describes it succeeding
+	a.Description = "failed: " + a.Description
 
 	switch c := err.(type) {
 	case *errors.Error:
 		m := c.Meta()
 
 		a.Error = err.Error()
-		a.Severity = actionlog.Severity(m.AsInt("severity"))
-		a.Description = props.Format(m.AsString(pageLogMetaKey{}), err)
+		if s, ok := m[pageSeverityMetaKey{}].(actionlog.Severity); ok {
+			a.Severity = s
+		}
+		if log := m.AsString(pageLogMetaKey{}); log != "" {
+			a.Description = props.Format(log, err)
+		}
 
 		if p, has := m[pagePropsMetaKey{}]; has {
 			a.Meta = p.(*pageActionProps).Serialize()

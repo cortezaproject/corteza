@@ -45,8 +45,9 @@ type (
 		props *authClientActionProps
 	}
 
-	authClientLogMetaKey   struct{}
-	authClientPropsMetaKey struct{}
+	authClientLogMetaKey      struct{}
+	authClientPropsMetaKey    struct{}
+	authClientSeverityMetaKey struct{}
 )
 
 var (
@@ -463,8 +464,9 @@ func AuthClientErrGeneric(mm ...*authClientActionProps) *errors.Error {
 		errors.Meta("resource", "system:auth-client"),
 
 		// action log entry; no formatting, it will be applied inside recordAction fn.
-		errors.Meta(authClientLogMetaKey{}, "{err}"),
+		errors.Meta(authClientLogMetaKey{}, "{{err}}"),
 		errors.Meta(authClientPropsMetaKey{}, p),
+		errors.Meta(authClientSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -497,6 +499,7 @@ func AuthClientErrNotFound(mm ...*authClientActionProps) *errors.Error {
 		errors.Meta("resource", "system:auth-client"),
 
 		errors.Meta(authClientPropsMetaKey{}, p),
+		errors.Meta(authClientSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -529,6 +532,7 @@ func AuthClientErrInvalidID(mm ...*authClientActionProps) *errors.Error {
 		errors.Meta("resource", "system:auth-client"),
 
 		errors.Meta(authClientPropsMetaKey{}, p),
+		errors.Meta(authClientSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -561,6 +565,7 @@ func AuthClientErrStaleData(mm ...*authClientActionProps) *errors.Error {
 		errors.Meta("resource", "system:auth-client"),
 
 		errors.Meta(authClientPropsMetaKey{}, p),
+		errors.Meta(authClientSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -593,6 +598,7 @@ func AuthClientErrMissingName(mm ...*authClientActionProps) *errors.Error {
 		errors.Meta("resource", "system:auth-client"),
 
 		errors.Meta(authClientPropsMetaKey{}, p),
+		errors.Meta(authClientSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -625,6 +631,7 @@ func AuthClientErrUnknownGrantType(mm ...*authClientActionProps) *errors.Error {
 		errors.Meta("resource", "system:auth-client"),
 
 		errors.Meta(authClientPropsMetaKey{}, p),
+		errors.Meta(authClientSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -657,6 +664,7 @@ func AuthClientErrUnknownScope(mm ...*authClientActionProps) *errors.Error {
 		errors.Meta("resource", "system:auth-client"),
 
 		errors.Meta(authClientPropsMetaKey{}, p),
+		errors.Meta(authClientSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -691,6 +699,7 @@ func AuthClientErrUnableToChangeDefaultClientHandle(mm ...*authClientActionProps
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(authClientLogMetaKey{}, "failed to update {{authClient}}; unable to change the default auth client handle"),
 		errors.Meta(authClientPropsMetaKey{}, p),
+		errors.Meta(authClientSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -725,6 +734,7 @@ func AuthClientErrUnableToDisableDefaultClient(mm ...*authClientActionProps) *er
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(authClientLogMetaKey{}, "failed to update {{authClient}}; unable to disable the default auth client"),
 		errors.Meta(authClientPropsMetaKey{}, p),
+		errors.Meta(authClientSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -759,6 +769,7 @@ func AuthClientErrUnableToDeleteDefaultClient(mm ...*authClientActionProps) *err
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(authClientLogMetaKey{}, "failed to update {{authClient}}; unable to delete the default auth client"),
 		errors.Meta(authClientPropsMetaKey{}, p),
+		errors.Meta(authClientSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -793,6 +804,7 @@ func AuthClientErrNotAllowedToRead(mm ...*authClientActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(authClientLogMetaKey{}, "failed to read {{authClient}}; insufficient permissions"),
 		errors.Meta(authClientPropsMetaKey{}, p),
+		errors.Meta(authClientSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -827,6 +839,7 @@ func AuthClientErrNotAllowedToSearch(mm ...*authClientActionProps) *errors.Error
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(authClientLogMetaKey{}, "failed to search or list authClient; insufficient permissions"),
 		errors.Meta(authClientPropsMetaKey{}, p),
+		errors.Meta(authClientSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -861,6 +874,7 @@ func AuthClientErrNotAllowedToCreate(mm ...*authClientActionProps) *errors.Error
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(authClientLogMetaKey{}, "failed to create authClient; insufficient permissions"),
 		errors.Meta(authClientPropsMetaKey{}, p),
+		errors.Meta(authClientSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -895,6 +909,7 @@ func AuthClientErrNotAllowedToImpersonate(mm ...*authClientActionProps) *errors.
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(authClientLogMetaKey{}, "failed to set impersonated user on authClient; insufficient permissions"),
 		errors.Meta(authClientPropsMetaKey{}, p),
+		errors.Meta(authClientSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -929,6 +944,7 @@ func AuthClientErrNotAllowedToForceRoles(mm ...*authClientActionProps) *errors.E
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(authClientLogMetaKey{}, "failed to set forced roles on authClient; insufficient permissions"),
 		errors.Meta(authClientPropsMetaKey{}, p),
+		errors.Meta(authClientSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -963,6 +979,7 @@ func AuthClientErrNotAllowedToUpdate(mm ...*authClientActionProps) *errors.Error
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(authClientLogMetaKey{}, "failed to update {{authClient}}; insufficient permissions"),
 		errors.Meta(authClientPropsMetaKey{}, p),
+		errors.Meta(authClientSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -997,6 +1014,7 @@ func AuthClientErrNotAllowedToDelete(mm ...*authClientActionProps) *errors.Error
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(authClientLogMetaKey{}, "failed to delete {{authClient}}; insufficient permissions"),
 		errors.Meta(authClientPropsMetaKey{}, p),
+		errors.Meta(authClientSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1031,6 +1049,7 @@ func AuthClientErrNotAllowedToUndelete(mm ...*authClientActionProps) *errors.Err
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(authClientLogMetaKey{}, "failed to undelete {{authClient}}; insufficient permissions"),
 		errors.Meta(authClientPropsMetaKey{}, p),
+		errors.Meta(authClientSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -1074,14 +1093,21 @@ func (svc authClient) recordAction(ctx context.Context, props *authClientActionP
 
 	// Extracting error information and recording it as action
 	a.Error = err.Error()
+	a.Severity = actionlog.Error
+	// the action's own message describes it succeeding
+	a.Description = "failed: " + a.Description
 
 	switch c := err.(type) {
 	case *errors.Error:
 		m := c.Meta()
 
 		a.Error = err.Error()
-		a.Severity = actionlog.Severity(m.AsInt("severity"))
-		a.Description = props.Format(m.AsString(authClientLogMetaKey{}), err)
+		if s, ok := m[authClientSeverityMetaKey{}].(actionlog.Severity); ok {
+			a.Severity = s
+		}
+		if log := m.AsString(authClientLogMetaKey{}); log != "" {
+			a.Description = props.Format(log, err)
+		}
 
 		if p, has := m[authClientPropsMetaKey{}]; has {
 			a.Meta = p.(*authClientActionProps).Serialize()

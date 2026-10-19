@@ -45,8 +45,9 @@ type (
 		props *projectTaskActionProps
 	}
 
-	projectTaskLogMetaKey   struct{}
-	projectTaskPropsMetaKey struct{}
+	projectTaskLogMetaKey      struct{}
+	projectTaskPropsMetaKey    struct{}
+	projectTaskSeverityMetaKey struct{}
 )
 
 var (
@@ -396,8 +397,9 @@ func ProjectTaskErrGeneric(mm ...*projectTaskActionProps) *errors.Error {
 		errors.Meta("resource", "system:project-task"),
 
 		// action log entry; no formatting, it will be applied inside recordAction fn.
-		errors.Meta(projectTaskLogMetaKey{}, "{err}"),
+		errors.Meta(projectTaskLogMetaKey{}, "{{err}}"),
 		errors.Meta(projectTaskPropsMetaKey{}, p),
+		errors.Meta(projectTaskSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -430,6 +432,7 @@ func ProjectTaskErrNotFound(mm ...*projectTaskActionProps) *errors.Error {
 		errors.Meta("resource", "system:project-task"),
 
 		errors.Meta(projectTaskPropsMetaKey{}, p),
+		errors.Meta(projectTaskSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -462,6 +465,7 @@ func ProjectTaskErrInvalidID(mm ...*projectTaskActionProps) *errors.Error {
 		errors.Meta("resource", "system:project-task"),
 
 		errors.Meta(projectTaskPropsMetaKey{}, p),
+		errors.Meta(projectTaskSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -494,6 +498,7 @@ func ProjectTaskErrMissingProject(mm ...*projectTaskActionProps) *errors.Error {
 		errors.Meta("resource", "system:project-task"),
 
 		errors.Meta(projectTaskPropsMetaKey{}, p),
+		errors.Meta(projectTaskSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -526,6 +531,7 @@ func ProjectTaskErrInvalidRevision(mm ...*projectTaskActionProps) *errors.Error 
 		errors.Meta("resource", "system:project-task"),
 
 		errors.Meta(projectTaskPropsMetaKey{}, p),
+		errors.Meta(projectTaskSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -558,6 +564,7 @@ func ProjectTaskErrStaleData(mm ...*projectTaskActionProps) *errors.Error {
 		errors.Meta("resource", "system:project-task"),
 
 		errors.Meta(projectTaskPropsMetaKey{}, p),
+		errors.Meta(projectTaskSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -592,6 +599,7 @@ func ProjectTaskErrNotAllowedToCreate(mm ...*projectTaskActionProps) *errors.Err
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(projectTaskLogMetaKey{}, "failed to create a project task; insufficient permissions"),
 		errors.Meta(projectTaskPropsMetaKey{}, p),
+		errors.Meta(projectTaskSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -626,6 +634,7 @@ func ProjectTaskErrNotAllowedToRead(mm ...*projectTaskActionProps) *errors.Error
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(projectTaskLogMetaKey{}, "failed to read {{projectTask.title}}; insufficient permissions"),
 		errors.Meta(projectTaskPropsMetaKey{}, p),
+		errors.Meta(projectTaskSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -660,6 +669,7 @@ func ProjectTaskErrNotAllowedToSearch(mm ...*projectTaskActionProps) *errors.Err
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(projectTaskLogMetaKey{}, "failed to search or list project tasks; insufficient permissions"),
 		errors.Meta(projectTaskPropsMetaKey{}, p),
+		errors.Meta(projectTaskSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -694,6 +704,7 @@ func ProjectTaskErrNotAllowedToUpdate(mm ...*projectTaskActionProps) *errors.Err
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(projectTaskLogMetaKey{}, "failed to update {{projectTask.title}}; insufficient permissions"),
 		errors.Meta(projectTaskPropsMetaKey{}, p),
+		errors.Meta(projectTaskSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -728,6 +739,7 @@ func ProjectTaskErrNotAllowedToDelete(mm ...*projectTaskActionProps) *errors.Err
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(projectTaskLogMetaKey{}, "failed to delete {{projectTask.title}}; insufficient permissions"),
 		errors.Meta(projectTaskPropsMetaKey{}, p),
+		errors.Meta(projectTaskSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -771,14 +783,21 @@ func (svc projectTask) recordAction(ctx context.Context, props *projectTaskActio
 
 	// Extracting error information and recording it as action
 	a.Error = err.Error()
+	a.Severity = actionlog.Error
+	// the action's own message describes it succeeding
+	a.Description = "failed: " + a.Description
 
 	switch c := err.(type) {
 	case *errors.Error:
 		m := c.Meta()
 
 		a.Error = err.Error()
-		a.Severity = actionlog.Severity(m.AsInt("severity"))
-		a.Description = props.Format(m.AsString(projectTaskLogMetaKey{}), err)
+		if s, ok := m[projectTaskSeverityMetaKey{}].(actionlog.Severity); ok {
+			a.Severity = s
+		}
+		if log := m.AsString(projectTaskLogMetaKey{}); log != "" {
+			a.Description = props.Format(log, err)
+		}
 
 		if p, has := m[projectTaskPropsMetaKey{}]; has {
 			a.Meta = p.(*projectTaskActionProps).Serialize()

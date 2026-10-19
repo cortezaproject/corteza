@@ -42,8 +42,9 @@ type (
 		props *accessControlActionProps
 	}
 
-	accessControlLogMetaKey   struct{}
-	accessControlPropsMetaKey struct{}
+	accessControlLogMetaKey      struct{}
+	accessControlPropsMetaKey    struct{}
+	accessControlSeverityMetaKey struct{}
 )
 
 var (
@@ -229,8 +230,9 @@ func AccessControlErrGeneric(mm ...*accessControlActionProps) *errors.Error {
 		errors.Meta("resource", "compose:access_control"),
 
 		// action log entry; no formatting, it will be applied inside recordAction fn.
-		errors.Meta(accessControlLogMetaKey{}, "{err}"),
+		errors.Meta(accessControlLogMetaKey{}, "{{err}}"),
 		errors.Meta(accessControlPropsMetaKey{}, p),
+		errors.Meta(accessControlSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -263,6 +265,7 @@ func AccessControlErrNotAllowedToSetPermissions(mm ...*accessControlActionProps)
 		errors.Meta("resource", "compose:access_control"),
 
 		errors.Meta(accessControlPropsMetaKey{}, p),
+		errors.Meta(accessControlSeverityMetaKey{}, actionlog.Alert),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
@@ -306,14 +309,21 @@ func (svc accessControl) recordAction(ctx context.Context, props *accessControlA
 
 	// Extracting error information and recording it as action
 	a.Error = err.Error()
+	a.Severity = actionlog.Alert
+	// the action's own message describes it succeeding
+	a.Description = "failed: " + a.Description
 
 	switch c := err.(type) {
 	case *errors.Error:
 		m := c.Meta()
 
 		a.Error = err.Error()
-		a.Severity = actionlog.Severity(m.AsInt("severity"))
-		a.Description = props.Format(m.AsString(accessControlLogMetaKey{}), err)
+		if s, ok := m[accessControlSeverityMetaKey{}].(actionlog.Severity); ok {
+			a.Severity = s
+		}
+		if log := m.AsString(accessControlLogMetaKey{}); log != "" {
+			a.Description = props.Format(log, err)
+		}
 
 		if p, has := m[accessControlPropsMetaKey{}]; has {
 			a.Meta = p.(*accessControlActionProps).Serialize()

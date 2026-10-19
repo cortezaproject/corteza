@@ -45,8 +45,9 @@ type (
 		props *resourceTranslationActionProps
 	}
 
-	resourceTranslationLogMetaKey   struct{}
-	resourceTranslationPropsMetaKey struct{}
+	resourceTranslationLogMetaKey      struct{}
+	resourceTranslationPropsMetaKey    struct{}
+	resourceTranslationSeverityMetaKey struct{}
 )
 
 var (
@@ -455,8 +456,9 @@ func ResourceTranslationErrGeneric(mm ...*resourceTranslationActionProps) *error
 		errors.Meta("resource", "system:resource-translation"),
 
 		// action log entry; no formatting, it will be applied inside recordAction fn.
-		errors.Meta(resourceTranslationLogMetaKey{}, "{err}"),
+		errors.Meta(resourceTranslationLogMetaKey{}, "{{err}}"),
 		errors.Meta(resourceTranslationPropsMetaKey{}, p),
+		errors.Meta(resourceTranslationSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -489,6 +491,7 @@ func ResourceTranslationErrNotFound(mm ...*resourceTranslationActionProps) *erro
 		errors.Meta("resource", "system:resource-translation"),
 
 		errors.Meta(resourceTranslationPropsMetaKey{}, p),
+		errors.Meta(resourceTranslationSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -521,6 +524,7 @@ func ResourceTranslationErrInvalidID(mm ...*resourceTranslationActionProps) *err
 		errors.Meta("resource", "system:resource-translation"),
 
 		errors.Meta(resourceTranslationPropsMetaKey{}, p),
+		errors.Meta(resourceTranslationSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -553,6 +557,7 @@ func ResourceTranslationErrStaleData(mm ...*resourceTranslationActionProps) *err
 		errors.Meta("resource", "system:resource-translation"),
 
 		errors.Meta(resourceTranslationPropsMetaKey{}, p),
+		errors.Meta(resourceTranslationSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -587,6 +592,7 @@ func ResourceTranslationErrNotAllowedToRead(mm ...*resourceTranslationActionProp
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(resourceTranslationLogMetaKey{}, "failed to read {{resourceTranslation}}; insufficient permissions"),
 		errors.Meta(resourceTranslationPropsMetaKey{}, p),
+		errors.Meta(resourceTranslationSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -621,6 +627,7 @@ func ResourceTranslationErrNotAllowedToSearch(mm ...*resourceTranslationActionPr
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(resourceTranslationLogMetaKey{}, "failed to search or list resource translations; insufficient permissions"),
 		errors.Meta(resourceTranslationPropsMetaKey{}, p),
+		errors.Meta(resourceTranslationSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -655,6 +662,7 @@ func ResourceTranslationErrNotAllowedToManage(mm ...*resourceTranslationActionPr
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(resourceTranslationLogMetaKey{}, "failed to manage resource translation; insufficient permissions"),
 		errors.Meta(resourceTranslationPropsMetaKey{}, p),
+		errors.Meta(resourceTranslationSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -698,14 +706,21 @@ func (svc resourceTranslation) recordAction(ctx context.Context, props *resource
 
 	// Extracting error information and recording it as action
 	a.Error = err.Error()
+	a.Severity = actionlog.Error
+	// the action's own message describes it succeeding
+	a.Description = "failed: " + a.Description
 
 	switch c := err.(type) {
 	case *errors.Error:
 		m := c.Meta()
 
 		a.Error = err.Error()
-		a.Severity = actionlog.Severity(m.AsInt("severity"))
-		a.Description = props.Format(m.AsString(resourceTranslationLogMetaKey{}), err)
+		if s, ok := m[resourceTranslationSeverityMetaKey{}].(actionlog.Severity); ok {
+			a.Severity = s
+		}
+		if log := m.AsString(resourceTranslationLogMetaKey{}); log != "" {
+			a.Description = props.Format(log, err)
+		}
 
 		if p, has := m[resourceTranslationPropsMetaKey{}]; has {
 			a.Meta = p.(*resourceTranslationActionProps).Serialize()

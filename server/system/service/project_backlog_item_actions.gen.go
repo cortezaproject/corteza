@@ -45,8 +45,9 @@ type (
 		props *projectBacklogItemActionProps
 	}
 
-	projectBacklogItemLogMetaKey   struct{}
-	projectBacklogItemPropsMetaKey struct{}
+	projectBacklogItemLogMetaKey      struct{}
+	projectBacklogItemPropsMetaKey    struct{}
+	projectBacklogItemSeverityMetaKey struct{}
 )
 
 var (
@@ -396,8 +397,9 @@ func ProjectBacklogItemErrGeneric(mm ...*projectBacklogItemActionProps) *errors.
 		errors.Meta("resource", "system:project-backlog-item"),
 
 		// action log entry; no formatting, it will be applied inside recordAction fn.
-		errors.Meta(projectBacklogItemLogMetaKey{}, "{err}"),
+		errors.Meta(projectBacklogItemLogMetaKey{}, "{{err}}"),
 		errors.Meta(projectBacklogItemPropsMetaKey{}, p),
+		errors.Meta(projectBacklogItemSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -430,6 +432,7 @@ func ProjectBacklogItemErrNotFound(mm ...*projectBacklogItemActionProps) *errors
 		errors.Meta("resource", "system:project-backlog-item"),
 
 		errors.Meta(projectBacklogItemPropsMetaKey{}, p),
+		errors.Meta(projectBacklogItemSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -462,6 +465,7 @@ func ProjectBacklogItemErrInvalidID(mm ...*projectBacklogItemActionProps) *error
 		errors.Meta("resource", "system:project-backlog-item"),
 
 		errors.Meta(projectBacklogItemPropsMetaKey{}, p),
+		errors.Meta(projectBacklogItemSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -494,6 +498,7 @@ func ProjectBacklogItemErrMissingProject(mm ...*projectBacklogItemActionProps) *
 		errors.Meta("resource", "system:project-backlog-item"),
 
 		errors.Meta(projectBacklogItemPropsMetaKey{}, p),
+		errors.Meta(projectBacklogItemSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -526,6 +531,7 @@ func ProjectBacklogItemErrMissingEvent(mm ...*projectBacklogItemActionProps) *er
 		errors.Meta("resource", "system:project-backlog-item"),
 
 		errors.Meta(projectBacklogItemPropsMetaKey{}, p),
+		errors.Meta(projectBacklogItemSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -558,6 +564,7 @@ func ProjectBacklogItemErrInvalidCategory(mm ...*projectBacklogItemActionProps) 
 		errors.Meta("resource", "system:project-backlog-item"),
 
 		errors.Meta(projectBacklogItemPropsMetaKey{}, p),
+		errors.Meta(projectBacklogItemSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -590,6 +597,7 @@ func ProjectBacklogItemErrInvalidRevision(mm ...*projectBacklogItemActionProps) 
 		errors.Meta("resource", "system:project-backlog-item"),
 
 		errors.Meta(projectBacklogItemPropsMetaKey{}, p),
+		errors.Meta(projectBacklogItemSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -622,6 +630,7 @@ func ProjectBacklogItemErrStaleData(mm ...*projectBacklogItemActionProps) *error
 		errors.Meta("resource", "system:project-backlog-item"),
 
 		errors.Meta(projectBacklogItemPropsMetaKey{}, p),
+		errors.Meta(projectBacklogItemSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -656,6 +665,7 @@ func ProjectBacklogItemErrNotAllowedToCreate(mm ...*projectBacklogItemActionProp
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(projectBacklogItemLogMetaKey{}, "failed to create a project backlog item; insufficient permissions"),
 		errors.Meta(projectBacklogItemPropsMetaKey{}, p),
+		errors.Meta(projectBacklogItemSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -690,6 +700,7 @@ func ProjectBacklogItemErrNotAllowedToRead(mm ...*projectBacklogItemActionProps)
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(projectBacklogItemLogMetaKey{}, "failed to read {{projectBacklogItem.title}}; insufficient permissions"),
 		errors.Meta(projectBacklogItemPropsMetaKey{}, p),
+		errors.Meta(projectBacklogItemSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -724,6 +735,7 @@ func ProjectBacklogItemErrNotAllowedToSearch(mm ...*projectBacklogItemActionProp
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(projectBacklogItemLogMetaKey{}, "failed to search or list project backlog items; insufficient permissions"),
 		errors.Meta(projectBacklogItemPropsMetaKey{}, p),
+		errors.Meta(projectBacklogItemSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -758,6 +770,7 @@ func ProjectBacklogItemErrNotAllowedToUpdate(mm ...*projectBacklogItemActionProp
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(projectBacklogItemLogMetaKey{}, "failed to update {{projectBacklogItem.title}}; insufficient permissions"),
 		errors.Meta(projectBacklogItemPropsMetaKey{}, p),
+		errors.Meta(projectBacklogItemSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -792,6 +805,7 @@ func ProjectBacklogItemErrNotAllowedToDelete(mm ...*projectBacklogItemActionProp
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(projectBacklogItemLogMetaKey{}, "failed to delete {{projectBacklogItem.title}}; insufficient permissions"),
 		errors.Meta(projectBacklogItemPropsMetaKey{}, p),
+		errors.Meta(projectBacklogItemSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -835,14 +849,21 @@ func (svc projectBacklogItem) recordAction(ctx context.Context, props *projectBa
 
 	// Extracting error information and recording it as action
 	a.Error = err.Error()
+	a.Severity = actionlog.Error
+	// the action's own message describes it succeeding
+	a.Description = "failed: " + a.Description
 
 	switch c := err.(type) {
 	case *errors.Error:
 		m := c.Meta()
 
 		a.Error = err.Error()
-		a.Severity = actionlog.Severity(m.AsInt("severity"))
-		a.Description = props.Format(m.AsString(projectBacklogItemLogMetaKey{}), err)
+		if s, ok := m[projectBacklogItemSeverityMetaKey{}].(actionlog.Severity); ok {
+			a.Severity = s
+		}
+		if log := m.AsString(projectBacklogItemLogMetaKey{}); log != "" {
+			a.Description = props.Format(log, err)
+		}
 
 		if p, has := m[projectBacklogItemPropsMetaKey{}]; has {
 			a.Meta = p.(*projectBacklogItemActionProps).Serialize()

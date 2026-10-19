@@ -45,8 +45,9 @@ type (
 		props *projectPrivacyActionProps
 	}
 
-	projectPrivacyLogMetaKey   struct{}
-	projectPrivacyPropsMetaKey struct{}
+	projectPrivacyLogMetaKey      struct{}
+	projectPrivacyPropsMetaKey    struct{}
+	projectPrivacySeverityMetaKey struct{}
 )
 
 var (
@@ -396,8 +397,9 @@ func ProjectPrivacyErrGeneric(mm ...*projectPrivacyActionProps) *errors.Error {
 		errors.Meta("resource", "system:project-privacy"),
 
 		// action log entry; no formatting, it will be applied inside recordAction fn.
-		errors.Meta(projectPrivacyLogMetaKey{}, "{err}"),
+		errors.Meta(projectPrivacyLogMetaKey{}, "{{err}}"),
 		errors.Meta(projectPrivacyPropsMetaKey{}, p),
+		errors.Meta(projectPrivacySeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -430,6 +432,7 @@ func ProjectPrivacyErrNotFound(mm ...*projectPrivacyActionProps) *errors.Error {
 		errors.Meta("resource", "system:project-privacy"),
 
 		errors.Meta(projectPrivacyPropsMetaKey{}, p),
+		errors.Meta(projectPrivacySeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -462,6 +465,7 @@ func ProjectPrivacyErrInvalidID(mm ...*projectPrivacyActionProps) *errors.Error 
 		errors.Meta("resource", "system:project-privacy"),
 
 		errors.Meta(projectPrivacyPropsMetaKey{}, p),
+		errors.Meta(projectPrivacySeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -494,6 +498,7 @@ func ProjectPrivacyErrMissingProject(mm ...*projectPrivacyActionProps) *errors.E
 		errors.Meta("resource", "system:project-privacy"),
 
 		errors.Meta(projectPrivacyPropsMetaKey{}, p),
+		errors.Meta(projectPrivacySeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -526,6 +531,7 @@ func ProjectPrivacyErrInvalidRevision(mm ...*projectPrivacyActionProps) *errors.
 		errors.Meta("resource", "system:project-privacy"),
 
 		errors.Meta(projectPrivacyPropsMetaKey{}, p),
+		errors.Meta(projectPrivacySeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -558,6 +564,7 @@ func ProjectPrivacyErrStaleData(mm ...*projectPrivacyActionProps) *errors.Error 
 		errors.Meta("resource", "system:project-privacy"),
 
 		errors.Meta(projectPrivacyPropsMetaKey{}, p),
+		errors.Meta(projectPrivacySeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -592,6 +599,7 @@ func ProjectPrivacyErrNotAllowedToCreate(mm ...*projectPrivacyActionProps) *erro
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(projectPrivacyLogMetaKey{}, "failed to create a project privacy; insufficient permissions"),
 		errors.Meta(projectPrivacyPropsMetaKey{}, p),
+		errors.Meta(projectPrivacySeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -626,6 +634,7 @@ func ProjectPrivacyErrNotAllowedToRead(mm ...*projectPrivacyActionProps) *errors
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(projectPrivacyLogMetaKey{}, "failed to read {{projectPrivacy.title}}; insufficient permissions"),
 		errors.Meta(projectPrivacyPropsMetaKey{}, p),
+		errors.Meta(projectPrivacySeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -660,6 +669,7 @@ func ProjectPrivacyErrNotAllowedToSearch(mm ...*projectPrivacyActionProps) *erro
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(projectPrivacyLogMetaKey{}, "failed to search or list project privacys; insufficient permissions"),
 		errors.Meta(projectPrivacyPropsMetaKey{}, p),
+		errors.Meta(projectPrivacySeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -694,6 +704,7 @@ func ProjectPrivacyErrNotAllowedToUpdate(mm ...*projectPrivacyActionProps) *erro
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(projectPrivacyLogMetaKey{}, "failed to update {{projectPrivacy.title}}; insufficient permissions"),
 		errors.Meta(projectPrivacyPropsMetaKey{}, p),
+		errors.Meta(projectPrivacySeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -728,6 +739,7 @@ func ProjectPrivacyErrNotAllowedToDelete(mm ...*projectPrivacyActionProps) *erro
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(projectPrivacyLogMetaKey{}, "failed to delete {{projectPrivacy.title}}; insufficient permissions"),
 		errors.Meta(projectPrivacyPropsMetaKey{}, p),
+		errors.Meta(projectPrivacySeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -771,14 +783,21 @@ func (svc projectPrivacy) recordAction(ctx context.Context, props *projectPrivac
 
 	// Extracting error information and recording it as action
 	a.Error = err.Error()
+	a.Severity = actionlog.Error
+	// the action's own message describes it succeeding
+	a.Description = "failed: " + a.Description
 
 	switch c := err.(type) {
 	case *errors.Error:
 		m := c.Meta()
 
 		a.Error = err.Error()
-		a.Severity = actionlog.Severity(m.AsInt("severity"))
-		a.Description = props.Format(m.AsString(projectPrivacyLogMetaKey{}), err)
+		if s, ok := m[projectPrivacySeverityMetaKey{}].(actionlog.Severity); ok {
+			a.Severity = s
+		}
+		if log := m.AsString(projectPrivacyLogMetaKey{}); log != "" {
+			a.Description = props.Format(log, err)
+		}
 
 		if p, has := m[projectPrivacyPropsMetaKey{}]; has {
 			a.Meta = p.(*projectPrivacyActionProps).Serialize()

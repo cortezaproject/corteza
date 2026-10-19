@@ -45,8 +45,9 @@ type (
 		props *apigwRouteActionProps
 	}
 
-	apigwRouteLogMetaKey   struct{}
-	apigwRoutePropsMetaKey struct{}
+	apigwRouteLogMetaKey      struct{}
+	apigwRoutePropsMetaKey    struct{}
+	apigwRouteSeverityMetaKey struct{}
 )
 
 var (
@@ -392,8 +393,9 @@ func ApigwRouteErrGeneric(mm ...*apigwRouteActionProps) *errors.Error {
 		errors.Meta("resource", "system:apigw-route"),
 
 		// action log entry; no formatting, it will be applied inside recordAction fn.
-		errors.Meta(apigwRouteLogMetaKey{}, "{err}"),
+		errors.Meta(apigwRouteLogMetaKey{}, "{{err}}"),
 		errors.Meta(apigwRoutePropsMetaKey{}, p),
+		errors.Meta(apigwRouteSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -426,6 +428,7 @@ func ApigwRouteErrNotFound(mm ...*apigwRouteActionProps) *errors.Error {
 		errors.Meta("resource", "system:apigw-route"),
 
 		errors.Meta(apigwRoutePropsMetaKey{}, p),
+		errors.Meta(apigwRouteSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -458,6 +461,7 @@ func ApigwRouteErrInvalidID(mm ...*apigwRouteActionProps) *errors.Error {
 		errors.Meta("resource", "system:apigw-route"),
 
 		errors.Meta(apigwRoutePropsMetaKey{}, p),
+		errors.Meta(apigwRouteSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -490,6 +494,7 @@ func ApigwRouteErrInvalidEndpoint(mm ...*apigwRouteActionProps) *errors.Error {
 		errors.Meta("resource", "system:apigw-route"),
 
 		errors.Meta(apigwRoutePropsMetaKey{}, p),
+		errors.Meta(apigwRouteSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -522,6 +527,7 @@ func ApigwRouteErrStaleData(mm ...*apigwRouteActionProps) *errors.Error {
 		errors.Meta("resource", "system:apigw-route"),
 
 		errors.Meta(apigwRoutePropsMetaKey{}, p),
+		errors.Meta(apigwRouteSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -554,6 +560,7 @@ func ApigwRouteErrExistsEndpoint(mm ...*apigwRouteActionProps) *errors.Error {
 		errors.Meta("resource", "system:apigw-route"),
 
 		errors.Meta(apigwRoutePropsMetaKey{}, p),
+		errors.Meta(apigwRouteSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -586,6 +593,7 @@ func ApigwRouteErrAlreadyExists(mm ...*apigwRouteActionProps) *errors.Error {
 		errors.Meta("resource", "system:apigw-route"),
 
 		errors.Meta(apigwRoutePropsMetaKey{}, p),
+		errors.Meta(apigwRouteSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -620,6 +628,7 @@ func ApigwRouteErrNotAllowedToCreate(mm ...*apigwRouteActionProps) *errors.Error
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(apigwRouteLogMetaKey{}, "failed to create a route; insufficient permissions"),
 		errors.Meta(apigwRoutePropsMetaKey{}, p),
+		errors.Meta(apigwRouteSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -654,6 +663,7 @@ func ApigwRouteErrNotAllowedToRead(mm ...*apigwRouteActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(apigwRouteLogMetaKey{}, "failed to read {{route.endpoint}}; insufficient permissions"),
 		errors.Meta(apigwRoutePropsMetaKey{}, p),
+		errors.Meta(apigwRouteSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -688,6 +698,7 @@ func ApigwRouteErrNotAllowedToSearch(mm ...*apigwRouteActionProps) *errors.Error
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(apigwRouteLogMetaKey{}, "failed to search for routes; insufficient permissions"),
 		errors.Meta(apigwRoutePropsMetaKey{}, p),
+		errors.Meta(apigwRouteSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -722,6 +733,7 @@ func ApigwRouteErrNotAllowedToUpdate(mm ...*apigwRouteActionProps) *errors.Error
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(apigwRouteLogMetaKey{}, "failed to update {{route.endpoint}}; insufficient permissions"),
 		errors.Meta(apigwRoutePropsMetaKey{}, p),
+		errors.Meta(apigwRouteSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -756,6 +768,7 @@ func ApigwRouteErrNotAllowedToDelete(mm ...*apigwRouteActionProps) *errors.Error
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(apigwRouteLogMetaKey{}, "failed to delete {{route.endpoint}}; insufficient permissions"),
 		errors.Meta(apigwRoutePropsMetaKey{}, p),
+		errors.Meta(apigwRouteSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -790,6 +803,7 @@ func ApigwRouteErrNotAllowedToUndelete(mm ...*apigwRouteActionProps) *errors.Err
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(apigwRouteLogMetaKey{}, "failed to undelete {{route.endpoint}}; insufficient permissions"),
 		errors.Meta(apigwRoutePropsMetaKey{}, p),
+		errors.Meta(apigwRouteSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -824,6 +838,7 @@ func ApigwRouteErrNotAllowedToExec(mm ...*apigwRouteActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(apigwRouteLogMetaKey{}, "failed to exec {{route.endpoint}}; insufficient permissions"),
 		errors.Meta(apigwRoutePropsMetaKey{}, p),
+		errors.Meta(apigwRouteSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -867,14 +882,21 @@ func (svc apigwRoute) recordAction(ctx context.Context, props *apigwRouteActionP
 
 	// Extracting error information and recording it as action
 	a.Error = err.Error()
+	a.Severity = actionlog.Error
+	// the action's own message describes it succeeding
+	a.Description = "failed: " + a.Description
 
 	switch c := err.(type) {
 	case *errors.Error:
 		m := c.Meta()
 
 		a.Error = err.Error()
-		a.Severity = actionlog.Severity(m.AsInt("severity"))
-		a.Description = props.Format(m.AsString(apigwRouteLogMetaKey{}), err)
+		if s, ok := m[apigwRouteSeverityMetaKey{}].(actionlog.Severity); ok {
+			a.Severity = s
+		}
+		if log := m.AsString(apigwRouteLogMetaKey{}); log != "" {
+			a.Description = props.Format(log, err)
+		}
 
 		if p, has := m[apigwRoutePropsMetaKey{}]; has {
 			a.Meta = p.(*apigwRouteActionProps).Serialize()

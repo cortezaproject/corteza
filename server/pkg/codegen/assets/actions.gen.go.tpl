@@ -51,6 +51,7 @@ type (
 
 	{{ $.Service }}LogMetaKey struct {}
 	{{ $.Service }}PropsMetaKey struct {}
+	{{ $.Service }}SeverityMetaKey struct {}
 )
 
 var (
@@ -315,6 +316,7 @@ func {{ camelCase "" $.Service "Err" $e.Error }}(mm ... *{{ $.Service }}ActionPr
 		errors.Meta({{ $.Service }}LogMetaKey{},           {{ printf "%q" $e.Log           }}),
 		{{ end -}}
 		errors.Meta({{ $.Service }}PropsMetaKey{}, p),
+		errors.Meta({{ $.Service }}SeverityMetaKey{}, {{ $e.SeverityConstName }}),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, {{ printf "%q" $.Component }}),
@@ -367,14 +369,21 @@ func (svc {{ $.Service }}) recordAction(ctx context.Context, props *{{ $.Service
 
 	// Extracting error information and recording it as action
 	a.Error = err.Error()
+	a.Severity = {{ $.DefaultErrorSeverityConstName }}
+	// the action's own message describes it succeeding
+	a.Description = "failed: " + a.Description
 
 	switch c := err.(type) {
 	case *errors.Error:
 		m := c.Meta()
 
 		a.Error = err.Error()
-		a.Severity = actionlog.Severity(m.AsInt("severity"))
-		a.Description = props.Format(m.AsString({{ $.Service }}LogMetaKey{}), err)
+		if s, ok := m[{{ $.Service }}SeverityMetaKey{}].(actionlog.Severity); ok {
+			a.Severity = s
+		}
+		if log := m.AsString({{ $.Service }}LogMetaKey{}); log != "" {
+			a.Description = props.Format(log, err)
+		}
 
 		if p, has := m[{{ $.Service }}PropsMetaKey{}]; has {
 			a.Meta = p.(*{{ $.Service }}ActionProps).Serialize()

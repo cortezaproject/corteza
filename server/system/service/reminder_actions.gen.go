@@ -45,8 +45,9 @@ type (
 		props *reminderActionProps
 	}
 
-	reminderLogMetaKey   struct{}
-	reminderPropsMetaKey struct{}
+	reminderLogMetaKey      struct{}
+	reminderPropsMetaKey    struct{}
+	reminderSeverityMetaKey struct{}
 )
 
 var (
@@ -524,8 +525,9 @@ func ReminderErrGeneric(mm ...*reminderActionProps) *errors.Error {
 		errors.Meta("resource", "system:reminder"),
 
 		// action log entry; no formatting, it will be applied inside recordAction fn.
-		errors.Meta(reminderLogMetaKey{}, "{err}"),
+		errors.Meta(reminderLogMetaKey{}, "{{err}}"),
 		errors.Meta(reminderPropsMetaKey{}, p),
+		errors.Meta(reminderSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -558,6 +560,7 @@ func ReminderErrNotFound(mm ...*reminderActionProps) *errors.Error {
 		errors.Meta("resource", "system:reminder"),
 
 		errors.Meta(reminderPropsMetaKey{}, p),
+		errors.Meta(reminderSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -590,6 +593,7 @@ func ReminderErrInvalidID(mm ...*reminderActionProps) *errors.Error {
 		errors.Meta("resource", "system:reminder"),
 
 		errors.Meta(reminderPropsMetaKey{}, p),
+		errors.Meta(reminderSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -622,6 +626,7 @@ func ReminderErrNotAllowedToAssign(mm ...*reminderActionProps) *errors.Error {
 		errors.Meta("resource", "system:reminder"),
 
 		errors.Meta(reminderPropsMetaKey{}, p),
+		errors.Meta(reminderSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -654,6 +659,7 @@ func ReminderErrNotAllowedToDismiss(mm ...*reminderActionProps) *errors.Error {
 		errors.Meta("resource", "system:reminder"),
 
 		errors.Meta(reminderPropsMetaKey{}, p),
+		errors.Meta(reminderSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -686,6 +692,7 @@ func ReminderErrNotAllowedToUndismiss(mm ...*reminderActionProps) *errors.Error 
 		errors.Meta("resource", "system:reminder"),
 
 		errors.Meta(reminderPropsMetaKey{}, p),
+		errors.Meta(reminderSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -718,6 +725,7 @@ func ReminderErrNotAllowedToSnooze(mm ...*reminderActionProps) *errors.Error {
 		errors.Meta("resource", "system:reminder"),
 
 		errors.Meta(reminderPropsMetaKey{}, p),
+		errors.Meta(reminderSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -750,6 +758,7 @@ func ReminderErrNotAllowedToRead(mm ...*reminderActionProps) *errors.Error {
 		errors.Meta("resource", "system:reminder"),
 
 		errors.Meta(reminderPropsMetaKey{}, p),
+		errors.Meta(reminderSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -782,6 +791,7 @@ func ReminderErrStaleData(mm ...*reminderActionProps) *errors.Error {
 		errors.Meta("resource", "system:reminder"),
 
 		errors.Meta(reminderPropsMetaKey{}, p),
+		errors.Meta(reminderSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -825,14 +835,21 @@ func (svc reminder) recordAction(ctx context.Context, props *reminderActionProps
 
 	// Extracting error information and recording it as action
 	a.Error = err.Error()
+	a.Severity = actionlog.Error
+	// the action's own message describes it succeeding
+	a.Description = "failed: " + a.Description
 
 	switch c := err.(type) {
 	case *errors.Error:
 		m := c.Meta()
 
 		a.Error = err.Error()
-		a.Severity = actionlog.Severity(m.AsInt("severity"))
-		a.Description = props.Format(m.AsString(reminderLogMetaKey{}), err)
+		if s, ok := m[reminderSeverityMetaKey{}].(actionlog.Severity); ok {
+			a.Severity = s
+		}
+		if log := m.AsString(reminderLogMetaKey{}); log != "" {
+			a.Description = props.Format(log, err)
+		}
 
 		if p, has := m[reminderPropsMetaKey{}]; has {
 			a.Meta = p.(*reminderActionProps).Serialize()

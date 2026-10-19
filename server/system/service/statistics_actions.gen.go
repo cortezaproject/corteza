@@ -40,8 +40,9 @@ type (
 		props *statisticsActionProps
 	}
 
-	statisticsLogMetaKey   struct{}
-	statisticsPropsMetaKey struct{}
+	statisticsLogMetaKey      struct{}
+	statisticsPropsMetaKey    struct{}
+	statisticsSeverityMetaKey struct{}
 )
 
 var (
@@ -185,8 +186,9 @@ func StatisticsErrGeneric(mm ...*statisticsActionProps) *errors.Error {
 		errors.Meta("resource", "system:statistics"),
 
 		// action log entry; no formatting, it will be applied inside recordAction fn.
-		errors.Meta(statisticsLogMetaKey{}, "{err}"),
+		errors.Meta(statisticsLogMetaKey{}, "{{err}}"),
 		errors.Meta(statisticsPropsMetaKey{}, p),
+		errors.Meta(statisticsSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -219,6 +221,7 @@ func StatisticsErrNotAllowedToReadStatistics(mm ...*statisticsActionProps) *erro
 		errors.Meta("resource", "system:statistics"),
 
 		errors.Meta(statisticsPropsMetaKey{}, p),
+		errors.Meta(statisticsSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -262,14 +265,21 @@ func (svc statistics) recordAction(ctx context.Context, props *statisticsActionP
 
 	// Extracting error information and recording it as action
 	a.Error = err.Error()
+	a.Severity = actionlog.Error
+	// the action's own message describes it succeeding
+	a.Description = "failed: " + a.Description
 
 	switch c := err.(type) {
 	case *errors.Error:
 		m := c.Meta()
 
 		a.Error = err.Error()
-		a.Severity = actionlog.Severity(m.AsInt("severity"))
-		a.Description = props.Format(m.AsString(statisticsLogMetaKey{}), err)
+		if s, ok := m[statisticsSeverityMetaKey{}].(actionlog.Severity); ok {
+			a.Severity = s
+		}
+		if log := m.AsString(statisticsLogMetaKey{}); log != "" {
+			a.Description = props.Format(log, err)
+		}
 
 		if p, has := m[statisticsPropsMetaKey{}]; has {
 			a.Meta = p.(*statisticsActionProps).Serialize()

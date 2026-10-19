@@ -45,8 +45,9 @@ type (
 		props *sessionActionProps
 	}
 
-	sessionLogMetaKey   struct{}
-	sessionPropsMetaKey struct{}
+	sessionLogMetaKey      struct{}
+	sessionPropsMetaKey    struct{}
+	sessionSeverityMetaKey struct{}
 )
 
 var (
@@ -406,8 +407,9 @@ func SessionErrGeneric(mm ...*sessionActionProps) *errors.Error {
 		errors.Meta("resource", "automation:session"),
 
 		// action log entry; no formatting, it will be applied inside recordAction fn.
-		errors.Meta(sessionLogMetaKey{}, "{err}"),
+		errors.Meta(sessionLogMetaKey{}, "{{err}}"),
 		errors.Meta(sessionPropsMetaKey{}, p),
+		errors.Meta(sessionSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
@@ -440,6 +442,7 @@ func SessionErrNotFound(mm ...*sessionActionProps) *errors.Error {
 		errors.Meta("resource", "automation:session"),
 
 		errors.Meta(sessionPropsMetaKey{}, p),
+		errors.Meta(sessionSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
@@ -472,6 +475,7 @@ func SessionErrInvalidID(mm ...*sessionActionProps) *errors.Error {
 		errors.Meta("resource", "automation:session"),
 
 		errors.Meta(sessionPropsMetaKey{}, p),
+		errors.Meta(sessionSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
@@ -504,6 +508,7 @@ func SessionErrStaleData(mm ...*sessionActionProps) *errors.Error {
 		errors.Meta("resource", "automation:session"),
 
 		errors.Meta(sessionPropsMetaKey{}, p),
+		errors.Meta(sessionSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
@@ -538,6 +543,7 @@ func SessionErrNotAllowedToRead(mm ...*sessionActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(sessionLogMetaKey{}, "failed to read {{session}}; insufficient permissions"),
 		errors.Meta(sessionPropsMetaKey{}, p),
+		errors.Meta(sessionSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
@@ -572,6 +578,7 @@ func SessionErrNotAllowedToSearch(mm ...*sessionActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(sessionLogMetaKey{}, "failed to search or list session; insufficient permissions"),
 		errors.Meta(sessionPropsMetaKey{}, p),
+		errors.Meta(sessionSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
@@ -606,6 +613,7 @@ func SessionErrNotAllowedToDelete(mm ...*sessionActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(sessionLogMetaKey{}, "failed to delete {{session}}; insufficient permissions"),
 		errors.Meta(sessionPropsMetaKey{}, p),
+		errors.Meta(sessionSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
@@ -640,6 +648,7 @@ func SessionErrNotAllowedToManage(mm ...*sessionActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(sessionLogMetaKey{}, "failed to manage {{session}}; insufficient permissions"),
 		errors.Meta(sessionPropsMetaKey{}, p),
+		errors.Meta(sessionSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
@@ -683,14 +692,21 @@ func (svc session) recordAction(ctx context.Context, props *sessionActionProps, 
 
 	// Extracting error information and recording it as action
 	a.Error = err.Error()
+	a.Severity = actionlog.Error
+	// the action's own message describes it succeeding
+	a.Description = "failed: " + a.Description
 
 	switch c := err.(type) {
 	case *errors.Error:
 		m := c.Meta()
 
 		a.Error = err.Error()
-		a.Severity = actionlog.Severity(m.AsInt("severity"))
-		a.Description = props.Format(m.AsString(sessionLogMetaKey{}), err)
+		if s, ok := m[sessionSeverityMetaKey{}].(actionlog.Severity); ok {
+			a.Severity = s
+		}
+		if log := m.AsString(sessionLogMetaKey{}); log != "" {
+			a.Description = props.Format(log, err)
+		}
 
 		if p, has := m[sessionPropsMetaKey{}]; has {
 			a.Meta = p.(*sessionActionProps).Serialize()

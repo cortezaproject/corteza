@@ -45,8 +45,9 @@ type (
 		props *aiConversationActionProps
 	}
 
-	aiConversationLogMetaKey   struct{}
-	aiConversationPropsMetaKey struct{}
+	aiConversationLogMetaKey      struct{}
+	aiConversationPropsMetaKey    struct{}
+	aiConversationSeverityMetaKey struct{}
 )
 
 var (
@@ -428,8 +429,9 @@ func AiConversationErrGeneric(mm ...*aiConversationActionProps) *errors.Error {
 		errors.Meta("resource", "system:ai-conversation"),
 
 		// action log entry; no formatting, it will be applied inside recordAction fn.
-		errors.Meta(aiConversationLogMetaKey{}, "{err}"),
+		errors.Meta(aiConversationLogMetaKey{}, "{{err}}"),
 		errors.Meta(aiConversationPropsMetaKey{}, p),
+		errors.Meta(aiConversationSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -462,6 +464,7 @@ func AiConversationErrNotFound(mm ...*aiConversationActionProps) *errors.Error {
 		errors.Meta("resource", "system:ai-conversation"),
 
 		errors.Meta(aiConversationPropsMetaKey{}, p),
+		errors.Meta(aiConversationSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -494,6 +497,7 @@ func AiConversationErrInvalidID(mm ...*aiConversationActionProps) *errors.Error 
 		errors.Meta("resource", "system:ai-conversation"),
 
 		errors.Meta(aiConversationPropsMetaKey{}, p),
+		errors.Meta(aiConversationSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -526,6 +530,7 @@ func AiConversationErrStaleData(mm ...*aiConversationActionProps) *errors.Error 
 		errors.Meta("resource", "system:ai-conversation"),
 
 		errors.Meta(aiConversationPropsMetaKey{}, p),
+		errors.Meta(aiConversationSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -560,6 +565,7 @@ func AiConversationErrNotAllowedToCreate(mm ...*aiConversationActionProps) *erro
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(aiConversationLogMetaKey{}, "could not create AI conversations; insufficient permissions"),
 		errors.Meta(aiConversationPropsMetaKey{}, p),
+		errors.Meta(aiConversationSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -594,6 +600,7 @@ func AiConversationErrNotAllowedToSearch(mm ...*aiConversationActionProps) *erro
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(aiConversationLogMetaKey{}, "could not search or list AI conversations; insufficient permissions"),
 		errors.Meta(aiConversationPropsMetaKey{}, p),
+		errors.Meta(aiConversationSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -628,6 +635,7 @@ func AiConversationErrNotAllowedToRead(mm ...*aiConversationActionProps) *errors
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(aiConversationLogMetaKey{}, "could not read {{aiConversation}}; insufficient permissions"),
 		errors.Meta(aiConversationPropsMetaKey{}, p),
+		errors.Meta(aiConversationSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -662,6 +670,7 @@ func AiConversationErrNotAllowedToUpdate(mm ...*aiConversationActionProps) *erro
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(aiConversationLogMetaKey{}, "could not update {{aiConversation}}; insufficient permissions"),
 		errors.Meta(aiConversationPropsMetaKey{}, p),
+		errors.Meta(aiConversationSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -696,6 +705,7 @@ func AiConversationErrNotAllowedToDelete(mm ...*aiConversationActionProps) *erro
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(aiConversationLogMetaKey{}, "could not delete {{aiConversation}}; insufficient permissions"),
 		errors.Meta(aiConversationPropsMetaKey{}, p),
+		errors.Meta(aiConversationSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
@@ -739,14 +749,21 @@ func (svc aiConversation) recordAction(ctx context.Context, props *aiConversatio
 
 	// Extracting error information and recording it as action
 	a.Error = err.Error()
+	a.Severity = actionlog.Error
+	// the action's own message describes it succeeding
+	a.Description = "failed: " + a.Description
 
 	switch c := err.(type) {
 	case *errors.Error:
 		m := c.Meta()
 
 		a.Error = err.Error()
-		a.Severity = actionlog.Severity(m.AsInt("severity"))
-		a.Description = props.Format(m.AsString(aiConversationLogMetaKey{}), err)
+		if s, ok := m[aiConversationSeverityMetaKey{}].(actionlog.Severity); ok {
+			a.Severity = s
+		}
+		if log := m.AsString(aiConversationLogMetaKey{}); log != "" {
+			a.Description = props.Format(log, err)
+		}
 
 		if p, has := m[aiConversationPropsMetaKey{}]; has {
 			a.Meta = p.(*aiConversationActionProps).Serialize()

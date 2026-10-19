@@ -45,8 +45,9 @@ type (
 		props *sharedModuleActionProps
 	}
 
-	sharedModuleLogMetaKey   struct{}
-	sharedModulePropsMetaKey struct{}
+	sharedModuleLogMetaKey      struct{}
+	sharedModulePropsMetaKey    struct{}
+	sharedModuleSeverityMetaKey struct{}
 )
 
 var (
@@ -396,8 +397,9 @@ func SharedModuleErrGeneric(mm ...*sharedModuleActionProps) *errors.Error {
 		errors.Meta("resource", "federation:shared_module"),
 
 		// action log entry; no formatting, it will be applied inside recordAction fn.
-		errors.Meta(sharedModuleLogMetaKey{}, "{err}"),
+		errors.Meta(sharedModuleLogMetaKey{}, "{{err}}"),
 		errors.Meta(sharedModulePropsMetaKey{}, p),
+		errors.Meta(sharedModuleSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "federation"),
@@ -430,6 +432,7 @@ func SharedModuleErrNotFound(mm ...*sharedModuleActionProps) *errors.Error {
 		errors.Meta("resource", "federation:shared_module"),
 
 		errors.Meta(sharedModulePropsMetaKey{}, p),
+		errors.Meta(sharedModuleSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "federation"),
@@ -462,6 +465,7 @@ func SharedModuleErrInvalidID(mm ...*sharedModuleActionProps) *errors.Error {
 		errors.Meta("resource", "federation:shared_module"),
 
 		errors.Meta(sharedModulePropsMetaKey{}, p),
+		errors.Meta(sharedModuleSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "federation"),
@@ -494,6 +498,7 @@ func SharedModuleErrStaleData(mm ...*sharedModuleActionProps) *errors.Error {
 		errors.Meta("resource", "federation:shared_module"),
 
 		errors.Meta(sharedModulePropsMetaKey{}, p),
+		errors.Meta(sharedModuleSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "federation"),
@@ -528,6 +533,7 @@ func SharedModuleErrFederationSyncStructureChanged(mm ...*sharedModuleActionProp
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(sharedModuleLogMetaKey{}, "could not update shared module, structure different"),
 		errors.Meta(sharedModulePropsMetaKey{}, p),
+		errors.Meta(sharedModuleSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "federation"),
@@ -562,6 +568,7 @@ func SharedModuleErrNotUnique(mm ...*sharedModuleActionProps) *errors.Error {
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(sharedModuleLogMetaKey{}, "used duplicate node TODO"),
 		errors.Meta(sharedModulePropsMetaKey{}, p),
+		errors.Meta(sharedModuleSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "federation"),
@@ -594,6 +601,7 @@ func SharedModuleErrNodeNotFound(mm ...*sharedModuleActionProps) *errors.Error {
 		errors.Meta("resource", "federation:shared_module"),
 
 		errors.Meta(sharedModulePropsMetaKey{}, p),
+		errors.Meta(sharedModuleSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "federation"),
@@ -628,6 +636,7 @@ func SharedModuleErrNotAllowedToCreate(mm ...*sharedModuleActionProps) *errors.E
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(sharedModuleLogMetaKey{}, "could not create modules; insufficient permissions"),
 		errors.Meta(sharedModulePropsMetaKey{}, p),
+		errors.Meta(sharedModuleSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "federation"),
@@ -662,6 +671,7 @@ func SharedModuleErrNotAllowedToManage(mm ...*sharedModuleActionProps) *errors.E
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(sharedModuleLogMetaKey{}, "could not read {{module}}; insufficient permissions"),
 		errors.Meta(sharedModulePropsMetaKey{}, p),
+		errors.Meta(sharedModuleSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "federation"),
@@ -696,6 +706,7 @@ func SharedModuleErrNotAllowedToMap(mm ...*sharedModuleActionProps) *errors.Erro
 		// action log entry; no formatting, it will be applied inside recordAction fn.
 		errors.Meta(sharedModuleLogMetaKey{}, "could not map {{module}}; insufficient permissions"),
 		errors.Meta(sharedModulePropsMetaKey{}, p),
+		errors.Meta(sharedModuleSeverityMetaKey{}, actionlog.Error),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "federation"),
@@ -728,6 +739,7 @@ func SharedModuleErrInvalidHandle(mm ...*sharedModuleActionProps) *errors.Error 
 		errors.Meta("resource", "federation:shared_module"),
 
 		errors.Meta(sharedModulePropsMetaKey{}, p),
+		errors.Meta(sharedModuleSeverityMetaKey{}, actionlog.Warning),
 
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "federation"),
@@ -771,14 +783,21 @@ func (svc sharedModule) recordAction(ctx context.Context, props *sharedModuleAct
 
 	// Extracting error information and recording it as action
 	a.Error = err.Error()
+	a.Severity = actionlog.Error
+	// the action's own message describes it succeeding
+	a.Description = "failed: " + a.Description
 
 	switch c := err.(type) {
 	case *errors.Error:
 		m := c.Meta()
 
 		a.Error = err.Error()
-		a.Severity = actionlog.Severity(m.AsInt("severity"))
-		a.Description = props.Format(m.AsString(sharedModuleLogMetaKey{}), err)
+		if s, ok := m[sharedModuleSeverityMetaKey{}].(actionlog.Severity); ok {
+			a.Severity = s
+		}
+		if log := m.AsString(sharedModuleLogMetaKey{}); log != "" {
+			a.Description = props.Format(log, err)
+		}
 
 		if p, has := m[sharedModulePropsMetaKey{}]; has {
 			a.Meta = p.(*sharedModuleActionProps).Serialize()
