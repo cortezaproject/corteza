@@ -1,4 +1,5 @@
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
+import { BASE_URL, expect, STORAGE_STATE, test, watchForCrashes } from '../../fixtures'
 
 // Contract under test:
 // - components/PageBlocks/PageBlocks.intent.md: a page button naming a `script`
@@ -31,16 +32,16 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 // was stored — the reload that proves it is the restore. The email case does
 // store, and `afterAll` puts the address back.
 //
+// The contact is found through the API; the greet and activate cases run on
+// one page, the second where the first leaves it.
+//
 // A button naming a script that is NOT loaded renders danger-outlined with its
 // tooltip; that case is not asserted here. The fixture record page carries
 // exactly the two buttons below, and the Automation configurator only offers
 // scripts the registry already has, so the case cannot be built through the UI
 // without editing the fixture page. AutomationButtons.test.js covers it.
 
-const BASE_URL = process.env.E2E_BASE_URL || 'http://localhost:5173'
-const STORAGE_STATE = 'e2e/.auth/state.json'
-
-const NAMESPACE = '/compose/namespace/agent-sandbox'
+const SLUG = 'agent-sandbox'
 const GREET = 'Greet contact (client)'
 const ACTIVATE = 'Activate contact (server)'
 const PROBE_EMAIL = '  Probe@Example.COM  '
@@ -64,112 +65,91 @@ function recordField(page: Page, field: string): Locator {
   return fieldRow(page, field).locator('.field-value')
 }
 
-function watchForCrashes(page: Page): string[] {
-  const errors: string[] = []
-  page.on('pageerror', e => errors.push(String(e)))
-  return errors
-}
-
 test.describe.serial('corredor scripts on a compose record page', () => {
   let unavailable = ''
   let recordPath = ''
   let contactName = ''
   let originalEmail = ''
+  let contact = { namespaceID: '', moduleID: '', recordID: '' }
+  // The page the greet case leaves on the record viewer, where the activate
+  // case starts.
+  let viewer: Page
+  let errors: string[] = []
 
-  test.beforeAll(async ({ browser }) => {
-    // Room for each wait below to run out and set its reason; at the default
-    // the hook timed out first and the spec failed instead of skipping.
-    test.setTimeout(150_000)
-    const context = await browser.newContext({ baseURL: BASE_URL, storageState: STORAGE_STATE })
-    try {
-      const page = await context.newPage()
-
-      // The namespace's landing page is the fixture dashboard, whose record list
-      // is the only thing this spec needs to find a contact — no id is assumed.
-      await page.goto(NAMESPACE)
-      const rows = page.locator('tbody tr')
-      const listed = await rows
-        .first()
-        .waitFor({ state: 'visible', timeout: 30000 })
-        .then(() => true)
-        .catch(() => false)
-
-      if (!listed) {
-        unavailable =
-          'the agent-sandbox namespace and its contacts are not on this stack — seed it with dev/agent/seed.sh agent-sandbox'
-        return
-      }
-
-      // The server script activates a lead, so the spec needs one.
-      const lead = rows.filter({ hasText: 'Lead' }).first()
-      if ((await lead.count()) === 0) {
-        unavailable =
-          'no agent-contact record has status lead on this stack — reseed agent-sandbox so the activate script has something to change'
-        return
-      }
-
-      await lead.click()
-      await page.waitForURL(/\/pages\/\d+\/records\/\d+/, { timeout: 30000 })
-      recordPath = new URL(page.url()).pathname
-
-      // The buttons appear once the client bundle is registered, after boot.
-      const wired = await page
-        .getByRole('button', { name: GREET })
-        .waitFor({ state: 'visible', timeout: 20000 })
-        .then(() => true)
-        .catch(() => false)
-
-      if (!wired) {
-        unavailable =
-          "the contact page's Automation block has no fixture script buttons — Corredor is off, or dev/fixtures/agent-sandbox predates the block"
-        return
-      }
-
-      // The editor is where the field values can be read back verbatim.
-      await page.goto(`${recordPath}?edit=1`)
-      await expect(recordInput(page, 'email')).toBeVisible({ timeout: 30000 })
-      contactName = await recordInput(page, 'name').inputValue()
-      originalEmail = await recordInput(page, 'email').inputValue()
-
-      if (!contactName || !originalEmail) {
-        unavailable = 'the contact this spec picked has no name or email to assert on'
-      }
-    } finally {
-      await context.close()
+  test.beforeAll(async ({ api, browser }) => {
+    const { set: namespaces } = await api.compose('namespaceList', { slug: SLUG })
+    const namespaceID = namespaces[0]?.namespaceID
+    const { set: modules } = namespaceID
+      ? await api.compose('moduleList', { namespaceID, handle: 'agent-contact' })
+      : { set: [] }
+    const moduleID = modules[0]?.moduleID
+    if (!moduleID) {
+      unavailable =
+        'the agent-sandbox namespace and its contacts are not on this stack — seed it with dev/agent/seed.sh agent-sandbox'
+      return
     }
+
+    // The server script activates a lead, so the spec needs one.
+    const { set: leads } = await api.compose('recordList', {
+      namespaceID,
+      moduleID,
+      query: "status = 'lead'",
+      limit: 1,
+    })
+    const { set: pages } = await api.compose('pageList', { namespaceID, moduleID })
+    if (!leads.length || !pages.length) {
+      unavailable =
+        'no agent-contact record has status lead on this stack — reseed agent-sandbox so the activate script has something to change'
+      return
+    }
+
+    const lead = leads[0]
+    const value = (name: string) => lead.values.find((v: any) => v.name === name)?.value || ''
+    contact = { namespaceID, moduleID, recordID: lead.recordID }
+    recordPath = `/compose/namespace/${SLUG}/pages/${pages[0].pageID}/records/${lead.recordID}`
+    contactName = value('name')
+    originalEmail = value('email')
+    if (!contactName || !originalEmail) {
+      unavailable = 'the contact this spec picked has no name or email to assert on'
+    }
+
+    const context = await browser.newContext({ baseURL: BASE_URL, storageState: STORAGE_STATE })
+    viewer = await context.newPage()
+    errors = watchForCrashes(viewer)
   })
 
-  test.afterAll(async ({ browser }) => {
+  test.afterAll(async ({ api }) => {
+    await viewer?.context().close()
     if (!recordPath || !originalEmail) return
 
-    const context = await browser.newContext({ baseURL: BASE_URL, storageState: STORAGE_STATE })
-    try {
-      const page = await context.newPage()
-      await page.goto(`${recordPath}?edit=1`)
-
-      const email = recordInput(page, 'email')
-      await expect(email).toBeVisible({ timeout: 30000 })
-      if ((await email.inputValue()) === originalEmail) return
-
-      await email.fill(originalEmail)
-      await page.getByRole('button', { name: 'Save', exact: true }).click()
-      await page.waitForURL(url => !url.searchParams.has('edit'), { timeout: 30000 })
-      await expect(recordField(page, 'email')).toContainText(originalEmail)
-    } finally {
-      await context.close()
-    }
+    const record = await api.compose('recordRead', contact)
+    const values = record.values as { name: string; value: string }[]
+    if (values.find(v => v.name === 'email')?.value === originalEmail) return
+    await api.compose('recordUpdate', {
+      ...contact,
+      updatedAt: record.updatedAt,
+      values: [...values.filter(v => v.name !== 'email'), { name: 'email', value: originalEmail }],
+    })
   })
 
-  test('the client script greets the contact and leaves the record viewer open', async ({
-    page,
-  }) => {
+  test('the client script greets the contact and leaves the record viewer open', async () => {
     test.skip(!!unavailable, unavailable)
-    const errors = watchForCrashes(page)
+    const page = viewer
+    const seen = errors.length
 
     // From the editor, so the script's `gotoRecordViewer` has somewhere to go.
     await page.goto(`${recordPath}?edit=1`)
+    // The buttons appear once the client bundle is registered, after boot.
     const greet = page.getByRole('button', { name: GREET })
-    await expect(greet).toBeVisible({ timeout: 30000 })
+    const wired = await greet
+      .waitFor({ state: 'visible', timeout: 30000 })
+      .then(() => true)
+      .catch(() => false)
+    if (!wired) {
+      unavailable =
+        "the contact page's Automation block has no fixture script buttons — Corredor is off, or dev/fixtures/agent-sandbox predates the block"
+    }
+    test.skip(!wired, unavailable)
     await greet.click()
 
     const toast = page.getByRole('alert')
@@ -179,14 +159,16 @@ test.describe.serial('corredor scripts on a compose record page', () => {
     // Same record, now on its viewer.
     await page.waitForURL(url => !url.searchParams.has('edit'), { timeout: 30000 })
     expect(new URL(page.url()).pathname).toBe(recordPath)
-    expect(errors).toEqual([])
+    expect(errors.slice(seen)).toEqual([])
   })
 
-  test('the server script activates the lead on the page without storing it', async ({ page }) => {
+  test('the server script activates the lead on the page without storing it', async () => {
     test.skip(!!unavailable, unavailable)
-    const errors = watchForCrashes(page)
+    const page = viewer
+    const seen = errors.length
 
-    await page.goto(recordPath)
+    const url = new URL(page.url(), BASE_URL)
+    if (url.pathname !== recordPath || url.searchParams.has('edit')) await page.goto(recordPath)
     const status = recordField(page, 'status')
     await expect(status).toContainText('Lead', { timeout: 30000 })
 
@@ -195,7 +177,7 @@ test.describe.serial('corredor scripts on a compose record page', () => {
     // The endpoint answers the record the script returned; the page adopts it.
     await expect(status).toContainText('Active')
     await expect(status).not.toContainText('Lead')
-    expect(errors).toEqual([])
+    expect(errors.slice(seen)).toEqual([])
 
     // And only the page: a manual trigger never writes the record.
     await page.reload()
@@ -204,7 +186,7 @@ test.describe.serial('corredor scripts on a compose record page', () => {
 
   test('the client script normalises the email the form submits', async ({ page }) => {
     test.skip(!!unavailable, unavailable)
-    const errors = watchForCrashes(page)
+    const crashes = watchForCrashes(page)
 
     await page.goto(`${recordPath}?edit=1`)
     const email = recordInput(page, 'email')
@@ -215,7 +197,7 @@ test.describe.serial('corredor scripts on a compose record page', () => {
     await page.waitForURL(url => !url.searchParams.has('edit'), { timeout: 30000 })
 
     await expect(recordField(page, 'email')).toContainText(STORED_EMAIL)
-    expect(errors).toEqual([])
+    expect(crashes).toEqual([])
 
     // Stored, not merely displayed: the script corrected the record that was sent.
     await page.reload()

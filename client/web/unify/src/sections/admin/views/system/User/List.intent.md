@@ -8,7 +8,7 @@ depends-on:
   - lib/vue
 touched-by: []
 tests:
-  - client/web/unify/e2e/sections/admin/users.spec.ts
+  - client/web/unify/e2e/sections/admin/user-password.spec.ts
 ---
 
 # User List view

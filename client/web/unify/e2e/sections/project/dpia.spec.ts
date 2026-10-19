@@ -1,4 +1,5 @@
-import { expect, test, type Browser, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { byTestId, expect, shot, signIn, SIGNED_OUT, test, type Api } from '../../fixtures'
 
 // Govern › DPIA (sections/project/components/dpia): a governance owner of a
 // project, who is no administrator, records a processing operation in the
@@ -11,9 +12,6 @@ import { expect, test, type Browser, type Page } from '@playwright/test'
 // here, through the API as the e2e administrator; the members sign in through
 // the login form.
 
-const BASE_URL = process.env.E2E_BASE_URL || 'http://localhost:5173'
-const STORAGE_STATE = 'e2e/.auth/state.json'
-const SHOT_DIR = process.env.SHOT_DIR || ''
 const STAMP = Date.now()
 const OWNER = `e2e-dpia-owner-${STAMP}@local.dev`
 const BUILDER = `e2e-dpia-builder-${STAMP}@local.dev`
@@ -22,110 +20,70 @@ const NAME = `Student interest matching ${STAMP}`
 const PURPOSE = 'Matches each student to courses from the interests they record.'
 const SUBJECTS = 'Students, including under-18s'
 
-const call = (page: Page, api: string, fn: string, args: Record<string, unknown> = {}) =>
-  page.evaluate(
-    ({ api, fn, args }) =>
-      (document.querySelector('#app') as any).__vue_app__.config.globalProperties[api][fn](args),
-    { api, fn, args },
-  )
-
-async function asAdmin<T>(browser: Browser, fn: (_page: Page) => Promise<T>): Promise<T> {
-  const context = await browser.newContext({ baseURL: BASE_URL, storageState: STORAGE_STATE })
-  try {
-    const page = await context.newPage()
-    await page.goto('/')
-    await page.waitForFunction(() => (document.querySelector('#app') as any)?.__vue_app__)
-    return await fn(page)
-  } finally {
-    await context.close()
-  }
-}
-
-const byTestId = (page: Page, id: string) => page.locator(`[data-test-id="${id}"]`)
-
-const shot = async (page: Page, name: string) => {
-  if (SHOT_DIR) await page.screenshot({ path: `${SHOT_DIR}/${name}.png`, fullPage: true })
-}
-
-async function signIn(page: Page, email: string) {
-  await page.goto('/')
-  await page.waitForURL(/\/auth\//)
-  await page.fill('input[name="email"]', email)
-  await page.fill('input[name="password"]', PASSWORD)
-  await page.click('button[type="submit"]')
-  await page.waitForURL(url => !url.pathname.includes('/auth/'))
-  await page.waitForFunction(() => (document.querySelector('#app') as any)?.__vue_app__)
-}
-
 test.describe.serial('a processing operation classified in Govern › DPIA', () => {
-  test.use({ storageState: { cookies: [], origins: [] } })
+  test.use({ storageState: SIGNED_OUT })
 
   let projectID = ''
   let moduleID = ''
   let agentID = ''
   const userIDs: string[] = []
 
-  const stored = (page: Page) =>
-    call(page, '$SystemAPI', 'projectDpiaRead', {
+  const stored = (api: Api, page: Page) =>
+    api.system('projectDpiaRead', {
       projectID,
       projectDpiaID: new URL(page.url()).searchParams.get('panel'),
     })
 
-  test.beforeAll(async ({ browser }) => {
-    await asAdmin(browser, async page => {
-      const project = await call(page, '$SystemAPI', 'projectCreate', {
-        handle: `e2e_dpia_${STAMP}`,
-        meta: { name: `e2e DPIA ${STAMP}` },
-      })
-      projectID = project.projectID
-
-      const module = await call(page, '$ComposeAPI', 'moduleCreate', {
-        namespaceID: project.config.namespaceID,
-        name: 'Student',
-        handle: 'student',
-        fields: [{ name: 'interests', kind: 'String' }],
-        meta: {},
-      })
-      moduleID = module.moduleID
-
-      const agent = await call(page, '$SystemAPI', 'agentCreate', {
-        projectID,
-        handle: `matcher_${STAMP}`,
-        meta: { short: 'Course matcher' },
-      })
-      agentID = agent.agentID
-
-      const groups = await call(page, '$SystemAPI', 'userGroupList', { limit: 1 })
-      for (const [email, role] of [
-        [OWNER, 'governance-owner'],
-        [BUILDER, 'builder'],
-      ]) {
-        const user = await call(page, '$SystemAPI', 'userCreate', {
-          email,
-          name: email.split('@')[0],
-          userGroupID: groups.set[0].userGroupID,
-        })
-        userIDs.push(user.userID)
-        await call(page, '$SystemAPI', 'userSetPassword', {
-          userID: user.userID,
-          password: PASSWORD,
-        })
-        await call(page, '$SystemAPI', 'projectAddMember', { projectID, userID: user.userID, role })
-      }
+  test.beforeAll(async ({ api }) => {
+    const project = await api.system('projectCreate', {
+      handle: `e2e_dpia_${STAMP}`,
+      meta: { name: `e2e DPIA ${STAMP}` },
     })
+    projectID = project.projectID
+
+    const module = await api.compose('moduleCreate', {
+      namespaceID: project.config.namespaceID,
+      name: 'Student',
+      handle: 'student',
+      fields: [{ name: 'interests', kind: 'String' }],
+      meta: {},
+    })
+    moduleID = module.moduleID
+
+    const agent = await api.system('agentCreate', {
+      projectID,
+      handle: `matcher_${STAMP}`,
+      meta: { short: 'Course matcher' },
+    })
+    agentID = agent.agentID
+
+    const groups = await api.system('userGroupList', { limit: 1 })
+    for (const [email, role] of [
+      [OWNER, 'governance-owner'],
+      [BUILDER, 'builder'],
+    ]) {
+      const user = await api.system('userCreate', {
+        email,
+        name: email.split('@')[0],
+        userGroupID: groups.set[0].userGroupID,
+      })
+      userIDs.push(user.userID)
+      await api.system('userSetPassword', {
+        userID: user.userID,
+        password: PASSWORD,
+      })
+      await api.system('projectAddMember', { projectID, userID: user.userID, role })
+    }
   })
 
-  test.afterAll(async ({ browser }) => {
-    await asAdmin(browser, async page => {
-      // Best-effort: an e2e- leftover is noise, not a failure.
-      if (projectID) await call(page, '$SystemAPI', 'projectDelete', { projectID }).catch(() => {})
-      for (const userID of userIDs)
-        await call(page, '$SystemAPI', 'userDelete', { userID }).catch(() => {})
-    }).catch(() => {})
+  test.afterAll(async ({ api }) => {
+    // Best-effort: an e2e- leftover is noise, not a failure.
+    if (projectID) await api.system('projectDelete', { projectID }).catch(() => {})
+    for (const userID of userIDs) await api.system('userDelete', { userID }).catch(() => {})
   })
 
-  test('a governance owner records a process and classifies it', async ({ page }) => {
-    await signIn(page, OWNER)
+  test('a governance owner records a process and classifies it', async ({ page, api }) => {
+    await signIn(page.context(), OWNER, PASSWORD)
     await page.goto(`/projects/${projectID}/govern/dpia`)
     await expect(byTestId(page, 'dpia-empty')).toContainText(
       'Create a process for each operation that handles personal data',
@@ -187,7 +145,7 @@ test.describe.serial('a processing operation classified in Govern › DPIA', () 
     await byTestId(page, 'dpia-tab-classification').click()
     await expect(byTestId(page, 'dpia-cls-crit-8')).toHaveAttribute('aria-pressed', 'true')
     await expect(byTestId(page, 'dpia-cls-result-label')).toHaveText('DPIA required')
-    const required = await stored(page)
+    const required = await stored(api, page)
     expect(required.result).toBe('required')
     expect(required.basis).toBe('e')
     expect(required.meta.classification.crit).toEqual(['3', '8'])
@@ -221,11 +179,11 @@ test.describe.serial('a processing operation classified in Govern › DPIA', () 
     await expect(byTestId(page, 'dpia-cls-duties')).toHaveCount(0)
     await byTestId(page, 'panel-save').click()
     await expect(byTestId(page, 'panel-save')).toBeDisabled()
-    expect((await stored(page)).result).toBe('out-of-scope')
+    expect((await stored(api, page)).result).toBe('out-of-scope')
   })
 
   test('a builder sees the process and cannot change it', async ({ page }) => {
-    await signIn(page, BUILDER)
+    await signIn(page.context(), BUILDER, PASSWORD)
     await page.goto(`/projects/${projectID}/govern/dpia`)
     const card = page.locator('[data-test-id^="dpia-card-"]').first()
     await expect(card).toContainText(NAME)

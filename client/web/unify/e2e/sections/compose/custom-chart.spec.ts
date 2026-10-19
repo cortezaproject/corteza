@@ -1,26 +1,13 @@
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from '../../fixtures'
 
 // A Custom chart from the chart type picker: a report over a module with one
 // dimension, the bar starter written against its columns, saved, reopened, and
 // drawn. Everything is created in a namespace of its own, removed in `afterAll`.
 
-const BASE_URL = process.env.E2E_BASE_URL || 'http://localhost:5173'
-const STORAGE_STATE = 'e2e/.auth/state.json'
 const STAMP = Date.now()
 const SLUG = `e2e_custom_chart_${STAMP}`
 const NAME = `e2e-custom-chart-${STAMP}`
-
-async function withApp<T>(page: Page, fn: (apis: any, arg: any) => Promise<T>, arg?: unknown) {
-  await page.waitForFunction(() => (document.querySelector('#app') as any)?.__vue_app__)
-  return page.evaluate(
-    async ({ src, arg }) => {
-      const apis = (document.querySelector('#app') as any).__vue_app__.config.globalProperties
-      // eslint-disable-next-line no-new-func
-      return new Function('apis', 'arg', `return (${src})(apis, arg)`)(apis, arg)
-    },
-    { src: fn.toString(), arg },
-  )
-}
 
 // The option editor's text, as CodeMirror holds it.
 function optionText(page: Page) {
@@ -30,65 +17,43 @@ function optionText(page: Page) {
 test.describe.serial('custom chart', () => {
   let namespaceID = ''
 
-  test.beforeAll(async ({ browser }) => {
-    const context = await browser.newContext({ baseURL: BASE_URL, storageState: STORAGE_STATE })
-    try {
-      const page = await context.newPage()
-      await page.goto('/')
-      namespaceID = await withApp(
-        page,
-        async ({ $ComposeAPI: compose }, { slug }) => {
-          const ns = await compose.namespaceCreate({ name: slug, slug, enabled: true, meta: {} })
-          const deal = await compose.moduleCreate({
-            namespaceID: ns.namespaceID,
-            name: 'Deal',
-            handle: 'e2e_deal',
-            meta: {},
-            fields: [
-              { name: 'stage', kind: 'String', label: 'Stage' },
-              { name: 'amount', kind: 'Number', label: 'Amount' },
-            ],
-          })
-          for (const [stage, amount] of [
-            ['won', '10'],
-            ['won', '5'],
-            ['lost', '3'],
-          ]) {
-            await compose.recordCreate({
-              namespaceID: ns.namespaceID,
-              moduleID: deal.moduleID,
-              values: [
-                { name: 'stage', value: stage },
-                { name: 'amount', value: amount },
-              ],
-            })
-          }
-          return ns.namespaceID
-        },
-        { slug: SLUG },
-      )
-    } finally {
-      await context.close()
+  test.beforeAll(async ({ api }) => {
+    const ns = await api.compose('namespaceCreate', {
+      name: SLUG,
+      slug: SLUG,
+      enabled: true,
+      meta: {},
+    })
+    const deal = await api.compose('moduleCreate', {
+      namespaceID: ns.namespaceID,
+      name: 'Deal',
+      handle: 'e2e_deal',
+      meta: {},
+      fields: [
+        { name: 'stage', kind: 'String', label: 'Stage' },
+        { name: 'amount', kind: 'Number', label: 'Amount' },
+      ],
+    })
+    for (const [stage, amount] of [
+      ['won', '10'],
+      ['won', '5'],
+      ['lost', '3'],
+    ]) {
+      await api.compose('recordCreate', {
+        namespaceID: ns.namespaceID,
+        moduleID: deal.moduleID,
+        values: [
+          { name: 'stage', value: stage },
+          { name: 'amount', value: amount },
+        ],
+      })
     }
+    namespaceID = ns.namespaceID
   })
 
-  test.afterAll(async ({ browser }) => {
-    const context = await browser.newContext({ baseURL: BASE_URL, storageState: STORAGE_STATE })
-    try {
-      const page = await context.newPage()
-      await page.goto('/')
-      await withApp(
-        page,
-        async ({ $ComposeAPI: compose }, id) => {
-          if (id) await compose.namespaceDelete({ namespaceID: id }).catch(() => {})
-        },
-        namespaceID,
-      )
-    } catch {
-      // Teardown is best effort; the namespace name carries the e2e- prefix.
-    } finally {
-      await context.close()
-    }
+  test.afterAll(async ({ api }) => {
+    // Teardown is best effort; the namespace name carries the e2e- prefix.
+    if (namespaceID) await api.compose('namespaceDelete', { namespaceID }).catch(() => {})
   })
 
   test('is created from the picker, saved with its option, and drawn on reopen', async ({

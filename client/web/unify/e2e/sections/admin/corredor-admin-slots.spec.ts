@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test, watchForCrashes, type Api } from '../../fixtures'
 
 // Contract under test:
 // - views/system/User/Editor.intent.md: `system:user` manual scripts render in
@@ -24,21 +25,29 @@ import { expect, test, type Page } from '@playwright/test'
 //
 // The gate is the script inventory, not any one slot: it says whether Corredor
 // is serving the admin bundle at all. Gating on a button instead would let a
-// slot that stopped rendering skip the file it is supposed to fail.
-
-const BASE_URL = process.env.E2E_BASE_URL || 'http://localhost:5173'
-const STORAGE_STATE = 'e2e/.auth/state.json'
+// slot that stopped rendering skip the file it is supposed to fail. A crashed
+// bundle still leaves the last frame on screen; the console is the only witness
+// (`watchForCrashes`).
 
 const DASHBOARD_SCRIPT = 'Dashboard hello (client)'
-// The inventory's own search box: what says the screen finished loading
-const SEARCH_PLACEHOLDER = 'Search scripts by label, name or description'
 
-/** A crashed bundle still leaves the last frame on screen; the console is the
- *  only witness. */
-function watchForCrashes(page: Page): string[] {
-  const errors: string[] = []
-  page.on('pageerror', e => errors.push(String(e)))
-  return errors
+/** Why the admin bundle cannot be asserted on, empty when it can: the inventory
+ *  the scripts screen shows, read through its API. */
+async function bundleGate(api: Api): Promise<string> {
+  const inventory = await api.system('automationList', {})
+  if (inventory?.enabled === false) {
+    return 'Corredor is off on this stack (CORREDOR_ENABLED) — bring the stack up with Corredor: dev/agent/worktree.sh up'
+  }
+  if (inventory?.connected === false) {
+    return 'the server cannot reach Corredor on this stack — check the Corredor gRPC address (CORREDOR_ADDR)'
+  }
+  // The inventory lists what the server loaded; a script listed here and
+  // missing from its slot is the defect these tests are for.
+  const set: { label?: string }[] = Array.isArray(inventory) ? inventory : inventory?.set || []
+  if (!set.some(script => script.label === DASHBOARD_SCRIPT)) {
+    return "the fixture extension's admin client scripts are not deployed on this stack — Corredor serves dev/fixtures/corredor when the stack comes up with dev/agent/worktree.sh up"
+  }
+  return ''
 }
 
 /** Navigates to an admin list and says whether it has anything to edit. */
@@ -72,41 +81,8 @@ async function clickWithoutFallout(page: Page, label: string, errors: string[]) 
 test.describe('corredor manual script slots in admin', () => {
   let bundleMissing = ''
 
-  test.beforeAll(async ({ browser }) => {
-    const context = await browser.newContext({ baseURL: BASE_URL, storageState: STORAGE_STATE })
-    try {
-      const page = await context.newPage()
-      await page.goto('/admin/automation/scripts')
-      await expect(page.getByPlaceholder(SEARCH_PLACEHOLDER)).toBeVisible({ timeout: 30000 })
-
-      if (await page.getByText(/Corredor is turned off on this server/).count()) {
-        bundleMissing =
-          'Corredor is off on this stack (CORREDOR_ENABLED) — bring the stack up with Corredor: dev/agent/worktree.sh up'
-        return
-      }
-
-      if (await page.getByText(/cannot reach it/).count()) {
-        bundleMissing =
-          'the server cannot reach Corredor on this stack — check the Corredor gRPC address (CORREDOR_ADDR)'
-        return
-      }
-
-      // The inventory lists what the server loaded; a script listed here and
-      // missing from its slot is the defect these tests are for.
-      const listed = await page
-        .getByText(DASHBOARD_SCRIPT)
-        .first()
-        .waitFor({ state: 'visible', timeout: 20000 })
-        .then(() => true)
-        .catch(() => false)
-
-      if (!listed) {
-        bundleMissing =
-          "the fixture extension's admin client scripts are not deployed on this stack — Corredor serves dev/fixtures/corredor when the stack comes up with dev/agent/worktree.sh up"
-      }
-    } finally {
-      await context.close()
-    }
+  test.beforeAll(async ({ api }) => {
+    bundleMissing = await bundleGate(api)
   })
 
   test('the admin dashboard renders its toolbar script', async ({ page }) => {

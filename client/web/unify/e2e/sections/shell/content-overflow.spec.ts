@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from '../../fixtures'
 
 // The shell fits the viewport, whatever a section puts inside it.
 //
@@ -15,8 +16,6 @@ import { expect, test } from '@playwright/test'
 // column reacts to is a min-content width larger than the space beside the
 // sidebar; a 15-column table is one way to produce one, an explicit width is
 // the same measurement without a fixture the suite is not allowed to seed.
-
-type Page = import('@playwright/test').Page
 
 const VIEWPORT = { width: 1280, height: 900 }
 
@@ -35,19 +34,26 @@ const docWidth = (page: Page) => page.evaluate(() => document.documentElement.sc
 
 // The drawer slides in and the content column's margin follows it, so both
 // edges are moving numbers for a few hundred ms after the route renders; a rect
-// read straight away measures the animation rather than the layout.
-const settled = async <T>(page: Page, read: () => Promise<T>): Promise<T> => {
-  let last = await read()
-  for (;;) {
-    await page.waitForTimeout(120)
-    const now = await read()
-    if (JSON.stringify(now) === JSON.stringify(last)) return now
-    last = now
-  }
+// read straight away measures the animation rather than the layout. Settled is
+// two reads in a row that agree.
+const settled = async <T>(read: () => Promise<T>): Promise<T> => {
+  let last = ''
+  await expect
+    .poll(
+      async () => {
+        const now = JSON.stringify(await read())
+        const same = now === last
+        last = now
+        return same
+      },
+      { intervals: [120], timeout: 10_000 },
+    )
+    .toBe(true)
+  return JSON.parse(last)
 }
 
 const edges = (page: Page) =>
-  settled(page, () =>
+  settled(() =>
     page.evaluate(() => {
       const sidebar = document.querySelector('[data-testid="app-sidebar"]')
       const column = document.querySelector('main')!.getBoundingClientRect()
@@ -68,13 +74,14 @@ const widen = (page: Page) =>
     document.querySelector('main')?.appendChild(probe)
   })
 
-test('wide content cannot push the shell past the viewport', async ({ page }) => {
+test('wide content cannot push the shell past the viewport, and the column still fills it', async ({
+  page,
+}) => {
   await page.setViewportSize(VIEWPORT)
 
-  // Expansion is a per-section localStorage preference, so the origin has to
-  // exist before it can be written; the second visit is the one under test.
-  await openShell(page, ROUTE)
-  await page.evaluate(
+  // Expansion is a per-section localStorage preference, written before the app
+  // boots so the first load is the one under test.
+  await page.addInitScript(
     section => localStorage.setItem('ui.sidebar.expanded', JSON.stringify({ [section]: true })),
     SECTION,
   )
@@ -93,23 +100,9 @@ test('wide content cannot push the shell past the viewport', async ({ page }) =>
     .getByTestId('app-topbar')
     .evaluate(el => Math.round(el.getBoundingClientRect().right))
   expect(topbarRight).toBeLessThanOrEqual(VIEWPORT.width)
-})
 
-test('the content column still fills the space beside the sidebar', async ({ page }) => {
   // The floor that stops the overflow must not become a column that under-fills:
   // sidebar and content together account for the whole viewport.
-  await page.setViewportSize(VIEWPORT)
-
-  await openShell(page, ROUTE)
-  await page.evaluate(
-    section => localStorage.setItem('ui.sidebar.expanded', JSON.stringify({ [section]: true })),
-    SECTION,
-  )
-  await openShell(page, ROUTE)
-  await expect(page.getByTestId('app-sidebar')).toBeVisible({ timeout: 30_000 })
-
-  await widen(page)
-
   // <main> is the column's own box — the topbar carries padding, so its rect
   // answers a different question by a few pixels.
   const { sidebarWidth, columnLeft, columnRight } = await edges(page)

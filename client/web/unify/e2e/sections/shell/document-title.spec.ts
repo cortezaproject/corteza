@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from '../../fixtures'
 
 // The browser tab names where you are: the shell mirrors whatever heading the
 // active view teleports into #topbar-title into document.title
@@ -10,11 +11,9 @@ import { expect, test } from '@playwright/test'
 
 const BASE_TITLE = 'Human'
 
-type Page = import('@playwright/test').Page
-
-// Every test here navigates two or three times, and a fresh context pays for an
-// oauth roundtrip on the first one; the default per-test budget runs out mid-run.
-test.describe.configure({ timeout: 90_000 })
+// One context walks every route, a full page load each; the default per-test
+// budget runs out mid-run.
+test.describe.configure({ timeout: 180_000 })
 
 // The shell landmark, not `header`: vite compiles a route the first time it is
 // asked for, so the default expect timeout calls a cold route a broken one.
@@ -39,11 +38,12 @@ const tabHeading = async (page: Page) => (await page.title()).replace(UNREAD_PRE
 const headingArrives = (page: Page) =>
   expect.poll(() => heading(page), { timeout: 20_000 }).not.toBe('')
 
-// Routes whose heading is plain text with nothing beside it.
+// Routes whose heading is plain text with nothing beside it. The first two are
+// also the navigation that must leave nothing stale behind.
 const MIRRORED = [
   '/admin/system/users',
-  '/admin/system/roles',
   '/taq',
+  '/admin/system/roles',
   '/compose/namespaces',
   '/workflow/list',
   '/agentic',
@@ -51,33 +51,33 @@ const MIRRORED = [
   '/projects',
 ]
 
-for (const path of MIRRORED) {
-  test(`tab title is the topbar heading at ${path}`, async ({ page }) => {
-    await openShell(page, path)
-    await headingArrives(page)
+test('the tab title is the topbar heading, follows navigation, and falls back to the app name', async ({
+  page,
+}) => {
+  const seen: string[] = []
 
-    expect(await tabHeading(page)).toBe(await heading(page))
+  for (const path of MIRRORED) {
+    await test.step(`tab title is the topbar heading at ${path}`, async () => {
+      await openShell(page, path)
+      await headingArrives(page)
+
+      const title = await tabHeading(page)
+      expect(title, `tab title at ${path}`).toBe(await heading(page))
+      seen.push(title)
+    })
+  }
+
+  await test.step('the title follows navigation, leaving nothing stale behind', async () => {
+    const [first, second] = seen
+    expect(second, `tab title at ${MIRRORED[1]} after ${MIRRORED[0]}`).not.toBe(first)
   })
-}
 
-test('a route that states no heading keeps the app name', async ({ page }) => {
-  await openShell(page, '/')
+  await test.step('a route that states no heading keeps the app name', async () => {
+    await openShell(page, '/')
 
-  expect(await heading(page)).toBe('')
-  await expect.poll(() => tabHeading(page)).toBe(BASE_TITLE)
-})
-
-test('the title follows navigation, leaving nothing stale behind', async ({ page }) => {
-  await openShell(page, '/admin/system/users')
-  await headingArrives(page)
-  const first = await tabHeading(page)
-
-  await openShell(page, '/taq')
-  await headingArrives(page)
-  const second = await tabHeading(page)
-
-  expect(second).not.toBe(first)
-  expect(second).toBe(await heading(page))
+    expect(await heading(page)).toBe('')
+    await expect.poll(() => tabHeading(page)).toBe(BASE_TITLE)
+  })
 })
 
 test('the project dashboard tab title is the project name and its version', async ({ page }) => {

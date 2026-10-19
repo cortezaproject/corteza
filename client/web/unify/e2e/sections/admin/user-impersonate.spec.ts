@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from '../../fixtures'
 
 // Contract under test: sections/admin/views/system/User/Editor.intent.md
 // (Impersonate opens a new tab acting as the user, under a banner, and ending
@@ -6,56 +7,34 @@ import { expect, test, type Page } from '@playwright/test'
 //
 // The target user is made through the API and deleted again in `afterAll`.
 
-const BASE_URL = process.env.E2E_BASE_URL || 'http://localhost:5173'
-const STORAGE_STATE = 'e2e/.auth/state.json'
 const STAMP = Date.now()
 const NAME = `e2e-impersonate-${STAMP}`
 
-async function settled(page: Page) {
+// A fresh load of the user list that gets as far as its rows: the session
+// survived.
+async function stillSignedIn(page: Page) {
   await page.goto('/admin/system/users')
   await expect(page.locator('tbody tr').first()).toBeVisible({ timeout: 30000 })
-}
-
-async function api(page: Page, fn: string, args: Record<string, unknown>) {
-  return page.evaluate(
-    ({ fn, args }) =>
-      (document.querySelector('#app') as any).__vue_app__.config.globalProperties.$SystemAPI[fn](
-        args,
-      ),
-    { fn, args },
-  )
 }
 
 test.describe.serial('impersonating a user', () => {
   let userID = ''
 
-  test.beforeAll(async ({ browser }) => {
-    const context = await browser.newContext({ baseURL: BASE_URL, storageState: STORAGE_STATE })
-    try {
-      const page = await context.newPage()
-      await settled(page)
-      const created = await api(page, 'userCreate', {
-        email: `${NAME}@local.dev`,
-        name: NAME,
-        userGroupID: '0',
-      })
-      userID = created.userID
-    } finally {
-      await context.close()
-    }
+  test.beforeAll(async ({ api }) => {
+    const created = await api.system('userCreate', {
+      email: `${NAME}@local.dev`,
+      name: NAME,
+      userGroupID: '0',
+    })
+    userID = created.userID
   })
 
-  test.afterAll(async ({ browser }) => {
+  test.afterAll(async ({ api }) => {
     if (!userID) return
-    const context = await browser.newContext({ baseURL: BASE_URL, storageState: STORAGE_STATE })
     try {
-      const page = await context.newPage()
-      await settled(page)
-      await api(page, 'userDelete', { userID })
+      await api.system('userDelete', { userID })
     } catch {
       // Teardown is best-effort: an e2e- user left behind is noise, not a failure.
-    } finally {
-      await context.close()
     }
   })
 
@@ -101,6 +80,6 @@ test.describe.serial('impersonating a user', () => {
     expect(end.status()).toBe(200)
 
     // the admin is still signed in
-    await settled(page)
+    await stillSignedIn(page)
   })
 })

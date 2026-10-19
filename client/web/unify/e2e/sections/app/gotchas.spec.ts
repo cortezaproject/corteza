@@ -1,16 +1,15 @@
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { appFrame, BASE_URL, byTestId, expect, STORAGE_STATE, test } from '../../fixtures'
 import { BRIDGE_SCRIPT } from '../../../src/sections/app/bridge'
 
 // Contract under test: sections/app/app.intent.md, Bridge and Sandbox. One
 // test per gotcha a custom app meets — each is something the store or the
 // sandbox does that an app author would otherwise find out in production.
 //
-// The probes run against a namespace this spec creates through the webapp's
-// own API clients (custom apps have no editor to drive), with an `e2e_` slug,
-// removed again in `afterAll`.
+// The probes run against a namespace this spec creates through the e2e
+// administrator's API (custom apps have no editor to drive), with an `e2e_`
+// slug, removed again in `afterAll`.
 
-const BASE_URL = process.env.E2E_BASE_URL || 'http://localhost:5173'
-const STORAGE_STATE = 'e2e/.auth/state.json'
 const STAMP = Date.now()
 const SLUG = `e2e_custom_apps_${STAMP}`
 const NAME = `e2e-custom-apps-${STAMP}`
@@ -18,14 +17,6 @@ const NAME = `e2e-custom-apps-${STAMP}`
 // Everything a probe app finds out, printed as JSON into #out.
 const PROBE = `
 <pre id="out"></pre>
-<script>
-window.SAMPLE = {
-  'records.list': () => Promise.resolve({
-    records: [{ recordID: 's1', values: { name: 'sample row', flag: false } }],
-    refs: {}, nextPageCursor: null
-  })
-}
-</script>
 <script>__BRIDGE__</script>
 <script>
 (async () => {
@@ -44,10 +35,6 @@ window.SAMPLE = {
 })()
 </script>`
 
-// Every way a page can try to load another document.
-// Every way a page can try to load another document. The links that leave are
-// built at run time: storing them is refused, which is the point of the guard,
-// while what they do once rendered is the point of these tests.
 // Every way a page can try to load another document. The addresses are put
 // together at run time: storing them is refused, which is the guard's job,
 // while what they do once rendered is what these tests are about.
@@ -136,179 +123,154 @@ type Probe = {
   storage: string
 }
 
-function appFrame(page: Page) {
-  return page
-    .frameLocator('iframe[srcdoc]')
-    .first()
-    .frameLocator('iframe[sandbox^="allow-scripts"]')
-    .first()
-}
-
-async function runProbe(page: Page, applicationID: string): Promise<Probe> {
-  await page.goto(`/app/${applicationID}`)
-  const out = appFrame(page).locator('#out')
-  await expect(out).not.toBeEmpty({ timeout: 20000 })
-  return JSON.parse(await out.innerText())
-}
-
 const byName = (probe: Probe, name: string) =>
   probe.list.ok!.records.find(r => r.values.name === name)
-
-let linksApp = ''
 
 test.describe.serial('custom app gotchas', () => {
   let namespaceID = ''
   const apps: Record<string, string> = {}
+  // One signed-in page the probes and the links app run on: a probe's output
+  // is read once and every test asserts on it, and a test on the links app
+  // loads it only when the page is not showing it already.
+  let viewer: Page
+  const probes: Record<string, Probe & { themes: unknown; dialogs: number }> = {}
 
-  test.beforeAll(async ({ browser }) => {
-    const context = await browser.newContext({ baseURL: BASE_URL, storageState: STORAGE_STATE })
-    try {
-      const page = await context.newPage()
-      await page.goto('/')
-      await page.waitForFunction(() => (document.querySelector('#app') as any)?.__vue_app__)
+  async function open(path: string) {
+    if (new URL(viewer.url(), BASE_URL).pathname !== path) await viewer.goto(path)
+    return appFrame(viewer)
+  }
 
-      const made = await page.evaluate(
-        async ({ slug, name, sources, writable }) => {
-          const app = (document.querySelector('#app') as any).__vue_app__
-          const { $ComposeAPI: compose, $SystemAPI: system } = app.config.globalProperties
+  async function probeOf(version: string) {
+    if (probes[version]) return probes[version]
+    await viewer.goto(`/app/${apps[version]}`)
+    const out = appFrame(viewer).locator('#out')
+    await expect(out).not.toBeEmpty({ timeout: 20000 })
+    const probe: Probe = JSON.parse(await out.innerText())
+    const dialogs = await viewer.getByRole('alertdialog').count()
+    // The instance's saved palettes, as the settings on this page hold them.
+    const themes = await viewer.evaluate(
+      () =>
+        (document.querySelector('#app') as any).__vue_app__.config.globalProperties.$Settings.get(
+          'ui.studio.themes',
+        ) || [],
+    )
+    probes[version] = { ...probe, themes, dialogs }
+    return probes[version]
+  }
 
-          const ns = await compose.namespaceCreate({ name, slug, enabled: true, meta: {} })
-          const namespaceID = ns.namespaceID
+  test.beforeAll(async ({ api, browser }) => {
+    const ns = await api.compose('namespaceCreate', {
+      name: NAME,
+      slug: SLUG,
+      enabled: true,
+      meta: {},
+    })
+    namespaceID = ns.namespaceID
 
-          const companies = await compose.moduleCreate({
-            namespaceID,
-            name: `${name} companies`,
-            handle: 'e2e_companies',
-            meta: {},
-            fields: [{ name: 'name', kind: 'String', label: 'Name' }],
-          })
-          const probes = await compose.moduleCreate({
-            namespaceID,
-            name: `${name} probes`,
-            handle: 'e2e_probes',
-            meta: {},
-            fields: [
-              { name: 'name', kind: 'String', label: 'Name' },
-              { name: 'flag', kind: 'Bool', label: 'Flag' },
-              { name: 'amount', kind: 'Number', label: 'Amount', options: { precision: 2 } },
-              { name: 'tags', kind: 'String', label: 'Tags', isMulti: true },
-              {
-                name: 'stage',
-                kind: 'Select',
-                label: 'Stage',
-                options: { options: [{ value: 'won', text: 'Closed won' }] },
-              },
-              {
-                name: 'company',
-                kind: 'Record',
-                label: 'Company',
-                options: { moduleID: companies.moduleID, labelField: 'name' },
-              },
-            ],
-          })
-
-          const acme = await compose.recordCreate({
-            namespaceID,
-            moduleID: companies.moduleID,
-            values: [{ name: 'name', value: 'Acme' }],
-          })
-          await compose.recordCreate({
-            namespaceID,
-            moduleID: probes.moduleID,
-            values: [
-              { name: 'name', value: 'on' },
-              { name: 'flag', value: '1' },
-              { name: 'amount', value: '12.50' },
-              { name: 'tags', value: 'a' },
-              { name: 'tags', value: 'b' },
-              { name: 'company', value: acme.recordID },
-            ],
-          })
-          await compose.recordCreate({
-            namespaceID,
-            moduleID: probes.moduleID,
-            values: [{ name: 'name', value: 'off' }],
-          })
-
-          const apps: Record<string, string> = {}
-          for (const [version, source] of Object.entries(sources)) {
-            const created = await system.applicationCreate({
-              name: `${name}-${version}`,
-              enabled: true,
-              unify: { name: `${name}-${version}`, listed: false, url: '', kind: 'custom' },
-            })
-            await system.applicationSourceSet({
-              applicationID: created.applicationID,
-              source,
-              namespace: slug,
-              // Only the writing app may read the second module; the others
-              // need one they cannot touch.
-              modules: version === 'writes' ? ['e2e_probes', 'e2e_companies'] : ['e2e_probes'],
-              writes: version === 'writes' || version === 'form' ? writable : [],
-            })
-            apps[version] = created.applicationID
-          }
-
-          return { namespaceID, apps }
+    const companies = await api.compose('moduleCreate', {
+      namespaceID,
+      name: `${NAME} companies`,
+      handle: 'e2e_companies',
+      meta: {},
+      fields: [{ name: 'name', kind: 'String', label: 'Name' }],
+    })
+    const probesModule = await api.compose('moduleCreate', {
+      namespaceID,
+      name: `${NAME} probes`,
+      handle: 'e2e_probes',
+      meta: {},
+      fields: [
+        { name: 'name', kind: 'String', label: 'Name' },
+        { name: 'flag', kind: 'Bool', label: 'Flag' },
+        { name: 'amount', kind: 'Number', label: 'Amount', options: { precision: 2 } },
+        { name: 'tags', kind: 'String', label: 'Tags', isMulti: true },
+        {
+          name: 'stage',
+          kind: 'Select',
+          label: 'Stage',
+          options: { options: [{ value: 'won', text: 'Closed won' }] },
         },
         {
-          slug: SLUG,
-          name: NAME,
-          sources: {
-            v1: probeSource(1),
-            v2: probeSource(2),
-            links: LINKS.replace('__BRIDGE__', BRIDGE_SCRIPT),
-            writes: WRITES.replace('__BRIDGE__', BRIDGE_SCRIPT),
-            throws: THROWS.replace('__BRIDGE__', BRIDGE_SCRIPT),
-            form: FORM.replace('__BRIDGE__', BRIDGE_SCRIPT),
-          },
-          writable: ['e2e_probes'],
+          name: 'company',
+          kind: 'Record',
+          label: 'Company',
+          options: { moduleID: companies.moduleID, labelField: 'name' },
         },
-      )
+      ],
+    })
 
-      namespaceID = made.namespaceID
-      Object.assign(apps, made.apps)
-      linksApp = made.apps.links
-    } finally {
-      await context.close()
+    const acme = await api.compose('recordCreate', {
+      namespaceID,
+      moduleID: companies.moduleID,
+      values: [{ name: 'name', value: 'Acme' }],
+    })
+    await api.compose('recordCreate', {
+      namespaceID,
+      moduleID: probesModule.moduleID,
+      values: [
+        { name: 'name', value: 'on' },
+        { name: 'flag', value: '1' },
+        { name: 'amount', value: '12.50' },
+        { name: 'tags', value: 'a' },
+        { name: 'tags', value: 'b' },
+        { name: 'company', value: acme.recordID },
+      ],
+    })
+    await api.compose('recordCreate', {
+      namespaceID,
+      moduleID: probesModule.moduleID,
+      values: [{ name: 'name', value: 'off' }],
+    })
+
+    const sources = {
+      v1: probeSource(1),
+      v2: probeSource(2),
+      links: LINKS.replace('__BRIDGE__', BRIDGE_SCRIPT),
+      writes: WRITES.replace('__BRIDGE__', BRIDGE_SCRIPT),
+      throws: THROWS.replace('__BRIDGE__', BRIDGE_SCRIPT),
+      form: FORM.replace('__BRIDGE__', BRIDGE_SCRIPT),
     }
-  })
+    for (const [version, source] of Object.entries(sources)) {
+      const created = await api.system('applicationCreate', {
+        name: `${NAME}-${version}`,
+        enabled: true,
+        unify: { name: `${NAME}-${version}`, listed: false, url: '', kind: 'custom' },
+      })
+      await api.system('applicationSourceSet', {
+        applicationID: created.applicationID,
+        source,
+        namespace: SLUG,
+        // Only the writing app may read the second module; the others
+        // need one they cannot touch.
+        modules: version === 'writes' ? ['e2e_probes', 'e2e_companies'] : ['e2e_probes'],
+        writes: version === 'writes' || version === 'form' ? ['e2e_probes'] : [],
+      })
+      apps[version] = created.applicationID
+    }
 
-  test.afterAll(async ({ browser }) => {
     const context = await browser.newContext({ baseURL: BASE_URL, storageState: STORAGE_STATE })
-    try {
-      const page = await context.newPage()
-      await page.goto('/')
-      await page.waitForFunction(() => (document.querySelector('#app') as any)?.__vue_app__)
-      await page.evaluate(
-        async ({ namespaceID, apps }) => {
-          const { $ComposeAPI: compose, $SystemAPI: system } = (
-            document.querySelector('#app') as any
-          ).__vue_app__.config.globalProperties
-          for (const applicationID of Object.values(apps)) {
-            await system.applicationDelete({ applicationID }).catch(() => {})
-          }
-          if (namespaceID) await compose.namespaceDelete({ namespaceID }).catch(() => {})
-        },
-        { namespaceID, apps },
-      )
-    } catch {
-      // Teardown is best-effort: an e2e_ namespace left behind is noise, not a failure.
-    } finally {
-      await context.close()
-    }
+    viewer = await context.newPage()
   })
 
-  test('contract 2 types a Bool and a Number, and a false Bool is present', async ({ page }) => {
-    const probe = await runProbe(page, apps.v2)
+  test.afterAll(async ({ api }) => {
+    await viewer?.context().close()
+    // Teardown is best-effort: an e2e_ namespace left behind is noise, not a failure.
+    for (const applicationID of Object.values(apps)) {
+      await api.system('applicationDelete', { applicationID }).catch(() => {})
+    }
+    if (namespaceID) await api.compose('namespaceDelete', { namespaceID }).catch(() => {})
+  })
+
+  test('contract 2 types a Bool and a Number, and a false Bool is present', async () => {
+    const probe = await probeOf('v2')
     expect(probe.live).toBe(true)
     expect(byName(probe, 'on').values).toMatchObject({ flag: true, amount: 12.5, tags: ['a', 'b'] })
     // The store keeps a false Bool as nothing at all.
     expect(byName(probe, 'off').values).toEqual({ name: 'off', flag: false })
   })
 
-  test('contract 1 keeps the strings it was written against', async ({ page }) => {
-    const probe = await runProbe(page, apps.v1)
+  test('contract 1 keeps the strings it was written against', async () => {
+    const probe = await probeOf('v1')
     // The store writes a number back in its own form: 12.50 comes out as "12.5".
     expect(byName(probe, 'on').values).toMatchObject({
       flag: '1',
@@ -318,9 +280,9 @@ test.describe.serial('custom app gotchas', () => {
     expect(byName(probe, 'off').values).toEqual({ name: 'off' })
   })
 
-  test('a reference arrives labelled, in every contract', async ({ page }) => {
+  test('a reference arrives labelled, in every contract', async () => {
     for (const version of ['v1', 'v2']) {
-      const probe = await runProbe(page, apps[version])
+      const probe = await probeOf(version)
       const on = byName(probe, 'on')
       expect(probe.list.ok!.refs[on.values.company]).toBe('Acme')
       expect(probe.list.ok!.refs[on.ownedBy]).toBeTruthy()
@@ -330,8 +292,8 @@ test.describe.serial('custom app gotchas', () => {
   // A page labels a Select from the options the module holds. Read through the
   // API those options say `text`, so an option that arrives under `label`
   // alone renders as nothing at all.
-  test('a Select option carries its wording under the name the module uses', async ({ page }) => {
-    const probe = await runProbe(page, apps.v2)
+  test('a Select option carries its wording under the name the module uses', async () => {
+    const probe = await probeOf('v2')
     const probes = probe.modules.ok!.find((m: { handle: string }) => m.handle === 'e2e_probes')
     const stage = probes.fields.find((f: { name: string }) => f.name === 'stage')
     expect(stage.options).toEqual([{ value: 'won', text: 'Closed won', label: 'Closed won' }])
@@ -342,7 +304,7 @@ test.describe.serial('custom app gotchas', () => {
   test('an app that throws says so to the viewer', async ({ page }) => {
     test.skip(!apps.throws, 'the throwing app was not created')
     await page.goto(`/app/${apps.throws}`)
-    const said = page.locator('[data-test-id="custom-app-failure"]')
+    const said = byTestId(page, 'custom-app-failure')
     await expect(said).toBeVisible({ timeout: 20000 })
     await expect(said).toContainText('is not a function')
   })
@@ -350,25 +312,21 @@ test.describe.serial('custom app gotchas', () => {
   // A page is told to read the palette through the API and ask for it again at
   // run time. The two have to be the same palette, or the page keeps whatever
   // hex values its author copied in and never follows the instance.
-  test('the theme arrives under the names the API uses', async ({ page }) => {
-    const probe = await runProbe(page, apps.v2)
+  test('the theme arrives under the names the API uses', async () => {
+    const probe = await probeOf('v2')
     const { dark, colors } = probe.theme.ok!
 
     // The instance's saved palette for the mode the app runs in, as the
     // settings hold it: every colour in it reaches the app under its own name.
-    const saved: Record<string, string> = await page.evaluate(
-      mode => {
-        const app = (document.querySelector('#app') as any).__vue_app__
-        const themes = app.config.globalProperties.$Settings.get('ui.studio.themes') || []
-        const entry = (Array.isArray(themes) ? themes : []).find((t: any) => t.id === mode)
-        try {
-          return entry?.values ? JSON.parse(entry.values) : {}
-        } catch {
-          return {}
-        }
-      },
-      dark ? 'dark' : 'light',
+    const entry = (Array.isArray(probe.themes) ? probe.themes : []).find(
+      (t: any) => t.id === (dark ? 'dark' : 'light'),
     )
+    let saved: Record<string, string> = {}
+    try {
+      saved = entry?.values ? JSON.parse(entry.values) : {}
+    } catch {
+      saved = {}
+    }
 
     const hex = (v: string) => (v.startsWith('#') ? v : `#${v}`).toLowerCase()
     for (const [name, value] of Object.entries(saved)) {
@@ -380,73 +338,71 @@ test.describe.serial('custom app gotchas', () => {
     }
   })
 
-  test('a module the app did not declare is refused by name', async ({ page }) => {
-    const probe = await runProbe(page, apps.v2)
+  test('a module the app did not declare is refused by name', async () => {
+    const probe = await probeOf('v2')
     expect(probe.undeclared.error).toBe('module "e2e_companies" is not declared for this app')
   })
 
   // An app changes records only where it was deployed to; a page that declared
   // none is refused before the viewer is asked anything.
-  test('an app that declared no writable module changes nothing', async ({ page }) => {
-    const probe = await runProbe(page, apps.v2)
+  test('an app that declared no writable module changes nothing', async () => {
+    const probe = await probeOf('v2')
     expect(probe.create.error).toBe(
       'module "e2e_probes" is not declared as one this app may change',
     )
-    expect(page.getByRole('alertdialog')).toHaveCount(0)
+    expect(probe.dialogs).toBe(0)
   })
 
-  test('the page reaches neither the network nor storage', async ({ page }) => {
-    const probe = await runProbe(page, apps.v2)
+  test('the page reaches neither the network nor storage', async () => {
+    const probe = await probeOf('v2')
     expect(probe.fetch.ok).toBeUndefined()
     expect(probe.fetch.error).toBeTruthy()
     expect(probe.storage).toBe('SecurityError')
   })
 
-  test('outside Human the page falls back to its own sample data', async ({ page }) => {
-    await page.setContent(probeSource(2))
-    const out = page.locator('#out')
-    await expect(out).not.toBeEmpty({ timeout: 5000 })
-    const probe: Probe = JSON.parse(await out.innerText())
-    expect(probe.live).toBe(false)
-    expect(probe.list.ok!.records[0].values.name).toBe('sample row')
-  })
-
-  test('an in-page anchor scrolls, and the app keeps running', async ({ page }) => {
-    test.skip(!linksApp, 'the links app was not created')
-    await page.goto(`/app/${linksApp}`)
-    const app = appFrame(page)
+  test('an in-page anchor scrolls, and the app keeps running', async () => {
+    test.skip(!apps.links, 'the links app was not created')
+    const app = await open(`/app/${apps.links}`)
     await app.locator('#anchor').click()
     await expect
       .poll(() => app.locator('body').evaluate(() => Math.round(scrollY)))
       .toBeGreaterThan(1000)
-    await expect(page.locator('iframe[srcdoc]')).toHaveCount(1)
+    await expect(viewer.locator('iframe[srcdoc]')).toHaveCount(1)
   })
 
-  // Four ways out of the page, each wanting its own load of the app: the
-  // default per-test budget is not enough for that on a busy machine, and the
-  // run before this one timed out on the fourth.
-  test('a link or form that leaves the page does nothing, and the app keeps running', async ({
-    page,
-  }) => {
-    test.setTimeout(120000)
-    test.skip(!linksApp, 'the links app was not created')
+  // Each way out gets a second to take effect: what is checked is that nothing
+  // happens, which no element on the page announces.
+  test('a link or form that leaves the page does nothing, and the app keeps running', async () => {
+    test.skip(!apps.links, 'the links app was not created')
+    const app = await open(`/app/${apps.links}`)
     for (const id of ['site', 'mail', 'handled', 'submit']) {
-      await page.goto(`/app/${linksApp}`)
-      const app = appFrame(page)
       await app.locator(`#${id}`).click()
-      await page.waitForTimeout(1000)
-      await expect(page.locator('iframe[srcdoc]'), id).toHaveCount(1)
+      await viewer.waitForTimeout(1000)
+      await expect(viewer.locator('iframe[srcdoc]'), id).toHaveCount(1)
       if (id === 'handled') await expect(app.locator('#log')).toHaveText('handled')
     }
   })
 
-  test('a page that navigates itself by script is stopped', async ({ page }) => {
-    test.skip(!linksApp, 'the links app was not created')
-    await page.goto(`/app/${linksApp}`)
-    await appFrame(page).locator('#scripted').click()
-    await expect(page.locator('iframe[srcdoc]')).toHaveCount(0)
+  // The sandbox saves no file of its own; Human does it for the app.
+  test('an app hands the viewer a file', async () => {
+    test.skip(!apps.links, 'the links app was not created')
+    const app = await open(`/app/${apps.links}`)
+    await app.locator('#download').waitFor({ timeout: 20000 })
+
+    const [download] = await Promise.all([
+      viewer.waitForEvent('download', { timeout: 20000 }),
+      app.locator('#download').click(),
+    ])
+    expect(download.suggestedFilename()).toBe('probe.csv')
+  })
+
+  test('a page that navigates itself by script is stopped', async () => {
+    test.skip(!apps.links, 'the links app was not created')
+    await viewer.goto(`/app/${apps.links}`)
+    await appFrame(viewer).locator('#scripted').click()
+    await expect(viewer.locator('iframe[srcdoc]')).toHaveCount(0)
     await expect(
-      page.getByText('This app tried to leave the sandbox and was stopped.'),
+      viewer.getByText('This app tried to leave the sandbox and was stopped.'),
     ).toBeVisible()
   })
 
@@ -493,19 +449,5 @@ test.describe.serial('custom app gotchas', () => {
     const out = appFrame(page).locator('#out')
     await expect(out).not.toBeEmpty({ timeout: 20000 })
     expect(JSON.parse(await out.innerText()).ok).toBeTruthy()
-  })
-
-  // The sandbox saves no file of its own; Human does it for the app.
-  test('an app hands the viewer a file', async ({ page }) => {
-    test.skip(!linksApp, 'the links app was not created')
-    await page.goto(`/app/${linksApp}`)
-    const app = appFrame(page)
-    await app.locator('#download').waitFor({ timeout: 20000 })
-
-    const [download] = await Promise.all([
-      page.waitForEvent('download', { timeout: 20000 }),
-      app.locator('#download').click(),
-    ])
-    expect(download.suggestedFilename()).toBe('probe.csv')
   })
 })

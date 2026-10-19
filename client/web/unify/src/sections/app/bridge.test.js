@@ -214,6 +214,30 @@ describe('in-page bridge', () => {
     expect(first).toBeTypeOf('object')
     expect(sandbox.human).toBe(first)
   })
+
+  it('outside Human, answers from the sample data the page provides', async () => {
+    // No port ever arrives: the handshake goes unanswered and its timer runs out.
+    const sandbox = {
+      setTimeout: fn => fn(),
+      clearTimeout: () => {},
+      addEventListener: () => {},
+      parent: { postMessage: () => {} },
+    }
+    sandbox.window = sandbox
+    sandbox.SAMPLE = {
+      'records.list': () =>
+        Promise.resolve({ records: [{ recordID: 's1', values: { name: 'sample row' } }] }),
+    }
+    createContext(sandbox)
+    runInContext(BRIDGE_SCRIPT, sandbox)
+
+    expect(await sandbox.human.ready).toBe(false)
+    const list = await sandbox.human.records.list({ module: 'e2e_probes' })
+    expect(list.records[0].values.name).toBe('sample row')
+    await expect(sandbox.human.records.read({ module: 'e2e_probes' })).rejects.toThrow(
+      'not connected',
+    )
+  })
 })
 
 describe('theme in the page', () => {

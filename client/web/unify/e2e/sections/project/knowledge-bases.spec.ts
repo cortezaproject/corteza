@@ -1,4 +1,5 @@
-import { expect, test, type Browser, type Page } from '@playwright/test'
+import { appReady, byTestId, expect, shot, signIn, SIGNED_OUT, test } from '../../fixtures'
+import { addOwnerAndBuilder, removeProject } from './_members'
 
 // Govern › Knowledge Bases (sections/project/components/knowledgeBases): a
 // governance owner of a project, who is no administrator, records a knowledge
@@ -13,133 +14,76 @@ import { expect, test, type Browser, type Page } from '@playwright/test'
 // made and removed here, through the API as the e2e administrator; the
 // members sign in through the login form.
 
-const BASE_URL = process.env.E2E_BASE_URL || 'http://localhost:5173'
-const STORAGE_STATE = 'e2e/.auth/state.json'
-const SHOT_DIR = process.env.SHOT_DIR || ''
 const STAMP = Date.now()
 const OWNER = `e2e-kb-owner-${STAMP}@local.dev`
 const BUILDER = `e2e-kb-builder-${STAMP}@local.dev`
 const PASSWORD = `Members-${STAMP}!a1`
 const NAME = `Support help centre ${STAMP}`
 
-const call = (page: Page, api: string, fn: string, args: Record<string, unknown> = {}) =>
-  page.evaluate(
-    ({ api, fn, args }) =>
-      (document.querySelector('#app') as any).__vue_app__.config.globalProperties[api][fn](args),
-    { api, fn, args },
-  )
-
-async function asAdmin<T>(browser: Browser, fn: (_page: Page) => Promise<T>): Promise<T> {
-  const context = await browser.newContext({ baseURL: BASE_URL, storageState: STORAGE_STATE })
-  try {
-    const page = await context.newPage()
-    await page.goto('/')
-    await page.waitForFunction(() => (document.querySelector('#app') as any)?.__vue_app__)
-    return await fn(page)
-  } finally {
-    await context.close()
-  }
-}
-
-const byTestId = (page: Page, id: string) => page.locator(`[data-test-id="${id}"]`)
-
-const shot = async (page: Page, name: string) => {
-  if (SHOT_DIR) await page.screenshot({ path: `${SHOT_DIR}/${name}.png`, fullPage: true })
-}
-
-async function signIn(page: Page, email: string) {
-  await page.goto('/')
-  await page.waitForURL(/\/auth\//)
-  await page.fill('input[name="email"]', email)
-  await page.fill('input[name="password"]', PASSWORD)
-  await page.click('button[type="submit"]')
-  await page.waitForURL(url => !url.pathname.includes('/auth/'))
-  await page.waitForFunction(() => (document.querySelector('#app') as any)?.__vue_app__)
-}
-
 test.describe.serial('a knowledge base recorded in Govern › Knowledge Bases', () => {
-  test.use({ storageState: { cookies: [], origins: [] } })
+  test.use({ storageState: SIGNED_OUT })
 
   let projectID = ''
   let moduleID = ''
   let aiSystemID = ''
   const userIDs: string[] = []
 
-  test.beforeAll(async ({ browser }) => {
-    await asAdmin(browser, async page => {
-      const project = await call(page, '$SystemAPI', 'projectCreate', {
-        handle: `e2e_kb_${STAMP}`,
-        meta: { name: `e2e Knowledge Bases ${STAMP}` },
-      })
-      projectID = project.projectID
-      const module = await call(page, '$ComposeAPI', 'moduleCreate', {
-        namespaceID: project.config.namespaceID,
-        name: 'Article',
-        handle: 'article',
-        fields: [
-          { name: 'body', kind: 'String' },
-          { name: 'author_email', kind: 'Email' },
-        ],
-        meta: {},
-      })
-      moduleID = module.moduleID
-      await call(page, '$SystemAPI', 'knowledgeBaseCreate', {
-        projectID,
-        handle: `help_${STAMP}`,
-        title: 'Help centre index',
-        context: {
-          namespaces: [{ namespaceID: project.config.namespaceID, moduleIDs: [moduleID] }],
-        },
-      })
-      const system = await call(page, '$SystemAPI', 'projectAiSystemCreate', {
-        projectID,
-        name: 'Help assistant',
-      })
-      aiSystemID = system.projectAiSystemID
-      await call(page, '$SystemAPI', 'projectAiSystemEntryAdd', {
-        projectID,
-        projectAiSystemID: aiSystemID,
-        resourceRef: `corteza::compose:module/${moduleID}`,
-      })
-      const groups = await call(page, '$SystemAPI', 'userGroupList', { limit: 1 })
-      for (const [email, role] of [
-        [OWNER, 'governance-owner'],
-        [BUILDER, 'builder'],
-      ]) {
-        const user = await call(page, '$SystemAPI', 'userCreate', {
-          email,
-          name: email.split('@')[0],
-          userGroupID: groups.set[0].userGroupID,
-        })
-        userIDs.push(user.userID)
-        await call(page, '$SystemAPI', 'userSetPassword', {
-          userID: user.userID,
-          password: PASSWORD,
-        })
-        await call(page, '$SystemAPI', 'projectAddMember', { projectID, userID: user.userID, role })
-      }
+  test.beforeAll(async ({ api }) => {
+    const project = await api.system('projectCreate', {
+      handle: `e2e_kb_${STAMP}`,
+      meta: { name: `e2e Knowledge Bases ${STAMP}` },
     })
+    projectID = project.projectID
+    const module = await api.compose('moduleCreate', {
+      namespaceID: project.config.namespaceID,
+      name: 'Article',
+      handle: 'article',
+      fields: [
+        { name: 'body', kind: 'String' },
+        { name: 'author_email', kind: 'Email' },
+      ],
+      meta: {},
+    })
+    moduleID = module.moduleID
+    await api.system('knowledgeBaseCreate', {
+      projectID,
+      handle: `help_${STAMP}`,
+      title: 'Help centre index',
+      context: {
+        namespaces: [{ namespaceID: project.config.namespaceID, moduleIDs: [moduleID] }],
+      },
+    })
+    const system = await api.system('projectAiSystemCreate', {
+      projectID,
+      name: 'Help assistant',
+    })
+    aiSystemID = system.projectAiSystemID
+    await api.system('projectAiSystemEntryAdd', {
+      projectID,
+      projectAiSystemID: aiSystemID,
+      resourceRef: `corteza::compose:module/${moduleID}`,
+    })
+    await addOwnerAndBuilder(
+      api,
+      projectID,
+      { owner: OWNER, builder: BUILDER, password: PASSWORD },
+      userIDs,
+    )
   })
 
-  test.afterAll(async ({ browser }) => {
-    await asAdmin(browser, async page => {
-      // Best-effort: an e2e- leftover is noise, not a failure.
-      if (projectID) await call(page, '$SystemAPI', 'projectDelete', { projectID }).catch(() => {})
-      for (const userID of userIDs)
-        await call(page, '$SystemAPI', 'userDelete', { userID }).catch(() => {})
-    }).catch(() => {})
+  test.afterAll(async ({ api }) => {
+    await removeProject(api, projectID, userIDs)
   })
 
-  test('the old Data Governance address lands on Knowledge Bases', async ({ page }) => {
-    await signIn(page, OWNER)
+  test('a governance owner records a knowledge base', async ({ page, api }) => {
+    // One journey through the whole panel, with a sign-in and a reload.
+    test.setTimeout(60000)
+    await signIn(page.context(), OWNER, PASSWORD)
+    // The old Data Governance address lands on Knowledge Bases.
     await page.goto(`/projects/${projectID}/govern/dataGovernance`)
+    await appReady(page)
     await expect(page).toHaveURL(new RegExp(`/projects/${projectID}/govern/knowledgeBases`))
     await expect(byTestId(page, 'kr-register')).toBeVisible()
-  })
-
-  test('a governance owner records a knowledge base', async ({ page }) => {
-    await signIn(page, OWNER)
-    await page.goto(`/projects/${projectID}/govern/knowledgeBases`)
     await expect(byTestId(page, 'kr-empty')).toBeVisible()
 
     await byTestId(page, 'kr-new').click()
@@ -174,7 +118,7 @@ test.describe.serial('a knowledge base recorded in Govern › Knowledge Bases', 
     await expect(byTestId(page, 'kr-category')).toContainText('Limited')
     await expect(byTestId(page, 'kr-notes')).toHaveValue('Refreshed every quarter')
     await expect(byTestId(page, 'kr-review-0')).toContainText('Content accuracy, Q4')
-    const stored = await call(page, '$SystemAPI', 'projectKnowledgeRegisterRead', {
+    const stored = await api.system('projectKnowledgeRegisterRead', {
       projectID,
       projectKnowledgeRegisterID: new URL(page.url()).searchParams.get('panel'),
     })
@@ -188,8 +132,9 @@ test.describe.serial('a knowledge base recorded in Govern › Knowledge Bases', 
   })
 
   test('the register finds the entry by search and status', async ({ page }) => {
-    await signIn(page, OWNER)
+    await signIn(page.context(), OWNER, PASSWORD)
     await page.goto(`/projects/${projectID}/govern/knowledgeBases`)
+    await appReady(page)
     const card = page.locator('[data-test-id^="kr-card-"]').first()
     await expect(card).toContainText(NAME)
     await expect(card).toContainText('Article')
@@ -210,18 +155,18 @@ test.describe.serial('a knowledge base recorded in Govern › Knowledge Bases', 
     await page.locator('.p-select-option', { hasText: 'Approved' }).click()
     await expect(byTestId(page, 'kr-chip-status')).toBeVisible()
     await expect(byTestId(page, 'kr-empty')).toBeVisible()
-  })
 
-  test('Govern shows the Sensitive Data Registry', async ({ page }) => {
-    await signIn(page, OWNER)
-    await page.goto(`/projects/${projectID}/govern/sensitiveData`)
+    // Govern shows the Sensitive Data Registry too.
+    await byTestId(page, 'section-sensitiveData').click()
+    await expect(page).toHaveURL(new RegExp(`/projects/${projectID}/govern/sensitiveData`))
     await expect(byTestId(page, 'section-pane').locator('h2')).toHaveText('Sensitive Data Registry')
     await expect(byTestId(page, 'sdr-new')).toBeVisible()
   })
 
   test('a builder sees the entry and cannot change it', async ({ page }) => {
-    await signIn(page, BUILDER)
+    await signIn(page.context(), BUILDER, PASSWORD)
     await page.goto(`/projects/${projectID}/govern/knowledgeBases`)
+    await appReady(page)
     await expect(byTestId(page, 'kr-new')).toHaveCount(0)
     const card = page.locator('[data-test-id^="kr-card-"]').first()
     await expect(card).toContainText(NAME)

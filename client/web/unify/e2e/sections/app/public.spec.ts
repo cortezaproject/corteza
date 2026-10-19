@@ -1,4 +1,5 @@
-import { expect, test, type Browser, type Page } from '@playwright/test'
+import type { Browser, Page } from '@playwright/test'
+import { BASE_URL, byTestId, expect, SIGNED_OUT, STORAGE_STATE, test } from '../../fixtures'
 
 // Contract under test: sections/app/app.intent.md, Public, and host.intent.md,
 // Public apps. A custom app opened by its public link, by a browser that never
@@ -6,12 +7,10 @@ import { expect, test, type Browser, type Page } from '@playwright/test'
 // user, the link going away when it is replaced or switched off, and the
 // visitor limits.
 //
-// Built through the webapp's own API clients in an `e2e_` namespace, removed in
+// Built through the e2e administrator's API in an `e2e_` namespace, removed in
 // `afterAll`. The app runs as the signed-in e2e user, which needs no
 // impersonation; who may name somebody else is a server test.
 
-const BASE_URL = process.env.E2E_BASE_URL || 'http://localhost:5173'
-const STORAGE_STATE = 'e2e/.auth/state.json'
 const STAMP = Date.now()
 const SLUG = `e2e_public_apps_${STAMP}`
 const NAME = `e2e-public-apps-${STAMP}`
@@ -74,20 +73,19 @@ const BURST = `
 
 type Made = { namespaceID: string; me: string; apps: Record<string, { id: string; key: string }> }
 
-let made: Made = { namespaceID: '', me: '', apps: {} }
+const made: Made = { namespaceID: '', me: '', apps: {} }
 
-async function signedIn<T>(browser: Browser, fn: (page: Page) => Promise<T>): Promise<T> {
+// The builder, signed in, on a page of its own that has loaded nothing yet.
+async function signedIn<T>(browser: Browser, fn: (_page: Page) => Promise<T>): Promise<T> {
   const context = await browser.newContext({ baseURL: BASE_URL, storageState: STORAGE_STATE })
   try {
-    const page = await context.newPage()
-    await page.goto('/')
-    await page.waitForFunction(() => (document.querySelector('#app') as any)?.__vue_app__)
-    return await fn(page)
+    return await fn(await context.newPage())
   } finally {
     await context.close()
   }
 }
 
+// A public app has a frame of its own, not the signed-in sandbox's srcdoc pair.
 const appFrame = (page: Page) => page.frameLocator('iframe.public-frame').frameLocator('iframe')
 
 async function probe(page: Page, key: string) {
@@ -97,117 +95,89 @@ async function probe(page: Page, key: string) {
   return JSON.parse(await out.innerText())
 }
 
-// Changes an app's public settings as the signed-in user; answers the key.
-async function setPublic(
-  browser: Browser,
-  applicationID: string,
-  settings: Record<string, unknown>,
-) {
-  return signedIn(browser, page =>
-    page.evaluate(
-      async ({ applicationID, settings }) => {
-        const { $SystemAPI: system } = (document.querySelector('#app') as any).__vue_app__.config
-          .globalProperties
-        const out = await system.applicationPublicSet({ applicationID, ...settings })
-        return out.key as string
-      },
-      { applicationID, settings },
-    ),
-  )
-}
-
 test.describe.serial('public custom apps', () => {
   // `page` is a visitor who never signed in; signedIn() is the builder.
-  test.use({ storageState: { cookies: [], origins: [] } })
+  test.use({ storageState: SIGNED_OUT })
 
-  test.beforeAll(async ({ browser }) => {
-    made = await signedIn(browser, page =>
-      page.evaluate(
-        async ({ slug, name, sources }) => {
-          const vue = (document.querySelector('#app') as any).__vue_app__.config.globalProperties
-          const { $ComposeAPI: compose, $SystemAPI: system, $Auth: auth } = vue
-          const me = String(auth.user.userID)
-
-          const ns = await compose.namespaceCreate({ name, slug, enabled: true, meta: {} })
-          const namespaceID = ns.namespaceID
-          const companies = await compose.moduleCreate({
-            namespaceID,
-            name: `${name} companies`,
-            handle: 'e2e_companies',
-            meta: {},
-            fields: [{ name: 'name', kind: 'String', label: 'Name' }],
-          })
-          await compose.moduleCreate({
-            namespaceID,
-            name: `${name} contacts`,
-            handle: 'e2e_contacts',
-            meta: {},
-            fields: [
-              { name: 'name', kind: 'String', label: 'Name' },
-              { name: 'email', kind: 'Email', label: 'Email' },
-              {
-                name: 'company',
-                kind: 'Record',
-                label: 'Company',
-                options: { moduleID: companies.moduleID, labelField: 'name' },
-              },
-            ],
-          })
-
-          const apps: Record<string, { id: string; key: string }> = {}
-          for (const [kind, source] of Object.entries(sources)) {
-            const created = await system.applicationCreate({
-              name: `${name}-${kind}`,
-              enabled: true,
-              unify: { name: `${name} ${kind}`, listed: false, url: '', kind: 'custom' },
-            })
-            await system.applicationSourceSet({
-              applicationID: created.applicationID,
-              source,
-              namespace: slug,
-              modules: ['e2e_contacts', 'e2e_companies'],
-              writes: ['e2e_contacts'],
-            })
-            const settings = await system.applicationPublicSet({
-              applicationID: created.applicationID,
-              enabled: true,
-              runAs: me,
-              ...(kind === 'burst' ? { callsPerMinute: 2, writesPerMinute: 1 } : {}),
-            })
-            apps[kind] = { id: created.applicationID, key: settings.key }
-          }
-
-          return { namespaceID, me, apps }
-        },
-        { slug: SLUG, name: NAME, sources: { form: FORM, probe: PROBE, burst: BURST } },
+  test.beforeAll(async ({ api }) => {
+    const me = String(
+      await api.page.evaluate(
+        () =>
+          (document.querySelector('#app') as any).__vue_app__.config.globalProperties.$Auth.user
+            .userID,
       ),
     )
+
+    const ns = await api.compose('namespaceCreate', {
+      name: NAME,
+      slug: SLUG,
+      enabled: true,
+      meta: {},
+    })
+    made.namespaceID = ns.namespaceID
+    made.me = me
+    const companies = await api.compose('moduleCreate', {
+      namespaceID: ns.namespaceID,
+      name: `${NAME} companies`,
+      handle: 'e2e_companies',
+      meta: {},
+      fields: [{ name: 'name', kind: 'String', label: 'Name' }],
+    })
+    await api.compose('moduleCreate', {
+      namespaceID: ns.namespaceID,
+      name: `${NAME} contacts`,
+      handle: 'e2e_contacts',
+      meta: {},
+      fields: [
+        { name: 'name', kind: 'String', label: 'Name' },
+        { name: 'email', kind: 'Email', label: 'Email' },
+        {
+          name: 'company',
+          kind: 'Record',
+          label: 'Company',
+          options: { moduleID: companies.moduleID, labelField: 'name' },
+        },
+      ],
+    })
+
+    for (const [kind, source] of Object.entries({ form: FORM, probe: PROBE, burst: BURST })) {
+      const created = await api.system('applicationCreate', {
+        name: `${NAME}-${kind}`,
+        enabled: true,
+        unify: { name: `${NAME} ${kind}`, listed: false, url: '', kind: 'custom' },
+      })
+      await api.system('applicationSourceSet', {
+        applicationID: created.applicationID,
+        source,
+        namespace: SLUG,
+        modules: ['e2e_contacts', 'e2e_companies'],
+        writes: ['e2e_contacts'],
+      })
+      const settings = await api.system('applicationPublicSet', {
+        applicationID: created.applicationID,
+        enabled: true,
+        runAs: me,
+        ...(kind === 'burst' ? { callsPerMinute: 2, writesPerMinute: 1 } : {}),
+      })
+      made.apps[kind] = { id: created.applicationID, key: settings.key }
+    }
   })
 
-  test.afterAll(async ({ browser }) => {
-    try {
-      await signedIn(browser, page =>
-        page.evaluate(async ({ namespaceID, apps }) => {
-          const { $ComposeAPI: compose, $SystemAPI: system } = (
-            document.querySelector('#app') as any
-          ).__vue_app__.config.globalProperties
-          for (const { id } of Object.values(apps)) {
-            await system.applicationDelete({ applicationID: id }).catch(() => {})
-          }
-          if (namespaceID) await compose.namespaceDelete({ namespaceID }).catch(() => {})
-        }, made),
-      )
-    } catch {
-      // Teardown is best-effort: an e2e_ namespace left behind is noise, not a failure.
+  test.afterAll(async ({ api }) => {
+    // Teardown is best-effort: an e2e_ namespace left behind is noise, not a failure.
+    for (const { id } of Object.values(made.apps)) {
+      await api.system('applicationDelete', { applicationID: id }).catch(() => {})
     }
+    if (made.namespaceID)
+      await api.compose('namespaceDelete', { namespaceID: made.namespaceID }).catch(() => {})
   })
 
   test('a visitor who never signed in fills in the form and it is stored as the run-as user', async ({
     page,
-    browser,
+    api,
   }) => {
     await page.goto(`/p/${made.apps.form.key}`)
-    await expect(page.locator('[data-test-id="public-footer"]')).toContainText(`${NAME} form`)
+    await expect(byTestId(page, 'public-footer')).toContainText(`${NAME} form`)
 
     const app = appFrame(page)
     await app.locator('#name').fill('Grace Visitor')
@@ -215,19 +185,14 @@ test.describe.serial('public custom apps', () => {
     await app.getByRole('button', { name: 'Send' }).click()
     await expect(app.locator('#out')).toHaveText(/^saved \d+$/, { timeout: 15000 })
 
-    const stored = await signedIn(browser, p =>
-      p.evaluate(async namespaceID => {
-        const { $ComposeAPI: compose } = (document.querySelector('#app') as any).__vue_app__.config
-          .globalProperties
-        const { set } = await compose.moduleList({ namespaceID, handle: 'e2e_contacts' })
-        const { set: records } = await compose.recordList({
-          namespaceID,
-          moduleID: set[0].moduleID,
-          query: "name = 'Grace Visitor'",
-        })
-        return records.map((r: any) => ({ createdBy: String(r.createdBy), values: r.values }))
-      }, made.namespaceID),
-    )
+    const { namespaceID } = made
+    const { set } = await api.compose('moduleList', { namespaceID, handle: 'e2e_contacts' })
+    const { set: records } = await api.compose('recordList', {
+      namespaceID,
+      moduleID: set[0].moduleID,
+      query: "name = 'Grace Visitor'",
+    })
+    const stored = records.map((r: any) => ({ createdBy: String(r.createdBy), values: r.values }))
     expect(stored).toHaveLength(1)
     expect(stored[0].createdBy).toBe(made.me)
     expect(stored[0].values).toContainEqual({ name: 'email', value: 'grace@example.com' })
@@ -265,7 +230,7 @@ test.describe.serial('public custom apps', () => {
 
     await signedIn(browser, async editor => {
       await editor.goto(`/admin/system/applications/${id}`)
-      const section = editor.locator('[data-test-id="custom-app-public-section"]')
+      const section = byTestId(editor, 'custom-app-public-section')
       await expect(section).toBeVisible({ timeout: 20000 })
       await expect(section.locator('[data-test-id="custom-app-public-link"]')).toContainText(
         `/p/${key}`,
@@ -286,31 +251,26 @@ test.describe.serial('public custom apps', () => {
     })
 
     await page.goto(`/p/${key}`)
-    await expect(page.locator('[data-test-id="public-notice"]')).toContainText(
-      'This page is not available',
-    )
+    await expect(byTestId(page, 'public-notice')).toContainText('This page is not available')
   })
 
-  test('a replaced or switched-off link opens nothing', async ({ page, browser }) => {
+  test('a replaced or switched-off link opens nothing', async ({ page, api }) => {
     const { id, key: old } = made.apps.probe
+    // Changes the app's public settings as the builder; answers the key.
+    const setPublic = async (settings: Record<string, unknown>) =>
+      (await api.system('applicationPublicSet', { applicationID: id, ...settings })).key as string
 
-    const fresh = await setPublic(browser, id, { enabled: true, runAs: made.me, regenerate: true })
+    const fresh = await setPublic({ enabled: true, runAs: made.me, regenerate: true })
     expect(fresh).not.toBe(old)
 
     await page.goto(`/p/${old}`)
-    await expect(page.locator('[data-test-id="public-notice"]')).toContainText(
-      'This page is not available',
-    )
+    await expect(byTestId(page, 'public-notice')).toContainText('This page is not available')
 
-    await setPublic(browser, id, { enabled: false, runAs: made.me })
+    await setPublic({ enabled: false, runAs: made.me })
     await page.goto(`/p/${fresh}`)
-    await expect(page.locator('[data-test-id="public-notice"]')).toContainText(
-      'This page is not available',
-    )
+    await expect(byTestId(page, 'public-notice')).toContainText('This page is not available')
 
     await page.goto('/p/nosuchkey')
-    await expect(page.locator('[data-test-id="public-notice"]')).toContainText(
-      'This page is not available',
-    )
+    await expect(byTestId(page, 'public-notice')).toContainText('This page is not available')
   })
 })

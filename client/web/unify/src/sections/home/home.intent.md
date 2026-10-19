@@ -7,7 +7,7 @@ depends-on: []
 touched-by:
   - client/web/unify/src/sections/index.js
 tests:
-  - client/web/unify/e2e/sections/home/home.spec.ts
+  - client/web/unify/e2e/sections/home/home-app.spec.ts
 ---
 
 # Home section

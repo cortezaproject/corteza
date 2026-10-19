@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { BASE_URL, expect, STORAGE_STATE, test } from '../../fixtures'
 
 // Contract under test:
 // - components/builder/builder.intent.md: `NodePicker.vue` lists the catalog's
@@ -23,14 +24,15 @@ import { expect, test, type Page } from '@playwright/test'
 // - reopening: the step's arguments round-trip through `Expr[]`; a name typed
 //   rather than picked was dropped on the way out and the step reopened empty.
 //
-// Nothing is saved, so there is nothing to clean up.
+// The three tests share one builder, each going on from where the last left
+// it. Nothing is saved, so there is nothing to clean up.
 
 const CORREDOR_GROUP = 'Corredor'
 const CORREDOR_STEP = 'Run Corredor script'
 const FIXTURE_SCRIPT = 'System ping (server)'
 const TYPED_SCRIPT = '/server-scripts/e2e-typed-by-hand.js:default'
 
-/** Opens a fresh builder, adds the first trigger the catalog offers and opens the
+/** Opens the builder, adds the first trigger the catalog offers and opens the
  *  step picker on its Corredor group. Returns why the Corredor step cannot be
  *  exercised here, empty when it can. */
 async function openCorredorGroup(page: Page): Promise<string> {
@@ -74,8 +76,20 @@ function scriptField(page: Page) {
 }
 
 test.describe.serial('the corredor step in the TAQ builder', () => {
-  test('the step picker offers Run Corredor script in a Corredor group', async ({ page }) => {
-    const unavailable = await openCorredorGroup(page)
+  let page: Page
+  let unavailable = ''
+
+  test.beforeAll(async ({ browser }) => {
+    const context = await browser.newContext({ baseURL: BASE_URL, storageState: STORAGE_STATE })
+    page = await context.newPage()
+    unavailable = await openCorredorGroup(page)
+  })
+
+  test.afterAll(async () => {
+    await page?.context().close()
+  })
+
+  test('the step picker offers Run Corredor script in a Corredor group', async () => {
     test.skip(!!unavailable, unavailable)
 
     const step = page.getByRole('dialog').locator('.node-item').filter({ hasText: CORREDOR_STEP })
@@ -86,8 +100,7 @@ test.describe.serial('the corredor step in the TAQ builder', () => {
     await expect(step).toHaveAttribute('aria-disabled', 'false')
   })
 
-  test('adding the step asks for a script and offers the deployed ones', async ({ page }) => {
-    const unavailable = await openCorredorGroup(page)
+  test('adding the step asks for a script and offers the deployed ones', async () => {
     test.skip(!!unavailable, unavailable)
 
     await page.getByRole('dialog').getByText(CORREDOR_STEP, { exact: true }).click()
@@ -106,12 +119,13 @@ test.describe.serial('the corredor step in the TAQ builder', () => {
     await expect(options.filter({ hasText: 'Greet contact (client)' })).toHaveCount(0)
   })
 
-  test('a script name typed by hand survives reopening the step', async ({ page }) => {
-    const unavailable = await openCorredorGroup(page)
+  test('a script name typed by hand survives reopening the step', async () => {
     test.skip(!!unavailable, unavailable)
 
-    await page.getByRole('dialog').getByText(CORREDOR_STEP, { exact: true }).click()
-    await expect(scriptField(page)).toBeVisible({ timeout: 30000 })
+    // The step added above, its script list closed and nothing picked.
+    await scriptField(page).press('Escape')
+    await expect(page.getByRole('option')).toHaveCount(0)
+    await expect(scriptField(page)).toHaveValue('')
 
     // A script deployed later, or hidden from this caller, is kept as typed.
     await scriptField(page).fill(TYPED_SCRIPT)
