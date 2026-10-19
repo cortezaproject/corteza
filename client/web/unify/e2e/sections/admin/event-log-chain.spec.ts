@@ -1,0 +1,139 @@
+import { byTestId, expect, test } from '../../fixtures'
+
+// Contract under test: sections/admin/views/system/ActionLog — expanding an
+// event shows its details and the trace it belongs to as a tree of causes,
+// each entry indented under the one it resulted from, the event itself marked.
+//
+// The chain is a record create that sets off a TAQ, and the TAQ's update of
+// that record: create → TAQ exec → update. A tree that lost the parent link
+// draws every entry flat, at depth 0.
+//
+// Everything is created in a namespace of its own and removed in `afterAll`.
+
+const STAMP = Date.now()
+const SLUG = `e2e_event_log_${STAMP}`
+const TAQ = `e2e_event_log_stamp_${STAMP}`
+
+test.describe.serial('the event log', () => {
+  let namespaceID = ''
+  let automationID = ''
+  let recordID = ''
+
+  test.beforeAll(async ({ api }) => {
+    const ns = await api.compose('namespaceCreate', {
+      name: SLUG,
+      slug: SLUG,
+      enabled: true,
+      meta: {},
+    })
+    namespaceID = ns.namespaceID
+    const mod = await api.compose('moduleCreate', {
+      namespaceID,
+      name: 'Note',
+      handle: 'e2e_note',
+      meta: {},
+      fields: [
+        { name: 'body', kind: 'String', label: 'Body' },
+        { name: 'stamp', kind: 'String', label: 'Stamp' },
+      ],
+    })
+
+    const taq = await api.automation('ngAutomationCreate', {
+      handle: TAQ,
+      enabled: true,
+      meta: { short: TAQ },
+      scope: {},
+      runAs: '0',
+      triggers: [
+        {
+          triggerID: '1001',
+          handle: 'onNoteCreated',
+          enabled: true,
+          meta: { short: 'Note created' },
+          resourceType: 'compose:record',
+          eventType: 'afterCreate',
+          constraints: [
+            { name: 'namespace', values: [{ '@type': 'ID', '@value': namespaceID }] },
+            { name: 'module', values: [{ '@type': 'ID', '@value': mod.moduleID }] },
+          ],
+        },
+      ],
+      steps: [
+        {
+          stepID: '1',
+          handle: 'stamp',
+          meta: { short: 'Stamp the note' },
+          kind: 'function',
+          ref: 'composeRecordsUpdate',
+          arguments: [
+            { argumentName: 'namespace', value: namespaceID, type: 'ID' },
+            { argumentName: 'module', value: mod.moduleID, type: 'ID' },
+            { argumentName: 'record', expr: 'record.recordID', type: 'ID' },
+            { argumentName: 'values', expr: '{"stamp": "seen"}', type: 'KV' },
+          ],
+          results: [{ argumentName: 'record', type: 'ComposeRecord' }],
+        },
+      ],
+      paths: [{ parentID: '1001', childID: '1', meta: {} }],
+    })
+    automationID = taq.automationID
+
+    const record = await api.compose('recordCreate', {
+      namespaceID,
+      moduleID: mod.moduleID,
+      values: [{ name: 'body', value: 'hello' }],
+    })
+    recordID = record.recordID
+
+    // The TAQ's update lands after the create returns.
+    await expect
+      .poll(
+        async () => {
+          const { set } = await api.system('actionlogList', {
+            resource: `corteza::compose:record/${namespaceID}/${mod.moduleID}/${recordID}`,
+            action: 'update',
+            limit: 5,
+          })
+          return set?.length ?? 0
+        },
+        { timeout: 30000 },
+      )
+      .toBeGreaterThan(0)
+  })
+
+  test.afterAll(async ({ api }) => {
+    // Teardown is best effort; the names carry the e2e prefix.
+    if (automationID) await api.automation('ngAutomationDelete', { automationID }).catch(() => {})
+    if (namespaceID) await api.compose('namespaceDelete', { namespaceID }).catch(() => {})
+  })
+
+  test('draws a TAQ write under the record create that set it off', async ({ page }) => {
+    test.skip(!recordID, 'the record could not be created')
+
+    await page.goto('/admin/system/event-log')
+    const row = page
+      .locator('tbody tr', { hasText: recordID })
+      .filter({ hasText: 'Update' })
+      .first()
+    await expect(row).toBeVisible({ timeout: 30000 })
+    await row.locator('button').first().click()
+
+    await expect(byTestId(page, 'event-details')).toBeVisible()
+    await expect(byTestId(page, 'event-changes')).toContainText('stamp')
+
+    const entries = byTestId(page, 'chain-entry')
+    await expect(entries.first()).toBeVisible({ timeout: 30000 })
+
+    const create = entries.filter({ hasText: 'Record create' })
+    await expect(create).toHaveCount(1)
+    await expect(create).toHaveAttribute('data-depth', '0')
+
+    const exec = entries.filter({ hasText: TAQ })
+    await expect(exec.first()).toHaveAttribute('data-depth', '1')
+
+    const update = entries.filter({ hasText: 'This event' })
+    await expect(update).toHaveCount(1)
+    await expect(update).toContainText('Record update')
+    await expect(update).toHaveAttribute('data-depth', '2')
+  })
+})

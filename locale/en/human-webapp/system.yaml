@@ -1,38 +1,59 @@
 actionlog:
   list:
+    chain:
+      failed: The chain of events this one belongs to could not be loaded.
+      folded: '{count} routine read, shown on request | {count} routine reads, shown on request'
+      lead: Each event sits under the event that caused it, timed from the first one. Pick an event to see its details above.
+      loading: Loading the chain of events
+      thisEvent: This event
+      title: Cause and effect
+      toggle: Show or hide the events this one caused
+      truncated: Only the first {limit} events of this chain are shown.
+      untraced: This event was logged before events were linked to their causes, so it has no recorded chain.
     columns:
       action: Action
       actor: User
       description: Description
+      project: Project
       requestOrigin: Origin
       resource: Resource
       severity: Severity
       timestamp: Timestamp
     details:
-      action: Action
       actor: User
-      actorID: User ID
-      actorIPAddr: Actor/User
-      description: Description
-      error: Error
-      header: Details
-      headerAdditional: Additional information
-      id: ID
-      meta: Meta
+      actorIPAddr: IP address
+      agent: Through agent
+      changes: What changed
+      client: Through client
+      fieldAdded: field added
+      fieldRemoved: field removed
+      id: Event ID
+      impersonator: Impersonated by
+      invoker: On behalf of
+      longValue: changed (the value is too long to show here)
+      meta: Recorded details
+      oldState: State before the change
+      project: Project
       requestID: Request ID
-      requestOrigin: Request Origin
-      resource: Resource
-      severity: Severity
-      timestamp: Timestamp
+      requestOrigin: Origin
+      roles: Roles held
+      timestamp: Time
+      traceID: Trace ID
+      what: What happened
+      where: When and where
+      who: Who acted
     filter:
       action: Action
       actor: User
+      atLeast: '{severity} or more severe'
       choose-date: Choose a date
       from: Starting from
       no-time: No time selected
+      only: 'Only events with:'
       origin: Origin
       resource: Resource
       search: Search
+      severity: Severity
       to: Ending at
       today: Today
     loadOlder: Load older events
@@ -47,6 +68,7 @@ actionlog:
       notice: Notice
       warning: Warning
     title: Event log
+    via: via
 apigw:
   editor:
     delete: Delete
