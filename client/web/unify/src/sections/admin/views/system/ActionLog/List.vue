@@ -177,7 +177,8 @@
       <template #expansion="{ data }">
         <div
           class="sticky left-0 flex flex-col gap-6 p-4"
-          :style="{ width: panelWidth ? `${panelWidth}px` : undefined }"
+          :ref="measureCell"
+          :style="{ width: panelWidth ? `${panelWidth - cellPadding}px` : undefined }"
         >
           <EntryDetails :entry="selected[data.actionID] || data" :name="names.name" />
           <Divider class="!my-0" />
@@ -322,8 +323,8 @@ const given = id => id && id !== '0'
 
 const fields = [
   { key: 'timestamp', sortable: false, header: t('system.actionlog.list.columns.when') },
-  { key: 'event', sortable: false, header: t('system.actionlog.list.columns.event') },
-  { key: 'actor', sortable: false, header: t('system.actionlog.list.columns.who') },
+  { key: 'event', sortable: false, wrap: true, header: t('system.actionlog.list.columns.event') },
+  { key: 'actor', sortable: false, wrap: true, header: t('system.actionlog.list.columns.who') },
   { key: 'project', sortable: false, header: t('system.actionlog.list.columns.project') },
 ]
 
@@ -503,11 +504,23 @@ function loadOlder() {
 
 const filterMenu = ref()
 
-// An expanded event's panel spans what the table shows, not the table's full
-// scrolled width, so none of it sits off to the side.
+// An expanded event's panel spans what the table shows, less its cell's own
+// padding, so none of it sits off to the side or widens the table.
 const list = ref(null)
 const panelWidth = ref(0)
+const cellPadding = ref(0)
 let resized = null
+
+// Read once the cell is on the page; a cell still being mounted has no style.
+function measureCell(el) {
+  if (!el) return
+  requestAnimationFrame(() => {
+    const cell = el.parentElement
+    if (!cell?.isConnected) return
+    const style = getComputedStyle(cell)
+    cellPadding.value = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight) || 0
+  })
+}
 
 onMounted(() => {
   load(true)

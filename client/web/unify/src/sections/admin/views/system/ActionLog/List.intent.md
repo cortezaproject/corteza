@@ -31,6 +31,8 @@ through what, and what it set off. Strictly read-only.
     and the description when it says more than the event and an ID.
   - **Who** — the user, and under it "via" the agent and auth client.
   - **Project**.
+- Event and Who wrap and take the room the other columns leave, so the table
+  fits its view.
 - The toolbar: a time range (any time, last hour, 24 hours, 7 days, 30 days,
   or a custom from–to) and a Filter button opening user, resource type,
   action, severity ("at least") and origin. With a resource type picked, the
@@ -46,7 +48,7 @@ through what, and what it set off. Strictly read-only.
   numbers, no search box.
 - Expanding a row shows the event's details and its chain of causes
   (`EntryDetails`, `ChainTree`); the panel spans the visible width of the
-  table.
+  table, less its cell's padding, and never widens it.
 
 ## Routes
 

@@ -3,8 +3,9 @@ import { byTestId, expect, test } from '../../fixtures'
 // Contract under test: sections/admin/views/system/ActionLog — a row names
 // the resource it acted on (a record by its module); expanding it shows its
 // details and the trace it belongs to as a tree of causes, each entry indented
-// under the one it resulted from, the event itself marked; picking a resource
-// type offers only the actions logged for it and shows as a chip.
+// under the one it resulted from, the event itself marked, all within the
+// table's view; picking a resource type offers only the actions logged for it
+// and shows as a chip.
 //
 // The chain is a record create that sets off a TAQ, and the TAQ's update of
 // that record: create → TAQ exec → update. A tree that lost the parent link
@@ -124,6 +125,12 @@ test.describe.serial('the event log', () => {
 
     await expect(byTestId(page, 'event-details')).toBeVisible()
     await expect(byTestId(page, 'event-changes')).toContainText('stamp')
+
+    // The open panel fits the table's view; it never widens the table.
+    const scroller = page.locator('.p-datatable-table-container')
+    await expect
+      .poll(() => scroller.evaluate(el => el.scrollWidth - el.clientWidth))
+      .toBeLessThanOrEqual(1)
 
     const entries = byTestId(page, 'chain-entry')
     await expect(entries.first()).toBeVisible({ timeout: 30000 })
