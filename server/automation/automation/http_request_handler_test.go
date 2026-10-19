@@ -3,9 +3,12 @@ package automation
 import (
 	"context"
 	"errors"
+	"io"
 	"io/ioutil"
 	"net/http"
+	"net/http/httptest"
 	"net/url"
+	"strings"
 	"testing"
 	"time"
 
@@ -52,6 +55,38 @@ func TestHttpRequestMaker(t *testing.T) {
 		)
 
 		r.True(errors.Is(err, context.DeadlineExceeded))
+	})
+
+	t.Run("body readable after send with timeout", func(t *testing.T) {
+		var (
+			r       = require.New(t)
+			payload = strings.Repeat("x", 64*1024)
+
+			// the rest of the body is sent only to a client still connected after send returned
+			srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+				_, _ = w.Write([]byte(payload[:1024]))
+				w.(http.Flusher).Flush()
+
+				select {
+				case <-req.Context().Done():
+				case <-time.After(200 * time.Millisecond):
+					_, _ = w.Write([]byte(payload[1024:]))
+				}
+			}))
+		)
+
+		defer srv.Close()
+
+		rsp, err := httpRequestHandler{}.send(context.Background(), &httpRequestSendArgs{
+			Timeout: 10 * time.Second,
+			Url:     srv.URL,
+			Method:  "GET",
+		})
+		r.NoError(err)
+
+		body, err := io.ReadAll(rsp.Body)
+		r.NoError(err)
+		r.Equal(payload, string(body))
 	})
 
 	t.Run("post form", func(t *testing.T) {

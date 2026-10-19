@@ -18,7 +18,19 @@ type (
 	httpRequestHandler struct {
 		reg httpRequestHandlerRegistry
 	}
+
+	// cancelOnCloseBody releases the request's timeout context when the body is closed,
+	// so the timeout covers reading the body that results hand to later steps
+	cancelOnCloseBody struct {
+		io.ReadCloser
+		cancel context.CancelFunc
+	}
 )
+
+func (b *cancelOnCloseBody) Close() error {
+	defer b.cancel()
+	return b.ReadCloser.Close()
+}
 
 func HttpRequestHandler(reg httpRequestHandlerRegistry) *httpRequestHandler {
 	h := &httpRequestHandler{
@@ -42,17 +54,23 @@ func (h httpRequestHandler) send(ctx context.Context, args *httpRequestSendArgs)
 		return nil, err
 	}
 
+	var tfn context.CancelFunc
 	if args.Timeout > 0 {
-		var tfn context.CancelFunc
 		ctx, tfn = context.WithTimeout(ctx, args.Timeout)
 		req = req.WithContext(ctx)
-		defer tfn()
 	}
 
 	// destination is controlled by the workflow, use client with network restrictions
 	rsp, err = pkgHttp.RestrictedClient().Do(req)
 	if err != nil {
+		if tfn != nil {
+			tfn()
+		}
 		return
+	}
+
+	if tfn != nil {
+		rsp.Body = &cancelOnCloseBody{ReadCloser: rsp.Body, cancel: tfn}
 	}
 
 	r.StatusCode = int64(rsp.StatusCode)
