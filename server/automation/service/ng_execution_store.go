@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"time"
 
@@ -185,11 +186,21 @@ func ngExecutionFrames(row *types.NgExecution) []execTypes.StackFrame {
 			EndedAt:   f.EndedAt,
 		}
 		if f.Error != "" {
-			out[i].Error = errors.New(f.Error)
+			out[i].Error = storedFrameError(f.Error)
 		}
 	}
 
 	return out
+}
+
+// storedFrameError is a step's error read back from the store: only its
+// message survives, and it marshals the way the engine's errors do
+type storedFrameError string
+
+func (e storedFrameError) Error() string { return string(e) }
+
+func (e storedFrameError) MarshalJSON() ([]byte, error) {
+	return json.Marshal(map[string]string{"message": string(e)})
 }
 
 // engineDroppedRun reports whether the engine no longer holds the run, so

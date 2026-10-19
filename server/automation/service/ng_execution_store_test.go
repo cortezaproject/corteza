@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"testing"
 	"time"
@@ -69,6 +70,9 @@ func TestNgExecutions_OutliveTheEngine(t *testing.T) {
 	req.Len(frames, 1)
 	req.Equal("step_3", frames[0].Handle)
 	req.EqualError(frames[0].Error, "no such module")
+	wire, err := json.Marshal(frames[0])
+	req.NoError(err)
+	req.Contains(string(wire), `"error":{"message":"no such module"}`, "a stored step error keeps its message over the API")
 
 	frames, err = h.svc.GetExecutionTrace(ctx, atmID.Num(), traced.Num(), 0)
 	req.NoError(err)
