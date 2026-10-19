@@ -262,7 +262,17 @@ export const adminRoutes = [
   {
     path: '/system/code-snippets',
     name: 'system.codeSnippets',
-    component: () => import('./views/system/CodeSnippets/Index.vue'),
+    component: () => import('./views/system/CodeSnippets/List.vue'),
+  },
+  {
+    path: '/system/code-snippets/new',
+    name: 'system.codeSnippets.create',
+    component: () => import('./views/system/CodeSnippets/Editor.vue'),
+  },
+  {
+    path: '/system/code-snippets/:snippetID',
+    name: 'system.codeSnippets.edit',
+    component: () => import('./views/system/CodeSnippets/Editor.vue'),
   },
 
   // Permissions

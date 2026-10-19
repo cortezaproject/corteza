@@ -460,23 +460,38 @@ authclients:
     yaml: YAML
 code-snippets:
   editor:
-    code-snippets:
-      add: Add Code Snippet
-      empty: No snippets yet
+    code:
+      description: The <script> tags to add to every page of the application. Changes apply the next time a page is loaded.
+      required: Add the code of the snippet
+      title: Code
+    info:
+      description: How this snippet is called in the list, and whether pages load it.
       enabled: Enabled
-      form:
-        code:
-          description: Add external script or code snippet. The script must include a valid <script> tag to function.
-          label: Code
-        name:
-          label: Name
-        title: Add Code Snippet
-      new: New Code Snippet
-      table-headers:
-        enabled: Enabled
-        name: Name
-        script: Code
+      enabledDescription: Pages of the application load this snippet only while it is enabled.
+      name: Name
+      namePlaceholder: e.g. Analytics
+      title: Snippet
+    notFound: This code snippet no longer exists
+    preview:
+      description: What pages of the application will load from this code. Only <script> tags are added; anything else in the code is left out.
+      dropped: 'Attributes left out: {attributes}'
+      external: External
+      ignored: 'Left out of the page, because it is not a <script> tag: {elements}'
+      inline: Inline
+      lines: 'Empty script | 1 line | {count} lines'
+      looseText: text outside a <script> tag
+      none: No <script> tag found, so this snippet adds nothing to the page.
+      title: What loads
+    title:
+      create: New Code Snippet
+      edit: Edit Code Snippet
+  list:
+    columns:
+      enabled: Enabled
+      name: Name
     description: External scripts, such as analytics or chat widgets, added to the pages of the application; each one can be turned on or off.
+    new: New Code Snippet
+    order: Pages load the snippets in this order; drag a row to change it.
     title: Code Snippets
 configuredConnections:
   editor:
