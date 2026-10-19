@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/crusttech/human/server/pkg/actionlog"
+	herrors "github.com/crusttech/human/server/pkg/errors"
 	"github.com/crusttech/human/server/pkg/filter"
 	pkgid "github.com/crusttech/human/server/pkg/id"
 	"github.com/crusttech/human/server/store"
@@ -78,6 +79,15 @@ func (ctrl *Actionlog) List(ctx context.Context, r *request.ActionlogList) (inte
 			Limit:              r.Limit,
 		}
 	)
+
+	if r.Severity != "" {
+		n, err := strconv.ParseUint(r.Severity, 10, 8)
+		if err != nil || n > uint64(actionlog.Debug) {
+			return nil, herrors.InvalidData("severity is a number from 0 (emergency) to 7 (debug)")
+		}
+		s := actionlog.Severity(n)
+		f.Severity = &s
+	}
 
 	ee, f, err := ctrl.actionSvc.Find(ctx, f)
 

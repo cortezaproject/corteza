@@ -3051,6 +3051,10 @@ endpoints:
               required: false
               title: Filter by the auth client the actor used
               type: uint64
+            - name: severity
+              required: false
+              title: Keep events at least this severe, 0 (emergency) to 7 (debug)
+              type: string
             - type: uint
               name: limit
               title: Limit

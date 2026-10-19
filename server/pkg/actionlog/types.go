@@ -215,7 +215,12 @@ type (
 		ResourceRevisionID uint64 `json:"resourceRevisionID,string"`
 
 		Action string `json:"action"`
-		Limit  uint   `json:"limit"`
+
+		// Severity, when set, keeps entries at least this severe: Warning keeps
+		// Warning, Error and worse.
+		Severity *Severity `json:"severity"`
+
+		Limit uint `json:"limit"`
 
 		// Standard helpers for sorting
 		filter.Sorting

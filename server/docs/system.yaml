@@ -170,6 +170,12 @@ paths:
                     type: string
                     format: uint64
                     description: 64-bit integer as a string
+                - name: severity
+                  in: query
+                  required: false
+                  description: Keep events at least this severe, 0 (emergency) to 7 (debug)
+                  schema:
+                    type: string
                 - name: limit
                   in: query
                   required: false

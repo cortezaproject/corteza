@@ -6740,6 +6740,7 @@ export default class System {
       traceID,
       agentID,
       authClientID,
+      severity,
       limit,
     } = (a as KV) || {}
     const cfg: AxiosRequestConfig = {
@@ -6761,6 +6762,7 @@ export default class System {
       traceID,
       agentID,
       authClientID,
+      severity,
       limit,
     }
 

@@ -100,6 +100,11 @@ type (
 		// Filter by the auth client the actor used
 		AuthClientID uint64 `json:",string"`
 
+		// Severity GET parameter
+		//
+		// Keep events at least this severe, 0 (emergency) to 7 (debug)
+		Severity string
+
 		// Limit GET parameter
 		//
 		// Limit
@@ -190,6 +195,7 @@ func (r ActionlogList) Auditable() map[string]interface{} {
 		"traceID":           r.TraceID,
 		"agentID":           r.AgentID,
 		"authClientID":      r.AuthClientID,
+		"severity":          r.Severity,
 		"limit":             r.Limit,
 	}
 }
@@ -257,6 +263,11 @@ func (r ActionlogList) GetAgentID() uint64 {
 // Auditable returns all auditable/loggable parameters
 func (r ActionlogList) GetAuthClientID() uint64 {
 	return r.AuthClientID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ActionlogList) GetSeverity() string {
+	return r.Severity
 }
 
 // Auditable returns all auditable/loggable parameters
@@ -350,6 +361,12 @@ func (r *ActionlogList) Fill(req *http.Request) (err error) {
 		}
 		if val, ok := tmp["authClientID"]; ok && len(val) > 0 {
 			r.AuthClientID, err = payload.ParseUint64(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["severity"]; ok && len(val) > 0 {
+			r.Severity, err = val[0], nil
 			if err != nil {
 				return err
 			}

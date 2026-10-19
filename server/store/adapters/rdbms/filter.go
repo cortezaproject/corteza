@@ -25,8 +25,24 @@ func DefaultFilters() (f *extendedFilters) {
 	f = &extendedFilters{}
 
 	f.Actionlog = func(s *Store, f actionlog.Filter) (ee []goqu.Expression, _ actionlog.Filter, err error) {
+		// A resource matches itself and everything under it, so a type
+		// (corteza::compose:record) matches each record logged as type/IDs.
+		resource := strings.TrimSpace(f.Resource)
+		f.Resource = ""
 		if ee, f, err = ActionlogFilter(s.Dialect, f); err != nil {
 			return
+		}
+		f.Resource = resource
+
+		if resource != "" {
+			ee = append(ee, goqu.Or(
+				goqu.C("resource").Eq(resource),
+				goqu.C("resource").Like(resource+"/%"),
+			))
+		}
+
+		if f.Severity != nil {
+			ee = append(ee, goqu.C("severity").Lte(*f.Severity))
 		}
 
 		// default sort when caller has not specified one

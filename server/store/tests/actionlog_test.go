@@ -76,6 +76,35 @@ func testActionlogs(t *testing.T, s store.Actionlogs) {
 			req.Len(set, 5)
 		})
 
+		t.Run("by resource type", func(t *testing.T) {
+			req := require.New(t)
+			req.NoError(s.TruncateActionlogs(ctx))
+			for i, r := range []string{"corteza::compose:record/1/2/3", "corteza::compose:record", "corteza::compose:record-revision/1", "corteza::compose:module/1/2"} {
+				a := makeNew(uint64(i + 1))
+				a.Resource = r
+				req.NoError(s.CreateActionlog(ctx, a))
+			}
+
+			set, _, err := s.SearchActionlogs(ctx, actionlog.Filter{Resource: "corteza::compose:record"})
+			req.NoError(err)
+			req.Equal("2..1", stringifySetRange(set), "the type and each resource under it, not a type that only starts the same")
+		})
+
+		t.Run("by severity", func(t *testing.T) {
+			req := require.New(t)
+			req.NoError(s.TruncateActionlogs(ctx))
+			for i, sev := range []actionlog.Severity{actionlog.Info, actionlog.Warning, actionlog.Error, actionlog.Notice} {
+				a := makeNew(uint64(i + 1))
+				a.Severity = sev
+				req.NoError(s.CreateActionlog(ctx, a))
+			}
+
+			warning := actionlog.Warning
+			set, _, err := s.SearchActionlogs(ctx, actionlog.Filter{Severity: &warning})
+			req.NoError(err)
+			req.Equal("3..2", stringifySetRange(set), "warnings and worse")
+		})
+
 		t.Run("by action", func(t *testing.T) {
 			req, set := truncAndFill(t, 5)
 
