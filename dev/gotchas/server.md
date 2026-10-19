@@ -149,6 +149,10 @@ Writes (`PATCH /settings/`) use the kebab `kv:` name (`ui.main-logo`), reads (`/
 
 The generated `Update` clones `old` straight after `load<X>`, before a hand-written `onUpdate` loads anything else, so state loaded there (a module's fields) is missing from the "before" side and reads as new. `onUpdate` hands the full state over with `aProps.setBefore(...)`. Lists are diffed by position (`fields.1.label`); a type that implements `actionlog.DiffStater` is diffed in its own shape instead (`Module.DiffState` keys fields by name).
 
+### The generated wrapper records the action; a hook that records too logs it twice
+
+Each generated service method calls `recordAction` once. A hand-written hook that reaches an older helper which records the same action itself (`page.updater`, `pageLayout.updater`) passes `nil` as the action, or every call lands in the log twice. A hook taking `_ *xActionProps` sets no props, so its message keeps the raw `{{x}}`: name the parameter and call `aProps.setX(...)`. A failure's severity is the error's own (`severity:` in `*_actions.yaml`, else `defaultErrorSeverity`), carried on the error under `<service>SeverityMetaKey{}`.
+
 ## Tests
 
 - Integration suites under `server/tests/` truncate tables between tests and use in-memory SQLite unless `INTEGRATION_DSN` is set (then `go test -p 1`). Run with `LOCALE_DEVELOPMENT_MODE=true LOCALE_PATH=<repo>/locale`; a primary can hide a bad `LOCALE_PATH` with a gitignored `pkg/locale/src/en/`, so a suite green there can fail in a worktree with `could not find en in loaded languages`. With no locale loaded, `AssertError` compares the translation key.
