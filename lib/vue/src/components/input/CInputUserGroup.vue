@@ -4,6 +4,7 @@
     @update:model-value="onSelect"
     :options="filteredOptions"
     :option-label="getOptionLabel"
+    data-key="userGroupID"
     :placeholder="placeholder"
     :disabled="disabled"
     :loading="loading"

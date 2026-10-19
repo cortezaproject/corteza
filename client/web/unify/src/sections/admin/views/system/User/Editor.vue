@@ -237,7 +237,7 @@
 import { computed, inject, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { system } from '@planetcrust/human-js'
+import { system, NoID } from '@planetcrust/human-js'
 import {
   components,
   resourceState,
@@ -373,8 +373,7 @@ async function loadUser() {
     initialMembershipIDs.value = new Set()
     membershipIDs.value = new Set()
 
-    // Preselect the default user group
-    await fetchDefaultUserGroup()
+    await ensureUserGroup()
 
     capture()
     return
@@ -385,10 +384,7 @@ async function loadUser() {
     const raw = await $SystemAPI.userRead({ userID })
     user.value = new system.User(raw)
 
-    // Preselect the default user group if none is currently selected
-    if (!user.value.userGroupID || user.value.userGroupID === '0') {
-      await fetchDefaultUserGroup()
-    }
+    await ensureUserGroup()
 
     // Load initial roles if editing
     const memRes = await $SystemAPI.userMembershipList({ userID })
@@ -405,22 +401,35 @@ async function loadUser() {
   }
 }
 
+// ensureUserGroup keeps the user's group when it exists and is not deleted,
+// and puts the default group in its place otherwise.
+async function ensureUserGroup() {
+  if (await isLiveUserGroup(user.value.userGroupID)) return
+  await fetchDefaultUserGroup()
+}
+
+async function isLiveUserGroup(userGroupID) {
+  if (!userGroupID || userGroupID === NoID) return false
+  try {
+    const group = await $SystemAPI.userGroupRead({ userGroupID })
+    return !group.deletedAt
+  } catch {
+    return false
+  }
+}
+
 async function fetchDefaultUserGroup() {
   try {
-    const result = await $SystemAPI.userGroupList({ limit: 100 })
-    if (result?.set?.length > 0) {
-      // Find 'default-root', 'users', or anything with 'Default' in name, otherwise fallback to the first available group
-      const defaultGroup =
-        result.set.find(
-          g =>
-            g.handle === 'default-root' ||
-            g.handle === 'users' ||
-            g.meta?.short?.includes('Default'),
-        ) || result.set[0]
+    const { set = [] } = await $SystemAPI.userGroupList({ limit: 100 })
+    // 'default-root', then 'users', then anything with 'Default' in its name, then the first group
+    const defaultGroup =
+      set.find(g => g.handle === 'default-root') ||
+      set.find(g => g.handle === 'users') ||
+      set.find(g => g.meta?.short?.includes('Default')) ||
+      set[0]
 
-      if (defaultGroup) {
-        user.value.userGroupID = defaultGroup.userGroupID
-      }
+    if (defaultGroup) {
+      user.value.userGroupID = defaultGroup.userGroupID
     }
   } catch (e) {
     console.warn('Silent fail fetching default user group', e)
