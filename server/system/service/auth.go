@@ -12,6 +12,7 @@ import (
 	"github.com/crusttech/human/server/pkg/eventbus"
 	"github.com/crusttech/human/server/pkg/handle"
 	"github.com/crusttech/human/server/pkg/payload"
+	"github.com/crusttech/human/server/pkg/rbac"
 	"github.com/crusttech/human/server/pkg/sass"
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/system/service/event"
@@ -29,6 +30,7 @@ type (
 		settings      *types.AppSettings
 		notifications AuthNotificationService
 		defaultGroup  userDefaultGroup
+		groups        userGroupTree
 
 		opt AuthOptions
 
@@ -71,6 +73,7 @@ func Auth(opt AuthOptions) *auth {
 		settings:      CurrentSettings,
 		notifications: DefaultAuthNotification,
 		defaultGroup:  DefaultAuthClient,
+		groups:        rbac.Global(),
 
 		actionlog: DefaultActionlog,
 		store:     DefaultStore,
@@ -231,6 +234,8 @@ func (svc *auth) External(ctx context.Context, profile types.ExternalAuthUser) (
 			if err = store.CreateUser(ctx, svc.store, u); err != nil {
 				return err
 			}
+
+			placeInGroup(ctx, svc.groups, u.ID, 0, u.UserGroupID)
 
 			aam.setUser(u)
 			ctx = internalAuth.SetIdentityToContext(ctx, u)
@@ -416,6 +421,8 @@ func (svc *auth) InternalSignUp(ctx context.Context, input *types.User, password
 		if err != nil {
 			return err
 		}
+
+		placeInGroup(ctx, svc.groups, nUser.ID, 0, nUser.UserGroupID)
 
 		aam.setUser(nUser)
 		_ = svc.eventbus.WaitForEach(ctx, event.AuthAfterSignup(nUser, authProvider))

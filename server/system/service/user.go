@@ -579,7 +579,7 @@ func (svc *user) onCreate(ctx context.Context, new *types.User) error {
 		return err
 	}
 
-	svc.placeInGroup(ctx, new.ID, 0, new.UserGroupID)
+	placeInGroup(ctx, svc.services.groups, new.ID, 0, new.UserGroupID)
 
 	_ = svc.services.eventbus.WaitForEach(ctx, event.UserAfterCreate(new, nil))
 	return nil
@@ -641,7 +641,7 @@ func (svc *user) onUpdate(ctx context.Context, s store.Storer, upd, res *types.U
 			return err
 		}
 
-		svc.placeInGroup(ctx, res.ID, res.UserGroupID, upd.UserGroupID)
+		placeInGroup(ctx, svc.services.groups, res.ID, res.UserGroupID, upd.UserGroupID)
 	}
 
 	if err := after(); err != nil {
@@ -748,14 +748,14 @@ func (svc *user) checkUserGroup(ctx context.Context, userGroupID uint64) error {
 
 // placeInGroup moves the user between groups in the live org tree once the
 // write is committed.
-func (svc *user) placeInGroup(ctx context.Context, userID, from, to uint64) {
+func placeInGroup(ctx context.Context, tree userGroupTree, userID, from, to uint64) {
 	store.AfterCommit(ctx, func() {
 		var err error
 		switch {
 		case to > 0:
-			err = svc.services.groups.AssignGroupMembers(id.MustNumID(to), id.MustNumID(userID))
+			err = tree.AssignGroupMembers(id.MustNumID(to), id.MustNumID(userID))
 		case from > 0:
-			err = svc.services.groups.RemoveGroupMembers(id.MustNumID(from), id.MustNumID(userID))
+			err = tree.RemoveGroupMembers(id.MustNumID(from), id.MustNumID(userID))
 		}
 
 		if err != nil {

@@ -46,6 +46,7 @@ func makeMockAuthService() *auth {
 	}
 
 	svc.store = mem
+	svc.groups = &orgTreeSpy{store: mem}
 
 	return svc
 }
@@ -135,6 +136,7 @@ func TestAuth_External(t *testing.T) {
 			req.Equal(c.user.Email, ru.Email)
 			if c.user.ID == 0 {
 				req.Equal(testDefaultGroupID, ru.UserGroupID, "a user created on sign-in gets the default group")
+				req.Contains(svc.groups.(*orgTreeSpy).calls, fmt.Sprintf("assign %d (stored %d)", testDefaultGroupID, testDefaultGroupID), "and is placed in it once stored")
 			}
 		})
 	}
@@ -195,6 +197,7 @@ func TestAuth_InternalSignUp(t *testing.T) {
 		req.NoError(err)
 		req.NotNil(u)
 		req.Equal(testDefaultGroupID, u.UserGroupID, "a signup without a group gets the default one")
+		req.Contains(svc.groups.(*orgTreeSpy).calls, fmt.Sprintf("assign %d (stored %d)", testDefaultGroupID, testDefaultGroupID), "and is placed in it once stored")
 	})
 
 	t.Run("no default group", func(t *testing.T) {
