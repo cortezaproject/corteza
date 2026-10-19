@@ -25,8 +25,9 @@ func templateConstructRefs(ff []atypes.ConstructFunction) []string {
 	return out
 }
 
-// Only Render Template (plus the Email-group Send From Template) is exposed in
-// the TAQ picker; the template CRUD functions stay out of the catalogue.
+// Find Template and Render Template (plus the Email-group Send From Template)
+// are exposed in the TAQ picker; the template CRUD functions stay out of the
+// catalogue.
 func TestNgTemplatesHandler_RegistersFunctions(t *testing.T) {
 	req := require.New(t)
 
@@ -34,12 +35,30 @@ func TestNgTemplatesHandler_RegistersFunctions(t *testing.T) {
 	NgTemplatesHandler(reg, nil, nil, nil)
 
 	refs := templateConstructRefs(reg.funcs)
-	req.ElementsMatch([]string{"templatesRender", "ngEmailSendFromTemplate"}, refs)
-	req.NotContains(refs, "templatesLookup")
+	req.ElementsMatch([]string{"templatesLookup", "templatesRender", "ngEmailSendFromTemplate"}, refs)
 	req.NotContains(refs, "templatesCreate")
 	req.NotContains(refs, "templatesUpdate")
 	req.NotContains(refs, "templatesDelete")
 	req.NotContains(refs, "templatesSearch")
+}
+
+// Find Template takes the template dropdown and returns the resolved template.
+func TestNgTemplatesHandler_LookupDropdownAndOutput(t *testing.T) {
+	req := require.New(t)
+
+	fn := ngTemplatesHandler{}.Lookup()
+
+	var outs []string
+	for _, r := range fn.Results {
+		outs = append(outs, r.ArgumentName)
+	}
+	req.ElementsMatch([]string{"template"}, outs)
+
+	byArg := map[string]atypes.SectionElementInput{}
+	for _, el := range fn.Segments[0].Sections[0].Elements {
+		byArg[el.Input.Argument] = el.Input
+	}
+	req.Equal("TemplateSelector", byArg["lookup"].Type)
 }
 
 // Render Template exposes the rendered document, the variables, and the resolved

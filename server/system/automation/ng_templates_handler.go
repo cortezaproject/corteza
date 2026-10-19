@@ -43,6 +43,7 @@ func NgTemplatesHandler(reg constructSvc, tReg typeRegistry, tSvc templateServic
 
 func (h ngTemplatesHandler) register() {
 	h.reg.AddFunctions(
+		h.Lookup(),
 		h.Render(),
 		h.SendFromTemplate(),
 	)
@@ -73,7 +74,7 @@ func (h ngTemplatesHandler) Lookup() atypes.ConstructFunction {
 			Sections: []atypes.ConstructSection{{
 				Meta: atypes.ConstructSectionMeta{},
 				Elements: []atypes.SectionElement{
-					{Input: atypes.SectionElementInput{Type: "Expression", Label: "Lookup (ID/Handle/Template)", Argument: "lookup"}},
+					{Input: atypes.SectionElementInput{Type: "TemplateSelector", Label: "Template", Argument: "lookup"}},
 				},
 			}},
 		}},
