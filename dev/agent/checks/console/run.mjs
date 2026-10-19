@@ -1,9 +1,10 @@
 #!/usr/bin/env node
-// Runs the console browser suites against this checkout's stack, one at a time
-// unless --jobs says otherwise (parallel runs overload the dev server).
-// Each suite makes its own throwaway project and deletes it when it is done,
-// so suites share no data; a suite that fails is run once more, and only a
-// second failure counts. Files starting with an underscore are shared code.
+// Runs the browser suites against this checkout's stack, one at a time unless
+// --jobs says otherwise (parallel runs overload the dev server): the console
+// suites in this folder and the checks one level up. Each console suite makes
+// its own throwaway project and deletes it when it is done, so suites share no
+// data; a suite that fails is run once more, and only a second failure counts.
+// Files starting with an underscore are shared code.
 //
 // Run: node dev/agent/checks/console/run.mjs                  every suite
 //      node dev/agent/checks/console/run.mjs agents pages     just these
@@ -23,10 +24,15 @@ const args = process.argv.slice(2)
 const jobs = args.includes('--jobs') ? Number(args[args.indexOf('--jobs') + 1]) : 1
 const named = args.filter((a, i) => !a.startsWith('--') && args[i - 1] !== '--jobs')
 
-const all = readdirSync(here)
-  .filter(f => f.endsWith('.mjs') && f !== 'run.mjs' && !f.startsWith('_'))
-  .map(f => basename(f, '.mjs'))
-  .sort()
+// Suite name → its file, for this folder and the checks above it.
+const files = Object.fromEntries(
+  [here, dirname(here)].flatMap(dir =>
+    readdirSync(dir)
+      .filter(f => f.endsWith('.mjs') && f !== 'run.mjs' && !f.startsWith('_'))
+      .map(f => [basename(f, '.mjs'), join(dir, f)]),
+  ),
+)
+const all = Object.keys(files).sort()
 const suites = named.length ? named : all
 
 const unknown = suites.filter(s => !all.includes(s))
@@ -38,7 +44,7 @@ if (unknown.length) {
 const runSuite = name =>
   new Promise(done => {
     const started = Date.now()
-    const child = spawn('node', [drive, join(here, `${name}.mjs`)], {
+    const child = spawn('node', [drive, files[name]], {
       stdio: ['ignore', 'pipe', 'pipe'],
     })
     let out = ''
