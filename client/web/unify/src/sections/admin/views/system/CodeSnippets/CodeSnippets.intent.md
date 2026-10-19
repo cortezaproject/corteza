@@ -23,9 +23,14 @@ per snippet. Not a CRUD resource — snippets are stored as system settings.
 
 - `$SystemAPI.settingsList({ prefix: 'code-snippets' })` /
   `settingsUpdate` — all snippets live in the single `code-snippets` setting
-  value, an array of `{ id, name, script, enabled }`.
+  value, an array of `{ id, name, description, script, enabled, createdAt,
+updatedAt }`.
 - The server gives every snippet stored without an `id` one (settings writes
   and a boot-time provision step); snippets made in the editor bring their own.
+- `createdAt`/`updatedAt` are the server's: on each write it stamps a snippet
+  new to the setting with `createdAt` and one whose content changed with
+  `updatedAt`, and ignores whatever the caller sent. Snippets stored before
+  stamping existed carry neither until next edited.
 
 ## Map
 

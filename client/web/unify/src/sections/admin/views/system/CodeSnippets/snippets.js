@@ -8,7 +8,13 @@ export function newSnippetID() {
 }
 
 export function newSnippet() {
-  return { id: newSnippetID(), name: '', script: '<script>\n\n</script>\n', enabled: true }
+  return {
+    id: newSnippetID(),
+    name: '',
+    description: '',
+    script: '<script>\n\n</script>\n',
+    enabled: true,
+  }
 }
 
 export async function loadSnippets(api) {

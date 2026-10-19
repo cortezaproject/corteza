@@ -3,61 +3,88 @@
     <span>{{ $t('system.code-snippets.list.title') }}</span>
   </Teleport>
 
-  <div v-if="loading" class="flex items-center justify-center h-full">
-    <ProgressSpinner />
-  </div>
-
-  <CViewContainer v-else scroll>
-    <CEditorSection
-      id="snippets"
-      icon="pi pi-code"
-      :title="$t('system.code-snippets.list.title')"
-      :description="$t('system.code-snippets.list.description')"
+  <CViewContainer>
+    <CResourceList
+      primary-key="id"
+      :fields="fields"
+      :items="visible"
+      :filter="filter"
+      :sorting="{}"
+      :pagination="{}"
+      :loading="loading"
+      :action-items="canCreate ? getActions : undefined"
+      :reorderable-rows="canCreate && !filter.query"
+      :translations="{
+        searchPlaceholder: $t('system.code-snippets.list.search'),
+        noItems: $t('system.code-snippets.list.empty'),
+        resourceSingle: $t('general.label.code-snippet.single'),
+        resourcePlural: $t('general.label.code-snippet.plural'),
+      }"
+      hide-pagination
+      clickable
+      class="h-full"
+      data-test-id="code-snippets-list"
+      @update:filter="Object.assign(filter, $event)"
+      @row-click="({ data }) => openEditor(data)"
+      @row-reorder="onReorder"
     >
-      <CResourceTable
-        :items="snippets"
-        :fields="fields"
-        :action-items="canCreate ? getActions : undefined"
-        primary-key="id"
-        :reorderable-rows="canCreate"
-        :row-class="() => 'cursor-pointer'"
-        data-test-id="code-snippets-list"
-        @row-click="({ data }) => openEditor(data)"
-        @row-reorder="onReorder"
-      >
-        <template #header>
-          <div class="flex flex-wrap items-center gap-3">
-            <Button
-              v-if="canCreate"
-              :label="$t('system.code-snippets.list.new')"
-              icon="pi pi-plus"
-              size="small"
-              :to="{ name: 'system.codeSnippets.create' }"
-              as="router-link"
-            />
-            <span v-if="canCreate && snippets.length > 1" class="text-sm text-muted-color">
-              {{ $t('system.code-snippets.list.order') }}
-            </span>
-          </div>
-        </template>
-        <template #body-enabled="{ data }">
-          <i
-            :class="data.enabled ? 'pi pi-check text-green-500' : 'pi pi-times text-muted-color'"
+      <template #header>
+        <div class="flex flex-1 min-w-0 flex-wrap items-center gap-3">
+          <Button
+            v-if="canCreate"
+            :label="$t('system.code-snippets.list.new')"
+            icon="pi pi-plus"
+            size="small"
+            :to="{ name: 'system.codeSnippets.create' }"
+            as="router-link"
           />
-        </template>
-      </CResourceTable>
-    </CEditorSection>
+          <span v-if="canCreate && snippets.length > 1" class="text-sm text-muted-color">
+            {{
+              filter.query
+                ? $t('system.code-snippets.list.orderWhileSearching')
+                : $t('system.code-snippets.list.order')
+            }}
+          </span>
+        </div>
+      </template>
+
+      <template #body-description="{ data }">
+        <span class="text-sm text-muted-color whitespace-normal break-words">
+          {{ data.description }}
+        </span>
+      </template>
+
+      <template #body-enabled="{ data }">
+        <CPill
+          :tone="data.enabled ? 'green' : 'neutral'"
+          variant="outline"
+          :icon="data.enabled ? 'pi pi-check-circle' : 'pi pi-pause-circle'"
+        >
+          {{ data.enabled ? $t('general.enabled') : $t('general.disabled') }}
+        </CPill>
+      </template>
+
+      <template #body-changedAt="{ data }">
+        {{ changedAtText(data) }}
+      </template>
+    </CResourceList>
   </CViewContainer>
 </template>
 
 <script setup>
-import { computed, inject, onMounted, ref } from 'vue'
+import { computed, inject, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { components, useConfirmDelete, useRBACStore } from '@planetcrust/human-vue'
+import {
+  changedAtField,
+  changedAtText,
+  components,
+  useConfirmDelete,
+  useRBACStore,
+} from '@planetcrust/human-vue'
 import { deleteSnippet, loadSnippets, reorderSnippets } from './snippets'
 
-const { CEditorSection, CResourceTable, CViewContainer } = components
+const { CPill, CResourceList, CViewContainer } = components
 const { t } = useI18n()
 const router = useRouter()
 const { confirmDelete } = useConfirmDelete()
@@ -72,16 +99,20 @@ const $SystemAPI = inject('$SystemAPI')
 
 const loading = ref(false)
 const snippets = ref([])
+const filter = reactive({ query: '' })
+
+// The setting is read whole, so search narrows it here; rows keep load order.
+const visible = computed(() => {
+  const q = filter.query.trim().toLowerCase()
+  if (!q) return snippets.value
+  return snippets.value.filter(s => [s.name, s.description].some(v => v?.toLowerCase().includes(q)))
+})
 
 const fields = [
   { key: 'name', header: t('system.code-snippets.list.columns.name') },
-  {
-    key: 'enabled',
-    header: t('system.code-snippets.list.columns.enabled'),
-    headerStyle: 'width: 6rem',
-    headerClass: 'text-center',
-    bodyClass: 'text-center',
-  },
+  { key: 'description', header: t('general.description') },
+  { key: 'enabled', header: t('system.code-snippets.list.columns.status') },
+  changedAtField(t('general.columns.changedAt'), { sortable: false }),
 ]
 
 function openEditor(snippet) {

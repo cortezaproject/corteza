@@ -15,7 +15,14 @@ const FIRST = `e2e-first-${STAMP}`
 const SECOND = `e2e-second-${STAMP}`
 const CREATED = `e2e-created-${STAMP}`
 
-type Snippet = { id?: string; name: string; script: string; enabled: boolean }
+type Snippet = {
+  id?: string
+  name: string
+  description?: string
+  script: string
+  enabled: boolean
+  createdAt?: string
+}
 
 const list = (page: Page) => byTestId(page, 'code-snippets-list').locator('tbody tr')
 
@@ -34,7 +41,12 @@ test.describe.serial('code snippets', () => {
         {
           name: SETTING,
           value: [
-            { name: FIRST, script: '<script>window.e2eFirst = 1</script>', enabled: true },
+            {
+              name: FIRST,
+              description: 'first e2e snippet',
+              script: '<script>window.e2eFirst = 1</script>',
+              enabled: true,
+            },
             { name: SECOND, script: '<script>window.e2eSecond = 1</script>', enabled: false },
           ],
         },
@@ -46,10 +58,22 @@ test.describe.serial('code snippets', () => {
     await api.system('settingsUpdate', { values: [{ name: SETTING, value: original }] })
   })
 
-  test('the server gives every stored snippet an id', async ({ api }) => {
+  test('the server gives every stored snippet an id and a creation time', async ({ api }) => {
     const snippets = await stored(api)
     expect(snippets.map(s => s.name)).toEqual([FIRST, SECOND])
-    for (const s of snippets) expect(s.id).toMatch(/^\d+$/)
+    for (const s of snippets) {
+      expect(s.id).toMatch(/^\d+$/)
+      expect(Date.parse(s.createdAt!)).toBeGreaterThan(0)
+    }
+  })
+
+  test('the list shows description, status and last change', async ({ page }) => {
+    await page.goto('/admin/system/code-snippets')
+    const first = list(page).filter({ hasText: FIRST })
+    await expect(first).toContainText('first e2e snippet', { timeout: 30000 })
+    await expect(first).toContainText('Enabled')
+    await expect(first.locator('[data-changed-at]')).not.toBeEmpty()
+    await expect(list(page).filter({ hasText: SECOND })).toContainText('Disabled')
   })
 
   test('dragging a row reorders the snippets', async ({ page, api }) => {
@@ -77,6 +101,7 @@ test.describe.serial('code snippets', () => {
   }) => {
     await page.goto('/admin/system/code-snippets/new')
     await page.locator('#name').fill(CREATED)
+    await page.locator('#description').fill('made in the editor')
     await page
       .locator('.cm-content')
       .fill('<script async src="https://cdn.e2e.test/x.js" onload="go()"></script>\n<div></div>')
@@ -93,6 +118,7 @@ test.describe.serial('code snippets', () => {
     const id = page.url().split('/').pop()
     const saved = (await stored(api)).find(s => s.id === id)
     expect(saved?.name).toBe(CREATED)
+    expect(saved?.description).toBe('made in the editor')
     expect(saved?.script).toContain('cdn.e2e.test/x.js')
   })
 

@@ -20,7 +20,8 @@ of the application.
 
 ## UX capabilities
 
-- Snippet section: name (required) and an enabled switch.
+- Snippet section: name (required), an optional description and an enabled
+  switch.
 - Code section: HTML code editor (`CCodeEditor`); a new snippet starts from a
   `<script>` skeleton.
 - What loads section: each `<script>` the server will inject — external (host

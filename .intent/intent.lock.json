@@ -67,7 +67,7 @@
       "t": "2026-10-19"
     },
     "client/web/unify/e2e/sections/admin/code-snippets.spec.ts": {
-      "h": "5b705e1d44db",
+      "h": "63c470c3ebed",
       "doc": "client/web/unify/e2e/e2e.intent.md",
       "t": "2026-10-19"
     },
@@ -577,7 +577,7 @@
       "t": "2026-08-21"
     },
     "client/web/unify/src/sections/admin/views/system/CodeSnippets/Editor.vue": {
-      "h": "7cc164592abf",
+      "h": "45e55d72c7ed",
       "doc": "client/web/unify/src/sections/admin/views/system/CodeSnippets/Editor.intent.md",
       "t": "2026-10-19"
     },
@@ -592,12 +592,12 @@
       "t": "2026-10-19"
     },
     "client/web/unify/src/sections/admin/views/system/CodeSnippets/List.vue": {
-      "h": "eaf062dd2c18",
+      "h": "9424e012b8f8",
       "doc": "client/web/unify/src/sections/admin/views/system/CodeSnippets/List.intent.md",
       "t": "2026-10-19"
     },
     "client/web/unify/src/sections/admin/views/system/CodeSnippets/snippets.js": {
-      "h": "a3d12d2a16a4",
+      "h": "667700f017bb",
       "doc": "client/web/unify/src/sections/admin/views/system/CodeSnippets/CodeSnippets.intent.md",
       "t": "2026-10-19"
     },

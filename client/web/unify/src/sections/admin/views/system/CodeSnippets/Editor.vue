@@ -34,6 +34,18 @@
               />
             </CFormGroup>
 
+            <CFormGroup :label="$t('general.description')">
+              <Textarea
+                id="description"
+                v-model="snippet.description"
+                :disabled="!canManage"
+                :placeholder="$t('system.code-snippets.editor.info.descriptionPlaceholder')"
+                rows="2"
+                auto-resize
+                fluid
+              />
+            </CFormGroup>
+
             <CInputToggleCard
               v-model="snippet.enabled"
               :disabled="!canManage"

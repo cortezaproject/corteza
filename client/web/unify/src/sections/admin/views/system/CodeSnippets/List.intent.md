@@ -20,8 +20,11 @@ reach the editor.
 
 ## UX capabilities
 
-- Table of snippets (name, enabled) in stored order; dragging a row persists
-  the new order at once.
+- The console's list shell (`CResourceList`): name, description, status pill
+  (Enabled / Disabled) and last change, in stored order, without pagination or
+  column sorting; dragging a row persists the new order at once.
+- Search narrows the rows by name or description in the browser; while it is
+  set, rows cannot be dragged and the hint says to clear it.
 - Row action Delete, confirmed in a dialog before the setting is written.
 - New, reorder and delete appear only with system `settings.manage`.
 

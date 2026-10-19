@@ -141,6 +141,9 @@ label:
   clear: Clear
   clone: Clone
   close: Close
+  code-snippet:
+    plural: Code Snippets
+    single: Code Snippet
   configured-connection:
     plural: Connections
     single: Connection
