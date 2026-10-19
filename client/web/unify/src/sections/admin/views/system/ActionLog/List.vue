@@ -162,7 +162,7 @@
         </span>
       </template>
 
-      <template v-if="items.length" #footer>
+      <template v-if="items.length && more" #footer>
         <div class="flex justify-center px-3 py-2">
           <Button
             :label="$t('system.actionlog.list.loadOlder')"
@@ -279,7 +279,7 @@ import {
   resourceTypeLabel,
 } from './vocab'
 import { namedByParent, useNames } from './names'
-import { RANGES, buildParams } from './params'
+import { PAGE_SIZE, RANGES, buildParams } from './params'
 import EntryDetails from './EntryDetails.vue'
 import ChainTree from './ChainTree.vue'
 
@@ -293,6 +293,8 @@ const $AutomationAPI = inject('$AutomationAPI')
 
 const items = ref([])
 const loading = ref(false)
+// Whether the last page came back full, so older events may remain.
+const more = ref(false)
 
 const FILTER_DEFAULTS = {
   range: 'any',
@@ -480,6 +482,7 @@ async function load(reset = false) {
     } else {
       items.value = [...items.value, ...(set ?? [])]
     }
+    more.value = (set ?? []).length >= PAGE_SIZE
     names.resolve(set ?? [])
   } finally {
     if (mySeq === loadSeq) loading.value = false
