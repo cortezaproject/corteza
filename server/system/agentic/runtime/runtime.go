@@ -28,6 +28,7 @@ type (
 		builtinGuard      guard.GuardService
 		providerGuard     guard.GuardService
 		skills            skills.Registry
+		recorder          RunRecorder
 	}
 
 	// Registry interface for fetching agent definitions

@@ -82,6 +82,7 @@ type (
 		SetBuiltinGuard(g agenticGuard.GuardService)
 		SetProviderGuard(g agenticGuard.GuardService)
 		SetSkillRegistry(s agenticSkills.Registry)
+		SetRecorder(rec agenticRuntime.RunRecorder)
 	}
 )
 
@@ -382,6 +383,8 @@ func Initialize(ctx context.Context, log *zap.Logger, s store.Storer, ws websock
 	} else {
 		DefaultAgenticRuntime.SetSkillRegistry(skillReg)
 	}
+
+	DefaultAgenticRuntime.SetRecorder(DefaultAgent)
 
 	// Always-on built-in guard
 	DefaultAgenticRuntime.SetBuiltinGuard(agenticGuard.NewBuiltinGuard())

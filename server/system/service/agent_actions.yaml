@@ -25,6 +25,28 @@ props:
   - name: filter
     type: "*types.AgentFilter"
     fields: [ ]
+  - name: revision
+    type: int
+  - name: providerID
+    type: uint64
+  - name: model
+    type: string
+  - name: conversationID
+    type: uint64
+  - name: runTraceID
+    type: string
+  - name: toolCalls
+    type: int
+  - name: status
+    type: string
+  - name: tool
+    type: string
+  - name: risk
+    type: string
+  - name: reason
+    type: string
+  - name: source
+    type: string
 
 actions:
   - action: search
@@ -46,6 +68,23 @@ actions:
 
   - action: undelete
     log: "undeleted {{agent}}"
+
+  - action: run
+    log: "ran {{agent}}"
+
+  - action: toolCall
+    log: "{{agent}} called {{tool}}"
+
+  - action: toolRefused
+    log: "refused {{tool}} to {{agent}}"
+    severity: warning
+
+  - action: toolHeld
+    log: "held {{tool}} of {{agent}} for approval"
+
+  - action: guardBlocked
+    log: "blocked the {{source}} of {{agent}}"
+    severity: warning
 
 errors:
   - error: notFound

@@ -23,13 +23,24 @@ import (
 
 type (
 	agentActionProps struct {
-		agent  *types.Agent
-		new    *types.Agent
-		update *types.Agent
-		filter *types.AgentFilter
-		diff   []*revisions.Change
-		old    json.RawMessage
-		before any
+		agent          *types.Agent
+		new            *types.Agent
+		update         *types.Agent
+		filter         *types.AgentFilter
+		revision       int
+		providerID     uint64
+		model          string
+		conversationID uint64
+		runTraceID     string
+		toolCalls      int
+		status         string
+		tool           string
+		risk           string
+		reason         string
+		source         string
+		diff           []*revisions.Change
+		old            json.RawMessage
+		before         any
 
 		// the ID reserved by begin
 		actionID uint64
@@ -93,6 +104,94 @@ func (p *agentActionProps) setFilter(filter *types.AgentFilter) *agentActionProp
 	return p
 }
 
+// setRevision updates agentActionProps's revision
+//
+// This function is auto-generated.
+func (p *agentActionProps) setRevision(revision int) *agentActionProps {
+	p.revision = revision
+	return p
+}
+
+// setProviderID updates agentActionProps's providerID
+//
+// This function is auto-generated.
+func (p *agentActionProps) setProviderID(providerID uint64) *agentActionProps {
+	p.providerID = providerID
+	return p
+}
+
+// setModel updates agentActionProps's model
+//
+// This function is auto-generated.
+func (p *agentActionProps) setModel(model string) *agentActionProps {
+	p.model = model
+	return p
+}
+
+// setConversationID updates agentActionProps's conversationID
+//
+// This function is auto-generated.
+func (p *agentActionProps) setConversationID(conversationID uint64) *agentActionProps {
+	p.conversationID = conversationID
+	return p
+}
+
+// setRunTraceID updates agentActionProps's runTraceID
+//
+// This function is auto-generated.
+func (p *agentActionProps) setRunTraceID(runTraceID string) *agentActionProps {
+	p.runTraceID = runTraceID
+	return p
+}
+
+// setToolCalls updates agentActionProps's toolCalls
+//
+// This function is auto-generated.
+func (p *agentActionProps) setToolCalls(toolCalls int) *agentActionProps {
+	p.toolCalls = toolCalls
+	return p
+}
+
+// setStatus updates agentActionProps's status
+//
+// This function is auto-generated.
+func (p *agentActionProps) setStatus(status string) *agentActionProps {
+	p.status = status
+	return p
+}
+
+// setTool updates agentActionProps's tool
+//
+// This function is auto-generated.
+func (p *agentActionProps) setTool(tool string) *agentActionProps {
+	p.tool = tool
+	return p
+}
+
+// setRisk updates agentActionProps's risk
+//
+// This function is auto-generated.
+func (p *agentActionProps) setRisk(risk string) *agentActionProps {
+	p.risk = risk
+	return p
+}
+
+// setReason updates agentActionProps's reason
+//
+// This function is auto-generated.
+func (p *agentActionProps) setReason(reason string) *agentActionProps {
+	p.reason = reason
+	return p
+}
+
+// setSource updates agentActionProps's source
+//
+// This function is auto-generated.
+func (p *agentActionProps) setSource(source string) *agentActionProps {
+	p.source = source
+	return p
+}
+
 // setDiff stores the field-level delta of the changed resource for the action log.
 //
 // This function is auto-generated.
@@ -149,6 +248,17 @@ func (p agentActionProps) Serialize() actionlog.Meta {
 	}
 	if p.filter != nil {
 	}
+	m.Set("revision", p.revision, true)
+	m.Set("providerID", p.providerID, true)
+	m.Set("model", p.model, true)
+	m.Set("conversationID", p.conversationID, true)
+	m.Set("runTraceID", p.runTraceID, true)
+	m.Set("toolCalls", p.toolCalls, true)
+	m.Set("status", p.status, true)
+	m.Set("tool", p.tool, true)
+	m.Set("risk", p.risk, true)
+	m.Set("reason", p.reason, true)
+	m.Set("source", p.source, true)
 
 	return m
 }
@@ -227,6 +337,17 @@ func (p agentActionProps) Format(in string, err error) string {
 			fns(),
 		)
 	}
+	pairs = append(pairs, "{{revision}}", fns(p.revision))
+	pairs = append(pairs, "{{providerID}}", fns(p.providerID))
+	pairs = append(pairs, "{{model}}", fns(p.model))
+	pairs = append(pairs, "{{conversationID}}", fns(p.conversationID))
+	pairs = append(pairs, "{{runTraceID}}", fns(p.runTraceID))
+	pairs = append(pairs, "{{toolCalls}}", fns(p.toolCalls))
+	pairs = append(pairs, "{{status}}", fns(p.status))
+	pairs = append(pairs, "{{tool}}", fns(p.tool))
+	pairs = append(pairs, "{{risk}}", fns(p.risk))
+	pairs = append(pairs, "{{reason}}", fns(p.reason))
+	pairs = append(pairs, "{{source}}", fns(p.source))
 	return strings.NewReplacer(pairs...).Replace(in)
 }
 
@@ -402,6 +523,101 @@ func AgentActionUndelete(props ...*agentActionProps) *agentAction {
 		action:    "undelete",
 		log:       "undeleted {{agent}}",
 		severity:  actionlog.Notice,
+	}
+
+	if len(props) > 0 {
+		a.props = props[0]
+	}
+
+	return a
+}
+
+// AgentActionRun returns "system:agent.run" action
+//
+// This function is auto-generated.
+func AgentActionRun(props ...*agentActionProps) *agentAction {
+	a := &agentAction{
+		timestamp: time.Now(),
+		resource:  "system:agent",
+		action:    "run",
+		log:       "ran {{agent}}",
+		severity:  actionlog.Notice,
+	}
+
+	if len(props) > 0 {
+		a.props = props[0]
+	}
+
+	return a
+}
+
+// AgentActionToolCall returns "system:agent.toolCall" action
+//
+// This function is auto-generated.
+func AgentActionToolCall(props ...*agentActionProps) *agentAction {
+	a := &agentAction{
+		timestamp: time.Now(),
+		resource:  "system:agent",
+		action:    "toolCall",
+		log:       "{{agent}} called {{tool}}",
+		severity:  actionlog.Notice,
+	}
+
+	if len(props) > 0 {
+		a.props = props[0]
+	}
+
+	return a
+}
+
+// AgentActionToolRefused returns "system:agent.toolRefused" action
+//
+// This function is auto-generated.
+func AgentActionToolRefused(props ...*agentActionProps) *agentAction {
+	a := &agentAction{
+		timestamp: time.Now(),
+		resource:  "system:agent",
+		action:    "toolRefused",
+		log:       "refused {{tool}} to {{agent}}",
+		severity:  actionlog.Warning,
+	}
+
+	if len(props) > 0 {
+		a.props = props[0]
+	}
+
+	return a
+}
+
+// AgentActionToolHeld returns "system:agent.toolHeld" action
+//
+// This function is auto-generated.
+func AgentActionToolHeld(props ...*agentActionProps) *agentAction {
+	a := &agentAction{
+		timestamp: time.Now(),
+		resource:  "system:agent",
+		action:    "toolHeld",
+		log:       "held {{tool}} of {{agent}} for approval",
+		severity:  actionlog.Notice,
+	}
+
+	if len(props) > 0 {
+		a.props = props[0]
+	}
+
+	return a
+}
+
+// AgentActionGuardBlocked returns "system:agent.guardBlocked" action
+//
+// This function is auto-generated.
+func AgentActionGuardBlocked(props ...*agentActionProps) *agentAction {
+	a := &agentAction{
+		timestamp: time.Now(),
+		resource:  "system:agent",
+		action:    "guardBlocked",
+		log:       "blocked the {{source}} of {{agent}}",
+		severity:  actionlog.Warning,
 	}
 
 	if len(props) > 0 {

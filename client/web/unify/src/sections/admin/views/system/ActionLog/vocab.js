@@ -169,6 +169,12 @@ const ACTION_LABELS = {
   markAllAsRead: 'Mark all as read',
   markAllAsUnread: 'Mark all as unread',
 
+  // Agents
+  toolCall: 'Tool call',
+  toolRefused: 'Tool refused',
+  toolHeld: 'Tool held for approval',
+  guardBlocked: 'Blocked by guard',
+
   // Workflow / iterators
   execute: 'Execute',
   run: 'Run',
@@ -336,6 +342,10 @@ const ACTION_VERBS = {
   uploadAvatar: 'uploaded an avatar for',
   generateAvatar: 'generated an avatar for',
   deleteAvatar: 'deleted the avatar of',
+  toolCall: 'called a tool through',
+  toolRefused: 'was refused a tool through',
+  toolHeld: 'had a tool call held for approval by',
+  guardBlocked: 'was blocked by the guard of',
 }
 
 export function actionVerb(value) {

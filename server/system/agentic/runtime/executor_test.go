@@ -84,16 +84,19 @@ type mockMCP struct {
 	// was asked, so a test can assert the risk ceiling was passed on.
 	inGroup map[string][]string
 	calls   []string
-	// executed records each tool call that reached the registry.
+	// executed records each tool call that reached the registry, ctxs the
+	// context each ran in.
 	executed []ToolCall
+	ctxs     []context.Context
 }
 
 func (m *mockMCP) GetTools(_ context.Context, _ []string) ([]Tool, error) {
 	return m.tools, m.toolsErr
 }
 
-func (m *mockMCP) ExecuteTool(_ context.Context, name string, args map[string]any) (any, error) {
+func (m *mockMCP) ExecuteTool(ctx context.Context, name string, args map[string]any) (any, error) {
 	m.executed = append(m.executed, ToolCall{Name: name, Args: args})
+	m.ctxs = append(m.ctxs, ctx)
 	return m.result, m.execErr
 }
 

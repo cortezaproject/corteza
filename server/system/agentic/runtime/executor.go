@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"maps"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -32,7 +33,7 @@ const (
 	defaultMaxIterations = 25
 )
 
-func (r *runtime) Run(ctx context.Context, req *AgentRequest) (*AgentResponse, error) {
+func (r *runtime) Run(ctx context.Context, req *AgentRequest) (resp *AgentResponse, err error) {
 	agent, err := r.loadAgent(ctx, req)
 	if err != nil {
 		return nil, err
@@ -46,6 +47,17 @@ func (r *runtime) Run(ctx context.Context, req *AgentRequest) (*AgentResponse, e
 	// project's resources, never another project's.
 	ctx = projectlink.WithCaller(ctx, agent.ProjectID)
 	ctx = actionlog.WithProject(ctx, agent.ProjectID)
+
+	// The run's action-log entry is the cause of everything the run does.
+	var run RunRecord
+	ctx, finishRun := r.record().RunStarted(ctx, agent)
+	defer func() {
+		run.Err = err
+		if resp != nil {
+			run.ConversationID, run.Status = resp.ConversationID, resp.Status
+		}
+		finishRun(run)
+	}()
 
 	// Pre-fetch all TAQ infos once to avoid N+1 lookups across tool building,
 	// system prompt generation, and input schema computation.
@@ -68,6 +80,7 @@ func (r *runtime) Run(ctx context.Context, req *AgentRequest) (*AgentResponse, e
 	}
 
 	config := llmConfigFor(agent, conversation)
+	run.ConversationID, run.ProviderID, run.Model = conversation.ID, config.ProviderID, config.Model
 	// A model whose capabilities cannot be read is still asked: the turn
 	// itself then fails with the provider's own reason.
 	caps, _ := r.llm.Capabilities(ctx, config)
@@ -82,6 +95,7 @@ func (r *runtime) Run(ctx context.Context, req *AgentRequest) (*AgentResponse, e
 	// later opens that record with.
 	for _, text := range guardedTexts(req) {
 		if guardResult := r.runGuardCheck(ctx, text.body, nil); guardResult != nil && guardResult.Blocked {
+			r.record().GuardBlocked(ctx, agent, guardResult.Reason, text.source)
 			r.emitEvent(observability.AgentEvent{
 				ID:        sid(),
 				Timestamp: time.Now(),
@@ -132,6 +146,7 @@ func (r *runtime) Run(ctx context.Context, req *AgentRequest) (*AgentResponse, e
 	}
 
 	tc := newTraceCtx(ctx, agent.ID, conversation.ID)
+	run.TraceID = tc.TraceID
 	rootStartedAt := time.Now()
 
 	r.emitEvent(observability.AgentEvent{
@@ -192,6 +207,7 @@ func (r *runtime) Run(ctx context.Context, req *AgentRequest) (*AgentResponse, e
 	if execResult != nil {
 		usage = execResult.Usage
 		decisions = execResult.Decisions
+		run.ToolCalls = len(execResult.ExecutedTools)
 		r.emitEvent(observability.AgentEvent{
 			ID:             sid(),
 			TraceID:        tc.TraceID,
@@ -221,7 +237,7 @@ func (r *runtime) Run(ctx context.Context, req *AgentRequest) (*AgentResponse, e
 		return nil, runErr
 	}
 
-	resp := &AgentResponse{
+	resp = &AgentResponse{
 		Output:         execResult.FinalResponse,
 		Thinking:       execResult.Thinking,
 		ConversationID: conversation.ID,
@@ -1191,6 +1207,7 @@ func (r *runtime) executeTools(ctx context.Context, agent *types.Agent, calls []
 		r.emitSpan(policySpan)
 
 		if !decision.Allowed {
+			r.record().ToolRefused(ctx, agent, call.Name, decision.Reason)
 			r.emitEvent(observability.AgentEvent{
 				ID:             sid(),
 				TraceID:        tc.TraceID,
@@ -1248,6 +1265,7 @@ func (r *runtime) executeTools(ctx context.Context, agent *types.Agent, calls []
 		// Stopping here rather than refusing is the whole point: the run is
 		// resumable, and the caller re-sends with the tool approved.
 		if decision.Permission == policy.PermissionAsk && !approved[call.Name] {
+			r.record().ToolHeld(ctx, agent, call.Name, r.callRisk(call.Name))
 			r.emitEvent(observability.AgentEvent{
 				ID:             sid(),
 				TraceID:        tc.TraceID,
@@ -1321,7 +1339,9 @@ func (r *runtime) executeTools(ctx context.Context, agent *types.Agent, calls []
 		}
 
 		hooks.tool(ToolEvent{Phase: "start", Tool: call.Name, Title: toolset.title(call.Name)})
-		result, execErr := r.mcp.ExecuteTool(ctx, executeToolName, executeArgs)
+		toolCtx, finishTool := r.record().ToolCalled(ctx, agent, call.Name, r.callRisk(call.Name))
+		result, execErr := r.mcp.ExecuteTool(toolCtx, executeToolName, executeArgs)
+		finishTool(execErr)
 		duration := int(time.Since(start).Milliseconds())
 
 		toolSpan := observability.AgentSpan{
@@ -1445,6 +1465,18 @@ func approvedSet(names []string) map[string]bool {
 // A per-TAQ tool is minted at run time and is in no group, so it has to be
 // answered for separately: running an automation writes. Anything else the
 // write ceiling does not cover deletes — read-only tools never reach a prompt.
+// callRisk is what a call to tool name can do: read, write or destructive.
+func (r *runtime) callRisk(name string) string {
+	if _, ok := dynamicAutomationRef(name); !ok {
+		for _, group := range grantGroups {
+			if slices.Contains(r.mcp.ToolNamesIn(group, "read"), name) {
+				return "read"
+			}
+		}
+	}
+	return r.toolRisk(name)
+}
+
 func (r *runtime) toolRisk(name string) string {
 	if _, ok := dynamicAutomationRef(name); ok {
 		return "write"
