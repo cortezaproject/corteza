@@ -15,6 +15,7 @@ import (
 
 	autoAgentic "github.com/crusttech/human/server/automation/agentic"
 	cmpAgentic "github.com/crusttech/human/server/compose/agentic"
+	"github.com/crusttech/human/server/pkg/actionlog"
 	hmcp "github.com/crusttech/human/server/pkg/mcpkit"
 	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
 	"github.com/crusttech/human/server/system/agentic/projectlink"
@@ -450,6 +451,7 @@ func projectBuildHandler(tool mcp.Tool, c capturedTool, s buildSource, k buildKi
 			ctx = projectlink.With(ctx, p.ID)
 		}
 		ctx = projectlink.WithCaller(ctx, p.ID)
+		ctx = actionlog.WithProject(ctx, p.ID)
 
 		req.Params.Name = c.tool.Name
 		req.Params.Arguments = fwd

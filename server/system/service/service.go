@@ -332,6 +332,10 @@ func Initialize(ctx context.Context, log *zap.Logger, s store.Storer, ws websock
 	projectaccess.SetNamespaceLookup(defaultProjectAccess.namespaceProject)
 	projectaccess.SetAnyMembers(defaultProjectAccess.anyMembers)
 	projectaccess.SetCoWorkers(defaultProjectAccess.coWorkers)
+	actionlog.SetProjectRootResolver(func(ctx context.Context, projectID uint64) uint64 {
+		root, _ := defaultProjectAccess.root(ctx, projectID)
+		return root
+	})
 	DefaultProjectGraph = ProjectGraph(DefaultStore)
 	DefaultProjectAiSystem = ProjectAiSystem()
 	DefaultProjectFriaScenario = ProjectFriaScenario()

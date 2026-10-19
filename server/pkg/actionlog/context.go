@@ -5,6 +5,7 @@ import (
 	"strconv"
 
 	"github.com/crusttech/human/server/pkg/id"
+	"github.com/crusttech/human/server/pkg/projectrun"
 	"github.com/go-chi/chi/v5/middleware"
 )
 
@@ -89,4 +90,33 @@ func Begin(ctx context.Context) (context.Context, uint64) {
 	}
 
 	return WithParent(WithTrace(ctx, traceID), actionID), actionID
+}
+
+type projectKey struct{}
+
+// WithProject attributes the actions recorded with ctx to projectID, where
+// they name no project of their own; 0 leaves ctx unmarked. Unlike the
+// request scope it grants and restricts nothing.
+func WithProject(ctx context.Context, projectID uint64) context.Context {
+	if projectID == 0 {
+		return ctx
+	}
+	return context.WithValue(ctx, projectKey{}, projectID)
+}
+
+// ProjectFromContext is the project set with WithProject, else the project
+// whose automation ctx runs, else 0.
+func ProjectFromContext(ctx context.Context) uint64 {
+	if v, ok := ctx.Value(projectKey{}).(uint64); ok {
+		return v
+	}
+	return projectrun.From(ctx)
+}
+
+var projectRoot func(context.Context, uint64) uint64
+
+// SetProjectRootResolver sets how the root of a project's version chain is
+// found, for actions attributed to a project with no root of their own.
+func SetProjectRootResolver(fn func(ctx context.Context, projectID uint64) uint64) {
+	projectRoot = fn
 }

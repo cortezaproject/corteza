@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/crusttech/human/server/pkg/auth"
+	"github.com/crusttech/human/server/pkg/projectrun"
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/lestrrat-go/jwx/jwt"
 	"github.com/stretchr/testify/require"
@@ -89,4 +90,21 @@ func TestEnrichActingIdentities(t *testing.T) {
 
 	self := auth.SetInvokerToContext(auth.SetIdentityToContext(context.Background(), auth.Authenticated(2)), auth.Authenticated(2))
 	req.Zero(enrich(self, &Action{}).InvokerID, "an actor is not its own invoker")
+}
+
+func TestEnrichProject(t *testing.T) {
+	req := require.New(t)
+
+	SetProjectRootResolver(func(_ context.Context, projectID uint64) uint64 { return projectID * 10 })
+	defer SetProjectRootResolver(nil)
+
+	a := enrich(WithProject(context.Background(), 4), &Action{})
+	req.Equal(uint64(4), a.ProjectID)
+	req.Equal(uint64(40), a.RootProjectID)
+
+	a = enrich(projectrun.With(context.Background(), 5), &Action{})
+	req.Equal(uint64(5), a.ProjectID, "an automation run is attributed to its project")
+
+	a = enrich(WithProject(context.Background(), 4), &Action{ProjectID: 6})
+	req.Equal(uint64(6), a.ProjectID, "an action's own project wins")
 }

@@ -244,6 +244,14 @@ func enrich(ctx context.Context, a *Action) *Action {
 		a.RootProjectID = sc.RootProjectID
 	}
 
+	// the project of the route or the automation run the action came through
+	if a.ProjectID == 0 {
+		a.ProjectID = ProjectFromContext(ctx)
+	}
+	if a.RootProjectID == 0 && a.ProjectID != 0 && projectRoot != nil {
+		a.RootProjectID = projectRoot(ctx, a.ProjectID)
+	}
+
 	// Default ResourceRevisionID to ResourceProjectID: every projects row is
 	// itself a revision (a fresh project is revision 1 of its own chain), so
 	// whatever revision project row a ProjectResourcer-implementing resource

@@ -13,6 +13,7 @@ import (
 	"time"
 
 	autoTypes "github.com/crusttech/human/server/automation/types"
+	"github.com/crusttech/human/server/pkg/actionlog"
 	"github.com/crusttech/human/server/pkg/auth"
 	"github.com/crusttech/human/server/pkg/expr"
 	"github.com/crusttech/human/server/pkg/id"
@@ -44,6 +45,7 @@ func (r *runtime) Run(ctx context.Context, req *AgentRequest) (*AgentResponse, e
 	// A project agent works inside its project: a lookup that fails lists that
 	// project's resources, never another project's.
 	ctx = projectlink.WithCaller(ctx, agent.ProjectID)
+	ctx = actionlog.WithProject(ctx, agent.ProjectID)
 
 	// Pre-fetch all TAQ infos once to avoid N+1 lookups across tool building,
 	// system prompt generation, and input schema computation.
