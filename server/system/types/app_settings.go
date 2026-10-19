@@ -448,6 +448,7 @@ type (
 	}
 
 	CodeSnippet struct {
+		ID      string `json:"id"`
 		Name    string `json:"name"`
 		Script  string `json:"script"`
 		Enabled bool   `json:"enabled"`

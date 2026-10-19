@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"fmt"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -11,6 +12,7 @@ import (
 	"github.com/spf13/cast"
 
 	"github.com/crusttech/human/server/pkg/errors"
+	"github.com/crusttech/human/server/pkg/id"
 	"github.com/crusttech/human/server/pkg/logger"
 	"github.com/crusttech/human/server/pkg/options"
 	"github.com/crusttech/human/server/store"
@@ -187,6 +189,10 @@ func (svc *settings) Set(ctx context.Context, v *types.SettingValue) (err error)
 		return
 	}
 
+	if _, err = v.FillCodeSnippetIDs(nextSnippetID); err != nil {
+		return
+	}
+
 	var current *types.SettingValue
 	current, err = store.LookupSettingValueByNameOwnedBy(ctx, svc.store, v.Name, v.OwnedBy)
 	if errors.IsNotFound(err) {
@@ -216,6 +222,13 @@ func (svc *settings) BulkSet(ctx context.Context, vv types.SettingValueSet) (err
 	}
 
 	if _, err = check(vv...); err != nil {
+		return
+	}
+
+	if err = vv.Walk(func(v *types.SettingValue) error {
+		_, err := v.FillCodeSnippetIDs(nextSnippetID)
+		return err
+	}); err != nil {
 		return
 	}
 
@@ -256,13 +269,18 @@ func (svc *settings) BulkSet(ctx context.Context, vv types.SettingValueSet) (err
 				compStyles = current.FindByName("ui.studio.themes")
 			}
 
-            DefaultStylesheet.updateCSS(v, current.FindByName(v.Name), compStyles, v.Name, svc.logger)
+			DefaultStylesheet.updateCSS(v, current.FindByName(v.Name), compStyles, v.Name, svc.logger)
 		}
 
 		svc.logChange(ctx, v)
 	}
 
 	return svc.updateCurrent(ctx, vv)
+}
+
+// nextSnippetID is the id given to a code snippet stored without one.
+func nextSnippetID() string {
+	return strconv.FormatUint(id.Next(), 10)
 }
 
 func (svc *settings) logChange(ctx context.Context, v *types.SettingValue) {
