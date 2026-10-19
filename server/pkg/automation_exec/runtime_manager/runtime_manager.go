@@ -364,6 +364,7 @@ func (rm *runtimeManager) processQueue(ctx context.Context) {
 		execCtx = auth.SetIdentityToContext(execCtx, entry.runner)
 		execCtx = projectrun.With(execCtx, entry.executable.ProjectID)
 		execCtx = actionlog.WithParent(actionlog.WithTrace(execCtx, entry.traceID), entry.parentID)
+		execCtx = actionlog.RequestOriginToContext(execCtx, actionlog.RequestOrigin_Automation)
 
 		// Encode invoker into execution context
 		// invoker is who started the run, recorded beside the runner

@@ -13,18 +13,20 @@ import (
 type trailHandler struct {
 	traceID  chan string
 	parentID chan uint64
+	origin   chan string
 }
 
 func (h *trailHandler) ExecN(ctx context.Context, _ *types.ExecRequest) (types.ExecResponse, error) {
 	h.traceID <- actionlog.TraceFromContext(ctx)
 	h.parentID <- actionlog.ParentFromContext(ctx)
+	h.origin <- actionlog.RequestOriginFromContext(ctx)
 	return nil, nil
 }
 
 // TL;DR: A run's steps continue the action-log trail of the call that started it.
 // Example: a record write triggers a TAQ — what the TAQ does is logged as that write's consequence.
 func TestStart_RunContinuesTheTrail(t *testing.T) {
-	h := &trailHandler{traceID: make(chan string, 1), parentID: make(chan uint64, 1)}
+	h := &trailHandler{traceID: make(chan string, 1), parentID: make(chan uint64, 1), origin: make(chan string, 1)}
 	exec := types.Executable{
 		ID:       id.MustNumID(id.Next()),
 		Revision: 1,
@@ -55,11 +57,14 @@ func TestStart_RunContinuesTheTrail(t *testing.T) {
 	if got := <-h.parentID; got != causeID {
 		t.Errorf("parent = %d, want %d", got, causeID)
 	}
+	if got := <-h.origin; got != actionlog.RequestOrigin_Automation {
+		t.Errorf("origin = %q, want %q", got, actionlog.RequestOrigin_Automation)
+	}
 }
 
 // TL;DR: A run started outside any trace (a schedule) starts its own.
 func TestStart_RunWithoutTrailStartsATrace(t *testing.T) {
-	h := &trailHandler{traceID: make(chan string, 1), parentID: make(chan uint64, 1)}
+	h := &trailHandler{traceID: make(chan string, 1), parentID: make(chan uint64, 1), origin: make(chan string, 1)}
 	exec := types.Executable{
 		ID:       id.MustNumID(id.Next()),
 		Revision: 1,

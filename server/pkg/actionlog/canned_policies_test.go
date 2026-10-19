@@ -30,6 +30,18 @@ func TestCannedPolies(t *testing.T) {
 			false,
 		},
 		{
+			"production policy should not record an automation's reads",
+			&Action{Severity: Info, RequestOrigin: RequestOrigin_Automation},
+			MakeProductionPolicy(),
+			false,
+		},
+		{
+			"production policy should record an automation's writes",
+			&Action{Severity: Notice, RequestOrigin: RequestOrigin_Automation},
+			MakeProductionPolicy(),
+			true,
+		},
+		{
 			"disabled policy should not record anything",
 			&Action{Severity: Alert},
 			MakeDisabledPolicy(),

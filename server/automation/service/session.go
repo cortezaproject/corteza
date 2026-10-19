@@ -504,6 +504,7 @@ func (svc *session) newExecSession(ctx context.Context, s *spawn) *wfexec.Sessio
 	execCtx = auth.SetIdentityToContext(execCtx, s.runner)
 	execCtx = projectrun.With(execCtx, s.projectID)
 	execCtx = actionlog.WithParent(actionlog.WithTrace(execCtx, s.traceID), s.parentID)
+	execCtx = actionlog.RequestOriginToContext(execCtx, actionlog.RequestOrigin_Automation)
 
 	// Encode invoker into execution context
 	// invoker is used
