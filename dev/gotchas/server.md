@@ -143,6 +143,7 @@ Writes (`PATCH /settings/`) use the kebab `kv:` name (`ui.main-logo`), reads (`/
 - `resource_schema.gen.json` comes out reordered each run and holds duplicate `"-"` keys: add the new line by text and compare with `jq -S`, never a JSON load and dump.
 - A `required` flag in `rest.yaml` is enforced only by the generated JS client; the Go parser accepts the absence.
 - A sort key the table does not hold (a role's member count) is a model attribute with `sortableExpr: {expr: <key>}`: the SQL lives in `rdbms/sortable_expr.go`'s registry and gets the query's filter, and paging needs a hand-written `fill<Resource>SortValues` setting the struct field for the cursor. `store: false` attributes are exported by envoy unless `envoy: {yaml: {omitEncoder: true}}`.
+- A `Text` model attribute's `default` never reaches the generated model (`codegen/server.dal_models.cue` emits `hasDefault` for ID, Ref, Number, Boolean, Enum and JSON only), so its column is `NOT NULL` with no default. An upgrade fix adding one to a table that has rows builds its own attribute with `dal.TypeText{HasDefault: true}`, or the upgrade fails on the existing rows.
 - `id.ID.Value()` and `id.StringifySlice` return JSON-quoted strings (`"\"123\""`), fit for logs and JSON only; a filter built from them matches nothing on SQLite and fails the query on PostgreSQL. Use `id.String(i.Num())`.
 
 ### An update's action-log diff starts from the row the wrapper loaded
@@ -152,6 +153,14 @@ The generated `Update` clones `old` straight after `load<X>`, before a hand-writ
 ### The generated wrapper records the action; a hook that records too logs it twice
 
 Each generated service method calls `recordAction` once. A hand-written hook that reaches an older helper which records the same action itself (`page.updater`, `pageLayout.updater`) passes `nil` as the action, or every call lands in the log twice. A hook taking `_ *xActionProps` sets no props, so its message keeps the raw `{{x}}`: name the parameter and call `aProps.setX(...)`. A failure's severity is the error's own (`severity:` in `*_actions.yaml`, else `defaultErrorSeverity`), carried on the error under `<service>SeverityMetaKey{}`.
+
+### An action that causes others reserves its ID before they run
+
+The action log links an entry to its cause through `trace_id` and `rel_parent_action`, carried on the context. A cause is recorded after its effects (the wrapper records once the method returns), so a method whose work triggers more calls `ctx = aProps.begin(ctx)` before that work: the reserved ID becomes the parent of everything recorded with the returned context, and the entry's own ID and timestamp. One `begin` per `recordAction`, or two entries share a primary key. A REST record write reaches the service through `record.Bulk`, not `Create`/`Update`. A run started on `context.Background()` (TAQ `processQueue`, workflow `newExecSession`) copies the trace and parent across, or its entries start traces of their own.
+
+### The request scope is not where a project is named for the log
+
+`scope.SetScopeToContext` with a `ProjectID` switches on `scope.RequireCapability`, and nothing fills the capabilities: every generated `checkScope` on that context refuses, and the TAQ engine lookup keyed by the scope fails. To attribute log entries to a project, use `actionlog.WithProject`; it grants and restricts nothing.
 
 ## Tests
 
