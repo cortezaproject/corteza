@@ -153,6 +153,10 @@ session: {
 						"""
 				},
 			]
+
+			functions: [
+				{ expIdent: "DeleteExpiredAutomationSessions" },
+			]
 		}
 	}
 }

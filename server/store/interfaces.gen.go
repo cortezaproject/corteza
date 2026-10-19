@@ -298,6 +298,7 @@ type (
 		DeleteAutomationSessionByID(ctx context.Context, id uint64) error
 		TruncateAutomationSessions(ctx context.Context) error
 		LookupAutomationSessionByID(ctx context.Context, id uint64) (*automationType.Session, error)
+		DeleteExpiredAutomationSessions(ctx context.Context) error
 	}
 
 	AutomationTriggers interface {
@@ -2035,6 +2036,13 @@ func TruncateAutomationSessions(ctx context.Context, s AutomationSessions) error
 // This function is auto-generated
 func LookupAutomationSessionByID(ctx context.Context, s AutomationSessions, id uint64) (*automationType.Session, error) {
 	return s.LookupAutomationSessionByID(ctx, id)
+}
+
+// DeleteExpiredAutomationSessions
+//
+// This function is auto-generated
+func DeleteExpiredAutomationSessions(ctx context.Context, s AutomationSessions) error {
+	return s.DeleteExpiredAutomationSessions(ctx)
 }
 
 // SearchAutomationTriggers returns all matching AutomationTriggers from store

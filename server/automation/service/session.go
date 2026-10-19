@@ -76,6 +76,9 @@ const (
 	// Record steps look them up for every record they touch; a short expiry
 	// keeps long-running and resumed runs close to the changes made meanwhile.
 	sessionLookupCacheTTL = 10 * time.Second
+
+	// how often sessions past their purge time are deleted from the store
+	sessionPurgeInterval = time.Hour
 )
 
 func Session(log *zap.Logger, opt options.WorkflowOpt, ps promptSender) *session {
@@ -389,10 +392,12 @@ func (svc *session) spawn(g *wfexec.Graph, workflowID, projectID uint64, trace b
 func (svc *session) Watch(ctx context.Context) {
 	gcTicker := time.NewTicker(time.Second)
 	lpTicker := time.NewTicker(time.Second * 30)
+	purgeTicker := time.NewTicker(sessionPurgeInterval)
 
 	go func() {
 		defer sentry.Recover()
 		defer gcTicker.Stop()
+		defer purgeTicker.Stop()
 		defer svc.log.Info("stopped")
 
 		for {
@@ -409,6 +414,9 @@ func (svc *session) Watch(ctx context.Context) {
 
 			case <-lpTicker.C:
 				svc.survive("logPending", svc.logPending)
+
+			case <-purgeTicker.C:
+				svc.survive("purge", func() { svc.purge(ctx) })
 			}
 		}
 
@@ -487,6 +495,13 @@ func (svc *session) gc() {
 		if s.GC() {
 			delete(svc.pool, s.ID)
 		}
+	}
+}
+
+// purge deletes the sessions whose purge time has passed
+func (svc *session) purge(ctx context.Context) {
+	if err := store.DeleteExpiredAutomationSessions(ctx, svc.store); err != nil {
+		svc.log.Error("failed to purge expired sessions", zap.Error(err))
 	}
 }
 

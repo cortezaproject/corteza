@@ -3,6 +3,7 @@ package tests
 import (
 	"context"
 	"testing"
+	"time"
 
 	"github.com/crusttech/human/server/automation/types"
 	"github.com/crusttech/human/server/pkg/filter"
@@ -45,6 +46,35 @@ func testAutomationSessions(t *testing.T, s store.AutomationSessions) {
 			CreatedAt: *now(),
 		}
 		req.NoError(s.CreateAutomationSession(ctx, wf))
+	})
+
+	t.Run("delete expired", func(t *testing.T) {
+		req := require.New(t)
+		req.NoError(s.TruncateAutomationSessions(ctx))
+
+		var (
+			past   = now().Add(-time.Minute)
+			future = now().Add(time.Hour)
+
+			expired = makeNew(0, true)
+			pending = makeNew(0, true)
+			kept    = makeNew(0, true)
+		)
+
+		expired.PurgeAt = &past
+		pending.PurgeAt = &future
+		req.NoError(s.CreateAutomationSession(ctx, expired, pending, kept))
+
+		req.NoError(s.DeleteExpiredAutomationSessions(ctx))
+
+		_, err := s.LookupAutomationSessionByID(ctx, expired.ID)
+		req.Error(err)
+
+		_, err = s.LookupAutomationSessionByID(ctx, pending.ID)
+		req.NoError(err)
+
+		_, err = s.LookupAutomationSessionByID(ctx, kept.ID)
+		req.NoError(err)
 	})
 
 	t.Run("lookup by ID", func(t *testing.T) {
