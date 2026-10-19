@@ -116,7 +116,7 @@ function resolvePageIcon(p) {
 const pageNavItems = computed(() => {
   return pageStore.set.map(p => ({
     ...p,
-    _icon: resolvePageIcon(p) || 'pi pi-file',
+    _icon: resolvePageIcon(p),
     _route: p.isRecordPage
       ? {
           name: 'page.record',
@@ -179,7 +179,6 @@ const adminNavItems = computed(() => {
     ...moduleStore.set.map(m => ({
       _id: m.moduleID,
       _parentId: 'modules',
-      _icon: 'pi pi-database',
       _label: m.name || m.handle || m.moduleID,
       _route: {
         name: 'admin.modules.edit',
@@ -196,7 +195,6 @@ const adminNavItems = computed(() => {
     ...pageStore.set.map(p => ({
       _id: `page-${p.pageID}`,
       _parentId: p.selfID && p.selfID !== '0' ? `page-${p.selfID}` : 'pages',
-      _icon: 'pi pi-objects-column',
       _label: p.title || p.handle || p.pageID,
       _route: { name: 'admin.pages.edit', params: { slug: route.params.slug, pageID: p.pageID } },
       weight: p.weight,
