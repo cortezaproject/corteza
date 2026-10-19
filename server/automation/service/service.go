@@ -55,6 +55,7 @@ var (
 	DefaultWorkflow *workflow
 	DefaultTrigger  *trigger
 	DefaultSession  *session
+	DefaultRun      *run
 
 	DefaultNgAutomation *ngAutomation
 
@@ -102,6 +103,7 @@ func Initialize(ctx context.Context, log *zap.Logger, s store.Storer, ws websock
 	DefaultAccessControl = AccessControl(s)
 
 	DefaultSession = Session(DefaultLogger.Named("session"), c.Workflow, ws)
+	DefaultRun = Run(s, DefaultAccessControl)
 	DefaultWorkflow = Workflow(DefaultLogger.Named("workflow"), c.Corredor, c.Workflow)
 	DefaultTrigger = Trigger(DefaultLogger.Named("trigger"), c.Workflow)
 

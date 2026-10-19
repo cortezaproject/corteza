@@ -66,6 +66,11 @@
       "doc": "client/web/unify/e2e/e2e.intent.md",
       "t": "2026-10-19"
     },
+    "client/web/unify/e2e/sections/admin/automation-runs.spec.ts": {
+      "h": "06490df23e2f",
+      "doc": "client/web/unify/e2e/e2e.intent.md",
+      "t": "2026-10-19"
+    },
     "client/web/unify/e2e/sections/admin/code-snippets.spec.ts": {
       "h": "63c470c3ebed",
       "doc": "client/web/unify/e2e/e2e.intent.md",
@@ -432,7 +437,7 @@
       "t": "2026-07-23"
     },
     "client/web/unify/src/sections/admin/routes.js": {
-      "h": "80793945be5b",
+      "h": "3517d33e580d",
       "doc": "client/web/unify/src/sections/admin/admin.intent.md",
       "t": "2026-10-19"
     },
@@ -462,8 +467,23 @@
       "t": "2026-09-23"
     },
     "client/web/unify/src/sections/admin/views/automation/Session/List.vue": {
-      "h": "3ae177938e90",
+      "h": "7622dca3e9de",
       "doc": "client/web/unify/src/sections/admin/views/automation/Session/List.intent.md",
+      "t": "2026-10-19"
+    },
+    "client/web/unify/src/sections/admin/views/automation/Session/runs.js": {
+      "h": "e5fecaef9d3a",
+      "doc": "client/web/unify/src/sections/admin/views/automation/Session/Session.intent.md",
+      "t": "2026-10-19"
+    },
+    "client/web/unify/src/sections/admin/views/automation/Session/runs.test.js": {
+      "h": "bf4644a2ad0f",
+      "doc": "client/web/unify/src/sections/admin/views/automation/Session/Session.intent.md",
+      "t": "2026-10-19"
+    },
+    "client/web/unify/src/sections/admin/views/automation/Session/TaqRun.vue": {
+      "h": "6a00bd3ba996",
+      "doc": "client/web/unify/src/sections/admin/views/automation/Session/TaqRun.intent.md",
       "t": "2026-10-19"
     },
     "client/web/unify/src/sections/admin/views/automation/Session/View.vue": {
@@ -4692,9 +4712,9 @@
       "t": "2026-07-23"
     },
     "lib/vue/src/filters/index.ts": {
-      "h": "4e44adb4b559",
+      "h": "3baf493e4f73",
       "doc": "lib/vue/src/filters/filters.intent.md",
-      "t": "2026-08-13"
+      "t": "2026-10-19"
     },
     "lib/vue/src/index.ts": {
       "h": "e6fae7f533a9",

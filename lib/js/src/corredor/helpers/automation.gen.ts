@@ -18,6 +18,7 @@ const refs: RefSpec = {
   workflow: { idField: 'workflowID', list: 'workflowList', by: [], parents: [] },
   trigger: { idField: 'triggerID', list: 'triggerList', by: [], parents: [] },
   session: { idField: 'sessionID', list: 'sessionList', by: [], parents: [] },
+  run: { idField: 'runID', list: 'runList', by: [], parents: [] },
   ngAutomation: { idField: 'automationID', list: 'ngAutomationList', by: [], parents: [] },
 }
 
@@ -174,6 +175,21 @@ export default class GeneratedAutomationHelper {
     const args = argsOf(a)
     args.sessionID = await this.resolveRef('session', args.sessionID, args)
     return this.AutomationAPI.sessionResumeState(args, extra)
+  }
+
+  // List runs of TAQs and workflows, newest first
+  // Mirrors AutomationAPI.runList.
+  findRuns(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    return this.AutomationAPI.runList(args, extra)
+  }
+
+  // Read one run of a TAQ or a workflow
+  // Mirrors AutomationAPI.runRead.
+  async findRunByID(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'runID')
+    args.runID = await this.resolveRef('run', args.runID, args)
+    return this.AutomationAPI.runRead(args, extra)
   }
 
   // Available workflow functions

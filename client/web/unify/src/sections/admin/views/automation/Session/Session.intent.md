@@ -7,7 +7,8 @@ depends-on:
   - lib/vue/src/composables/useResourceList.ts
 touched-by:
   - client/web/unify/src/sections/admin/routes.js
-tests: []
+tests:
+  - client/web/unify/e2e/sections/admin/automation-runs.spec.ts
 ---
 
 # Automation — Sessions / executions monitoring
@@ -16,23 +17,25 @@ tests: []
 
 Observability for automation runs: one place to see what executed, its status,
 and why it failed. Covers both engines — TAQ (Trigger Action Query) executions
-and classic workflow sessions — plus a workflow-session detail view.
+and classic workflow sessions — in one list, with a detail view for each.
 
 ## Map
 
-- `List.vue` — two-tab list: TAQ executions + workflow sessions (see `List.intent.md`).
+- `List.vue` — one list of the runs of both engines (see `List.intent.md`).
+- `TaqRun.vue` — read-only TAQ run detail with its steps (see `TaqRun.intent.md`).
 - `View.vue` — read-only workflow-session detail with cancel (see `View.intent.md`).
+- `runs.js` — a run's status severity, duration, label and routes, shared by the list and the TAQ run view.
 
 ## Data touched
 
-- `$AutomationAPI`: ngAutomationAllExecutions (TAQ tab), sessionList/Read/Cancel (workflow tab + detail).
-- `$SystemAPI.userRead` — best-effort createdBy resolution.
+- `$AutomationAPI`: runList/runRead (list, TAQ run), ngAutomationExecutionTrace (TAQ run steps), ngAutomationList/workflowList (automation filter), sessionRead/Cancel (workflow detail).
+- `$SystemAPI.userRead` — best-effort startedBy resolution.
 
 ## When changing this
 
-- The two engines have distinct status vocabularies (strings vs numeric codes)
-  — don't unify without a server-side contract change.
+- The engines' own statuses (strings vs numeric codes) are mapped onto five
+  shared ones on the server (`types.RunStatuses`); the screens show only those.
 - Both engines' runs are stored from their start and purged past their automation's
   `keepSessions`; a run's step frames are kept only when it was traced (in memory,
   30 minutes) or, for a TAQ, when it failed.
-- Screen-level contracts (tab paging, cancelability) live in the sidecars.
+- Screen-level contracts (paging, filters, cancelability) live in the sidecars.

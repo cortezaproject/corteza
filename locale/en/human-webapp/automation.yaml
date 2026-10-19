@@ -70,56 +70,48 @@ sessions:
     title: Session
   list:
     columns:
-      actions: ''
-      eventType: Event type
-      sessionID: SessionID
-      state: State
-      status: Status
-      workflowID: WorkflowID
-    filterForm:
-      all:
-        label: All
-      canceled:
-        label: Canceled
-      completed:
-        label: Completed
-      excluded:
-        label: Without
-      exclusive:
-        label: Only
-      failed:
-        label: Failed
-      inProgress:
-        label: completed sessions
-      inclusive:
-        label: Including
-      prompted:
-        label: Prompted
-      query:
-        placeholder: Filter sessions
-      sessions:
-        label: sessions
-      started:
-        label: Started
-      suspended:
-        label: Suspended
-    loading: Loading sessions
-    tabs:
-      taq: TAQ
-      workflow: Workflows
-    taqColumns:
-      automationID: Automation ID
+      automation: Automation
       duration: Duration
-      executionID: Execution ID
-      startedAt: Started At
-    taqStatus:
+      kind: Type
+      startedAt: Started at
+      startedBy: Started by
+      status: Status
+      trigger: Trigger
+    filter:
+      all: All
+      anyAutomation: Any TAQ or workflow
+    kind:
+      taq: TAQ
+      workflow: Workflow
+    status:
       cancelled: Cancelled
       completed: Completed
-      created: Created
       failed: Failed
-      paused: Paused
       running: Running
+      waiting: Waiting for input
     title: Sessions
+  taqRun:
+    error:
+      description: The error this TAQ run stopped with.
+      title: Error
+    info:
+      automation: TAQ
+      completedAt: Finished at
+      description: 'Read-only details of this TAQ run: its status, the TAQ and event that started it, who started it and when.'
+      eventType: Event type
+      resourceType: Resource type
+      runID: Run ID
+      startedAt: Started at
+      startedBy: Started by
+      status: Status
+      title: Basic information
+    openBuilder: Open in builder
+    openTaq: Open TAQ
+    steps:
+      description: The steps this run took, with the error a step stopped on. Steps are kept for 30 minutes after a test run from the builder, and for good when a run fails.
+      none: No steps were kept for this run. Steps are kept only for a test run from the builder, for 30 minutes, and for a run that failed. Run the TAQ from the builder to see its steps.
+      title: Steps
+    title: TAQ run
 taq:
   editor:
     info:

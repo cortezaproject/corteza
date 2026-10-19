@@ -1,1 +1,1 @@
-export { locFullDateTime, locDate } from './date'
+export { locFullDateTime, locDateTime, locDate } from './date'

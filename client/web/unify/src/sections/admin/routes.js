@@ -320,6 +320,11 @@ export const adminRoutes = [
     component: () => import('./views/automation/Session/List.vue'),
   },
   {
+    path: '/automation/sessions/taq/:runID',
+    name: 'automation.sessions.taq',
+    component: () => import('./views/automation/Session/TaqRun.vue'),
+  },
+  {
     path: '/automation/sessions/:sessionID',
     name: 'automation.sessions.view',
     component: () => import('./views/automation/Session/View.vue'),

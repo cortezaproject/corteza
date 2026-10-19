@@ -251,6 +251,9 @@ label:
     plural: Routes
     single: Route
   routes: Routes
+  run:
+    plural: Runs
+    single: Run
   save: Save
   saveAndClose: Save and close
   saveAs: Save as

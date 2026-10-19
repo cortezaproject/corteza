@@ -10,6 +10,8 @@ tags:
     - name: Workflows
     - name: Triggers
     - name: Sessions
+    - name: Runs
+      description: The runs of both engines, TAQ executions and workflow sessions, newest first
     - name: Functions
     - name: Types
     - name: Event types
@@ -694,6 +696,82 @@ paths:
                         type: string
                         format: uint64
                         description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /automation/runs/:
+        get:
+            operationId: run.list
+            summary: List runs of TAQs and workflows, newest first
+            tags:
+                - Runs
+            parameters:
+                - name: kind
+                  in: query
+                  required: false
+                  description: 'Filter by engine: taq or workflow'
+                  schema:
+                    type: string
+                - name: status
+                  in: query
+                  required: false
+                  description: 'Filter by status: running, waiting, completed, failed or cancelled'
+                  schema:
+                    type: array
+                    items:
+                        type: string
+                - name: automationID
+                  in: query
+                  required: false
+                  description: Filter by TAQ or workflow ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: limit
+                  in: query
+                  required: false
+                  description: Limit
+                  schema:
+                    type: integer
+                - name: incTotal
+                  in: query
+                  required: false
+                  description: Include total rows counter
+                  schema:
+                    type: boolean
+                - name: pageCursor
+                  in: query
+                  required: false
+                  description: Page cursor
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /automation/runs/{runID}:
+        get:
+            operationId: run.read
+            summary: Read one run of a TAQ or a workflow
+            tags:
+                - Runs
+            parameters:
+                - name: runID
+                  in: path
+                  required: true
+                  description: Run ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
             responses:
                 "200":
                     description: The result under "response", or the failure under "error".

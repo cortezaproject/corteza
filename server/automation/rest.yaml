@@ -412,6 +412,35 @@ endpoints:
                 parser: 'types.ParseWorkflowVariables',
               }
 
+  - title: Runs
+    description: 'The runs of both engines, TAQ executions and workflow sessions, newest first'
+    path: '/runs'
+    entrypoint: run
+    authentication: []
+    apis:
+      - name: list
+        method: GET
+        title: List runs of TAQs and workflows, newest first
+        path: '/'
+        parameters:
+          get:
+            - { name: kind, type: 'string', title: 'Filter by engine: taq or workflow' }
+            - {
+                name: status,
+                type: '[]string',
+                title: 'Filter by status: running, waiting, completed, failed or cancelled',
+              }
+            - { name: automationID, type: 'uint64', title: 'Filter by TAQ or workflow ID' }
+            - { name: limit, type: 'uint', title: 'Limit' }
+            - { name: incTotal, type: 'bool', title: 'Include total rows counter' }
+            - { name: pageCursor, type: 'string', title: 'Page cursor' }
+      - name: read
+        method: GET
+        title: Read one run of a TAQ or a workflow
+        path: '/{runID}'
+        parameters:
+          { path: [{ name: runID, type: uint64, required: true, title: 'Run ID' }] }
+
   - title: Functions
     path: '/functions'
     entrypoint: function

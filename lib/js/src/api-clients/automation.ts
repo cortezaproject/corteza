@@ -1059,6 +1059,86 @@ export default class Automation {
     return `/sessions/${sessionID}/state/${stateID}`
   }
 
+  // List runs of TAQs and workflows, newest first
+  async runList(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { kind, status, automationID, limit, incTotal, pageCursor } = (a as KV) || {}
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.runListEndpoint(),
+    }
+    cfg.params = {
+      kind,
+      status,
+      automationID,
+      limit,
+      incTotal,
+      pageCursor,
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  runListCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.runList(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  runListEndpoint(): string {
+    return '/runs/'
+  }
+
+  // Read one run of a TAQ or a workflow
+  async runRead(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { runID } = (a as KV) || {}
+    if (!runID) {
+      throw Error('field runID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.runReadEndpoint({
+        runID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  runReadCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.runRead(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  runReadEndpoint(a: KV): string {
+    const { runID } = a || {}
+    return `/runs/${runID}`
+  }
+
   // Available workflow functions
   async functionList(extra: AxiosRequestConfig = {}): Promise<KV> {
     const cfg: AxiosRequestConfig = {

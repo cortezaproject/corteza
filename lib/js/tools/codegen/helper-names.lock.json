@@ -538,7 +538,9 @@
       "ngAutomation exec": "ngAutomationExec",
       "ngAutomation executions": "ngAutomationExecutions",
       "ngAutomation executionTrace": "ngAutomationExecutionTrace",
-      "ngAutomation allExecutions": "ngAutomationAllExecutions"
+      "ngAutomation allExecutions": "ngAutomationAllExecutions",
+      "run list": "findRuns",
+      "run read": "findRunByID"
     }
   },
   "curated": {

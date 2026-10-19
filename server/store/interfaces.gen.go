@@ -300,6 +300,7 @@ type (
 		TruncateAutomationNgExecutions(ctx context.Context) error
 		LookupAutomationNgExecutionByID(ctx context.Context, id uint64) (*automationType.NgExecution, error)
 		DeleteExpiredAutomationNgExecutions(ctx context.Context) error
+		SearchAutomationRuns(ctx context.Context, f automationType.RunFilter) (automationType.RunSet, automationType.RunFilter, error)
 	}
 
 	AutomationSessions interface {
@@ -2055,6 +2056,13 @@ func LookupAutomationNgExecutionByID(ctx context.Context, s AutomationNgExecutio
 // This function is auto-generated
 func DeleteExpiredAutomationNgExecutions(ctx context.Context, s AutomationNgExecutions) error {
 	return s.DeleteExpiredAutomationNgExecutions(ctx)
+}
+
+// SearchAutomationRuns
+//
+// This function is auto-generated
+func SearchAutomationRuns(ctx context.Context, s AutomationNgExecutions, f automationType.RunFilter) (automationType.RunSet, automationType.RunFilter, error) {
+	return s.SearchAutomationRuns(ctx, f)
 }
 
 // SearchAutomationSessions returns all matching AutomationSessions from store

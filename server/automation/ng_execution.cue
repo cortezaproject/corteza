@@ -118,6 +118,12 @@ ng_execution: {
 
 			functions: [
 				{expIdent: "DeleteExpiredAutomationNgExecutions"},
+				{
+					// the runs of both engines, TAQ executions and workflow sessions, newest first
+					expIdent: "SearchAutomationRuns"
+					args: [{ident: "f", goType: "types.RunFilter"}]
+					return: ["types.RunSet", "types.RunFilter"]
+				},
 			]
 		}
 	}

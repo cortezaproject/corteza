@@ -5,31 +5,33 @@ backfilled: true
 owner: fe
 depends-on:
   - lib/vue/src/composables/useResourceList.ts
+  - client/web/unify/src/sections/admin/views/automation/Session/runs.js
 touched-by:
   - client/web/unify/src/sections/admin/routes.js
-tests: []
+tests:
+  - client/web/unify/e2e/sections/admin/automation-runs.spec.ts
 ---
 
 # Session List view
 
 ## Intention
 
-One place to see what automation executed and with what status, across both
-engines: TAQ (Trigger Action Query) executions and classic workflow sessions.
+One place to see what automation ran and how it ended, across both engines:
+TAQ (Trigger Action Query) runs and workflow sessions, in one list.
 
 ## UX capabilities
 
-- Two tabs, each paged 50 at a time, newest first, and refetched on activation: TAQ executions (`ngAutomationAllExecutions`, cursor-paged on the server, filtered by string status and automationID) and workflow sessions (`sessionList`, filtered by numeric status code 0–5, sessionID, workflowID).
-- The workflow tab mirrors its paging and filters into the URL; the TAQ tab keeps its own, so neither reads the other's query.
-- Status tags with per-engine severity mapping; both tabs hide the text search.
-- Workflow-session rows open the session detail view; TAQ rows are not clickable (no detail yet).
+- One list of the runs of both engines (`runList`), newest first, paged 50 at a time on the server's cursor; the footer counts runs.
+- Columns: automation (its name, linked to its TAQ or workflow editor), type (a TAQ or Workflow chip), status, started at, duration, trigger (event and resource type), started by.
+- One status vocabulary for both engines — running, waiting, completed, failed, cancelled — as status pills.
+- Filters: type, status and automation (TAQs and workflows, disabled ones included); each is mirrored into the URL. No text search.
+- A row opens its run: a TAQ run its own page (`TaqRun.vue`), a workflow run the session view.
 
 ## Routes
 
-`automation.sessions` at `/automation/sessions`; rows navigate to `automation.sessions.view` with `sessionID`.
+`automation.sessions` at `/automation/sessions`; rows navigate to `automation.sessions.taq` with `runID` or `automation.sessions.view` with `sessionID`.
 
 ## When changing this
 
-- The two tabs have distinct status vocabularies — TAQ statuses are strings (created/running/…), workflow filter statuses numeric codes. Don't unify without a server-side contract change.
-- TAQ executions have no detail view yet — deliberate; extend the TAQ tab, not the workflow path, when adding one.
-- The TAQ list is the stored runs (`automation_ng_executions`): every run from its start, kept for its TAQ's `keepSessions` (forever when 0), so it outlives a restart. The server sorts it newest first and takes no sort.
+- The server maps each engine's statuses onto the shared five and filters by them; the list never sees an engine's own status.
+- The runs are the stored ones (`automation_ng_executions`, `automation_sessions`): every run from its start, kept for its automation's `keepSessions` (forever when 0), so they outlive a restart. The server sorts them newest first and takes no sort.

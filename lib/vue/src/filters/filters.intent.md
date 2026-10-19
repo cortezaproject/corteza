@@ -21,7 +21,7 @@ wrappers so templates across sections share one date-formatting vocabulary.
 
 ## Map
 
-- date.ts — `locFullDateTime` (long localized date+time, e.g. "Thursday, September 4, 1986 8:30 PM") and `locDate` (short localized date) wrappers over `fmt`.
+- date.ts — `locFullDateTime` (long localized date+time, e.g. "Thursday, September 4, 1986 8:30 PM"), `locDateTime` (medium date + short time, e.g. "Sep 4, 1986, 8:30 PM") and `locDate` (short localized date) wrappers over `fmt`.
 - index.ts — barrel re-export; the only entry point consumers should import from.
 
 ## When changing this
