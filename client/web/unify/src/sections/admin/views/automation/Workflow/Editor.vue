@@ -18,8 +18,11 @@
   >
     <CViewContainer width="sections" class="flex-1 min-h-0">
       <CEditorSections fill>
-        <template v-if="isEdit" #toolbar>
-          <CEditorToolbar>
+        <template v-if="isEdit && (canCreate || workflow.canGrant)" #toolbar>
+          <CEditorToolbar
+            :create-to="canCreate ? { name: 'automation.workflows.create' } : null"
+            :create-label="$t('automation.workflows.list.new')"
+          >
             <CPermissionsButton
               v-if="workflow.canGrant"
               v-tooltip.bottom="$t('general.label.permissions')"
@@ -106,17 +109,19 @@
 </template>
 
 <script setup>
-import { computed, inject, nextTick, onMounted, ref } from 'vue'
+import { computed, inject, nextTick, onMounted, ref, watch } from 'vue'
 import WorkflowTriggers from '@/sections/admin/components/Workflow/WorkflowTriggers.vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { automation } from '@planetcrust/human-js'
-import { components, useDraftGuard } from '@planetcrust/human-vue'
+import { components, useDraftGuard, useRBACStore } from '@planetcrust/human-vue'
 import { useWorkflowStore } from '@planetcrust/human-vue'
 
 const { CEditorSection, CEditorSections, CEditorToolbar, CInputDelete, CViewContainer } = components
 
 const route = useRoute()
+const rbac = useRBACStore()
+const canCreate = computed(() => rbac.can('automation/', 'workflow.create'))
 const router = useRouter()
 const { t } = useI18n()
 
@@ -260,6 +265,13 @@ async function handleRestore() {
     restoring.value = false
   }
 }
+
+watch(
+  () => route.params.workflowID,
+  (newID, oldID) => {
+    if (newID !== oldID) loadWorkflow()
+  },
+)
 
 onMounted(() => {
   loadWorkflow()

@@ -27,8 +27,11 @@
           :views="views"
         >
           <template v-if="!isCreate" #toolbar>
-            <CEditorToolbar>
-              <div class="mr-auto flex flex-wrap items-center gap-3 min-w-0">
+            <CEditorToolbar
+              :create-to="canCreate ? { name: 'agentic.create' } : null"
+              :create-label="$t('agent.list.create')"
+            >
+              <template #start>
                 <CPill :tone="agent.status === 'active' ? 'green' : 'neutral'">
                   {{
                     agent.status === 'active'
@@ -36,7 +39,7 @@
                       : $t('agent.list.status.inactive')
                   }}
                 </CPill>
-              </div>
+              </template>
               <CPermissionsButton
                 v-if="agent.canGrant"
                 v-tooltip.bottom="$t('general.label.permissions')"
@@ -788,7 +791,7 @@
 import { computed, inject, nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import { useAgentStore, useAgentScreen } from '@planetcrust/human-vue'
+import { useAgentStore, useAgentScreen, useRBACStore } from '@planetcrust/human-vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useModuleStore, useHistoryBack, useDraftGuard } from '@planetcrust/human-vue'
 import { system } from '@planetcrust/human-js'
@@ -834,6 +837,8 @@ const {
 } = components
 
 const route = useRoute()
+const rbac = useRBACStore()
+const canCreate = computed(() => rbac.can('system/', 'agent.create'))
 const router = useRouter()
 const goBack = useHistoryBack()
 const { t } = useI18n()

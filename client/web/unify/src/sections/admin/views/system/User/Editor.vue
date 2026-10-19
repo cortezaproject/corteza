@@ -19,14 +19,18 @@
     <CViewContainer width="sections" class="flex-1 min-h-0">
       <CEditorSections fill>
         <template v-if="isEdit" #toolbar>
-          <CEditorToolbar>
-            <Tag
-              v-if="userState"
-              :value="$t(`general.resourceList.state.${userState}`)"
-              :severity="USER_STATE_SEVERITY[userState]"
-              data-testid="user-state"
-              class="mr-auto"
-            />
+          <CEditorToolbar
+            :create-to="canCreate ? { name: 'system.users.create' } : null"
+            :create-label="$t('system.users.list.new')"
+          >
+            <template #start>
+              <Tag
+                v-if="userState"
+                :value="$t(`general.resourceList.state.${userState}`)"
+                :severity="USER_STATE_SEVERITY[userState]"
+                data-testid="user-state"
+              />
+            </template>
             <Button
               v-if="canSetPassword"
               :label="$t('system.users.editor.password.set')"
@@ -244,6 +248,7 @@ import {
   useDraftGuard,
   useUserStore,
   useAgentScreen,
+  useRBACStore,
 } from '@planetcrust/human-vue'
 import { useConfirm } from 'primevue/useconfirm'
 
@@ -265,6 +270,8 @@ import UserExternalAuth from '@/sections/admin/components/User/UserExternalAuth.
 import { useImpersonate } from '@/utils/impersonate'
 
 const route = useRoute()
+const rbac = useRBACStore()
+const canCreate = computed(() => rbac.can('system/', 'user.create'))
 const router = useRouter()
 const { t } = useI18n()
 const confirm = useConfirm()

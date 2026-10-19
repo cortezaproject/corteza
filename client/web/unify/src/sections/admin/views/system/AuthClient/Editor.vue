@@ -16,8 +16,11 @@
   >
     <CViewContainer class="flex-1 min-h-0" width="sections">
       <CEditorSections fill>
-        <template v-if="isEdit" #toolbar>
-          <CEditorToolbar>
+        <template v-if="isEdit && (canCreate || authClient.canGrant)" #toolbar>
+          <CEditorToolbar
+            :create-to="canCreate ? { name: 'system.authClients.create' } : null"
+            :create-label="$t('system.authclients.list.new')"
+          >
             <CPermissionsButton
               v-if="authClient.canGrant"
               v-tooltip.bottom="$t('general.label.permissions')"
@@ -445,7 +448,7 @@ import { computed, inject, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { system, NoID } from '@planetcrust/human-js'
-import { components, useDraftGuard } from '@planetcrust/human-vue'
+import { components, useDraftGuard, useRBACStore } from '@planetcrust/human-vue'
 import axios from 'axios'
 
 const {
@@ -462,6 +465,8 @@ const {
 } = components
 
 const route = useRoute()
+const rbac = useRBACStore()
+const canCreate = computed(() => rbac.can('system/', 'auth-client.create'))
 const router = useRouter()
 const { t } = useI18n()
 

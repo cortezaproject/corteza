@@ -16,8 +16,11 @@
   >
     <CViewContainer class="flex-1 min-h-0" width="sections">
       <CEditorSections fill>
-        <template v-if="isEdit" #toolbar>
-          <CEditorToolbar>
+        <template v-if="isEdit && (canCreate || application.canGrant)" #toolbar>
+          <CEditorToolbar
+            :create-to="canCreate ? { name: 'system.applications.create' } : null"
+            :create-label="$t('system.applications.list.new')"
+          >
             <CPermissionsButton
               v-if="application.canGrant"
               v-tooltip.bottom="$t('general.label.permissions')"
@@ -347,6 +350,7 @@ const canEdit = computed(() => !isEdit.value || !!application.value?.canUpdateAp
 
 // The instance-wide home application is the global application flag's to set.
 const rbac = useRBACStore()
+const canCreate = computed(() => rbac.can('system/', 'application.create'))
 const canSetHome = computed(() => rbac.can('system/', 'application.flag.global'))
 
 const pageTitle = computed(() =>

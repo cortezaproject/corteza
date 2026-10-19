@@ -17,7 +17,10 @@
     <CViewContainer width="sections" class="flex-1 min-h-0">
       <CEditorSections fill>
         <template v-if="isEdit" #toolbar>
-          <CEditorToolbar>
+          <CEditorToolbar
+            :create-to="canCreate ? { name: 'system.llmProviders.create' } : null"
+            :create-label="$t('system.llmProviders.list.new')"
+          >
             <Tag
               :value="$t(`system.llmProviders.editor.info.statusOptions.${llmProvider.status}`)"
               :severity="
@@ -187,11 +190,13 @@ import { computed, inject, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { system } from '@planetcrust/human-js'
-import { components, useDraftGuard } from '@planetcrust/human-vue'
+import { components, useDraftGuard, useRBACStore } from '@planetcrust/human-vue'
 
 const { CEditorSection, CEditorSections, CEditorToolbar, CInputDelete, CViewContainer } = components
 
 const route = useRoute()
+const rbac = useRBACStore()
+const canCreate = computed(() => rbac.can('system/', 'llm-provider.create'))
 const router = useRouter()
 const { t } = useI18n()
 

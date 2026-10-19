@@ -16,9 +16,13 @@
   >
     <CViewContainer width="sections" class="flex-1 min-h-0">
       <CEditorSections fill>
-        <template v-if="isEdit && queue.canGrant" #toolbar>
-          <CEditorToolbar>
+        <template v-if="isEdit && (canCreate || queue.canGrant)" #toolbar>
+          <CEditorToolbar
+            :create-to="canCreate ? { name: 'system.queues.create' } : null"
+            :create-label="$t('system.queues.list.new')"
+          >
             <CPermissionsButton
+              v-if="queue.canGrant"
               v-tooltip.bottom="$t('general.label.permissions')"
               :resource="`corteza::system:queue/${queue.queueID}`"
               :title="queue.queue"
@@ -106,11 +110,13 @@
 import { computed, inject, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { components, useDraftGuard } from '@planetcrust/human-vue'
+import { components, useDraftGuard, useRBACStore } from '@planetcrust/human-vue'
 
 const { CEditorSection, CEditorSections, CEditorToolbar, CInputDelete, CViewContainer } = components
 
 const route = useRoute()
+const rbac = useRBACStore()
+const canCreate = computed(() => rbac.can('system/', 'queue.create'))
 const router = useRouter()
 const { t } = useI18n()
 

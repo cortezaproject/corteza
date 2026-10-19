@@ -23,7 +23,10 @@
     <CViewContainer class="flex-1 min-h-0" width="sections">
       <CEditorSections fill>
         <template v-if="isEdit" #toolbar>
-          <CEditorToolbar>
+          <CEditorToolbar
+            :create-to="namespace?.canCreateChart ? { name: 'admin.charts.create' } : null"
+            :create-label="$t('chart.createLabel')"
+          >
             <Button
               v-if="namespace?.canExportCharts"
               :label="$t('general.label.export')"

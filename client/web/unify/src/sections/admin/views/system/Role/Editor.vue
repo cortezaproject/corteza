@@ -19,7 +19,10 @@
     <CViewContainer width="sections" class="flex-1 min-h-0">
       <CEditorSections fill>
         <template v-if="isEdit" #toolbar>
-          <CEditorToolbar>
+          <CEditorToolbar
+            :create-to="canCreate ? { name: 'system.roles.create' } : null"
+            :create-label="$t('system.roles.list.new')"
+          >
             <Button
               v-if="!role.archivedAt && role.canUpdateRole && !role.isSystem && !role.isClosed"
               :label="$t('system.roles.editor.info.archive')"
@@ -215,7 +218,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useConfirm } from 'primevue/useconfirm'
 import { system } from '@planetcrust/human-js'
-import { components, useDraftGuard, useAgentScreen } from '@planetcrust/human-vue'
+import { components, useDraftGuard, useAgentScreen, useRBACStore } from '@planetcrust/human-vue'
 import RoleMembers from '@/sections/admin/components/Role/RoleMembers.vue'
 import RolePermissionClone from '@/sections/admin/components/Role/RolePermissionClone.vue'
 
@@ -230,6 +233,8 @@ const {
 } = components
 
 const route = useRoute()
+const rbac = useRBACStore()
+const canCreate = computed(() => rbac.can('system/', 'role.create'))
 const router = useRouter()
 const { t } = useI18n()
 

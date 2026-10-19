@@ -15,12 +15,15 @@
       <CViewContainer width="sections" class="flex-1 flex flex-col min-h-0">
         <CEditorSections v-model:view="activeView" fill :aside="390" :views="views">
           <template v-if="!isCreate" #toolbar>
-            <CEditorToolbar>
-              <div class="mr-auto flex flex-wrap items-center gap-3 min-w-0">
+            <CEditorToolbar
+              :create-to="canCreate ? { name: 'chatbot.create' } : null"
+              :create-label="$t('chatbot.list.create')"
+            >
+              <template #start>
                 <CPill :tone="chatbot.enabled ? 'green' : 'neutral'">
                   {{ chatbot.enabled ? $t('general.enabled') : $t('general.disabled') }}
                 </CPill>
-              </div>
+              </template>
               <CPermissionsButton
                 v-if="chatbot.canGrant"
                 v-tooltip.bottom="$t('general.label.permissions')"
@@ -103,6 +106,7 @@ import {
   useHistoryBack,
   useDraftGuard,
   useAgentScreen,
+  useRBACStore,
 } from '@planetcrust/human-vue'
 import { system } from '@planetcrust/human-js'
 import { computed, inject, onMounted, ref, watch } from 'vue'
@@ -118,6 +122,8 @@ import Preview from './Editor/Preview.vue'
 const { CEditorSections, CEditorToolbar, CInputDelete, CPill, CViewContainer } = components
 
 const route = useRoute()
+const rbac = useRBACStore()
+const canCreate = computed(() => rbac.can('system/', 'chatbot.create'))
 const router = useRouter()
 const goBack = useHistoryBack()
 const { t } = useI18n()

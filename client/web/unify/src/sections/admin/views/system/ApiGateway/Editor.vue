@@ -16,9 +16,13 @@
   >
     <CViewContainer width="sections" class="flex-1 min-h-0">
       <CEditorSections fill>
-        <template v-if="isEdit && route_.canGrant" #toolbar>
-          <CEditorToolbar>
+        <template v-if="isEdit && (canCreate || route_.canGrant)" #toolbar>
+          <CEditorToolbar
+            :create-to="canCreate ? { name: 'system.apiGateway.create' } : null"
+            :create-label="$t('system.apigw.list.new')"
+          >
             <CPermissionsButton
+              v-if="route_.canGrant"
               v-tooltip.bottom="$t('general.label.permissions')"
               :resource="`corteza::system:apigw-route/${route_.routeID}`"
               :title="route_.endpoint || route_.routeID"
@@ -231,7 +235,7 @@
 import { computed, inject, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { components, useConfirmDelete, useDraftGuard } from '@planetcrust/human-vue'
+import { components, useConfirmDelete, useDraftGuard, useRBACStore } from '@planetcrust/human-vue'
 import { NoID } from '@planetcrust/human-js'
 import CFilterParamsEditor from '@/sections/admin/components/ApiGateway/CFilterParamsEditor.vue'
 
@@ -245,6 +249,8 @@ const {
 } = components
 
 const vueRoute = useRoute()
+const rbac = useRBACStore()
+const canCreate = computed(() => rbac.can('system/', 'apigw-route.create'))
 const router = useRouter()
 const { t } = useI18n()
 const { confirmDelete } = useConfirmDelete()
