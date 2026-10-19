@@ -20,9 +20,9 @@ actionLog: schema.#optionsGroup & {
 			type: "bool"
 		}
 		db_dsn: {
-			description: "Database connection string for the action log; when empty the primary DB connection is used."
+			description: "Database connection string for the event log; when empty the primary DB connection is used."
 			type: "string"
 		}
 	}
-	title: "Actionlog"
+	title: "Event log"
 }

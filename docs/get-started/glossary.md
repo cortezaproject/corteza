@@ -66,9 +66,11 @@ term read on screen can be found in the API without guessing.
 | **Reminder**        | A dated note to one user, shown in the web app and dismissable or snoozable.                                                          | Reminders                     | `system_reminder`  |
 | **Theme**           | The light and dark colour and logo settings of the instance.                                                                          | Admin Area → Theming          | `system_theme`     |
 | **Record revision** | The history of one record's values, when the module keeps it. Unrelated to a project revision.                                        | Record page → Revisions block | part of the record |
+| **Event log**       | The read-only audit trail of who did what, through which agent and client, and what each event caused.                                | Admin Area → Event log        | `actionlog` (API)  |
 
 ## Names that mean something else
 
 - **Automation** on its own is a TAQ. "Automation (Workflows)" named the old designer in an earlier version; the docs now say **Workflows**.
 - **App** is informal for what a namespace holds. **Application** is the menu entry.
+- **Action log** is the event log's earlier name; the API, the `action-log.read` permission and the `ACTIONLOG_*` environment variables keep it.
 - **Corteza** is the project Human grew from; a `corteza::` prefix in a resource name is that history, not a separate product.

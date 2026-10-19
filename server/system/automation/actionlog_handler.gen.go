@@ -66,7 +66,7 @@ type (
 	}
 )
 
-// Search function Action log search
+// Search function Event log search
 //
 // expects implementation of search function:
 //
@@ -79,7 +79,7 @@ func (h actionlogHandler) Search() *atypes.Function {
 		Kind:   "function",
 		Labels: map[string]string{"actionlog": "step,workflow"},
 		Meta: &atypes.FunctionMeta{
-			Short: "Action log search",
+			Short: "Event log search",
 		},
 
 		Parameters: []*atypes.Param{
@@ -232,7 +232,7 @@ type (
 	}
 )
 
-// Each function Action log
+// Each function Event log
 //
 // expects implementation of each function:
 //
@@ -245,7 +245,7 @@ func (h actionlogHandler) Each() *atypes.Function {
 		Kind:   "iterator",
 		Labels: map[string]string{"actionlog": "step,workflow"},
 		Meta: &atypes.FunctionMeta{
-			Short: "Action log",
+			Short: "Event log",
 		},
 
 		Parameters: []*atypes.Param{
@@ -360,7 +360,7 @@ type (
 	}
 )
 
-// Record function Record action into action log
+// Record function Record an event into the event log
 //
 // expects implementation of record function:
 //
@@ -373,7 +373,7 @@ func (h actionlogHandler) Record() *atypes.Function {
 		Kind:   "function",
 		Labels: map[string]string{"actionlog": "step,workflow"},
 		Meta: &atypes.FunctionMeta{
-			Short: "Record action into action log",
+			Short: "Record an event into the event log",
 		},
 
 		Parameters: []*atypes.Param{

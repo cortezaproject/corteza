@@ -2339,7 +2339,7 @@ func (svc accessControl) CanGrant(ctx context.Context) bool {
 	return svc.can(ctx, "grant", r)
 }
 
-// CanReadActionLog checks if current user can access to action log
+// CanReadActionLog checks if current user can access to the event log
 //
 // This function is auto-generated
 func (svc accessControl) CanReadActionLog(ctx context.Context) bool {

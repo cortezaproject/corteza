@@ -6724,7 +6724,7 @@ export default class System {
     return '/automation/trigger'
   }
 
-  // Action log events
+  // Logged events
   async actionlogList(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
     const {
       from,
@@ -6790,7 +6790,7 @@ export default class System {
     return '/actionlog/'
   }
 
-  // Aggregated action log report
+  // Aggregated event log report
   async actionlogReport(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
     const {
       dimensions,

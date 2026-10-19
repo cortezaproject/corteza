@@ -237,12 +237,13 @@ export const adminRoutes = [
     component: () => import('./views/system/ApiGateway/Editor.vue'),
   },
 
-  // Action Log
+  // Event log
   {
-    path: '/system/action-log',
+    path: '/system/event-log',
     name: 'system.actionLog',
     component: () => import('./views/system/ActionLog/List.vue'),
   },
+  { path: '/system/action-log', redirect: { name: 'system.actionLog' } },
 
   // Settings
   {

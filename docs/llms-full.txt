@@ -436,11 +436,13 @@ term read on screen can be found in the API without guessing.
 | **Reminder**        | A dated note to one user, shown in the web app and dismissable or snoozable.                                                          | Reminders                     | `system_reminder`  |
 | **Theme**           | The light and dark colour and logo settings of the instance.                                                                          | Admin Area → Theming          | `system_theme`     |
 | **Record revision** | The history of one record's values, when the module keeps it. Unrelated to a project revision.                                        | Record page → Revisions block | part of the record |
+| **Event log**       | The read-only audit trail of who did what, through which agent and client, and what each event caused.                                | Admin Area → Event log        | `actionlog` (API)  |
 
 ## Names that mean something else
 
 * **Automation** on its own is a TAQ. "Automation (Workflows)" named the old designer in an earlier version; the docs now say **Workflows**.
 * **App** is informal for what a namespace holds. **Application** is the menu entry.
+* **Action log** is the event log's earlier name; the API, the `action-log.read` permission and the `ACTIONLOG_*` environment variables keep it.
 * **Corteza** is the project Human grew from; a `corteza::` prefix in a resource name is that history, not a separate product.
 
 ---
@@ -1276,7 +1278,7 @@ into one governed unit that can be published. You find projects under
 url: /platform/administration.md
 description: >-
   The Admin Area — people, roles and the permission model, the application
-  registry, LLM providers, connections, email, templates and the action log.
+  registry, LLM providers, connections, email, templates and the event log.
 ---
 
 # Administration
@@ -1405,12 +1407,24 @@ Anthropic, Mistral or OpenAI-compatible endpoint and its API key. See
 namespaces, agents and TAQs, so resources that belong together can be found and
 managed in one place.
 
-## Action log
+## Event log
 
-The **Action log** is a read-only audit trail: who did what, to which
-resource, and when. It cannot be edited from the web app. Whether it is kept, and in
-which database, is set with the
-[action log environment variables](/reference/environment#actionlog).
+The **Event log** is a read-only audit trail: who did what, to which
+resource, and when. It cannot be edited from the web app.
+
+Each event names who acted and, when it happened through one, the agent and
+the auth client they acted through, the person a run acted on behalf of, and
+the project it belongs to. Expanding an event shows what changed and its
+**cause and effect**: every event of the same chain, each under the event that
+caused it — a record saved, the TAQ that ran because of it, the agent that TAQ
+started, and each tool the agent called. Routine reads in a chain fold away
+until asked for.
+
+Filter by time, user, origin, resource type, action and severity ("Warning or
+more severe"); click an agent, client or project in a row to see only its
+events. Whether the log is kept, and in which database, is set with the
+[event log environment variables](/reference/environment#event-log). The API
+and the environment variables still call it the action log (`actionlog`).
 
 ## The other groups
 
@@ -6365,7 +6379,7 @@ Copy every permission rule from one role onto another, replacing the target's ru
 
 &#x20;Listed under `/api/mcp/project`.
 
-Create a role. Scoped to a project: links what it creates to the project and refuses anything the project does not own. This is the first half of granting access: a role is a permission container, and every user or user group later added to it receives everything the role is permitted to do. Creating one requires the create-role permission and is recorded in the action log. A new role starts with no permissions and no members, so on its own it grants nothing — it becomes real when permissions are assigned to it (system\_project\_role\_clone\_rules copies another role's entire permission set onto it) and members are added with system\_project\_role\_member\_add. 'handle' is the stable identifier other tools accept in place of an ID; a role without one can only be referenced by ID or name. Handle and name must each be unique. In a project the role is stored with the handle proj\_\<projectID>*\<handle> (proj*\<projectID>*\<name as a slug> when none is given), which is what system\_project\_role\_lookup shows; every system\_project\_role*\* tool also accepts the handle as you gave it.
+Create a role. Scoped to a project: links what it creates to the project and refuses anything the project does not own. This is the first half of granting access: a role is a permission container, and every user or user group later added to it receives everything the role is permitted to do. Creating one requires the create-role permission and is recorded in the event log. A new role starts with no permissions and no members, so on its own it grants nothing — it becomes real when permissions are assigned to it (system\_project\_role\_clone\_rules copies another role's entire permission set onto it) and members are added with system\_project\_role\_member\_add. 'handle' is the stable identifier other tools accept in place of an ID; a role without one can only be referenced by ID or name. Handle and name must each be unique. In a project the role is stored with the handle proj\_\<projectID>*\<handle> (proj*\<projectID>*\<name as a slug> when none is given), which is what system\_project\_role\_lookup shows; every system\_project\_role*\* tool also accepts the handle as you gave it.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -7016,7 +7030,7 @@ Copy every permission rule from one role onto another, replacing the target's ru
 
 &#x20;Listed under `/api/mcp/configuring`.
 
-Create a role. This is the first half of granting access: a role is a permission container, and every user or user group later added to it receives everything the role is permitted to do. Creating one requires the create-role permission and is recorded in the action log. A new role starts with no permissions and no members, so on its own it grants nothing — it becomes real when permissions are assigned to it (system\_role\_clone\_rules copies another role's entire permission set onto it) and members are added with system\_role\_member\_add. 'handle' is the stable identifier other tools accept in place of an ID; a role without one can only be referenced by ID or name. Handle and name must each be unique.
+Create a role. This is the first half of granting access: a role is a permission container, and every user or user group later added to it receives everything the role is permitted to do. Creating one requires the create-role permission and is recorded in the event log. A new role starts with no permissions and no members, so on its own it grants nothing — it becomes real when permissions are assigned to it (system\_role\_clone\_rules copies another role's entire permission set onto it) and members are added with system\_role\_member\_add. 'handle' is the stable identifier other tools accept in place of an ID; a role without one can only be referenced by ID or name. Handle and name must each be unique.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -8051,13 +8065,13 @@ Allow insecure (invalid, expired TLS certificates) connections.
 
 The SMTP username.
 
-## Actionlog
+## Event log
 
 ### `ACTIONLOG_DB_DSN` {#ACTIONLOG\_DB\_DSN}
 
 **Type** `string`
 
-Database connection string for the action log; when empty the primary DB connection is used.
+Database connection string for the event log; when empty the primary DB connection is used.
 
 ### `ACTIONLOG_DEBUG` {#ACTIONLOG\_DEBUG}
 
@@ -9066,7 +9080,7 @@ Every operation is denied unless a role is granted it.
 | Operation | Description |
 | --- | --- |
 | `grant` | Manage system permissions |
-| `action-log.read` | Access to action log |
+| `action-log.read` | Access to the event log |
 | `settings.read` | Read system settings |
 | `settings.manage` | Manage system settings |
 | `auth-client.create` | Create auth clients |

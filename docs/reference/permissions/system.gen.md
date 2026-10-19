@@ -14,7 +14,7 @@ Every operation is denied unless a role is granted it.
 | Operation | Description |
 | --- | --- |
 | `grant` | Manage system permissions |
-| `action-log.read` | Access to action log |
+| `action-log.read` | Access to the event log |
 | `settings.read` | Read system settings |
 | `settings.manage` | Manage system settings |
 | `auth-client.create` | Create auth clients |

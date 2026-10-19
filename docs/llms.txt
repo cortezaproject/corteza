@@ -23,7 +23,7 @@ Data models, pages, automations and AI agents in one open platform. Start in ten
 - [Agents](/platform/agents.md): LLM providers, what an agent is made of, how tool access works, and everywhere an agent can run.
 - [Chatbots](/platform/chatbots.md): What a chatbot is, the journey of steps it takes visitors through, handoff to human operators, styling, and the widget key and allowed origins.
 - [Projects](/platform/projects.md): What a project is in Human.
-- [Administration](/platform/administration.md): The Admin Area — people, roles and the permission model, the application registry, LLM providers, connections, email, templates and the action log.
+- [Administration](/platform/administration.md): The Admin Area — people, roles and the permission model, the application registry, LLM providers, connections, email, templates and the event log.
 - [Federation](/platform/federation.md): Share records between two Human servers — turning federation on, pairing servers, exposing a module, mapping it on the receiving side, the read access a peer needs, and how syncing behaves.
 
 ### Reference

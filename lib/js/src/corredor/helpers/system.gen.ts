@@ -1186,13 +1186,13 @@ export default class GeneratedSystemHelper {
     return this.SystemAPI.automationTriggerScript(args, extra)
   }
 
-  // Action log events
+  // Logged events
   actionlogList(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
     const args = argsOf(a)
     return this.SystemAPI.actionlogList(args, extra)
   }
 
-  // Aggregated action log report
+  // Aggregated event log report
   actionlogReport(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
     const args = argsOf(a)
     return this.SystemAPI.actionlogReport(args, extra)

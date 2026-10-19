@@ -35,8 +35,8 @@ actionlog:
       search: Search
       to: Ending at
       today: Today
-    loadOlder: Load older actions
-    loading: Loading actions
+    loadOlder: Load older events
+    loading: Loading events
     severity:
       alert: Alert
       critical: Critical
@@ -46,7 +46,7 @@ actionlog:
       info: Info
       notice: Notice
       warning: Warning
-    title: Action log
+    title: Event log
 apigw:
   editor:
     delete: Delete

@@ -72,7 +72,7 @@ sessions: Sessions
 system:
   group: System
   items:
-    actionlog: Action log
+    actionlog: Event log
     apigw: Integration Gateway
     applications: Applications
     authclients: Auth Clients

@@ -38,7 +38,7 @@ func (svc actionlogReport) Run(ctx context.Context, rr *actionlog.ReportRequest)
 	}
 
 	if !svc.ac.CanReadActionLog(ctx) {
-		return nil, errors.Unauthorized("not allowed to read action log")
+		return nil, errors.Unauthorized("not allowed to read the event log")
 	}
 
 	if rr.FromTimestamp == nil || rr.ToTimestamp == nil {

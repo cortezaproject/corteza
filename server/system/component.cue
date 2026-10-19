@@ -77,7 +77,7 @@ component: schema.#component & {
 	}
 
 	rbac: operations: {
-		"action-log.read": description: "Access to action log"
+		"action-log.read": description: "Access to the event log"
 
 		"settings.read": description:       "Read system settings"
 		"settings.manage": description:     "Manage system settings"

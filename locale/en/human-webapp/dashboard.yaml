@@ -60,14 +60,14 @@ event:
   session: Session ID
   openSession: Open session
   openTaq: Open TAQ
-  openLog: Open action log
+  openLog: Open the event log
 bucket:
   activity: Activity
   signins: Sign-ins
   workflows: Workflow runs
   taqs: TAQ runs
   count:
-    activity: action log entries
+    activity: logged events
     signins: sign-ins
     workflows: workflow runs
     taqs: TAQ runs
@@ -80,7 +80,7 @@ bucket:
   showingNewest: showing the newest {n}
 activity:
   title: Activity
-  subtitle: '{entries} action log entries, {errors} of them errors'
+  subtitle: '{entries} logged events, {errors} of them errors'
   entries: Entries
   errors: Errors
   ofEntries: of {n}
@@ -105,5 +105,5 @@ runs:
   suspended: Suspended
 attention:
   title: Needs attention
-  subtitle: Failed runs and action log errors, newest first
+  subtitle: Failed runs and logged errors, newest first
   empty: Nothing needs attention in this range

@@ -530,7 +530,7 @@ Allow insecure (invalid, expired TLS certificates) connections.
 
 The SMTP username.
 
-## Actionlog
+## Event log
 
 ### `ACTIONLOG_DB_DSN` {#ACTIONLOG_DB_DSN}
 
@@ -540,7 +540,7 @@ The SMTP username.
 
 </div>
 
-Database connection string for the action log; when empty the primary DB connection is used.
+Database connection string for the event log; when empty the primary DB connection is used.
 
 ### `ACTIONLOG_DEBUG` {#ACTIONLOG_DEBUG}
 

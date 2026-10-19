@@ -1,6 +1,6 @@
 ---
 title: Administration
-description: The Admin Area — people, roles and the permission model, the application registry, LLM providers, connections, email, templates and the action log.
+description: The Admin Area — people, roles and the permission model, the application registry, LLM providers, connections, email, templates and the event log.
 ---
 
 <script setup>
@@ -137,12 +137,24 @@ Anthropic, Mistral or OpenAI-compatible endpoint and its API key. See
 namespaces, agents and TAQs, so resources that belong together can be found and
 managed in one place.
 
-## Action log
+## Event log
 
-The **Action log** is a read-only audit trail: who did what, to which
-resource, and when. It cannot be edited from the web app. Whether it is kept, and in
-which database, is set with the
-[action log environment variables](/reference/environment#actionlog).
+The **Event log** is a read-only audit trail: who did what, to which
+resource, and when. It cannot be edited from the web app.
+
+Each event names who acted and, when it happened through one, the agent and
+the auth client they acted through, the person a run acted on behalf of, and
+the project it belongs to. Expanding an event shows what changed and its
+**cause and effect**: every event of the same chain, each under the event that
+caused it — a record saved, the TAQ that ran because of it, the agent that TAQ
+started, and each tool the agent called. Routine reads in a chain fold away
+until asked for.
+
+Filter by time, user, origin, resource type, action and severity ("Warning or
+more severe"); click an agent, client or project in a row to see only its
+events. Whether the log is kept, and in which database, is set with the
+[event log environment variables](/reference/environment#event-log). The API
+and the environment variables still call it the action log (`actionlog`).
 
 ## The other groups
 

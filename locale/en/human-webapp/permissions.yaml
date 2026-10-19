@@ -525,7 +525,7 @@ resources:
       operations:
         action-log:
           read:
-            title: Access action log
+            title: Access the event log
         agent:
           create:
             title: Create new agent

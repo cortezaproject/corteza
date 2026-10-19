@@ -2987,7 +2987,7 @@ endpoints:
               type: map[string]interface{}
               parser: parseMapStringInterface
               title: Arguments to pass to the script
-  - title: Action log
+  - title: Event log
     entrypoint: actionlog
     path: '/actionlog'
     imports:
@@ -2995,7 +2995,7 @@ endpoints:
     apis:
       - name: list
         method: GET
-        title: Action log events
+        title: Logged events
         path: '/'
         parameters:
           get:
@@ -3060,7 +3060,7 @@ endpoints:
               title: Limit
       - name: report
         method: GET
-        title: Aggregated action log report
+        title: Aggregated event log report
         path: '/report'
         parameters:
           get:

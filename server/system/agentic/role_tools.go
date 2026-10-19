@@ -67,7 +67,7 @@ func (h *roleHandler) register() {
 			mcp.WithDescription(
 				"Create a role. This is the first half of granting access: a role is a permission container, "+
 					"and every user or user group later added to it receives everything the role is permitted "+
-					"to do. Creating one requires the create-role permission and is recorded in the action log. "+
+					"to do. Creating one requires the create-role permission and is recorded in the event log. "+
 					"A new role starts with no permissions and no members, so on its own it grants nothing — it "+
 					"becomes real when permissions are assigned to it (system_role_clone_rules copies another "+
 					"role's entire permission set onto it) and members are added with system_role_member_add. "+

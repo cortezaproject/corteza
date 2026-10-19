@@ -33,7 +33,7 @@ tags:
     - name: Reports
     - name: Statistics
     - name: System automation scripts
-    - name: Action log
+    - name: Event log
     - name: Messaging queues
     - name: Integration gateway routes
     - name: Integration gateway filters
@@ -72,9 +72,9 @@ paths:
     /system/actionlog/:
         get:
             operationId: actionlog.list
-            summary: Action log events
+            summary: Logged events
             tags:
-                - Action log
+                - Event log
             parameters:
                 - name: from
                   in: query
@@ -192,9 +192,9 @@ paths:
     /system/actionlog/report:
         get:
             operationId: actionlog.report
-            summary: Aggregated action log report
+            summary: Aggregated event log report
             tags:
-                - Action log
+                - Event log
             parameters:
                 - name: dimensions
                   in: query
