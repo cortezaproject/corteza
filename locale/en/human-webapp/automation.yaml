@@ -170,7 +170,7 @@ workflows:
       sectionDescription: "This workflow's name, handle and description, whether it is enabled, and whether its runs are traced for debugging."
       title: Basic information
       trace: Trace
-      traceHint: Enable trace logging for debugging
+      traceHint: Record every step and its variables on every run of this workflow, including runs started by its triggers. Meant for debugging; each run stores far more, so turn it off once the workflow works.
       updatedAt: Updated at
     new: New Workflow
     permissions: Permissions

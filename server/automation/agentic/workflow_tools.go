@@ -155,7 +155,7 @@ func (h *workflowHandler) register() {
 			mcp.WithString("paths", mcp.Description("Replaces the stored paths wholesale. "+workflowPathsDoc)),
 			mcp.WithString("scope", mcp.Description("JSON object of variables every run starts with. Replaces the stored set wholesale; {} clears it.")),
 			mcp.WithString("runAs", mcp.Description("User ID as a string (to prevent precision loss) whose permissions the steps run with. An empty string clears it, and interval or timestamp triggers on this workflow then stop registering.")),
-			mcp.WithBoolean("trace", mcp.Description("Keep a full step-by-step trace of every run.")),
+			mcp.WithBoolean("trace", mcp.Description("Keep a full step-by-step trace of every run, triggered ones included. Useful while building; it makes every run store more, so turn it off once the workflow works.")),
 			mcp.WithBoolean("subWorkflow", mcp.Description("Mark the workflow as one that only other workflows call. Turning this on unregisters its triggers.")),
 			hmcp.InGroup(hmcp.GroupConfiguring),
 			hmcp.WithRisk(hmcp.RiskWrite),
