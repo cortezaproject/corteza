@@ -1,6 +1,20 @@
 import { check, drive } from '../../drive.mjs'
-import { checkDir } from './_state.mjs'
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import {
+  blocksSuite,
+  count,
+  text,
+  title,
+  hint,
+  numeric,
+  canon,
+  field,
+  select,
+  fill,
+  switchOn,
+  reviewValue,
+  shown,
+  close,
+} from './_blocks.mjs'
 import {
   api,
   applied,
@@ -15,6 +29,7 @@ import {
   step,
   still,
   throwawayProject,
+  tid,
 } from './_shared.mjs'
 
 // The page-block companions (flows 6.9, 6.12, 6.13, 6.15, 6.16, 6.17, 6.19),
@@ -23,136 +38,20 @@ import {
 // then each block added through the Page builder's palette. Every apply is
 // read back over the API, and the pages are opened in the namespace's
 // runtime to see each block draw.
-const SP = checkDir()
-const SHOTS = `${SP}/blocks/shots`
-const STATE = `${SP}/blocks/blocks.state.json`
-const NAME = `Blocks drive ${Date.now().toString(36)}`
-mkdirSync(SHOTS, { recursive: true })
-
-const tid = id => `[data-test-id="${id}"]`
-const count = (page, sel) => page.raw.locator(sel).count()
-const text = async (page, sel) => (await page.text(sel)).replace(/\s+/g, ' ').trim()
-const safeState = () => {
-  try {
-    return JSON.parse(readFileSync(STATE, 'utf8'))
-  } catch {
-    return {}
-  }
-}
-const state = () => safeState()
-const save = patch => writeFileSync(STATE, JSON.stringify({ ...safeState(), ...patch }))
-const url = (pageID = '') =>
-  `/projects/${state().projectID}/build/pages${pageID ? `?page=${pageID}` : ''}`
-const title = page => text(page, tid('companion-title'))
-const shot = (page, name) => page.raw.screenshot({ path: `${SHOTS}/${name}.png` })
-
-const ns = () => state().namespaceID
-const numeric = id => /^[1-9]\d*$/.test(String(id || ''))
-// JSON with every object's keys sorted, so stored options compare as written.
-const canon = v =>
-  JSON.stringify(v, (k, x) =>
-    x && typeof x === 'object' && !Array.isArray(x)
-      ? Object.fromEntries(
-          Object.keys(x)
-            .sort()
-            .map(key => [key, x[key]]),
-        )
-      : x,
-  )
-const pageNow = id => api('GET', `/compose/namespace/${ns()}/page/${id}`)
-const pagesNow = () => api('GET', `/compose/namespace/${ns()}/page/?limit=500`).set
-const primaryOf = id =>
-  (api('GET', `/compose/namespace/${ns()}/page-layout?limit=500`).set || []).find(
-    l => String(l.pageID) === String(id) && l.handle === 'primary',
-  )
-const field = key => tid(`companion-field-${key}`)
-const fill = (page, key, value, tag = 'input') =>
-  page.raw
-    .locator(`${field(key)} ${tag}`)
-    .first()
-    .fill(value)
-const sw = key => tid(`companion-switch-${key}`)
-const switchOn = async (page, key) =>
-  (await page.raw.locator(sw(key)).getAttribute('data-state')) === 'on'
-const flip = async (page, key) => {
-  const was = await switchOn(page, key)
-  await page.raw.locator(`${sw(key)} ${tid('companion-switch-toggle')}`).click()
-  await holds(
-    page,
-    ([s, w]) => document.querySelector(s)?.getAttribute('data-state') === (w ? 'off' : 'on'),
-    [sw(key), was],
-  )
-}
-const reviewValue = (page, key) =>
-  text(page, `${tid(`companion-review-row-${key}`)} ${tid('companion-review-value')}`)
-const hint = page => text(page, tid('companion-hint'))
-const bodyHas = (page, ...res) =>
-  holds(
-    page,
-    rs => rs.every(r => new RegExp(r).test(document.body.innerText)),
-    res.map(r => r.source),
-    20000,
-  )
-
-// Opens page `id` from its row in the page tree and the companion of `kind`
-// from its builder's palette.
-async function openBlock(page, id, kind) {
-  await page.open(url(), { until: tid('pg-rows') })
-  await page.click(`[data-test-id="page-tree-node"][data-key="${id}"] ${tid('page-tree-title')}`, {
-    until: tid('pgb-palette'),
-  })
-  check(
-    `the row opens page ${id} in the builder`,
-    new URL(page.raw.url()).searchParams.get('page') === String(id),
-    page.raw.url(),
-  )
-  await page.click(tid(`pgb-block-${kind}`), { until: tid('companion-title') })
-  await still(page)
-}
-
-// The blocks of page `id` placed on its primary layout, and the checks every
-// apply answers: numeric IDs, a real footprint, no two blocks overlapping.
-function checkLayout(label, id) {
-  const p = pageNow(id)
-  const layout = primaryOf(id)
-  const placed = (layout?.blocks || []).map(lb => ({
-    ...lb,
-    block: p.blocks.find(b => String(b.blockID) === String(lb.blockID)),
-  }))
-  check(
-    `${label}: every block has a numeric ID`,
-    p.blocks.every(b => numeric(b.blockID)),
-  )
-  check(
-    `${label}: every block is placed on the primary layout, none at [0,0,0,0]`,
-    p.blocks.every(b =>
-      placed.some(x => String(x.blockID) === String(b.blockID) && x.xywh[2] > 0 && x.xywh[3] > 0),
-    ),
-    JSON.stringify(placed.map(x => [x.blockID, x.xywh])),
-  )
-  const overlap = (a, b) =>
-    a.xywh[0] < b.xywh[0] + b.xywh[2] &&
-    b.xywh[0] < a.xywh[0] + a.xywh[2] &&
-    a.xywh[1] < b.xywh[1] + b.xywh[3] &&
-    b.xywh[1] < a.xywh[1] + a.xywh[3]
-  const clash = placed.flatMap((a, i) =>
-    placed
-      .slice(i + 1)
-      .filter(b => overlap(a, b))
-      .map(b => [a.blockID, b.blockID]),
-  )
-  check(`${label}: no two blocks overlap`, !clash.length, JSON.stringify(clash))
-  return { page: p, layout, placed }
-}
-
-// The one block of `kind` titled `title` on page `id`, and where it is placed.
-const added = (id, kind, title) => {
-  const { page: p, placed } = checkLayout(`${kind} on ${id}`, id)
-  const blocks = p.blocks.filter(b => b.kind === kind && (b.title || '') === title)
-  check(`one ${kind} titled “${title}”`, blocks.length === 1, JSON.stringify(blocks))
-  const b = blocks[0]
-  return { block: b, xywh: placed.find(x => String(x.blockID) === String(b?.blockID))?.xywh }
-}
+const {
+  NAME,
+  state,
+  save,
+  ns,
+  url,
+  shot,
+  pageNow,
+  pagesNow,
+  primaryOf,
+  openBlock,
+  checkLayout,
+  added,
+} = blocksSuite('blocks', 'Blocks drive')
 
 drive('a draft project with Student (number and URL fields) and Course', async () => {
   const { projectID, namespaceID } = throwawayProject(NAME, 'Track students and their courses')

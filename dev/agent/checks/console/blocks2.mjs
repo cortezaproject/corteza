@@ -1,6 +1,23 @@
 import { check, drive } from '../../drive.mjs'
-import { checkDir } from './_state.mjs'
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import {
+  blocksSuite,
+  count,
+  text,
+  title,
+  hint,
+  numeric,
+  canon,
+  field,
+  select,
+  fill,
+  switchOn,
+  flip,
+  reviewValue,
+  checkValue,
+  shown,
+  optionsOf,
+  close,
+} from './_blocks.mjs'
 import {
   api,
   applied,
@@ -12,6 +29,7 @@ import {
   step,
   still,
   throwawayProject,
+  tid,
   companionAt,
 } from './_shared.mjs'
 
@@ -22,150 +40,7 @@ import {
 // records, pages, an active and a switched-off agent, a chatbot and a TAQ
 // with a manual trigger. Each block is added through the Page builder's
 // palette, read back over the API, and drawn in the namespace's runtime.
-const SP = checkDir()
-const SHOTS = `${SP}/blocks2/shots`
-const STATE = `${SP}/blocks2/blocks2.state.json`
-const NAME = `Blocks two ${Date.now().toString(36)}`
-mkdirSync(SHOTS, { recursive: true })
-
-const tid = id => `[data-test-id="${id}"]`
-const count = (page, sel) => page.raw.locator(sel).count()
-const text = async (page, sel) => (await page.text(sel)).replace(/\s+/g, ' ').trim()
-const safeState = () => {
-  try {
-    return JSON.parse(readFileSync(STATE, 'utf8'))
-  } catch {
-    return {}
-  }
-}
-const state = () => safeState()
-const save = patch => writeFileSync(STATE, JSON.stringify({ ...safeState(), ...patch }))
-const url = (pageID = '') =>
-  `/projects/${state().projectID}/build/pages${pageID ? `?page=${pageID}` : ''}`
-const title = page => text(page, tid('companion-title'))
-const hint = page => text(page, tid('companion-hint'))
-const shot = (page, name) => page.raw.screenshot({ path: `${SHOTS}/${name}.png` })
-
-const ns = () => state().namespaceID
-const numeric = id => /^[1-9]\d*$/.test(String(id || ''))
-const canon = v =>
-  JSON.stringify(v, (k, x) =>
-    x && typeof x === 'object' && !Array.isArray(x)
-      ? Object.fromEntries(
-          Object.keys(x)
-            .sort()
-            .map(key => [key, x[key]]),
-        )
-      : x,
-  )
-const pageNow = id => api('GET', `/compose/namespace/${ns()}/page/${id}`)
-const primaryOf = id =>
-  (api('GET', `/compose/namespace/${ns()}/page-layout?limit=500`).set || []).find(
-    l => String(l.pageID) === String(id) && l.handle === 'primary',
-  )
-const field = key => tid(`companion-field-${key}`)
-const select = key => `${field(key)} ${tid('companion-field-select')}`
-const fill = (page, key, value) =>
-  page.raw
-    .locator(`${field(key)} input`)
-    .first()
-    .fill(value)
-const sw = key => tid(`companion-switch-${key}`)
-const switchOn = async (page, key) =>
-  (await page.raw.locator(sw(key)).getAttribute('data-state')) === 'on'
-const flip = async (page, key) => {
-  const was = await switchOn(page, key)
-  await page.raw.locator(`${sw(key)} ${tid('companion-switch-toggle')}`).click()
-  await holds(
-    page,
-    ([s, w]) => document.querySelector(s)?.getAttribute('data-state') === (w ? 'off' : 'on'),
-    [sw(key), was],
-  )
-}
-const reviewValue = (page, key) =>
-  text(page, `${tid(`companion-review-row-${key}`)} ${tid('companion-review-value')}`)
-const checkValue = (page, key) =>
-  text(page, `${tid(`companion-check-${key}`)} ${tid('companion-check-value')}`)
-const shown = (page, sel) =>
-  page.raw.evaluate(s => document.querySelector(s)?.textContent?.trim() || '', sel)
-
-// The options a select offers, each with whether it can be picked; the
-// overlay is closed again.
-async function optionsOf(page, sel) {
-  await page.click(sel, { until: '.p-select-option' })
-  const opts = await page.raw.evaluate(() =>
-    [...document.querySelectorAll('.p-select-option')].map(o => [
-      o.textContent.trim(),
-      o.getAttribute('data-p-disabled') === 'true' || o.getAttribute('aria-disabled') === 'true',
-    ]),
-  )
-  await page.raw.keyboard.press('Escape')
-  await gone(page, '.p-select-overlay')
-  return opts
-}
-
-// Opens page `id` from its row in the page tree and the companion of `kind`
-// from its builder's palette.
-async function openBlock(page, id, kind) {
-  await page.open(url(), { until: tid('pg-rows') })
-  await page.click(`[data-test-id="page-tree-node"][data-key="${id}"] ${tid('page-tree-title')}`, {
-    until: tid('pgb-palette'),
-  })
-  await page.click(tid(`pgb-block-${kind}`), { until: tid('companion-title') })
-  await still(page)
-}
-
-async function close(page) {
-  await page.click(tid('companion-close'), { settle: 0 })
-  await gone(page, tid('companion'))
-}
-
-// The blocks of page `id` placed on its primary layout: numeric IDs, a real
-// footprint, no two overlapping.
-function checkLayout(label, id) {
-  const p = pageNow(id)
-  const layout = primaryOf(id)
-  const placed = (layout?.blocks || []).map(lb => ({
-    ...lb,
-    block: p.blocks.find(b => String(b.blockID) === String(lb.blockID)),
-  }))
-  check(
-    `${label}: every block has a numeric ID`,
-    p.blocks.every(b => numeric(b.blockID)),
-  )
-  check(
-    `${label}: every block is placed on the primary layout once, none at [0,0,0,0]`,
-    p.blocks.every(
-      b =>
-        placed.filter(x => String(x.blockID) === String(b.blockID)).length === 1 &&
-        placed.some(x => String(x.blockID) === String(b.blockID) && x.xywh[2] > 0 && x.xywh[3] > 0),
-    ),
-    JSON.stringify(placed.map(x => [x.blockID, x.xywh])),
-  )
-  const overlap = (a, b) =>
-    a.xywh[0] < b.xywh[0] + b.xywh[2] &&
-    b.xywh[0] < a.xywh[0] + a.xywh[2] &&
-    a.xywh[1] < b.xywh[1] + b.xywh[3] &&
-    b.xywh[1] < a.xywh[1] + a.xywh[3]
-  const clash = placed.flatMap((a, i) =>
-    placed
-      .slice(i + 1)
-      .filter(b => overlap(a, b))
-      .map(b => [a.blockID, b.blockID]),
-  )
-  check(`${label}: no two blocks overlap`, !clash.length, JSON.stringify(clash))
-  return { page: p, placed }
-}
-
-// The one block of `kind` titled `title` on page `id`, checked as Human's own
-// required options name it.
-const added = (id, kind, title) => {
-  const { page: p, placed } = checkLayout(`${kind} on ${id}`, id)
-  const blocks = p.blocks.filter(b => b.kind === kind && (b.title || '') === title)
-  check(`one ${kind} titled “${title}”`, blocks.length === 1, JSON.stringify(blocks))
-  const b = blocks[0]
-  return { block: b, xywh: placed.find(x => String(x.blockID) === String(b?.blockID))?.xywh }
-}
+const { NAME, state, save, ns, url, shot, openBlock, added } = blocksSuite('blocks2', 'Blocks two')
 
 // Steps through a flow to its review on whatever the answers default to.
 async function toReview(page) {
