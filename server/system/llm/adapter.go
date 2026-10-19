@@ -14,6 +14,7 @@ import (
 // call is one model turn, resolved down to everything an adapter needs: where
 // to send it, how the model is driven, and the conversation in neutral form.
 type call struct {
+	providerID       uint64
 	baseURL          string
 	apiKey           string
 	providerKind     string
@@ -40,6 +41,8 @@ type turn struct {
 	native    *sysTypes.AiConversationNative
 	usage     rt.Usage
 	stop      string
+	// model is the model the provider says answered, when it says.
+	model string
 }
 
 type adapter func(ctx context.Context, c call) (*turn, error)

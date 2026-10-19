@@ -196,6 +196,8 @@ func streamResponses(ctx context.Context, c call) (*turn, error) {
 		}
 	}
 
+	t.model = str(final["model"])
+
 	if u, _ := final["usage"].(map[string]any); u != nil {
 		in, out := num(u["input_tokens"]), num(u["output_tokens"])
 		details, _ := u["input_tokens_details"].(map[string]any)

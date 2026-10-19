@@ -155,6 +155,10 @@ func streamChatCompletions(ctx context.Context, c call) (*turn, error) {
 			return fmt.Errorf("stream error: %s", str(e["message"]))
 		}
 
+		if m := str(chunk["model"]); m != "" {
+			t.model = m
+		}
+
 		if u, _ := chunk["usage"].(map[string]any); u != nil {
 			in, out := num(u["prompt_tokens"]), num(u["completion_tokens"])
 			details, _ := u["prompt_tokens_details"].(map[string]any)

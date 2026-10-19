@@ -86,6 +86,7 @@ func TestStreamAnthropic(t *testing.T) {
 	assert.Equal(t, "The user wants a count.", deltaText(*deltas, "reasoning"))
 
 	assert.Equal(t, rt.Usage{InputTokens: 1210, OutputTokens: 42, CacheReadTokens: 1000, CacheWriteTokens: 200}, got.usage)
+	assert.Equal(t, "claude-opus-5-5", got.model, "the model the provider says answered")
 
 	// The turn is kept as the API sent it, signature included, for replay.
 	var blocks []map[string]any
@@ -127,6 +128,7 @@ func TestStreamResponses(t *testing.T) {
 	assert.Equal(t, map[string]any{"module": "lead"}, got.toolCalls[0].Args)
 	assert.Equal(t, "Counting.", deltaText(*deltas, "text"))
 	assert.Equal(t, rt.Usage{InputTokens: 900, OutputTokens: 30, CacheReadTokens: 768}, got.usage)
+	assert.Equal(t, "gpt-5.4-2026-03-05", got.model, "the dated model behind the alias asked for")
 
 	var items []map[string]any
 	require.NoError(t, json.Unmarshal([]byte(got.native.Data), &items))
@@ -154,6 +156,7 @@ func TestStreamChatCompletions(t *testing.T) {
 	assert.Equal(t, map[string]any{"module": "lead", "limit": float64(5)}, got.toolCalls[0].Args)
 	assert.Equal(t, "compose_module_lookup", got.toolCalls[1].Name)
 	assert.Equal(t, rt.Usage{InputTokens: 300, OutputTokens: 20}, got.usage)
+	assert.Equal(t, "mistral-large", got.model, "the model the provider says answered")
 
 	_, asked := body["stream_options"]
 	assert.False(t, asked, "Mistral is not sent stream_options it would refuse")

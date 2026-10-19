@@ -53,7 +53,7 @@ func TestRun_RecordsWhatTheAgentDid(t *testing.T) {
 	agent.Access.Tools = append(agent.Access.Tools, types.AgentAccessTool{Name: "ask_tool", Permission: "ask"})
 	llm := &mockLLM{responses: []LLMResponse{
 		{ToolCalls: []ToolCall{{ID: "1", Name: "test_tool", Args: map[string]any{}}, {ID: "2", Name: "secret_tool", Args: map[string]any{}}}},
-		{ToolCalls: []ToolCall{{ID: "3", Name: "ask_tool", Args: map[string]any{}}}},
+		{ToolCalls: []ToolCall{{ID: "3", Name: "ask_tool", Args: map[string]any{}}}, ProviderID: 7, Model: "model-2026-10-01"},
 	}}
 	mcp := &mockMCP{result: "ok"}
 	rt := newRuntimeWithStore(&mockRegistry{agent: agent}, llm, mcp, &historyStore{})
@@ -79,4 +79,6 @@ func TestRun_RecordsWhatTheAgentDid(t *testing.T) {
 	assert.Equal(t, StatusAwaitingApproval, rec.run.Status)
 	assert.NotEmpty(t, rec.run.TraceID)
 	assert.NoError(t, rec.run.Err)
+	assert.Equal(t, uint64(7), rec.run.ProviderID, "the provider that answered, not the one configured")
+	assert.Equal(t, "model-2026-10-01", rec.run.Model, "the model that answered, not the one configured")
 }

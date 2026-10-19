@@ -218,6 +218,10 @@ type (
 		// Native is the turn as the provider returned it, replayed verbatim to
 		// the same API so reasoning and cache prefixes survive.
 		Native *types.AiConversationNative
+		// ProviderID and Model are the provider the turn went to and the
+		// model that answered, as the provider named it.
+		ProviderID uint64
+		Model      string
 	}
 
 	ToolCall struct {

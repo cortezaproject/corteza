@@ -188,7 +188,13 @@ func (r *runtime) Run(ctx context.Context, req *AgentRequest) (resp *AgentRespon
 	// 5. Execution Loop
 	execResult, runErr := r.runExecutionLoop(
 		ctx, agent, conversation, systemPrompt, canaryToken, planTools(tools, caps, conversation.Messages), caps, config,
-		approvedSet(req.ApprovedTools), req.Unattended, resume, runHooks{onDelta: screenDeltas(req.OnDelta, canaryToken), onTool: req.OnTool}, tc,
+		approvedSet(req.ApprovedTools), req.Unattended, resume, runHooks{
+			onDelta: screenDeltas(req.OnDelta, canaryToken),
+			onTool:  req.OnTool,
+			onAnswer: func(providerID uint64, model string) {
+				run.ProviderID, run.Model = providerID, model
+			},
+		}, tc,
 	)
 
 	// End root span
@@ -634,6 +640,7 @@ func (r *runtime) runExecutionLoop(
 		r.emitSpan(llmSpan)
 
 		usage.accumulate(llmResp.Usage)
+		hooks.answered(llmResp)
 
 		if limits.ContextWindow > 0 && usage.ContextWindow > limits.ContextWindow {
 			runErr = errLimitExceeded(fmt.Sprintf("context window of %d exceeded", limits.ContextWindow))
@@ -811,6 +818,7 @@ func (r *runtime) runExecutionLoop(
 			return &executionResult{InitialTokens: initialTokenCount, Usage: usage, ExecutedTools: executedTools, Decisions: decisions}, errLLM(llmErr)
 		} else {
 			usage.accumulate(llmResp.Usage)
+			hooks.answered(llmResp)
 
 			native := llmResp.Native
 			// A tool call here is never run. Kept in the provider's record it
@@ -1438,6 +1446,8 @@ func (r *runtime) executeTools(ctx context.Context, agent *types.Agent, calls []
 type runHooks struct {
 	onDelta func(Delta)
 	onTool  func(ToolEvent)
+	// onAnswer is told which provider and model answered each turn.
+	onAnswer func(providerID uint64, model string)
 }
 
 // flush lets through streamed text held back while it could have been the
@@ -1451,6 +1461,12 @@ func (h runHooks) flush() {
 func (h runHooks) tool(e ToolEvent) {
 	if h.onTool != nil {
 		h.onTool(e)
+	}
+}
+
+func (h runHooks) answered(resp *LLMResponse) {
+	if h.onAnswer != nil && resp.Model != "" {
+		h.onAnswer(resp.ProviderID, resp.Model)
 	}
 }
 

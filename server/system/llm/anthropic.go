@@ -329,6 +329,7 @@ func anthropicRoundTrip(ctx context.Context, c call, req map[string]any, t *turn
 		switch name {
 		case "message_start":
 			msg, _ := data["message"].(map[string]any)
+			t.model = str(msg["model"])
 			u, _ := msg["usage"].(map[string]any)
 			in, read, write := num(u["input_tokens"]), num(u["cache_read_input_tokens"]), num(u["cache_creation_input_tokens"])
 			t.usage.InputTokens += in + read + write

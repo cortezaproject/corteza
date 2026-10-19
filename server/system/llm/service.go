@@ -336,12 +336,19 @@ func (svc *Service) Chat(ctx context.Context, req rt.ChatRequest) (*rt.LLMRespon
 	usage := t.usage
 	usage.ContextWindow = spend(usage)
 
+	model := t.model
+	if model == "" {
+		model = c.model
+	}
+
 	return &rt.LLMResponse{
-		Text:      t.text,
-		Reasoning: t.reasoning,
-		ToolCalls: t.toolCalls,
-		Usage:     usage,
-		Native:    t.native,
+		Text:       t.text,
+		Reasoning:  t.reasoning,
+		ToolCalls:  t.toolCalls,
+		Usage:      usage,
+		Native:     t.native,
+		ProviderID: c.providerID,
+		Model:      model,
 	}, nil
 }
 
@@ -421,6 +428,7 @@ func (svc *Service) prepare(ctx context.Context, config rt.LLMConfig) (call, err
 	}
 
 	return call{
+		providerID:       provider.ID,
 		baseURL:          provider.Config.PromptURL,
 		apiKey:           cred.Credentials,
 		providerKind:     provider.Provider,
