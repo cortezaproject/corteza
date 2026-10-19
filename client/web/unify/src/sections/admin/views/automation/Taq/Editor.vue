@@ -243,6 +243,7 @@ async function handleSubmit({ valid }) {
       handle: taq.value.handle,
       enabled: taq.value.enabled,
       keepSessions: taq.value.keepSessions,
+      runAs: taq.value.runAs,
       meta: taq.value.meta,
     }
 
