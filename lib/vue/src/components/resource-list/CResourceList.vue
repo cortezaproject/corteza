@@ -3,7 +3,7 @@
     :pt="{
       root: { class: 'overflow-hidden h-full flex flex-col min-w-0' },
       header: {
-        class: 'flex flex-wrap items-center justify-between gap-3 p-3 w-full border-b shrink-0',
+        class: 'flex flex-col w-full border-b shrink-0',
       },
       body: {
         class: 'p-0 flex flex-col flex-1 min-h-0 min-w-0',
@@ -13,22 +13,56 @@
       },
     }"
   >
-    <template v-if="$slots.header || $slots.filter || !hideSearch" #header>
-      <div class="flex-1 min-w-0">
-        <slot name="header" />
-      </div>
-      <div v-if="!hideSearch || $slots.filter" class="flex-1 flex items-center justify-end gap-2">
-        <div class="flex min-w-0">
-          <slot v-if="$slots.filter" name="filter" />
+    <template v-if="title || $slots.header || $slots.filter || !hideSearch" #header>
+      <!-- Same shape as a CEditorSection header -->
+      <header
+        v-if="title"
+        class="flex items-start gap-3 px-4 py-3 border-b"
+        data-test-id="resource-list-intro"
+      >
+        <span
+          v-if="icon"
+          class="w-8 h-8 rounded-lg grid place-items-center shrink-0 bg-primary text-primary-contrast"
+          data-list-part="icon"
+        >
+          <i :class="icon" />
+        </span>
+        <div class="flex-1 min-w-0 self-center">
+          <h2
+            class="text-base font-semibold leading-tight text-color whitespace-normal break-words"
+            data-list-part="title"
+          >
+            {{ title }}
+          </h2>
+          <p
+            v-if="description"
+            class="text-sm text-muted-color mt-0.5 whitespace-normal break-words"
+            data-list-part="description"
+          >
+            {{ description }}
+          </p>
         </div>
-        <CInputSearch
-          v-if="!hideSearch"
-          :model-value="filter[queryField]"
-          :placeholder="translations.searchPlaceholder"
-          size="small"
-          class="flex-1 min-w-0 max-w-xl"
-          @update:model-value="$emit('update:filter', { ...filter, [queryField]: $event })"
-        />
+      </header>
+      <div
+        v-if="$slots.header || $slots.filter || !hideSearch"
+        class="flex flex-wrap items-center justify-between gap-3 p-3 w-full"
+      >
+        <div class="flex-1 min-w-0">
+          <slot name="header" />
+        </div>
+        <div v-if="!hideSearch || $slots.filter" class="flex-1 flex items-center justify-end gap-2">
+          <div class="flex min-w-0">
+            <slot v-if="$slots.filter" name="filter" />
+          </div>
+          <CInputSearch
+            v-if="!hideSearch"
+            :model-value="filter[queryField]"
+            :placeholder="translations.searchPlaceholder"
+            size="small"
+            class="flex-1 min-w-0 max-w-xl"
+            @update:model-value="$emit('update:filter', { ...filter, [queryField]: $event })"
+          />
+        </div>
       </div>
     </template>
 
@@ -270,6 +304,20 @@ const props = defineProps({
   primaryKey: {
     type: String,
     required: true,
+  },
+  // The list's own heading above the toolbar: icon, title and a one-line
+  // description, shown when `title` is set
+  icon: {
+    type: String,
+    default: '',
+  },
+  title: {
+    type: String,
+    default: '',
+  },
+  description: {
+    type: String,
+    default: '',
   },
   selectable: {
     type: Boolean,

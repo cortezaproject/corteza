@@ -119,3 +119,38 @@ describe('CResourceList active filters', () => {
     ])
   })
 })
+
+describe('CResourceList heading', () => {
+  function mountHeaded(props: Record<string, unknown>) {
+    return mount(CResourceList, {
+      props: {
+        primaryKey: 'id',
+        fields: [{ key: 'name', header: 'Name' }],
+        items,
+        filter: {},
+        sorting: {},
+        pagination: { total: items.length, limit: 10, page: 1 },
+        ...props,
+      },
+    })
+  }
+
+  it('shows icon, title and description above the toolbar', () => {
+    const intro = mountHeaded({
+      icon: 'pi pi-users',
+      title: 'Users',
+      description: 'Every account that can sign in.',
+    }).find('[data-test-id="resource-list-intro"]')
+    expect(intro.find('[data-list-part="icon"] i').classes()).toContain('pi-users')
+    expect(intro.find('[data-list-part="title"]').text()).toBe('Users')
+    expect(intro.find('[data-list-part="description"]').text()).toBe(
+      'Every account that can sign in.',
+    )
+  })
+
+  it('has no heading without a title', () => {
+    const list = mountHeaded({ icon: 'pi pi-users', description: 'Unused' })
+    expect(list.find('[data-test-id="resource-list-intro"]').exists()).toBe(false)
+    expect(list.find('input').exists()).toBe(true)
+  })
+})

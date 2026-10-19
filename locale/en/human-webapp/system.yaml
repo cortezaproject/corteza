@@ -1777,6 +1777,7 @@ users:
       name: Name
       userGroup: User group
     delete: Delete
+    description: Every account that can sign in, people and system users alike. Open a user to change their details, roles and sign-in security.
     export: Export
     filterForm:
       query:

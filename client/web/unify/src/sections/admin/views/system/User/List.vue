@@ -7,6 +7,9 @@
     <CResourceList
       ref="resourceListRef"
       primary-key="userID"
+      icon="pi pi-users"
+      :title="$t('system.users.list.title')"
+      :description="$t('system.users.list.description')"
       :fields="userListFields"
       :items="userList"
       :filter="filter"
