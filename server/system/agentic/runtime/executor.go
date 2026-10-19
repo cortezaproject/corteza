@@ -1272,7 +1272,7 @@ func (r *runtime) executeTools(ctx context.Context, agent *types.Agent, calls []
 		// Stopping here rather than refusing is the whole point: the run is
 		// resumable, and the caller re-sends with the tool approved.
 		if decision.Permission == policy.PermissionAsk && !approved[call.Name] {
-			r.record().ToolHeld(ctx, agent, call.Name, r.callRisk(call.Name))
+			r.record().ToolHeld(ctx, agent, call.Name, r.toolRisk(call.Name))
 			r.emitEvent(observability.AgentEvent{
 				ID:             sid(),
 				TraceID:        tc.TraceID,
@@ -1346,7 +1346,7 @@ func (r *runtime) executeTools(ctx context.Context, agent *types.Agent, calls []
 		}
 
 		hooks.tool(ToolEvent{Phase: "start", Tool: call.Name, Title: toolset.title(call.Name)})
-		toolCtx, finishTool := r.record().ToolCalled(ctx, agent, call.Name, r.callRisk(call.Name))
+		toolCtx, finishTool := r.record().ToolCalled(ctx, agent, call.Name, r.toolRisk(call.Name))
 		result, execErr := r.mcp.ExecuteTool(toolCtx, executeToolName, executeArgs)
 		finishTool(execErr)
 		duration := int(time.Since(start).Milliseconds())
@@ -1466,33 +1466,21 @@ func approvedSet(names []string) map[string]bool {
 	return out
 }
 
-// toolRisk says how much a pending call is asking for, so a prompt can put it
-// to the user in those terms.
+// toolRisk is what a call to tool name can do: read, write or destructive.
+// The run's entries and the approval prompt both say it in these terms.
 //
 // A per-TAQ tool is minted at run time and is in no group, so it has to be
-// answered for separately: running an automation writes. Anything else the
-// write ceiling does not cover deletes — read-only tools never reach a prompt.
-// callRisk is what a call to tool name can do: read, write or destructive.
-func (r *runtime) callRisk(name string) string {
-	if _, ok := dynamicAutomationRef(name); !ok {
-		for _, group := range grantGroups {
-			if slices.Contains(r.mcp.ToolNamesIn(group, "read"), name) {
-				return "read"
-			}
-		}
-	}
-	return r.toolRisk(name)
-}
-
+// answered for separately: running an automation writes. Anything else
+// neither the read nor the write ceiling covers deletes.
 func (r *runtime) toolRisk(name string) string {
 	if _, ok := dynamicAutomationRef(name); ok {
 		return "write"
 	}
 
-	for _, group := range grantGroups {
-		for _, n := range r.mcp.ToolNamesIn(group, "write") {
-			if n == name {
-				return "write"
+	for _, level := range []string{"read", "write"} {
+		for _, group := range grantGroups {
+			if slices.Contains(r.mcp.ToolNamesIn(group, level), name) {
+				return level
 			}
 		}
 	}

@@ -517,6 +517,13 @@ func TestPendingApprovalDescribesAMintedAutomation(t *testing.T) {
 	}})
 	assert.Equal(t, "write", rt.toolRisk("system_project_record_update"))
 
+	// A read tool the operator put behind a prompt reads; it is not a deletion.
+	rt = newRuntime(&mockRegistry{agent: activeAgent()}, nil, &mockMCP{inGroup: map[string][]string{
+		"project/read":  {"system_project_record_lookup"},
+		"project/write": {"system_project_record_lookup"},
+	}})
+	assert.Equal(t, "read", rt.toolRisk("system_project_record_lookup"))
+
 	ts := planTools([]Tool{
 		{Name: "automation_510775573053898753", Title: "Refresh every holding's totals"},
 		{Name: "compose_record_create"},
