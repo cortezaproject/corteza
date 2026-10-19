@@ -3,6 +3,7 @@ package tests
 import (
 	"context"
 	"fmt"
+	automationType "github.com/crusttech/human/server/automation/types"
 	"strings"
 	"testing"
 	"time"
@@ -523,8 +524,20 @@ func testUsers(t *testing.T, s store.Users) {
 		// system users never count
 		req.NoError(s.CreateUser(ctx, &types.User{ID: id.Next(), CreatedAt: day, Email: "stats-sys@crust.test", Kind: types.SystemUser}))
 
+		// TAQ runs are counted from their table, running ones included
+		runs := s.(store.AutomationNgExecutions)
+		req.NoError(runs.TruncateAutomationNgExecutions(ctx))
+		req.NoError(runs.CreateAutomationNgExecution(ctx,
+			&automationType.NgExecution{ID: id.Next(), Status: "completed", CreatedAt: day},
+			&automationType.NgExecution{ID: id.Next(), Status: "failed", CreatedAt: day},
+			&automationType.NgExecution{ID: id.Next(), Status: "running", CreatedAt: next},
+			&automationType.NgExecution{ID: id.Next(), Status: "completed", CreatedAt: old},
+		))
+
 		raw, err := store.SystemStats(ctx, s, r)
 		req.NoError(err)
+
+		req.Equal(map[string]uint{"completed": 1, "failed": 1, "running": 1}, raw.TaqRunTotals)
 
 		users := raw.Resources[types.SystemStatsUsers]
 		req.NotNil(users)
@@ -598,7 +611,14 @@ func testUsers(t *testing.T, s store.Users) {
 			req.NotNil(raw.Ranking, kind)
 		}
 
-		_, err := store.SystemStatsEvents(ctx, s, "nope", r)
+		runs := s.(store.AutomationNgExecutions)
+		req.NoError(runs.CreateAutomationNgExecution(ctx, &automationType.NgExecution{ID: id.Next(), Status: "running", CreatedAt: now}))
+		raw, err := store.SystemStatsEvents(ctx, s, types.SystemStatsEventsTaqs, r)
+		req.NoError(err)
+		req.Equal(uint(1), raw.Total, "a TAQ bucket counts the stored runs, finished or not")
+		req.NoError(runs.TruncateAutomationNgExecutions(ctx))
+
+		_, err = store.SystemStatsEvents(ctx, s, "nope", r)
 		req.Error(err)
 	})
 

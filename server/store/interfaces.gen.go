@@ -56,6 +56,7 @@ type (
 		AuthOa2tokens
 		AuthSessions
 		AutomationNgAutomations
+		AutomationNgExecutions
 		AutomationSessions
 		AutomationTriggers
 		AutomationWorkflows
@@ -286,6 +287,19 @@ type (
 		TruncateAutomationNgAutomations(ctx context.Context) error
 		LookupAutomationNgAutomationByID(ctx context.Context, id uint64) (*automationType.NgAutomation, error)
 		LookupAutomationNgAutomationByProjectIDHandle(ctx context.Context, projectID uint64, handle string) (*automationType.NgAutomation, error)
+	}
+
+	AutomationNgExecutions interface {
+		SearchAutomationNgExecutions(ctx context.Context, f automationType.NgExecutionFilter) (automationType.NgExecutionSet, automationType.NgExecutionFilter, error)
+		CreateAutomationNgExecution(ctx context.Context, rr ...*automationType.NgExecution) error
+		UpdateAutomationNgExecution(ctx context.Context, rr ...*automationType.NgExecution) error
+		UpsertAutomationNgExecution(ctx context.Context, rr ...*automationType.NgExecution) error
+		DeleteAutomationNgExecution(ctx context.Context, rr ...*automationType.NgExecution) error
+
+		DeleteAutomationNgExecutionByID(ctx context.Context, id uint64) error
+		TruncateAutomationNgExecutions(ctx context.Context) error
+		LookupAutomationNgExecutionByID(ctx context.Context, id uint64) (*automationType.NgExecution, error)
+		DeleteExpiredAutomationNgExecutions(ctx context.Context) error
 	}
 
 	AutomationSessions interface {
@@ -1978,6 +1992,69 @@ func LookupAutomationNgAutomationByID(ctx context.Context, s AutomationNgAutomat
 // This function is auto-generated
 func LookupAutomationNgAutomationByProjectIDHandle(ctx context.Context, s AutomationNgAutomations, projectID uint64, handle string) (*automationType.NgAutomation, error) {
 	return s.LookupAutomationNgAutomationByProjectIDHandle(ctx, projectID, handle)
+}
+
+// SearchAutomationNgExecutions returns all matching AutomationNgExecutions from store
+//
+// This function is auto-generated
+func SearchAutomationNgExecutions(ctx context.Context, s AutomationNgExecutions, f automationType.NgExecutionFilter) (automationType.NgExecutionSet, automationType.NgExecutionFilter, error) {
+	return s.SearchAutomationNgExecutions(ctx, f)
+}
+
+// CreateAutomationNgExecution creates one or more AutomationNgExecutions in store
+//
+// This function is auto-generated
+func CreateAutomationNgExecution(ctx context.Context, s AutomationNgExecutions, rr ...*automationType.NgExecution) error {
+	return s.CreateAutomationNgExecution(ctx, rr...)
+}
+
+// UpdateAutomationNgExecution updates one or more (existing) AutomationNgExecutions in store
+//
+// This function is auto-generated
+func UpdateAutomationNgExecution(ctx context.Context, s AutomationNgExecutions, rr ...*automationType.NgExecution) error {
+	return s.UpdateAutomationNgExecution(ctx, rr...)
+}
+
+// UpsertAutomationNgExecution creates new or updates existing one or more AutomationNgExecutions in store
+//
+// This function is auto-generated
+func UpsertAutomationNgExecution(ctx context.Context, s AutomationNgExecutions, rr ...*automationType.NgExecution) error {
+	return s.UpsertAutomationNgExecution(ctx, rr...)
+}
+
+// DeleteAutomationNgExecution deletes one or more AutomationNgExecutions from store
+//
+// This function is auto-generated
+func DeleteAutomationNgExecution(ctx context.Context, s AutomationNgExecutions, rr ...*automationType.NgExecution) error {
+	return s.DeleteAutomationNgExecution(ctx, rr...)
+}
+
+// DeleteAutomationNgExecutionByID deletes one or more AutomationNgExecutions from store
+//
+// This function is auto-generated
+func DeleteAutomationNgExecutionByID(ctx context.Context, s AutomationNgExecutions, id uint64) error {
+	return s.DeleteAutomationNgExecutionByID(ctx, id)
+}
+
+// TruncateAutomationNgExecutions Deletes all AutomationNgExecutions from store
+//
+// This function is auto-generated
+func TruncateAutomationNgExecutions(ctx context.Context, s AutomationNgExecutions) error {
+	return s.TruncateAutomationNgExecutions(ctx)
+}
+
+// LookupAutomationNgExecutionByID searches for a TAQ execution by ID
+//
+// This function is auto-generated
+func LookupAutomationNgExecutionByID(ctx context.Context, s AutomationNgExecutions, id uint64) (*automationType.NgExecution, error) {
+	return s.LookupAutomationNgExecutionByID(ctx, id)
+}
+
+// DeleteExpiredAutomationNgExecutions
+//
+// This function is auto-generated
+func DeleteExpiredAutomationNgExecutions(ctx context.Context, s AutomationNgExecutions) error {
+	return s.DeleteExpiredAutomationNgExecutions(ctx)
 }
 
 // SearchAutomationSessions returns all matching AutomationSessions from store

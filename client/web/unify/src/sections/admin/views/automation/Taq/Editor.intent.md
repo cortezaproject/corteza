@@ -33,5 +33,6 @@ separate TAQ builder, which this view deep-links to.
 ## When changing this
 
 - Create must send empty `triggers`/`steps`/`paths`; update must never overwrite them — the builder owns those.
+- The server's update copies `handle`, `enabled` and `keepSessions` straight across, so an update sends back the loaded `keepSessions`, which this form does not edit; omitting it resets it.
 - Display name lives in `meta.short` (workflows use `meta.name`).
 - Keep parity with `../Workflow/Editor.vue`.

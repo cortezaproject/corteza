@@ -35,5 +35,5 @@ runs moved over time, and what needs attention.
 ## When changing this
 
 - The pieces live in `sections/admin/components/Dashboard/`: `useSystemStats` owns the range, the request and the bucket labels, `useDashboardData` the derived shapes, `resources.js` the tile list. A new tile needs an entry there and a resource in `statistics.go`.
-- TAQ run counts come from one action-log row per terminal run (`automation:ng-automation` / `run`, written by `recordNgAutomationRun`); the exec ledger itself is in-memory, so runs before those rows existed are not counted.
+- TAQ run counts come from the stored runs (`automation_ng_executions`), running ones included, the way workflow counts come from `automation_sessions`; both fold their non-terminal states into one "running" series. The TAQ failures list and a TAQ bucket's entries are the action-log `run` rows (`automation:ng-automation` / `run`), which a run leaves only once it finishes, so a bucket's total can exceed its listed entries while runs are still going. Runs older than the table, or purged past their TAQ's `keepSessions`, are not counted.
 - Chart colours derive from live PrimeVue theme CSS vars (`chartTheme.js`) so theming keeps working. `TrendChart` maps a click to a column with `convertFromPixel({ gridIndex: 0 })`; the axis-index finder and vue-echarts' `@zr:click` return nothing here.

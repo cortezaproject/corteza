@@ -96,12 +96,6 @@ func (e *fakeTAQEngine) RemoveExecutable(context.Context, id.ID, int) error { re
 func (e *fakeTAQEngine) GetExecutionTrace(context.Context, id.ID, int, id.ID) ([]execTypes.StackFrame, error) {
 	return nil, nil
 }
-func (e *fakeTAQEngine) ListExecutions(context.Context, id.ID, int) ([]*execTypes.ExecutionResult, error) {
-	return nil, nil
-}
-func (e *fakeTAQEngine) ListAllExecutions(context.Context, execTypes.ExecutionFilter) ([]*execTypes.ExecutionResult, error) {
-	return nil, nil
-}
 
 type taqProjectHarness struct {
 	ctx context.Context

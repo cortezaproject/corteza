@@ -20,26 +20,27 @@ import (
 
 type (
 	NgAutomation struct {
-		ID        uint64                           `json:"automationID,string"`
-		TenantID  uint64                           `json:"tenantID,string,omitempty"`
-		ProjectID uint64                           `json:"projectID,string,omitempty"`
-		Handle    string                           `json:"handle"`
-		Meta      *NgAutomationMeta                `json:"meta,omitempty"`
-		Enabled   bool                             `json:"enabled"`
-		Scope     *expr.Vars                       `json:"scope"`
-		Triggers  NgAutomationTriggerSet           `json:"triggers"`
-		Steps     NgAutomationStepSet              `json:"steps"`
-		Paths     NgAutomationPathSet              `json:"paths"`
-		Issues    NgAutomationIssueSet             `json:"issues,omitempty"`
-		RunAs     uint64                           `json:"runAs,string"`
-		OwnedBy   uint64                           `json:"ownedBy,string"`
-		CreatedAt time.Time                        `json:"createdAt,omitempty"`
-		UpdatedAt *time.Time                       `json:"updatedAt,omitempty"`
-		DeletedAt *time.Time                       `json:"deletedAt,omitempty"`
-		CreatedBy uint64                           `json:"createdBy,string"`
-		UpdatedBy uint64                           `json:"updatedBy,string,omitempty"`
-		DeletedBy uint64                           `json:"deletedBy,string,omitempty"`
-		Labels    map[string]labelTypes.LabelValue `json:"labels,omitempty"`
+		ID           uint64                           `json:"automationID,string"`
+		TenantID     uint64                           `json:"tenantID,string,omitempty"`
+		ProjectID    uint64                           `json:"projectID,string,omitempty"`
+		Handle       string                           `json:"handle"`
+		Meta         *NgAutomationMeta                `json:"meta,omitempty"`
+		Enabled      bool                             `json:"enabled"`
+		KeepSessions int                              `json:"keepSessions"`
+		Scope        *expr.Vars                       `json:"scope"`
+		Triggers     NgAutomationTriggerSet           `json:"triggers"`
+		Steps        NgAutomationStepSet              `json:"steps"`
+		Paths        NgAutomationPathSet              `json:"paths"`
+		Issues       NgAutomationIssueSet             `json:"issues,omitempty"`
+		RunAs        uint64                           `json:"runAs,string"`
+		OwnedBy      uint64                           `json:"ownedBy,string"`
+		CreatedAt    time.Time                        `json:"createdAt,omitempty"`
+		UpdatedAt    *time.Time                       `json:"updatedAt,omitempty"`
+		DeletedAt    *time.Time                       `json:"deletedAt,omitempty"`
+		CreatedBy    uint64                           `json:"createdBy,string"`
+		UpdatedBy    uint64                           `json:"updatedBy,string,omitempty"`
+		DeletedBy    uint64                           `json:"deletedBy,string,omitempty"`
+		Labels       map[string]labelTypes.LabelValue `json:"labels,omitempty"`
 	}
 
 	NgAutomationMeta struct {
@@ -201,6 +202,7 @@ type (
 		EventType    string     `json:"eventType"`
 		ResourceType string     `json:"resourceType"`
 		Wait         bool       `json:"wait"`
+		Trace        bool       `json:"trace"`
 		Input        *expr.Vars `json:"input"`
 	}
 )
@@ -267,6 +269,10 @@ func (r NgAutomation) Diff(cmp *NgAutomation) []*revisions.Change {
 
 	if r.Enabled != cmp.Enabled {
 		out = append(out, &revisions.Change{Key: "enabled", Old: []any{cmp.Enabled}, New: []any{r.Enabled}})
+	}
+
+	if r.KeepSessions != cmp.KeepSessions {
+		out = append(out, &revisions.Change{Key: "keepSessions", Old: []any{cmp.KeepSessions}, New: []any{r.KeepSessions}})
 	}
 
 	if !reflect.DeepEqual(r.Scope, cmp.Scope) {
@@ -1239,6 +1245,10 @@ func (r NgAutomationExecParams) Diff(cmp *NgAutomationExecParams) []*revisions.C
 
 	if r.Wait != cmp.Wait {
 		out = append(out, &revisions.Change{Key: "wait", Old: []any{cmp.Wait}, New: []any{r.Wait}})
+	}
+
+	if r.Trace != cmp.Trace {
+		out = append(out, &revisions.Change{Key: "trace", Old: []any{cmp.Trace}, New: []any{r.Trace}})
 	}
 
 	if !reflect.DeepEqual(r.Input, cmp.Input) {

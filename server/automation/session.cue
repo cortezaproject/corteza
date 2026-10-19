@@ -69,6 +69,11 @@ session: {
 				goType:   "string"
 				dal: {length: 64}
 			}
+			trace_id: {
+				ident:  "traceID"
+				goType: "string"
+				dal: {length: 32}
+			}
 			input: {
 				goType: "*expr.Vars"
 				dal: {type: "JSON", defaultEmptyObject: true}

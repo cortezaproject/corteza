@@ -219,25 +219,46 @@ type (
 
 	// auxAutomationNgAutomation is an auxiliary structure used for transporting to/from RDBMS store
 	auxAutomationNgAutomation struct {
-		ID        uint64                                `db:"id"`
-		TenantID  uint64                                `db:"tenant_id"`
-		ProjectID uint64                                `db:"project_id"`
-		Handle    string                                `db:"handle"`
-		Meta      *automationType.NgAutomationMeta      `db:"meta"`
-		Enabled   bool                                  `db:"enabled"`
-		Scope     *expr.Vars                            `db:"scope"`
-		Triggers  automationType.NgAutomationTriggerSet `db:"triggers"`
-		Steps     automationType.NgAutomationStepSet    `db:"steps"`
-		Paths     automationType.NgAutomationPathSet    `db:"paths"`
-		Issues    automationType.NgAutomationIssueSet   `db:"issues"`
-		RunAs     uint64                                `db:"run_as"`
-		OwnedBy   uint64                                `db:"owned_by"`
-		CreatedAt time.Time                             `db:"created_at"`
-		UpdatedAt *time.Time                            `db:"updated_at"`
-		DeletedAt *time.Time                            `db:"deleted_at"`
-		CreatedBy uint64                                `db:"created_by"`
-		UpdatedBy uint64                                `db:"updated_by"`
-		DeletedBy uint64                                `db:"deleted_by"`
+		ID           uint64                                `db:"id"`
+		TenantID     uint64                                `db:"tenant_id"`
+		ProjectID    uint64                                `db:"project_id"`
+		Handle       string                                `db:"handle"`
+		Meta         *automationType.NgAutomationMeta      `db:"meta"`
+		Enabled      bool                                  `db:"enabled"`
+		KeepSessions int                                   `db:"keep_sessions"`
+		Scope        *expr.Vars                            `db:"scope"`
+		Triggers     automationType.NgAutomationTriggerSet `db:"triggers"`
+		Steps        automationType.NgAutomationStepSet    `db:"steps"`
+		Paths        automationType.NgAutomationPathSet    `db:"paths"`
+		Issues       automationType.NgAutomationIssueSet   `db:"issues"`
+		RunAs        uint64                                `db:"run_as"`
+		OwnedBy      uint64                                `db:"owned_by"`
+		CreatedAt    time.Time                             `db:"created_at"`
+		UpdatedAt    *time.Time                            `db:"updated_at"`
+		DeletedAt    *time.Time                            `db:"deleted_at"`
+		CreatedBy    uint64                                `db:"created_by"`
+		UpdatedBy    uint64                                `db:"updated_by"`
+		DeletedBy    uint64                                `db:"deleted_by"`
+	}
+
+	// auxAutomationNgExecution is an auxiliary structure used for transporting to/from RDBMS store
+	auxAutomationNgExecution struct {
+		ID           uint64                               `db:"id"`
+		TenantID     uint64                               `db:"tenant_id"`
+		ProjectID    uint64                               `db:"project_id"`
+		AutomationID uint64                               `db:"automation_id"`
+		Revision     int                                  `db:"revision"`
+		Status       string                               `db:"status"`
+		EventType    string                               `db:"event_type"`
+		ResourceType string                               `db:"resource_type"`
+		TraceID      string                               `db:"trace_id"`
+		Stacktrace   automationType.NgExecutionStacktrace `db:"stacktrace"`
+		CreatedBy    uint64                               `db:"created_by"`
+		CreatedAt    time.Time                            `db:"created_at"`
+		UpdatedAt    *time.Time                           `db:"updated_at"`
+		CompletedAt  *time.Time                           `db:"completed_at"`
+		PurgeAt      *time.Time                           `db:"purge_at"`
+		Error        string                               `db:"error"`
 	}
 
 	// auxAutomationSession is an auxiliary structure used for transporting to/from RDBMS store
@@ -249,6 +270,7 @@ type (
 		Status       automationType.SessionStatus `db:"status"`
 		EventType    string                       `db:"event_type"`
 		ResourceType string                       `db:"resource_type"`
+		TraceID      string                       `db:"trace_id"`
 		Input        *expr.Vars                   `db:"input"`
 		Output       *expr.Vars                   `db:"output"`
 		Stacktrace   automationType.Stacktrace    `db:"stacktrace"`
@@ -2099,6 +2121,7 @@ func (aux *auxAutomationNgAutomation) encode(res *automationType.NgAutomation) (
 	aux.Handle = res.Handle
 	aux.Meta = res.Meta
 	aux.Enabled = res.Enabled
+	aux.KeepSessions = res.KeepSessions
 	aux.Scope = res.Scope
 	aux.Triggers = res.Triggers
 	aux.Steps = res.Steps
@@ -2126,6 +2149,7 @@ func (aux auxAutomationNgAutomation) decode() (res *automationType.NgAutomation,
 	res.Handle = aux.Handle
 	res.Meta = aux.Meta
 	res.Enabled = aux.Enabled
+	res.KeepSessions = aux.KeepSessions
 	res.Scope = aux.Scope
 	res.Triggers = aux.Triggers
 	res.Steps = aux.Steps
@@ -2153,6 +2177,7 @@ func (aux *auxAutomationNgAutomation) scan(row scanner) error {
 		&aux.Handle,
 		&aux.Meta,
 		&aux.Enabled,
+		&aux.KeepSessions,
 		&aux.Scope,
 		&aux.Triggers,
 		&aux.Steps,
@@ -2169,6 +2194,77 @@ func (aux *auxAutomationNgAutomation) scan(row scanner) error {
 	)
 }
 
+// encodes AutomationNgExecution to auxAutomationNgExecution
+//
+// This function is auto-generated
+func (aux *auxAutomationNgExecution) encode(res *automationType.NgExecution) (_ error) {
+	aux.ID = res.ID
+	aux.TenantID = res.TenantID
+	aux.ProjectID = res.ProjectID
+	aux.AutomationID = res.AutomationID
+	aux.Revision = res.Revision
+	aux.Status = res.Status
+	aux.EventType = res.EventType
+	aux.ResourceType = res.ResourceType
+	aux.TraceID = res.TraceID
+	aux.Stacktrace = res.Stacktrace
+	aux.CreatedBy = res.CreatedBy
+	aux.CreatedAt = res.CreatedAt
+	aux.UpdatedAt = res.UpdatedAt
+	aux.CompletedAt = res.CompletedAt
+	aux.PurgeAt = res.PurgeAt
+	aux.Error = res.Error
+	return
+}
+
+// decodes AutomationNgExecution from auxAutomationNgExecution
+//
+// This function is auto-generated
+func (aux auxAutomationNgExecution) decode() (res *automationType.NgExecution, _ error) {
+	res = new(automationType.NgExecution)
+	res.ID = aux.ID
+	res.TenantID = aux.TenantID
+	res.ProjectID = aux.ProjectID
+	res.AutomationID = aux.AutomationID
+	res.Revision = aux.Revision
+	res.Status = aux.Status
+	res.EventType = aux.EventType
+	res.ResourceType = aux.ResourceType
+	res.TraceID = aux.TraceID
+	res.Stacktrace = aux.Stacktrace
+	res.CreatedBy = aux.CreatedBy
+	res.CreatedAt = aux.CreatedAt
+	res.UpdatedAt = aux.UpdatedAt
+	res.CompletedAt = aux.CompletedAt
+	res.PurgeAt = aux.PurgeAt
+	res.Error = aux.Error
+	return
+}
+
+// scans row and fills auxAutomationNgExecution fields
+//
+// This function is auto-generated
+func (aux *auxAutomationNgExecution) scan(row scanner) error {
+	return row.Scan(
+		&aux.ID,
+		&aux.TenantID,
+		&aux.ProjectID,
+		&aux.AutomationID,
+		&aux.Revision,
+		&aux.Status,
+		&aux.EventType,
+		&aux.ResourceType,
+		&aux.TraceID,
+		&aux.Stacktrace,
+		&aux.CreatedBy,
+		&aux.CreatedAt,
+		&aux.UpdatedAt,
+		&aux.CompletedAt,
+		&aux.PurgeAt,
+		&aux.Error,
+	)
+}
+
 // encodes AutomationSession to auxAutomationSession
 //
 // This function is auto-generated
@@ -2180,6 +2276,7 @@ func (aux *auxAutomationSession) encode(res *automationType.Session) (_ error) {
 	aux.Status = res.Status
 	aux.EventType = res.EventType
 	aux.ResourceType = res.ResourceType
+	aux.TraceID = res.TraceID
 	aux.Input = res.Input
 	aux.Output = res.Output
 	aux.Stacktrace = res.Stacktrace
@@ -2204,6 +2301,7 @@ func (aux auxAutomationSession) decode() (res *automationType.Session, _ error) 
 	res.Status = aux.Status
 	res.EventType = aux.EventType
 	res.ResourceType = aux.ResourceType
+	res.TraceID = aux.TraceID
 	res.Input = aux.Input
 	res.Output = aux.Output
 	res.Stacktrace = aux.Stacktrace
@@ -2228,6 +2326,7 @@ func (aux *auxAutomationSession) scan(row scanner) error {
 		&aux.Status,
 		&aux.EventType,
 		&aux.ResourceType,
+		&aux.TraceID,
 		&aux.Input,
 		&aux.Output,
 		&aux.Stacktrace,

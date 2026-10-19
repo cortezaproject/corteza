@@ -58,7 +58,8 @@ const (
 	// action-log rows that count as an error on the activity chart
 	statsErrorSeverity = actionlog.Error
 
-	// action-log rows a finished TAQ run leaves behind
+	// action-log rows a finished TAQ run leaves behind; its failures are listed
+	// from them
 	statsTaqRunResource = "automation:ng-automation"
 	statsTaqRunAction   = "run"
 )
@@ -382,17 +383,7 @@ func (s *Store) statsWorkflowRuns(ctx context.Context, r systemType.SystemStatsR
 }
 
 func (s *Store) statsTaqRuns(ctx context.Context, r systemType.SystemStatsRange, raw *systemType.SystemStatsRaw) (err error) {
-	outcome, err := s.Dialect.JsonExtractUnquote(goqu.C("meta"), "status")
-	if err != nil {
-		return err
-	}
-
-	where := []exp.Expression{
-		goqu.C("resource").Eq(statsTaqRunResource),
-		goqu.C("action").Eq(statsTaqRunAction),
-	}
-
-	raw.TaqRuns, err = s.statsDaily(ctx, actionlogTable, "ts", r, where, outcome)
+	raw.TaqRuns, err = s.statsDaily(ctx, automationNgExecutionTable, "created_at", r, nil, goqu.C("status"))
 	if err != nil {
 		return
 	}
@@ -402,7 +393,13 @@ func (s *Store) statsTaqRuns(ctx context.Context, r systemType.SystemStatsRange,
 		raw.TaqRunTotals[d.Key] += d.Count
 	}
 
-	raw.TaqFailures, err = s.statsLogEntries(ctx, r, append(where, goqu.C("error").Neq("")), statsRecentLimit)
+	where := []exp.Expression{
+		goqu.C("resource").Eq(statsTaqRunResource),
+		goqu.C("action").Eq(statsTaqRunAction),
+		goqu.C("error").Neq(""),
+	}
+
+	raw.TaqFailures, err = s.statsLogEntries(ctx, r, where, statsRecentLimit)
 	return
 }
 
@@ -748,7 +745,7 @@ func (s *Store) SystemStatsEvents(ctx context.Context, kind string, r systemType
 			goqu.C("resource").Eq(statsTaqRunResource),
 			goqu.C("action").Eq(statsTaqRunAction),
 		}
-		if raw.Total, err = s.statsCount(ctx, actionlogTable, append(where, statsRangeWhere(goqu.C("ts"), r)...)); err != nil {
+		if raw.Total, err = s.statsCount(ctx, automationNgExecutionTable, statsRangeWhere(goqu.C("created_at"), r)); err != nil {
 			return nil, err
 		}
 		raw.Entries, err = s.statsLogEntries(ctx, r, where, statsEventsLimit)

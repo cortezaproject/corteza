@@ -116,6 +116,11 @@ type (
 		// Is automation enabled
 		Enabled bool
 
+		// KeepSessions POST parameter
+		//
+		// Keep old TAQ runs for this many seconds
+		KeepSessions int
+
 		// Scope POST parameter
 		//
 		// NgAutomation meta data
@@ -172,6 +177,11 @@ type (
 		//
 		// Is automation enabled
 		Enabled bool
+
+		// KeepSessions POST parameter
+		//
+		// Keep old TAQ runs for this many seconds
+		KeepSessions int
 
 		// Scope POST parameter
 		//
@@ -313,6 +323,21 @@ type (
 		//
 		// Filter by status
 		Status []string
+
+		// Limit GET parameter
+		//
+		// Limit
+		Limit uint
+
+		// IncTotal GET parameter
+		//
+		// Include total rows counter
+		IncTotal bool
+
+		// PageCursor GET parameter
+		//
+		// Page cursor
+		PageCursor string
 	}
 )
 
@@ -477,17 +502,18 @@ func NewNgAutomationCreate() *NgAutomationCreate {
 // Auditable returns all auditable/loggable parameters
 func (r NgAutomationCreate) Auditable() map[string]interface{} {
 	return map[string]interface{}{
-		"handle":    r.Handle,
-		"projectID": r.ProjectID,
-		"labels":    r.Labels,
-		"meta":      r.Meta,
-		"enabled":   r.Enabled,
-		"scope":     r.Scope,
-		"triggers":  r.Triggers,
-		"steps":     r.Steps,
-		"paths":     r.Paths,
-		"runAs":     r.RunAs,
-		"ownedBy":   r.OwnedBy,
+		"handle":       r.Handle,
+		"projectID":    r.ProjectID,
+		"labels":       r.Labels,
+		"meta":         r.Meta,
+		"enabled":      r.Enabled,
+		"keepSessions": r.KeepSessions,
+		"scope":        r.Scope,
+		"triggers":     r.Triggers,
+		"steps":        r.Steps,
+		"paths":        r.Paths,
+		"runAs":        r.RunAs,
+		"ownedBy":      r.OwnedBy,
 	}
 }
 
@@ -514,6 +540,11 @@ func (r NgAutomationCreate) GetMeta() *types.NgAutomationMeta {
 // Auditable returns all auditable/loggable parameters
 func (r NgAutomationCreate) GetEnabled() bool {
 	return r.Enabled
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r NgAutomationCreate) GetKeepSessions() int {
+	return r.KeepSessions
 }
 
 // Auditable returns all auditable/loggable parameters
@@ -607,6 +638,13 @@ func (r *NgAutomationCreate) Fill(req *http.Request) (err error) {
 
 			if val, ok := req.MultipartForm.Value["enabled"]; ok && len(val) > 0 {
 				r.Enabled, err = payload.ParseBool(val[0]), nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["keepSessions"]; ok && len(val) > 0 {
+				r.KeepSessions, err = payload.ParseInt(val[0]), nil
 				if err != nil {
 					return err
 				}
@@ -728,6 +766,13 @@ func (r *NgAutomationCreate) Fill(req *http.Request) (err error) {
 			}
 		}
 
+		if val, ok := req.Form["keepSessions"]; ok && len(val) > 0 {
+			r.KeepSessions, err = payload.ParseInt(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+
 		if val, ok := req.Form["scope[]"]; ok {
 			r.Scope, err = types.ParseWorkflowVariables(val)
 			if err != nil {
@@ -807,6 +852,7 @@ func (r NgAutomationUpdate) Auditable() map[string]interface{} {
 		"labels":       r.Labels,
 		"meta":         r.Meta,
 		"enabled":      r.Enabled,
+		"keepSessions": r.KeepSessions,
 		"scope":        r.Scope,
 		"triggers":     r.Triggers,
 		"steps":        r.Steps,
@@ -840,6 +886,11 @@ func (r NgAutomationUpdate) GetMeta() *types.NgAutomationMeta {
 // Auditable returns all auditable/loggable parameters
 func (r NgAutomationUpdate) GetEnabled() bool {
 	return r.Enabled
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r NgAutomationUpdate) GetKeepSessions() int {
+	return r.KeepSessions
 }
 
 // Auditable returns all auditable/loggable parameters
@@ -931,6 +982,13 @@ func (r *NgAutomationUpdate) Fill(req *http.Request) (err error) {
 
 			if val, ok := req.MultipartForm.Value["enabled"]; ok && len(val) > 0 {
 				r.Enabled, err = payload.ParseBool(val[0]), nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["keepSessions"]; ok && len(val) > 0 {
+				r.KeepSessions, err = payload.ParseInt(val[0]), nil
 				if err != nil {
 					return err
 				}
@@ -1047,6 +1105,13 @@ func (r *NgAutomationUpdate) Fill(req *http.Request) (err error) {
 
 		if val, ok := req.Form["enabled"]; ok && len(val) > 0 {
 			r.Enabled, err = payload.ParseBool(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["keepSessions"]; ok && len(val) > 0 {
+			r.KeepSessions, err = payload.ParseInt(val[0]), nil
 			if err != nil {
 				return err
 			}
@@ -1602,6 +1667,9 @@ func (r NgAutomationAllExecutions) Auditable() map[string]interface{} {
 		"eventType":    r.EventType,
 		"resourceType": r.ResourceType,
 		"status":       r.Status,
+		"limit":        r.Limit,
+		"incTotal":     r.IncTotal,
+		"pageCursor":   r.PageCursor,
 	}
 }
 
@@ -1623,6 +1691,21 @@ func (r NgAutomationAllExecutions) GetResourceType() string {
 // Auditable returns all auditable/loggable parameters
 func (r NgAutomationAllExecutions) GetStatus() []string {
 	return r.Status
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r NgAutomationAllExecutions) GetLimit() uint {
+	return r.Limit
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r NgAutomationAllExecutions) GetIncTotal() bool {
+	return r.IncTotal
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r NgAutomationAllExecutions) GetPageCursor() string {
+	return r.PageCursor
 }
 
 // Fill processes request and fills internal variables
@@ -1662,6 +1745,24 @@ func (r *NgAutomationAllExecutions) Fill(req *http.Request) (err error) {
 			}
 		} else if val, ok := tmp["status"]; ok {
 			r.Status, err = val, nil
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["limit"]; ok && len(val) > 0 {
+			r.Limit, err = payload.ParseUint(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["incTotal"]; ok && len(val) > 0 {
+			r.IncTotal, err = payload.ParseBool(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["pageCursor"]; ok && len(val) > 0 {
+			r.PageCursor, err = val[0], nil
 			if err != nil {
 				return err
 			}

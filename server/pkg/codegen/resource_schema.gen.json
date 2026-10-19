@@ -1881,6 +1881,7 @@
   "status": "SessionStatus",
   "eventType": "string",
   "resourceType": "string",
+  "traceID": "string",
   "input": "expr.Vars",
   "output": "expr.Vars",
   "stacktrace": "Stacktrace",
@@ -1930,6 +1931,7 @@
 }
 },
   "enabled": "bool",
+  "keepSessions": "int",
   "scope": "expr.Vars",
   "triggers": "NgAutomationTriggerSet",
   "steps": "NgAutomationStepSet",
@@ -1943,6 +1945,24 @@
   "createdBy": "uint64",
   "updatedBy": "uint64",
   "deletedBy": "uint64"
+} },
+  { "ng-execution": {
+  "executionID": "uint64",
+  "tenantID": "uint64",
+  "projectID": "uint64",
+  "automationID": "uint64",
+  "revision": "int",
+  "status": "string",
+  "eventType": "string",
+  "resourceType": "string",
+  "traceID": "string",
+  "stacktrace": "NgExecutionStacktrace",
+  "createdBy": "uint64",
+  "createdAt": "time.Time",
+  "updatedAt": "time.Time",
+  "completedAt": "time.Time",
+  "purgeAt": "time.Time",
+  "error": "string"
 } },
   { "node": {
   "nodeID": "uint64",

@@ -242,6 +242,7 @@ async function handleSubmit({ valid }) {
     const payload = {
       handle: taq.value.handle,
       enabled: taq.value.enabled,
+      keepSessions: taq.value.keepSessions,
       meta: taq.value.meta,
     }
 

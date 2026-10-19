@@ -184,6 +184,9 @@ paths:
                                 handle:
                                     type: string
                                     description: NgAutomation name
+                                keepSessions:
+                                    type: integer
+                                    description: Keep old TAQ runs for this many seconds
                                 labels:
                                     type: object
                                     description: Labels
@@ -291,6 +294,9 @@ paths:
                                 handle:
                                     type: string
                                     description: NgAutomation name
+                                keepSessions:
+                                    type: integer
+                                    description: Keep old TAQ runs for this many seconds
                                 labels:
                                     type: object
                                     description: Labels
@@ -515,6 +521,24 @@ paths:
                     type: array
                     items:
                         type: string
+                - name: limit
+                  in: query
+                  required: false
+                  description: Limit
+                  schema:
+                    type: integer
+                - name: incTotal
+                  in: query
+                  required: false
+                  description: Include total rows counter
+                  schema:
+                    type: boolean
+                - name: pageCursor
+                  in: query
+                  required: false
+                  description: Page cursor
+                  schema:
+                    type: string
             responses:
                 "200":
                     description: The result under "response", or the failure under "error".

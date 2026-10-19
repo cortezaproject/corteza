@@ -11,5 +11,6 @@ const (
 	SessionResourceType      = "corteza::automation:session"
 	TriggerResourceType      = "corteza::automation:trigger"
 	NgAutomationResourceType = "corteza::automation:ng-automation"
+	NgExecutionResourceType  = "corteza::automation:ng-execution"
 	ComponentResourceType    = "corteza::automation"
 )

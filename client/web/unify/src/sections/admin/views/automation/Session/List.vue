@@ -27,19 +27,24 @@
                 :fields="taqFields"
                 :items="taqItems"
                 :filter="taqFilter"
-                :filter-defaults="{ automationID: '', status: '' }"
+                :filter-defaults="taqFilterDefaults"
                 :filter-labels="taqFilterLabels"
-                :sorting="{}"
-                :pagination="{}"
+                :sorting="taqSorting"
+                :pagination="taqPagination"
                 :loading="taqLoading"
                 :translations="{
+                  showingPagination: 'general.resourceList.pagination.showing',
+                  singlePluralPagination: 'general.resourceList.pagination.single',
+                  prevPagination: $t('general.resourceList.pagination.prev'),
+                  nextPagination: $t('general.resourceList.pagination.next'),
+                  recordsPerPage: $t('general.resourceList.pagination.recordsPerPage'),
                   resourceSingle: $t('general.label.execution.single'),
                   resourcePlural: $t('general.label.execution.plural'),
                 }"
                 hide-search
-                hide-pagination
                 class="h-full"
                 @update:filter="Object.assign(taqFilter, $event)"
+                @page-change="handleTaqPageChange"
               >
                 <template #body-status="{ data }">
                   <CPill :tone="pillTone(taqStatusSeverity(data.status))" variant="outline">
@@ -323,34 +328,28 @@ const taqFields = [
   },
 ]
 
-const taqFilter = ref({ automationID: '', status: '' })
-const taqItems = ref([])
-const taqLoading = ref(false)
+const {
+  items: taqItems,
+  loading: taqLoading,
+  filter: taqFilter,
+  filterDefaults: taqFilterDefaults,
+  sorting: taqSorting,
+  pagination: taqPagination,
+  handlePageChange: handleTaqPageChange,
+  filterList: taqFilterList,
+} = useResourceList(params => $AutomationAPI.ngAutomationAllExecutionsCancellable({ ...params }), {
+  filter: { automationID: '', status: '' },
+  // The server lists executions newest first and takes no sort.
+  sorting: {},
+  pagination: { limit: 50 },
+  // The workflow tab owns the URL; two lists on one route would read each
+  // other's filters.
+  syncRoute: false,
+})
 
-async function fetchTaqItems() {
-  taqLoading.value = true
-  try {
-    const params = {}
-    if (taqFilter.value.automationID) params.automationID = taqFilter.value.automationID
-    if (taqFilter.value.status) params.status = taqFilter.value.status
-    const result = await $AutomationAPI.ngAutomationAllExecutions(params)
-    taqItems.value = result?.set || (Array.isArray(result) ? result : [])
-  } catch (e) {
-    console.error('Failed to fetch TAQ executions:', e)
-    taqItems.value = []
-  } finally {
-    taqLoading.value = false
-  }
-}
-
-watch(taqFilter, () => fetchTaqItems(), { deep: true })
-watch(
-  activeTab,
-  tab => {
-    if (tab === 'taq') fetchTaqItems()
-  },
-  { immediate: true },
-)
+watch(activeTab, tab => {
+  if (tab === 'taq') taqFilterList()
+})
 
 // ── Workflow Sessions ────────────────────────────────────────────────────────
 

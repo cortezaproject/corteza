@@ -123,10 +123,13 @@ func Initialize(ctx context.Context, log *zap.Logger, s store.Storer, ws websock
 			),
 			manager.Config{MaxConcurrent: 10},
 			runnerSvc.WithExecutionSink(recordNgAutomationRun),
+			runnerSvc.WithExecutionStore(storeNgExecution(s, execLog)),
 		)
 		if err != nil {
 			return err
 		}
+
+		go purgeNgExecutions(ctx, s, execLog)
 
 		rt := scope.NewRuntime(sc)
 		scope.Set[executionEngine](rt.Container(), eng)

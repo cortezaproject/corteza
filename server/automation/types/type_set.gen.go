@@ -11,6 +11,7 @@ type (
 	SessionSet             []*Session
 	TriggerSet             []*Trigger
 	NgAutomationSet        []*NgAutomation
+	NgExecutionSet         []*NgExecution
 	TriggerConstraintSet   []*TriggerConstraint
 	WorkflowPathSet        []*WorkflowPath
 	WorkflowIssueSet       []*WorkflowIssue
@@ -189,6 +190,50 @@ func (set NgAutomationSet) FindByID(ID uint64) *NgAutomation {
 }
 
 func (set NgAutomationSet) IDs() (IDs []uint64) {
+	IDs = make([]uint64, len(set))
+
+	for i := range set {
+		IDs[i] = set[i].ID
+	}
+
+	return
+}
+
+func (set NgExecutionSet) Walk(w func(*NgExecution) error) (err error) {
+	for i := range set {
+		if err = w(set[i]); err != nil {
+			return
+		}
+	}
+
+	return
+}
+
+func (set NgExecutionSet) Filter(f func(*NgExecution) (bool, error)) (out NgExecutionSet, err error) {
+	var ok bool
+	out = NgExecutionSet{}
+	for i := range set {
+		if ok, err = f(set[i]); err != nil {
+			return
+		} else if ok {
+			out = append(out, set[i])
+		}
+	}
+
+	return
+}
+
+func (set NgExecutionSet) FindByID(ID uint64) *NgExecution {
+	for i := range set {
+		if set[i].ID == ID {
+			return set[i]
+		}
+	}
+
+	return nil
+}
+
+func (set NgExecutionSet) IDs() (IDs []uint64) {
 	IDs = make([]uint64, len(set))
 
 	for i := range set {

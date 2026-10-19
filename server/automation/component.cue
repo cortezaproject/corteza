@@ -13,6 +13,7 @@ component: schema.#component & {
 		"trigger":  trigger
 
 		"ng-automation": ng_automation
+		"ng-execution":  ng_execution
 	}
 
 	types: {

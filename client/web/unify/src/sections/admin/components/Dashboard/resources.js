@@ -103,8 +103,8 @@ export const RESOURCES = [
 // Statuses that mean "in use": the number a tile leads with.
 export const LIVE_STATUSES = ['active', 'enabled', 'published']
 
-// Workflow session outcomes, worst first for the stacked chart; the three
-// non-terminal states fold into one "running" series.
+// Run outcomes, worst first for the stacked chart; the non-terminal states
+// fold into one "running" series.
 export const WORKFLOW_OUTCOMES = [
   { key: 'failed', from: ['failed'] },
   { key: 'running', from: ['started', 'prompted', 'suspended'] },
@@ -114,6 +114,7 @@ export const WORKFLOW_OUTCOMES = [
 
 export const TAQ_OUTCOMES = [
   { key: 'failed', from: ['failed'] },
+  { key: 'running', from: ['created', 'running', 'paused'] },
   { key: 'canceled', from: ['cancelled'] },
   { key: 'completed', from: ['completed'] },
 ]

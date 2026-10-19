@@ -16,10 +16,8 @@ const (
 	ngAutomationRunResource = "automation:ng-automation"
 )
 
-// recordNgAutomationRun writes one action-log entry per terminal TAQ execution.
-//
-// The execution ledger is in-memory, so this entry is the durable record of a
-// run; the admin dashboard counts runs and failures from it.
+// recordNgAutomationRun writes one action-log entry per terminal TAQ
+// execution.
 func recordNgAutomationRun(ctx context.Context, ex execTypes.Execution) {
 	if DefaultActionlog == nil {
 		return

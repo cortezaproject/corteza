@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { RESOURCES, WORKFLOW_OUTCOMES, foldOutcomes, liveCount, orderedStatuses } from './resources'
+import {
+  RESOURCES,
+  TAQ_OUTCOMES,
+  WORKFLOW_OUTCOMES,
+  foldOutcomes,
+  liveCount,
+  orderedStatuses,
+} from './resources'
 
 describe('dashboard resources', () => {
   it('orders listed statuses first and appends unknown ones sorted', () => {
@@ -29,6 +36,17 @@ describe('dashboard resources', () => {
     expect(series.running).toEqual([2, 1])
     expect(series.canceled).toEqual([0, 0])
     expect(series.completed).toEqual([1, 4])
+  })
+
+  it('folds raw TAQ run statuses into the same outcomes, running ones included', () => {
+    const runs = {
+      byStatus: { completed: 4, failed: 1, cancelled: 2, created: 1, running: 2, paused: 1 },
+      series: { running: [2, 0], paused: [0, 1], created: [1, 0], cancelled: [0, 2] },
+    }
+    const { byStatus, series } = foldOutcomes(runs, TAQ_OUTCOMES, 2)
+    expect(byStatus).toEqual({ failed: 1, running: 4, canceled: 2, completed: 4 })
+    expect(series.running).toEqual([3, 1])
+    expect(series.canceled).toEqual([0, 2])
   })
 
   it('folds a missing section into zeros of the bucket length', () => {

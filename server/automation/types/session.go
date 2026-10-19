@@ -35,6 +35,9 @@ type (
 		EventType    string `json:"eventType"`
 		ResourceType string `json:"resourceType"`
 
+		// TraceID is the action-log trace the session ran under
+		TraceID string `json:"traceID,omitempty"`
+
 		Input  *expr.Vars `json:"input"`
 		Output *expr.Vars `json:"output"`
 

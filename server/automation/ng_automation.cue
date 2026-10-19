@@ -168,6 +168,7 @@ _ng_automationDefs: {
 					{name: "EventType", type:    "string", json:     "eventType"},
 					{name: "ResourceType", type: "string", json:     "resourceType"},
 					{name: "Wait", type:         "bool", json:       "wait"},
+					{name: "Trace", type:        "bool", json:       "trace"},
 					{name: "Input", goType:      "*expr.Vars", json: "input"},
 	]}
 }
@@ -223,6 +224,12 @@ ng_automation: {
 				sortable: true
 				goType:   "bool"
 				dal: {type: "Boolean", default: true}
+			}
+
+			// seconds a finished run is kept; 0 keeps it for good
+			keep_sessions: {
+				goType: "int"
+				dal: {type: "Number", default: 0, meta: {"rdbms:type": "integer"}}
 			}
 
 			scope: {
@@ -372,10 +379,11 @@ ng_automation: {
 				name: "GetAllExecutions"
 				cap:  "read"
 				args: [
-					{name: "f", goType: "execTypes.ExecutionFilter"},
+					{name: "f", goType: "types.NgExecutionFilter"},
 				]
 				results: [
 					{name: "out", goType: "[]*execTypes.ExecutionResult"},
+					{name: "fOut", goType: "types.NgExecutionFilter"},
 					{name: "err", goType: "error"},
 				]
 			},

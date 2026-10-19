@@ -235,20 +235,21 @@ func (h *taqHandler) update(ctx context.Context, req mcp.CallToolRequest) (*mcp.
 
 	// Read-modify-write, because the service's update is only half sparse:
 	// handleUpdate nil-guards Meta, Scope, Triggers, Steps, Paths and Labels but
-	// assigns Handle, Enabled, RunAs and OwnedBy straight across from whatever
-	// it is given. A payload carrying only the fields the caller named would
-	// clear the owner and the run-as user and be rejected for an invalid empty
-	// handle. UpdatedAt is echoed for the same reason it is loaded: it is what
+	// assigns Handle, Enabled, KeepSessions, RunAs and OwnedBy straight across
+	// from whatever it is given. A payload carrying only the fields the caller
+	// named would clear the owner, the run-as user and the run retention, and
+	// be rejected for an invalid empty handle. UpdatedAt is echoed for the same reason it is loaded: it is what
 	// isStale compares against.
 	upd := &autoTypes.NgAutomation{
-		ID:        current.ID,
-		Handle:    current.Handle,
-		Enabled:   current.Enabled,
-		RunAs:     current.RunAs,
-		OwnedBy:   current.OwnedBy,
-		Labels:    current.Labels,
-		Scope:     current.Scope,
-		UpdatedAt: current.UpdatedAt,
+		ID:           current.ID,
+		Handle:       current.Handle,
+		Enabled:      current.Enabled,
+		KeepSessions: current.KeepSessions,
+		RunAs:        current.RunAs,
+		OwnedBy:      current.OwnedBy,
+		Labels:       current.Labels,
+		Scope:        current.Scope,
+		UpdatedAt:    current.UpdatedAt,
 	}
 
 	// A copy of the stored meta, not the pointer: Update rejects a nil Meta or
@@ -366,6 +367,7 @@ func (h *taqHandler) exec(ctx context.Context, req mcp.CallToolRequest) (*mcp.Ca
 		EventType:    "onAgentic",
 		ResourceType: "automation:trigger:agentic",
 		EntryPoint:   toolkit.Str(args, "entryPoint"),
+		Trace:        toolkit.Bool(args, "trace"),
 	}
 
 	if inputMap, err := parseInput(args["input"]); err != nil {
@@ -487,8 +489,9 @@ func newTaqTraceResult(frames []execTypes.StackFrame) taqTraceResult {
 			"failedSteps is the exact failure; a step that could not resolve its arguments also has " +
 			"\"args\": null."
 	case len(frames) == 0:
-		out.Note = "No frames: nothing ran. The trigger did not match, or the trace has expired — " +
-			"traces are held in memory for minutes, not hours."
+		out.Note = "No frames: the run was not traced, the trace has expired, or nothing ran. Only a " +
+			"run started with 'trace' keeps every step, in memory for 30 minutes; a failed run keeps its " +
+			"last steps; any other run keeps none. Re-run it with 'trace' to see its steps."
 	default:
 		out.Note = "No step reported an error. A frame proves the step ran with the arguments under " +
 			"\"args\", not that it had its effect — verify any visible effect separately."
@@ -632,10 +635,11 @@ func taqWriteResultOf(taq *autoTypes.NgAutomation, submitted []string) taqWriteR
 			"not found\" until every issue above is resolved. Fix them with automation_taq_update.")
 	case !taq.Enabled:
 		notes = append(notes, "Stored and valid, but disabled: its triggers are not listening and "+
-			"automation_taq_exec refuses a disabled TAQ. Set enabled to true to make it live.")
+			"automation_taq_exec refuses it unless the run is traced. Test it with automation_taq_exec and "+
+			"'trace', then set enabled to true to make it live.")
 	default:
 		notes = append(notes, "Registered with the automation runtime. Storing is not proof of working: run it "+
-			"with automation_taq_exec, then read automation_taq_execution_trace, because exec reports status "+
+			"with automation_taq_exec and 'trace', then read automation_taq_execution_trace, because exec reports status "+
 			"only. A \"completed\" status with no step frames in the trace — nothing, or only the trigger "+
 			"frame — means no step ran. A frame carries the arguments it resolved under \"args\" and its "+
 			"results under \"output\": read \"args\" to confirm an expression evaluated to what you "+

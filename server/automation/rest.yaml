@@ -614,6 +614,7 @@ endpoints:
                 parser: 'types.ParseNgAutomationMeta',
               }
             - { name: enabled, type: bool, title: 'Is automation enabled' }
+            - { name: keepSessions, type: int, title: 'Keep old TAQ runs for this many seconds' }
             - {
                 name: scope,
                 type: '*expr.Vars',
@@ -661,6 +662,7 @@ endpoints:
                 parser: 'types.ParseNgAutomationMeta',
               }
             - { name: enabled, type: bool, title: 'Is automation enabled' }
+            - { name: keepSessions, type: int, title: 'Keep old TAQ runs for this many seconds' }
             - {
                 name: scope,
                 type: '*expr.Vars',
@@ -768,3 +770,6 @@ endpoints:
             - { name: eventType, type: string, title: 'Filter by event type' }
             - { name: resourceType, type: string, title: 'Filter by resource type' }
             - { name: status, type: '[]string', title: 'Filter by status' }
+            - { name: limit, type: 'uint', title: 'Limit' }
+            - { name: incTotal, type: 'bool', title: 'Include total rows counter' }
+            - { name: pageCursor, type: 'string', title: 'Page cursor' }

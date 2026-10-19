@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	automationModel "github.com/crusttech/human/server/automation/model"
 	"github.com/crusttech/human/server/compose/model"
 	"github.com/crusttech/human/server/compose/types"
 	"github.com/crusttech/human/server/pkg/dal"
@@ -108,6 +109,8 @@ var (
 		fix_2026_10_12_replaceApprovalWithGatesOnProjects,
 		fix_2026_10_13_copyRoleMatricesOntoEveryVersion,
 		fix_2026_10_14_makeChatbotHandoffClosedAtNullable,
+		fix_2026_10_19_addTraceOnAutomationSessions,
+		fix_2026_10_19_addKeepSessionsOnNgAutomations,
 	}, actionlogFixes...)
 
 	// actionlog-only additive column fixes. Shared here so both the main Upgrade
@@ -125,6 +128,24 @@ var (
 		fix_2026_10_19_addActingIdentitiesOnActionlog,
 	}
 )
+
+// A workflow session keeps the action-log trace it ran under. Existing rows
+// have none.
+func fix_2026_10_19_addTraceOnAutomationSessions(ctx context.Context, s *Store) error {
+	return addColumn(ctx, s, automationModel.Session.Ident,
+		&dal.Attribute{
+			Ident: "TraceID",
+			Type:  &dal.TypeText{Length: 32, HasDefault: true, DefaultValue: ""},
+			Store: &dal.CodecAlias{Ident: "trace_id"},
+		},
+	)
+}
+
+// A TAQ keeps its finished runs for keep_sessions seconds; existing TAQs keep
+// them for good.
+func fix_2026_10_19_addKeepSessionsOnNgAutomations(ctx context.Context, s *Store) error {
+	return addColumn(ctx, s, automationModel.NgAutomation.Ident, automationModel.NgAutomation.Attributes.FindByIdent("KeepSessions"))
+}
 
 func fix_2026_06_22_addDeltaOnActionlog(ctx context.Context, s *Store) error {
 	return addColumn(ctx, s,

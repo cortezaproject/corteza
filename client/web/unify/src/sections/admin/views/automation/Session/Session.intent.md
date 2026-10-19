@@ -32,4 +32,7 @@ and classic workflow sessions — plus a workflow-session detail view.
 
 - The two engines have distinct status vocabularies (strings vs numeric codes)
   — don't unify without a server-side contract change.
-- Screen-level contracts (tab lazy-fetch, cancelability) live in the sidecars.
+- Both engines' runs are stored from their start and purged past their automation's
+  `keepSessions`; a run's step frames are kept only when it was traced (in memory,
+  30 minutes) or, for a TAQ, when it failed.
+- Screen-level contracts (tab paging, cancelability) live in the sidecars.

@@ -203,12 +203,19 @@ func (rm *runtimeManager) Start(ctx context.Context, executableID id.ID, revisio
 
 	eid := id.MustNumID(id.Next())
 
+	invoker := auth.GetIdentityFromContext(ctx)
+
+	params.TraceID = traceOf(ctx)
+	params.ProjectID = executable.ProjectID
+	if !reflect2.IsNil(invoker) {
+		params.InvokedBy = invoker.Identity()
+	}
+
 	err = rm.ledger.RegisterExecution(ctx, executableID, eid, revision, params)
 	if err != nil {
 		return id.Zero(), err
 	}
 
-	invoker := auth.GetIdentityFromContext(ctx)
 	runner := executable.RunAs
 
 	if reflect2.IsNil(runner) {
@@ -229,7 +236,7 @@ func (rm *runtimeManager) Start(ctx context.Context, executableID id.ID, revisio
 		runner:  runner,
 		invoker: invoker,
 
-		traceID:  traceOf(ctx),
+		traceID:  params.TraceID,
 		parentID: actionlog.ParentFromContext(ctx),
 	}
 

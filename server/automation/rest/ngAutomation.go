@@ -27,7 +27,7 @@ type (
 			ExecAndWait(ctx context.Context, automationID uint64, p types.NgAutomationExecParams) (*execTypes.ExecutionResult, error)
 			GetExecutions(ctx context.Context, automationID uint64) ([]*execTypes.ExecutionResult, error)
 			GetExecutionTrace(ctx context.Context, exeID, executionID uint64, rev int) ([]execTypes.StackFrame, error)
-			GetAllExecutions(ctx context.Context, f execTypes.ExecutionFilter) ([]*execTypes.ExecutionResult, error)
+			GetAllExecutions(ctx context.Context, f types.NgExecutionFilter) ([]*execTypes.ExecutionResult, types.NgExecutionFilter, error)
 		}
 
 		// cross-link with compose service to load module on resolved records
@@ -62,6 +62,11 @@ type (
 	ngAutomationSetPayload struct {
 		Filter types.NgAutomationFilter `json:"filter"`
 		Set    []*ngAutomationPayload   `json:"set"`
+	}
+
+	executionSetPayload struct {
+		Filter types.NgExecutionFilter      `json:"filter"`
+		Set    []*execTypes.ExecutionResult `json:"set"`
 	}
 )
 
@@ -143,6 +148,7 @@ func (ctrl NgAutomation) Exec(ctx context.Context, r *request.NgAutomationExec) 
 
 	return ctrl.ngAutomation.ExecAndWait(ctx, r.AutomationID, types.NgAutomationExecParams{
 		Input: input,
+		Trace: r.Trace,
 	})
 }
 
@@ -151,12 +157,28 @@ func (ctrl NgAutomation) Executions(ctx context.Context, r *request.NgAutomation
 }
 
 func (ctrl NgAutomation) AllExecutions(ctx context.Context, r *request.NgAutomationAllExecutions) (interface{}, error) {
-	return ctrl.ngAutomation.GetAllExecutions(ctx, execTypes.ExecutionFilter{
-		AutomationID: r.AutomationID,
-		EventType:    r.EventType,
-		ResourceType: r.ResourceType,
-		Status:       r.Status,
-	})
+	var (
+		err error
+		f   = types.NgExecutionFilter{
+			AutomationID: r.AutomationID,
+			EventType:    r.EventType,
+			ResourceType: r.ResourceType,
+			Status:       r.Status,
+		}
+	)
+
+	if f.Paging, err = filter.NewPaging(r.Limit, r.PageCursor); err != nil {
+		return nil, err
+	}
+
+	f.IncTotal = r.IncTotal
+
+	set, f, err := ctrl.ngAutomation.GetAllExecutions(ctx, f)
+	if err != nil {
+		return nil, err
+	}
+
+	return executionSetPayload{Filter: f, Set: set}, nil
 }
 
 func (ctrl NgAutomation) ExecutionTrace(ctx context.Context, r *request.NgAutomationExecutionTrace) (interface{}, error) {

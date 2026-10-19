@@ -84,7 +84,7 @@ var (
 	}
 
 	statsSessionOutcomes = []string{"completed", "failed", "canceled", "started", "prompted", "suspended"}
-	statsTaqOutcomes     = []string{"completed", "failed", "cancelled"}
+	statsTaqOutcomes     = []string{"completed", "failed", "cancelled", "created", "running", "paused"}
 )
 
 func Statistics() *statistics {

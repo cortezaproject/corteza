@@ -21,9 +21,9 @@ func TestRecordFrame_AppendsFrame(t *testing.T) {
 }
 
 // TL;DR: Once a parent has MaxIteratorFrames child frames, the next one triggers truncation keeping the count stable.
-// Example: a long-running iterator accumulates thousands of frames — the ledger trims old sibling frames to cap memory.
+// Example: a long-running traced iterator accumulates thousands of frames — the ledger trims old sibling frames to cap memory.
 func TestRecordFrame_SiblingTruncation_AtMaxIteratorFrames(t *testing.T) {
-	l, xID, eID := setupExecution(t)
+	l, xID, eID := setupTracedExecution(t)
 	parentID := nextID()
 
 	for i := 0; i < types.MaxIteratorFrames; i++ {
@@ -48,10 +48,10 @@ func TestRecordFrame_SiblingTruncation_AtMaxIteratorFrames(t *testing.T) {
 	}
 }
 
-// TL;DR: Root frames (zero ParentID) are never subject to sibling truncation.
+// TL;DR: In a traced run, root frames (zero ParentID) are never subject to sibling truncation.
 // Example: top-level sequential steps accumulate freely — only iterator children are capped.
 func TestRecordFrame_RootFrames_NeverTruncated(t *testing.T) {
-	l, xID, eID := setupExecution(t)
+	l, xID, eID := setupTracedExecution(t)
 
 	for i := 0; i < types.MaxIteratorFrames+5; i++ {
 		f := types.StackFrame{ID: nextID(), StepID: nextID()} // zero ParentID

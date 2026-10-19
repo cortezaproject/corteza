@@ -99,9 +99,9 @@ func (h *taqHandler) register() {
 					"answers 'manager: executable not found', which means the TAQ has issues and not that the ID "+
 					"is wrong. No 'issues' key at all is the clean result. Fix issues with automation_taq_update. "+
 					"'enabled' defaults to true, which arms the TAQ immediately — its triggers begin listening "+
-					"for real events. Pass false to author without arming, but a disabled TAQ also refuses "+
-					"automation_taq_exec, so you cannot test one until you enable it. "+
-					"Storing is not proof of working. Run it with automation_taq_exec and then read "+
+					"for real events. Pass false to author without arming: a disabled TAQ refuses "+
+					"automation_taq_exec unless the run is traced, so test it with 'trace' before you arm it. "+
+					"Storing is not proof of working. Run it with automation_taq_exec and 'trace', then read "+
 					"automation_taq_execution_trace, because exec reports status only: a 'completed' status with "+
 					"no working frames in the trace — nothing, or only frames of kind 'trigger' and "+
 					"'termination' — is a failure, it means no step ran. A termination frame records the flow "+
@@ -117,7 +117,7 @@ func (h *taqHandler) register() {
 			mcp.WithString("handle", mcp.Required(), mcp.Description("URL-friendly identifier, unique among TAQs in the same project. Use snake_case (lowercase letters, digits, underscores); a hyphen is the subtraction operator wherever an identifier is parsed. This is what automation_taq_lookup searches and what automation_taq_exec resolves, so a TAQ without one can only ever be reached by its numeric ID.")),
 			mcp.WithString("name", mcp.Required(), mcp.Description("Human-readable name, shown in listings.")),
 			mcp.WithString("description", mcp.Description("What this TAQ is for.")),
-			mcp.WithBoolean("enabled", mcp.Description("Whether the TAQ is live. Defaults to true. False leaves its triggers unregistered AND makes automation_taq_exec refuse it, so it cannot be tested while disabled.")),
+			mcp.WithBoolean("enabled", mcp.Description("Whether the TAQ is live. Defaults to true. False leaves its triggers unregistered AND makes automation_taq_exec refuse it, unless the run is traced.")),
 			mcp.WithString("triggers", mcp.Description(taqTriggersDoc)),
 			mcp.WithString("steps", mcp.Description(taqStepsDoc)),
 			mcp.WithString("paths", mcp.Description(taqPathsDoc)),
@@ -149,7 +149,7 @@ func (h *taqHandler) register() {
 					"The write succeeds even when the graph is invalid. 'issues' says what is wrong, and any "+
 					"issue at all unregisters the TAQ from the runtime — 'runnable' comes back false and "+
 					"automation_taq_exec answers 'manager: executable not found' until the graph is clean. "+
-					"Disabling stops the triggers firing and also makes automation_taq_exec refuse the TAQ. To "+
+					"Disabling stops the triggers firing and also makes automation_taq_exec refuse an untraced run. To "+
 					"take one out of service reversibly, prefer enabled:false over automation_taq_delete — a "+
 					"deleted TAQ can no longer be found by handle at all.",
 			),
@@ -157,7 +157,7 @@ func (h *taqHandler) register() {
 			mcp.WithString("handle", mcp.Description("New handle. Omit to leave it alone; an empty string clears it, after which the TAQ is reachable only by its numeric ID.")),
 			mcp.WithString("name", mcp.Description("New name. Omit to leave it alone; it cannot be cleared, because a TAQ must have a name.")),
 			mcp.WithString("description", mcp.Description("New description. Omit to leave it alone; an empty string clears it.")),
-			mcp.WithBoolean("enabled", mcp.Description("Whether the TAQ is live. Omit to leave it alone. False unregisters its triggers AND makes automation_taq_exec refuse it.")),
+			mcp.WithBoolean("enabled", mcp.Description("Whether the TAQ is live. Omit to leave it alone. False unregisters its triggers AND makes automation_taq_exec refuse an untraced run.")),
 			mcp.WithString("triggers", mcp.Description("Replaces every trigger. Omit to leave the triggers alone. "+taqTriggersDoc)),
 			mcp.WithString("steps", mcp.Description("Replaces every step. Omit to leave the steps alone. "+taqStepsDoc)),
 			mcp.WithString("paths", mcp.Description("Replaces every path. Omit to leave the paths alone. "+taqPathsDoc)),
@@ -215,8 +215,9 @@ func (h *taqHandler) register() {
 		mcp.NewTool("automation_taq_exec",
 			mcp.WithDescription(
 				"Run a TAQ and wait for it to finish. Returns the execution result — executionID, status, "+
-					"error, timings — not the values the TAQ produced; pass the returned executionID to "+
-					"automation_taq_execution_trace to see each step's input and output. "+
+					"error, timings — not the values the TAQ produced. Run it with 'trace' to see each step's "+
+					"input and output: pass the returned executionID to automation_taq_execution_trace. "+
+					"Every run is stored with its status; its steps are kept only when traced, or when it fails. "+
 					"This runs the automation for real, doing whatever its steps do. There is no dry run, so "+
 					"read the TAQ with automation_taq_lookup first if you are unsure what it will do. "+
 					"'entryPoint' names the trigger to start from, by trigger handle; omitted, the TAQ's first "+
@@ -227,6 +228,7 @@ func (h *taqHandler) register() {
 			mcp.WithString("taq", mcp.Required(), mcp.Description("TAQ ID as a string (to prevent precision loss), or handle.")),
 			mcp.WithString("entryPoint", mcp.Description("Handle of the trigger to start from. Defaults to the TAQ's first trigger.")),
 			mcp.WithString("input", mcp.Description("JSON object of input parameters, shaped by the entry-point trigger's input schema. Omit when the trigger takes no input.")),
+			mcp.WithBoolean("trace", mcp.Description("Run it as a test: every step is kept with its arguments, input and output. Pass the returned executionID to automation_taq_execution_trace within 30 minutes; the trace is held in memory only and never stored. Needs update permission on the TAQ, and also runs a disabled one.")),
 			hmcp.InGroup(hmcp.GroupUsage),
 			hmcp.WithRisk(hmcp.RiskWrite),
 		),
@@ -240,9 +242,9 @@ func (h *taqHandler) register() {
 				"List past runs of one TAQ: executionID, status, any error, start and end time and duration. "+
 					"Use it to check whether a TAQ ran and whether it succeeded, then pass an executionID to "+
 					"automation_taq_execution_trace for the step-by-step detail of one run. "+
-					"Every retained execution of the TAQ is returned — the service takes no filter and no "+
-					"paging — so a heavily used TAQ can exceed the result size limit. "+
-					"Newest first, so the run you just caused is the first entry.",
+					"Returns the newest 100 stored runs, newest first, so the run you just caused is the first "+
+					"entry. A run is stored from the moment it starts and kept for the TAQ's keepSessions "+
+					"(forever when 0), so runs from before a server restart are still listed.",
 			),
 			mcp.WithString("taq", mcp.Required(), mcp.Description("TAQ ID as a string (to prevent precision loss), or handle.")),
 			hmcp.InGroup(hmcp.GroupUsage),
@@ -264,8 +266,9 @@ func (h *taqHandler) register() {
 					"succeeds: a record write that fires a failing automation saves and returns normally, "+
 					"so the failure reaches nobody unless someone reads the executions or this trace. "+
 					"Get the executionID from automation_taq_executions, or from the result of "+
-					"automation_taq_exec. A long run traces every step it took, so a trace can exceed the "+
-					"result size limit.",
+					"automation_taq_exec. Only some runs have frames: a run started with 'trace' keeps every "+
+					"step, in memory for 30 minutes; a failed run keeps its last steps, stored with it; any "+
+					"other run has none. A long traced run can exceed the result size limit.",
 			),
 			mcp.WithString("taq", mcp.Required(), mcp.Description("TAQ ID as a string (to prevent precision loss), or handle.")),
 			mcp.WithString("executionID", mcp.Required(), mcp.Description("Execution ID as a string (to prevent precision loss), from automation_taq_executions or automation_taq_exec.")),

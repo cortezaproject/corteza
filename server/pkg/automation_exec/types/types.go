@@ -117,6 +117,17 @@ type (
 		EventType    string
 		ResourceType string
 
+		// ProjectID is the project the automation belongs to, 0 for none
+		ProjectID uint64
+		// InvokedBy is the user who started the run
+		InvokedBy uint64
+		// TraceID is the action-log trace the run continues
+		TraceID string
+		// Traced runs keep every frame and hold them in memory after they end
+		Traced bool
+		// KeepFor is how many seconds a stored run is kept; 0 keeps it for good
+		KeepFor int
+
 		Error error
 
 		Trace []StackFrame
@@ -169,6 +180,16 @@ type (
 		Input        *expr.Vars
 		EventType    string
 		ResourceType string
+
+		// Trace keeps every frame of the run, readable for a while after it ends
+		Trace bool
+		// KeepFor is how many seconds the stored run is kept; 0 keeps it for good
+		KeepFor int
+
+		// Set by the runtime manager when it registers the run
+		ProjectID uint64
+		InvokedBy uint64
+		TraceID   string
 	}
 
 	ExecutionFilter struct {

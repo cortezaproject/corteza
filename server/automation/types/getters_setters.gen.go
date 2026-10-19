@@ -123,6 +123,8 @@ func (r *Session) GetValue(name string, pos uint) (any, error) {
 		return r.SuspendedAt, nil
 	case "tenantID", "TenantID":
 		return r.TenantID, nil
+	case "traceID", "TraceID":
+		return r.TraceID, nil
 	case "workflowID", "WorkflowID":
 		return r.WorkflowID, nil
 
@@ -158,6 +160,8 @@ func (r *Session) SetValue(name string, pos uint, value any) (err error) {
 		return cast2.TimePtr(value, &r.SuspendedAt)
 	case "tenantID", "TenantID":
 		return cast2.Uint64(value, &r.TenantID)
+	case "traceID", "TraceID":
+		return cast2.String(value, &r.TraceID)
 	case "workflowID", "WorkflowID":
 		return cast2.Uint64(value, &r.WorkflowID)
 
@@ -271,6 +275,8 @@ func (r *NgAutomation) GetValue(name string, pos uint) (any, error) {
 		return r.Handle, nil
 	case "id", "ID":
 		return r.ID, nil
+	case "keepSessions", "KeepSessions":
+		return r.KeepSessions, nil
 	case "ownedBy", "OwnedBy":
 		return r.OwnedBy, nil
 	case "projectID", "ProjectID":
@@ -308,6 +314,8 @@ func (r *NgAutomation) SetValue(name string, pos uint, value any) (err error) {
 		return cast2.String(value, &r.Handle)
 	case "id", "ID":
 		return cast2.Uint64(value, &r.ID)
+	case "keepSessions", "KeepSessions":
+		return cast2.Int(value, &r.KeepSessions)
 	case "ownedBy", "OwnedBy":
 		return cast2.Uint64(value, &r.OwnedBy)
 	case "projectID", "ProjectID":
@@ -320,6 +328,90 @@ func (r *NgAutomation) SetValue(name string, pos uint, value any) (err error) {
 		return cast2.TimePtr(value, &r.UpdatedAt)
 	case "updatedBy", "UpdatedBy":
 		return cast2.Uint64(value, &r.UpdatedBy)
+
+	}
+	return nil
+}
+
+func (r NgExecution) GetID() uint64 { return r.ID }
+
+func (r *NgExecution) GetValue(name string, pos uint) (any, error) {
+	if r == nil {
+		return nil, nil
+	}
+
+	switch name {
+	case "automationID", "AutomationID":
+		return r.AutomationID, nil
+	case "completedAt", "CompletedAt":
+		return r.CompletedAt, nil
+	case "createdAt", "CreatedAt":
+		return r.CreatedAt, nil
+	case "createdBy", "CreatedBy":
+		return r.CreatedBy, nil
+	case "error", "Error":
+		return r.Error, nil
+	case "eventType", "EventType":
+		return r.EventType, nil
+	case "id", "ID":
+		return r.ID, nil
+	case "projectID", "ProjectID":
+		return r.ProjectID, nil
+	case "purgeAt", "PurgeAt":
+		return r.PurgeAt, nil
+	case "resourceType", "ResourceType":
+		return r.ResourceType, nil
+	case "revision", "Revision":
+		return r.Revision, nil
+	case "status", "Status":
+		return r.Status, nil
+	case "tenantID", "TenantID":
+		return r.TenantID, nil
+	case "traceID", "TraceID":
+		return r.TraceID, nil
+	case "updatedAt", "UpdatedAt":
+		return r.UpdatedAt, nil
+
+	}
+	return nil, nil
+}
+
+func (r *NgExecution) SetValue(name string, pos uint, value any) (err error) {
+	if r == nil {
+		r = &NgExecution{}
+	}
+
+	switch name {
+	case "automationID", "AutomationID":
+		return cast2.Uint64(value, &r.AutomationID)
+	case "completedAt", "CompletedAt":
+		return cast2.TimePtr(value, &r.CompletedAt)
+	case "createdAt", "CreatedAt":
+		return cast2.Time(value, &r.CreatedAt)
+	case "createdBy", "CreatedBy":
+		return cast2.Uint64(value, &r.CreatedBy)
+	case "error", "Error":
+		return cast2.String(value, &r.Error)
+	case "eventType", "EventType":
+		return cast2.String(value, &r.EventType)
+	case "id", "ID":
+		return cast2.Uint64(value, &r.ID)
+	case "projectID", "ProjectID":
+		return cast2.Uint64(value, &r.ProjectID)
+	case "purgeAt", "PurgeAt":
+		return cast2.TimePtr(value, &r.PurgeAt)
+	case "resourceType", "ResourceType":
+		return cast2.String(value, &r.ResourceType)
+	case "revision", "Revision":
+		return cast2.Int(value, &r.Revision)
+	case "status", "Status":
+		return cast2.String(value, &r.Status)
+	case "tenantID", "TenantID":
+		return cast2.Uint64(value, &r.TenantID)
+	case "traceID", "TraceID":
+		return cast2.String(value, &r.TraceID)
+	case "updatedAt", "UpdatedAt":
+		return cast2.TimePtr(value, &r.UpdatedAt)
 
 	}
 	return nil

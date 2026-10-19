@@ -167,7 +167,7 @@ func (svc *ngAutomation) GetExecutionTrace(ctx context.Context, exeID uint64, ex
 	return out, svc.recordAction(ctx, aProps, NgAutomationActionGetExecutionTrace, err)
 }
 
-func (svc *ngAutomation) GetAllExecutions(ctx context.Context, f execTypes.ExecutionFilter) (out []*execTypes.ExecutionResult, err error) {
+func (svc *ngAutomation) GetAllExecutions(ctx context.Context, f types.NgExecutionFilter) (out []*execTypes.ExecutionResult, fOut types.NgExecutionFilter, err error) {
 	var (
 		aProps = &ngAutomationActionProps{}
 	)
@@ -177,11 +177,11 @@ func (svc *ngAutomation) GetAllExecutions(ctx context.Context, f execTypes.Execu
 			return err
 		}
 
-		out, err = svc.onGetAllExecutions(ctx, aProps, f)
+		out, fOut, err = svc.onGetAllExecutions(ctx, aProps, f)
 		return err
 	}()
 
-	return out, svc.recordAction(ctx, aProps, NgAutomationActionGetAllExecutions, err)
+	return out, fOut, svc.recordAction(ctx, aProps, NgAutomationActionGetAllExecutions, err)
 }
 
 func (svc *ngAutomation) Load(ctx context.Context) (err error) {

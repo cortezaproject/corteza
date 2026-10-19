@@ -48,14 +48,21 @@ type (
 // Option configures the ledger the service is built around
 type Option = ledger.Option
 
-// WithExecutionSink makes every terminal execution visible outside the in-memory ledger
+// WithExecutionSink hands every terminal execution to fn
 func WithExecutionSink(fn ledger.ExecutionSink) Option {
 	return ledger.WithTerminalSink(fn)
+}
+
+// WithExecutionStore hands every execution to fn as it starts and as its
+// status changes; the ledger holds runs only while they run
+func WithExecutionStore(fn ledger.ExecutionSink) Option {
+	return ledger.WithStore(fn)
 }
 
 func AutomationService(ctx context.Context, log *zap.Logger, cfg manager.Config, opts ...Option) (*automationService, error) {
 	log.Debug("initializing ledger")
 	led := ledger.Ledger(log.Named("ledger"), opts...)
+	go led.Watch(ctx)
 	log.Debug("initialized ledger")
 
 	log.Debug("initializing governor")
@@ -217,7 +224,7 @@ func (s *automationService) prepMetaResponse(exec *types.Execution) *types.Execu
 	}
 
 	if exec.EndedAt != nil {
-		out.Duration = formatDuration(exec.EndedAt.Sub(exec.CreatedAt))
+		out.Duration = FormatDuration(exec.EndedAt.Sub(exec.CreatedAt))
 	}
 
 	if exec.Error != nil {
@@ -227,7 +234,7 @@ func (s *automationService) prepMetaResponse(exec *types.Execution) *types.Execu
 	return out
 }
 
-func formatDuration(d time.Duration) string {
+func FormatDuration(d time.Duration) string {
 	ms := float64(d.Nanoseconds()) / 1e6
 
 	if ms < 100000 {

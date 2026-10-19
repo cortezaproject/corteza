@@ -1387,6 +1387,7 @@ var (
 			"handle",
 			"meta",
 			"enabled",
+			"keep_sessions",
 			"scope",
 			"triggers",
 			"steps",
@@ -1409,25 +1410,26 @@ var (
 	automationNgAutomationInsertQuery = func(d goqu.DialectWrapper, res *automationType.NgAutomation) *goqu.InsertDataset {
 		return d.Insert(automationNgAutomationTable).
 			Rows(goqu.Record{
-				"id":          res.ID,
-				"rel_tenant":  res.TenantID,
-				"rel_project": res.ProjectID,
-				"handle":      res.Handle,
-				"meta":        jsonOrEmpty(res.Meta),
-				"enabled":     res.Enabled,
-				"scope":       jsonOrEmpty(res.Scope),
-				"triggers":    res.Triggers,
-				"steps":       res.Steps,
-				"paths":       res.Paths,
-				"issues":      res.Issues,
-				"run_as":      res.RunAs,
-				"owned_by":    res.OwnedBy,
-				"created_at":  res.CreatedAt,
-				"updated_at":  res.UpdatedAt,
-				"deleted_at":  res.DeletedAt,
-				"created_by":  res.CreatedBy,
-				"updated_by":  res.UpdatedBy,
-				"deleted_by":  res.DeletedBy,
+				"id":            res.ID,
+				"rel_tenant":    res.TenantID,
+				"rel_project":   res.ProjectID,
+				"handle":        res.Handle,
+				"meta":          jsonOrEmpty(res.Meta),
+				"enabled":       res.Enabled,
+				"keep_sessions": res.KeepSessions,
+				"scope":         jsonOrEmpty(res.Scope),
+				"triggers":      res.Triggers,
+				"steps":         res.Steps,
+				"paths":         res.Paths,
+				"issues":        res.Issues,
+				"run_as":        res.RunAs,
+				"owned_by":      res.OwnedBy,
+				"created_at":    res.CreatedAt,
+				"updated_at":    res.UpdatedAt,
+				"deleted_at":    res.DeletedAt,
+				"created_by":    res.CreatedBy,
+				"updated_by":    res.UpdatedBy,
+				"deleted_by":    res.DeletedBy,
 			})
 	}
 
@@ -1441,24 +1443,25 @@ var (
 			OnConflict(
 				goqu.DoUpdate(target[1:],
 					goqu.Record{
-						"rel_tenant":  res.TenantID,
-						"rel_project": res.ProjectID,
-						"handle":      res.Handle,
-						"meta":        jsonOrEmpty(res.Meta),
-						"enabled":     res.Enabled,
-						"scope":       jsonOrEmpty(res.Scope),
-						"triggers":    res.Triggers,
-						"steps":       res.Steps,
-						"paths":       res.Paths,
-						"issues":      res.Issues,
-						"run_as":      res.RunAs,
-						"owned_by":    res.OwnedBy,
-						"created_at":  res.CreatedAt,
-						"updated_at":  res.UpdatedAt,
-						"deleted_at":  res.DeletedAt,
-						"created_by":  res.CreatedBy,
-						"updated_by":  res.UpdatedBy,
-						"deleted_by":  res.DeletedBy,
+						"rel_tenant":    res.TenantID,
+						"rel_project":   res.ProjectID,
+						"handle":        res.Handle,
+						"meta":          jsonOrEmpty(res.Meta),
+						"enabled":       res.Enabled,
+						"keep_sessions": res.KeepSessions,
+						"scope":         jsonOrEmpty(res.Scope),
+						"triggers":      res.Triggers,
+						"steps":         res.Steps,
+						"paths":         res.Paths,
+						"issues":        res.Issues,
+						"run_as":        res.RunAs,
+						"owned_by":      res.OwnedBy,
+						"created_at":    res.CreatedAt,
+						"updated_at":    res.UpdatedAt,
+						"deleted_at":    res.DeletedAt,
+						"created_by":    res.CreatedBy,
+						"updated_by":    res.UpdatedBy,
+						"deleted_by":    res.DeletedBy,
 					},
 				),
 			)
@@ -1470,24 +1473,25 @@ var (
 	automationNgAutomationUpdateQuery = func(d goqu.DialectWrapper, res *automationType.NgAutomation) *goqu.UpdateDataset {
 		return d.Update(automationNgAutomationTable).
 			Set(goqu.Record{
-				"rel_tenant":  res.TenantID,
-				"rel_project": res.ProjectID,
-				"handle":      res.Handle,
-				"meta":        jsonOrEmpty(res.Meta),
-				"enabled":     res.Enabled,
-				"scope":       jsonOrEmpty(res.Scope),
-				"triggers":    res.Triggers,
-				"steps":       res.Steps,
-				"paths":       res.Paths,
-				"issues":      res.Issues,
-				"run_as":      res.RunAs,
-				"owned_by":    res.OwnedBy,
-				"created_at":  res.CreatedAt,
-				"updated_at":  res.UpdatedAt,
-				"deleted_at":  res.DeletedAt,
-				"created_by":  res.CreatedBy,
-				"updated_by":  res.UpdatedBy,
-				"deleted_by":  res.DeletedBy,
+				"rel_tenant":    res.TenantID,
+				"rel_project":   res.ProjectID,
+				"handle":        res.Handle,
+				"meta":          jsonOrEmpty(res.Meta),
+				"enabled":       res.Enabled,
+				"keep_sessions": res.KeepSessions,
+				"scope":         jsonOrEmpty(res.Scope),
+				"triggers":      res.Triggers,
+				"steps":         res.Steps,
+				"paths":         res.Paths,
+				"issues":        res.Issues,
+				"run_as":        res.RunAs,
+				"owned_by":      res.OwnedBy,
+				"created_at":    res.CreatedAt,
+				"updated_at":    res.UpdatedAt,
+				"deleted_at":    res.DeletedAt,
+				"created_by":    res.CreatedBy,
+				"updated_by":    res.UpdatedBy,
+				"deleted_by":    res.DeletedBy,
 			}).
 			Where(automationNgAutomationPrimaryKeys(res))
 	}
@@ -1515,6 +1519,138 @@ var (
 		}
 	}
 
+	// automationNgExecutionTable represents automationNgExecutions store table
+	//
+	// This value is auto-generated
+	automationNgExecutionTable = goqu.T("automation_ng_executions")
+
+	// automationNgExecutionSelectQuery assembles select query for fetching automationNgExecutions
+	//
+	// This function is auto-generated
+	automationNgExecutionSelectQuery = func(d goqu.DialectWrapper) *goqu.SelectDataset {
+		return d.Select(
+			"id",
+			"rel_tenant",
+			"rel_project",
+			"rel_automation",
+			"revision",
+			"status",
+			"event_type",
+			"resource_type",
+			"trace_id",
+			"stacktrace",
+			"created_by",
+			"created_at",
+			"updated_at",
+			"completed_at",
+			"purge_at",
+			"error",
+		).From(automationNgExecutionTable)
+	}
+
+	// automationNgExecutionInsertQuery assembles query inserting automationNgExecutions
+	//
+	// This function is auto-generated
+	automationNgExecutionInsertQuery = func(d goqu.DialectWrapper, res *automationType.NgExecution) *goqu.InsertDataset {
+		return d.Insert(automationNgExecutionTable).
+			Rows(goqu.Record{
+				"id":             res.ID,
+				"rel_tenant":     res.TenantID,
+				"rel_project":    res.ProjectID,
+				"rel_automation": res.AutomationID,
+				"revision":       res.Revision,
+				"status":         res.Status,
+				"event_type":     res.EventType,
+				"resource_type":  res.ResourceType,
+				"trace_id":       res.TraceID,
+				"stacktrace":     res.Stacktrace,
+				"created_by":     res.CreatedBy,
+				"created_at":     res.CreatedAt,
+				"updated_at":     res.UpdatedAt,
+				"completed_at":   res.CompletedAt,
+				"purge_at":       res.PurgeAt,
+				"error":          res.Error,
+			})
+	}
+
+	// automationNgExecutionUpsertQuery assembles (insert+on-conflict) query for replacing automationNgExecutions
+	//
+	// This function is auto-generated
+	automationNgExecutionUpsertQuery = func(d goqu.DialectWrapper, res *automationType.NgExecution) *goqu.InsertDataset {
+		var target = `,id`
+
+		return automationNgExecutionInsertQuery(d, res).
+			OnConflict(
+				goqu.DoUpdate(target[1:],
+					goqu.Record{
+						"rel_tenant":     res.TenantID,
+						"rel_project":    res.ProjectID,
+						"rel_automation": res.AutomationID,
+						"revision":       res.Revision,
+						"status":         res.Status,
+						"event_type":     res.EventType,
+						"resource_type":  res.ResourceType,
+						"trace_id":       res.TraceID,
+						"stacktrace":     res.Stacktrace,
+						"created_by":     res.CreatedBy,
+						"created_at":     res.CreatedAt,
+						"updated_at":     res.UpdatedAt,
+						"completed_at":   res.CompletedAt,
+						"purge_at":       res.PurgeAt,
+						"error":          res.Error,
+					},
+				),
+			)
+	}
+
+	// automationNgExecutionUpdateQuery assembles query for updating automationNgExecutions
+	//
+	// This function is auto-generated
+	automationNgExecutionUpdateQuery = func(d goqu.DialectWrapper, res *automationType.NgExecution) *goqu.UpdateDataset {
+		return d.Update(automationNgExecutionTable).
+			Set(goqu.Record{
+				"rel_tenant":     res.TenantID,
+				"rel_project":    res.ProjectID,
+				"rel_automation": res.AutomationID,
+				"revision":       res.Revision,
+				"status":         res.Status,
+				"event_type":     res.EventType,
+				"resource_type":  res.ResourceType,
+				"trace_id":       res.TraceID,
+				"stacktrace":     res.Stacktrace,
+				"created_by":     res.CreatedBy,
+				"created_at":     res.CreatedAt,
+				"updated_at":     res.UpdatedAt,
+				"completed_at":   res.CompletedAt,
+				"purge_at":       res.PurgeAt,
+				"error":          res.Error,
+			}).
+			Where(automationNgExecutionPrimaryKeys(res))
+	}
+
+	// automationNgExecutionDeleteQuery assembles delete query for removing automationNgExecutions
+	//
+	// This function is auto-generated
+	automationNgExecutionDeleteQuery = func(d goqu.DialectWrapper, ee ...goqu.Expression) *goqu.DeleteDataset {
+		return d.Delete(automationNgExecutionTable).Where(ee...)
+	}
+
+	// automationNgExecutionDeleteQuery assembles delete query for removing automationNgExecutions
+	//
+	// This function is auto-generated
+	automationNgExecutionTruncateQuery = func(d goqu.DialectWrapper) *goqu.TruncateDataset {
+		return d.Truncate(automationNgExecutionTable)
+	}
+
+	// automationNgExecutionPrimaryKeys assembles set of conditions for all primary keys
+	//
+	// This function is auto-generated
+	automationNgExecutionPrimaryKeys = func(res *automationType.NgExecution) goqu.Ex {
+		return goqu.Ex{
+			"id": res.ID,
+		}
+	}
+
 	// automationSessionTable represents automationSessions store table
 	//
 	// This value is auto-generated
@@ -1532,6 +1668,7 @@ var (
 			"status",
 			"event_type",
 			"resource_type",
+			"trace_id",
 			"input",
 			"output",
 			"stacktrace",
@@ -1557,6 +1694,7 @@ var (
 				"status":        res.Status,
 				"event_type":    res.EventType,
 				"resource_type": res.ResourceType,
+				"trace_id":      res.TraceID,
 				"input":         jsonOrEmpty(res.Input),
 				"output":        jsonOrEmpty(res.Output),
 				"stacktrace":    res.Stacktrace,
@@ -1585,6 +1723,7 @@ var (
 						"status":        res.Status,
 						"event_type":    res.EventType,
 						"resource_type": res.ResourceType,
+						"trace_id":      res.TraceID,
 						"input":         jsonOrEmpty(res.Input),
 						"output":        jsonOrEmpty(res.Output),
 						"stacktrace":    res.Stacktrace,
@@ -1611,6 +1750,7 @@ var (
 				"status":        res.Status,
 				"event_type":    res.EventType,
 				"resource_type": res.ResourceType,
+				"trace_id":      res.TraceID,
 				"input":         jsonOrEmpty(res.Input),
 				"output":        jsonOrEmpty(res.Output),
 				"stacktrace":    res.Stacktrace,

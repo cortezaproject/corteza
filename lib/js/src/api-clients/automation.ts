@@ -1522,6 +1522,7 @@ export default class Automation {
       labels,
       meta,
       enabled,
+      keepSessions,
       scope,
       triggers,
       steps,
@@ -1540,6 +1541,7 @@ export default class Automation {
       labels,
       meta,
       enabled,
+      keepSessions,
       scope,
       triggers,
       steps,
@@ -1579,6 +1581,7 @@ export default class Automation {
       labels,
       meta,
       enabled,
+      keepSessions,
       scope,
       triggers,
       steps,
@@ -1602,6 +1605,7 @@ export default class Automation {
       labels,
       meta,
       enabled,
+      keepSessions,
       scope,
       triggers,
       steps,
@@ -1925,7 +1929,8 @@ export default class Automation {
 
   // List all ng automation execution sessions
   async ngAutomationAllExecutions(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const { automationID, eventType, resourceType, status } = (a as KV) || {}
+    const { automationID, eventType, resourceType, status, limit, incTotal, pageCursor } =
+      (a as KV) || {}
     const cfg: AxiosRequestConfig = {
       ...extra,
       method: 'get',
@@ -1936,6 +1941,9 @@ export default class Automation {
       eventType,
       resourceType,
       status,
+      limit,
+      incTotal,
+      pageCursor,
     }
 
     return this.api()

@@ -2,7 +2,7 @@ package ledger
 
 import (
 	"context"
-	"fmt"
+	"errors"
 	"sort"
 	"sync"
 	"time"
@@ -16,26 +16,61 @@ type (
 	ledger struct {
 		mu sync.RWMutex
 		// ExecutableID -> ExecutionID -> Revision -> Execution
+		//
+		// Runs in progress, and finished ones until gc drops them
 		store map[id.ID]map[id.ID]map[int]*types.Execution
 		log   *zap.Logger
 
+		// frames of finished traced runs, by execution ID, until they expire
+		traces map[id.ID]keptTrace
+
 		// sink receives a copy of every execution that reaches a terminal
-		// status; the ledger itself is in-memory, so this is the one place a
-		// run can be made durable
+		// status
 		sink ExecutionSink
+
+		// save receives a copy of every execution when it is registered and
+		// whenever its status changes
+		save ExecutionSink
 	}
 
-	// ExecutionSink is called with a snapshot of an execution once it has
-	// completed, failed or been cancelled
+	keptTrace struct {
+		frames  []types.StackFrame
+		expires time.Time
+	}
+
+	// ExecutionSink is called with a snapshot of an execution; the snapshot
+	// carries frames only for a failed run that was not traced
 	ExecutionSink func(ctx context.Context, ex types.Execution)
 
 	Option func(*ledger)
 )
 
+const (
+	// how long a finished run stays in the ledger before gc drops it
+	finishedRetention = time.Minute
+
+	// how long a finished traced run's frames stay readable; they are never
+	// stored, so this is the only copy
+	traceRetention = 30 * time.Minute
+
+	// frames an untraced run keeps, newest last; it only reads them back when
+	// it fails
+	maxUntracedFrames = 64
+)
+
+var (
+	now = time.Now
+
+	// ErrExecutionNotFound is returned for a run the ledger does not hold:
+	// unknown, or finished and dropped by gc
+	ErrExecutionNotFound = errors.New("execution not found")
+)
+
 func Ledger(log *zap.Logger, opts ...Option) *ledger {
 	l := &ledger{
-		store: make(map[id.ID]map[id.ID]map[int]*types.Execution),
-		log:   log,
+		store:  make(map[id.ID]map[id.ID]map[int]*types.Execution),
+		traces: make(map[id.ID]keptTrace),
+		log:    log,
 	}
 
 	for _, o := range opts {
@@ -50,7 +85,23 @@ func WithTerminalSink(fn ExecutionSink) Option {
 	return func(l *ledger) { l.sink = fn }
 }
 
+// WithStore registers the function that stores every execution as it starts
+// and as its status changes
+func WithStore(fn ExecutionSink) Option {
+	return func(l *ledger) { l.save = fn }
+}
+
 func (l *ledger) RegisterExecution(ctx context.Context, executableID, executionID id.ID, revision int, params types.ExecutionParams) error {
+	snapshot := l.register(executableID, executionID, revision, params)
+
+	if l.save != nil {
+		l.save(ctx, snapshot)
+	}
+
+	return nil
+}
+
+func (l *ledger) register(executableID, executionID id.ID, revision int, params types.ExecutionParams) types.Execution {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 
@@ -61,20 +112,28 @@ func (l *ledger) RegisterExecution(ctx context.Context, executableID, executionI
 		l.store[executableID][executionID] = make(map[int]*types.Execution)
 	}
 
-	now := time.Now()
-	l.store[executableID][executionID][revision] = &types.Execution{
+	at := now()
+	ex := &types.Execution{
 		ID:           executionID,
 		ExecutableID: executableID,
 		Revision:     revision,
 		Status:       types.StatusCreated,
-		CreatedAt:    now,
-		UpdatedAt:    now,
+		CreatedAt:    at,
+		UpdatedAt:    at,
 		EventType:    params.EventType,
 		ResourceType: params.ResourceType,
+		ProjectID:    params.ProjectID,
+		InvokedBy:    params.InvokedBy,
+		TraceID:      params.TraceID,
+		Traced:       params.Trace,
+		KeepFor:      params.KeepFor,
 		Events:       make([]types.StepEvent, 0),
 	}
+	l.store[executableID][executionID][revision] = ex
 
-	return nil
+	snapshot := *ex
+	snapshot.Events = nil
+	return snapshot
 }
 
 func (l *ledger) ExecutionCompleted(ctx context.Context, executableID, executionID id.ID, revision int) error {
@@ -91,9 +150,15 @@ func (l *ledger) transition(ctx context.Context, executableID, executionID id.ID
 		return trErr
 	}
 
-	// the sink runs outside the lock so it may read the ledger freely
+	// both run outside the lock so they may read the ledger freely
+	if l.save != nil {
+		l.save(ctx, snapshot)
+	}
+
 	if terminal && l.sink != nil {
-		l.sink(ctx, snapshot)
+		sinked := snapshot
+		sinked.Trace = nil
+		l.sink(ctx, sinked)
 	}
 
 	return nil
@@ -105,26 +170,32 @@ func (l *ledger) apply(executableID, executionID id.ID, revision int, status typ
 
 	ex, ok := l.store[executableID][executionID][revision]
 	if !ok {
-		return snapshot, false, fmt.Errorf("execution not found")
+		return snapshot, false, ErrExecutionNotFound
 	}
 
 	// the runtime and its manager both report the end of a run; only the
 	// first report ends it
 	wasTerminal := isTerminal(ex.Status)
 
-	now := time.Now()
+	at := now()
 	ex.Status = status
-	ex.UpdatedAt = now
+	ex.UpdatedAt = at
 	ex.Error = err
 
 	if isTerminal(status) {
-		ex.EndedAt = &now
+		ex.EndedAt = &at
 	}
 
-	// trace and events are not copied: the sink records the outcome, not the steps
 	snapshot = *ex
-	snapshot.Trace = nil
 	snapshot.Events = nil
+	snapshot.Trace = nil
+
+	// a failed run that was not traced is explained by its last frames, so
+	// they go with it into the store
+	if status == types.StatusFailed && !ex.Traced {
+		snapshot.Trace = make([]types.StackFrame, len(ex.Trace))
+		copy(snapshot.Trace, ex.Trace)
+	}
 
 	return snapshot, isTerminal(status) && !wasTerminal, nil
 }
@@ -171,7 +242,7 @@ func (l *ledger) RecordFrame(ctx context.Context, executableID, executionID id.I
 
 	ex, ok := l.store[executableID][executionID][revision]
 	if !ok {
-		return fmt.Errorf("execution not found")
+		return ErrExecutionNotFound
 	}
 
 	// Truncation: keep the last MaxIteratorFrames siblings per parent (sliding window).
@@ -191,7 +262,12 @@ func (l *ledger) RecordFrame(ctx context.Context, executableID, executionID id.I
 	}
 
 	ex.Trace = append(ex.Trace, frame)
-	ex.UpdatedAt = time.Now()
+	ex.UpdatedAt = now()
+
+	if !ex.Traced && len(ex.Trace) > maxUntracedFrames {
+		kept := copy(ex.Trace, ex.Trace[len(ex.Trace)-maxUntracedFrames:])
+		ex.Trace = ex.Trace[:kept]
+	}
 
 	return nil
 }
@@ -200,18 +276,74 @@ func (l *ledger) GetTrace(ctx context.Context, executableID, executionID id.ID, 
 	l.mu.RLock()
 	defer l.mu.RUnlock()
 
-	ex, ok := l.store[executableID][executionID][revision]
-	if !ok {
-		return nil, fmt.Errorf("execution not found")
+	frames := l.traces[executionID].frames
+	if ex, ok := l.store[executableID][executionID][revision]; ok {
+		frames = ex.Trace
+	} else if _, kept := l.traces[executionID]; !kept {
+		return nil, ErrExecutionNotFound
 	}
 
 	// A copy: the stored trace stays live for the execution's lifetime, and a
 	// caller that filters or sorts the returned slice in place would be
 	// rewriting it.
-	out := make([]types.StackFrame, len(ex.Trace))
-	copy(out, ex.Trace)
+	out := make([]types.StackFrame, len(frames))
+	copy(out, frames)
 
 	return out, nil
+}
+
+// GC drops finished runs once finishedRetention has passed, keeping a traced
+// run's frames until traceRetention runs out
+func (l *ledger) GC() {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+
+	at := now()
+
+	for exeID, execs := range l.store {
+		for execID, revs := range execs {
+			for rev, ex := range revs {
+				if ex.EndedAt == nil || at.Sub(*ex.EndedAt) < finishedRetention {
+					continue
+				}
+
+				if ex.Traced {
+					l.traces[execID] = keptTrace{frames: ex.Trace, expires: ex.EndedAt.Add(traceRetention)}
+				}
+
+				delete(revs, rev)
+			}
+
+			if len(revs) == 0 {
+				delete(execs, execID)
+			}
+		}
+
+		if len(execs) == 0 {
+			delete(l.store, exeID)
+		}
+	}
+
+	for execID, kept := range l.traces {
+		if at.After(kept.expires) {
+			delete(l.traces, execID)
+		}
+	}
+}
+
+// Watch runs GC until ctx is done
+func (l *ledger) Watch(ctx context.Context) {
+	ticker := time.NewTicker(10 * time.Second)
+	defer ticker.Stop()
+
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			l.GC()
+		}
+	}
 }
 
 func (l *ledger) logStep(executableID, executionID id.ID, revision int, event types.StepEvent) error {
@@ -220,7 +352,7 @@ func (l *ledger) logStep(executableID, executionID id.ID, revision int, event ty
 
 	ex, ok := l.store[executableID][executionID][revision]
 	if !ok {
-		return fmt.Errorf("execution not found")
+		return ErrExecutionNotFound
 	}
 
 	event.Timestamp = time.Now()
@@ -259,7 +391,7 @@ func (l *ledger) GetExecution(ctx context.Context, executableID, executionID id.
 
 	ex, ok := l.store[executableID][executionID][revision]
 	if !ok {
-		return nil, fmt.Errorf("execution not found")
+		return nil, ErrExecutionNotFound
 	}
 
 	return ex, nil

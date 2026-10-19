@@ -301,6 +301,16 @@
       "doc": "client/web/unify/src/sections/admin/components/components.intent.md",
       "t": "2026-10-07"
     },
+    "client/web/unify/src/sections/admin/components/Dashboard/resources.js": {
+      "h": "28e82a3272b7",
+      "doc": "client/web/unify/src/sections/admin/components/components.intent.md",
+      "t": "2026-10-19"
+    },
+    "client/web/unify/src/sections/admin/components/Dashboard/resources.test.js": {
+      "h": "30765adc68d8",
+      "doc": "client/web/unify/src/sections/admin/components/components.intent.md",
+      "t": "2026-10-19"
+    },
     "client/web/unify/src/sections/admin/components/Permissions/CPermissionGrid.cells.test.js": {
       "h": "2caa76ad5947",
       "doc": "client/web/unify/src/sections/admin/components/components.intent.md",
@@ -452,7 +462,7 @@
       "t": "2026-09-23"
     },
     "client/web/unify/src/sections/admin/views/automation/Session/List.vue": {
-      "h": "2fd4fa193294",
+      "h": "3ae177938e90",
       "doc": "client/web/unify/src/sections/admin/views/automation/Session/List.intent.md",
       "t": "2026-10-19"
     },
@@ -462,9 +472,9 @@
       "t": "2026-08-13"
     },
     "client/web/unify/src/sections/admin/views/automation/Taq/Editor.vue": {
-      "h": "b3c7bcd30c3c",
+      "h": "e30b8baf7531",
       "doc": "client/web/unify/src/sections/admin/views/automation/Taq/Editor.intent.md",
-      "t": "2026-10-13"
+      "t": "2026-10-19"
     },
     "client/web/unify/src/sections/admin/views/automation/Taq/List.vue": {
       "h": "e06d181fcaaf",
@@ -2177,9 +2187,9 @@
       "t": "2026-10-08"
     },
     "client/web/unify/src/sections/taq/composables/useFlowEditor.ts": {
-      "h": "e9c401068499",
+      "h": "bf0a967bba37",
       "doc": "client/web/unify/src/sections/taq/composables/composables.intent.md",
-      "t": "2026-10-08"
+      "t": "2026-10-19"
     },
     "client/web/unify/src/sections/taq/composables/useSegmentForm.placeholder.test.ts": {
       "h": "bd0a3fda46e9",

@@ -70,8 +70,6 @@ type (
 		RemoveExecutable(ctx context.Context, exeID id.ID, rev int) error
 
 		GetExecutionTrace(ctx context.Context, exeID id.ID, rev int, execID id.ID) ([]execTypes.StackFrame, error)
-		ListExecutions(ctx context.Context, exeID id.ID, rev int) ([]*execTypes.ExecutionResult, error)
-		ListAllExecutions(ctx context.Context, f execTypes.ExecutionFilter) ([]*execTypes.ExecutionResult, error)
 	}
 
 	ngAutomationUpdateHandler func(ctx context.Context, ns *types.NgAutomation) (ngAutomationChanges, error)
@@ -222,6 +220,8 @@ func (svc *ngAutomation) Create(ctx context.Context, new *types.NgAutomation) (a
 			Meta:      new.Meta,
 			Enabled:   new.Enabled,
 
+			KeepSessions: new.KeepSessions,
+
 			Scope:    new.Scope,
 			Triggers: triggers,
 			Steps:    new.Steps,
@@ -362,16 +362,13 @@ func (svc *ngAutomation) onExec(ctx context.Context, props *ngAutomationActionPr
 		return id.Zero(), err
 	}
 
-	// A disabled automation does not run. `enabled` used to gate only whether
-	// triggers fired, so an explicitly disabled TAQ still executed on demand —
-	// the opposite of what disabling implies, and the opposite of what a
-	// disabled workflow does. NgAutomationErrDisabled was declared for exactly
-	// this and had no callers.
-	//
-	// Workflow permits a disabled run while tracing, as a debug affordance;
-	// NgAutomationExecParams carries no trace flag, so there is nothing to
-	// mirror here.
-	if !atm.Enabled {
+	// a traced run keeps every frame with its variables; it is meant for
+	// those who design the TAQ, and runs one that is disabled
+	if p.Trace && !svc.ac.CanUpdateNgAutomation(ctx, atm) {
+		return id.Zero(), NgAutomationErrNotAllowedToUpdate()
+	}
+
+	if !atm.Enabled && !p.Trace {
 		return id.Zero(), NgAutomationErrDisabled()
 	}
 
@@ -390,6 +387,8 @@ func (svc *ngAutomation) onExec(ctx context.Context, props *ngAutomationActionPr
 		Input:        p.Input,
 		EventType:    p.EventType,
 		ResourceType: p.ResourceType,
+		Trace:        p.Trace,
+		KeepFor:      atm.KeepSessions,
 	})
 	if err != nil {
 		return
@@ -417,16 +416,13 @@ func (svc *ngAutomation) execAndWait(ctx context.Context, props *ngAutomationAct
 		}
 	}
 
-	// A disabled automation does not run. `enabled` used to gate only whether
-	// triggers fired, so an explicitly disabled TAQ still executed on demand —
-	// the opposite of what disabling implies, and the opposite of what a
-	// disabled workflow does. NgAutomationErrDisabled was declared for exactly
-	// this and had no callers.
-	//
-	// Workflow permits a disabled run while tracing, as a debug affordance;
-	// NgAutomationExecParams carries no trace flag, so there is nothing to
-	// mirror here.
-	if !atm.Enabled {
+	// a traced run keeps every frame with its variables; it is meant for
+	// those who design the TAQ, and runs one that is disabled
+	if p.Trace && !svc.ac.CanUpdateNgAutomation(ctx, atm) {
+		return nil, NgAutomationErrNotAllowedToUpdate()
+	}
+
+	if !atm.Enabled && !p.Trace {
 		return nil, NgAutomationErrDisabled()
 	}
 
@@ -475,6 +471,8 @@ func (svc *ngAutomation) execAndWait(ctx context.Context, props *ngAutomationAct
 		Input:        p.Input,
 		EventType:    p.EventType,
 		ResourceType: p.ResourceType,
+		Trace:        p.Trace,
+		KeepFor:      atm.KeepSessions,
 	})
 	if err != nil {
 		return
@@ -522,19 +520,16 @@ func (svc *ngAutomation) injectIdentities(ctx context.Context, runAsID uint64, i
 }
 
 func (svc *ngAutomation) onGetExecutions(ctx context.Context, _ *ngAutomationActionProps, automationID uint64) (out []*execTypes.ExecutionResult, err error) {
-	eng, err := svc.engine(ctx)
-	if err != nil {
-		return nil, err
-	}
+	f := types.NgExecutionFilter{AutomationID: id.Strings(automationID)}
+	f.Limit = ngExecutionListLimit
 
-	out, err = eng.ListExecutions(ctx, id.MustNumID(automationID), 0)
-	if err != nil {
-		return nil, err
-	}
-
-	return out, nil
+	out, _, err = searchNgExecutions(ctx, svc.store, f)
+	return
 }
 
+// onGetExecutionTrace reads the frames of a run in progress, or of a traced
+// run that ended in the last traceRetention, from the engine; any other run's
+// frames are the ones stored with it, which only a failed untraced run has
 func (svc *ngAutomation) onGetExecutionTrace(ctx context.Context, _ *ngAutomationActionProps, exeID, executionID uint64, rev int) (out []execTypes.StackFrame, err error) {
 	eng, err := svc.engine(ctx)
 	if err != nil {
@@ -542,20 +537,24 @@ func (svc *ngAutomation) onGetExecutionTrace(ctx context.Context, _ *ngAutomatio
 	}
 
 	out, err = eng.GetExecutionTrace(ctx, id.MustNumID(exeID), 0, id.MustNumID(executionID))
-	if err != nil {
+	if !engineDroppedRun(err) {
 		return
 	}
 
-	return
-}
-
-func (svc *ngAutomation) onGetAllExecutions(ctx context.Context, _ *ngAutomationActionProps, f execTypes.ExecutionFilter) (out []*execTypes.ExecutionResult, err error) {
-	eng, err := svc.engine(ctx)
+	row, err := store.LookupAutomationNgExecutionByID(ctx, svc.store, executionID)
 	if err != nil {
 		return nil, err
 	}
 
-	return eng.ListAllExecutions(ctx, f)
+	if row.AutomationID != exeID {
+		return nil, store.ErrNotFound
+	}
+
+	return ngExecutionFrames(row), nil
+}
+
+func (svc *ngAutomation) onGetAllExecutions(ctx context.Context, _ *ngAutomationActionProps, f types.NgExecutionFilter) (out []*execTypes.ExecutionResult, fOut types.NgExecutionFilter, err error) {
+	return searchNgExecutions(ctx, svc.store, f)
 }
 
 func (svc ngAutomation) uniqueCheck(ctx context.Context, res *types.NgAutomation) (err error) {
@@ -687,6 +686,11 @@ func (svc ngAutomation) handleUpdate(upd *types.NgAutomation) ngAutomationUpdate
 		if res.Enabled != upd.Enabled {
 			changes |= ngAutomationChanged | ngAutomationDefChanged
 			res.Enabled = upd.Enabled
+		}
+
+		if res.KeepSessions != upd.KeepSessions {
+			changes |= ngAutomationChanged
+			res.KeepSessions = upd.KeepSessions
 		}
 
 		if upd.Labels != nil {

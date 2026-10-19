@@ -34,6 +34,8 @@ The builder's logic layer, kept out of the components.
   Arguments and path conditions go through `utils/reference-binding` on the way
   out, because the `invoker`/`runner` scopes the panel offers are not scopes the
   runtime can resolve.
+- Save sends back `keepSessions`, `runAs` and `ownedBy` as loaded: the server's update copies
+  them straight across, so one left out is reset.
 - After save the flow is re-parsed from the server response — local-only node
   state does not survive; a new TAQ rewrites the URL to its id.
 - Delete keeps every parent a non-leaf: terminations are re-added and orphans

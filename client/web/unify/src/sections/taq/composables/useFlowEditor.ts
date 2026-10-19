@@ -325,6 +325,7 @@ export function useFlowEditor() {
         labels: automation.value.labels,
         meta: automation.value.meta,
         enabled: automation.value.enabled,
+        keepSessions: automation.value.keepSessions,
         triggers,
         steps,
         paths,

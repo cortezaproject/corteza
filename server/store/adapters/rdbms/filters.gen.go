@@ -66,6 +66,9 @@ type (
 		// optional automationNgAutomation filter function called after the generated function
 		AutomationNgAutomation func(*Store, automationType.NgAutomationFilter) ([]goqu.Expression, automationType.NgAutomationFilter, error)
 
+		// optional automationNgExecution filter function called after the generated function
+		AutomationNgExecution func(*Store, automationType.NgExecutionFilter) ([]goqu.Expression, automationType.NgExecutionFilter, error)
+
 		// optional automationSession filter function called after the generated function
 		AutomationSession func(*Store, automationType.SessionFilter) ([]goqu.Expression, automationType.SessionFilter, error)
 
@@ -650,6 +653,42 @@ func AutomationNgAutomationFilter(d drivers.Dialect, f automationType.NgAutomati
 			qq = append(qq, expr)
 		}
 		ee = append(ee, goqu.Or(qq...))
+	}
+
+	return ee, f, err
+}
+
+// AutomationNgExecutionFilter returns logical expressions
+//
+// This function is called from Store.QueryAutomationNgExecutions() and can be extended
+// by setting Store.Filters.AutomationNgExecution. Extension is called after all expressions
+// are generated and can choose to ignore or alter them.
+//
+// This function is auto-generated
+func AutomationNgExecutionFilter(d drivers.Dialect, f automationType.NgExecutionFilter) (ee []goqu.Expression, _ automationType.NgExecutionFilter, err error) {
+
+	if ss := trimStringSlice(f.ExecutionID); len(ss) > 0 {
+		ee = append(ee, goqu.C("id").In(ss))
+	}
+
+	if ss := trimStringSlice(f.AutomationID); len(ss) > 0 {
+		ee = append(ee, goqu.C("rel_automation").In(ss))
+	}
+
+	if ss := trimStringSlice(f.Status); len(ss) > 0 {
+		ee = append(ee, goqu.C("status").In(ss))
+	}
+
+	if val := strings.TrimSpace(f.EventType); len(val) > 0 {
+		ee = append(ee, goqu.C("event_type").Eq(f.EventType))
+	}
+
+	if val := strings.TrimSpace(f.ResourceType); len(val) > 0 {
+		ee = append(ee, goqu.C("resource_type").Eq(f.ResourceType))
+	}
+
+	if ss := trimStringSlice(f.CreatedBy); len(ss) > 0 {
+		ee = append(ee, goqu.C("created_by").In(ss))
 	}
 
 	return ee, f, err

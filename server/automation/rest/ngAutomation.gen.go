@@ -27,12 +27,13 @@ func (ctrl *NgAutomation) List(ctx context.Context, r *request.NgAutomationList)
 
 func (ctrl *NgAutomation) Create(ctx context.Context, r *request.NgAutomationCreate) (interface{}, error) {
 	res := &types.NgAutomation{
-		Handle:    r.Handle,
-		ProjectID: r.ProjectID,
-		Labels:    r.Labels,
-		Enabled:   r.Enabled,
-		RunAs:     r.RunAs,
-		OwnedBy:   r.OwnedBy,
+		Handle:       r.Handle,
+		ProjectID:    r.ProjectID,
+		Labels:       r.Labels,
+		Enabled:      r.Enabled,
+		KeepSessions: r.KeepSessions,
+		RunAs:        r.RunAs,
+		OwnedBy:      r.OwnedBy,
 	}
 
 	if err := ctrl.beforeCreate(ctx, res, r); err != nil {
@@ -45,13 +46,14 @@ func (ctrl *NgAutomation) Create(ctx context.Context, r *request.NgAutomationCre
 
 func (ctrl *NgAutomation) Update(ctx context.Context, r *request.NgAutomationUpdate) (interface{}, error) {
 	res := &types.NgAutomation{
-		ID:        r.AutomationID,
-		Handle:    r.Handle,
-		Labels:    r.Labels,
-		Enabled:   r.Enabled,
-		RunAs:     r.RunAs,
-		OwnedBy:   r.OwnedBy,
-		UpdatedAt: r.UpdatedAt,
+		ID:           r.AutomationID,
+		Handle:       r.Handle,
+		Labels:       r.Labels,
+		Enabled:      r.Enabled,
+		KeepSessions: r.KeepSessions,
+		RunAs:        r.RunAs,
+		OwnedBy:      r.OwnedBy,
+		UpdatedAt:    r.UpdatedAt,
 	}
 
 	if err := ctrl.beforeUpdate(ctx, res, r); err != nil {

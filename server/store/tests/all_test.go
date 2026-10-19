@@ -50,6 +50,9 @@ func testAllGenerated(t *testing.T, s store.Storer) {
 	t.Run("automationNgAutomation", func(t *testing.T) {
 		testAutomationNgAutomations(t, s)
 	})
+	t.Run("automationNgExecution", func(t *testing.T) {
+		testAutomationNgExecutions(t, s)
+	})
 	t.Run("automationSession", func(t *testing.T) {
 		testAutomationSessions(t, s)
 	})
