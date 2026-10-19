@@ -22,7 +22,7 @@ A cue `filter.byNilState` field is a `filter.State`, whose zero value is `StateE
 
 ### Paging cursors
 
-`store/adapters/rdbms/cursor.go` has two builders, `CursorCondition` (raw SQL) and `CursorExpression` (`json:` sortables and the compose DAL); a new sort modifier touches `filter.SortExpr.SetModifier`, `generateSorting`, both builders and the collect switch in `rdbms.go.tpl`. Timestamps in cursors must be UTC (`filter.PagingCursor.SetModifier`): a zone with an LMT offset round-trips seconds off through RFC3339, and lists come back short or loop. Test paging by comparing a cursor walk with one big page. The DAL sorts `NULLS FIRST`, which a default btree cannot serve.
+`store/adapters/rdbms/cursor.go` has two builders, `CursorCondition` (raw SQL) and `CursorExpression` (`json:` sortables and the compose DAL); a new sort modifier touches `filter.SortExpr.SetModifier`, `generateSorting`, both builders and the collect switch in `rdbms.go.tpl`. Timestamps in cursors must be UTC (`filter.PagingCursor.SetModifier`): a zone with an LMT offset round-trips seconds off through RFC3339, and lists come back short or loop. Test paging by comparing a cursor walk with one big page. On the SQLite test store a time key only pages when stored in UTC and the cursor object is passed back directly: a cursor decoded from its base64 form carries the time as a string, which SQLite compares as text, so page 2 repeats page 1 (Postgres casts it and pages fine). The DAL sorts `NULLS FIRST`, which a default btree cannot serve.
 
 ### Virtual JSON sort attributes
 

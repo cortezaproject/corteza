@@ -25,6 +25,7 @@ Traps in TAQs (Trigger Action Queries) and workflows: triggers, expressions, the
 
 ## Traces
 
+- **Only a traced run keeps its frames.** Every TAQ run is a row in `automation_ng_executions` from its start (the ledger's store hook writes each transition), but frames come back only for a run started with `trace: true` (in memory, 30 minutes, gone on restart), for a failed untraced run (its last 64 frames are stored on the row), and for about a minute after any run finishes, while the ledger still holds it. A trace read later that comes back empty usually means the run was not traced.
 - A step frame holds resolved `args`, `error` and its scope under `input` (not `scope`); print whole frames. An iterator frame with no body frames after it matched nothing.
 - A gateway's frame does not say which arm ran; parser-invented loop and End markers never get a frame; an iterator body emits one frame per pass with the same handle (`traceByHandle` keeps the last); `parentID` can name an unrecorded frame. `isEdgeTraversed` (`sections/taq/utils/trace-path.ts`) infers taken edges from these gaps.
 
