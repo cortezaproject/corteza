@@ -77,7 +77,7 @@
               outlined
               size="small"
               :loading="editor.running.value"
-              :disabled="!editor.enabled.value || editor.running.value"
+              :disabled="editor.running.value"
               data-test-id="taq-run"
               @click="onRunClick"
             />

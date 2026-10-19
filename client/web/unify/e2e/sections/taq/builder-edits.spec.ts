@@ -5,6 +5,7 @@ import { byTestId, expect, test } from '../../fixtures'
 // - the TAQ's own settings — enabled, name, description, run as, labels — are
 //   edits like any change to the graph: they undo, and reach the server only
 //   through Save;
+// - Run is offered on a TAQ that is turned off, as a traced test run;
 // - the step picker's search lists matches from every group at once.
 //
 // What each would have caught:
@@ -12,9 +13,11 @@ import { byTestId, expect, test } from '../../fixtures'
 //   with no warning;
 // - renaming in the settings dialog saved the whole graph, unsaved edits
 //   included;
+// - Run greyed out on every TAQ not yet enabled;
 // - a search for a step showed only the first group with a match.
 //
-// One TAQ is made through the API and deleted afterwards; it starts off.
+// One TAQ is made through the API and deleted afterwards. It starts off, and
+// its step notifies the e2e administrator.
 
 const NAME = 'e2e-builder-edits'
 
@@ -96,6 +99,24 @@ test('renaming in the settings dialog does not save', async ({ page }) => {
   await expect(page.locator('#topbar-title')).toContainText(`${NAME} renamed`)
   await expect(byTestId(page, 'taq-undo')).toBeEnabled()
   expect(writes).toEqual([])
+})
+
+test('a TAQ that is off still test-runs', async ({ page }) => {
+  await openBuilder(page)
+  await expect(page.locator('#taq-enabled')).not.toBeChecked()
+
+  const run = byTestId(page, 'taq-run')
+  await expect(run).toBeEnabled()
+  await run.click()
+  // A record trigger asks for a scope first; running with none is fine here.
+  const scope = page.getByRole('dialog')
+  const status = byTestId(page, 'taq-trace-status')
+  await expect(scope.or(status)).toBeVisible({ timeout: 30000 })
+  if (await scope.isVisible()) {
+    await scope.getByRole('button', { name: 'Run', exact: true }).click()
+  }
+
+  await expect(status).toContainText('Failed', { timeout: 30000 })
 })
 
 test('searching the step picker lists matches from every group', async ({ page }) => {

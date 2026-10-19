@@ -192,7 +192,7 @@
       "t": "2026-10-19"
     },
     "client/web/unify/e2e/sections/taq/builder-edits.spec.ts": {
-      "h": "896bcaaf71d4",
+      "h": "cf92d8bc7abb",
       "doc": "client/web/unify/e2e/e2e.intent.md",
       "t": "2026-10-19"
     },
@@ -2277,7 +2277,7 @@
       "t": "2026-08-18"
     },
     "client/web/unify/src/sections/taq/views/Builder.vue": {
-      "h": "7b29e8e428c7",
+      "h": "d97eb6ce173e",
       "doc": "client/web/unify/src/sections/taq/views/Builder.intent.md",
       "t": "2026-10-19"
     },
