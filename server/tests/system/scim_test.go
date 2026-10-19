@@ -58,6 +58,7 @@ func TestScimUserCreate(t *testing.T) {
 
 	h := newHelper(t)
 	h.clearUsers()
+	h.defaultUserGroup()
 
 	h.scimApiInit().
 		Post("/Users").
@@ -123,6 +124,7 @@ func TestScimUserExternalID(t *testing.T) {
 
 	h := newHelper(t)
 	h.clearUsers()
+	h.defaultUserGroup()
 
 	h.scimApiInit().
 		Post("/Users").
@@ -182,6 +184,7 @@ func TestScimUserPassword(t *testing.T) {
 
 	h := newHelper(t)
 	h.clearUsers()
+	h.defaultUserGroup()
 
 	service.CurrentSettings.Auth.Internal.Enabled = true
 	auth := service.Auth(service.AuthOptions{})

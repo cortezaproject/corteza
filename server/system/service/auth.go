@@ -28,6 +28,7 @@ type (
 		store         store.Storer
 		settings      *types.AppSettings
 		notifications AuthNotificationService
+		defaultGroup  userDefaultGroup
 
 		opt AuthOptions
 
@@ -69,6 +70,7 @@ func Auth(opt AuthOptions) *auth {
 		ac:            DefaultAccessControl,
 		settings:      CurrentSettings,
 		notifications: DefaultAuthNotification,
+		defaultGroup:  DefaultAuthClient,
 
 		actionlog: DefaultActionlog,
 		store:     DefaultStore,
@@ -217,6 +219,10 @@ func (svc *auth) External(ctx context.Context, profile types.ExternalAuthUser) (
 			}
 
 			if err = svc.checkLimits(ctx); err != nil {
+				return err
+			}
+
+			if err = placeInDefaultGroup(ctx, svc.defaultGroup, u); err != nil {
 				return err
 			}
 
@@ -398,6 +404,10 @@ func (svc *auth) InternalSignUp(ctx context.Context, input *types.User, password
 		}
 
 		if err = svc.checkLimits(ctx); err != nil {
+			return err
+		}
+
+		if err = placeInDefaultGroup(ctx, svc.defaultGroup, nUser); err != nil {
 			return err
 		}
 

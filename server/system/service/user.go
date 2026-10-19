@@ -35,19 +35,25 @@ const (
 
 type (
 	userServices struct {
-		settings  *types.AppSettings
-		auth      userAuth
-		eventbus  eventDispatcher
-		opt       UserOptions
-		preloaded map[string]*types.User
-		att       AttachmentService
-		groups    userGroupTree
+		settings     *types.AppSettings
+		auth         userAuth
+		eventbus     eventDispatcher
+		opt          UserOptions
+		preloaded    map[string]*types.User
+		att          AttachmentService
+		groups       userGroupTree
+		defaultGroup userDefaultGroup
 	}
 
 	// userGroupTree is the live org tree that places each user in one group.
 	userGroupTree interface {
 		AssignGroupMembers(group id.ID, members ...id.ID) error
 		RemoveGroupMembers(group id.ID, members ...id.ID) error
+	}
+
+	// userDefaultGroup resolves the group a new user without one is placed in.
+	userDefaultGroup interface {
+		DefaultUserGroupID(ctx context.Context) (uint64, error)
 	}
 
 	synteticUserDataGen interface {
@@ -120,13 +126,14 @@ func User(opt UserOptions) *user {
 		actionlog: DefaultActionlog,
 		store:     DefaultStore,
 		services: &userServices{
-			eventbus:  eventbus.Service(),
-			settings:  CurrentSettings,
-			auth:      DefaultAuth,
-			opt:       opt,
-			preloaded: make(map[string]*types.User),
-			att:       DefaultAttachment,
-			groups:    rbac.Global(),
+			eventbus:     eventbus.Service(),
+			settings:     CurrentSettings,
+			auth:         DefaultAuth,
+			opt:          opt,
+			preloaded:    make(map[string]*types.User),
+			att:          DefaultAttachment,
+			groups:       rbac.Global(),
+			defaultGroup: DefaultAuthClient,
 		},
 	}
 }
@@ -556,6 +563,10 @@ func (svc *user) onCreate(ctx context.Context, new *types.User) error {
 	new.CreatedAt = *now()
 	new.EmailConfirmed = true
 
+	if err := placeInDefaultGroup(ctx, svc.services.defaultGroup, new); err != nil {
+		return err
+	}
+
 	if err := svc.checkUserGroup(ctx, new.UserGroupID); err != nil {
 		return err
 	}
@@ -700,6 +711,25 @@ func ignoredOnSelfUpdate(u, upd *types.User) (ff []string) {
 	}
 
 	return
+}
+
+// placeInDefaultGroup gives a new user that arrives without a group the
+// default one, and refuses when there is none.
+func placeInDefaultGroup(ctx context.Context, dg userDefaultGroup, u *types.User) error {
+	if u.UserGroupID != 0 {
+		return nil
+	}
+
+	groupID, err := dg.DefaultUserGroupID(ctx)
+	if err != nil {
+		return err
+	}
+	if groupID == 0 {
+		return UserErrNoDefaultUserGroup()
+	}
+
+	u.UserGroupID = groupID
+	return nil
 }
 
 // checkUserGroup refuses a group that does not exist or is deleted; 0 is no group.

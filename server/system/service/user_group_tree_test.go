@@ -26,7 +26,14 @@ type (
 	}
 
 	avatarStub struct{ AttachmentService }
+
+	// the default group a new user without one is placed in; 0 is none
+	defaultGroupStub uint64
 )
+
+func (g defaultGroupStub) DefaultUserGroupID(context.Context) (uint64, error) {
+	return uint64(g), nil
+}
 
 func (spy *orgTreeSpy) stored(userID id.ID) uint64 {
 	u, err := store.LookupUserByID(context.Background(), spy.store, userID.Num())
@@ -168,6 +175,37 @@ func TestUser_GroupChangeReachesOrgTree(t *testing.T) {
 	stored, err := store.LookupUserByID(ctx, s, u.ID)
 	req.NoError(err)
 	req.Zero(stored.UserGroupID, "a refused move writes nothing")
+}
+
+// Every new user belongs to a group: one created without a group gets the
+// default one, and with no default configured the create is refused.
+func TestUser_CreateWithoutGroupGetsDefault(t *testing.T) {
+	svc, spy, s, ctx := newUserTreeTestService(t)
+
+	var (
+		req      = require.New(t)
+		def      = seedUserGroup(t, s, false)
+		explicit = seedUserGroup(t, s, false)
+	)
+
+	svc.services.defaultGroup = defaultGroupStub(def)
+
+	req.NoError(svc.onCreate(ctx, &types.User{Email: "plain@us.er", Handle: "plain"}))
+	u, err := store.LookupUserByEmail(ctx, s, "plain@us.er")
+	req.NoError(err)
+	req.Equal(def, u.UserGroupID, "no group takes the default")
+	req.Equal([]string{fmt.Sprintf("assign %d (stored %d)", def, def)}, spy.calls, "and is placed in it")
+
+	req.NoError(svc.onCreate(ctx, &types.User{Email: "chosen@us.er", Handle: "chosen", UserGroupID: explicit}))
+	u, err = store.LookupUserByEmail(ctx, s, "chosen@us.er")
+	req.NoError(err)
+	req.Equal(explicit, u.UserGroupID, "a given group is kept")
+
+	svc.services.defaultGroup = defaultGroupStub(0)
+	err = svc.onCreate(ctx, &types.User{Email: "orphan@us.er", Handle: "orphan"})
+	req.EqualError(err, UserErrNoDefaultUserGroup().Error())
+	_, err = store.LookupUserByEmail(ctx, s, "orphan@us.er")
+	req.Error(err, "a refused create writes nothing")
 }
 
 // Group roles are what a group grants its members, so adding or removing one

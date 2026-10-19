@@ -6,6 +6,7 @@ errors:
   invalidHandle: invalid handle
   invalidID: invalid ID
   maxUserLimitReached: This server has reached its user limit. Contact your administrator.
+  noDefaultUserGroup: New users can't be created because no default user group is configured. An administrator sets one on the default auth client in Global Admin, or with AUTH_DEFAULT_USER_GROUP.
   notAllowedToCreate: not allowed to create users
   notAllowedToCreateSystem: not allowed to create system users
   notAllowedToDelete: not allowed to delete this user

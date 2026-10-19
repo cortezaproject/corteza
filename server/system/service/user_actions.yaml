@@ -173,6 +173,10 @@ errors:
     message: 'you have reached your user limit, contact your administrator'
     severity: warning
 
+  - error: noDefaultUserGroup
+    message: "no default user group for new users is configured; set the default auth client's user group or AUTH_DEFAULT_USER_GROUP"
+    severity: warning
+
   - error: notAllowedToDeleteAvatar
     message: 'not allowed to delete avatar for this user'
     log: "failed to delete {{user.handle}}'s avatar; insufficient permissions"

@@ -16,6 +16,8 @@ import (
 	"go.uber.org/zap"
 )
 
+const testDefaultGroupID uint64 = 4242
+
 // Mock auth service with nil for current time, dummy provider validator and mock db
 func makeMockAuthService() *auth {
 	var (
@@ -29,8 +31,9 @@ func makeMockAuthService() *auth {
 				return nil
 			},
 
-			settings: &types.AppSettings{},
-			eventbus: eventbus.New(),
+			settings:     &types.AppSettings{},
+			eventbus:     eventbus.New(),
+			defaultGroup: defaultGroupStub(testDefaultGroupID),
 		}
 	)
 
@@ -130,6 +133,9 @@ func TestAuth_External(t *testing.T) {
 			}
 
 			req.Equal(c.user.Email, ru.Email)
+			if c.user.ID == 0 {
+				req.Equal(testDefaultGroupID, ru.UserGroupID, "a user created on sign-in gets the default group")
+			}
 		})
 	}
 }
@@ -188,6 +194,20 @@ func TestAuth_InternalSignUp(t *testing.T) {
 		u, err := svc.InternalSignUp(ctx, &types.User{Email: "new@internal-signup-test.tld"}, "secure password")
 		req.NoError(err)
 		req.NotNil(u)
+		req.Equal(testDefaultGroupID, u.UserGroupID, "a signup without a group gets the default one")
+	})
+
+	t.Run("no default group", func(t *testing.T) {
+		var (
+			req = require.New(t)
+		)
+
+		svc.defaultGroup = defaultGroupStub(0)
+		defer func() { svc.defaultGroup = defaultGroupStub(testDefaultGroupID) }()
+
+		u, err := svc.InternalSignUp(ctx, &types.User{Email: "orphan@internal-signup-test.tld"}, "secure password")
+		req.Nil(u)
+		req.EqualError(err, UserErrNoDefaultUserGroup().Error())
 	})
 
 	t.Run("existing user", func(t *testing.T) {

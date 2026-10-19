@@ -1450,6 +1450,38 @@ func UserErrMaxUserLimitReached(mm ...*userActionProps) *errors.Error {
 	return e
 }
 
+// UserErrNoDefaultUserGroup returns "system:user.noDefaultUserGroup" as *errors.Error
+//
+// This function is auto-generated.
+func UserErrNoDefaultUserGroup(mm ...*userActionProps) *errors.Error {
+	var p = &userActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("no default user group for new users is configured; set the default auth client's user group or AUTH_DEFAULT_USER_GROUP", nil),
+
+		errors.Meta("type", "noDefaultUserGroup"),
+		errors.Meta("resource", "system:user"),
+
+		errors.Meta(userPropsMetaKey{}, p),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "user.errors.noDefaultUserGroup"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
 // UserErrNotAllowedToDeleteAvatar returns "system:user.notAllowedToDeleteAvatar" as *errors.Error
 //
 // This function is auto-generated.

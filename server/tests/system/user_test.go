@@ -8,8 +8,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/crusttech/human/server/pkg/errors"
 	"github.com/crusttech/human/server/pkg/id"
 	labelTypes "github.com/crusttech/human/server/pkg/label/types"
+	"github.com/crusttech/human/server/pkg/rbac"
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/system/service"
 	"github.com/crusttech/human/server/system/types"
@@ -41,6 +43,23 @@ func (h helper) createUser(user *types.User) *types.User {
 
 func (h helper) clearUsers() {
 	h.noError(store.TruncateUsers(context.Background(), service.DefaultStore))
+}
+
+// defaultUserGroup makes sure the group new users are placed in exists and is
+// in the live org tree.
+func (h helper) defaultUserGroup() *types.UserGroup {
+	ctx := context.Background()
+	handle := testApp.Opt.Auth.DefaultUserGroup
+
+	g, err := store.LookupUserGroupByHandle(ctx, service.DefaultStore, handle)
+	if errors.IsNotFound(err) {
+		g = &types.UserGroup{ID: id.Next(), Handle: handle, CreatedAt: time.Now(), Config: &types.UserGroupConfig{}}
+		err = store.CreateUserGroup(ctx, service.DefaultStore, g)
+	}
+	h.noError(err)
+
+	h.noError(rbac.Global().UpdateUserGroups(rbac.ConvUserGroup(id.MustNumID(g.ID), g.Handle, nil, nil, nil)))
+	return g
 }
 
 func (h helper) lookupUserByEmail(email string) *types.User {
@@ -364,6 +383,7 @@ func TestUserCreateForbidden(t *testing.T) {
 func TestUserCreate(t *testing.T) {
 	h := newHelper(t)
 	h.clearUsers()
+	h.defaultUserGroup()
 
 	helpers.AllowMe(h, types.ComponentRbacResource(), "user.create")
 
@@ -523,6 +543,7 @@ func TestUserUndelete(t *testing.T) {
 func TestUserLabels(t *testing.T) {
 	h := newHelper(t)
 	h.clearUsers()
+	h.defaultUserGroup()
 
 	helpers.AllowMe(h, types.ComponentRbacResource(), "user.create")
 	helpers.AllowMe(h, types.ComponentRbacResource(), "users.search")

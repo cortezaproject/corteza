@@ -10,6 +10,7 @@ import (
 	"github.com/crusttech/human/server/pkg/logger"
 	"github.com/crusttech/human/server/pkg/options"
 	"github.com/crusttech/human/server/pkg/rand"
+	"github.com/crusttech/human/server/pkg/rbac"
 	"github.com/crusttech/human/server/system/types"
 
 	// Explicitly register SQLite (not done in the app as for testing only)
@@ -80,5 +81,9 @@ func NewIntegrationTestApp(ctx context.Context, initTestServices func(*app.Human
 	cli.HandleError(a.InitStore(ctx))
 	cli.HandleError(initTestServices(a))
 	cli.HandleError(a.InitServices(ctx))
+
+	// The server loads the org tree on activation, which tests skip; an empty
+	// one stands in so placing a new user in a group has a tree to land in.
+	cli.HandleError(rbac.Global().UpdateUserGroups())
 	return a
 }
