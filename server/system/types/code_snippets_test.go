@@ -2,6 +2,7 @@ package types
 
 import (
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 )
@@ -50,4 +51,50 @@ func TestSettingValue_FillCodeSnippetIDs(t *testing.T) {
 		require.NoError(t, err)
 		require.False(t, added)
 	})
+}
+
+func TestSettingValue_StampCodeSnippets(t *testing.T) {
+	var (
+		t1   = time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+		t2   = t1.Add(time.Hour)
+		next = func() string { return "minted" }
+	)
+
+	value := func(raw string) *SettingValue {
+		v := &SettingValue{Name: CodeSnippetsSettingName}
+		require.NoError(t, v.SetRawSetting(raw))
+		return v
+	}
+
+	stored := value(`[
+		{"id":"same","name":"a","createdAt":"2025-01-01T00:00:00Z"},
+		{"id":"edited","name":"b","createdAt":"2025-01-01T00:00:00Z","updatedAt":"2025-06-01T00:00:00Z"},
+		{"id":"legacy","name":"c"}
+	]`)
+
+	in := value(`[
+		{"id":"same","name":"a","createdAt":"1999-01-01T00:00:00Z","updatedAt":"1999-01-01T00:00:00Z"},
+		{"id":"edited","name":"b2"},
+		{"id":"legacy","name":"c"},
+		{"id":"fresh","name":"d"},
+		{"name":"e"}
+	]`)
+
+	require.NoError(t, in.StampCodeSnippets(stored, next, t2))
+	require.JSONEq(t, `[
+		{"id":"same","name":"a","createdAt":"2025-01-01T00:00:00Z"},
+		{"id":"edited","name":"b2","createdAt":"2025-01-01T00:00:00Z","updatedAt":"2026-01-02T04:04:05Z"},
+		{"id":"legacy","name":"c"},
+		{"id":"fresh","name":"d","createdAt":"2026-01-02T04:04:05Z"},
+		{"id":"minted","name":"e","createdAt":"2026-01-02T04:04:05Z"}
+	]`, in.Value.String(), "the caller's timestamps are ignored; unchanged snippets keep theirs")
+
+	first := value(`[{"id":"x","name":"a"}]`)
+	require.NoError(t, first.StampCodeSnippets(nil, next, t1))
+	require.JSONEq(t, `[{"id":"x","name":"a","createdAt":"2026-01-02T03:04:05Z"}]`, first.Value.String())
+
+	other := &SettingValue{Name: "ui.studio.themes"}
+	require.NoError(t, other.SetRawSetting(`[{"name":"a"}]`))
+	require.NoError(t, other.StampCodeSnippets(nil, next, t1))
+	require.Equal(t, `[{"name":"a"}]`, other.Value.String())
 }

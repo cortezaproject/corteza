@@ -189,12 +189,16 @@ func (svc *settings) Set(ctx context.Context, v *types.SettingValue) (err error)
 		return
 	}
 
-	if _, err = v.FillCodeSnippetIDs(nextSnippetID); err != nil {
-		return
-	}
-
 	var current *types.SettingValue
 	current, err = store.LookupSettingValueByNameOwnedBy(ctx, svc.store, v.Name, v.OwnedBy)
+	if err != nil && !errors.IsNotFound(err) {
+		return err
+	}
+
+	if serr := v.StampCodeSnippets(current, nextSnippetID, *now()); serr != nil {
+		return serr
+	}
+
 	if errors.IsNotFound(err) {
 		v.UpdatedAt = *now()
 		err = store.CreateSettingValue(ctx, svc.store, v)
@@ -225,18 +229,17 @@ func (svc *settings) BulkSet(ctx context.Context, vv types.SettingValueSet) (err
 		return
 	}
 
-	if err = vv.Walk(func(v *types.SettingValue) error {
-		_, err := v.FillCodeSnippetIDs(nextSnippetID)
-		return err
-	}); err != nil {
-		return
-	}
-
 	// Load current settings and get changed values
 	var current, old, new types.SettingValueSet
 	if current, err = svc.FindByPrefix(ctx); err != nil {
 		return
 	} else {
+		if err = vv.Walk(func(v *types.SettingValue) error {
+			return v.StampCodeSnippets(current.FindByName(v.Name), nextSnippetID, *now())
+		}); err != nil {
+			return
+		}
+
 		vv = current.Changed(vv)
 		_ = vv.Walk(func(v *types.SettingValue) error {
 			v.UpdatedAt = *now()
