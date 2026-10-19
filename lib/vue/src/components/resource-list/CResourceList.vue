@@ -81,6 +81,7 @@
           columnResizeMode="expand"
           tableStyle="min-width: 50rem"
           :row-class="rowClass"
+          :class="{ 'select-none': reorderableRows }"
           :pt="{
             root: { class: 'flex-1 flex flex-col min-h-0 max-w-full' },
             tableContainer: { class: 'flex-1 overflow-auto max-w-full' },
@@ -89,6 +90,7 @@
           }"
           @sort="onSort"
           @row-click="$emit('row-click', $event)"
+          @row-reorder="$emit('row-reorder', $event)"
         >
           <template #empty>
             <div v-if="!loading" class="flex items-center justify-center p-4 text-muted-color">
@@ -107,6 +109,15 @@
             :expander="true"
             style="width: 3rem"
             :pt="{ headerCell: { class: headerCellClass } }"
+          />
+          <Column
+            v-if="reorderableRows"
+            rowReorder
+            headerStyle="width: 2.5rem"
+            :pt="{
+              headerCell: { class: headerCellClass },
+              bodyCell: { class: 'cursor-move' },
+            }"
           />
           <Column
             v-for="field in computedFields"
@@ -244,7 +255,14 @@ import { statusFilter, statusOf } from '../../composables/useResourceStatus'
 import { useTableBusy } from '../../composables/useTableBusy'
 import { useGrowOnlyColumns } from '../../composables/useGrowOnlyColumns'
 
-const emit = defineEmits(['search', 'sort', 'row-click', 'update:filter', 'page-change'])
+const emit = defineEmits([
+  'search',
+  'sort',
+  'row-click',
+  'row-reorder',
+  'update:filter',
+  'page-change',
+])
 
 const props = defineProps({
   primaryKey: {
@@ -318,6 +336,12 @@ const props = defineProps({
     default: false,
   },
   hidePagination: {
+    type: Boolean,
+    default: false,
+  },
+  // A drag-handle column; `row-reorder` carries the reordered rows and the
+  // parent persists them. Only for a list shown whole, in its stored order.
+  reorderableRows: {
     type: Boolean,
     default: false,
   },

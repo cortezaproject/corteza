@@ -53,6 +53,10 @@ composing a DataTable by hand.
   filter that is not a state, `{ key: { label, value } }` for anything else.
   Removing a chip, or Reset filter, emits `update:filter` with Active and the
   defaults. The search box is never a chip.
+- `reorderableRows` adds a drag-handle column and emits `row-reorder`
+  (PrimeVue's `{ dragIndex, dropIndex, value }`); the parent persists the
+  order. Only for a list shown whole in its stored order — no pagination, no
+  sortable columns (CodeSnippets).
 - Cell content via `body-<field.key>` slots; also `header`, `filter`, `footer`,
   `expansion` slots. `translations` prop carries all user-facing strings.
 - useResourceList(apiFn, options): `apiFn` gets encoded params ({ limit, sort,

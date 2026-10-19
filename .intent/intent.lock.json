@@ -4382,9 +4382,9 @@
       "t": "2026-09-25"
     },
     "lib/vue/src/components/resource-list/CResourceList.vue": {
-      "h": "cac90deea881",
+      "h": "ae5521b2449b",
       "doc": "lib/vue/src/components/resource-list/resource-list.intent.md",
-      "t": "2026-07-23"
+      "t": "2026-10-19"
     },
     "lib/vue/src/components/resource-list/CResourceStatusFilter.test.ts": {
       "h": "011a4bfaa172",
