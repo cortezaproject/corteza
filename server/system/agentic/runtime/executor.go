@@ -1082,6 +1082,15 @@ func (r *runtime) executeTools(ctx context.Context, agent *types.Agent, calls []
 				modIDs []uint64
 			}
 			var allowed []allowedNS
+			// refuse answers a call outside the allow list, and logs it as refused.
+			refuse := func(errMsg string) {
+				r.record().ToolRefused(ctx, agent, call.Name, errMsg)
+				infos = append(infos, ToolCallInfo{Tool: call.Name, Args: call.Args, Error: errMsg})
+				messages = append(messages, types.AiConversationMessage{
+					Role:        "tool",
+					ToolResults: []types.AiConversationToolResult{{CallID: call.ID, Data: errMsg, Error: errMsg}},
+				})
+			}
 			for _, t := range agent.Access.Tools {
 				if t.Name != "discovery_search" {
 					continue
@@ -1095,14 +1104,7 @@ func (r *runtime) executeTools(ctx context.Context, agent *types.Agent, calls []
 				break
 			}
 			if len(allowed) == 0 {
-				errMsg := "access denied: no namespaces are configured for discovery_search"
-				infos = append(infos, ToolCallInfo{Tool: call.Name, Args: call.Args, Error: errMsg})
-				messages = append(messages, types.AiConversationMessage{
-					Role: "tool",
-					ToolResults: []types.AiConversationToolResult{
-						{CallID: call.ID, Data: errMsg, Error: errMsg},
-					},
-				})
+				refuse("access denied: no namespaces are configured for discovery_search")
 				continue
 			}
 
@@ -1121,14 +1123,7 @@ func (r *runtime) executeTools(ctx context.Context, agent *types.Agent, calls []
 					}
 				}
 				if matchedNS == nil {
-					errMsg := fmt.Sprintf("access denied: namespace %q is not accessible via discovery_search", nsArg)
-					infos = append(infos, ToolCallInfo{Tool: call.Name, Args: call.Args, Error: errMsg})
-					messages = append(messages, types.AiConversationMessage{
-						Role: "tool",
-						ToolResults: []types.AiConversationToolResult{
-							{CallID: call.ID, Data: errMsg, Error: errMsg},
-						},
-					})
+					refuse(fmt.Sprintf("access denied: namespace %q is not accessible via discovery_search", nsArg))
 					continue
 				}
 			}
@@ -1151,14 +1146,7 @@ func (r *runtime) executeTools(ctx context.Context, agent *types.Agent, calls []
 						}
 					}
 					if matchedModID == 0 {
-						errMsg := fmt.Sprintf("access denied: module %q is not accessible via discovery_search", modArg)
-						infos = append(infos, ToolCallInfo{Tool: call.Name, Args: call.Args, Error: errMsg})
-						messages = append(messages, types.AiConversationMessage{
-							Role: "tool",
-							ToolResults: []types.AiConversationToolResult{
-								{CallID: call.ID, Data: errMsg, Error: errMsg},
-							},
-						})
+						refuse(fmt.Sprintf("access denied: module %q is not accessible via discovery_search", modArg))
 						continue
 					}
 					modIDs = []string{strconv.FormatUint(matchedModID, 10)}

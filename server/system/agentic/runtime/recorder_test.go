@@ -82,3 +82,23 @@ func TestRun_RecordsWhatTheAgentDid(t *testing.T) {
 	assert.Equal(t, uint64(7), rec.run.ProviderID, "the provider that answered, not the one configured")
 	assert.Equal(t, "model-2026-10-01", rec.run.Model, "the model that answered, not the one configured")
 }
+
+// A discovery search outside the agent's allow list is refused, and logged so.
+func TestRun_RecordsADiscoverySearchRefusal(t *testing.T) {
+	agent := activeAgent()
+	agent.Access.Tools = append(agent.Access.Tools, types.AgentAccessTool{Name: "discovery_search", Permission: "always"})
+	llm := &mockLLM{responses: []LLMResponse{
+		{ToolCalls: []ToolCall{{ID: "1", Name: "discovery_search", Args: map[string]any{"query": "tickets"}}}},
+		{Text: "done"},
+	}}
+	mcp := &mockMCP{result: "ok"}
+	rt := newRuntimeWithStore(&mockRegistry{agent: agent}, llm, mcp, &historyStore{})
+	rec := &recordingRecorder{}
+	rt.SetRecorder(rec)
+
+	_, err := rt.Run(testCtx(), &AgentRequest{AgentID: 42, Input: "go"})
+	require.NoError(t, err)
+
+	assert.Equal(t, []string{"run", "refused discovery_search", "run finished"}, rec.entries)
+	assert.Empty(t, mcp.executed)
+}
