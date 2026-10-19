@@ -1,42 +1,61 @@
 ---
 kind: file
 covers: List.vue
-backfilled: true
 owner: fe
 depends-on:
   - client/web/unify/src/sections/admin/views/system/ActionLog/vocab.js
+  - client/web/unify/src/sections/admin/views/system/ActionLog/names.js
+  - client/web/unify/src/sections/admin/views/system/ActionLog/params.js
+  - client/web/unify/src/sections/admin/components/Dashboard/eventLabel.js
   - lib/vue
 touched-by:
   - client/web/unify/src/sections/admin/routes.js
-tests: []
+tests:
+  - client/web/unify/e2e/sections/admin/event-log-chain.spec.ts
 ---
 
-# ActionLog List view
+# Event log list
 
 ## Intention
 
-Let an admin investigate the audit trail: filter, drill in by clicking row
-values, and expand entries for their full context. Strictly read-only.
+Let an admin find an event and follow it: what happened, who did it and
+through what, and what it set off. Strictly read-only.
 
 ## UX capabilities
 
-- Filter by from/to datetime, actor (user picker), origin, resource, and
-  action; any filter change reloads from scratch.
-- Click a resource/action/actor cell to filter by that value; clicking the
-  active value clears it again.
-- Expandable row detail; severity tag; "Load older" cursor pagination (no
-  page numbers, no search box).
+- Four columns, newest first:
+  - **When** — relative ("2 minutes ago") over the date, the full timestamp
+    on hover.
+  - **Event** — an icon for an error or a warning, the event in words
+    ("Record update"), the name of what it acted on (a record by its module),
+    and the description when it says more than the event and an ID.
+  - **Who** — the user, and under it "via" the agent and auth client.
+  - **Project**.
+- The toolbar: a time range (any time, last hour, 24 hours, 7 days, 30 days,
+  or a custom from–to) and a Filter button opening user, resource type,
+  action, severity ("at least") and origin. With a resource type picked, the
+  action list offers only the actions logged for that type.
+- Every filter set shows as one removable chip above the table, the shared
+  `CResourceList` chip row; one resource's chip adds its ID when its name is
+  its parent's or unknown.
+- Clicking a value in a row filters by it, and clicking it again clears it:
+  the event's words by resource type and action, the resource's name by that
+  one resource (its history), the user, agent, client or project by itself.
+- Any filter change reloads from scratch. "Load older events" pages back on
+  the cursor and shows only while the last page came back full; no page
+  numbers, no search box.
+- Expanding a row shows the event's details and its chain of causes
+  (`EntryDetails`, `ChainTree`); the panel spans the visible width of the
+  table.
 
 ## Routes
 
-- `system.actionLog` → `/system/action-log` (list only; links nowhere else).
+- `system.actionLog` → `/system/event-log`; `/system/action-log` redirects
+  to it.
 
 ## When changing this
 
 - Cursor = `beforeActionID` of the last loaded row; keep append semantics
   and the `loadSeq` stale-response guard when touching `load()`.
-- Actor names resolve via per-ID `userRead` into a local cache rather than
-  through `useUserStore` — the log's actors are arbitrary historical IDs, not
-  the working set the store preloads; keep per-user failures silent.
-- Drill-down values missing from `vocab.js` become virtual Select options —
-  keep that or the filter renders blank.
+- One resource picked from a row is not in the type list; it is added as an
+  option of its own, or the filter renders blank.

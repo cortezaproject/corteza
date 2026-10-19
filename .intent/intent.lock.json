@@ -91,6 +91,11 @@
       "doc": "client/web/unify/e2e/e2e.intent.md",
       "t": "2026-10-19"
     },
+    "client/web/unify/e2e/sections/admin/event-log-chain.spec.ts": {
+      "h": "748ac69c9598",
+      "doc": "client/web/unify/e2e/e2e.intent.md",
+      "t": "2026-10-19"
+    },
     "client/web/unify/e2e/sections/admin/user-impersonate.spec.ts": {
       "h": "e8f51ed9e4bb",
       "doc": "client/web/unify/e2e/e2e.intent.md",
@@ -311,6 +316,16 @@
       "doc": "client/web/unify/src/sections/admin/components/components.intent.md",
       "t": "2026-10-07"
     },
+    "client/web/unify/src/sections/admin/components/Dashboard/eventLabel.js": {
+      "h": "333688310685",
+      "doc": "client/web/unify/src/sections/admin/components/components.intent.md",
+      "t": "2026-10-19"
+    },
+    "client/web/unify/src/sections/admin/components/Dashboard/eventLabel.test.js": {
+      "h": "7a5032e8034a",
+      "doc": "client/web/unify/src/sections/admin/components/components.intent.md",
+      "t": "2026-10-19"
+    },
     "client/web/unify/src/sections/admin/components/Dashboard/resources.js": {
       "h": "28e82a3272b7",
       "doc": "client/web/unify/src/sections/admin/components/components.intent.md",
@@ -442,7 +457,7 @@
       "t": "2026-07-23"
     },
     "client/web/unify/src/sections/admin/routes.js": {
-      "h": "3517d33e580d",
+      "h": "62c7dfb94dc3",
       "doc": "client/web/unify/src/sections/admin/admin.intent.md",
       "t": "2026-10-19"
     },
@@ -556,15 +571,55 @@
       "doc": "client/web/unify/src/sections/admin/views/federation/Permissions/Index.intent.md",
       "t": "2026-07-23"
     },
+    "client/web/unify/src/sections/admin/views/system/ActionLog/chain.js": {
+      "h": "6f43f927e6ea",
+      "doc": "client/web/unify/src/sections/admin/views/system/ActionLog/ActionLog.intent.md",
+      "t": "2026-10-19"
+    },
+    "client/web/unify/src/sections/admin/views/system/ActionLog/chain.test.js": {
+      "h": "3cab79db3ffc",
+      "doc": "client/web/unify/src/sections/admin/views/system/ActionLog/ActionLog.intent.md",
+      "t": "2026-10-19"
+    },
+    "client/web/unify/src/sections/admin/views/system/ActionLog/ChainTree.vue": {
+      "h": "929502b97180",
+      "doc": "client/web/unify/src/sections/admin/views/system/ActionLog/ActionLog.intent.md",
+      "t": "2026-10-19"
+    },
+    "client/web/unify/src/sections/admin/views/system/ActionLog/EntryDetails.vue": {
+      "h": "181df0a68c30",
+      "doc": "client/web/unify/src/sections/admin/views/system/ActionLog/ActionLog.intent.md",
+      "t": "2026-10-19"
+    },
     "client/web/unify/src/sections/admin/views/system/ActionLog/List.vue": {
-      "h": "86fbdadfb248",
+      "h": "064a1a8968b3",
       "doc": "client/web/unify/src/sections/admin/views/system/ActionLog/List.intent.md",
-      "t": "2026-10-01"
+      "t": "2026-10-19"
+    },
+    "client/web/unify/src/sections/admin/views/system/ActionLog/names.js": {
+      "h": "b083b3d25694",
+      "doc": "client/web/unify/src/sections/admin/views/system/ActionLog/ActionLog.intent.md",
+      "t": "2026-10-19"
+    },
+    "client/web/unify/src/sections/admin/views/system/ActionLog/names.test.js": {
+      "h": "c79e49d1be0e",
+      "doc": "client/web/unify/src/sections/admin/views/system/ActionLog/ActionLog.intent.md",
+      "t": "2026-10-19"
+    },
+    "client/web/unify/src/sections/admin/views/system/ActionLog/params.js": {
+      "h": "9be63b20e711",
+      "doc": "client/web/unify/src/sections/admin/views/system/ActionLog/ActionLog.intent.md",
+      "t": "2026-10-19"
+    },
+    "client/web/unify/src/sections/admin/views/system/ActionLog/params.test.js": {
+      "h": "9be3e6dfe91c",
+      "doc": "client/web/unify/src/sections/admin/views/system/ActionLog/ActionLog.intent.md",
+      "t": "2026-10-19"
     },
     "client/web/unify/src/sections/admin/views/system/ActionLog/vocab.js": {
-      "h": "68eb3612f587",
+      "h": "dd60b60f3bf0",
       "doc": "client/web/unify/src/sections/admin/views/system/ActionLog/ActionLog.intent.md",
-      "t": "2026-08-13"
+      "t": "2026-10-19"
     },
     "client/web/unify/src/sections/admin/views/system/ApiGateway/Editor.vue": {
       "h": "7b3e9bb52d9f",

@@ -15,7 +15,7 @@ import { byTestId, expect, test } from '../../fixtures'
 const STAMP = Date.now()
 const SLUG = `e2e_event_log_${STAMP}`
 const TAQ = `e2e_event_log_stamp_${STAMP}`
-const MODULE = `e2e Note ${STAMP}`
+const MODULE = `e2e-note-${STAMP}`
 
 test.describe.serial('the event log', () => {
   let namespaceID = ''

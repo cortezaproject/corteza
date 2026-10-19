@@ -26,6 +26,7 @@ via props.
 - `Template/` — template editor tooling: CTemplatePreview (live preview of the unsaved draft, re-rendered after a short pause in typing with any older render cancelled; a sample-data column of `CFormGroup` fields, one per variable `previewVariables.js` reads from the source, with a JSON view for lists and nesting, remembered per template in this browser; the output in a card whose toolbar carries the type chip, render status, refresh, open in new tab, and for PDF the page size/orientation/margin/scale; the PDF shows without the browser viewer's toolbar), CTemplateToolbox (snippet/partial helper), `templateTypes.js` (the template types with their label and icon). The code editor itself is `CCodeEditor` in lib/vue.
 - `ApiGateway/` — CFilterParamsEditor (per-filter parameter form for gateway route filters: workflow picker, HTTP status, response type, …).
 - `Workflow/` — WorkflowTriggers (trigger listing panel for the workflow editor).
+- `Dashboard/` — the admin dashboard's cards, charts and dialogs; `eventLabel.js` words an event-log entry ("TAQ run and wait", "Record update") from the event log's own vocabulary, which the event log list and its chain tree share.
 - `Permissions/` — CPermissionGrid (role × resource-operation permission matrix; the shared grid behind the system, compose, automation and federation permission pages). Its role and user pickers are the shared `CInputRole`/`CInputUser`. A bypass role's edit column is read-only and shows allow throughout.
 
 ## Data touched
