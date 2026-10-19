@@ -2,6 +2,7 @@ package actionlog
 
 import (
 	"context"
+	"net"
 	"strconv"
 	"strings"
 	"time"
@@ -194,21 +195,7 @@ func enrich(ctx context.Context, a *Action) *Action {
 		a.Meta[MetaImpersonatorID] = strconv.FormatUint(impersonatorID, 10)
 	}
 
-	// IP from the request,
-	// we're splitting by space & colon to remove any additional (proxy) IPs
-	// and ports from the string
-	if tmp := strings.SplitN(api.RemoteAddrFromContext(ctx), " ", 2); len(tmp) > 0 {
-		// split by : (ip:port)
-		if tmp = strings.SplitN(tmp[0], ":", 2); len(tmp) > 0 {
-			const maxLen = 16
-			ipAddr := tmp[0]
-			if len(ipAddr) > maxLen {
-				ipAddr = ipAddr[:maxLen-1]
-			}
-
-			a.ActorIPAddr = ipAddr
-		}
-	}
+	a.ActorIPAddr = actorIPAddr(api.RemoteAddrFromContext(ctx))
 
 	// Attribute the event to the active scope (tenant, project, root-project).
 	// 0 means a tenant-level operation with no project context.
@@ -242,6 +229,27 @@ func enrich(ctx context.Context, a *Action) *Action {
 	}
 
 	return a
+}
+
+// actorIPAddrMaxLen is the width of the actionlog.actor_ip_addr column
+const actorIPAddrMaxLen = 64
+
+// actorIPAddr is the client address of a request's remote address: the first
+// of a proxy list, without its port, IPv4 or IPv6.
+func actorIPAddr(remoteAddr string) string {
+	addr, _, _ := strings.Cut(strings.TrimSpace(remoteAddr), " ")
+	addr = strings.TrimSuffix(addr, ",")
+
+	if host, _, err := net.SplitHostPort(addr); err == nil {
+		addr = host
+	}
+
+	addr = strings.TrimSuffix(strings.TrimPrefix(addr, "["), "]")
+	if len(addr) > actorIPAddrMaxLen {
+		addr = addr[:actorIPAddrMaxLen]
+	}
+
+	return addr
 }
 
 // workItemResources are the resource identifiers of the project work item
