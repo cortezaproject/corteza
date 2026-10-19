@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	cmpTypes "github.com/crusttech/human/server/compose/types"
+	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
 	"github.com/stretchr/testify/require"
 )
 
@@ -45,6 +46,10 @@ func TestApplyRecordSort(t *testing.T) {
 		require.Error(t, err)
 		require.Contains(t, err.Error(), "no_such_field")
 		require.Contains(t, err.Error(), "applied_on")
+
+		var coded toolkit.Coded
+		require.ErrorAs(t, err, &coded)
+		require.Equal(t, toolkit.CodeInvalidArgument, coded.ToolErrorCode(), "the caller's argument is wrong, not the tool")
 	})
 
 	t.Run("every column is checked, not just the first", func(t *testing.T) {

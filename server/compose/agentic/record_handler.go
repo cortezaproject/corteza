@@ -484,10 +484,10 @@ func reportError(ctx context.Context, nsID, modID uint64, err error) error {
 		return toolkit.Errf("record report", err)
 	}
 
-	return fmt.Errorf(
+	return toolkit.WithCode(fmt.Errorf(
 		"record report failed: %w. Metrics and dimension name fields on this module only — a dotted path through a Record reference is not one. Available: %s. To group by a field of a referenced record, aggregate that module instead",
 		err, names,
-	)
+	), toolkit.CodeInvalidArgument, "")
 }
 
 // fieldNameError names the module's fields when a query used one that is not
@@ -522,7 +522,7 @@ func applyRecordSort(f *cmpTypes.RecordFilter, mod *cmpTypes.Module, expr string
 	}
 
 	if err := f.Sort.Set(expr); err != nil {
-		return fmt.Errorf("invalid sort %q: %w", expr, err)
+		return toolkit.WithCode(fmt.Errorf("invalid sort %q: %w", expr, err), toolkit.CodeInvalidArgument, "")
 	}
 
 	known := make(map[string]struct{}, len(recordSortColumns))
@@ -545,9 +545,9 @@ func applyRecordSort(f *cmpTypes.RecordFilter, mod *cmpTypes.Module, expr string
 		}
 
 		if _, ok := known[e.Column]; !ok {
-			return fmt.Errorf(
+			return toolkit.WithCode(fmt.Errorf(
 				"cannot sort by %q: this module has no such field. Fields: %s. Record columns: %s",
-				e.Column, moduleFieldNamesOf(mod), strings.Join(recordSortColumns, ", "))
+				e.Column, moduleFieldNamesOf(mod), strings.Join(recordSortColumns, ", ")), toolkit.CodeInvalidArgument, "")
 		}
 	}
 
@@ -560,10 +560,10 @@ func fieldNameError(ctx context.Context, subject string, nsID, modID uint64, err
 		return toolkit.Errf(subject, err)
 	}
 
-	return fmt.Errorf(
+	return toolkit.WithCode(fmt.Errorf(
 		"%s failed: %w. A filter names fields on this module, or a path through a Record or User reference such as account.name. Available: %s",
 		subject, err, names,
-	)
+	), toolkit.CodeInvalidArgument, "")
 }
 
 func moduleFieldNames(ctx context.Context, nsID, modID uint64) string {
