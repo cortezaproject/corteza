@@ -90,6 +90,10 @@ A resource needs one segment per ID in its `RbacResource()`, wildcards included 
 
 A role with `meta.context.expr` has no members: the condition runs for every signed-in user on every check of a matching type, and an empty `resourceTypes` makes it inert. Project roles accept only the owner-role condition (`role_owner.go`); never write one by hand. Every generated `Grant` runs `projectRuleGuard` (`role_rules_guard.go`): a project role's rules change only on a draft and may name only that version's or global resources; a new project-owned RBAC kind needs an owner lookup in `ruleResourceOwner`.
 
+### A check by path alone misses context roles
+
+`rbac.Can` with a bare path (a type whose `RbacResource()` is the string) evaluates no context role, since those read the resource's `Dict()`: project members (`projectaccess.DictOfSections`), record owners, and the kinds listed by `grep -l "Dict()" */types`. Such a check denies a project member a policy they may read. Load the resource before checking, as `app/presence_gate.go` does with a service-user context; a path-only check is right only for kinds without a `Dict`.
+
 ### Undelete and automation execute
 
 Only compose Record, automation Workflow and NgAutomation have an `undelete` op; every other resource authorises undelete with `CanDelete<Resource>`. Every TAQ run a caller starts (`Exec`, `ExecAndWait`: REST, the MCP tool, agents) requires `read` and `execute` on the TAQ, so an agent's TAQ grant does not help an invoker without them; only `ExecTriggered` — the TAQ's own triggers and chatbot hooks — runs without the check.
