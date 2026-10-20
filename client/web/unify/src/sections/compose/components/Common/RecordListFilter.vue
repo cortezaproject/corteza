@@ -57,9 +57,7 @@
                 :key="`${gi}-${fi}`"
                 class="flex items-start gap-2"
               >
-                <div
-                  class="flex items-start gap-2 flex-1 min-w-0 border border-surface rounded-border p-2"
-                >
+                <div class="flex items-start gap-2 flex-1 min-w-0">
                   <!-- Field picker -->
                   <Select
                     v-model="f.name"
