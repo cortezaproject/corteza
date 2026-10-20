@@ -121,6 +121,18 @@ Vitest gives every stylesheet, an SFC's `<style>` included, an empty body unless
 
 PrimeVue keeps every `TabPanel` of a `Tabs` in the DOM and marks the shown one `data-p-active="true"`; the others carry no `hidden` attribute. A playwright or DOM query scoped to `[role=tabpanel]:not([hidden])` matches all of them. Scope to `[role=tabpanel][data-p-active=true]`, and take `.first()` when tabs nest (the block dialog's Automation tab holds its own TAQ / workflow / script tabs).
 
+### A static boolean attribute reaches a slot's vnode as the attribute
+
+A slot function rendered in a test returns raw vnodes, so `<CUserAvatar with-name />` carries `'with-name': ''` in `node.props`, not `withName: true`; Vue normalises it only on mount. Assert on the attribute form, or mount the vnode.
+
+### `makeUser` keeps four fields
+
+The `@planetcrust/human-test-utils` user fixture returns only `userID`, `name`, `handle` and `email`; an override such as `meta` is dropped without an error. Spread what else the test needs over the result.
+
+### A user cell wraps as its table decides
+
+`CUserAvatar with-name` puts no white-space rule on the name. The record list's cells are `nowrap` and its columns are pinned at the cell's one-line width (`useGrowOnlyColumns`), so a `whitespace-normal` inside the avatar row shrank every User column to its longest word and stacked the name in four lines. A cell that should wrap sets `whitespace-normal break-words` on the wrapper, as the admin user list's name cell does.
+
 ### The unit suite passes over a template that does not compile
 
 Vitest compiles only the SFCs some test imports, so a template syntax error in any other file — a stray `\'` inside a binding, an unclosed tag — leaves `dev_test_run` green and shows up only as vite's error overlay in the browser. After an edit made by script, compile the touched files: `parse` and `compileTemplate` from `node_modules/.pnpm/@vue+compiler-sfc@*/node_modules/@vue/compiler-sfc` report the same error vite would.
