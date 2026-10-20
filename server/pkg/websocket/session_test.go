@@ -213,3 +213,37 @@ func TestSession_disconnected(t *testing.T) {
 
 	req.Zero(logs.FilterMessageSnippet("recovering from websocket").Len(), "expected no recovered panics")
 }
+
+// A client that closes its connection is gone: the session leaves the server's
+// map and whatever it had open, without waiting for the ping timeout.
+func TestSession_clientCloseEndsSession(t *testing.T) {
+	var (
+		req  = require.New(t)
+		ws   = Server(zap.NewNop(), options.WebsocketOpt{Timeout: time.Second, PingTimeout: time.Minute, PingPeriod: time.Minute}, nil)
+		conn = MockConn()
+	)
+
+	conn.readMessage = func() (int, []byte, error) {
+		return 0, nil, &websocket.CloseError{Code: websocket.CloseGoingAway}
+	}
+
+	s := &session{
+		id:       7,
+		conn:     conn,
+		config:   ws.config,
+		send:     make(chan []byte, 8),
+		stop:     make(chan []byte, 1),
+		server:   ws,
+		logger:   zap.NewNop(),
+		identity: auth.Authenticated(100),
+	}
+	s.ctx, s.ctxCancel = context.WithCancel(context.Background())
+	ws.StoreSession(s)
+	ws.setPresence(s.id, 100, []string{"module/1"})
+	req.Equal([]string{"100"}, ws.presence.users("module/1"))
+
+	// Handle returns once the read loop has closed the session.
+	req.NoError(s.Handle())
+	req.Empty(ws.sessions)
+	req.Empty(ws.presence.users("module/1"))
+}

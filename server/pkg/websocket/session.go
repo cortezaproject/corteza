@@ -124,13 +124,10 @@ func (s *session) Handle() error {
 	}()
 
 	go func() {
-		if err := s.readLoop(); err != nil {
-			if errors.Is(err, net.ErrClosed) {
-				// read will return net.ErrClosed when
-				// recovering from panic
-				return
-			}
-
+		// A read that ends for any reason ends the session: a tab closed
+		// normally reads as net.ErrClosed and is as gone as one that failed.
+		// Close is once-guarded, so a session the timer already closed is fine.
+		if err := s.readLoop(); err != nil && !errors.Is(err, net.ErrClosed) {
 			s.logger.Error("read failure", zap.Error(err))
 		}
 		s.Close()
