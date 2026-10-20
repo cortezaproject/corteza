@@ -5,7 +5,7 @@ scripts:
       kind: Where it runs
       name: Script
       triggers: Triggers and security
-    description: Scripted automations deployed to this server, with the events that fire them and the rules on who may run them. They are written and deployed outside Human, so this view is read-only.
+    description: Automations deployed to this server, with the events that fire them and who may run them. Deployed from outside, so read-only here.
     extensionNone: Outside any extension
     filterForm:
       extension:
@@ -109,7 +109,7 @@ sessions:
     openBuilder: Open in builder
     openTaq: Open TAQ
     steps:
-      description: The steps this run took, with the error a step stopped on. Steps are kept for 30 minutes after a test run from the builder, and for good when a run fails.
+      description: What this run did, step by step, and the error a step stopped on. Kept 30 minutes after a builder test run, and for good when a run fails.
       none: No steps were kept for this run. Steps are kept only for a test run from the builder, for 30 minutes, and for a run that failed. Run the TAQ from the builder to see its steps.
       title: Steps
     title: TAQ run
@@ -139,7 +139,7 @@ taq:
       name: Name
       runsAs: Runs as
       startsOn: Starts on
-    description: Trigger Action Queries (TAQs), automations that react the moment something happens and carry out their steps on their own.
+    description: 'Automations that react the moment something happens and carry out their steps on their own: Trigger Action Queries.'
     filterForm:
       query:
         placeholder: Search for TAQs

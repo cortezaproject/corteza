@@ -23,7 +23,7 @@ nodes:
       label: Generate URI
     generateUri: Generate Federation Link
     generatedURI:
-      description: Share this URI with the administrator of another Human Federation Node to pair your networks.
+      description: Share this URI with the administrator of another federation node to pair your networks.
       title: Generated URI
     info:
       baseURL: Base URL
@@ -57,7 +57,7 @@ nodes:
       name: Name
       status: Status
       tags: ''
-    description: Other Human servers this one is paired with, sharing data between them through federation.
+    description: Other servers paired with this one, exchanging records across organisations through federation.
     filter:
       query:
         placeholder: Search for nodes
@@ -80,7 +80,7 @@ nodes:
     confirm: Confirm pending pair
     confirmError: Failed to confirm pair
     confirmSuccess: Pair confirmed
-    description: Paste the pairing URI from another Human Federation Node administrator.
+    description: Paste the pairing URI from the administrator of another federation node.
     error: Failed to pair node
     success: Node paired
     title: Pair Federated Node

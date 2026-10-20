@@ -15,7 +15,7 @@ actionlog:
       project: Project
       when: When
       who: Who
-    description: The audit trail of Human, recording who did what, to which resource and when.
+    description: 'The audit trail: who did what, to which resource and when, kept for review and compliance.'
     details:
       actor: User
       actorIPAddr: IP address
@@ -174,7 +174,7 @@ apigw:
       method: Method
       state: State
     delete: Delete
-    description: Custom HTTP endpoints Human answers on, each running incoming requests through its own chain of filters.
+    description: Publish your own HTTP endpoints; each route runs incoming requests through its own chain of filters before answering.
     export: Export
     filterForm:
       handle:
@@ -243,7 +243,7 @@ apigw:
       request: Request
       response: Response
       title: Request Details
-    intro: Every request the integration gateway has recorded, grouped by route, with how many came in, how large they were and how long they took.
+    intro: 'Every request the integration gateway recorded, grouped by route: how many came in, how large they were and how long they took.'
     label: Profiler
     purge:
       all: Purge requests for all routes
@@ -287,7 +287,7 @@ applications:
     custom:
       copied: Source copied to the clipboard
       copy: Copy source
-      description: The page this custom app shows, and the declaration of what it may read, change and run in Human.
+      description: The page this custom app shows, and the declaration of what it may read, change and run.
       saveError: The page could not be saved
       empty: No page yet. Write one here, or have an assistant write it over MCP.
       modules: Modules the app may read
@@ -310,12 +310,12 @@ applications:
       config:
         description: Application configuration (JSON)
         label: Configuration
-      description: "How the application appears in the app selector and what it opens: a section of Human, a link or a custom app."
+      description: 'How the application appears in the app selector and what it opens: a built-in section, a link or a custom app.'
       home: Home page for everyone
       homeDescription: Opens this application instead of the application list when someone signs in or selects Home, unless they picked their own home page. Only one application can be the home page; turning it on here turns it off on the one that had it.
       kind:
         custom: Custom app (its own HTML page)
-        description: A custom app shows its own HTML page; anything else opens a section of Human or a link.
+        description: A custom app shows its own HTML page; anything else opens a built-in section or a link.
         label: What this application opens
         section: A section of Human or a link
       listed: Listed
@@ -347,7 +347,7 @@ applications:
       opensAt: Path
       state: State
     delete: Delete
-    description: The apps people launch from the app selector, whether a section of Human, a link elsewhere or a custom app built right here.
+    description: The apps people launch from the app selector, whether a built-in section, a link elsewhere or a custom app built right here.
     export: Export
     filterForm:
       query:
@@ -469,7 +469,7 @@ authclients:
     default: Default
     defaultHint: The client the Human web applications sign in through, named in the server configuration; it cannot be disabled.
     delete: Delete
-    description: OAuth2 clients that let other applications sign people in with Human, or let machines call Human's API on their own.
+    description: Let other applications sign people in here, or let machines call the API on their own, through OAuth2.
     filterForm:
       query:
         label: Filter clients list
@@ -522,7 +522,7 @@ code-snippets:
     columns:
       name: Name
       status: Status
-    description: Scripts added to every page of the application, ideal for analytics, chat widgets and other third-party tools, loaded in the order shown.
+    description: 'Scripts loaded on every page of the application, in the order shown: analytics, chat widgets and other third-party tools.'
     empty: No code snippets yet
     new: New Code Snippet
     order: Pages load the snippets in this order; drag a row to change it.
@@ -715,7 +715,7 @@ connections:
     createLabel: New Connection
     customTitle: Custom connectors
     deleteConfirm: Delete this custom connector?
-    description: The outside services your automations can talk to, from ready-made connectors in the library to custom ones you define yourself.
+    description: 'Outside services your automations can call: ready-made connectors from the library, or custom ones you define yourself.'
     filterForm:
       deleted:
         label: Deleted connections
@@ -847,7 +847,7 @@ data-sources:
           notes:
             description: Internal notes on data-restoration
             label: Notes on data restoration
-      intro: Informational only. These toggles and notes record what is set up on the underlying data source for documentation and audit purposes — they do not change how Human accesses or stores the data.
+      intro: Informational only. These toggles and notes record what is set up on the underlying data source for documentation and audit purposes — they do not change how the data is accessed or stored.
       title: Documented data protection controls
     tabs:
       basic: Basic Settings
@@ -866,7 +866,7 @@ data-sources:
       name: Name
       ownership: Ownership
     delete: Delete
-    description: The databases your records live in, with where each one is hosted and who is responsible for it.
+    description: 'The databases that hold your records: where each one is hosted, who is responsible for it, and how it is reached.'
     filterForm:
       query:
         placeholder: Search for data sources
@@ -875,7 +875,7 @@ data-sources:
     title: Data Sources
     unreachable: Can't connect
   primary:
-    description: The data source Human stores its own data in by default, with its name, handle, location and ownership.
+    description: The default data source for the system's own data, with its name, handle, location and ownership.
     handle: Handle
     location: Location
     name: Name
@@ -896,10 +896,10 @@ email:
       delay:
         description: How long a comment mention may stay unread before the mentioned person is also emailed. Reading the notification first cancels the email.
         label: Minutes before emailing an unread mention
-      description: Emails about comment mentions, sent only from comment blocks set up to email and only to people who have not turned them off in their profile.
+      description: Sent about comment mentions, only from comment blocks set up to email and only to people who have not turned them off in their profile.
       title: Mention emails
     server:
-      description: "The SMTP server Human sends email through: host, port, credentials, sender address and TLS options."
+      description: 'Where outgoing email is sent: host, port, credentials, sender address and TLS options.'
       from:
         description: Default sender address (FROM header) used when sending emails.
         label: Sender address
@@ -932,7 +932,7 @@ labels:
         name: Name
       create: New Agent
       createDialog: Create Agent
-      description: The agents that carry this label, with a shortcut to create a new one.
+      description: Every agent that carries this label, with a shortcut to create a new one.
       empty: No agents with this label
       nameLabel: Name
       namePlaceholder: Agent name...
@@ -943,7 +943,7 @@ labels:
         name: Name
       create: New Automation
       createDialog: Create Automation
-      description: The TAQ automations that carry this label, with a shortcut to create a new one.
+      description: Every TAQ that carries this label, with a shortcut to create a new one.
       empty: No automations with this label
       nameLabel: Name
       namePlaceholder: Automation name...
@@ -957,7 +957,7 @@ labels:
         name: Name
       create: New Namespace
       createDialog: Create Namespace
-      description: The namespaces that carry this label, with a shortcut to create a new one.
+      description: Every namespace that carries this label, with a shortcut to create a new one.
       empty: No namespaces with this label
       nameLabel: Name
       namePlaceholder: Namespace name...
@@ -976,7 +976,7 @@ labels:
       name: Name
       resources: Resources
     createLabel: New Label
-    description: Labels that tie namespaces, agents and TAQs together into projects, with how many resources carry each one.
+    description: Group namespaces, agents and TAQs into one project so related resources are found together; counts show what each carries.
     filterForm:
       query:
         placeholder: Search for labels
@@ -1106,7 +1106,7 @@ queues:
       queue: Queue
       state: State
     delete: Delete
-    description: Messaging queues that carry messages from your workflows to the consumers that process them.
+    description: Pass messages from your workflows to the consumers that process them, so work is handed off now and picked up later.
     export: Export
     filterForm:
       handle:
@@ -1172,7 +1172,7 @@ roles:
       name: Name
       state: State
     delete: Delete
-    description: Roles decide what people can do in Human, whether through direct membership, a contextual rule that applies when it matches, or the system roles built in.
+    description: What people are allowed to do, granted by direct membership, by a contextual rule when it matches, or as a built-in system role.
     filterForm:
       query:
         label: Filter roles list
@@ -1549,7 +1549,7 @@ templates:
       state: State
       type: Type
     delete: Delete
-    description: Reusable HTML, plain-text and PDF templates Human uses to produce documents and messages, including the shared headers and footers inside them.
+    description: Reusable HTML, plain-text and PDF templates for the documents and messages you generate, with their shared headers and footers.
     export: Export
     filterForm:
       handle:
@@ -1651,7 +1651,7 @@ user-groups:
         short: Name
       reportsTo: Reports to
     delete: Delete
-    description: Groups that organise users into a hierarchy and give every member the roles the group carries.
+    description: Organise people into a hierarchy of groups; every member inherits the roles a group carries, parent groups included.
     export: Export
     filterForm:
       query:
@@ -1770,7 +1770,7 @@ users:
       title: Role membership
       unnamed: Unnamed role
     security:
-      description: Multi-factor authentication requirements for signing in.
+      description: Second-factor requirements for signing in.
       title: Multi-factor authentication
     title:
       create: Create user
@@ -1792,7 +1792,7 @@ users:
       name: Name
       userGroup: User group
     delete: Delete
-    description: Everyone who can sign in to Human, from the people on your team to the system accounts that work behind the scenes.
+    description: Everyone who can sign in, from the people on your team to the system accounts that work behind the scenes.
     export: Export
     filterForm:
       query:
