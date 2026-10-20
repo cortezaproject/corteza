@@ -18,7 +18,7 @@ Failures come in the body of a 200: validation as `{error:{message:"2 issue(s) f
 
 ### Stale checks and protected fields
 
-`isStale` (`compose/service/service.go`) refuses a never-updated record whose `updatedAt` is sent as its `createdAt`; send `updatedAt` only when the record has one. Values of fields the caller may not update are silently kept from the stored record — check by reading back.
+`isStale` (`compose/service/service.go`, same copy in system and automation) runs only when the update carries `updatedAt`; a never-updated resource is matched against its `createdAt`, so a client that wants the check sends `updatedAt ?? createdAt`. Values of fields the caller may not update are silently kept from the stored record — check by reading back.
 
 ### Record queries are checked against field read access
 
