@@ -348,7 +348,7 @@ func isStale(new *time.Time, updatedAt *time.Time, createdAt time.Time) bool {
 		return !new.Equal(*updatedAt)
 	}
 
-	return new.Equal(createdAt)
+	return !new.Equal(createdAt)
 }
 
 // trim1st removes 1st param and returns only error
