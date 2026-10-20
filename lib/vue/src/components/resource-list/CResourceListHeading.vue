@@ -1,6 +1,6 @@
 <template>
   <!-- Same shape as a project pane header -->
-  <header class="flex items-center gap-3 p-3 border-b" data-test-id="resource-list-intro">
+  <header class="flex items-start gap-3 p-3 border-b" data-test-id="resource-list-intro">
     <span
       v-if="icon"
       class="w-10 h-10 rounded-lg grid place-items-center shrink-0 text-lg bg-emphasis text-muted-color"
@@ -8,7 +8,7 @@
     >
       <i :class="icon" />
     </span>
-    <div class="flex-1 min-w-0">
+    <div class="flex-1 min-w-0 self-center">
       <h2
         class="text-lg font-semibold leading-tight text-color whitespace-normal break-words"
         data-list-part="title"

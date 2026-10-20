@@ -3772,7 +3772,7 @@
       "t": "2026-10-13"
     },
     "lib/vue/src/components/editor/CEditorSection.vue": {
-      "h": "82ad2eafa6ca",
+      "h": "83e776bbc3f3",
       "doc": "lib/vue/vue.intent.md",
       "t": "2026-10-20"
     },
@@ -3782,7 +3782,7 @@
       "t": "2026-10-13"
     },
     "lib/vue/src/components/editor/CEditorSections.test.ts": {
-      "h": "9b0065890617",
+      "h": "35868622316f",
       "doc": "lib/vue/vue.intent.md",
       "t": "2026-10-20"
     },
@@ -4527,7 +4527,7 @@
       "t": "2026-08-13"
     },
     "lib/vue/src/components/resource-list/CResourceList.state.test.ts": {
-      "h": "36e625e569d4",
+      "h": "41272912ee99",
       "doc": "lib/vue/src/components/resource-list/resource-list.intent.md",
       "t": "2026-10-20"
     },
@@ -4537,7 +4537,7 @@
       "t": "2026-10-19"
     },
     "lib/vue/src/components/resource-list/CResourceListHeading.vue": {
-      "h": "24ac8f77005c",
+      "h": "18dd1be34c0f",
       "doc": "lib/vue/src/components/resource-list/resource-list.intent.md",
       "t": "2026-10-20"
     },

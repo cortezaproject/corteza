@@ -73,8 +73,8 @@ composing a DataTable by hand.
   watcher already refetches.
 - The heading band (`CResourceListHeading`: icon tile, title, description) uses
   the console's header tile, `w-10 h-10 text-lg`, the size the project headers
-  and register cards use, and centers tile and text on each other so a wrapped
-  description never hangs below the tile.
+  and register cards use. The tile stays at the top of the band while a wrapped
+  description runs below it; a title shorter than the tile centers on it.
 - Row navigation is NOT part of the pairing: every list screen binds its own
   `@row-click`, because the target route is per-resource. (The composable also
   returns a `handleRowClick`, but it is hardcoded to `namespace.edit` and no

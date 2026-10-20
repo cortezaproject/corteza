@@ -146,9 +146,12 @@ describe('CResourceList heading', () => {
     expect(intro.find('[data-list-part="description"]').text()).toBe(
       'Every account that can sign in.',
     )
-    // Tile and text center on each other, so a wrapped description does not
-    // hang below the tile.
-    expect(intro.classes()).toContain('items-center')
+    // The tile stays at the top while a wrapped description runs below it; a
+    // title shorter than the tile centers on it.
+    expect(intro.classes()).toContain('items-start')
+    expect(intro.find('[data-list-part="title"]').element.parentElement?.classList).toContain(
+      'self-center',
+    )
   })
 
   it('has no heading without a title', () => {

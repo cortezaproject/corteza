@@ -67,7 +67,10 @@ describe('CEditorSection', () => {
     expect(w.find('[data-section-part="icon"]').classes()).toEqual(
       expect.arrayContaining(['w-10', 'h-10', 'text-lg']),
     )
-    expect(w.find('header').classes()).toContain('items-center')
+    expect(w.find('header').classes()).toContain('items-start')
+    expect(w.find('[data-section-part="title"]').element.parentElement?.classList).toContain(
+      'self-center',
+    )
     expect(w.find('[data-section-part="actions"]').text()).toBe('Add')
     expect(w.find('[data-section-part="body"]').text()).toBe('fields')
   })

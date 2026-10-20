@@ -6,7 +6,7 @@
     class="bg-surface border border-surface rounded-xl scroll-mt-4 min-w-0"
     :data-editor-section="id"
   >
-    <header class="flex items-center gap-3 px-4 py-3 border-b border-surface">
+    <header class="flex items-start gap-3 px-4 py-3 border-b border-surface">
       <span
         v-if="icon"
         class="w-10 h-10 rounded-lg grid place-items-center shrink-0 text-lg transition-colors"
@@ -16,7 +16,7 @@
       >
         <i :class="icon" />
       </span>
-      <div class="flex-1 min-w-0">
+      <div class="flex-1 min-w-0 self-center">
         <h2
           :id="`${domId}-title`"
           class="text-base font-semibold leading-tight whitespace-normal break-words transition-colors"
