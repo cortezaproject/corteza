@@ -268,7 +268,15 @@ func (s *session) procRawMessage(raw []byte) (err error) {
 		return fmt.Errorf("unauthenticated session")
 	}
 
-	// at the moment we do not support any other kinds of message types
+	if pw.Type == payloadTypePresence {
+		p := &payloadPresence{}
+		if err = pw.UnmarshalValue(p); err != nil {
+			return fmt.Errorf("could not unmarshal presence payload: %w", err)
+		}
+		s.server.setPresence(s.id, s.Identity().Identity(), p.Resources)
+		return
+	}
+
 	return fmt.Errorf("unknown message type '%s'", pw.Type)
 }
 

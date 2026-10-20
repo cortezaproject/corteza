@@ -27,6 +27,9 @@ type (
 		// keep lock on session map changes
 		l sync.RWMutex
 
+		// who has which resource open
+		presence *presence
+
 		tokenValidator tokenValidator
 	}
 )
@@ -51,6 +54,7 @@ func Server(logger *zap.Logger, config options.WebsocketOpt, tv tokenValidator) 
 		config:         config,
 		logger:         logger.Named("websocket"),
 		sessions:       make(map[uint64]map[uint64]io.Writer),
+		presence:       newPresence(),
 		tokenValidator: tv,
 	}
 }
@@ -125,13 +129,44 @@ func (ws *server) storeSession(w io.Writer, uid, sid uint64) {
 
 func (ws *server) RemoveSession(s *session) {
 	ws.l.Lock()
-	defer ws.l.Unlock()
 	if i := s.Identity(); i != nil {
 		uid := i.Identity()
 		delete(ws.sessions[uid], s.id)
 
 		if len(ws.sessions[uid]) == 0 {
 			delete(ws.sessions, uid)
+		}
+	}
+	ws.l.Unlock()
+
+	// After the lock: the others are told through the session map.
+	ws.broadcastPresence(ws.presence.clear(s.id))
+}
+
+// setPresence replaces what a session has open and tells every session on a
+// resource whose set of people changed, the declaring one included.
+func (ws *server) setPresence(sid, uid uint64, resources []string) {
+	ws.broadcastPresence(ws.presence.set(sid, uid, resources))
+}
+
+func (ws *server) broadcastPresence(resources []string) {
+	for _, r := range resources {
+		pb, err := MarshalPayload(payloadTypePresence, presenceUsers{Resource: r, Users: ws.presence.users(r)})
+		if err != nil {
+			continue
+		}
+		ws.sendToSessions(ws.presence.sessions(r), pb)
+	}
+}
+
+// sendToSessions writes to the given sessions (session id => user id) only.
+func (ws *server) sendToSessions(targets map[uint64]uint64, pb []byte) {
+	ws.l.RLock()
+	defer ws.l.RUnlock()
+
+	for sid, uid := range targets {
+		if w := ws.sessions[uid][sid]; w != nil {
+			_, _ = w.Write(pb)
 		}
 	}
 }
