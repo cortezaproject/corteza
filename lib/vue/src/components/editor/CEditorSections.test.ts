@@ -63,6 +63,11 @@ describe('CEditorSection', () => {
     expect(w.find('[data-section-part="title"]').text()).toBe('Info')
     expect(w.find('[data-section-part="description"]').text()).toBe('Name and email')
     expect(w.find('[data-section-part="icon"] i').classes()).toEqual(['pi', 'pi-user'])
+    // The tile is the console's header tile: the size the project headers use.
+    expect(w.find('[data-section-part="icon"]').classes()).toEqual(
+      expect.arrayContaining(['w-10', 'h-10', 'text-lg']),
+    )
+    expect(w.find('header').classes()).toContain('items-center')
     expect(w.find('[data-section-part="actions"]').text()).toBe('Add')
     expect(w.find('[data-section-part="body"]').text()).toBe('fields')
   })

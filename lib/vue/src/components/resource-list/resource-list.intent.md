@@ -71,6 +71,10 @@ composing a DataTable by hand.
 - Screens must not call `filterList` from a radio's `@change`: the route write
   it makes lands after the next change and restores the old values; the filter
   watcher already refetches.
+- The heading band (`CResourceListHeading`: icon tile, title, description) uses
+  the console's header tile, `w-10 h-10 text-lg`, the size the project headers
+  and register cards use, and centers tile and text on each other so a wrapped
+  description never hangs below the tile.
 - Row navigation is NOT part of the pairing: every list screen binds its own
   `@row-click`, because the target route is per-resource. (The composable also
   returns a `handleRowClick`, but it is hardcoded to `namespace.edit` and no
