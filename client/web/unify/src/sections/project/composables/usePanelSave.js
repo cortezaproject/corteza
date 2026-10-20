@@ -1,4 +1,5 @@
 import { computed, ref, unref, watch } from 'vue'
+import { isStaleError } from '@planetcrust/human-vue'
 import { useUnsavedGuard } from './useUnsavedGuard'
 
 // Saving for one item open in a project pane, on Save only. `draft` is the
@@ -7,7 +8,11 @@ import { useUnsavedGuard } from './useUnsavedGuard'
 // item. After a write the server's `meta` fields (id, timestamps, …) are
 // copied onto the draft; `onCreated` runs once a new item has its id.
 // `dirty` is a change since it was opened or last saved, and leaving with one
-// asks first. `status` is idle, saving, saved or error.
+// asks first. `status` is idle, saving, saved or error. A write the server
+// refuses as stale (someone saved the item since it was opened) is not an
+// error but a `conflict` for the pane's dialog: `keepEditing` closes it,
+// `overwrite` runs `write(item, { overwrite: true })`, `reload` runs the
+// pane's `reload` (the stored item again) and forgets the change.
 export function usePanelSave({
   draft,
   editable = true,
@@ -16,11 +21,13 @@ export function usePanelSave({
   meta = [],
   onCreated,
   onError = () => {},
+  reload: reloadItem,
 }) {
   const status = ref('idle')
   const savedAt = ref(null)
   const error = ref(null)
   const saved = ref(null)
+  const conflict = ref(null)
 
   const current = () => (unref(editable) && draft.value ? snapshot(draft.value) : null)
 
@@ -55,8 +62,29 @@ export function usePanelSave({
       succeed()
       return result
     } catch (err) {
+      if (isStaleError(err)) {
+        conflict.value = {}
+        status.value = 'idle'
+        return false
+      }
       return fail(err)
     }
+  }
+
+  const keepEditing = () => {
+    conflict.value = null
+  }
+
+  // The same write without the stamp: the open item replaces theirs.
+  const overwrite = async () => {
+    conflict.value = null
+    return !!(await run(item => write(item, { overwrite: true })))
+  }
+
+  // Their version replaces the open item; the pane's own loader does it.
+  const reload = async () => {
+    await reloadItem?.()
+    conflict.value = null
   }
 
   // Writes the item when it changed; resolves false when the write failed.
@@ -88,5 +116,18 @@ export function usePanelSave({
 
   useUnsavedGuard(dirty)
 
-  return { status, savedAt, error, dirty, save, run, reset, retry: save }
+  return {
+    status,
+    savedAt,
+    error,
+    dirty,
+    conflict,
+    save,
+    run,
+    reset,
+    retry: save,
+    keepEditing,
+    overwrite,
+    reload,
+  }
 }

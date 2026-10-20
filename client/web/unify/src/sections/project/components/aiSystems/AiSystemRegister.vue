@@ -144,6 +144,18 @@
   </div>
 
   <div v-else-if="draft" class="flex flex-col" data-test-id="ais-panel">
+    <Teleport to="#topbar-tools" defer>
+      <CPresencePill v-if="draft.id" :people="othersHere" />
+    </Teleport>
+    <CSaveConflictDialog
+      :visible="!!saving.conflict.value"
+      :subject="$t('general.editor.conflict.subject.projectAiSystem')"
+      :conflict="saving.conflict.value"
+      :busy="saveStatus === 'saving'"
+      @keep="saving.keepEditing()"
+      @overwrite="saving.overwrite()"
+      @reload="saving.reload()"
+    />
     <PanelHeader
       :title="draft.name || $t('project.console.aiSystems.untitled')"
       :subtitle="$t('project.console.aiSystems.subtitle')"
@@ -393,7 +405,7 @@
 </template>
 
 <script setup>
-import { components, hue, useConfirmDelete } from '@planetcrust/human-vue'
+import { components, hue, useConfirmDelete, usePresence } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { entriesInSystem, LEVEL_TONE, sensitiveDataFromApi } from '../../config/sensitiveData'
@@ -455,7 +467,7 @@ const props = defineProps({
 const mayEdit = useAreaCapability(() => props.project, 'govern.aiSystems', 'edit')
 const editable = computed(() => props.editable && mayEdit.value)
 
-const { CCard, CCardGrid, CEmptyState, CPill } = components
+const { CCard, CCardGrid, CEmptyState, CPill, CSaveConflictDialog, CPresencePill } = components
 
 // The scenario card's red, as the Risk Registry's own.
 const RED = hue('red')
@@ -628,9 +640,9 @@ const original = computed(() =>
 )
 
 // The fields, then the entries that changed against the stored system.
-const write = async s => {
+const write = async (s, opts) => {
   const before = s.id ? records.byId(s.id)?.entries || [] : []
-  const saved = await records.save(s)
+  const saved = await records.save(s, opts)
   const { add, remove } = entryChanges(before, s.entries)
   const base = { projectID: projectID.value, projectAiSystemID: saved.id }
   for (const resourceRef of add) await $SystemAPI.projectAiSystemEntryAdd({ ...base, resourceRef })
@@ -640,6 +652,20 @@ const write = async s => {
   return saved
 }
 
+// The stored item again: for the conflict dialog's Reload and the shell's
+// live-change strip.
+async function reloadOpen() {
+  await records.load()
+  draft.value = original.value ? clone(original.value) : null
+  saving.reset()
+}
+
+// Who else has the open item open, for the topbar pill.
+const { others: othersHere } = usePresence(
+  () => (draft.value?.id ? [`corteza::system:project-ai-system/${draft.value.id}`] : []),
+  { reload: reloadOpen },
+)
+
 const saving = usePanelSave({
   draft,
   editable,
@@ -648,6 +674,7 @@ const saving = usePanelSave({
   meta: ['id', 'createdAt', 'updatedAt'],
   onCreated: saved => replace(saved.id),
   onError: err => $toast?.toastErrorHandler(t('project.console.panel.saveFailed'))(err),
+  reload: reloadOpen,
 })
 const { status: saveStatus, savedAt, error: saveError, dirty } = saving
 

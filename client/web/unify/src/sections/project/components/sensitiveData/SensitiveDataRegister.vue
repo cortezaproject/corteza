@@ -164,6 +164,18 @@
   </div>
 
   <div v-else-if="draft" class="flex flex-col" data-test-id="sdr-panel">
+    <Teleport to="#topbar-tools" defer>
+      <CPresencePill v-if="draft.id" :people="othersHere" />
+    </Teleport>
+    <CSaveConflictDialog
+      :visible="!!saving.conflict.value"
+      :subject="$t('general.editor.conflict.subject.projectSensitiveData')"
+      :conflict="saving.conflict.value"
+      :busy="saveStatus === 'saving'"
+      @keep="saving.keepEditing()"
+      @overwrite="saving.overwrite()"
+      @reload="saving.reload()"
+    />
     <PanelHeader
       :title="draft.name || $t('project.console.sensitiveData.untitled')"
       :subtitle="recordSubtitle"
@@ -552,7 +564,7 @@
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
 import MarkdownText from '@/components/MarkdownText.vue'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
-import { components, hue, useConfirmDelete } from '@planetcrust/human-vue'
+import { components, hue, useConfirmDelete, usePresence } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAreaCapability } from '../../composables/useAreaCapability'
@@ -612,7 +624,8 @@ const mayEditContext = useAreaCapability(() => props.project, 'context.sensitive
 const mayEditGovern = useAreaCapability(() => props.project, 'govern.sensitiveData', 'edit')
 const editable = computed(() => props.editable && (mayEditContext.value || mayEditGovern.value))
 
-const { CUserAvatar, CCard, CCardGrid, CEmptyState, CPill } = components
+const { CUserAvatar, CCard, CCardGrid, CEmptyState, CPill, CSaveConflictDialog, CPresencePill } =
+  components
 const { t, te, locale } = useI18n()
 const $toast = inject('$toast', null)
 const { confirmDelete } = useConfirmDelete()
@@ -746,6 +759,20 @@ const snapshot = e => {
   return JSON.stringify(fields)
 }
 
+// The stored item again: for the conflict dialog's Reload and the shell's
+// live-change strip.
+async function reloadOpen() {
+  await records.load()
+  draft.value = original.value ? clone(original.value) : null
+  saving.reset()
+}
+
+// Who else has the open item open, for the topbar pill.
+const { others: othersHere } = usePresence(
+  () => (draft.value?.id ? [`corteza::system:project-sensitive-data/${draft.value.id}`] : []),
+  { reload: reloadOpen },
+)
+
 const saving = usePanelSave({
   draft,
   editable: editable,
@@ -754,6 +781,7 @@ const saving = usePanelSave({
   meta: ['id', 'createdAt', 'updatedAt', 'updatedBy'],
   onCreated: saved => replace(saved.id),
   onError: err => $toast?.toastErrorHandler(t('project.console.panel.saveFailed'))(err),
+  reload: reloadOpen,
 })
 const { status: saveStatus, savedAt, error: saveError, dirty } = saving
 

@@ -245,6 +245,18 @@
   </div>
 
   <div v-else-if="draft" class="flex flex-col" data-test-id="risk-panel">
+    <Teleport to="#topbar-tools" defer>
+      <CPresencePill v-if="draft.id" :people="othersHere" />
+    </Teleport>
+    <CSaveConflictDialog
+      :visible="!!saving.conflict.value"
+      :subject="$t('general.editor.conflict.subject.projectFriaScenario')"
+      :conflict="saving.conflict.value"
+      :busy="saveStatus === 'saving'"
+      @keep="saving.keepEditing()"
+      @overwrite="saving.overwrite()"
+      @reload="saving.reload()"
+    />
     <PanelHeader
       :title="draft.title || $t('project.console.risk.untitled')"
       :subtitle="`${$t(`project.console.risk.kinds.${draft.kind}`)} · ${framework.name}`"
@@ -478,7 +490,7 @@
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
 import MarkdownText from '@/components/MarkdownText.vue'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
-import { components, hue, useConfirmDelete } from '@planetcrust/human-vue'
+import { components, hue, useConfirmDelete, usePresence } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { relativeTime } from '../../utils/time'
@@ -540,7 +552,7 @@ const mayEditContext = useAreaCapability(() => props.project, 'context.riskScena
 const mayEditGovern = useAreaCapability(() => props.project, 'govern.riskScenarios', 'edit')
 const editable = computed(() => props.editable && (mayEditContext.value || mayEditGovern.value))
 
-const { CCard, CCardGrid, CEmptyState } = components
+const { CCard, CCardGrid, CEmptyState, CSaveConflictDialog, CPresencePill } = components
 const { t, locale } = useI18n()
 const route = useRoute()
 const router = useRouter()
@@ -811,17 +823,32 @@ const snapshot = s => {
   return JSON.stringify(fields)
 }
 
+// The stored item again: for the conflict dialog's Reload and the shell's
+// live-change strip.
+async function reloadOpen() {
+  await scenarios.load()
+  draft.value = original.value ? clone(original.value) : null
+  saving.reset()
+}
+
+// Who else has the open item open, for the topbar pill.
+const { others: othersHere } = usePresence(
+  () => (draft.value?.id ? [`corteza::system:project-fria-scenario/${draft.value.id}`] : []),
+  { reload: reloadOpen },
+)
+
 const saving = usePanelSave({
   draft,
   editable: editable,
   snapshot,
   write: scenarios.save,
-  meta: ['id', 'updatedAt'],
+  meta: ['id', 'createdAt', 'updatedAt'],
   onCreated: saved => {
     const { kind: _k, ...query } = route.query
     router.replace({ query: { ...query, panel: saved.id } })
   },
   onError: err => $toast?.toastErrorHandler(t('project.console.panel.saveFailed'))(err),
+  reload: reloadOpen,
 })
 const { status: saveStatus, savedAt, error: saveError, dirty } = saving
 

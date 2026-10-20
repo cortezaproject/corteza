@@ -121,6 +121,11 @@
       "doc": "client/web/unify/e2e/e2e.intent.md",
       "t": "2026-10-19"
     },
+    "client/web/unify/e2e/sections/collab/project-registers.spec.ts": {
+      "h": "7273be74e658",
+      "doc": "client/web/unify/e2e/e2e.intent.md",
+      "t": "2026-10-20"
+    },
     "client/web/unify/e2e/sections/collab/record-edits.spec.ts": {
       "h": "65bc702b5e8d",
       "doc": "client/web/unify/e2e/e2e.intent.md",

@@ -143,6 +143,18 @@
   </div>
 
   <div v-else-if="draft" class="flex flex-col" data-test-id="dpia-panel">
+    <Teleport to="#topbar-tools" defer>
+      <CPresencePill v-if="draft.id" :people="othersHere" />
+    </Teleport>
+    <CSaveConflictDialog
+      :visible="!!saving.conflict.value"
+      :subject="$t('general.editor.conflict.subject.projectDpia')"
+      :conflict="saving.conflict.value"
+      :busy="saveStatus === 'saving'"
+      @keep="saving.keepEditing()"
+      @overwrite="saving.overwrite()"
+      @reload="saving.reload()"
+    />
     <PanelHeader
       :title="draft.name || $t('project.console.dpia.untitled')"
       :subtitle="$t('project.console.dpia.subtitle')"
@@ -270,7 +282,7 @@
 </template>
 
 <script setup>
-import { components, hue, useConfirmDelete } from '@planetcrust/human-vue'
+import { components, hue, useConfirmDelete, usePresence } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { componentCount, pickableNodes } from '../../config/aiSystems'
@@ -319,7 +331,7 @@ const props = defineProps({
 const mayEdit = useAreaCapability(() => props.project, 'govern.dpia', 'edit')
 const editable = computed(() => props.editable && mayEdit.value)
 
-const { CCard, CCardGrid, CEmptyState, CPill } = components
+const { CCard, CCardGrid, CEmptyState, CPill, CSaveConflictDialog, CPresencePill } = components
 
 const VIOLET = hue('violet')
 const T = 'project.console.dpia'
@@ -400,14 +412,29 @@ const original = computed(() =>
   openId.value && openId.value !== 'new' ? records.byId(openId.value) : null,
 )
 
+// The stored item again: for the conflict dialog's Reload and the shell's
+// live-change strip.
+async function reloadOpen() {
+  await records.load()
+  draft.value = original.value ? clone(original.value) : null
+  saving.reset()
+}
+
+// Who else has the open item open, for the topbar pill.
+const { others: othersHere } = usePresence(
+  () => (draft.value?.id ? [`corteza::system:project-dpia/${draft.value.id}`] : []),
+  { reload: reloadOpen },
+)
+
 const saving = usePanelSave({
   draft,
   editable,
   snapshot: dpiaSnapshot,
-  write: d => records.save(d),
+  write: (d, opts) => records.save(d, opts),
   meta: ['id', 'result', 'createdAt', 'updatedAt'],
   onCreated: saved => replace(saved.id),
   onError: err => $toast?.toastErrorHandler(t('project.console.panel.saveFailed'))(err),
+  reload: reloadOpen,
 })
 const { status: saveStatus, savedAt, error: saveError, dirty } = saving
 

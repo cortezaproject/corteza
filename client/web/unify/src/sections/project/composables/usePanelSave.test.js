@@ -87,6 +87,77 @@ describe('usePanelSave', () => {
     expect(api().draft.value.title).toBe('B')
   })
 
+  it('turns a stale refusal into a conflict the pane can resolve', async () => {
+    const stale = () => Object.assign(new Error('changed by someone else'), { type: 'staleData' })
+    const write = vi
+      .fn()
+      .mockRejectedValueOnce(stale())
+      .mockImplementation(async d => ({ ...d }))
+    let reloaded = 0
+    let api
+    const Pane = defineComponent({
+      setup() {
+        const draft = ref({ id: '1', title: 'A' })
+        api = {
+          draft,
+          ...usePanelSave({
+            draft,
+            snapshot: d => d.title || null,
+            write,
+            reload: async () => {
+              reloaded += 1
+              draft.value = { id: '1', title: 'Theirs' }
+              api.reset()
+            },
+          }),
+        }
+        api.reset()
+        return () => h('div')
+      },
+    })
+    mount(Pane)
+
+    api.draft.value.title = 'B'
+    expect(await api.save()).toBe(false)
+    expect(api.conflict.value).toEqual({})
+    expect(api.status.value).toBe('idle')
+    expect(api.dirty.value).toBe(true)
+
+    // Keep editing only closes the dialog.
+    api.keepEditing()
+    expect(api.conflict.value).toBeNull()
+
+    // Overwrite: the same write, asked to drop the stamp.
+    api.draft.value.title = 'C'
+    expect(await api.save()).toBe(true)
+    write.mockRejectedValueOnce(stale())
+    api.draft.value.title = 'D'
+    expect(await api.save()).toBe(false)
+    expect(await api.overwrite()).toBe(true)
+    expect(write).toHaveBeenLastCalledWith(expect.objectContaining({ title: 'D' }), {
+      overwrite: true,
+    })
+    expect(api.conflict.value).toBeNull()
+    expect(api.dirty.value).toBe(false)
+
+    // Reload: the pane's loader, then the conflict is gone.
+    write.mockRejectedValueOnce(stale())
+    api.draft.value.title = 'E'
+    expect(await api.save()).toBe(false)
+    await api.reload()
+    expect(reloaded).toBe(1)
+    expect(api.conflict.value).toBeNull()
+    expect(api.draft.value.title).toBe('Theirs')
+    expect(api.dirty.value).toBe(false)
+
+    // Any other failure is still an error.
+    write.mockRejectedValueOnce(new Error('no'))
+    api.draft.value.title = 'F'
+    expect(await api.save()).toBe(false)
+    expect(api.status.value).toBe('error')
+    expect(api.conflict.value).toBeNull()
+  })
+
   it('leaves without asking when nothing changed', async () => {
     const { router } = await setup(vi.fn())
     await router.push('/q')

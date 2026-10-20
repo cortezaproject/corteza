@@ -44,6 +44,12 @@ editor:
       taq: TAQ
       agent: agent
       record: record
+      projectPolicy: policy
+      projectSensitiveData: sensitive data entry
+      projectDpia: DPIA
+      projectFriaScenario: risk scenario
+      projectAiSystem: AI system
+      projectKnowledgeRegister: knowledge register entry
 enable: Enable
 enabled: Enabled
 error: Error
