@@ -1385,10 +1385,12 @@ async function finishPageSave(updated) {
 }
 
 // Who else has this page open, for the topbar pill.
-const { others: othersHere } = usePresence(() =>
-  isEdit.value && page.value?.pageID
-    ? [`corteza::compose:page/${page.value.namespaceID}/${page.value.pageID}`]
-    : [],
+const { others: othersHere } = usePresence(
+  () =>
+    isEdit.value && page.value?.pageID
+      ? [`corteza::compose:page/${page.value.namespaceID}/${page.value.pageID}`]
+      : [],
+  { reload: loadPage },
 )
 
 // The payload handleSubmit built, kept for the conflict's overwrite.

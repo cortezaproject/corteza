@@ -561,10 +561,12 @@ const $AutomationAPI = inject('$AutomationAPI')
 const editor = useFlowEditor()
 
 // Who else has this TAQ open, for the topbar pill.
-const { others: othersHere } = usePresence(() =>
-  editor.automationId.value && editor.automationId.value !== '0'
-    ? [`corteza::automation:ng-automation/${editor.automationId.value}`]
-    : [],
+const { others: othersHere } = usePresence(
+  () =>
+    editor.automationId.value && editor.automationId.value !== '0'
+      ? [`corteza::automation:ng-automation/${editor.automationId.value}`]
+      : [],
+  { reload: () => editor.load(editor.automationId.value) },
 )
 
 // What the Assistant sees of this TAQ while it is open.

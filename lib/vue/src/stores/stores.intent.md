@@ -35,7 +35,7 @@ re-create their own copies; per-store contracts live in the sidecar docs.
 - useModuleStore.js — compose modules, multi-namespace cache with one "active" namespace; modules carry their namespace when the namespace store holds it.
 - useNamespaceStore.js — compose namespaces, preloaded by shell.
 - useNotificationsStore.ts — notification list, unread counts, realtime message handling.
-- usePresenceStore.ts — who has what open: screens `register` the RBAC resource paths they edit (`usePresence`), the union is declared to the server over the websocket whenever it changes and again on every `connect`, and `handleRealtime` keeps the user IDs the server reports per open resource. Nothing is stored; a resource nothing here has open is dropped.
+- usePresenceStore.ts — who has what open: screens `register` the RBAC resource paths they edit (`usePresence`), the union is declared to the server over the websocket whenever it changes and again on every `connect`, and `handleRealtime` keeps the user IDs the server reports per open resource (`presence`) and the latest write by somebody else per open resource (`resource.changed`, surfaced as `latestChange`); a screen registers its loader with its resources so `reload(resource)` can take the stored version, `dismiss` drops a change, and a screen registering again or leaving clears its changes. Nothing is stored; a resource nothing here has open is dropped.
 - usePageLayoutStore.js — compose page layouts per namespace.
 - usePageStore.js — compose pages per namespace, tree/reorder/reparent ops.
 - useRecordStore.js — compose records + label cache for viewers (see sidecar: findByID vs resolveRecordLabels).

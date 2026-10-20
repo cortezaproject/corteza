@@ -809,10 +809,12 @@ function applySavedAuthClient(raw) {
 }
 
 // Who else has this auth client open, for the topbar pill.
-const { others: othersHere } = usePresence(() =>
-  isEdit.value && authClient.value?.authClientID
-    ? [`corteza::system:auth-client/${authClient.value.authClientID}`]
-    : [],
+const { others: othersHere } = usePresence(
+  () =>
+    isEdit.value && authClient.value?.authClientID
+      ? [`corteza::system:auth-client/${authClient.value.authClientID}`]
+      : [],
+  { reload: loadAuthClient },
 )
 
 // The payload handleSubmit built, kept for the conflict's overwrite.

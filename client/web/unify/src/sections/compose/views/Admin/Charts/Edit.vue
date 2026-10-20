@@ -846,8 +846,12 @@ async function handleSubmit({ valid }) {
 }
 
 // Who else has this chart open, for the topbar pill.
-const { others: othersHere } = usePresence(() =>
-  isEdit.value ? [`corteza::compose:chart/${chart.value.namespaceID}/${chart.value.chartID}`] : [],
+const { others: othersHere } = usePresence(
+  () =>
+    isEdit.value
+      ? [`corteza::compose:chart/${chart.value.namespaceID}/${chart.value.chartID}`]
+      : [],
+  { reload: fetchChart },
 )
 
 // The chart handleSubmit sent, kept for the conflict's overwrite.

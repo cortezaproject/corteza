@@ -1518,11 +1518,19 @@ async function handleSave() {
   }
 }
 
+// Staged orphan deletes are part of the draft a reload discards.
+async function reloadPage() {
+  stagedBlockDeletes.value = new Set()
+  await loadPage()
+}
+
 // Who else has this page open, for the topbar pill.
-const { others: othersHere } = usePresence(() =>
-  page.value?.pageID
-    ? [`corteza::compose:page/${page.value.namespaceID}/${page.value.pageID}`]
-    : [],
+const { others: othersHere } = usePresence(
+  () =>
+    page.value?.pageID
+      ? [`corteza::compose:page/${page.value.namespaceID}/${page.value.pageID}`]
+      : [],
+  { reload: reloadPage },
 )
 
 // The page payload handleSave built and the block sets it was built from,
@@ -1536,11 +1544,7 @@ let pendingBlocks = null
 const conflict = useSaveConflict({
   stamp: () => page.value?.updatedAt ?? page.value?.createdAt,
   save: updatedAt => pageStore.update({ ...pendingPayload, updatedAt }),
-  // Staged orphan deletes are part of the draft the reload discards.
-  reload: async () => {
-    stagedBlockDeletes.value = new Set()
-    await loadPage()
-  },
+  reload: reloadPage,
   inspect: async () => {
     const p = await pageStore.findByID({
       namespaceID: props.namespace?.namespaceID,

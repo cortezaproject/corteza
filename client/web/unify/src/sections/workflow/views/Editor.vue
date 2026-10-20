@@ -285,10 +285,12 @@ async function applySaved(wf) {
 }
 
 // Who else has this workflow open, for the topbar pill.
-const { others: othersHere } = usePresence(() =>
-  workflow.value?.workflowID && workflow.value.workflowID !== '0'
-    ? [`corteza::automation:workflow/${workflow.value.workflowID}`]
-    : [],
+const { others: othersHere } = usePresence(
+  () =>
+    workflow.value?.workflowID && workflow.value.workflowID !== '0'
+      ? [`corteza::automation:workflow/${workflow.value.workflowID}`]
+      : [],
+  { reload: load },
 )
 
 // The workflow saveWorkflow was sending, kept for the conflict's overwrite.

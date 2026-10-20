@@ -66,4 +66,46 @@ describe('usePresenceStore', () => {
     store.unregister('a')
     expect(store.usersOn('m/1')).toEqual([])
   })
+
+  it('keeps the latest write by somebody else per open resource, and lets a screen take it or dismiss it', async () => {
+    const store = usePresenceStore()
+    store.connect(() => true)
+    const reloadA = vi.fn().mockResolvedValue(undefined)
+    const reloadB = vi.fn().mockResolvedValue(undefined)
+    store.register('a', ['m/1'], reloadA)
+    store.register('b', ['m/1', 'p/2'], reloadB)
+
+    const change = (resource: string, at: string, actorID = '200') =>
+      store.handleRealtime({
+        '@type': 'resource.changed',
+        '@value': { resource, action: 'update', actorID, at },
+      })
+
+    // A change to something nobody here has open is dropped.
+    expect(change('x/9', '2026-10-20T10:00:00Z')).toBe(true)
+    expect(store.latestChange).toBeNull()
+
+    change('m/1', '2026-10-20T10:00:00Z')
+    change('p/2', '2026-10-20T10:05:00Z', '300')
+    expect(store.latestChange).toMatchObject({ resource: 'p/2', actorID: '300' })
+
+    store.dismiss('p/2')
+    expect(store.latestChange).toMatchObject({ resource: 'm/1', actorID: '200' })
+
+    // Reload runs every screen with the resource open, then forgets the change.
+    await store.reload('m/1')
+    expect(reloadA).toHaveBeenCalledTimes(1)
+    expect(reloadB).toHaveBeenCalledTimes(1)
+    expect(store.latestChange).toBeNull()
+
+    // A screen that registers again has loaded afresh: its changes are gone.
+    change('m/1', '2026-10-20T10:10:00Z')
+    store.register('a', ['m/1'], reloadA)
+    expect(store.latestChange).toBeNull()
+
+    // Leaving the last screen on a resource drops its change too.
+    change('p/2', '2026-10-20T10:20:00Z')
+    store.unregister('b')
+    expect(store.latestChange).toBeNull()
+  })
 })

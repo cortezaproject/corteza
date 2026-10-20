@@ -1231,10 +1231,12 @@ async function handleSubmit({ valid }) {
 let pendingPayload = null
 
 // Who else has this agent open, for the topbar pill.
-const { others: othersHere } = usePresence(() =>
-  agent.value?.agentID && agent.value.agentID !== '0'
-    ? [`corteza::system:agent/${agent.value.agentID}`]
-    : [],
+const { others: othersHere } = usePresence(
+  () =>
+    agent.value?.agentID && agent.value.agentID !== '0'
+      ? [`corteza::system:agent/${agent.value.agentID}`]
+      : [],
+  { reload: loadAgent },
 )
 
 // A save carries the stamp the agent was loaded with; another person's save in

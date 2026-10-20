@@ -405,10 +405,12 @@ async function handleSubmit({ valid }) {
 }
 
 // Who else has this namespace open, for the topbar pill.
-const { others: othersHere } = usePresence(() =>
-  isEdit.value && namespace.value?.namespaceID
-    ? [`corteza::compose:namespace/${namespace.value.namespaceID}`]
-    : [],
+const { others: othersHere } = usePresence(
+  () =>
+    isEdit.value && namespace.value?.namespaceID
+      ? [`corteza::compose:namespace/${namespace.value.namespaceID}`]
+      : [],
+  { reload: loadNamespace },
 )
 
 // The payload handleSubmit built, kept for the conflict's overwrite.

@@ -467,8 +467,9 @@ async function applySavedRole(raw) {
 }
 
 // Who else has this role open, for the topbar pill.
-const { others: othersHere } = usePresence(() =>
-  isEdit.value && role.value?.roleID ? [`corteza::system:role/${role.value.roleID}`] : [],
+const { others: othersHere } = usePresence(
+  () => (isEdit.value && role.value?.roleID ? [`corteza::system:role/${role.value.roleID}`] : []),
+  { reload: loadRole },
 )
 
 // The payload handleSubmit built, kept for the conflict's overwrite.

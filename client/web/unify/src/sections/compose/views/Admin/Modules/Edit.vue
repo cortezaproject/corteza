@@ -922,10 +922,12 @@ async function handleSubmit({ valid }) {
 }
 
 // Who else has this module open, for the topbar pill.
-const { others: othersHere } = usePresence(() =>
-  isEdit.value && module.value?.moduleID
-    ? [`corteza::compose:module/${module.value.namespaceID}/${module.value.moduleID}`]
-    : [],
+const { others: othersHere } = usePresence(
+  () =>
+    isEdit.value && module.value?.moduleID
+      ? [`corteza::compose:module/${module.value.namespaceID}/${module.value.moduleID}`]
+      : [],
+  { reload: loadModule },
 )
 
 // The payload handleSubmit built, kept for the conflict's overwrite.

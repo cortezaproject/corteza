@@ -35,7 +35,9 @@ separate TAQ builder, which this view deep-links to.
 While the screen is open it declares its resource's RBAC path through
 `usePresence`, and `CPresencePill` in the topbar tools shows who else has the
 same resource open; nothing shows while the user is alone, and a second tab of
-the same person does not count.
+the same person does not count. The same call hands the shell the screen's
+loader, so when somebody else saves the resource the strip beneath the topbar
+can reload it on request.
 
 ## Save conflicts
 

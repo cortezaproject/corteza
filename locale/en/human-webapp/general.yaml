@@ -337,6 +337,16 @@ offset: Offset
 offset-expression: Offset (expression)
 only: Only
 permissions: Permissions
+liveChange:
+  saved: "{who} saved changes to this {subject} just now."
+  deleted: "{who} deleted this {subject} just now."
+  restored: "{who} restored this {subject} just now."
+  agent: "An agent run by {who} saved changes to this {subject} just now."
+  someone: Someone else
+  resource: resource
+  body: You are looking at the version from before. Your own edits are not saved yet.
+  keep: Keep editing
+  reload: Reload
 placeholder:
   handle: handle (a - z, 0 - 9, underscore, dash)
   sample: Sample

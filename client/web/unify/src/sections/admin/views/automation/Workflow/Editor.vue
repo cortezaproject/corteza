@@ -273,10 +273,12 @@ function applySavedWorkflow(raw) {
 }
 
 // Who else has this workflow open, for the topbar pill.
-const { others: othersHere } = usePresence(() =>
-  isEdit.value && workflow.value?.workflowID
-    ? [`corteza::automation:workflow/${workflow.value.workflowID}`]
-    : [],
+const { others: othersHere } = usePresence(
+  () =>
+    isEdit.value && workflow.value?.workflowID
+      ? [`corteza::automation:workflow/${workflow.value.workflowID}`]
+      : [],
+  { reload: loadWorkflow },
 )
 
 // The payload handleSubmit built, kept for the conflict's overwrite.

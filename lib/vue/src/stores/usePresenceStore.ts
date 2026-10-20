@@ -3,6 +3,15 @@ import { computed, reactive, ref } from 'vue'
 
 export type PresenceSender = (type: string, value: unknown) => boolean
 
+/** A write to an open resource by somebody else, as the server reports it. */
+export interface LiveChange {
+  resource: string
+  action: string
+  actorID: string
+  agentID?: string
+  at: string
+}
+
 /**
  * Who has what open, as the server tells it: the shell hands every
  * `presence` websocket message here, and the screens on this tab register
@@ -16,6 +25,12 @@ export const usePresenceStore = defineStore('presence', () => {
 
   // component key => the resources that component has open
   const open = reactive(new Map<string, string[]>())
+
+  // component key => how that screen reloads what it shows
+  const reloaders = new Map<string, () => unknown>()
+
+  // resource => the latest write by somebody else, until reloaded or dismissed
+  const changes = reactive(new Map<string, LiveChange>())
 
   const declared = ref<string[]>([])
   let send: PresenceSender | null = null
@@ -48,35 +63,93 @@ export const usePresenceStore = defineStore('presence', () => {
     declare()
   }
 
-  function register(key: string, list: string[]): void {
+  function register(key: string, list: string[], reload?: () => unknown): void {
     open.set(key, [...list])
+    if (reload) reloaders.set(key, reload)
     for (const r of list) if (!byResource.has(r)) byResource.set(r, [])
+    // A screen that (re)loads starts from the stored version: nothing to tell it.
+    for (const r of list) changes.delete(r)
     declare()
   }
 
   function unregister(key: string): void {
     const list = open.get(key) ?? []
     open.delete(key)
-    for (const r of list) if (!resources.value.includes(r)) byResource.delete(r)
+    reloaders.delete(key)
+    for (const r of list) {
+      if (!resources.value.includes(r)) {
+        byResource.delete(r)
+        changes.delete(r)
+      }
+    }
     declare()
+  }
+
+  // The most recent write by somebody else to anything open here, for the
+  // shell's strip; null when there is nothing to tell.
+  const latestChange = computed<LiveChange | null>(() => {
+    let out: LiveChange | null = null
+    for (const c of changes.values()) if (!out || c.at > out.at) out = c
+    return out
+  })
+
+  function dismiss(resource: string): void {
+    changes.delete(resource)
+  }
+
+  // Reloads every screen that has the resource open and forgets the change.
+  async function reload(resource: string): Promise<void> {
+    const jobs: unknown[] = []
+    for (const [key, list] of open) {
+      if (list.includes(resource)) jobs.push(reloaders.get(key)?.())
+    }
+    await Promise.all(jobs)
+    changes.delete(resource)
   }
 
   function usersOn(resource: string): string[] {
     return byResource.get(resource) ?? []
   }
 
-  // Applies a realtime message when it is a presence one; true when handled.
+  // Applies a realtime message when it is a presence or a change one; true
+  // when handled. Only resources a screen here has open are kept; a late
+  // message about a resource already left is noise.
   function handleRealtime(msg: { '@type'?: string; '@value'?: any }): boolean {
-    if (msg['@type'] !== 'presence') return false
     const v = msg['@value'] ?? {}
-    if (typeof v.resource !== 'string') return true
-    // Only resources a screen here has open are kept; a late message about a
-    // resource already left is noise.
-    if (resources.value.includes(v.resource)) {
-      byResource.set(v.resource, Array.isArray(v.users) ? v.users.map(String) : [])
+    switch (msg['@type']) {
+      case 'presence':
+        if (typeof v.resource === 'string' && resources.value.includes(v.resource)) {
+          byResource.set(v.resource, Array.isArray(v.users) ? v.users.map(String) : [])
+        }
+        return true
+      case 'resource.changed':
+        if (typeof v.resource === 'string' && resources.value.includes(v.resource)) {
+          changes.set(v.resource, {
+            resource: v.resource,
+            action: String(v.action ?? 'update'),
+            actorID: String(v.actorID ?? ''),
+            agentID: v.agentID ? String(v.agentID) : undefined,
+            at: String(v.at ?? new Date().toISOString()),
+          })
+        }
+        return true
+      default:
+        return false
     }
-    return true
   }
 
-  return { byResource, resources, declared, connect, register, unregister, usersOn, handleRealtime }
+  return {
+    byResource,
+    resources,
+    declared,
+    changes,
+    latestChange,
+    connect,
+    register,
+    unregister,
+    usersOn,
+    dismiss,
+    reload,
+    handleRealtime,
+  }
 })

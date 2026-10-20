@@ -11,9 +11,17 @@ let seq = 0
  * and `others` is the people the server reports on them, the signed-in user
  * left out, resolved to names and pictures for an avatar stack.
  *
- *   const { others } = usePresence(() => [`corteza::compose:module/${nsID}/${moduleID}`])
+ *   const { others } = usePresence(() => [`corteza::compose:module/${nsID}/${moduleID}`], {
+ *     reload: loadModule,
+ *   })
+ *
+ * `reload` is how the screen takes the stored version when someone else saved
+ * it meanwhile; the shell's live-change strip calls it.
  */
-export function usePresence(resources: MaybeRefOrGetter<string[]>) {
+export function usePresence(
+  resources: MaybeRefOrGetter<string[]>,
+  options: { reload?: () => unknown } = {},
+) {
   const store = usePresenceStore()
   const { resolveUsers, findCached } = useUserResolver()
   const $Auth = inject<any>('$Auth', null)
@@ -22,7 +30,7 @@ export function usePresence(resources: MaybeRefOrGetter<string[]>) {
 
   const list = computed(() => toValue(resources).filter(r => typeof r === 'string' && r !== ''))
 
-  watch(list, l => store.register(key, l), { immediate: true })
+  watch(list, l => store.register(key, l, options.reload), { immediate: true })
   onBeforeUnmount(() => store.unregister(key))
 
   const me = computed(() => String($Auth?.user?.userID ?? ''))

@@ -58,6 +58,8 @@
             />
           </template>
         </CTopbar>
+        <!-- Somebody else just wrote a resource a screen here has open. -->
+        <CLiveChangeStrip />
       </header>
 
       <main class="flex-1 overflow-hidden">
@@ -161,6 +163,7 @@ const {
   CAppListSidebar,
   CPrompts,
   CNotificationSidebar,
+  CLiveChangeStrip,
   CPermissionsDialog,
   CAgentSidebar,
   CTopbarSearch,

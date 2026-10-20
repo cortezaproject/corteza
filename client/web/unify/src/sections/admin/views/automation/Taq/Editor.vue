@@ -317,10 +317,12 @@ function applySavedTaq(raw) {
 }
 
 // Who else has this TAQ open, for the topbar pill.
-const { others: othersHere } = usePresence(() =>
-  isEdit.value && taq.value?.automationID
-    ? [`corteza::automation:ng-automation/${taq.value.automationID}`]
-    : [],
+const { others: othersHere } = usePresence(
+  () =>
+    isEdit.value && taq.value?.automationID
+      ? [`corteza::automation:ng-automation/${taq.value.automationID}`]
+      : [],
+  { reload: loadTaq },
 )
 
 // The payload handleSubmit built, kept for the conflict's overwrite.

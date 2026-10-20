@@ -492,10 +492,12 @@ async function afterApplicationSaved() {
 }
 
 // Who else has this application open, for the topbar pill.
-const { others: othersHere } = usePresence(() =>
-  isEdit.value && application.value?.applicationID
-    ? [`corteza::system:application/${application.value.applicationID}`]
-    : [],
+const { others: othersHere } = usePresence(
+  () =>
+    isEdit.value && application.value?.applicationID
+      ? [`corteza::system:application/${application.value.applicationID}`]
+      : [],
+  { reload: loadApplication },
 )
 
 // The payload handleSubmit built, kept for the conflict's overwrite.
