@@ -338,7 +338,7 @@ offset-expression: Offset (expression)
 only: Only
 permissions: Permissions
 presence:
-  othersHere: 1 other here | {count} others here
+  here: here
 placeholder:
   handle: handle (a - z, 0 - 9, underscore, dash)
   sample: Sample

@@ -1,6 +1,6 @@
 <template>
   <span
-    v-tooltip.bottom="tooltip ?? name"
+    v-tooltip.bottom="{ value: tooltip ?? name, showDelay: 500 }"
     :aria-label="name"
     role="img"
     class="relative rounded-full grid place-items-center shrink-0 overflow-hidden border-2 border-surface bg-emphasis font-semibold text-color"

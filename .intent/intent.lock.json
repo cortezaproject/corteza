@@ -152,7 +152,7 @@
       "t": "2026-10-20"
     },
     "client/web/unify/e2e/sections/compose/presence.spec.ts": {
-      "h": "738f9abfc089",
+      "h": "ef7f0879ae61",
       "doc": "client/web/unify/e2e/e2e.intent.md",
       "t": "2026-10-20"
     },
@@ -3657,7 +3657,7 @@
       "t": "2026-07-23"
     },
     "lib/vue/src/components/avatar/CAvatar.vue": {
-      "h": "524b25047578",
+      "h": "eb1a14e4cb03",
       "doc": "lib/vue/src/components/avatar/avatar.intent.md",
       "t": "2026-10-20"
     },
@@ -4367,7 +4367,7 @@
       "t": "2026-07-23"
     },
     "lib/vue/src/components/navigation/CPresencePill.vue": {
-      "h": "358e702aafbb",
+      "h": "ab65022444dd",
       "doc": "lib/vue/src/components/navigation/navigation.intent.md",
       "t": "2026-10-20"
     },

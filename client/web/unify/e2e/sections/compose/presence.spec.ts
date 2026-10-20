@@ -66,9 +66,11 @@ test.describe.serial('module editor presence', () => {
     await expect(boPage.locator('#name')).toHaveValue('Thing')
 
     await expect(byTestId(page, 'presence-pill')).toBeVisible({ timeout: 10000 })
-    await expect(byTestId(page, 'presence-count')).toHaveText('1 other here')
-    await expect(byTestId(page, 'presence-pill')).toHaveAttribute('title', BO.name)
-    await expect(byTestId(boPage, 'presence-count')).toHaveText('1 other here')
+    await expect(byTestId(page, 'presence-count')).toHaveText('here')
+    await expect(
+      byTestId(page, 'presence-pill').locator('[data-avatar-part="person"]'),
+    ).toHaveAttribute('aria-label', BO.name)
+    await expect(byTestId(boPage, 'presence-count')).toHaveText('here')
 
     // Bo leaves: the socket closes with the context and the pill goes.
     await boContext.close()

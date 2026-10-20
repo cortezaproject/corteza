@@ -29,7 +29,8 @@ pills, comments, the topbar — draws it from here, never its own initials.
 - `CAvatar` — one person: `name` (for initials and screen readers), `src`
   (picture; initials when empty or failing to load), `color`/`bgColor`,
   `size` `sm` (in a stack, pill or option) or `lg` (beside a name in a list
-  row), `tooltip` (the name unless given) and `lift` (rises among neighbours).
+  row), `tooltip` (the name unless given, shown after the 500 ms hover delay the
+  console's hover-only labels share) and `lift` (rises among neighbours).
 - `CAvatarStack` — `people` (`AvatarPerson`: id, name, tooltip, src, colours)
   as the first `max` avatars with initials no neighbour shares, then a count.
 - `CUserAvatar` — a system user: given a `user`, or looked up by `userID` in
