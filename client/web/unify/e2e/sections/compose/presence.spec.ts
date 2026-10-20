@@ -71,6 +71,12 @@ test.describe.serial('module editor presence', () => {
     ).toHaveAttribute('aria-label', BO.name)
     await expect(byTestId(boPage, 'presence-pill')).toBeVisible()
 
+    // Hovering an avatar says the person is here, after the tooltip delay.
+    await byTestId(page, 'presence-pill').locator('[data-avatar-part="person"]').hover()
+    await expect(page.locator('.p-tooltip')).toHaveText(`${BO.name} is also here`, {
+      timeout: 5000,
+    })
+
     // Bo leaves: the socket closes with the context and the pill goes.
     await boContext.close()
     await expect(byTestId(page, 'presence-pill')).toBeHidden({ timeout: 10000 })

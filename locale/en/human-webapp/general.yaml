@@ -348,6 +348,8 @@ liveChange:
   body: You are looking at the version from before. Your own edits are not saved yet.
   keep: Keep editing
   reload: Reload
+presence:
+  alsoHere: "{name} is also here"
 placeholder:
   handle: handle (a - z, 0 - 9, underscore, dash)
   sample: Sample

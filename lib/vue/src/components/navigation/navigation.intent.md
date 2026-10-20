@@ -23,7 +23,7 @@ so branding/visibility changes need no code.
 ## Map
 
 - `CLiveChangeStrip.vue` — the strip the shell mounts beneath the topbar when `usePresenceStore.latestChange` says somebody else wrote a resource a screen here has open: who (resolved, or "Someone else"; an agent's run says so), what kind of thing (from the resource type), and Reload (the screen's registered loader) or Keep editing (dismiss). One strip, the newest change.
-- `CPresencePill.vue` — who else has this screen's resource open, in the topbar: a bare avatar stack (`md`, the height of the other topbar controls, no frame around it) of the people `usePresence` reports, three and then a "+N" whose delayed tooltip names the rest; nothing when alone; screens teleport it into `#topbar-tools`.
+- `CPresencePill.vue` — who else has this screen's resource open, in the topbar: a bare avatar stack (`md`, the height of the other topbar controls, no frame around it) of the people `usePresence` reports, each avatar's delayed tooltip saying "<name> is also here", three and then a "+N" whose tooltip names the rest; nothing when alone; screens teleport it into `#topbar-tools`.
 - `CTopbar.vue` — header: title/tools teleport targets, page buttons, home /
   app-selector / agent / notifications / profile menus. The build version is
   a disabled last entry of the profile menu — the only place the UI states it.

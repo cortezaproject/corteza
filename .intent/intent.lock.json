@@ -172,7 +172,7 @@
       "t": "2026-10-20"
     },
     "client/web/unify/e2e/sections/compose/presence.spec.ts": {
-      "h": "89b9c807a8c1",
+      "h": "f2ee737bc3f1",
       "doc": "client/web/unify/e2e/e2e.intent.md",
       "t": "2026-10-20"
     },
@@ -4397,7 +4397,7 @@
       "t": "2026-10-20"
     },
     "lib/vue/src/components/navigation/CPresencePill.vue": {
-      "h": "5ab06e2b2197",
+      "h": "53adc8d87461",
       "doc": "lib/vue/src/components/navigation/navigation.intent.md",
       "t": "2026-10-20"
     },
