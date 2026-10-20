@@ -245,9 +245,6 @@
   </div>
 
   <div v-else-if="draft" class="flex flex-col" data-test-id="risk-panel">
-    <Teleport to="#topbar-tools" defer>
-      <CPresencePill v-if="draft.id" :people="othersHere" />
-    </Teleport>
     <CSaveConflictDialog
       :visible="!!saving.conflict.value"
       :subject="$t('general.editor.conflict.subject.projectFriaScenario')"
@@ -552,7 +549,7 @@ const mayEditContext = useAreaCapability(() => props.project, 'context.riskScena
 const mayEditGovern = useAreaCapability(() => props.project, 'govern.riskScenarios', 'edit')
 const editable = computed(() => props.editable && (mayEditContext.value || mayEditGovern.value))
 
-const { CCard, CCardGrid, CEmptyState, CSaveConflictDialog, CPresencePill } = components
+const { CCard, CCardGrid, CEmptyState, CSaveConflictDialog } = components
 const { t, locale } = useI18n()
 const route = useRoute()
 const router = useRouter()
@@ -832,9 +829,9 @@ async function reloadOpen() {
 }
 
 // Who else has the open item open, for the topbar pill.
-const { others: othersHere } = usePresence(
+usePresence(
   () => (draft.value?.id ? [`corteza::system:project-fria-scenario/${draft.value.id}`] : []),
-  { reload: reloadOpen },
+  { reload: reloadOpen, label: () => original.value?.title },
 )
 
 const saving = usePanelSave({

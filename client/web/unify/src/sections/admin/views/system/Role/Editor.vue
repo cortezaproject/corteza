@@ -3,10 +3,6 @@
     <span>{{ pageTitle }}</span>
   </Teleport>
 
-  <Teleport to="#topbar-tools" defer>
-    <CPresencePill v-if="isEdit" :people="othersHere" />
-  </Teleport>
-
   <!-- Loading -->
   <div v-if="loading" class="flex items-center justify-center h-full">
     <ProgressSpinner />
@@ -252,7 +248,6 @@ const {
   CManualScriptButtons,
   CSaveConflictDialog,
   CViewContainer,
-  CPresencePill,
 } = components
 
 const route = useRoute()
@@ -467,9 +462,9 @@ async function applySavedRole(raw) {
 }
 
 // Who else has this role open, for the topbar pill.
-const { others: othersHere } = usePresence(
+usePresence(
   () => (isEdit.value && role.value?.roleID ? [`corteza::system:role/${role.value.roleID}`] : []),
-  { reload: loadRole },
+  { reload: loadRole, label: () => role.value?.name },
 )
 
 // The payload handleSubmit built, kept for the conflict's overwrite.

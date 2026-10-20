@@ -160,9 +160,6 @@
   </div>
 
   <div v-else-if="draft" class="flex flex-col" data-test-id="kr-panel">
-    <Teleport to="#topbar-tools" defer>
-      <CPresencePill v-if="draft.id" :people="othersHere" />
-    </Teleport>
     <CSaveConflictDialog
       :visible="!!saving.conflict.value"
       :subject="$t('general.editor.conflict.subject.projectKnowledgeRegister')"
@@ -632,16 +629,8 @@ const props = defineProps({
 const mayEdit = useAreaCapability(() => props.project, 'govern.knowledgeBases', 'edit')
 const editable = computed(() => props.editable && mayEdit.value)
 
-const {
-  CUserAvatar,
-  CCard,
-  CCardGrid,
-  CEmptyState,
-  CInputDateTime,
-  CPill,
-  CSaveConflictDialog,
-  CPresencePill,
-} = components
+const { CUserAvatar, CCard, CCardGrid, CEmptyState, CInputDateTime, CPill, CSaveConflictDialog } =
+  components
 const { t, te, locale } = useI18n()
 const route = useRoute()
 const $toast = inject('$toast', null)
@@ -816,9 +805,9 @@ async function reloadOpen() {
 }
 
 // Who else has the open item open, for the topbar pill.
-const { others: othersHere } = usePresence(
+usePresence(
   () => (draft.value?.id ? [`corteza::system:project-knowledge-register/${draft.value.id}`] : []),
-  { reload: reloadOpen },
+  { reload: reloadOpen, label: () => original.value?.title },
 )
 
 const saving = usePanelSave({

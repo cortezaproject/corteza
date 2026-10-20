@@ -5,25 +5,60 @@ import { usePresenceStore } from './usePresenceStore'
 describe('usePresenceStore', () => {
   beforeEach(() => setActivePinia(createPinia()))
 
+  const place = (resources: string[], extra: Record<string, string> = {}) => ({
+    resources,
+    section: '',
+    container: '',
+    label: '',
+    activity: 'viewing',
+    ...extra,
+  })
+
   it('declares the union of what the screens have open, only when it changes', () => {
     const store = usePresenceStore()
     const send = vi.fn().mockReturnValue(true)
     store.connect(send)
-    expect(send).not.toHaveBeenCalled()
+    expect(send).toHaveBeenLastCalledWith('presence', place([]))
 
     store.register('a', ['m/1', 'p/2'])
-    expect(send).toHaveBeenLastCalledWith('presence', { resources: ['m/1', 'p/2'] })
+    expect(send).toHaveBeenLastCalledWith('presence', place(['m/1', 'p/2']))
 
+    const calls = send.mock.calls.length
     store.register('b', ['p/2'])
-    expect(send).toHaveBeenCalledTimes(1)
+    expect(send).toHaveBeenCalledTimes(calls)
 
     store.register('b', ['p/2', 'c/3'])
-    expect(send).toHaveBeenLastCalledWith('presence', { resources: ['c/3', 'm/1', 'p/2'] })
+    expect(send).toHaveBeenLastCalledWith('presence', place(['c/3', 'm/1', 'p/2']))
 
     store.unregister('a')
-    expect(send).toHaveBeenLastCalledWith('presence', { resources: ['c/3', 'p/2'] })
+    expect(send).toHaveBeenLastCalledWith('presence', place(['c/3', 'p/2']))
     store.unregister('b')
-    expect(send).toHaveBeenLastCalledWith('presence', { resources: [] })
+    expect(send).toHaveBeenLastCalledWith('presence', place([]))
+  })
+
+  it("declares the shell's place and whether a screen is editing", () => {
+    const store = usePresenceStore()
+    const send = vi.fn().mockReturnValue(true)
+    store.connect(send)
+
+    store.setPlace({ section: 'compose', container: 'ns/1', label: 'Tickets' })
+    expect(send).toHaveBeenLastCalledWith(
+      'presence',
+      place([], { section: 'compose', container: 'ns/1', label: 'Tickets' }),
+    )
+
+    // What is not given stays.
+    store.setPlace({ label: 'Ticket 7' })
+    expect(store.place).toEqual({ section: 'compose', container: 'ns/1', label: 'Ticket 7' })
+
+    store.register('a', ['r/7'])
+    store.setEditing('a', true)
+    expect(store.activity).toBe('editing')
+    expect(send.mock.lastCall?.[1]).toMatchObject({ resources: ['r/7'], activity: 'editing' })
+
+    // A screen that leaves stops editing.
+    store.unregister('a')
+    expect(send.mock.lastCall?.[1]).toMatchObject({ resources: [], activity: 'viewing' })
   })
 
   it('holds the declaration until the socket is open, and repeats it on reconnect', () => {
@@ -31,48 +66,69 @@ describe('usePresenceStore', () => {
     const closed = vi.fn().mockReturnValue(false)
     store.connect(closed)
     store.register('a', ['m/1'])
-    expect(store.declared).toEqual([])
+    expect(store.declared).toBe('')
 
     const open = vi.fn().mockReturnValue(true)
     store.connect(open)
-    expect(open).toHaveBeenLastCalledWith('presence', { resources: ['m/1'] })
-    expect(store.declared).toEqual(['m/1'])
+    expect(open).toHaveBeenLastCalledWith('presence', place(['m/1']))
 
-    // The server forgets a session on reconnect, so the same set goes again.
+    // The server forgets a session on reconnect, so the same place goes again.
     const again = vi.fn().mockReturnValue(true)
     store.connect(again)
-    expect(again).toHaveBeenLastCalledWith('presence', { resources: ['m/1'] })
+    expect(again).toHaveBeenLastCalledWith('presence', place(['m/1']))
   })
 
-  it('keeps who the server reports on an open resource and drops the rest', () => {
+  it('takes the people the server reports, each message replacing the last', () => {
     const store = usePresenceStore()
     store.connect(() => true)
-    store.register('a', ['m/1'])
 
     expect(
       store.handleRealtime({
         '@type': 'presence',
-        '@value': { resource: 'm/1', users: ['100', 200] },
+        '@value': {
+          people: [
+            {
+              id: '200',
+              name: 'Bo Kranjc',
+              level: 'resource',
+              resource: 'm/1',
+              activity: 'editing',
+            },
+            { id: '300', level: 'container', label: 'Ticket', resource: 'm/2' },
+            { id: '400', level: 'nonsense' },
+            { level: 'section' },
+          ],
+        },
       }),
     ).toBe(true)
-    expect(store.usersOn('m/1')).toEqual(['100', '200'])
+    expect(store.people).toEqual([
+      { id: '200', name: 'Bo Kranjc', level: 'resource', resource: 'm/1', activity: 'editing' },
+      { id: '300', level: 'container', label: 'Ticket', resource: 'm/2' },
+      { id: '400', level: 'section' },
+    ])
+    expect(store.nameOf('200')).toBe('Bo Kranjc')
+    expect(store.nameOf('300')).toBeUndefined()
 
-    // A resource nothing here has open is not kept.
-    store.handleRealtime({ '@type': 'presence', '@value': { resource: 'x/9', users: ['1'] } })
-    expect(store.usersOn('x/9')).toEqual([])
-
-    expect(store.handleRealtime({ '@type': 'notification', '@value': {} })).toBe(false)
-
-    // Names ride beside the IDs and are kept for whoever asks.
+    // The same people again leave the list as it is.
+    const before = store.people
     store.handleRealtime({
       '@type': 'presence',
-      '@value': { resource: 'm/1', users: ['100', '200'], names: { '200': 'Bo Kranjc' } },
+      '@value': {
+        people: [
+          { id: '200', name: 'Bo Kranjc', level: 'resource', resource: 'm/1', activity: 'editing' },
+          { id: '300', level: 'container', label: 'Ticket', resource: 'm/2' },
+          { id: '400', level: 'section' },
+        ],
+      },
     })
-    expect(store.nameOf('200')).toBe('Bo Kranjc')
-    expect(store.nameOf('100')).toBeUndefined()
+    expect(store.people).toBe(before)
 
-    store.unregister('a')
-    expect(store.usersOn('m/1')).toEqual([])
+    store.handleRealtime({ '@type': 'presence', '@value': { people: [] } })
+    expect(store.people).toEqual([])
+    // A name once heard stays known.
+    expect(store.nameOf('200')).toBe('Bo Kranjc')
+
+    expect(store.handleRealtime({ '@type': 'notification', '@value': {} })).toBe(false)
   })
 
   it('keeps the latest write by somebody else per open resource, and lets a screen take it or dismiss it', async () => {

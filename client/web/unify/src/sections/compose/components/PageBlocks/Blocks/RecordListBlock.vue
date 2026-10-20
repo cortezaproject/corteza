@@ -700,6 +700,7 @@ import {
   useTableBusy,
   useUserResolver,
   useSaveConflict,
+  usePresence,
   isStaleError,
 } from '@planetcrust/human-vue'
 const { CFieldViewer, CInputSearch, CFieldPicker, CPager, CSaveConflictDialog } = components
@@ -1194,6 +1195,20 @@ function canInlineEdit(data, col) {
   if (showingDeletedRecords.value) return false
   return isInlineEditField(col)
 }
+
+// The stored rows being edited inline, so the people on those records see
+// that this person is editing them.
+usePresence(
+  () => {
+    const nsID = props.namespace?.namespaceID
+    const moduleID = options.value.moduleID
+    if (!nsID || !moduleID) return []
+    return [...activeInlineEdits.value.keys()]
+      .filter(key => /^\d+$/.test(key) && key !== '0')
+      .map(id => `corteza::compose:record/${nsID}/${moduleID}/${id}`)
+  },
+  { editing: () => activeInlineEdits.value.size > 0 },
+)
 
 function startInlineEdit(data, col) {
   const key = getRecordKey(data)

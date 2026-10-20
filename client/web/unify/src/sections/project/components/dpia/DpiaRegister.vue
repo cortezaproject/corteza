@@ -143,9 +143,6 @@
   </div>
 
   <div v-else-if="draft" class="flex flex-col" data-test-id="dpia-panel">
-    <Teleport to="#topbar-tools" defer>
-      <CPresencePill v-if="draft.id" :people="othersHere" />
-    </Teleport>
     <CSaveConflictDialog
       :visible="!!saving.conflict.value"
       :subject="$t('general.editor.conflict.subject.projectDpia')"
@@ -331,7 +328,7 @@ const props = defineProps({
 const mayEdit = useAreaCapability(() => props.project, 'govern.dpia', 'edit')
 const editable = computed(() => props.editable && mayEdit.value)
 
-const { CCard, CCardGrid, CEmptyState, CPill, CSaveConflictDialog, CPresencePill } = components
+const { CCard, CCardGrid, CEmptyState, CPill, CSaveConflictDialog } = components
 
 const VIOLET = hue('violet')
 const T = 'project.console.dpia'
@@ -421,10 +418,10 @@ async function reloadOpen() {
 }
 
 // Who else has the open item open, for the topbar pill.
-const { others: othersHere } = usePresence(
-  () => (draft.value?.id ? [`corteza::system:project-dpia/${draft.value.id}`] : []),
-  { reload: reloadOpen },
-)
+usePresence(() => (draft.value?.id ? [`corteza::system:project-dpia/${draft.value.id}`] : []), {
+  reload: reloadOpen,
+  label: () => original.value?.name,
+})
 
 const saving = usePanelSave({
   draft,

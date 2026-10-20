@@ -104,9 +104,6 @@
   </div>
 
   <div v-else-if="draft" class="flex flex-col" data-test-id="policy-panel">
-    <Teleport to="#topbar-tools" defer>
-      <CPresencePill v-if="draft.id" :people="othersHere" />
-    </Teleport>
     <CSaveConflictDialog
       :visible="!!saving.conflict.value"
       :subject="$t('general.editor.conflict.subject.projectPolicy')"
@@ -358,7 +355,7 @@ const props = defineProps({
 const mayEdit = useAreaCapability(() => props.project, 'context.policies', 'edit')
 const editable = computed(() => props.editable && mayEdit.value)
 
-const { CCard, CCardGrid, CEmptyState, CSaveConflictDialog, CPresencePill } = components
+const { CCard, CCardGrid, CEmptyState, CSaveConflictDialog } = components
 const { t, locale } = useI18n()
 const $toast = inject('$toast', null)
 const { confirmDelete } = useConfirmDelete()
@@ -462,10 +459,10 @@ async function reloadOpen() {
 }
 
 // Who else has the open item open, for the topbar pill.
-const { others: othersHere } = usePresence(
-  () => (draft.value?.id ? [`corteza::system:project-policy/${draft.value.id}`] : []),
-  { reload: reloadOpen },
-)
+usePresence(() => (draft.value?.id ? [`corteza::system:project-policy/${draft.value.id}`] : []), {
+  reload: reloadOpen,
+  label: () => original.value?.title,
+})
 
 const saving = usePanelSave({
   draft,

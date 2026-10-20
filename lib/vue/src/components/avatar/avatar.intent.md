@@ -32,7 +32,8 @@ pills, comments, the topbar — draws it from here, never its own initials.
   control, which `CAvatarStack` forwards) or `lg` (beside a name in a list
   row), `tooltip` (the name unless given, shown after the 500 ms hover delay the
   console's hover-only labels share) and `lift` (rises among neighbours).
-- `CAvatarStack` — `people` (`AvatarPerson`: id, name, tooltip, src, colours)
+- `CAvatarStack` — `people` (`AvatarPerson`: id, name, tooltip, src, colours,
+  and an `opacity` that fades one avatar)
   as the first `max` avatars with initials no neighbour shares, then a count.
 - `CUserAvatar` — a system user: given a `user`, or looked up by `userID` in
   `useUserStore` and fetched when not cached; `name` stands in meanwhile.

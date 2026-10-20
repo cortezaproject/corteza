@@ -4,6 +4,12 @@
 // section nav live inside the view; the sidebar switches between projects.
 import ProjectSidebar from './sidebar/ProjectSidebar.vue'
 
+// The project a screen is in, by its RBAC path, for presence.
+function presenceContainer(route) {
+  const id = route.params?.projectId
+  return id ? `corteza::system:project/${id}` : ''
+}
+
 export default {
   id: 'project',
   // Registry application gating entry to this section: the user must hold
@@ -41,4 +47,5 @@ export default {
     },
   ],
   sidebar: ProjectSidebar,
+  presenceContainer,
 }

@@ -1,7 +1,8 @@
 package websocket
 
 import (
-	"bytes"
+	"encoding/json"
+	"strings"
 	"testing"
 
 	"github.com/crusttech/human/server/pkg/auth"
@@ -10,149 +11,252 @@ import (
 	"go.uber.org/zap"
 )
 
-func TestPresence_setAndClear(t *testing.T) {
+// inbox keeps every message a session is written, one per write.
+type inbox struct{ msgs []string }
+
+func (b *inbox) Write(p []byte) (int, error) {
+	b.msgs = append(b.msgs, string(p))
+	return len(p), nil
+}
+
+func (b *inbox) reset() { b.msgs = nil }
+
+// people is the last presence message's people, nil when none came.
+func (b *inbox) people(t *testing.T) []presencePerson {
+	for i := len(b.msgs) - 1; i >= 0; i-- {
+		var m struct {
+			Type  string         `json:"@type"`
+			Value presencePeople `json:"@value"`
+		}
+		require.NoError(t, json.Unmarshal([]byte(b.msgs[i]), &m))
+		if m.Type == payloadTypePresence {
+			return m.Value.People
+		}
+	}
+	return nil
+}
+
+func at(section, container string, resources ...string) payloadPresence {
+	return payloadPresence{Section: section, Container: container, Resources: resources}
+}
+
+func TestPresence_levels(t *testing.T) {
 	req := require.New(t)
 	p := newPresence()
+	ana, bo := auth.Authenticated(100), auth.Authenticated(200)
 
-	// A first declaration changes every resource named.
-	req.Equal([]string{"a", "b"}, p.set(1, 100, []string{"b", "a"}))
-	req.Equal([]string{"100"}, p.users("a"))
+	// Alone: Ana's own session is the only one to tell, and nobody is near.
+	req.Equal([]uint64{1}, p.set(1, 100, ana, at("compose", "ns/1", "module/1")))
+	_, people := p.view(1, nil)
+	req.Empty(people)
 
-	// Declaring the same set again changes nothing.
-	req.Empty(p.set(1, 100, []string{"a", "b"}))
+	// Declaring the same place again changes nothing.
+	req.Nil(p.set(1, 100, ana, at("compose", "ns/1", "module/1")))
 
-	// Another person on one of them changes that one.
-	req.Equal([]string{"a"}, p.set(2, 200, []string{"a"}))
-	req.Equal([]string{"100", "200"}, p.users("a"))
+	// Bo elsewhere in compose: both are told, at section level.
+	req.Equal([]uint64{1, 2}, p.set(2, 200, bo, at("compose", "ns/2", "module/9")))
+	_, people = p.view(1, nil)
+	req.Equal([]presencePerson{{ID: "200", Level: presenceLevelSection}}, people)
 
-	// A second tab of the same person changes nothing for the others.
-	req.Empty(p.set(3, 100, []string{"a"}))
-	req.Equal([]string{"100", "200"}, p.users("a"))
+	// Bo in Ana's namespace, on another module: container level.
+	p.set(2, 200, bo, at("compose", "ns/1", "module/2"))
+	_, people = p.view(1, nil)
+	req.Equal(presenceLevelContainer, people[0].Level)
 
-	// Moving on: the first tab leaves a and b; a keeps user 100 through tab 3.
-	req.Equal([]string{"b", "c"}, p.set(1, 100, []string{"c"}))
-	req.Equal([]string{"100", "200"}, p.users("a"))
-	req.Empty(p.users("b"))
+	// Bo on Ana's module: resource level, with what he has open and how.
+	p.set(2, 200, bo, payloadPresence{Section: "compose", Container: "ns/1", Resources: []string{"module/1"}, Label: "Ticket", Activity: "editing"})
+	_, people = p.view(1, nil)
+	req.Equal([]presencePerson{{ID: "200", Level: presenceLevelResource, Resource: "module/1", Label: "Ticket", Activity: "editing"}}, people)
 
-	// Closing the last tab of a person removes them.
-	req.Equal([]string{"a"}, p.clear(2))
-	req.Equal([]string{"100"}, p.users("a"))
-	req.Empty(p.clear(2))
+	// Bo leaves for another section: nobody is near any more, and Ana is told.
+	req.Equal([]uint64{1, 2}, p.set(2, 200, bo, at("admin", "")))
+	_, people = p.view(1, nil)
+	req.Empty(people)
 
-	// Empty and over-long names are ignored; the count is capped.
-	long := make([]byte, presenceMaxResourceLength+1)
-	for i := range long {
-		long[i] = 'x'
+	// A second tab of Ana's is not somebody else.
+	p.set(3, 100, ana, at("compose", "ns/1", "module/1"))
+	_, people = p.view(1, nil)
+	req.Empty(people)
+
+	// Clearing a session tells the ones that were near it.
+	req.Equal([]uint64{1}, p.clear(3))
+	req.Nil(p.clear(3))
+}
+
+// A person is reported once, at the closest level any of their tabs shares.
+func TestPresence_closestTabWins(t *testing.T) {
+	req := require.New(t)
+	p := newPresence()
+	ana, bo := auth.Authenticated(100), auth.Authenticated(200)
+
+	p.set(1, 100, ana, at("compose", "ns/1", "module/1"))
+	p.set(2, 200, bo, at("compose", "ns/2"))
+	p.set(3, 200, bo, at("compose", "ns/1", "module/1"))
+
+	_, people := p.view(1, nil)
+	req.Len(people, 1)
+	req.Equal(presenceLevelResource, people[0].Level)
+}
+
+// What somebody has open reaches a viewer on it too, or one the gate lets
+// read it; anybody else hears only that the person is near.
+func TestPresence_gate(t *testing.T) {
+	req := require.New(t)
+	p := newPresence()
+	ana, bo := auth.Authenticated(100), auth.Authenticated(200)
+
+	p.set(1, 100, ana, at("compose", "ns/1", "module/1"))
+	p.set(2, 200, bo, payloadPresence{Section: "compose", Container: "ns/1", Resources: []string{"record/7"}, Label: "Salary review", Activity: "editing"})
+
+	_, people := p.view(1, nil)
+	req.Equal([]presencePerson{{ID: "200", Level: presenceLevelContainer}}, people)
+
+	deny := func(auth.Identifiable, string) bool { return false }
+	_, people = p.view(1, deny)
+	req.Equal([]presencePerson{{ID: "200", Level: presenceLevelContainer}}, people)
+
+	var asked []string
+	allow := func(v auth.Identifiable, r string) bool {
+		asked = append(asked, r)
+		return v.Identity() == 100 && r == "record/7"
 	}
-	req.Empty(p.set(4, 400, []string{"", string(long)}))
+	_, people = p.view(1, allow)
+	req.Equal([]presencePerson{{ID: "200", Level: presenceLevelContainer, Resource: "record/7", Label: "Salary review", Activity: "editing"}}, people)
+	req.Equal([]string{"record/7"}, asked)
+}
+
+// Over-long values are dropped, the resources capped, an unknown activity
+// read as viewing.
+func TestPresence_limits(t *testing.T) {
+	req := require.New(t)
+	long := strings.Repeat("x", presenceMaxResourceLength+1)
 	many := make([]string, presenceMaxResources+5)
 	for i := range many {
 		many[i] = "r" + string(rune('A'+i))
 	}
-	req.Len(p.set(5, 500, many), presenceMaxResources)
+
+	pl := place(1, nil, payloadPresence{Section: long, Container: long, Resources: append([]string{"", long}, many...), Label: strings.Repeat("y", presenceMaxLabelLength+1), Activity: "dancing"})
+	req.Empty(pl.section)
+	req.Empty(pl.container)
+	req.Len(pl.resources, presenceMaxResources)
+	req.Equal("rA", pl.primary)
+	req.Empty(pl.label)
+	req.Equal(presenceActivityViewing, pl.activity)
 }
 
-// Every session on a resource hears who is on it when that changes — the one
-// declaring included — and nobody else does.
-func TestWebsocketPresence_broadcast(t *testing.T) {
+// Every session near a change is told who is near it now, the declaring one
+// included, each its own view; a session elsewhere hears nothing.
+func TestWebsocketPresence_tell(t *testing.T) {
 	var (
 		req = require.New(t)
 		ws  = Server(zap.NewNop(), options.WebsocketOpt{}, nil)
 
-		ana1 = &bytes.Buffer{} // user 100, first tab
-		ana2 = &bytes.Buffer{} // user 100, second tab
-		bo   = &bytes.Buffer{} // user 200
-		cy   = &bytes.Buffer{} // user 300, elsewhere
+		ana = &inbox{} // user 100
+		bo  = &inbox{} // user 200
+		cy  = &inbox{} // user 300, another section
 	)
+	ws.SetUserNamer(func(ids []uint64) map[uint64]string {
+		return map[uint64]string{100: "Ana", 200: "Bo Kranjc"}
+	})
+	ws.storeSession(ana, 100, 1)
+	ws.storeSession(bo, 200, 2)
+	ws.storeSession(cy, 300, 3)
 
-	ws.storeSession(ana1, 100, 1)
-	ws.storeSession(ana2, 100, 2)
-	ws.storeSession(bo, 200, 3)
-	ws.storeSession(cy, 300, 4)
+	ws.setPresence(1, 100, auth.Authenticated(100), at("compose", "ns/1", "module/1"))
+	ws.setPresence(3, 300, auth.Authenticated(300), at("admin", ""))
+	req.Empty(ana.people(t))
+	ana.reset()
+	cy.reset()
 
-	ws.setPresence(1, 100, []string{"module/1"})
-	req.Equal(`{"@type":"presence","@value":{"resource":"module/1","users":["100"]}}`, ana1.String())
-	req.Empty(bo.String())
-	req.Empty(cy.String())
+	ws.setPresence(2, 200, auth.Authenticated(200), at("compose", "ns/1", "module/1"))
+	req.Equal([]presencePerson{{ID: "200", Name: "Bo Kranjc", Level: presenceLevelResource, Resource: "module/1", Activity: "viewing"}}, ana.people(t))
+	req.Equal([]presencePerson{{ID: "100", Name: "Ana", Level: presenceLevelResource, Resource: "module/1", Activity: "viewing"}}, bo.people(t))
+	req.Empty(cy.msgs)
 
-	ana1.Reset()
-	ws.setPresence(3, 200, []string{"module/1"})
-	both := `{"@type":"presence","@value":{"resource":"module/1","users":["100","200"]}}`
-	req.Equal(both, ana1.String())
-	req.Equal(both, bo.String())
-	req.Empty(cy.String())
+	// Bo opening a second resource changes nothing Ana or Bo is told, so
+	// neither is told again.
+	ana.reset()
+	bo.reset()
+	ws.setPresence(2, 200, auth.Authenticated(200), at("compose", "ns/1", "module/1", "module/2"))
+	req.Empty(ana.msgs)
+	req.Empty(bo.msgs)
 
-	// Ana's second tab joins: nothing changes for anyone.
-	ana1.Reset()
-	bo.Reset()
-	ws.setPresence(2, 100, []string{"module/1"})
-	req.Empty(ana1.String())
-	req.Empty(ana2.String())
-	req.Empty(bo.String())
-
-	// Bo's session goes away: Ana's tabs hear it, Cy still hears nothing.
-	ws.RemoveSession(&session{id: 3, identity: auth.Authenticated(200)})
-	alone := `{"@type":"presence","@value":{"resource":"module/1","users":["100"]}}`
-	req.Equal(alone, ana1.String())
-	req.Equal(alone, ana2.String())
-	req.Empty(cy.String())
-	req.Empty(ws.presence.sessions("module/1")[3])
+	// Bo's session goes away: Ana hears she is alone, Cy still hears nothing.
+	ana.reset()
+	ws.RemoveSession(&session{id: 2, identity: auth.Authenticated(200)})
+	req.Len(ana.msgs, 1)
+	req.Empty(ana.people(t))
+	req.Empty(cy.msgs)
 }
 
-// A change to a resource reaches the sessions watching it, never the actor's
-// own and never a session elsewhere.
+// A change notice reaches the sessions with the resource itself open, never
+// the actor's own, never one only in its container or section.
 func TestWebsocketSendToWatchers(t *testing.T) {
 	var (
 		req = require.New(t)
 		ws  = Server(zap.NewNop(), options.WebsocketOpt{}, nil)
 
-		ana1 = &bytes.Buffer{} // user 100, first tab
-		ana2 = &bytes.Buffer{} // user 100, second tab
-		bo   = &bytes.Buffer{} // user 200
-		cy   = &bytes.Buffer{} // user 300, elsewhere
+		ana1 = &inbox{} // user 100, first tab
+		ana2 = &inbox{} // user 100, second tab
+		bo   = &inbox{} // user 200
+		cy   = &inbox{} // user 300, same namespace, another module
 	)
 
 	ws.storeSession(ana1, 100, 1)
 	ws.storeSession(ana2, 100, 2)
 	ws.storeSession(bo, 200, 3)
 	ws.storeSession(cy, 300, 4)
-	ws.presence.set(1, 100, []string{"module/1"})
-	ws.presence.set(2, 100, []string{"module/1"})
-	ws.presence.set(3, 200, []string{"module/1"})
-	ws.presence.set(4, 300, []string{"module/9"})
+	ws.presence.set(1, 100, nil, at("compose", "module/1", "module/1"))
+	ws.presence.set(2, 100, nil, at("compose", "ns/1", "module/1"))
+	ws.presence.set(3, 200, nil, at("compose", "ns/1", "module/1"))
+	ws.presence.set(4, 300, nil, at("compose", "module/1", "module/9"))
 
 	req.NoError(ws.SendToWatchers("module/1", "resource.changed", "by bo", 200))
-	req.Equal(`{"@type":"resource.changed","@value":"by bo"}`, ana1.String())
-	req.Equal(`{"@type":"resource.changed","@value":"by bo"}`, ana2.String())
-	req.Empty(bo.String())
-	req.Empty(cy.String())
-
-	req.NoError(ws.SendToWatchers("module/7", "resource.changed", "nobody there", 0))
-	req.Empty(cy.String())
+	req.Equal([]string{`{"@type":"resource.changed","@value":"by bo"}`}, ana1.msgs)
+	req.Equal([]string{`{"@type":"resource.changed","@value":"by bo"}`}, ana2.msgs)
+	req.Empty(bo.msgs)
+	req.Empty(cy.msgs)
 }
 
-// With a namer, a presence broadcast names the people beside their IDs, so
-// a viewer who may not look users up still knows who is here.
-func TestWebsocketPresence_names(t *testing.T) {
+// Names are asked of the namer once and kept: presence names the same
+// people on every move.
+func TestWebsocketNames_cached(t *testing.T) {
+	req := require.New(t)
+	ws := Server(zap.NewNop(), options.WebsocketOpt{}, nil)
+	calls := 0
+	ws.SetUserNamer(func(ids []uint64) map[uint64]string {
+		calls++
+		return map[uint64]string{200: "Bo"}
+	})
+
+	req.Equal(map[string]string{"200": "Bo"}, ws.Names([]uint64{200, 300}))
+	req.Equal(map[string]string{"200": "Bo"}, ws.Names([]uint64{200, 300}))
+	req.Equal(1, calls)
+
+	ws.namesTTL = 0
+	ws.Names([]uint64{200})
+	req.Equal(2, calls)
+}
+
+// A declaration keeps only what the declarer may read: naming a resource is
+// no way to learn who has it open or what it is called.
+func TestWebsocketPresence_declareReadableOnly(t *testing.T) {
 	var (
 		req = require.New(t)
 		ws  = Server(zap.NewNop(), options.WebsocketOpt{}, nil)
-		ana = &bytes.Buffer{}
+		ana = &inbox{}
+		bo  = &inbox{}
 	)
-	ws.SetUserNamer(func(ids []uint64) map[uint64]string {
-		out := map[uint64]string{}
-		for _, id := range ids {
-			if id == 200 {
-				out[id] = "Bo Kranjc"
-			}
-		}
-		return out
+	ws.SetPresenceGate(func(v auth.Identifiable, r string) bool {
+		return v.Identity() == 100 || r != "record/7" && r != "ns/secret"
 	})
 	ws.storeSession(ana, 100, 1)
-	ws.storeSession(&bytes.Buffer{}, 200, 2)
+	ws.storeSession(bo, 200, 2)
 
-	ws.setPresence(1, 100, []string{"module/1"})
-	ana.Reset()
-	ws.setPresence(2, 200, []string{"module/1"})
-	req.Equal(`{"@type":"presence","@value":{"resource":"module/1","users":["100","200"],"names":{"200":"Bo Kranjc"}}}`, ana.String())
+	ws.setPresence(1, 100, auth.Authenticated(100), payloadPresence{Section: "compose", Container: "ns/secret", Resources: []string{"record/7"}, Label: "Salary review"})
+	ws.setPresence(2, 200, auth.Authenticated(200), at("compose", "ns/secret", "record/7"))
+
+	req.Empty(ws.presence.watchers("record/7")[2])
+	req.Empty(ws.presence.sessions[2].container)
+	req.Equal([]presencePerson{{ID: "100", Level: presenceLevelSection}}, bo.people(t))
 }

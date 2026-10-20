@@ -6,7 +6,6 @@
 
   <!-- Admin tools in topbar -->
   <Teleport v-if="!inModal" to="#topbar-tools" :defer="true">
-    <CPresencePill v-if="!isNew" :people="othersHere" />
     <ButtonGroup v-if="canEditPage || canEditModule" class="gap-1">
       <Button
         v-if="canEditModule"
@@ -240,7 +239,7 @@ import {
   saveWarnings,
 } from '@/sections/compose/lib/record-errors'
 
-const { CInputDelete, CSaveConflictDialog, CPresencePill } = components
+const { CInputDelete, CSaveConflictDialog } = components
 
 const props = defineProps({
   namespace: {
@@ -1189,14 +1188,14 @@ async function handleOverwrite() {
 
 // Who else has this record open, for the topbar pill; the same call hands the
 // shell this screen's loader for the live-change strip.
-const { others: othersHere } = usePresence(
+usePresence(
   () =>
     record.value?.recordID && record.value.recordID !== NoID
       ? [
           `corteza::compose:record/${record.value.namespaceID}/${record.value.moduleID}/${record.value.recordID}`,
         ]
       : [],
-  { reload: () => loadRecord(record.value?.recordID) },
+  { reload: () => loadRecord(record.value?.recordID), editing: () => mode.value === 'edit' },
 )
 
 function handleEdit() {

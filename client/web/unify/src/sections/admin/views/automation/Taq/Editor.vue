@@ -3,10 +3,6 @@
     <span>{{ pageTitle }}</span>
   </Teleport>
 
-  <Teleport to="#topbar-tools" defer>
-    <CPresencePill v-if="isEdit" :people="othersHere" />
-  </Teleport>
-
   <!-- Loading -->
   <div v-if="loading" class="flex items-center justify-center h-full">
     <ProgressSpinner />
@@ -179,7 +175,6 @@ const {
   CInputDelete,
   CSaveConflictDialog,
   CViewContainer,
-  CPresencePill,
 } = components
 const { locFullDateTime } = filters
 
@@ -317,12 +312,12 @@ function applySavedTaq(raw) {
 }
 
 // Who else has this TAQ open, for the topbar pill.
-const { others: othersHere } = usePresence(
+usePresence(
   () =>
     isEdit.value && taq.value?.automationID
       ? [`corteza::automation:ng-automation/${taq.value.automationID}`]
       : [],
-  { reload: loadTaq },
+  { reload: loadTaq, label: () => taq.value?.meta?.short || taq.value?.handle },
 )
 
 // The payload handleSubmit built, kept for the conflict's overwrite.

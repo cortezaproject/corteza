@@ -27,7 +27,7 @@ the mode is derived from the matched route name.
 - Edit works on a clone of the pristine record; cancel and view↔edit transitions restore/re-clone without refetching. Navigating away while in edit mode always prompts an unsaved-changes confirm — there is no dirty comparison, so it prompts even when nothing was touched.
 - Required-field validation, server field errors mapped onto the form, pending file uploads flushed before update.
 - Delete replaces to the admin record list; save replaces to the view route.
-- A save carries the record's `updatedAt` (`createdAt` until the first update) through `useSaveConflict`; when someone saved in between, `CSaveConflictDialog` offers Keep editing, Overwrite with mine or Reload (`loadRecord`). The screen declares the record's RBAC path through `usePresence`, so `CPresencePill` in the topbar shows who else has it open and the shell's live-change strip can reload it.
+- A save carries the record's `updatedAt` (`createdAt` until the first update) through `useSaveConflict`; when someone saved in between, `CSaveConflictDialog` offers Keep editing, Overwrite with mine or Reload (`loadRecord`). The screen declares the record's RBAC path through `usePresence`, as being edited, so the shell's presence avatars show who else has it open and the shell's live-change strip can reload it.
 - Topbar links to the module editor and admin record list.
 - Dispatches the `ui:compose:admin-record-page` script events on `$ScriptBus` around save, delete and undelete (`beforeFormSubmit`, `onFormSubmitError`, `afterFormSubmit`, `beforeDelete`/`afterDelete`, `beforeUndelete`/`afterUndelete`), with the same semantics as `Pages/RecordView.vue`.
 

@@ -44,6 +44,7 @@ import Button from 'primevue/button'
 import CAvatar from '../avatar/CAvatar.vue'
 import { usePresenceStore } from '../../stores/usePresenceStore'
 import { useUserResolver } from '../../composables/useUserResolver'
+import { resourceSubjectKey } from '../../utils/resourceSubject'
 import { userAvatarPerson } from '../../utils/avatars'
 
 // The strip beneath the topbar when somebody else wrote a resource a screen
@@ -73,9 +74,7 @@ const person = computed(() => {
 
 // The resource type names the thing: "corteza::compose:module/1/2" → module.
 const subject = computed(() => {
-  const type = change.value?.resource.split('/')[0]?.split(':').pop() ?? ''
-  const name = type.replace(/-(\w)/g, (_, c) => c.toUpperCase())
-  const key = `general.editor.conflict.subject.${name === 'ngAutomation' ? 'taq' : name}`
+  const key = resourceSubjectKey(change.value?.resource ?? '')
   return te(key) ? t(key) : t('general.liveChange.resource')
 })
 

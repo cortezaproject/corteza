@@ -1,8 +1,4 @@
 <template>
-  <Teleport to="#topbar-tools" defer>
-    <CPresencePill :people="othersHere" />
-  </Teleport>
-
   <Teleport to="#topbar-title" defer>
     <div
       class="flex items-center gap-2 group/title hover:bg-surface-hover px-2 py-1 rounded-border cursor-pointer -ml-2 transition-colors"
@@ -515,7 +511,7 @@ import {
 } from '@planetcrust/human-vue'
 import { components } from '@planetcrust/human-vue'
 
-const { CToolbar, CInputUser, CSaveConflictDialog, CPresencePill } = components
+const { CToolbar, CInputUser, CSaveConflictDialog } = components
 
 import {
   useConfirmDelete,
@@ -561,7 +557,7 @@ const $AutomationAPI = inject('$AutomationAPI')
 const editor = useFlowEditor()
 
 // Who else has this TAQ open, for the topbar pill.
-const { others: othersHere } = usePresence(
+usePresence(
   () =>
     editor.automationId.value && editor.automationId.value !== '0'
       ? [`corteza::automation:ng-automation/${editor.automationId.value}`]

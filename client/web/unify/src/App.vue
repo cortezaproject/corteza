@@ -41,6 +41,10 @@
           :custom-profile-items="customProfileItems"
           @app-menu-click="rightSidebarStore.open('app-list')"
         >
+          <!-- Who else is near: the same resource, namespace or project, or section. -->
+          <template #tools>
+            <CPresencePill :section="presenceApp?.name || ''" />
+          </template>
           <template
             v-if="
               $Settings.get('discovery.enabled', false) &&
@@ -139,7 +143,7 @@ import {
   useWorkflowPromptsStore,
   websocket,
 } from '@planetcrust/human-vue'
-import { computed, inject, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
+import { computed, inject, onBeforeUnmount, onMounted, provide, ref, watch, watchEffect } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterView, useRoute } from 'vue-router'
 
@@ -164,6 +168,7 @@ const {
   CPrompts,
   CNotificationSidebar,
   CLiveChangeStrip,
+  CPresencePill,
   CPermissionsDialog,
   CAgentSidebar,
   CTopbarSearch,
@@ -332,7 +337,24 @@ const logoUrl = useBrandLogo('main')
 
 // Tab title = the heading the active view teleports into the topbar, with the
 // unread count kept in front of it unless notifications are muted.
-useDocumentTitle(() => notificationsStore.badgeCount)
+const heading = useDocumentTitle(() => notificationsStore.badgeCount)
+
+// Where this tab is, for presence: the console section (a custom app by its
+// ID), the namespace or project the section names, and the topbar heading;
+// screens add the resources they edit. All of it comes from the route, so
+// two people in one place declare the same place whatever else they may see.
+// The registry application's name, where the user may see it, names the
+// section in the avatars' tooltips.
+const presenceApp = computed(() => applicationsStore.appForPath(route.path) || null)
+watchEffect(() =>
+  presenceStore.setPlace({
+    section: route.meta.section
+      ? [route.meta.section, route.params.applicationID].filter(Boolean).join('/')
+      : '',
+    container: activeSection.value?.presenceContainer?.(route) || '',
+    label: heading.value,
+  }),
+)
 useFavicon(iconUrl, () => notificationsStore.badgeCount > 0)
 
 onMounted(async () => {

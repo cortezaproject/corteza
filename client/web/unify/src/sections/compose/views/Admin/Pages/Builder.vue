@@ -4,7 +4,6 @@
   </Teleport>
 
   <Teleport to="#topbar-tools" defer>
-    <CPresencePill v-if="page" :people="othersHere" />
     <div v-if="page" class="flex items-center gap-2">
       <Select
         v-if="layouts.length > 1"
@@ -560,7 +559,7 @@ import { useResourceTranslations } from '@/sections/compose/composables/useResou
 import { useTranslatorStore } from '@/sections/compose/stores/translator'
 import { applyPageTranslations, pageKeyLabel } from '@/sections/compose/lib/resource-translations'
 
-const { CSaveConflictDialog, CPresencePill } = components
+const { CSaveConflictDialog } = components
 
 const { t } = useI18n()
 const confirm = useConfirm()
@@ -1525,12 +1524,12 @@ async function reloadPage() {
 }
 
 // Who else has this page open, for the topbar pill.
-const { others: othersHere } = usePresence(
+usePresence(
   () =>
     page.value?.pageID
       ? [`corteza::compose:page/${page.value.namespaceID}/${page.value.pageID}`]
       : [],
-  { reload: reloadPage },
+  { reload: reloadPage, label: () => page.value?.title },
 )
 
 // The page payload handleSave built and the block sets it was built from,

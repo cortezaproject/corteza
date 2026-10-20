@@ -3,10 +3,6 @@
     <span>{{ pageTitle }}</span>
   </Teleport>
 
-  <Teleport to="#topbar-tools" defer>
-    <CPresencePill v-if="isEdit" :people="othersHere" />
-  </Teleport>
-
   <!-- Loading -->
   <div v-if="loading" class="flex items-center justify-center h-full">
     <ProgressSpinner />
@@ -144,7 +140,6 @@ const {
   CInputDelete,
   CSaveConflictDialog,
   CViewContainer,
-  CPresencePill,
 } = components
 
 const route = useRoute()
@@ -273,12 +268,12 @@ function applySavedWorkflow(raw) {
 }
 
 // Who else has this workflow open, for the topbar pill.
-const { others: othersHere } = usePresence(
+usePresence(
   () =>
     isEdit.value && workflow.value?.workflowID
       ? [`corteza::automation:workflow/${workflow.value.workflowID}`]
       : [],
-  { reload: loadWorkflow },
+  { reload: loadWorkflow, label: () => workflow.value?.meta?.name || workflow.value?.handle },
 )
 
 // The payload handleSubmit built, kept for the conflict's overwrite.

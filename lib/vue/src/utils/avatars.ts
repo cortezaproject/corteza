@@ -8,6 +8,8 @@ export interface AvatarPerson {
   // Initials colours; the theme's when empty.
   color?: string
   bgColor?: string
+  // How strongly the avatar shows, 0 to 1; fully when empty.
+  opacity?: number
 }
 
 export interface AvatarStack<P extends AvatarPerson> {

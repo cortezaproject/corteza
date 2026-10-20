@@ -164,9 +164,6 @@
   </div>
 
   <div v-else-if="draft" class="flex flex-col" data-test-id="sdr-panel">
-    <Teleport to="#topbar-tools" defer>
-      <CPresencePill v-if="draft.id" :people="othersHere" />
-    </Teleport>
     <CSaveConflictDialog
       :visible="!!saving.conflict.value"
       :subject="$t('general.editor.conflict.subject.projectSensitiveData')"
@@ -624,8 +621,7 @@ const mayEditContext = useAreaCapability(() => props.project, 'context.sensitive
 const mayEditGovern = useAreaCapability(() => props.project, 'govern.sensitiveData', 'edit')
 const editable = computed(() => props.editable && (mayEditContext.value || mayEditGovern.value))
 
-const { CUserAvatar, CCard, CCardGrid, CEmptyState, CPill, CSaveConflictDialog, CPresencePill } =
-  components
+const { CUserAvatar, CCard, CCardGrid, CEmptyState, CPill, CSaveConflictDialog } = components
 const { t, te, locale } = useI18n()
 const $toast = inject('$toast', null)
 const { confirmDelete } = useConfirmDelete()
@@ -768,9 +764,9 @@ async function reloadOpen() {
 }
 
 // Who else has the open item open, for the topbar pill.
-const { others: othersHere } = usePresence(
+usePresence(
   () => (draft.value?.id ? [`corteza::system:project-sensitive-data/${draft.value.id}`] : []),
-  { reload: reloadOpen },
+  { reload: reloadOpen, label: () => original.value?.name },
 )
 
 const saving = usePanelSave({

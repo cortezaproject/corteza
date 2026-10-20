@@ -3,7 +3,7 @@
 // (an id lib/vue's navigation contract calls API), and the shell mirrors it.
 // Chrome that sits beside the heading — a revision switcher, a rename button —
 // carries `data-title-exclude` and stays out of the title.
-import { onBeforeUnmount, onMounted, toValue, watch } from 'vue'
+import { onBeforeUnmount, onMounted, ref, toValue, watch } from 'vue'
 
 export const TITLE_EXCLUDE_ATTR = 'data-title-exclude'
 
@@ -37,13 +37,16 @@ export function composeTitle(heading, unreadCount = 0) {
   return unreadCount > 0 ? `(${unreadCount}) ${title}` : title
 }
 
-// Keeps `document.title` on the heading currently teleported into `#topbar-title`.
+// Keeps `document.title` on the heading currently teleported into
+// `#topbar-title`, and returns that heading's text as a ref.
 export function useDocumentTitle(unreadCount, targetId = 'topbar-title') {
   let target = null
   let observer = null
+  const heading = ref('')
 
   const apply = () => {
-    document.title = composeTitle(readTitleText(target), toValue(unreadCount))
+    heading.value = readTitleText(target)
+    document.title = composeTitle(heading.value, toValue(unreadCount))
   }
 
   onMounted(() => {
@@ -64,4 +67,6 @@ export function useDocumentTitle(unreadCount, targetId = 'topbar-title') {
   })
 
   watch(() => toValue(unreadCount), apply)
+
+  return heading
 }

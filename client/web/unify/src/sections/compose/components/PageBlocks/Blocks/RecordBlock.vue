@@ -221,10 +221,6 @@
 
   <!-- A record of its own, off a record page: the block declares it, so the
        topbar shows who else has it open. On a record page the page does. -->
-  <Teleport v-if="!ctx && !isBuilder" to="#topbar-tools" :defer="true">
-    <CPresencePill :people="othersHere" />
-  </Teleport>
-
   <CSaveConflictDialog
     :visible="conflict.open.value"
     :subject="$t('general.editor.conflict.subject.record')"
@@ -247,7 +243,7 @@ import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { components, usePresence, useSaveConflict } from '@planetcrust/human-vue'
 import { compose } from '@planetcrust/human-js'
-const { CFieldViewer, CFieldEditor, CSaveConflictDialog, CPresencePill } = components
+const { CFieldViewer, CFieldEditor, CSaveConflictDialog } = components
 import { useDeferredBusy } from '@planetcrust/human-vue'
 import { useModuleStore } from '@planetcrust/human-vue'
 import { useRecordStore } from '@planetcrust/human-vue'
@@ -644,16 +640,18 @@ async function handleOverwrite() {
   }
 }
 
-// Off a record page the block has a record of its own to declare; the page's
-// record is the page's to declare.
-const { others: othersHere } = usePresence(
+// Off a record page the block has a record of its own to declare, and its
+// loader for the live-change strip; on a record page the page declares the
+// record and reloads it, and the block declares it only while editing it inline.
+usePresence(
   () => {
-    const rec = ctx || isBuilder.value ? null : activeRecord.value
+    if (isBuilder.value || (ctx && !hasActiveInlineEdits.value)) return []
+    const rec = activeRecord.value
     return rec?.recordID && rec.recordID !== '0'
       ? [`corteza::compose:record/${props.namespace.namespaceID}/${rec.moduleID}/${rec.recordID}`]
       : []
   },
-  { reload: () => loadRecord() },
+  { reload: () => (ctx ? undefined : loadRecord()), editing: hasActiveInlineEdits },
 )
 
 function cancelInlineEdits() {

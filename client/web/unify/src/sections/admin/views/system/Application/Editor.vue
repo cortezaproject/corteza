@@ -3,10 +3,6 @@
     <span>{{ pageTitle }}</span>
   </Teleport>
 
-  <Teleport to="#topbar-tools" defer>
-    <CPresencePill v-if="isEdit" :people="othersHere" />
-  </Teleport>
-
   <div v-if="loading" class="flex items-center justify-center h-full">
     <ProgressSpinner />
   </div>
@@ -268,7 +264,6 @@ const {
   CInputToggleCard,
   CSaveConflictDialog,
   CViewContainer,
-  CPresencePill,
 } = components
 
 const route = useRoute()
@@ -492,12 +487,12 @@ async function afterApplicationSaved() {
 }
 
 // Who else has this application open, for the topbar pill.
-const { others: othersHere } = usePresence(
+usePresence(
   () =>
     isEdit.value && application.value?.applicationID
       ? [`corteza::system:application/${application.value.applicationID}`]
       : [],
-  { reload: loadApplication },
+  { reload: loadApplication, label: () => application.value?.name },
 )
 
 // The payload handleSubmit built, kept for the conflict's overwrite.

@@ -115,11 +115,12 @@ func TestSession_procRawMessage(t *testing.T) {
 	req.EqualError(s.procRawMessage(mockResponse(token)), "unauthorized: identity does not match")
 
 	// An identified session may declare what it has open; a broken payload is refused.
-	req.NoError(s.procRawMessage([]byte(`{"@type":"presence","@value":{"resources":["module/1"]}}`)))
-	req.Equal([]string{"123"}, s.server.presence.users("module/1"))
+	req.NoError(s.procRawMessage([]byte(`{"@type":"presence","@value":{"resources":["module/1"],"section":"compose","label":"Ticket"}}`)))
+	req.Equal(map[uint64]uint64{s.id: 123}, s.server.presence.watchers("module/1"))
+	req.Equal("Ticket", s.server.presence.sessions[s.id].label)
 	req.EqualError(s.procRawMessage([]byte(`{"@type":"presence","@value":"nope"}`)), "could not unmarshal presence payload: json: cannot unmarshal string into Go value of type websocket.payloadPresence")
 	req.NoError(s.procRawMessage([]byte(`{"@type":"presence","@value":{"resources":[]}}`)))
-	req.Empty(s.server.presence.users("module/1"))
+	req.Empty(s.server.presence.watchers("module/1"))
 }
 
 func TestSession_writeDuringDisconnect(t *testing.T) {
@@ -239,11 +240,12 @@ func TestSession_clientCloseEndsSession(t *testing.T) {
 	}
 	s.ctx, s.ctxCancel = context.WithCancel(context.Background())
 	ws.StoreSession(s)
-	ws.setPresence(s.id, 100, []string{"module/1"})
-	req.Equal([]string{"100"}, ws.presence.users("module/1"))
+	ws.setPresence(s.id, 100, s.identity, payloadPresence{Resources: []string{"module/1"}})
+	req.Equal(map[uint64]uint64{7: 100}, ws.presence.watchers("module/1"))
 
 	// Handle returns once the read loop has closed the session.
 	req.NoError(s.Handle())
 	req.Empty(ws.sessions)
-	req.Empty(ws.presence.users("module/1"))
+	req.Empty(ws.presence.watchers("module/1"))
+	req.Empty(ws.presence.sessions)
 }

@@ -1,59 +1,67 @@
-import { computed, inject, onBeforeUnmount, toValue, watch, type MaybeRefOrGetter } from 'vue'
+import { computed, onBeforeUnmount, toValue, watch, type MaybeRefOrGetter } from 'vue'
 import { usePresenceStore } from '../stores/usePresenceStore'
-import { useUserResolver } from './useUserResolver'
-import { userAvatarPerson, type AvatarPerson } from '../utils/avatars'
 
 let seq = 0
 
+const LABEL_PAUSE = 800
+
 /**
- * Who else has the same resources open. The screen names the RBAC paths it
- * edits; they are declared over the websocket while the screen is mounted,
- * and `others` is the people the server reports on them, the signed-in user
- * left out, resolved to names and pictures for an avatar stack.
+ * Declares the resources a screen edits while it is mounted, so the people on
+ * them, and on the screen's container and section, show in the shell's
+ * presence avatars, and so the shell's live-change strip can reload it.
  *
- *   const { others } = usePresence(() => [`corteza::compose:module/${nsID}/${moduleID}`], {
+ *   usePresence(() => [`corteza::compose:module/${nsID}/${moduleID}`], {
  *     reload: loadModule,
  *   })
  *
  * `reload` is how the screen takes the stored version when someone else saved
- * it meanwhile; the shell's live-change strip calls it.
+ * it meanwhile. `editing` is true while the person is changing what they have
+ * open; the others see "is editing" instead of "is viewing". `label` is what
+ * the screen calls the thing it has open (a module's name, a record's title);
+ * the topbar heading stands in when it gives none.
  */
 export function usePresence(
   resources: MaybeRefOrGetter<string[]>,
-  options: { reload?: () => unknown } = {},
+  options: {
+    reload?: () => unknown
+    editing?: MaybeRefOrGetter<boolean>
+    label?: MaybeRefOrGetter<string | undefined>
+  } = {},
 ) {
   const store = usePresenceStore()
-  const { resolveUsers, findCached } = useUserResolver()
-  const $Auth = inject<any>('$Auth', null)
-  const $SystemAPI = inject<any>('$SystemAPI', null)
   const key = `presence-${++seq}`
 
   const list = computed(() => toValue(resources).filter(r => typeof r === 'string' && r !== ''))
 
   watch(list, l => store.register(key, l, options.reload), { immediate: true })
-  onBeforeUnmount(() => store.unregister(key))
-
-  const me = computed(() => String($Auth?.user?.userID ?? ''))
-
-  const userIDs = computed(() => {
-    const ids = new Set<string>()
-    for (const r of list.value) for (const id of store.usersOn(r)) ids.add(id)
-    ids.delete(me.value)
-    return [...ids].sort()
+  if (options.editing !== undefined) {
+    watch(
+      () => !!toValue(options.editing),
+      on => store.setEditing(key, on),
+      { immediate: true },
+    )
+  }
+  // A name arriving goes at once; a name being changed goes once the typing
+  // pauses, not on every key.
+  let timer: ReturnType<typeof setTimeout> | undefined
+  if (options.label !== undefined) {
+    let sent = ''
+    watch(
+      () => String(toValue(options.label) ?? '').trim(),
+      l => {
+        clearTimeout(timer)
+        const set = () => {
+          sent = l
+          store.setLabel(key, l)
+        }
+        if (!sent) set()
+        else timer = setTimeout(set, LABEL_PAUSE)
+      },
+      { immediate: true },
+    )
+  }
+  onBeforeUnmount(() => {
+    clearTimeout(timer)
+    store.unregister(key)
   })
-
-  watch(userIDs, ids => void resolveUsers(ids), { immediate: true })
-
-  // A cached user carries a picture and colours; the server's name is the
-  // fallback for a viewer who may not look users up, the ID the last resort.
-  const others = computed<AvatarPerson[]>(() =>
-    userIDs.value.map(id => {
-      const u = findCached(id)
-      return u
-        ? userAvatarPerson($SystemAPI?.baseURL || '', u)
-        : { id, name: store.nameOf(id) || id }
-    }),
-  )
-
-  return { others, count: computed(() => others.value.length) }
 }

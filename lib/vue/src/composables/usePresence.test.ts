@@ -4,29 +4,24 @@ import { mount } from '@vue/test-utils'
 import { createPinia } from 'pinia'
 import { usePresence } from './usePresence'
 import { usePresenceStore } from '../stores/usePresenceStore'
-import { useUserStore } from '../stores/useUserStore'
 
-function mountWith(resources: ReturnType<typeof ref<string[]>>, me = '1') {
+function mountWith(
+  resources: ReturnType<typeof ref<string[]>>,
+  editing?: ReturnType<typeof ref<boolean>>,
+  label?: ReturnType<typeof ref<string>>,
+) {
   const pinia = createPinia()
-  let out: ReturnType<typeof usePresence> | undefined
   const Host = defineComponent({
     setup() {
-      out = usePresence(() => resources.value ?? [])
+      usePresence(() => resources.value ?? [], {
+        ...(editing ? { editing } : {}),
+        ...(label ? { label } : {}),
+      })
       return () => null
     },
   })
-  const w = mount(Host, {
-    global: {
-      plugins: [pinia],
-      provide: {
-        $Auth: { user: { userID: me } },
-        $SystemAPI: { baseURL: 'http://api', userList: vi.fn().mockResolvedValue({ set: [] }) },
-      },
-    },
-  })
-  const store = usePresenceStore(pinia)
-  const users = useUserStore(pinia)
-  return { w, store, users, out: out! }
+  const w = mount(Host, { global: { plugins: [pinia] } })
+  return { w, store: usePresenceStore(pinia) }
 }
 
 describe('usePresence', () => {
@@ -43,25 +38,41 @@ describe('usePresence', () => {
     expect(store.resources).toEqual([])
   })
 
-  it('reports the others on those resources, never the signed-in user', async () => {
-    const resources = ref<string[]>(['m/1', 'p/2'])
-    const { store, users, out } = mountWith(resources, '1')
-    users.set.push({ userID: '2', name: 'Ana Novak' } as never)
-    const resolve = vi.spyOn(users, 'resolveUsers')
+  it('says the person is editing while the screen says so', async () => {
+    const editing = ref(false)
+    const { w, store } = mountWith(ref(['r/7']), editing)
+    expect(store.activity).toBe('viewing')
 
-    store.handleRealtime({ '@type': 'presence', '@value': { resource: 'm/1', users: ['1', '2'] } })
-    store.handleRealtime({
-      '@type': 'presence',
-      '@value': { resource: 'p/2', users: ['3'], names: { '3': 'Cy Demo' } },
-    })
+    editing.value = true
     await nextTick()
+    expect(store.activity).toBe('editing')
 
-    // A cached user by their record, a server-named one by that name.
-    expect(out.others.value.map(p => [p.id, p.name])).toEqual([
-      ['2', 'Ana Novak'],
-      ['3', 'Cy Demo'],
-    ])
-    expect(out.count.value).toBe(2)
-    expect(resolve).toHaveBeenLastCalledWith(['2', '3'])
+    w.unmount()
+    expect(store.activity).toBe('viewing')
+  })
+
+  it("declares the screen's name for what it has open, the heading standing in", async () => {
+    const label = ref('Invoice')
+    const { w, store } = mountWith(ref(['m/2']), undefined, label)
+    const send = vi.fn().mockReturnValue(true)
+    store.connect(send)
+    store.setPlace({ label: 'Edit module' })
+    expect(send.mock.lastCall?.[1]).toMatchObject({ label: 'Invoice' })
+
+    // A changed name waits for the typing to pause.
+    vi.useFakeTimers()
+    label.value = ''
+    await nextTick()
+    expect(send.mock.lastCall?.[1]).toMatchObject({ label: 'Invoice' })
+    vi.advanceTimersByTime(800)
+    expect(send.mock.lastCall?.[1]).toMatchObject({ label: 'Edit module' })
+
+    // A name arriving where there was none goes at once.
+    label.value = 'Invoices'
+    await nextTick()
+    expect(send.mock.lastCall?.[1]).toMatchObject({ label: 'Invoices' })
+    vi.useRealTimers()
+    w.unmount()
+    expect(send.mock.lastCall?.[1]).toMatchObject({ label: 'Edit module' })
   })
 })

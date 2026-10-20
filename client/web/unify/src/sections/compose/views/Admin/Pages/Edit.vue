@@ -4,7 +4,6 @@
   </Teleport>
 
   <Teleport to="#topbar-tools" defer>
-    <CPresencePill v-if="isEdit" :people="othersHere" />
     <ButtonGroup v-if="isEdit" class="gap-1">
       <Button
         v-if="page?.isRecordPage"
@@ -832,7 +831,6 @@ const {
   CFileDropZone,
   CViewContainer,
   CSaveConflictDialog,
-  CPresencePill,
 } = components
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -1385,12 +1383,12 @@ async function finishPageSave(updated) {
 }
 
 // Who else has this page open, for the topbar pill.
-const { others: othersHere } = usePresence(
+usePresence(
   () =>
     isEdit.value && page.value?.pageID
       ? [`corteza::compose:page/${page.value.namespaceID}/${page.value.pageID}`]
       : [],
-  { reload: loadPage },
+  { reload: loadPage, label: () => page.value?.title },
 )
 
 // The payload handleSubmit built, kept for the conflict's overwrite.

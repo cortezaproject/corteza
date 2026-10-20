@@ -4,7 +4,6 @@
   </Teleport>
 
   <Teleport to="#topbar-tools" defer>
-    <CPresencePill v-if="isEdit" :people="othersHere" />
     <ButtonGroup v-if="isEdit" class="gap-1">
       <CRouterLinkButton
         :to="{ name: 'admin.modules.record.list', params: { moduleID: module?.moduleID } }"
@@ -455,8 +454,7 @@ import {
   moduleFieldKeyLabel,
 } from '@/sections/compose/lib/resource-translations'
 
-const { CInputDelete, CRouterLinkButton, CViewContainer, CSaveConflictDialog, CPresencePill } =
-  components
+const { CInputDelete, CRouterLinkButton, CViewContainer, CSaveConflictDialog } = components
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 
@@ -922,12 +920,12 @@ async function handleSubmit({ valid }) {
 }
 
 // Who else has this module open, for the topbar pill.
-const { others: othersHere } = usePresence(
+usePresence(
   () =>
     isEdit.value && module.value?.moduleID
       ? [`corteza::compose:module/${module.value.namespaceID}/${module.value.moduleID}`]
       : [],
-  { reload: loadModule },
+  { reload: loadModule, label: () => module.value?.name },
 )
 
 // The payload handleSubmit built, kept for the conflict's overwrite.

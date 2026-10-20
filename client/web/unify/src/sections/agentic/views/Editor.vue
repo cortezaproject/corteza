@@ -1,8 +1,4 @@
 <template>
-  <Teleport to="#topbar-tools" defer>
-    <CPresencePill :people="othersHere" />
-  </Teleport>
-
   <Teleport to="#topbar-title" defer>
     <span v-if="isCreate">{{ $t('agent.editor.titleCreate') }}</span>
     <span v-else class="font-semibold">
@@ -855,7 +851,6 @@ const {
   CPill,
   CViewContainer,
   CSaveConflictDialog,
-  CPresencePill,
 } = components
 
 const route = useRoute()
@@ -1231,12 +1226,12 @@ async function handleSubmit({ valid }) {
 let pendingPayload = null
 
 // Who else has this agent open, for the topbar pill.
-const { others: othersHere } = usePresence(
+usePresence(
   () =>
     agent.value?.agentID && agent.value.agentID !== '0'
       ? [`corteza::system:agent/${agent.value.agentID}`]
       : [],
-  { reload: loadAgent },
+  { reload: loadAgent, label: () => agent.value?.name },
 )
 
 // A save carries the stamp the agent was loaded with; another person's save in

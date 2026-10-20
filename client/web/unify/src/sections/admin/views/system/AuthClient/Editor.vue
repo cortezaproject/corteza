@@ -3,10 +3,6 @@
     <span>{{ pageTitle }}</span>
   </Teleport>
 
-  <Teleport to="#topbar-tools" defer>
-    <CPresencePill v-if="isEdit" :people="othersHere" />
-  </Teleport>
-
   <div v-if="loading" class="flex items-center justify-center h-full">
     <ProgressSpinner />
   </div>
@@ -483,7 +479,6 @@ const {
   CInputUserGroup,
   CSaveConflictDialog,
   CViewContainer,
-  CPresencePill,
 } = components
 
 const route = useRoute()
@@ -809,12 +804,12 @@ function applySavedAuthClient(raw) {
 }
 
 // Who else has this auth client open, for the topbar pill.
-const { others: othersHere } = usePresence(
+usePresence(
   () =>
     isEdit.value && authClient.value?.authClientID
       ? [`corteza::system:auth-client/${authClient.value.authClientID}`]
       : [],
-  { reload: loadAuthClient },
+  { reload: loadAuthClient, label: () => authClient.value?.meta?.name || authClient.value?.handle },
 )
 
 // The payload handleSubmit built, kept for the conflict's overwrite.

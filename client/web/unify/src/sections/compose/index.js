@@ -92,6 +92,13 @@ function profileItems(t) {
   ]
 }
 
+// The namespace a compose screen is in, by its RBAC path, for presence.
+function presenceContainer(route) {
+  const slug = route.params?.slug
+  const ns = slug ? useNamespaceStore().getByUrlPart?.(slug) : null
+  return ns?.namespaceID ? `corteza::compose:namespace/${ns.namespaceID}` : ''
+}
+
 export default {
   id: 'compose',
   // Registry application gating entry to this section: the user must hold
@@ -114,5 +121,6 @@ export default {
   sidebar: ComposeSidebar,
   sidebarExpandedByDefault: true,
   agentContext,
+  presenceContainer,
   profileItems,
 }

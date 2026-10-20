@@ -37,6 +37,9 @@ realtime socket, shared stores) to the unify shell.
   `slug`→namespace, `pageID`→page, `moduleID`→module, `recordID`→record via the
   shared stores (record checked in both `records` and `labelCache` maps; array
   or object `values` normalized to an object).
+- `presenceContainer(route)`: the namespace the route's `slug` resolves to, as
+  `corteza::compose:namespace/<id>`, so people in the same namespace show as
+  near in the presence avatars; '' when there is none.
 - `profileItems(t)`: one "Reminders" topbar profile entry showing
   `reminderStore.activeCount`, toggling the shared right sidebar's `reminders`
   panel. Reminders are a compose feature by design — they do not move to the

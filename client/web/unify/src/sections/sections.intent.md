@@ -27,6 +27,7 @@ consumes via a fixed contract; adding a section = drop a folder + register it in
 - `topbar` — optional topbar setting overrides merged over `ui.topbar` settings.
 - `profileItems(t)` — optional extra profile-menu items.
 - `agentContext(ctx)` — optional agent-context enrichment.
+- `presenceContainer(route)` — optional: the RBAC path of the namespace or project a route is in, for presence (compose, project).
 
 ## Map
 

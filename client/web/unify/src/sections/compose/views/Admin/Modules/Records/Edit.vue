@@ -9,7 +9,6 @@
 
   <!-- Topbar navigation -->
   <Teleport to="#topbar-tools" :defer="true">
-    <CPresencePill v-if="record" :people="othersHere" />
     <ButtonGroup v-if="recordModule" class="gap-1">
       <CRouterLinkButton
         :to="{ name: 'admin.modules.edit', params: { moduleID: recordModule.moduleID } }"
@@ -159,7 +158,7 @@ import {
   saveWarnings,
 } from '@/sections/compose/lib/record-errors'
 
-const { CInputDelete, CRouterLinkButton, CSaveConflictDialog, CPresencePill } = components
+const { CInputDelete, CRouterLinkButton, CSaveConflictDialog } = components
 
 const props = defineProps({
   namespace: {
@@ -448,14 +447,14 @@ async function handleOverwrite() {
 
 // Who else has this record open, for the topbar pill; the same call hands the
 // shell this screen's loader for the live-change strip.
-const { others: othersHere } = usePresence(
+usePresence(
   () =>
     record.value?.recordID
       ? [
           `corteza::compose:record/${props.namespace.namespaceID}/${moduleID.value}/${record.value.recordID}`,
         ]
       : [],
-  { reload: loadRecord },
+  { reload: loadRecord, editing: true },
 )
 
 async function handleDelete() {

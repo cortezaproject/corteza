@@ -270,7 +270,7 @@ func (s *session) procRawMessage(raw []byte) (err error) {
 		if err = pw.UnmarshalValue(p); err != nil {
 			return fmt.Errorf("could not unmarshal presence payload: %w", err)
 		}
-		s.server.setPresence(s.id, s.Identity().Identity(), p.Resources)
+		s.server.setPresence(s.id, s.Identity().Identity(), s.Identity(), *p)
 		return
 	}
 

@@ -11,6 +11,7 @@
         :src="p.src"
         :color="p.color"
         :bg-color="p.bgColor"
+        :style="p.opacity == null ? undefined : { opacity: p.opacity }"
       />
       <CAvatar
         v-if="stack.more"

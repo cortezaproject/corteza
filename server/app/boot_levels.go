@@ -469,6 +469,10 @@ func (app *HumanApp) InitServices(ctx context.Context) (err error) {
 		return out
 	})
 
+	// What a presence declaration may name, and who may be told what
+	// somebody else has open: whatever the person may read.
+	app.WsServer.SetPresenceGate(presenceGate(ctx, rbac.Global().Can, newPresenceResources(ctx, presenceLoaders(app.Store)).get))
+
 	// Sessions with a resource open hear about writes to it as they happen.
 	actionlog.Listen(sysService.DefaultActionlog, liveChangeListener(app.WsServer))
 

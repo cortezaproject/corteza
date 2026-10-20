@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strconv"
 	"sync"
+	"time"
 
 	"github.com/crusttech/human/server/pkg/auth"
 	"github.com/crusttech/human/server/pkg/errors"
@@ -31,8 +32,19 @@ type (
 		// who has which resource open
 		presence *presence
 
-		// display names for the people in a presence broadcast
-		namer UserNamer
+		// display names for the people a session is told about, and how
+		// long one is kept
+		namer    UserNamer
+		names    map[uint64]cachedName
+		namesTTL time.Duration
+		nl       sync.Mutex
+
+		// whether a viewer may be told what somebody else has open
+		gate PresenceGate
+
+		// session id => the people message it was last sent
+		told map[uint64]string
+		tl   sync.Mutex
 
 		tokenValidator tokenValidator
 	}
@@ -59,6 +71,9 @@ func Server(logger *zap.Logger, config options.WebsocketOpt, tv tokenValidator) 
 		logger:         logger.Named("websocket"),
 		sessions:       make(map[uint64]map[uint64]io.Writer),
 		presence:       newPresence(),
+		names:          make(map[uint64]cachedName),
+		told:           make(map[uint64]string),
+		namesTTL:       time.Minute,
 		tokenValidator: tv,
 	}
 }
@@ -143,14 +158,32 @@ func (ws *server) RemoveSession(s *session) {
 	}
 	ws.l.Unlock()
 
+	ws.tl.Lock()
+	delete(ws.told, s.id)
+	ws.tl.Unlock()
+
 	// After the lock: the others are told through the session map.
-	ws.broadcastPresence(ws.presence.clear(s.id))
+	ws.tellPresence(ws.presence.clear(s.id))
 }
 
-// setPresence replaces what a session has open and tells every session on a
-// resource whose set of people changed, the declaring one included.
-func (ws *server) setPresence(sid, uid uint64, resources []string) {
-	ws.broadcastPresence(ws.presence.set(sid, uid, resources))
+// setPresence replaces a session's place and tells every session near the
+// old or the new place who is now near it, the declaring one included. A
+// resource or container the declarer may not read is left out, so nobody
+// learns who is on it, or what it is called, by naming it.
+func (ws *server) setPresence(sid, uid uint64, viewer auth.Identifiable, d payloadPresence) {
+	if ws.gate != nil && viewer != nil {
+		readable := make([]string, 0, len(d.Resources))
+		for _, r := range d.Resources {
+			if ws.gate(viewer, r) {
+				readable = append(readable, r)
+			}
+		}
+		d.Resources = readable
+		if d.Container != "" && !ws.gate(viewer, d.Container) {
+			d.Container = ""
+		}
+	}
+	ws.tellPresence(ws.presence.set(sid, uid, viewer, d))
 }
 
 // SetUserNamer gives the server a way to name the people it reports.
@@ -158,34 +191,87 @@ func (ws *server) SetUserNamer(n UserNamer) {
 	ws.namer = n
 }
 
-// Names answers the display names the namer knows for the given IDs.
+// SetPresenceGate gives the server a way to tell whether a viewer may read
+// what somebody else has open; without one nobody is told.
+func (ws *server) SetPresenceGate(g PresenceGate) {
+	ws.gate = g
+}
+
+type cachedName struct {
+	name string
+	at   time.Time
+}
+
+// Names answers the display names the namer knows for the given IDs. A name
+// is kept for a while: presence names the same people on every move.
 func (ws *server) Names(ids []uint64) map[string]string {
 	if ws.namer == nil || len(ids) == 0 {
 		return nil
 	}
+
 	out := make(map[string]string, len(ids))
-	for id, name := range ws.namer(ids) {
+	missing := make([]uint64, 0, len(ids))
+	now := time.Now()
+
+	ws.nl.Lock()
+	for _, id := range ids {
+		if c, ok := ws.names[id]; ok && now.Sub(c.at) < ws.namesTTL {
+			if c.name != "" {
+				out[strconv.FormatUint(id, 10)] = c.name
+			}
+			continue
+		}
+		missing = append(missing, id)
+	}
+	ws.nl.Unlock()
+
+	if len(missing) == 0 {
+		return out
+	}
+
+	found := ws.namer(missing)
+	ws.nl.Lock()
+	for _, id := range missing {
+		name := found[id]
+		ws.names[id] = cachedName{name: name, at: now}
 		if name != "" {
 			out[strconv.FormatUint(id, 10)] = name
 		}
 	}
+	ws.nl.Unlock()
 	return out
 }
 
-func (ws *server) broadcastPresence(resources []string) {
-	for _, r := range resources {
-		users := ws.presence.users(r)
-		ids := make([]uint64, 0, len(users))
-		for _, u := range users {
-			if id, err := strconv.ParseUint(u, 10, 64); err == nil {
+// tellPresence sends each of the sessions the people near it now.
+func (ws *server) tellPresence(sids []uint64) {
+	for _, sid := range sids {
+		me, people := ws.presence.view(sid, ws.gate)
+		if me == nil {
+			continue
+		}
+		ids := make([]uint64, 0, len(people))
+		for _, p := range people {
+			if id, err := strconv.ParseUint(p.ID, 10, 64); err == nil {
 				ids = append(ids, id)
 			}
 		}
-		pb, err := MarshalPayload(payloadTypePresence, presenceUsers{Resource: r, Users: users, Names: ws.Names(ids)})
+		names := ws.Names(ids)
+		for i := range people {
+			people[i].Name = names[people[i].ID]
+		}
+		pb, err := MarshalPayload(payloadTypePresence, presencePeople{People: people})
 		if err != nil {
 			continue
 		}
-		ws.sendToSessions(ws.presence.sessions(r), pb)
+		// A session is not told what it already knows.
+		ws.tl.Lock()
+		same := ws.told[sid] == string(pb)
+		ws.told[sid] = string(pb)
+		ws.tl.Unlock()
+		if same {
+			continue
+		}
+		ws.sendToSessions(map[uint64]uint64{sid: me.uid}, pb)
 	}
 }
 
@@ -198,7 +284,7 @@ func (ws *server) SendToWatchers(resource, kind string, payload interface{}, exc
 		return err
 	}
 
-	targets := ws.presence.sessions(resource)
+	targets := ws.presence.watchers(resource)
 	for sid, uid := range targets {
 		if uid == exceptUserID {
 			delete(targets, sid)
