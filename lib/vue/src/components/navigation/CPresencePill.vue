@@ -5,7 +5,7 @@
     :title="names"
     data-test-id="presence-pill"
   >
-    <CAvatarStack :people="people" :max="3" :label="t('general.presence.label')" />
+    <CAvatarStack :people="people" :max="3" />
     <span class="text-sm text-muted-color whitespace-nowrap" data-test-id="presence-count">
       {{ t('general.presence.othersHere', people.length) }}
     </span>
