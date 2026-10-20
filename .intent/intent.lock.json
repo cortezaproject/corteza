@@ -5097,9 +5097,14 @@
       "t": "2026-10-20"
     },
     "lib/vue/src/stores/useRecordStore.js": {
-      "h": "91572dab8fae",
+      "h": "0ab34b42eb47",
       "doc": "lib/vue/src/stores/useRecordStore.intent.md",
-      "t": "2026-08-13"
+      "t": "2026-10-20"
+    },
+    "lib/vue/src/stores/useRecordStore.test.ts": {
+      "h": "316977253a49",
+      "doc": "lib/vue/src/stores/stores.intent.md",
+      "t": "2026-10-20"
     },
     "lib/vue/src/stores/useRightSidebarStore.ts": {
       "h": "de0764a6c7ee",
