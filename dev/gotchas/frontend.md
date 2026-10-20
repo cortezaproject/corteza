@@ -17,6 +17,7 @@ Traps in the unify webapp, lib/vue, Vue 3, PrimeVue, Tailwind, CodeMirror and i1
 
 ## PrimeVue
 
+- **Tooltip look is preset tokens, not CSS**: `components.tooltip` in `useTheme.ts` reaches all ~290 `v-tooltip` sites; `maxWidth` takes a CSS `min()`. Aura has no line-height token (use the preset's `css`). 4.5 stops a top/bottom tooltip at the viewport edge and never shifts left/right ones; `directives/tooltip.ts` adds the gutter by wrapping `align` on the instance PrimeVue exposes as `el.$tooltip`, since no post-align hook exists.
 - **A shared popup `TieredMenu` never re-anchors** (4.5 keeps its first `target`), and anchors to (0,0) once that element detaches. Use `Menu` with `show(event, event.currentTarget)`; `Menu` cannot do tiers (a third level is dropped).
 - **Overlays close on any scroll of the trigger's ancestors**, so a trigger scrolled into view on click closes its own menu and looks dead (`CFormList` overflows below ~1600 px). Fix the container.
 - **`Select`/`MultiSelect` overlays size to their widest option** (`li` is `nowrap`). Cap with `:pt="{ overlay: { class: 'max-w-lg' } }"` and wrap options with `w-full min-w-0 whitespace-normal break-words`; `CInputPickers.descriptions.test.ts` asserts it.
