@@ -7,6 +7,7 @@
         :name="p.name"
         :initials="p.initials"
         :tooltip="p.tooltip || p.name"
+        :src="p.src"
         :color="p.color"
         :bg-color="p.bgColor"
       />
@@ -28,7 +29,7 @@ import { computed } from 'vue'
 import { avatarStack, type AvatarPerson } from '../../utils/avatars'
 import CAvatar from './CAvatar.vue'
 
-// People as a row of small overlapping avatars: initials, the name on hover,
+// People as a row of small overlapping avatars: picture or initials, the name on hover,
 // the first `max` of them and a count of the rest, then an optional `label`.
 // An avatar rises above its neighbours on hover.
 defineOptions({ name: 'CAvatarStack' })

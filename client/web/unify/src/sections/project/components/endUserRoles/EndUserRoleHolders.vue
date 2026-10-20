@@ -7,6 +7,7 @@
     <div v-if="role.userIDs.length" class="flex flex-wrap gap-1.5">
       <span v-for="id in role.userIDs" :key="id" :data-test-id="`eur-holder-${id}`">
         <HolderPill
+          :userID="id"
           :name="nameOf(id)"
           :removable="manageable"
           :remove-label="$t(`${BASE}.remove`, { name: nameOf(id), role: role.name })"

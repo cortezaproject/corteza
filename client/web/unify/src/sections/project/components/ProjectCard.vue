@@ -55,8 +55,8 @@
 </template>
 
 <script setup>
-import { components } from '@planetcrust/human-vue'
-import { computed } from 'vue'
+import { components, userAvatarPerson } from '@planetcrust/human-vue'
+import { computed, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoleText } from '../composables/useRoleText'
 import { lastChangeOf, projectIcon, projectTile } from '../config/projects'
@@ -77,6 +77,7 @@ const props = defineProps({
 defineEmits(['open', 'edit'])
 
 const { CAvatarStack } = components
+const $SystemAPI = inject('$SystemAPI', null)
 
 const { t, locale } = useI18n()
 
@@ -108,7 +109,10 @@ const holderLine = m =>
   m.roles?.length ? `${m.name} · ${m.roles.map(roleName).join(', ')}` : m.name
 
 const people = computed(() =>
-  props.members.map(m => ({ id: m.id, name: m.name, tooltip: holderLine(m) })),
+  props.members.map(m => ({
+    ...userAvatarPerson($SystemAPI?.baseURL || '', { userID: m.id, name: m.name, meta: m.meta }),
+    tooltip: holderLine(m),
+  })),
 )
 
 const changedAt = computed(() => lastChangeOf(props.project, props.lastAction))

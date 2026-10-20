@@ -310,7 +310,7 @@
 
 <script setup>
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
-import { components, hue } from '@planetcrust/human-vue'
+import { components, hue, userAvatarPerson } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useOpenPanel } from '../../composables/useOpenPanel'
@@ -436,7 +436,15 @@ const countsLabel = computed(() => {
 
 const userName = id => store.userById(id)?.name || id
 
-const holders = r => r.userIDs.map(id => ({ id, name: userName(id) }))
+const $SystemAPI = inject('$SystemAPI', null)
+const holders = r =>
+  r.userIDs.map(id =>
+    userAvatarPerson($SystemAPI?.baseURL || '', {
+      userID: id,
+      name: userName(id),
+      meta: store.userById(id)?.meta,
+    }),
+  )
 
 onMounted(async () => {
   try {

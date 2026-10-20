@@ -11,11 +11,22 @@
     :disabled="disabled"
     :data-test-id="testId"
     @update:model-value="$emit('update:modelValue', $event || '')"
-  />
+  >
+    <template #value="{ value, placeholder }">
+      <CUserAvatar v-if="value" :userID="value" :name="labelOf(value)" with-name />
+      <span v-else>{{ placeholder }}</span>
+    </template>
+    <template #option="{ option }">
+      <CUserAvatar :userID="option.value" :name="option.label" with-name />
+    </template>
+  </Select>
 </template>
 
 <script setup>
+import { components } from '@planetcrust/human-vue'
 import { computed } from 'vue'
+
+const { CUserAvatar } = components
 
 // Owner picker over the project chain's members; the value is a user ID.
 const props = defineProps({
@@ -29,4 +40,5 @@ const props = defineProps({
 defineEmits(['update:modelValue'])
 
 const options = computed(() => props.members.map(m => ({ value: m.id, label: m.name })))
+const labelOf = id => options.value.find(o => o.value === id)?.label || id
 </script>

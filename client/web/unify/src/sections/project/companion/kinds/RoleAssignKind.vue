@@ -39,6 +39,7 @@
         <HolderPill
           v-for="id in r.holders"
           :key="id"
+          :userID="id"
           :name="userName(id)"
           removable
           :remove-label="

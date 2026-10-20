@@ -97,7 +97,14 @@ export { resolveAppLogoUrl } from './utils/appIcons'
 export { renderIcon } from './utils/iconImage'
 export { isAppUrlLocal, resolveAppUrl } from './utils/appUrl'
 export { HUES, HUE_NAMES, hue, isHue } from './utils/hues'
-export { avatarStack, initialsOf, userAvatarColors, userAvatarSrc } from './utils/avatars'
+export {
+  avatarStack,
+  initialsOf,
+  userAvatarColors,
+  userAvatarPerson,
+  userAvatarSrc,
+  userDisplayName,
+} from './utils/avatars'
 export type { AvatarPerson, AvatarStack } from './utils/avatars'
 export {
   triggerEventLabel,

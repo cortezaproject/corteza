@@ -82,9 +82,10 @@
       </template>
 
       <template #body-runsAs="{ data }">
-        <UserBadge
-          :user-i-d="data.runAs"
+        <CUserAvatar
+          :userID="data.runAs"
           :fallback="$t('automation.workflows.list.runsAsInvoker')"
+          with-name
         />
       </template>
 
@@ -130,9 +131,8 @@ import {
 } from '@planetcrust/human-vue'
 import { useWorkflowStore } from '@planetcrust/human-vue'
 import TriggerChips from '@/sections/admin/components/Automation/TriggerChips.vue'
-import UserBadge from '@/sections/admin/components/User/UserBadge.vue'
 
-const { CPill, CResourceList, CResourceStatusFilter, CViewContainer } = components
+const { CUserAvatar, CPill, CResourceList, CResourceStatusFilter, CViewContainer } = components
 
 const { t } = useI18n()
 const { confirmDelete } = useConfirmDelete()

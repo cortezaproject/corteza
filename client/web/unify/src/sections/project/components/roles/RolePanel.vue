@@ -54,6 +54,7 @@
             <HolderPill
               v-for="id in holders"
               :key="id"
+              :userID="id"
               :name="userName(id)"
               :removable="canEditMembers"
               :remove-label="removeLabel(id)"

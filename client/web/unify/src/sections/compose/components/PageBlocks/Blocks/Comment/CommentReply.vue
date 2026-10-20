@@ -4,9 +4,7 @@
     @click="$emit('click')"
   >
     <div class="flex items-center gap-1">
-      <div :title="authorName" class="avatar flex items-center justify-center font-semibold">
-        {{ authorInitials }}
-      </div>
+      <CUserAvatar :userID="authorID" :name="authorName" tooltip="" size="lg" />
 
       <span
         :class="authorIsCurrentUser ? 'text-primary' : 'text-muted-color'"
@@ -23,7 +21,10 @@
 </template>
 
 <script setup>
+import { components } from '@planetcrust/human-vue'
 import { computed } from 'vue'
+
+const { CUserAvatar } = components
 
 const props = defineProps({
   reply: { type: Object, required: true },
@@ -34,7 +35,7 @@ const props = defineProps({
 defineEmits(['click'])
 
 const authorName = computed(() => props.reply?.author?.name || '')
-const authorInitials = computed(() => props.reply?.author?.initials || '?')
+const authorID = computed(() => props.reply?.author?.userID || '')
 const authorIsCurrentUser = computed(() => Boolean(props.reply?.author?.isCurrentUser))
 
 const contentPreview = computed(() => {
@@ -46,15 +47,6 @@ const contentPreview = computed(() => {
 </script>
 
 <style scoped>
-.avatar {
-  width: 1.75rem;
-  height: 1.75rem;
-  font-size: 0.7rem;
-  border-radius: 50%;
-  user-select: none;
-  background: var(--p-content-hover-background);
-}
-
 .comment-reply {
   max-height: 6.5rem;
   border-left-color: var(--p-primary-color) !important;

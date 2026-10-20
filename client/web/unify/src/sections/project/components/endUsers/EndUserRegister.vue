@@ -93,9 +93,7 @@
         <Column :header="$t(`${BASE}.columns.user`)">
           <template #body="{ data: u }">
             <div class="flex items-center gap-3 min-w-0" :data-test-id="`eu-row-${u.id}`">
-              <span class="w-8 h-8 rounded-lg grid place-items-center shrink-0" :class="TILE">
-                <i class="pi pi-user" />
-              </span>
+              <CUserAvatar :userID="u.id" :name="u.name" size="lg" tooltip="" />
               <div class="min-w-0">
                 <div
                   class="text-sm font-semibold text-color whitespace-normal break-words"
@@ -300,9 +298,8 @@ defineOptions({ inheritAttrs: false })
 const BASE = 'project.console.endUsers'
 const GREEN = hue('green').text
 const AMBER = hue('amber').text
-const TILE = hue('emerald').solid
 
-const { CCard, CCardGrid, CEmptyState, CPill } = components
+const { CUserAvatar, CCard, CCardGrid, CEmptyState, CPill } = components
 const { t, locale } = useI18n()
 const $toast = inject('$toast', null)
 const store = useConsoleStore()

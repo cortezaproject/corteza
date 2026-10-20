@@ -1,17 +1,21 @@
 <template>
-  <span
-    class="truncate"
-    :class="displayLabel !== notSet ? 'text-color-emphasis' : 'italic text-muted-color'"
-    :title="displayLabel"
-  >
-    {{ displayLabel }}
-  </span>
+  <CUserAvatar
+    v-if="modelValue"
+    :userID="String(modelValue)"
+    :name="displayLabel"
+    class="text-color-emphasis"
+    with-name
+  />
+  <span v-else class="italic text-muted-color">{{ notSet }}</span>
 </template>
 
 <script setup>
 import { onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { components } from '@planetcrust/human-vue'
 import { useUserResolver } from '@planetcrust/human-vue/src/composables/useUserResolver'
+
+const { CUserAvatar } = components
 
 const { t } = useI18n()
 

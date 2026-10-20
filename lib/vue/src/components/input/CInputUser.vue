@@ -19,8 +19,16 @@
     @filter="onFilter"
     @show="onShow"
   >
+    <template v-if="showAvatar" #chip="{ value, removeCallback }">
+      <Chip :removable="!disabled" @remove="removeCallback($event)">
+        <CUserAvatar :user="pickedUser(value)" :userID="value" with-name />
+      </Chip>
+    </template>
     <template v-if="$slots.option" #option="slotProps">
       <slot name="option" v-bind="slotProps" />
+    </template>
+    <template v-else-if="showAvatar" #option="{ option }">
+      <CUserAvatar :user="option" with-name />
     </template>
     <template #footer>
       <div
@@ -65,8 +73,15 @@
     @filter="onFilter"
     @show="onShow"
   >
+    <template v-if="showAvatar" #value="{ value, placeholder }">
+      <CUserAvatar v-if="value" :user="pickedUser(value)" :userID="value" with-name />
+      <span v-else>{{ placeholder }}</span>
+    </template>
     <template v-if="$slots.option" #option="slotProps">
       <slot name="option" v-bind="slotProps" />
+    </template>
+    <template v-else-if="showAvatar" #option="{ option }">
+      <CUserAvatar :user="option" with-name />
     </template>
     <template #footer>
       <div
@@ -94,7 +109,9 @@
 
 <script setup>
 import { inject, onBeforeUnmount, onMounted, ref, watch, nextTick, computed } from 'vue'
+import Chip from 'primevue/chip'
 import { useUserResolver } from '../../composables/useUserResolver'
+import CUserAvatar from '../avatar/CUserAvatar.vue'
 
 defineOptions({ inheritAttrs: false })
 
@@ -131,12 +148,18 @@ const props = defineProps({
     type: Array,
     default: () => [],
   },
+  // Each option and picked user with their avatar; a caller's own `option`
+  // slot renders the options instead.
+  showAvatar: {
+    type: Boolean,
+    default: true,
+  },
 })
 
 const emit = defineEmits(['update:modelValue', 'select'])
 
 const $SystemAPI = inject('$SystemAPI')
-const { formatUser, resolveUser, cacheUsers } = useUserResolver()
+const { formatUser, resolveUser, cacheUsers, findCached } = useUserResolver()
 
 // Both branches filter on the same fields; naming it once keeps them in step.
 const FILTER_FIELDS = ['label', 'name', 'handle', 'email', 'username']
@@ -154,6 +177,10 @@ const filteredOptions = computed(() => {
       !props.excludeUsers.includes(u.email),
   )
 })
+
+// The user behind a picked ID: from the options shown, else the cache; the
+// avatar looks them up itself when neither holds them.
+const pickedUser = userID => options.value.find(u => u.userID === userID) || findCached(userID)
 
 const loading = ref(false)
 

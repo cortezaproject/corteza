@@ -244,6 +244,7 @@ kind:
     label: User
     na: N/A
     presetWithCurrentUser: Preset with current user
+    showAvatar: Show user avatars
     roles:
       label: User roles
       placeholder: Filter by user roles

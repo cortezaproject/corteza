@@ -11,9 +11,7 @@
   >
     <!-- Author header (shown only for first message in a group) -->
     <div v-if="showHeader" class="flex items-center gap-5 px-2">
-      <div :title="authorName" class="avatar flex items-center justify-center font-semibold">
-        {{ authorInitials }}
-      </div>
+      <CUserAvatar :userID="authorID" :name="authorName" tooltip="" size="lg" />
 
       <span
         :class="authorIsCurrentUser ? 'text-primary' : 'text-muted-color'"
@@ -181,7 +179,7 @@ import { ref, computed, nextTick } from 'vue'
 import CommentReply from './CommentReply.vue'
 import { components, CEmojiPicker, emojiData } from '@planetcrust/human-vue'
 
-const { CRichTextInput, CFieldViewer } = components
+const { CUserAvatar, CRichTextInput, CFieldViewer } = components
 
 const props = defineProps({
   comment: { type: Object, required: true },
@@ -214,7 +212,7 @@ const emojiPickerComp = ref(null)
 const allEmojis = computed(() => emojiData || [])
 
 const authorName = computed(() => props.comment?.author?.name || '')
-const authorInitials = computed(() => props.comment?.author?.initials || '?')
+const authorID = computed(() => props.comment?.author?.userID || '')
 const authorIsCurrentUser = computed(() => Boolean(props.comment?.author?.isCurrentUser))
 
 const canEdit = computed(() => authorIsCurrentUser.value && !props.comment?.deletedAt)
@@ -332,16 +330,6 @@ function onEditSubmit() {
 </script>
 
 <style scoped>
-.avatar {
-  width: 2.25rem;
-  height: 2.25rem;
-  border-radius: 50%;
-  user-select: none;
-  background: var(--p-content-hover-background);
-  font-size: 0.8rem;
-  flex-shrink: 0;
-}
-
 .comment-card {
   overflow: visible;
   transition: background-color 0.2s ease;

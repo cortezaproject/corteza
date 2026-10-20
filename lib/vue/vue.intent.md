@@ -51,7 +51,7 @@ provide/inject (`$SystemAPI`, `$ComposeAPI`, `$Auth`, `$Settings`, `$toast`,
 - `corredor/` — Corredor scripts in the browser: script bus, manual-script registry, script contexts, bundle loader (own intent doc); `components/corredor/` holds `CManualScriptButtons`, the buttons a page offers for those scripts
 - `filters/` — date formatting helpers
 - `libs/` — url + websocket helpers
-- `utils/` — app icons, app urls, internal navigation helpers
+- `utils/` — app icons, app urls, internal navigation helpers, user avatars
 - `assets/`, `test/` — static assets, test setup
 - `index.ts` — package entry re-exporting the public surface; `vue.d.ts` — ambient types
 

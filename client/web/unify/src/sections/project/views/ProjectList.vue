@@ -118,7 +118,7 @@
           <Column :header="$t('project.console.members.columns.name')">
             <template #body="{ data }">
               <div class="flex items-center gap-3">
-                <Avatar :label="initials(data.name)" shape="circle" size="small" />
+                <CUserAvatar :userID="data.id" :name="data.name" size="lg" tooltip="" />
                 <div class="min-w-0">
                   <div class="text-sm font-medium text-color">
                     {{ data.name }}
@@ -245,7 +245,7 @@ import { useConsoleStore } from '../stores/console'
 // The landing: every project chain the user can reach, as cards scoped to
 // mine / all, and everyone holding a role on one. Opening a card enters the
 // shell on that chain's head; a new project starts empty on Setup.
-const { CViewContainer, CCardGrid, CEmptyState, CInputSearch } = components
+const { CUserAvatar, CViewContainer, CCardGrid, CEmptyState, CInputSearch } = components
 
 const router = useRouter()
 const { t } = useI18n()
@@ -309,14 +309,6 @@ const projects = computed(() => {
     `${p.name || ''} ${p.meta?.description || ''}`.toLowerCase().includes(q),
   )
 })
-
-const initials = name =>
-  String(name || '')
-    .split(/\s+/)
-    .map(p => p[0])
-    .join('')
-    .slice(0, 2)
-    .toUpperCase()
 
 const openProject = project =>
   router.push({ name: 'project.open', params: { projectId: project.projectID } })

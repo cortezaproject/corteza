@@ -95,7 +95,11 @@
       </template>
 
       <template #body-runsAs="{ data }">
-        <UserBadge :user-i-d="data.runAs" :fallback="$t('automation.taq.list.runsAsInvoker')" />
+        <CUserAvatar
+          :userID="data.runAs"
+          :fallback="$t('automation.taq.list.runsAsInvoker')"
+          with-name
+        />
       </template>
 
       <template #body-changedAt="{ data }">
@@ -140,9 +144,8 @@ import {
 } from '@planetcrust/human-vue'
 import { useAutomationStore } from '@planetcrust/human-vue'
 import TriggerChips from '@/sections/admin/components/Automation/TriggerChips.vue'
-import UserBadge from '@/sections/admin/components/User/UserBadge.vue'
 
-const { CPill, CResourceList, CResourceStatusFilter, CViewContainer } = components
+const { CUserAvatar, CPill, CResourceList, CResourceStatusFilter, CViewContainer } = components
 
 const { t } = useI18n()
 const { confirmDelete } = useConfirmDelete()

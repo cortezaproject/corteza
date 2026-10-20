@@ -68,6 +68,11 @@ pages, page blocks, filters and the TAQ builder.
   (`options.useRichTextEditor`), and only after `sanitizeHtml` from lib/js; the
   server's sanitiser is the first layer, not the only one. Any other String
   value is text.
+- A User field shows each user as their avatar beside their name
+  (`CUserAvatar with-name`) unless `field.options.showAvatar === false`;
+  `CFieldUserViewer` and, through CInputUser's `show-avatar`,
+  `CFieldUserEditor` both read it. The kind's default is on, so a field saved
+  before the option existed reads as on.
 - Multi-value logic lives ONLY in CFieldEditor: one sub-editor per entry with
   add/remove and stable entry ids (`allowEmpty` decides whether an emptied list
   keeps one blank entry). Exception ("multi-absorbing"): File always, and

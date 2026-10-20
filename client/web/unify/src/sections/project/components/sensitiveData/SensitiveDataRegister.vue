@@ -93,7 +93,18 @@
         </Column>
         <Column :header="$t('project.console.sensitiveData.fields.owner')">
           <template #body="{ data: e }">
-            <span class="text-xs text-muted-color">{{ footLine(e) }}</span>
+            <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-color">
+              <CUserAvatar
+                v-if="ownerName(e.ownerID)"
+                :userID="e.ownerID"
+                :name="ownerName(e.ownerID)"
+                with-name
+              />
+              <span v-else>{{ $t('project.console.panel.noOwner') }}</span>
+              <span v-if="e.reviewedAt">
+                · {{ $t('project.console.sensitiveData.reviewedOn', { when: day(e.reviewedAt) }) }}
+              </span>
+            </div>
           </template>
         </Column>
         <Column :header="$t('project.console.sensitiveData.fields.status')">
@@ -601,7 +612,7 @@ const mayEditContext = useAreaCapability(() => props.project, 'context.sensitive
 const mayEditGovern = useAreaCapability(() => props.project, 'govern.sensitiveData', 'edit')
 const editable = computed(() => props.editable && (mayEditContext.value || mayEditGovern.value))
 
-const { CCard, CCardGrid, CEmptyState, CPill } = components
+const { CUserAvatar, CCard, CCardGrid, CEmptyState, CPill } = components
 const { t, te, locale } = useI18n()
 const $toast = inject('$toast', null)
 const { confirmDelete } = useConfirmDelete()

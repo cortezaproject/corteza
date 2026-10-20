@@ -14,7 +14,7 @@
         <span class="text-xs font-bold uppercase tracking-wider" :class="ACCENT">
           {{ $t('navigation.impersonation.label') }}
         </span>
-        <CAvatar :name="userLabel" tooltip="" />
+        <CUserAvatar :userID="$Auth?.user?.userID" :name="userLabel" tooltip="" />
         <span class="font-semibold text-color whitespace-normal break-words">
           {{ userLabel }}
         </span>
@@ -46,7 +46,7 @@ import { computed, inject } from 'vue'
 // session ends, and a way out.
 const $Auth = inject('$Auth')
 
-const { CAvatar } = components
+const { CUserAvatar } = components
 
 const LINE = 'border-t-amber-500 dark:border-t-amber-400 border-b-surface'
 const TILE = hue('amber').pill

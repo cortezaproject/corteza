@@ -19,7 +19,7 @@ it failed — and cancel it while it is still active.
 ## UX capabilities
 
 - Read-only detail: session/workflow IDs, status tag, created/completed timestamps, event and resource type.
-- Initiating user resolved to a display name via `$SystemAPI.userRead`, best-effort — falls back to the raw ID on failure.
+- Initiating user shown as their avatar and name (`CUserAvatar with-name`); the name is resolved via `$SystemAPI.userRead`, best-effort — falls back to the raw ID on failure.
 - Error output rendered as a dedicated panel when present.
 - Actions: open the owning workflow's editor; cancel — offered only while `completedAt` is unset, then the session is reloaded.
 

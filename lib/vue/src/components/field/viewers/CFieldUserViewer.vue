@@ -4,9 +4,11 @@
       v-for="(user, index) in resolvedUsers"
       :key="user.userID || index"
       :class="{ block: isNewlineDelimiter, 'mt-1': isNewlineDelimiter && index !== 0 }"
+      data-user-field-value
     >
-      {{ formatUser(user)
-      }}{{ index !== resolvedUsers.length - 1 && !isNewlineDelimiter ? delimiter : '' }}
+      <CUserAvatar v-if="showAvatar" :userID="user.userID" :name="formatUser(user)" with-name />
+      <template v-else>{{ formatUser(user) }}</template>
+      {{ index !== resolvedUsers.length - 1 && !isNewlineDelimiter ? delimiter : '' }}
     </span>
   </div>
 </template>
@@ -14,6 +16,7 @@
 <script setup>
 import { computed, watch } from 'vue'
 import { useUserResolver } from '../../../composables/useUserResolver'
+import CUserAvatar from '../../avatar/CUserAvatar.vue'
 
 const props = defineProps({
   field: {
@@ -53,6 +56,9 @@ const userIDs = computed(() => {
   if (props.field.isMulti && Array.isArray(v)) return v.filter(Boolean)
   return [v].filter(Boolean)
 })
+
+// Each user with their avatar unless the field was configured without.
+const showAvatar = computed(() => props.field.options?.showAvatar !== false)
 
 const delimiter = computed(() => props.field.options?.multiDelimiter || ', ')
 const isNewlineDelimiter = computed(() => delimiter.value === '\n')

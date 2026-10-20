@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { avatarStack, userAvatarColors, userAvatarSrc } from './avatars'
+import {
+  avatarStack,
+  userAvatarColors,
+  userAvatarPerson,
+  userAvatarSrc,
+  userDisplayName,
+} from './avatars'
 
 describe('avatarStack', () => {
   const m = (id: string, name: string) => ({ id, name })
@@ -51,5 +57,26 @@ describe('userAvatarColors', () => {
       bgColor: '#123',
     })
     expect(userAvatarColors(undefined)).toEqual({ color: undefined, bgColor: undefined })
+  })
+})
+
+describe('userAvatarPerson', () => {
+  it('names a user, carries their picture and colours, and falls back through handle and email', () => {
+    const p = userAvatarPerson('/api/system', {
+      userID: '7',
+      name: 'Ana Bell',
+      meta: { avatarID: '42', avatarKind: 'avatar', avatarColor: '#fff' },
+    })
+    expect(p).toEqual({
+      id: '7',
+      name: 'Ana Bell',
+      src: '/api/system/attachment/avatar/42/original/profile-photo-avatar',
+      color: '#fff',
+      bgColor: undefined,
+    })
+    expect(userDisplayName({ userID: '7', handle: 'ana', email: 'a@x.y' })).toBe('ana')
+    expect(userDisplayName({ userID: '7', email: 'a@x.y' })).toBe('a@x.y')
+    expect(userDisplayName({ userID: '7' })).toBe('7')
+    expect(userDisplayName(undefined)).toBe('')
   })
 })

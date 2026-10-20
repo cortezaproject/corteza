@@ -5,6 +5,7 @@
     :placeholder="$t('field.kind.user.suggestionPlaceholder')"
     :disabled="disabled"
     :roleID="roles"
+    :show-avatar="showAvatar"
     @update:model-value="onChange"
   />
 </template>
@@ -36,6 +37,7 @@ const emit = defineEmits(['update:modelValue'])
 const $Auth = inject('$Auth', null)
 
 const roles = computed(() => props.field.options?.roles || [])
+const showAvatar = computed(() => props.field.options?.showAvatar !== false)
 
 // A multi-value field still edits one slot at a time unless it asks for the
 // combined picker; `each` renders one editor per slot instead.

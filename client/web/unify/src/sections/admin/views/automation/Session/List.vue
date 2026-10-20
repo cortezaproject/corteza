@@ -92,7 +92,12 @@
           </template>
 
           <template #body-startedBy="{ data }">
-            {{ actors.label(data.startedBy) || '—' }}
+            <CUserAvatar
+              :userID="data.startedBy"
+              :name="actors.label(data.startedBy)"
+              fallback="—"
+              with-name
+            />
           </template>
 
           <template #body-startedAt="{ data }">
@@ -200,7 +205,7 @@ import {
 import RunKindChip from './RunKindChip.vue'
 import RunStatusPill from './RunStatusPill.vue'
 
-const { CResourceList, CViewContainer } = components
+const { CUserAvatar, CResourceList, CViewContainer } = components
 const { locDateTime } = filters
 
 const { t } = useI18n()

@@ -13,11 +13,14 @@
       @select="addMember"
     >
       <template #option="{ option }">
-        <div class="flex flex-col w-full min-w-0 whitespace-normal break-words">
-          <span>{{ option.label }}</span>
-          <small v-if="groupNames[option.userGroupID]" class="text-muted-color">
-            {{ groupNames[option.userGroupID] }}
-          </small>
+        <div class="flex items-center gap-2 w-full min-w-0">
+          <CUserAvatar :user="option" tooltip="" />
+          <div class="flex flex-col min-w-0 whitespace-normal break-words">
+            <span>{{ option.label }}</span>
+            <small v-if="groupNames[option.userGroupID]" class="text-muted-color">
+              {{ groupNames[option.userGroupID] }}
+            </small>
+          </div>
         </div>
       </template>
     </CInputUser>
@@ -30,13 +33,18 @@
       hide-remove
     >
       <template #default="{ item }">
-        <span class="font-medium">{{ userName(item) }}</span>
-        <span
-          v-if="(item.name || item.handle) && item.email"
-          class="text-xs text-muted-color block"
-        >
-          {{ item.email }}
-        </span>
+        <div class="flex items-center gap-3 min-w-0">
+          <CUserAvatar :user="item" size="lg" tooltip="" />
+          <div class="min-w-0">
+            <span class="font-medium whitespace-normal break-words">{{ userName(item) }}</span>
+            <span
+              v-if="(item.name || item.handle) && item.email"
+              class="text-xs text-muted-color block whitespace-normal break-words"
+            >
+              {{ item.email }}
+            </span>
+          </div>
+        </div>
       </template>
 
       <template v-if="canManage" #hover-actions="{ item }">
@@ -101,7 +109,7 @@ import { useConfirm } from 'primevue/useconfirm'
 import { system } from '@planetcrust/human-js'
 import { components } from '@planetcrust/human-vue'
 
-const { CInputUser, CInputUserGroup } = components
+const { CUserAvatar, CInputUser, CInputUserGroup } = components
 
 const props = defineProps({
   userGroup: {

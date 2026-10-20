@@ -99,13 +99,15 @@
             @click="toggleProfileMenu"
           >
             <template #default>
-              <Avatar
-                :image="avatar || undefined"
-                :label="!avatar ? userInitials : undefined"
-                :style="avatar ? undefined : avatarColors"
-                :icon="!avatar && !userInitials ? 'pi pi-user' : undefined"
-                shape="circle"
-                class="!w-full !h-full !text-sm"
+              <CAvatar
+                :name="userDisplayName(me)"
+                :src="avatar"
+                :color="avatarColors.color"
+                :bg-color="avatarColors.bgColor"
+                tooltip=""
+                size="lg"
+                :lift="false"
+                class="!w-full !h-full !border-0"
               />
             </template>
           </Button>
@@ -121,7 +123,8 @@
 import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useInternalLink } from '../../composables/useInternalLink'
 import { useBrandLogo } from '../../composables/useBrandLogo'
-import { userAvatarColors, userAvatarSrc } from '../../utils/avatars'
+import { userAvatarColors, userAvatarSrc, userDisplayName } from '../../utils/avatars'
+import CAvatar from '../avatar/CAvatar.vue'
 import { useUserStore } from '../../stores/useUserStore'
 import CNotificationButton from '../notifications/CNotificationButton.vue'
 import CAgentSidebarButton from '../agent/CAgentSidebarButton.vue'
@@ -381,25 +384,7 @@ watch(
 )
 
 const avatar = computed(() => userAvatarSrc($SystemAPI.baseURL, me.value))
-const avatarColors = computed(() => {
-  const { color, bgColor } = userAvatarColors(me.value)
-  return { color, backgroundColor: bgColor }
-})
-
-const userInitials = computed(() => {
-  const name = $Auth.user?.name
-  if (name) {
-    return name
-      .split(' ')
-      .map(n => n[0])
-      .join('')
-      .toUpperCase()
-      .slice(0, 2)
-  }
-  const email = $Auth.user?.email
-  if (email) return email[0].toUpperCase()
-  return ''
-})
+const avatarColors = computed(() => userAvatarColors(me.value))
 
 const toggleProfileMenu = event => {
   profileMenu.value.toggle(event)

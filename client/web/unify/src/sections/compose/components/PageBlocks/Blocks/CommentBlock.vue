@@ -451,6 +451,7 @@ function getAuthor(userID) {
   }
 
   return {
+    userID,
     name,
     initials,
     isCurrentUser: Boolean($Auth?.user && $Auth.user.userID === userID),

@@ -12,6 +12,14 @@
       </label>
     </div>
 
+    <!-- Avatar beside each user -->
+    <div class="flex items-center gap-2">
+      <Checkbox v-model="field.options.showAvatar" inputId="userShowAvatar" :binary="true" />
+      <label for="userShowAvatar" class="cursor-pointer">
+        {{ $t('field.kind.user.showAvatar') }}
+      </label>
+    </div>
+
     <!-- Role filter -->
     <CFormGroup :label="$t('field.kind.user.roles.label')">
       <MultiSelect

@@ -30,8 +30,9 @@ without per-component fetching.
 ## Consumers
 
 Unify shell preloads the first 500 users on mount (`load({ limit: 500 })`);
-`useUserResolver`, user field viewers/editors, admin user views, project
-activity feed.
+`useUserResolver`, `CUserAvatar` (every avatar in the console looks its user up
+here and asks for the ones it lacks), user field viewers/editors, admin user
+views, project activity feed.
 
 ## Invariants
 

@@ -12,6 +12,8 @@ interface UserOptions extends Options {
   selectType: string
   multiDelimiter: string
   isUniqueMultiValue: boolean
+  // Each user shown with their avatar beside the name; on unless switched off.
+  showAvatar: boolean
 }
 
 const defaults = (): Readonly<UserOptions> =>
@@ -22,6 +24,7 @@ const defaults = (): Readonly<UserOptions> =>
     selectType: 'default',
     multiDelimiter: '\n',
     isUniqueMultiValue: false,
+    showAvatar: true,
   })
 
 export class ModuleFieldUser extends ModuleField {
@@ -38,7 +41,7 @@ export class ModuleFieldUser extends ModuleField {
     if (!o) return
     super.applyOptions(o)
 
-    Apply(this.options, o, Boolean, 'presetWithAuthenticated', 'isUniqueMultiValue')
+    Apply(this.options, o, Boolean, 'presetWithAuthenticated', 'isUniqueMultiValue', 'showAvatar')
     Apply(this.options, o, String, 'selectType', 'multiDelimiter')
     Apply(
       this.options,

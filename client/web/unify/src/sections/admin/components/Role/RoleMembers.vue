@@ -19,15 +19,20 @@
       @remove="removeMember"
     >
       <template #default="{ item }">
-        <span class="font-medium">
-          {{ item.name || item.email || item.handle || item.userID }}
-        </span>
-        <span
-          v-if="(item.name || item.handle) && item.email"
-          class="text-xs text-muted-color block"
-        >
-          {{ item.email }}
-        </span>
+        <div class="flex items-center gap-3 min-w-0">
+          <CUserAvatar :user="item" size="lg" tooltip="" />
+          <div class="min-w-0">
+            <span class="font-medium whitespace-normal break-words">
+              {{ item.name || item.email || item.handle || item.userID }}
+            </span>
+            <span
+              v-if="(item.name || item.handle) && item.email"
+              class="text-xs text-muted-color block whitespace-normal break-words"
+            >
+              {{ item.email }}
+            </span>
+          </div>
+        </div>
       </template>
     </CFormItemList>
   </div>
@@ -39,7 +44,7 @@ import { useI18n } from 'vue-i18n'
 import { system } from '@planetcrust/human-js'
 import { components } from '@planetcrust/human-vue'
 
-const { CInputUser } = components
+const { CUserAvatar, CInputUser } = components
 
 const { t } = useI18n()
 

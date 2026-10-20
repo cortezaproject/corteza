@@ -14,14 +14,15 @@ tests: []
 
 ## Intention
 
-Small framework-free helpers backing the unified-shell navigation model and
-app branding, kept dependency-light so both lib components and host apps can
-import them.
+Small framework-free helpers backing the unified-shell navigation model, app
+branding and user avatars, kept dependency-light so both lib components and
+host apps can import them.
 
 ## Map
 
 - appIcons.ts — `resolveAppLogoUrl`: application logo/icon → URL (bundled icon map from host, API-relative paths, absolute URLs; host supplies the iconMap so the lib stays asset-free).
 - appUrl.ts — `resolveAppUrl` + `isAppUrlLocal`: a registry application's `unify.url` → the href to link it by, and whether that url is a path this shell serves at all.
+- avatars.ts — the one rule for how a user is pictured: `initialsOf`, `avatarStack` (first N people with distinct initials, then a count), `userAvatarSrc` (the uploaded picture's URL, or '' for an initials user), `userAvatarColors`, `userDisplayName` (name → handle → email → ID) and `userAvatarPerson` (a user as a stack entry carrying all of these).
 - internalNav.ts — `resolveInternalPath` + `handleInternalAnchorClick`: decide whether a link target is a route the shell's router hosts (client-side push) or external (native navigation).
 
 ## When changing this

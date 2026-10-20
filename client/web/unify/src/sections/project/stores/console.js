@@ -76,6 +76,8 @@ const toUser = u => ({
   id: String(u.userID),
   name: u.name || u.username || u.email || u.handle || String(u.userID),
   email: u.email || '',
+  // Avatar picture and colours, read by the console's avatars.
+  meta: u.meta || {},
   suspended: !!u.suspendedAt,
   canImpersonate: !!u.canImpersonateUser,
 })

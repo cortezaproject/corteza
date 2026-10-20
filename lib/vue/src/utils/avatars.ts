@@ -3,6 +3,8 @@ export interface AvatarPerson {
   name: string
   // What the avatar's tooltip says; the name when empty.
   tooltip?: string
+  // Their uploaded picture; initials when empty.
+  src?: string
   // Initials colours; the theme's when empty.
   color?: string
   bgColor?: string
@@ -51,7 +53,18 @@ export function avatarStack<P extends AvatarPerson>(people: P[], max = 3): Avata
 }
 
 type AvatarUser = {
+  userID?: string
+  name?: string
+  handle?: string
+  email?: string
   meta?: { avatarID?: string; avatarKind?: string; avatarColor?: string; avatarBgColor?: string }
+}
+
+// What a user is called where there is room for one line: their name, else
+// their handle, else their email, else their ID.
+export function userDisplayName(user?: AvatarUser | null): string {
+  if (!user) return ''
+  return user.name || user.handle || user.email || user.userID || ''
 }
 
 // Where a user's uploaded avatar picture is served from, or '' when they have
@@ -66,4 +79,16 @@ export function userAvatarSrc(baseURL: string, user?: AvatarUser): string {
 export function userAvatarColors(user?: AvatarUser): { color?: string; bgColor?: string } {
   const { avatarColor, avatarBgColor } = user?.meta || {}
   return { color: avatarColor || undefined, bgColor: avatarBgColor || undefined }
+}
+
+// A system user as a person for an avatar stack: their picture when they
+// uploaded one, their colours when they picked some, named for the tooltip.
+// `baseURL` is the system API's.
+export function userAvatarPerson(baseURL: string, user: AvatarUser): AvatarPerson {
+  return {
+    id: String(user.userID || ''),
+    name: userDisplayName(user),
+    src: userAvatarSrc(baseURL, user),
+    ...userAvatarColors(user),
+  }
 }

@@ -47,7 +47,12 @@
               <span class="text-xs text-muted-color">
                 {{ $t('automation.sessions.taqRun.info.startedBy') }}
               </span>
-              <span>{{ actors.label(run.startedBy) || '—' }}</span>
+              <CUserAvatar
+                :userID="run.startedBy"
+                :name="actors.label(run.startedBy)"
+                fallback="—"
+                with-name
+              />
             </div>
 
             <div class="flex flex-col gap-1">
@@ -157,7 +162,7 @@ import { components, filters } from '@planetcrust/human-vue'
 import { automationLabel, automationRoute, runDuration, runRoute } from './runs'
 import RunStatusPill from './RunStatusPill.vue'
 
-const { CEditorSection, CEditorSections, CTypeChip, CViewContainer } = components
+const { CUserAvatar, CEditorSection, CEditorSections, CTypeChip, CViewContainer } = components
 const { locFullDateTime } = filters
 
 const route = useRoute()

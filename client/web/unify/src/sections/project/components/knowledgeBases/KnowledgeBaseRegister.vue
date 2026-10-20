@@ -78,7 +78,14 @@
         </Column>
         <Column :header="$t(`${T}.fields.owner`)">
           <template #body="{ data: e }">
-            <span class="text-sm text-color">{{ ownerName(e.ownerID) || '—' }}</span>
+            <CUserAvatar
+              v-if="ownerName(e.ownerID)"
+              :userID="e.ownerID"
+              :name="ownerName(e.ownerID)"
+              class="text-sm text-color"
+              with-name
+            />
+            <span v-else class="text-sm text-color">—</span>
           </template>
         </Column>
         <Column :header="$t(`${T}.columns.usedBy`)">
@@ -613,7 +620,7 @@ const props = defineProps({
 const mayEdit = useAreaCapability(() => props.project, 'govern.knowledgeBases', 'edit')
 const editable = computed(() => props.editable && mayEdit.value)
 
-const { CCard, CCardGrid, CEmptyState, CInputDateTime, CPill } = components
+const { CUserAvatar, CCard, CCardGrid, CEmptyState, CInputDateTime, CPill } = components
 const { t, te, locale } = useI18n()
 const route = useRoute()
 const $toast = inject('$toast', null)

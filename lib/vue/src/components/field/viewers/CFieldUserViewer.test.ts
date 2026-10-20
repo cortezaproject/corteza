@@ -98,8 +98,25 @@ describe('CFieldUserViewer', () => {
         },
       )
       await flushPromises()
-      const spans = wrapper.findAll('span')
-      expect(spans).toHaveLength(2)
+      expect(wrapper.findAll('[data-user-field-value]')).toHaveLength(2)
+      expect(wrapper.findAll('[data-user-avatar]')).toHaveLength(2)
+    })
+
+    it('draws no avatars when the field is configured without', async () => {
+      useUserStore().storeUsers([makeUser({ userID: '9001', name: 'Alice' })])
+      const wrapper = mountWithContext(
+        CFieldUserViewer,
+        { systemAPI: api },
+        {
+          props: {
+            field: field({ isMulti: true, options: { showAvatar: false } }),
+            record: record({ assignee: ['9001'] }),
+          },
+        },
+      )
+      await flushPromises()
+      expect(wrapper.findAll('[data-user-avatar]')).toHaveLength(0)
+      expect(wrapper.text()).toBe('Alice')
     })
 
     it('uses default delimiter between users', async () => {

@@ -128,7 +128,7 @@
             :class="linkClass(filter.actorID === data.actorID)"
             @click.stop="drill('actorID', data.actorID)"
           >
-            {{ actorLabel(data) }}
+            <CUserAvatar :userID="data.actorID" :name="actorLabel(data)" with-name />
           </span>
           <span
             v-if="hasVia(data)"
@@ -287,7 +287,7 @@ import { PAGE_SIZE, RANGES, buildParams } from './params'
 import EntryDetails from './EntryDetails.vue'
 import ChainTree from './ChainTree.vue'
 
-const { CInputDateTime, CInputUser, CResourceList, CViewContainer } = components
+const { CUserAvatar, CInputDateTime, CInputUser, CResourceList, CViewContainer } = components
 const { locFullDateTime } = filters
 
 const { t, locale } = useI18n()

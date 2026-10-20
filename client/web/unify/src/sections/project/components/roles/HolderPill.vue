@@ -3,7 +3,7 @@
     class="inline-flex items-center gap-1.5 rounded-full border border-surface bg-surface py-0.5 pl-0.5 text-xs font-medium text-color whitespace-nowrap"
     :class="removable ? 'pr-1' : 'pr-2.5'"
   >
-    <CAvatar :name="name" tooltip="" />
+    <CUserAvatar :userID="userID" :user="user" :name="name" tooltip="" />
     {{ name }}
     <button
       v-if="removable"
@@ -24,11 +24,14 @@
 import { components } from '@planetcrust/human-vue'
 
 // A person holding a role: their avatar as on a card, full name and, when
-// removable, a ×.
-const { CAvatar } = components
+// removable, a ×. `user` is the directory's entry when the caller holds it;
+// `userID` lets the avatar look them up otherwise.
+const { CUserAvatar } = components
 
 defineProps({
   name: { type: String, required: true },
+  userID: { type: String, default: '' },
+  user: { type: Object, default: null },
   removable: { type: Boolean, default: false },
   removeLabel: { type: String, default: '' },
   busy: { type: Boolean, default: false },

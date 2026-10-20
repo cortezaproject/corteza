@@ -60,7 +60,7 @@
               <span class="text-xs text-muted-color">
                 {{ $t('automation.sessions.editor.info.createdByUserName') }}
               </span>
-              <span class="font-mono text-sm">{{ createdByName }}</span>
+              <CUserAvatar :userID="session.createdBy" :name="createdByName" with-name />
             </div>
 
             <div v-if="session.eventType" class="flex flex-col gap-1">
@@ -126,7 +126,7 @@ import { useI18n } from 'vue-i18n'
 import { components, filters } from '@planetcrust/human-vue'
 
 const { locFullDateTime } = filters
-const { CEditorSection, CEditorSections, CViewContainer } = components
+const { CUserAvatar, CEditorSection, CEditorSections, CViewContainer } = components
 
 const route = useRoute()
 const router = useRouter()

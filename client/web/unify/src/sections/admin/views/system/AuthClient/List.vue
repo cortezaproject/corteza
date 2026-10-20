@@ -107,7 +107,7 @@
       </template>
 
       <template #body-runsAs="{ data }">
-        <UserBadge :user-i-d="data.security?.impersonateUser" />
+        <CUserAvatar :userID="data.security?.impersonateUser" with-name />
       </template>
 
       <template #body-changedAt="{ data }">
@@ -150,9 +150,9 @@ import {
   useRBACStore,
   useResourceList,
 } from '@planetcrust/human-vue'
-import UserBadge from '@/sections/admin/components/User/UserBadge.vue'
 
-const { CPill, CResourceList, CResourceStatusFilter, CTypeChip, CViewContainer } = components
+const { CUserAvatar, CPill, CResourceList, CResourceStatusFilter, CTypeChip, CViewContainer } =
+  components
 
 const { t } = useI18n()
 const { confirmDelete } = useConfirmDelete()

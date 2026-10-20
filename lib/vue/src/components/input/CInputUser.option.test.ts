@@ -26,9 +26,9 @@ const api = {
   userRead: async ({ userID }: { userID: string }) => ({ userID, name: `User ${userID}` }),
 }
 
-function mountInput(multiple: boolean, slots = {}) {
+function mountInput(multiple: boolean, slots = {}, props = {}) {
   return mount(CInputUser, {
-    props: { multiple },
+    props: { multiple, ...props },
     slots,
     global: { plugins: [createPinia()], provide: { $SystemAPI: api } },
   })
@@ -52,8 +52,20 @@ describe('CInputUser option slot', () => {
       ])
     })
 
-    it(`leaves ${name} its own option rendering without one`, async () => {
+    it(`renders ${name}'s options as avatar and name without one`, async () => {
       const w = mountInput(mode)
+      await flushPromises()
+
+      const slot = w.findComponent({ name }).vm.$slots.option
+      expect(slot).toBeTypeOf('function')
+      const [node] = slot!({ option: { userID: '2', name: 'User 2' } })
+      expect((node.type as { name?: string }).name).toBe('CUserAvatar')
+      // A static `with-name` reaches the vnode as the attribute, normalised on mount
+      expect(node.props).toMatchObject({ user: { userID: '2', name: 'User 2' }, 'with-name': '' })
+    })
+
+    it(`leaves ${name} its own option rendering when avatars are off`, async () => {
+      const w = mountInput(mode, {}, { showAvatar: false })
       await flushPromises()
 
       expect(w.findComponent({ name }).vm.$slots.option).toBeUndefined()

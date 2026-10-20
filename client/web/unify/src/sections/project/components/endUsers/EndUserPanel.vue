@@ -36,6 +36,7 @@
           <CFormGroup v-if="form.tab === 'existing'" :label="required($t(`${BASE}.user`))">
             <div v-if="form.user" class="flex items-center gap-2" data-test-id="eu-panel-picked">
               <HolderPill
+                :userID="form.user.id"
                 :name="form.user.name"
                 removable
                 :remove-label="$t(`${BASE}.clearUser`, { name: form.user.name })"
