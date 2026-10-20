@@ -35,7 +35,20 @@ vi.mock('@/sections/compose/stores/reminder', () => ({ useReminderStore: () => (
 const stores = vi.hoisted(() => ({ modules: {}, resolveRecordLabels: null, resolveUsers: null }))
 
 vi.mock('@planetcrust/human-vue', () => ({
+  // Pass-through conflict and empty presence: neither is what this test asks.
+  useSaveConflict: ({ save }) => ({
+    run: () => save(undefined),
+    overwrite: () => save(undefined),
+    reload: vi.fn(),
+    keepEditing: vi.fn(),
+    open: ref(false),
+    conflict: ref(null),
+    busy: ref(false),
+  }),
+  usePresence: () => ({ others: ref([]), count: ref(0) }),
   components: {
+    CSaveConflictDialog: { name: 'CSaveConflictDialog', template: '<div />' },
+    CPresencePill: { name: 'CPresencePill', template: '<div />' },
     // The viewer as text: which field it drew and the values it was handed
     CFieldViewer: {
       props: ['field', 'record'],

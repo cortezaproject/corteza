@@ -1063,6 +1063,7 @@ recordList:
     to: Import to {modulename}
     uploadFile: Upload the file you want to import (.csv or JSON format)
   inlineEdit:
+    staleRows: One row was saved by someone else since you loaded it and was left for you to save on its own. | {count} rows were saved by someone else since you loaded them and were left for you to save on their own.
     button:
       title: Edit value
     enabled: Inline value editing enabled

@@ -9,6 +9,7 @@
 
   <!-- Topbar navigation -->
   <Teleport to="#topbar-tools" :defer="true">
+    <CPresencePill v-if="record" :people="othersHere" />
     <ButtonGroup v-if="recordModule" class="gap-1">
       <CRouterLinkButton
         :to="{ name: 'admin.modules.edit', params: { moduleID: recordModule.moduleID } }"
@@ -24,6 +25,16 @@
       />
     </ButtonGroup>
   </Teleport>
+
+  <CSaveConflictDialog
+    :visible="conflict.open.value"
+    :subject="$t('general.editor.conflict.subject.record')"
+    :conflict="conflict.conflict.value"
+    :busy="conflict.busy.value"
+    @keep="conflict.keepEditing()"
+    @overwrite="handleOverwrite"
+    @reload="conflict.reload()"
+  />
 
   <!-- Loading -->
   <div v-if="loading" class="flex items-center justify-center h-full">
@@ -131,7 +142,7 @@ import Grid from '@/sections/compose/components/PageBlocks/Grid.vue'
 import { useModuleStore } from '@planetcrust/human-vue'
 import { useRecordStore } from '@planetcrust/human-vue'
 import { compose, validator } from '@planetcrust/human-js'
-import { components, useHistoryBack } from '@planetcrust/human-vue'
+import { components, useHistoryBack, usePresence, useSaveConflict } from '@planetcrust/human-vue'
 import { computed, inject, nextTick, provide, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
@@ -148,7 +159,7 @@ import {
   saveWarnings,
 } from '@/sections/compose/lib/record-errors'
 
-const { CInputDelete, CRouterLinkButton } = components
+const { CInputDelete, CRouterLinkButton, CSaveConflictDialog, CPresencePill } = components
 
 const props = defineProps({
   namespace: {
@@ -357,7 +368,8 @@ async function handleSave() {
       )
     }
 
-    const saved = await recordStore.update(record.value)
+    const saved = await conflict.run()
+    if (!saved) return
 
     $toast.toastSuccess(t('notification.record.updateSuccess'))
 
@@ -403,6 +415,48 @@ async function handleSave() {
     isSaving.value = false
   }
 }
+
+// A save carries the stamp the record was loaded with; another person's save
+// in between opens the conflict dialog instead of failing. Overwrite runs the
+// same save without the stamp.
+let overwriting = false
+const conflict = useSaveConflict({
+  stamp: () => record.value?.updatedAt ?? record.value?.createdAt,
+  save: updatedAt =>
+    recordStore.update(record.value, { updatedAt: overwriting ? undefined : updatedAt }),
+  reload: loadRecord,
+  inspect: async () => {
+    const r = await recordStore.findByID({
+      namespaceID: props.namespace.namespaceID,
+      moduleID: moduleID.value,
+      recordID: recordID.value,
+      force: true,
+    })
+    return { updatedAt: r?.updatedAt }
+  },
+})
+
+async function handleOverwrite() {
+  overwriting = true
+  conflict.keepEditing()
+  try {
+    await handleSave()
+  } finally {
+    overwriting = false
+  }
+}
+
+// Who else has this record open, for the topbar pill; the same call hands the
+// shell this screen's loader for the live-change strip.
+const { others: othersHere } = usePresence(
+  () =>
+    record.value?.recordID
+      ? [
+          `corteza::compose:record/${props.namespace.namespaceID}/${moduleID.value}/${record.value.recordID}`,
+        ]
+      : [],
+  { reload: loadRecord },
+)
 
 async function handleDelete() {
   if (!record.value) return

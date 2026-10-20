@@ -494,6 +494,9 @@ provide('recordViewContext', {
     record.value = saved
     resolveLayout()
   },
+
+  // Takes the stored version again, for a block whose own save met a newer one.
+  reload: () => loadRecord(record.value?.recordID),
 })
 
 provide('$fileUploadContext', {

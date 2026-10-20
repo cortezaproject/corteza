@@ -121,6 +121,11 @@
       "doc": "client/web/unify/e2e/e2e.intent.md",
       "t": "2026-10-19"
     },
+    "client/web/unify/e2e/sections/collab/record-edits.spec.ts": {
+      "h": "65bc702b5e8d",
+      "doc": "client/web/unify/e2e/e2e.intent.md",
+      "t": "2026-10-20"
+    },
     "client/web/unify/e2e/sections/collab/record-page.spec.ts": {
       "h": "fe854795d2ef",
       "doc": "client/web/unify/e2e/e2e.intent.md",
@@ -1456,6 +1461,11 @@
       "doc": "client/web/unify/src/sections/compose/components/PageBlocks/PageBlocks.intent.md",
       "t": "2026-07-23"
     },
+    "client/web/unify/src/sections/compose/components/PageBlocks/Blocks/MetricBlock.drillDown.test.js": {
+      "h": "3a6b33424f81",
+      "doc": "client/web/unify/src/sections/compose/components/PageBlocks/PageBlocks.intent.md",
+      "t": "2026-10-20"
+    },
     "client/web/unify/src/sections/compose/components/PageBlocks/Blocks/MetricBlock.test.js": {
       "h": "53cc7365afff",
       "doc": "client/web/unify/src/sections/compose/components/PageBlocks/PageBlocks.intent.md",
@@ -1486,18 +1496,33 @@
       "doc": "client/web/unify/src/sections/compose/components/PageBlocks/PageBlocks.intent.md",
       "t": "2026-08-18"
     },
-    "client/web/unify/src/sections/compose/components/PageBlocks/Blocks/RecordBlock.vue": {
-      "h": "444ffaa751ae",
+    "client/web/unify/src/sections/compose/components/PageBlocks/Blocks/RecordBlock.conditions.test.js": {
+      "h": "a49292e46d65",
       "doc": "client/web/unify/src/sections/compose/components/PageBlocks/PageBlocks.intent.md",
-      "t": "2026-08-18"
+      "t": "2026-10-20"
+    },
+    "client/web/unify/src/sections/compose/components/PageBlocks/Blocks/RecordBlock.systemFields.test.js": {
+      "h": "0281507a9a9f",
+      "doc": "client/web/unify/src/sections/compose/components/PageBlocks/PageBlocks.intent.md",
+      "t": "2026-10-20"
+    },
+    "client/web/unify/src/sections/compose/components/PageBlocks/Blocks/RecordBlock.vue": {
+      "h": "c440479b8b05",
+      "doc": "client/web/unify/src/sections/compose/components/PageBlocks/PageBlocks.intent.md",
+      "t": "2026-10-20"
+    },
+    "client/web/unify/src/sections/compose/components/PageBlocks/Blocks/RecordListBlock.paths.test.js": {
+      "h": "75c5a2cd3050",
+      "doc": "client/web/unify/src/sections/compose/components/PageBlocks/PageBlocks.intent.md",
+      "t": "2026-10-20"
     },
     "client/web/unify/src/sections/compose/components/PageBlocks/Blocks/RecordListBlock.recordState.test.js": {
-      "h": "4df3b7bcd0d6",
+      "h": "a7296200293d",
       "doc": "client/web/unify/src/sections/compose/components/PageBlocks/PageBlocks.intent.md",
       "t": "2026-10-20"
     },
     "client/web/unify/src/sections/compose/components/PageBlocks/Blocks/RecordListBlock.vue": {
-      "h": "a0c64ba3d728",
+      "h": "3995439c0f39",
       "doc": "client/web/unify/src/sections/compose/components/PageBlocks/PageBlocks.intent.md",
       "t": "2026-10-20"
     },
@@ -1922,9 +1947,9 @@
       "t": "2026-09-22"
     },
     "client/web/unify/src/sections/compose/views/Admin/Modules/Records/Edit.vue": {
-      "h": "b8c8baa879d9",
+      "h": "0e8e22e66d67",
       "doc": "client/web/unify/src/sections/compose/views/Admin/Modules/Records/Edit.intent.md",
-      "t": "2026-09-22"
+      "t": "2026-10-20"
     },
     "client/web/unify/src/sections/compose/views/Admin/Modules/Records/List.vue": {
       "h": "b329ebe7c41b",
@@ -2002,22 +2027,27 @@
       "t": "2026-08-26"
     },
     "client/web/unify/src/sections/compose/views/Pages/RecordView.admin-tools.test.js": {
-      "h": "5f326ffd8a54",
+      "h": "b83607882865",
       "doc": "client/web/unify/src/sections/compose/views/Pages/Pages.intent.md",
-      "t": "2026-08-26"
+      "t": "2026-10-20"
+    },
+    "client/web/unify/src/sections/compose/views/Pages/RecordView.deleted.test.js": {
+      "h": "73f310e4399f",
+      "doc": "client/web/unify/src/sections/compose/views/Pages/Pages.intent.md",
+      "t": "2026-10-20"
     },
     "client/web/unify/src/sections/compose/views/Pages/RecordView.layout.test.js": {
-      "h": "9862a798bc09",
+      "h": "744005d70326",
       "doc": "client/web/unify/src/sections/compose/views/Pages/Pages.intent.md",
-      "t": "2026-10-05"
+      "t": "2026-10-20"
     },
     "client/web/unify/src/sections/compose/views/Pages/RecordView.title.test.js": {
-      "h": "e309a9ecfeda",
+      "h": "76b0095feb96",
       "doc": "client/web/unify/src/sections/compose/views/Pages/Pages.intent.md",
-      "t": "2026-08-14"
+      "t": "2026-10-20"
     },
     "client/web/unify/src/sections/compose/views/Pages/RecordView.vue": {
-      "h": "7438fd6f443d",
+      "h": "cd82ff370d2d",
       "doc": "client/web/unify/src/sections/compose/views/Pages/RecordView.intent.md",
       "t": "2026-10-20"
     },

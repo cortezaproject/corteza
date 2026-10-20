@@ -218,6 +218,22 @@
       </div>
     </template>
   </PageBlock>
+
+  <!-- A record of its own, off a record page: the block declares it, so the
+       topbar shows who else has it open. On a record page the page does. -->
+  <Teleport v-if="!ctx && !isBuilder" to="#topbar-tools" :defer="true">
+    <CPresencePill :people="othersHere" />
+  </Teleport>
+
+  <CSaveConflictDialog
+    :visible="conflict.open.value"
+    :subject="$t('general.editor.conflict.subject.record')"
+    :conflict="conflict.conflict.value"
+    :busy="conflict.busy.value"
+    @keep="conflict.keepEditing()"
+    @overwrite="handleOverwrite"
+    @reload="conflict.reload()"
+  />
 </template>
 
 <script setup>
@@ -229,9 +245,9 @@ import {
 } from '@/sections/compose/lib/record-errors'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { components } from '@planetcrust/human-vue'
+import { components, usePresence, useSaveConflict } from '@planetcrust/human-vue'
 import { compose } from '@planetcrust/human-js'
-const { CFieldViewer, CFieldEditor } = components
+const { CFieldViewer, CFieldEditor, CSaveConflictDialog, CPresencePill } = components
 import { useDeferredBusy } from '@planetcrust/human-vue'
 import { useModuleStore } from '@planetcrust/human-vue'
 import { useRecordStore } from '@planetcrust/human-vue'
@@ -557,7 +573,8 @@ async function saveInlineEdits() {
       const field = visibleFields.value.find(f => f.name === fieldName)
       if (field) writeField(record, field, value)
     })
-    const saved = await recordStore.update(record)
+    const saved = await conflict.run()
+    if (!saved) return
     // The response carries what the server computed (value expressions,
     // formatters); handing it to the record view keeps conditions and layout
     // reading the saved record rather than the one we sent.
@@ -595,6 +612,49 @@ async function saveInlineEdits() {
     localSaving.value = false
   }
 }
+
+// An inline save carries the stamp the record was loaded with; another
+// person's save in between opens the conflict dialog instead of failing.
+// Overwrite runs the same save without the stamp.
+let overwriting = false
+const conflict = useSaveConflict({
+  stamp: () => activeRecord.value?.updatedAt ?? activeRecord.value?.createdAt,
+  save: updatedAt =>
+    recordStore.update(activeRecord.value, { updatedAt: overwriting ? undefined : updatedAt }),
+  reload: () => (ctx?.reload ? ctx.reload() : loadRecord()),
+  inspect: async () => {
+    const rec = activeRecord.value
+    const r = await recordStore.findByID({
+      namespaceID: props.namespace.namespaceID,
+      moduleID: rec.moduleID,
+      recordID: rec.recordID,
+      force: true,
+    })
+    return { updatedAt: r?.updatedAt }
+  },
+})
+
+async function handleOverwrite() {
+  overwriting = true
+  conflict.keepEditing()
+  try {
+    await saveInlineEdits()
+  } finally {
+    overwriting = false
+  }
+}
+
+// Off a record page the block has a record of its own to declare; the page's
+// record is the page's to declare.
+const { others: othersHere } = usePresence(
+  () => {
+    const rec = ctx || isBuilder.value ? null : activeRecord.value
+    return rec?.recordID && rec.recordID !== '0'
+      ? [`corteza::compose:record/${props.namespace.namespaceID}/${rec.moduleID}/${rec.recordID}`]
+      : []
+  },
+  { reload: () => loadRecord() },
+)
 
 function cancelInlineEdits() {
   Object.keys(localDirtyValues).forEach(k => delete localDirtyValues[k])

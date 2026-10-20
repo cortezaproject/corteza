@@ -674,6 +674,16 @@
       </template>
     </Menu>
   </PageBlock>
+
+  <CSaveConflictDialog
+    :visible="conflict.open.value"
+    :subject="$t('general.editor.conflict.subject.record')"
+    :conflict="conflict.conflict.value"
+    :busy="conflict.busy.value"
+    @keep="conflict.keepEditing()"
+    @overwrite="handleOverwrite"
+    @reload="conflict.reload()"
+  />
 </template>
 
 <script setup>
@@ -689,8 +699,10 @@ import {
   usePermissions,
   useTableBusy,
   useUserResolver,
+  useSaveConflict,
+  isStaleError,
 } from '@planetcrust/human-vue'
-const { CFieldViewer, CInputSearch, CFieldPicker, CPager } = components
+const { CFieldViewer, CInputSearch, CFieldPicker, CPager, CSaveConflictDialog } = components
 import { useModuleStore } from '@planetcrust/human-vue'
 import { useRecordStore } from '@planetcrust/human-vue'
 import { useReminderStore } from '@/sections/compose/stores/reminder'
@@ -1381,7 +1393,9 @@ async function handleSaveInline(record, index) {
   processingRecords[key] = 'save'
   try {
     const uploaded = await applyStagedFiles(record)
-    const saved = isNew ? await recordStore.create(record) : await recordStore.update(record)
+    pendingRow = { record, index }
+    const saved = isNew ? await recordStore.create(record) : await conflict.run()
+    if (!saved) return
     reportSaveWarnings(saved)
     delete dirtyRecords[key]
     stagedFiles.delete(key)
@@ -1399,6 +1413,59 @@ async function handleSaveInline(record, index) {
     )
   } finally {
     delete processingRecords[key]
+  }
+}
+
+// The row a single save is for, kept for the conflict's reload and overwrite.
+let pendingRow = null
+let overwriting = false
+
+// A row's save carries the stamp it was loaded with; another person's save in
+// between opens the conflict dialog for that row. Reload takes the stored row
+// and drops the edits; Overwrite runs the same save without the stamp.
+const conflict = useSaveConflict({
+  stamp: () => pendingRow?.record.updatedAt ?? pendingRow?.record.createdAt,
+  save: updatedAt =>
+    recordStore.update(pendingRow.record, { updatedAt: overwriting ? undefined : updatedAt }),
+  reload: reloadPendingRow,
+  inspect: async () => {
+    const r = await recordStore.findByID({
+      namespaceID: pendingRow.record.namespaceID,
+      moduleID: pendingRow.record.moduleID,
+      recordID: pendingRow.record.recordID,
+      force: true,
+    })
+    return { updatedAt: r?.updatedAt }
+  },
+})
+
+async function reloadPendingRow() {
+  if (!pendingRow) return
+  const { record } = pendingRow
+  const key = getRecordKey(record)
+  const fresh = await recordStore.findByID({
+    namespaceID: record.namespaceID,
+    moduleID: record.moduleID,
+    recordID: record.recordID,
+    force: true,
+  })
+  const index = records.value.findIndex(r => getRecordKey(r) === key)
+  delete dirtyRecords[key]
+  stagedFiles.delete(key)
+  clearRowErrors(record)
+  clearInlineEdits(record)
+  if (index > -1) records.value.splice(index, 1, new compose.Record(recordListModule.value, fresh))
+}
+
+async function handleOverwrite() {
+  if (!pendingRow) return
+  overwriting = true
+  conflict.keepEditing()
+  try {
+    const index = records.value.findIndex(r => getRecordKey(r) === getRecordKey(pendingRow.record))
+    await handleSaveInline(pendingRow.record, index)
+  } finally {
+    overwriting = false
   }
 }
 
@@ -1446,6 +1513,7 @@ async function handleSaveDirtyRecords() {
   processingDirtyRecords.value = 'save'
   let hasError = false
   let hasRequiredGap = false
+  let staleRows = 0
 
   for (const record of toSave) {
     const key = getRecordKey(record)
@@ -1464,7 +1532,9 @@ async function handleSaveDirtyRecords() {
 
     try {
       const uploaded = await applyStagedFiles(record)
-      const saved = isNew ? await recordStore.create(record) : await recordStore.update(record)
+      const saved = isNew
+        ? await recordStore.create(record)
+        : await recordStore.update(record, { updatedAt: record.updatedAt ?? record.createdAt })
       reportSaveWarnings(saved)
       delete dirtyRecords[key]
       stagedFiles.delete(key)
@@ -1475,6 +1545,12 @@ async function handleSaveDirtyRecords() {
       if (uploaded) refreshRowEditors(getRecordKey(newRecord))
     } catch (e) {
       hasError = true
+      // Someone else saved this row since it was loaded: it stays dirty, to be
+      // saved on its own where the conflict dialog can ask.
+      if (isStaleError(e)) {
+        staleRows += 1
+        continue
+      }
       console.error('Failed to save record:', e)
       reportSaveFailure(
         record,
@@ -1486,6 +1562,7 @@ async function handleSaveDirtyRecords() {
 
   processingDirtyRecords.value = ''
   if (hasRequiredGap) $toast?.toastWarning(t('general.notification.formErrors'))
+  if (staleRows) $toast?.toastWarning(t('block.recordList.inlineEdit.staleRows', staleRows))
   if (!hasError) selectedRecords.value = []
 }
 
