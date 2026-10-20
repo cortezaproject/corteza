@@ -141,6 +141,7 @@ export const blankFramework = () => ({
   vectorsBenefit: [],
   framingHarm: '',
   framingBenefit: '',
+  createdAt: null,
   updatedAt: null,
 })
 
@@ -164,6 +165,7 @@ export const frameworkFromApi = raw => {
     vectorsBenefit: m.vectorsBenefit || [],
     framingHarm: m.framingHarm || '',
     framingBenefit: m.framingBenefit || '',
+    createdAt: raw.createdAt || null,
     updatedAt: raw.updatedAt || null,
   }
 }
@@ -311,6 +313,7 @@ export const blankScenario = (framework = RIGHTS, kind = 'harm') => ({
   rights: [],
   harmVectors: [],
   harmVectorsDescription: '',
+  createdAt: null,
   updatedAt: null,
 })
 
@@ -332,6 +335,7 @@ export const scenarioFromApi = raw => {
     rights: m.rights || [],
     harmVectors: m.harmVectors || [],
     harmVectorsDescription: m.harmVectorsDescription || '',
+    createdAt: raw.createdAt || null,
     updatedAt: raw.updatedAt || null,
   }
 }

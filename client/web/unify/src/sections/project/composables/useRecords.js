@@ -22,8 +22,14 @@ export function useRecords(project, { list, create, update, remove, idKey, fromA
     }
   }
 
-  async function save(record) {
+  // An update carries the stamp of the version the record was read at, its
+  // creation time while it was never updated, and the server refuses it once
+  // somebody saved since. `overwrite` sends no stamp, so the write goes through.
+  async function save(record, { overwrite = false } = {}) {
     const body = { projectID: projectID.value, ...toPayload(record) }
+    const stamp = record.updatedAt || record.createdAt
+    if (record.id && stamp) body.updatedAt = stamp
+    if (overwrite) delete body.updatedAt
     const raw = record.id
       ? await $SystemAPI[update]({ ...body, [idKey]: record.id })
       : await $SystemAPI[create](body)
