@@ -8,6 +8,10 @@ Traps in the Go backend: store and DAL, RBAC and auth, the REST surface, envoy a
 
 `store.Search<X>(ctx, s, filter)` does not apply the project/tenant scope from the context; that is a service-layer concern. The generated filters (`store/adapters/rdbms/filters.gen.go`, `filter.go` for roles) apply `ProjectID` and `NamespaceID` only when `> 0`. Direct store calls set them on the filter explicitly.
 
+### An external model is registered, never created
+
+`dal.SearchExternalData` registers the external table's model with `RegisterModelCache`, which only fills the connection's model cache: the table exists on the source and must not be created or altered. `CreateModel` and `ReplaceModel` issue DDL on the connection they are given, so a DML source connection must never see them; `dml/internal_conn.go` wires `RegisterModelCache` as a no-op for the internal connection for the same reason.
+
 ### compose_record has two models
 
 The generated `Record` model (`compose/model/models.gen.go`, from `record.cue`) creates the table; `moduleSystemFieldsToAttributes` (`compose/service/module.go`) builds the model that writes rows. Nothing syncs them: a NOT NULL column missing from the second fails every insert into a fresh table. Change both; `TestModuleSystemFieldsCarryScopeColumns` guards the scope columns.
@@ -140,6 +144,7 @@ Writes (`PATCH /settings/`) use the kebab `kv:` name (`ui.main-logo`), reads (`/
 - `store/tests/all_test.go` calls a hand-written `test<Resources>` per resource; a missing one stops the package compiling.
 - Expr types need hand-written `CastTo<Type>` and `Clone()`.
 - Never `cue fmt` `server/app/options/*.cue`; `defaultGoExpr: ""` is a no-op.
+- CUE does not short-circuit `&&`: reading `attr.dal.type` when `dal` is optional fails to compile even behind `attr.dal != _|_ &&`. Guard with a separate `if`, as `codegen/server.options.cue` does, or pick with `[ if attr.dal != _|_ { attr.dal.type }, "" ][0]`.
 - `resource_schema.gen.json` comes out reordered each run and holds duplicate `"-"` keys: add the new line by text and compare with `jq -S`, never a JSON load and dump.
 - A `required` flag in `rest.yaml` is enforced only by the generated JS client; the Go parser accepts the absence.
 - A sort key the table does not hold (a role's member count) is a model attribute with `sortableExpr: {expr: <key>}`: the SQL lives in `rdbms/sortable_expr.go`'s registry and gets the query's filter, and paging needs a hand-written `fill<Resource>SortValues` setting the struct field for the cursor. `store: false` attributes are exported by envoy unless `envoy: {yaml: {omitEncoder: true}}`.
