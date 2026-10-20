@@ -14,7 +14,7 @@ a single `—`. Predictable position is the point: an empty `⚠️ NOT DONE` is
 a missing one is a question.
 
 ```
-ordinary · step 8/9 · verifying
+ordinary · step 9/10 · verifying
 
 🎯 TASK
 Restore control for deleted resources
@@ -55,7 +55,7 @@ Added Restore to every resource list's deleted rows; verified in the browser, un
 
 ### Status line
 
-`lane · step N/9 · what is running right now`. It is one line and it is never
+`lane · step N/10 · what is running right now`. It is one line and it is never
 omitted: a mid-task turn has to say where in the flow it is without being read.
 
 ### The footer
