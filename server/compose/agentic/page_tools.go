@@ -2,6 +2,7 @@ package agentic
 
 import (
 	hmcp "github.com/crusttech/human/server/pkg/mcpkit"
+	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
 	"github.com/mark3labs/mcp-go/mcp"
 )
 
@@ -120,6 +121,7 @@ Call compose_page_block_schema with the block kind to get its options before cre
 			pageKeywords,
 			hmcp.WithRisk(hmcp.RiskWrite),
 			hmcp.NeedsFullDocs(),
+			toolkit.WithUpdatedAt(),
 		),
 		"Update page",
 		h.update,

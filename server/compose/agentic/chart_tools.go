@@ -2,6 +2,7 @@ package agentic
 
 import (
 	hmcp "github.com/crusttech/human/server/pkg/mcpkit"
+	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
 	"github.com/mark3labs/mcp-go/mcp"
 )
 
@@ -98,6 +99,7 @@ func (h *chartHandler) register() {
 			hmcp.InGroup(hmcp.GroupConfiguring),
 			chartKeywords,
 			hmcp.WithRisk(hmcp.RiskWrite),
+			toolkit.WithUpdatedAt(),
 		),
 		"Update chart",
 		h.update,

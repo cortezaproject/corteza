@@ -376,6 +376,9 @@ func (h *pageHandler) update(ctx context.Context, req mcp.CallToolRequest) (*mcp
 		}
 	}
 
+	if pg.UpdatedAt, err = toolkit.OptTime(args, toolkit.UpdatedAtArg); err != nil {
+		return nil, err
+	}
 	pg, err = cmpService.DefaultPage.Update(ctx, pg)
 	if err != nil {
 		return nil, toolkit.Errf("page update", err)

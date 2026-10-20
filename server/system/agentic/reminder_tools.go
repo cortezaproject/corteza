@@ -2,6 +2,7 @@ package agentic
 
 import (
 	hmcp "github.com/crusttech/human/server/pkg/mcpkit"
+	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
 	"github.com/mark3labs/mcp-go/mcp"
 )
 
@@ -77,6 +78,7 @@ func (h *reminderHandler) register() {
 			mcp.WithString("remindAt", mcp.Description("New due time, RFC3339. Empty clears the schedule.")),
 			hmcp.InGroup(hmcp.GroupUsage),
 			hmcp.WithRisk(hmcp.RiskWrite),
+			toolkit.WithUpdatedAt(),
 		),
 		"Update reminder",
 		h.update,

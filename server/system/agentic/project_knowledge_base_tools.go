@@ -2,6 +2,7 @@ package agentic
 
 import (
 	hmcp "github.com/crusttech/human/server/pkg/mcpkit"
+	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
 	"github.com/mark3labs/mcp-go/mcp"
 )
 
@@ -80,6 +81,7 @@ func (h *projectHandler) registerKnowledgeBases() {
 			mcp.WithString("modules", mcp.Description(kbModulesDoc)),
 			hmcp.InGroup(hmcp.GroupProject),
 			hmcp.WithRisk(hmcp.RiskWrite),
+			toolkit.WithUpdatedAt(),
 		),
 		"Update project knowledge base",
 		h.knowledgeBaseUpdate,

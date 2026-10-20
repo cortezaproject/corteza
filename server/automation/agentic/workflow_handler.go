@@ -188,9 +188,9 @@ func (h *workflowHandler) create(ctx context.Context, req mcp.CallToolRequest) (
 // against the stored workflow field by field with no nil guard, so a struct
 // carrying only the changed fields would clear every one of them — a partial
 // update has to start from the stored workflow. Steps, paths, scope and meta
-// are nil-guarded and so are genuinely optional, but the loaded workflow is
-// also what carries 'updatedAt' back to the service's optimistic lock, and its
-// Meta pointer is dereferenced unguarded on the way in.
+// are nil-guarded and so are genuinely optional, and the loaded workflow's
+// Meta pointer is dereferenced unguarded on the way in. The optimistic-lock
+// stamp is the caller's 'updatedAt' argument, never the loaded one.
 func (h *workflowHandler) update(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 	args, err := toolkit.Args(req)
 	if err != nil {
@@ -270,6 +270,10 @@ func (h *workflowHandler) update(ctx context.Context, req mcp.CallToolRequest) (
 	layoutWorkflowPaths(upd.Paths, upd.Steps)
 
 	entryNote := noteMultipleEntryPoints(upd.Steps, upd.Paths)
+
+	if upd.UpdatedAt, err = toolkit.OptTime(args, toolkit.UpdatedAtArg); err != nil {
+		return nil, err
+	}
 
 	res, err := autoService.DefaultWorkflow.Update(ctx, upd)
 	if err != nil {

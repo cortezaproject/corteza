@@ -424,6 +424,10 @@ func (h *projectHandler) update(ctx context.Context, req mcp.CallToolRequest) (*
 		return nil, err
 	}
 
+	if p.UpdatedAt, err = toolkit.OptTime(args, toolkit.UpdatedAtArg); err != nil {
+		return nil, err
+	}
+
 	if p, err = sysService.DefaultProject.Update(ctx, p); err != nil {
 		return nil, toolkit.Errf("project update", err)
 	}

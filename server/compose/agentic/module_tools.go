@@ -2,6 +2,7 @@ package agentic
 
 import (
 	"fmt"
+	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
 	"strings"
 
 	cmpTypes "github.com/crusttech/human/server/compose/types"
@@ -167,6 +168,7 @@ func (h *moduleHandler) register() {
 			moduleKeywords,
 			hmcp.InGroup(hmcp.GroupConfiguring),
 			hmcp.WithRisk(hmcp.RiskWrite),
+			toolkit.WithUpdatedAt(),
 		),
 		"Update module",
 		h.update,

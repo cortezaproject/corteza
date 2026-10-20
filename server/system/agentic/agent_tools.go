@@ -2,6 +2,7 @@ package agentic
 
 import (
 	hmcp "github.com/crusttech/human/server/pkg/mcpkit"
+	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
 	"github.com/mark3labs/mcp-go/mcp"
 )
 
@@ -129,6 +130,7 @@ func (h *agentHandler) register() {
 			hmcp.InGroup(hmcp.GroupConfiguring),
 			hmcp.WithRisk(hmcp.RiskWrite),
 			hmcp.NeedsFullDocs(),
+			toolkit.WithUpdatedAt(),
 		),
 		"Update agent",
 		h.update,

@@ -169,6 +169,10 @@ func (h *reminderHandler) update(ctx context.Context, req mcp.CallToolRequest) (
 		}
 	}
 
+	if rm.UpdatedAt, err = toolkit.OptTime(args, toolkit.UpdatedAtArg); err != nil {
+		return nil, err
+	}
+
 	rm, err = sysService.DefaultReminder.Update(ctx, rm)
 	if err != nil {
 		return nil, toolkit.Errf("reminder update", err)

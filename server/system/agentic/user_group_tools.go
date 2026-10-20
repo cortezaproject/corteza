@@ -2,6 +2,7 @@ package agentic
 
 import (
 	hmcp "github.com/crusttech/human/server/pkg/mcpkit"
+	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
 	"github.com/mark3labs/mcp-go/mcp"
 )
 
@@ -93,6 +94,7 @@ func (h *userGroupHandler) register() {
 			mcp.WithString("description", mcp.Description("New description. Empty clears it.")),
 			hmcp.InGroup(hmcp.GroupConfiguring),
 			hmcp.WithRisk(hmcp.RiskWrite),
+			toolkit.WithUpdatedAt(),
 		),
 		"Update user group",
 		h.update,

@@ -234,10 +234,9 @@ func (h *roleHandler) update(ctx context.Context, req mcp.CallToolRequest) (*mcp
 		upd.Meta.Description = s
 	}
 
-	// UpdatedAt stays nil: the service reads it as an optimistic-locking stamp
-	// and treats nil as "no stale-data check". A tool caller has nowhere to hold
-	// a version between calls, so sending one it did not read would be theatre.
-	upd.UpdatedAt = nil
+	if upd.UpdatedAt, err = toolkit.OptTime(args, toolkit.UpdatedAtArg); err != nil {
+		return nil, err
+	}
 
 	res, err := sysService.DefaultRole.Update(ctx, upd)
 	if err != nil {

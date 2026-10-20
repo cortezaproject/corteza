@@ -212,6 +212,10 @@ func (h *applicationHandler) update(ctx context.Context, req mcp.CallToolRequest
 		app.Unify.Url = sysService.CustomApplicationPath(app.ID)
 	}
 
+	if app.UpdatedAt, err = toolkit.OptTime(args, toolkit.UpdatedAtArg); err != nil {
+		return nil, err
+	}
+
 	app, err = sysService.DefaultApplication.Update(ctx, app)
 	if err != nil {
 		return nil, toolkit.Errf("application update", err)

@@ -229,6 +229,10 @@ func (h *authClientHandler) update(ctx context.Context, req mcp.CallToolRequest)
 		}
 	}
 
+	if client.UpdatedAt, err = toolkit.OptTime(args, toolkit.UpdatedAtArg); err != nil {
+		return nil, err
+	}
+
 	res, err := sysService.DefaultAuthClient.Update(ctx, client)
 	if err != nil {
 		return nil, toolkit.Errf("auth client update", err)

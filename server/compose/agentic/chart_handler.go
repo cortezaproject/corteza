@@ -204,6 +204,10 @@ func (h *chartHandler) update(ctx context.Context, req mcp.CallToolRequest) (*mc
 		c.Config = cfg
 	}
 
+	if c.UpdatedAt, err = toolkit.OptTime(args, toolkit.UpdatedAtArg); err != nil {
+		return nil, err
+	}
+
 	c, err = cmpService.DefaultChart.Update(ctx, c)
 	if err != nil {
 		return nil, toolkit.Errf("chart update", err)

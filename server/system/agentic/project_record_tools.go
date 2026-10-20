@@ -2,6 +2,7 @@ package agentic
 
 import (
 	hmcp "github.com/crusttech/human/server/pkg/mcpkit"
+	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
 	"github.com/mark3labs/mcp-go/mcp"
 )
 
@@ -122,6 +123,7 @@ func (h *projectHandler) registerPolicyTools() {
 			mcp.WithString("fileSize", mcp.Description("A pdf policy's file size. Empty clears it.")),
 			hmcp.InGroup(hmcp.GroupProject),
 			hmcp.WithRisk(hmcp.RiskWrite),
+			toolkit.WithUpdatedAt(),
 		),
 		"Update project policy",
 		h.policyUpdate,
@@ -233,6 +235,7 @@ func (h *projectHandler) registerSensitiveDataTools() {
 			mcp.WithString("countries", mcp.Description("Where it goes."+listArgNote)),
 			hmcp.InGroup(hmcp.GroupProject),
 			hmcp.WithRisk(hmcp.RiskWrite),
+			toolkit.WithUpdatedAt(),
 		),
 		"Update project sensitive data",
 		h.sensitiveDataUpdate,
@@ -350,6 +353,7 @@ func (h *projectHandler) registerDpiaTools() {
 			mcp.WithString("exempt", mcp.Description(dpiaExemptDoc+" Empty clears it.")),
 			hmcp.InGroup(hmcp.GroupProject),
 			hmcp.WithRisk(hmcp.RiskWrite),
+			toolkit.WithUpdatedAt(),
 		),
 		"Update project DPIA process",
 		h.dpiaUpdate,
@@ -468,6 +472,7 @@ func (h *projectHandler) registerKnowledgeRegisterTools() {
 			mcp.WithString("reviews", mcp.Description(knowledgeRegisterReviewsDoc+listArgNote)),
 			hmcp.InGroup(hmcp.GroupProject),
 			hmcp.WithRisk(hmcp.RiskWrite),
+			toolkit.WithUpdatedAt(),
 		),
 		"Update project knowledge register entry",
 		h.knowledgeRegisterUpdate,
@@ -594,6 +599,7 @@ func (h *projectHandler) registerRiskScenarioTools() {
 			mcp.WithString("harmVectorsDescription", mcp.Description("The vectors in prose. Markdown, shown formatted. Empty clears it.")),
 			hmcp.InGroup(hmcp.GroupProject),
 			hmcp.WithRisk(hmcp.RiskWrite),
+			toolkit.WithUpdatedAt(),
 		),
 		"Update project risk scenario",
 		h.riskScenarioUpdate,
@@ -708,6 +714,7 @@ func (h *projectHandler) registerRiskFrameworkTools() {
 			mcp.WithString("labels", mcp.Description("Console wording keyed by label name, a JSON object; replaced whole, {} clears it.")),
 			hmcp.InGroup(hmcp.GroupProject),
 			hmcp.WithRisk(hmcp.RiskWrite),
+			toolkit.WithUpdatedAt(),
 		),
 		"Update project risk framework",
 		h.riskFrameworkUpdate,

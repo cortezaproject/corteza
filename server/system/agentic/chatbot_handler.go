@@ -226,6 +226,10 @@ func (h *chatbotHandler) update(ctx context.Context, req mcp.CallToolRequest) (*
 		return nil, err
 	}
 
+	if c.UpdatedAt, err = toolkit.OptTime(args, toolkit.UpdatedAtArg); err != nil {
+		return nil, err
+	}
+
 	c, err = sysService.DefaultChatbot.Update(ctx, c)
 	if err != nil {
 		return nil, toolkit.Errf("chatbot update", err)

@@ -711,6 +711,10 @@ func (h *recordHandler) update(ctx context.Context, req mcp.CallToolRequest) (*m
 
 	rec := recordForUpdate(cur, values, named, toolkit.Bool(args, "replace"), owner)
 
+	if rec.UpdatedAt, err = toolkit.OptTime(args, toolkit.UpdatedAtArg); err != nil {
+		return nil, err
+	}
+
 	rec, dd, err := cmpService.DefaultRecord.Update(ctx, rec)
 	if err != nil {
 		return nil, toolkit.Errf("record update", withSelectHints(ctx, nsID, modID, values, withValueIssues(err, dd)))

@@ -215,6 +215,10 @@ func (h *projectHandler) knowledgeBaseUpdate(ctx context.Context, req mcp.CallTo
 		return nil, err
 	}
 
+	if kb.UpdatedAt, err = toolkit.OptTime(args, toolkit.UpdatedAtArg); err != nil {
+		return nil, err
+	}
+
 	if kb, err = projectKnowledgeBases.update(ctx, kb); err != nil {
 		return nil, toolkit.Errf("knowledge base update", err)
 	}

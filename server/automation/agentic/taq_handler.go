@@ -238,8 +238,8 @@ func (h *taqHandler) update(ctx context.Context, req mcp.CallToolRequest) (*mcp.
 	// assigns Handle, Enabled, KeepSessions, RunAs and OwnedBy straight across
 	// from whatever it is given. A payload carrying only the fields the caller
 	// named would clear the owner, the run-as user and the run retention, and
-	// be rejected for an invalid empty handle. UpdatedAt is echoed for the same reason it is loaded: it is what
-	// isStale compares against.
+	// be rejected for an invalid empty handle. The optimistic-lock stamp is the
+	// caller's 'updatedAt' argument, set below, never the loaded one.
 	upd := &autoTypes.NgAutomation{
 		ID:           current.ID,
 		Handle:       current.Handle,
@@ -249,7 +249,6 @@ func (h *taqHandler) update(ctx context.Context, req mcp.CallToolRequest) (*mcp.
 		OwnedBy:      current.OwnedBy,
 		Labels:       current.Labels,
 		Scope:        current.Scope,
-		UpdatedAt:    current.UpdatedAt,
 	}
 
 	// A copy of the stored meta, not the pointer: Update rejects a nil Meta or
@@ -296,6 +295,10 @@ func (h *taqHandler) update(ctx context.Context, req mcp.CallToolRequest) (*mcp.
 		return nil, err
 	}
 	submitted := stepIDs(upd.Steps)
+
+	if upd.UpdatedAt, err = toolkit.OptTime(args, toolkit.UpdatedAtArg); err != nil {
+		return nil, err
+	}
 
 	taq, err := autoService.DefaultNgAutomation.Update(ctx, upd)
 	if err != nil {

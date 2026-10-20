@@ -291,6 +291,10 @@ func (h *moduleHandler) update(ctx context.Context, req mcp.CallToolRequest) (*m
 		f.Place = i
 	}
 
+	if mod.UpdatedAt, err = toolkit.OptTime(args, toolkit.UpdatedAtArg); err != nil {
+		return nil, err
+	}
+
 	mod, err = cmpService.DefaultModule.Update(ctx, mod)
 	if err != nil {
 		return nil, toolkit.Errf("module update", err)
@@ -652,6 +656,13 @@ func moduleSummary(m *cmpTypes.Module) map[string]any {
 	// The rules that refuse a record repeating another one's values.
 	if rr := m.Config.RecordDeDup.Rules; len(rr) > 0 {
 		out["recordDeDup"] = map[string]any{"rules": rr}
+	}
+	// The module's own stamps stay: updatedAt is what an update passes back to
+	// be refused if someone saved in between (createdAt stands in until the
+	// first update).
+	out["createdAt"] = m.CreatedAt
+	if m.UpdatedAt != nil {
+		out["updatedAt"] = m.UpdatedAt
 	}
 	return out
 }

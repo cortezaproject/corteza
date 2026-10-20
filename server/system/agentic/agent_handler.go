@@ -226,6 +226,10 @@ func (h *agentHandler) update(ctx context.Context, req mcp.CallToolRequest) (*mc
 		return nil, err
 	}
 
+	if a.UpdatedAt, err = toolkit.OptTime(args, toolkit.UpdatedAtArg); err != nil {
+		return nil, err
+	}
+
 	a, err = sysService.DefaultAgent.Update(ctx, a)
 	if err != nil {
 		return nil, toolkit.Errf("agent update", err)

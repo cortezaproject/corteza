@@ -3,6 +3,7 @@ package agentic
 import (
 	"encoding/json"
 	"testing"
+	"time"
 
 	cmpTypes "github.com/crusttech/human/server/compose/types"
 	"github.com/stretchr/testify/require"
@@ -36,6 +37,7 @@ func TestModuleSummary(t *testing.T) {
 		}}},
 	}
 
+	now := time.Date(2026, 10, 20, 12, 0, 0, 0, time.UTC)
 	out := moduleSummary(m)
 	fields := out["fields"].([]map[string]any)
 	require.Len(t, fields, 5)
@@ -78,6 +80,15 @@ func TestModuleSummary(t *testing.T) {
 
 	t.Run("says which values must not repeat", func(t *testing.T) {
 		require.Equal(t, map[string]any{"rules": m.Config.RecordDeDup.Rules}, out["recordDeDup"])
+	})
+
+	t.Run("keeps the module's own stamps for the optimistic lock", func(t *testing.T) {
+		require.Equal(t, m.CreatedAt, out["createdAt"])
+		require.NotContains(t, out, "updatedAt", "never updated: createdAt stands in")
+
+		stamped := *m
+		stamped.UpdatedAt = &now
+		require.Equal(t, &now, moduleSummary(&stamped)["updatedAt"])
 		require.NotContains(t, moduleSummary(&cmpTypes.Module{}), "recordDeDup")
 	})
 

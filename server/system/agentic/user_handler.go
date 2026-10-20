@@ -212,6 +212,10 @@ func (h *userHandler) update(ctx context.Context, req mcp.CallToolRequest) (*mcp
 		u.Handle, _ = v.(string)
 	}
 
+	if u.UpdatedAt, err = toolkit.OptTime(args, toolkit.UpdatedAtArg); err != nil {
+		return nil, err
+	}
+
 	u, err = sysService.DefaultUser.Update(ctx, u)
 	if err != nil {
 		return nil, toolkit.Errf("user update", err)

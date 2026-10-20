@@ -257,6 +257,10 @@ func (h *projectHandler) policyUpdate(ctx context.Context, req mcp.CallToolReque
 		recordPolicyRevision(ctx, p, noteArg(args, "Updated"))
 	}
 
+	if p.UpdatedAt, err = toolkit.OptTime(args, toolkit.UpdatedAtArg); err != nil {
+		return nil, err
+	}
+
 	if p, err = policyService().Update(ctx, p); err != nil {
 		return nil, toolkit.Errf("policy update", err)
 	}
@@ -590,6 +594,10 @@ func (h *projectHandler) sensitiveDataUpdate(ctx context.Context, req mcp.CallTo
 		return nil, err
 	}
 
+	if d.UpdatedAt, err = toolkit.OptTime(args, toolkit.UpdatedAtArg); err != nil {
+		return nil, err
+	}
+
 	if d, err = sensitiveDataService().Update(ctx, d); err != nil {
 		return nil, toolkit.Errf("sensitive data update", err)
 	}
@@ -809,6 +817,10 @@ func (h *projectHandler) dpiaUpdate(ctx context.Context, req mcp.CallToolRequest
 	}
 	d = d.Clone()
 	if err = applyDpiaArgs(d, args); err != nil {
+		return nil, err
+	}
+
+	if d.UpdatedAt, err = toolkit.OptTime(args, toolkit.UpdatedAtArg); err != nil {
 		return nil, err
 	}
 
@@ -1081,6 +1093,10 @@ func (h *projectHandler) knowledgeRegisterUpdate(ctx context.Context, req mcp.Ca
 	}
 	k = k.Clone()
 	if err = applyKnowledgeRegisterArgs(k, args); err != nil {
+		return nil, err
+	}
+
+	if k.UpdatedAt, err = toolkit.OptTime(args, toolkit.UpdatedAtArg); err != nil {
 		return nil, err
 	}
 
@@ -1381,6 +1397,10 @@ func (h *projectHandler) riskScenarioUpdate(ctx context.Context, req mcp.CallToo
 		return nil, err
 	}
 	if err = checkScenarioOptions(ctx, projectID, s, args, false); err != nil {
+		return nil, err
+	}
+
+	if s.UpdatedAt, err = toolkit.OptTime(args, toolkit.UpdatedAtArg); err != nil {
 		return nil, err
 	}
 
@@ -1894,6 +1914,10 @@ func (h *projectHandler) riskFrameworkUpdate(ctx context.Context, req mcp.CallTo
 		return nil, err
 	}
 	if err = frameworkOptionsInUse(ctx, projectID, old, fw); err != nil {
+		return nil, err
+	}
+
+	if fw.UpdatedAt, err = toolkit.OptTime(args, toolkit.UpdatedAtArg); err != nil {
 		return nil, err
 	}
 

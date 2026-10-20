@@ -176,6 +176,10 @@ func (h *namespaceHandler) update(ctx context.Context, req mcp.CallToolRequest) 
 		ns.Enabled = parseBoolArg(v, ns.Enabled)
 	}
 
+	if ns.UpdatedAt, err = toolkit.OptTime(args, toolkit.UpdatedAtArg); err != nil {
+		return nil, err
+	}
+
 	ns, err = cmpService.DefaultNamespace.Update(ctx, ns)
 	if err != nil {
 		return nil, toolkit.Errf("namespace update", err)

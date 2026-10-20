@@ -190,6 +190,10 @@ func (h *pageLayoutHandler) update(ctx context.Context, req mcp.CallToolRequest)
 		return nil, err
 	}
 
+	if layout.UpdatedAt, err = toolkit.OptTime(args, toolkit.UpdatedAtArg); err != nil {
+		return nil, err
+	}
+
 	layout, err = cmpService.DefaultPageLayout.Update(ctx, layout)
 	if err != nil {
 		return nil, toolkit.Errf("page layout update", err)

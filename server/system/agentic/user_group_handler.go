@@ -188,6 +188,10 @@ func (h *userGroupHandler) update(ctx context.Context, req mcp.CallToolRequest) 
 		}
 	}
 
+	if upd.UpdatedAt, err = toolkit.OptTime(args, toolkit.UpdatedAtArg); err != nil {
+		return nil, err
+	}
+
 	upd, err = sysService.DefaultUserGroup.Update(ctx, upd)
 	if err != nil {
 		return nil, toolkit.Errf("user group update", err)

@@ -313,6 +313,10 @@ func (h *triggerHandler) update(ctx context.Context, req mcp.CallToolRequest) (*
 		upd.Constraints = cc
 	}
 
+	if upd.UpdatedAt, err = toolkit.OptTime(args, toolkit.UpdatedAtArg); err != nil {
+		return nil, err
+	}
+
 	res, err := autoService.DefaultTrigger.Update(ctx, upd)
 	if err != nil {
 		return nil, toolkit.Errf("trigger update", err)
