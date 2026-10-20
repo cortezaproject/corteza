@@ -42,6 +42,11 @@ here may import from `lib/vue` or any app.
 `make codegen`). Never hand-edit those files and never document them in the
 intent system. Chain order matters: server codegen runs first (finalizing
 `rest.yaml`), then lib codegen, so clients always derive from the final spec.
+The shared client prologue lives in `tools/codegen/template.js`: an API error
+rejects as a `HumanApiError` carrying the server's `message`, its validation
+`details`, and its `type` (the stable name such as `staleData` that survives
+production masking, the one thing a caller may branch on; the message is
+translated). `src/api-clients.test.ts` holds that contract.
 
 ## When changing this
 

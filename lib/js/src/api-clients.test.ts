@@ -93,6 +93,35 @@ describe('api-clients stdResolve', () => {
     }
   })
 
+  it('exposes the error type the server keeps through masking', async () => {
+    respondWith({
+      error: {
+        message: 'module was modified by someone else after you opened it',
+        meta: { type: 'staleData' },
+      },
+    })
+
+    try {
+      await new Compose({ baseURL: '/' }).namespaceList({})
+      expect.fail('expected a rejection')
+    } catch (e) {
+      // The message is translated and may be reworded; the type is what a
+      // caller branches on to offer reload or overwrite.
+      expect((e as Error & { type?: string }).type).to.equal('staleData')
+    }
+  })
+
+  it('leaves type unset when the error carries none', async () => {
+    respondWith({ error: { message: 'module does not exist', meta: {} } })
+
+    try {
+      await new Compose({ baseURL: '/' }).namespaceList({})
+      expect.fail('expected a rejection')
+    } catch (e) {
+      expect((e as Error & { type?: unknown }).type).to.equal(undefined)
+    }
+  })
+
   it('leaves details unset when the error carries none', async () => {
     respondWith({ error: { message: 'module does not exist' } })
 

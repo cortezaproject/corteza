@@ -106,3 +106,21 @@ func Test_writeHttpJSON_automationTitle(t *testing.T) {
 	writeHttpJSON(context.Background(), buf, New(KindInternal, "boom", Meta("title", "Leaked")), true)
 	req.JSONEq(`{"error":{"message":"boom"}}`, buf.String())
 }
+
+// The error's type is the stable name a client branches on, so it survives
+// masking; the rest of the meta does not
+func Test_writeHttpJSON_keepsType(t *testing.T) {
+	var (
+		err = New(KindInternal, "module was modified by someone else", Meta("type", "staleData"), Meta("resource", "compose:module"))
+		buf = bytes.NewBuffer(nil)
+		req = require.New(t)
+	)
+
+	writeHttpJSON(context.Background(), buf, err, true)
+	req.JSONEq(`{"error":{"message":"module was modified by someone else","meta":{"type":"staleData"}}}`, buf.String())
+
+	// an error without a type masks to the message alone
+	buf.Truncate(0)
+	writeHttpJSON(context.Background(), buf, New(KindInternal, "boom", Meta("resource", "x")), true)
+	req.JSONEq(`{"error":{"message":"boom"}}`, buf.String())
+}

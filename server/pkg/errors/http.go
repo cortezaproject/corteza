@@ -166,17 +166,27 @@ func writeHttpJSON(ctx context.Context, w io.Writer, err error, mask bool) {
 	}
 }
 
-// maskError strips everything but the message
+// maskError strips everything but the message and the error's type
 //
-// An error raised by a workflow error step keeps its title; the workflow
-// author set it to be shown to the user
+// The type ("staleData", "notFound", …) is the stable name a client branches
+// on; the message is translated and may be reworded. An error raised by a
+// workflow error step also keeps its title; the workflow author set it to be
+// shown to the user
 func maskError(err error) error {
 	var e *Error
-	if errors.As(err, &e) && e.kind == KindAutomation {
+	if !errors.As(err, &e) {
+		return errors.New(err.Error())
+	}
+
+	out := Plain(e.kind, "%s", err.Error())
+	if t := e.meta.AsString("type"); t != "" {
+		out = out.Apply(Meta("type", t))
+	}
+	if e.kind == KindAutomation {
 		if title := e.meta.AsString("title"); title != "" {
-			return Plain(KindAutomation, "%s", err.Error()).Apply(Meta("title", title))
+			out = out.Apply(Meta("title", title))
 		}
 	}
 
-	return errors.New(err.Error())
+	return out
 }

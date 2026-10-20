@@ -2676,6 +2676,11 @@
       "doc": "lib/js/js.intent.md",
       "t": "2026-07-23"
     },
+    "lib/js/src/api-clients.test.ts": {
+      "h": "b85334006271",
+      "doc": "lib/js/js.intent.md",
+      "t": "2026-10-20"
+    },
     "lib/js/src/automation/index.ts": {
       "h": "3c5dcdc9ce7c",
       "doc": "lib/js/src/automation/automation.intent.md",
@@ -3487,9 +3492,9 @@
       "t": "2026-09-23"
     },
     "lib/js/tools/codegen/template.js": {
-      "h": "54b869ca1117",
+      "h": "974739a6924b",
       "doc": "lib/js/js.intent.md",
-      "t": "2026-07-23"
+      "t": "2026-10-20"
     },
     "lib/test-utils/src/api/automation.ts": {
       "h": "2e732f9f4c08",
