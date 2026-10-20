@@ -121,6 +121,11 @@
       "doc": "client/web/unify/e2e/e2e.intent.md",
       "t": "2026-10-19"
     },
+    "client/web/unify/e2e/sections/collab/record-page.spec.ts": {
+      "h": "fe854795d2ef",
+      "doc": "client/web/unify/e2e/e2e.intent.md",
+      "t": "2026-10-20"
+    },
     "client/web/unify/e2e/sections/collab/sweep-builders.spec.ts": {
       "h": "97e209f26b65",
       "doc": "client/web/unify/e2e/e2e.intent.md",
@@ -2012,9 +2017,9 @@
       "t": "2026-08-14"
     },
     "client/web/unify/src/sections/compose/views/Pages/RecordView.vue": {
-      "h": "20ed45d28c43",
+      "h": "7438fd6f443d",
       "doc": "client/web/unify/src/sections/compose/views/Pages/RecordView.intent.md",
-      "t": "2026-10-05"
+      "t": "2026-10-20"
     },
     "client/web/unify/src/sections/compose/views/Pages/View.admin-tools.test.js": {
       "h": "fb3bb1ceba92",

@@ -43,6 +43,7 @@ editor:
       workflow: workflow
       taq: TAQ
       agent: agent
+      record: record
 enable: Enable
 enabled: Enabled
 error: Error

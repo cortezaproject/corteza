@@ -6,6 +6,7 @@
 
   <!-- Admin tools in topbar -->
   <Teleport v-if="!inModal" to="#topbar-tools" :defer="true">
+    <CPresencePill v-if="!isNew" :people="othersHere" />
     <ButtonGroup v-if="canEditPage || canEditModule" class="gap-1">
       <Button
         v-if="canEditModule"
@@ -30,6 +31,16 @@
       </template>
     </ButtonGroup>
   </Teleport>
+
+  <CSaveConflictDialog
+    :visible="conflict.open.value"
+    :subject="$t('general.editor.conflict.subject.record')"
+    :conflict="conflict.conflict.value"
+    :busy="conflict.busy.value"
+    @keep="conflict.keepEditing()"
+    @overwrite="handleOverwrite"
+    @reload="conflict.reload()"
+  />
 
   <!-- Loading state. The branch itself is what withholds the page — a load
        rebuilds the record from nothing and the layout it was shown under is
@@ -214,7 +225,7 @@ import { useRecordStore } from '@planetcrust/human-vue'
 import { compose, validator, NoID } from '@planetcrust/human-js'
 import { evaluatePrefilter, usesRecordVariables } from '@/sections/compose/lib/record-filter'
 import { isScriptAbort, scriptConstraintMatcher } from '@/sections/compose/lib/script-events'
-import { components, useHistoryBack } from '@planetcrust/human-vue'
+import { components, useHistoryBack, usePresence, useSaveConflict } from '@planetcrust/human-vue'
 import { computed, inject, nextTick, onBeforeUnmount, provide, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
@@ -229,7 +240,7 @@ import {
   saveWarnings,
 } from '@/sections/compose/lib/record-errors'
 
-const { CInputDelete } = components
+const { CInputDelete, CSaveConflictDialog, CPresencePill } = components
 
 const props = defineProps({
   namespace: {
@@ -1059,9 +1070,8 @@ async function handleSave() {
       )
     }
 
-    const saved = isNew.value
-      ? await recordStore.create(record.value)
-      : await recordStore.update(record.value)
+    const saved = isNew.value ? await recordStore.create(record.value) : await conflict.run()
+    if (!saved) return
 
     $toast.toastSuccess(
       t(isNew.value ? 'notification.record.createSuccess' : 'notification.record.updateSuccess'),
@@ -1143,6 +1153,48 @@ async function handleSave() {
     isSaving.value = false
   }
 }
+
+// A save carries the stamp the record was loaded with; another person's save
+// in between opens the conflict dialog instead of failing. Overwrite runs the
+// same save without the stamp.
+let overwriting = false
+const conflict = useSaveConflict({
+  stamp: () => record.value?.updatedAt ?? record.value?.createdAt,
+  save: updatedAt =>
+    recordStore.update(record.value, { updatedAt: overwriting ? undefined : updatedAt }),
+  reload: () => loadRecord(record.value?.recordID),
+  inspect: async () => {
+    const r = await recordStore.findByID({
+      namespaceID: record.value.namespaceID,
+      moduleID: record.value.moduleID,
+      recordID: record.value.recordID,
+      force: true,
+    })
+    return { updatedAt: r?.updatedAt }
+  },
+})
+
+async function handleOverwrite() {
+  overwriting = true
+  conflict.keepEditing()
+  try {
+    await handleSave()
+  } finally {
+    overwriting = false
+  }
+}
+
+// Who else has this record open, for the topbar pill; the same call hands the
+// shell this screen's loader for the live-change strip.
+const { others: othersHere } = usePresence(
+  () =>
+    record.value?.recordID && record.value.recordID !== NoID
+      ? [
+          `corteza::compose:record/${record.value.namespaceID}/${record.value.moduleID}/${record.value.recordID}`,
+        ]
+      : [],
+  { reload: () => loadRecord(record.value?.recordID) },
+)
 
 function handleEdit() {
   router.push({ query: { ...route.query, edit: '1' } })
