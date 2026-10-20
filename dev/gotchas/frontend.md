@@ -114,6 +114,10 @@ Without `option-value` or `data-key`, `Select` finds the chosen option by deep e
 
 The tailwindcss-primeui `bg-emphasis` (and `hover:bg-emphasis`) sets `color: var(--p-content-hover-color)` as well as the background, and it sorts after `text-primary`, `text-color` and `text-muted-color`, so a text colour on the same element loses. Put the colour on a child (the label span), or the element shows the hover colour whatever class it carries.
 
+### A test that mocks `@planetcrust/human-vue` with a fixed factory breaks when a screen gains a lib import
+
+`vi.mock('@planetcrust/human-vue', () => ({ useX: ... }))` replaces the whole library, so the next composable a screen imports from it (`useSaveConflict`, say) fails with `No "useSaveConflict" export is defined on the mock` in every test mounting that screen — a dozen files for one lib change. Prefer `vi.mock(import('@planetcrust/human-vue'), async importOriginal => ({ ...(await importOriginal()), useX: ... }))`, which keeps the real library behind the stubs; when a test must stay fully stubbed, a pass-through conflict is `useSaveConflict: ({ save }) => ({ run: () => save(undefined), overwrite: () => save(undefined), reload: vi.fn(), keepEditing: vi.fn(), open: ref(false), conflict: ref(null), busy: ref(false) })` plus a `CSaveConflictDialog` stub under `components`.
+
 ### A unit test sees no component CSS unless vitest is told to load it
 
 Vitest gives every stylesheet, an SFC's `<style>` included, an empty body unless its id matches `test.css.include`, so `getComputedStyle` in jsdom reports none of a component's own rules. `lib/vue/vitest.config.ts` lists the components whose tests read styles back (`CFormSection`). Once loaded, jsdom matches sibling and scoped selectors but leaves a shorthand holding a `var()` unexpanded: `border-top: 1px solid var(--x)` reads back from `borderTop`, while `borderTopStyle` is `''`.

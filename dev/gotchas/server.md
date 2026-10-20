@@ -44,6 +44,10 @@ In-memory SQLite (`TxRetryLimit: -1`) runs `Tx` bodies without a transaction. Th
 
 A DAL `Text` with no length is `TEXT` on MySQL — 65,535 bytes, and anything longer fails with "Data too long" under the default strict mode — while Postgres, SQLite and MSSQL store it unbounded. A column that must hold more gets a MySQL-only upgrade fix (`fix_2026_10_12_widenSourceOnApplicationsForMysql`). An unbounded Text inside an index fails table creation with Error 1170, which kept a fresh MySQL from booting until `role_members.rel_resource` got a length; give any indexed Text one. Check MySQL with Docker `mysql:8.0` on a spare port: `INTEGRATION_DSN=mysql://root:pw@tcp(127.0.0.1:PORT)/db?collation=utf8mb4_general_ci` for `server/tests`, `RDBMS_MYSQL_DSN` for `store/tests` and `upgrade_fixes_mysql_test.go`, each on a database of its own.
 
+### Production masking keeps an error's `type` and nothing else of its meta
+
+`pkg/api/response.go` serves errors masked unless the request is in debug, and `maskError` (`pkg/errors/http.go`) then keeps the translated message plus `meta.type` (`staleData`, `notFound`, …; and `title` for an automation error). The generated API clients expose it as `.type` on the thrown error; a client branches on that, never on the message, which is localised. Any other meta (resource IDs, stack) is gone outside debug, so a check that reads it only passes on a dev server.
+
 ### Generated action errors are all KindInternal
 
 `*_actions.gen.go` constructors (`NamespaceErrNotFound()` and the rest) are `errors.KindInternal`, with the real kind in their `type` meta; `errors.IsNotFound(err)` is false for all of them. Classify by `MetaValue("type")` first (`mcp.ClassifyError` does). They also carry no meta, so a `{{name}}` in their translation shows literally unless the value is attached with `.Apply(errors.Meta("name", v))`. `store.ErrNotUniqueOn` names the constraint on Postgres only.
