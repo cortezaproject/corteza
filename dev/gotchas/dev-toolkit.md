@@ -186,6 +186,8 @@ Headless Chromium (`drive.mjs`, `verify-ui.mjs`) has no PDF viewer: an `<iframe>
 
 Every `drive.mjs` check runs in its own browser context, so `localStorage` written in one check is gone in the next. Test anything remembered in the browser (a per-template setting, a dismissed hint) by reloading inside one check: `page.open()` another route, then back.
 
+`dev_ui_verify` is the opposite: its browser profile outlives the call, so `localStorage` a run writes (a record list's saved filter or record state) is still there on the next call. That makes a reload check two calls — one that sets, one with no steps that looks — and it means a stale run can colour a later screenshot; undo what a run stored before calling the next one a pass.
+
 `api.sh` shortens long arrays in its output to 20 items and a `"… N more (--all)"` string; a script iterating `set` then meets a string. Pass `--all` when the whole list matters.
 
 ### human-dev tools take a list as one string, not a JSON array
