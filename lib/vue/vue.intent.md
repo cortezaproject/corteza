@@ -8,7 +8,8 @@ depends-on:
 touched-by:
   - client/web/unify
   - client/web/chatbot-widget
-tests: []
+tests:
+  - lib/vue/src/directives/tooltip.test.ts
 ---
 
 # lib/vue — @planetcrust/human-vue
@@ -46,6 +47,7 @@ provide/inject (`$SystemAPI`, `$ComposeAPI`, `$Auth`, `$Settings`, `$toast`,
   cards narrowed only to clear that column; below 720px a wrapping row above
   the cards
 - `composables/` — reusable composition fns (useResourceList, usePermissions, useTheme, ...)
+- `directives/` — `tooltip`, PrimeVue's tooltip held a gutter away from the viewport's sides; registered by `plugins/primevue-components`, and its width cap (`TOOLTIP_MAX_WIDTH`) is what the theme preset applies
 - `stores/` — shared Pinia stores (user, record, module, notifications, agent chat, ...)
 - `plugins/` — app bootstrap: auth, human-api, i18n, settings, toast, event-bus, primevue-components, primevue-locale
 - `corredor/` — Corredor scripts in the browser: script bus, manual-script registry, script contexts, bundle loader (own intent doc); `components/corredor/` holds `CManualScriptButtons`, the buttons a page offers for those scripts

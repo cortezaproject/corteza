@@ -18,6 +18,7 @@ tests:
   - lib/vue/src/composables/useFileUpload.test.ts
   - lib/vue/src/composables/useUnsavedGuard.test.ts
   - lib/vue/src/composables/useUserResolver.test.ts
+  - lib/vue/src/composables/useTheme.test.ts
 ---
 
 # Shared composables
@@ -46,7 +47,7 @@ Sections use these instead of re-implementing per-app variants.
 - useResourceStatus.ts — a list's one-at-a-time status: `statusOf(filter, states)` reads it, `statusFilter(status, states)` writes the per-state filters (Deleted keeps rows that also carry another state).
 - useRightSidebarResize.ts — mouse-drag resize state for the right sidebar (280–800px clamp).
 - themeVariables.ts — the palette for a theme: the defaults under the instance's saved `ui.studio.themes` (`setThemes`, `getThemeVariables`), with no PrimeVue or Vue import, so a page that needs only the colours (the public shell) does not carry the component library; `useTheme.ts` re-exports both.
-- useTheme.ts — PrimeVue preset construction from theme variables, light/dark handling; exports `currentTheme`, the reactive theme the preset was last built for (the one source for "is the app dark", in place of sniffing `html.dark`), and `useIsDark`, that answer as a reactive boolean.
+- useTheme.ts — PrimeVue preset construction from theme variables, light/dark handling; exports `currentTheme`, the reactive theme the preset was last built for (the one source for "is the app dark", in place of sniffing `html.dark`), and `useIsDark`, that answer as a reactive boolean. The preset also sets every tooltip's look in one place: its width is `TOOLTIP_MAX_WIDTH` from `directives/tooltip.ts` (20rem, or the viewport less a gutter each side on a phone) and its line height 1.4 through the preset's css, since Aura has no token for it; colour, padding, radius and arrow stay Aura's, and no call site overrides them.
 - useBrandLogo.ts — `useBrandLogo(kind, { scheme?, settings? })`: the configured logo (`main`) or icon (`icon`) URL for a theme — dark reads `ui.*LogoDark` and falls back to the light setting when it is empty; follows `currentTheme` unless given another scheme. `useOsColorScheme()` is that other scheme: a singleton ref on `prefers-color-scheme`, for what the browser draws outside the app (tab icon, notifications).
 - useDraftGuard.ts — the unsaved-changes guard for a screen editing one resource: owns the baseline, the deep comparison and the busy suppression; `capture()` marks the current state saved, `extra` covers state held beside the draft.
 - useUnsavedGuard.ts — dirty-state route-leave + tab-close confirmation; `markSaved()` to bypass after save. The primitive under `useDraftGuard`, used directly when dirtiness is already a flag rather than a comparison.

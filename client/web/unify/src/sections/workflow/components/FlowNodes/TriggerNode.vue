@@ -42,7 +42,7 @@
     <!-- Issue badge (top-right) -->
     <div
       v-if="hasIssues"
-      v-tooltip.top="{ value: issueTooltip, pt: { text: 'whitespace-pre-wrap text-xs' } }"
+      v-tooltip.top="issueTooltip"
       class="trigger-node__issue-badge"
       :aria-label="$t('editor.issues')"
       @click.stop="$emit('open-issues', id)"

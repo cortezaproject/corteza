@@ -2,6 +2,7 @@ import { definePreset, palette, usePreset } from '@primeuix/themes'
 import Aura from '@primeuix/themes/aura'
 import { computed, ref } from 'vue'
 
+import { TOOLTIP_MAX_WIDTH } from '../directives/tooltip'
 import { getThemeVariables, type Theme } from './themeVariables'
 
 export { getThemeVariables, setThemes, type Theme } from './themeVariables'
@@ -47,6 +48,13 @@ export function getTheme(theme: Theme) {
     // and tinted icon, with its text in the ordinary text colour so it stays
     // readable.
     components: {
+      // Every tooltip is this wide at most; a phone gets the viewport less a
+      // gutter each side. Colour, padding, radius and arrow stay Aura's.
+      tooltip: {
+        root: {
+          maxWidth: TOOLTIP_MAX_WIDTH,
+        },
+      },
       message: {
         colorScheme: {
           light: {
@@ -65,6 +73,11 @@ export function getTheme(theme: Theme) {
       },
     },
     css: () => `
+      /* Aura has no token for a tooltip's line height */
+      .p-tooltip-text {
+        line-height: 1.4;
+      }
+
       .p-message-info:not(.p-message-simple) .p-message-icon {
         color: var(--p-blue-600);
       }

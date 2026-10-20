@@ -76,7 +76,7 @@ import Toast from 'primevue/toast'
 import ToggleSwitch from 'primevue/toggleswitch'
 import FileUpload from 'primevue/fileupload'
 import Tree from 'primevue/tree'
-import Tooltip from 'primevue/tooltip'
+import { Tooltip } from '../directives/tooltip'
 
 /**
  * Globally registers commonly used PrimeVue components.
