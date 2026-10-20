@@ -35,7 +35,10 @@ websocket delivery live in `useNotificationsStore`; this folder is the view.
   HTML and therefore sanitise it: a notification is written by one person for
   another and the server stores what it was given, so whichever component
   draws it answers for what runs. `NotificationItem` shows it as text, which
-  answers for itself.
+  answers for itself. A `@mention` chip in the description wears its user's
+  avatar (`useDecoratedMentions`); the server writes a comment mention's
+  description as plain text, so this reaches a description that carries the
+  chip markup, such as one a workflow wrote.
 
 ## When changing this
 

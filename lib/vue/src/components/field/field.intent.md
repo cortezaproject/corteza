@@ -24,6 +24,7 @@ tests:
   - lib/vue/src/components/field/viewers/CFieldNumberViewer.test.ts
   - lib/vue/src/components/field/viewers/CFieldRecordViewer.test.ts
   - lib/vue/src/components/field/viewers/CFieldSelectViewer.test.ts
+  - lib/vue/src/components/field/viewers/CFieldStringViewer.mentions.test.ts
   - lib/vue/src/components/field/viewers/CFieldStringViewer.test.ts
   - lib/vue/src/components/field/viewers/CFieldUserViewer.test.ts
 ---
@@ -67,7 +68,8 @@ pages, page blocks, filters and the TAQ builder.
 - CFieldStringViewer renders markup only for a rich-text field
   (`options.useRichTextEditor`), and only after `sanitizeHtml` from lib/js; the
   server's sanitiser is the first layer, not the only one. Any other String
-  value is text.
+  value is text. In that markup each `@mention` chip wears its user's avatar
+  (`useDecoratedMentions`): added for display, after sanitising, never stored.
 - A User field shows each user as their avatar beside their name
   (`CUserAvatar with-name`) unless `field.options.showAvatar === false`;
   `CFieldUserViewer` and, through CInputUser's `show-avatar`,

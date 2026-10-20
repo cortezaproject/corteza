@@ -3986,15 +3986,20 @@
       "doc": "lib/vue/src/components/field/field.intent.md",
       "t": "2026-08-13"
     },
+    "lib/vue/src/components/field/viewers/CFieldStringViewer.mentions.test.ts": {
+      "h": "0ba223092936",
+      "doc": "lib/vue/src/components/field/field.intent.md",
+      "t": "2026-10-20"
+    },
     "lib/vue/src/components/field/viewers/CFieldStringViewer.test.ts": {
       "h": "4693effdadd3",
       "doc": "lib/vue/src/components/field/field.intent.md",
       "t": "2026-10-06"
     },
     "lib/vue/src/components/field/viewers/CFieldStringViewer.vue": {
-      "h": "1b0b75d88fbb",
+      "h": "9f1d0b764b39",
       "doc": "lib/vue/src/components/field/field.intent.md",
-      "t": "2026-10-06"
+      "t": "2026-10-20"
     },
     "lib/vue/src/components/field/viewers/CFieldUrlViewer.vue": {
       "h": "8900e6d7ca6b",
@@ -4242,14 +4247,14 @@
       "t": "2026-08-24"
     },
     "lib/vue/src/components/input/CRichTextInput.extensions.test.ts": {
-      "h": "4a6ae1e46c47",
+      "h": "39eb9f568b52",
       "doc": "lib/vue/src/components/input/input.intent.md",
-      "t": "2026-10-13"
+      "t": "2026-10-20"
     },
     "lib/vue/src/components/input/CRichTextInput.vue": {
-      "h": "bc86cbe7f83f",
+      "h": "27f82c8bd976",
       "doc": "lib/vue/src/components/input/input.intent.md",
-      "t": "2026-10-13"
+      "t": "2026-10-20"
     },
     "lib/vue/src/components/input/CRichTextInput/emoji/EmojiList.vue": {
       "h": "dd7ed7547637",
@@ -4262,9 +4267,14 @@
       "t": "2026-08-13"
     },
     "lib/vue/src/components/input/CRichTextInput/mention/MentionList.vue": {
-      "h": "4f2ea964a4cd",
+      "h": "cdaefaf4f711",
       "doc": "lib/vue/src/components/input/input.intent.md",
-      "t": "2026-10-13"
+      "t": "2026-10-20"
+    },
+    "lib/vue/src/components/input/CRichTextInput/mention/MentionNode.vue": {
+      "h": "3499688eb38b",
+      "doc": "lib/vue/src/components/input/input.intent.md",
+      "t": "2026-10-20"
     },
     "lib/vue/src/components/input/CRichTextInput/mention/suggestion.js": {
       "h": "ac57336f7648",
@@ -4402,9 +4412,9 @@
       "t": "2026-07-23"
     },
     "lib/vue/src/components/notifications/types/NotificationRecord.vue": {
-      "h": "27097914d3b5",
+      "h": "faf672a874e9",
       "doc": "lib/vue/src/components/notifications/notifications.intent.md",
-      "t": "2026-09-22"
+      "t": "2026-10-20"
     },
     "lib/vue/src/components/notifications/types/NotificationSimple.test.ts": {
       "h": "d07fa66d7ae2",
@@ -4412,9 +4422,9 @@
       "t": "2026-09-22"
     },
     "lib/vue/src/components/notifications/types/NotificationSimple.vue": {
-      "h": "27097914d3b5",
+      "h": "faf672a874e9",
       "doc": "lib/vue/src/components/notifications/notifications.intent.md",
-      "t": "2026-09-22"
+      "t": "2026-10-20"
     },
     "lib/vue/src/components/permissions/CPermissionsButton.vue": {
       "h": "c65f3ebafac1",
@@ -4630,6 +4640,11 @@
       "h": "31d2718d6132",
       "doc": "lib/vue/src/composables/composables.intent.md",
       "t": "2026-07-23"
+    },
+    "lib/vue/src/composables/useDecoratedMentions.ts": {
+      "h": "f21128b8fcb1",
+      "doc": "lib/vue/src/composables/composables.intent.md",
+      "t": "2026-10-20"
     },
     "lib/vue/src/composables/useDraftGuard.test.ts": {
       "h": "91d7c94128e6",
@@ -5040,6 +5055,16 @@
       "h": "2e6bc8db8ce7",
       "doc": "lib/vue/src/utils/utils.intent.md",
       "t": "2026-08-13"
+    },
+    "lib/vue/src/utils/mentions.test.ts": {
+      "h": "53fe72d20a3d",
+      "doc": "lib/vue/src/utils/utils.intent.md",
+      "t": "2026-10-20"
+    },
+    "lib/vue/src/utils/mentions.ts": {
+      "h": "38cde5c817c0",
+      "doc": "lib/vue/src/utils/utils.intent.md",
+      "t": "2026-10-20"
     },
     "lib/vue/src/vue.d.ts": {
       "h": "c69a48defd82",

@@ -9,7 +9,7 @@
 
 <script setup>
 import { sanitizeHtml } from '@planetcrust/human-js'
-import { computed } from 'vue'
+import { useDecoratedMentions } from '../../../composables/useDecoratedMentions'
 
 const props = defineProps({
   notification: {
@@ -19,6 +19,9 @@ const props = defineProps({
 })
 
 // The description is HTML somebody else wrote — a workflow, or whoever made
-// the notification — and the server stores it as it came.
-const description = computed(() => sanitizeHtml(props.notification.config?.description || ''))
+// the notification — and the server stores it as it came. A mention in it
+// wears its user's avatar.
+const description = useDecoratedMentions(() =>
+  sanitizeHtml(props.notification.config?.description || ''),
+)
 </script>

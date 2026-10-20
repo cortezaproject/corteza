@@ -353,7 +353,7 @@
 
 <script setup>
 import { ref, watch, nextTick, computed } from 'vue'
-import { useEditor, EditorContent } from '@tiptap/vue-3'
+import { useEditor, EditorContent, VueNodeViewRenderer } from '@tiptap/vue-3'
 import StarterKit from '@tiptap/starter-kit'
 import Placeholder from '@tiptap/extension-placeholder'
 import { TextStyle, Color } from '@tiptap/extension-text-style'
@@ -365,6 +365,7 @@ import Emoji, { emojis as emojiData } from '@tiptap/extension-emoji'
 import emojiSuggestion from './CRichTextInput/emoji/suggestion.js'
 import Mention from '@tiptap/extension-mention'
 import mentionSuggestion from './CRichTextInput/mention/suggestion.js'
+import MentionNode from './CRichTextInput/mention/MentionNode.vue'
 import CEmojiPicker from '../CEmojiPicker.vue'
 import CInputColorPicker from './CInputColorPicker.vue'
 
@@ -505,7 +506,13 @@ function mentionExtensions() {
   if (!props.mentionSource) return []
 
   return [
-    Mention.configure({
+    // The chip in the editor carries the user's avatar; what it serialises
+    // to stays the extension's span, the shape the server allow-lists.
+    Mention.extend({
+      addNodeView() {
+        return VueNodeViewRenderer(MentionNode)
+      },
+    }).configure({
       HTMLAttributes: { class: 'mention' },
       suggestion: mentionSuggestion({
         source: query => props.mentionSource(query),

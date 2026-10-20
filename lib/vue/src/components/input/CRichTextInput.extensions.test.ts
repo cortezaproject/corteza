@@ -1,4 +1,6 @@
 import { describe, it, expect } from 'vitest'
+import { createPinia, setActivePinia } from 'pinia'
+import { useUserStore } from '../../stores/useUserStore'
 import { mount, flushPromises } from '@vue/test-utils'
 import CRichTextInput from './CRichTextInput.vue'
 
@@ -127,7 +129,13 @@ describe('CRichTextInput mentions', () => {
     '<span data-type="mention" class="mention" data-id="123" data-label="Ann Lee" data-mention-suggestion-char="@">@Ann Lee</span>'
 
   const mountWith = async (props: Record<string, unknown>) => {
-    const w = mount(CRichTextInput, { props, attachTo: document.body })
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    const w = mount(CRichTextInput, {
+      props,
+      attachTo: document.body,
+      global: { plugins: [pinia] },
+    })
     await flushPromises()
     const editor = (w.vm as any).editor
     return { w, editor }
@@ -182,6 +190,19 @@ describe('CRichTextInput mentions', () => {
     expect(editor.getText()).toBe('hi @Ann Lee')
   })
 
+  it("shows the mentioned user's avatar on the chip in the editor, and never in what it stores", async () => {
+    const { w, editor } = await mountWith({
+      modelValue: `<p>hi ${mentionHTML}</p>`,
+      mentionSource: async () => [],
+    })
+    useUserStore().storeUsers([{ userID: '123', name: 'Ann Lee' }])
+    await flushPromises()
+
+    expect(w.find('.mention .mention-avatar').text()).toBe('AL')
+    expect(w.find('.mention').element.textContent).toBe('AL@Ann Lee')
+    expect(mentionsIn(editor.getHTML())).toEqual([expected])
+  })
+
   it('suggests people for `@` and inserts the one picked with Enter, without submitting', async () => {
     const queries: string[] = []
     const source = async (q: string) => {
@@ -205,6 +226,7 @@ describe('CRichTextInput mentions', () => {
     expect(queries).toContain('an')
     const options = document.body.querySelectorAll('.mention-option')
     expect(options.length).toBe(2)
+    expect(document.body.querySelectorAll('.mention-option [data-user-avatar]').length).toBe(2)
 
     const press = (key: string) =>
       editor.view.someProp('handleKeyDown', (f: any) =>

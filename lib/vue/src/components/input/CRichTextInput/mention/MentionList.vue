@@ -11,13 +11,14 @@
       @click="selectItem(index)"
       @mouseenter="selectedIndex = index"
     >
-      <span class="mention-option-label">{{ item.label }}</span>
+      <CUserAvatar :userID="item.id" :name="item.label" with-name />
     </button>
   </div>
 </template>
 
 <script setup>
 import { ref, watch } from 'vue'
+import CUserAvatar from '../../../avatar/CUserAvatar.vue'
 
 const props = defineProps({
   items: {
@@ -84,8 +85,7 @@ defineExpose({ onKeyDown })
 
 .mention-option {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
   width: 100%;
   background: var(--p-content-background);
   color: var(--p-text-color);

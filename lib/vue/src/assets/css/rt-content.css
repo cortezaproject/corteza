@@ -273,12 +273,32 @@
 /* ---- Mention ---- */
 
 .rt-content .mention {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25em;
+  vertical-align: baseline;
   background-color: var(--p-content-hover-background);
   border-radius: 0.5rem;
-  padding: 0rem 0.2rem;
+  padding: 0rem 0.3rem 0 0.15rem;
   box-decoration-break: clone;
   color: var(--p-primary-color, #3b82f6);
   border: 1px solid var(--p-content-border-color);
+}
+
+/* The mentioned user's picture or initials, at the text's height. */
+.rt-content .mention-avatar {
+  display: inline-grid;
+  place-items: center;
+  width: 1.9em;
+  height: 1.9em;
+  font-size: 0.6em;
+  font-weight: 600;
+  line-height: 1;
+  border-radius: 9999px;
+  object-fit: cover;
+  flex-shrink: 0;
+  background: var(--p-content-border-color);
+  color: var(--p-text-color);
 }
 
 /* ---- Resize cursor (table column) ---- */

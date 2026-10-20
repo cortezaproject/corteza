@@ -10,6 +10,7 @@
 <script setup>
 import { sanitizeHtml } from '@planetcrust/human-js'
 import { computed } from 'vue'
+import { useDecoratedMentions } from '../../../composables/useDecoratedMentions'
 import { shownValues } from './shown'
 
 const props = defineProps({
@@ -69,7 +70,8 @@ const formatted = computed(() => {
 const isRichText = computed(() => !!props.field.options?.useRichTextEditor)
 
 // The server sanitises rich text on write and read; this is the second layer.
-const markup = computed(() => (isRichText.value ? sanitizeHtml(formatted.value) : ''))
+// Mentions get their users' avatars after it.
+const markup = useDecoratedMentions(() => (isRichText.value ? sanitizeHtml(formatted.value) : ''))
 
 const viewerClasses = computed(() => {
   const classes = []
