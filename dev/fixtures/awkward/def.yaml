@@ -5,7 +5,7 @@
 # page should draw at once. Also an empty module, which is its own case.
 #
 # Imported by dev/agent/seed.sh (local dev server only). Data model + records
-# only. Used by the round-five custom app briefs in dev/agent/evals.
+# only; the shapes are chosen to trip up custom-app builders.
 
 namespace:
   awkward:

@@ -55,7 +55,7 @@ separate sidecar — the folder doc governs it.
 ### Covered (backfill, "everything up front")
 - `client/web/unify` — full
 - `client/web/chatbot-widget` — full
-- `lib/vue`, `lib/js`, `lib/test-utils`, `lib/eslint-client` — full
+- `lib/vue`, `lib/js`, `lib/test-utils` — full
 - `server` — all non-generated, non-vendor packages (~197), folder(=package)-level
 - `def/` — cue sources (hand-written, drives codegen: high-value intent)
 - `tests/`, `locale/` — folder-level overview docs

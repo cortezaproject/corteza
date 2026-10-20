@@ -25,7 +25,6 @@ the intent system's rules).
 - `server` — Go backend (system, compose, automation, federation components; cue-driven codegen)
 - `def` — cue definitions driving server codegen
 - `locale` — translation sources; unify uses the single merged `human-webapp` bundle
-- `tests` — e2e fixtures and tests
 - `extra` — auxiliary services (server-discovery), not covered by the intent system
 
 ## When changing this

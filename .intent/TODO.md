@@ -58,10 +58,9 @@ code. Generated files need no glob; `\*\*/*.gen.\*` already excludes them.
   - Still to do: the backfill itself, and adding `server` to `enforced` in
     `config.mjs` once it is covered. Adding it before then would fail `check`
     for every uncovered file.
-- [ ] **Phase 5 — periphery**: `def/`, `tests/`, `locale/`, `server/codegen`
+- [ ] **Phase 5 — periphery**: `def/`, `locale/`, `server/codegen`
       templates (hand-written, drives generation), `provision/`.
-      `extra/server-discovery` stays on-touch. `lib/eslint-client` has no
-      matching source files — decide: cover config file or drop from `covered`.
+      `extra/server-discovery` stays on-touch.
       Known locale cleanup for when coverage lands: `locale/en/human-webapp/home.yaml`
       keys `assistant.noAgents`, `column.assistant`, `column.notifications` have
       no consumers (found by 2026-07-24 sections/home audit — the agent column

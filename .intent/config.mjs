@@ -7,10 +7,8 @@ export default {
     'lib/vue',
     'lib/js',
     'lib/test-utils',
-    'lib/eslint-client',
     'server',
     'def',
-    'tests',
     'locale',
   ],
 
