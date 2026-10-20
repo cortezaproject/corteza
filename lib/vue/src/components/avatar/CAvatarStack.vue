@@ -4,6 +4,7 @@
       <CAvatar
         v-for="p in stack.shown"
         :key="p.id"
+        :size="size"
         :name="p.name"
         :initials="p.initials"
         :tooltip="p.tooltip || p.name"
@@ -13,6 +14,7 @@
       />
       <CAvatar
         v-if="stack.more"
+        :size="size"
         :name="moreTooltip"
         :initials="`+${stack.more}`"
         data-avatar-part="more"
@@ -39,8 +41,9 @@ const props = withDefaults(
     people: AvatarPerson[]
     max?: number
     label?: string
+    size?: 'sm' | 'md' | 'lg'
   }>(),
-  { max: 3, label: '' },
+  { max: 3, label: '', size: 'sm' },
 )
 
 const stack = computed(() => avatarStack(props.people, props.max))

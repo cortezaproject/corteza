@@ -3657,7 +3657,7 @@
       "t": "2026-07-23"
     },
     "lib/vue/src/components/avatar/CAvatar.vue": {
-      "h": "eb1a14e4cb03",
+      "h": "936abceab926",
       "doc": "lib/vue/src/components/avatar/avatar.intent.md",
       "t": "2026-10-20"
     },
@@ -3667,7 +3667,7 @@
       "t": "2026-10-20"
     },
     "lib/vue/src/components/avatar/CAvatarStack.vue": {
-      "h": "c1d90d330c5e",
+      "h": "d0f84b3ec334",
       "doc": "lib/vue/src/components/avatar/avatar.intent.md",
       "t": "2026-10-20"
     },
@@ -4367,7 +4367,7 @@
       "t": "2026-07-23"
     },
     "lib/vue/src/components/navigation/CPresencePill.vue": {
-      "h": "e7cb33137968",
+      "h": "5ab06e2b2197",
       "doc": "lib/vue/src/components/navigation/navigation.intent.md",
       "t": "2026-10-20"
     },

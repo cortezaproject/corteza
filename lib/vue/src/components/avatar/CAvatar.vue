@@ -6,7 +6,11 @@
     class="relative rounded-full grid place-items-center shrink-0 overflow-hidden border-2 border-surface bg-emphasis font-semibold text-color"
     :style="{ color: color || undefined, backgroundColor: bgColor || undefined }"
     :class="[
-      size === 'lg' ? 'w-10 h-10 text-sm' : 'w-7 h-7 text-xs',
+      size === 'lg'
+        ? 'w-10 h-10 text-sm'
+        : size === 'md'
+          ? 'w-[34px] h-[34px] text-xs'
+          : 'w-7 h-7 text-xs',
       lift &&
         'cursor-default transition-transform duration-150 hover:-translate-y-0.5 hover:z-10 hover:shadow-md',
     ]"
@@ -32,8 +36,9 @@ import { initialsOf } from '../../utils/avatars'
 // One person as a round avatar: their picture from `src`, or their initials
 // when there is none or it fails to load, in `color` on `bgColor` or the
 // theme's; the name for screen readers and, unless `tooltip` says otherwise, on
-// hover. `size` is `sm` (in a stack or a pill) or `lg` (beside a name in a list
-// row); `lift` raises it above its neighbours on hover.
+// hover. `size` is `sm` (in a stack or a pill), `md` (the height of a topbar
+// control) or `lg` (beside a name in a list row); `lift` raises it above its
+// neighbours on hover.
 defineOptions({ name: 'CAvatar' })
 
 const props = withDefaults(
@@ -44,7 +49,7 @@ const props = withDefaults(
     src?: string
     color?: string
     bgColor?: string
-    size?: 'sm' | 'lg'
+    size?: 'sm' | 'md' | 'lg'
     lift?: boolean
   }>(),
   {

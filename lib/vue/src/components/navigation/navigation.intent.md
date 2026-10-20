@@ -22,7 +22,7 @@ so branding/visibility changes need no code.
 
 ## Map
 
-- `CPresencePill.vue` — the topbar pill for who else has this screen's resource open: an avatar stack of the people `usePresence` reports, three and then a "+N" whose delayed tooltip names the rest, with no text beside it; nothing when alone; screens teleport it into `#topbar-tools`. A status, so a rounded pill.
+- `CPresencePill.vue` — who else has this screen's resource open, in the topbar: a bare avatar stack (`md`, the height of the other topbar controls, no frame around it) of the people `usePresence` reports, three and then a "+N" whose delayed tooltip names the rest; nothing when alone; screens teleport it into `#topbar-tools`.
 - `CTopbar.vue` — header: title/tools teleport targets, page buttons, home /
   app-selector / agent / notifications / profile menus. The build version is
   a disabled last entry of the profile menu — the only place the UI states it.
