@@ -947,7 +947,6 @@ recordList:
     conditions:
       and: AND
       or: OR
-    deletedRecords: Deleted records
     discard:
       confirm: Discard changes
       header: Discard filter changes?
@@ -982,6 +981,9 @@ recordList:
       notEqual: is not equal
       notIn: does not contain
       notLike: not like
+    records:
+      deleted: Deleted records
+      existing: Existing records
     operators:
       between: Between
       contains: Contains
@@ -1221,8 +1223,8 @@ recordList:
     searchableFields: Searchable fields
     searchableFieldsFootnote: If no fields are selected, the search will be performed on all available visible fields
     setCustomFilterPresets: User will be able to set custom filter presets
-    showDeletedRecordsOption: Show deleted records toggle
-    showDeletedRecordsOptionDescription: Add a toolbar toggle so users can switch the list between active and soft-deleted records.
+    showDeletedRecordsOption: Existing or deleted records switch
+    showDeletedRecordsOptionDescription: Add a toolbar switch so users can show the list's soft-deleted records instead of the existing ones.
     showRecordPerPageOption: Records per page selector
     showRecordPerPageOptionDescription: Let users choose how many records to show per page.
     showTotalCount: Show total count
@@ -1253,9 +1255,6 @@ recordList:
   selectableDescription: Show selection checkboxes so users can select records for bulk actions.
   selected: '{count} of {total} records selected'
   selectedFromAllPages: All {count} records from all pages selected
-  showRecords:
-    deleted: Show deleted records
-    existing: Show existing records
   sort:
     reset: Reset sort
     tooltip: Click to sort by this column. Ctrl-click (Cmd-click on a Mac) to add it to the current sort; click a sorted column again to reverse it, then once more to remove it.

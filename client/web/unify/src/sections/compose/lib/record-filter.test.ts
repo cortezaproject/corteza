@@ -11,6 +11,7 @@ import {
   queryToFilter,
   recordListFilterStorageKey,
   recordListPresetsStorageKey,
+  recordListRecordStateStorageKey,
   isValuelessOperator,
   formatActiveFilterOperator,
 } from './record-filter'
@@ -443,6 +444,15 @@ describe('lib/record-filter', () => {
       expect(recordListFilterStorageKey('P1', '1')).not.toBe(recordListFilterStorageKey('P2', '1'))
       expect(recordListPresetsStorageKey('P1', '1')).not.toBe(
         recordListPresetsStorageKey('P2', '1'),
+      )
+    })
+
+    it('keeps the record state apart from the filter, scoped the same way', () => {
+      expect(recordListRecordStateStorageKey('P1', '1')).not.toBe(
+        recordListFilterStorageKey('P1', '1'),
+      )
+      expect(recordListRecordStateStorageKey('P1', '1')).not.toBe(
+        recordListRecordStateStorageKey('P2', '1'),
       )
     })
 

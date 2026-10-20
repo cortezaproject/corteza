@@ -536,3 +536,10 @@ export function recordListFilterStorageKey(pageID, blockID) {
 export function recordListPresetsStorageKey(pageID, blockID) {
   return `recordListFilterPresets-${pageID || '0'}-${blockID}`
 }
+
+// Whether the list was left on deleted records; kept beside the filter rather
+// than inside them so the stored filter stays the plain group array presets
+// and the builder share.
+export function recordListRecordStateStorageKey(pageID, blockID) {
+  return `recordListRecordState-${pageID || '0'}-${blockID}`
+}

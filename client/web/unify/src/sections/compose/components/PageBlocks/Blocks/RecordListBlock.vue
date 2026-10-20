@@ -78,22 +78,17 @@
         @click="resetSort"
       />
 
-      <!-- Which records, then how they are narrowed: the deleted toggle picks
-           the set the filter and search then work on. -->
+      <!-- Existing or soft-deleted records; the filter and search then work on that set -->
+      <ScopeSegment
+        v-if="options.showDeletedRecordsOption"
+        :model-value="showingDeletedRecords ? 'deleted' : 'existing'"
+        :options="recordStateOptions"
+        test-id="record-state"
+        class="shrink-0"
+        @update:model-value="onRecordStateChange"
+      />
+
       <div class="flex items-center gap-1 flex-1 max-w-xl">
-        <Button
-          v-if="options.showDeletedRecordsOption"
-          v-tooltip.bottom="
-            showingDeletedRecords
-              ? $t('block.recordList.showRecords.existing')
-              : $t('block.recordList.showRecords.deleted')
-          "
-          icon="pi pi-trash"
-          :severity="showingDeletedRecords ? 'warn' : 'secondary'"
-          :outlined="!showingDeletedRecords"
-          size="small"
-          @click="toggleDeletedRecords"
-        />
         <RecordListFilter
           v-if="showFilterButton"
           :module="recordListModule"
@@ -714,6 +709,7 @@ import {
 } from '@/sections/compose/lib/record-errors'
 import AutomationButtons from '../Shared/AutomationButtons.vue'
 import RecordListFilter from '../../Common/RecordListFilter.vue'
+import ScopeSegment from '@/sections/project/components/ScopeSegment.vue'
 import RecordImporter from '../../Public/Record/Importer/index.vue'
 import RecordExporter from '../../Public/Record/Exporter/index.vue'
 import {
@@ -727,6 +723,7 @@ import {
   isValuelessOperator,
   recordListFilterStorageKey,
   recordListPresetsStorageKey,
+  recordListRecordStateStorageKey,
 } from '../../../lib/record-filter'
 import { parseSortExpression, sortExpression } from '../../../lib/record-sort'
 import {
@@ -800,7 +797,14 @@ const presetMenuRef = ref(null)
 const DELETED_ONLY = 2
 
 const initiallyShowingDeleted = !!props.block.options?.showDeletedRecordsInitially
+// What the user chose through the filter (or the block's initial state); a
+// metric tile's drill-down overrides it only while its chip is on the list.
+const chosenDeleted = ref(initiallyShowingDeleted)
 const showingDeletedRecords = ref(initiallyShowingDeleted)
+const recordStateOptions = computed(() => [
+  { key: 'existing', label: t('block.recordList.filter.records.existing'), icon: 'pi pi-list' },
+  { key: 'deleted', label: t('block.recordList.filter.records.deleted'), icon: 'pi pi-trash' },
+])
 const selectedRecords = ref([])
 const showBulkEditModal = ref(false)
 
@@ -1825,9 +1829,20 @@ const offDrillDown = $eventBus?.on(`drill-down-recordList:${props.block.blockID}
   const deleted = payload?.deleted || 0
 
   // A tile that narrows by nothing is asking for the whole module, which is
-  // what clearing does — the "all records" tile reads as a reset.
+  // what clearing does — the "all records" tile reads as a reset, the chosen
+  // record state included.
   if (!prefilter && !deleted) {
+    chosenDeleted.value = false
+    persistRecordState()
     clearDrillDown()
+    return
+  }
+
+  // A tile that narrows by state alone is the switch's own choice; the switch
+  // already shows what is on the list.
+  if (!prefilter) {
+    drillDown.value = null
+    onRecordStateChange('deleted')
     return
   }
 
@@ -1838,7 +1853,7 @@ const offDrillDown = $eventBus?.on(`drill-down-recordList:${props.block.blockID}
 
 function clearDrillDown() {
   drillDown.value = null
-  showingDeletedRecords.value = initiallyShowingDeleted
+  showingDeletedRecords.value = chosenDeleted.value
   fetchRecords(true)
 }
 
@@ -2337,12 +2352,14 @@ function onFilterReset() {
   fetchRecords(true)
 }
 
-// --- Deleted records toggle ---
-function toggleDeletedRecords() {
-  showingDeletedRecords.value = !showingDeletedRecords.value
+// --- Record state: existing or deleted records ---
+function onRecordStateChange(state) {
+  chosenDeleted.value = state === 'deleted'
+  showingDeletedRecords.value = chosenDeleted.value
+  persistRecordState()
 
   // A chip that asked for deleted records no longer describes what is on
-  // screen once the mode is changed by hand.
+  // screen once the state is changed by hand.
   if (drillDown.value?.deleted) drillDown.value = null
 
   fetchRecords(true)
@@ -2468,6 +2485,38 @@ function loadStoredFilter() {
     }
   } catch {
     // localStorage not available or invalid data
+  }
+  loadStoredRecordState()
+}
+
+function recordStateStorageKey() {
+  return recordListRecordStateStorageKey(props.page?.pageID, props.block.blockID)
+}
+
+// Stored only while it differs from the block's own initial state
+function persistRecordState() {
+  try {
+    const key = recordStateStorageKey()
+    if (chosenDeleted.value !== initiallyShowingDeleted) {
+      localStorage.setItem(key, chosenDeleted.value ? 'deleted' : 'existing')
+    } else {
+      localStorage.removeItem(key)
+    }
+  } catch {
+    // localStorage not available
+  }
+}
+
+function loadStoredRecordState() {
+  if (!props.block.options?.showDeletedRecordsOption) return
+  try {
+    const stored = localStorage.getItem(recordStateStorageKey())
+    if (stored === 'deleted' || stored === 'existing') {
+      chosenDeleted.value = stored === 'deleted'
+      showingDeletedRecords.value = chosenDeleted.value
+    }
+  } catch {
+    // localStorage not available
   }
 }
 
