@@ -137,3 +137,11 @@ The `@planetcrust/human-test-utils` user fixture returns only `userID`, `name`, 
 ### The unit suite passes over a template that does not compile
 
 Vitest compiles only the SFCs some test imports, so a template syntax error in any other file — a stray `\'` inside a binding, an unclosed tag — leaves `dev_test_run` green and shows up only as vite's error overlay in the browser. After an edit made by script, compile the touched files: `parse` and `compileTemplate` from `node_modules/.pnpm/@vue+compiler-sfc@*/node_modules/@vue/compiler-sfc` report the same error vite would.
+
+### A PrimeIcons glyph is the size of the text around it
+
+`.pi` sets no `font-size`, so an icon in a tile without a text class renders at the body's 15px (the root is 15px, `styles.css`). The console's header tile is `w-10 h-10 rounded-lg text-lg` (project card and headers, resource list heading, register card, editor section); a tile that leaves `text-lg` off is visibly smaller even at the same box size.
+
+### The primary's vite can miss an edit under lib/vue
+
+After an editor-tool write to a `lib/vue/src` file, the running vite kept serving the old transform while the file on disk held the new one. Ask vite before trusting a screenshot: `curl -s 'http://localhost:5173/@fs/<abs path to the .vue>' | grep <new class>`. A plain in-place rewrite (`cp f f.tmp && cat f.tmp > f`) fires the change event and the next request serves the edit; no restart needed.
