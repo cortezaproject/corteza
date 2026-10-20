@@ -46,6 +46,10 @@ A Claude-as-user eval started beside the other test users' tokens noticed `tok_m
 
 The checkout tools (`dev_format_run`, `dev_test_run`, `dev_e2e_run`, `dev_commit_create`, `dev_branch_status`, the intent tools) take `worktree`; omitted, they act on the launch checkout and report success against files you never edited. `dev_ui_verify`, `dev_server_status`, `dev_server_logs` and `dev_fixture_cleanup` always answer for the launch checkout. For the UI of a worktree run `node dev/mcp/uiverify.mjs '{"root":"<worktree abs path>","baseURL":"http://localhost:<vite>","path":…}'` (`root` is required).
 
+### Deletions and unformatted docs through the commit tools
+
+`dev_commit_create` stages its `files` with `git add -A -- <path>`, which fails with "pathspec did not match" on a deletion already staged by `git rm`: the path is in neither the index nor the tree. `git reset -- <paths>` first, then name them; the tool stages the deletion itself. `dev_format_run` with no arguments hands every modified file to prettier, markdown included, so a doc that was never prettier-formatted (`.intent/SPEC.md`) comes back re-flowed end to end; restore it from HEAD and re-apply the edit, or pass `skipFormat` on the commit and format the code files by name.
+
 ### `dev_ui_verify` is for one-shot checks
 
 Its `steps` grammar is `click` and `fill` only and it returns no DOM state. For anything longer drive playwright directly, resolving `@playwright/test` through `client/web/unify/package.json` and reusing `dev/mcp/.state/ui-session-<origin>.json` as `storageState`. A page opened with that session renders, bounces through `/auth/callback` and renders again: wait for `networkidle` and await the selector again before acting.
