@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
-import { computed, reactive, toValue } from 'vue'
+import { computed, reactive, ref, toValue } from 'vue'
 
 // The record page's topbar offers two ways into the namespace's admin panel:
 // the module editor and the page builder. Each takes the namespace's `manage`
@@ -51,7 +51,22 @@ vi.mock('@planetcrust/human-vue', () => ({
   usePageLayoutStore: () => pageLayoutStore,
   useRecordStore: () => recordStore,
   useHistoryBack: () => vi.fn(),
-  components: { CInputDelete: { template: '<div />' } },
+  // Pass-through conflict and empty presence: neither is what this test asks.
+  useSaveConflict: ({ save }) => ({
+    run: () => save(undefined),
+    overwrite: () => save(undefined),
+    reload: vi.fn(),
+    keepEditing: vi.fn(),
+    open: ref(false),
+    conflict: ref(null),
+    busy: ref(false),
+  }),
+  usePresence: () => ({ others: ref([]), count: ref(0) }),
+  components: {
+    CInputDelete: { template: '<div />' },
+    CSaveConflictDialog: { name: 'CSaveConflictDialog', template: '<div />' },
+    CPresencePill: { name: 'CPresencePill', template: '<div />' },
+  },
 }))
 
 vi.mock('@planetcrust/human-js', () => ({

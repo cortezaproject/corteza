@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
-import { computed, reactive, toValue } from 'vue'
+import { computed, reactive, toValue, ref } from 'vue'
 
 // Layout conditions are evaluated against the record, so the layout must be
 // picked after the record is resolved — and re-picked whenever the record or
@@ -71,6 +71,17 @@ const recordStore = {
 }
 
 vi.mock('@planetcrust/human-vue', () => ({
+  // Pass-through conflict and empty presence: neither is what this test asks.
+  useSaveConflict: ({ save }) => ({
+    run: () => save(undefined),
+    overwrite: () => save(undefined),
+    reload: vi.fn(),
+    keepEditing: vi.fn(),
+    open: ref(false),
+    conflict: ref(null),
+    busy: ref(false),
+  }),
+  usePresence: () => ({ others: ref([]), count: ref(0) }),
   // No deferral under test: the spinner's timing is pinned in lib/vue
   useDeferredBusy: src => computed(() => !!toValue(src)),
   useModuleStore: () => moduleStore,
@@ -78,7 +89,11 @@ vi.mock('@planetcrust/human-vue', () => ({
   usePageLayoutStore: () => pageLayoutStore,
   useRecordStore: () => recordStore,
   useHistoryBack: () => goBack,
-  components: { CInputDelete: { template: '<div />' } },
+  components: {
+    CSaveConflictDialog: { name: 'CSaveConflictDialog', template: '<div />' },
+    CPresencePill: { name: 'CPresencePill', template: '<div />' },
+    CInputDelete: { template: '<div />' },
+  },
 }))
 
 vi.mock('@planetcrust/human-js', () => {

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
-import { computed, reactive, toValue } from 'vue'
+import { computed, reactive, toValue, ref } from 'vue'
 
 // A soft-deleted record still reads back, so the record page opens it and used
 // to render it as a live one: no statement that it was deleted, a delete button
@@ -41,13 +41,28 @@ const recordStore = {
 }
 
 vi.mock('@planetcrust/human-vue', () => ({
+  // Pass-through conflict and empty presence: neither is what this test asks.
+  useSaveConflict: ({ save }) => ({
+    run: () => save(undefined),
+    overwrite: () => save(undefined),
+    reload: vi.fn(),
+    keepEditing: vi.fn(),
+    open: ref(false),
+    conflict: ref(null),
+    busy: ref(false),
+  }),
+  usePresence: () => ({ others: ref([]), count: ref(0) }),
   useDeferredBusy: src => computed(() => !!toValue(src)),
   useModuleStore: () => moduleStore,
   usePageStore: () => pageStore,
   usePageLayoutStore: () => pageLayoutStore,
   useRecordStore: () => recordStore,
   useHistoryBack: () => goBack,
-  components: { CInputDelete: { props: ['label'], template: '<div />' } },
+  components: {
+    CSaveConflictDialog: { name: 'CSaveConflictDialog', template: '<div />' },
+    CPresencePill: { name: 'CPresencePill', template: '<div />' },
+    CInputDelete: { props: ['label'], template: '<div />' },
+  },
 }))
 
 vi.mock('@planetcrust/human-js', () => ({
