@@ -45,6 +45,13 @@ screen without saving round-trips elsewhere.
 
 `agentic.create` at `/agentic/create`, `agentic.edit` at `/agentic/:agentID/edit`; watching the `agentID` param resets conversations, tabs and dialog state before reloading.
 
+## Presence
+
+While the screen is open it declares its resource's RBAC path through
+`usePresence`, and `CPresencePill` in the topbar tools shows who else has the
+same resource open; nothing shows while the user is alone, and a second tab of
+the same person does not count.
+
 ## Save conflicts
 
 A save carries the resource's `updatedAt` (`createdAt` until the first update)

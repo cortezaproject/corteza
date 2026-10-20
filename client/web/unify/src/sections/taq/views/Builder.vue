@@ -1,4 +1,8 @@
 <template>
+  <Teleport to="#topbar-tools" defer>
+    <CPresencePill :people="othersHere" />
+  </Teleport>
+
   <Teleport to="#topbar-title" defer>
     <div
       class="flex items-center gap-2 group/title hover:bg-surface-hover px-2 py-1 rounded-border cursor-pointer -ml-2 transition-colors"
@@ -503,10 +507,15 @@ import '@vue-flow/core/dist/theme-default.css'
 
 import { useFlowEditor } from '@/sections/taq/composables/useFlowEditor'
 import { isEdgeTraversed as edgeTraversed, traceFrameFor } from '@/sections/taq/utils/trace-path'
-import { useAutomationStore, useRBACStore, useAgentScreen } from '@planetcrust/human-vue'
+import {
+  useAutomationStore,
+  useRBACStore,
+  useAgentScreen,
+  usePresence,
+} from '@planetcrust/human-vue'
 import { components } from '@planetcrust/human-vue'
 
-const { CToolbar, CInputUser, CSaveConflictDialog } = components
+const { CToolbar, CInputUser, CSaveConflictDialog, CPresencePill } = components
 
 import {
   useConfirmDelete,
@@ -550,6 +559,13 @@ const router = useRouter()
 const store = useAutomationStore()
 const $AutomationAPI = inject('$AutomationAPI')
 const editor = useFlowEditor()
+
+// Who else has this TAQ open, for the topbar pill.
+const { others: othersHere } = usePresence(() =>
+  editor.automationId.value && editor.automationId.value !== '0'
+    ? [`corteza::automation:ng-automation/${editor.automationId.value}`]
+    : [],
+)
 
 // What the Assistant sees of this TAQ while it is open.
 useAgentScreen(() => ({

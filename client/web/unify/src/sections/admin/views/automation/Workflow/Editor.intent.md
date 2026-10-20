@@ -31,6 +31,13 @@ test run).
 
 `automation.workflows.create` at `/automation/workflows/new`; `automation.workflows.edit` at `/automation/workflows/:workflowID`. Back navigates to `automation.workflows`; session detail links here.
 
+## Presence
+
+While the screen is open it declares its resource's RBAC path through
+`usePresence`, and `CPresencePill` in the topbar tools shows who else has the
+same resource open; nothing shows while the user is alone, and a second tab of
+the same person does not count.
+
 ## Save conflicts
 
 A save carries the resource's `updatedAt` (`createdAt` until the first update)

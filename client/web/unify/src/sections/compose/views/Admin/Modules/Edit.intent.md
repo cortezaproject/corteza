@@ -39,6 +39,13 @@ module's whole lifecycle.
 
 `admin.modules.create` at `admin/modules/create`, `admin.modules.edit` at `admin/modules/:moduleID/edit`. Topbar links to `admin.modules.record.list` and the module translator. Load failure bounces to `admin.modules`.
 
+## Presence
+
+While the screen is open it declares its resource's RBAC path through
+`usePresence`, and `CPresencePill` in the topbar tools shows who else has the
+same resource open; nothing shows while the user is alone, and a second tab of
+the same person does not count.
+
 ## When changing this
 
 - Auto-created pages must use the `compose.PageLayout` type and seed `layout.blocks` from the page blocks — a plain object or empty layout persists disabled toolbar buttons / hides every block (see in-code comments).

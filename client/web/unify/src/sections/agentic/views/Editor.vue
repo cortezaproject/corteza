@@ -1,4 +1,8 @@
 <template>
+  <Teleport to="#topbar-tools" defer>
+    <CPresencePill :people="othersHere" />
+  </Teleport>
+
   <Teleport to="#topbar-title" defer>
     <span v-if="isCreate">{{ $t('agent.editor.titleCreate') }}</span>
     <span v-else class="font-semibold">
@@ -808,6 +812,7 @@ import {
   useHistoryBack,
   useDraftGuard,
   useSaveConflict,
+  usePresence,
 } from '@planetcrust/human-vue'
 import { system } from '@planetcrust/human-js'
 
@@ -850,6 +855,7 @@ const {
   CPill,
   CViewContainer,
   CSaveConflictDialog,
+  CPresencePill,
 } = components
 
 const route = useRoute()
@@ -1223,6 +1229,13 @@ async function handleSubmit({ valid }) {
 
 // The payload handleSubmit built, kept for the conflict's overwrite.
 let pendingPayload = null
+
+// Who else has this agent open, for the topbar pill.
+const { others: othersHere } = usePresence(() =>
+  agent.value?.agentID && agent.value.agentID !== '0'
+    ? [`corteza::system:agent/${agent.value.agentID}`]
+    : [],
+)
 
 // A save carries the stamp the agent was loaded with; another person's save in
 // between opens the conflict dialog instead of failing.

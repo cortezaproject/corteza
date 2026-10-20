@@ -4,6 +4,7 @@
   </Teleport>
 
   <Teleport to="#topbar-tools" defer>
+    <CPresencePill v-if="page" :people="othersHere" />
     <div v-if="page" class="flex items-center gap-2">
       <Select
         v-if="layouts.length > 1"
@@ -529,7 +530,7 @@ import { usePageStore } from '@planetcrust/human-vue'
 import { usePageLayoutStore } from '@planetcrust/human-vue'
 import { useModuleStore } from '@planetcrust/human-vue'
 import { useHistoryBack } from '@planetcrust/human-vue'
-import { components, useDraftGuard, useSaveConflict } from '@planetcrust/human-vue'
+import { components, useDraftGuard, useSaveConflict, usePresence } from '@planetcrust/human-vue'
 import { useExpressionScope } from '@/sections/compose/composables/useExpressionScope'
 import Grid from '@/sections/compose/components/PageBlocks/Grid.vue'
 
@@ -559,7 +560,7 @@ import { useResourceTranslations } from '@/sections/compose/composables/useResou
 import { useTranslatorStore } from '@/sections/compose/stores/translator'
 import { applyPageTranslations, pageKeyLabel } from '@/sections/compose/lib/resource-translations'
 
-const { CSaveConflictDialog } = components
+const { CSaveConflictDialog, CPresencePill } = components
 
 const { t } = useI18n()
 const confirm = useConfirm()
@@ -1516,6 +1517,13 @@ async function handleSave() {
     saving.value = false
   }
 }
+
+// Who else has this page open, for the topbar pill.
+const { others: othersHere } = usePresence(() =>
+  page.value?.pageID
+    ? [`corteza::compose:page/${page.value.namespaceID}/${page.value.pageID}`]
+    : [],
+)
 
 // The page payload handleSave built and the block sets it was built from,
 // kept for the conflict's overwrite and for what follows the save.

@@ -1,4 +1,8 @@
 <template>
+  <Teleport to="#topbar-tools" defer>
+    <CPresencePill :people="othersHere" />
+  </Teleport>
+
   <WorkflowEditor
     v-if="!processing"
     id="workflow-editor"
@@ -40,6 +44,7 @@ import {
   useUnsavedGuard,
   useAgentScreen,
   useSaveConflict,
+  usePresence,
 } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -47,7 +52,7 @@ import { useI18n } from 'vue-i18n'
 import { useToast } from 'primevue/usetoast'
 import { useWorkflowStore } from '@planetcrust/human-vue'
 
-const { CSaveConflictDialog } = components
+const { CSaveConflictDialog, CPresencePill } = components
 
 const route = useRoute()
 const router = useRouter()
@@ -278,6 +283,13 @@ async function applySaved(wf) {
   workflow.value = new automation.Workflow(wf)
   toast.add({ severity: 'success', summary: t('notification.update.success'), life: 3000 })
 }
+
+// Who else has this workflow open, for the topbar pill.
+const { others: othersHere } = usePresence(() =>
+  workflow.value?.workflowID && workflow.value.workflowID !== '0'
+    ? [`corteza::automation:workflow/${workflow.value.workflowID}`]
+    : [],
+)
 
 // The workflow saveWorkflow was sending, kept for the conflict's overwrite.
 let pendingPayload = null

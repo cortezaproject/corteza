@@ -41,6 +41,13 @@ membership-based behavior, members, and lifecycle.
 - `system.roles.create` → `/system/roles/new`; `system.roles.edit` →
   `/system/roles/:roleID`. Create redirects to `.edit`; back → `system.roles`.
 
+## Presence
+
+While the screen is open it declares its resource's RBAC path through
+`usePresence`, and `CPresencePill` in the topbar tools shows who else has the
+same resource open; nothing shows while the user is alone, and a second tab of
+the same person does not count.
+
 ## Save conflicts
 
 A save carries the resource's `updatedAt` (`createdAt` until the first update)

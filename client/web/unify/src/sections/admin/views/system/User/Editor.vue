@@ -3,6 +3,10 @@
     <span>{{ pageTitle }}</span>
   </Teleport>
 
+  <Teleport to="#topbar-tools" defer>
+    <CPresencePill v-if="isEdit" :people="othersHere" />
+  </Teleport>
+
   <!-- Loading -->
   <div v-if="loading" class="flex items-center justify-center h-full">
     <ProgressSpinner />
@@ -260,6 +264,7 @@ import {
   useAgentScreen,
   useRBACStore,
   useSaveConflict,
+  usePresence,
 } from '@planetcrust/human-vue'
 import { useConfirm } from 'primevue/useconfirm'
 
@@ -272,6 +277,7 @@ const {
   CManualScriptButtons,
   CSaveConflictDialog,
   CViewContainer,
+  CPresencePill,
 } = components
 
 import UserSecurity from '@/sections/admin/components/User/UserSecurity.vue'
@@ -530,6 +536,11 @@ async function applySavedUser(raw) {
 
   $toast.toastSuccess(t('notification.user.update.success'))
 }
+
+// Who else has this user open, for the topbar pill.
+const { others: othersHere } = usePresence(() =>
+  isEdit.value && user.value?.userID ? [`corteza::system:user/${user.value.userID}`] : [],
+)
 
 // The payload handleSubmit built, kept for the conflict's overwrite.
 let pendingPayload = null

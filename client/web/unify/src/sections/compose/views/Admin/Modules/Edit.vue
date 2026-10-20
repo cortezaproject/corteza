@@ -4,6 +4,7 @@
   </Teleport>
 
   <Teleport to="#topbar-tools" defer>
+    <CPresencePill v-if="isEdit" :people="othersHere" />
     <ButtonGroup v-if="isEdit" class="gap-1">
       <CRouterLinkButton
         :to="{ name: 'admin.modules.record.list', params: { moduleID: module?.moduleID } }"
@@ -433,6 +434,7 @@ import {
   usePermissions,
   useDraftGuard,
   useSaveConflict,
+  usePresence,
 } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, provide, ref, watch, nextTick } from 'vue'
 import CFieldConfigurator from '@/sections/compose/components/ModuleFields/Configurator/index.vue'
@@ -453,7 +455,8 @@ import {
   moduleFieldKeyLabel,
 } from '@/sections/compose/lib/resource-translations'
 
-const { CInputDelete, CRouterLinkButton, CViewContainer, CSaveConflictDialog } = components
+const { CInputDelete, CRouterLinkButton, CViewContainer, CSaveConflictDialog, CPresencePill } =
+  components
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 
@@ -917,6 +920,13 @@ async function handleSubmit({ valid }) {
     saving.value = false
   }
 }
+
+// Who else has this module open, for the topbar pill.
+const { others: othersHere } = usePresence(() =>
+  isEdit.value && module.value?.moduleID
+    ? [`corteza::compose:module/${module.value.namespaceID}/${module.value.moduleID}`]
+    : [],
+)
 
 // The payload handleSubmit built, kept for the conflict's overwrite.
 let pendingPayload = null

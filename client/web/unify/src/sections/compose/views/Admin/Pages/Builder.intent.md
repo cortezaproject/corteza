@@ -38,6 +38,13 @@ positions a subset of them.
 
 `admin.pages.builder` at `admin/pages/:pageID/builder` under `namespace.view`. Topbar: module edit (record pages), view page (record pages open create-record), page edit, translator.
 
+## Presence
+
+While the screen is open it declares its resource's RBAC path through
+`usePresence`, and `CPresencePill` in the topbar tools shows who else has the
+same resource open; nothing shows while the user is alone, and a second tab of
+the same person does not count.
+
 ## Save conflicts
 
 A save carries the resource's `updatedAt` (`createdAt` until the first update)

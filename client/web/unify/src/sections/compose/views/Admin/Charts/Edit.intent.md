@@ -60,6 +60,13 @@ data.
 
 `admin.charts.create` at `admin/charts/create` (`?category` selects the subclass) and `admin.charts.edit` at `admin/charts/:chartID/edit`. Create navigates to the edit route after saving; load failure bounces to `admin.charts`.
 
+## Presence
+
+While the screen is open it declares its resource's RBAC path through
+`usePresence`, and `CPresencePill` in the topbar tools shows who else has the
+same resource open; nothing shows while the user is alone, and a second tab of
+the same person does not count.
+
 ## Save conflicts
 
 A save carries the resource's `updatedAt` (`createdAt` until the first update)

@@ -4,6 +4,7 @@
   </Teleport>
 
   <Teleport to="#topbar-tools" defer>
+    <CPresencePill v-if="isEdit" :people="othersHere" />
     <ButtonGroup v-if="isEdit" class="gap-1">
       <Button
         v-if="page?.isRecordPage"
@@ -812,7 +813,13 @@
 import { usePageStore } from '@planetcrust/human-vue'
 import { usePageLayoutStore } from '@planetcrust/human-vue'
 import { compose, NoID } from '@planetcrust/human-js'
-import { components, useFileUpload, useUnsavedGuard, useSaveConflict } from '@planetcrust/human-vue'
+import {
+  components,
+  useFileUpload,
+  useUnsavedGuard,
+  useSaveConflict,
+  usePresence,
+} from '@planetcrust/human-vue'
 import { cloneDeep, isEqual } from 'lodash-es'
 import { computed, inject, nextTick, onMounted, ref, watch } from 'vue'
 
@@ -825,6 +832,7 @@ const {
   CFileDropZone,
   CViewContainer,
   CSaveConflictDialog,
+  CPresencePill,
 } = components
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -1375,6 +1383,13 @@ async function finishPageSave(updated) {
   initialLayouts.value = cloneDeep(layouts.value)
   $toast.toastSuccess(t('notification.page.saved'))
 }
+
+// Who else has this page open, for the topbar pill.
+const { others: othersHere } = usePresence(() =>
+  isEdit.value && page.value?.pageID
+    ? [`corteza::compose:page/${page.value.namespaceID}/${page.value.pageID}`]
+    : [],
+)
 
 // The payload handleSubmit built, kept for the conflict's overwrite.
 let pendingPayload = null

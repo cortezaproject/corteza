@@ -55,7 +55,9 @@ vi.mock('@planetcrust/human-vue', () => ({
     conflict: ref(null),
     busy: ref(false),
   }),
+  usePresence: () => ({ others: ref([]), count: ref(0) }),
   components: {
+    CPresencePill: { name: 'CPresencePill', template: '<div />' },
     CSaveConflictDialog: { name: 'CSaveConflictDialog', template: '<div />' },
     CInputDelete: { template: '<div />' },
     CRouterLinkButton: { props: ['to', 'label', 'icon'], template: '<div />' },

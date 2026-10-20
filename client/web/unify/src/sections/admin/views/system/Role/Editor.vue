@@ -3,6 +3,10 @@
     <span>{{ pageTitle }}</span>
   </Teleport>
 
+  <Teleport to="#topbar-tools" defer>
+    <CPresencePill v-if="isEdit" :people="othersHere" />
+  </Teleport>
+
   <!-- Loading -->
   <div v-if="loading" class="flex items-center justify-center h-full">
     <ProgressSpinner />
@@ -234,6 +238,7 @@ import {
   useAgentScreen,
   useRBACStore,
   useSaveConflict,
+  usePresence,
 } from '@planetcrust/human-vue'
 import RoleMembers from '@/sections/admin/components/Role/RoleMembers.vue'
 import RolePermissionClone from '@/sections/admin/components/Role/RolePermissionClone.vue'
@@ -247,6 +252,7 @@ const {
   CManualScriptButtons,
   CSaveConflictDialog,
   CViewContainer,
+  CPresencePill,
 } = components
 
 const route = useRoute()
@@ -459,6 +465,11 @@ async function applySavedRole(raw) {
 
   $toast.toastSuccess(t('notification.role.update.success'))
 }
+
+// Who else has this role open, for the topbar pill.
+const { others: othersHere } = usePresence(() =>
+  isEdit.value && role.value?.roleID ? [`corteza::system:role/${role.value.roleID}`] : [],
+)
 
 // The payload handleSubmit built, kept for the conflict's overwrite.
 let pendingPayload = null

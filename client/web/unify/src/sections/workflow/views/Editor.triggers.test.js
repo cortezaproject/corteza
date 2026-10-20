@@ -21,8 +21,10 @@ vi.mock('@planetcrust/human-vue', () => ({
     conflict: ref(null),
     busy: ref(false),
   }),
+  usePresence: () => ({ others: ref([]), count: ref(0) }),
   components: {
     CSaveConflictDialog: { name: 'CSaveConflictDialog', template: '<div />' },
+    CPresencePill: { name: 'CPresencePill', template: '<div />' },
   },
 }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: k => k }) }))
@@ -66,6 +68,7 @@ async function mountEditor() {
   const wrapper = mount(Editor, {
     global: {
       provide: { $AutomationAPI: api, $Auth: { user: { userID: 'U1' } } },
+      stubs: { teleport: true, Teleport: true },
     },
   })
   await flushPromises()

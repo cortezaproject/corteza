@@ -3,6 +3,10 @@
     <span>{{ pageTitle }}</span>
   </Teleport>
 
+  <Teleport to="#topbar-tools" defer>
+    <CPresencePill v-if="isEdit" :people="othersHere" />
+  </Teleport>
+
   <!-- Loading -->
   <div v-if="loading" class="flex items-center justify-center h-full">
     <ProgressSpinner />
@@ -164,6 +168,7 @@ import {
   useDraftGuard,
   useRBACStore,
   useSaveConflict,
+  usePresence,
 } from '@planetcrust/human-vue'
 import { useAutomationStore } from '@planetcrust/human-vue'
 
@@ -174,6 +179,7 @@ const {
   CInputDelete,
   CSaveConflictDialog,
   CViewContainer,
+  CPresencePill,
 } = components
 const { locFullDateTime } = filters
 
@@ -309,6 +315,13 @@ function applySavedTaq(raw) {
   automationStore.updateInList(taq.value)
   $toast.toastSuccess(t('notification.taq.update.success'))
 }
+
+// Who else has this TAQ open, for the topbar pill.
+const { others: othersHere } = usePresence(() =>
+  isEdit.value && taq.value?.automationID
+    ? [`corteza::automation:ng-automation/${taq.value.automationID}`]
+    : [],
+)
 
 // The payload handleSubmit built, kept for the conflict's overwrite.
 let pendingPayload = null

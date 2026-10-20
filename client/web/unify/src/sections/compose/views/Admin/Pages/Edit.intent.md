@@ -37,6 +37,13 @@ record-toolbar configuration. Blocks are the builder's job.
 
 `admin.pages.create` at `admin/pages/create`, `admin.pages.edit` at `admin/pages/:pageID/edit`. Topbar (edit): module edit (record pages), builder, view page, translator. Load failure bounces to `admin.pages`.
 
+## Presence
+
+While the screen is open it declares its resource's RBAC path through
+`usePresence`, and `CPresencePill` in the topbar tools shows who else has the
+same resource open; nothing shows while the user is alone, and a second tab of
+the same person does not count.
+
 ## Save conflicts
 
 A save carries the resource's `updatedAt` (`createdAt` until the first update)

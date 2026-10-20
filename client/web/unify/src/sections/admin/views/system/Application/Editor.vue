@@ -3,6 +3,10 @@
     <span>{{ pageTitle }}</span>
   </Teleport>
 
+  <Teleport to="#topbar-tools" defer>
+    <CPresencePill v-if="isEdit" :people="othersHere" />
+  </Teleport>
+
   <div v-if="loading" class="flex items-center justify-center h-full">
     <ProgressSpinner />
   </div>
@@ -249,6 +253,7 @@ import {
   useApplicationsStore,
   useRBACStore,
   useSaveConflict,
+  usePresence,
 } from '@planetcrust/human-vue'
 import { appIconMap } from '@/utils/appIcons'
 import CustomAppBuilder from '@/sections/app/components/CustomAppBuilder.vue'
@@ -263,6 +268,7 @@ const {
   CInputToggleCard,
   CSaveConflictDialog,
   CViewContainer,
+  CPresencePill,
 } = components
 
 const route = useRoute()
@@ -484,6 +490,13 @@ async function afterApplicationSaved() {
   capture()
   $toast.toastSuccess(t('notification.application.update.success'))
 }
+
+// Who else has this application open, for the topbar pill.
+const { others: othersHere } = usePresence(() =>
+  isEdit.value && application.value?.applicationID
+    ? [`corteza::system:application/${application.value.applicationID}`]
+    : [],
+)
 
 // The payload handleSubmit built, kept for the conflict's overwrite.
 let pendingPayload = null

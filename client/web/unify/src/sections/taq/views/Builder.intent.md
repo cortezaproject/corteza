@@ -52,6 +52,13 @@ navigation between TAQs reloads in place. Saving a new TAQ
 `router.replace`s to its id URL. The admin automation/Taq editor deep-links
 here in a new tab; back returns to `/taq`.
 
+## Presence
+
+While the screen is open it declares its resource's RBAC path through
+`usePresence`, and `CPresencePill` in the topbar tools shows who else has the
+same resource open; nothing shows while the user is alone, and a second tab of
+the same person does not count.
+
 ## Save conflicts
 
 A save carries the resource's `updatedAt` (`createdAt` until the first update)

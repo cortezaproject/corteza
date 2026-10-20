@@ -33,6 +33,13 @@ hide sidebar).
 
 `namespace.create` at `/namespaces/create` and `namespace.edit` at `/namespaces/edit/:slug` (both carry the namespace nav sidebar, `meta.sidebar: 'namespaces'`). Loads by slug-or-ID via `namespaceStore.getByUrlPart`; unknown slug bounces to `namespace.list`.
 
+## Presence
+
+While the screen is open it declares its resource's RBAC path through
+`usePresence`, and `CPresencePill` in the topbar tools shows who else has the
+same resource open; nothing shows while the user is alone, and a second tab of
+the same person does not count.
+
 ## Save conflicts
 
 A save carries the resource's `updatedAt` (`createdAt` until the first update)

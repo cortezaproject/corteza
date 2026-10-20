@@ -3,6 +3,10 @@
     <span>{{ pageTitle }}</span>
   </Teleport>
 
+  <Teleport to="#topbar-tools" defer>
+    <CPresencePill v-if="isEdit" :people="othersHere" />
+  </Teleport>
+
   <div v-if="loading" class="flex items-center justify-center h-full">
     <ProgressSpinner />
   </div>
@@ -458,7 +462,13 @@ import { computed, inject, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { system, NoID } from '@planetcrust/human-js'
-import { components, useDraftGuard, useRBACStore, useSaveConflict } from '@planetcrust/human-vue'
+import {
+  components,
+  useDraftGuard,
+  useRBACStore,
+  useSaveConflict,
+  usePresence,
+} from '@planetcrust/human-vue'
 import axios from 'axios'
 
 const {
@@ -473,6 +483,7 @@ const {
   CInputUserGroup,
   CSaveConflictDialog,
   CViewContainer,
+  CPresencePill,
 } = components
 
 const route = useRoute()
@@ -796,6 +807,13 @@ function applySavedAuthClient(raw) {
   capture()
   $toast.toastSuccess(t('notification.authclient.update.success'))
 }
+
+// Who else has this auth client open, for the topbar pill.
+const { others: othersHere } = usePresence(() =>
+  isEdit.value && authClient.value?.authClientID
+    ? [`corteza::system:auth-client/${authClient.value.authClientID}`]
+    : [],
+)
 
 // The payload handleSubmit built, kept for the conflict's overwrite.
 let pendingPayload = null

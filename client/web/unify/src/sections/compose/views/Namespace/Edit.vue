@@ -4,6 +4,7 @@
   </Teleport>
 
   <Teleport to="#topbar-tools" defer>
+    <CPresencePill v-if="isEdit" :people="othersHere" />
     <ButtonGroup v-if="isEdit" class="gap-1">
       <Button
         :label="$t('namespace.visit')"
@@ -220,10 +221,18 @@ import {
   useHistoryBack,
   useDraftGuard,
   useSaveConflict,
+  usePresence,
 } from '@planetcrust/human-vue'
 import { computed, inject, nextTick, onMounted, ref, watch } from 'vue'
 
-const { CInputDelete, CFileDropZone, CInputLabel, CViewContainer, CSaveConflictDialog } = components
+const {
+  CInputDelete,
+  CFileDropZone,
+  CInputLabel,
+  CViewContainer,
+  CSaveConflictDialog,
+  CPresencePill,
+} = components
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import NamespaceTranslator from '@/sections/compose/components/Namespaces/NamespaceTranslator.vue'
@@ -394,6 +403,13 @@ async function handleSubmit({ valid }) {
     saving.value = false
   }
 }
+
+// Who else has this namespace open, for the topbar pill.
+const { others: othersHere } = usePresence(() =>
+  isEdit.value && namespace.value?.namespaceID
+    ? [`corteza::compose:namespace/${namespace.value.namespaceID}`]
+    : [],
+)
 
 // The payload handleSubmit built, kept for the conflict's overwrite.
 let pendingPayload = null

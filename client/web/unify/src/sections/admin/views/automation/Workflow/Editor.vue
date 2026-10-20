@@ -3,6 +3,10 @@
     <span>{{ pageTitle }}</span>
   </Teleport>
 
+  <Teleport to="#topbar-tools" defer>
+    <CPresencePill v-if="isEdit" :people="othersHere" />
+  </Teleport>
+
   <!-- Loading -->
   <div v-if="loading" class="flex items-center justify-center h-full">
     <ProgressSpinner />
@@ -124,7 +128,13 @@ import WorkflowTriggers from '@/sections/admin/components/Workflow/WorkflowTrigg
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { automation } from '@planetcrust/human-js'
-import { components, useDraftGuard, useRBACStore, useSaveConflict } from '@planetcrust/human-vue'
+import {
+  components,
+  useDraftGuard,
+  useRBACStore,
+  useSaveConflict,
+  usePresence,
+} from '@planetcrust/human-vue'
 import { useWorkflowStore } from '@planetcrust/human-vue'
 
 const {
@@ -134,6 +144,7 @@ const {
   CInputDelete,
   CSaveConflictDialog,
   CViewContainer,
+  CPresencePill,
 } = components
 
 const route = useRoute()
@@ -260,6 +271,13 @@ function applySavedWorkflow(raw) {
   workflowStore.updateInList(workflow.value)
   $toast.toastSuccess(t('notification.workflow.update.success'))
 }
+
+// Who else has this workflow open, for the topbar pill.
+const { others: othersHere } = usePresence(() =>
+  isEdit.value && workflow.value?.workflowID
+    ? [`corteza::automation:workflow/${workflow.value.workflowID}`]
+    : [],
+)
 
 // The payload handleSubmit built, kept for the conflict's overwrite.
 let pendingPayload = null

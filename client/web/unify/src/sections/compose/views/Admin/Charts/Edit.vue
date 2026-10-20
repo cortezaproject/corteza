@@ -4,6 +4,7 @@
   </Teleport>
 
   <Teleport to="#topbar-tools" defer>
+    <CPresencePill v-if="isEdit" :people="othersHere" />
     <ButtonGroup v-if="isEdit && chart && namespace" class="gap-1">
       <ChartTranslator :chart="chart" :namespace="namespace" @update:chart="chart = $event" />
     </ButtonGroup>
@@ -371,6 +372,7 @@ import {
   useDraftGuard,
   useRBACStore,
   useSaveConflict,
+  usePresence,
 } from '@planetcrust/human-vue'
 import { chartConstructor } from '../../../lib/charts'
 import { customChartIssues, newCustomConfig } from '../../../lib/custom-chart'
@@ -395,6 +397,7 @@ const {
   CInputColorPicker,
   CViewContainer,
   CSaveConflictDialog,
+  CPresencePill,
 } = components
 
 const { t } = useI18n()
@@ -841,6 +844,11 @@ async function handleSubmit({ valid }) {
     processingSave.value = false
   }
 }
+
+// Who else has this chart open, for the topbar pill.
+const { others: othersHere } = usePresence(() =>
+  isEdit.value ? [`corteza::compose:chart/${chart.value.namespaceID}/${chart.value.chartID}`] : [],
+)
 
 // The chart handleSubmit sent, kept for the conflict's overwrite.
 let pendingPayload = null

@@ -30,6 +30,13 @@ separate TAQ builder, which this view deep-links to.
 
 `automation.taq.create` at `/automation/taq/new`; `automation.taq.edit` at `/automation/taq/:automationID`. Back navigates to `automation.taq`; watches the `automationID` param and reloads (builder round-trips).
 
+## Presence
+
+While the screen is open it declares its resource's RBAC path through
+`usePresence`, and `CPresencePill` in the topbar tools shows who else has the
+same resource open; nothing shows while the user is alone, and a second tab of
+the same person does not count.
+
 ## Save conflicts
 
 A save carries the resource's `updatedAt` (`createdAt` until the first update)

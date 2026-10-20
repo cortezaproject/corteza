@@ -50,6 +50,7 @@ vi.mock('@planetcrust/human-vue', () => ({
     conflict: ref(null),
     busy: ref(false),
   }),
+  usePresence: () => ({ others: ref([]), count: ref(0) }),
   useFileUpload: () => ({
     uploading: ref(false),
     uploadError: ref(null),
@@ -58,6 +59,7 @@ vi.mock('@planetcrust/human-vue', () => ({
   }),
   components: {
     CSaveConflictDialog: { name: 'CSaveConflictDialog', template: '<div />' },
+    CPresencePill: { name: 'CPresencePill', template: '<div />' },
     CInputDelete: { template: '<div />' },
     CFileDropZone: { template: '<div />' },
     CInputLabel: { template: '<div />' },
