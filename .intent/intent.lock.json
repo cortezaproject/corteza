@@ -4422,7 +4422,7 @@
       "t": "2026-10-20"
     },
     "lib/vue/src/components/navigation/CLiveChangeStrip.vue": {
-      "h": "eb02b75b158e",
+      "h": "38e50c2c8bfa",
       "doc": "lib/vue/src/components/navigation/navigation.intent.md",
       "t": "2026-10-20"
     },
@@ -4822,12 +4822,12 @@
       "t": "2026-08-13"
     },
     "lib/vue/src/composables/usePresence.test.ts": {
-      "h": "f41f93c8d6dc",
+      "h": "dba2162a2db7",
       "doc": "lib/vue/src/composables/composables.intent.md",
       "t": "2026-10-20"
     },
     "lib/vue/src/composables/usePresence.ts": {
-      "h": "5cbb1a0a5ebd",
+      "h": "c3512575955d",
       "doc": "lib/vue/src/composables/composables.intent.md",
       "t": "2026-10-20"
     },
@@ -5122,12 +5122,12 @@
       "t": "2026-07-23"
     },
     "lib/vue/src/stores/usePresenceStore.test.ts": {
-      "h": "50e1a8ea0a57",
+      "h": "3067029d4f23",
       "doc": "lib/vue/src/stores/stores.intent.md",
       "t": "2026-10-20"
     },
     "lib/vue/src/stores/usePresenceStore.ts": {
-      "h": "90cd66078e3e",
+      "h": "51ab189f5e1b",
       "doc": "lib/vue/src/stores/stores.intent.md",
       "t": "2026-10-20"
     },

@@ -64,8 +64,11 @@ watch(
 )
 
 const person = computed(() => {
-  const u = change.value?.actorID ? findCached(change.value.actorID) : null
-  return u ? userAvatarPerson($SystemAPI?.baseURL || '', u) : null
+  const c = change.value
+  const u = c?.actorID ? findCached(c.actorID) : null
+  if (u) return userAvatarPerson($SystemAPI?.baseURL || '', u)
+  const name = c?.actorName || (c?.actorID ? store.nameOf(c.actorID) : '')
+  return name ? { id: c!.actorID, name } : null
 })
 
 // The resource type names the thing: "corteza::compose:module/1/2" → module.

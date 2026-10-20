@@ -50,12 +50,16 @@ describe('usePresence', () => {
     const resolve = vi.spyOn(users, 'resolveUsers')
 
     store.handleRealtime({ '@type': 'presence', '@value': { resource: 'm/1', users: ['1', '2'] } })
-    store.handleRealtime({ '@type': 'presence', '@value': { resource: 'p/2', users: ['3'] } })
+    store.handleRealtime({
+      '@type': 'presence',
+      '@value': { resource: 'p/2', users: ['3'], names: { '3': 'Cy Demo' } },
+    })
     await nextTick()
 
+    // A cached user by their record, a server-named one by that name.
     expect(out.others.value.map(p => [p.id, p.name])).toEqual([
       ['2', 'Ana Novak'],
-      ['3', '3'],
+      ['3', 'Cy Demo'],
     ])
     expect(out.count.value).toBe(2)
     expect(resolve).toHaveBeenLastCalledWith(['2', '3'])

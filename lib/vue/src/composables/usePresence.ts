@@ -44,10 +44,14 @@ export function usePresence(
 
   watch(userIDs, ids => void resolveUsers(ids), { immediate: true })
 
+  // A cached user carries a picture and colours; the server's name is the
+  // fallback for a viewer who may not look users up, the ID the last resort.
   const others = computed<AvatarPerson[]>(() =>
     userIDs.value.map(id => {
       const u = findCached(id)
-      return u ? userAvatarPerson($SystemAPI?.baseURL || '', u) : { id, name: id }
+      return u
+        ? userAvatarPerson($SystemAPI?.baseURL || '', u)
+        : { id, name: store.nameOf(id) || id }
     }),
   )
 

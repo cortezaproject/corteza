@@ -41,7 +41,13 @@ type (
 	presenceUsers struct {
 		Resource string   `json:"resource"`
 		Users    []string `json:"users"`
+		// user id => display name, so a client that may not list users can
+		// still say who is here
+		Names map[string]string `json:"names,omitempty"`
 	}
+
+	// UserNamer answers display names for user IDs; the app provides it.
+	UserNamer func(ids []uint64) map[uint64]string
 )
 
 const payloadTypePresence = "presence"

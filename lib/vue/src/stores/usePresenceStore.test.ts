@@ -63,6 +63,14 @@ describe('usePresenceStore', () => {
 
     expect(store.handleRealtime({ '@type': 'notification', '@value': {} })).toBe(false)
 
+    // Names ride beside the IDs and are kept for whoever asks.
+    store.handleRealtime({
+      '@type': 'presence',
+      '@value': { resource: 'm/1', users: ['100', '200'], names: { '200': 'Bo Kranjc' } },
+    })
+    expect(store.nameOf('200')).toBe('Bo Kranjc')
+    expect(store.nameOf('100')).toBeUndefined()
+
     store.unregister('a')
     expect(store.usersOn('m/1')).toEqual([])
   })

@@ -4,6 +4,7 @@ import (
 	"context"
 	"io"
 	"net/http"
+	"strconv"
 	"sync"
 
 	"github.com/crusttech/human/server/pkg/auth"
@@ -29,6 +30,9 @@ type (
 
 		// who has which resource open
 		presence *presence
+
+		// display names for the people in a presence broadcast
+		namer UserNamer
 
 		tokenValidator tokenValidator
 	}
@@ -149,9 +153,35 @@ func (ws *server) setPresence(sid, uid uint64, resources []string) {
 	ws.broadcastPresence(ws.presence.set(sid, uid, resources))
 }
 
+// SetUserNamer gives the server a way to name the people it reports.
+func (ws *server) SetUserNamer(n UserNamer) {
+	ws.namer = n
+}
+
+// Names answers the display names the namer knows for the given IDs.
+func (ws *server) Names(ids []uint64) map[string]string {
+	if ws.namer == nil || len(ids) == 0 {
+		return nil
+	}
+	out := make(map[string]string, len(ids))
+	for id, name := range ws.namer(ids) {
+		if name != "" {
+			out[strconv.FormatUint(id, 10)] = name
+		}
+	}
+	return out
+}
+
 func (ws *server) broadcastPresence(resources []string) {
 	for _, r := range resources {
-		pb, err := MarshalPayload(payloadTypePresence, presenceUsers{Resource: r, Users: ws.presence.users(r)})
+		users := ws.presence.users(r)
+		ids := make([]uint64, 0, len(users))
+		for _, u := range users {
+			if id, err := strconv.ParseUint(u, 10, 64); err == nil {
+				ids = append(ids, id)
+			}
+		}
+		pb, err := MarshalPayload(payloadTypePresence, presenceUsers{Resource: r, Users: users, Names: ws.Names(ids)})
 		if err != nil {
 			continue
 		}

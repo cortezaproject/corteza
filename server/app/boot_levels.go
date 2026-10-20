@@ -456,6 +456,19 @@ func (app *HumanApp) InitServices(ctx context.Context) (err error) {
 		return
 	}
 
+	// The people a presence broadcast or a change notice names: a store read
+	// that bypasses RBAC on purpose, since a member who may not list users
+	// still has a right to know who is beside them. Names only.
+	app.WsServer.SetUserNamer(func(ids []uint64) map[uint64]string {
+		out := make(map[uint64]string, len(ids))
+		for _, id := range ids {
+			if u, err := store.LookupUserByID(ctx, app.Store, id); err == nil && u != nil {
+				out[id] = userDisplayName(u)
+			}
+		}
+		return out
+	})
+
 	// Sessions with a resource open hear about writes to it as they happen.
 	actionlog.Listen(sysService.DefaultActionlog, liveChangeListener(app.WsServer))
 

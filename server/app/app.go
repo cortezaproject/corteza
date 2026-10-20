@@ -8,6 +8,7 @@ import (
 	"github.com/crusttech/human/server/pkg/logger"
 	mcpkg "github.com/crusttech/human/server/pkg/mcpkit"
 	"github.com/crusttech/human/server/pkg/options"
+	"github.com/crusttech/human/server/pkg/websocket"
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/system/llm"
 	"github.com/crusttech/human/server/system/types"
@@ -34,6 +35,8 @@ type (
 		MountRoutes(chi.Router)
 		Send(kind string, payload interface{}, userIDs ...uint64) error
 		SendToWatchers(resource, kind string, payload interface{}, exceptUserID uint64) error
+		SetUserNamer(websocket.UserNamer)
+		Names(ids []uint64) map[string]string
 	}
 
 	authServicer interface {

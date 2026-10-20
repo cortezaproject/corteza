@@ -130,3 +130,29 @@ func TestWebsocketSendToWatchers(t *testing.T) {
 	req.NoError(ws.SendToWatchers("module/7", "resource.changed", "nobody there", 0))
 	req.Empty(cy.String())
 }
+
+// With a namer, a presence broadcast names the people beside their IDs, so
+// a viewer who may not look users up still knows who is here.
+func TestWebsocketPresence_names(t *testing.T) {
+	var (
+		req = require.New(t)
+		ws  = Server(zap.NewNop(), options.WebsocketOpt{}, nil)
+		ana = &bytes.Buffer{}
+	)
+	ws.SetUserNamer(func(ids []uint64) map[uint64]string {
+		out := map[uint64]string{}
+		for _, id := range ids {
+			if id == 200 {
+				out[id] = "Bo Kranjc"
+			}
+		}
+		return out
+	})
+	ws.storeSession(ana, 100, 1)
+	ws.storeSession(&bytes.Buffer{}, 200, 2)
+
+	ws.setPresence(1, 100, []string{"module/1"})
+	ana.Reset()
+	ws.setPresence(2, 200, []string{"module/1"})
+	req.Equal(`{"@type":"presence","@value":{"resource":"module/1","users":["100","200"],"names":{"200":"Bo Kranjc"}}}`, ana.String())
+}

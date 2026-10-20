@@ -8,6 +8,7 @@ export interface LiveChange {
   resource: string
   action: string
   actorID: string
+  actorName?: string
   agentID?: string
   at: string
 }
@@ -31,6 +32,10 @@ export const usePresenceStore = defineStore('presence', () => {
 
   // resource => the latest write by somebody else, until reloaded or dismissed
   const changes = reactive(new Map<string, LiveChange>())
+
+  // user id => display name, as the server sends it beside the IDs, for a
+  // viewer who may not look users up
+  const names = reactive(new Map<string, string>())
 
   const declared = ref<string[]>([])
   let send: PresenceSender | null = null
@@ -111,6 +116,10 @@ export const usePresenceStore = defineStore('presence', () => {
     return byResource.get(resource) ?? []
   }
 
+  function nameOf(id: string): string | undefined {
+    return names.get(id)
+  }
+
   // Applies a realtime message when it is a presence or a change one; true
   // when handled. Only resources a screen here has open are kept; a late
   // message about a resource already left is noise.
@@ -118,6 +127,9 @@ export const usePresenceStore = defineStore('presence', () => {
     const v = msg['@value'] ?? {}
     switch (msg['@type']) {
       case 'presence':
+        if (v.names && typeof v.names === 'object') {
+          for (const [id, name] of Object.entries(v.names)) if (name) names.set(id, String(name))
+        }
         if (typeof v.resource === 'string' && resources.value.includes(v.resource)) {
           byResource.set(v.resource, Array.isArray(v.users) ? v.users.map(String) : [])
         }
@@ -128,6 +140,7 @@ export const usePresenceStore = defineStore('presence', () => {
             resource: v.resource,
             action: String(v.action ?? 'update'),
             actorID: String(v.actorID ?? ''),
+            actorName: v.actorName ? String(v.actorName) : undefined,
             agentID: v.agentID ? String(v.agentID) : undefined,
             at: String(v.at ?? new Date().toISOString()),
           })
@@ -148,6 +161,7 @@ export const usePresenceStore = defineStore('presence', () => {
     register,
     unregister,
     usersOn,
+    nameOf,
     dismiss,
     reload,
     handleRealtime,
