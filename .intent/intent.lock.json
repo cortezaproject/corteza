@@ -237,9 +237,9 @@
       "t": "2026-10-12"
     },
     "client/web/unify/src/App.vue": {
-      "h": "5768f0d83ea2",
+      "h": "5cbe89274a2c",
       "doc": "client/web/unify/src/App.intent.md",
-      "t": "2026-10-17"
+      "t": "2026-10-20"
     },
     "client/web/unify/src/config-check.js": {
       "h": "b8ddb8e7274a",
@@ -4361,6 +4361,11 @@
       "doc": "lib/vue/src/components/navigation/navigation.intent.md",
       "t": "2026-07-23"
     },
+    "lib/vue/src/components/navigation/CPresencePill.vue": {
+      "h": "e5b34adebc7d",
+      "doc": "lib/vue/src/components/navigation/navigation.intent.md",
+      "t": "2026-10-20"
+    },
     "lib/vue/src/components/navigation/CRouterLinkButton.vue": {
       "h": "bea7df21f522",
       "doc": "lib/vue/src/components/navigation/navigation.intent.md",
@@ -4402,9 +4407,9 @@
       "t": "2026-10-20"
     },
     "lib/vue/src/components/navigation/index.ts": {
-      "h": "8a1e0cf55eef",
+      "h": "cd0a78212597",
       "doc": "lib/vue/src/components/navigation/navigation.intent.md",
-      "t": "2026-07-23"
+      "t": "2026-10-20"
     },
     "lib/vue/src/components/notifications/CNotificationButton.vue": {
       "h": "67c3a01ac43f",
@@ -4751,6 +4756,16 @@
       "doc": "lib/vue/src/composables/composables.intent.md",
       "t": "2026-08-13"
     },
+    "lib/vue/src/composables/usePresence.test.ts": {
+      "h": "f41f93c8d6dc",
+      "doc": "lib/vue/src/composables/composables.intent.md",
+      "t": "2026-10-20"
+    },
+    "lib/vue/src/composables/usePresence.ts": {
+      "h": "7f0b88b2345f",
+      "doc": "lib/vue/src/composables/composables.intent.md",
+      "t": "2026-10-20"
+    },
     "lib/vue/src/composables/useRBAC.test.ts": {
       "h": "98273299caef",
       "doc": "lib/vue/src/composables/composables.intent.md",
@@ -4912,7 +4927,7 @@
       "t": "2026-10-19"
     },
     "lib/vue/src/index.ts": {
-      "h": "7c00f15cc50a",
+      "h": "7ddd0036b5d5",
       "doc": "lib/vue/vue.intent.md",
       "t": "2026-10-20"
     },
@@ -4922,9 +4937,9 @@
       "t": "2026-08-13"
     },
     "lib/vue/src/libs/websocket.ts": {
-      "h": "0100c173faf9",
+      "h": "64115ca206a4",
       "doc": "lib/vue/src/libs/libs.intent.md",
-      "t": "2026-08-13"
+      "t": "2026-10-20"
     },
     "lib/vue/src/plugins/auth.ts": {
       "h": "2f75078b0b7f",
@@ -5040,6 +5055,16 @@
       "h": "ba5c06ffc149",
       "doc": "lib/vue/src/stores/usePageStore.intent.md",
       "t": "2026-07-23"
+    },
+    "lib/vue/src/stores/usePresenceStore.test.ts": {
+      "h": "5bbf929c8259",
+      "doc": "lib/vue/src/stores/stores.intent.md",
+      "t": "2026-10-20"
+    },
+    "lib/vue/src/stores/usePresenceStore.ts": {
+      "h": "678a34c14e54",
+      "doc": "lib/vue/src/stores/stores.intent.md",
+      "t": "2026-10-20"
     },
     "lib/vue/src/stores/useRecordStore.js": {
       "h": "91572dab8fae",

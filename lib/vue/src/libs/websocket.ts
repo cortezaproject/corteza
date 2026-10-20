@@ -99,6 +99,15 @@ export class RealtimeClient {
     return this.socket
   }
 
+  /** Sends one `{'@type', '@value'}` envelope; false when the socket is not open. */
+  send(type: string, value: unknown): boolean {
+    if (!this.socket || this.socket.readyState !== WebSocket.OPEN) {
+      return false
+    }
+    this.socket.send(JSON.stringify({ '@type': type, '@value': value }))
+    return true
+  }
+
   private scheduleReconnect(): void {
     if (!this.reconnect) {
       return

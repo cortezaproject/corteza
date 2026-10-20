@@ -130,6 +130,7 @@ import {
   agentScreen,
   useApplicationsStore,
   useNotificationsStore,
+  usePresenceStore,
   useRBACStore,
   useRightSidebarStore,
   useSystemNotifications,
@@ -178,6 +179,7 @@ const $eventBus = inject('$eventBus', null)
 
 const applicationsStore = useApplicationsStore()
 const notificationsStore = useNotificationsStore()
+const presenceStore = usePresenceStore()
 // The configured app icon for the OS colour scheme: it is drawn on the
 // browser tab and in desktop notifications, not inside the app.
 const iconUrl = useBrandLogo('icon', { scheme: useOsColorScheme() })
@@ -368,6 +370,9 @@ onMounted(async () => {
 
   realtimeClient = websocket.createRealtimeClient({
     auth: $Auth,
+    // Every (re)connect is a new server session, so what this tab has open
+    // is declared again right after the credentials.
+    onOpen: () => presenceStore.connect((type, value) => realtimeClient.send(type, value)),
     onMessage: ({ data }) => {
       const msg = JSON.parse(data)
       // Re-broadcast every realtime message so active sections can react to
@@ -379,6 +384,8 @@ onMounted(async () => {
         if (msg['@type'] === 'notification') systemNotifications.notify(msg['@value'])
         return
       }
+      // Who has what open: the presence store keeps it for the screens.
+      if (presenceStore.handleRealtime(msg)) return
       switch (msg['@type']) {
         case 'workflowSessionPrompt':
           workflowPromptsStore.newPrompt(msg['@value'], currentWebapp.value)
