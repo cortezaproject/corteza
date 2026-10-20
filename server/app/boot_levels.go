@@ -456,6 +456,9 @@ func (app *HumanApp) InitServices(ctx context.Context) (err error) {
 		return
 	}
 
+	// Sessions with a resource open hear about writes to it as they happen.
+	actionlog.Listen(sysService.DefaultActionlog, liveChangeListener(app.WsServer))
+
 	cmpAgentic.RecordHandler(sysService.DefaultMCPRegistry)
 	cmpAgentic.NamespaceHandler(sysService.DefaultMCPRegistry, sysService.DefaultAgent)
 	cmpAgentic.ModuleHandler(sysService.DefaultMCPRegistry, sysService.DefaultAgent)
@@ -520,6 +523,8 @@ func (app *HumanApp) InitServices(ctx context.Context) (err error) {
 		return fmt.Errorf("could not initialize automation services: %w", err)
 	}
 
+	actionlog.Listen(autService.DefaultActionlog, liveChangeListener(app.WsServer))
+
 	// Initializes compose services
 	//
 	// Note: this is a legacy approach, all services from all 3 apps
@@ -537,6 +542,8 @@ func (app *HumanApp) InitServices(ctx context.Context) (err error) {
 	if err != nil {
 		return fmt.Errorf("could not initialize compose services: %w", err)
 	}
+
+	actionlog.Listen(cmpService.DefaultActionlog, liveChangeListener(app.WsServer))
 
 	sysService.SetDmlComposeDeps(sysService.DmlComposeDeps{
 		ModuleSvc:    cmpService.DefaultModule,

@@ -84,6 +84,17 @@ func (svc *service) RegisterListener(fn func(*Action)) {
 	svc.listeners = append(svc.listeners, fn)
 }
 
+// Listen registers fn with a Recorder that accepts listeners and reports
+// whether it did; a recorder that only stores (a test double) is left alone.
+func Listen(r Recorder, fn func(*Action)) bool {
+	l, ok := r.(interface{ RegisterListener(func(*Action)) })
+	if !ok {
+		return false
+	}
+	l.RegisterListener(fn)
+	return true
+}
+
 func (svc *service) Record(ctx context.Context, a *Action) {
 	if a == nil {
 		// nothing to record

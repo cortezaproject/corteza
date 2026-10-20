@@ -159,6 +159,25 @@ func (ws *server) broadcastPresence(resources []string) {
 	}
 }
 
+// SendToWatchers delivers payload to every session that has resource open,
+// except the sessions of exceptUserID: the person whose save it reports has
+// no use for the news.
+func (ws *server) SendToWatchers(resource, kind string, payload interface{}, exceptUserID uint64) error {
+	pb, err := MarshalPayload(kind, payload)
+	if err != nil {
+		return err
+	}
+
+	targets := ws.presence.sessions(resource)
+	for sid, uid := range targets {
+		if uid == exceptUserID {
+			delete(targets, sid)
+		}
+	}
+	ws.sendToSessions(targets, pb)
+	return nil
+}
+
 // sendToSessions writes to the given sessions (session id => user id) only.
 func (ws *server) sendToSessions(targets map[uint64]uint64, pb []byte) {
 	ws.l.RLock()

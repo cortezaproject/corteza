@@ -98,3 +98,35 @@ func TestWebsocketPresence_broadcast(t *testing.T) {
 	req.Empty(cy.String())
 	req.Empty(ws.presence.sessions("module/1")[3])
 }
+
+// A change to a resource reaches the sessions watching it, never the actor's
+// own and never a session elsewhere.
+func TestWebsocketSendToWatchers(t *testing.T) {
+	var (
+		req = require.New(t)
+		ws  = Server(zap.NewNop(), options.WebsocketOpt{}, nil)
+
+		ana1 = &bytes.Buffer{} // user 100, first tab
+		ana2 = &bytes.Buffer{} // user 100, second tab
+		bo   = &bytes.Buffer{} // user 200
+		cy   = &bytes.Buffer{} // user 300, elsewhere
+	)
+
+	ws.storeSession(ana1, 100, 1)
+	ws.storeSession(ana2, 100, 2)
+	ws.storeSession(bo, 200, 3)
+	ws.storeSession(cy, 300, 4)
+	ws.presence.set(1, 100, []string{"module/1"})
+	ws.presence.set(2, 100, []string{"module/1"})
+	ws.presence.set(3, 200, []string{"module/1"})
+	ws.presence.set(4, 300, []string{"module/9"})
+
+	req.NoError(ws.SendToWatchers("module/1", "resource.changed", "by bo", 200))
+	req.Equal(`{"@type":"resource.changed","@value":"by bo"}`, ana1.String())
+	req.Equal(`{"@type":"resource.changed","@value":"by bo"}`, ana2.String())
+	req.Empty(bo.String())
+	req.Empty(cy.String())
+
+	req.NoError(ws.SendToWatchers("module/7", "resource.changed", "nobody there", 0))
+	req.Empty(cy.String())
+}

@@ -6,10 +6,10 @@ import (
 
 	"github.com/crusttech/human/server/auth/settings"
 	"github.com/crusttech/human/server/pkg/logger"
+	mcpkg "github.com/crusttech/human/server/pkg/mcpkit"
 	"github.com/crusttech/human/server/pkg/options"
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/system/llm"
-	mcpkg "github.com/crusttech/human/server/pkg/mcpkit"
 	"github.com/crusttech/human/server/system/types"
 	"github.com/go-chi/chi/v5"
 	"github.com/go-oauth2/oauth2/v4"
@@ -33,6 +33,7 @@ type (
 	wsServer interface {
 		MountRoutes(chi.Router)
 		Send(kind string, payload interface{}, userIDs ...uint64) error
+		SendToWatchers(resource, kind string, payload interface{}, exceptUserID uint64) error
 	}
 
 	authServicer interface {
