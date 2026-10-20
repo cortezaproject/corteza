@@ -60,6 +60,14 @@ data.
 
 `admin.charts.create` at `admin/charts/create` (`?category` selects the subclass) and `admin.charts.edit` at `admin/charts/:chartID/edit`. Create navigates to the edit route after saving; load failure bounces to `admin.charts`.
 
+## Save conflicts
+
+A save carries the resource's `updatedAt` (`createdAt` until the first update)
+through `useSaveConflict`; when someone saved in between, the server's
+`staleData` answer opens `CSaveConflictDialog` — Keep editing, Overwrite with
+mine, or Reload (the screen's own loader) — instead of a failure toast. Every
+other save error reaches the toast it always did.
+
 ## When changing this
 
 - Loaded charts must pass through `chartConstructor` — a plain object loses the subclass and the wrong report editor mounts.

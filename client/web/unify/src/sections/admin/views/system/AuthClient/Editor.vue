@@ -414,6 +414,16 @@
       </CEditorSections>
     </CViewContainer>
 
+    <CSaveConflictDialog
+      :visible="conflict.open.value"
+      :subject="$t('general.editor.conflict.subject.authClient')"
+      :conflict="conflict.conflict.value"
+      :busy="conflict.busy.value"
+      @keep="conflict.keepEditing()"
+      @overwrite="handleOverwrite"
+      @reload="conflict.reload()"
+    />
+
     <CEditorActions :back-to="{ name: 'system.authClients' }">
       <CInputDelete
         v-if="isEdit && authClient.canDeleteAuthClient && !authClient.deletedAt"
@@ -448,7 +458,7 @@ import { computed, inject, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { system, NoID } from '@planetcrust/human-js'
-import { components, useDraftGuard, useRBACStore } from '@planetcrust/human-vue'
+import { components, useDraftGuard, useRBACStore, useSaveConflict } from '@planetcrust/human-vue'
 import axios from 'axios'
 
 const {
@@ -461,6 +471,7 @@ const {
   CInputToggleCard,
   CInputUser,
   CInputUserGroup,
+  CSaveConflictDialog,
   CViewContainer,
 } = components
 
@@ -754,10 +765,10 @@ async function handleSubmit({ valid }) {
 
     if (isEdit.value) {
       payload.clientID = authClient.value.authClientID
-      const raw = await $SystemAPI.authClientUpdate(payload)
-      authClient.value = new system.AuthClient(raw)
-      capture()
-      $toast.toastSuccess(t('notification.authclient.update.success'))
+      pendingPayload = payload
+      const raw = await conflict.run()
+      if (!raw) return
+      applySavedAuthClient(raw)
     } else {
       const created = await $SystemAPI.authClientCreate(payload)
       $toast.toastSuccess(t('notification.authclient.create.success'))
@@ -776,6 +787,38 @@ async function handleSubmit({ valid }) {
     )(e)
   } finally {
     saving.value = false
+  }
+}
+
+// What follows a saved auth client: the stored version, the baseline, the toast.
+function applySavedAuthClient(raw) {
+  authClient.value = new system.AuthClient(raw)
+  capture()
+  $toast.toastSuccess(t('notification.authclient.update.success'))
+}
+
+// The payload handleSubmit built, kept for the conflict's overwrite.
+let pendingPayload = null
+
+// A save carries the stamp the auth client was loaded with; another person's
+// save in between opens the conflict dialog instead of failing.
+const conflict = useSaveConflict({
+  stamp: () => authClient.value?.updatedAt ?? authClient.value?.createdAt,
+  save: updatedAt => $SystemAPI.authClientUpdate({ ...pendingPayload, updatedAt }),
+  reload: loadAuthClient,
+  inspect: async () => {
+    const c = await $SystemAPI.authClientRead({ clientID: authClient.value.authClientID })
+    return { updatedAt: c?.updatedAt }
+  },
+})
+
+async function handleOverwrite() {
+  try {
+    applySavedAuthClient(await conflict.overwrite())
+  } catch (e) {
+    $toast.toastErrorHandler(
+      t('notification.authclient.update.error', 'Failed to save auth client'),
+    )(e)
   }
 }
 

@@ -31,6 +31,14 @@ test run).
 
 `automation.workflows.create` at `/automation/workflows/new`; `automation.workflows.edit` at `/automation/workflows/:workflowID`. Back navigates to `automation.workflows`; session detail links here.
 
+## Save conflicts
+
+A save carries the resource's `updatedAt` (`createdAt` until the first update)
+through `useSaveConflict`; when someone saved in between, the server's
+`staleData` answer opens `CSaveConflictDialog` — Keep editing, Overwrite with
+mine, or Reload (the screen's own loader) — instead of a failure toast. Every
+other save error reaches the toast it always did.
+
 ## When changing this
 
 - New editable fields must join both the update payload and the initial clone, or the dirty check breaks.

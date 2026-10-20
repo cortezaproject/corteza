@@ -174,6 +174,16 @@
       </CEditorSections>
     </CViewContainer>
 
+    <CSaveConflictDialog
+      :visible="conflict.open.value"
+      :subject="$t('general.editor.conflict.subject.role')"
+      :conflict="conflict.conflict.value"
+      :busy="conflict.busy.value"
+      @keep="conflict.keepEditing()"
+      @overwrite="handleOverwrite"
+      @reload="conflict.reload()"
+    />
+
     <CEditorActions :back-to="{ name: 'system.roles' }">
       <template v-if="!role.isClosed">
         <CInputDelete
@@ -218,7 +228,13 @@ import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useConfirm } from 'primevue/useconfirm'
 import { system } from '@planetcrust/human-js'
-import { components, useDraftGuard, useAgentScreen, useRBACStore } from '@planetcrust/human-vue'
+import {
+  components,
+  useDraftGuard,
+  useAgentScreen,
+  useRBACStore,
+  useSaveConflict,
+} from '@planetcrust/human-vue'
 import RoleMembers from '@/sections/admin/components/Role/RoleMembers.vue'
 import RolePermissionClone from '@/sections/admin/components/Role/RolePermissionClone.vue'
 
@@ -229,6 +245,7 @@ const {
   CInputDelete,
   CInputToggleCard,
   CManualScriptButtons,
+  CSaveConflictDialog,
   CViewContainer,
 } = components
 
@@ -394,33 +411,10 @@ async function handleSubmit({ valid }) {
 
     if (isEdit.value) {
       payload.roleID = role.value.roleID
-      const raw = await $SystemAPI.roleUpdate(payload)
-      role.value = new system.Role(raw)
-
-      // Sync member changes
-      if (!isContextual.value) {
-        const added = [...memberIDs.value].filter(id => !initialMemberIDs.value.has(id))
-        const removed = [...initialMemberIDs.value].filter(id => !memberIDs.value.has(id))
-        await Promise.all([
-          ...added.map(userID => $SystemAPI.roleMemberAdd({ roleID: role.value.roleID, userID })),
-          ...removed.map(userID =>
-            $SystemAPI.roleMemberRemove({ roleID: role.value.roleID, userID }),
-          ),
-        ])
-        initialMemberIDs.value = new Set(memberIDs.value)
-      } else if (initialMemberIDs.value.size > 0) {
-        // Roles that are contextual shouldn't retain explicit members
-        const removed = [...initialMemberIDs.value]
-        await Promise.all(
-          removed.map(userID => $SystemAPI.roleMemberRemove({ roleID: role.value.roleID, userID })),
-        )
-        initialMemberIDs.value = new Set()
-      }
-
-      // After the member sync, so the baseline covers the saved membership too.
-      capture()
-
-      $toast.toastSuccess(t('notification.role.update.success'))
+      pendingPayload = payload
+      const raw = await conflict.run()
+      if (!raw) return
+      await applySavedRole(raw)
     } else {
       const created = await $SystemAPI.roleCreate(payload)
       $toast.toastSuccess(t('notification.role.create.success'))
@@ -437,6 +431,56 @@ async function handleSubmit({ valid }) {
     )(e)
   } finally {
     saving.value = false
+  }
+}
+
+// What follows a saved role: the stored version, the member sync, the baseline.
+async function applySavedRole(raw) {
+  role.value = new system.Role(raw)
+  const roleID = role.value.roleID
+
+  if (!isContextual.value) {
+    const added = [...memberIDs.value].filter(id => !initialMemberIDs.value.has(id))
+    const removed = [...initialMemberIDs.value].filter(id => !memberIDs.value.has(id))
+    await Promise.all([
+      ...added.map(userID => $SystemAPI.roleMemberAdd({ roleID, userID })),
+      ...removed.map(userID => $SystemAPI.roleMemberRemove({ roleID, userID })),
+    ])
+    initialMemberIDs.value = new Set(memberIDs.value)
+  } else if (initialMemberIDs.value.size > 0) {
+    // A contextual role keeps no explicit members.
+    const removed = [...initialMemberIDs.value]
+    await Promise.all(removed.map(userID => $SystemAPI.roleMemberRemove({ roleID, userID })))
+    initialMemberIDs.value = new Set()
+  }
+
+  // After the member sync, so the baseline covers the saved membership too.
+  capture()
+
+  $toast.toastSuccess(t('notification.role.update.success'))
+}
+
+// The payload handleSubmit built, kept for the conflict's overwrite.
+let pendingPayload = null
+
+// A save carries the stamp the role was loaded with; another person's save
+// in between opens the conflict dialog instead of failing.
+const conflict = useSaveConflict({
+  stamp: () => role.value?.updatedAt ?? role.value?.createdAt,
+  save: updatedAt => $SystemAPI.roleUpdate({ ...pendingPayload, updatedAt }),
+  reload: loadRole,
+  inspect: async () => {
+    const r = await $SystemAPI.roleRead({ roleID: role.value.roleID })
+    return { updatedAt: r?.updatedAt }
+  },
+})
+
+async function handleOverwrite() {
+  try {
+    await applySavedRole(await conflict.overwrite())
+  } catch (e) {
+    console.error('Failed to save role:', e)
+    $toast.toastErrorHandler(t('notification.role.update.error'))(e)
   }
 }
 

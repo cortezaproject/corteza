@@ -482,6 +482,16 @@
       :initial-run-as="editor.automation.value.runAs"
       @saved="handleConfigSave"
     />
+
+    <CSaveConflictDialog
+      :visible="editor.conflict.open.value"
+      :subject="$t('general.editor.conflict.subject.taq')"
+      :conflict="editor.conflict.conflict.value"
+      :busy="editor.conflict.busy.value"
+      @keep="editor.conflict.keepEditing()"
+      @overwrite="editor.handleOverwrite"
+      @reload="editor.conflict.reload()"
+    />
   </div>
 </template>
 
@@ -496,7 +506,7 @@ import { isEdgeTraversed as edgeTraversed, traceFrameFor } from '@/sections/taq/
 import { useAutomationStore, useRBACStore, useAgentScreen } from '@planetcrust/human-vue'
 import { components } from '@planetcrust/human-vue'
 
-const { CToolbar, CInputUser } = components
+const { CToolbar, CInputUser, CSaveConflictDialog } = components
 
 import {
   useConfirmDelete,
@@ -778,7 +788,9 @@ function onRunClick() {
 async function proceedRun(saveFirst) {
   showUnsavedDialog.value = false
   if (saveFirst) {
-    await editor.save()
+    // A save that opened the conflict dialog did not land; nothing to run yet.
+    const saved = await editor.save()
+    if (!saved) return
   }
 
   const props = editor.getTriggerProperties()

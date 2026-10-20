@@ -164,6 +164,16 @@
     </CEditorActions>
   </div>
 
+  <CSaveConflictDialog
+    :visible="conflict.open.value"
+    :subject="$t('general.editor.conflict.subject.page')"
+    :conflict="conflict.conflict.value"
+    :busy="conflict.busy.value"
+    @keep="conflict.keepEditing()"
+    @overwrite="handleOverwrite"
+    @reload="conflict.reload()"
+  />
+
   <!-- Add Block Dialog -->
   <Dialog
     v-model:visible="showAddBlock"
@@ -519,7 +529,7 @@ import { usePageStore } from '@planetcrust/human-vue'
 import { usePageLayoutStore } from '@planetcrust/human-vue'
 import { useModuleStore } from '@planetcrust/human-vue'
 import { useHistoryBack } from '@planetcrust/human-vue'
-import { useDraftGuard } from '@planetcrust/human-vue'
+import { components, useDraftGuard, useSaveConflict } from '@planetcrust/human-vue'
 import { useExpressionScope } from '@/sections/compose/composables/useExpressionScope'
 import Grid from '@/sections/compose/components/PageBlocks/Grid.vue'
 
@@ -548,6 +558,8 @@ import PageTranslator from '@/sections/compose/components/Admin/Page/PageTransla
 import { useResourceTranslations } from '@/sections/compose/composables/useResourceTranslations'
 import { useTranslatorStore } from '@/sections/compose/stores/translator'
 import { applyPageTranslations, pageKeyLabel } from '@/sections/compose/lib/resource-translations'
+
+const { CSaveConflictDialog } = components
 
 const { t } = useI18n()
 const confirm = useConfirm()
@@ -1492,86 +1504,132 @@ async function handleSave() {
         b => !workingIds.has(String(b.blockID)) && !stagedBlockDeletes.value.has(String(b.blockID)),
       )
 
-    const pageBlocks = [...preserved, ...working]
-
-    let updatedPage = await pageStore.update({
-      ...toRaw(page.value),
-      blocks: pageBlocks,
-    })
-
-    let savedBlocks = updatedPage?.blocks || []
-    const blockIdMap = new Map(
-      pageBlocks.map((block, index) => [
-        String(getBlockId(block)),
-        String(savedBlocks[index]?.blockID || getBlockId(block)),
-      ]),
-    )
-
-    const remappedBlocks = savedBlocks.map(block => {
-      if (block.kind !== 'Tabs') return block
-
-      let changed = false
-      const tabs = (block.options?.tabs || []).map(tab => {
-        const mappedBlockID = blockIdMap.get(String(tab.blockID))
-        if (mappedBlockID && mappedBlockID !== String(tab.blockID)) {
-          changed = true
-          return { ...tab, blockID: mappedBlockID }
-        }
-
-        return tab
-      })
-
-      return changed ? { ...toRaw(block), options: { ...block.options, tabs } } : block
-    })
-
-    if (remappedBlocks.some((block, index) => block !== savedBlocks[index])) {
-      updatedPage = await pageStore.update({
-        ...toRaw(updatedPage),
-        blocks: remappedBlocks,
-      })
-      savedBlocks = updatedPage?.blocks || savedBlocks
-    }
-
-    // The current layout references only its working blocks (by index against the
-    // saved tail, so multiple new blocks get their right ids) with positions.
-    if (pageLayout.value) {
-      const layoutBlocks = working.map((b, i) => ({
-        blockID: savedBlocks[preserved.length + i]?.blockID || String(getBlockId(b)),
-        xywh: b.xywh,
-      }))
-
-      await pageLayoutStore.update({
-        ...toRaw(pageLayout.value),
-        blocks: layoutBlocks,
-      })
-    }
-
-    // Staged block deletions: drop references from every other layout too
-    if (stagedBlockDeletes.value.size) {
-      for (const layout of layouts.value) {
-        if (layout.pageLayoutID === pageLayout.value?.pageLayoutID) continue
-        if ((layout.blocks || []).some(lb => stagedBlockDeletes.value.has(String(lb.blockID)))) {
-          await pageLayoutStore.update({
-            ...toRaw(layout),
-            blocks: (layout.blocks || []).filter(
-              lb => !stagedBlockDeletes.value.has(String(lb.blockID)),
-            ),
-          })
-        }
-      }
-      stagedBlockDeletes.value = new Set()
-    }
-
-    $toast.toastSuccess(t('notification.page.saved'))
-
-    // Reload to get updated blockIDs for new blocks
-    await loadPage()
+    pendingPayload = { ...toRaw(page.value), blocks: [...preserved, ...working] }
+    pendingBlocks = { working, preserved }
+    const updatedPage = await conflict.run()
+    if (!updatedPage) return
+    await finishPageSave(updatedPage)
   } catch (e) {
     console.error('Failed to save page:', e)
-    $toast.toastDanger(t('notification.page.saveFailed'))
+    $toast.toastErrorHandler(t('notification.page.saveFailed'))(e)
   } finally {
     saving.value = false
   }
+}
+
+// The page payload handleSave built and the block sets it was built from,
+// kept for the conflict's overwrite and for what follows the save.
+let pendingPayload = null
+let pendingBlocks = null
+
+// A save carries the stamp the page was loaded with; another person's save in
+// between opens the conflict dialog instead of failing. Layout saves follow
+// the page save and are not stamped.
+const conflict = useSaveConflict({
+  stamp: () => page.value?.updatedAt ?? page.value?.createdAt,
+  save: updatedAt => pageStore.update({ ...pendingPayload, updatedAt }),
+  // Staged orphan deletes are part of the draft the reload discards.
+  reload: async () => {
+    stagedBlockDeletes.value = new Set()
+    await loadPage()
+  },
+  inspect: async () => {
+    const p = await pageStore.findByID({
+      namespaceID: props.namespace?.namespaceID,
+      pageID: page.value.pageID,
+      force: true,
+    })
+    return { updatedAt: p?.updatedAt }
+  },
+})
+
+async function handleOverwrite() {
+  saving.value = true
+  try {
+    const updatedPage = await conflict.overwrite()
+    await finishPageSave(updatedPage)
+  } catch (e) {
+    console.error('Failed to save page:', e)
+    $toast.toastErrorHandler(t('notification.page.saveFailed'))(e)
+  } finally {
+    saving.value = false
+  }
+}
+
+// What follows a saved page: Tabs blocks re-pointed at the ids the server gave
+// new blocks, the layouts, then a reload for the fresh block ids.
+async function finishPageSave(saved) {
+  const { working, preserved } = pendingBlocks
+  const pageBlocks = pendingPayload.blocks
+  let updatedPage = saved
+
+  let savedBlocks = updatedPage?.blocks || []
+  const blockIdMap = new Map(
+    pageBlocks.map((block, index) => [
+      String(getBlockId(block)),
+      String(savedBlocks[index]?.blockID || getBlockId(block)),
+    ]),
+  )
+
+  const remappedBlocks = savedBlocks.map(block => {
+    if (block.kind !== 'Tabs') return block
+
+    let changed = false
+    const tabs = (block.options?.tabs || []).map(tab => {
+      const mappedBlockID = blockIdMap.get(String(tab.blockID))
+      if (mappedBlockID && mappedBlockID !== String(tab.blockID)) {
+        changed = true
+        return { ...tab, blockID: mappedBlockID }
+      }
+
+      return tab
+    })
+
+    return changed ? { ...toRaw(block), options: { ...block.options, tabs } } : block
+  })
+
+  if (remappedBlocks.some((block, index) => block !== savedBlocks[index])) {
+    updatedPage = await pageStore.update({
+      ...toRaw(updatedPage),
+      blocks: remappedBlocks,
+    })
+    savedBlocks = updatedPage?.blocks || savedBlocks
+  }
+
+  // The current layout references only its working blocks (by index against the
+  // saved tail, so multiple new blocks get their right ids) with positions.
+  if (pageLayout.value) {
+    const layoutBlocks = working.map((b, i) => ({
+      blockID: savedBlocks[preserved.length + i]?.blockID || String(getBlockId(b)),
+      xywh: b.xywh,
+    }))
+
+    await pageLayoutStore.update({
+      ...toRaw(pageLayout.value),
+      blocks: layoutBlocks,
+    })
+  }
+
+  // Staged block deletions: drop references from every other layout too
+  if (stagedBlockDeletes.value.size) {
+    for (const layout of layouts.value) {
+      if (layout.pageLayoutID === pageLayout.value?.pageLayoutID) continue
+      if ((layout.blocks || []).some(lb => stagedBlockDeletes.value.has(String(lb.blockID)))) {
+        await pageLayoutStore.update({
+          ...toRaw(layout),
+          blocks: (layout.blocks || []).filter(
+            lb => !stagedBlockDeletes.value.has(String(lb.blockID)),
+          ),
+        })
+      }
+    }
+    stagedBlockDeletes.value = new Set()
+  }
+
+  $toast.toastSuccess(t('notification.page.saved'))
+
+  // Reload to get updated blockIDs for new blocks
+  await loadPage()
 }
 
 function goToViewPage() {

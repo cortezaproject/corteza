@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import { createTestPinia } from '@planetcrust/human-test-utils'
-import { reactive } from 'vue'
+import { reactive, ref } from 'vue'
 
 // A layout's `meta.title` is edited in two places — the list row and the config
 // dialog — and with `config.useTitle` on it is the page's own title, read as a
@@ -65,7 +65,18 @@ vi.mock('@planetcrust/human-vue', () => ({
     uploadFileRaw: vi.fn(),
     reset: vi.fn(),
   }),
+  // A pass-through conflict: the save runs with no stamp and never opens.
+  useSaveConflict: ({ save }) => ({
+    run: () => save(undefined),
+    overwrite: () => save(undefined),
+    reload: vi.fn(),
+    keepEditing: vi.fn(),
+    open: ref(false),
+    conflict: ref(null),
+    busy: ref(false),
+  }),
   components: {
+    CSaveConflictDialog: { name: 'CSaveConflictDialog', template: '<div />' },
     CViewContainer: { name: 'CViewContainer', template: '<div><slot /></div>' },
     CEditorSections: { name: 'CEditorSections', template: '<div><slot /></div>' },
     CEditorSection: { name: 'CEditorSection', template: '<div><slot /></div>' },

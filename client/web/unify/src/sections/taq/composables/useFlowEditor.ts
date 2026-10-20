@@ -4,7 +4,7 @@ import type {
   ExecutionResult,
   TraceStatus,
 } from '@planetcrust/human-js/src/automation/types/trace'
-import { withMinDuration } from '@planetcrust/human-vue'
+import { useSaveConflict, withMinDuration } from '@planetcrust/human-vue'
 import type { IconDef } from '@planetcrust/human-js/src/automation/types/icon'
 import { DEFAULT_ICONS } from '@planetcrust/human-js/src/automation/types/icon'
 import type { Edge, Node } from '@vue-flow/core'
@@ -28,6 +28,23 @@ interface TaqSettings {
   labels: NgAutomationInstance['labels']
   runAs: NgAutomationInstance['runAs']
   enabled: NgAutomationInstance['enabled']
+}
+
+// The wire shape of a save: the TAQ's own fields plus the graph rebuilt from
+// the canvas.
+interface TaqPayload {
+  automationID: NgAutomationInstance['automationID']
+  projectID: NgAutomationInstance['projectID']
+  handle: NgAutomationInstance['handle']
+  labels: NgAutomationInstance['labels']
+  meta: NgAutomationInstance['meta']
+  enabled: NgAutomationInstance['enabled']
+  keepSessions: NgAutomationInstance['keepSessions']
+  triggers: any[]
+  steps: any[]
+  paths: any[]
+  runAs: NgAutomationInstance['runAs']
+  ownedBy: NgAutomationInstance['ownedBy']
 }
 
 interface InsertionPoint {
@@ -347,7 +364,7 @@ export function useFlowEditor() {
         })
         .filter(Boolean)
 
-      const dataToSave = {
+      const dataToSave: TaqPayload = {
         automationID: automation.value.automationID,
         projectID: automation.value.projectID,
         handle: automation.value.handle,
@@ -364,36 +381,73 @@ export function useFlowEditor() {
 
       let response
       if (automation.value.automationID && automation.value.automationID !== '0') {
-        response = await $AutomationAPI.ngAutomationUpdate(dataToSave)
+        pendingPayload = dataToSave
+        response = await conflict.run()
+        if (!response) return undefined
       } else {
         response = await $AutomationAPI.ngAutomationCreate(dataToSave)
       }
 
-      automation.value = new NgAutomation(response)
-
-      // Reload the flow to get proper IDs from backend
-      const store = useAutomationStore()
-      store.updateInList(automation.value)
-      const state = automationToVueFlow(automation.value, {
-        functions: store.functions,
-        triggers: store.triggers,
-      })
-      nodes.value = state.nodes
-      edges.value = state.edges
-
-      // Update URL if this was a new automation
-      if (router.currentRoute.value.params.id !== automation.value.automationID) {
-        router.replace(`/taq/builder/${automation.value.automationID}`)
-      }
-
-      $toast?.toastSuccess(t('builder.toast.saved.detail'), t('builder.toast.saved.summary'))
-      lastSavedHistoryIndex.value = historyIndex.value
-
-      return automation.value
+      return applySaved(response)
     } catch (e) {
       console.error('Failed to save automation:', e)
-      $toast?.toastDanger(t('builder.toast.error.detail'), t('builder.toast.error.summary'))
+      $toast?.toastErrorHandler(t('builder.toast.error.summary'))(e)
       throw e
+    } finally {
+      saving.value = false
+    }
+  }
+
+  // Takes the server's answer to a save as the loaded TAQ: graph, list entry,
+  // route and history mark.
+  function applySaved(response: unknown) {
+    automation.value = new NgAutomation(response as Partial<NgAutomationInstance>)
+
+    // Reload the flow to get proper IDs from backend
+    const store = useAutomationStore()
+    store.updateInList(automation.value)
+    const state = automationToVueFlow(automation.value, {
+      functions: store.functions,
+      triggers: store.triggers,
+    })
+    nodes.value = state.nodes
+    edges.value = state.edges
+
+    // Update URL if this was a new automation
+    if (router.currentRoute.value.params.id !== automation.value.automationID) {
+      router.replace(`/taq/builder/${automation.value.automationID}`)
+    }
+
+    $toast?.toastSuccess(t('builder.toast.saved.detail'), t('builder.toast.saved.summary'))
+    lastSavedHistoryIndex.value = historyIndex.value
+
+    return automation.value
+  }
+
+  // The payload save built, kept for the conflict's overwrite.
+  let pendingPayload: TaqPayload | null = null
+
+  // A save carries the stamp the TAQ was loaded with; another person's save in
+  // between opens the conflict dialog instead of failing.
+  const conflict = useSaveConflict({
+    stamp: () => automation.value.updatedAt ?? automation.value.createdAt,
+    save: updatedAt => $AutomationAPI.ngAutomationUpdate({ ...pendingPayload, updatedAt }),
+    reload: () => load(automation.value.automationID),
+    inspect: async () => {
+      const a = await $AutomationAPI.ngAutomationRead({
+        automationID: automation.value.automationID,
+      })
+      return { updatedAt: a?.updatedAt }
+    },
+  })
+
+  async function handleOverwrite() {
+    saving.value = true
+    try {
+      applySaved(await conflict.overwrite())
+    } catch (e) {
+      console.error('Failed to save automation:', e)
+      $toast?.toastErrorHandler(t('builder.toast.error.summary'))(e)
     } finally {
       saving.value = false
     }
@@ -1645,6 +1699,8 @@ export function useFlowEditor() {
     // Actions
     load,
     save,
+    conflict,
+    handleOverwrite,
     exec,
     clearTrace,
     reset,

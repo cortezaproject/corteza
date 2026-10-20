@@ -51,6 +51,14 @@ memberships, avatar, external auth links, and lifecycle.
 - `system.users.create` → `/system/users/new`; `system.users.edit` →
   `/system/users/:userID`. Create redirects to `.edit`; back → `system.users`.
 
+## Save conflicts
+
+A save carries the resource's `updatedAt` (`createdAt` until the first update)
+through `useSaveConflict`; when someone saved in between, the server's
+`staleData` answer opens `CSaveConflictDialog` — Keep editing, Overwrite with
+mine, or Reload (the screen's own loader) — instead of a failure toast. Every
+other save error reaches the toast it always did.
+
 ## When changing this
 
 - `meta` must stay in the update payload — MFA toggles live there.

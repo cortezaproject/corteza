@@ -197,6 +197,16 @@
       </CEditorSections>
     </CViewContainer>
 
+    <CSaveConflictDialog
+      :visible="conflict.open.value"
+      :subject="$t('general.editor.conflict.subject.application')"
+      :conflict="conflict.conflict.value"
+      :busy="conflict.busy.value"
+      @keep="conflict.keepEditing()"
+      @overwrite="handleOverwrite"
+      @reload="conflict.reload()"
+    />
+
     <CEditorActions :back-to="{ name: 'system.applications' }">
       <CInputDelete
         v-if="isEdit && application.canDeleteApplication && !application.deletedAt"
@@ -238,6 +248,7 @@ import {
   useDraftGuard,
   useApplicationsStore,
   useRBACStore,
+  useSaveConflict,
 } from '@planetcrust/human-vue'
 import { appIconMap } from '@/utils/appIcons'
 import CustomAppBuilder from '@/sections/app/components/CustomAppBuilder.vue'
@@ -250,6 +261,7 @@ const {
   CFileDropZone,
   CInputDelete,
   CInputToggleCard,
+  CSaveConflictDialog,
   CViewContainer,
 } = components
 
@@ -420,23 +432,12 @@ async function handleSubmit({ valid }) {
       payload.applicationID = application.value.applicationID
       // The application first: a page is refused until it is a custom app.
       if (canEdit.value) {
-        application.value = new system.Application(await applicationsStore.update(payload))
+        pendingPayload = payload
+        const updated = await conflict.run()
+        if (!updated) return
+        application.value = new system.Application(updated)
       }
-      if (canSaveSource.value && sourceChanged.value) {
-        try {
-          await saveSource()
-        } catch (e) {
-          // What was typed stays in the editor to be fixed and saved again.
-          $toast.toastErrorHandler(t('system.applications.editor.custom.saveError'))(e)
-          return
-        }
-        application.value = new system.Application(
-          await applicationsStore.findByID(application.value.applicationID),
-        )
-      }
-      await loadSource()
-      capture()
-      $toast.toastSuccess(t('notification.application.update.success'))
+      await afterApplicationSaved()
     } else {
       let created = await applicationsStore.create(payload)
       // Only an update can set a custom application's url: it needs the ID.
@@ -462,6 +463,51 @@ async function handleSubmit({ valid }) {
     )(e)
   } finally {
     saving.value = false
+  }
+}
+
+// What follows a saved application: the custom source, the baseline, the toast.
+async function afterApplicationSaved() {
+  if (canSaveSource.value && sourceChanged.value) {
+    try {
+      await saveSource()
+    } catch (e) {
+      // What was typed stays in the editor to be fixed and saved again.
+      $toast.toastErrorHandler(t('system.applications.editor.custom.saveError'))(e)
+      return
+    }
+    application.value = new system.Application(
+      await applicationsStore.findByID(application.value.applicationID),
+    )
+  }
+  await loadSource()
+  capture()
+  $toast.toastSuccess(t('notification.application.update.success'))
+}
+
+// The payload handleSubmit built, kept for the conflict's overwrite.
+let pendingPayload = null
+
+// A save carries the stamp the application was loaded with; another person's
+// save in between opens the conflict dialog instead of failing.
+const conflict = useSaveConflict({
+  stamp: () => application.value?.updatedAt ?? application.value?.createdAt,
+  save: updatedAt => applicationsStore.update({ ...pendingPayload, updatedAt }),
+  reload: loadApplication,
+  inspect: async () => {
+    const a = await applicationsStore.findByID(application.value.applicationID)
+    return { updatedAt: a?.updatedAt }
+  },
+})
+
+async function handleOverwrite() {
+  try {
+    application.value = new system.Application(await conflict.overwrite())
+    await afterApplicationSaved()
+  } catch (e) {
+    $toast.toastErrorHandler(
+      t('notification.application.update.error', 'Failed to save application'),
+    )(e)
   }
 }
 

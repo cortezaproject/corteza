@@ -35,6 +35,14 @@ and security constraints — plus developer helpers for client_credentials.
 - `system.authClients.create` → `/system/auth-clients/new`; `.edit` →
   `/system/auth-clients/:authClientID`; back lands on `system.authClients`.
 
+## Save conflicts
+
+A save carries the resource's `updatedAt` (`createdAt` until the first update)
+through `useSaveConflict`; when someone saved in between, the server's
+`staleData` answer opens `CSaveConflictDialog` — Keep editing, Overwrite with
+mine, or Reload (the screen's own loader) — instead of a failure toast. Every
+other save error reaches the toast it always did.
+
 ## When changing this
 
 - On save `impersonateUser` is forced to NoID unless grant is

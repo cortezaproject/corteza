@@ -235,6 +235,16 @@
       </CEditorSections>
     </CViewContainer>
 
+    <CSaveConflictDialog
+      :visible="conflict.open.value"
+      :subject="$t('general.editor.conflict.subject.chart')"
+      :conflict="conflict.conflict.value"
+      :busy="conflict.busy.value"
+      @keep="conflict.keepEditing()"
+      @overwrite="handleOverwrite"
+      @reload="conflict.reload()"
+    />
+
     <CEditorActions
       :back-to="true"
       @back="goBack({ name: 'admin.charts', params: { slug: route.params.slug } })"
@@ -355,7 +365,13 @@ import { ref, computed, watch, inject, provide, toRaw, markRaw } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter, useRoute } from 'vue-router'
 import { compose, shared } from '@planetcrust/human-js'
-import { components, useHistoryBack, useDraftGuard, useRBACStore } from '@planetcrust/human-vue'
+import {
+  components,
+  useHistoryBack,
+  useDraftGuard,
+  useRBACStore,
+  useSaveConflict,
+} from '@planetcrust/human-vue'
 import { chartConstructor } from '../../../lib/charts'
 import { customChartIssues, newCustomConfig } from '../../../lib/custom-chart'
 import {
@@ -378,6 +394,7 @@ const {
   CInputDelete,
   CInputColorPicker,
   CViewContainer,
+  CSaveConflictDialog,
 } = components
 
 const { t } = useI18n()
@@ -809,11 +826,49 @@ async function handleSubmit({ valid }) {
       markSaved()
       router.push({ name: 'admin.charts.edit', params: { chartID: created.chartID } })
     } else {
-      const updated = await chartStore.update(c)
+      pendingPayload = c
+      const updated = await conflict.run()
+      if (!updated) return
       chart.value = chartConstructor(updated)
       capture()
       $toast.toastSuccess(t('notification.chart.updated'))
     }
+  } catch (e) {
+    console.error('Failed to save chart:', e)
+    $toast.toastErrorHandler(t('notification.chart.updateFailed'))(e)
+  } finally {
+    processing.value = false
+    processingSave.value = false
+  }
+}
+
+// The chart handleSubmit sent, kept for the conflict's overwrite.
+let pendingPayload = null
+
+// A save carries the stamp the chart was loaded with; another person's save in
+// between opens the conflict dialog instead of failing.
+const conflict = useSaveConflict({
+  stamp: () => chart.value?.updatedAt ?? chart.value?.createdAt,
+  save: updatedAt => chartStore.update({ ...pendingPayload, updatedAt }),
+  reload: fetchChart,
+  inspect: async () => {
+    const ch = await chartStore.findByID({
+      namespaceID: props.namespace.namespaceID,
+      chartID: chart.value.chartID,
+      force: true,
+    })
+    return { updatedAt: ch?.updatedAt }
+  },
+})
+
+async function handleOverwrite() {
+  processingSave.value = true
+  processing.value = true
+  try {
+    const updated = await conflict.overwrite()
+    chart.value = chartConstructor(updated)
+    capture()
+    $toast.toastSuccess(t('notification.chart.updated'))
   } catch (e) {
     console.error('Failed to save chart:', e)
     $toast.toastErrorHandler(t('notification.chart.updateFailed'))(e)

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import { createTestPinia } from '@planetcrust/human-test-utils'
-import { reactive } from 'vue'
+import { reactive, ref } from 'vue'
 
 // The builder renders a layout, so it has to fetch one. Reading the namespace's
 // cached set instead leaves it on its "no layout yet" empty state for every page
@@ -59,6 +59,19 @@ vi.mock('@planetcrust/human-vue', () => ({
     markSaved: vi.fn(),
   }),
   useRBACStore: () => ({ can: () => true, canGlobal: () => true }),
+  // A pass-through conflict: the save runs with no stamp and never opens.
+  useSaveConflict: ({ save }) => ({
+    run: () => save(undefined),
+    overwrite: () => save(undefined),
+    reload: vi.fn(),
+    keepEditing: vi.fn(),
+    open: ref(false),
+    conflict: ref(null),
+    busy: ref(false),
+  }),
+  components: {
+    CSaveConflictDialog: { name: 'CSaveConflictDialog', template: '<div />' },
+  },
 }))
 
 vi.mock('@planetcrust/human-js', () => ({

@@ -52,6 +52,14 @@ navigation between TAQs reloads in place. Saving a new TAQ
 `router.replace`s to its id URL. The admin automation/Taq editor deep-links
 here in a new tab; back returns to `/taq`.
 
+## Save conflicts
+
+A save carries the resource's `updatedAt` (`createdAt` until the first update)
+through `useSaveConflict`; when someone saved in between, the server's
+`staleData` answer opens `CSaveConflictDialog` — Keep editing, Overwrite with
+mine, or Reload (the screen's own loader) — instead of a failure toast. Every
+other save error reaches the toast it always did.
+
 ## When changing this
 
 - The catalog — the TAQ's project's — must be loaded before parsing a flow:

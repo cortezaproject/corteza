@@ -15,6 +15,16 @@
     @delete="deleteWorkflow"
     @undelete="undeleteWorkflow"
   />
+
+  <CSaveConflictDialog
+    :visible="conflict.open.value"
+    :subject="t('general.editor.conflict.subject.workflow')"
+    :conflict="conflict.conflict.value"
+    :busy="conflict.busy.value"
+    @keep="conflict.keepEditing()"
+    @overwrite="handleOverwrite"
+    @reload="conflict.reload()"
+  />
 </template>
 
 <script setup>
@@ -24,12 +34,20 @@ import { automation } from '@planetcrust/human-js'
 import { isEqual, pick, throttle } from 'lodash-es'
 
 let loadSeq = 0
-import { useRBACStore, useUnsavedGuard, useAgentScreen } from '@planetcrust/human-vue'
+import {
+  components,
+  useRBACStore,
+  useUnsavedGuard,
+  useAgentScreen,
+  useSaveConflict,
+} from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useToast } from 'primevue/usetoast'
 import { useWorkflowStore } from '@planetcrust/human-vue'
+
+const { CSaveConflictDialog } = components
 
 const route = useRoute()
 const router = useRouter()
@@ -225,17 +243,13 @@ const saveWorkflow = throttle(
 
       // For existing workflows, update after triggers are saved
       if (!isNew) {
-        wf = await $AutomationAPI.workflowUpdate(wf)
-        workflowStore.updateInList(wf)
+        pendingPayload = wf
+        const saved = await conflict.run()
+        if (!saved) return
+        wf = saved
       }
 
-      // Refresh triggers
-      await fetchTriggers(wf.workflowID)
-
-      changeDetected.value = false
-
-      workflow.value = new automation.Workflow(wf)
-      toast.add({ severity: 'success', summary: t('notification.update.success'), life: 3000 })
+      await applySaved(wf)
 
       if (isNew) {
         router.push({ name: 'workflow.edit', params: { workflowID: workflow.value.workflowID } })
@@ -247,13 +261,54 @@ const saveWorkflow = throttle(
         detail: e.message,
         life: 5000,
       })
+    } finally {
+      processingSave.value = false
     }
-
-    processingSave.value = false
   },
   500,
   { leading: true, trailing: false },
 )
+
+// Takes the server's answer to a save as the loaded workflow: list entry,
+// fresh triggers, clean change state.
+async function applySaved(wf) {
+  workflowStore.updateInList(wf)
+  await fetchTriggers(wf.workflowID)
+  changeDetected.value = false
+  workflow.value = new automation.Workflow(wf)
+  toast.add({ severity: 'success', summary: t('notification.update.success'), life: 3000 })
+}
+
+// The workflow saveWorkflow was sending, kept for the conflict's overwrite.
+let pendingPayload = null
+
+// A save carries the stamp the workflow was loaded with; another person's save
+// in between opens the conflict dialog instead of failing.
+const conflict = useSaveConflict({
+  stamp: () => workflow.value?.updatedAt ?? workflow.value?.createdAt,
+  save: updatedAt => $AutomationAPI.workflowUpdate({ ...pendingPayload, updatedAt }),
+  reload: load,
+  inspect: async () => {
+    const wf = await $AutomationAPI.workflowRead({ workflowID: workflow.value.workflowID })
+    return { updatedAt: wf?.updatedAt }
+  },
+})
+
+async function handleOverwrite() {
+  processingSave.value = true
+  try {
+    await applySaved(await conflict.overwrite())
+  } catch (e) {
+    toast.add({
+      severity: 'error',
+      summary: t('notification.failed-save'),
+      detail: e.message,
+      life: 5000,
+    })
+  } finally {
+    processingSave.value = false
+  }
+}
 
 function deleteWorkflow() {
   if (workflow.value.workflowID) {

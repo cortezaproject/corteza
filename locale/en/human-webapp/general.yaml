@@ -22,6 +22,27 @@ editor:
   sections: Sections of this editor
   readOnly: You do not have permission to edit this resource, so no changes made here can be saved. Contact your administrator if you need to make changes.
   unsavedChanges: Unsaved changes will be lost. Do you wish to leave the page?
+  conflict:
+    title: This {subject} was changed while you were editing
+    body: Someone else saved this {subject} after you opened it. Your save was not applied.
+    bodyAt: Someone else saved this {subject} at {time}, after you opened it. Your save was not applied.
+    bodyBy: "{who} saved this {subject} at {time}, after you opened it. Your save was not applied."
+    hint: Reload shows their version and discards your unsaved edits. Overwrite replaces their version with yours.
+    keep: Keep editing
+    overwrite: Overwrite with mine
+    reload: Reload
+    subject:
+      module: module
+      namespace: namespace
+      page: page
+      chart: chart
+      user: user
+      role: role
+      application: application
+      authClient: auth client
+      workflow: workflow
+      taq: TAQ
+      agent: agent
 enable: Enable
 enabled: Enabled
 error: Error

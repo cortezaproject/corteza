@@ -172,6 +172,16 @@
       </Card>
     </CViewContainer>
 
+    <CSaveConflictDialog
+      :visible="conflict.open.value"
+      :subject="$t('general.editor.conflict.subject.namespace')"
+      :conflict="conflict.conflict.value"
+      :busy="conflict.busy.value"
+      @keep="conflict.keepEditing()"
+      @overwrite="handleOverwrite"
+      @reload="conflict.reload()"
+    />
+
     <CEditorActions :back-to="true" @back="goBack({ name: 'namespace.list' })">
       <CInputDelete
         v-if="isEdit && namespace.canDeleteNamespace"
@@ -209,10 +219,11 @@ import {
   useFileUpload,
   useHistoryBack,
   useDraftGuard,
+  useSaveConflict,
 } from '@planetcrust/human-vue'
 import { computed, inject, nextTick, onMounted, ref, watch } from 'vue'
 
-const { CInputDelete, CFileDropZone, CInputLabel, CViewContainer } = components
+const { CInputDelete, CFileDropZone, CInputLabel, CViewContainer, CSaveConflictDialog } = components
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import NamespaceTranslator from '@/sections/compose/components/Namespaces/NamespaceTranslator.vue'
@@ -357,7 +368,10 @@ async function handleSubmit({ valid }) {
 
     if (isEdit.value) {
       payload.namespaceID = namespace.value.namespaceID
-      namespace.value = await namespaceStore.update(payload)
+      pendingPayload = payload
+      const updated = await conflict.run()
+      if (!updated) return
+      namespace.value = updated
       capture()
       $toast.toastSuccess(t('notification.namespace.saved'))
     } else {
@@ -373,6 +387,38 @@ async function handleSubmit({ valid }) {
         params: { slug: created.slug || created.namespaceID },
       })
     }
+  } catch (e) {
+    console.error('Failed to save namespace:', e)
+    $toast.toastErrorHandler(t('notification.namespace.saveFailed'))(e)
+  } finally {
+    saving.value = false
+  }
+}
+
+// The payload handleSubmit built, kept for the conflict's overwrite.
+let pendingPayload = null
+
+// A save carries the stamp the namespace was loaded with; another person's
+// save in between opens the conflict dialog instead of failing.
+const conflict = useSaveConflict({
+  stamp: () => namespace.value?.updatedAt ?? namespace.value?.createdAt,
+  save: updatedAt => namespaceStore.update({ ...pendingPayload, updatedAt }),
+  reload: loadNamespace,
+  inspect: async () => {
+    const ns = await namespaceStore.findByID({
+      namespaceID: namespace.value.namespaceID,
+      force: true,
+    })
+    return { updatedAt: ns?.updatedAt }
+  },
+})
+
+async function handleOverwrite() {
+  saving.value = true
+  try {
+    namespace.value = await conflict.overwrite()
+    capture()
+    $toast.toastSuccess(t('notification.namespace.saved'))
   } catch (e) {
     console.error('Failed to save namespace:', e)
     $toast.toastErrorHandler(t('notification.namespace.saveFailed'))(e)

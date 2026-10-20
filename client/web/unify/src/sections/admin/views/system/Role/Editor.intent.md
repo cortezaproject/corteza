@@ -41,6 +41,14 @@ membership-based behavior, members, and lifecycle.
 - `system.roles.create` → `/system/roles/new`; `system.roles.edit` →
   `/system/roles/:roleID`. Create redirects to `.edit`; back → `system.roles`.
 
+## Save conflicts
+
+A save carries the resource's `updatedAt` (`createdAt` until the first update)
+through `useSaveConflict`; when someone saved in between, the server's
+`staleData` answer opens `CSaveConflictDialog` — Keep editing, Overwrite with
+mine, or Reload (the screen's own loader) — instead of a failure toast. Every
+other save error reaches the toast it always did.
+
 ## When changing this
 
 - Contextual vs membership is exclusive — toggling clears the other side's

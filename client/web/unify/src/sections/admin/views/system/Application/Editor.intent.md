@@ -63,6 +63,14 @@ how it presents in the unified shell (display name, URL, listed flag, logo).
   `/system/applications/:applicationID`; back lands on
   `system.applications`.
 
+## Save conflicts
+
+A save carries the resource's `updatedAt` (`createdAt` until the first update)
+through `useSaveConflict`; when someone saved in between, the server's
+`staleData` answer opens `CSaveConflictDialog` — Keep editing, Overwrite with
+mine, or Reload (the screen's own loader) — instead of a failure toast. Every
+other save error reaches the toast it always did.
+
 ## When changing this
 
 - All CRUD goes through `useApplicationsStore` (class `system.Application`)

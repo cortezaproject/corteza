@@ -37,6 +37,14 @@ record-toolbar configuration. Blocks are the builder's job.
 
 `admin.pages.create` at `admin/pages/create`, `admin.pages.edit` at `admin/pages/:pageID/edit`. Topbar (edit): module edit (record pages), builder, view page, translator. Load failure bounces to `admin.pages`.
 
+## Save conflicts
+
+A save carries the resource's `updatedAt` (`createdAt` until the first update)
+through `useSaveConflict`; when someone saved in between, the server's
+`staleData` answer opens `CSaveConflictDialog` — Keep editing, Overwrite with
+mine, or Reload (the screen's own loader) — instead of a failure toast. Every
+other save error reaches the toast it always did.
+
 ## When changing this
 
 - Seeded layouts must use the `compose.PageLayout` type (default toolbar buttons enabled) and — when cloning — carry the page's blocks; an empty layout hides every block in the public view.

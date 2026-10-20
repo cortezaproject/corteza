@@ -303,6 +303,16 @@
       </CEditorSections>
     </CViewContainer>
 
+    <CSaveConflictDialog
+      :visible="conflict.open.value"
+      :subject="$t('general.editor.conflict.subject.page')"
+      :conflict="conflict.conflict.value"
+      :busy="conflict.busy.value"
+      @keep="conflict.keepEditing()"
+      @overwrite="handleOverwrite"
+      @reload="conflict.reload()"
+    />
+
     <CEditorActions :back-to="{ name: 'admin.pages' }">
       <!-- Delete with strategy for pages with children -->
       <template v-if="isEdit && page.canDeletePage">
@@ -802,7 +812,7 @@
 import { usePageStore } from '@planetcrust/human-vue'
 import { usePageLayoutStore } from '@planetcrust/human-vue'
 import { compose, NoID } from '@planetcrust/human-js'
-import { components, useFileUpload, useUnsavedGuard } from '@planetcrust/human-vue'
+import { components, useFileUpload, useUnsavedGuard, useSaveConflict } from '@planetcrust/human-vue'
 import { cloneDeep, isEqual } from 'lodash-es'
 import { computed, inject, nextTick, onMounted, ref, watch } from 'vue'
 
@@ -814,6 +824,7 @@ const {
   CInputToggleCard,
   CFileDropZone,
   CViewContainer,
+  CSaveConflictDialog,
 } = components
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -1332,16 +1343,10 @@ async function handleSubmit({ valid }) {
         payload.config.navItem.icon = savedIcon
       }
 
-      const updated = await pageStore.update(payload)
-      page.value = new compose.Page({ ...updated })
-
-      // Save layouts
-      await saveLayouts()
-
-      initialPage.value = cloneDeep(page.value)
-      initialLayouts.value = cloneDeep(layouts.value)
-
-      $toast.toastSuccess(t('notification.page.saved'))
+      pendingPayload = payload
+      const updated = await conflict.run()
+      if (!updated) return
+      await finishPageSave(updated)
     } else {
       // The primary layout comes with the page: compose's page service creates
       // it, seeded from the page's blocks, so every client gets one.
@@ -1356,7 +1361,48 @@ async function handleSubmit({ valid }) {
     }
   } catch (e) {
     console.error('Failed to save page:', e)
-    $toast.toastDanger(t('notification.page.saveFailed'))
+    $toast.toastErrorHandler(t('notification.page.saveFailed'))(e)
+  } finally {
+    saving.value = false
+  }
+}
+
+// What follows a saved page: its layouts, then the draft guard's baseline.
+async function finishPageSave(updated) {
+  page.value = new compose.Page({ ...updated })
+  await saveLayouts()
+  initialPage.value = cloneDeep(page.value)
+  initialLayouts.value = cloneDeep(layouts.value)
+  $toast.toastSuccess(t('notification.page.saved'))
+}
+
+// The payload handleSubmit built, kept for the conflict's overwrite.
+let pendingPayload = null
+
+// A save carries the stamp the page was loaded with; another person's save in
+// between opens the conflict dialog instead of failing.
+const conflict = useSaveConflict({
+  stamp: () => page.value?.updatedAt ?? page.value?.createdAt,
+  save: updatedAt => pageStore.update({ ...pendingPayload, updatedAt }),
+  reload: loadPage,
+  inspect: async () => {
+    const p = await pageStore.findByID({
+      namespaceID: props.namespace?.namespaceID,
+      pageID: page.value.pageID,
+      force: true,
+    })
+    return { updatedAt: p?.updatedAt }
+  },
+})
+
+async function handleOverwrite() {
+  saving.value = true
+  try {
+    const updated = await conflict.overwrite()
+    await finishPageSave(updated)
+  } catch (e) {
+    console.error('Failed to save page:', e)
+    $toast.toastErrorHandler(t('notification.page.saveFailed'))(e)
   } finally {
     saving.value = false
   }

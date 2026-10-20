@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
-import { reactive, h } from 'vue'
+import { reactive, h, ref } from 'vue'
 
 // A chart's palette comes from one of two places: the tables compiled into
 // lib/js, or the schemes the instance defines, shared or tied to a project, which
@@ -69,7 +69,18 @@ vi.mock('@planetcrust/human-vue', () => ({
   useHistoryBack: () => vi.fn(),
   useDraftGuard: () => ({ capture: vi.fn(), markSaved: vi.fn() }),
   useRBACStore: () => ({ can: (...a) => can(...a) }),
+  // A pass-through conflict: the save runs with no stamp and never opens.
+  useSaveConflict: ({ save }) => ({
+    run: () => save(undefined),
+    overwrite: () => save(undefined),
+    reload: vi.fn(),
+    keepEditing: vi.fn(),
+    open: ref(false),
+    conflict: ref(null),
+    busy: ref(false),
+  }),
   components: {
+    CSaveConflictDialog: { name: 'CSaveConflictDialog', template: '<div />' },
     CViewContainer: { name: 'CViewContainer', template: '<div><slot /></div>' },
     CEditorSections: { name: 'CEditorSections', template: '<div><slot /></div>' },
     CEditorSection: { name: 'CEditorSection', template: '<div><slot /></div>' },

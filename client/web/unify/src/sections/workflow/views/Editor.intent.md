@@ -39,6 +39,14 @@ CRUD; the canvas/editing UX is delegated to `WorkflowEditor.vue` (see
   reused across param changes: a watcher reloads on `workflowID` change with a
   load-sequence guard against stale responses.
 
+## Save conflicts
+
+A save carries the resource's `updatedAt` (`createdAt` until the first update)
+through `useSaveConflict`; when someone saved in between, the server's
+`staleData` answer opens `CSaveConflictDialog` — Keep editing, Overwrite with
+mine, or Reload (the screen's own loader) — instead of a failure toast. Every
+other save error reaches the toast it always did.
+
 ## When changing this
 
 - Workflow and triggers props must update atomically — a stale triggers array

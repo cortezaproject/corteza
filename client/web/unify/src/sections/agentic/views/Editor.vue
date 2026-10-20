@@ -785,6 +785,16 @@
       />
     </CEditorActions>
   </Form>
+
+  <CSaveConflictDialog
+    :visible="conflict.open.value"
+    :subject="$t('general.editor.conflict.subject.agent')"
+    :conflict="conflict.conflict.value"
+    :busy="conflict.busy.value"
+    @keep="conflict.keepEditing()"
+    @overwrite="handleOverwrite"
+    @reload="conflict.reload()"
+  />
 </template>
 
 <script setup>
@@ -793,7 +803,12 @@ import { useI18n } from 'vue-i18n'
 
 import { useAgentStore, useAgentScreen, useRBACStore } from '@planetcrust/human-vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useModuleStore, useHistoryBack, useDraftGuard } from '@planetcrust/human-vue'
+import {
+  useModuleStore,
+  useHistoryBack,
+  useDraftGuard,
+  useSaveConflict,
+} from '@planetcrust/human-vue'
 import { system } from '@planetcrust/human-js'
 
 // Components (not globally registered)
@@ -834,6 +849,7 @@ const {
   CEditorToolbar,
   CPill,
   CViewContainer,
+  CSaveConflictDialog,
 } = components
 
 const route = useRoute()
@@ -1190,14 +1206,43 @@ async function handleSubmit({ valid }) {
       markSaved()
       router.push({ name: 'agentic.edit', params: { agentID: created.agentID } })
     } else {
-      const updated = await $SystemAPI.agentUpdate({
-        agentID: route.params.agentID,
-        ...payload,
-      })
+      pendingPayload = { agentID: route.params.agentID, ...payload }
+      const updated = await conflict.run()
+      if (!updated) return
       agentStore.updateInList(updated)
       applyAgentData(updated)
       $toast.toastSuccess(t('notification.agent.saved'))
     }
+  } catch (err) {
+    console.error(err)
+    $toast.toastErrorHandler(t('notification.agent.saveFailed'))(err)
+  } finally {
+    saving.value = false
+  }
+}
+
+// The payload handleSubmit built, kept for the conflict's overwrite.
+let pendingPayload = null
+
+// A save carries the stamp the agent was loaded with; another person's save in
+// between opens the conflict dialog instead of failing.
+const conflict = useSaveConflict({
+  stamp: () => agent.value?.updatedAt ?? agent.value?.createdAt,
+  save: updatedAt => $SystemAPI.agentUpdate({ ...pendingPayload, updatedAt }),
+  reload: loadAgent,
+  inspect: async () => {
+    const a = await $SystemAPI.agentRead({ agentID: route.params.agentID })
+    return { updatedAt: a?.updatedAt }
+  },
+})
+
+async function handleOverwrite() {
+  saving.value = true
+  try {
+    const updated = await conflict.overwrite()
+    agentStore.updateInList(updated)
+    applyAgentData(updated)
+    $toast.toastSuccess(t('notification.agent.saved'))
   } catch (err) {
     console.error(err)
     $toast.toastErrorHandler(t('notification.agent.saveFailed'))(err)

@@ -16,7 +16,10 @@ const store = {
   updateInList: () => {},
   ensureCatalog: vi.fn(async () => {}),
 }
-vi.mock('@planetcrust/human-vue', () => ({
+// The real library stays, so the composables the editor leans on (such as
+// useSaveConflict) behave; only the two the test steers are replaced.
+vi.mock(import('@planetcrust/human-vue'), async importOriginal => ({
+  ...(await importOriginal()),
   withMinDuration: (p: Promise<unknown>) => p,
   useAutomationStore: () => store,
 }))

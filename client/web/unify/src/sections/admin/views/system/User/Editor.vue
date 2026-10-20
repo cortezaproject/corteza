@@ -201,6 +201,16 @@
       </CEditorSections>
     </CViewContainer>
 
+    <CSaveConflictDialog
+      :visible="conflict.open.value"
+      :subject="$t('general.editor.conflict.subject.user')"
+      :conflict="conflict.conflict.value"
+      :busy="conflict.busy.value"
+      @keep="conflict.keepEditing()"
+      @overwrite="handleOverwrite"
+      @reload="conflict.reload()"
+    />
+
     <CEditorActions :back-to="{ name: 'system.users' }">
       <CInputDelete
         v-if="isEdit && user.canDeleteUser && !user.deletedAt"
@@ -249,6 +259,7 @@ import {
   useUserStore,
   useAgentScreen,
   useRBACStore,
+  useSaveConflict,
 } from '@planetcrust/human-vue'
 import { useConfirm } from 'primevue/useconfirm'
 
@@ -259,6 +270,7 @@ const {
   CInputDelete,
   CInputUserGroup,
   CManualScriptButtons,
+  CSaveConflictDialog,
   CViewContainer,
 } = components
 
@@ -468,28 +480,10 @@ async function handleSubmit({ valid }) {
 
     if (isEdit.value) {
       payload.userID = user.value.userID
-      const raw = await $SystemAPI.userUpdate(payload)
-      user.value = new system.User(raw)
-      userStore.storeUsers([user.value])
-
-      // Handle Role updates
-      const rolesToAdd = [...membershipIDs.value].filter(id => !initialMembershipIDs.value.has(id))
-      const rolesToRemove = [...initialMembershipIDs.value].filter(
-        id => !membershipIDs.value.has(id),
-      )
-
-      for (const roleID of rolesToAdd) {
-        await $SystemAPI.roleMemberAdd({ roleID, userID: payload.userID })
-      }
-      for (const roleID of rolesToRemove) {
-        await $SystemAPI.roleMemberRemove({ roleID, userID: payload.userID })
-      }
-      initialMembershipIDs.value = new Set(membershipIDs.value)
-
-      // After the role sync, so the baseline covers the saved memberships too.
-      capture()
-
-      $toast.toastSuccess(t('notification.user.update.success'))
+      pendingPayload = payload
+      const raw = await conflict.run()
+      if (!raw) return
+      await applySavedUser(raw)
     } else {
       const created = await $SystemAPI.userCreate(payload)
       // Set the user instance to the newly created user to immediately populate the userID
@@ -511,6 +505,53 @@ async function handleSubmit({ valid }) {
     )(e)
   } finally {
     saving.value = false
+  }
+}
+
+// What follows a saved user: the stored version, the role sync, the baseline.
+async function applySavedUser(raw) {
+  user.value = new system.User(raw)
+  userStore.storeUsers([user.value])
+
+  const userID = user.value.userID
+  const rolesToAdd = [...membershipIDs.value].filter(id => !initialMembershipIDs.value.has(id))
+  const rolesToRemove = [...initialMembershipIDs.value].filter(id => !membershipIDs.value.has(id))
+
+  for (const roleID of rolesToAdd) {
+    await $SystemAPI.roleMemberAdd({ roleID, userID })
+  }
+  for (const roleID of rolesToRemove) {
+    await $SystemAPI.roleMemberRemove({ roleID, userID })
+  }
+  initialMembershipIDs.value = new Set(membershipIDs.value)
+
+  // After the role sync, so the baseline covers the saved memberships too.
+  capture()
+
+  $toast.toastSuccess(t('notification.user.update.success'))
+}
+
+// The payload handleSubmit built, kept for the conflict's overwrite.
+let pendingPayload = null
+
+// A save carries the stamp the user was loaded with; another person's save
+// in between opens the conflict dialog instead of failing.
+const conflict = useSaveConflict({
+  stamp: () => user.value?.updatedAt ?? user.value?.createdAt,
+  save: updatedAt => $SystemAPI.userUpdate({ ...pendingPayload, updatedAt }),
+  reload: loadUser,
+  inspect: async () => {
+    const u = await $SystemAPI.userRead({ userID: user.value.userID })
+    return { updatedAt: u?.updatedAt }
+  },
+})
+
+async function handleOverwrite() {
+  try {
+    await applySavedUser(await conflict.overwrite())
+  } catch (e) {
+    console.error('Failed to save user:', e)
+    $toast.toastErrorHandler(t('notification.user.update.error'))(e)
   }
 }
 

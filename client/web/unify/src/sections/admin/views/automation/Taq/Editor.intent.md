@@ -30,6 +30,14 @@ separate TAQ builder, which this view deep-links to.
 
 `automation.taq.create` at `/automation/taq/new`; `automation.taq.edit` at `/automation/taq/:automationID`. Back navigates to `automation.taq`; watches the `automationID` param and reloads (builder round-trips).
 
+## Save conflicts
+
+A save carries the resource's `updatedAt` (`createdAt` until the first update)
+through `useSaveConflict`; when someone saved in between, the server's
+`staleData` answer opens `CSaveConflictDialog` — Keep editing, Overwrite with
+mine, or Reload (the screen's own loader) — instead of a failure toast. Every
+other save error reaches the toast it always did.
+
 ## When changing this
 
 - Create must send empty `triggers`/`steps`/`paths`; update must never overwrite them — the builder owns those.

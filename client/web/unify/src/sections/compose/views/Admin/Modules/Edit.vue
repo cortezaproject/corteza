@@ -361,6 +361,16 @@
       </Card>
     </CViewContainer>
 
+    <CSaveConflictDialog
+      :visible="conflict.open.value"
+      :subject="$t('general.editor.conflict.subject.module')"
+      :conflict="conflict.conflict.value"
+      :busy="conflict.busy.value"
+      @keep="conflict.keepEditing()"
+      @overwrite="handleOverwrite"
+      @reload="conflict.reload()"
+    />
+
     <CEditorActions
       :back-to="true"
       @back="goBack({ name: 'admin.modules', params: { slug: route.params.slug } })"
@@ -422,6 +432,7 @@ import {
   useHistoryBack,
   usePermissions,
   useDraftGuard,
+  useSaveConflict,
 } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, provide, ref, watch, nextTick } from 'vue'
 import CFieldConfigurator from '@/sections/compose/components/ModuleFields/Configurator/index.vue'
@@ -442,7 +453,7 @@ import {
   moduleFieldKeyLabel,
 } from '@/sections/compose/lib/resource-translations'
 
-const { CInputDelete, CRouterLinkButton, CViewContainer } = components
+const { CInputDelete, CRouterLinkButton, CViewContainer, CSaveConflictDialog } = components
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 
@@ -884,7 +895,9 @@ async function handleSubmit({ valid }) {
 
     if (isEdit.value) {
       payload.moduleID = module.value.moduleID
-      const updated = await moduleStore.update(payload)
+      pendingPayload = payload
+      const updated = await conflict.run()
+      if (!updated) return
       module.value = new compose.Module({ ...updated })
       capture()
       $toast.toastSuccess(t('notification.module.saved'))
@@ -902,6 +915,37 @@ async function handleSubmit({ valid }) {
     $toast.toastErrorHandler(t('notification.module.saveFailed'))(e)
   } finally {
     saving.value = false
+  }
+}
+
+// The payload handleSubmit built, kept for the conflict's overwrite.
+let pendingPayload = null
+
+// A save carries the stamp the module was loaded with; another person's save
+// in between opens the conflict dialog instead of failing.
+const conflict = useSaveConflict({
+  stamp: () => module.value?.updatedAt ?? module.value?.createdAt,
+  save: updatedAt => moduleStore.update({ ...pendingPayload, updatedAt }),
+  reload: loadModule,
+  inspect: async () => {
+    const m = await moduleStore.findByID({
+      namespaceID: props.namespace?.namespaceID,
+      moduleID: module.value.moduleID,
+      force: true,
+    })
+    return { updatedAt: m?.updatedAt }
+  },
+})
+
+async function handleOverwrite() {
+  try {
+    const updated = await conflict.overwrite()
+    module.value = new compose.Module({ ...updated })
+    capture()
+    $toast.toastSuccess(t('notification.module.saved'))
+  } catch (e) {
+    console.error('Failed to save module:', e)
+    $toast.toastErrorHandler(t('notification.module.saveFailed'))(e)
   }
 }
 

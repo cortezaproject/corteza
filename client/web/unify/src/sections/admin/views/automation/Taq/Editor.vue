@@ -107,6 +107,16 @@
       </CEditorSections>
     </CViewContainer>
 
+    <CSaveConflictDialog
+      :visible="conflict.open.value"
+      :subject="$t('general.editor.conflict.subject.taq')"
+      :conflict="conflict.conflict.value"
+      :busy="conflict.busy.value"
+      @keep="conflict.keepEditing()"
+      @overwrite="handleOverwrite"
+      @reload="conflict.reload()"
+    />
+
     <CEditorActions :back-to="{ name: 'automation.taq' }">
       <Button
         v-if="isEdit"
@@ -148,10 +158,23 @@ import { computed, inject, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { automation } from '@planetcrust/human-js'
-import { components, filters, useDraftGuard, useRBACStore } from '@planetcrust/human-vue'
+import {
+  components,
+  filters,
+  useDraftGuard,
+  useRBACStore,
+  useSaveConflict,
+} from '@planetcrust/human-vue'
 import { useAutomationStore } from '@planetcrust/human-vue'
 
-const { CEditorSection, CEditorSections, CEditorToolbar, CInputDelete, CViewContainer } = components
+const {
+  CEditorSection,
+  CEditorSections,
+  CEditorToolbar,
+  CInputDelete,
+  CSaveConflictDialog,
+  CViewContainer,
+} = components
 const { locFullDateTime } = filters
 
 const route = useRoute()
@@ -254,11 +277,10 @@ async function handleSubmit({ valid }) {
 
     if (isEdit.value) {
       payload.automationID = taq.value.automationID
-      const raw = await $AutomationAPI.ngAutomationUpdate(payload)
-      taq.value = new automation.TAQ(raw)
-      capture()
-      automationStore.updateInList(taq.value)
-      $toast.toastSuccess(t('notification.taq.update.success'))
+      pendingPayload = payload
+      const raw = await conflict.run()
+      if (!raw) return
+      applySavedTaq(raw)
     } else {
       payload.triggers = []
       payload.steps = []
@@ -277,6 +299,37 @@ async function handleSubmit({ valid }) {
     )(e)
   } finally {
     saving.value = false
+  }
+}
+
+// What follows a saved TAQ: the stored version, the baseline, the list, the toast.
+function applySavedTaq(raw) {
+  taq.value = new automation.TAQ(raw)
+  capture()
+  automationStore.updateInList(taq.value)
+  $toast.toastSuccess(t('notification.taq.update.success'))
+}
+
+// The payload handleSubmit built, kept for the conflict's overwrite.
+let pendingPayload = null
+
+// A save carries the stamp the TAQ was loaded with; another person's save in
+// between opens the conflict dialog instead of failing.
+const conflict = useSaveConflict({
+  stamp: () => taq.value?.updatedAt ?? taq.value?.createdAt,
+  save: updatedAt => $AutomationAPI.ngAutomationUpdate({ ...pendingPayload, updatedAt }),
+  reload: loadTaq,
+  inspect: async () => {
+    const a = await $AutomationAPI.ngAutomationRead({ automationID: taq.value.automationID })
+    return { updatedAt: a?.updatedAt }
+  },
+})
+
+async function handleOverwrite() {
+  try {
+    applySavedTaq(await conflict.overwrite())
+  } catch (e) {
+    $toast.toastErrorHandler(t('notification.taq.update.error'))(e)
   }
 }
 

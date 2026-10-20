@@ -33,6 +33,14 @@ hide sidebar).
 
 `namespace.create` at `/namespaces/create` and `namespace.edit` at `/namespaces/edit/:slug` (both carry the namespace nav sidebar, `meta.sidebar: 'namespaces'`). Loads by slug-or-ID via `namespaceStore.getByUrlPart`; unknown slug bounces to `namespace.list`.
 
+## Save conflicts
+
+A save carries the resource's `updatedAt` (`createdAt` until the first update)
+through `useSaveConflict`; when someone saved in between, the server's
+`staleData` answer opens `CSaveConflictDialog` — Keep editing, Overwrite with
+mine, or Reload (the screen's own loader) — instead of a failure toast. Every
+other save error reaches the toast it always did.
+
 ## When changing this
 
 - After create, navigate to the leaf route `pages` (not the parent `namespace.view`) so the empty-path child renders the onboarding screen.

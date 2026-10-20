@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
+import { ref } from 'vue'
 
 // Saving a workflow used to re-send every trigger, so a user allowed to update
 // the workflow but not to manage its triggers could not save step changes.
@@ -10,6 +11,19 @@ vi.mock('@planetcrust/human-vue', () => ({
   useUnsavedGuard: () => {},
   useAgentScreen: () => {},
   useWorkflowStore: () => ({ updateInList: vi.fn(), removeFromList: vi.fn() }),
+  // A pass-through conflict: the save runs with no stamp and never opens.
+  useSaveConflict: ({ save }) => ({
+    run: () => save(undefined),
+    overwrite: () => save(undefined),
+    reload: vi.fn(),
+    keepEditing: vi.fn(),
+    open: ref(false),
+    conflict: ref(null),
+    busy: ref(false),
+  }),
+  components: {
+    CSaveConflictDialog: { name: 'CSaveConflictDialog', template: '<div />' },
+  },
 }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: k => k }) }))
 vi.mock('vue-router', () => ({

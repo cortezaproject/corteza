@@ -79,6 +79,16 @@
       </CEditorSections>
     </CViewContainer>
 
+    <CSaveConflictDialog
+      :visible="conflict.open.value"
+      :subject="$t('general.editor.conflict.subject.workflow')"
+      :conflict="conflict.conflict.value"
+      :busy="conflict.busy.value"
+      @keep="conflict.keepEditing()"
+      @overwrite="handleOverwrite"
+      @reload="conflict.reload()"
+    />
+
     <CEditorActions :back-to="{ name: 'automation.workflows' }">
       <CInputDelete
         v-if="isEdit && workflow.canDeleteWorkflow && !workflow.deletedAt"
@@ -114,10 +124,17 @@ import WorkflowTriggers from '@/sections/admin/components/Workflow/WorkflowTrigg
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { automation } from '@planetcrust/human-js'
-import { components, useDraftGuard, useRBACStore } from '@planetcrust/human-vue'
+import { components, useDraftGuard, useRBACStore, useSaveConflict } from '@planetcrust/human-vue'
 import { useWorkflowStore } from '@planetcrust/human-vue'
 
-const { CEditorSection, CEditorSections, CEditorToolbar, CInputDelete, CViewContainer } = components
+const {
+  CEditorSection,
+  CEditorSections,
+  CEditorToolbar,
+  CInputDelete,
+  CSaveConflictDialog,
+  CViewContainer,
+} = components
 
 const route = useRoute()
 const rbac = useRBACStore()
@@ -214,11 +231,10 @@ async function handleSubmit({ valid }) {
 
     if (isEdit.value) {
       payload.workflowID = workflow.value.workflowID
-      const raw = await $AutomationAPI.workflowUpdate(payload)
-      workflow.value = new automation.Workflow(raw)
-      capture()
-      workflowStore.updateInList(workflow.value)
-      $toast.toastSuccess(t('notification.workflow.update.success'))
+      pendingPayload = payload
+      const raw = await conflict.run()
+      if (!raw) return
+      applySavedWorkflow(raw)
     } else {
       const created = await $AutomationAPI.workflowCreate(payload)
       workflowStore.updateInList(created)
@@ -234,6 +250,37 @@ async function handleSubmit({ valid }) {
     )(e)
   } finally {
     saving.value = false
+  }
+}
+
+// What follows a saved workflow: the stored version, the baseline, the list, the toast.
+function applySavedWorkflow(raw) {
+  workflow.value = new automation.Workflow(raw)
+  capture()
+  workflowStore.updateInList(workflow.value)
+  $toast.toastSuccess(t('notification.workflow.update.success'))
+}
+
+// The payload handleSubmit built, kept for the conflict's overwrite.
+let pendingPayload = null
+
+// A save carries the stamp the workflow was loaded with; another person's save
+// in between opens the conflict dialog instead of failing.
+const conflict = useSaveConflict({
+  stamp: () => workflow.value?.updatedAt ?? workflow.value?.createdAt,
+  save: updatedAt => $AutomationAPI.workflowUpdate({ ...pendingPayload, updatedAt }),
+  reload: loadWorkflow,
+  inspect: async () => {
+    const w = await $AutomationAPI.workflowRead({ workflowID: workflow.value.workflowID })
+    return { updatedAt: w?.updatedAt }
+  },
+})
+
+async function handleOverwrite() {
+  try {
+    applySavedWorkflow(await conflict.overwrite())
+  } catch (e) {
+    $toast.toastErrorHandler(t('notification.workflow.update.error'))(e)
   }
 }
 

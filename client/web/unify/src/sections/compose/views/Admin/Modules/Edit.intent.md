@@ -33,7 +33,7 @@ module's whole lifecycle.
 - Validation: module name required (free text — no pattern), handle matches the handle pattern, field names valid identifiers and unique, field labels required — errors surface on the Fields tab and block save.
 - Related-page actions (`canManageNamespace`): open-or-create the module's record page and record-list page (created pages get a seeded `primary` layout; record page parents under the list page), edit in builder.
 - Discovery/federation settings modals gated by `$Settings` feature flags; export JSON; permissions menu covering module, all fields, and all records wildcards.
-- Save/clone/delete with unsaved-changes guard; create redirects into edit mode.
+- Save/clone/delete with unsaved-changes guard; create redirects into edit mode. A save carries the module's `updatedAt` (`createdAt` until the first update) through `useSaveConflict`; when someone saved in between, `CSaveConflictDialog` offers Keep editing, Overwrite with mine or Reload instead of a failure toast.
 
 ## Routes
 
