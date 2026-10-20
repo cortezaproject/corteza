@@ -121,6 +121,16 @@
       "doc": "client/web/unify/e2e/e2e.intent.md",
       "t": "2026-10-19"
     },
+    "client/web/unify/e2e/sections/collab/sweep-builders.spec.ts": {
+      "h": "97e209f26b65",
+      "doc": "client/web/unify/e2e/e2e.intent.md",
+      "t": "2026-10-20"
+    },
+    "client/web/unify/e2e/sections/collab/sweep-compose-admin.spec.ts": {
+      "h": "ed5511a7c1bc",
+      "doc": "client/web/unify/e2e/e2e.intent.md",
+      "t": "2026-10-20"
+    },
     "client/web/unify/e2e/sections/compose/chart-color-scheme.spec.ts": {
       "h": "e70cd92a5b55",
       "doc": "client/web/unify/e2e/e2e.intent.md",
