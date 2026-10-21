@@ -66,9 +66,9 @@ describe('SectionNav', () => {
     expect(list(mountNav()).classes()).toContain('lg:block')
   })
 
-  // Build's steps sit under headings, each counting its steps, and number
-  // straight through them; the rail between steps breaks at a heading.
-  it('heads Build steps by group, numbered straight through', () => {
+  // Build's steps sit under headings, in order, with no step numbers and no
+  // counts; the rail between steps breaks at a heading.
+  it('heads Build steps by group, unnumbered', () => {
     const wrapper = mountNav()
     const heads = wrapper.findAll('[data-test-id^="nav-group-"]')
     expect(heads.map(h => h.attributes('data-test-id'))).toEqual([
@@ -76,8 +76,11 @@ describe('SectionNav', () => {
       'nav-group-interface',
       'nav-group-guides',
     ])
-    expect(heads.map(h => h.find('span').text())).toEqual(['7', '6', '1'])
-    expect(heads[0].text()).toContain('project.console.groups.backend')
+    expect(heads.map(h => h.text())).toEqual([
+      'project.console.groups.backend',
+      'project.console.groups.interface',
+      'project.console.groups.guides',
+    ])
 
     const rows = wrapper.findAll('[data-test-id^="section-"][data-state]')
     expect(rows.map(r => r.attributes('data-test-id').replace('section-', ''))).toEqual([
@@ -96,7 +99,7 @@ describe('SectionNav', () => {
       'other',
       'guide',
     ])
-    expect(rows[13].text()).toContain('14')
+    rows.forEach(r => expect(r.text()).not.toMatch(/\d/))
 
     const list = wrapper.get('[data-test-id="nav-fold-list"]').element
     const rails = [...list.querySelectorAll('div.border-l-2')]

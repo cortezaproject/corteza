@@ -40,19 +40,16 @@
       ]"
       data-test-id="nav-fold-list"
     >
-      <!-- Numbered steps, in order -->
+      <!-- Steps, in order -->
       <template v-if="stage.nav !== 'groups'">
         <template v-for="(section, i) in stage.sections" :key="section.key">
           <div
             v-if="headingAt(i)"
-            class="px-3 pb-2 flex items-center gap-2 text-xs font-bold tracking-widest uppercase text-muted-color"
+            class="px-3 pb-2 text-xs font-bold tracking-widest uppercase text-muted-color"
             :class="i === 0 ? 'pt-1.5' : 'pt-4'"
             :data-test-id="`nav-group-${headingAt(i).key}`"
           >
             {{ $t(headingAt(i).labelKey) }}
-            <span class="font-semibold tracking-normal rounded-full px-2 py-0.5 bg-emphasis">
-              {{ headingAt(i).count }}
-            </span>
           </div>
           <button
             type="button"
@@ -62,12 +59,6 @@
             :data-state="stepState(i)"
             @click="select(section.key)"
           >
-            <span
-              class="w-6 h-6 rounded-full grid place-items-center shrink-0 text-xs font-bold tabular-nums"
-              :class="numberClass(i)"
-            >
-              {{ String(i + 1).padStart(2, '0') }}
-            </span>
             <span
               class="w-8 h-8 rounded-lg grid place-items-center shrink-0"
               :class="hue(section.hue).solid"
@@ -83,7 +74,7 @@
           </button>
           <div
             v-if="i < stage.sections.length - 1 && !headingAt(i + 1)"
-            class="h-2.5 ml-6 border-l-2"
+            class="h-2.5 ml-[27px] border-l-2"
             :class="i < currentIndex ? 'border-teal-600' : 'border-surface'"
           />
           <div
@@ -151,7 +142,7 @@
             </button>
             <div
               v-if="i < group.sections.length - 1"
-              class="h-2.5 ml-6 border-l-2 border-surface"
+              class="h-2.5 ml-[27px] border-l-2 border-surface"
             />
           </template>
         </div>
@@ -165,8 +156,8 @@ import { hue } from '@planetcrust/human-vue'
 import { computed, ref } from 'vue'
 
 // Left section menu for one stage. Two shapes, chosen by `stage.nav`: the
-// numbered steps most stages use, where steps above the current one read as
-// passed, under count-badged headings when the stage has groups (Build), or
+// steps most stages use, where the rail above the current one reads as
+// passed, under headings when the stage has groups (Build), or
 // grouped rows with count badges (Manage, Operations). Each row
 // carries its section's solid hue tile. The current step lists its
 // sub-items, if it has any, under itself. Below lg the list folds behind a
@@ -217,20 +208,12 @@ const rowClass = section =>
     ? 'bg-teal-50 border-teal-200 dark:bg-teal-950/30 dark:border-teal-800/60'
     : 'border-transparent hover:bg-emphasis'
 
-const numberClass = i => {
-  if (i === currentIndex.value) return 'bg-primary text-primary-contrast'
-  if (i < currentIndex.value)
-    return 'bg-teal-50 text-teal-700 dark:bg-teal-950/40 dark:text-teal-300'
-  return 'bg-emphasis text-muted-color'
-}
-
-// The heading over step `i` when it opens one of the stage's groups, with
-// the count of steps under it.
+// The heading over step `i` when it opens one of the stage's groups.
 const headingAt = i => {
   const s = props.stage.sections
   const g = props.stage.groups?.find(g => g.key === s[i]?.group)
   if (!g || (i > 0 && s[i - 1].group === g.key)) return null
-  return { ...g, count: s.filter(x => x.group === g.key).length }
+  return g
 }
 
 const groups = computed(() =>
