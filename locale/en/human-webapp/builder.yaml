@@ -124,6 +124,9 @@ keyValueMap:
   name: Name
   remove: Remove
   value: Value
+loadFailed:
+  back: Back to the TAQ list
+  title: This TAQ could not be opened
 newTaq: New TAQ
 nodePicker:
   categories:

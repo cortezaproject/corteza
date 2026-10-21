@@ -1,6 +1,8 @@
 <template>
   <Teleport to="#topbar-title" defer>
+    <span v-if="editor.loadError.value">{{ $t('builder.loadFailed.title') }}</span>
     <div
+      v-else
       class="flex items-center gap-2 group/title hover:bg-surface-hover px-2 py-1 rounded-border cursor-pointer -ml-2 transition-colors"
       @click="showConfigDialog = true"
     >
@@ -19,6 +21,25 @@
   <!-- Loading state -->
   <div v-if="editor.loading.value" class="h-full flex items-center justify-center">
     <ProgressSpinner />
+  </div>
+
+  <div
+    v-else-if="editor.loadError.value"
+    class="h-full flex items-center justify-center p-4"
+    data-test-id="taq-load-error"
+  >
+    <CEmptyState class="max-w-lg w-full">
+      <div class="flex flex-col items-center gap-3">
+        <i class="pi pi-exclamation-triangle text-2xl text-red-500" />
+        <span class="text-color whitespace-normal break-words">{{ editor.loadError.value }}</span>
+        <Button
+          :label="$t('builder.loadFailed.back')"
+          icon="pi pi-arrow-left"
+          severity="secondary"
+          @click="goBack"
+        />
+      </div>
+    </CEmptyState>
   </div>
 
   <div v-else class="builder-layout h-full flex flex-col relative overflow-hidden">
@@ -512,7 +533,7 @@ import {
 } from '@planetcrust/human-vue'
 import { components } from '@planetcrust/human-vue'
 
-const { CToolbar, CInputUser, CSaveConflictDialog } = components
+const { CToolbar, CInputUser, CSaveConflictDialog, CEmptyState } = components
 
 import {
   useConfirmDelete,

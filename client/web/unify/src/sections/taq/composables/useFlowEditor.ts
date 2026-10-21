@@ -84,6 +84,8 @@ export function useFlowEditor() {
   // The name of the TAQ's project, '' outside a project.
   const projectName = ref('')
   const loading = ref(false)
+  // The server's message when the TAQ could not be loaded, '' otherwise.
+  const loadError = ref('')
   const saving = ref(false)
   const running = ref(false)
 
@@ -202,17 +204,24 @@ export function useFlowEditor() {
     }
   }
 
-  // Load automation from API
+  // Load automation from API; only the latest request applies. A failed load
+  // leaves nothing to edit and keeps the server's message in loadError.
+  let loadRequest = 0
   async function load(id: string) {
+    const request = ++loadRequest
     loading.value = true
+    loadError.value = ''
     try {
       const response = await withMinDuration($AutomationAPI.ngAutomationRead({ automationID: id }))
-      automation.value = new NgAutomation(response)
+      if (request !== loadRequest) return
+      const loaded = new NgAutomation(response)
       const store = useAutomationStore()
       await Promise.all([
-        loadProjectStatus(automation.value.projectID),
-        store.ensureCatalog(automation.value.projectID),
+        loadProjectStatus(loaded.projectID),
+        store.ensureCatalog(loaded.projectID),
       ])
+      if (request !== loadRequest) return
+      automation.value = loaded
 
       // Convert to VueFlow format (catalog resolves icons inline)
       const state = automationToVueFlow(automation.value, {
@@ -228,18 +237,24 @@ export function useFlowEditor() {
         saveToHistory()
         lastSavedHistoryIndex.value = historyIndex.value
       })
-    } catch (e) {
+    } catch (e: any) {
+      if (request !== loadRequest) return
       console.error('Failed to load automation:', e)
-      $toast?.toastDanger(t('builder.toast.loadError.detail'), t('builder.toast.loadError.summary'))
-      throw e
+      automation.value = new NgAutomation()
+      nodes.value = []
+      edges.value = []
+      history.value = []
+      historyIndex.value = -1
+      lastSavedHistoryIndex.value = -1
+      loadError.value = e?.message || t('builder.toast.loadError.detail')
     } finally {
-      loading.value = false
+      if (request === loadRequest) loading.value = false
     }
   }
 
   // Save automation to API
   async function save() {
-    if (readOnly.value) return automation.value
+    if (readOnly.value || loadError.value) return automation.value
 
     saving.value = true
     try {
@@ -458,6 +473,9 @@ export function useFlowEditor() {
     automation.value = projectID
       ? new NgAutomation({ projectID, enabled: false })
       : new NgAutomation()
+    loadRequest++
+    loading.value = false
+    loadError.value = ''
     loadProjectStatus(projectID)
     nodes.value = []
     edges.value = []
@@ -1676,6 +1694,7 @@ export function useFlowEditor() {
     nodes,
     edges,
     loading,
+    loadError,
     saving,
     running,
 
