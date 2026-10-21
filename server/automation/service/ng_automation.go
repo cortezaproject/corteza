@@ -985,10 +985,21 @@ func (svc *ngAutomation) onLoad(ctx context.Context, _ *ngAutomationActionProps)
 	}
 
 	for _, atn := range set {
+		stored := atn.Issues
+		atn.Issues = nil
+
 		atm, exe, err := svc.procAutomation(ctx, atn)
 		if err != nil {
 			// @todo?
 			return err
+		}
+
+		// the issues are what the builder shows for a TAQ that is not
+		// registered, so they follow the checks of the running server
+		if !reflect.DeepEqual(issueLines(stored), issueLines(atm.Issues)) {
+			if err = store.UpdateAutomationNgAutomation(ctx, svc.store, atm); err != nil {
+				return err
+			}
 		}
 
 		if len(atm.Issues) == 0 {
@@ -1007,6 +1018,15 @@ func (svc *ngAutomation) onLoad(ctx context.Context, _ *ngAutomationActionProps)
 	}
 
 	return nil
+}
+
+func issueLines(ii types.NgAutomationIssueSet) (out []string) {
+	for _, is := range ii {
+		if is != nil {
+			out = append(out, is.Code+": "+is.Message)
+		}
+	}
+	return out
 }
 
 func loadNgAutomation(ctx context.Context, s store.Storer, ngAutomationID uint64) (res *types.NgAutomation, err error) {
