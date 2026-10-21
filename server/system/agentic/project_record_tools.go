@@ -38,6 +38,7 @@ func (h *projectHandler) registerRecords() {
 	h.registerPolicyTools()
 	h.registerSensitiveDataTools()
 	h.registerKnowledgeRegisterTools()
+	h.registerAiSystemTools()
 	h.registerRuntimeEnforcementTools()
 	h.registerMonitoringRuleTools()
 	h.registerDpiaTools()
@@ -782,7 +783,7 @@ func (h *projectHandler) registerRuntimeEnforcementTools() {
 			mcp.WithString("status", mcp.Description("draft (default), active or paused. Only an active enforcement checks replies.")),
 			mcp.WithString("action", mcp.Description("block (default): the reply is withheld and the user's message shown instead; rephrase: the agent is told the term and asked once to answer without it, and a second hit blocks.")),
 			mcp.WithString("matching", mcp.Description("stem (default): plurals, tenses and hyphenated forms of each term match too; exact: only the phrase as written.")),
-			mcp.WithString("aiSystemID", mcp.Description("The AI system the checked agent or chatbot belongs to, as a string. AI systems are set up in the console (Govern › AI Systems); ask the user for its ID.")),
+			mcp.WithString("aiSystemID", mcp.Description("The AI system the checked agent or chatbot belongs to, as a string: one of the project's own, from system_project_ai_system_lookup, or recorded first with system_project_ai_system_create.")),
 			mcp.WithString("agentID", mcp.Description(runtimeEnforcementTargetDoc)),
 			mcp.WithString("chatbotID", mcp.Description(runtimeEnforcementTargetDoc)),
 			mcp.WithString("riskScenarioID", mcp.Description("The risk scenario it mitigates, as a string; one of this project's own.")),

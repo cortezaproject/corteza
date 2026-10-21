@@ -17,6 +17,16 @@ const (
 )
 
 // AiSystemRiskClasses are the values a risk class may hold.
+// The answers each classification question takes, as the console offers them.
+var (
+	AiSystemYesNoOptions  = []string{"yes", "no"}
+	AiSystemProhibOptions = []string{"a", "b", "c", "d", "e", "f", "g", "h", "none"}
+	AiSystemAnnex3Options = []string{"1", "2", "3", "4", "5", "6", "7", "8", "none"}
+	AiSystemDerogOptions  = []string{"a", "b", "c", "d", "none"}
+	AiSystemTranspOptions = []string{"1", "2", "3", "4", "none"}
+	AiSystemRoleOptions   = []string{"provider", "deployer", "both"}
+)
+
 var AiSystemRiskClasses = []string{
 	"",
 	AiSystemOutOfScope,

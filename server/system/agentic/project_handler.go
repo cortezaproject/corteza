@@ -701,7 +701,7 @@ func (h *projectHandler) status(ctx context.Context, req mcp.CallToolRequest) (*
 		case "govern":
 			reads := statusReads.section(ctx, p.ID, sysTypes.ProjectAiSystemSections...)
 			if s.countIn(reads, "aiSystems", func() (uint, error) { return statusCounts.aiSystems(ctx, p.ID) }) == 0 && s.readable("aiSystems") {
-				s.gap("No AI system registered", "register the project's AI systems in the console's Govern stage; there is no tool for them")
+				s.gap("No AI system registered", "record the project's AI systems with system_project_ai_system_create; the project_setup skill gives what to ask")
 			}
 			reads = statusReads.section(ctx, p.ID, sysTypes.ProjectKnowledgeRegisterSections...)
 			s.countIn(reads, "knowledgeRegister", func() (uint, error) {

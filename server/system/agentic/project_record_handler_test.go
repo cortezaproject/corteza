@@ -3,6 +3,9 @@ package agentic
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -125,6 +128,37 @@ type recordFakes struct {
 	dpias      *fakeRecords[sysTypes.ProjectDpia, sysTypes.ProjectDpiaSet, sysTypes.ProjectDpiaFilter]
 	enforce    fakeEnforcementRecords
 	monitor    fakeMonitoringRecords
+	aiSystems  fakeAiSystemRecords
+}
+
+// fakeAiSystemRecords adds the entries the AI system service keeps per
+// system, and refuses an entry of a kind it does not take.
+type fakeAiSystemRecords struct {
+	*fakeRecords[sysTypes.ProjectAiSystem, sysTypes.ProjectAiSystemSet, sysTypes.ProjectAiSystemFilter]
+	entries map[uint64][]string
+	changes *int
+}
+
+func (f fakeAiSystemRecords) MemberList(_ context.Context, id uint64) (out sysTypes.ProjectAiSystemEntrySet, _ error) {
+	for _, ref := range f.entries[id] {
+		out = append(out, &sysTypes.ProjectAiSystemEntry{ProjectAiSystemID: id, ResourceRef: ref})
+	}
+	return
+}
+
+func (f fakeAiSystemRecords) MemberAdd(_ context.Context, id uint64, ref string) error {
+	if !strings.HasPrefix(ref, "corteza::") {
+		return errors.New("invalid resource reference")
+	}
+	f.entries[id] = append(f.entries[id], ref)
+	*f.changes++
+	return nil
+}
+
+func (f fakeAiSystemRecords) MemberRemove(_ context.Context, id uint64, ref string) error {
+	f.entries[id] = slices.DeleteFunc(f.entries[id], func(r string) bool { return r == ref })
+	*f.changes++
+	return nil
 }
 
 // fakeEnforcementRecords adds the hit counts the enforcement service reports.
@@ -149,14 +183,14 @@ func (f fakeMonitoringRecords) Fires(context.Context, uint64) (map[uint64]int, e
 }
 
 func (f recordFakes) writes() int {
-	return f.policies.writes() + f.data.writes() + f.scenarios.writes() + f.frameworks.writes() + f.register.writes() + f.dpias.writes() + f.enforce.writes() + f.monitor.writes()
+	return f.policies.writes() + f.data.writes() + f.scenarios.writes() + f.frameworks.writes() + f.register.writes() + f.dpias.writes() + f.enforce.writes() + f.monitor.writes() + f.aiSystems.writes() + *f.aiSystems.changes
 }
 
 // withRecordFakes swaps every record service for an in-memory fake holding one
 // fully filled record of each kind per project, with IDs 10+projectID (policy),
 // 20+ (sensitive data), 30+ (scenario), 40+ (framework), 50+ (knowledge
-// register), 60+ (DPIA process), 70+ (runtime enforcement) and 80+
-// (monitoring rule).
+// register), 60+ (DPIA process), 70+ (runtime enforcement), 80+
+// (monitoring rule) and 90+ (AI system, with agent 8 among its entries).
 func withRecordFakes(t *testing.T) recordFakes {
 	t.Helper()
 
@@ -175,8 +209,19 @@ func withRecordFakes(t *testing.T) recordFakes {
 		da []*sysTypes.ProjectDpia
 		re []*sysTypes.ProjectRuntimeEnforcement
 		mr []*sysTypes.ProjectMonitoringRule
+		as []*sysTypes.ProjectAiSystem
 	)
+	entries := map[uint64][]string{}
 	for _, pid := range []uint64{draftProjectID, activeProjectID, otherProjectID} {
+		as = append(as, &sysTypes.ProjectAiSystem{
+			ID: 90 + pid, ProjectID: pid, Handle: "triage", RiskClass: sysTypes.AiSystemHigh,
+			Meta: sysTypes.ProjectAiSystemMeta{
+				Short: "Triage assistant", IntendedPurpose: "Route claims",
+				Classification: &sysTypes.ProjectAiSystemClassification{AI: "yes", Excl: "no", Prohib: []string{"none"}, Annex1: "no", Annex3: "5", Profiling: "yes"},
+				Oversight:      &sysTypes.ProjectAiSystemOversight{Who: "Claims lead"},
+			},
+		})
+		entries[90+pid] = []string{"corteza::system:agent/8"}
 		pp = append(pp, &sysTypes.ProjectPolicy{
 			ID: 10 + pid, ProjectID: pid, Title: "AI Acceptable Use", Category: "use-conduct",
 			Status: "draft", Kind: "text", Version: "0.1", Body: "1. Purpose", OwnerID: 7,
@@ -266,12 +311,19 @@ func withRecordFakes(t *testing.T) recordFakes {
 				func(r *sysTypes.ProjectMonitoringRule) uint64 { return r.ID }, func(r *sysTypes.ProjectMonitoringRule, id uint64) { r.ID = id }, mr...),
 			fires: map[uint64]int{80 + draftProjectID: 2},
 		},
+		aiSystems: fakeAiSystemRecords{
+			fakeRecords: newFake[sysTypes.ProjectAiSystem, sysTypes.ProjectAiSystemSet, sysTypes.ProjectAiSystemFilter](
+				func(r *sysTypes.ProjectAiSystem) uint64 { return r.ID }, func(r *sysTypes.ProjectAiSystem, id uint64) { r.ID = id }, as...),
+			entries: entries,
+			changes: new(int),
+		},
 	}
 
-	origP, origD, origS, origF, origK, origA, origE, origM := policyService, sensitiveDataService, riskScenarioService, riskFrameworkService, knowledgeRegisterService, dpiaService, runtimeEnforcementService, monitoringRuleService
+	origP, origD, origS, origF, origK, origA, origE, origM, origAI := policyService, sensitiveDataService, riskScenarioService, riskFrameworkService, knowledgeRegisterService, dpiaService, runtimeEnforcementService, monitoringRuleService, aiSystemService
 	t.Cleanup(func() {
-		policyService, sensitiveDataService, riskScenarioService, riskFrameworkService, knowledgeRegisterService, dpiaService, runtimeEnforcementService, monitoringRuleService = origP, origD, origS, origF, origK, origA, origE, origM
+		policyService, sensitiveDataService, riskScenarioService, riskFrameworkService, knowledgeRegisterService, dpiaService, runtimeEnforcementService, monitoringRuleService, aiSystemService = origP, origD, origS, origF, origK, origA, origE, origM, origAI
 	})
+	aiSystemService = func() sysService.ProjectAiSystemService { return f.aiSystems }
 	monitoringRuleService = func() sysService.ProjectMonitoringRuleService { return f.monitor }
 	runtimeEnforcementService = func() sysService.ProjectRuntimeEnforcementService { return f.enforce }
 	dpiaService = func() sysService.ProjectDpiaService { return f.dpias }
@@ -307,6 +359,10 @@ func TestProjectRecordToolContracts(t *testing.T) {
 		"system_project_risk_scenario_update":         {"projectID", "riskScenarioID"},
 		"system_project_risk_scenario_delete":         {"projectID", "riskScenarioID"},
 		"system_project_risk_framework_lookup":        {"projectID"},
+		"system_project_ai_system_lookup":             {"projectID"},
+		"system_project_ai_system_create":             {"projectID", "name"},
+		"system_project_ai_system_update":             {"projectID", "aiSystemID"},
+		"system_project_ai_system_delete":             {"projectID", "aiSystemID"},
 		"system_project_risk_framework_create":        {"projectID", "handle", "name"},
 		"system_project_risk_framework_update":        {"projectID", "riskFrameworkID"},
 		"system_project_risk_framework_delete":        {"projectID", "riskFrameworkID"},
@@ -368,6 +424,9 @@ func TestProjectRecordWritesRefuseNonDrafts(t *testing.T) {
 		"system_project_monitoring_rule_create":     {"projectID": p, "name": "X"},
 		"system_project_monitoring_rule_update":     {"projectID": p, "monitoringRuleID": pid(80 + activeProjectID), "status": "paused"},
 		"system_project_monitoring_rule_delete":     {"projectID": p, "monitoringRuleID": pid(80 + activeProjectID)},
+		"system_project_ai_system_create":           {"projectID": p, "name": "X"},
+		"system_project_ai_system_update":           {"projectID": p, "aiSystemID": pid(90 + activeProjectID), "role": "deployer"},
+		"system_project_ai_system_delete":           {"projectID": p, "aiSystemID": pid(90 + activeProjectID)},
 	}
 
 	for name, args := range calls {
@@ -1072,4 +1131,83 @@ func TestProjectRecordMissingIsNotFound(t *testing.T) {
 	})
 	require.Error(t, err)
 	assert.Equal(t, "policy 123 does not exist", err.Error())
+}
+
+func TestProjectAiSystemTools(t *testing.T) {
+	fakes := withRecordFakes(t)
+	reg := projectTools(t)
+	p := pid(draftProjectID)
+
+	out, err := reg.call(t, "system_project_ai_system_create", map[string]any{
+		"projectID": p, "name": "Clinic assistant", "intendedPurpose": "Answer patient questions",
+		"entries": `["corteza::system:agent/9","corteza::compose:module/7"]`,
+		"ai":      "yes", "excl": "no", "prohib": `["none"]`, "annex1": "no", "annex3": "5", "profiling": "yes",
+		"transp": []any{"1"}, "role": "deployer",
+		"oversight": `{"who":"Clinic lead"}`,
+	})
+	require.NoError(t, err)
+	require.Len(t, fakes.aiSystems.created, 1)
+	got := fakes.aiSystems.created[0]
+	assert.Equal(t, "Clinic assistant", got.Meta.Short)
+	assert.Equal(t, "Answer patient questions", got.Meta.IntendedPurpose)
+	assert.Equal(t, &sysTypes.ProjectAiSystemClassification{
+		AI: "yes", Excl: "no", Prohib: []string{"none"}, Annex1: "no", Annex3: "5", Profiling: "yes", Transp: []string{"1"}, Role: "deployer",
+	}, got.Meta.Classification)
+	assert.Equal(t, &sysTypes.ProjectAiSystemOversight{Who: "Clinic lead"}, got.Meta.Oversight)
+	assert.Nil(t, got.Meta.Transparency)
+	assert.Equal(t, []any{"corteza::system:agent/9", "corteza::compose:module/7"}, out["entries"])
+	assert.Equal(t, "Clinic assistant", out["name"])
+
+	_, err = reg.call(t, "system_project_ai_system_create", map[string]any{"projectID": p, "name": "Bare"})
+	require.NoError(t, err)
+	assert.Nil(t, fakes.aiSystems.created[1].Meta.Classification, "a system sent no answers holds no classification")
+
+	// Update overlays: an entry list replaces the set, a text key sent replaces
+	// or clears its text, and an answer not sent keeps its value.
+	sys := pid(90 + draftProjectID)
+	out, err = reg.call(t, "system_project_ai_system_update", map[string]any{
+		"projectID": p, "aiSystemID": sys,
+		"entries":   `["corteza::compose:module/7"]`,
+		"oversight": `{"stop":"Kill switch","who":""}`,
+		"profiling": "",
+	})
+	require.NoError(t, err)
+	upd := fakes.aiSystems.updated[len(fakes.aiSystems.updated)-1]
+	assert.Equal(t, &sysTypes.ProjectAiSystemOversight{Stop: "Kill switch"}, upd.Meta.Oversight)
+	assert.Equal(t, "5", upd.Meta.Classification.Annex3)
+	assert.Empty(t, upd.Meta.Classification.Profiling)
+	assert.Equal(t, "Triage assistant", upd.Meta.Short)
+	assert.Equal(t, []any{"corteza::compose:module/7"}, out["entries"])
+
+	_, err = reg.call(t, "system_project_ai_system_update", map[string]any{
+		"projectID": p, "aiSystemID": sys, "entries": `["corteza::system:agent/9","module/3"]`,
+	})
+	require.Error(t, err)
+	assert.Equal(t, []string{"corteza::compose:module/7"}, fakes.aiSystems.entries[90+draftProjectID], "a refused entry list changed the entries")
+
+	_, err = reg.call(t, "system_project_ai_system_update", map[string]any{"projectID": p, "aiSystemID": sys, "role": "user"})
+	require.Error(t, err)
+	assert.Equal(t, []string{"corteza::compose:module/7"}, fakes.aiSystems.entries[90+draftProjectID], "an update without entries kept them")
+
+	for name, args := range map[string]map[string]any{
+		"an unknown oversight key":   {"oversight": `{"owner":"x"}`},
+		"a practice not in the list": {"prohib": `["z"]`},
+		"an unknown role":            {"role": "user"},
+	} {
+		args["projectID"], args["name"] = p, "X"
+		_, err = reg.call(t, "system_project_ai_system_create", args)
+		require.Error(t, err, name)
+	}
+
+	_, err = reg.call(t, "system_project_ai_system_create", map[string]any{"projectID": p, "name": "X", "entries": `["module/7"]`})
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), `entry "module/7" was refused`)
+	assert.Contains(t, err.Error(), "was recorded", "the caller learns the system exists")
+
+	_, err = reg.call(t, "system_project_ai_system_lookup", map[string]any{"projectID": p, "aiSystemID": pid(90 + otherProjectID)})
+	require.Error(t, err, "another project's AI system was read")
+
+	out, err = reg.call(t, "system_project_ai_system_lookup", map[string]any{"projectID": p, "aiSystemID": sys})
+	require.NoError(t, err)
+	assert.Equal(t, "high", out["riskClass"])
 }

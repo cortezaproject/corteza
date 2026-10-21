@@ -185,6 +185,11 @@ func ProjectKnowledgeBases(projectID uint64) string {
 	return idPath(projectID, "/projects/%d/govern/knowledgeBases")
 }
 
+// ProjectAiSystems is the project's AI systems, in its Govern stage.
+func ProjectAiSystems(projectID uint64) string {
+	return idPath(projectID, "/projects/%d/govern/aiSystems")
+}
+
 // ProjectRuntimeEnforcement is the project's runtime enforcements, in its
 // Govern stage.
 func ProjectRuntimeEnforcement(projectID uint64) string {
