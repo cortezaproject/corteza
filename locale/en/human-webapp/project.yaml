@@ -3966,6 +3966,10 @@ console:
       recordPage: Record page
       taq: TAQ automation
       workflow: Workflow
+    states:
+      hidden: Hidden from the menu
+      inactive: Inactive
+      disabled: Disabled
     app:
       name: Open the application
       desc: Open this project's application in the Namespaces app, see its menu of pages, and load its modules and charts. Nothing else works without it.

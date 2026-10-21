@@ -65,6 +65,81 @@ const rowOf = key =>
     .flatMap(g => g.rows)
     .find(r => r.key === key)
 
+describe('what each row shows besides its cells', () => {
+  const shown = (overrides = {}) =>
+    buildPermissionGroups({
+      namespaceID: NS,
+      modules: [
+        {
+          moduleID: '20',
+          name: 'Tickets',
+          meta: { ui: { icon: 'pi pi-ticket', hue: 'rose' } },
+          fields: [{ fieldID: '21', name: 'due', kind: 'DateTime' }],
+        },
+      ],
+      isHue: h => h === 'rose',
+      ...overrides,
+    }).flatMap(g => g.rows.flatMap(r => [r, ...(r.fields || [])]))
+  const find = (rows, key) => rows.find(r => r.key === key)
+
+  it('gives a module its configured icon and hue, and a field its kind', () => {
+    const rows = shown()
+    expect(find(rows, 'module:20')).toMatchObject({ icon: 'pi pi-ticket', hue: 'rose' })
+    expect(find(rows, 'field:20:21').fieldKind).toBe('DateTime')
+  })
+
+  it('gives every other resource its register icon and hue', () => {
+    const rows = shown({
+      agents: [{ agentID: '40', status: 'active' }],
+      chatbots: [{ chatbotID: '50', enabled: true }],
+      taqs: [{ automationID: '60' }],
+      workflows: [{ workflowID: '70', enabled: true }],
+      customApps: [{ applicationID: '80', enabled: true, unify: { kind: 'custom' } }],
+    })
+    expect(find(rows, 'agent:40')).toMatchObject({
+      icon: 'pi pi-microchip-ai',
+      hue: 'violet',
+      state: '',
+    })
+    expect(find(rows, 'chatbot:50')).toMatchObject({
+      icon: 'pi pi-comments',
+      hue: 'red',
+      state: '',
+    })
+    expect(find(rows, 'taq:60')).toMatchObject({
+      icon: 'pi pi-share-alt',
+      hue: 'indigo',
+      state: '',
+    })
+    expect(find(rows, 'workflow:70')).toMatchObject({
+      icon: 'pi pi-sitemap',
+      hue: 'teal',
+      state: '',
+    })
+    expect(find(rows, 'customApp:80')).toMatchObject({
+      icon: 'pi pi-window-maximize',
+      hue: 'teal',
+      state: '',
+    })
+  })
+
+  it('marks a hidden page, an inactive agent and disabled resources', () => {
+    const rows = shown({
+      pages: [{ pageID: '30', title: 'Tickets', visible: false }],
+      agents: [{ agentID: '40', status: 'draft' }],
+      chatbots: [{ chatbotID: '50', enabled: false }],
+      taqs: [{ automationID: '60', enabled: false }],
+      workflows: [{ workflowID: '70', enabled: false }],
+      customApps: [{ applicationID: '80', enabled: false, unify: { kind: 'custom' } }],
+    })
+    expect(find(rows, 'page:30').state).toBe('hidden')
+    expect(find(rows, 'agent:40').state).toBe('inactive')
+    expect(
+      ['chatbot:50', 'taq:60', 'workflow:70', 'customApp:80'].map(k => find(rows, k).state),
+    ).toEqual(['disabled', 'disabled', 'disabled', 'disabled'])
+  })
+})
+
 const opsOf = verb => verb.ops.map(o => `${o.resource} ${o.op}`)
 
 describe('the operations each capability folds', () => {

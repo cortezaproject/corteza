@@ -20,11 +20,18 @@
 // `hides`: off is a deny on that one field, on is no rule, so the field
 // follows its module.
 
-import { agentName, sortAgents } from './agents'
-import { sortAutomations, sortWorkflows, taqName, workflowName } from './automations'
-import { chatbotName, sortChatbots } from './chatbots'
-import { customAppName, sortCustomApps } from './customApps'
-import { sortModules } from './dataLayer'
+import { AGENT_IDENTITY, agentName, sortAgents } from './agents'
+import {
+  TAQ_IDENTITY,
+  WORKFLOW_IDENTITY,
+  sortAutomations,
+  sortWorkflows,
+  taqName,
+  workflowName,
+} from './automations'
+import { CHATBOT_IDENTITY, chatbotName, sortChatbots } from './chatbots'
+import { CUSTOM_APP_IDENTITY, customAppName, sortCustomApps } from './customApps'
+import { moduleIdentity, sortModules } from './dataLayer'
 import { buildTree, flattenTree, isRecordPage } from './pages'
 
 export const RES = {
@@ -178,7 +185,10 @@ export const PERMISSION_GROUPS = [
 ]
 
 // Every group with its rows, from what the version holds. A row is
-// { key, kind, name, depth, verbs }; a group with no rows is left out.
+// { key, kind, name, depth, verbs }, plus the `icon` and `hue` its register
+// shows, the `state` that sets it apart when it is off ('hidden', 'inactive'
+// or 'disabled'), and on a field its `fieldKind`. A group with no rows is
+// left out.
 export const buildPermissionGroups = ({
   namespaceID,
   applicationID = '',
@@ -189,6 +199,7 @@ export const buildPermissionGroups = ({
   taqs = [],
   workflows = [],
   customApps = [],
+  isHue = () => false,
 }) => {
   const ns = String(namespaceID)
   const rows = {
@@ -197,12 +208,14 @@ export const buildPermissionGroups = ({
       key: `module:${m.moduleID}`,
       kind: 'module',
       name: m.name || m.handle || String(m.moduleID),
+      ...moduleIdentity(m, isHue),
       depth: 0,
       verbs: recordVerbs(ns, String(m.moduleID)),
       fields: (m.fields || []).map(f => ({
         key: `field:${m.moduleID}:${f.fieldID}`,
         kind: 'field',
         name: f.label || f.name || String(f.fieldID),
+        fieldKind: f.kind || '',
         depth: 1,
         verbs: fieldVerbs(ns, String(m.moduleID), String(f.fieldID)),
       })),
@@ -211,6 +224,7 @@ export const buildPermissionGroups = ({
       key: `page:${page.pageID}`,
       kind: isRecordPage(page) ? 'recordPage' : 'page',
       name: page.title || page.handle || String(page.pageID),
+      state: page.visible ? '' : 'hidden',
       depth,
       verbs: pageVerbs(ns, String(page.pageID)),
     })),
@@ -218,6 +232,8 @@ export const buildPermissionGroups = ({
       key: `agent:${a.agentID}`,
       kind: 'agent',
       name: agentName(a) || String(a.agentID),
+      ...AGENT_IDENTITY,
+      state: a.status === 'active' ? '' : 'inactive',
       depth: 0,
       verbs: agentVerbs(String(a.agentID)),
     })),
@@ -225,6 +241,8 @@ export const buildPermissionGroups = ({
       key: `chatbot:${c.chatbotID}`,
       kind: 'chatbot',
       name: chatbotName(c) || String(c.chatbotID),
+      ...CHATBOT_IDENTITY,
+      state: c.enabled ? '' : 'disabled',
       depth: 0,
       verbs: chatbotVerbs(String(c.chatbotID)),
     })),
@@ -233,6 +251,8 @@ export const buildPermissionGroups = ({
         key: `taq:${a.automationID}`,
         kind: 'taq',
         name: taqName(a) || String(a.automationID),
+        ...TAQ_IDENTITY,
+        state: a.enabled === false ? 'disabled' : '',
         depth: 0,
         verbs: taqVerbs(String(a.automationID)),
       })),
@@ -240,6 +260,8 @@ export const buildPermissionGroups = ({
         key: `workflow:${w.workflowID}`,
         kind: 'workflow',
         name: workflowName(w) || String(w.workflowID),
+        ...WORKFLOW_IDENTITY,
+        state: w.enabled ? '' : 'disabled',
         depth: 0,
         verbs: workflowVerbs(String(w.workflowID)),
       })),
@@ -248,6 +270,8 @@ export const buildPermissionGroups = ({
       key: `customApp:${a.applicationID}`,
       kind: 'customApp',
       name: customAppName(a) || String(a.applicationID),
+      ...CUSTOM_APP_IDENTITY,
+      state: a.enabled ? '' : 'disabled',
       depth: 0,
       verbs: customAppVerbs(String(a.applicationID)),
     })),

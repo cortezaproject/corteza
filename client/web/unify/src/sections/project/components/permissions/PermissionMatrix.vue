@@ -111,10 +111,10 @@
             @click="toggleGroup(g)"
           >
             <span
-              class="w-6 h-6 rounded-md grid place-items-center shrink-0"
+              class="w-8 h-8 rounded-lg grid place-items-center shrink-0"
               :class="hue(g.hue).solid"
             >
-              <i :class="g.icon" class="text-xs" />
+              <i :class="g.icon" class="text-sm" />
             </span>
             <span class="text-sm font-semibold text-color">{{ groupLabel(g) }}</span>
             <span class="text-xs text-muted-color">{{ g.rows.length }}</span>
@@ -134,18 +134,35 @@
             >
               <div
                 class="flex flex-col gap-0.5 py-2.5 pr-3 min-w-0"
-                :class="row.kind === 'field' ? ['border-l-2', hue(g.hue).border] : ''"
+                :class="[
+                  row.kind === 'field' ? ['border-l-2', hue(g.hue).border] : '',
+                  { 'cursor-pointer hover:bg-emphasis': hasFields(row) },
+                ]"
                 :style="{ paddingLeft: `${0.75 + row.depth}rem` }"
+                data-test-id="perm-row-head"
+                @click="hasFields(row) && toggleFields(row)"
               >
                 <div class="flex items-center gap-2 flex-wrap min-w-0">
+                  <span
+                    v-if="row.icon"
+                    class="w-5 h-5 rounded-md grid place-items-center shrink-0"
+                    :class="hue(row.hue).solid"
+                    data-test-id="perm-row-tile"
+                  >
+                    <i :class="row.icon" class="text-xs" />
+                  </span>
                   <span
                     class="text-sm font-semibold text-color whitespace-normal break-words"
                     data-test-id="perm-row-name"
                   >
                     {{ rowName(row) }}
                   </span>
-                  <CPill v-if="kindLabel(row)" tone="neutral" data-test-id="perm-row-kind">
+                  <CTypeChip v-if="kindLabel(row)" data-test-id="perm-row-kind">
                     {{ kindLabel(row) }}
+                  </CTypeChip>
+                  <KindChip v-if="row.fieldKind" :kind="row.fieldKind" />
+                  <CPill v-if="row.state" tone="neutral" data-test-id="perm-row-state">
+                    {{ $t(`${BASE}.states.${row.state}`) }}
                   </CPill>
                   <Button
                     v-if="hasFields(row)"
@@ -154,10 +171,11 @@
                     severity="secondary"
                     text
                     size="small"
+                    class="!w-6 !h-6 !p-0 -my-0.5"
                     :aria-label="fieldsToggleLabel(row)"
                     :aria-expanded="fieldsOpen[row.key] ? 'true' : 'false'"
                     data-test-id="perm-row-fields-toggle"
-                    @click="toggleFields(row)"
+                    @click.stop="toggleFields(row)"
                   />
                 </div>
                 <span
@@ -228,7 +246,7 @@
 </template>
 
 <script setup>
-import { components, hue } from '@planetcrust/human-vue'
+import { components, hue, isHue } from '@planetcrust/human-vue'
 import { computed, inject, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -250,6 +268,7 @@ import {
 } from '../../config/permissions'
 import { useConsoleStore } from '../../stores/console'
 import ScopeSegment from '../ScopeSegment.vue'
+import KindChip from '../dataLayer/KindChip.vue'
 import SectionLead from '../shared/SectionLead.vue'
 
 // Build › Permissions: what each end-user role of the shown version may do in
@@ -282,7 +301,7 @@ const STATE_TONE = {
   unknown: 'text-muted-color',
 }
 
-const { CEmptyState, CPill } = components
+const { CEmptyState, CPill, CTypeChip } = components
 const { t } = useI18n()
 const router = useRouter()
 const $toast = inject('$toast', null)
@@ -553,6 +572,7 @@ const load = async () => {
       taqs: taqs?.set || [],
       workflows: workflows?.set || [],
       customApps: customApps?.set || [],
+      isHue,
     })
   } catch (err) {
     failed.value = true
