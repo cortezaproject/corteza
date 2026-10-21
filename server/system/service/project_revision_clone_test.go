@@ -101,6 +101,8 @@ func TestCreateRevision_AgentReferencesFollowTheDraft(t *testing.T) {
 	invoices := seedCloneModule(t, s, parent.ID, parentNs.ID, "invoices", "Invoices")
 
 	ownedTAQ := seedCloneTAQ(t, s, parent.ID, "clone-refs-owned-taq")
+	ownedTAQ.Labels = map[string]labelTypes.LabelValue{"tier": {Val: "silver"}}
+	require.NoError(t, label.Create(ctx, s, ownedTAQ))
 	sharedTAQ := seedCloneTAQ(t, s, 0, "clone-refs-shared-taq")
 	ownedWf := seedCloneWorkflow(t, s, parent.ID, "clone-refs-owned-wf")
 	sharedWf := seedCloneWorkflow(t, s, 0, "clone-refs-shared-wf")
@@ -186,6 +188,8 @@ func TestCreateRevision_AgentReferencesFollowTheDraft(t *testing.T) {
 	require.Len(t, draftTAQs, 1)
 	require.NotEqual(t, ownedTAQ.ID, draftTAQs[0].ID)
 	require.Equal(t, ownedTAQ.Handle, draftTAQs[0].Handle, "the publish diff matches on kind + handle")
+	require.NoError(t, label.Load(ctx, s, draftTAQs[0]))
+	require.Equal(t, map[string]labelTypes.LabelValue{"tier": {Val: "silver"}}, draftTAQs[0].Labels)
 
 	require.Equal(t,
 		[]types.AgentAccessTAQ{{ID: draftTAQs[0].ID}, {ID: sharedTAQ.ID}},

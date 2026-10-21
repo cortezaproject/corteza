@@ -498,6 +498,11 @@ func (svc *project) cloneProjectTAQs(ctx context.Context, s store.Storer, c *pro
 		return err
 	}
 
+	// labels live in their own table, which the store search does not join in
+	if err = label.Load(ctx, s, toLabeledNgAutomations(aa)...); err != nil {
+		return err
+	}
+
 	invoker := a.GetIdentityFromContext(ctx).Identity()
 
 	for _, src := range aa {
@@ -526,6 +531,9 @@ func (svc *project) cloneProjectTAQs(ctx context.Context, s store.Storer, c *pro
 		if err = store.CreateAutomationNgAutomation(ctx, s, &cp); err != nil {
 			return err
 		}
+		if err = label.Create(ctx, s, &cp); err != nil {
+			return err
+		}
 
 		c.reportDroppedRefs("automation", cp.ID, cp.Handle, dropped)
 
@@ -534,6 +542,15 @@ func (svc *project) cloneProjectTAQs(ctx context.Context, s store.Storer, c *pro
 	}
 
 	return
+}
+
+func toLabeledNgAutomations(set automationTypes.NgAutomationSet) []label.LabeledResource {
+	ll := make([]label.LabeledResource, len(set))
+	for i := range set {
+		ll[i] = set[i]
+	}
+
+	return ll
 }
 
 // cloneTAQSteps deep-copies a step set, including each step's argument list.
