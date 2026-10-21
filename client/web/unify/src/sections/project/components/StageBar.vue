@@ -3,9 +3,21 @@
     class="flex items-center lg:items-end gap-3 flex-wrap px-2 lg:px-4 pt-2"
     data-test-id="stage-bar"
   >
-    <!-- Below lg: the six steps as one row of circles, the current one named under it -->
-    <div class="lg:hidden flex-1 min-w-0 flex flex-col gap-1 pb-2" data-test-id="stage-compact">
-      <div class="flex items-center">
+    <!-- Below lg: the current step named above a track of the six steps as circles -->
+    <div class="lg:hidden flex-1 min-w-0 flex flex-col pb-2" data-test-id="stage-compact">
+      <div
+        v-if="currentIndex >= 0"
+        class="flex items-baseline gap-1.5 px-1.5 pb-1.5 text-sm leading-tight whitespace-normal break-words"
+        data-test-id="stage-current"
+      >
+        <span class="text-xs font-bold tracking-wider text-teal-700 dark:text-teal-400">
+          {{ $t('project.console.step', { n: currentIndex + 1 }) }}
+        </span>
+        <span class="font-semibold text-color">
+          {{ $t(stages[currentIndex].labelKey) }}
+        </span>
+      </div>
+      <div class="flex items-center p-2 rounded-2xl border bg-emphasis border-surface">
         <template v-for="(stage, i) in stages" :key="stage.key">
           <span v-if="i > 0" class="flex-1 min-w-1 border-t-2" :class="railClass(i)" />
           <button
@@ -23,23 +35,12 @@
           </button>
         </template>
       </div>
-      <div
-        v-if="currentIndex >= 0"
-        class="flex items-baseline gap-1.5 text-sm leading-tight whitespace-normal break-words"
-      >
-        <span class="text-xs font-bold tracking-wider text-teal-700 dark:text-teal-400">
-          {{ $t('project.console.step', { n: currentIndex + 1 }) }}
-        </span>
-        <span class="font-semibold text-color">
-          {{ $t(stages[currentIndex].labelKey) }}
-        </span>
-      </div>
     </div>
 
     <div
       v-for="phase in phases"
       :key="phase.key"
-      class="hidden lg:flex flex-1 min-w-96 flex-col"
+      class="hidden lg:flex flex-col"
       :data-test-id="`stage-phase-${phase.key}`"
       :data-state="phase.active ? 'active' : 'idle'"
     >
@@ -50,12 +51,14 @@
         {{ $t(`project.console.phases.${phase.key}`) }}
       </div>
 
-      <div class="flex items-stretch gap-0.5 p-1 rounded-2xl border bg-emphasis border-surface">
+      <div
+        class="grid grid-flow-col auto-cols-fr gap-0.5 p-1 rounded-2xl border bg-emphasis border-surface"
+      >
         <button
           v-for="{ stage, i } in phase.stages"
           :key="stage.key"
           type="button"
-          class="group flex items-center gap-3 flex-1 basis-0 min-w-0 min-h-14 px-3 py-1.5 rounded-xl border transition-colors"
+          class="group flex items-center gap-3 min-w-[13.5rem] min-h-14 px-3 py-1.5 rounded-xl border transition-colors"
           :class="
             current === stage.key ? 'bg-surface border-surface shadow-sm' : 'border-transparent'
           "
@@ -70,11 +73,11 @@
           >
             <i :class="iconOf(i)" />
           </span>
-          <span class="flex flex-col items-start min-w-0 leading-tight">
+          <span class="flex flex-col items-start leading-tight">
             <span class="text-xs font-bold tracking-wider" :class="stepClass(i)">
               {{ $t('project.console.step', { n: i + 1 }) }}
             </span>
-            <span class="text-base whitespace-normal break-words" :class="labelClass(i)">
+            <span class="text-base whitespace-nowrap" :class="labelClass(i)">
               {{ $t(stage.labelKey) }}
             </span>
           </span>
@@ -82,7 +85,7 @@
       </div>
     </div>
 
-    <div class="shrink-0 pb-2 lg:pb-3">
+    <div class="shrink-0 ml-auto pb-2 lg:pb-3">
       <Button
         v-if="canPublish"
         :label="$t('project.console.publish')"
@@ -116,12 +119,15 @@ import { STEP_ICON } from '../config/gates'
 
 // The six-step stage bar in its two phases: Define & Build (steps 1–3) and
 // Govern & Assure (4–6), each a grey track with the current step raised on it
-// as a segmented control's selection, its phase named in teal. A step reads
+// as a segmented control's selection, its phase named in teal. Steps share one
+// width and keep their label on one line; phases that do not fit side by side
+// wrap whole onto the next row. A step reads
 // done once every approval gate on its stage is signed for the open version,
 // and shows a waiting, sent-back or changed mark while one is not; `signoff`
 // holds each stage's state. The trailing button is Publish while the open
 // version is a draft, Change log otherwise. Below lg the phases give way to
-// a single row of step circles joined by rails, and below sm the button keeps only its icon.
+// one track of step circles joined by rails, the current step named above it,
+// and below sm the button keeps only its icon.
 const props = defineProps({
   stages: { type: Array, required: true },
   current: { type: String, default: '' },
