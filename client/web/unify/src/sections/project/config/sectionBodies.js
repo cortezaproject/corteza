@@ -100,6 +100,7 @@ const BARE = {
   context: ['policies', 'sensitiveData', 'riskScenarios'],
   build: [
     'dataLayer',
+    'connections',
     'automations',
     'agents',
     'chatbots',

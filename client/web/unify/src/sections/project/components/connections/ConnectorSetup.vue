@@ -49,14 +49,7 @@
       </template>
     </PanelHeader>
 
-    <PanelBody class="flex flex-col gap-5">
-      <p
-        v-if="entry.connection?.meta?.description"
-        class="text-sm text-muted-color max-w-3xl whitespace-normal break-words"
-      >
-        {{ entry.connection.meta.description }}
-      </p>
-
+    <PanelBody class="flex flex-col gap-4">
       <p
         v-if="entry.missing"
         class="flex items-start gap-2 text-sm text-amber-700 dark:text-amber-400 max-w-3xl whitespace-normal break-words"
@@ -121,8 +114,7 @@
         />
       </section>
 
-      <section v-else class="flex flex-col gap-3" data-test-id="cs-connections">
-        <h3 class="text-sm font-semibold text-color">{{ $t(`${BASE}.connections`) }}</h3>
+      <section v-else data-test-id="cs-connections">
         <CCardGrid :min-width="CARD_MIN_WIDTH" :max-columns="CARD_COLUMNS">
           <CCard
             v-for="cc in connections"
