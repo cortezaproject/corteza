@@ -906,7 +906,7 @@ func (svc *ngAutomation) onLoad(ctx context.Context, _ *ngAutomationActionProps)
 	var (
 		set, _, err = store.SearchAutomationNgAutomations(ctx, svc.store, types.NgAutomationFilter{
 			Deleted:  filter.StateExcluded,
-			Disabled: filter.StateExcluded,
+			Disabled: filter.StateInclusive,
 		})
 	)
 	if err != nil {

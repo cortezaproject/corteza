@@ -337,6 +337,18 @@ func TestNgAutomationLoad_SkipsRetiredRevisions(t *testing.T) {
 	require.False(t, h.registered(old))
 }
 
+// TL;DR: boot loads a disabled TAQ into the engine, off the eventbus.
+// Example: after a restart, the builder's Run on a TAQ that is turned off
+// still runs it; no record save fires it.
+func TestNgAutomationLoad_KeepsDisabledRunnable(t *testing.T) {
+	h := newTAQProjectHarness(t)
+	off := h.seedTAQ(t, validTAQ(h.project(t, systemTypes.ProjectStatusDraft).ID, "boot_off", false))
+
+	require.NoError(t, h.svc.onLoad(h.ctx, nil))
+	require.True(t, h.eng.registered[off.ID], "the engine has the disabled TAQ")
+	require.False(t, h.registered(off), "the disabled TAQ is not on the eventbus")
+}
+
 // TL;DR: syncing a project takes a TAQ deleted with it off the eventbus.
 func TestNgAutomationSyncProject_DropsDeleted(t *testing.T) {
 	h := newTAQProjectHarness(t)
