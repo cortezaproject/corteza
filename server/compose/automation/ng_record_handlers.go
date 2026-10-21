@@ -325,41 +325,8 @@ func (h ngRecordsHandler) Create() atypes.ConstructFunction {
 			}},
 		}},
 
-		ArgsMerger: func(ctx context.Context, args atypes.ExprSet, raw []expr.TypedValue) (out *expr.Vars, err error) {
-			aux := make(map[string]any, 2)
-			aux[args[0].ArgumentName] = raw[0]
-			aux[args[1].ArgumentName] = raw[1]
-
-			auxVals := make(map[string][]string, 4)
-			for i := 2; i < len(raw); i++ {
-				rv := raw[i]
-				switch rv.Type() {
-				case h.tReg.Type("KV").Type():
-					for k, v := range rv.Get().(map[string]string) {
-						auxVals[k] = append(auxVals[k], v)
-					}
-				case h.tReg.Type("KVV").Type():
-					for k, v := range rv.Get().(map[string][]string) {
-						auxVals[k] = append(auxVals[k], v...)
-					}
-
-				default:
-					var s string
-					s, err = expr.CastToString(rv.Get())
-					if err != nil {
-						return
-					}
-
-					auxVals[args[i].Target] = append(auxVals[args[i].Target], s)
-				}
-			}
-
-			aux[args[2].ArgumentName], err = expr.NewKVV(auxVals)
-			if err != nil {
-				return
-			}
-
-			return expr.NewVars(aux)
+		ArgsMerger: func(_ context.Context, args atypes.ExprSet, raw []expr.TypedValue) (*expr.Vars, error) {
+			return h.mergeRecordArgs(args, raw)
 		},
 
 		Handler: func(ctx context.Context, in *expr.Vars) (out *expr.Vars, err error) {
@@ -772,6 +739,62 @@ func (h ngRecordsHandler) Each() atypes.ConstructFunction {
 // ngRecordSetIterator wraps recordSetIterator to use the Ng type registry
 // (reuses the existing recordSetIterator from the old workflow system)
 
+// mergeRecordArgs reads a record step's arguments by name and gathers its
+// values arguments, in whatever order they come, into one KVV under values
+func (h ngRecordsHandler) mergeRecordArgs(args atypes.ExprSet, raw []expr.TypedValue) (*expr.Vars, error) {
+	var (
+		aux       = make(map[string]any, len(args))
+		vals      = make(map[string][]string)
+		hasValues bool
+	)
+
+	for i, a := range args {
+		if a.ArgumentName != "values" {
+			aux[a.ArgumentName] = raw[i]
+			continue
+		}
+
+		hasValues = true
+		switch rv := raw[i]; rv.Type() {
+		case h.tReg.Type("KV").Type():
+			for k, v := range rv.Get().(map[string]string) {
+				vals[k] = append(vals[k], v)
+			}
+		case h.tReg.Type("KVV").Type():
+			for k, v := range rv.Get().(map[string][]string) {
+				vals[k] = append(vals[k], v...)
+			}
+		default:
+			v, err := expr.CastToString(rv.Get())
+			if err != nil {
+				return nil, err
+			}
+			vals[a.Target] = append(vals[a.Target], v)
+		}
+	}
+
+	if hasValues {
+		kvv, err := expr.NewKVV(vals)
+		if err != nil {
+			return nil, err
+		}
+		aux["values"] = kvv
+	}
+
+	return expr.NewVars(aux)
+}
+
+// setValues makes the values given for a field all of that field's values
+func setValues(set types.RecordValueSet, kv map[string]string, kvv map[string][]string) types.RecordValueSet {
+	for k, v := range kv {
+		set = set.Replace(k, v)
+	}
+	for k, vv := range kvv {
+		set = set.Replace(k, vv...)
+	}
+	return set
+}
+
 func (h ngRecordsHandler) loadCombo(ctx context.Context, args interface{}) (namespace *types.Namespace, module *types.Module, err error) {
 	if lkp, is := args.(namespaceLookup); is {
 		if namespace, err = lookupNamespace(ctx, h.ns, lkp); err != nil {
@@ -979,14 +1002,7 @@ func (h ngRecordsHandler) update(ctx context.Context, args *ngRecordsUpdateArgs)
 		}
 	}
 
-	for k, v := range args.ValuesKV {
-		record.Values = record.Values.Set(&types.RecordValue{Name: k, Value: v})
-	}
-	for k, vv := range args.ValuesKVV {
-		for i, v := range vv {
-			record.Values = record.Values.Set(&types.RecordValue{Name: k, Place: uint(i), Value: v})
-		}
-	}
+	record.Values = setValues(record.Values, args.ValuesKV, args.ValuesKVV)
 
 	results.Record, err = wrapRecordValueErrorSet(h.rec.Update(ctx, record))
 	return
@@ -1089,40 +1105,8 @@ func (h ngRecordsHandler) Update() atypes.ConstructFunction {
 			}},
 		}},
 
-		ArgsMerger: func(ctx context.Context, args atypes.ExprSet, raw []expr.TypedValue) (out *expr.Vars, err error) {
-			aux := make(map[string]any, 3)
-			aux[args[0].ArgumentName] = raw[0]
-			aux[args[1].ArgumentName] = raw[1]
-			aux[args[2].ArgumentName] = raw[2]
-
-			auxVals := make(map[string][]string, 4)
-			for i := 3; i < len(raw); i++ {
-				rv := raw[i]
-				switch rv.Type() {
-				case h.tReg.Type("KV").Type():
-					for k, v := range rv.Get().(map[string]string) {
-						auxVals[k] = append(auxVals[k], v)
-					}
-				case h.tReg.Type("KVV").Type():
-					for k, v := range rv.Get().(map[string][]string) {
-						auxVals[k] = append(auxVals[k], v...)
-					}
-				default:
-					var s string
-					s, err = expr.CastToString(rv.Get())
-					if err != nil {
-						return
-					}
-					auxVals[args[i].Target] = append(auxVals[args[i].Target], s)
-				}
-			}
-
-			aux[args[3].ArgumentName], err = expr.NewKVV(auxVals)
-			if err != nil {
-				return
-			}
-
-			return expr.NewVars(aux)
+		ArgsMerger: func(_ context.Context, args atypes.ExprSet, raw []expr.TypedValue) (*expr.Vars, error) {
+			return h.mergeRecordArgs(args, raw)
 		},
 
 		Handler: func(ctx context.Context, in *expr.Vars) (out *expr.Vars, err error) {
@@ -1569,14 +1553,7 @@ func (h ngRecordsHandler) clone(ctx context.Context, args *ngRecordsCloneArgs) (
 
 	// Apply value overrides
 	if args.hasValues {
-		for k, v := range args.ValuesKV {
-			cloned.Values.Set(&types.RecordValue{Name: k, Value: v})
-		}
-		for k, vv := range args.ValuesKVV {
-			for i, v := range vv {
-				cloned.Values.Set(&types.RecordValue{Name: k, Place: uint(i), Value: v})
-			}
-		}
+		cloned.Values = setValues(cloned.Values, args.ValuesKV, args.ValuesKVV)
 	}
 
 	results.Record, err = wrapRecordValueErrorSet(h.rec.Create(ctx, cloned))
@@ -1680,42 +1657,8 @@ func (h ngRecordsHandler) Clone() atypes.ConstructFunction {
 			}},
 		}},
 
-		ArgsMerger: func(ctx context.Context, args atypes.ExprSet, raw []expr.TypedValue) (out *expr.Vars, err error) {
-			aux := make(map[string]any, 3)
-			aux[args[0].ArgumentName] = raw[0]
-			aux[args[1].ArgumentName] = raw[1]
-			aux[args[2].ArgumentName] = raw[2]
-
-			auxVals := make(map[string][]string)
-			for i := 3; i < len(raw); i++ {
-				rv := raw[i]
-				switch rv.Type() {
-				case h.tReg.Type("KV").Type():
-					for k, v := range rv.Get().(map[string]string) {
-						auxVals[k] = append(auxVals[k], v)
-					}
-				case h.tReg.Type("KVV").Type():
-					for k, v := range rv.Get().(map[string][]string) {
-						auxVals[k] = append(auxVals[k], v...)
-					}
-				default:
-					var s string
-					s, err = expr.CastToString(rv.Get())
-					if err != nil {
-						return
-					}
-					auxVals[args[i].Target] = append(auxVals[args[i].Target], s)
-				}
-			}
-
-			if len(auxVals) > 0 {
-				aux[args[3].ArgumentName], err = expr.NewKVV(auxVals)
-				if err != nil {
-					return
-				}
-			}
-
-			return expr.NewVars(aux)
+		ArgsMerger: func(_ context.Context, args atypes.ExprSet, raw []expr.TypedValue) (*expr.Vars, error) {
+			return h.mergeRecordArgs(args, raw)
 		},
 
 		Handler: func(ctx context.Context, in *expr.Vars) (out *expr.Vars, err error) {
