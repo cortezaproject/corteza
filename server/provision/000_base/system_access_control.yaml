@@ -42,8 +42,9 @@ allow:
       - knowledge-bases.search
       - configured-connections.search
 
-  # A project's members read it and everything it holds; the project-member
-  # role applies only on resources of a project the user is a member of.
+  # A project's members read it and what their role's matrix lets them read;
+  # the project-member role applies only on resources of a project the user is
+  # a member of.
   project-member:
     # The Projects application to a member of some project, and a project's
     # custom apps to its members.
