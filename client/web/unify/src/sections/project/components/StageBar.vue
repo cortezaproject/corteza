@@ -1,8 +1,5 @@
 <template>
-  <div
-    class="flex items-center lg:items-end gap-3 flex-wrap px-2 lg:px-4 pt-2"
-    data-test-id="stage-bar"
-  >
+  <div class="flex items-end gap-3 flex-wrap px-2 lg:px-4 pt-2" data-test-id="stage-bar">
     <!-- Below lg: the current step named above a track of the six steps as circles -->
     <div class="lg:hidden flex-1 min-w-0 flex flex-col pb-2" data-test-id="stage-compact">
       <div
@@ -85,7 +82,10 @@
       </div>
     </div>
 
-    <div class="shrink-0 ml-auto pb-2 lg:pb-3">
+    <!-- Below lg the box is the compact track's height, so the button centres on it -->
+    <div
+      class="shrink-0 ml-auto flex items-center h-[calc(3.5rem+2px)] mb-2 lg:block lg:h-auto lg:mb-0 lg:pb-3"
+    >
       <Button
         v-if="canPublish"
         :label="$t('project.console.publish')"
