@@ -149,8 +149,8 @@ func (l *ledger) ExecutionFailed(ctx context.Context, executableID, executionID 
 }
 
 func (l *ledger) transition(ctx context.Context, executableID, executionID id.ID, revision int, status types.Status, err error) error {
-	snapshot, terminal, trErr := l.apply(executableID, executionID, revision, status, err)
-	if trErr != nil {
+	snapshot, changed, terminal, trErr := l.apply(executableID, executionID, revision, status, err)
+	if trErr != nil || !changed {
 		return trErr
 	}
 
@@ -168,18 +168,20 @@ func (l *ledger) transition(ctx context.Context, executableID, executionID id.ID
 	return nil
 }
 
-func (l *ledger) apply(executableID, executionID id.ID, revision int, status types.Status, err error) (snapshot types.Execution, terminal bool, _ error) {
+func (l *ledger) apply(executableID, executionID id.ID, revision int, status types.Status, err error) (snapshot types.Execution, changed, terminal bool, _ error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 
 	ex, ok := l.store[executableID][executionID][revision]
 	if !ok {
-		return snapshot, false, ErrExecutionNotFound
+		return snapshot, false, false, ErrExecutionNotFound
 	}
 
 	// the runtime and its manager both report the end of a run; only the
 	// first report ends it
-	wasTerminal := isTerminal(ex.Status)
+	if isTerminal(ex.Status) {
+		return snapshot, false, false, nil
+	}
 
 	at := now()
 	ex.Status = status
@@ -201,7 +203,7 @@ func (l *ledger) apply(executableID, executionID id.ID, revision int, status typ
 		copy(snapshot.Trace, ex.Trace)
 	}
 
-	return snapshot, isTerminal(status) && !wasTerminal, nil
+	return snapshot, true, isTerminal(status), nil
 }
 
 func (l *ledger) StepStarted(ctx context.Context, executableID, executionID, stepID id.ID, revision int) error {
