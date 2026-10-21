@@ -6,7 +6,9 @@ import { byTestId, expect, test } from '../../fixtures'
 //   edits like any change to the graph: they undo, and reach the server only
 //   through Save;
 // - Run is offered on a TAQ that is turned off, as a traced test run;
-// - the step picker's search lists matches from every group at once.
+// - the step picker's search lists matches from every group at once;
+// - both Run as pickers, on the canvas and in the settings dialog, are named
+//   by their label.
 //
 // What each would have caught:
 // - Enabled flipped outside the undo history, so leaving the page dropped it
@@ -14,7 +16,8 @@ import { byTestId, expect, test } from '../../fixtures'
 // - renaming in the settings dialog saved the whole graph, unsaved edits
 //   included;
 // - Run greyed out on every TAQ not yet enabled;
-// - a search for a step showed only the first group with a match.
+// - a search for a step showed only the first group with a match;
+// - the Run as pickers named by their placeholder, "Default (invoker)".
 //
 // One TAQ is made through the API and deleted afterwards. It starts off, and
 // its step notifies the e2e administrator.
@@ -91,8 +94,11 @@ test('renaming in the settings dialog does not save', async ({ page }) => {
     if (r.method() !== 'GET' && r.url().includes('/ng-automation/')) writes.push(r.url())
   })
 
+  await expect(page.getByRole('combobox', { name: 'Run as' })).toBeVisible()
+
   await page.locator('#topbar-title').click()
   const dialog = page.getByRole('dialog')
+  await expect(dialog.getByRole('combobox', { name: 'Run as' })).toBeVisible()
   await dialog.locator('input').first().fill(`${NAME} renamed`)
   await dialog.getByRole('button', { name: 'Apply' }).click()
 

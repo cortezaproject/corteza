@@ -42,8 +42,11 @@
       <CFormGroup
         :label="$t('builder.generalConfig.runAs')"
         :description="$t('builder.generalConfig.runAsHint')"
+        input-id="automation-run-as"
       >
         <CInputUser
+          input-id="automation-run-as"
+          aria-labelledby="automation-run-as-label"
           v-model="form.runAs"
           :placeholder="$t('builder.generalConfig.runAsPlaceholder')"
           class="w-full"

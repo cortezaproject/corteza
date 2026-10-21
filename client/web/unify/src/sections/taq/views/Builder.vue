@@ -141,6 +141,7 @@
       <div class="bg-surface rounded-lg border border-surface p-4 px-3 pb-3 shadow-sm w-fit">
         <div class="relative w-64">
           <label
+            id="taq-run-as-label"
             for="taq-run-as"
             class="absolute -top-2 left-2 px-1 text-xs font-medium text-primary bg-surface z-10 leading-none"
           >
@@ -148,6 +149,7 @@
           </label>
           <CInputUser
             input-id="taq-run-as"
+            aria-labelledby="taq-run-as-label"
             :disabled="editor.readOnly.value"
             :model-value="runAsModel"
             @update:model-value="updateRunAs"

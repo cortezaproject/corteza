@@ -3,6 +3,7 @@
     <div v-if="label || $slots.label || $slots.actions" class="flex items-center gap-2">
       <label
         v-if="label || $slots.label"
+        :id="labelId"
         :for="inputId || name"
         class="font-semibold text-muted-color text-sm uppercase tracking-wide"
       >
@@ -24,6 +25,7 @@
     <div v-if="label || $slots.label || $slots.actions" class="flex items-center gap-2">
       <label
         v-if="label || $slots.label"
+        :id="labelId"
         :for="inputId || undefined"
         class="font-semibold text-muted-color text-sm uppercase tracking-wide"
       >
@@ -40,11 +42,19 @@
 </template>
 
 <script setup>
-defineProps({
+import { computed } from 'vue'
+
+const props = defineProps({
   name: { type: String, default: '' },
   label: { type: String, default: '' },
   description: { type: String, default: '' },
   required: { type: Boolean, default: false },
   inputId: { type: String, default: '' },
+})
+
+// the label's id, '<input id>-label', for a control a <label for> cannot name
+const labelId = computed(() => {
+  const id = props.inputId || props.name
+  return id ? `${id}-label` : undefined
 })
 </script>

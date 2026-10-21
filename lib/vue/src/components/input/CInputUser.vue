@@ -2,6 +2,7 @@
   <!-- Multi-select mode -->
   <MultiSelect
     v-if="multiple"
+    v-bind="$attrs"
     :model-value="selectedUsers"
     @update:model-value="onMultiSelect"
     :options="filteredOptions"
@@ -56,6 +57,7 @@
   <!-- Single-select mode -->
   <Select
     v-else
+    v-bind="$attrs"
     :model-value="selectedUser"
     @update:model-value="onSelect"
     :options="filteredOptions"
