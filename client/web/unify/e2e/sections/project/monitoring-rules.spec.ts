@@ -1,0 +1,204 @@
+import type { Page } from '@playwright/test'
+import { byTestId, expect, shot, signIn, SIGNED_OUT, test, type Api } from '../../fixtures'
+import { addOwnerAndBuilder, removeProject } from './_members'
+
+// Govern › Monitoring Rules (sections/project/components/monitoringRules): a
+// governance owner of a project, who is no administrator, writes a rule on a
+// harm scenario that watches one runtime enforcement trip, activates it,
+// turns it into an ordered sequence, finds it again after a reload and on its
+// card, duplicates it and deletes the copy; the enforcement's card counts the
+// rule watching it. A builder of the same project, whose role only reads
+// Govern, sees the rule and cannot change it.
+//
+// The project, its AI system, scenario, enforcement and both members are made
+// and removed here, through the API as the e2e administrator; the members
+// sign in through the login form.
+
+const STAMP = Date.now()
+const OWNER = `e2e-mr-owner-${STAMP}@local.dev`
+const BUILDER = `e2e-mr-builder-${STAMP}@local.dev`
+const PASSWORD = `Members-${STAMP}!a1`
+const NAME = `Advice blocked then edited ${STAMP}`
+const SCENARIO = `Misleading advice ${STAMP}`
+const ENFORCEMENT = `Restricted advice ${STAMP}`
+const TRIGGER = 'system:project-runtime-enforcement.trigger'
+const UPDATE = 'compose:record.update'
+
+// Picks an event in a step's grouped, filterable select by its key.
+async function pickEvent(page: Page, i: number, event: string) {
+  await byTestId(page, `mr-step-event-${i}`).click()
+  await page.locator('.p-select-filter').fill(event)
+  await page.locator('.p-select-option', { hasText: event }).click()
+}
+
+test.describe.serial('a rule written in Govern › Monitoring Rules', () => {
+  test.use({ storageState: SIGNED_OUT })
+
+  let projectID = ''
+  let scenarioID = ''
+  let enforcementID = ''
+  const userIDs: string[] = []
+
+  const stored = (api: Api, page: Page) =>
+    api.system('projectMonitoringRuleRead', {
+      projectID,
+      projectMonitoringRuleID: new URL(page.url()).searchParams.get('panel'),
+    })
+
+  test.beforeAll(async ({ api }) => {
+    const project = await api.system('projectCreate', {
+      handle: `e2e_mr_${STAMP}`,
+      meta: { name: `e2e Monitoring Rules ${STAMP}` },
+    })
+    projectID = project.projectID
+
+    const system = await api.system('projectAiSystemCreate', {
+      projectID,
+      name: 'Support assistant',
+    })
+    const scenario = await api.system('projectFriaScenarioCreate', {
+      projectID,
+      aiSystemID: system.projectAiSystemID,
+      title: SCENARIO,
+      severity: 'high',
+    })
+    scenarioID = scenario.projectFriaScenarioID
+    const enforcement = await api.system('projectRuntimeEnforcementCreate', {
+      projectID,
+      title: ENFORCEMENT,
+      status: 'draft',
+    })
+    enforcementID = enforcement.projectRuntimeEnforcementID
+
+    await addOwnerAndBuilder(
+      api,
+      projectID,
+      { owner: OWNER, builder: BUILDER, password: PASSWORD },
+      userIDs,
+    )
+  })
+
+  test.afterAll(async ({ api }) => {
+    await removeProject(api, projectID, userIDs)
+  })
+
+  test('a governance owner writes, activates and duplicates a rule', async ({ page, api }) => {
+    await signIn(page.context(), OWNER, PASSWORD)
+    await page.goto(`/projects/${projectID}/govern/monitoringRules`)
+    await expect(byTestId(page, 'mr-empty')).toContainText('Add a rule for each pattern')
+    await expect(byTestId(page, 'mr-uncovered')).toHaveText('1 harm scenario has no rule attached')
+
+    await byTestId(page, 'mr-new').click()
+    await expect(byTestId(page, 'mr-panel')).toBeVisible()
+    await byTestId(page, 'mr-name').fill(NAME)
+    await byTestId(page, 'mr-scenario').click()
+    await page.locator('.p-select-option', { hasText: SCENARIO }).click()
+    await expect(byTestId(page, 'mr-scenario-siblings')).toContainText('The only rule')
+
+    // A record event takes a module; an enforcement event takes an enforcement.
+    await pickEvent(page, 0, TRIGGER)
+    await byTestId(page, 'mr-step-target-0').click()
+    await page.locator('.p-select-option', { hasText: ENFORCEMENT }).click()
+    await byTestId(page, 'mr-step-scope-0').fill('medical wording')
+    // InputNumber commits its value on blur.
+    await page.locator('#mr-window').fill('2')
+    await page.locator('#mr-window').press('Tab')
+    await expect(byTestId(page, 'mr-summary-text')).toHaveText(
+      `Trigger · Project runtime enforcement on ${ENFORCEMENT} — once within 2 hours`,
+    )
+    await byTestId(page, 'mr-state-active').click()
+
+    await byTestId(page, 'panel-save').click()
+    await expect(page).toHaveURL(/[?&]panel=\d+/)
+    await expect(byTestId(page, 'panel-save')).toBeDisabled()
+    await expect(byTestId(page, 'mr-logged-ref')).toContainText(
+      'corteza::system:project-monitoring-rule/',
+    )
+    await expect(byTestId(page, 'mr-logged-fires')).toHaveText('Not yet fired')
+
+    const enforcementRef = `corteza::system:project-runtime-enforcement/${enforcementID}`
+    expect(await stored(api, page)).toMatchObject({
+      name: NAME,
+      status: 'active',
+      pattern: 'single-window',
+      riskScenarioID: scenarioID,
+      meta: {
+        windowN: 2,
+        windowUnit: 'hours',
+        steps: [{ event: TRIGGER, target: enforcementRef, scope: 'medical wording' }],
+      },
+    })
+
+    await page.reload()
+    await expect(byTestId(page, 'mr-name')).toHaveValue(NAME)
+    await expect(byTestId(page, 'mr-panel-status')).toHaveText('Active')
+    await expect(byTestId(page, 'mr-pattern-single-window')).toHaveAttribute('aria-checked', 'true')
+    await expect(byTestId(page, 'panel-save')).toBeDisabled()
+
+    // A sequence takes a second step on the same event; the record edit is
+    // moved first, and the order is what is stored.
+    await byTestId(page, 'mr-pattern-strict-seq').click()
+    await expect(byTestId(page, 'mr-step-1')).toBeVisible()
+    await pickEvent(page, 1, UPDATE)
+    await byTestId(page, 'mr-step-up-1').click()
+    await expect(byTestId(page, 'mr-summary-text')).toHaveText(
+      `In order: Update · Record → Trigger · Project runtime enforcement on ${ENFORCEMENT} — within 2 hours`,
+    )
+    await shot(page, 'monitoring-rules-panel')
+    await byTestId(page, 'panel-save').click()
+    await expect(byTestId(page, 'panel-save')).toBeDisabled()
+    expect((await stored(api, page)).meta.steps).toEqual([
+      { event: UPDATE },
+      { event: TRIGGER, target: enforcementRef, scope: 'medical wording' },
+    ])
+
+    await byTestId(page, 'panel-back').click()
+    const card = page.locator('[data-test-id^="mr-card-"]').first()
+    await expect(card).toContainText(NAME)
+    await expect(card).toContainText(`Harm · ${SCENARIO}`)
+    await expect(card).toContainText('Strict sequence in a period')
+    await expect(card).toContainText('2 events')
+    await expect(card).toContainText('Not yet fired')
+    await expect(card).toContainText('Active')
+    await expect(byTestId(page, 'mr-uncovered')).toHaveText(
+      'Every harm scenario has at least one rule',
+    )
+    await shot(page, 'monitoring-rules-list')
+
+    // A duplicate is a new draft with the same pattern, opened at once.
+    await page.locator('[data-test-id^="mr-duplicate-"]').first().click()
+    await expect(byTestId(page, 'mr-name')).toHaveValue(`${NAME} (copy)`)
+    await expect(byTestId(page, 'mr-panel-status')).toHaveText('Draft')
+    await expect(byTestId(page, 'mr-step-1')).toBeVisible()
+    await expect(byTestId(page, 'panel-save')).toBeDisabled()
+    expect((await stored(api, page)).status).toBe('draft')
+
+    await byTestId(page, 'panel-delete').click()
+    await page.locator('.p-confirmdialog-accept-button').click()
+    await expect(page.locator('[data-test-id^="mr-card-"]')).toHaveCount(1)
+    await expect(byTestId(page, 'mr-counts')).toHaveText('1 rule')
+
+    // The enforcement the rule names counts it, on its card and in its panel.
+    await page.goto(`/projects/${projectID}/govern/runtimeEnforcement`)
+    await expect(byTestId(page, `rte-watching-${enforcementID}`)).toHaveText('1 rule watching')
+    await byTestId(page, `rte-card-${enforcementID}`).click()
+    await expect(byTestId(page, 'rte-logged-rules')).toHaveText(`Watched by ${NAME}`)
+  })
+
+  test('a builder sees the rule and cannot change it', async ({ page }) => {
+    await signIn(page.context(), BUILDER, PASSWORD)
+    await page.goto(`/projects/${projectID}/govern/monitoringRules`)
+    const card = page.locator('[data-test-id^="mr-card-"]').first()
+    await expect(card).toContainText(NAME)
+    await expect(byTestId(page, 'mr-new')).toHaveCount(0)
+    await expect(page.locator('[data-test-id^="mr-duplicate-"]')).toHaveCount(0)
+
+    await card.click()
+    await expect(byTestId(page, 'mr-panel')).toBeVisible()
+    await expect(byTestId(page, 'mr-name')).toBeDisabled()
+    await expect(byTestId(page, 'mr-pattern-count')).toBeDisabled()
+    await expect(byTestId(page, 'mr-step-scope-1')).toBeDisabled()
+    await expect(byTestId(page, 'mr-step-add')).toHaveCount(0)
+    await expect(byTestId(page, 'panel-save')).toHaveCount(0)
+  })
+})

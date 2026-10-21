@@ -92,8 +92,15 @@
         </template>
 
         <template #meta>
-          <span class="font-semibold text-amber-600 dark:text-amber-400">
-            {{ $t(`${T}.noRuleWatching`) }}
+          <span
+            :class="
+              watching(e).length
+                ? 'text-muted-color'
+                : 'font-semibold text-amber-600 dark:text-amber-400'
+            "
+            :data-test-id="`rte-watching-${e.id}`"
+          >
+            {{ $t(`${T}.ruleWatching`, { count: watching(e).length }, watching(e).length) }}
           </span>
         </template>
         <template v-if="editable" #actions>
@@ -504,7 +511,17 @@
           {{ $t(`${T}.logged.meta`) }}
         </span>
         <div class="mt-2 pt-2 border-t border-surface flex flex-col gap-0.5 text-xs">
-          <span class="text-color">{{ $t(`${T}.logged.noRule`) }}</span>
+          <span class="text-color whitespace-normal break-words" data-test-id="rte-logged-rules">
+            {{
+              watching(draft).length
+                ? $t(`${T}.logged.watchedBy`, {
+                    names: watching(draft)
+                      .map(r => r.name || $t(`${T}.untitledRule`))
+                      .join(', '),
+                  })
+                : $t(`${T}.logged.noRule`)
+            }}
+          </span>
           <span class="text-muted-color" data-test-id="rte-logged-fires">
             {{ firesLine(draft, 'Project') }}
           </span>
@@ -521,6 +538,7 @@ import { components, hue, useConfirmDelete, usePresence } from '@planetcrust/hum
 import { computed, inject, onMounted, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { aiSystemFromApi } from '../../config/aiSystems'
+import { ruleFromApi, rulesWatching } from '../../config/monitoringRules'
 import { CARD_COLUMNS, CARD_MIN_WIDTH } from '../../config/projects'
 import { scenarioFromApi } from '../../config/riskFrameworks'
 import {
@@ -605,23 +623,29 @@ const records = useRecords(project, {
 })
 const { items, loading } = records
 
-// The version's AI systems, risk scenarios and the names of its agents and
-// chatbots, for the pickers and the card lines.
+// The version's AI systems, risk scenarios, monitoring rules and the names of
+// its agents and chatbots, for the pickers and the card lines.
 const systems = ref([])
 const scenarios = ref([])
+const rules = ref([])
 const names = ref({})
 
 const loadRefs = async () => {
   const id = projectID.value
-  const [s, c, g] = await Promise.all([
+  const [s, c, g, m] = await Promise.all([
     $SystemAPI.projectAiSystemList({ projectID: id, limit: 500 }),
     $SystemAPI.projectFriaScenarioList({ projectID: id, limit: 500 }),
     $SystemAPI.projectGraph({ projectID: id }),
+    $SystemAPI.projectMonitoringRuleList({ projectID: id, limit: 500 }),
   ])
   systems.value = (s?.set || []).map(aiSystemFromApi)
   scenarios.value = (c?.set || []).map(scenarioFromApi)
   names.value = Object.fromEntries((g?.nodes || []).map(n => [`${n.kind}:${n.id}`, n.name || '']))
+  rules.value = (m?.set || []).map(ruleFromApi)
 }
+
+// The monitoring rules watching an enforcement's trigger.
+const watching = e => (e?.id ? rulesWatching(rules.value, e.id) : [])
 
 onMounted(() =>
   Promise.all([records.load(), loadRefs()]).catch(err =>

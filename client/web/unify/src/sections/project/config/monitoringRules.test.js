@@ -1,0 +1,183 @@
+import { describe, expect, it } from 'vitest'
+import {
+  addStep,
+  blankRule,
+  duplicateOf,
+  eventGroups,
+  eventLabel,
+  moveStep,
+  pickEvent,
+  ruleFromApi,
+  ruleMatches,
+  rulePayload,
+  ruleSnapshot,
+  rulesWatching,
+  stepsForPattern,
+  targetKind,
+} from './monitoringRules'
+
+const raw = {
+  projectMonitoringRuleID: '81',
+  name: 'Edits after a block',
+  status: 'active',
+  pattern: 'strict-seq',
+  riskScenarioID: '31',
+  ownerID: '0',
+  meta: {
+    windowN: 2,
+    windowUnit: 'hours',
+    steps: [
+      {
+        event: 'system:project-runtime-enforcement.trigger',
+        target: 'corteza::system:project-runtime-enforcement/71',
+      },
+      {
+        event: 'compose:record.update',
+        target: 'corteza::compose:module/7',
+        scope: 'claims edited',
+      },
+    ],
+    notes: 'Someone works around the blacklist.',
+  },
+  fires: 4,
+  updatedAt: '2026-10-21T10:00:00Z',
+}
+
+describe('monitoring rule records', () => {
+  it('reads a row and writes it back as it was', () => {
+    const r = ruleFromApi(raw)
+    expect(r).toMatchObject({ id: '81', riskScenarioID: '31', ownerID: '', windowN: 2, fires: 4 })
+    expect(rulePayload(r)).toEqual({
+      name: 'Edits after a block',
+      status: 'active',
+      pattern: 'strict-seq',
+      riskScenarioID: '31',
+      ownerID: '0',
+      windowN: 2,
+      windowUnit: 'hours',
+      count: 0,
+      steps: [
+        {
+          event: 'system:project-runtime-enforcement.trigger',
+          target: 'corteza::system:project-runtime-enforcement/71',
+          scope: '',
+        },
+        {
+          event: 'compose:record.update',
+          target: 'corteza::compose:module/7',
+          scope: 'claims edited',
+        },
+      ],
+      notes: 'Someone works around the blacklist.',
+    })
+  })
+
+  it('opens clean: a row read back snapshots like the payload it came from', () => {
+    expect(ruleSnapshot(ruleFromApi(raw))).toBe(ruleSnapshot(ruleFromApi(raw)))
+  })
+
+  it('leaves out what the pattern does not use', () => {
+    const single = { ...ruleFromApi(raw), pattern: 'single', count: 5 }
+    expect(rulePayload(single)).toMatchObject({ windowN: 0, windowUnit: '', count: 0 })
+  })
+
+  it('duplicates as a draft that has never fired, with its own steps', () => {
+    const r = ruleFromApi(raw)
+    const copy = duplicateOf(r, 'Edits after a block (copy)')
+    expect(copy).toMatchObject({ id: '', status: 'draft', fires: 0, pattern: 'strict-seq' })
+    copy.steps[0].scope = 'x'
+    expect(r.steps[0].scope).toBe('')
+  })
+
+  it('starts as a draft of one event in a period', () => {
+    expect(blankRule()).toMatchObject({
+      status: 'draft',
+      pattern: 'single-window',
+      steps: [{ event: 'compose:record.update' }],
+    })
+  })
+})
+
+describe('steps', () => {
+  const two = ruleFromApi(raw).steps
+
+  it('keeps one step for a single event and two for a sequence', () => {
+    expect(stepsForPattern(two, 'single')).toHaveLength(1)
+    expect(stepsForPattern(two.slice(0, 1), 'any-seq')).toHaveLength(2)
+    expect(stepsForPattern(two.slice(0, 1), 'count')).toHaveLength(1)
+    expect(stepsForPattern([], 'single')).toHaveLength(1)
+  })
+
+  it('adds a step on the last event and moves one within bounds', () => {
+    expect(addStep(two)[2].event).toBe('compose:record.update')
+    expect(moveStep(two, 1, -1)[0].event).toBe('compose:record.update')
+    expect(moveStep(two, 1, 1)).toBe(two)
+  })
+
+  it('keeps a target only for an event of the same kind', () => {
+    expect(targetKind('compose:record.lookup')).toBe('corteza::compose:module')
+    expect(targetKind('system:user.create')).toBe('')
+    expect(pickEvent(two[1], 'compose:record.delete').target).toBe('corteza::compose:module/7')
+    expect(pickEvent(two[1], ' system:project-runtime-enforcement.trigger'.trim()).target).toBe('')
+  })
+})
+
+describe('event catalogue', () => {
+  it('labels and groups events by resource', () => {
+    expect(eventLabel('compose:record.searchSensitive')).toBe('Search sensitive · Record')
+    const groups = eventGroups([
+      { event: 'compose:record.update', resource: 'compose:record', log: 'updated {{record}}' },
+      { event: 'compose:record.create', resource: 'compose:record', log: 'created {{record}}' },
+      {
+        event: 'system:project-runtime-enforcement.trigger',
+        resource: 'system:project-runtime-enforcement',
+        log: '',
+      },
+    ])
+    expect(groups.map(g => g.label)).toEqual([
+      'Project runtime enforcement · System',
+      'Record · Compose',
+    ])
+    expect(groups[1].items.map(i => i.value)).toEqual([
+      'compose:record.create',
+      'compose:record.update',
+    ])
+  })
+})
+
+describe('rulesWatching', () => {
+  it('counts rules on the enforcement or on any enforcement', () => {
+    const named = ruleFromApi(raw)
+    const any = {
+      ...named,
+      id: '82',
+      steps: [{ event: 'system:project-runtime-enforcement.trigger', target: '', scope: '' }],
+    }
+    const other = {
+      ...named,
+      id: '83',
+      steps: [
+        {
+          event: 'system:project-runtime-enforcement.trigger',
+          target: 'corteza::system:project-runtime-enforcement/72',
+          scope: '',
+        },
+      ],
+    }
+    expect(rulesWatching([named, any, other], '71').map(r => r.id)).toEqual(['81', '82'])
+  })
+})
+
+describe('ruleMatches', () => {
+  const r = ruleFromApi(raw)
+  it('filters by scenario, pattern, the scenario’s AI system and text', () => {
+    const sys = id => (id === '31' ? '5' : '')
+    expect(
+      ruleMatches(r, { riskScenarioID: '31', pattern: 'strict-seq', aiSystemID: '5' }, '', sys),
+    ).toBe(true)
+    expect(ruleMatches(r, { aiSystemID: '6' }, '', sys)).toBe(false)
+    expect(ruleMatches(r, { pattern: 'count' })).toBe(false)
+    expect(ruleMatches(r, {}, 'claims', sys, 'claims edited')).toBe(true)
+    expect(ruleMatches(r, {}, 'passport', sys, 'claims edited')).toBe(false)
+  })
+})

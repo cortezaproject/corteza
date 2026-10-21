@@ -1,0 +1,896 @@
+<template>
+  <div v-if="!openId" class="flex flex-col gap-3 lg:gap-4" data-test-id="mr-register">
+    <SectionLead :text="lead">
+      <span class="text-xs text-muted-color whitespace-nowrap" data-test-id="mr-counts">
+        {{ countLine }}
+      </span>
+    </SectionLead>
+
+    <RegisterToolbar
+      v-model:filter="filter"
+      v-model:query="query"
+      :filters="filters"
+      :search-placeholder="$t(`${T}.search`)"
+      test-id="mr"
+    >
+      <template #actions>
+        <Button
+          v-if="editable"
+          :label="$t(`${T}.new`)"
+          icon="pi pi-plus"
+          size="small"
+          data-test-id="mr-new"
+          @click="open('new')"
+        />
+      </template>
+    </RegisterToolbar>
+
+    <div
+      v-if="!loading && scenarios.length"
+      class="text-xs whitespace-normal break-words"
+      :class="uncovered ? 'font-semibold text-amber-600 dark:text-amber-400' : 'text-muted-color'"
+      data-test-id="mr-uncovered"
+    >
+      {{ uncovered ? $t(`${T}.uncovered`, { count: uncovered }, uncovered) : $t(`${T}.covered`) }}
+    </div>
+
+    <CCardGrid :min-width="CARD_MIN_WIDTH" :max-columns="CARD_COLUMNS" v-if="loading" loading />
+
+    <CEmptyState v-else-if="!shown.length" data-test-id="mr-empty">
+      {{
+        items.length
+          ? $t('project.console.register.none')
+          : $t(`${T}.${editable ? 'empty' : 'emptyReadOnly'}`)
+      }}
+    </CEmptyState>
+
+    <CCardGrid
+      v-else
+      :min-width="CARD_MIN_WIDTH"
+      :max-columns="CARD_COLUMNS"
+      data-test-id="mr-grid"
+    >
+      <CCard
+        v-for="r in shown"
+        :key="r.id"
+        :title="r.name || $t(`${T}.untitled`)"
+        :subtitle="scenarioName(r.riskScenarioID)"
+        icon="pi pi-wave-pulse"
+        hue="blue"
+        clickable
+        :data-test-id="`mr-card-${r.id}`"
+        @click="open(r.id)"
+      >
+        <template #aside>
+          <StatusPill :tone="STATUS_TONE[r.status]" :data-test-id="`mr-status-${r.id}`">
+            {{ $t(`${T}.statuses.${r.status}`) }}
+          </StatusPill>
+        </template>
+
+        <div
+          class="rounded-lg border border-surface bg-emphasis px-3 py-2.5 text-sm text-color whitespace-normal break-words"
+          :data-test-id="`mr-summary-${r.id}`"
+        >
+          {{ summary(r) }}
+        </div>
+
+        <template #chips>
+          <CTypeChip icon="pi pi-sitemap" :data-test-id="`mr-pattern-${r.id}`">
+            {{ $t(`${T}.patterns.${r.pattern}.label`) }}
+          </CTypeChip>
+          <span class="text-xs text-muted-color">
+            {{ $t(`${T}.stepCount`, { count: r.steps.length }, r.steps.length) }}
+          </span>
+          <span class="text-xs font-semibold text-color" :data-test-id="`mr-fires-${r.id}`">
+            {{ firesLine(r) }}
+          </span>
+        </template>
+
+        <template v-if="editable" #actions>
+          <Button
+            :label="$t(`${T}.duplicate`)"
+            icon="pi pi-copy"
+            size="small"
+            severity="secondary"
+            outlined
+            :data-test-id="`mr-duplicate-${r.id}`"
+            @click="duplicate(r)"
+          />
+        </template>
+      </CCard>
+    </CCardGrid>
+  </div>
+
+  <div v-else-if="draft" class="flex flex-col" data-test-id="mr-panel">
+    <CSaveConflictDialog
+      :visible="!!saving.conflict.value"
+      :subject="$t('general.editor.conflict.subject.projectMonitoringRule')"
+      :conflict="saving.conflict.value"
+      :busy="saveStatus === 'saving'"
+      @keep="saving.keepEditing()"
+      @overwrite="saving.overwrite()"
+      @reload="saving.reload()"
+    />
+    <PanelHeader
+      :title="draft.name || $t(`${T}.untitled`)"
+      :subtitle="headLine"
+      icon="pi pi-wave-pulse"
+      tint="blue"
+      :back-label="$t(`${T}.back`)"
+      :delete-label="$t(`${T}.delete`)"
+      :deletable="!!draft.id"
+      :editable="editable"
+      savable
+      :save-label="draft.id ? '' : $t('project.console.panel.create')"
+      :dirty="dirty"
+      :status="saveStatus"
+      :saved-at="savedAt"
+      :error="saveError"
+      @back="close"
+      @save="saving.save"
+      @delete="remove"
+    >
+      <template #tags>
+        <StatusPill :tone="STATUS_TONE[draft.status]" data-test-id="mr-panel-status">
+          {{ $t(`${T}.statuses.${draft.status}`) }}
+        </StatusPill>
+      </template>
+      <template v-if="editable && draft.id" #actions>
+        <Button
+          :label="$t(`${T}.duplicate`)"
+          icon="pi pi-copy"
+          size="small"
+          severity="secondary"
+          outlined
+          :disabled="dirty"
+          data-test-id="mr-panel-duplicate"
+          @click="duplicate(original)"
+        />
+      </template>
+    </PanelHeader>
+
+    <PanelBody aside-first>
+      <template #aside>
+        <section
+          class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4 shadow-sm"
+          data-test-id="mr-settings"
+        >
+          <CFormGroup input-id="mr-name" :label="$t(`${T}.fields.name`)">
+            <InputText
+              id="mr-name"
+              v-model="draft.name"
+              :placeholder="$t(`${T}.fields.namePlaceholder`)"
+              :disabled="!editable"
+              data-test-id="mr-name"
+            />
+          </CFormGroup>
+
+          <CFormGroup input-id="mr-scenario" :label="$t(`${T}.fields.scenario`)">
+            <Select
+              :model-value="draft.riskScenarioID || NONE"
+              input-id="mr-scenario"
+              :options="scenarioOptions"
+              option-label="label"
+              option-value="value"
+              :pt="WRAP"
+              :disabled="!editable"
+              data-test-id="mr-scenario"
+              @update:model-value="draft.riskScenarioID = unNone($event)"
+            />
+            <template #description>
+              <span data-test-id="mr-scenario-siblings">{{ siblingLine }}</span>
+            </template>
+          </CFormGroup>
+
+          <CFormGroup :label="$t(`${T}.fields.status`)">
+            <ScopeSegment
+              v-model="draft.status"
+              :options="statusOptions"
+              :disabled="!editable"
+              test-id="mr-state"
+            />
+            <template #description>{{ $t(`${T}.statusHints.${draft.status}`) }}</template>
+          </CFormGroup>
+
+          <CFormGroup input-id="mr-notes" :label="$t(`${T}.fields.notes`)">
+            <Textarea
+              id="mr-notes"
+              v-model="draft.notes"
+              rows="3"
+              auto-resize
+              :placeholder="$t(`${T}.fields.notesPlaceholder`)"
+              :disabled="!editable"
+              data-test-id="mr-notes"
+            />
+          </CFormGroup>
+
+          <CFormGroup input-id="mr-owner" :label="$t(`${T}.fields.owner`)">
+            <OwnerSelect
+              v-model="draft.ownerID"
+              input-id="mr-owner"
+              :members="members"
+              :disabled="!editable"
+              test-id="mr-owner"
+            />
+          </CFormGroup>
+
+          <div
+            v-if="draft.id"
+            class="border-t border-surface pt-3 text-xs text-muted-color"
+            data-test-id="mr-updated"
+          >
+            {{ updatedLine(draft) }}
+          </div>
+        </section>
+      </template>
+
+      <section
+        class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-3 shadow-sm"
+        data-test-id="mr-pattern"
+      >
+        <PartHeading :title="$t(`${T}.pattern.title`)" :text="$t(`${T}.pattern.hint`)" />
+        <div class="grid gap-2 sm:grid-cols-2" role="radiogroup">
+          <button
+            v-for="p in PATTERN_KEYS"
+            :key="p"
+            type="button"
+            role="radio"
+            :aria-checked="draft.pattern === p"
+            :disabled="!editable"
+            class="w-full rounded-lg border px-3.5 py-3 text-left transition-colors disabled:cursor-default"
+            :class="
+              draft.pattern === p
+                ? [
+                    BLUE.bg,
+                    'border-blue-300 dark:border-blue-700 ring-1 ring-blue-200 dark:ring-blue-800',
+                  ]
+                : 'border-surface bg-surface enabled:hover:border-surface-hover'
+            "
+            :data-test-id="`mr-pattern-${p}`"
+            @click="pickPattern(p)"
+          >
+            <span
+              class="block text-sm font-semibold"
+              :class="draft.pattern === p ? BLUE.text : 'text-color'"
+            >
+              {{ $t(`${T}.patterns.${p}.label`) }}
+            </span>
+            <span class="block mt-0.5 text-xs text-muted-color whitespace-normal break-words">
+              {{ $t(`${T}.patterns.${p}.blurb`) }}
+            </span>
+          </button>
+        </div>
+
+        <div v-if="shape.window || shape.count" class="flex flex-wrap gap-4 pt-1">
+          <CFormGroup v-if="shape.window" input-id="mr-window" :label="$t(`${T}.fields.window`)">
+            <div class="flex gap-2">
+              <InputNumber
+                v-model="draft.windowN"
+                input-id="mr-window"
+                :min="1"
+                :use-grouping="false"
+                :disabled="!editable"
+                input-class="w-20"
+                data-test-id="mr-window"
+              />
+              <Select
+                v-model="draft.windowUnit"
+                :options="unitOptions"
+                option-label="label"
+                option-value="value"
+                :disabled="!editable"
+                :aria-label="$t(`${T}.fields.windowUnit`)"
+                data-test-id="mr-window-unit"
+              />
+            </div>
+            <template #description>{{ $t(`${T}.fields.windowHint`) }}</template>
+          </CFormGroup>
+          <CFormGroup v-if="shape.count" input-id="mr-count" :label="$t(`${T}.fields.count`)">
+            <InputNumber
+              v-model="draft.count"
+              input-id="mr-count"
+              :min="2"
+              :use-grouping="false"
+              :disabled="!editable"
+              input-class="w-20"
+              data-test-id="mr-count"
+            />
+            <template #description>{{ $t(`${T}.fields.countHint`) }}</template>
+          </CFormGroup>
+        </div>
+      </section>
+
+      <section
+        class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-3 shadow-sm"
+        data-test-id="mr-steps"
+      >
+        <div class="flex flex-wrap items-end gap-3">
+          <PartHeading
+            class="flex-1 min-w-48"
+            :title="$t(`${T}.steps.title.${stepsKind}`)"
+            :text="$t(`${T}.steps.hint.${stepsHintKind}`)"
+          />
+          <Button
+            v-if="editable && shape.multi"
+            :label="$t(`${T}.steps.add`)"
+            icon="pi pi-plus"
+            size="small"
+            severity="secondary"
+            outlined
+            data-test-id="mr-step-add"
+            @click="draft.steps = addStep(draft.steps)"
+          />
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <template v-for="(st, i) in draft.steps" :key="i">
+            <div
+              v-if="i > 0"
+              class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-color"
+            >
+              <span class="h-px w-4 bg-surface-300 dark:bg-surface-600" />
+              {{ $t(`${T}.steps.join.${joinKind}`) }}
+            </div>
+            <div
+              class="rounded-lg border border-surface p-3 flex flex-col gap-2"
+              :data-test-id="`mr-step-${i}`"
+            >
+              <div class="flex flex-wrap items-center gap-2">
+                <span
+                  class="grid place-items-center w-6 h-6 rounded-full text-xs font-semibold"
+                  :class="[BLUE.bg, BLUE.text]"
+                >
+                  {{ shape.ordered ? i + 1 : '•' }}
+                </span>
+                <Select
+                  :model-value="st.event"
+                  :options="eventOptions"
+                  option-label="label"
+                  option-value="value"
+                  option-group-label="label"
+                  option-group-children="items"
+                  filter
+                  :filter-fields="['label', 'value', 'log']"
+                  :pt="WRAP"
+                  class="flex-1 min-w-56"
+                  :disabled="!editable"
+                  :aria-label="$t(`${T}.steps.event`)"
+                  :data-test-id="`mr-step-event-${i}`"
+                  @update:model-value="draft.steps[i] = pickEvent(st, $event)"
+                >
+                  <template #option="{ option }">
+                    <span class="flex flex-col">
+                      <span class="whitespace-normal break-words">{{ option.label }}</span>
+                      <span class="font-mono text-xs text-muted-color break-all">
+                        {{ option.value }}
+                      </span>
+                    </span>
+                  </template>
+                </Select>
+                <template v-if="editable && shape.ordered && draft.steps.length > 1">
+                  <Button
+                    v-tooltip.top="$t(`${T}.steps.up`)"
+                    icon="pi pi-arrow-up"
+                    size="small"
+                    severity="secondary"
+                    outlined
+                    :disabled="i === 0"
+                    :aria-label="$t(`${T}.steps.up`)"
+                    :data-test-id="`mr-step-up-${i}`"
+                    @click="draft.steps = moveStep(draft.steps, i, -1)"
+                  />
+                  <Button
+                    v-tooltip.top="$t(`${T}.steps.down`)"
+                    icon="pi pi-arrow-down"
+                    size="small"
+                    severity="secondary"
+                    outlined
+                    :disabled="i === draft.steps.length - 1"
+                    :aria-label="$t(`${T}.steps.down`)"
+                    :data-test-id="`mr-step-down-${i}`"
+                    @click="draft.steps = moveStep(draft.steps, i, 1)"
+                  />
+                </template>
+                <Button
+                  v-if="editable && draft.steps.length > minSteps"
+                  v-tooltip.top="$t(`${T}.steps.remove`)"
+                  icon="pi pi-times"
+                  size="small"
+                  severity="danger"
+                  text
+                  :aria-label="$t(`${T}.steps.remove`)"
+                  :data-test-id="`mr-step-remove-${i}`"
+                  @click="removeStep(i)"
+                />
+              </div>
+
+              <div v-if="targetKind(st.event)" class="flex flex-col gap-1">
+                <Select
+                  :model-value="st.target || NONE"
+                  :options="targetOptions(st.event)"
+                  option-label="label"
+                  option-value="value"
+                  :pt="WRAP"
+                  :disabled="!editable"
+                  :aria-label="$t(`${T}.steps.target`)"
+                  :data-test-id="`mr-step-target-${i}`"
+                  @update:model-value="st.target = unNone($event)"
+                />
+                <span class="text-xs text-muted-color whitespace-normal break-words">
+                  {{ targetNote(st) }}
+                </span>
+              </div>
+
+              <InputText
+                v-model="st.scope"
+                :placeholder="$t(`${T}.steps.scopePlaceholder`)"
+                :disabled="!editable"
+                :aria-label="$t(`${T}.steps.scope`)"
+                :data-test-id="`mr-step-scope-${i}`"
+              />
+            </div>
+          </template>
+        </div>
+      </section>
+
+      <section
+        class="rounded-xl ring-1 p-4 flex flex-col gap-1.5"
+        :class="[BLUE.bg, BLUE.ring]"
+        data-test-id="mr-summary"
+      >
+        <span
+          class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide"
+          :class="BLUE.text"
+        >
+          <i class="pi pi-clock text-xs" />
+          {{ $t(`${T}.summary.lead.${draft.status === 'active' ? 'active' : 'inactive'}`) }}
+        </span>
+        <span
+          class="text-sm text-color whitespace-normal break-words"
+          data-test-id="mr-summary-text"
+        >
+          {{ summary(draft) }}
+        </span>
+        <div class="mt-2 pt-2 border-t border-surface flex flex-col gap-0.5 text-xs">
+          <span v-if="draft.id" class="font-mono text-color break-all" data-test-id="mr-logged-ref">
+            {{ RULE_RESOURCE }}/{{ draft.id }} · fire
+          </span>
+          <span class="text-muted-color" data-test-id="mr-logged-fires">
+            {{ firesLine(draft) }}
+          </span>
+        </div>
+      </section>
+    </PanelBody>
+  </div>
+
+  <PanelMissing v-else-if="!loading" :back-label="$t(`${T}.back`)" @back="close" />
+</template>
+
+<script setup>
+import { components, hue, useConfirmDelete, usePresence } from '@planetcrust/human-vue'
+import { computed, inject, onMounted, ref, toRef, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import {
+  addStep,
+  blankRule,
+  duplicateOf,
+  ENFORCEMENT_RESOURCE,
+  eventGroups,
+  eventLabel,
+  MODULE_RESOURCE,
+  moveStep,
+  PATTERN_KEYS,
+  PATTERNS,
+  pickEvent,
+  RULE_RESOURCE,
+  ruleFromApi,
+  ruleMatches,
+  rulePayload,
+  ruleSnapshot,
+  STATUS_TONE,
+  STATUSES,
+  stepsForPattern,
+  targetID,
+  targetKind,
+  UNITS,
+} from '../../config/monitoringRules'
+import { CARD_COLUMNS, CARD_MIN_WIDTH } from '../../config/projects'
+import { scenarioFromApi } from '../../config/riskFrameworks'
+import { enforcementFromApi } from '../../config/runtimeEnforcement'
+import { aiSystemFromApi } from '../../config/aiSystems'
+import { useAreaCapability } from '../../composables/useAreaCapability'
+import { useOpenPanel } from '../../composables/useOpenPanel'
+import { usePanelSave } from '../../composables/usePanelSave'
+import { useRecords } from '../../composables/useRecords'
+import { relativeTime } from '../../utils/time'
+import ScopeSegment from '../ScopeSegment.vue'
+import PanelBody from '../shared/PanelBody.vue'
+import PanelHeader from '../shared/PanelHeader.vue'
+import PanelMissing from '../shared/PanelMissing.vue'
+import PartHeading from '../shared/PartHeading.vue'
+import OwnerSelect from '../shared/OwnerSelect.vue'
+import RegisterToolbar from '../shared/RegisterToolbar.vue'
+import SectionLead from '../shared/SectionLead.vue'
+import StatusPill from '../StatusPill.vue'
+
+// Govern › Monitoring Rules: the version's rules as cards, each a pattern of
+// logged events that tells the project one of its risk scenarios is
+// happening. One opens in a panel: its scenario and state, the pattern and
+// its period, the events it is made of, and what it watches for in words.
+const props = defineProps({
+  project: { type: Object, required: true },
+  editable: { type: Boolean, default: false },
+  members: { type: Array, default: () => [] },
+  lead: { type: String, default: '' },
+})
+
+const mayEdit = useAreaCapability(() => props.project, 'govern.monitoringRules', 'edit')
+const editable = computed(() => props.editable && mayEdit.value)
+
+const { CCard, CCardGrid, CEmptyState, CSaveConflictDialog, CTypeChip } = components
+
+const T = 'project.console.monitoringRules'
+const BLUE = hue('blue')
+
+// A select reads '' as nothing chosen, so the empty option rides on a stand-in.
+const NONE = '\u0000none'
+const unNone = v => (v === NONE || v == null ? '' : v)
+
+// Long option labels wrap instead of ending in an ellipsis.
+const WRAP = {
+  label: { class: 'whitespace-normal break-words' },
+  option: { class: 'whitespace-normal break-words' },
+}
+
+const { t, locale } = useI18n()
+const $SystemAPI = inject('$SystemAPI')
+const $toast = inject('$toast', null)
+const { confirmDelete } = useConfirmDelete()
+const { openId, open, replace, close } = useOpenPanel()
+
+const project = toRef(props, 'project')
+const projectID = computed(() => String(props.project?.projectID || ''))
+
+const records = useRecords(project, {
+  list: 'projectMonitoringRuleList',
+  create: 'projectMonitoringRuleCreate',
+  update: 'projectMonitoringRuleUpdate',
+  remove: 'projectMonitoringRuleDelete',
+  idKey: 'projectMonitoringRuleID',
+  fromApi: ruleFromApi,
+  toPayload: rulePayload,
+})
+const { items, loading } = records
+
+// The event catalogue, and the version's scenarios, AI systems, enforcements
+// and modules, for the pickers and the card lines.
+const catalogue = ref([])
+const scenarios = ref([])
+const systems = ref([])
+const enforcements = ref([])
+const modules = ref([])
+
+const loadRefs = async () => {
+  const id = projectID.value
+  const [ev, c, s, e, g] = await Promise.all([
+    $SystemAPI.projectMonitoringRuleEvents({ projectID: id }),
+    $SystemAPI.projectFriaScenarioList({ projectID: id, limit: 500 }),
+    $SystemAPI.projectAiSystemList({ projectID: id, limit: 500 }),
+    $SystemAPI.projectRuntimeEnforcementList({ projectID: id, limit: 500 }),
+    $SystemAPI.projectGraph({ projectID: id }),
+  ])
+  catalogue.value = Array.isArray(ev) ? ev : []
+  scenarios.value = (c?.set || []).map(scenarioFromApi)
+  systems.value = (s?.set || []).map(aiSystemFromApi)
+  enforcements.value = (e?.set || []).map(enforcementFromApi)
+  modules.value = (g?.nodes || [])
+    .filter(n => n.kind === 'module')
+    .map(n => ({ id: String(n.id), name: n.name || '' }))
+}
+
+onMounted(() =>
+  Promise.all([records.load(), loadRefs()]).catch(err =>
+    $toast?.toastErrorHandler(t('project.console.panel.loadFailed'))(err),
+  ),
+)
+
+const scenarioOf = id => scenarios.value.find(s => s.id === id) || null
+const scenarioLabel = s =>
+  `${t(`${T}.scenarioKinds.${s.kind}`)} · ${s.title || t(`${T}.untitledScenario`)}`
+const scenarioName = id => {
+  if (!id) return t(`${T}.noScenario`)
+  const s = scenarioOf(id)
+  return s ? scenarioLabel(s) : t(`${T}.scenarioGone`)
+}
+
+const targetName = target => {
+  const id = targetID(target)
+  if (target.startsWith(`${MODULE_RESOURCE}/`)) {
+    return modules.value.find(m => m.id === id)?.name || t(`${T}.targetGone`)
+  }
+  if (target.startsWith(`${ENFORCEMENT_RESOURCE}/`)) {
+    return enforcements.value.find(e => e.id === id)?.title || t(`${T}.targetGone`)
+  }
+  return target
+}
+
+const stepName = st => {
+  const base = eventLabel(st.event)
+  return st.target ? t(`${T}.summary.on`, { event: base, target: targetName(st.target) }) : base
+}
+
+const windowLabel = r => t(`${T}.units.${r.windowUnit}`, { count: r.windowN || 0 }, r.windowN || 0)
+
+const summary = r => {
+  const names = r.steps.filter(s => s.event).map(stepName)
+  if (!names.length) return t(`${T}.summary.none`)
+  const window = windowLabel(r)
+  switch (r.pattern) {
+    case 'single':
+      return t(`${T}.summary.single`, { event: names[0] })
+    case 'single-window':
+      return t(`${T}.summary.singleWindow`, { event: names[0], window })
+    case 'count':
+      return t(`${T}.summary.count`, {
+        count: r.count || 2,
+        events: names.join(t(`${T}.summary.or`)),
+        window,
+      })
+    case 'any-seq':
+      return t(`${T}.summary.anySeq`, { events: names.join(' + '), window })
+    default:
+      return t(`${T}.summary.strictSeq`, { events: names.join(' → '), window })
+  }
+}
+
+// --- list ---------------------------------------------------------------------
+
+const query = ref('')
+const filter = ref({ aiSystemID: '', riskScenarioID: '', pattern: '' })
+
+const scenarioSystem = id => scenarioOf(id)?.aiSystemID || ''
+
+const filters = computed(() => [
+  {
+    key: 'aiSystemID',
+    label: t(`${T}.fields.aiSystem`),
+    all: t(`${T}.allSystems`),
+    options: systems.value.map(s => ({
+      value: s.id,
+      label: s.name || t(`${T}.untitledSystem`),
+      count: items.value.filter(r => scenarioSystem(r.riskScenarioID) === s.id).length,
+    })),
+  },
+  {
+    key: 'riskScenarioID',
+    label: t(`${T}.fields.scenario`),
+    all: t(`${T}.allScenarios`),
+    options: scenarios.value.map(s => ({
+      value: s.id,
+      label: scenarioLabel(s),
+      count: items.value.filter(r => r.riskScenarioID === s.id).length,
+    })),
+  },
+  {
+    key: 'pattern',
+    label: t(`${T}.fields.pattern`),
+    all: t(`${T}.allPatterns`),
+    options: PATTERN_KEYS.map(value => ({
+      value,
+      label: t(`${T}.patterns.${value}.label`),
+      count: items.value.filter(r => r.pattern === value).length,
+    })),
+  },
+])
+
+const shown = computed(() =>
+  items.value
+    .filter(r =>
+      ruleMatches(
+        r,
+        filter.value,
+        query.value,
+        scenarioSystem,
+        `${summary(r)} ${scenarioName(r.riskScenarioID)}`,
+      ),
+    )
+    .sort((a, b) => (a.name || '').localeCompare(b.name || '')),
+)
+
+const countLine = computed(() =>
+  shown.value.length === items.value.length
+    ? t(`${T}.count`, { count: items.value.length }, items.value.length)
+    : t(`${T}.shown`, { shown: shown.value.length, count: items.value.length }),
+)
+
+// Harm scenarios of the version no rule watches for.
+const uncovered = computed(
+  () =>
+    scenarios.value.filter(
+      s => s.kind === 'harm' && !items.value.some(r => r.riskScenarioID === s.id),
+    ).length,
+)
+
+const firesLine = r => (r.fires ? t(`${T}.fires`, { count: r.fires }, r.fires) : t(`${T}.notFired`))
+
+const updatedLine = r => {
+  const owner = props.members.find(m => m.id === r.ownerID)?.name
+  const when = relativeTime(r.updatedAt || r.createdAt, locale.value)
+  return owner ? t(`${T}.ownerUpdated`, { owner, when }) : t(`${T}.updated`, { when })
+}
+
+// A copy of a rule as a new draft, opened at once.
+async function duplicate(r) {
+  if (!r) return
+  try {
+    const saved = await records.save(
+      duplicateOf(r, t(`${T}.copyName`, { name: r.name || t(`${T}.untitled`) })),
+    )
+    open(saved.id)
+  } catch (err) {
+    $toast?.toastErrorHandler(t('project.console.panel.saveFailed'))(err)
+  }
+}
+
+// --- panel -------------------------------------------------------------------
+
+const draft = ref(null)
+const original = computed(() =>
+  openId.value && openId.value !== 'new' ? records.byId(openId.value) : null,
+)
+
+async function reloadOpen() {
+  await records.load()
+  draft.value = original.value ? clone(original.value) : null
+  saving.reset()
+}
+
+usePresence(() => (draft.value?.id ? [`${RULE_RESOURCE}/${draft.value.id}`] : []), {
+  reload: reloadOpen,
+  label: () => original.value?.name,
+})
+
+const saving = usePanelSave({
+  draft,
+  editable,
+  snapshot: ruleSnapshot,
+  write: (d, opts) => records.save(d, opts),
+  meta: ['id', 'fires', 'createdAt', 'updatedAt'],
+  onCreated: saved => replace(saved.id),
+  onError: err => $toast?.toastErrorHandler(t('project.console.panel.saveFailed'))(err),
+  reload: reloadOpen,
+})
+const { status: saveStatus, savedAt, error: saveError, dirty } = saving
+
+const clone = v => JSON.parse(JSON.stringify(v))
+
+watch(
+  [openId, () => records.loaded.value],
+  () => {
+    if (!openId.value) return (draft.value = null)
+    if (openId.value === 'new') {
+      if (!draft.value || draft.value.id) {
+        draft.value = { ...blankRule(), riskScenarioID: filter.value.riskScenarioID || '' }
+        saving.reset()
+      }
+      return
+    }
+    if (draft.value && draft.value.id === openId.value) return
+    draft.value = original.value ? clone(original.value) : null
+    saving.reset()
+  },
+  { immediate: true },
+)
+
+const shape = computed(() => PATTERNS[draft.value?.pattern] || PATTERNS.single)
+const minSteps = computed(() => (draft.value?.pattern === 'count' ? 1 : shape.value.multi ? 2 : 1))
+const stepsKind = computed(() =>
+  shape.value.ordered ? 'ordered' : shape.value.multi ? 'many' : 'one',
+)
+const stepsHintKind = computed(() =>
+  shape.value.ordered
+    ? 'ordered'
+    : shape.value.count
+      ? 'count'
+      : shape.value.multi
+        ? 'many'
+        : 'one',
+)
+const joinKind = computed(() =>
+  shape.value.ordered ? 'then' : draft.value?.pattern === 'count' ? 'or' : 'and',
+)
+
+const headLine = computed(() =>
+  [t(`${T}.patterns.${draft.value.pattern}.label`), scenarioName(draft.value.riskScenarioID)].join(
+    ' · ',
+  ),
+)
+
+const siblingLine = computed(() => {
+  const d = draft.value
+  if (!d.riskScenarioID) return t(`${T}.fields.scenarioHint`)
+  const n = items.value.filter(r => r.riskScenarioID === d.riskScenarioID && r.id !== d.id).length
+  return n ? t(`${T}.siblings`, { count: n }, n) : t(`${T}.onlyRule`)
+})
+
+const scenarioOptions = computed(() => [
+  { value: NONE, label: t(`${T}.chooseScenario`) },
+  ...scenarios.value.map(s => ({ value: s.id, label: scenarioLabel(s) })),
+])
+
+const statusOptions = computed(() =>
+  STATUSES.map(key => ({ key, label: t(`${T}.statuses.${key}`) })),
+)
+
+const unitOptions = computed(() =>
+  UNITS.map(value => ({ value, label: t(`${T}.unitNames.${value}`) })),
+)
+
+const eventOptions = computed(() => {
+  const groups = eventGroups(catalogue.value)
+  // An event the catalogue no longer holds still shows as chosen.
+  const known = new Set(groups.flatMap(g => g.items.map(i => i.value)))
+  const missing = (draft.value?.steps || []).map(s => s.event).filter(e => e && !known.has(e))
+  return missing.length
+    ? [
+        {
+          key: 'missing',
+          label: t(`${T}.steps.unknown`),
+          items: [...new Set(missing)].map(value => ({ value, label: eventLabel(value), log: '' })),
+        },
+        ...groups,
+      ]
+    : groups
+})
+
+const targetOptions = event => {
+  const kind = targetKind(event)
+  const any = {
+    value: NONE,
+    label: t(`${T}.steps.any.${kind === MODULE_RESOURCE ? 'module' : 'enforcement'}`),
+  }
+  if (kind === MODULE_RESOURCE) {
+    return [any, ...modules.value.map(m => ({ value: `${kind}/${m.id}`, label: m.name || m.id }))]
+  }
+  return [
+    any,
+    ...enforcements.value.map(e => ({
+      value: `${kind}/${e.id}`,
+      label: e.title || t(`${T}.untitledEnforcement`),
+    })),
+  ]
+}
+
+const targetNote = st => {
+  const kind = targetKind(st.event) === MODULE_RESOURCE ? 'module' : 'enforcement'
+  return st.target
+    ? t(`${T}.steps.targetNote.${kind}`, { target: targetName(st.target) })
+    : t(`${T}.steps.anyNote.${kind}`)
+}
+
+const pickPattern = p => {
+  draft.value.pattern = p
+  draft.value.steps = stepsForPattern(draft.value.steps, p)
+  if (PATTERNS[p].window && !draft.value.windowN) draft.value.windowN = 24
+  if (PATTERNS[p].count && draft.value.count < 2) draft.value.count = 2
+}
+
+const removeStep = i => {
+  draft.value.steps = draft.value.steps.filter((_, n) => n !== i)
+}
+
+const remove = () =>
+  confirmDelete({
+    header: t(`${T}.deleteHeader`),
+    message: t(`${T}.deleteConfirm`, { name: draft.value.name || t(`${T}.untitled`) }),
+    onConfirm: async () => {
+      try {
+        await records.destroy(draft.value.id)
+        saving.reset()
+        close()
+      } catch (err) {
+        $toast?.toastErrorHandler(t('project.console.panel.deleteFailed'))(err)
+      }
+    },
+  })
+</script>

@@ -1139,7 +1139,8 @@ console:
     fires: 'Not yet fired | {count} enforcement logged | {count} enforcements logged'
     notFired: Not yet fired
     notFiredProject: Not yet fired in this project
-    noRuleWatching: No rule watching
+    ruleWatching: 'No rule watching | 1 rule watching | {count} rules watching'
+    untitledRule: Untitled rule
     duplicate: Duplicate
     copyTitle: '{title} (copy)'
     updated: Last change {when}
@@ -1234,6 +1235,140 @@ console:
         rephrase: Output withheld and rephrased — flagged terms in the AI system
       meta: 'Metadata — flagged terms · AI system · conversation · action taken. The reply itself is never logged.'
       noRule: No monitoring rule watches this event yet.
+      watchedBy: 'Watched by {names}'
+  monitoringRules:
+    new: New rule
+    search: Search rules…
+    count: 'No rules | 1 rule | {count} rules'
+    shown: '{shown} of {count} shown'
+    empty: Add a rule for each pattern of logged events that would tell you a risk scenario is happening. Pick the scenario, how the events must line up, and the events themselves.
+    emptyReadOnly: No monitoring rules are recorded on this version.
+    uncovered: 'Every harm scenario has at least one rule | 1 harm scenario has no rule attached | {count} harm scenarios have no rule attached'
+    covered: Every harm scenario has at least one rule
+    back: All rules
+    untitled: Untitled rule
+    untitledScenario: Untitled scenario
+    untitledSystem: Untitled AI system
+    untitledEnforcement: Untitled enforcement
+    noScenario: No risk scenario
+    scenarioGone: Risk scenario no longer in this version
+    chooseScenario: — Choose a risk scenario —
+    targetGone: no longer in this version
+    allSystems: All AI systems
+    allScenarios: All risk scenarios
+    allPatterns: All rule patterns
+    stepCount: 'No events | 1 event | {count} events'
+    fires: 'Not yet fired | Fired once | Fired {count} times'
+    notFired: Not yet fired
+    siblings: 'The only rule on this scenario | 1 other rule watches this scenario | {count} other rules watch this scenario'
+    onlyRule: The only rule on this scenario
+    duplicate: Duplicate
+    copyName: '{name} (copy)'
+    updated: Last change {when}
+    ownerUpdated: 'Owner {owner} · last change {when}'
+    delete: Delete this rule
+    deleteHeader: Delete this monitoring rule?
+    deleteConfirm: '“{name}” will be removed. Its events are no longer watched for this rule, and its past firings stay in the log.'
+    scenarioKinds:
+      harm: Harm
+      benefit: Benefit
+    statuses:
+      active: Active
+      draft: Draft
+      paused: Paused
+    statusHints:
+      active: Every event this version logs is checked against the rule, and each time the pattern completes the rule fires.
+      draft: Nothing is watched until the rule is active. An active rule needs its risk scenario, its period and its events.
+      paused: Watching is stopped. The rule and its past firings are kept.
+    patterns:
+      single:
+        label: Single event
+        blurb: Fires every time one event occurs. No time period.
+      single-window:
+        label: Single event in a period
+        blurb: Fires when one event occurs, at most once within a defined time period.
+      count:
+        label: Event count in a period
+        blurb: Fires when the chosen events occur a defined number of times within a time period.
+      any-seq:
+        label: Any sequence in a period
+        blurb: Fires when all the listed events occur within a time period, in any order.
+      strict-seq:
+        label: Strict sequence in a period
+        blurb: Fires only when the listed events occur in exactly this order within a time period.
+    pattern:
+      title: Rule pattern
+      hint: What shape of evidence counts as the scenario materialising.
+    units:
+      minutes: '{count} minutes | {count} minute | {count} minutes'
+      hours: '{count} hours | {count} hour | {count} hours'
+      days: '{count} days | {count} day | {count} days'
+      weeks: '{count} weeks | {count} week | {count} weeks'
+    unitNames:
+      minutes: minutes
+      hours: hours
+      days: days
+      weeks: weeks
+    fields:
+      name: Rule name
+      namePlaceholder: What this rule would tell you
+      scenario: Risk scenario
+      scenarioHint: The risk scenario this rule watches for. An active rule needs one.
+      aiSystem: AI system
+      pattern: Rule pattern
+      status: State
+      notes: Why this pattern
+      notesPlaceholder: What firing would mean, and why this is the right signal
+      owner: Owner
+      window: Time period
+      windowUnit: Unit of the time period
+      windowHint: Rolling window, evaluated on every matching event.
+      count: Threshold count
+      countHint: Occurrences needed inside the period.
+    steps:
+      title:
+        one: Event watched
+        many: Events watched
+        ordered: Event sequence — order matters
+      hint:
+        one: One event from what this project logs. Narrow it to one of the project's resources, or describe a scope, if the rule is about something particular.
+        many: All of these must occur inside the time period, in any order.
+        count: Any of these events counts towards the threshold.
+        ordered: The rule fires only if these occur in this order, inside the time period. Reorder with the arrows.
+      join:
+        and: and
+        or: or
+        then: then
+      add: Add event
+      event: Event
+      unknown: No longer logged
+      up: Move earlier
+      down: Move later
+      remove: Remove event
+      target: Narrow to
+      any:
+        module: Any module
+        enforcement: Any runtime enforcement
+      anyNote:
+        module: Watching records of every module in this version. Pick a module to make this targeted.
+        enforcement: Watching every runtime enforcement of this version. Pick one to watch it alone.
+      targetNote:
+        module: Fires on any record of {target}.
+        enforcement: Fires only when {target} is triggered.
+      scope: Scope
+      scopePlaceholder: Scope — record, role, dataset or condition that narrows this event
+    summary:
+      lead:
+        active: This rule is watching for
+        inactive: When active, this rule watches for
+      none: No events chosen yet.
+      on: '{event} on {target}'
+      or: ' or '
+      single: 'Every time: {event}'
+      singleWindow: '{event} — once within {window}'
+      count: '{count}× {events} within {window}'
+      anySeq: 'All of: {events} — any order, within {window}'
+      strictSeq: 'In order: {events} — within {window}'
   graph:
     title: Dependency graph
     wide: Fill this section

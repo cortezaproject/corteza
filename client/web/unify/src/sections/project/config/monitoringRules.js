@@ -1,0 +1,211 @@
+// Govern › Monitoring Rules: mapping between an API row and the rule the
+// register edits, and the event catalogue a step picks from. Labels resolve
+// under `project.console.monitoringRules`.
+import { textMatches } from './registerFilters'
+
+export const STATUSES = ['active', 'draft', 'paused']
+export const UNITS = ['minutes', 'hours', 'days', 'weeks']
+
+// What each pattern takes: a period, a count, more than one step, an order.
+export const PATTERNS = {
+  single: { window: false, count: false, multi: false, ordered: false },
+  'single-window': { window: true, count: false, multi: false, ordered: false },
+  count: { window: true, count: true, multi: true, ordered: false },
+  'any-seq': { window: true, count: false, multi: true, ordered: false },
+  'strict-seq': { window: true, count: false, multi: true, ordered: true },
+}
+export const PATTERN_KEYS = Object.keys(PATTERNS)
+
+// The StatusPill tone of each state.
+export const STATUS_TONE = { active: 'live', draft: 'draft', paused: 'governance' }
+
+export const RULE_RESOURCE = 'corteza::system:project-monitoring-rule'
+export const ENFORCEMENT_RESOURCE = 'corteza::system:project-runtime-enforcement'
+export const MODULE_RESOURCE = 'corteza::compose:module'
+export const ENFORCEMENT_TRIGGER = 'system:project-runtime-enforcement.trigger'
+
+// The event a new rule starts on.
+export const DEFAULT_EVENT = 'compose:record.update'
+
+const id = v => (v && v !== '0' ? String(v) : '')
+
+const blankStep = (event = DEFAULT_EVENT) => ({ event, target: '', scope: '' })
+
+export const blankRule = () => ({
+  id: '',
+  name: '',
+  status: 'draft',
+  pattern: 'single-window',
+  riskScenarioID: '',
+  ownerID: '',
+  windowN: 24,
+  windowUnit: 'hours',
+  count: 2,
+  steps: [blankStep()],
+  notes: '',
+  fires: 0,
+  createdAt: '',
+  updatedAt: '',
+})
+
+export const ruleFromApi = raw => {
+  const m = raw.meta || {}
+  return {
+    id: String(raw.projectMonitoringRuleID),
+    name: raw.name || '',
+    status: raw.status || 'draft',
+    pattern: PATTERNS[raw.pattern] ? raw.pattern : 'single',
+    riskScenarioID: id(raw.riskScenarioID),
+    ownerID: id(raw.ownerID),
+    windowN: Number(m.windowN) || 0,
+    windowUnit: m.windowUnit || 'hours',
+    count: Number(m.count) || 0,
+    steps: (Array.isArray(m.steps) ? m.steps : []).map(s => ({
+      event: s.event || '',
+      target: s.target || '',
+      scope: s.scope || '',
+    })),
+    notes: m.notes || '',
+    fires: Number(raw.fires) || 0,
+    createdAt: raw.createdAt || '',
+    updatedAt: raw.updatedAt || '',
+  }
+}
+
+// The request body of a create or update: what the pattern does not use is
+// left out, the way the server stores it. The firing count is the server's.
+export const rulePayload = r => {
+  const p = PATTERNS[r.pattern] || PATTERNS.single
+  return {
+    name: r.name.trim(),
+    status: r.status,
+    pattern: r.pattern,
+    riskScenarioID: r.riskScenarioID || '0',
+    ownerID: r.ownerID || '0',
+    windowN: p.window ? Number(r.windowN) || 0 : 0,
+    windowUnit: p.window ? r.windowUnit : '',
+    count: p.count ? Number(r.count) || 0 : 0,
+    steps: r.steps.map(s => ({ event: s.event, target: s.target, scope: s.scope.trim() })),
+    notes: r.notes,
+  }
+}
+
+export const ruleSnapshot = r => JSON.stringify(rulePayload(r))
+
+// A copy to start from: a draft with the same pattern that has never fired.
+export const duplicateOf = (r, name) => ({
+  ...blankRule(),
+  ...r,
+  id: '',
+  name,
+  status: 'draft',
+  fires: 0,
+  steps: r.steps.map(s => ({ ...s })),
+  createdAt: '',
+  updatedAt: '',
+})
+
+// The steps a pattern keeps when it is chosen: one for a single event, at
+// least two for a sequence.
+export const stepsForPattern = (steps, pattern) => {
+  const p = PATTERNS[pattern] || PATTERNS.single
+  if (!p.multi) return steps.slice(0, 1).length ? steps.slice(0, 1) : [blankStep()]
+  if (pattern === 'count') return steps.length ? steps : [blankStep()]
+  const out = steps.slice()
+  while (out.length < 2) out.push(blankStep(out[0]?.event))
+  return out
+}
+
+export const addStep = steps => [...steps, blankStep(steps[steps.length - 1]?.event)]
+
+export const moveStep = (steps, i, by) => {
+  const j = i + by
+  if (j < 0 || j >= steps.length) return steps
+  const out = steps.slice()
+  ;[out[i], out[j]] = [out[j], out[i]]
+  return out
+}
+
+// The kind a step's target may be: the module of a record event, the
+// enforcement of an enforcement event; '' when the event takes none here.
+export const targetKind = event => {
+  if (String(event).startsWith('compose:record.')) return MODULE_RESOURCE
+  if (String(event).startsWith('system:project-runtime-enforcement.')) return ENFORCEMENT_RESOURCE
+  return ''
+}
+
+// A new event keeps the target only when it takes the same kind.
+export const pickEvent = (step, event) => ({
+  ...step,
+  event,
+  target: targetKind(event) && step.target.startsWith(`${targetKind(event)}/`) ? step.target : '',
+})
+
+export const targetID = target => String(target || '').split('/')[1] || ''
+
+// "searchSensitive" → "Search sensitive", "project-runtime-enforcement" →
+// "Project runtime enforcement".
+const words = s => {
+  const w = String(s || '')
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .replace(/[-_]+/g, ' ')
+    .toLowerCase()
+    .trim()
+  return w.charAt(0).toUpperCase() + w.slice(1)
+}
+
+// The resource an event is about, "compose:record" of "compose:record.update".
+export const eventResource = event => String(event || '').replace(/\.[^.]*$/, '')
+
+// "Update · Record" for "compose:record.update".
+export const eventLabel = event => {
+  const e = String(event || '')
+  const action = e.slice(e.lastIndexOf('.') + 1)
+  const resource = eventResource(e).split(':')[1] || eventResource(e)
+  return `${words(action)} · ${words(resource)}`
+}
+
+// The catalogue grouped by the resource each event is about, groups and
+// events in name order, with one option per event.
+export const eventGroups = catalogue => {
+  const byResource = new Map()
+  for (const e of catalogue || []) {
+    if (!byResource.has(e.resource)) byResource.set(e.resource, [])
+    byResource.get(e.resource).push(e)
+  }
+  return [...byResource.entries()]
+    .map(([resource, events]) => {
+      const [component, name] = resource.split(':')
+      return {
+        key: resource,
+        label: `${words(name || resource)} · ${words(component)}`,
+        items: events
+          .map(e => ({ value: e.event, label: eventLabel(e.event), log: e.log }))
+          .sort((a, b) => a.label.localeCompare(b.label)),
+      }
+    })
+    .sort((a, b) => a.label.localeCompare(b.label))
+}
+
+// The rules of a version watching an enforcement: a step on its trigger that
+// names it or no enforcement at all.
+export const rulesWatching = (rules, enforcementID) =>
+  (rules || []).filter(r =>
+    r.steps.some(
+      s =>
+        s.event === ENFORCEMENT_TRIGGER &&
+        (!s.target || s.target === `${ENFORCEMENT_RESOURCE}/${enforcementID}`),
+    ),
+  )
+
+export const ruleMatches = (
+  r,
+  { riskScenarioID = '', pattern = '', aiSystemID = '' } = {},
+  query = '',
+  scenarioSystem = () => '',
+  text = '',
+) =>
+  (!riskScenarioID || r.riskScenarioID === riskScenarioID) &&
+  (!pattern || r.pattern === pattern) &&
+  (!aiSystemID || scenarioSystem(r.riskScenarioID) === aiSystemID) &&
+  textMatches(query, r.name, text)

@@ -55,6 +55,9 @@ const BODIES = {
     runtimeEnforcement: defineAsyncComponent(
       () => import('../components/runtimeEnforcement/RuntimeEnforcementRegister.vue'),
     ),
+    monitoringRules: defineAsyncComponent(
+      () => import('../components/monitoringRules/MonitoringRuleRegister.vue'),
+    ),
   },
   manage: { approvals },
   publish: {
@@ -120,6 +123,7 @@ const BARE = {
     'aiSystems',
     'riskScenarios',
     'runtimeEnforcement',
+    'monitoringRules',
   ],
   manage: ['approvals'],
   operations: ['approvals'],
