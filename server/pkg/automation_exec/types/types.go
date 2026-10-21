@@ -224,6 +224,10 @@ const (
 
 const (
 	MaxIteratorFrames = 1000
+
+	// MaxTraceFrames bounds a run's frames and its step events, newest kept;
+	// up to half as many again accumulate between trims.
+	MaxTraceFrames = 10000
 )
 
 const (

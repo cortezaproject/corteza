@@ -24,6 +24,9 @@ type (
 		// frames of finished traced runs, by execution ID, until they expire
 		traces map[id.ID]keptTrace
 
+		// ExecutionID -> frame ParentID -> frames of the run's trace under it
+		siblings map[id.ID]map[id.ID]int
+
 		// sink receives a copy of every execution that reaches a terminal
 		// status
 		sink ExecutionSink
@@ -68,9 +71,10 @@ var (
 
 func Ledger(log *zap.Logger, opts ...Option) *ledger {
 	l := &ledger{
-		store:  make(map[id.ID]map[id.ID]map[int]*types.Execution),
-		traces: make(map[id.ID]keptTrace),
-		log:    log,
+		store:    make(map[id.ID]map[id.ID]map[int]*types.Execution),
+		traces:   make(map[id.ID]keptTrace),
+		siblings: make(map[id.ID]map[id.ID]int),
+		log:      log,
 	}
 
 	for _, o := range opts {
@@ -245,31 +249,54 @@ func (l *ledger) RecordFrame(ctx context.Context, executableID, executionID id.I
 		return ErrExecutionNotFound
 	}
 
+	counts := l.siblings[executionID]
+	if counts == nil {
+		counts = make(map[id.ID]int)
+		l.siblings[executionID] = counts
+	}
+
 	// Truncation: keep the last MaxIteratorFrames siblings per parent (sliding window).
 	// When the cap is reached, drop the oldest sibling so the count stays stable.
-	if !frame.ParentID.IsZero() {
-		siblingIndices := make([]int, 0)
+	if !frame.ParentID.IsZero() && counts[frame.ParentID] >= types.MaxIteratorFrames {
 		for i, f := range ex.Trace {
 			if f.ParentID == frame.ParentID {
-				siblingIndices = append(siblingIndices, i)
+				ex.Trace = append(ex.Trace[:i], ex.Trace[i+1:]...)
+				counts[frame.ParentID]--
+				break
 			}
-		}
-
-		if len(siblingIndices) >= types.MaxIteratorFrames {
-			removeIndex := siblingIndices[0] // drop the oldest
-			ex.Trace = append(ex.Trace[:removeIndex], ex.Trace[removeIndex+1:]...)
 		}
 	}
 
 	ex.Trace = append(ex.Trace, frame)
+	counts[frame.ParentID]++
 	ex.UpdatedAt = now()
 
-	if !ex.Traced && len(ex.Trace) > maxUntracedFrames {
-		kept := copy(ex.Trace, ex.Trace[len(ex.Trace)-maxUntracedFrames:])
-		ex.Trace = ex.Trace[:kept]
+	keep := types.MaxTraceFrames
+	if !ex.Traced {
+		keep = maxUntracedFrames
+	}
+
+	if len(ex.Trace) > keep+keep/2 || (!ex.Traced && len(ex.Trace) > keep) {
+		drop := len(ex.Trace) - keep
+		for _, f := range ex.Trace[:drop] {
+			counts[f.ParentID]--
+		}
+		ex.Trace = newest(ex.Trace, keep, 0)
 	}
 
 	return nil
+}
+
+// newest trims ss to its last max entries once it holds slack more, so a long
+// run trims in batches rather than on every append
+func newest[T any](ss []T, max, slack int) []T {
+	if len(ss) <= max+slack {
+		return ss
+	}
+
+	kept := copy(ss, ss[len(ss)-max:])
+	clear(ss[kept:])
+	return ss[:kept]
 }
 
 func (l *ledger) GetTrace(ctx context.Context, executableID, executionID id.ID, revision int) ([]types.StackFrame, error) {
@@ -316,6 +343,7 @@ func (l *ledger) GC() {
 
 			if len(revs) == 0 {
 				delete(execs, execID)
+				delete(l.siblings, execID)
 			}
 		}
 
@@ -356,7 +384,7 @@ func (l *ledger) logStep(executableID, executionID id.ID, revision int, event ty
 	}
 
 	event.Timestamp = time.Now()
-	ex.Events = append(ex.Events, event)
+	ex.Events = newest(append(ex.Events, event), types.MaxTraceFrames, types.MaxTraceFrames/2)
 	ex.UpdatedAt = event.Timestamp
 
 	return nil
