@@ -640,8 +640,9 @@ func taqWriteResultOf(taq *autoTypes.NgAutomation, submitted []string) taqWriteR
 	switch {
 	case len(taq.Issues) > 0:
 		notes = append(notes, "Stored, but NOT registered with the automation runtime: any issue at all, "+
-			"of any severity, blocks registration, so automation_taq_exec will answer \"manager: executable "+
-			"not found\" until every issue above is resolved. Fix them with automation_taq_update.")
+			"of any severity, blocks registration, so automation_taq_exec refuses it, listing the issues, "+
+			"until every issue above is resolved. Fix them with automation_taq_update.")
+		notes = append(notes, catalogueHints(taq.Issues)...)
 	case !taq.Enabled:
 		notes = append(notes, "Stored and valid, but disabled: its triggers are not listening and "+
 			"automation_taq_exec refuses it unless the run is traced. Test it with automation_taq_exec and "+
@@ -659,6 +660,27 @@ func taqWriteResultOf(taq *autoTypes.NgAutomation, submitted []string) taqWriteR
 
 	out.Note = strings.Join(notes, " ")
 
+	return out
+}
+
+// catalogueHints points at the construct catalogue for an unknown function or
+// trigger; the issue itself only names the near misses
+func catalogueHints(ii autoTypes.NgAutomationIssueSet) (out []string) {
+	var fn, trg bool
+	for _, is := range ii {
+		if is == nil {
+			continue
+		}
+		fn = fn || is.Code == autoTypes.IssueCodeFunctionUnknown
+		trg = trg || is.Code == autoTypes.IssueCodeTriggerUnknown
+	}
+
+	if fn {
+		out = append(out, "automation_taq_construct_lookup with catalogue \"functions\" lists every ref a TAQ step may name.")
+	}
+	if trg {
+		out = append(out, "automation_taq_construct_lookup with catalogue \"triggers\" lists every resourceType/eventType pair.")
+	}
 	return out
 }
 

@@ -19,19 +19,17 @@ import (
 // altogether; both are one correction away from a name that exists.
 //
 // The returned string is appended to the issue message, so it starts with its
-// own separator and is empty only when there is nothing to say — which cannot
-// happen while the library has entries.
+// own separator, and is empty when nothing is close. The message is read by
+// people as well; the pointer to the full catalogue is the MCP result's.
 func unknownFunctionHint(known []types.ConstructFunction, ref string) string {
-	const catalogue = " automation_taq_construct_lookup lists every ref a TAQ step may name."
-
 	if near := nearestFunctionRefs(known, ref); len(near) > 0 {
 		for i, n := range near {
 			near[i] = fmt.Sprintf("%q", n)
 		}
-		return fmt.Sprintf(" — did you mean %s?%s", strings.Join(near, " or "), catalogue)
+		return fmt.Sprintf(" — did you mean %s?", strings.Join(near, " or "))
 	}
 
-	return " —" + catalogue
+	return ""
 }
 
 // nearestFunctionRefs returns the refs a mistyped one was plausibly meant to be:
@@ -163,7 +161,6 @@ func unknownTriggers(known []types.ConstructTrigger, tt types.NgAutomationTrigge
 			}
 			iss.Message += fmt.Sprintf(" — did you mean eventType %s?", strings.Join(near, " or "))
 		}
-		iss.Message += " automation_taq_construct_lookup lists every resourceType/eventType pair."
 		issues = append(issues, iss)
 	}
 	return issues

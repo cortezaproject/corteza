@@ -25,6 +25,7 @@ func TestUnknownTriggers(t *testing.T) {
 	require.Equal(t, types.IssueCodeTriggerUnknown, issues[0].Code)
 	require.Contains(t, issues[0].Message, `unknown trigger "compose:record/onAfterCreate"`)
 	require.Contains(t, issues[0].Message, `did you mean eventType "afterCreate"`)
+	require.NotContains(t, issues[0].Message, "automation_taq_", "people read issue messages too")
 
 	require.Empty(t, unknownTriggers(nil, bad), "no library, nothing to judge against")
 }

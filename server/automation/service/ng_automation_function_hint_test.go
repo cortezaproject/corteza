@@ -24,16 +24,11 @@ func TestUnknownFunctionHintNamesTheNearMatch(t *testing.T) {
 	// issue that named the bad ref and none of the legal ones.
 	h := unknownFunctionHint(hintLibrary, "composeRecordCreate")
 
-	require.Contains(t, h, `"composeRecordsCreate"`)
-	require.Contains(t, h, "automation_taq_construct_lookup")
-	require.NotContains(t, h, `"loopDo"`)
+	require.Equal(t, ` — did you mean "composeRecordsCreate"?`, h)
 }
 
-func TestUnknownFunctionHintPointsAtTheCatalogueWhenNothingIsClose(t *testing.T) {
-	h := unknownFunctionHint(hintLibrary, "sendCarrierPigeon")
-
-	require.NotContains(t, h, "did you mean")
-	require.Contains(t, h, "automation_taq_construct_lookup")
+func TestUnknownFunctionHintIsEmptyWhenNothingIsClose(t *testing.T) {
+	require.Empty(t, unknownFunctionHint(hintLibrary, "sendCarrierPigeon"))
 }
 
 func TestNearestFunctionRefsDoesNotMatchAShortUnrelatedRef(t *testing.T) {
