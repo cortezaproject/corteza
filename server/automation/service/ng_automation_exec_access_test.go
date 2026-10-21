@@ -172,3 +172,45 @@ func TestNgAutomation_ExecutionsNeedRead(t *testing.T) {
 	_, _, err = h.svc.GetAllExecutions(h.ctx, types.NgExecutionFilter{})
 	require.Equal(t, "notAllowedToSearch", execRefusal(err), "%v", err)
 }
+
+// TL;DR: a deleted TAQ neither runs nor takes edits until it is restored.
+func TestNgAutomation_DeletedTAQ(t *testing.T) {
+	h := newTAQProjectHarness(t)
+	p := h.project(t, systemTypes.ProjectStatusDraft)
+	a := h.seedTAQ(t, validTAQ(p.ID, "deleted", true))
+
+	upd := a.Clone()
+	upd.Meta = &types.NgAutomationMeta{Short: "registered"}
+	_, err := h.svc.Update(h.ctx, upd)
+	require.NoError(t, err)
+	require.True(t, h.eng.registered[a.ID])
+
+	require.NoError(t, h.svc.DeleteByID(h.ctx, a.ID))
+	require.False(t, h.eng.registered[a.ID], "the executable leaves the engine")
+
+	_, err = h.svc.ExecAndWait(h.ctx, a.ID, types.NgAutomationExecParams{})
+	require.Equal(t, "notFound", execRefusal(err), "%v", err)
+
+	_, err = h.svc.Exec(h.ctx, a.ID, types.NgAutomationExecParams{})
+	require.Equal(t, "notFound", execRefusal(err), "%v", err)
+
+	upd = a.Clone()
+	upd.Meta = &types.NgAutomationMeta{Short: "edited after delete"}
+	_, err = h.svc.Update(h.ctx, upd)
+	require.Equal(t, "notFound", execRefusal(err), "%v", err)
+
+	require.NoError(t, h.svc.UndeleteByID(h.ctx, a.ID))
+	require.True(t, h.eng.registered[a.ID], "a restored TAQ is runnable again")
+}
+
+// TL;DR: a TAQ saved with issues is not run by an asynchronous run either.
+func TestNgAutomation_ExecRefusesIssues(t *testing.T) {
+	h := newTAQProjectHarness(t)
+	p := h.project(t, systemTypes.ProjectStatusDraft)
+	a := validTAQ(p.ID, "broken", true)
+	a.Issues = types.NgAutomationIssueSet{{Code: types.IssueCodeGraphNoEntry, Message: "no entry steps"}}
+	a = h.seedTAQ(t, a)
+
+	_, err := h.svc.Exec(h.ctx, a.ID, types.NgAutomationExecParams{})
+	require.ErrorContains(t, err, "unresolved issues")
+}

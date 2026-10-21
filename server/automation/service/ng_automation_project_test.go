@@ -92,7 +92,10 @@ func (e *fakeTAQEngine) RegisterExecutable(_ context.Context, exe execTypes.Exec
 	e.registered[exe.ID.Num()] = true
 	return nil
 }
-func (e *fakeTAQEngine) RemoveExecutable(context.Context, id.ID, int) error { return nil }
+func (e *fakeTAQEngine) RemoveExecutable(_ context.Context, exeID id.ID, _ int) error {
+	delete(e.registered, exeID.Num())
+	return nil
+}
 func (e *fakeTAQEngine) GetExecutionTrace(context.Context, id.ID, int, id.ID) ([]execTypes.StackFrame, error) {
 	return nil, nil
 }

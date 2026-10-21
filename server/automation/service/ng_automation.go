@@ -358,6 +358,10 @@ func (svc *ngAutomation) onExec(ctx context.Context, props *ngAutomationActionPr
 
 	props.setNgAutomation(atm)
 
+	if atm.DeletedAt != nil {
+		return id.Zero(), NgAutomationErrNotFound()
+	}
+
 	if err = svc.canRun(ctx, atm); err != nil {
 		return id.Zero(), err
 	}
@@ -370,6 +374,10 @@ func (svc *ngAutomation) onExec(ctx context.Context, props *ngAutomationActionPr
 
 	if !atm.Enabled && !p.Trace {
 		return id.Zero(), NgAutomationErrDisabled()
+	}
+
+	if err = unresolvedIssues(atm); err != nil {
+		return id.Zero(), err
 	}
 
 	p.Input, err = svc.injectIdentities(ctx, atm.RunAs, p.Input)
@@ -410,6 +418,10 @@ func (svc *ngAutomation) execAndWait(ctx context.Context, props *ngAutomationAct
 
 	props.setNgAutomation(atm)
 
+	if atm.DeletedAt != nil {
+		return nil, NgAutomationErrNotFound()
+	}
+
 	if checkAccess {
 		if err = svc.canRun(ctx, atm); err != nil {
 			return nil, err
@@ -426,17 +438,8 @@ func (svc *ngAutomation) execAndWait(ctx context.Context, props *ngAutomationAct
 		return nil, NgAutomationErrDisabled()
 	}
 
-	// A TAQ with unresolved issues is never registered as an executable, so the
-	// engine would answer the opaque "executable not found". Surface the actual
-	// issues instead so the cause is clear.
-	if len(atm.Issues) > 0 {
-		msg := "automation has unresolved issues and cannot run:"
-		for _, is := range atm.Issues {
-			if is != nil {
-				msg += fmt.Sprintf("\n  - %s", is.Message)
-			}
-		}
-		return nil, fmt.Errorf("%s", msg)
+	if err = unresolvedIssues(atm); err != nil {
+		return nil, err
 	}
 
 	if entryPoint == "" {
@@ -479,6 +482,23 @@ func (svc *ngAutomation) execAndWait(ctx context.Context, props *ngAutomationAct
 	}
 
 	return
+}
+
+// unresolvedIssues refuses a run of a TAQ with issues: it is never registered
+// as an executable, so the engine would answer the opaque "executable not
+// found", or run the graph saved before it broke
+func unresolvedIssues(atm *types.NgAutomation) error {
+	if len(atm.Issues) == 0 {
+		return nil
+	}
+
+	msg := "automation has unresolved issues and cannot run:"
+	for _, is := range atm.Issues {
+		if is != nil {
+			msg += fmt.Sprintf("\n  - %s", is.Message)
+		}
+	}
+	return fmt.Errorf("%s", msg)
 }
 
 // injectIdentities resolves the invoker (from ctx) and runner (from runAsID, defaulting
@@ -677,16 +697,13 @@ func (svc *ngAutomation) updater(ctx context.Context, ngAutomationID uint64, act
 			return
 		}
 
-		if len(res.Issues) == 0 {
-			eng, err := svc.engine(ctx)
-			if err != nil {
-				return err
-			}
+		eng, err := svc.engine(ctx)
+		if err != nil {
+			return err
+		}
 
-			err = eng.RegisterExecutable(ctx, exec)
-			if err != nil {
-				return err
-			}
+		if err = svc.syncExecutable(ctx, eng, res, exec); err != nil {
+			return err
 		}
 
 		err = svc.registerAutomation(ctx, res)
@@ -714,6 +731,10 @@ func (svc *ngAutomation) updater(ctx context.Context, ngAutomationID uint64, act
 
 func (svc ngAutomation) handleUpdate(upd *types.NgAutomation) ngAutomationUpdateHandler {
 	return func(ctx context.Context, res *types.NgAutomation) (changes ngAutomationChanges, err error) {
+		if res.DeletedAt != nil {
+			return ngAutomationUnchanged, NgAutomationErrNotFound()
+		}
+
 		if isStale(upd.UpdatedAt, res.UpdatedAt, res.CreatedAt) {
 			return ngAutomationUnchanged, NgAutomationErrStaleData()
 		}
@@ -980,21 +1001,40 @@ func (svc *ngAutomation) SyncProject(ctx context.Context, projectID uint64) erro
 			return err
 		}
 
-		if len(atm.Issues) == 0 {
-			if eng == nil {
-				if eng, err = svc.engine(ctx); err != nil {
-					return err
-				}
-			}
-
-			if err = eng.RegisterExecutable(ctx, exe); err != nil {
+		if eng == nil {
+			if eng, err = svc.engine(ctx); err != nil {
 				return err
 			}
+		}
+
+		if err = svc.syncExecutable(ctx, eng, atm, exe); err != nil {
+			return err
 		}
 
 		if err = svc.registerAutomation(ctx, atm); err != nil {
 			return err
 		}
+	}
+
+	return nil
+}
+
+// syncExecutable puts a runnable TAQ's executable in the engine and takes a
+// deleted or broken one's out; a run still using it keeps it until it ends,
+// which is why the removal is not an error
+func (svc *ngAutomation) syncExecutable(ctx context.Context, eng executionEngine, atm *types.NgAutomation, exe execTypes.Executable) error {
+	if len(atm.Issues) == 0 && atm.DeletedAt == nil {
+		return eng.RegisterExecutable(ctx, exe)
+	}
+
+	exeID := id.MustNumID(atm.ID)
+	if err := eng.DeprecateExecutable(ctx, exeID, 0); err != nil {
+		svc.services.log.Debug("executable not deprecated", logger.Uint64("automationID", atm.ID), zap.Error(err))
+		return nil
+	}
+
+	if err := eng.RemoveExecutable(ctx, exeID, 0); err != nil {
+		svc.services.log.Debug("executable not removed", logger.Uint64("automationID", atm.ID), zap.Error(err))
 	}
 
 	return nil
