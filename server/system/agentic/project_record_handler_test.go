@@ -685,6 +685,15 @@ func TestProjectRuntimeEnforcementTools(t *testing.T) {
 	assert.Equal(t, []string{"legal advice", "you should sue"}, got.Meta.Terms)
 	assert.True(t, got.Meta.RevealTerm)
 	assert.Equal(t, "9", out["chatbotID"])
+	assert.Equal(t, []any{"It is draft: it checks replies only once it is active."}, out["attention"])
+
+	out, err = reg.call(t, "system_project_runtime_enforcement_create", map[string]any{
+		"projectID": p, "title": "Nothing checked", "status": "active",
+	})
+	require.NoError(t, err)
+	require.Len(t, out["attention"], 2, "an active enforcement with no agent and no terms checks nothing")
+	assert.Contains(t, out["attention"].([]any)[0], "names no agent or chatbot")
+	assert.Contains(t, out["attention"].([]any)[1], "terms are empty")
 
 	// Changing only the state keeps the terms and the checked agent; the
 	// detail carries the hit count.
@@ -697,12 +706,19 @@ func TestProjectRuntimeEnforcementTools(t *testing.T) {
 	assert.Equal(t, []any{"date of birth"}, out["terms"])
 	assert.Equal(t, 3.0, out["fires"])
 
+	out, err = reg.call(t, "system_project_runtime_enforcement_update", map[string]any{
+		"projectID": p, "runtimeEnforcementID": pid(70 + draftProjectID), "status": "active",
+	})
+	require.NoError(t, err)
+	assert.Nil(t, out["attention"], "an active enforcement with an agent and terms needs nothing")
+
 	// Clearing the AI system clears the agent it scoped.
-	_, err = reg.call(t, "system_project_runtime_enforcement_update", map[string]any{
+	out, err = reg.call(t, "system_project_runtime_enforcement_update", map[string]any{
 		"projectID": p, "runtimeEnforcementID": pid(70 + draftProjectID), "aiSystemID": "",
 	})
 	require.NoError(t, err)
 	assert.Empty(t, fakes.enforce.updated[len(fakes.enforce.updated)-1].ResourceRef)
+	assert.Contains(t, out["attention"].([]any)[0], "names no agent or chatbot")
 
 	_, err = reg.call(t, "system_project_runtime_enforcement_create", map[string]any{
 		"projectID": p, "title": "X", "action": "redact",

@@ -1252,6 +1252,7 @@ type runtimeEnforcementDetail struct {
 	RevealTerm           bool       `json:"revealTerm"`
 	Notes                string     `json:"notes,omitempty"`
 	Fires                int        `json:"fires"`
+	Attention            []string   `json:"attention,omitempty"`
 	CreatedAt            time.Time  `json:"createdAt"`
 	UpdatedAt            *time.Time `json:"updatedAt,omitempty"`
 }
@@ -1301,9 +1302,25 @@ func newRuntimeEnforcementDetail(r *sysTypes.ProjectRuntimeEnforcement, fires in
 		RevealTerm:           r.Meta.RevealTerm,
 		Notes:                r.Meta.Notes,
 		Fires:                fires,
+		Attention:            runtimeEnforcementAttention(r),
 		CreatedAt:            r.CreatedAt,
 		UpdatedAt:            r.UpdatedAt,
 	}
+}
+
+// runtimeEnforcementAttention is what keeps an enforcement from checking any
+// reply.
+func runtimeEnforcementAttention(r *sysTypes.ProjectRuntimeEnforcement) (out []string) {
+	if r.ResourceRef == "" {
+		out = append(out, "It names no agent or chatbot, so it checks no reply: send agentID or chatbotID, one of its AI system's entries.")
+	}
+	if len(r.Meta.Terms) == 0 {
+		out = append(out, "Its terms are empty, so no reply matches: send the keywords or phrases it blocks.")
+	}
+	if r.Status != sysTypes.RuntimeEnforcementActive {
+		out = append(out, fmt.Sprintf("It is %s: it checks replies only once it is active.", r.Status))
+	}
+	return
 }
 
 func runtimeEnforcementFires(ctx context.Context, projectID uint64) map[uint64]int {
