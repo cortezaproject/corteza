@@ -141,6 +141,10 @@ errors:
     message: 'ngAutomation handle not unique'
     log: 'duplicate handle used for ngAutomation ({{ngAutomation}})'
 
+  - error: runAsInvalid
+    message: 'the user this TAQ runs as is suspended or deleted'
+    log: 'failed to run {{ngAutomation}}; its run-as user is suspended or deleted'
+
   - error: notAllowedToSetRunAs
     message: 'not allowed to run this TAQ as the selected user'
     log: 'failed to set run-as user on {{ngAutomation}}; insufficient permissions'

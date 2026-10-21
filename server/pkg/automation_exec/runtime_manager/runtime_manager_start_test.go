@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/crusttech/human/server/pkg/auth"
 	"github.com/crusttech/human/server/pkg/automation_exec/types"
 	"github.com/crusttech/human/server/pkg/id"
 )
@@ -83,5 +84,30 @@ func TestStart_RegistersExecution(t *testing.T) {
 	led.mu.Unlock()
 	if rc < 1 {
 		t.Errorf("want RegisterExecution called at least once, got %d", rc)
+	}
+}
+
+// TL;DR: A run runs as the runner it was started with, not the one its
+// executable was registered with.
+// Example: a TAQ registered at boot as Ana; Ana's roles change; the run
+// started now runs as Ana as she is now.
+func TestStart_RunsAsTheRunnerItWasGiven(t *testing.T) {
+	var got uint64
+	exec := singleStepExec()
+	exec.RunAs = auth.Authenticated(1)
+	exec.Steps[0].Handler = handlerFunc(func(ctx context.Context) error {
+		got = auth.GetIdentityFromContext(ctx).Identity()
+		return nil
+	})
+	rm := newRM(t, &mockRegistry{exec: exec}, &mockLedger{}, &mockGovernor{}, defaultConfig())
+
+	e, err := rm.StartEntry(context.Background(), exec.ID, 1, types.ExecutionParams{Runner: auth.Authenticated(2)})
+	if err != nil {
+		t.Fatalf("Start: %v", err)
+	}
+	waitDone(t, e.Done)
+
+	if got != 2 {
+		t.Fatalf("want the run to run as 2, got %d", got)
 	}
 }

@@ -311,8 +311,10 @@ func (rm *runtimeManager) StartEntry(ctx context.Context, executableID id.ID, re
 		return nil, err
 	}
 
-	runner := executable.RunAs
-
+	runner := params.Runner
+	if reflect2.IsNil(runner) {
+		runner = executable.RunAs
+	}
 	if reflect2.IsNil(runner) {
 		runner = invoker
 	}

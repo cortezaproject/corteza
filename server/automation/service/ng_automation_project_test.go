@@ -88,13 +88,15 @@ type fakeTAQEngine struct {
 	stopped    []id.ID
 	stopErr    error
 	waitErr    error
+	lastParams execTypes.ExecutionParams
 }
 
 func (e *fakeTAQEngine) DeprecateExecutable(context.Context, id.ID, int) error { return nil }
 func (e *fakeTAQEngine) Execute(context.Context, id.ID, int, execTypes.ExecutionParams) (id.ID, error) {
 	return id.Zero(), nil
 }
-func (e *fakeTAQEngine) ExecuteAndWait(context.Context, id.ID, int, execTypes.ExecutionParams) (*execTypes.ExecutionResult, error) {
+func (e *fakeTAQEngine) ExecuteAndWait(_ context.Context, _ id.ID, _ int, p execTypes.ExecutionParams) (*execTypes.ExecutionResult, error) {
+	e.lastParams = p
 	return e.waitResult, e.waitErr
 }
 func (e *fakeTAQEngine) RegisterExecutable(_ context.Context, exe execTypes.Executable) error {

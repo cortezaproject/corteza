@@ -392,7 +392,8 @@ func (svc *ngAutomation) onExec(ctx context.Context, props *ngAutomationActionPr
 		return id.Zero(), err
 	}
 
-	p.Input, err = svc.injectIdentities(ctx, atm.RunAs, p.Input)
+	var runner intAuth.Identifiable
+	p.Input, runner, err = svc.injectIdentities(ctx, atm.RunAs, p.Input)
 	if err != nil {
 		return
 	}
@@ -403,6 +404,7 @@ func (svc *ngAutomation) onExec(ctx context.Context, props *ngAutomationActionPr
 	}
 
 	executionID, err = eng.Execute(props.begin(ctx), id.MustNumID(automationID), 0, execTypes.ExecutionParams{
+		Runner:       runner,
 		EntryPoint:   p.EntryPoint,
 		Input:        p.Input,
 		EventType:    p.EventType,
@@ -475,7 +477,8 @@ func (svc *ngAutomation) execAndWait(ctx context.Context, props *ngAutomationAct
 		}
 	}
 
-	p.Input, err = svc.injectIdentities(ctx, atm.RunAs, p.Input)
+	var runner intAuth.Identifiable
+	p.Input, runner, err = svc.injectIdentities(ctx, atm.RunAs, p.Input)
 	if err != nil {
 		return
 	}
@@ -486,6 +489,7 @@ func (svc *ngAutomation) execAndWait(ctx context.Context, props *ngAutomationAct
 	}
 
 	out, err = eng.ExecuteAndWait(ctx, id.MustNumID(automationID), 0, execTypes.ExecutionParams{
+		Runner:       runner,
 		EntryPoint:   entryPoint,
 		Input:        p.Input,
 		EventType:    p.EventType,
@@ -515,8 +519,10 @@ func unresolvedIssues(atm *types.NgAutomation) error {
 
 // injectIdentities resolves the invoker (from ctx) and runner (from runAsID, defaulting
 // to invoker) to full *system/types.User values and injects them as typed expr vars
-// into the execution input scope.
-func (svc *ngAutomation) injectIdentities(ctx context.Context, runAsID uint64, input *expr.Vars) (*expr.Vars, error) {
+// into the execution input scope; a run-as user is looked up for every run, and
+// the run is refused when that user is suspended or deleted. The runner is nil
+// when the run runs as its invoker.
+func (svc *ngAutomation) injectIdentities(ctx context.Context, runAsID uint64, input *expr.Vars) (_ *expr.Vars, runner intAuth.Identifiable, err error) {
 	sysCtx := intAuth.SetIdentityToContext(ctx, intAuth.ServiceUser())
 
 	if input == nil {
@@ -526,12 +532,12 @@ func (svc *ngAutomation) injectIdentities(ctx context.Context, runAsID uint64, i
 	invokerIdentity := intAuth.GetIdentityFromContext(ctx)
 	invokerUser, err := DefaultUser.FindByAny(sysCtx, invokerIdentity.Identity())
 	if err != nil {
-		return nil, fmt.Errorf("failed to resolve invoker user: %w", err)
+		return nil, nil, fmt.Errorf("failed to resolve invoker user: %w", err)
 	}
 
 	invokerExpr, err := sysAutomation.NewUser(invokerUser)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	_ = input.AssignFieldValue("invoker", invokerExpr)
 
@@ -539,16 +545,20 @@ func (svc *ngAutomation) injectIdentities(ctx context.Context, runAsID uint64, i
 	if runAsID > 0 {
 		runnerUser, err := DefaultUser.FindByAny(sysCtx, runAsID)
 		if err != nil {
-			return nil, fmt.Errorf("failed to resolve runner user: %w", err)
+			return nil, nil, fmt.Errorf("failed to resolve runner user: %w", err)
+		}
+		if !runnerUser.Valid() {
+			return nil, nil, NgAutomationErrRunAsInvalid()
 		}
 		runnerExpr, err = sysAutomation.NewUser(runnerUser)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
+		runner = runnerUser
 	}
 	_ = input.AssignFieldValue("runner", runnerExpr)
 
-	return input, nil
+	return input, runner, nil
 }
 
 // readableNgAutomation loads a TAQ whose runs the caller asks for; a deleted

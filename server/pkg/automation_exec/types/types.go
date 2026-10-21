@@ -189,6 +189,8 @@ type (
 		Trace bool
 		// Wait says the caller blocks until the run ends
 		Wait bool
+		// Runner is who the run runs as, when not the executable's RunAs
+		Runner auth.Identifiable
 		// KeepFor is how many seconds the stored run is kept; 0 keeps it for good
 		KeepFor int
 

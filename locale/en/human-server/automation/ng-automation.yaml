@@ -19,5 +19,6 @@ errors:
   notAllowedToUndelete: You don't have permission to restore this TAQ.
   notAllowedToUpdate: You don't have permission to change this TAQ.
   notFound: This TAQ doesn't exist or has been deleted.
+  runAsInvalid: The user this TAQ runs as is suspended or deleted. Choose another user under Run as, or restore that user.
   staleData: Someone else, or a TAQ, changed this TAQ after you opened it. Refresh to see the latest version.
   unknownNgAutomationStep: This TAQ has a step the server doesn't recognise.

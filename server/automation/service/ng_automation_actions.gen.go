@@ -1225,6 +1225,41 @@ func NgAutomationErrHandleNotUnique(mm ...*ngAutomationActionProps) *errors.Erro
 	return e
 }
 
+// NgAutomationErrRunAsInvalid returns "automation:ng-automation.runAsInvalid" as *errors.Error
+//
+// This function is auto-generated.
+func NgAutomationErrRunAsInvalid(mm ...*ngAutomationActionProps) *errors.Error {
+	var p = &ngAutomationActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("the user this TAQ runs as is suspended or deleted", nil),
+
+		errors.Meta("type", "runAsInvalid"),
+		errors.Meta("resource", "automation:ng-automation"),
+
+		// action log entry; no formatting, it will be applied inside recordAction fn.
+		errors.Meta(ngAutomationLogMetaKey{}, "failed to run {{ngAutomation}}; its run-as user is suspended or deleted"),
+		errors.Meta(ngAutomationPropsMetaKey{}, p),
+		errors.Meta(ngAutomationSeverityMetaKey{}, actionlog.Error),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
+		errors.Meta(locale.ErrorMetaKey{}, "ng-automation.errors.runAsInvalid"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
 // NgAutomationErrNotAllowedToSetRunAs returns "automation:ng-automation.notAllowedToSetRunAs" as *errors.Error
 //
 // This function is auto-generated.
