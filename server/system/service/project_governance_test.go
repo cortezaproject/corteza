@@ -243,6 +243,54 @@ func TestProjectRuntimeEnforcement_ReferencesGoingAwayAreCleared(t *testing.T) {
 	require.NoError(t, svc.beforeUpdate(ctx, upd, reload(onChat)))
 }
 
+// A run is checked only by the active enforcements with terms that name its
+// agent, or the chatbot that started it, in the agent's own version.
+func TestProjectRuntimeEnforcement_ActiveChecksOnlyTheNamedRun(t *testing.T) {
+	_, s := newTestProjectRevisionService(t)
+	ctx := context.Background()
+	rev, _ := seedGovernanceRevision(t, s)
+	other, _ := seedGovernanceRevision(t, s)
+
+	agent := &types.Agent{ID: nextID(), ProjectID: rev.ID}
+	chatbotID := nextID()
+	agentRef := resourceref.KindAgent + "/" + strconv.FormatUint(agent.ID, 10)
+	chatRef := resourceref.KindChatbot + "/" + strconv.FormatUint(chatbotID, 10)
+	terms := types.ProjectRuntimeEnforcementMeta{Terms: []string{"date of birth"}}
+
+	add := func(projectID uint64, status, ref string, meta types.ProjectRuntimeEnforcementMeta) uint64 {
+		e := &types.ProjectRuntimeEnforcement{ID: nextID(), ProjectID: projectID, Status: status, ResourceRef: ref, Meta: meta, CreatedAt: time.Now()}
+		require.NoError(t, store.CreateProjectRuntimeEnforcement(ctx, s, e))
+		return e.ID
+	}
+	onAgent := add(rev.ID, types.RuntimeEnforcementActive, agentRef, terms)
+	onChat := add(rev.ID, types.RuntimeEnforcementActive, chatRef, terms)
+	add(rev.ID, types.RuntimeEnforcementDraft, agentRef, terms)
+	add(rev.ID, types.RuntimeEnforcementPaused, agentRef, terms)
+	add(rev.ID, types.RuntimeEnforcementActive, agentRef, types.ProjectRuntimeEnforcementMeta{})
+	add(rev.ID, types.RuntimeEnforcementActive, resourceref.KindAgent+"/1", terms)
+	add(other.ID, types.RuntimeEnforcementActive, agentRef, terms)
+
+	ids := func(set types.ProjectRuntimeEnforcementSet) (out []uint64) {
+		for _, e := range set {
+			out = append(out, e.ID)
+		}
+		return out
+	}
+	svc := &projectRuntimeEnforcement{store: s}
+
+	got, err := svc.Active(ctx, agent, 0)
+	require.NoError(t, err)
+	require.Equal(t, []uint64{onAgent}, ids(got))
+
+	got, err = svc.Active(ctx, agent, chatbotID)
+	require.NoError(t, err)
+	require.ElementsMatch(t, []uint64{onAgent, onChat}, ids(got))
+
+	got, err = svc.Active(ctx, &types.Agent{ID: nextID(), ProjectID: rev.ID}, 0)
+	require.NoError(t, err)
+	require.Empty(t, got, "another agent is checked")
+}
+
 // TestProjectRiskFramework_ScenarioReferences pins the handle contract between
 // scenarios and frameworks: a scenario may name "rights" or a framework of its
 // own project row, and a framework named by a scenario can be neither deleted
