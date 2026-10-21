@@ -10,7 +10,7 @@
       :title="app.name || $t(`${BASE}.untitled`)"
       :subtitle="app.meta.description?.trim() || $t(`${BASE}.kind`)"
       :icon="ICON"
-      :tint="app.enabled ? 'teal' : 'gray'"
+      :tint="app.enabled ? CUSTOM_APP_IDENTITY.hue : 'gray'"
       :back-label="$t(`${BASE}.back`)"
       :delete-label="$t(`${BASE}.delete`)"
       :deletable="canDelete"
@@ -84,7 +84,7 @@ import { computed, inject, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CustomAppBuilder from '@/sections/app/components/CustomAppBuilder.vue'
 import { useCustomAppSource } from '@/sections/app/customAppSource'
-import { customAppUpdatePayload } from '../../config/customApps'
+import { CUSTOM_APP_IDENTITY, customAppUpdatePayload } from '../../config/customApps'
 import { useUnsavedGuard } from '../../composables/useUnsavedGuard'
 import PanelBody from '../shared/PanelBody.vue'
 import PanelHeader from '../shared/PanelHeader.vue'
@@ -104,7 +104,7 @@ const props = defineProps({
 
 const emit = defineEmits(['close', 'saved', 'deleted'])
 
-const ICON = 'pi pi-window-maximize'
+const ICON = CUSTOM_APP_IDENTITY.icon
 const BASE = 'project.console.customApps.editor'
 
 const { CInputToggleCard } = components

@@ -125,7 +125,7 @@
         v-for="a in rows"
         :key="a.agentID"
         :icon="ICON"
-        :hue="a.facts.active ? 'violet' : 'gray'"
+        :hue="a.facts.active ? AGENT_IDENTITY.hue : 'gray'"
         :subtitle="$t('project.console.agents.agent')"
         clickable
         :data-test-id="`ag-card-${a.agentID}`"
@@ -191,6 +191,7 @@ import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import {
+  AGENT_IDENTITY,
   agentFacts,
   agentState,
   newAgentPayload,
@@ -220,7 +221,7 @@ const props = defineProps({
 defineOptions({ inheritAttrs: false })
 
 const FLOW = '3.4'
-const ICON = 'pi pi-microchip-ai'
+const ICON = AGENT_IDENTITY.icon
 
 const { CCard, CCardGrid, CEmptyState, CPill } = components
 const { t } = useI18n()
@@ -274,7 +275,7 @@ const countsLabel = computed(() => {
   ].join(' · ')
 })
 
-const tileOf = facts => hue(facts.active ? 'violet' : 'gray').solid
+const tileOf = facts => hue(facts.active ? AGENT_IDENTITY.hue : 'gray').solid
 
 // One state: inactive, active, or active but not yet invocable and why.
 const statusOf = facts => {

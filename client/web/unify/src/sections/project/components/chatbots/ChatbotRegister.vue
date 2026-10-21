@@ -126,7 +126,7 @@
         v-for="c in rows"
         :key="c.chatbotID"
         :icon="ICON"
-        :hue="c.facts.enabled ? 'red' : 'gray'"
+        :hue="c.facts.enabled ? CHATBOT_IDENTITY.hue : 'gray'"
         clickable
         :data-test-id="`cb-card-${c.chatbotID}`"
         @click="openEditor(c)"
@@ -196,6 +196,7 @@ import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import {
+  CHATBOT_IDENTITY,
   chatbotFacts,
   newChatbotPayload,
   nextChatbotNumber,
@@ -225,7 +226,7 @@ const props = defineProps({
 defineOptions({ inheritAttrs: false })
 
 const FLOW = '3.5'
-const ICON = 'pi pi-comments'
+const ICON = CHATBOT_IDENTITY.icon
 const BASE = 'project.console.chatbots'
 
 const { CCard, CCardGrid, CEmptyState, CPill } = components
@@ -281,7 +282,7 @@ const countsLabel = computed(() => {
   )
 })
 
-const tileOf = facts => hue(facts.enabled ? 'red' : 'gray').solid
+const tileOf = facts => hue(facts.enabled ? CHATBOT_IDENTITY.hue : 'gray').solid
 
 const kindOf = facts =>
   facts.steps

@@ -227,6 +227,8 @@ import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import {
+  TAQ_IDENTITY,
+  WORKFLOW_IDENTITY,
   automationFacts,
   newTaqPayload,
   newWorkflowPayload,
@@ -277,8 +279,7 @@ const KINDS = ['taq', 'workflow']
 const ADAPTERS = {
   taq: {
     keys: BASE,
-    icon: 'pi pi-share-alt',
-    hue: 'indigo',
+    ...TAQ_IDENTITY,
     idKey: 'automationID',
     async list(projectID) {
       const res = await $AutomationAPI.ngAutomationList({ projectID, disabled: 1, limit: 1000 })
@@ -292,8 +293,7 @@ const ADAPTERS = {
   },
   workflow: {
     keys: `${BASE}.workflows`,
-    icon: 'pi pi-sitemap',
-    hue: 'teal',
+    ...WORKFLOW_IDENTITY,
     idKey: 'workflowID',
     async list(projectID) {
       const [wfs, trs] = await Promise.all([

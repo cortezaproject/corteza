@@ -3,6 +3,9 @@ import { NoID } from '@planetcrust/human-js'
 // Build › Agents: what an agent card states about an agent, the handles an
 // agent may have, and the agent New agent creates.
 
+// An agent's icon and hue, wherever it is shown.
+export const AGENT_IDENTITY = { icon: 'pi pi-microchip-ai', hue: 'violet' }
+
 // What the server accepts as an agent handle.
 export const HANDLE_PATTERN = /^[A-Za-z][0-9A-Za-z_\-.]*[A-Za-z0-9]$/
 

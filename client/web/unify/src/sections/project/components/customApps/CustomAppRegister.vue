@@ -83,7 +83,7 @@
         v-for="c in rows"
         :key="c.applicationID"
         :icon="ICON"
-        :hue="c.facts.enabled ? 'teal' : 'gray'"
+        :hue="c.facts.enabled ? CUSTOM_APP_IDENTITY.hue : 'gray'"
         clickable
         :data-test-id="`ca-card-${c.applicationID}`"
         @click="open(c.applicationID)"
@@ -152,6 +152,7 @@ import { computed, inject, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import {
+  CUSTOM_APP_IDENTITY,
   appRoute,
   customAppFacts,
   customAppUpdatePayload,
@@ -180,7 +181,7 @@ const props = defineProps({
 
 defineOptions({ inheritAttrs: false })
 
-const ICON = 'pi pi-window-maximize'
+const ICON = CUSTOM_APP_IDENTITY.icon
 const BASE = 'project.console.customApps'
 
 const { CCard, CCardGrid, CEmptyState, CPill } = components
