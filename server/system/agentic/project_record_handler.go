@@ -2747,10 +2747,33 @@ func newMonitoringRuleDetail(r *sysTypes.ProjectMonitoringRule, fires int) monit
 // holds one of its terms.
 const enforcementTriggerEvent = "system:project-runtime-enforcement.trigger"
 
-// monitoringRuleOut is a rule's detail with what keeps an active rule from
-// firing under attention.
+// monitoringTargetNouns names the kind of a step's target in a sentence.
+var monitoringTargetNouns = map[string]string{
+	resourceref.KindComposeNamespace:               "a namespace",
+	resourceref.KindComposeModule:                  "a module",
+	resourceref.KindComposePage:                    "a page",
+	resourceref.KindComposeChart:                   "a chart",
+	sysTypes.ProjectRuntimeEnforcementResourceType: "a runtime enforcement",
+}
+
+// monitoringRuleOut is a rule's detail with what keeps it from firing under
+// attention: a step naming what the project no longer has, whatever the
+// rule's state, and for an active rule a step on an enforcement that checks
+// no reply.
 func monitoringRuleOut(ctx context.Context, r *sysTypes.ProjectMonitoringRule, fires int) monitoringRuleDetail {
 	d := newMonitoringRuleDetail(r, fires)
+	gone := map[int]bool{}
+	if missing, err := monitoringRuleService().MissingTargets(ctx, r.ProjectID, sysTypes.ProjectMonitoringRuleSet{r}); err == nil {
+		for _, n := range missing[r.ID] {
+			gone[n] = true
+			kind, _, _ := strings.Cut(r.Meta.Steps[n-1].Target, "/")
+			noun := monitoringTargetNouns[kind]
+			if noun == "" {
+				noun = "a resource"
+			}
+			d.Attention = append(d.Attention, fmt.Sprintf("Step %d names %s this project no longer has: it matches nothing until it names another.", n, noun))
+		}
+	}
 	if r.Status != sysTypes.MonitoringRuleActive {
 		return d
 	}
@@ -2765,7 +2788,7 @@ func monitoringRuleOut(ctx context.Context, r *sysTypes.ProjectMonitoringRule, f
 		anyActive = anyActive || e.Status == sysTypes.RuntimeEnforcementActive
 	}
 	for i, st := range r.Meta.Steps {
-		if st.Event != enforcementTriggerEvent {
+		if st.Event != enforcementTriggerEvent || gone[i+1] {
 			continue
 		}
 		if st.Target == "" {
@@ -2774,9 +2797,7 @@ func monitoringRuleOut(ctx context.Context, r *sysTypes.ProjectMonitoringRule, f
 			}
 			continue
 		}
-		if e := byRef[st.Target]; e == nil {
-			d.Attention = append(d.Attention, fmt.Sprintf("Step %d names a runtime enforcement this project does not have.", i+1))
-		} else if e.Status != sysTypes.RuntimeEnforcementActive {
+		if e := byRef[st.Target]; e != nil && e.Status != sysTypes.RuntimeEnforcementActive {
 			d.Attention = append(d.Attention, fmt.Sprintf("Step %d watches the runtime enforcement %q, which is %s: it trips only once it is active.", i+1, e.Title, e.Status))
 		}
 	}
@@ -2794,8 +2815,9 @@ type (
 	}
 )
 
-// monitoringCoverage is the project's harm scenarios no monitoring rule is
-// attached to and its runtime enforcements no rule watches: a rule on the
+// monitoringCoverage is the project's harm scenarios no monitoring rule
+// covers and its runtime enforcements no rule watches: only an active rule
+// whose every step names what the project still has counts, and a rule on the
 // trigger event watches the enforcement it names, or every one when it names
 // none.
 func monitoringCoverage(ctx context.Context, projectID uint64) (scenarios []uncoveredScenario, enforcements []unwatchedEnforcement, err error) {
@@ -2804,10 +2826,14 @@ func monitoringCoverage(ctx context.Context, projectID uint64) (scenarios []unco
 	if err != nil {
 		return
 	}
+	missing, err := monitoringRuleService().MissingTargets(ctx, projectID, rules)
+	if err != nil {
+		return
+	}
 	attached := map[uint64]bool{}
 	watched := map[string]bool{}
 	for _, r := range rules {
-		if r.Status != sysTypes.MonitoringRuleActive {
+		if r.Status != sysTypes.MonitoringRuleActive || len(missing[r.ID]) > 0 {
 			continue
 		}
 		attached[r.RiskScenarioID] = true

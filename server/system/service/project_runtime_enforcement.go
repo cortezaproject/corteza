@@ -96,19 +96,7 @@ func (svc *projectRuntimeEnforcement) beforeUpdate(ctx context.Context, upd, exi
 
 func (svc *projectRuntimeEnforcement) beforeDelete(ctx context.Context, res *types.ProjectRuntimeEnforcement) error {
 	res.DeletedBy = a.GetIdentityFromContext(ctx).Identity()
-
-	// A monitoring rule step that watched it watches every enforcement.
-	ref := types.ProjectRuntimeEnforcementResourceType + "/" + strconv.FormatUint(res.ID, 10)
-	return detachMonitoringRules(ctx, svc.store, res.ProjectID, func(r *types.ProjectMonitoringRule) bool {
-		changed := false
-		for i := range r.Meta.Steps {
-			if r.Meta.Steps[i].Target == ref {
-				r.Meta.Steps[i].Target = ""
-				changed = true
-			}
-		}
-		return changed
-	})
+	return nil
 }
 
 // normalizeRuntimeEnforcement fills the defaults of an empty choice and drops

@@ -29,6 +29,10 @@ type (
 
 		// Fires counts the logged firings of each rule of a version.
 		Fires(ctx context.Context, projectID uint64) (map[uint64]int, error)
+
+		// MissingTargets reports, by rule, the steps (numbered from 1) whose
+		// target the version no longer holds.
+		MissingTargets(ctx context.Context, projectID uint64, rules types.ProjectMonitoringRuleSet) (map[uint64][]int, error)
 	}
 )
 
@@ -118,7 +122,7 @@ func (svc *projectMonitoringRule) beforeCreate(ctx context.Context, new *types.P
 	}
 
 	normalizeMonitoringRule(new)
-	if err = svc.check(ctx, p, new); err != nil {
+	if err = svc.check(ctx, p, new, nil); err != nil {
 		return err
 	}
 
@@ -136,7 +140,7 @@ func (svc *projectMonitoringRule) beforeUpdate(ctx context.Context, upd, existin
 	}
 
 	normalizeMonitoringRule(upd)
-	if err = svc.check(ctx, p, upd); err != nil {
+	if err = svc.check(ctx, p, upd, existing); err != nil {
 		return err
 	}
 
@@ -204,7 +208,10 @@ func normalizeMonitoringRule(r *types.ProjectMonitoringRule) {
 // check requires the pattern to be complete for an active rule, every step to
 // name a logged event other than a monitoring rule's own, and each reference
 // to be one of the version's own.
-func (svc *projectMonitoringRule) check(ctx context.Context, p *types.Project, r *types.ProjectMonitoringRule) error {
+// check refuses what a rule may not hold. A step target is checked when it is
+// new: on an update, a step that keeps an event and target it already had is
+// not, so a rule whose target was deleted can still be paused or edited.
+func (svc *projectMonitoringRule) check(ctx context.Context, p *types.Project, r, existing *types.ProjectMonitoringRule) error {
 	switch r.Status {
 	case types.MonitoringRuleActive, types.MonitoringRuleDraft, types.MonitoringRulePaused:
 	default:
@@ -241,7 +248,7 @@ func (svc *projectMonitoringRule) check(ctx context.Context, p *types.Project, r
 		if s.Event != "" && !monitoringEventKnown(s.Event) {
 			return ProjectMonitoringRuleErrUnknownEvent()
 		}
-		if s.Target != "" {
+		if s.Target != "" && !monitoringStepKept(existing, s) {
 			if err := svc.checkTarget(ctx, p, s); err != nil {
 				return err
 			}
@@ -349,6 +356,71 @@ func (svc *projectMonitoringRule) checkTarget(ctx context.Context, p *types.Proj
 		}
 	}
 	return ProjectMonitoringRuleErrTargetNotInProject()
+}
+
+// monitoringStepKept reports whether a rule already had a step on this event
+// and target.
+func monitoringStepKept(existing *types.ProjectMonitoringRule, s types.ProjectMonitoringRuleStep) bool {
+	if existing == nil {
+		return false
+	}
+	for _, e := range existing.Meta.Steps {
+		if e.Event == s.Event && e.Target == s.Target {
+			return true
+		}
+	}
+	return false
+}
+
+// MissingTargets reports, by rule, the steps (numbered from 1) whose target
+// names something the version no longer holds: a resource deleted from it or
+// a runtime enforcement deleted. Such a step matches nothing.
+func (svc *projectMonitoringRule) MissingTargets(ctx context.Context, projectID uint64, rules types.ProjectMonitoringRuleSet) (map[uint64][]int, error) {
+	out := map[uint64][]int{}
+	var held map[string]bool
+	for _, r := range rules {
+		for i, st := range r.Meta.Steps {
+			if st.Target == "" {
+				continue
+			}
+			if held == nil {
+				var err error
+				if held, err = svc.heldTargets(ctx, projectID); err != nil {
+					return nil, err
+				}
+			}
+			if !held[st.Target] {
+				out[r.ID] = append(out[r.ID], i+1)
+			}
+		}
+	}
+	return out, nil
+}
+
+// heldTargets is every resource of a version a step may name, by its ref.
+func (svc *projectMonitoringRule) heldTargets(ctx context.Context, projectID uint64) (map[string]bool, error) {
+	p, err := loadProject(ctx, svc.store, projectID)
+	if err != nil {
+		return nil, err
+	}
+	ctx = scope.SetScopeToContext(ctx, scope.Scope{TenantID: p.TenantID, ProjectID: p.ID})
+	sources, err := ProjectGraph(svc.store).loadSources(ctx, p.ID, nil)
+	if err != nil {
+		return nil, err
+	}
+	held := map[string]bool{}
+	for _, src := range sources {
+		held[src.ResourceType+"/"+strconv.FormatUint(src.ID, 10)] = true
+	}
+
+	enfs, _, err := store.SearchProjectRuntimeEnforcements(ctx, svc.store, types.ProjectRuntimeEnforcementFilter{ProjectID: p.ID})
+	if err != nil {
+		return nil, err
+	}
+	for _, e := range enfs {
+		held[types.ProjectRuntimeEnforcementResourceType+"/"+strconv.FormatUint(e.ID, 10)] = true
+	}
+	return held, nil
 }
 
 // monitoringEventResource is the resource type of an event,

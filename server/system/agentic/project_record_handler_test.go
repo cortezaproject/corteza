@@ -172,14 +172,36 @@ func (f fakeEnforcementRecords) Fires(context.Context, uint64) (map[uint64]int, 
 }
 
 // fakeMonitoringRecords adds the firing counts the monitoring rule service
-// reports.
+// reports, and the step targets it finds missing: a runtime enforcement the
+// fakes do not hold, or a ref in gone.
 type fakeMonitoringRecords struct {
 	*fakeRecords[sysTypes.ProjectMonitoringRule, sysTypes.ProjectMonitoringRuleSet, sysTypes.ProjectMonitoringRuleFilter]
-	fires map[uint64]int
+	fires   map[uint64]int
+	gone    map[string]bool
+	enforce fakeEnforcementRecords
 }
 
 func (f fakeMonitoringRecords) Fires(context.Context, uint64) (map[uint64]int, error) {
 	return f.fires, nil
+}
+
+func (f fakeMonitoringRecords) MissingTargets(_ context.Context, _ uint64, rules sysTypes.ProjectMonitoringRuleSet) (map[uint64][]int, error) {
+	held := map[string]bool{}
+	if f.enforce.fakeRecords != nil {
+		for _, e := range f.enforce.rows {
+			held[e.RbacResource()] = true
+		}
+	}
+	out := map[uint64][]int{}
+	for _, r := range rules {
+		for i, st := range r.Meta.Steps {
+			enforcement := strings.HasPrefix(st.Target, sysTypes.ProjectRuntimeEnforcementResourceType+"/")
+			if f.gone[st.Target] || (enforcement && !held[st.Target]) {
+				out[r.ID] = append(out[r.ID], i+1)
+			}
+		}
+	}
+	return out, nil
 }
 
 func (f recordFakes) writes() int {
@@ -310,6 +332,7 @@ func withRecordFakes(t *testing.T) recordFakes {
 			fakeRecords: newFake[sysTypes.ProjectMonitoringRule, sysTypes.ProjectMonitoringRuleSet, sysTypes.ProjectMonitoringRuleFilter](
 				func(r *sysTypes.ProjectMonitoringRule) uint64 { return r.ID }, func(r *sysTypes.ProjectMonitoringRule, id uint64) { r.ID = id }, mr...),
 			fires: map[uint64]int{80 + draftProjectID: 2},
+			gone:  map[string]bool{},
 		},
 		aiSystems: fakeAiSystemRecords{
 			fakeRecords: newFake[sysTypes.ProjectAiSystem, sysTypes.ProjectAiSystemSet, sysTypes.ProjectAiSystemFilter](
@@ -324,6 +347,7 @@ func withRecordFakes(t *testing.T) recordFakes {
 		policyService, sensitiveDataService, riskScenarioService, riskFrameworkService, knowledgeRegisterService, dpiaService, runtimeEnforcementService, monitoringRuleService, aiSystemService = origP, origD, origS, origF, origK, origA, origE, origM, origAI
 	})
 	aiSystemService = func() sysService.ProjectAiSystemService { return f.aiSystems }
+	f.monitor.enforce = f.enforce
 	monitoringRuleService = func() sysService.ProjectMonitoringRuleService { return f.monitor }
 	runtimeEnforcementService = func() sysService.ProjectRuntimeEnforcementService { return f.enforce }
 	dpiaService = func() sysService.ProjectDpiaService { return f.dpias }
@@ -822,11 +846,24 @@ func TestProjectMonitoringRuleCoverage(t *testing.T) {
 	})
 	require.NoError(t, err)
 	assert.Equal(t, []any{
+		"Step 2 names a runtime enforcement this project no longer has: it matches nothing until it names another.",
 		`Step 1 watches the runtime enforcement "Medical advice", which is draft: it trips only once it is active.`,
-		"Step 2 names a runtime enforcement this project does not have.",
 	}, out["attention"], "a step on every enforcement is live while one is active")
+	rule := out["monitoringRuleID"].(string)
 
+	// A rule with a step naming what the project no longer has covers nothing.
 	fakes.enforce.rows[904] = &sysTypes.ProjectRuntimeEnforcement{ID: 904, ProjectID: draftProjectID, Title: "Card numbers", Status: "draft"}
+	out, err = reg.call(t, "system_project_monitoring_rule_lookup", map[string]any{"projectID": p})
+	require.NoError(t, err)
+	assert.Len(t, out["uncoveredScenarios"], 1)
+	assert.Len(t, out["unwatchedEnforcements"], 2)
+
+	_, err = reg.call(t, "system_project_monitoring_rule_update", map[string]any{
+		"projectID": p, "monitoringRuleID": rule,
+		"steps": `[{"event":"system:project-runtime-enforcement.trigger","target":"corteza::system:project-runtime-enforcement/902"},` +
+			`{"event":"system:project-runtime-enforcement.trigger"}]`,
+	})
+	require.NoError(t, err)
 	out, err = reg.call(t, "system_project_monitoring_rule_lookup", map[string]any{"projectID": p})
 	require.NoError(t, err)
 	assert.Empty(t, out["uncoveredScenarios"])
@@ -851,6 +888,42 @@ func TestProjectMonitoringRuleCoverage(t *testing.T) {
 	assert.Contains(t, out["uncoveredScenarios"], map[string]any{"riskScenarioID": "900", "title": "Data exported"})
 	assert.Contains(t, out["unwatchedEnforcements"], map[string]any{"runtimeEnforcementID": "902", "title": "Medical advice"})
 	assert.Contains(t, out["unwatchedEnforcements"], map[string]any{"runtimeEnforcementID": "904", "title": "Card numbers"})
+}
+
+// A step naming a module the project no longer has is flagged whatever the
+// rule's state, and the rule covers nothing until it names another.
+func TestProjectMonitoringRuleDeletedTarget(t *testing.T) {
+	fakes := withRecordFakes(t)
+	reg := projectTools(t)
+	p := pid(draftProjectID)
+	const module = "corteza::compose:module/7"
+	fakes.scenarios.rows[900] = &sysTypes.ProjectFriaScenario{ID: 900, ProjectID: draftProjectID, Title: "Claims tampered", Meta: sysTypes.ProjectFriaScenarioMeta{Kind: "harm"}}
+
+	out, err := reg.call(t, "system_project_monitoring_rule_create", map[string]any{
+		"projectID": p, "name": "Claim edits", "status": "active", "riskScenarioID": "900",
+		"steps": `[{"event":"compose:record.update","target":"` + module + `"}]`,
+	})
+	require.NoError(t, err)
+	assert.NotContains(t, out, "attention")
+	rule := out["monitoringRuleID"].(string)
+
+	fakes.monitor.gone[module] = true
+	for _, status := range []string{"active", "draft"} {
+		out, err = reg.call(t, "system_project_monitoring_rule_update", map[string]any{"projectID": p, "monitoringRuleID": rule, "status": status})
+		require.NoError(t, err)
+		assert.Equal(t, []any{"Step 1 names a module this project no longer has: it matches nothing until it names another."}, out["attention"], status)
+	}
+
+	_, err = reg.call(t, "system_project_monitoring_rule_update", map[string]any{"projectID": p, "monitoringRuleID": rule, "status": "active"})
+	require.NoError(t, err)
+	out, err = reg.call(t, "system_project_monitoring_rule_lookup", map[string]any{"projectID": p})
+	require.NoError(t, err)
+	assert.Contains(t, out["uncoveredScenarios"], map[string]any{"riskScenarioID": "900", "title": "Claims tampered"})
+
+	delete(fakes.monitor.gone, module)
+	out, err = reg.call(t, "system_project_monitoring_rule_lookup", map[string]any{"projectID": p})
+	require.NoError(t, err)
+	assert.NotContains(t, out["uncoveredScenarios"], map[string]any{"riskScenarioID": "900", "title": "Claims tampered"}, "a restored module covers again")
 }
 
 func TestProjectRecordFromAnotherProjectIsRefused(t *testing.T) {

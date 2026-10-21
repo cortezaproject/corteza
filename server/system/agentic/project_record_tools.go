@@ -851,7 +851,8 @@ const (
 		"[{\"event\":\"system:project-runtime-enforcement.trigger\",\"target\":\"corteza::system:project-runtime-enforcement/123\",\"scope\":\"blocked replies\"}]. " +
 		"event is \"<resource type>.<action>\" from system_project_monitoring_rule_event_lookup. target is optional and narrows the step " +
 		"to one resource of this project, as \"<kind>/<id>\": of the event's own kind, or one that holds it (a module or namespace for " +
-		"a record event); omit it to match the event on any of the project's resources. scope says in words what the step catches."
+		"a record event); omit it to match the event on any of the project's resources. A target that is later deleted stays named and " +
+		"matches nothing until the step names another; the rule's attention says which step. scope says in words what the step catches."
 
 	monitoringRulePatternDoc = "single (default): fires every time the one event occurs; single-window: fires on the event at most " +
 		"once per period; count: fires when the events occur 'count' times within the period; any-seq: fires when every step " +
@@ -869,7 +870,8 @@ func (h *projectHandler) registerMonitoringRuleTools() {
 					"and how often it has fired; omit it to list the project's rules in a compact form. A list also names, under "+
 					"uncoveredScenarios, the harm scenarios no active rule is attached to and, under unwatchedEnforcements, the "+
 					"runtime enforcements no active rule watches: a rule on the enforcement trigger watches the one it names, or "+
-					"every one when it names none. A draft or paused rule covers nothing until it is active.",
+					"every one when it names none. A draft or paused rule covers nothing until it is active, and nor does a rule with a step "+
+					"naming what the project no longer has.",
 			),
 			mcp.WithString("projectID", mcp.Required(), mcp.Description(projectIDArgDoc)),
 			mcp.WithString("monitoringRuleID", mcp.Description("Monitoring rule ID as a string. Omit to list instead.")),

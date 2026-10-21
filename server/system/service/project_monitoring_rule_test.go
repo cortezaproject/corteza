@@ -107,9 +107,9 @@ func TestProjectMonitoringRule_ReferencesAreTheVersionsOwn(t *testing.T) {
 	require.Equal(t, mrSteps(mrRead), existing.Meta.Steps, "the meta is taken as sent")
 }
 
-// A scenario or an enforcement going away is cleared from the rules naming
-// it; the rules stay.
-func TestProjectMonitoringRule_ReferencesGoingAwayAreCleared(t *testing.T) {
+// A scenario going away is cleared from the rules naming it; an enforcement
+// going away stays named by the steps that watched it. The rules stay.
+func TestProjectMonitoringRule_ReferencesGoingAway(t *testing.T) {
 	_, s := newTestProjectRevisionService(t)
 	ctx := context.Background()
 	rev, _ := seedGovernanceRevision(t, s)
@@ -141,7 +141,7 @@ func TestProjectMonitoringRule_ReferencesGoingAwayAreCleared(t *testing.T) {
 
 	require.NoError(t, (&projectRuntimeEnforcement{store: s}).beforeDelete(ctx, enf))
 	got := reload()
-	require.Empty(t, got.Meta.Steps[0].Target, "the deleted enforcement is still watched")
+	require.Equal(t, ref(enf), got.Meta.Steps[0].Target, "a deleted enforcement's step widened to every enforcement")
 	require.Equal(t, ref(other), got.Meta.Steps[1].Target)
 	require.Nil(t, got.DeletedAt)
 
@@ -504,4 +504,56 @@ func TestMonitoringLatestPerStep(t *testing.T) {
 	}}
 	_, keep := evalMonitoringPattern(r, mm[:monitoringStepMatchesMax+5], t0.Add(time.Hour-time.Minute))
 	require.Len(t, keep, monitoringStepMatchesMax)
+}
+
+// A step whose target is deleted keeps naming it and is reported missing; the
+// rule can still be paused, and restoring the target brings the step back. A
+// new target must still be one of the version's own.
+func TestProjectMonitoringRule_DeletedTargetsAreKeptAndReported(t *testing.T) {
+	_, s := newTestProjectRevisionService(t)
+	ctx := context.Background()
+	rev, _ := seedGovernanceRevision(t, s)
+	svc := &projectMonitoringRule{store: s}
+
+	scn := &types.ProjectFriaScenario{ID: nextID(), ProjectID: rev.ID, Title: "Disclosure", CreatedAt: time.Now()}
+	require.NoError(t, store.CreateProjectFriaScenario(ctx, s, scn))
+	enf := &types.ProjectRuntimeEnforcement{ID: nextID(), ProjectID: rev.ID, Status: "active", CreatedAt: time.Now()}
+	require.NoError(t, store.CreateProjectRuntimeEnforcement(ctx, s, enf))
+	orders := seedCloneModule(t, s, rev.ID, nextID(), "orders", "Orders")
+	modRef := resourceref.KindComposeModule + "/" + strconv.FormatUint(orders.ID, 10)
+	enfRef := types.ProjectRuntimeEnforcementResourceType + "/" + strconv.FormatUint(enf.ID, 10)
+
+	rule := &types.ProjectMonitoringRule{
+		ID: nextID(), ProjectID: rev.ID, Status: "active", Pattern: "any-seq", RiskScenarioID: scn.ID, CreatedAt: time.Now(),
+		Meta: types.ProjectMonitoringRuleMeta{WindowN: 1, WindowUnit: "hours", Steps: []types.ProjectMonitoringRuleStep{
+			{Event: mrUpdate, Target: modRef},
+			{Event: mrTrigger, Target: enfRef},
+		}},
+	}
+	require.NoError(t, store.CreateProjectMonitoringRule(ctx, s, rule))
+	missing := func() []int {
+		got, err := svc.MissingTargets(ctx, rev.ID, types.ProjectMonitoringRuleSet{rule})
+		require.NoError(t, err)
+		return got[rule.ID]
+	}
+	require.Empty(t, missing())
+
+	gone := time.Now()
+	orders.DeletedAt = &gone
+	require.NoError(t, store.UpdateComposeModule(ctx, s, orders))
+	enf.DeletedAt = &gone
+	require.NoError(t, store.UpdateProjectRuntimeEnforcement(ctx, s, enf))
+	require.Equal(t, []int{1, 2}, missing())
+
+	paused := rule.Clone()
+	paused.Status = "paused"
+	require.NoError(t, svc.beforeUpdate(ctx, paused, rule.Clone()), "a rule whose targets were deleted could not be paused")
+
+	moved := rule.Clone()
+	moved.Meta.Steps[0].Target = resourceref.KindComposeModule + "/" + strconv.FormatUint(nextID(), 10)
+	requireErrMessage(t, svc.beforeUpdate(ctx, moved, rule.Clone()), "a step's target must be one of this project's own resources")
+
+	orders.DeletedAt = nil
+	require.NoError(t, store.UpdateComposeModule(ctx, s, orders))
+	require.Equal(t, []int{2}, missing(), "a restored module is watched again")
 }
