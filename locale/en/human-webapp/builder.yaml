@@ -66,6 +66,10 @@ configSidebar:
   end: End
   noDescription: Add a description...
   node: Node
+  optionsRefreshError: Could not refresh options
+  optionsRefreshed: Refreshed available options
+  refreshOptions: Refresh available options
+  selectConfigurationFirst: Select a configuration first
   selectNamespaceFirst: Select a namespace first
 confirmDelete:
   cancel: Cancel
@@ -86,7 +90,9 @@ fieldValueMap:
   selectField: Select field
   selectModuleFirst: Select a module first
 form:
+  advanced: Advanced options
   enterPlaceholder: Enter {field}
+  reference: Reference
   referenceToggle: Use value from a previous step
   selectFirst: Select {field} first
   selectPlaceholder: Select {field}
@@ -219,6 +225,21 @@ runModal:
 save: Save
 saveAndRun: Save & Run
 selectTrigger: Select Trigger
+sheetGrid:
+  addColumn: + Add column
+  addRow: Add row
+  column: Column
+  loading: Loading columns…
+  noColumns: No header row found — add one to the sheet.
+  pickColumns: Add a column above to start filling rows.
+  pickSheet: Pick a spreadsheet and tab to load its columns.
+  row: Row
+sheetRow:
+  addColumn: + Add column
+  column: Column
+  loading: Loading columns…
+  noColumns: No header row found — add one, or enter values below.
+  pickSheet: Pick a spreadsheet and tab to load its columns.
 templateVariables:
   listNote: '{name} is a list — set it on the rendered record or in an earlier step.'
   none: Select a template to load its variables, or it uses none.
@@ -280,3 +301,6 @@ workflowInputMap:
   loading: Loading inputs…
   noInputs: This workflow has no declared inputs.
   selectWorkflowFirst: Select a workflow first.
+worksheet:
+  loading: Loading worksheets…
+  pick: Select worksheet
