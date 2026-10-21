@@ -257,6 +257,11 @@ func (svc *ngAutomation) Create(ctx context.Context, new *types.NgAutomation) (a
 			return
 		}
 
+		if err = store.CreateAutomationNgAutomation(ctx, s, automation); err != nil {
+			return
+		}
+
+		// registered once stored, so a refused write leaves nothing running
 		if len(res.Issues) == 0 {
 			eng, err := svc.engine(ctx)
 			if err != nil {
@@ -272,10 +277,6 @@ func (svc *ngAutomation) Create(ctx context.Context, new *types.NgAutomation) (a
 			if err != nil {
 				return err
 			}
-		}
-
-		if err = store.CreateAutomationNgAutomation(ctx, s, automation); err != nil {
-			return
 		}
 
 		if err = label.Create(ctx, s, automation); err != nil {
@@ -795,22 +796,8 @@ func (svc *ngAutomation) updater(ctx context.Context, ngAutomationID uint64, act
 			return
 		}
 
-		eng, err := svc.engine(ctx)
-		if err != nil {
-			return err
-		}
-
-		if err = svc.syncExecutable(ctx, eng, res, exec); err != nil {
-			return err
-		}
-
-		err = svc.registerAutomation(ctx, res)
-		if err != nil {
-			return
-		}
-
 		if changes&ngAutomationChanged > 0 || len(res.Issues) > 0 {
-			if err = store.UpdateAutomationNgAutomation(ctx, svc.store, res); err != nil {
+			if err = store.UpdateAutomationNgAutomation(ctx, s, res); err != nil {
 				return err
 			}
 		}
@@ -821,7 +808,18 @@ func (svc *ngAutomation) updater(ctx context.Context, ngAutomationID uint64, act
 			}
 		}
 
-		return
+		// registered once stored, so a refused write leaves the running
+		// definition as it was
+		eng, err := svc.engine(ctx)
+		if err != nil {
+			return err
+		}
+
+		if err = svc.syncExecutable(ctx, eng, res, exec); err != nil {
+			return err
+		}
+
+		return svc.registerAutomation(ctx, res)
 	})
 
 	return res, svc.recordAction(ctx, aProps, action, err, old, res)
