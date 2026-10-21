@@ -1,7 +1,10 @@
 <script setup>
 import { BaseEdge, EdgeLabelRenderer, getSmoothStepPath, useVueFlow } from '@vue-flow/core'
-import { computed } from 'vue'
+import { computed, inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+
+// A read-only TAQ offers no step to add.
+const readOnly = inject('taq-read-only', ref(false))
 
 const { t } = useI18n()
 
@@ -155,6 +158,7 @@ function handleAdd() {
 
     <!-- Add button (centered) -->
     <div
+      v-if="!readOnly"
       class="edge-button"
       :style="{
         position: 'absolute',

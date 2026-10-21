@@ -24,6 +24,7 @@
           <h3 v-else class="text-lg font-semibold text-color truncate flex items-center gap-2">
             <span class="truncate">{{ node.data?.label || $t('builder.configSidebar.node') }}</span>
             <Button
+              v-if="!readOnly"
               icon="pi pi-pencil"
               text
               rounded
@@ -45,13 +46,7 @@
           v-tooltip.bottom="$t('builder.configSidebar.refreshOptions', 'Refresh available options')"
           @click="handleRefreshOptions"
         />
-        <Button
-          icon="pi pi-times"
-          text
-          rounded
-          size="small"
-          @click="emit('close')"
-        />
+        <Button icon="pi pi-times" text rounded size="small" @click="emit('close')" />
       </div>
     </div>
 
@@ -75,6 +70,7 @@
           {{ node.data?.description || $t('builder.configSidebar.noDescription') }}
         </div>
         <Button
+          v-if="!readOnly"
           icon="pi pi-pencil"
           text
           rounded
@@ -85,7 +81,12 @@
       </div>
     </div>
 
-    <div class="flex-1 overflow-auto p-2">
+    <!-- A read-only TAQ shows its settings but takes no input in them. -->
+    <div
+      class="flex-1 overflow-auto p-2"
+      :inert="readOnly || undefined"
+      data-test-id="taq-step-settings"
+    >
       <!-- Function form for step/iterator configuration -->
       <FunctionForm
         v-if="
@@ -120,7 +121,7 @@
       />
 
       <!-- Branch configuration (only for branch nodes) -->
-      <div v-if="node.type === 'branch'" class="mb-4">
+      <div v-if="node.type === 'branch' && !readOnly" class="mb-4">
         <!-- Gateway type -->
         <CFormGroup :label="$t('builder.branch.gatewayType')" class="mb-4">
           <Select
@@ -208,7 +209,7 @@
     </div>
 
     <!-- Delete action at bottom -->
-    <div class="p-2 flex flex-col">
+    <div v-if="!readOnly" class="p-2 flex flex-col">
       <CInputDelete
         :label="$t('builder.configSidebar.deleteNode')"
         :message="$t('builder.confirmDelete.message')"
@@ -244,6 +245,7 @@ const props = defineProps({
   functions: { type: Array, default: () => [] },
   triggers: { type: Array, default: () => [] },
   upstreamResults: { type: Array, default: () => [] },
+  readOnly: { type: Boolean, default: false },
 })
 
 import { provide, toRef } from 'vue'

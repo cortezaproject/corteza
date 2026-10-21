@@ -27,6 +27,7 @@
                 {{ freshNode.data?.label || $t('builder.nodes.trigger') }}
               </div>
               <Button
+                v-if="!readOnly"
                 icon="pi pi-ellipsis-v"
                 text
                 size="small"
@@ -71,8 +72,11 @@ import StepPreviewPopover from '@/sections/taq/components/flow/StepPreviewPopove
 import { NODE_DIMENSIONS } from '@/sections/taq/utils/flow-constants'
 import { DEFAULT_ICONS } from '@planetcrust/human-js/src/automation/types/icon'
 import { Handle, Position } from '@vue-flow/core'
-import { computed, ref } from 'vue'
+import { computed, inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+
+// A read-only TAQ offers no Replace or Delete.
+const readOnly = inject('taq-read-only', ref(false))
 
 const props = defineProps({
   id: { type: String, required: true },

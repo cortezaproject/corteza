@@ -9,7 +9,7 @@
     :style="{ width: '700px' }"
     @hide="resetForm"
   >
-    <div class="flex flex-col gap-6">
+    <div class="flex flex-col gap-6" :inert="readOnly || undefined">
       <CFormGroup
         :label="
           mode === 'create' ? $t('list.dialog.create.name') : $t('builder.configSidebar.node')
@@ -72,6 +72,7 @@
           @click="emit('update:visible', false)"
         />
         <Button
+          v-if="!readOnly"
           :label="mode === 'create' ? $t('list.button.create') : $t('builder.generalConfig.apply')"
           size="small"
           :disabled="!form.name.trim() || processing"
@@ -99,6 +100,8 @@ const props = defineProps({
   initialDescription: { type: String, default: '' },
   initialLabels: { type: Object, default: () => ({}) },
   initialRunAs: { type: [String, Number], default: null },
+  // Shows the settings without taking any input or offering Apply.
+  readOnly: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['update:visible', 'saved'])

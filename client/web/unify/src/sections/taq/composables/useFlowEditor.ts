@@ -136,6 +136,7 @@ export function useFlowEditor() {
   }
 
   function updateSettings(update: Partial<TaqSettings>) {
+    if (readOnly.value) return
     applySettings({ ...settingsSnapshot(), ...update })
     saveToHistory()
   }
@@ -161,6 +162,7 @@ export function useFlowEditor() {
   }
 
   function undo() {
+    if (readOnly.value) return
     if (!canUndo.value) return
     historyIndex.value--
     const state = JSON.parse(history.value[historyIndex.value])
@@ -170,6 +172,7 @@ export function useFlowEditor() {
   }
 
   function redo() {
+    if (readOnly.value) return
     if (!canRedo.value) return
     historyIndex.value++
     const state = JSON.parse(history.value[historyIndex.value])
@@ -497,6 +500,7 @@ export function useFlowEditor() {
     nodeType: NodeType,
     insertionPoint: InsertionPoint | null,
   ): Node<FlowNodeData> | null {
+    if (readOnly.value) return null
     const isBranch =
       nodeType.id === 'branch' ||
       nodeType.type === 'condition' ||
@@ -780,6 +784,7 @@ export function useFlowEditor() {
   // are reconnected to the parent (not orphaned or duplicated)
   // Orphaned nodes (no incoming edges, except triggers) are cleaned up
   function deleteNode(nodeToDelete: Node<FlowNodeData>) {
+    if (readOnly.value) return
     const nodeId = nodeToDelete.id
 
     // Remove from automation model
@@ -927,6 +932,7 @@ export function useFlowEditor() {
 
   // Update node data and save to history
   function updateNodeData(nodeId: string, dataUpdate: Partial<FlowNodeData>) {
+    if (readOnly.value) return
     const nodeIndex = nodes.value.findIndex(n => n.id === nodeId)
     if (nodeIndex === -1) return
 
@@ -967,6 +973,7 @@ export function useFlowEditor() {
 
   // Add a new output branch to an existing branch node (for Else If)
   function addBranchOutput(branchNode: Node<FlowNodeData>) {
+    if (readOnly.value) return
     if (branchNode.type !== 'branch') return
 
     // Generate new end node ID
@@ -1022,6 +1029,7 @@ export function useFlowEditor() {
 
   // Reorder edges for a branch node based on new order
   function reorderBranchEdges(branchNodeId: string, newEdgeOrder: string[]) {
+    if (readOnly.value) return
     // Get all edges from this branch
     const branchEdgeIds = new Set(edges.value.filter(e => e.source === branchNodeId).map(e => e.id))
 
@@ -1391,6 +1399,7 @@ export function useFlowEditor() {
 
   // Update the condition on an edge (for branch conditions)
   function updateEdgeCondition(edgeId: string, condition: Record<string, unknown> | null) {
+    if (readOnly.value) return
     const edgeIndex = edges.value.findIndex(e => e.id === edgeId)
     if (edgeIndex === -1) return
 
@@ -1408,6 +1417,7 @@ export function useFlowEditor() {
    * Resets arguments and updates the automation model accordingly.
    */
   function replaceNode(nodeId: string, newNodeType: NodeType) {
+    if (readOnly.value) return
     const nodeIndex = nodes.value.findIndex(n => n.id === nodeId)
     if (nodeIndex === -1) return
 
@@ -1584,6 +1594,7 @@ export function useFlowEditor() {
   }
 
   function updateGatewayType(nodeId: string, newGatewayRef: string) {
+    if (readOnly.value) return
     const node = nodes.value.find(n => n.id === nodeId)
     if (!node) return
 

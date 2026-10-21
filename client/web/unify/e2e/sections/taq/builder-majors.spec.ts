@@ -174,3 +174,34 @@ test('a TAQ never saved offers no Run', async ({ page }) => {
   await expect(page.locator('.vue-flow__node-trigger')).toHaveCount(1)
   await expect(byTestId(page, 'taq-run')).toHaveCount(0)
 })
+
+test('a TAQ of a published project version can be read and run, not edited', async ({ page }) => {
+  // The TAQ reads as belonging to project 100, whose version is published.
+  await page.route(`**/ng-automation/${ids[1]}`, async route => {
+    if (route.request().method() !== 'GET') return route.continue()
+    const response = await route.fetch()
+    const body = await response.json()
+    body.response.projectID = '100'
+    await route.fulfill({ response, json: body })
+  })
+  await page.route('**/system/projects/100', route =>
+    route.fulfill({ json: { response: { projectID: '100', status: 'published', name: 'P' } } }),
+  )
+
+  await open(page, 1)
+  await expect(byTestId(page, 'taq-read-only')).toBeVisible()
+  await expect(byTestId(page, 'taq-run')).toBeVisible()
+  await expect(page.locator('.edge-button')).toHaveCount(0)
+  await expect(steps(page).locator('.pi-ellipsis-v')).toHaveCount(0)
+  await expect(byTestId(page, 'taq-undo')).toHaveCount(0)
+  await expect(page.locator('label[for="taq-run-as"] ~ .p-select')).toHaveClass(/p-disabled/)
+
+  await steps(page).filter({ hasText: 'Tell me again' }).click()
+  await expect(byTestId(page, 'taq-step-settings')).toHaveAttribute('inert', '')
+  await expect(page.getByRole('button', { name: 'Delete Step' })).toHaveCount(0)
+
+  await page.locator('#topbar-title').click()
+  const settings = page.getByRole('dialog')
+  await expect(settings).toBeVisible()
+  await expect(settings.getByRole('button', { name: 'Apply' })).toHaveCount(0)
+})

@@ -141,6 +141,7 @@
           </label>
           <CInputUser
             input-id="taq-run-as"
+            :disabled="editor.readOnly.value"
             :model-value="runAsModel"
             @update:model-value="updateRunAs"
             :placeholder="$t('builder.generalConfig.runAsPlaceholder')"
@@ -330,7 +331,7 @@
         <template #end>
           <div class="flex items-center gap-3">
             <!-- Undo/Redo -->
-            <div class="flex gap-1">
+            <div v-if="!editor.readOnly.value" class="flex gap-1">
               <Button
                 icon="pi pi-undo"
                 severity="secondary"
@@ -428,6 +429,7 @@
           :functions="store.functions"
           :triggers="store.triggers"
           :upstream-results="upstreamResults"
+          :read-only="editor.readOnly.value"
           @close="clearSelection"
           @delete="handleDeleteSelected"
           @add-branch="handleAddBranch"
@@ -448,6 +450,7 @@
       <div class="bg-surface rounded-lg border border-surface shadow-sm px-8 py-6 text-center">
         <div class="text-muted-color text-lg mb-4">{{ $t('builder.emptyState') }}</div>
         <Button
+          v-if="!editor.readOnly.value"
           :label="$t('builder.addTrigger')"
           icon="pi pi-plus"
           @click="openNodePicker({ first: true })"
@@ -496,6 +499,7 @@
       :initial-description="editor.automation.value.meta?.description"
       :initial-labels="editor.automation.value.labels"
       :initial-run-as="editor.automation.value.runAs"
+      :read-only="editor.readOnly.value"
       @saved="handleConfigSave"
     />
 
@@ -665,6 +669,7 @@ function handleConfigSave({ name, description, labels, runAs }) {
 
 // Provide active reference argument to descendant components (DynamicInput, CInputFieldValueMap)
 provide('activeReferenceArgument', activeReferenceArgument)
+provide('taq-read-only', editor.readOnly)
 
 // Trace helpers
 const isTraceActive = computed(() => editor.traceStatus.value !== 'idle')
