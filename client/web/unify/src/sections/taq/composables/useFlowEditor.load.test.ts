@@ -118,4 +118,17 @@ describe('useFlowEditor load', () => {
     expect(editor.loadError.value).toBe('')
     expect(editor.automationId.value).toBe('101')
   })
+
+  it("drops the previous TAQ's run trace when another TAQ loads", async () => {
+    const { editor } = editorWith(async id => taq(id))
+    await editor.load('101')
+    editor.traceStatus.value = 'failed'
+    editor.traceFrames.value = [{ stepID: '2' } as never]
+
+    await editor.load('102')
+    await flushPromises()
+
+    expect(editor.traceStatus.value).toBe('idle')
+    expect(editor.traceFrames.value).toEqual([])
+  })
 })

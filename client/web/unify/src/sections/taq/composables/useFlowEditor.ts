@@ -222,6 +222,7 @@ export function useFlowEditor() {
       ])
       if (request !== loadRequest) return
       automation.value = loaded
+      clearTrace()
 
       // Convert to VueFlow format (catalog resolves icons inline)
       const state = automationToVueFlow(automation.value, {
@@ -241,6 +242,7 @@ export function useFlowEditor() {
       if (request !== loadRequest) return
       console.error('Failed to load automation:', e)
       automation.value = new NgAutomation()
+      clearTrace()
       nodes.value = []
       edges.value = []
       history.value = []
@@ -476,6 +478,7 @@ export function useFlowEditor() {
     loadRequest++
     loading.value = false
     loadError.value = ''
+    clearTrace()
     loadProjectStatus(projectID)
     nodes.value = []
     edges.value = []
