@@ -146,11 +146,11 @@ List charts in a namespace, or look one up by name, handle, or ID. Provide 'char
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/configuring`.
 
-Restore a soft-deleted chart, reversing compose_chart_delete. A delete only marks the chart — its name, handle and full report configuration were retained — so it comes back unchanged and Chart blocks that reference its chartID render again, without the page needing an edit. Requires the numeric chartID: deleted charts are excluded from every lookup path, so compose_chart_lookup can no longer resolve one by name or handle, and it exposes no includeDeleted-style filter. Use the ID compose_chart_delete reported, or one from a compose_chart_lookup taken before the delete. Calling this on a chart that is not deleted is accepted and changes nothing.
+Restore a soft-deleted chart, reversing compose_chart_delete. A delete only marks the chart — its name, handle and full report configuration were retained — so it comes back unchanged and Chart blocks that reference its chartID render again, without the page needing an edit. 'chart' must be the numeric ID: deleted charts are excluded from every lookup path, so compose_chart_lookup can no longer resolve one by name or handle, and it exposes no includeDeleted-style filter. Use the ID compose_chart_delete reported, or one from a compose_chart_lookup taken before the delete. Calling this on a chart that is not deleted is accepted and changes nothing.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `chartID` | string | Yes | ID of the deleted chart (as string to prevent precision loss). A name or handle will not work — deleted charts are not resolvable by either. |
+| `chart` | string | Yes | ID of the deleted chart (as string to prevent precision loss). A name or handle will not work — deleted charts are not resolvable by either. |
 | `namespace` | string | Yes | Namespace name, handle, slug, or ID (as string to prevent precision loss) |
 
 ### `compose_chart_update` {#compose_chart_update}
@@ -213,11 +213,11 @@ Look up modules in a namespace, or get one module's full definition. A module is
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/configuring`.
 
-Restore a soft-deleted module, reversing compose_module_delete. A delete only sets a marker: the module definition, its fields and every record in it were retained, so the module comes back exactly as it was and the pages, charts and Record fields that reference it resolve again. Records that were deleted individually stay deleted — use compose_record_undelete for those. Requires the numeric moduleID, and nothing else will do: a deleted module is excluded from every lookup path, so compose_module_lookup can no longer resolve it by name or handle, and that tool exposes no includeDeleted-style filter. Take the ID from what compose_module_delete reported, or from a compose_module_lookup made before the delete. Calling this on a module that is not deleted is accepted and changes nothing.
+Restore a soft-deleted module, reversing compose_module_delete. A delete only sets a marker: the module definition, its fields and every record in it were retained, so the module comes back exactly as it was and the pages, charts and Record fields that reference it resolve again. Records that were deleted individually stay deleted — use compose_record_undelete for those. 'module' must be the numeric ID, and nothing else will do: a deleted module is excluded from every lookup path, so compose_module_lookup can no longer resolve it by name or handle, and that tool exposes no includeDeleted-style filter. Take the ID from what compose_module_delete reported, or from a compose_module_lookup made before the delete. Calling this on a module that is not deleted is accepted and changes nothing.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `moduleID` | string | Yes | ID of the deleted module (as string to prevent precision loss). A name or handle will not work — deleted modules are not resolvable by either. |
+| `module` | string | Yes | ID of the deleted module (as string to prevent precision loss). A name or handle will not work — deleted modules are not resolvable by either. |
 | `namespace` | string | Yes | Namespace name, handle, slug, or ID (as string to prevent precision loss) |
 
 ### `compose_module_update` {#compose_module_update}
@@ -276,11 +276,11 @@ Look up namespaces. Call this whenever the user asks what they have, what exists
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/configuring`.
 
-Restore a soft-deleted namespace, reversing compose_namespace_delete. The delete only set a marker: the namespace, its modules, records, pages and charts were all retained, so it comes back exactly as it was and appears in compose_namespace_lookup again. Agent allow-list entries the delete dropped are not restored; re-grant them with system_agent_update. Requires the numeric namespaceID, and nothing else will do: a deleted namespace is excluded from every lookup path, so neither name nor slug resolves it. Take the ID from what compose_namespace_delete reported, or from a compose_namespace_lookup made before the delete. Calling this on a namespace that is not deleted is accepted and changes nothing.
+Restore a soft-deleted namespace, reversing compose_namespace_delete. The delete only set a marker: the namespace, its modules, records, pages and charts were all retained, so it comes back exactly as it was and appears in compose_namespace_lookup again. Agent allow-list entries the delete dropped are not restored; re-grant them with system_agent_update. 'namespace' must be the numeric ID, and nothing else will do: a deleted namespace is excluded from every lookup path, so neither name nor slug resolves it. Take the ID from what compose_namespace_delete reported, or from a compose_namespace_lookup made before the delete. Calling this on a namespace that is not deleted is accepted and changes nothing.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `namespaceID` | string | Yes | ID of the deleted namespace (as string to prevent precision loss). A name or slug will not work — deleted namespaces are not resolvable by either. |
+| `namespace` | string | Yes | ID of the deleted namespace (as string to prevent precision loss). A name or slug will not work — deleted namespaces are not resolvable by either. |
 
 ### `compose_namespace_update` {#compose_namespace_update}
 
@@ -454,12 +454,12 @@ Set the navigation order of the pages under one parent. The pages you list are w
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/configuring`.
 
-Restore a soft-deleted page, reversing compose_page_delete. A delete only marks the page — its blocks, config, meta and navigation weight were all retained — so the page returns to navigation exactly as it was and no block needs rebuilding. Requires the numeric pageID: deleted pages are excluded from every lookup path, so compose_page_lookup can no longer resolve one by title or handle, its tree mode does not show it, and it exposes no includeDeleted-style filter. Use the ID compose_page_delete reported, or one from a compose_page_lookup taken before the delete. This restores one page and never its subtree: a page deleted with the 'cascade' strategy needs one call per child, and a child restored while its parent is still deleted shows up as a root-level page until the parent is restored too. Calling this on a page that is not deleted is accepted and changes nothing.
+Restore a soft-deleted page, reversing compose_page_delete. A delete only marks the page — its blocks, config, meta and navigation weight were all retained — so the page returns to navigation exactly as it was and no block needs rebuilding. 'page' must be the numeric ID: deleted pages are excluded from every lookup path, so compose_page_lookup can no longer resolve one by title or handle, its tree mode does not show it, and it exposes no includeDeleted-style filter. Use the ID compose_page_delete reported, or one from a compose_page_lookup taken before the delete. This restores one page and never its subtree: a page deleted with the 'cascade' strategy needs one call per child, and a child restored while its parent is still deleted shows up as a root-level page until the parent is restored too. Calling this on a page that is not deleted is accepted and changes nothing.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
 | `namespace` | string | Yes | Namespace name, handle, slug, or ID (as string to prevent precision loss) |
-| `pageID` | string | Yes | ID of the deleted page (as string to prevent precision loss). A title or handle will not work — deleted pages are not resolvable by either. |
+| `page` | string | Yes | ID of the deleted page (as string to prevent precision loss). A title or handle will not work — deleted pages are not resolvable by either. |
 
 ### `compose_page_update` {#compose_page_update}
 
@@ -649,11 +649,11 @@ Read the AI agents configured on this instance — an agent is a model, a system
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/configuring`.
 
-Restore a soft-deleted agent, reversing system_agent_delete. Nothing was erased, so the agent returns with its prompt, model, limits and tool allow-list exactly as they were. Requires the numeric agentID: a deleted agent is excluded from the default listing, so its handle resolves to nothing. Use the ID system_agent_delete reported, or call system_agent_lookup with includeDeleted first. Calling this on an agent that is not deleted is accepted and changes nothing.
+Restore a soft-deleted agent, reversing system_agent_delete. Nothing was erased, so the agent returns with its prompt, model, limits and tool allow-list exactly as they were. 'agent' must be the numeric ID: a deleted agent is excluded from the default listing, so its handle resolves to nothing. Use the ID system_agent_delete reported, or call system_agent_lookup with includeDeleted first. Calling this on an agent that is not deleted is accepted and changes nothing.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `agentID` | string | Yes | ID of the deleted agent, as a string to prevent precision loss. A handle will not work. |
+| `agent` | string | Yes | ID of the deleted agent, as a string to prevent precision loss. A handle will not work. |
 
 ### `system_agent_update` {#system_agent_update}
 
@@ -800,7 +800,7 @@ Restore a soft-deleted application, putting it back in the app selector with all
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `applicationID` | string | Yes | Application ID as a string, to prevent precision loss. Get it from system_application_lookup with includeDeleted set. |
+| `application` | string | Yes | Application ID as a string, to prevent precision loss. Get it from system_application_lookup with includeDeleted set. |
 
 ### `system_application_unflag` {#system_application_unflag}
 
@@ -960,11 +960,11 @@ Issue the chatbot a new widget key. The previous key stops working the moment th
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/configuring`.
 
-Restore a soft-deleted chatbot, reversing system_chatbot_delete. Nothing was erased, so it returns with its scenarios, styling and the same widget key — pages already embedding it start working again without being changed. Requires the numeric chatbotID: a deleted chatbot is excluded from the default listing, so its handle resolves to nothing. Use the ID system_chatbot_delete reported, or call system_chatbot_lookup with includeDeleted first. Calling this on a chatbot that is not deleted is accepted and changes nothing.
+Restore a soft-deleted chatbot, reversing system_chatbot_delete. Nothing was erased, so it returns with its scenarios, styling and the same widget key — pages already embedding it start working again without being changed. 'chatbot' must be the numeric ID: a deleted chatbot is excluded from the default listing, so its handle resolves to nothing. Use the ID system_chatbot_delete reported, or call system_chatbot_lookup with includeDeleted first. Calling this on a chatbot that is not deleted is accepted and changes nothing.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `chatbotID` | string | Yes | ID of the deleted chatbot, as a string to prevent precision loss. A handle will not work. |
+| `chatbot` | string | Yes | ID of the deleted chatbot, as a string to prevent precision loss. A handle will not work. |
 
 ### `system_chatbot_update` {#system_chatbot_update}
 
@@ -1109,11 +1109,11 @@ Read the AI agents configured on this instance — an agent is a model, a system
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
 
-Restore a soft-deleted agent, reversing system_project_agent_delete. Scoped to a project: links what it creates to the project and refuses anything the project does not own. Nothing was erased, so the agent returns with its prompt, model, limits and tool allow-list exactly as they were. Requires the numeric agentID: a deleted agent is excluded from the default listing, so its handle resolves to nothing. Use the ID system_project_agent_delete reported, or call system_project_agent_lookup with includeDeleted first. Calling this on an agent that is not deleted is accepted and changes nothing.
+Restore a soft-deleted agent, reversing system_project_agent_delete. Scoped to a project: links what it creates to the project and refuses anything the project does not own. Nothing was erased, so the agent returns with its prompt, model, limits and tool allow-list exactly as they were. 'agent' must be the numeric ID: a deleted agent is excluded from the default listing, so its handle resolves to nothing. Use the ID system_project_agent_delete reported, or call system_project_agent_lookup with includeDeleted first. Calling this on an agent that is not deleted is accepted and changes nothing.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `agentID` | string | Yes | ID of the deleted agent, as a string to prevent precision loss. A handle will not work. |
+| `agent` | string | Yes | ID of the deleted agent, as a string to prevent precision loss. A handle will not work. |
 | `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
 
 ### `system_project_agent_update` {#system_project_agent_update}
@@ -1339,7 +1339,7 @@ Restore a soft-deleted application, putting it back in the app selector with all
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `applicationID` | string | Yes | Application ID as a string, to prevent precision loss. Get it from system_project_application_lookup with includeDeleted set. |
+| `application` | string | Yes | Application ID as a string, to prevent precision loss. Get it from system_project_application_lookup with includeDeleted set. |
 | `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
 
 ### `system_project_application_unlink` {#system_project_application_unlink}
@@ -1457,11 +1457,11 @@ List charts in a namespace, or look one up by name, handle, or ID. Scoped to a p
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
 
-Restore a soft-deleted chart, reversing system_project_chart_delete. Scoped to a project: resolves the project's namespace and links what it creates to the project. A delete only marks the chart — its name, handle and full report configuration were retained — so it comes back unchanged and Chart blocks that reference its chartID render again, without the page needing an edit. Requires the numeric chartID: deleted charts are excluded from every lookup path, so system_project_chart_lookup can no longer resolve one by name or handle, and it exposes no includeDeleted-style filter. Use the ID system_project_chart_delete reported, or one from a system_project_chart_lookup taken before the delete. Calling this on a chart that is not deleted is accepted and changes nothing.
+Restore a soft-deleted chart, reversing system_project_chart_delete. Scoped to a project: resolves the project's namespace and links what it creates to the project. A delete only marks the chart — its name, handle and full report configuration were retained — so it comes back unchanged and Chart blocks that reference its chartID render again, without the page needing an edit. 'chart' must be the numeric ID: deleted charts are excluded from every lookup path, so system_project_chart_lookup can no longer resolve one by name or handle, and it exposes no includeDeleted-style filter. Use the ID system_project_chart_delete reported, or one from a system_project_chart_lookup taken before the delete. Calling this on a chart that is not deleted is accepted and changes nothing.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `chartID` | string | Yes | ID of the deleted chart (as string to prevent precision loss). A name or handle will not work — deleted charts are not resolvable by either. |
+| `chart` | string | Yes | ID of the deleted chart (as string to prevent precision loss). A name or handle will not work — deleted charts are not resolvable by either. |
 | `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
 
 ### `system_project_chart_update` {#system_project_chart_update}
@@ -1541,11 +1541,11 @@ Issue the chatbot a new widget key. Scoped to a project: links what it creates t
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
 
-Restore a soft-deleted chatbot, reversing system_project_chatbot_delete. Scoped to a project: links what it creates to the project and refuses anything the project does not own. Nothing was erased, so it returns with its scenarios, styling and the same widget key — pages already embedding it start working again without being changed. Requires the numeric chatbotID: a deleted chatbot is excluded from the default listing, so its handle resolves to nothing. Use the ID system_project_chatbot_delete reported, or call system_project_chatbot_lookup with includeDeleted first. Calling this on a chatbot that is not deleted is accepted and changes nothing.
+Restore a soft-deleted chatbot, reversing system_project_chatbot_delete. Scoped to a project: links what it creates to the project and refuses anything the project does not own. Nothing was erased, so it returns with its scenarios, styling and the same widget key — pages already embedding it start working again without being changed. 'chatbot' must be the numeric ID: a deleted chatbot is excluded from the default listing, so its handle resolves to nothing. Use the ID system_project_chatbot_delete reported, or call system_project_chatbot_lookup with includeDeleted first. Calling this on a chatbot that is not deleted is accepted and changes nothing.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `chatbotID` | string | Yes | ID of the deleted chatbot, as a string to prevent precision loss. A handle will not work. |
+| `chatbot` | string | Yes | ID of the deleted chatbot, as a string to prevent precision loss. A handle will not work. |
 | `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
 
 ### `system_project_chatbot_update` {#system_project_chatbot_update}
@@ -1811,7 +1811,7 @@ Restore a deleted knowledge base of a draft project. Find its ID with system_pro
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `knowledgeBaseID` | string | Yes | ID of the deleted knowledge base, as a string. |
+| `knowledgeBase` | string | Yes | ID of the deleted knowledge base, as a string. |
 | `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
 
 ### `system_project_knowledge_base_update` {#system_project_knowledge_base_update}
@@ -2050,11 +2050,11 @@ Look up modules in a namespace, or get one module's full definition. Scoped to a
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
 
-Restore a soft-deleted module, reversing system_project_module_delete. Scoped to a project: resolves the project's namespace and links what it creates to the project. A delete only sets a marker: the module definition, its fields and every record in it were retained, so the module comes back exactly as it was and the pages, charts and Record fields that reference it resolve again. Records that were deleted individually stay deleted — use system_project_record_undelete for those. Requires the numeric moduleID, and nothing else will do: a deleted module is excluded from every lookup path, so system_project_module_lookup can no longer resolve it by name or handle, and that tool exposes no includeDeleted-style filter. Take the ID from what system_project_module_delete reported, or from a system_project_module_lookup made before the delete. Calling this on a module that is not deleted is accepted and changes nothing.
+Restore a soft-deleted module, reversing system_project_module_delete. Scoped to a project: resolves the project's namespace and links what it creates to the project. A delete only sets a marker: the module definition, its fields and every record in it were retained, so the module comes back exactly as it was and the pages, charts and Record fields that reference it resolve again. Records that were deleted individually stay deleted — use system_project_record_undelete for those. 'module' must be the numeric ID, and nothing else will do: a deleted module is excluded from every lookup path, so system_project_module_lookup can no longer resolve it by name or handle, and that tool exposes no includeDeleted-style filter. Take the ID from what system_project_module_delete reported, or from a system_project_module_lookup made before the delete. Calling this on a module that is not deleted is accepted and changes nothing.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `moduleID` | string | Yes | ID of the deleted module (as string to prevent precision loss). A name or handle will not work — deleted modules are not resolvable by either. |
+| `module` | string | Yes | ID of the deleted module (as string to prevent precision loss). A name or handle will not work — deleted modules are not resolvable by either. |
 | `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
 
 ### `system_project_module_update` {#system_project_module_update}
@@ -2306,11 +2306,11 @@ Set the navigation order of the pages under one parent. Scoped to a project: res
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
 
-Restore a soft-deleted page, reversing system_project_page_delete. Scoped to a project: resolves the project's namespace and links what it creates to the project. A delete only marks the page — its blocks, config, meta and navigation weight were all retained — so the page returns to navigation exactly as it was and no block needs rebuilding. Requires the numeric pageID: deleted pages are excluded from every lookup path, so system_project_page_lookup can no longer resolve one by title or handle, its tree mode does not show it, and it exposes no includeDeleted-style filter. Use the ID system_project_page_delete reported, or one from a system_project_page_lookup taken before the delete. This restores one page and never its subtree: a page deleted with the 'cascade' strategy needs one call per child, and a child restored while its parent is still deleted shows up as a root-level page until the parent is restored too. Calling this on a page that is not deleted is accepted and changes nothing.
+Restore a soft-deleted page, reversing system_project_page_delete. Scoped to a project: resolves the project's namespace and links what it creates to the project. A delete only marks the page — its blocks, config, meta and navigation weight were all retained — so the page returns to navigation exactly as it was and no block needs rebuilding. 'page' must be the numeric ID: deleted pages are excluded from every lookup path, so system_project_page_lookup can no longer resolve one by title or handle, its tree mode does not show it, and it exposes no includeDeleted-style filter. Use the ID system_project_page_delete reported, or one from a system_project_page_lookup taken before the delete. This restores one page and never its subtree: a page deleted with the 'cascade' strategy needs one call per child, and a child restored while its parent is still deleted shows up as a root-level page until the parent is restored too. Calling this on a page that is not deleted is accepted and changes nothing.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `pageID` | string | Yes | ID of the deleted page (as string to prevent precision loss). A title or handle will not work — deleted pages are not resolvable by either. |
+| `page` | string | Yes | ID of the deleted page (as string to prevent precision loss). A title or handle will not work — deleted pages are not resolvable by either. |
 | `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
 
 ### `system_project_page_update` {#system_project_page_update}
@@ -2828,12 +2828,12 @@ Return an archived role to use. Scoped to a project: links what it creates to th
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
 
-Restore a soft-deleted role, and with it every permission that role granted to its members. Scoped to a project: links what it creates to the project and refuses anything the project does not own. This re-grants access — it does not merely make the role visible again — so check what the role is before restoring it. Takes 'roleID' rather than a handle or name because a deleted role is only reachable by ID: handle and name lookups skip deleted roles. Get the ID from system_project_role_lookup with includeDeleted. System roles are refused.
+Restore a soft-deleted role, and with it every permission that role granted to its members. Scoped to a project: links what it creates to the project and refuses anything the project does not own. This re-grants access — it does not merely make the role visible again — so check what the role is before restoring it. 'role' must be the numeric ID, not a handle or name, because a deleted role is only reachable by ID: handle and name lookups skip deleted roles. Get the ID from system_project_role_lookup with includeDeleted. System roles are refused.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
 | `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
-| `roleID` | string | Yes | Role ID as a string. Handles and names do not resolve to deleted roles. |
+| `role` | string | Yes | Role ID as a string. Handles and names do not resolve to deleted roles. |
 
 ### `system_project_role_update` {#system_project_role_update}
 
@@ -3112,7 +3112,7 @@ Restore a deleted TAQ (Trigger Action Query automation). Scoped to a project: li
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
 | `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
-| `taqID` | string | Yes | TAQ ID as a string (to prevent precision loss). A handle does not work here — a deleted TAQ cannot be resolved by handle. |
+| `taq` | string | Yes | TAQ ID as a string (to prevent precision loss). A handle does not work here — a deleted TAQ cannot be resolved by handle. |
 
 ### `system_project_taq_update` {#system_project_taq_update}
 
@@ -3192,7 +3192,7 @@ Restore a deleted trigger, putting its workflow back on the event it used to res
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
 | `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
-| `triggerID` | string | Yes | Trigger ID as a string (to prevent precision loss), from system_project_trigger_lookup with includeDeleted set. |
+| `trigger` | string | Yes | Trigger ID as a string (to prevent precision loss), from system_project_trigger_lookup with includeDeleted set. |
 
 ### `system_project_trigger_update` {#system_project_trigger_update}
 
@@ -3337,7 +3337,7 @@ Restore a deleted automation workflow. Scoped to a project: links what it create
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
 | `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
-| `workflowID` | string | Yes | Workflow ID as a string (to prevent precision loss). A handle does not work here — a deleted workflow cannot be resolved by handle. |
+| `workflow` | string | Yes | Workflow ID as a string (to prevent precision loss). A handle does not work here — a deleted workflow cannot be resolved by handle. |
 
 ### `system_project_workflow_update` {#system_project_workflow_update}
 
@@ -3557,11 +3557,11 @@ Return an archived role to use. Its permissions start applying to its members ag
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/configuring`.
 
-Restore a soft-deleted role, and with it every permission that role granted to its members. This re-grants access — it does not merely make the role visible again — so check what the role is before restoring it. Takes 'roleID' rather than a handle or name because a deleted role is only reachable by ID: handle and name lookups skip deleted roles. Get the ID from system_role_lookup with includeDeleted. System roles are refused.
+Restore a soft-deleted role, and with it every permission that role granted to its members. This re-grants access — it does not merely make the role visible again — so check what the role is before restoring it. 'role' must be the numeric ID, not a handle or name, because a deleted role is only reachable by ID: handle and name lookups skip deleted roles. Get the ID from system_role_lookup with includeDeleted. System roles are refused.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `roleID` | string | Yes | Role ID as a string. Handles and names do not resolve to deleted roles. |
+| `role` | string | Yes | Role ID as a string. Handles and names do not resolve to deleted roles. |
 
 ### `system_role_update` {#system_role_update}
 
@@ -3625,7 +3625,7 @@ Create a user account. Only the email address is required; when you omit 'handle
 
 <Badge type="danger" text="Deletes" /> Listed under `/api/mcp/configuring`.
 
-Delete a user account. The delete is soft — the record is kept and system_user_undelete restores it — but the account disappears from every listing and its access tokens are revoked immediately, so treat this as removing the person. If you only want to stop someone signing in while keeping the account visible and easily reversible, use system_user_suspend instead. Before deleting, note that undelete needs the numeric userID, which afterwards is only obtainable from system_user_lookup with includeDeleted set.
+Delete a user account. The delete is soft — the record is kept and system_user_undelete restores it — but the account disappears from every listing and its access tokens are revoked immediately, so treat this as removing the person. If you only want to stop someone signing in while keeping the account visible and easily reversible, use system_user_suspend instead. Before deleting, note that undelete needs the user's numeric ID, which afterwards is only obtainable from system_user_lookup with includeDeleted set.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -3766,7 +3766,7 @@ Restore a soft-deleted user, reversing system_user_delete. This takes the numeri
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `userID` | string | Yes | Numeric user ID as a string, to prevent precision loss. Obtain it from system_user_lookup with includeDeleted set. |
+| `user` | string | Yes | Numeric user ID as a string, to prevent precision loss. Obtain it from system_user_lookup with includeDeleted set. |
 
 ### `system_user_unsuspend` {#system_user_unsuspend}
 
@@ -3902,7 +3902,7 @@ Restore a deleted TAQ (Trigger Action Query automation). Deleting a TAQ is soft 
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `taqID` | string | Yes | TAQ ID as a string (to prevent precision loss). A handle does not work here — a deleted TAQ cannot be resolved by handle. |
+| `taq` | string | Yes | TAQ ID as a string (to prevent precision loss). A handle does not work here — a deleted TAQ cannot be resolved by handle. |
 
 ### `automation_taq_update` {#automation_taq_update}
 
@@ -3977,7 +3977,7 @@ Restore a deleted trigger, putting its workflow back on the event it used to res
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `triggerID` | string | Yes | Trigger ID as a string (to prevent precision loss), from automation_trigger_lookup with includeDeleted set. |
+| `trigger` | string | Yes | Trigger ID as a string (to prevent precision loss), from automation_trigger_lookup with includeDeleted set. |
 
 ### `automation_trigger_update` {#automation_trigger_update}
 
@@ -4095,7 +4095,7 @@ Restore a deleted automation workflow. Deleting a workflow is soft — its step 
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `workflowID` | string | Yes | Workflow ID as a string (to prevent precision loss). A handle does not work here — a deleted workflow cannot be resolved by handle. |
+| `workflow` | string | Yes | Workflow ID as a string (to prevent precision loss). A handle does not work here — a deleted workflow cannot be resolved by handle. |
 
 ### `automation_workflow_update` {#automation_workflow_update}
 

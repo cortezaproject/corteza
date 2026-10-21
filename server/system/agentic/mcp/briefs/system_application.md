@@ -1,7 +1,7 @@
 # Brief: `system_application`
 
 Tool file: `server/system/agentic/application_tools.go`
-Handler:   `server/system/agentic/application_handler.go`
+Handler: `server/system/agentic/application_handler.go`
 Group: `configuring`
 
 ## 1. Service
@@ -41,21 +41,21 @@ Write a local resolver: numeric → `FindByID`; otherwise `Search` with `Name`
 set, erroring clearly on none or several. Do not fall back to `Query`, which is
 a substring match and would silently pick the wrong application.
 
-`undelete` takes a required `applicationID`: `ApplicationFilter.Deleted`
+`undelete` takes a required `application`: `ApplicationFilter.Deleted`
 defaults to `StateExcluded`.
 
 ## 4. Filter fields → params
 
 `ApplicationFilter` (`system/types/applications.go:9`):
 
-| Field | Param? | Note |
-|---|---|---|
-| `Query` | yes | substring |
-| `Name` | yes | exact |
-| `Deleted` | yes, `includeDeleted` boolean | |
-| `Flags []string` | yes | only if the flag ops are in scope after §2 |
-| `ApplicationID []string` | **no** | the ref param covers single fetch |
-| `LabeledIDs`, `Labels`, `FlaggedIDs`, `IncFlags`, `Check` | **no** | internal |
+| Field                                                     | Param?                        | Note                                       |
+| --------------------------------------------------------- | ----------------------------- | ------------------------------------------ |
+| `Query`                                                   | yes                           | substring                                  |
+| `Name`                                                    | yes                           | exact                                      |
+| `Deleted`                                                 | yes, `includeDeleted` boolean |                                            |
+| `Flags []string`                                          | yes                           | only if the flag ops are in scope after §2 |
+| `ApplicationID []string`                                  | **no**                        | the ref param covers single fetch          |
+| `LabeledIDs`, `Labels`, `FlaggedIDs`, `IncFlags`, `Check` | **no**                        | internal                                   |
 
 Plus `limit` / `pageCursor`.
 
@@ -72,7 +72,7 @@ single-fetch only.
 Investigated: `onReorder` (`application.go:199`) checks
 `CanUpdateApplication` per ID, then `store.ReorderApplications`
 (`store/adapters/rdbms/custom_applications.go:33`) searches with an empty
-filter. That is *not* the page-reorder bug — applications are a flat global
+filter. That is _not_ the page-reorder bug — applications are a flat global
 list with no parent dimension, so "everything" is the right scope. The page bug
 was a filter that failed to constrain to root pages; there is nothing analogous
 to constrain to.
@@ -85,7 +85,7 @@ subset silently shuffles everything else, differently each call.
 fix. The `reorder` tool's description must tell the caller to pass the complete
 list, and this is worth fixing in the store for both resources.
 
-**Flags are per-user *or* global, and the caller picks by an argument.**
+**Flags are per-user _or_ global, and the caller picks by an argument.**
 Investigated: `checkFlag` (`application.go:212`) branches on `ownedBy` — zero
 means a global flag gated by `CanGlobalApplicationFlag`, non-zero must equal
 the caller's own identity and is gated by `CanSelfApplicationFlag`. So a flag

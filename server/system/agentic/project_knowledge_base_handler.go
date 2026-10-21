@@ -262,7 +262,7 @@ func (h *projectHandler) knowledgeBaseUndelete(ctx context.Context, req mcp.Call
 		return nil, err
 	}
 
-	ref, err := toolkit.ReqRef(args, "knowledgeBaseID")
+	ref, err := toolkit.ReqRef(args, "knowledgeBase")
 	if err != nil {
 		return nil, err
 	}

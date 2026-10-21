@@ -264,7 +264,7 @@ func (h *roleHandler) undelete(ctx context.Context, req mcp.CallToolRequest) (*m
 
 	// An ID, not a ref: the store's handle and name lookups exclude deleted
 	// roles, so a deleted role is unreachable by any other form of reference.
-	id, err := toolkit.ReqID(args, "roleID")
+	id, err := toolkit.ReqID(args, "role")
 	if err != nil {
 		return nil, err
 	}

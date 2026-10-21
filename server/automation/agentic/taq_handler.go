@@ -347,7 +347,7 @@ func (h *taqHandler) undelete(ctx context.Context, req mcp.CallToolRequest) (*mc
 		return nil, err
 	}
 
-	taqID, err := toolkit.ReqID(args, "taqID")
+	taqID, err := toolkit.ReqID(args, "taq")
 	if err != nil {
 		return nil, err
 	}

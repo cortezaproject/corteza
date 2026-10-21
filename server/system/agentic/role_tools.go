@@ -141,11 +141,11 @@ func (h *roleHandler) register() {
 				"Restore a soft-deleted role, and with it every permission that role granted to its members. "+
 					"This re-grants access — it does not merely make the role visible again — so check what "+
 					"the role is before restoring it. "+
-					"Takes 'roleID' rather than a handle or name because a deleted role is only reachable by "+
+					"'role' must be the numeric ID, not a handle or name, because a deleted role is only reachable by "+
 					"ID: handle and name lookups skip deleted roles. Get the ID from system_role_lookup with "+
 					"includeDeleted. System roles are refused.",
 			),
-			mcp.WithString("roleID", mcp.Required(), mcp.Description("Role ID as a string. Handles and names do not resolve to deleted roles.")),
+			mcp.WithString("role", mcp.Required(), mcp.Description("Role ID as a string. Handles and names do not resolve to deleted roles.")),
 			hmcp.InGroup(hmcp.GroupConfiguring),
 			roleKeywords,
 			hmcp.WithRisk(hmcp.RiskWrite),

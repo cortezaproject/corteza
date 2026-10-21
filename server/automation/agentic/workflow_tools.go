@@ -199,7 +199,7 @@ func (h *workflowHandler) register() {
 					"Restoring a workflow that is not deleted succeeds and changes nothing. To restore a "+
 					"Trigger-Action-Query automation use automation_taq_undelete instead.",
 			),
-			mcp.WithString("workflowID", mcp.Required(), mcp.Description("Workflow ID as a string (to prevent precision loss). A handle does not work here — a deleted workflow cannot be resolved by handle.")),
+			mcp.WithString("workflow", mcp.Required(), mcp.Description("Workflow ID as a string (to prevent precision loss). A handle does not work here — a deleted workflow cannot be resolved by handle.")),
 			hmcp.InGroup(hmcp.GroupConfiguring),
 			hmcp.WithRisk(hmcp.RiskWrite),
 		),

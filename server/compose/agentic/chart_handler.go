@@ -258,7 +258,7 @@ func (h *chartHandler) undelete(ctx context.Context, req mcp.CallToolRequest) (*
 	// An ID rather than the name-or-handle ref the other chart tools take:
 	// findChartByAny goes through lookup and search, and both refuse a chart with
 	// a deleted marker, so there is nothing left to resolve a name against.
-	chartID, err := toolkit.ReqID(args, "chartID")
+	chartID, err := toolkit.ReqID(args, "chart")
 	if err != nil {
 		return nil, err
 	}

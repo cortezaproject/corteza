@@ -249,7 +249,7 @@ func (h *userHandler) undelete(ctx context.Context, req mcp.CallToolRequest) (*m
 	// Deleted users are only reachable by ID: the store's handle, email and
 	// username lookups all exclude deleted rows, so FindByAny would fail on
 	// anything but a numeric reference.
-	id, err := toolkit.ReqID(args, "userID")
+	id, err := toolkit.ReqID(args, "user")
 	if err != nil {
 		return nil, err
 	}

@@ -3475,6 +3475,95 @@ Continue an existing agent conversation.
 | `output` | `String` |
 | `conversationID` | `ID` |
 
+## Attachments
+
+### Create Attachment {#attachmentCreate}
+
+`attachmentCreate`
+
+Upload and create a new attachment.
+
+**Inputs**
+
+| Input | Type | Required |
+| --- | --- | --- |
+| Name | `String` | |
+| Resource | `ComposeRecord` | Yes |
+| Field Name | `String` | |
+| Content | `String`, `Reader`, `Bytes` | Yes |
+
+**Outputs**
+
+| Output | Type |
+| --- | --- |
+| `attachment` | `Attachment` |
+
+### Delete Attachment {#attachmentDelete}
+
+`attachmentDelete`
+
+Delete an attachment.
+
+**Inputs**
+
+| Input | Type | Required |
+| --- | --- | --- |
+| Attachment | `ID` | Yes |
+
+### Find Attachment {#attachmentLookup}
+
+`attachmentLookup`
+
+Find specific attachment by ID.
+
+**Inputs**
+
+| Input | Type | Required |
+| --- | --- | --- |
+| Attachment | `ID` | Yes |
+
+**Outputs**
+
+| Output | Type |
+| --- | --- |
+| `attachment` | `Attachment` |
+
+### Open Attachment {#attachmentOpenOriginal}
+
+`attachmentOpenOriginal`
+
+Open and read attachment content.
+
+**Inputs**
+
+| Input | Type | Required |
+| --- | --- | --- |
+| Attachment | `ID`, `Attachment` | Yes |
+
+**Outputs**
+
+| Output | Type |
+| --- | --- |
+| `content` | `Reader` |
+
+### Preview Attachment {#attachmentOpenPreview}
+
+`attachmentOpenPreview`
+
+Generate a preview of an attachment.
+
+**Inputs**
+
+| Input | Type | Required |
+| --- | --- | --- |
+| Attachment | `ID`, `Attachment` | Yes |
+
+**Outputs**
+
+| Output | Type |
+| --- | --- |
+| `content` | `Reader` |
+
 ## Branches
 
 ### First Match {#first-match}
@@ -3509,6 +3598,53 @@ Run a manual Corredor server script and return what it returns.
 | Output | Type |
 | --- | --- |
 | `results` | `Vars` |
+
+## Email
+
+### Send Email {#ngEmailSend}
+
+`ngEmailSend`
+
+Send and configure an email message. Combines functionality of Message, Setting properties, and Sending.
+
+**Inputs**
+
+| Input | Type |
+| --- | --- |
+| To | `String` |
+| CC | `String` |
+| BCC | `String` |
+| Reply-To | `String` |
+| From | `String` |
+| Subject | `String` |
+| Custom Headers (KVV) | `KVV` |
+| Body | `String` |
+| Attach Files | `String` |
+| Attachment Content | `Reader`, `String` |
+| Attachment Name | `String` |
+
+### Send Email from Template {#ngEmailSendFromTemplate}
+
+`ngEmailSendFromTemplate`
+
+Send an email whose body is a rendered template — either wired in from a Render Template step, or rendered here from a template and variables.
+
+**Inputs**
+
+| Input | Type | Description |
+| --- | --- | --- |
+| Rendered Template | `RenderedDocument`, `String` | Output of a Render Template step. If set, Template and Variables below are ignored. |
+| Template | `ID`, `Handle`, `Template` | |
+| Variables | `Vars` | |
+| To | `String` | |
+| CC | `String` | |
+| BCC | `String` | |
+| Reply-To | `String` | |
+| From | `String` | |
+| Subject | `String` | |
+| Attachment Content | `Reader`, `String` | |
+| Attachment Name | `String` | |
+| Attach Files | `String` | |
 
 ## Loops
 
@@ -3740,6 +3876,51 @@ Update an existing record.
 | Output | Type |
 | --- | --- |
 | `record` | `ComposeRecord` |
+
+## Templates
+
+### Find Template {#templatesLookup}
+
+`templatesLookup`
+
+Look up a template by ID or handle.
+
+**Inputs**
+
+| Input | Type | Required |
+| --- | --- | --- |
+| Template | `ID`, `Handle`, `Template` | Yes |
+
+**Outputs**
+
+| Output | Type |
+| --- | --- |
+| `template` | `Template` |
+
+### Render Template {#templatesRender}
+
+`templatesRender`
+
+Render a template with given variables.
+
+**Inputs**
+
+| Input | Type | Required |
+| --- | --- | --- |
+| Template | `ID`, `Handle`, `Template` | Yes |
+| Document Name | `String` | |
+| Document Type | `String` | |
+| Variables | `Vars`, `Any` | |
+| Options | `RenderOptions`, `String`, `Any` | |
+
+**Outputs**
+
+| Output | Type |
+| --- | --- |
+| `content` | `String` |
+| `document` | `RenderedDocument` |
+| `variables` | `Vars` |
+| `template` | `Template` |
 
 ## Users
 
@@ -3978,11 +4159,11 @@ List charts in a namespace, or look one up by name, handle, or ID. Provide 'char
 
 &#x20;Listed under `/api/mcp/configuring`.
 
-Restore a soft-deleted chart, reversing compose\_chart\_delete. A delete only marks the chart — its name, handle and full report configuration were retained — so it comes back unchanged and Chart blocks that reference its chartID render again, without the page needing an edit. Requires the numeric chartID: deleted charts are excluded from every lookup path, so compose\_chart\_lookup can no longer resolve one by name or handle, and it exposes no includeDeleted-style filter. Use the ID compose\_chart\_delete reported, or one from a compose\_chart\_lookup taken before the delete. Calling this on a chart that is not deleted is accepted and changes nothing.
+Restore a soft-deleted chart, reversing compose\_chart\_delete. A delete only marks the chart — its name, handle and full report configuration were retained — so it comes back unchanged and Chart blocks that reference its chartID render again, without the page needing an edit. 'chart' must be the numeric ID: deleted charts are excluded from every lookup path, so compose\_chart\_lookup can no longer resolve one by name or handle, and it exposes no includeDeleted-style filter. Use the ID compose\_chart\_delete reported, or one from a compose\_chart\_lookup taken before the delete. Calling this on a chart that is not deleted is accepted and changes nothing.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `chartID` | string | Yes | ID of the deleted chart (as string to prevent precision loss). A name or handle will not work — deleted charts are not resolvable by either. |
+| `chart` | string | Yes | ID of the deleted chart (as string to prevent precision loss). A name or handle will not work — deleted charts are not resolvable by either. |
 | `namespace` | string | Yes | Namespace name, handle, slug, or ID (as string to prevent precision loss) |
 
 ### `compose_chart_update` {#compose\_chart\_update}
@@ -4045,11 +4226,11 @@ Look up modules in a namespace, or get one module's full definition. A module is
 
 &#x20;Listed under `/api/mcp/configuring`.
 
-Restore a soft-deleted module, reversing compose\_module\_delete. A delete only sets a marker: the module definition, its fields and every record in it were retained, so the module comes back exactly as it was and the pages, charts and Record fields that reference it resolve again. Records that were deleted individually stay deleted — use compose\_record\_undelete for those. Requires the numeric moduleID, and nothing else will do: a deleted module is excluded from every lookup path, so compose\_module\_lookup can no longer resolve it by name or handle, and that tool exposes no includeDeleted-style filter. Take the ID from what compose\_module\_delete reported, or from a compose\_module\_lookup made before the delete. Calling this on a module that is not deleted is accepted and changes nothing.
+Restore a soft-deleted module, reversing compose\_module\_delete. A delete only sets a marker: the module definition, its fields and every record in it were retained, so the module comes back exactly as it was and the pages, charts and Record fields that reference it resolve again. Records that were deleted individually stay deleted — use compose\_record\_undelete for those. 'module' must be the numeric ID, and nothing else will do: a deleted module is excluded from every lookup path, so compose\_module\_lookup can no longer resolve it by name or handle, and that tool exposes no includeDeleted-style filter. Take the ID from what compose\_module\_delete reported, or from a compose\_module\_lookup made before the delete. Calling this on a module that is not deleted is accepted and changes nothing.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `moduleID` | string | Yes | ID of the deleted module (as string to prevent precision loss). A name or handle will not work — deleted modules are not resolvable by either. |
+| `module` | string | Yes | ID of the deleted module (as string to prevent precision loss). A name or handle will not work — deleted modules are not resolvable by either. |
 | `namespace` | string | Yes | Namespace name, handle, slug, or ID (as string to prevent precision loss) |
 
 ### `compose_module_update` {#compose\_module\_update}
@@ -4108,11 +4289,11 @@ Look up namespaces. Call this whenever the user asks what they have, what exists
 
 &#x20;Listed under `/api/mcp/configuring`.
 
-Restore a soft-deleted namespace, reversing compose\_namespace\_delete. The delete only set a marker: the namespace, its modules, records, pages and charts were all retained, so it comes back exactly as it was and appears in compose\_namespace\_lookup again. Agent allow-list entries the delete dropped are not restored; re-grant them with system\_agent\_update. Requires the numeric namespaceID, and nothing else will do: a deleted namespace is excluded from every lookup path, so neither name nor slug resolves it. Take the ID from what compose\_namespace\_delete reported, or from a compose\_namespace\_lookup made before the delete. Calling this on a namespace that is not deleted is accepted and changes nothing.
+Restore a soft-deleted namespace, reversing compose\_namespace\_delete. The delete only set a marker: the namespace, its modules, records, pages and charts were all retained, so it comes back exactly as it was and appears in compose\_namespace\_lookup again. Agent allow-list entries the delete dropped are not restored; re-grant them with system\_agent\_update. 'namespace' must be the numeric ID, and nothing else will do: a deleted namespace is excluded from every lookup path, so neither name nor slug resolves it. Take the ID from what compose\_namespace\_delete reported, or from a compose\_namespace\_lookup made before the delete. Calling this on a namespace that is not deleted is accepted and changes nothing.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `namespaceID` | string | Yes | ID of the deleted namespace (as string to prevent precision loss). A name or slug will not work — deleted namespaces are not resolvable by either. |
+| `namespace` | string | Yes | ID of the deleted namespace (as string to prevent precision loss). A name or slug will not work — deleted namespaces are not resolvable by either. |
 
 ### `compose_namespace_update` {#compose\_namespace\_update}
 
@@ -4286,12 +4467,12 @@ Set the navigation order of the pages under one parent. The pages you list are w
 
 &#x20;Listed under `/api/mcp/configuring`.
 
-Restore a soft-deleted page, reversing compose\_page\_delete. A delete only marks the page — its blocks, config, meta and navigation weight were all retained — so the page returns to navigation exactly as it was and no block needs rebuilding. Requires the numeric pageID: deleted pages are excluded from every lookup path, so compose\_page\_lookup can no longer resolve one by title or handle, its tree mode does not show it, and it exposes no includeDeleted-style filter. Use the ID compose\_page\_delete reported, or one from a compose\_page\_lookup taken before the delete. This restores one page and never its subtree: a page deleted with the 'cascade' strategy needs one call per child, and a child restored while its parent is still deleted shows up as a root-level page until the parent is restored too. Calling this on a page that is not deleted is accepted and changes nothing.
+Restore a soft-deleted page, reversing compose\_page\_delete. A delete only marks the page — its blocks, config, meta and navigation weight were all retained — so the page returns to navigation exactly as it was and no block needs rebuilding. 'page' must be the numeric ID: deleted pages are excluded from every lookup path, so compose\_page\_lookup can no longer resolve one by title or handle, its tree mode does not show it, and it exposes no includeDeleted-style filter. Use the ID compose\_page\_delete reported, or one from a compose\_page\_lookup taken before the delete. This restores one page and never its subtree: a page deleted with the 'cascade' strategy needs one call per child, and a child restored while its parent is still deleted shows up as a root-level page until the parent is restored too. Calling this on a page that is not deleted is accepted and changes nothing.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
 | `namespace` | string | Yes | Namespace name, handle, slug, or ID (as string to prevent precision loss) |
-| `pageID` | string | Yes | ID of the deleted page (as string to prevent precision loss). A title or handle will not work — deleted pages are not resolvable by either. |
+| `page` | string | Yes | ID of the deleted page (as string to prevent precision loss). A title or handle will not work — deleted pages are not resolvable by either. |
 
 ### `compose_page_update` {#compose\_page\_update}
 
@@ -4481,11 +4662,11 @@ Read the AI agents configured on this instance — an agent is a model, a system
 
 &#x20;Listed under `/api/mcp/configuring`.
 
-Restore a soft-deleted agent, reversing system\_agent\_delete. Nothing was erased, so the agent returns with its prompt, model, limits and tool allow-list exactly as they were. Requires the numeric agentID: a deleted agent is excluded from the default listing, so its handle resolves to nothing. Use the ID system\_agent\_delete reported, or call system\_agent\_lookup with includeDeleted first. Calling this on an agent that is not deleted is accepted and changes nothing.
+Restore a soft-deleted agent, reversing system\_agent\_delete. Nothing was erased, so the agent returns with its prompt, model, limits and tool allow-list exactly as they were. 'agent' must be the numeric ID: a deleted agent is excluded from the default listing, so its handle resolves to nothing. Use the ID system\_agent\_delete reported, or call system\_agent\_lookup with includeDeleted first. Calling this on an agent that is not deleted is accepted and changes nothing.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `agentID` | string | Yes | ID of the deleted agent, as a string to prevent precision loss. A handle will not work. |
+| `agent` | string | Yes | ID of the deleted agent, as a string to prevent precision loss. A handle will not work. |
 
 ### `system_agent_update` {#system\_agent\_update}
 
@@ -4632,7 +4813,7 @@ Restore a soft-deleted application, putting it back in the app selector with all
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `applicationID` | string | Yes | Application ID as a string, to prevent precision loss. Get it from system\_application\_lookup with includeDeleted set. |
+| `application` | string | Yes | Application ID as a string, to prevent precision loss. Get it from system\_application\_lookup with includeDeleted set. |
 
 ### `system_application_unflag` {#system\_application\_unflag}
 
@@ -4792,11 +4973,11 @@ Issue the chatbot a new widget key. The previous key stops working the moment th
 
 &#x20;Listed under `/api/mcp/configuring`.
 
-Restore a soft-deleted chatbot, reversing system\_chatbot\_delete. Nothing was erased, so it returns with its scenarios, styling and the same widget key — pages already embedding it start working again without being changed. Requires the numeric chatbotID: a deleted chatbot is excluded from the default listing, so its handle resolves to nothing. Use the ID system\_chatbot\_delete reported, or call system\_chatbot\_lookup with includeDeleted first. Calling this on a chatbot that is not deleted is accepted and changes nothing.
+Restore a soft-deleted chatbot, reversing system\_chatbot\_delete. Nothing was erased, so it returns with its scenarios, styling and the same widget key — pages already embedding it start working again without being changed. 'chatbot' must be the numeric ID: a deleted chatbot is excluded from the default listing, so its handle resolves to nothing. Use the ID system\_chatbot\_delete reported, or call system\_chatbot\_lookup with includeDeleted first. Calling this on a chatbot that is not deleted is accepted and changes nothing.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `chatbotID` | string | Yes | ID of the deleted chatbot, as a string to prevent precision loss. A handle will not work. |
+| `chatbot` | string | Yes | ID of the deleted chatbot, as a string to prevent precision loss. A handle will not work. |
 
 ### `system_chatbot_update` {#system\_chatbot\_update}
 
@@ -4941,11 +5122,11 @@ Read the AI agents configured on this instance — an agent is a model, a system
 
 &#x20;Listed under `/api/mcp/project`.
 
-Restore a soft-deleted agent, reversing system\_project\_agent\_delete. Scoped to a project: links what it creates to the project and refuses anything the project does not own. Nothing was erased, so the agent returns with its prompt, model, limits and tool allow-list exactly as they were. Requires the numeric agentID: a deleted agent is excluded from the default listing, so its handle resolves to nothing. Use the ID system\_project\_agent\_delete reported, or call system\_project\_agent\_lookup with includeDeleted first. Calling this on an agent that is not deleted is accepted and changes nothing.
+Restore a soft-deleted agent, reversing system\_project\_agent\_delete. Scoped to a project: links what it creates to the project and refuses anything the project does not own. Nothing was erased, so the agent returns with its prompt, model, limits and tool allow-list exactly as they were. 'agent' must be the numeric ID: a deleted agent is excluded from the default listing, so its handle resolves to nothing. Use the ID system\_project\_agent\_delete reported, or call system\_project\_agent\_lookup with includeDeleted first. Calling this on an agent that is not deleted is accepted and changes nothing.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `agentID` | string | Yes | ID of the deleted agent, as a string to prevent precision loss. A handle will not work. |
+| `agent` | string | Yes | ID of the deleted agent, as a string to prevent precision loss. A handle will not work. |
 | `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
 
 ### `system_project_agent_update` {#system\_project\_agent\_update}
@@ -5171,7 +5352,7 @@ Restore a soft-deleted application, putting it back in the app selector with all
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `applicationID` | string | Yes | Application ID as a string, to prevent precision loss. Get it from system\_project\_application\_lookup with includeDeleted set. |
+| `application` | string | Yes | Application ID as a string, to prevent precision loss. Get it from system\_project\_application\_lookup with includeDeleted set. |
 | `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
 
 ### `system_project_application_unlink` {#system\_project\_application\_unlink}
@@ -5289,11 +5470,11 @@ List charts in a namespace, or look one up by name, handle, or ID. Scoped to a p
 
 &#x20;Listed under `/api/mcp/project`.
 
-Restore a soft-deleted chart, reversing system\_project\_chart\_delete. Scoped to a project: resolves the project's namespace and links what it creates to the project. A delete only marks the chart — its name, handle and full report configuration were retained — so it comes back unchanged and Chart blocks that reference its chartID render again, without the page needing an edit. Requires the numeric chartID: deleted charts are excluded from every lookup path, so system\_project\_chart\_lookup can no longer resolve one by name or handle, and it exposes no includeDeleted-style filter. Use the ID system\_project\_chart\_delete reported, or one from a system\_project\_chart\_lookup taken before the delete. Calling this on a chart that is not deleted is accepted and changes nothing.
+Restore a soft-deleted chart, reversing system\_project\_chart\_delete. Scoped to a project: resolves the project's namespace and links what it creates to the project. A delete only marks the chart — its name, handle and full report configuration were retained — so it comes back unchanged and Chart blocks that reference its chartID render again, without the page needing an edit. 'chart' must be the numeric ID: deleted charts are excluded from every lookup path, so system\_project\_chart\_lookup can no longer resolve one by name or handle, and it exposes no includeDeleted-style filter. Use the ID system\_project\_chart\_delete reported, or one from a system\_project\_chart\_lookup taken before the delete. Calling this on a chart that is not deleted is accepted and changes nothing.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `chartID` | string | Yes | ID of the deleted chart (as string to prevent precision loss). A name or handle will not work — deleted charts are not resolvable by either. |
+| `chart` | string | Yes | ID of the deleted chart (as string to prevent precision loss). A name or handle will not work — deleted charts are not resolvable by either. |
 | `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
 
 ### `system_project_chart_update` {#system\_project\_chart\_update}
@@ -5373,11 +5554,11 @@ Issue the chatbot a new widget key. Scoped to a project: links what it creates t
 
 &#x20;Listed under `/api/mcp/project`.
 
-Restore a soft-deleted chatbot, reversing system\_project\_chatbot\_delete. Scoped to a project: links what it creates to the project and refuses anything the project does not own. Nothing was erased, so it returns with its scenarios, styling and the same widget key — pages already embedding it start working again without being changed. Requires the numeric chatbotID: a deleted chatbot is excluded from the default listing, so its handle resolves to nothing. Use the ID system\_project\_chatbot\_delete reported, or call system\_project\_chatbot\_lookup with includeDeleted first. Calling this on a chatbot that is not deleted is accepted and changes nothing.
+Restore a soft-deleted chatbot, reversing system\_project\_chatbot\_delete. Scoped to a project: links what it creates to the project and refuses anything the project does not own. Nothing was erased, so it returns with its scenarios, styling and the same widget key — pages already embedding it start working again without being changed. 'chatbot' must be the numeric ID: a deleted chatbot is excluded from the default listing, so its handle resolves to nothing. Use the ID system\_project\_chatbot\_delete reported, or call system\_project\_chatbot\_lookup with includeDeleted first. Calling this on a chatbot that is not deleted is accepted and changes nothing.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `chatbotID` | string | Yes | ID of the deleted chatbot, as a string to prevent precision loss. A handle will not work. |
+| `chatbot` | string | Yes | ID of the deleted chatbot, as a string to prevent precision loss. A handle will not work. |
 | `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
 
 ### `system_project_chatbot_update` {#system\_project\_chatbot\_update}
@@ -5643,7 +5824,7 @@ Restore a deleted knowledge base of a draft project. Find its ID with system\_pr
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `knowledgeBaseID` | string | Yes | ID of the deleted knowledge base, as a string. |
+| `knowledgeBase` | string | Yes | ID of the deleted knowledge base, as a string. |
 | `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
 
 ### `system_project_knowledge_base_update` {#system\_project\_knowledge\_base\_update}
@@ -5882,11 +6063,11 @@ Look up modules in a namespace, or get one module's full definition. Scoped to a
 
 &#x20;Listed under `/api/mcp/project`.
 
-Restore a soft-deleted module, reversing system\_project\_module\_delete. Scoped to a project: resolves the project's namespace and links what it creates to the project. A delete only sets a marker: the module definition, its fields and every record in it were retained, so the module comes back exactly as it was and the pages, charts and Record fields that reference it resolve again. Records that were deleted individually stay deleted — use system\_project\_record\_undelete for those. Requires the numeric moduleID, and nothing else will do: a deleted module is excluded from every lookup path, so system\_project\_module\_lookup can no longer resolve it by name or handle, and that tool exposes no includeDeleted-style filter. Take the ID from what system\_project\_module\_delete reported, or from a system\_project\_module\_lookup made before the delete. Calling this on a module that is not deleted is accepted and changes nothing.
+Restore a soft-deleted module, reversing system\_project\_module\_delete. Scoped to a project: resolves the project's namespace and links what it creates to the project. A delete only sets a marker: the module definition, its fields and every record in it were retained, so the module comes back exactly as it was and the pages, charts and Record fields that reference it resolve again. Records that were deleted individually stay deleted — use system\_project\_record\_undelete for those. 'module' must be the numeric ID, and nothing else will do: a deleted module is excluded from every lookup path, so system\_project\_module\_lookup can no longer resolve it by name or handle, and that tool exposes no includeDeleted-style filter. Take the ID from what system\_project\_module\_delete reported, or from a system\_project\_module\_lookup made before the delete. Calling this on a module that is not deleted is accepted and changes nothing.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `moduleID` | string | Yes | ID of the deleted module (as string to prevent precision loss). A name or handle will not work — deleted modules are not resolvable by either. |
+| `module` | string | Yes | ID of the deleted module (as string to prevent precision loss). A name or handle will not work — deleted modules are not resolvable by either. |
 | `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
 
 ### `system_project_module_update` {#system\_project\_module\_update}
@@ -6138,11 +6319,11 @@ Set the navigation order of the pages under one parent. Scoped to a project: res
 
 &#x20;Listed under `/api/mcp/project`.
 
-Restore a soft-deleted page, reversing system\_project\_page\_delete. Scoped to a project: resolves the project's namespace and links what it creates to the project. A delete only marks the page — its blocks, config, meta and navigation weight were all retained — so the page returns to navigation exactly as it was and no block needs rebuilding. Requires the numeric pageID: deleted pages are excluded from every lookup path, so system\_project\_page\_lookup can no longer resolve one by title or handle, its tree mode does not show it, and it exposes no includeDeleted-style filter. Use the ID system\_project\_page\_delete reported, or one from a system\_project\_page\_lookup taken before the delete. This restores one page and never its subtree: a page deleted with the 'cascade' strategy needs one call per child, and a child restored while its parent is still deleted shows up as a root-level page until the parent is restored too. Calling this on a page that is not deleted is accepted and changes nothing.
+Restore a soft-deleted page, reversing system\_project\_page\_delete. Scoped to a project: resolves the project's namespace and links what it creates to the project. A delete only marks the page — its blocks, config, meta and navigation weight were all retained — so the page returns to navigation exactly as it was and no block needs rebuilding. 'page' must be the numeric ID: deleted pages are excluded from every lookup path, so system\_project\_page\_lookup can no longer resolve one by title or handle, its tree mode does not show it, and it exposes no includeDeleted-style filter. Use the ID system\_project\_page\_delete reported, or one from a system\_project\_page\_lookup taken before the delete. This restores one page and never its subtree: a page deleted with the 'cascade' strategy needs one call per child, and a child restored while its parent is still deleted shows up as a root-level page until the parent is restored too. Calling this on a page that is not deleted is accepted and changes nothing.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `pageID` | string | Yes | ID of the deleted page (as string to prevent precision loss). A title or handle will not work — deleted pages are not resolvable by either. |
+| `page` | string | Yes | ID of the deleted page (as string to prevent precision loss). A title or handle will not work — deleted pages are not resolvable by either. |
 | `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
 
 ### `system_project_page_update` {#system\_project\_page\_update}
@@ -6660,12 +6841,12 @@ Return an archived role to use. Scoped to a project: links what it creates to th
 
 &#x20;Listed under `/api/mcp/project`.
 
-Restore a soft-deleted role, and with it every permission that role granted to its members. Scoped to a project: links what it creates to the project and refuses anything the project does not own. This re-grants access — it does not merely make the role visible again — so check what the role is before restoring it. Takes 'roleID' rather than a handle or name because a deleted role is only reachable by ID: handle and name lookups skip deleted roles. Get the ID from system\_project\_role\_lookup with includeDeleted. System roles are refused.
+Restore a soft-deleted role, and with it every permission that role granted to its members. Scoped to a project: links what it creates to the project and refuses anything the project does not own. This re-grants access — it does not merely make the role visible again — so check what the role is before restoring it. 'role' must be the numeric ID, not a handle or name, because a deleted role is only reachable by ID: handle and name lookups skip deleted roles. Get the ID from system\_project\_role\_lookup with includeDeleted. System roles are refused.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
 | `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
-| `roleID` | string | Yes | Role ID as a string. Handles and names do not resolve to deleted roles. |
+| `role` | string | Yes | Role ID as a string. Handles and names do not resolve to deleted roles. |
 
 ### `system_project_role_update` {#system\_project\_role\_update}
 
@@ -6867,6 +7048,7 @@ Create a TAQ (Trigger Action Query automation) — its triggers, steps and paths
 | `description` | string |  | What this TAQ is for. |
 | `enabled` | boolean |  | Whether the TAQ is live. Defaults to true. False leaves its triggers unregistered AND makes system\_project\_taq\_exec refuse it, unless the run is traced. |
 | `paths` | string |  | JSON array of edges: \[{"parentID":"\<trigger or step ID>","childID":"\<step ID>"}]. IDs are strings of digits.Send \[] for the common case. With exactly one unconnected trigger and exactly one unconnected step, the two are wired together for you; more than one of either and you get a graph.ambiguousEntry issue instead.Order carries meaning, not presentation. A non-gateway step's second outbound path is its error handler rather than a second successor; an iterator's paths are its body first, then its exit.A gatewayExclusive or gatewayInclusive step needs at least two outbound paths: each carries a "condition", except exactly one which carries none and is the else branch, always tested last. A condition is an AST object, not an expression string: {"ref":"eq","args":\[{"symbol":"foo"},{"value":{"@type":"String","@value":"bar"}}]}. Operators: and, or, not, isNull, isNotNull, eq, ne, lt, gt, lte, gte. Nothing checks a condition when it is written — a wrong operator, symbol or scope surfaces only when the TAQ runs. |
+| `runAs` | string |  | User ID as a string (to prevent precision loss) whose permissions the TAQ's steps run with. Omit to run as whoever or whatever started it. A TAQ with an interval or timestamp trigger needs one: without it the TAQ is stored with the issue 'trigger.runAsRequired' and never runs. A user that does not exist is stored with the issue 'runAs.loadFailed'; naming one you may not impersonate fails the whole call. |
 | `steps` | string |  | JSON array of steps — what the TAQ does. One step:{"stepID":"1","handle":"notify","kind":"function","ref":"notificationSend","meta":{"short":"Notify the owner"},"arguments":\[{"argumentName":"recipient","value":"507566326668132353","type":"ID"},{"argumentName":"title","value":"Hello","type":"String"}]}stepID is a string of digits you choose, unique across steps AND triggers; paths reference steps by it.kind is one of: function, iterator, gatewayExclusive, gatewayInclusive, termination, error. Those are the only six, and they are NOT the workflow step kinds — a TAQ has no "expressions" step. A kind outside the six is rejected before anything is written.ref, on a function or an iterator, names a construct-library function. List them with automation\_taq\_construct\_lookup — each with its parameters, their types and whether they are required; it is the authority on which refs exist. Do NOT use automation\_workflow\_function\_lookup: that is the workflow function registry, and most of its entries do not exist here. A ref that is not in the construct library is stored anyway and comes back as a "function.unknown" issue that names the near matches.arguments bind by argumentName, which must equal one of that function's parameter argumentNames exactly; every required parameter must be present. "type" is compared literally against that parameter's "types" array and must be spelled as listed there (ID, String, Integer, Boolean, ComposeRecord, …) — omitting it is the same as sending "" and fails. Supply a literal with "value", copy an earlier step's output with "source" plus "scope" (the producing step's handle), or compute one with "expr".An "expr" is evaluated INSIDE its own "scope", and without one that is the trigger's: so in an iterator body the record variable is still the trigger's record, and reaching the loop item means giving the argument the iterator's handle as "scope". One expression sees one scope, so a formula needing both the trigger's record and the loop item cannot be written as a single expr — split it across arguments, or derive the value with a module field value expression instead (system\_project\_module\_update, "fields\[].expressions.value" — its scope is the record's own fields by bare name, documented on that parameter and in the field\_expressions skill).In an expression a Record-ref field holds the target's ID as a string, not a record: a filter over them reads "card = " + record.values.card (string concatenation). Writing record.values.card.recordID yields nothing, so the query matches nothing and an iterator over it runs ZERO times in silence — no error, no issue, and the execution still reports completed. The resolved query is recorded in that step's frame under "args", which is where a filter that came out wrong becomes obvious.A step's results cannot be set: they are derived from the function definition and anything you send is overwritten. An error step fails the run with the text in its "meta":{"extra":{"message":"Invoice was not sent"}}; without one the run fails with "error step triggered".A termination step is optional — every leaf step is wired to an auto-injected one. |
 | `triggers` | string |  | JSON array of triggers — what starts the TAQ. One trigger:{"triggerID":"1001","handle":"onAgent","enabled":true,"resourceType":"automation:trigger:agentic","eventType":"onAgentic","meta":{"short":"Invoked by an agent"},"inputSchema":\[{"name":"subject","type":"String","required":true}]}resourceType and eventType are a pair from the trigger catalogue: automation\_taq\_construct\_lookup with catalogue "triggers", 22 entries. "automation:trigger:agentic" with "onAgentic" is the pair system\_project\_taq\_exec runs, so include one of those if you want to be able to run the TAQ on demand; the compose:record and system:user pairs fire on real events instead.triggerID is a string of digits. Omit it on create and one is minted for you and returned. Supply it when a path references the trigger, and echo the existing triggerID on update — a trigger sent without one is replaced by a new trigger with a new ID, orphaning any path that pointed at the old one.handle names the trigger: it is what system\_project\_taq\_exec takes as entryPoint, and what a step reads from as a scope.enabled defaults to true, arming the trigger with its TAQ; send false to keep one trigger unarmed.constraints narrow a trigger to one namespace and module — outside a project a compose:record trigger names both; a project's TAQ is held to its own namespace already, so its module is enough — and each value is a typed object, never a bare string:"constraints":\[{"name":"namespace","values":\[{"@type":"ID","@value":"\<namespace ID>"}]},{"name":"module","values":\[{"@type":"ID","@value":"\<module ID>"}]}]"@type" is ID (the ID as a string of digits) or Handle (the namespace slug or module handle); the trigger catalogue names each constraint and the types it takes. A TAQ that belongs to a project fires only for events in that project's own namespace, whatever its constraints say.inputSchema declares the parameters system\_project\_taq\_exec accepts under "input"; it is the only place those names are written down. |
 
@@ -6943,13 +7125,13 @@ Restore a deleted TAQ (Trigger Action Query automation). Scoped to a project: li
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
 | `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
-| `taqID` | string | Yes | TAQ ID as a string (to prevent precision loss). A handle does not work here — a deleted TAQ cannot be resolved by handle. |
+| `taq` | string | Yes | TAQ ID as a string (to prevent precision loss). A handle does not work here — a deleted TAQ cannot be resolved by handle. |
 
 ### `system_project_taq_update` {#system\_project\_taq\_update}
 
 &#x20;Listed under `/api/mcp/project`.
 
-Update a TAQ (Trigger Action Query automation): rename it, enable or disable it, or replace its trigger, step and path graph. Scoped to a project: links what it creates to the project and refuses anything the project does not own. This is also the tool for fixing the 'issues' system\_project\_taq\_create reported. A field you omit is left alone, so a rename does not disturb the graph and a graph change does not disturb the name. 'triggers', 'steps' and 'paths' each replace their whole collection rather than merging into it: send the complete array, not only the part you changed, and send \[] only when you mean to remove every one. A TAQ with no steps stores clean and then executes as 'completed' having run nothing. Read the TAQ first with system\_project\_taq\_lookup — it returns exactly the shape these params accept, so the safe edit is lookup, change, send back. Echo each trigger's existing triggerID when you resend triggers, or the trigger is replaced by a new one with a new ID and any path pointing at the old one is orphaned. Anything these params do not carry is preserved from the stored TAQ: run-as user, owner, labels and scope are never cleared by omitting them. The write succeeds even when the graph is invalid. 'issues' says what is wrong, and any issue at all unregisters the TAQ from the runtime — 'runnable' comes back false and system\_project\_taq\_exec answers 'manager: executable not found' until the graph is clean. Disabling stops the triggers firing and also makes system\_project\_taq\_exec refuse an untraced run. To take one out of service reversibly, prefer enabled:false over system\_project\_taq\_delete — a deleted TAQ can no longer be found by handle at all.
+Update a TAQ (Trigger Action Query automation): rename it, enable or disable it, or replace its trigger, step and path graph. Scoped to a project: links what it creates to the project and refuses anything the project does not own. This is also the tool for fixing the 'issues' system\_project\_taq\_create reported. A field you omit is left alone, so a rename does not disturb the graph and a graph change does not disturb the name. 'triggers', 'steps' and 'paths' each replace their whole collection rather than merging into it: send the complete array, not only the part you changed, and send \[] only when you mean to remove every one. A TAQ with no steps stores clean and then executes as 'completed' having run nothing. Read the TAQ first with system\_project\_taq\_lookup — it returns exactly the shape these params accept, so the safe edit is lookup, change, send back. Echo each trigger's existing triggerID when you resend triggers, or the trigger is replaced by a new one with a new ID and any path pointing at the old one is orphaned. Anything these params do not carry is preserved from the stored TAQ: the run-as user, owner, labels and scope are never cleared by omitting them. The write succeeds even when the graph is invalid. 'issues' says what is wrong, and any issue at all unregisters the TAQ from the runtime — 'runnable' comes back false and system\_project\_taq\_exec answers 'manager: executable not found' until the graph is clean. Disabling stops the triggers firing and also makes system\_project\_taq\_exec refuse an untraced run. To take one out of service reversibly, prefer enabled:false over system\_project\_taq\_delete — a deleted TAQ can no longer be found by handle at all.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -6960,6 +7142,7 @@ Update a TAQ (Trigger Action Query automation): rename it, enable or disable it,
 | `handle` | string |  | New handle. Omit to leave it alone; an empty string clears it, after which the TAQ is reachable only by its numeric ID. |
 | `name` | string |  | New name. Omit to leave it alone; it cannot be cleared, because a TAQ must have a name. |
 | `paths` | string |  | Replaces every path. Omit to leave the paths alone. JSON array of edges: \[{"parentID":"\<trigger or step ID>","childID":"\<step ID>"}]. IDs are strings of digits.Send \[] for the common case. With exactly one unconnected trigger and exactly one unconnected step, the two are wired together for you; more than one of either and you get a graph.ambiguousEntry issue instead.Order carries meaning, not presentation. A non-gateway step's second outbound path is its error handler rather than a second successor; an iterator's paths are its body first, then its exit.A gatewayExclusive or gatewayInclusive step needs at least two outbound paths: each carries a "condition", except exactly one which carries none and is the else branch, always tested last. A condition is an AST object, not an expression string: {"ref":"eq","args":\[{"symbol":"foo"},{"value":{"@type":"String","@value":"bar"}}]}. Operators: and, or, not, isNull, isNotNull, eq, ne, lt, gt, lte, gte. Nothing checks a condition when it is written — a wrong operator, symbol or scope surfaces only when the TAQ runs. |
+| `runAs` | string |  | User ID as a string (to prevent precision loss) whose permissions the steps run with. Omit to leave it alone; an empty string clears it, and a TAQ with an interval or timestamp trigger then stops running, with the issue 'trigger.runAsRequired'. A user that does not exist is stored with the issue 'runAs.loadFailed'; naming one you may not impersonate fails the whole call. |
 | `steps` | string |  | Replaces every step. Omit to leave the steps alone. JSON array of steps — what the TAQ does. One step:{"stepID":"1","handle":"notify","kind":"function","ref":"notificationSend","meta":{"short":"Notify the owner"},"arguments":\[{"argumentName":"recipient","value":"507566326668132353","type":"ID"},{"argumentName":"title","value":"Hello","type":"String"}]}stepID is a string of digits you choose, unique across steps AND triggers; paths reference steps by it.kind is one of: function, iterator, gatewayExclusive, gatewayInclusive, termination, error. Those are the only six, and they are NOT the workflow step kinds — a TAQ has no "expressions" step. A kind outside the six is rejected before anything is written.ref, on a function or an iterator, names a construct-library function. List them with automation\_taq\_construct\_lookup — each with its parameters, their types and whether they are required; it is the authority on which refs exist. Do NOT use automation\_workflow\_function\_lookup: that is the workflow function registry, and most of its entries do not exist here. A ref that is not in the construct library is stored anyway and comes back as a "function.unknown" issue that names the near matches.arguments bind by argumentName, which must equal one of that function's parameter argumentNames exactly; every required parameter must be present. "type" is compared literally against that parameter's "types" array and must be spelled as listed there (ID, String, Integer, Boolean, ComposeRecord, …) — omitting it is the same as sending "" and fails. Supply a literal with "value", copy an earlier step's output with "source" plus "scope" (the producing step's handle), or compute one with "expr".An "expr" is evaluated INSIDE its own "scope", and without one that is the trigger's: so in an iterator body the record variable is still the trigger's record, and reaching the loop item means giving the argument the iterator's handle as "scope". One expression sees one scope, so a formula needing both the trigger's record and the loop item cannot be written as a single expr — split it across arguments, or derive the value with a module field value expression instead (system\_project\_module\_update, "fields\[].expressions.value" — its scope is the record's own fields by bare name, documented on that parameter and in the field\_expressions skill).In an expression a Record-ref field holds the target's ID as a string, not a record: a filter over them reads "card = " + record.values.card (string concatenation). Writing record.values.card.recordID yields nothing, so the query matches nothing and an iterator over it runs ZERO times in silence — no error, no issue, and the execution still reports completed. The resolved query is recorded in that step's frame under "args", which is where a filter that came out wrong becomes obvious.A step's results cannot be set: they are derived from the function definition and anything you send is overwritten. An error step fails the run with the text in its "meta":{"extra":{"message":"Invoice was not sent"}}; without one the run fails with "error step triggered".A termination step is optional — every leaf step is wired to an auto-injected one. |
 | `triggers` | string |  | Replaces every trigger. Omit to leave the triggers alone. JSON array of triggers — what starts the TAQ. One trigger:{"triggerID":"1001","handle":"onAgent","enabled":true,"resourceType":"automation:trigger:agentic","eventType":"onAgentic","meta":{"short":"Invoked by an agent"},"inputSchema":\[{"name":"subject","type":"String","required":true}]}resourceType and eventType are a pair from the trigger catalogue: automation\_taq\_construct\_lookup with catalogue "triggers", 22 entries. "automation:trigger:agentic" with "onAgentic" is the pair system\_project\_taq\_exec runs, so include one of those if you want to be able to run the TAQ on demand; the compose:record and system:user pairs fire on real events instead.triggerID is a string of digits. Omit it on create and one is minted for you and returned. Supply it when a path references the trigger, and echo the existing triggerID on update — a trigger sent without one is replaced by a new trigger with a new ID, orphaning any path that pointed at the old one.handle names the trigger: it is what system\_project\_taq\_exec takes as entryPoint, and what a step reads from as a scope.enabled defaults to true, arming the trigger with its TAQ; send false to keep one trigger unarmed.constraints narrow a trigger to one namespace and module — outside a project a compose:record trigger names both; a project's TAQ is held to its own namespace already, so its module is enough — and each value is a typed object, never a bare string:"constraints":\[{"name":"namespace","values":\[{"@type":"ID","@value":"\<namespace ID>"}]},{"name":"module","values":\[{"@type":"ID","@value":"\<module ID>"}]}]"@type" is ID (the ID as a string of digits) or Handle (the namespace slug or module handle); the trigger catalogue names each constraint and the types it takes. A TAQ that belongs to a project fires only for events in that project's own namespace, whatever its constraints say.inputSchema declares the parameters system\_project\_taq\_exec accepts under "input"; it is the only place those names are written down. |
 | `updatedAt` | string |  | The updatedAt the lookup returned (its createdAt when it was never updated). When given, the update is refused with a staleData error if someone saved in between, so a decision made on an older view is not written over theirs. Omit to write regardless. |
@@ -7022,7 +7205,7 @@ Restore a deleted trigger, putting its workflow back on the event it used to res
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
 | `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
-| `triggerID` | string | Yes | Trigger ID as a string (to prevent precision loss), from system\_project\_trigger\_lookup with includeDeleted set. |
+| `trigger` | string | Yes | Trigger ID as a string (to prevent precision loss), from system\_project\_trigger\_lookup with includeDeleted set. |
 
 ### `system_project_trigger_update` {#system\_project\_trigger\_update}
 
@@ -7167,7 +7350,7 @@ Restore a deleted automation workflow. Scoped to a project: links what it create
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
 | `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
-| `workflowID` | string | Yes | Workflow ID as a string (to prevent precision loss). A handle does not work here — a deleted workflow cannot be resolved by handle. |
+| `workflow` | string | Yes | Workflow ID as a string (to prevent precision loss). A handle does not work here — a deleted workflow cannot be resolved by handle. |
 
 ### `system_project_workflow_update` {#system\_project\_workflow\_update}
 
@@ -7387,11 +7570,11 @@ Return an archived role to use. Its permissions start applying to its members ag
 
 &#x20;Listed under `/api/mcp/configuring`.
 
-Restore a soft-deleted role, and with it every permission that role granted to its members. This re-grants access — it does not merely make the role visible again — so check what the role is before restoring it. Takes 'roleID' rather than a handle or name because a deleted role is only reachable by ID: handle and name lookups skip deleted roles. Get the ID from system\_role\_lookup with includeDeleted. System roles are refused.
+Restore a soft-deleted role, and with it every permission that role granted to its members. This re-grants access — it does not merely make the role visible again — so check what the role is before restoring it. 'role' must be the numeric ID, not a handle or name, because a deleted role is only reachable by ID: handle and name lookups skip deleted roles. Get the ID from system\_role\_lookup with includeDeleted. System roles are refused.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `roleID` | string | Yes | Role ID as a string. Handles and names do not resolve to deleted roles. |
+| `role` | string | Yes | Role ID as a string. Handles and names do not resolve to deleted roles. |
 
 ### `system_role_update` {#system\_role\_update}
 
@@ -7455,7 +7638,7 @@ Create a user account. Only the email address is required; when you omit 'handle
 
 &#x20;Listed under `/api/mcp/configuring`.
 
-Delete a user account. The delete is soft — the record is kept and system\_user\_undelete restores it — but the account disappears from every listing and its access tokens are revoked immediately, so treat this as removing the person. If you only want to stop someone signing in while keeping the account visible and easily reversible, use system\_user\_suspend instead. Before deleting, note that undelete needs the numeric userID, which afterwards is only obtainable from system\_user\_lookup with includeDeleted set.
+Delete a user account. The delete is soft — the record is kept and system\_user\_undelete restores it — but the account disappears from every listing and its access tokens are revoked immediately, so treat this as removing the person. If you only want to stop someone signing in while keeping the account visible and easily reversible, use system\_user\_suspend instead. Before deleting, note that undelete needs the user's numeric ID, which afterwards is only obtainable from system\_user\_lookup with includeDeleted set.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -7596,7 +7779,7 @@ Restore a soft-deleted user, reversing system\_user\_delete. This takes the nume
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `userID` | string | Yes | Numeric user ID as a string, to prevent precision loss. Obtain it from system\_user\_lookup with includeDeleted set. |
+| `user` | string | Yes | Numeric user ID as a string, to prevent precision loss. Obtain it from system\_user\_lookup with includeDeleted set. |
 
 ### `system_user_unsuspend` {#system\_user\_unsuspend}
 
@@ -7661,6 +7844,7 @@ Create a TAQ (Trigger Action Query automation) — its triggers, steps and paths
 | `description` | string |  | What this TAQ is for. |
 | `enabled` | boolean |  | Whether the TAQ is live. Defaults to true. False leaves its triggers unregistered AND makes automation\_taq\_exec refuse it, unless the run is traced. |
 | `paths` | string |  | JSON array of edges: \[{"parentID":"\<trigger or step ID>","childID":"\<step ID>"}]. IDs are strings of digits.Send \[] for the common case. With exactly one unconnected trigger and exactly one unconnected step, the two are wired together for you; more than one of either and you get a graph.ambiguousEntry issue instead.Order carries meaning, not presentation. A non-gateway step's second outbound path is its error handler rather than a second successor; an iterator's paths are its body first, then its exit.A gatewayExclusive or gatewayInclusive step needs at least two outbound paths: each carries a "condition", except exactly one which carries none and is the else branch, always tested last. A condition is an AST object, not an expression string: {"ref":"eq","args":\[{"symbol":"foo"},{"value":{"@type":"String","@value":"bar"}}]}. Operators: and, or, not, isNull, isNotNull, eq, ne, lt, gt, lte, gte. Nothing checks a condition when it is written — a wrong operator, symbol or scope surfaces only when the TAQ runs. |
+| `runAs` | string |  | User ID as a string (to prevent precision loss) whose permissions the TAQ's steps run with. Omit to run as whoever or whatever started it. A TAQ with an interval or timestamp trigger needs one: without it the TAQ is stored with the issue 'trigger.runAsRequired' and never runs. A user that does not exist is stored with the issue 'runAs.loadFailed'; naming one you may not impersonate fails the whole call. |
 | `steps` | string |  | JSON array of steps — what the TAQ does. One step:{"stepID":"1","handle":"notify","kind":"function","ref":"notificationSend","meta":{"short":"Notify the owner"},"arguments":\[{"argumentName":"recipient","value":"507566326668132353","type":"ID"},{"argumentName":"title","value":"Hello","type":"String"}]}stepID is a string of digits you choose, unique across steps AND triggers; paths reference steps by it.kind is one of: function, iterator, gatewayExclusive, gatewayInclusive, termination, error. Those are the only six, and they are NOT the workflow step kinds — a TAQ has no "expressions" step. A kind outside the six is rejected before anything is written.ref, on a function or an iterator, names a construct-library function. List them with automation\_taq\_construct\_lookup — each with its parameters, their types and whether they are required; it is the authority on which refs exist. Do NOT use automation\_workflow\_function\_lookup: that is the workflow function registry, and most of its entries do not exist here. A ref that is not in the construct library is stored anyway and comes back as a "function.unknown" issue that names the near matches.arguments bind by argumentName, which must equal one of that function's parameter argumentNames exactly; every required parameter must be present. "type" is compared literally against that parameter's "types" array and must be spelled as listed there (ID, String, Integer, Boolean, ComposeRecord, …) — omitting it is the same as sending "" and fails. Supply a literal with "value", copy an earlier step's output with "source" plus "scope" (the producing step's handle), or compute one with "expr".An "expr" is evaluated INSIDE its own "scope", and without one that is the trigger's: so in an iterator body the record variable is still the trigger's record, and reaching the loop item means giving the argument the iterator's handle as "scope". One expression sees one scope, so a formula needing both the trigger's record and the loop item cannot be written as a single expr — split it across arguments, or derive the value with a module field value expression instead (compose\_module\_update, "fields\[].expressions.value" — its scope is the record's own fields by bare name, documented on that parameter and in the field\_expressions skill).In an expression a Record-ref field holds the target's ID as a string, not a record: a filter over them reads "card = " + record.values.card (string concatenation). Writing record.values.card.recordID yields nothing, so the query matches nothing and an iterator over it runs ZERO times in silence — no error, no issue, and the execution still reports completed. The resolved query is recorded in that step's frame under "args", which is where a filter that came out wrong becomes obvious.A step's results cannot be set: they are derived from the function definition and anything you send is overwritten. An error step fails the run with the text in its "meta":{"extra":{"message":"Invoice was not sent"}}; without one the run fails with "error step triggered".A termination step is optional — every leaf step is wired to an auto-injected one. |
 | `triggers` | string |  | JSON array of triggers — what starts the TAQ. One trigger:{"triggerID":"1001","handle":"onAgent","enabled":true,"resourceType":"automation:trigger:agentic","eventType":"onAgentic","meta":{"short":"Invoked by an agent"},"inputSchema":\[{"name":"subject","type":"String","required":true}]}resourceType and eventType are a pair from the trigger catalogue: automation\_taq\_construct\_lookup with catalogue "triggers", 22 entries. "automation:trigger:agentic" with "onAgentic" is the pair automation\_taq\_exec runs, so include one of those if you want to be able to run the TAQ on demand; the compose:record and system:user pairs fire on real events instead.triggerID is a string of digits. Omit it on create and one is minted for you and returned. Supply it when a path references the trigger, and echo the existing triggerID on update — a trigger sent without one is replaced by a new trigger with a new ID, orphaning any path that pointed at the old one.handle names the trigger: it is what automation\_taq\_exec takes as entryPoint, and what a step reads from as a scope.enabled defaults to true, arming the trigger with its TAQ; send false to keep one trigger unarmed.constraints narrow a trigger to one namespace and module — outside a project a compose:record trigger names both; a project's TAQ is held to its own namespace already, so its module is enough — and each value is a typed object, never a bare string:"constraints":\[{"name":"namespace","values":\[{"@type":"ID","@value":"\<namespace ID>"}]},{"name":"module","values":\[{"@type":"ID","@value":"\<module ID>"}]}]"@type" is ID (the ID as a string of digits) or Handle (the namespace slug or module handle); the trigger catalogue names each constraint and the types it takes. A TAQ that belongs to a project fires only for events in that project's own namespace, whatever its constraints say.inputSchema declares the parameters automation\_taq\_exec accepts under "input"; it is the only place those names are written down. |
 
@@ -7731,13 +7915,13 @@ Restore a deleted TAQ (Trigger Action Query automation). Deleting a TAQ is soft 
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `taqID` | string | Yes | TAQ ID as a string (to prevent precision loss). A handle does not work here — a deleted TAQ cannot be resolved by handle. |
+| `taq` | string | Yes | TAQ ID as a string (to prevent precision loss). A handle does not work here — a deleted TAQ cannot be resolved by handle. |
 
 ### `automation_taq_update` {#automation\_taq\_update}
 
 &#x20;Listed under `/api/mcp/configuring`.
 
-Update a TAQ (Trigger Action Query automation): rename it, enable or disable it, or replace its trigger, step and path graph. This is also the tool for fixing the 'issues' automation\_taq\_create reported. A field you omit is left alone, so a rename does not disturb the graph and a graph change does not disturb the name. 'triggers', 'steps' and 'paths' each replace their whole collection rather than merging into it: send the complete array, not only the part you changed, and send \[] only when you mean to remove every one. A TAQ with no steps stores clean and then executes as 'completed' having run nothing. Read the TAQ first with automation\_taq\_lookup — it returns exactly the shape these params accept, so the safe edit is lookup, change, send back. Echo each trigger's existing triggerID when you resend triggers, or the trigger is replaced by a new one with a new ID and any path pointing at the old one is orphaned. Anything these params do not carry is preserved from the stored TAQ: run-as user, owner, labels and scope are never cleared by omitting them. The write succeeds even when the graph is invalid. 'issues' says what is wrong, and any issue at all unregisters the TAQ from the runtime — 'runnable' comes back false and automation\_taq\_exec answers 'manager: executable not found' until the graph is clean. Disabling stops the triggers firing and also makes automation\_taq\_exec refuse an untraced run. To take one out of service reversibly, prefer enabled:false over automation\_taq\_delete — a deleted TAQ can no longer be found by handle at all.
+Update a TAQ (Trigger Action Query automation): rename it, enable or disable it, or replace its trigger, step and path graph. This is also the tool for fixing the 'issues' automation\_taq\_create reported. A field you omit is left alone, so a rename does not disturb the graph and a graph change does not disturb the name. 'triggers', 'steps' and 'paths' each replace their whole collection rather than merging into it: send the complete array, not only the part you changed, and send \[] only when you mean to remove every one. A TAQ with no steps stores clean and then executes as 'completed' having run nothing. Read the TAQ first with automation\_taq\_lookup — it returns exactly the shape these params accept, so the safe edit is lookup, change, send back. Echo each trigger's existing triggerID when you resend triggers, or the trigger is replaced by a new one with a new ID and any path pointing at the old one is orphaned. Anything these params do not carry is preserved from the stored TAQ: the run-as user, owner, labels and scope are never cleared by omitting them. The write succeeds even when the graph is invalid. 'issues' says what is wrong, and any issue at all unregisters the TAQ from the runtime — 'runnable' comes back false and automation\_taq\_exec answers 'manager: executable not found' until the graph is clean. Disabling stops the triggers firing and also makes automation\_taq\_exec refuse an untraced run. To take one out of service reversibly, prefer enabled:false over automation\_taq\_delete — a deleted TAQ can no longer be found by handle at all.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -7747,6 +7931,7 @@ Update a TAQ (Trigger Action Query automation): rename it, enable or disable it,
 | `handle` | string |  | New handle. Omit to leave it alone; an empty string clears it, after which the TAQ is reachable only by its numeric ID. |
 | `name` | string |  | New name. Omit to leave it alone; it cannot be cleared, because a TAQ must have a name. |
 | `paths` | string |  | Replaces every path. Omit to leave the paths alone. JSON array of edges: \[{"parentID":"\<trigger or step ID>","childID":"\<step ID>"}]. IDs are strings of digits.Send \[] for the common case. With exactly one unconnected trigger and exactly one unconnected step, the two are wired together for you; more than one of either and you get a graph.ambiguousEntry issue instead.Order carries meaning, not presentation. A non-gateway step's second outbound path is its error handler rather than a second successor; an iterator's paths are its body first, then its exit.A gatewayExclusive or gatewayInclusive step needs at least two outbound paths: each carries a "condition", except exactly one which carries none and is the else branch, always tested last. A condition is an AST object, not an expression string: {"ref":"eq","args":\[{"symbol":"foo"},{"value":{"@type":"String","@value":"bar"}}]}. Operators: and, or, not, isNull, isNotNull, eq, ne, lt, gt, lte, gte. Nothing checks a condition when it is written — a wrong operator, symbol or scope surfaces only when the TAQ runs. |
+| `runAs` | string |  | User ID as a string (to prevent precision loss) whose permissions the steps run with. Omit to leave it alone; an empty string clears it, and a TAQ with an interval or timestamp trigger then stops running, with the issue 'trigger.runAsRequired'. A user that does not exist is stored with the issue 'runAs.loadFailed'; naming one you may not impersonate fails the whole call. |
 | `steps` | string |  | Replaces every step. Omit to leave the steps alone. JSON array of steps — what the TAQ does. One step:{"stepID":"1","handle":"notify","kind":"function","ref":"notificationSend","meta":{"short":"Notify the owner"},"arguments":\[{"argumentName":"recipient","value":"507566326668132353","type":"ID"},{"argumentName":"title","value":"Hello","type":"String"}]}stepID is a string of digits you choose, unique across steps AND triggers; paths reference steps by it.kind is one of: function, iterator, gatewayExclusive, gatewayInclusive, termination, error. Those are the only six, and they are NOT the workflow step kinds — a TAQ has no "expressions" step. A kind outside the six is rejected before anything is written.ref, on a function or an iterator, names a construct-library function. List them with automation\_taq\_construct\_lookup — each with its parameters, their types and whether they are required; it is the authority on which refs exist. Do NOT use automation\_workflow\_function\_lookup: that is the workflow function registry, and most of its entries do not exist here. A ref that is not in the construct library is stored anyway and comes back as a "function.unknown" issue that names the near matches.arguments bind by argumentName, which must equal one of that function's parameter argumentNames exactly; every required parameter must be present. "type" is compared literally against that parameter's "types" array and must be spelled as listed there (ID, String, Integer, Boolean, ComposeRecord, …) — omitting it is the same as sending "" and fails. Supply a literal with "value", copy an earlier step's output with "source" plus "scope" (the producing step's handle), or compute one with "expr".An "expr" is evaluated INSIDE its own "scope", and without one that is the trigger's: so in an iterator body the record variable is still the trigger's record, and reaching the loop item means giving the argument the iterator's handle as "scope". One expression sees one scope, so a formula needing both the trigger's record and the loop item cannot be written as a single expr — split it across arguments, or derive the value with a module field value expression instead (compose\_module\_update, "fields\[].expressions.value" — its scope is the record's own fields by bare name, documented on that parameter and in the field\_expressions skill).In an expression a Record-ref field holds the target's ID as a string, not a record: a filter over them reads "card = " + record.values.card (string concatenation). Writing record.values.card.recordID yields nothing, so the query matches nothing and an iterator over it runs ZERO times in silence — no error, no issue, and the execution still reports completed. The resolved query is recorded in that step's frame under "args", which is where a filter that came out wrong becomes obvious.A step's results cannot be set: they are derived from the function definition and anything you send is overwritten. An error step fails the run with the text in its "meta":{"extra":{"message":"Invoice was not sent"}}; without one the run fails with "error step triggered".A termination step is optional — every leaf step is wired to an auto-injected one. |
 | `triggers` | string |  | Replaces every trigger. Omit to leave the triggers alone. JSON array of triggers — what starts the TAQ. One trigger:{"triggerID":"1001","handle":"onAgent","enabled":true,"resourceType":"automation:trigger:agentic","eventType":"onAgentic","meta":{"short":"Invoked by an agent"},"inputSchema":\[{"name":"subject","type":"String","required":true}]}resourceType and eventType are a pair from the trigger catalogue: automation\_taq\_construct\_lookup with catalogue "triggers", 22 entries. "automation:trigger:agentic" with "onAgentic" is the pair automation\_taq\_exec runs, so include one of those if you want to be able to run the TAQ on demand; the compose:record and system:user pairs fire on real events instead.triggerID is a string of digits. Omit it on create and one is minted for you and returned. Supply it when a path references the trigger, and echo the existing triggerID on update — a trigger sent without one is replaced by a new trigger with a new ID, orphaning any path that pointed at the old one.handle names the trigger: it is what automation\_taq\_exec takes as entryPoint, and what a step reads from as a scope.enabled defaults to true, arming the trigger with its TAQ; send false to keep one trigger unarmed.constraints narrow a trigger to one namespace and module — outside a project a compose:record trigger names both; a project's TAQ is held to its own namespace already, so its module is enough — and each value is a typed object, never a bare string:"constraints":\[{"name":"namespace","values":\[{"@type":"ID","@value":"\<namespace ID>"}]},{"name":"module","values":\[{"@type":"ID","@value":"\<module ID>"}]}]"@type" is ID (the ID as a string of digits) or Handle (the namespace slug or module handle); the trigger catalogue names each constraint and the types it takes. A TAQ that belongs to a project fires only for events in that project's own namespace, whatever its constraints say.inputSchema declares the parameters automation\_taq\_exec accepts under "input"; it is the only place those names are written down. |
 | `updatedAt` | string |  | The updatedAt the lookup returned (its createdAt when it was never updated). When given, the update is refused with a staleData error if someone saved in between, so a decision made on an older view is not written over theirs. Omit to write regardless. |
@@ -7805,7 +7990,7 @@ Restore a deleted trigger, putting its workflow back on the event it used to res
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `triggerID` | string | Yes | Trigger ID as a string (to prevent precision loss), from automation\_trigger\_lookup with includeDeleted set. |
+| `trigger` | string | Yes | Trigger ID as a string (to prevent precision loss), from automation\_trigger\_lookup with includeDeleted set. |
 
 ### `automation_trigger_update` {#automation\_trigger\_update}
 
@@ -7923,7 +8108,7 @@ Restore a deleted automation workflow. Deleting a workflow is soft — its step 
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `workflowID` | string | Yes | Workflow ID as a string (to prevent precision loss). A handle does not work here — a deleted workflow cannot be resolved by handle. |
+| `workflow` | string | Yes | Workflow ID as a string (to prevent precision loss). A handle does not work here — a deleted workflow cannot be resolved by handle. |
 
 ### `automation_workflow_update` {#automation\_workflow\_update}
 

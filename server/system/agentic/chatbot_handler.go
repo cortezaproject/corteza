@@ -258,7 +258,7 @@ func (h *chatbotHandler) del(ctx context.Context, req mcp.CallToolRequest) (*mcp
 		return nil, toolkit.Errf("chatbot delete", err)
 	}
 
-	return toolkit.TextResult("chatbot %d deleted — restore it with system_chatbot_undelete chatbotID=%d", c.ID, c.ID), nil
+	return toolkit.TextResult("chatbot %d deleted — restore it with system_chatbot_undelete chatbot=%d", c.ID, c.ID), nil
 }
 
 func (h *chatbotHandler) undelete(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
@@ -267,7 +267,7 @@ func (h *chatbotHandler) undelete(ctx context.Context, req mcp.CallToolRequest) 
 		return nil, err
 	}
 
-	id, err := toolkit.ReqID(args, "chatbotID")
+	id, err := toolkit.ReqID(args, "chatbot")
 	if err != nil {
 		return nil, err
 	}

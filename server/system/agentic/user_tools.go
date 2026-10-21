@@ -108,7 +108,7 @@ func (h *userHandler) register() {
 					"revoked immediately, so treat this as removing the person. "+
 					"If you only want to stop someone signing in while keeping the account visible and easily "+
 					"reversible, use system_user_suspend instead. "+
-					"Before deleting, note that undelete needs the numeric userID, which afterwards is only "+
+					"Before deleting, note that undelete needs the user's numeric ID, which afterwards is only "+
 					"obtainable from system_user_lookup with includeDeleted set.",
 			),
 			mcp.WithString("user", mcp.Required(), mcp.Description("User reference: numeric ID as a string, a handle, or an email address.")),
@@ -129,7 +129,7 @@ func (h *userHandler) register() {
 					"The restore is refused if the email, handle or username of the deleted account now "+
 					"collides with a live user, or if it would take the instance over its user limit.",
 			),
-			mcp.WithString("userID", mcp.Required(), mcp.Description("Numeric user ID as a string, to prevent precision loss. Obtain it from system_user_lookup with includeDeleted set.")),
+			mcp.WithString("user", mcp.Required(), mcp.Description("Numeric user ID as a string, to prevent precision loss. Obtain it from system_user_lookup with includeDeleted set.")),
 			hmcp.InGroup(hmcp.GroupConfiguring),
 			hmcp.WithRisk(hmcp.RiskWrite),
 		),

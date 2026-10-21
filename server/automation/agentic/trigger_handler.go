@@ -347,7 +347,7 @@ func (h *triggerHandler) undelete(ctx context.Context, req mcp.CallToolRequest) 
 		return nil, err
 	}
 
-	triggerID, err := toolkit.ReqID(args, "triggerID")
+	triggerID, err := toolkit.ReqID(args, "trigger")
 	if err != nil {
 		return nil, err
 	}

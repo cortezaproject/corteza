@@ -124,14 +124,14 @@ func (h *chartHandler) register() {
 				"Restore a soft-deleted chart, reversing compose_chart_delete. A delete only marks the chart — "+
 					"its name, handle and full report configuration were retained — so it comes back unchanged "+
 					"and Chart blocks that reference its chartID render again, without the page needing an edit. "+
-					"Requires the numeric chartID: deleted charts are excluded from every lookup path, so "+
+					"'chart' must be the numeric ID: deleted charts are excluded from every lookup path, so "+
 					"compose_chart_lookup can no longer resolve one by name or handle, and it exposes no "+
 					"includeDeleted-style filter. Use the ID compose_chart_delete reported, or one from a "+
 					"compose_chart_lookup taken before the delete. "+
 					"Calling this on a chart that is not deleted is accepted and changes nothing.",
 			),
 			mcp.WithString("namespace", mcp.Required(), mcp.Description("Namespace name, handle, slug, or ID (as string to prevent precision loss)")),
-			mcp.WithString("chartID", mcp.Required(), mcp.Description("ID of the deleted chart (as string to prevent precision loss). A name or handle will not work — deleted charts are not resolvable by either.")),
+			mcp.WithString("chart", mcp.Required(), mcp.Description("ID of the deleted chart (as string to prevent precision loss). A name or handle will not work — deleted charts are not resolvable by either.")),
 			hmcp.InGroup(hmcp.GroupConfiguring),
 			chartKeywords,
 			hmcp.WithRisk(hmcp.RiskWrite),

@@ -634,7 +634,7 @@ func (h *applicationHandler) undelete(ctx context.Context, req mcp.CallToolReque
 	// ID only, deliberately: ApplicationFilter.Deleted defaults to excluding
 	// deleted records, so resolving a name would never find the application this
 	// tool exists to restore.
-	id, err := toolkit.ReqID(args, "applicationID")
+	id, err := toolkit.ReqID(args, "application")
 	if err != nil {
 		return nil, err
 	}

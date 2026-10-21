@@ -142,12 +142,12 @@ func (h *chatbotHandler) register() {
 				"Restore a soft-deleted chatbot, reversing system_chatbot_delete. Nothing was erased, so "+
 					"it returns with its scenarios, styling and the same widget key — pages already "+
 					"embedding it start working again without being changed. "+
-					"Requires the numeric chatbotID: a deleted chatbot is excluded from the default "+
+					"'chatbot' must be the numeric ID: a deleted chatbot is excluded from the default "+
 					"listing, so its handle resolves to nothing. Use the ID system_chatbot_delete "+
 					"reported, or call system_chatbot_lookup with includeDeleted first. "+
 					"Calling this on a chatbot that is not deleted is accepted and changes nothing.",
 			),
-			mcp.WithString("chatbotID", mcp.Required(), mcp.Description("ID of the deleted chatbot, as a string to prevent precision loss. A handle will not work.")),
+			mcp.WithString("chatbot", mcp.Required(), mcp.Description("ID of the deleted chatbot, as a string to prevent precision loss. A handle will not work.")),
 			hmcp.InGroup(hmcp.GroupConfiguring),
 			hmcp.WithRisk(hmcp.RiskWrite),
 		),

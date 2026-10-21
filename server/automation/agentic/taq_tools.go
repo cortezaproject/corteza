@@ -207,7 +207,7 @@ func (h *taqHandler) register() {
 					"see the TAQ, with 'deletedAt' set, before you restore it. "+
 					"Restoring a TAQ that is not deleted succeeds and changes nothing.",
 			),
-			mcp.WithString("taqID", mcp.Required(), mcp.Description("TAQ ID as a string (to prevent precision loss). A handle does not work here — a deleted TAQ cannot be resolved by handle.")),
+			mcp.WithString("taq", mcp.Required(), mcp.Description("TAQ ID as a string (to prevent precision loss). A handle does not work here — a deleted TAQ cannot be resolved by handle.")),
 			hmcp.InGroup(hmcp.GroupConfiguring),
 			hmcp.WithRisk(hmcp.RiskWrite),
 		),

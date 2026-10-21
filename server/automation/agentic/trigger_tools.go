@@ -174,7 +174,7 @@ func (h *triggerHandler) register() {
 					"The trigger starts firing again immediately: it is re-registered on the running instance "+
 					"as part of the restore.",
 			),
-			mcp.WithString("triggerID", mcp.Required(), mcp.Description("Trigger ID as a string (to prevent precision loss), from automation_trigger_lookup with includeDeleted set.")),
+			mcp.WithString("trigger", mcp.Required(), mcp.Description("Trigger ID as a string (to prevent precision loss), from automation_trigger_lookup with includeDeleted set.")),
 			hmcp.InGroup(hmcp.GroupConfiguring),
 			hmcp.WithRisk(hmcp.RiskWrite),
 		),

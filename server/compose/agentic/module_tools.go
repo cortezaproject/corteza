@@ -201,14 +201,14 @@ func (h *moduleHandler) register() {
 					"comes back exactly as it was and the pages, charts and Record fields that reference it "+
 					"resolve again. Records that were deleted individually stay deleted — use "+
 					"compose_record_undelete for those. "+
-					"Requires the numeric moduleID, and nothing else will do: a deleted module is excluded from "+
+					"'module' must be the numeric ID, and nothing else will do: a deleted module is excluded from "+
 					"every lookup path, so compose_module_lookup can no longer resolve it by name or handle, and "+
 					"that tool exposes no includeDeleted-style filter. Take the ID from what "+
 					"compose_module_delete reported, or from a compose_module_lookup made before the delete. "+
 					"Calling this on a module that is not deleted is accepted and changes nothing.",
 			),
 			mcp.WithString("namespace", mcp.Required(), mcp.Description("Namespace name, handle, slug, or ID (as string to prevent precision loss)")),
-			mcp.WithString("moduleID", mcp.Required(), mcp.Description("ID of the deleted module (as string to prevent precision loss). A name or handle will not work — deleted modules are not resolvable by either.")),
+			mcp.WithString("module", mcp.Required(), mcp.Description("ID of the deleted module (as string to prevent precision loss). A name or handle will not work — deleted modules are not resolvable by either.")),
 			hmcp.InGroup(hmcp.GroupConfiguring),
 			hmcp.WithRisk(hmcp.RiskWrite),
 		),

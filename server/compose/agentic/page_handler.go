@@ -447,7 +447,7 @@ func (h *pageHandler) undelete(ctx context.Context, req mcp.CallToolRequest) (*m
 	// findPageByAny resolves through lookup and search, and both treat a page
 	// carrying a deleted marker as not found, so a deleted page has no name left
 	// to be resolved by. The service loads it by ID, outside those paths.
-	pageID, err := toolkit.ReqID(args, "pageID")
+	pageID, err := toolkit.ReqID(args, "page")
 	if err != nil {
 		return nil, err
 	}

@@ -1,22 +1,22 @@
 # Brief: `system_chatbot`
 
 Tool file: `server/system/agentic/chatbot_tools.go`
-Handler:   `server/system/agentic/chatbot_handler.go`
+Handler: `server/system/agentic/chatbot_handler.go`
 Group: `configuring`
 
 ## 1. Service
 
 `system/service/chatbot.go` + `chatbot.gen.go` — `sysService.DefaultChatbot`.
 
-| Method | Signature | Becomes |
-|---|---|---|
-| `FindByID` | `(ctx, ID uint64) (*types.Chatbot, error)` | single-fetch in `lookup` |
-| `Search` | `(ctx, types.ChatbotFilter) (ChatbotSet, ChatbotFilter, error)` | list mode, and handle resolution |
-| `Create` / `Update` | `(ctx, *types.Chatbot) (*types.Chatbot, error)` | `create` / `update` |
-| `DeleteByID` | `(ctx, ID uint64) error` | `delete` |
-| `UndeleteByID` | `(ctx, ID uint64) error` | `undelete` — generated, `chatbot.gen.go:181` |
-| `RegenerateWidgetKey` | `(ctx, ID uint64) (*types.Chatbot, error)` | domain op, write |
-| `UploadAsset` | attachment upload | **not a tool** — no file transport over MCP |
+| Method                | Signature                                                       | Becomes                                      |
+| --------------------- | --------------------------------------------------------------- | -------------------------------------------- |
+| `FindByID`            | `(ctx, ID uint64) (*types.Chatbot, error)`                      | single-fetch in `lookup`                     |
+| `Search`              | `(ctx, types.ChatbotFilter) (ChatbotSet, ChatbotFilter, error)` | list mode, and handle resolution             |
+| `Create` / `Update`   | `(ctx, *types.Chatbot) (*types.Chatbot, error)`                 | `create` / `update`                          |
+| `DeleteByID`          | `(ctx, ID uint64) error`                                        | `delete`                                     |
+| `UndeleteByID`        | `(ctx, ID uint64) error`                                        | `undelete` — generated, `chatbot.gen.go:181` |
+| `RegenerateWidgetKey` | `(ctx, ID uint64) (*types.Chatbot, error)`                      | domain op, write                             |
+| `UploadAsset`         | attachment upload                                               | **not a tool** — no file transport over MCP  |
 
 Risks: `lookup` read; `create`/`update`/`undelete`/`regenerate_key` write;
 `delete` destructive.
@@ -40,21 +40,21 @@ otherwise `Search` with `ChatbotFilter{Handle: ref}` and exactly one hit.
 A chatbot has both `Name` and `Handle`; only the handle is resolvable, because
 `ChatbotFilter` has no name field.
 
-`undelete` takes a required `chatbotID`.
+`undelete` takes a required `chatbot`.
 
 ## 4. Filter fields → params
 
 `ChatbotFilter` (`system/types/chatbot.go`):
 
-| Field | Param? | Note |
-|---|---|---|
-| `Query` | yes | |
-| `Handle` | yes | |
-| `WidgetKey` | **no** | see traps — it is a lookup BY embed key, and exposing it invites key-guessing |
-| `ChatbotID` | no | the `chatbot` ref covers it |
-| `ProjectID` | no | as with agents |
-| `Deleted` | yes, as `includeDeleted` | |
-| `Labels` | no | no label tools yet |
+| Field       | Param?                   | Note                                                                          |
+| ----------- | ------------------------ | ----------------------------------------------------------------------------- |
+| `Query`     | yes                      |                                                                               |
+| `Handle`    | yes                      |                                                                               |
+| `WidgetKey` | **no**                   | see traps — it is a lookup BY embed key, and exposing it invites key-guessing |
+| `ChatbotID` | no                       | the `chatbot` ref covers it                                                   |
+| `ProjectID` | no                       | as with agents                                                                |
+| `Deleted`   | yes, as `includeDeleted` |                                                                               |
+| `Labels`    | no                       | no label tools yet                                                            |
 
 ## 5. Undelete
 

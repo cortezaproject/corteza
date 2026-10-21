@@ -1,27 +1,27 @@
 # Brief: `system_role`
 
 Tool file: `server/system/agentic/role_tools.go`
-Handler:   `server/system/agentic/role_handler.go`
+Handler: `server/system/agentic/role_handler.go`
 Group: `configuring`
 
 ## 1. Service
 
 `system/service/role.go` — `RoleService`, `sysService.DefaultRole`.
 
-| Method | Signature | Becomes |
-|---|---|---|
-| `FindByAny` | `(ctx, identifier any) (*types.Role, error)` | single-fetch in `lookup` |
-| `Search` | `(ctx, types.RoleFilter) (RoleSet, RoleFilter, error)` | list mode |
-| `Create` / `Update` | `(ctx, *types.Role) (*types.Role, error)` | `create` / `update` |
-| `DeleteByID` | `(ctx, ID uint64) error` | `delete` |
-| `UndeleteByID` | `(ctx, ID uint64) error` | `undelete` |
-| `Archive` / `Unarchive` | `(ctx, ID uint64) error` | domain ops |
-| `MemberList` | `(ctx, roleID uint64) (RoleMemberSet, error)` | domain op, read |
-| `MemberAdd` / `MemberRemove` | `(ctx, roleID, userID uint64) error` | domain ops, write |
-| `MemberAddGroup` / `MemberRemoveGroup` | `(ctx, roleID, userGroupID uint64) error` | domain ops, write |
-| `Membership` | `(ctx, userID uint64) (RoleMemberSet, error)` | **see traps** |
-| `CloneRules` | `(ctx, ID uint64, cloneTo ...uint64) error` | domain op, write |
-| `IsSystem` / `IsClosed` | predicates | not tools; use them in descriptions and guards |
+| Method                                 | Signature                                              | Becomes                                        |
+| -------------------------------------- | ------------------------------------------------------ | ---------------------------------------------- |
+| `FindByAny`                            | `(ctx, identifier any) (*types.Role, error)`           | single-fetch in `lookup`                       |
+| `Search`                               | `(ctx, types.RoleFilter) (RoleSet, RoleFilter, error)` | list mode                                      |
+| `Create` / `Update`                    | `(ctx, *types.Role) (*types.Role, error)`              | `create` / `update`                            |
+| `DeleteByID`                           | `(ctx, ID uint64) error`                               | `delete`                                       |
+| `UndeleteByID`                         | `(ctx, ID uint64) error`                               | `undelete`                                     |
+| `Archive` / `Unarchive`                | `(ctx, ID uint64) error`                               | domain ops                                     |
+| `MemberList`                           | `(ctx, roleID uint64) (RoleMemberSet, error)`          | domain op, read                                |
+| `MemberAdd` / `MemberRemove`           | `(ctx, roleID, userID uint64) error`                   | domain ops, write                              |
+| `MemberAddGroup` / `MemberRemoveGroup` | `(ctx, roleID, userGroupID uint64) error`              | domain ops, write                              |
+| `Membership`                           | `(ctx, userID uint64) (RoleMemberSet, error)`          | **see traps**                                  |
+| `CloneRules`                           | `(ctx, ID uint64, cloneTo ...uint64) error`            | domain op, write                               |
+| `IsSystem` / `IsClosed`                | predicates                                             | not tools; use them in descriptions and guards |
 
 Risks: `lookup`, `member_list` read; `create`/`update`/`undelete`/`archive`/
 `unarchive`/`member_*`/`clone_rules` write; `delete` destructive.
@@ -38,7 +38,7 @@ check of its own, do not write `system_role_membership`; file it as a gap.
 `FindByAny` exists (`role.go:188`) — accepts ID, name or handle. Use a `role`
 ref for lookup/update/delete/archive/member ops.
 
-`undelete` takes a required `roleID`: `RoleFilter.Deleted` defaults to
+`undelete` takes a required `role`: `RoleFilter.Deleted` defaults to
 `StateExcluded`, so a deleted role is not findable by name. Verify and say so
 in the description.
 
@@ -50,16 +50,16 @@ roles and users by handle is the whole point.
 
 `RoleFilter` (`system/types/role.go:10`):
 
-| Field | Param? | Note |
-|---|---|---|
-| `Query` | yes | |
-| `Name`, `Handle` | yes | |
-| `MemberID` | yes, as `member` | a user ref, resolved to an ID |
-| `UserGroupID` | yes, as `userGroup` | a group ref |
-| `Deleted` | yes, `includeDeleted` boolean | |
-| `Archived` | yes, `includeArchived` boolean | |
-| `Resource` | **no** | json:"-", internal to RBAC evaluation |
-| `TenantID`, `ProjectID` | **no** | out of scope |
+| Field                   | Param?                         | Note                                  |
+| ----------------------- | ------------------------------ | ------------------------------------- |
+| `Query`                 | yes                            |                                       |
+| `Name`, `Handle`        | yes                            |                                       |
+| `MemberID`              | yes, as `member`               | a user ref, resolved to an ID         |
+| `UserGroupID`           | yes, as `userGroup`            | a group ref                           |
+| `Deleted`               | yes, `includeDeleted` boolean  |                                       |
+| `Archived`              | yes, `includeArchived` boolean |                                       |
+| `Resource`              | **no**                         | json:"-", internal to RBAC evaluation |
+| `TenantID`, `ProjectID` | **no**                         | out of scope                          |
 
 Plus `limit` / `pageCursor`.
 

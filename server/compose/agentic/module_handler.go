@@ -395,7 +395,7 @@ func (h *moduleHandler) undelete(ctx context.Context, req mcp.CallToolRequest) (
 	// The module ref is an ID here rather than the name-or-handle every other
 	// module tool takes: a deleted module is excluded from every search path, so
 	// FindByAny cannot resolve one and there is nothing to resolve against.
-	modID, err := toolkit.ReqID(args, "moduleID")
+	modID, err := toolkit.ReqID(args, "module")
 	if err != nil {
 		return nil, err
 	}

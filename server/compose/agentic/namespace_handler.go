@@ -197,7 +197,7 @@ func (h *namespaceHandler) undelete(ctx context.Context, req mcp.CallToolRequest
 	// An ID rather than the name-or-slug every other namespace tool takes: a
 	// deleted namespace is excluded from every search path, so there is nothing
 	// FindByAny could resolve it against.
-	nsID, err := toolkit.ReqID(args, "namespaceID")
+	nsID, err := toolkit.ReqID(args, "namespace")
 	if err != nil {
 		return nil, err
 	}

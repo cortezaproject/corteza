@@ -147,45 +147,45 @@ var projectBuildKinds = []buildKind{
 	}},
 	{resolve: agentInProject, sources: []buildSource{
 		src("system_agent_lookup", "agent"), src("system_agent_create"), src("system_agent_update", "agent"),
-		src("system_agent_delete", "agent"), src("system_agent_undelete", "agentID"),
+		src("system_agent_delete", "agent"), src("system_agent_undelete", "agent"),
 		runSrc("system_agent_exec", "agent"),
 	}},
 	{resolve: chatbotInProject, sources: []buildSource{
 		src("system_chatbot_lookup", "chatbot"), src("system_chatbot_create"),
 		src("system_chatbot_update", "chatbot"), src("system_chatbot_delete", "chatbot"),
-		src("system_chatbot_undelete", "chatbotID"), src("system_chatbot_regenerate_key", "chatbot"),
+		src("system_chatbot_undelete", "chatbot"), src("system_chatbot_regenerate_key", "chatbot"),
 	}},
 	{resolve: applicationInProject, sources: []buildSource{
 		src("system_application_lookup", "application"), src("system_application_create"),
 		src("system_application_update", "application"), src("system_application_delete", "application"),
-		src("system_application_undelete", "applicationID"),
+		src("system_application_undelete", "application"),
 		src("system_application_source_get", "application"), src("system_application_source_set", "application"),
 		src("system_application_public_set", "application"), src("system_application_public_check", "application"),
 	}},
 	{resolve: roleInProject, sources: []buildSource{
 		src("system_role_lookup", "role"), noted(src("system_role_create"), roleCreateNote),
 		src("system_role_update", "role"), noted(src("system_role_delete", "role"), roleDeleteNote),
-		src("system_role_undelete", "roleID"),
+		src("system_role_undelete", "role"),
 		src("system_role_archive", "role"), src("system_role_unarchive", "role"),
 		src("system_role_member_list", "role"), chainSrc("system_role_member_add", "role"),
 		chainSrc("system_role_member_remove", "role"), src("system_role_clone_rules", "role", "targetRole"),
 	}},
 	{resolve: taqInProject, sources: []buildSource{
 		src("automation_taq_lookup", "taq"), src("automation_taq_create"), src("automation_taq_update", "taq"),
-		src("automation_taq_delete", "taq", "taqID"), src("automation_taq_undelete", "taqID"),
+		src("automation_taq_delete", "taq", "taqID"), src("automation_taq_undelete", "taq"),
 		runSrc("automation_taq_exec", "taq"), src("automation_taq_executions", "taq"),
 		src("automation_taq_execution_trace", "taq"),
 	}},
 	{resolve: workflowInProject, sources: []buildSource{
 		src("automation_workflow_lookup", "workflow"), src("automation_workflow_create"),
 		src("automation_workflow_update", "workflow"), src("automation_workflow_delete", "workflow"),
-		src("automation_workflow_undelete", "workflowID"), runSrc("automation_workflow_exec", "workflow"),
+		src("automation_workflow_undelete", "workflow"), runSrc("automation_workflow_exec", "workflow"),
 		src("automation_workflow_executions", "workflow"), src("automation_workflow_execution_trace", "workflow"),
 	}},
 	{resolve: triggerInProject, byRef: map[string]buildRef{"workflow": workflowInProject}, sources: []buildSource{
 		src("automation_trigger_lookup", "trigger", "triggerID", "workflow"), src("automation_trigger_create", "workflow"),
 		src("automation_trigger_update", "trigger", "triggerID", "workflow"),
-		src("automation_trigger_delete", "trigger", "triggerID"), src("automation_trigger_undelete", "triggerID"),
+		src("automation_trigger_delete", "trigger", "triggerID"), src("automation_trigger_undelete", "trigger"),
 	}},
 }
 

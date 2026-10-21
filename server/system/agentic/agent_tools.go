@@ -160,12 +160,12 @@ func (h *agentHandler) register() {
 			mcp.WithDescription(
 				"Restore a soft-deleted agent, reversing system_agent_delete. Nothing was erased, so the "+
 					"agent returns with its prompt, model, limits and tool allow-list exactly as they were. "+
-					"Requires the numeric agentID: a deleted agent is excluded from the default listing, "+
+					"'agent' must be the numeric ID: a deleted agent is excluded from the default listing, "+
 					"so its handle resolves to nothing. Use the ID system_agent_delete reported, or call "+
 					"system_agent_lookup with includeDeleted first. "+
 					"Calling this on an agent that is not deleted is accepted and changes nothing.",
 			),
-			mcp.WithString("agentID", mcp.Required(), mcp.Description("ID of the deleted agent, as a string to prevent precision loss. A handle will not work.")),
+			mcp.WithString("agent", mcp.Required(), mcp.Description("ID of the deleted agent, as a string to prevent precision loss. A handle will not work.")),
 			hmcp.InGroup(hmcp.GroupConfiguring),
 			hmcp.WithRisk(hmcp.RiskWrite),
 		),

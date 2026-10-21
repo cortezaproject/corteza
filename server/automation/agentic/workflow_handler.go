@@ -313,7 +313,7 @@ func (h *workflowHandler) undelete(ctx context.Context, req mcp.CallToolRequest)
 		return nil, err
 	}
 
-	wfID, err := toolkit.ReqID(args, "workflowID")
+	wfID, err := toolkit.ReqID(args, "workflow")
 	if err != nil {
 		return nil, err
 	}

@@ -253,6 +253,36 @@ func TestCreatesNameTheirLookup(t *testing.T) {
 	}
 }
 
+// TestUndeleteTakesWhatItsDeleteTakes: an undelete names what it restores by
+// the same argument its delete took, so a caller that just deleted something
+// can reverse it with the arguments it already used. Only the ID will do on an
+// undelete, since a deleted resource resolves by nothing else.
+func TestUndeleteTakesWhatItsDeleteTakes(t *testing.T) {
+	tools := map[string]map[string]any{}
+	required := map[string][]string{}
+	for _, tool := range buildRegistry(t).Tools() {
+		tools[tool.Name] = tool.InputSchema.Properties
+		required[tool.Name] = tool.InputSchema.Required
+	}
+
+	for name := range tools {
+		del, ok := strings.CutSuffix(name, "_undelete")
+		if !ok {
+			continue
+		}
+		takes, ok := tools[del+"_delete"]
+		require.Truef(t, ok, "%s has no %s_delete", name, del)
+		for _, p := range required[name] {
+			_, ok := takes[p]
+			assert.Truef(t, ok, "%s requires %q, which %s_delete does not take", name, p, del)
+			if short, ok := strings.CutSuffix(p, "ID"); ok {
+				_, named := takes[short]
+				assert.Falsef(t, named, "%s requires %q where %s_delete takes %q", name, p, del, short)
+			}
+		}
+	}
+}
+
 // TestIDParamsAreDeclaredAsStrings enforces CONVENTIONS.md §8.3. Human IDs are
 // uint64 and exceed JavaScript's safe integer range, so a numeric param would
 // silently truncate.

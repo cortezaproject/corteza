@@ -112,7 +112,7 @@ func (h *projectHandler) registerKnowledgeBases() {
 					"its text again. Refused unless the project is a draft.",
 			),
 			mcp.WithString("projectID", mcp.Required(), mcp.Description(projectIDParam)),
-			mcp.WithString("knowledgeBaseID", mcp.Required(), mcp.Description("ID of the deleted knowledge base, as a string.")),
+			mcp.WithString("knowledgeBase", mcp.Required(), mcp.Description("ID of the deleted knowledge base, as a string.")),
 			hmcp.InGroup(hmcp.GroupProject),
 			hmcp.WithRisk(hmcp.RiskWrite),
 		),

@@ -71,6 +71,12 @@ func TestProjectBuildRegistersAVariantPerSource(t *testing.T) {
 					assert.Contains(t, v.tool.InputSchema.Properties, p, name)
 				}
 			}
+			// A reference the variant checks for the project's ownership is
+			// one the tool takes; an undeclared one would never be sent, and
+			// its check would never run.
+			for _, ref := range s.refs {
+				assert.Contains(t, s2.tool.InputSchema.Properties, ref, "%s checks %q, which %s does not take", name, ref, s.name)
+			}
 			assert.NotContains(t, s2.tool.InputSchema.Properties, "projectID", "%s: the source was mutated", s.name)
 			assert.NotEqual(t, []hmcp.Group{hmcp.GroupProject}, hmcp.GroupsOf(s2.tool), "%s: the source was mutated", s.name)
 		}

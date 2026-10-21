@@ -252,7 +252,7 @@ func (h *applicationHandler) register() {
 					"applications: call system_application_lookup with includeDeleted set to find the "+
 					"applicationID of the deleted entry first.",
 			),
-			mcp.WithString("applicationID", mcp.Required(), mcp.Description("Application ID as a string, to prevent precision loss. Get it from system_application_lookup with includeDeleted set.")),
+			mcp.WithString("application", mcp.Required(), mcp.Description("Application ID as a string, to prevent precision loss. Get it from system_application_lookup with includeDeleted set.")),
 			hmcp.InGroup(hmcp.GroupConfiguring),
 			hmcp.WithRisk(hmcp.RiskWrite),
 		),

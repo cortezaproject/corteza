@@ -155,7 +155,7 @@ Call compose_page_block_schema with the block kind to get its options before cre
 				"Restore a soft-deleted page, reversing compose_page_delete. A delete only marks the page — "+
 					"its blocks, config, meta and navigation weight were all retained — so the page returns to "+
 					"navigation exactly as it was and no block needs rebuilding. "+
-					"Requires the numeric pageID: deleted pages are excluded from every lookup path, so "+
+					"'page' must be the numeric ID: deleted pages are excluded from every lookup path, so "+
 					"compose_page_lookup can no longer resolve one by title or handle, its tree mode does not "+
 					"show it, and it exposes no includeDeleted-style filter. Use the ID compose_page_delete "+
 					"reported, or one from a compose_page_lookup taken before the delete. "+
@@ -165,7 +165,7 @@ Call compose_page_block_schema with the block kind to get its options before cre
 					"Calling this on a page that is not deleted is accepted and changes nothing.",
 			),
 			mcp.WithString("namespace", mcp.Required(), mcp.Description("Namespace name, handle, slug, or ID (as string to prevent precision loss)")),
-			mcp.WithString("pageID", mcp.Required(), mcp.Description("ID of the deleted page (as string to prevent precision loss). A title or handle will not work — deleted pages are not resolvable by either.")),
+			mcp.WithString("page", mcp.Required(), mcp.Description("ID of the deleted page (as string to prevent precision loss). A title or handle will not work — deleted pages are not resolvable by either.")),
 			hmcp.InGroup(hmcp.GroupConfiguring),
 			pageKeywords,
 			hmcp.WithRisk(hmcp.RiskWrite),

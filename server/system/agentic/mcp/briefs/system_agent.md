@@ -1,21 +1,21 @@
 # Brief: `system_agent`
 
 Tool file: `server/system/agentic/agent_tools.go`
-Handler:   `server/system/agentic/agent_handler.go`
+Handler: `server/system/agentic/agent_handler.go`
 Group: `configuring`
 
 ## 1. Service
 
 `system/service/agent.go` + `agent.gen.go` — `sysService.DefaultAgent`.
 
-| Method | Signature | Becomes |
-|---|---|---|
-| `FindByID` | `(ctx, ID uint64) (*types.Agent, error)` | single-fetch in `lookup` |
-| `Search` | `(ctx, types.AgentFilter) (AgentSet, AgentFilter, error)` | list mode, and handle resolution |
-| `Create` / `Update` | `(ctx, *types.Agent) (*types.Agent, error)` | `create` / `update` |
-| `DeleteByID` | `(ctx, ID uint64) error` | `delete` |
-| `UndeleteByID` | `(ctx, ID uint64) error` | `undelete` — hand-written, `agent.go:145` |
-| `Get` | alias for `FindByID` | not a tool |
+| Method              | Signature                                                 | Becomes                                   |
+| ------------------- | --------------------------------------------------------- | ----------------------------------------- |
+| `FindByID`          | `(ctx, ID uint64) (*types.Agent, error)`                  | single-fetch in `lookup`                  |
+| `Search`            | `(ctx, types.AgentFilter) (AgentSet, AgentFilter, error)` | list mode, and handle resolution          |
+| `Create` / `Update` | `(ctx, *types.Agent) (*types.Agent, error)`               | `create` / `update`                       |
+| `DeleteByID`        | `(ctx, ID uint64) error`                                  | `delete`                                  |
+| `UndeleteByID`      | `(ctx, ID uint64) error`                                  | `undelete` — hand-written, `agent.go:145` |
+| `Get`               | alias for `FindByID`                                      | not a tool                                |
 
 Risks: `lookup` read; `create`/`update`/`undelete` write; `delete` destructive.
 
@@ -41,22 +41,22 @@ An agent has **no `Name` field** — the human-readable label is `Meta.Short`,
 and `Meta.Description` is the long one. Do not resolve by `Short`: it is not
 unique and nothing indexes it.
 
-`undelete` takes a required `agentID`. `AgentFilter.Deleted` defaults to
+`undelete` takes a required `agent`. `AgentFilter.Deleted` defaults to
 excluded, so a deleted agent is not findable by handle.
 
 ## 4. Filter fields → params
 
 `AgentFilter` (`system/types/agent.go`):
 
-| Field | Param? | Note |
-|---|---|---|
-| `Query` | yes | free text |
-| `Handle` | yes | |
-| `Status` | yes | `active` is the create default; the field is free-form |
-| `AgentID` | no | the `agent` ref covers it |
-| `ProjectID` | no | agents made through MCP are not project-scoped; see traps |
-| `Deleted` | yes, as `includeDeleted` | |
-| `Labels` | no | no label tools exist yet |
+| Field       | Param?                   | Note                                                      |
+| ----------- | ------------------------ | --------------------------------------------------------- |
+| `Query`     | yes                      | free text                                                 |
+| `Handle`    | yes                      |                                                           |
+| `Status`    | yes                      | `active` is the create default; the field is free-form    |
+| `AgentID`   | no                       | the `agent` ref covers it                                 |
+| `ProjectID` | no                       | agents made through MCP are not project-scoped; see traps |
+| `Deleted`   | yes, as `includeDeleted` |                                                           |
+| `Labels`    | no                       | no label tools exist yet                                  |
 
 ## 5. Undelete
 
