@@ -128,14 +128,14 @@ describe('Build › Pages: moving a page', () => {
     await mountSection()
     expect(api.namespaceRead).toHaveBeenCalledWith({ namespaceID: NS })
     expect(grips()).toBe(3)
-    expect(w.find(tid('pg-tree-hint')).text()).toBe('project.console.pages.treeHintDrag')
+    expect(w.find(tid('page-tree-menu-hint')).text()).toBe('project.console.pages.treeHintDrag')
   })
 
   it('offers no grip on a version that is not the draft', async () => {
     await mountSection(false)
     expect(titles()).toEqual(['One', 'Two', 'Three'])
     expect(grips()).toBe(0)
-    expect(w.find(tid('pg-tree-hint')).text()).toBe('project.console.pages.treeHint')
+    expect(w.find(tid('page-tree-menu-hint')).text()).toBe('project.console.pages.treeHint')
   })
 
   it('offers no grip without page-create on the namespace, or when it cannot be read', async () => {
@@ -243,16 +243,34 @@ describe('Build › Pages: moving a page', () => {
     expect(section.text()).toContain('project.console.pages.tree.dropToHide')
   })
 
-  it('offers the section as a place to drop a page only once one is carried', async () => {
+  it('keeps the hidden pages card, boxed for a drop on the draft and plain elsewhere', async () => {
     await mountSection()
-    expect(w.find(tid('page-tree-hidden')).exists()).toBe(false)
-    w.find('[data-key="103"] .page-grip').element.dispatchEvent(event('pointerdown', 10, 110))
-    document.dispatchEvent(event('pointermove', 10, 130))
-    await flushPromises()
-    expect(w.find(tid('page-tree-hidden')).exists()).toBe(true)
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
-    await flushPromises()
-    expect(w.find(tid('page-tree-hidden')).exists()).toBe(false)
+    const body = w.find(tid('page-tree-hidden-body'))
+    expect(body.classes()).toContain('page-tree-hidden-empty')
+    expect(body.text()).toContain('project.console.pages.tree.hiddenEmpty')
+
+    w.unmount()
+    await mountSection(false)
+    expect(w.find(tid('page-tree-hidden-body')).exists()).toBe(false)
+    expect(w.find(tid('page-tree-hidden-none')).text()).toBe(
+      'project.console.pages.tree.hiddenNone',
+    )
+  })
+
+  it('keeps the menu card with every page hidden, boxed for a drop on the draft and plain elsewhere', async () => {
+    const allHidden = {
+      set: [page('101', 'One', { visible: false }), page('102', 'Two', { visible: false })],
+    }
+    api.pageList.mockResolvedValueOnce(allHidden).mockResolvedValueOnce(allHidden)
+    await mountSection()
+    const empty = w.find(tid('page-tree-empty'))
+    expect(empty.text()).toContain('project.console.pages.tree.emptyMenu')
+    expect(empty.text()).toContain('project.console.pages.tree.emptyMenuHint')
+
+    w.unmount()
+    await mountSection(false)
+    expect(w.find(tid('page-tree-empty')).exists()).toBe(false)
+    expect(w.find(tid('page-tree-menu-none')).text()).toBe('project.console.pages.tree.emptyMenu')
   })
 
   it('hides a page dropped in the section, resending it as stored with its parent kept', async () => {

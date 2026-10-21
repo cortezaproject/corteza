@@ -24,6 +24,9 @@ export const HIDDEN_PARENT = 'hidden'
 export const INDENT = 30
 export const GAP = 12
 export const AUTOSCROLL_EDGE = 48
+// The menu's card and the hidden pages' card both page trees draw
+export const PAGE_TREE_CARD =
+  'bg-surface border border-surface rounded-xl p-4 flex flex-col gap-3 shadow-sm'
 
 export function findNode(nodes, key) {
   for (const node of nodes) {
@@ -204,7 +207,7 @@ export function usePageTreeDrag({ nodes, persist, reload }) {
   // Near the top or bottom of the scrolling container, the tree scrolls on
   // its own
   function autoscroll() {
-    const host = treeEl.value.closest('.overflow-auto')
+    const host = treeEl.value.closest('.overflow-auto, .overflow-y-auto')
     globalThis.cancelAnimationFrame?.(scrollFrame)
     if (!host) return
     const r = host.getBoundingClientRect()

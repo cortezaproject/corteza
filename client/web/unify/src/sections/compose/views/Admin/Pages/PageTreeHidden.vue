@@ -1,5 +1,5 @@
 <template>
-  <section class="page-tree-hidden flex flex-col gap-3" data-test-id="page-tree-hidden">
+  <section :class="PAGE_TREE_CARD" data-test-id="page-tree-hidden">
     <!-- The one root, so the host's ref is this element: the pages the
          navigation leaves out, apart from the tree, and while a page is
          carried the place to drop it to hide it -->
@@ -21,7 +21,7 @@
     </div>
     <div
       v-if="nodes.length || boxedEmpty || carrying"
-      class="page-tree-hidden-body transition-colors"
+      class="transition-colors"
       :class="{
         'page-tree-hidden-droppable': carrying,
         'page-tree-hidden-empty': boxedEmpty,
@@ -40,19 +40,23 @@
         {{ emptyHint }}
       </p>
     </div>
+    <p v-else class="m-0 text-sm text-muted-color" data-test-id="page-tree-hidden-none">
+      {{ noneLabel }}
+    </p>
   </section>
 </template>
 
 <script setup>
 import { computed, inject } from 'vue'
 import PageTreeBranch from './PageTreeBranch.vue'
-import { HIDDEN_PARENT } from './usePageTreeDrag'
+import { HIDDEN_PARENT, PAGE_TREE_CARD } from './usePageTreeDrag'
 
-// The hidden section under a page tree: a heading with the hidden pages'
-// count and the hints the host gives it, then the hidden pages flat.
-// `carrying` while a page is carried anywhere, `target` while it is over this
-// section. With no hidden page and an `emptyHint`, the list's place stays
-// boxed as the place to drop one and says so inside the box.
+// The card of the pages the menu leaves out, below the menu's card: a heading
+// with their count and the hints the host gives it, then the hidden pages
+// flat. `carrying` while a page is carried anywhere, `target` while it is over
+// this card. With no hidden page, the list's place is a box to drop one into
+// while pages can be dragged and an `emptyHint` says so, and `noneLabel`
+// otherwise.
 const props = defineProps({
   nodes: { type: Array, required: true },
   carrying: { type: Boolean, default: false },
@@ -61,6 +65,7 @@ const props = defineProps({
   hint: { type: String, default: '' },
   dropHint: { type: String, default: '' },
   emptyHint: { type: String, default: '' },
+  noneLabel: { type: String, default: '' },
 })
 
 const tree = inject('pageTree')
@@ -70,17 +75,10 @@ const showDropHint = computed(() => tree.canDrag.value && !!props.dropHint && !b
 </script>
 
 <style scoped>
-/* The section sits under a rule below the tree, its heading above the list.
- * While a page is carried the list is boxed as a place to drop it, the box
+/* While a page is carried the list is boxed as a place to drop it, the box
  * standing out past the rows' edge as far as the empty boxes do, its margin
  * and padding cancelling so none of the rows moves, and it lights up like a
  * target row when the page is over it. */
-.page-tree-hidden {
-  margin-top: 1.25rem;
-  padding-top: 1rem;
-  border-top: 1px solid var(--p-content-border-color);
-}
-
 .page-tree-hidden-droppable {
   margin: -0.5rem -0.375rem;
   padding: calc(0.5rem - 1px) calc(0.375rem - 1px);

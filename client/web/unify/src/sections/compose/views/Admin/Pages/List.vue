@@ -3,8 +3,8 @@
     <span>{{ $t('page.navigation.page') }}</span>
   </Teleport>
 
-  <CViewContainer class="flex flex-col">
-    <Card class="flex-1 overflow-auto min-w-0 w-full" :pt="{ body: { class: 'p-0' } }">
+  <CViewContainer scroll width="list">
+    <Card class="min-w-0 w-full" :pt="{ body: { class: 'p-0' } }">
       <template #header>
         <CResourceListHeading
           icon="pi pi-objects-column"
@@ -36,51 +36,44 @@
           />
         </div>
       </template>
-
-      <template #content>
-        <div
-          class="p-3 flex flex-col gap-2 [--page-tree-guide:var(--p-surface-300)] dark:[--page-tree-guide:var(--p-surface-600)]"
-        >
-          <p v-if="canDrag && treeNodes.length" class="text-xs text-muted-color">
-            {{ $t('page.instructions') }}
-          </p>
-
-          <div v-if="shownNodes.length || shownHidden.length" ref="treeEl" class="relative">
-            <PageTreeBranch
-              v-if="shownNodes.length"
-              :nodes="shownNodes"
-              parent-id="0"
-              :depth="0"
-              root
-              class="page-tree"
-            />
-            <PageTreeEmpty
-              v-else-if="canDrag"
-              :label="$t('page.list.emptyTree')"
-              :hint="$t('page.list.emptyTreeHint')"
-              :target="rootTarget"
-            />
-
-            <PageTreeHidden
-              v-if="shownHidden.length || drag || canDrag"
-              :ref="setHiddenEl"
-              :nodes="shownHidden"
-              :carrying="!!drag"
-              :target="hideTarget"
-              :hint="$t('page.list.hiddenPagesHint')"
-              :drop-hint="$t('page.list.dropToHide')"
-              :empty-hint="$t('page.list.noHiddenPages')"
-            />
-
-            <PageTreeDragLayer :drag="drag" />
-          </div>
-
-          <div v-else-if="!loading" class="flex items-center justify-center h-32 text-muted-color">
-            {{ treeNodes.length ? $t('general.label.noResults') : $t('page.noPages') }}
-          </div>
-        </div>
-      </template>
     </Card>
+
+    <div
+      v-if="treeNodes.length"
+      ref="treeEl"
+      class="relative flex flex-col gap-4 [--page-tree-guide:var(--p-surface-300)] dark:[--page-tree-guide:var(--p-surface-600)]"
+    >
+      <PageTreeMenu
+        :nodes="shownNodes"
+        :title="$t('page.list.menuPages')"
+        :hint="canDrag ? $t('page.instructions') : ''"
+        :empty-label="$t('page.list.emptyTree')"
+        :empty-hint="$t('page.list.emptyTreeHint')"
+        :none-label="query ? $t('general.label.noResults') : $t('page.list.emptyTree')"
+        :target="rootTarget"
+      />
+
+      <PageTreeHidden
+        :ref="setHiddenEl"
+        :nodes="shownHidden"
+        :carrying="!!drag"
+        :target="hideTarget"
+        :hint="$t('page.list.hiddenPagesHint')"
+        :drop-hint="$t('page.list.dropToHide')"
+        :empty-hint="$t('page.list.noHiddenPages')"
+        :none-label="query ? $t('general.label.noResults') : $t('page.list.hiddenNone')"
+      />
+
+      <PageTreeDragLayer :drag="drag" />
+    </div>
+
+    <div
+      v-else-if="!loading"
+      :class="PAGE_TREE_CARD"
+      class="items-center justify-center h-32 text-muted-color"
+    >
+      {{ $t('page.noPages') }}
+    </div>
   </CViewContainer>
 
   <!-- One popup shared by every node's actions button -->
@@ -148,11 +141,10 @@ import {
 import { computed, inject, onMounted, provide, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import PageTreeBranch from './PageTreeBranch.vue'
 import PageTreeDragLayer from './PageTreeDragLayer.vue'
-import PageTreeEmpty from './PageTreeEmpty.vue'
 import PageTreeHidden from './PageTreeHidden.vue'
-import { findNode, splitHidden, usePageTreeDrag } from './usePageTreeDrag'
+import PageTreeMenu from './PageTreeMenu.vue'
+import { findNode, PAGE_TREE_CARD, splitHidden, usePageTreeDrag } from './usePageTreeDrag'
 
 const {
   CInputSearch,

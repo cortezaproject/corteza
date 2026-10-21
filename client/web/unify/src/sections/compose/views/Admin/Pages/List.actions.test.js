@@ -306,16 +306,19 @@ describe('page tree actions', () => {
     expect(section.text()).not.toContain('page.list.dropToHide')
   })
 
-  it('leaves an empty hidden section out while pages cannot be dragged', async () => {
+  it('says plainly there are no hidden pages while pages cannot be dragged', async () => {
     tree = [page('101'), page('102')]
     await mountList({ namespaceID: '1' })
-    expect(wrapper.find('[data-test-id=page-tree-hidden]').exists()).toBe(false)
+    expect(wrapper.find('[data-test-id=page-tree-hidden-body]').exists()).toBe(false)
+    expect(wrapper.find('[data-test-id=page-tree-hidden-none]').text()).toBe('page.list.hiddenNone')
 
     wrapper.unmount()
     await mountList()
     wrapper.vm.$.setupState.filterValue = '10'
     await flushPromises()
-    expect(wrapper.find('[data-test-id=page-tree-hidden]').exists()).toBe(false)
+    expect(wrapper.find('[data-test-id=page-tree-hidden-none]').text()).toBe(
+      'general.label.noResults',
+    )
   })
 
   it('boxes an empty tree as the place to drop a hidden page', async () => {
@@ -340,6 +343,7 @@ describe('page tree actions', () => {
     tree = [page('101', { visible: false })]
     await mountList({ namespaceID: '1' })
     expect(wrapper.find('[data-test-id=page-tree-empty]').exists()).toBe(false)
+    expect(wrapper.find('[data-test-id=page-tree-menu-none]').text()).toBe('page.list.emptyTree')
 
     wrapper.unmount()
     tree = [page('101'), page('102', { visible: false })]
