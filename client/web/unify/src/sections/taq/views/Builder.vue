@@ -1141,9 +1141,12 @@ function closeReferencePanel() {
 }
 
 // Handle keyboard shortcuts
+// Delete/Backspace removes the selected steps only while the canvas has the
+// focus, never from a field, a menu or a dialog.
 function onKeyDown(event) {
   if (event.key === 'Delete' || event.key === 'Backspace') {
-    if (event.target.tagName !== 'INPUT' && event.target.tagName !== 'TEXTAREA') {
+    const target = event.target
+    if (target === document.body || target?.closest?.('.vue-flow')) {
       handleDeleteSelected()
     }
   }
