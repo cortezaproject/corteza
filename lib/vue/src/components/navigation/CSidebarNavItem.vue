@@ -171,6 +171,22 @@ const resolvedRoute = computed(() => {
   }
 })
 
+// A node is the open item: its route resolves to the current path exactly, or,
+// routeless, its id is the activeId.
+function nodeIsOpen(node) {
+  const nodeRoute = props.routeKey ? node[props.routeKey] : null
+  if (!nodeRoute) return props.activeId === node[props.idKey]
+  try {
+    return router.resolve(nodeRoute).path === currentRoute.path
+  } catch {
+    return false
+  }
+}
+
+function hasOpenDescendant(node) {
+  return (node._children || []).some(child => nodeIsOpen(child) || hasOpenDescendant(child))
+}
+
 // Unified active state: route-based when routeKey is set, otherwise prop-based
 const itemIsActive = computed(() => {
   if (nodeRoute.value) {
@@ -184,8 +200,9 @@ const itemIsActive = computed(() => {
     if (!resolved) return false
 
     if (hasChildren.value) {
-      // Root items with children: highlight when current path starts with this item's path
-      return currentRoute.path.startsWith(resolved.path)
+      // Root items with children: highlight when current path starts with this
+      // item's path, unless an item under it is the open one
+      return currentRoute.path.startsWith(resolved.path) && !hasOpenDescendant(props.node)
     }
     // Leaf items: highlight only on exact match
     return currentRoute.path === resolved.path
