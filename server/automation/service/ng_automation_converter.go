@@ -664,10 +664,11 @@ func ensureTermination(exSteps []execTypes.Step, exByID map[id.ID]*execTypes.Ste
 
 	termHandler, _ := automationTypes.TerminationStep()
 	termStep := execTypes.Step{
-		ID:      id.MustNumID(id.Next()),
-		Handle:  "_auto_termination",
-		Kind:    "termination",
-		Handler: termHandler,
+		ID:        id.MustNumID(id.Next()),
+		Handle:    "_auto_termination",
+		Kind:      "termination",
+		Handler:   termHandler,
+		Synthetic: true,
 	}
 
 	for _, leafID := range leafIDs {

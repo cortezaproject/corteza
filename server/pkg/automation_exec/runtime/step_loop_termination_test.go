@@ -12,7 +12,10 @@ import (
 	"go.uber.org/zap"
 )
 
-type loopLedger struct{ completed, failed int }
+type loopLedger struct {
+	completed, failed int
+	frames            []string
+}
 
 func (l *loopLedger) StepStarted(context.Context, id.ID, id.ID, id.ID, int) error { return nil }
 func (l *loopLedger) StepCompleted(context.Context, id.ID, id.ID, id.ID, int, any) error {
@@ -27,7 +30,8 @@ func (l *loopLedger) ExecutionFailed(context.Context, id.ID, id.ID, int, error) 
 	l.failed++
 	return nil
 }
-func (l *loopLedger) RecordFrame(context.Context, id.ID, id.ID, int, types.StackFrame) error {
+func (l *loopLedger) RecordFrame(_ context.Context, _, _ id.ID, _ int, f types.StackFrame) error {
+	l.frames = append(l.frames, f.Handle)
 	return nil
 }
 
@@ -133,4 +137,17 @@ func TestLoopTermination_EndOutsideLoopEndsRun(t *testing.T) {
 	G := loopStep(1, "g", "gatewayExclusive", pick{[]int{0}}, 0, B)
 
 	runLoop(t, G, B, end)
+}
+
+// TL;DR: The End the engine adds as the body of a loop that has none ends each
+// pass without leaving a frame.
+// Example: a run of a 3-pass loop with nothing inside it lists the loop once,
+// not 3 hidden auto terminations as well.
+func TestLoopTermination_SyntheticEndLeavesNoFrame(t *testing.T) {
+	end := loopStep(2, "_auto_termination", "termination", noopHandler{}, 1)
+	end.Synthetic = true
+	it := loopStep(1, "it", "iterator", loopOf{3}, 0, end)
+
+	l := runLoop(t, it, end)
+	require.Equal(t, []string{"it"}, l.frames)
 }

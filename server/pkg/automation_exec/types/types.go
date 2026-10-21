@@ -93,6 +93,10 @@ type (
 		// Copied into frame.errHandlerStepID when the frame is first pushed.
 		// Zero means no catch handler.
 		ErrHandlerStepID id.ID
+
+		// Synthetic marks a step the engine adds that the automation does not
+		// have; it runs but records no frame
+		Synthetic bool
 	}
 
 	ExecRequest struct {

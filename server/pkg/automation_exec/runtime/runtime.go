@@ -283,7 +283,7 @@ func (r *runtime) executeStep(ctx context.Context, step *types.Step, frameID, pa
 		if execReq.Arguments != nil {
 			expArgs, _ = expr.NewVars(execReq.Arguments)
 		}
-		_ = r.ledger.RecordFrame(ctx, r.exec.ID, r.executionID, r.exec.Revision, types.StackFrame{
+		r.recordFrame(ctx, step, types.StackFrame{
 			ID:        frameID,
 			StepID:    step.ID,
 			ParentID:  parentID,
@@ -349,7 +349,7 @@ func (r *runtime) executeStep(ctx context.Context, step *types.Step, frameID, pa
 	if execReq.Arguments != nil {
 		expArgs, _ = expr.NewVars(execReq.Arguments)
 	}
-	_ = r.ledger.RecordFrame(ctx, r.exec.ID, r.executionID, r.exec.Revision, types.StackFrame{
+	r.recordFrame(ctx, step, types.StackFrame{
 		ID:        frameID,
 		StepID:    step.ID,
 		ParentID:  parentID,
@@ -529,6 +529,14 @@ func (r *runtime) fail(ctx context.Context, err error) error {
 		return fmt.Errorf("execution failed: %w (report error: %v)", err, repErr)
 	}
 	return err
+}
+
+// recordFrame records what a step did; a synthetic step leaves no frame
+func (r *runtime) recordFrame(ctx context.Context, step *types.Step, frame types.StackFrame) {
+	if step.Synthetic {
+		return
+	}
+	_ = r.ledger.RecordFrame(ctx, r.exec.ID, r.executionID, r.exec.Revision, frame)
 }
 
 func (r *runtime) getStepOps(step *types.Step) int {
