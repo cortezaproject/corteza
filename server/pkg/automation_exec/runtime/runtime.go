@@ -529,7 +529,7 @@ func (r *runtime) waitForPermission(ctx context.Context, ops int) error {
 	case <-r.stopCh:
 		return ErrExecutionStopped
 	case <-ctx.Done():
-		return ctx.Err()
+		return r.ctxErr(ctx)
 	}
 }
 

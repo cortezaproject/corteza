@@ -8,6 +8,7 @@ import (
 
 	"github.com/crusttech/human/server/pkg/automation_exec/types"
 	"github.com/crusttech/human/server/pkg/expr"
+	"github.com/crusttech/human/server/pkg/id"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/zap"
 )
@@ -112,5 +113,28 @@ func TestRetry_StopEndsTheWait(t *testing.T) {
 		require.ErrorIs(t, err, ErrExecutionStopped)
 	case <-time.After(3 * time.Second):
 		t.Fatal("the run kept waiting after Stop")
+	}
+}
+
+// stoppingGate stops its run and ends its context on the first request, and
+// never grants it
+type stoppingGate struct{ stop func() }
+
+func (g stoppingGate) Request(id.ID, int) (<-chan struct{}, error) {
+	g.stop()
+	return make(chan struct{}), nil
+}
+
+// TL;DR: A run stopped while it waits for a step's go-ahead ends stopped, not
+// failed, whichever of the stop and its ended context it sees first.
+// Example: someone stops a busy run from its page and it reads Cancelled.
+func TestStop_WaitingForPermissionEndsStopped(t *testing.T) {
+	for i := 0; i < 64; i++ {
+		ctx, cancel := context.WithCancel(context.Background())
+		var r *runtime
+		gate := stoppingGate{stop: func() { r.Stop(); cancel() }}
+		r = Runtime(zap.NewNop(), stepID(77), mkExe(retrying(&flaky{}, 0)), gate, &loopLedger{}, "")
+
+		require.ErrorIs(t, r.Start(ctx, expr.EmptyVars()), ErrExecutionStopped)
 	}
 }
