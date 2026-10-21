@@ -88,6 +88,9 @@ func onTimestamp(now time.Time, tt ...string) (bool, error) {
 		currTime = now.Truncate(time.Second)
 	)
 
+	var errs []error
+
+	// At least one of the given timestamps should match
 	for _, t := range tt {
 		if len(t) == 0 {
 			// skip empty values
@@ -96,11 +99,14 @@ func onTimestamp(now time.Time, tt ...string) (bool, error) {
 
 		ts, err := time.Parse(time.RFC3339, t)
 		if err != nil {
-			return false, err
+			errs = append(errs, err)
+			continue
 		}
 
-		return currTime.Equal(ts.Round(time.Second)), nil
+		if currTime.Equal(ts.Round(time.Second)) {
+			return true, errors.Join(errs...)
+		}
 	}
 
-	return false, nil
+	return false, errors.Join(errs...)
 }

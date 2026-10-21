@@ -128,6 +128,20 @@ func TestOnTimestamp(t *testing.T) {
 			false,
 		},
 		{
+			"any of several matches",
+			"2019-10-10T10:11:00Z",
+			[]string{"2019-10-10T09:00:00Z", "2019-10-10T10:11:00Z"},
+			true,
+			false,
+		},
+		{
+			"an invalid value does not hide a match",
+			"2019-10-10T10:11:00Z",
+			[]string{":P", "2019-10-10T10:11:00Z"},
+			true,
+			true,
+		},
+		{
 			"invalid format",
 			"2019-10-10T10:15:00Z",
 			[]string{":P"},
