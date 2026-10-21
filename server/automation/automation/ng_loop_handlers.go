@@ -90,9 +90,9 @@ func (h ngLoopHandler) Sequence() atypes.ConstructFunction {
 				Elements: []atypes.SectionElement{
 					{
 						Input: atypes.SectionElementInput{
-							Type:        "Number",
-							Label:       "First",
-							Argument:    "first",
+							Type:     "Number",
+							Label:    "First",
+							Argument: "first",
 						},
 					},
 					{
@@ -104,9 +104,9 @@ func (h ngLoopHandler) Sequence() atypes.ConstructFunction {
 					},
 					{
 						Input: atypes.SectionElementInput{
-							Type:        "Number",
-							Label:       "Step",
-							Argument:    "step",
+							Type:     "Number",
+							Label:    "Step",
+							Argument: "step",
 						},
 					},
 				},
@@ -144,9 +144,12 @@ func (h ngLoopHandler) Sequence() atypes.ConstructFunction {
 				}
 			}
 
+			if step == 0 {
+				return nil, fmt.Errorf("sequence: step must not be 0")
+			}
 			sign := signOf(step)
-			if first*sign >= last*sign {
-				return nil, fmt.Errorf("sequence: first must be less than last (given direction)")
+			if first*sign > last*sign {
+				return nil, fmt.Errorf("sequence: first must not be past last (given direction)")
 			}
 
 			return &sequenceIterator{
@@ -154,6 +157,7 @@ func (h ngLoopHandler) Sequence() atypes.ConstructFunction {
 				cFirst:  first,
 				cLast:   last,
 				cStep:   step,
+				through: true,
 			}, nil
 		},
 	}
@@ -190,9 +194,9 @@ func (h ngLoopHandler) Do() atypes.ConstructFunction {
 				Elements: []atypes.SectionElement{
 					{
 						Input: atypes.SectionElementInput{
-							Type:        "String",
-							Label:       "While",
-							Argument:    "while",
+							Type:     "String",
+							Label:    "While",
+							Argument: "while",
 						},
 					},
 				},

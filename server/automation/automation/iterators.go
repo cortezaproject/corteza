@@ -8,9 +8,10 @@ import (
 )
 
 type (
-	// iterates from start to stop by step
+	// iterates from start to stop by step; through includes stop
 	sequenceIterator struct {
 		counter, cFirst, cLast, cStep int64
+		through                       bool
 	}
 )
 
@@ -19,6 +20,10 @@ func (i *sequenceIterator) More(context.Context, *Vars) (bool, error) {
 }
 
 func (i *sequenceIterator) more() bool {
+	if i.through {
+		sign := signOf(i.cStep)
+		return i.counter*sign <= i.cLast*sign
+	}
 	return i.counter < i.cLast
 }
 
