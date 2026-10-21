@@ -51,10 +51,6 @@ func (svc *projectSensitiveData) FindByID(ctx context.Context, ID uint64) (res *
 
 		aProps.setProjectSensitiveData(res)
 
-		if err = svc.guard(ctx, res); err != nil {
-			return err
-		}
-
 		if !svc.ac.CanReadProjectSensitiveData(ctx, res) {
 			return ProjectSensitiveDataErrNotAllowedToRead()
 		}

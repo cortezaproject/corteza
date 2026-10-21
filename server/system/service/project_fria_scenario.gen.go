@@ -51,10 +51,6 @@ func (svc *projectFriaScenario) FindByID(ctx context.Context, ID uint64) (res *t
 
 		aProps.setProjectFriaScenario(res)
 
-		if err = svc.guard(ctx, res); err != nil {
-			return err
-		}
-
 		if !svc.ac.CanReadProjectFriaScenario(ctx, res) {
 			return ProjectFriaScenarioErrNotAllowedToRead()
 		}

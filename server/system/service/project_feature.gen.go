@@ -50,10 +50,6 @@ func (svc *projectFeature) FindByID(ctx context.Context, ID uint64) (res *types.
 
 		aProps.setProjectFeature(res)
 
-		if err = svc.guard(ctx, res); err != nil {
-			return err
-		}
-
 		if !svc.ac.CanReadProjectFeature(ctx, res) {
 			return ProjectFeatureErrNotAllowedToRead()
 		}

@@ -50,10 +50,6 @@ func (svc *projectReview) FindByID(ctx context.Context, ID uint64) (res *types.P
 
 		aProps.setProjectReview(res)
 
-		if err = svc.guard(ctx, res); err != nil {
-			return err
-		}
-
 		if !svc.ac.CanReadProjectReview(ctx, res) {
 			return ProjectReviewErrNotAllowedToRead()
 		}

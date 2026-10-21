@@ -51,10 +51,6 @@ func (svc *projectKnowledgeRegister) FindByID(ctx context.Context, ID uint64) (r
 
 		aProps.setProjectKnowledgeRegister(res)
 
-		if err = svc.guard(ctx, res); err != nil {
-			return err
-		}
-
 		if !svc.ac.CanReadProjectKnowledgeRegister(ctx, res) {
 			return ProjectKnowledgeRegisterErrNotAllowedToRead()
 		}

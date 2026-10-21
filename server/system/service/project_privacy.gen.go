@@ -50,10 +50,6 @@ func (svc *projectPrivacy) FindByID(ctx context.Context, ID uint64) (res *types.
 
 		aProps.setProjectPrivacy(res)
 
-		if err = svc.guard(ctx, res); err != nil {
-			return err
-		}
-
 		if !svc.ac.CanReadProjectPrivacy(ctx, res) {
 			return ProjectPrivacyErrNotAllowedToRead()
 		}

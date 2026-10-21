@@ -42,10 +42,6 @@ func (svc *apigwRoute) FindByID(ctx context.Context, ID uint64) (res *types.Apig
 
 		aProps.setRoute(res)
 
-		if err = svc.guard(ctx, res); err != nil {
-			return err
-		}
-
 		if !svc.ac.CanReadApigwRoute(ctx, res) {
 			return ApigwRouteErrNotAllowedToRead()
 		}

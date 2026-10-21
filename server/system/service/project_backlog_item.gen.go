@@ -50,10 +50,6 @@ func (svc *projectBacklogItem) FindByID(ctx context.Context, ID uint64) (res *ty
 
 		aProps.setProjectBacklogItem(res)
 
-		if err = svc.guard(ctx, res); err != nil {
-			return err
-		}
-
 		if !svc.ac.CanReadProjectBacklogItem(ctx, res) {
 			return ProjectBacklogItemErrNotAllowedToRead()
 		}

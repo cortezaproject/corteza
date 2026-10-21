@@ -52,10 +52,6 @@ func (svc *projectRiskFramework) FindByID(ctx context.Context, ID uint64) (res *
 
 		aProps.setProjectRiskFramework(res)
 
-		if err = svc.guard(ctx, res); err != nil {
-			return err
-		}
-
 		if !svc.ac.CanReadProjectRiskFramework(ctx, res) {
 			return ProjectRiskFrameworkErrNotAllowedToRead()
 		}

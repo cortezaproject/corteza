@@ -42,10 +42,6 @@ func (svc *queue) FindByID(ctx context.Context, ID uint64) (res *types.Queue, er
 
 		aProps.setQueue(res)
 
-		if err = svc.guard(ctx, res); err != nil {
-			return err
-		}
-
 		if !svc.ac.CanReadQueue(ctx, res) {
 			return QueueErrNotAllowedToRead()
 		}

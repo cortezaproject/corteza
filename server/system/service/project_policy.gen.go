@@ -51,10 +51,6 @@ func (svc *projectPolicy) FindByID(ctx context.Context, ID uint64) (res *types.P
 
 		aProps.setProjectPolicy(res)
 
-		if err = svc.guard(ctx, res); err != nil {
-			return err
-		}
-
 		if !svc.ac.CanReadProjectPolicy(ctx, res) {
 			return ProjectPolicyErrNotAllowedToRead()
 		}

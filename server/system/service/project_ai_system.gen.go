@@ -43,10 +43,6 @@ func (svc *projectAiSystem) FindByID(ctx context.Context, ID uint64) (res *types
 
 		aProps.setProjectAiSystem(res)
 
-		if err = svc.guard(ctx, res); err != nil {
-			return err
-		}
-
 		if !svc.ac.CanReadProjectAiSystem(ctx, res) {
 			return ProjectAiSystemErrNotAllowedToRead()
 		}

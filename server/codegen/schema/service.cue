@@ -173,14 +173,14 @@ package schema
 
 	// guard, when set, suppresses the generated no-op guard() in the .gen.go file,
 	// signalling that the companion file provides a real svc.guard(ctx, res) error
-	// implementation. The guard call itself is always emitted on all standard and
-	// customBodyOps paths (lookup, update, delete, undelete).
+	// implementation. The guard call is emitted on the write paths, standard and
+	// customBodyOps (update, delete, undelete); a lookup never runs it.
 	guard: bool | *false
 
 	// skipGuard, when true, omits the svc.guard(ctx, res) call from all generated
 	// standard and customBodyOps paths for this resource. Use for resources where
 	// guarding is never needed and the call overhead is unwanted.
-	// Default false: guard is called on every op.
+	// Default false: guard is called on every write.
 	skipGuard: bool | *false
 
 	// scoped emits the resource's model parent ids (e.g. namespaceID) as leading

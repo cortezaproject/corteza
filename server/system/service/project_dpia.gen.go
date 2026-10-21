@@ -51,10 +51,6 @@ func (svc *projectDpia) FindByID(ctx context.Context, ID uint64) (res *types.Pro
 
 		aProps.setProjectDpia(res)
 
-		if err = svc.guard(ctx, res); err != nil {
-			return err
-		}
-
 		if !svc.ac.CanReadProjectDpia(ctx, res) {
 			return ProjectDpiaErrNotAllowedToRead()
 		}

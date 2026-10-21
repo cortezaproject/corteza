@@ -41,10 +41,6 @@ func (svc *report) FindByID(ctx context.Context, ID uint64) (res *types.Report, 
 
 		aProps.setReport(res)
 
-		if err = svc.guard(ctx, res); err != nil {
-			return err
-		}
-
 		if !svc.ac.CanReadReport(ctx, res) {
 			return ReportErrNotAllowedToRead()
 		}

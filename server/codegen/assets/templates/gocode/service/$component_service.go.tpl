@@ -120,12 +120,6 @@ func (svc *{{ .ident }}) {{ .lookupIdent }}(ctx context.Context, {{ .lookupParen
 {{- end }}
 
 		aProps.set{{ .actionPropExp }}(res)
-{{- if not .skipGuard }}
-
-		if err = svc.guard(ctx, res); err != nil {
-			return err
-		}
-{{- end }}
 {{- if not (has "lookup" .customAccessOps) }}
 
 		if !svc.ac.{{ .ac.read }}(ctx, res) {

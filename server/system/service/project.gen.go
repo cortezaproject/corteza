@@ -44,10 +44,6 @@ func (svc *project) FindByID(ctx context.Context, ID uint64) (res *types.Project
 
 		aProps.setProject(res)
 
-		if err = svc.guard(ctx, res); err != nil {
-			return err
-		}
-
 		if !svc.ac.CanReadProject(ctx, res) {
 			return ProjectErrNotAllowedToRead()
 		}
