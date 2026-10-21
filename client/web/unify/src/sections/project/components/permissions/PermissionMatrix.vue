@@ -170,7 +170,7 @@
               <div
                 v-for="r in roles"
                 :key="r.roleID"
-                class="flex flex-col items-stretch border-l border-surface"
+                class="flex flex-col items-stretch justify-center border-l border-surface"
               >
                 <button
                   v-tooltip.bottom="cellTip(row, r)"
@@ -192,7 +192,7 @@
                 </button>
                 <div
                   v-if="scoped(row)"
-                  class="flex justify-center gap-1 px-1 pb-2"
+                  class="flex justify-center gap-1.5 px-1 pb-2"
                   role="group"
                   :aria-label="$t(`${BASE}.scope.label`)"
                   :data-test-id="`perm-scope-${row.key}-${r.roleID}`"
@@ -202,7 +202,7 @@
                     :key="s"
                     v-tooltip.bottom="scopeTip(row, r, s)"
                     type="button"
-                    class="px-1.5 rounded text-xs whitespace-normal break-words"
+                    class="px-2.5 py-0.5 rounded-md text-sm whitespace-normal break-words"
                     :class="
                       scopeActive(row, r, s)
                         ? 'bg-surface border border-surface font-semibold text-color'
