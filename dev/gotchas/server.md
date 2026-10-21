@@ -179,6 +179,10 @@ The action log links an entry to its cause through `trace_id` and `rel_parent_ac
 
 `actionlog.Listen` registers a function that `Record` calls synchronously, on the goroutine of the request that logged the action, before the policy decides whether the entry is stored: a listener sees entries the log never keeps (production drops Info), and a slow one slows every write. Filter in the listener and hand the rest to a worker (`monitoringEvaluator.Listen`). The event key, `compose:record.update`, is `Action.Event`, set by the generated `*_actions.gen.go`; it is `json:"-"`, so an entry read back from the store has none.
 
+### A logged action's resource and project come from the service's own prop only
+
+The generated `ToAction` takes `Resource` and `ResourceProjectID` from the props field named after the service (`record` for the record service) and from nothing else: an action whose props hold only a `filter`, `module` or `namespace` logs the bare type (`compose:record`) with no project, so no monitoring rule step ever matches it and a per-project log filter misses it. Module-wide record actions (search, report, export, import) pass `moduleRecords(m)`, the module's record path with no record ID (`…/record/<ns>/<module>/*`) in the module's project.
+
 ## Tests
 
 - Integration suites under `server/tests/` truncate tables between tests and use in-memory SQLite unless `INTEGRATION_DSN` is set (then `go test -p 1`). Run with `LOCALE_DEVELOPMENT_MODE=true LOCALE_PATH=<repo>/locale`; a primary can hide a bad `LOCALE_PATH` with a gitignored `pkg/locale/src/en/`, so a suite green there can fail in a worktree with `could not find en in loaded languages`. With no locale loaded, `AssertError` compares the translation key.
