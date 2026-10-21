@@ -189,7 +189,7 @@ import { userCan } from '../config/projectRoles'
 import {
   landingSection,
   readableStage,
-  sectionAreaOf,
+  readsSectionOf,
   STAGES,
   stageByKey,
   subOf,
@@ -242,7 +242,7 @@ const navStage = computed(() => readableStage(stage.value, reads))
 // A section, or a whole stage, the roles hide: the pane says so in its place.
 const restricted = computed(() =>
   section.value
-    ? !reads(sectionAreaOf(stage.value, section.value))
+    ? !readsSectionOf(stage.value, section.value, reads)
     : !!stage.value && !navStage.value.sections.length,
 )
 

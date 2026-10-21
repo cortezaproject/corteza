@@ -6,6 +6,7 @@ import {
   OPERATIONS,
   PUBLISH,
   readableStage,
+  readsSectionOf,
   sectionAreaOf,
   STAGES,
   stageByKey,
@@ -194,5 +195,12 @@ describe('readableStage', () => {
     expect(readableStage(PUBLISH, () => false)).toBe(PUBLISH)
     expect(readableStage(CHANGELOG, () => false)).toBe(CHANGELOG)
     expect(readableStage(null, () => false)).toBe(null)
+  })
+
+  it('reads every section of Publish and the change log, whatever the matrix', () => {
+    const none = () => false
+    expect(readsSectionOf(PUBLISH, PUBLISH.sections[0], none)).toBe(true)
+    expect(readsSectionOf(CHANGELOG, CHANGELOG.sections[0], none)).toBe(true)
+    expect(readsSectionOf(govern, { key: 'dpia' }, none)).toBe(false)
   })
 })
