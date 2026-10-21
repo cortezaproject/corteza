@@ -575,6 +575,9 @@ taq:
   restore:
     error: TAQ restore failed
     success: TAQ restored
+  stopRun:
+    error: Stopping this TAQ run failed
+    success: TAQ run stopped
   update:
     error: TAQ update failed
     success: TAQ updated

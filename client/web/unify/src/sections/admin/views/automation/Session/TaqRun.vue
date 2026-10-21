@@ -149,13 +149,22 @@
         severity="secondary"
         @click="$router.push(automationRoute(run))"
       />
+      <Button
+        v-if="canStop"
+        :label="$t('automation.sessions.taqRun.stop')"
+        icon="pi pi-stop-circle"
+        severity="danger"
+        :loading="stopping"
+        data-test-id="button-stop-run"
+        @click="handleStop"
+      />
     </CEditorActions>
   </div>
 </template>
 
 <script setup>
 import { useActors } from '@/sections/admin/components/Dashboard/useActors'
-import { inject, onMounted, ref } from 'vue'
+import { computed, inject, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { components, filters } from '@planetcrust/human-vue'
@@ -174,8 +183,12 @@ const $AutomationAPI = inject('$AutomationAPI')
 const actors = useActors(inject('$SystemAPI'))
 
 const loading = ref(false)
+const stopping = ref(false)
 const run = ref(null)
 const frames = ref([])
+const canManageRuns = ref(false)
+
+const canStop = computed(() => run.value && !run.value.completedAt && canManageRuns.value)
 
 // A step's error is the server's error object, or its message alone
 function frameError(f) {
@@ -199,6 +212,14 @@ async function loadRun() {
     run.value = r
     actors.resolve([r.startedBy])
 
+    // Stopping takes executions.manage on the TAQ, read from it only while the run is unfinished
+    canManageRuns.value = !r.completedAt
+      ? await $AutomationAPI
+          .ngAutomationRead({ automationID: r.automationID })
+          .then(a => !!a.canManageNgAutomationExecutions)
+          .catch(() => false)
+      : false
+
     // Steps are kept only for a traced or a failed run; none is an answer
     frames.value = await $AutomationAPI
       .ngAutomationExecutionTrace({ automationID: r.automationID, executionID: r.runID })
@@ -209,6 +230,22 @@ async function loadRun() {
   } finally {
     loading.value = false
   }
+}
+
+async function handleStop() {
+  stopping.value = true
+  try {
+    await $AutomationAPI.ngAutomationStopExecution({
+      automationID: run.value.automationID,
+      executionID: run.value.runID,
+    })
+    $toast.toastSuccess(t('notification.taq.stopRun.success'))
+  } catch (e) {
+    $toast.toastErrorHandler(t('notification.taq.stopRun.error'))(e)
+  } finally {
+    stopping.value = false
+  }
+  await loadRun()
 }
 
 onMounted(loadRun)

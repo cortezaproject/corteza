@@ -47,18 +47,20 @@ type (
 		CanDeleteNgAutomation(context.Context, *types.NgAutomation) bool
 		CanUndeleteNgAutomation(context.Context, *types.NgAutomation) bool
 		CanExecuteNgAutomation(context.Context, *types.NgAutomation) bool
+		CanManageExecutionsOnNgAutomation(context.Context, *types.NgAutomation) bool
 	}
 
 	ngAutomationPayload struct {
 		*types.NgAutomation
 
-		CanGrant                      bool `json:"canGrant"`
-		CanUpdateNgAutomation         bool `json:"canUpdateNgAutomation"`
-		CanDeleteNgAutomation         bool `json:"canDeleteNgAutomation"`
-		CanUndeleteNgAutomation       bool `json:"canUndeleteNgAutomation"`
-		CanExecuteNgAutomation        bool `json:"canExecuteNgAutomation"`
-		CanManageNgAutomationTriggers bool `json:"canManageNgAutomationTriggers"`
-		CanManageNgAutomationSessions bool `json:"canManageNgAutomationSessions"`
+		CanGrant                        bool `json:"canGrant"`
+		CanUpdateNgAutomation           bool `json:"canUpdateNgAutomation"`
+		CanDeleteNgAutomation           bool `json:"canDeleteNgAutomation"`
+		CanUndeleteNgAutomation         bool `json:"canUndeleteNgAutomation"`
+		CanExecuteNgAutomation          bool `json:"canExecuteNgAutomation"`
+		CanManageNgAutomationExecutions bool `json:"canManageNgAutomationExecutions"`
+		CanManageNgAutomationTriggers   bool `json:"canManageNgAutomationTriggers"`
+		CanManageNgAutomationSessions   bool `json:"canManageNgAutomationSessions"`
 	}
 
 	ngAutomationSetPayload struct {
@@ -224,5 +226,7 @@ func (ctrl NgAutomation) makePayload(ctx context.Context, wf *types.NgAutomation
 		CanDeleteNgAutomation:   ctrl.ac.CanDeleteNgAutomation(ctx, wf),
 		CanUndeleteNgAutomation: ctrl.ac.CanUndeleteNgAutomation(ctx, wf),
 		CanExecuteNgAutomation:  ctrl.ac.CanExecuteNgAutomation(ctx, wf),
+
+		CanManageNgAutomationExecutions: ctrl.ac.CanManageExecutionsOnNgAutomation(ctx, wf),
 	}, nil
 }

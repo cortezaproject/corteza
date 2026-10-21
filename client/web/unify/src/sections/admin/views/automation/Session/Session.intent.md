@@ -22,14 +22,14 @@ and classic workflow sessions — in one list, with a detail view for each.
 ## Map
 
 - `List.vue` — one list of the runs of both engines (see `List.intent.md`).
-- `TaqRun.vue` — read-only TAQ run detail with its steps (see `TaqRun.intent.md`).
+- `TaqRun.vue` — TAQ run detail with its steps, and stop while it runs (see `TaqRun.intent.md`).
 - `View.vue` — read-only workflow-session detail with cancel (see `View.intent.md`).
 - `runs.js` — a run's status severity, engine icon, duration, label and routes, shared by the list and the TAQ run view.
 - `RunKindChip.vue`, `RunStatusPill.vue` — a run's engine and status as the runs screens show them.
 
 ## Data touched
 
-- `$AutomationAPI`: runList/runRead (list, TAQ run), ngAutomationExecutionTrace (TAQ run steps), ngAutomationList/workflowList (automation filter), sessionRead/Cancel (workflow detail).
+- `$AutomationAPI`: runList/runRead (list, TAQ run), ngAutomationExecutionTrace (TAQ run steps), ngAutomationRead/StopExecution (stopping a TAQ run), ngAutomationList/workflowList (automation filter), sessionRead/Cancel (workflow detail).
 - `$SystemAPI.userRead` — best-effort startedBy resolution.
 
 ## When changing this

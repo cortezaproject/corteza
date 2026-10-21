@@ -168,6 +168,7 @@ export class NgAutomation {
   public canDeleteNgAutomation = false
   public canUndeleteNgAutomation = false
   public canExecuteNgAutomation = false
+  public canManageNgAutomationExecutions = false
   public canManageNgAutomationSessions = false
   public canManageNgAutomationTriggers = false
 
@@ -197,6 +198,7 @@ export class NgAutomation {
       'canDeleteNgAutomation',
       'canUndeleteNgAutomation',
       'canExecuteNgAutomation',
+      'canManageNgAutomationExecutions',
       'canManageNgAutomationSessions',
       'canManageNgAutomationTriggers',
     )

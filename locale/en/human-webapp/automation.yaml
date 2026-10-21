@@ -112,6 +112,7 @@ sessions:
       description: What this run did, step by step, and the error a step stopped on. Kept 30 minutes after a builder test run, and for good when a run fails.
       none: No steps were kept for this run. Steps are kept only for a test run from the builder, for 30 minutes, and for a run that failed. Run the TAQ from the builder to see its steps.
       title: Steps
+    stop: Stop run
     title: TAQ run
 taq:
   editor:
