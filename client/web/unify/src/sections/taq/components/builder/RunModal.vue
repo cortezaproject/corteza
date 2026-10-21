@@ -14,6 +14,7 @@
       <CFormGroup
         v-for="prop in filteredProperties"
         :key="prop.name"
+        :required="!!prop.required"
         :label="capitalize(prop.meta?.short || prop.name)"
         :description="prop.meta?.description"
       >
@@ -78,7 +79,8 @@
           severity="success"
           size="small"
           :loading="isFetchingContext"
-          :disabled="isFetchingContext"
+          :disabled="isFetchingContext || missingRequired"
+          data-test-id="taq-run-confirm"
           @click="run"
         />
       </div>
@@ -131,6 +133,15 @@ const supportedTypes = [
 const filteredProperties = computed(() => {
   return props.properties.filter(p => supportedTypes.includes(p.type))
 })
+
+// Run waits until every required input has a value; a switch left off counts.
+const missingRequired = computed(() =>
+  filteredProperties.value.some(p => {
+    if (!p.required) return false
+    const v = scope.value[p.name]
+    return v === undefined || v === null || v === ''
+  }),
+)
 
 function capitalize(str) {
   if (!str) return ''
