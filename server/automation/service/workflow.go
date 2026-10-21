@@ -131,15 +131,23 @@ func (svc *workflow) FindByID(ctx context.Context, workflowID uint64) (wf *types
 	return wf, svc.recordAction(ctx, wap, WorkflowActionLookup, err)
 }
 
-func (svc *workflow) LookupByHandle(ctx context.Context, handle string) (*types.Workflow, error) {
+// LookupByHandle finds the workflow a caller working in projectID means by
+// handle (see PickByHandle)
+func (svc *workflow) LookupByHandle(ctx context.Context, projectID uint64, handle string) (*types.Workflow, error) {
 	rr, _, err := svc.Search(ctx, types.WorkflowFilter{Handle: handle})
 	if err != nil {
 		return nil, err
 	}
-	if len(rr) == 0 {
+
+	wf, n := PickByHandle(rr, func(w *types.Workflow) uint64 { return w.ProjectID }, projectID)
+	switch {
+	case n == 0:
 		return nil, WorkflowErrNotFound()
+	case n > 1:
+		return nil, fmt.Errorf("workflow handle %q matches more than one workflow; use its ID", handle)
 	}
-	return rr[0], nil
+
+	return wf, nil
 }
 
 // guard refuses a write to a workflow owned by a project that is not a draft.

@@ -555,17 +555,13 @@ func (h *workflowHandler) resolve(ctx context.Context, args map[string]any) (*au
 	// one-way door — nothing holding only the handle could reach it to enable
 	// it again.
 	set, _, err := autoService.DefaultWorkflow.Search(ctx, autoTypes.WorkflowFilter{
-		ProjectID: projectlink.From(ctx),
-		Handle:    ref,
-		Disabled:  filter.StateInclusive,
+		Handle:   ref,
+		Disabled: filter.StateInclusive,
 	})
 	if err != nil {
 		return nil, toolkit.Errf("workflow lookup", err)
 	}
-	if len(set) == 0 {
-		return nil, toolkit.NotFoundf("workflow %q not found", ref)
-	}
-	return set[0], nil
+	return pickByHandle(ctx, set, func(w *autoTypes.Workflow) uint64 { return w.ProjectID }, "workflow", ref)
 }
 
 // workflowWriteResult returns a stored workflow together with the issues the

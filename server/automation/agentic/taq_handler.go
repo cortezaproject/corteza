@@ -694,10 +694,7 @@ func (h *taqHandler) resolve(ctx context.Context, refStr string) (*autoTypes.NgA
 	if err != nil {
 		return nil, toolkit.Errf("TAQ lookup", err)
 	}
-	if len(set) == 0 {
-		return nil, toolkit.NotFoundf("TAQ %q not found", refStr)
-	}
-	return set[0], nil
+	return pickByHandle(ctx, set, func(a *autoTypes.NgAutomation) uint64 { return a.ProjectID }, "TAQ", refStr)
 }
 
 func (h *taqHandler) validateAndFixInput(ctx context.Context, taq *autoTypes.NgAutomation, entryPoint string, inputMap map[string]interface{}) (map[string]interface{}, error) {

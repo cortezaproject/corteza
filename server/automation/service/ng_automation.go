@@ -145,15 +145,24 @@ func (svc *ngAutomation) FindByID(ctx context.Context, ngAutomationID uint64) (n
 	return ngAtuomation, svc.recordAction(ctx, wap, NgAutomationActionLookup, err)
 }
 
-func (svc *ngAutomation) LookupByHandle(ctx context.Context, handle string) (*types.NgAutomation, error) {
-	rr, _, err := svc.Search(ctx, types.NgAutomationFilter{Handle: handle})
+// LookupByHandle finds the TAQ a caller working in projectID means by handle
+// (see PickByHandle); a disabled one is found too, so a run of it says why
+// it does not run
+func (svc *ngAutomation) LookupByHandle(ctx context.Context, projectID uint64, handle string) (*types.NgAutomation, error) {
+	rr, _, err := svc.Search(ctx, types.NgAutomationFilter{Handle: handle, Disabled: filter.StateInclusive})
 	if err != nil {
 		return nil, err
 	}
-	if len(rr) == 0 {
+
+	atm, n := PickByHandle(rr, func(a *types.NgAutomation) uint64 { return a.ProjectID }, projectID)
+	switch {
+	case n == 0:
 		return nil, NgAutomationErrNotFound()
+	case n > 1:
+		return nil, fmt.Errorf("TAQ handle %q matches more than one TAQ; use its ID", handle)
 	}
-	return rr[0], nil
+
+	return atm, nil
 }
 
 // guard refuses a write to a TAQ owned by a project that is not a draft.

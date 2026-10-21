@@ -430,3 +430,33 @@ func TestNgAutomationUpdate_HandleUniqueInProject(t *testing.T) {
 	_, err = h.svc.Update(h.ctx, upd)
 	require.NoError(t, err, "a handle is unique within its project only")
 }
+
+// TL;DR: a handle names the TAQ of the caller's project, else one outside any
+// project; another project's TAQ is reached by ID only.
+func TestNgAutomationLookupByHandle_ScopedToProject(t *testing.T) {
+	h := newTAQProjectHarness(t)
+	p1 := h.project(t, systemTypes.ProjectStatusDraft)
+	p2 := h.project(t, systemTypes.ProjectStatusDraft)
+	in1 := h.seedTAQ(t, validTAQ(p1.ID, "shared_handle", false))
+	in2 := h.seedTAQ(t, validTAQ(p2.ID, "shared_handle", false))
+	global := h.seedTAQ(t, validTAQ(0, "shared_handle", false))
+	h.seedTAQ(t, validTAQ(p1.ID, "only_in_p1", false))
+
+	got, err := h.svc.LookupByHandle(h.ctx, p2.ID, "shared_handle")
+	require.NoError(t, err)
+	require.Equal(t, in2.ID, got.ID)
+
+	got, err = h.svc.LookupByHandle(h.ctx, p1.ID, "shared_handle")
+	require.NoError(t, err)
+	require.Equal(t, in1.ID, got.ID)
+
+	got, err = h.svc.LookupByHandle(h.ctx, 0, "shared_handle")
+	require.NoError(t, err)
+	require.Equal(t, global.ID, got.ID)
+
+	_, err = h.svc.LookupByHandle(h.ctx, 0, "only_in_p1")
+	require.Equal(t, "notFound", execRefusal(err), "%v", err)
+
+	_, err = h.svc.LookupByHandle(h.ctx, p2.ID, "only_in_p1")
+	require.Equal(t, "notFound", execRefusal(err), "%v", err)
+}

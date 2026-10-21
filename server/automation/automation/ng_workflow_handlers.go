@@ -7,6 +7,7 @@ import (
 	atypes "github.com/crusttech/human/server/automation/types"
 	"github.com/crusttech/human/server/pkg/errors"
 	"github.com/crusttech/human/server/pkg/expr"
+	"github.com/crusttech/human/server/pkg/projectrun"
 )
 
 type (
@@ -17,7 +18,7 @@ type (
 
 	workflowRunner interface {
 		FindByID(ctx context.Context, workflowID uint64) (*atypes.Workflow, error)
-		LookupByHandle(ctx context.Context, handle string) (*atypes.Workflow, error)
+		LookupByHandle(ctx context.Context, projectID uint64, handle string) (*atypes.Workflow, error)
 		Exec(ctx context.Context, workflowID uint64, p atypes.WorkflowExecParams) (*expr.Vars, uint64, atypes.Stacktrace, error)
 	}
 
@@ -142,7 +143,8 @@ func (h ngWorkflowHandler) Exec() atypes.ConstructFunction {
 				if id, perr := strconv.ParseUint(v, 10, 64); perr == nil {
 					wf, err = h.wf.FindByID(ctx, id)
 				} else {
-					wf, err = h.wf.LookupByHandle(ctx, v)
+					// a handle names a workflow of the running TAQ's project
+					wf, err = h.wf.LookupByHandle(ctx, projectrun.From(ctx), v)
 				}
 			default:
 				return nil, errors.InvalidData("workflow must be referenced by ID or handle")

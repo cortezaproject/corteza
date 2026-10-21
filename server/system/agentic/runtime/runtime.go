@@ -243,12 +243,12 @@ type (
 
 	TAQService interface {
 		FindByID(ctx context.Context, ID uint64) (*autoTypes.NgAutomation, error)
-		LookupByHandle(ctx context.Context, handle string) (*autoTypes.NgAutomation, error)
+		LookupByHandle(ctx context.Context, projectID uint64, handle string) (*autoTypes.NgAutomation, error)
 	}
 
 	WorkflowService interface {
 		FindByID(ctx context.Context, ID uint64) (*autoTypes.Workflow, error)
-		LookupByHandle(ctx context.Context, handle string) (*autoTypes.Workflow, error)
+		LookupByHandle(ctx context.Context, projectID uint64, handle string) (*autoTypes.Workflow, error)
 	}
 
 	NsModResolver interface {

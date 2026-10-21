@@ -1847,7 +1847,8 @@ func buildDiscoveryContext(ctx context.Context, agent *types.Agent, resolver NsM
 
 // resolveTAQRef returns a numeric ID string for the given ref.
 // If ref is already numeric it passes through unchanged.
-// If not, it tries LookupByHandle so the policy check always sees a numeric ID.
+// If not, it tries LookupByHandle in the agent's project, the way the tool
+// resolves it, so the policy check sees the ID of the TAQ the tool then runs.
 func (r *runtime) resolveTAQRef(ctx context.Context, ref string) string {
 	if ref == "" {
 		return ref
@@ -1858,7 +1859,7 @@ func (r *runtime) resolveTAQRef(ctx context.Context, ref string) string {
 	if r.taqService == nil {
 		return ref
 	}
-	taq, err := r.taqService.LookupByHandle(ctx, ref)
+	taq, err := r.taqService.LookupByHandle(ctx, projectlink.Caller(ctx), ref)
 	if err != nil || taq == nil {
 		return ref
 	}
@@ -1876,7 +1877,7 @@ func (r *runtime) resolveWorkflowRef(ctx context.Context, ref string) string {
 	if r.workflowService == nil {
 		return ref
 	}
-	wf, err := r.workflowService.LookupByHandle(ctx, ref)
+	wf, err := r.workflowService.LookupByHandle(ctx, projectlink.Caller(ctx), ref)
 	if err != nil || wf == nil {
 		return ref
 	}

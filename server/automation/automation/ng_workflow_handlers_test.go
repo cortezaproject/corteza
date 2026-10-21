@@ -6,12 +6,13 @@ import (
 
 	atypes "github.com/crusttech/human/server/automation/types"
 	"github.com/crusttech/human/server/pkg/expr"
+	"github.com/crusttech/human/server/pkg/projectrun"
 	"github.com/stretchr/testify/require"
 )
 
 type mockWorkflowRunner struct {
 	findByID       func(context.Context, uint64) (*atypes.Workflow, error)
-	lookupByHandle func(context.Context, string) (*atypes.Workflow, error)
+	lookupByHandle func(context.Context, uint64, string) (*atypes.Workflow, error)
 	exec           func(context.Context, uint64, atypes.WorkflowExecParams) (*expr.Vars, uint64, atypes.Stacktrace, error)
 }
 
@@ -19,8 +20,8 @@ func (m mockWorkflowRunner) FindByID(ctx context.Context, id uint64) (*atypes.Wo
 	return m.findByID(ctx, id)
 }
 
-func (m mockWorkflowRunner) LookupByHandle(ctx context.Context, h string) (*atypes.Workflow, error) {
-	return m.lookupByHandle(ctx, h)
+func (m mockWorkflowRunner) LookupByHandle(ctx context.Context, projectID uint64, h string) (*atypes.Workflow, error) {
+	return m.lookupByHandle(ctx, projectID, h)
 }
 
 func (m mockWorkflowRunner) Exec(ctx context.Context, id uint64, p atypes.WorkflowExecParams) (*expr.Vars, uint64, atypes.Stacktrace, error) {
@@ -69,11 +70,12 @@ func TestNgWorkflowHandler_Exec_ByHandle(t *testing.T) {
 		req       = require.New(t)
 		result, _ = expr.NewVars(nil)
 		gotHandle string
+		gotProj   uint64
 	)
 
 	h := ngWorkflowHandler{wf: mockWorkflowRunner{
-		lookupByHandle: func(_ context.Context, handle string) (*atypes.Workflow, error) {
-			gotHandle = handle
+		lookupByHandle: func(_ context.Context, projectID uint64, handle string) (*atypes.Workflow, error) {
+			gotHandle, gotProj = handle, projectID
 			return testWorkflow(7), nil
 		},
 		exec: func(_ context.Context, _ uint64, _ atypes.WorkflowExecParams) (*expr.Vars, uint64, atypes.Stacktrace, error) {
@@ -84,9 +86,10 @@ func TestNgWorkflowHandler_Exec_ByHandle(t *testing.T) {
 	in := &expr.Vars{}
 	req.NoError(in.Set("workflow", expr.Must(expr.NewHandle("my-sub"))))
 
-	_, err := h.Exec().Handler(context.Background(), in)
+	_, err := h.Exec().Handler(projectrun.With(context.Background(), 42), in)
 	req.NoError(err)
 	req.Equal("my-sub", gotHandle)
+	req.Equal(uint64(42), gotProj, "the handle is looked up in the running TAQ's project")
 }
 
 func TestNgWorkflowHandler_Exec_NumericStringIsID(t *testing.T) {
@@ -103,7 +106,7 @@ func TestNgWorkflowHandler_Exec_NumericStringIsID(t *testing.T) {
 			gotID = id
 			return testWorkflow(id), nil
 		},
-		lookupByHandle: func(_ context.Context, _ string) (*atypes.Workflow, error) {
+		lookupByHandle: func(_ context.Context, _ uint64, _ string) (*atypes.Workflow, error) {
 			lookupByHandled = true
 			return nil, nil
 		},
