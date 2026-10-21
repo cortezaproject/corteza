@@ -3,7 +3,14 @@
     <!-- Header -->
     <div class="flex items-center justify-between px-3 py-2 border-b border-surface">
       <h4 class="text-sm font-semibold text-color">{{ $t('builder.referencePanel.title') }}</h4>
-      <Button icon="pi pi-times" text rounded size="small" @click="emit('close')" />
+      <Button
+        icon="pi pi-times"
+        text
+        rounded
+        size="small"
+        :aria-label="$t('builder.referencePanel.close')"
+        @click="emit('close')"
+      />
     </div>
 
     <!-- Content -->

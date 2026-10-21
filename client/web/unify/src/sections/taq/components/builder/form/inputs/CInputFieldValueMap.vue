@@ -52,6 +52,7 @@
           size="small"
           :severity="isRowReferenceActive(row.field) ? 'primary' : 'secondary'"
           :title="t('builder.form.referenceToggle')"
+          :aria-label="t('builder.form.referenceToggle')"
           @click.stop="emit('toggleRowReference', row.field)"
         />
       </div>

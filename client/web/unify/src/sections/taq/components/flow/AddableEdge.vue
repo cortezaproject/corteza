@@ -171,6 +171,7 @@ function handleAdd() {
         size="small"
         severity="secondary"
         class="!p-1 !min-w-0 !w-7 !h-7 bg-surface"
+        :aria-label="$t('builder.canvas.addStepHere')"
         @click.stop="handleAdd"
       />
     </div>

@@ -28,6 +28,7 @@
             rounded
             size="small"
             :severity="isVariableRefActive ? 'primary' : 'secondary'"
+            :aria-label="$t('builder.form.referenceToggle')"
             @click="emit('toggleReference', { side: 'variable', edgeId, rowIndex })"
           />
         </div>
@@ -73,6 +74,7 @@
             rounded
             size="small"
             :severity="isValueRefActive ? 'primary' : 'secondary'"
+            :aria-label="$t('builder.form.referenceToggle')"
             @click="emit('toggleReference', { side: 'value', edgeId, rowIndex })"
           />
         </div>
@@ -87,6 +89,7 @@
       size="small"
       severity="danger"
       class="shrink-0"
+      :aria-label="$t('builder.condition.remove')"
       @click="emit('delete')"
     />
   </div>

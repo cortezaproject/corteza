@@ -87,6 +87,7 @@ async function mountRow(symbol) {
         $ComposeAPI: {},
       },
       stubs: { Select: true, Button: true, CInputExpression: true, InputText: true },
+      mocks: { $t: k => k },
     },
   })
   await flushPromises()

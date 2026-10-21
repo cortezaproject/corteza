@@ -36,6 +36,7 @@
                 size="small"
                 severity="secondary"
                 class="shrink-0 transition-opacity !w-7 !h-7"
+                :aria-label="$t('builder.nodes.menu.open')"
                 :class="menuOpen ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'"
                 @click.stop="toggle"
               />

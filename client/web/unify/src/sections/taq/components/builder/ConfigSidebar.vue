@@ -31,6 +31,7 @@
               text
               rounded
               size="small"
+              :aria-label="$t('builder.configSidebar.editName')"
               class="opacity-0 group-hover/header:opacity-100 transition-opacity !w-6 !h-6 !p-0 shrink-0"
               @click="startEditLabel"
             />
@@ -46,9 +47,17 @@
           size="small"
           :loading="refreshingOptions"
           v-tooltip.bottom="$t('builder.configSidebar.refreshOptions', 'Refresh available options')"
+          :aria-label="$t('builder.configSidebar.refreshOptions')"
           @click="handleRefreshOptions"
         />
-        <Button icon="pi pi-times" text rounded size="small" @click="emit('close')" />
+        <Button
+          icon="pi pi-times"
+          text
+          rounded
+          size="small"
+          :aria-label="$t('builder.configSidebar.close')"
+          @click="emit('close')"
+        />
       </div>
     </div>
 
@@ -77,6 +86,7 @@
           text
           rounded
           size="small"
+          :aria-label="$t('builder.configSidebar.editDescription')"
           class="opacity-0 group-hover/desc:opacity-100 transition-opacity !w-6 !h-6 !p-0 shrink-0"
           @click="startEditDescription"
         />

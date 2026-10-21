@@ -17,6 +17,7 @@
       rounded
       size="small"
       severity="secondary"
+      :aria-label="$t('builder.form.clearReference')"
       @click="emit('clear')"
     />
   </div>

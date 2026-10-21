@@ -30,7 +30,14 @@ calendarLocation:
   pick: Search for a place or address
   searching: Searching…
 canvas:
+  addStepHere: Add a step here
+  editSettings: Edit the TAQ name and settings
+  fitView: Fit the whole flow on the screen
+  redo: Redo the change you undid
   runAs: Run as
+  undo: Undo the last change
+  zoomIn: Zoom in
+  zoomOut: Zoom out
 cards:
   connections:
     description: Configure service connections
@@ -58,11 +65,15 @@ condition:
     lte: less or equal
     ne: not equals
   or: OR
+  remove: Remove this condition
   selectValue: Select value
 configSidebar:
   addElseIf: Add Else If Branch
   branches: Branches
+  close: Close the step settings
   deleteNode: Delete Step
+  editDescription: Edit the description of this step
+  editName: Rename this step
   end: End
   noDescription: Add a description...
   node: Node
@@ -91,6 +102,7 @@ fieldValueMap:
   selectModuleFirst: Select a module first
 form:
   advanced: Advanced options
+  clearReference: Stop using the value from a previous step
   enterPlaceholder: Enter {field}
   reference: Reference
   referenceToggle: Use value from a previous step
@@ -167,6 +179,7 @@ nodes:
   loop: Loop
   menu:
     delete: Delete
+    open: More actions for this step
     replace: Replace
   splitFlow: Split flow
   startAutomation: Start automation
@@ -191,6 +204,7 @@ readOnly:
   notice: This automation belongs to a project version that is no longer a draft, so it is read-only. Create a new draft version of the project to change it.
 referencePanel:
   agentInvoked: Agent Invoked
+  close: Close the step results
   fields:
     applicationID: Application ID
     archivedAt: Archived At
@@ -276,6 +290,7 @@ sheetGrid:
   noColumns: No header row found — add one to the sheet.
   pickColumns: Add a column above to start filling rows.
   pickSheet: Pick a spreadsheet and tab to load its columns.
+  removeRow: Remove this row
   row: Row
 sheetColumns:
   loadError: Could not load the columns
@@ -285,6 +300,7 @@ sheetRow:
   loading: Loading columns…
   noColumns: No header row found — add one, or enter values below.
   pickSheet: Pick a spreadsheet and tab to load its columns.
+  removeColumn: Remove this column
 templateVariables:
   listNote: '{name} is a list — set it on the rendered record or in an earlier step.'
   none: Select a template to load its variables, or it uses none.

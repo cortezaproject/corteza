@@ -13,6 +13,7 @@
         rounded
         size="small"
         class="!w-5 !h-5 !p-0 shrink-0"
+        :aria-label="$t('builder.canvas.editSettings')"
         data-title-exclude
       />
     </div>
@@ -113,6 +114,12 @@
             :icon="showAllPreviews ? 'pi pi-eye' : 'pi pi-eye-slash'"
             :severity="showAllPreviews ? 'primary' : 'secondary'"
             :outlined="!showAllPreviews"
+            :aria-label="
+              showAllPreviews
+                ? $t('builder.preview.hideConfigurations')
+                : $t('builder.preview.showConfigurations')
+            "
+            :aria-pressed="showAllPreviews"
             size="small"
             @click="togglePreviews"
           />
@@ -318,9 +325,24 @@
         <template #center>
           <!-- Zoom -->
           <div v-if="!editor.isEmpty.value" class="flex items-center gap-1">
-            <Button icon="pi pi-minus" severity="secondary" @click="zoomOut" />
-            <Button icon="pi pi-arrows-alt" severity="secondary" @click="fitToScreen" />
-            <Button icon="pi pi-plus" severity="secondary" @click="zoomIn" />
+            <Button
+              icon="pi pi-minus"
+              severity="secondary"
+              :aria-label="$t('builder.canvas.zoomOut')"
+              @click="zoomOut"
+            />
+            <Button
+              icon="pi pi-arrows-alt"
+              severity="secondary"
+              :aria-label="$t('builder.canvas.fitView')"
+              @click="fitToScreen"
+            />
+            <Button
+              icon="pi pi-plus"
+              severity="secondary"
+              :aria-label="$t('builder.canvas.zoomIn')"
+              @click="zoomIn"
+            />
           </div>
         </template>
         <template #end>
@@ -331,6 +353,7 @@
                 icon="pi pi-undo"
                 severity="secondary"
                 :disabled="!editor.canUndo.value"
+                :aria-label="$t('builder.canvas.undo')"
                 data-test-id="taq-undo"
                 @click="editor.undo"
               />
@@ -338,6 +361,7 @@
                 icon="pi pi-refresh"
                 severity="secondary"
                 :disabled="!editor.canRedo.value"
+                :aria-label="$t('builder.canvas.redo')"
                 @click="editor.redo"
               />
             </div>

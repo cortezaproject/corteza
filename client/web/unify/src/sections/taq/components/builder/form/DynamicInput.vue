@@ -34,6 +34,7 @@
           size="small"
           :severity="isReferenceActive ? 'primary' : 'secondary'"
           :title="$t('builder.form.referenceToggle')"
+          :aria-label="$t('builder.form.referenceToggle')"
           @click.stop="onInputClick()"
         />
       </div>

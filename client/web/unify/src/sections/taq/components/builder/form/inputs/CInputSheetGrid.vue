@@ -44,6 +44,7 @@
             size="small"
             severity="secondary"
             :disabled="disabled"
+            :aria-label="t('builder.sheetGrid.removeRow')"
             @click="removeRow(ri)"
           />
         </div>
@@ -75,6 +76,7 @@
               size="small"
               :severity="isActive(row.rowId, col) ? 'primary' : 'secondary'"
               :title="t('builder.form.referenceToggle')"
+              :aria-label="t('builder.form.referenceToggle')"
               @click.stop="toggleRef(row.rowId, col)"
             />
           </div>
@@ -135,7 +137,9 @@ const rows = ref([])
 const picked = ref(new Set())
 let uid = -1
 
-const pickedInOrder = computed(() => columns.value.map((_, i) => i).filter(i => picked.value.has(i)))
+const pickedInOrder = computed(() =>
+  columns.value.map((_, i) => i).filter(i => picked.value.has(i)),
+)
 const available = computed(() =>
   columns.value
     .map((_, i) => ({ label: columnLabel(i), value: i }))

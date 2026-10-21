@@ -20,6 +20,7 @@
             size="small"
             severity="secondary"
             :disabled="disabled"
+            :aria-label="t('builder.sheetRow.removeColumn')"
             @click="removeColumn(i)"
           />
         </div>
@@ -44,6 +45,7 @@
             size="small"
             :severity="isActive(i) ? 'primary' : 'secondary'"
             :title="t('builder.form.referenceToggle')"
+            :aria-label="t('builder.form.referenceToggle')"
             @click.stop="toggleRef(i)"
           />
         </div>
@@ -125,7 +127,9 @@ watch(
   { immediate: true },
 )
 
-const pickedInOrder = computed(() => columns.value.map((_, i) => i).filter(i => picked.value.has(i)))
+const pickedInOrder = computed(() =>
+  columns.value.map((_, i) => i).filter(i => picked.value.has(i)),
+)
 const available = computed(() =>
   columns.value
     .map((_, i) => ({ label: columnLabel(i), value: i }))
@@ -167,7 +171,7 @@ function emitColumns(overrideKey, entry) {
   const next = {}
   columns.value.forEach((_, i) => {
     const key = keyFor(i)
-    next[key] = key === overrideKey ? entry : (props.modelValue?.[key] || { value: '' })
+    next[key] = key === overrideKey ? entry : props.modelValue?.[key] || { value: '' }
   })
   emit('update:modelValue', next)
 }
