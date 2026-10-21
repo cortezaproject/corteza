@@ -265,8 +265,14 @@ func (m *MCPServer) handleToolLoad(ctx context.Context, req mcp.CallToolRequest)
 		return nil, fmt.Errorf("invalid request: arguments must be an object")
 	}
 
+	// name is taken as names: one tool is asked for by name as often as by list.
+	raw, ok := args["names"]
+	if !ok {
+		raw = args["name"]
+	}
+
 	var names []string
-	switch v := args["names"].(type) {
+	switch v := raw.(type) {
 	case string:
 		var err error
 		if names, err = parseToolNames(v); err != nil {
