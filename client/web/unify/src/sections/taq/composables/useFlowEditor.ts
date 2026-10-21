@@ -1094,10 +1094,13 @@ export function useFlowEditor() {
         traceStatus.value = 'completed'
         $toast?.toastSuccess(t('builder.toast.run.detail'), t('builder.toast.run.summary'))
       }
-    } catch (e) {
+    } catch (e: any) {
       console.error('Failed to execute automation:', e)
       traceStatus.value = 'failed'
-      $toast?.toastDanger(t('builder.toast.runError.detail'), t('builder.toast.runError.summary'))
+      $toast?.toastDanger(
+        e?.message || t('builder.toast.runError.detail'),
+        t('builder.toast.runError.summary'),
+      )
     } finally {
       running.value = false
     }
