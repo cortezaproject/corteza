@@ -179,7 +179,7 @@
 
       <!-- Run As card -->
       <div class="bg-surface rounded-lg border border-surface p-4 px-3 pb-3 shadow-sm w-fit">
-        <div class="relative w-64">
+        <div class="relative w-80">
           <label
             id="taq-run-as-label"
             for="taq-run-as"
