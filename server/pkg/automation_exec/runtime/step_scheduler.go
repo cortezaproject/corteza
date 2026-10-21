@@ -164,6 +164,9 @@ func (ss *scheduler) StoreOutputs(stepID id.ID, outputs map[string]expr.TypedVal
 			// would shadow the live stack lookup in FindOutput.
 			if handle != "" && (f.step == nil || f.step.Kind != "iterator") {
 				ss.completedOutputs[handle] = outputs
+			} else if handle != "" {
+				// A loop entered again drops what its last run left behind.
+				delete(ss.completedOutputs, handle)
 			}
 			f.outputs = outputs
 			return nil
@@ -337,9 +340,20 @@ func (ss *scheduler) handleIterator(ctx context.Context, f *frame, globalVars *e
 		// Iterator done, pop frame and push exit edge
 		ss.stack = ss.stack[:len(ss.stack)-1]
 
+		// What the loop last held stays readable after it.
+		if f.handle != "" {
+			last := make(map[string]expr.TypedValue, len(f.outputs))
+			for k, v := range f.outputs {
+				if k != "_iter_handler" {
+					last[k] = v
+				}
+			}
+			ss.completedOutputs[f.handle] = last
+		}
+
 		// Second child is the exit path (if exists)
 		if len(f.step.Children) > 1 {
-			exitStep := &f.step.Children[1]
+			exitStep := ss.indexed(&f.step.Children[1])
 			ss.stack = append(ss.stack, &frame{
 				typ:      frameTypeStep,
 				id:       nextFrameID(),
@@ -348,6 +362,8 @@ func (ss *scheduler) handleIterator(ctx context.Context, f *frame, globalVars *e
 				step:     exitStep,
 				handle:   exitStep.Handle,
 				branchID: f.branchID,
+
+				errHandlerStepID: exitStep.ErrHandlerStepID,
 			})
 		}
 
@@ -377,7 +393,7 @@ func (ss *scheduler) handleIterator(ctx context.Context, f *frame, globalVars *e
 		return nil, id.Zero(), id.Zero(), false, fmt.Errorf("iterator missing body edge")
 	}
 
-	bodyStep := &f.step.Children[0]
+	bodyStep := ss.indexed(&f.step.Children[0])
 
 	ss.stack = append(ss.stack, &frame{
 		typ:      frameTypeStep,
@@ -388,6 +404,8 @@ func (ss *scheduler) handleIterator(ctx context.Context, f *frame, globalVars *e
 		handle:   bodyStep.Handle,
 		outputs:  iterOutputs,
 		branchID: f.branchID,
+
+		errHandlerStepID: bodyStep.ErrHandlerStepID,
 	})
 
 	return ss.Next(ctx, globalVars, entryPoint)
@@ -404,12 +422,21 @@ func (ss *scheduler) handleGateway(ctx context.Context, f *frame, globalVars *ex
 		return nil, id.Zero(), id.Zero(), false, fmt.Errorf("step %v: handler is not GatewayHandler", f.stepID)
 	}
 
-	// Build scope matching resolveInputs: global + entryPoint alias + all completed step outputs.
+	// Build scope matching resolveInputs: global + entryPoint alias + every
+	// output FindOutput would serve — in-progress frames such as an enclosing
+	// loop's current item, then completed steps, which take precedence.
 	condScope := make(map[string]*expr.Vars, len(ss.completedOutputs)+3)
 	condScope[""] = globalVars
 	condScope["global"] = globalVars
 	if entryPoint != "" {
 		condScope[entryPoint] = globalVars
+	}
+
+	for _, sf := range ss.stack {
+		if sf.handle != "" && sf.outputs != nil {
+			v, _ := expr.NewVars(sf.outputs)
+			condScope[sf.handle] = v
+		}
 	}
 
 	for handle, outputs := range ss.completedOutputs {
