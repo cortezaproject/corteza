@@ -31,6 +31,7 @@ type mockLedger struct {
 	mu              sync.Mutex
 	registerCalled  int
 	completedCalled int
+	cancelledCalled int
 	failedCalled    int
 	lastErr         error
 	registerErr     error
@@ -43,6 +44,13 @@ func (m *mockLedger) RegisterExecution(_ context.Context, _, _ id.ID, _ int, _ t
 	m.registerCalled++
 	m.mu.Unlock()
 	return m.registerErr
+}
+func (m *mockLedger) ExecutionStarted(_ context.Context, _, _ id.ID, _ int) error { return nil }
+func (m *mockLedger) ExecutionCancelled(_ context.Context, _, _ id.ID, _ int) error {
+	m.mu.Lock()
+	m.cancelledCalled++
+	m.mu.Unlock()
+	return nil
 }
 func (m *mockLedger) ExecutionCompleted(_ context.Context, _, _ id.ID, _ int) error {
 	m.mu.Lock()

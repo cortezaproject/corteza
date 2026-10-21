@@ -57,7 +57,9 @@ type Ledger interface {
 	StepCompleted(ctx context.Context, executableID, executionID, stepID id.ID, rev int, out any) error
 	StepFailed(ctx context.Context, executableID, executionID, stepID id.ID, rev int, err error) error
 
+	ExecutionStarted(ctx context.Context, executableID, executionID id.ID, rev int) error
 	ExecutionCompleted(ctx context.Context, executableID, executionID id.ID, rev int) error
+	ExecutionCancelled(ctx context.Context, executableID, executionID id.ID, rev int) error
 	ExecutionFailed(ctx context.Context, executableID, executionID id.ID, rev int, err error) error
 	ExecutionPaused(ctx context.Context, executableID, executionID, stepID id.ID, phaseIndex, rev int, err error) error
 
@@ -261,11 +263,11 @@ func (rm *runtimeManager) Stop(execID id.ID) error {
 	rm.mu.RUnlock()
 
 	if ok {
-		if e.cancel != nil {
-			e.cancel()
-		}
 		if e.runtime != nil {
 			e.runtime.Stop()
+		}
+		if e.cancel != nil {
+			e.cancel()
 		}
 		return nil
 	}
@@ -301,6 +303,7 @@ func (rm *runtimeManager) ResumeStep(execID id.ID) error {
 		return nil // idempotent
 	}
 	e.runtime.Resume()
+	_ = rm.ledger.ExecutionStarted(context.Background(), e.executableID, e.execID, e.revision)
 	return nil
 }
 
@@ -410,6 +413,7 @@ func (rm *runtimeManager) startQueued(ctx context.Context, entry *RuntimeEntry) 
 	entry.cancel = cancel
 	rm.mu.Unlock()
 
+	_ = rm.ledger.ExecutionStarted(ctx, entry.executableID, entry.execID, entry.revision)
 	close(entry.Started)
 
 	// Record a synthetic trigger frame so the trace includes the entry point.
@@ -480,13 +484,18 @@ func (rm *runtimeManager) finish(ctx context.Context, e *RuntimeEntry, err error
 	}
 
 	status := types.StatusCompleted
-	if err != nil {
+	switch {
+	case errors.Is(err, runtime.ErrExecutionStopped):
+		status = types.StatusCancelled
+	case err != nil:
 		status = types.StatusFailed
 	}
 
 	switch status {
 	case types.StatusCompleted:
 		_ = rm.ledger.ExecutionCompleted(ctx, e.executableID, e.execID, e.revision)
+	case types.StatusCancelled:
+		_ = rm.ledger.ExecutionCancelled(ctx, e.executableID, e.execID, e.revision)
 	case types.StatusFailed:
 		_ = rm.ledger.ExecutionFailed(ctx, e.executableID, e.execID, e.revision, err)
 	}

@@ -114,7 +114,7 @@ func (r *runtime) Start(ctx context.Context, global *expr.Vars) error {
 		case <-r.stopCh:
 			return ErrExecutionStopped
 		case <-ctx.Done():
-			return ctx.Err()
+			return r.ctxErr(ctx)
 		default:
 		}
 
@@ -124,7 +124,7 @@ func (r *runtime) Start(ctx context.Context, global *expr.Vars) error {
 			case <-r.stopCh:
 				return ErrExecutionStopped
 			case <-ctx.Done():
-				return ctx.Err()
+				return r.ctxErr(ctx)
 			}
 		}
 
@@ -393,6 +393,10 @@ func (r *runtime) executeStep(ctx context.Context, step *types.Step, frameID, pa
 //	if step.Recoverable && isRecoverable(err) && (MaxRetries==0 || retryCount<MaxRetries): pause
 //	else: find catch handler; if none → fail; else push catch frame
 func (r *runtime) dispatchError(ctx context.Context, step *types.Step, cf *frame, phIdx int, err error) error {
+	if r.stopped.Load() {
+		return ErrExecutionStopped
+	}
+
 	if step.Recoverable && types.IsRecoverable(err) {
 		retryCount := 0
 		if cf != nil {
@@ -500,7 +504,20 @@ func (r *runtime) complete(ctx context.Context) error {
 	return nil
 }
 
+// ctxErr is the loop's exit when its context ends: a stopped run reads as
+// stopped, whatever ended the context
+func (r *runtime) ctxErr(ctx context.Context) error {
+	if r.stopped.Load() {
+		return ErrExecutionStopped
+	}
+	return ctx.Err()
+}
+
+// fail reports the run failed; a stopped run is reported by its manager
 func (r *runtime) fail(ctx context.Context, err error) error {
+	if r.stopped.Load() {
+		return ErrExecutionStopped
+	}
 	if repErr := r.ledger.ExecutionFailed(ctx, r.exec.ID, r.executionID, r.exec.Revision, err); repErr != nil {
 		return fmt.Errorf("execution failed: %w (report error: %v)", err, repErr)
 	}

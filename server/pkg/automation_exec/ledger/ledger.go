@@ -140,6 +140,17 @@ func (l *ledger) register(executableID, executionID id.ID, revision int, params 
 	return snapshot
 }
 
+// ExecutionStarted marks a run as running: picked up by the runtime, or
+// resumed after a pause
+func (l *ledger) ExecutionStarted(ctx context.Context, executableID, executionID id.ID, revision int) error {
+	return l.transition(ctx, executableID, executionID, revision, types.StatusRunning, nil)
+}
+
+// ExecutionCancelled ends a run that was stopped
+func (l *ledger) ExecutionCancelled(ctx context.Context, executableID, executionID id.ID, revision int) error {
+	return l.transition(ctx, executableID, executionID, revision, types.StatusCancelled, nil)
+}
+
 func (l *ledger) ExecutionCompleted(ctx context.Context, executableID, executionID id.ID, revision int) error {
 	return l.transition(ctx, executableID, executionID, revision, types.StatusCompleted, nil)
 }
