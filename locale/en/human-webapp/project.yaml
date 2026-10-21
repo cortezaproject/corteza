@@ -4550,7 +4550,7 @@ console:
     pages: Pages
     customApp: Custom apps
     externalForms: External Forms
-    pwa: Progressive Web App
+    pwa: Progressive web apps
     other: Other
     roles: End-user roles
     permissions: Permissions
