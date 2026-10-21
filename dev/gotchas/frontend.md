@@ -150,3 +150,7 @@ Vitest compiles only the SFCs some test imports, so a template syntax error in a
 ### The primary's vite can miss an edit under lib/vue
 
 After an editor-tool write to a `lib/vue/src` file, the running vite kept serving the old transform while the file on disk held the new one. Ask vite before trusting a screenshot: `curl -s 'http://localhost:5173/@fs/<abs path to the .vue>' | grep <new class>`. A plain in-place rewrite (`cp f f.tmp && cat f.tmp > f`) fires the change event and the next request serves the edit; no restart needed.
+
+### Tailwind sizes are 15px rems
+
+The root font is 15px (`styles.css`), so every rem-based utility is 15/16 of its Tailwind-docs size: `w-48` is 180px, `min-w-[12.5rem]` 187.5px. Size a box against measured content in rem at 15px, not px at 16.
