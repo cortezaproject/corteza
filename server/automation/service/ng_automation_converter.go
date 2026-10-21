@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"strconv"
 	"strings"
@@ -871,12 +872,25 @@ func stepConvGateway(step *automationTypes.NgAutomationStep, inclusive bool) (ou
 }
 
 // stepConvError creates an error step handler.
-// It reads "message" (*ast.ASTNode) and "recoverable" (bool) from step.Meta.
+// It reads "message" and "recoverable" (bool) from step.Meta.Extra; the
+// message is a text or an expression node in its JSON form.
 func stepConvError(step *automationTypes.NgAutomationStep) (out execTypes.StepHandler, err error) {
 	var message *ast.ASTNode
-	if v, ok := step.Meta.Extra["message"]; ok {
-		if node, ok := v.(*ast.ASTNode); ok {
-			message = node
+	switch v := step.Meta.Extra["message"].(type) {
+	case *ast.ASTNode:
+		message = v
+	case string:
+		if v != "" {
+			message = &ast.ASTNode{Value: ast.MakeValueOf("String", v)}
+		}
+	case map[string]any:
+		var raw []byte
+		if raw, err = json.Marshal(v); err != nil {
+			return nil, err
+		}
+		message = &ast.ASTNode{}
+		if err = json.Unmarshal(raw, message); err != nil {
+			return nil, fmt.Errorf("error step message: %w", err)
 		}
 	}
 
