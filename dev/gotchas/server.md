@@ -175,6 +175,10 @@ The action log links an entry to its cause through `trace_id` and `rel_parent_ac
 
 `scope.SetScopeToContext` with a `ProjectID` switches on `scope.RequireCapability`, and nothing fills the capabilities: every generated `checkScope` on that context refuses, and the TAQ engine lookup keyed by the scope fails. To attribute log entries to a project, use `actionlog.WithProject`; it grants and restricts nothing.
 
+### An action-log listener runs inside the write, before the policy
+
+`actionlog.Listen` registers a function that `Record` calls synchronously, on the goroutine of the request that logged the action, before the policy decides whether the entry is stored: a listener sees entries the log never keeps (production drops Info), and a slow one slows every write. Filter in the listener and hand the rest to a worker (`monitoringEvaluator.Listen`). The event key, `compose:record.update`, is `Action.Event`, set by the generated `*_actions.gen.go`; it is `json:"-"`, so an entry read back from the store has none.
+
 ## Tests
 
 - Integration suites under `server/tests/` truncate tables between tests and use in-memory SQLite unless `INTEGRATION_DSN` is set (then `go test -p 1`). Run with `LOCALE_DEVELOPMENT_MODE=true LOCALE_PATH=<repo>/locale`; a primary can hide a bad `LOCALE_PATH` with a gitignored `pkg/locale/src/en/`, so a suite green there can fail in a worktree with `could not find en in loaded languages`. With no locale loaded, `AssertError` compares the translation key.
