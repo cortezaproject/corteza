@@ -165,17 +165,6 @@
                       data-test-id="perm-row-fields-toggle"
                       @click="toggleFields(row)"
                     />
-                    <Button
-                      v-tooltip.bottom="opsToggleLabel(row)"
-                      :icon="opsOpen[row.key] ? 'pi pi-chevron-up' : 'pi pi-chevron-down'"
-                      severity="secondary"
-                      text
-                      size="small"
-                      :aria-label="opsToggleLabel(row)"
-                      :aria-expanded="opsOpen[row.key] ? 'true' : 'false'"
-                      data-test-id="perm-row-ops-toggle"
-                      @click="opsOpen[row.key] = !opsOpen[row.key]"
-                    />
                   </div>
                   <span
                     class="text-xs text-muted-color whitespace-normal break-words"
@@ -183,18 +172,6 @@
                   >
                     {{ rowDesc(row) }}
                   </span>
-                  <div
-                    v-if="opsOpen[row.key]"
-                    class="flex flex-col gap-0.5 mt-1 text-xs text-muted-color font-mono whitespace-normal break-all"
-                    data-test-id="perm-row-ops"
-                  >
-                    <span>
-                      {{ $t(`${BASE}.ops`, { ops: opsText(row.verbs[verbOf(row)].ops) }) }}
-                    </span>
-                    <span v-if="row.verbs[verbOf(row)].needs">
-                      {{ $t(`${BASE}.needs`, { ops: opsText(row.verbs[verbOf(row)].needs) }) }}
-                    </span>
-                  </div>
                 </div>
 
                 <div
@@ -331,7 +308,6 @@ const groups = ref([])
 const access = ref({})
 const busy = ref({})
 const closed = reactive({})
-const opsOpen = reactive({})
 const fieldsOpen = reactive({})
 const fieldsTraced = reactive({})
 const recordVerb = ref('view')
@@ -411,11 +387,6 @@ const rowDesc = row => {
       return t(`${BASE}.desc.${row.kind}`, { name: row.name })
   }
 }
-
-const opsText = ops =>
-  ops.map(o => t(`${BASE}.opOn`, { op: o.op, resource: o.resource })).join(', ')
-
-const opsToggleLabel = row => t(`${BASE}.${opsOpen[row.key] ? 'hideOps' : 'showOps'}`)
 
 // --- cells -----------------------------------------------------------------
 

@@ -4014,11 +4014,6 @@ console:
     hideFields: Hide the fields of {name}
     fieldsCount: no fields | 1 field | {count} fields
     fieldsHidden: '{count} hidden'
-    showOps: Show the permissions this writes
-    hideOps: Hide the permissions this writes
-    ops: 'Writes {ops}'
-    opOn: '{op} on {resource}'
-    needs: 'Also writes {ops}, shared with another records capability'
     showGroup: 'Show {group}'
     hideGroup: 'Hide {group}'
     empty: This version has no end-user roles yet. Create the roles in End-user roles, then set what each one may do here.
