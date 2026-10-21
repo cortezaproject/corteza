@@ -519,7 +519,27 @@ func (svc *ngAutomation) injectIdentities(ctx context.Context, runAsID uint64, i
 	return input, nil
 }
 
-func (svc *ngAutomation) onGetExecutions(ctx context.Context, _ *ngAutomationActionProps, automationID uint64) (out []*execTypes.ExecutionResult, err error) {
+// readableNgAutomation loads a TAQ whose runs the caller asks for; a deleted
+// TAQ's runs stay readable to whoever can read the TAQ
+func (svc *ngAutomation) readableNgAutomation(ctx context.Context, props *ngAutomationActionProps, automationID uint64) error {
+	atm, err := loadNgAutomation(ctx, svc.store, automationID)
+	if err != nil {
+		return err
+	}
+
+	props.setNgAutomation(atm)
+	if !svc.ac.CanReadNgAutomation(ctx, atm) {
+		return NgAutomationErrNotAllowedToRead()
+	}
+
+	return nil
+}
+
+func (svc *ngAutomation) onGetExecutions(ctx context.Context, props *ngAutomationActionProps, automationID uint64) (out []*execTypes.ExecutionResult, err error) {
+	if err = svc.readableNgAutomation(ctx, props, automationID); err != nil {
+		return
+	}
+
 	f := types.NgExecutionFilter{AutomationID: id.Strings(automationID)}
 	f.Limit = ngExecutionListLimit
 
@@ -530,7 +550,11 @@ func (svc *ngAutomation) onGetExecutions(ctx context.Context, _ *ngAutomationAct
 // onGetExecutionTrace reads the frames of a run in progress, or of a traced
 // run that ended in the last traceRetention, from the engine; any other run's
 // frames are the ones stored with it, which only a failed untraced run has
-func (svc *ngAutomation) onGetExecutionTrace(ctx context.Context, _ *ngAutomationActionProps, exeID, executionID uint64, rev int) (out []execTypes.StackFrame, err error) {
+func (svc *ngAutomation) onGetExecutionTrace(ctx context.Context, props *ngAutomationActionProps, exeID, executionID uint64, rev int) (out []execTypes.StackFrame, err error) {
+	if err = svc.readableNgAutomation(ctx, props, exeID); err != nil {
+		return
+	}
+
 	eng, err := svc.engine(ctx)
 	if err != nil {
 		return
@@ -553,7 +577,35 @@ func (svc *ngAutomation) onGetExecutionTrace(ctx context.Context, _ *ngAutomatio
 	return ngExecutionFrames(row), nil
 }
 
+// onGetAllExecutions lists the runs of the TAQs the caller can read, in the
+// filter's project when it names one; the readable TAQs are collected first
+// because the store calls Check with the rows cursor still open
 func (svc *ngAutomation) onGetAllExecutions(ctx context.Context, _ *ngAutomationActionProps, f types.NgExecutionFilter) (out []*execTypes.ExecutionResult, fOut types.NgExecutionFilter, err error) {
+	if !svc.ac.CanSearchNgAutomations(ctx) {
+		return nil, f, NgAutomationErrNotAllowedToSearch()
+	}
+
+	atms, _, err := store.SearchAutomationNgAutomations(ctx, svc.store, types.NgAutomationFilter{
+		ProjectID: f.ProjectID,
+		Deleted:   filter.StateInclusive,
+		Disabled:  filter.StateInclusive,
+		Check: func(atm *types.NgAutomation) (bool, error) {
+			return svc.ac.CanReadNgAutomation(ctx, atm), nil
+		},
+	})
+	if err != nil {
+		return nil, f, err
+	}
+
+	readable := make(map[uint64]bool, len(atms))
+	for _, atm := range atms {
+		readable[atm.ID] = true
+	}
+
+	f.Check = func(row *types.NgExecution) (bool, error) {
+		return readable[row.AutomationID], nil
+	}
+
 	return searchNgExecutions(ctx, svc.store, f)
 }
 

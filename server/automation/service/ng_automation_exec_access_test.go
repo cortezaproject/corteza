@@ -5,12 +5,14 @@ import (
 	"fmt"
 	"strconv"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
 	"github.com/crusttech/human/server/automation/types"
 	"github.com/crusttech/human/server/pkg/actionlog"
 	"github.com/crusttech/human/server/pkg/errors"
+	"github.com/crusttech/human/server/store"
 	systemTypes "github.com/crusttech/human/server/system/types"
 )
 
@@ -120,3 +122,53 @@ func (r *recordingActionlog) Report(context.Context, actionlog.ReportRequest) (a
 }
 
 func (ngAutomationExecAccess) CanBuildInProject(context.Context, uint64) bool { return true }
+
+// ngAutomationRunsAccess reads only the TAQs it lists.
+type ngAutomationRunsAccess struct {
+	permissiveNgAutomationAccess
+	search   bool
+	readable map[uint64]bool
+}
+
+func (a ngAutomationRunsAccess) CanSearchNgAutomations(context.Context) bool { return a.search }
+
+func (a ngAutomationRunsAccess) CanReadNgAutomation(_ context.Context, atm *types.NgAutomation) bool {
+	return a.readable[atm.ID]
+}
+
+// A TAQ's runs, its traces and the list of all runs are read only by whoever
+// can read the TAQ.
+func TestNgAutomation_ExecutionsNeedRead(t *testing.T) {
+	h := newTAQProjectHarness(t)
+	p := h.project(t, systemTypes.ProjectStatusDraft)
+	mine := h.seedTAQ(t, validTAQ(p.ID, "mine", false))
+	theirs := h.seedTAQ(t, validTAQ(p.ID, "theirs", false))
+
+	runs := map[uint64]uint64{mine.ID: nextID(), theirs.ID: nextID()}
+	for atmID, runID := range runs {
+		require.NoError(t, store.CreateAutomationNgExecution(h.ctx, h.s, &types.NgExecution{
+			ID: runID, AutomationID: atmID, Status: "completed", CreatedAt: time.Now(),
+		}))
+	}
+
+	h.svc.ac = ngAutomationRunsAccess{search: true, readable: map[uint64]bool{mine.ID: true}}
+
+	got, err := h.svc.GetExecutions(h.ctx, mine.ID)
+	require.NoError(t, err)
+	require.Len(t, got, 1)
+
+	_, err = h.svc.GetExecutions(h.ctx, theirs.ID)
+	require.Equal(t, "notAllowedToRead", execRefusal(err), "%v", err)
+
+	_, err = h.svc.GetExecutionTrace(h.ctx, theirs.ID, runs[theirs.ID], 0)
+	require.Equal(t, "notAllowedToRead", execRefusal(err), "%v", err)
+
+	all, _, err := h.svc.GetAllExecutions(h.ctx, types.NgExecutionFilter{})
+	require.NoError(t, err)
+	require.Len(t, all, 1)
+	require.Equal(t, runs[mine.ID], all[0].ExecutionID.Num())
+
+	h.svc.ac = ngAutomationRunsAccess{readable: map[uint64]bool{mine.ID: true}}
+	_, _, err = h.svc.GetAllExecutions(h.ctx, types.NgExecutionFilter{})
+	require.Equal(t, "notAllowedToSearch", execRefusal(err), "%v", err)
+}

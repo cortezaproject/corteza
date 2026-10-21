@@ -35,7 +35,8 @@ func TestNgExecutions_OutliveTheEngine(t *testing.T) {
 
 	// a ledger writing through to the store, run as the engine would
 	led := ledger.Ledger(zap.NewNop(), ledger.WithStore(storeNgExecution(h.s, zap.NewNop())))
-	atmID := id.MustNumID(id.Next())
+	atm := h.seedTAQ(t, validTAQ(h.project(t, systemTypes.ProjectStatusDraft).ID, "nightly", false))
+	atmID := id.MustNumID(atm.ID)
 	failed, traced := id.MustNumID(id.Next()), id.MustNumID(id.Next())
 
 	req.NoError(led.RegisterExecution(ctx, atmID, failed, 0, execTypes.ExecutionParams{TraceID: "41", InvokedBy: 7, KeepFor: 3600}))
@@ -81,7 +82,7 @@ func TestNgExecutions_OutliveTheEngine(t *testing.T) {
 	_, err = h.svc.GetExecutionTrace(ctx, id.Next(), failed.Num(), 0)
 	req.Error(err, "a run is only found under its own TAQ")
 
-	f := types.NgExecutionFilter{}
+	f := types.NgExecutionFilter{AutomationID: id.Strings(atm.ID)}
 	f.Limit = 1
 	f.IncTotal = true
 	page, f, err := h.svc.GetAllExecutions(ctx, f)
@@ -91,7 +92,7 @@ func TestNgExecutions_OutliveTheEngine(t *testing.T) {
 	req.NotNil(f.NextPage)
 	req.Equal(traced, page[0].ExecutionID)
 
-	next := types.NgExecutionFilter{}
+	next := types.NgExecutionFilter{AutomationID: id.Strings(atm.ID)}
 	next.Limit = 1
 	next.PageCursor = f.NextPage
 	page2, _, err := h.svc.GetAllExecutions(ctx, next)
