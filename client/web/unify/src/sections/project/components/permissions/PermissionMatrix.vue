@@ -56,7 +56,7 @@
       <div class="overflow-x-auto">
         <div :style="{ minWidth: `${18 + roles.length * 7}rem` }">
           <div
-            class="grid items-stretch border-y border-surface bg-emphasis"
+            class="grid items-stretch border-y border-surface bg-surface"
             :style="gridStyle"
             data-test-id="perm-header"
           >
