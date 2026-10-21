@@ -10,15 +10,36 @@
       </span>
     </SectionLead>
 
-    <div class="flex items-center gap-2 empty:hidden" data-test-id="roles-toolbar">
-      <CompanionLauncher
-        :flow="FLOW"
-        :project="project"
-        :editable="editable"
-        :intro="!loading && !failed && isUntouchedRoster(roles)"
-        :intro-scope="String(store.rootOf(project))"
-      />
-    </div>
+    <RegisterToolbar
+      v-if="!loading && !failed"
+      v-model:filter="filter"
+      v-model:query="query"
+      :filters="filters"
+      :search-placeholder="$t('project.console.roles.search')"
+      :shown="
+        $t('project.console.register.shown', { shown: shownRoles.length, total: listed.length })
+      "
+      test-id="roles"
+    >
+      <template #actions>
+        <CompanionLauncher
+          :flow="FLOW"
+          :project="project"
+          :editable="editable"
+          :intro="isUntouchedRoster(roles)"
+          :intro-scope="String(store.rootOf(project))"
+        />
+        <div
+          class="flex items-center gap-3 flex-wrap text-xs text-muted-color"
+          data-test-id="roles-legend"
+        >
+          <span v-for="cap in CAPS" :key="cap" class="inline-flex items-center gap-1">
+            <i :class="CAP_ICON[cap]" class="text-xs" aria-hidden="true" />
+            {{ capName(cap) }}
+          </span>
+        </div>
+      </template>
+    </RegisterToolbar>
 
     <CompanionBanner :flow="FLOW" :project="project" />
 
@@ -38,55 +59,11 @@
       {{ $t('project.console.roles.empty') }}
     </CEmptyState>
 
-    <template v-else>
-      <Teleport :to="paneToolbar" :disabled="!paneToolbar" defer>
-        <div
-          class="flex items-center gap-x-4 gap-y-2 flex-wrap"
-          :class="{ 'border-t border-surface px-3 py-3 lg:px-5': paneToolbar }"
-          data-test-id="roles-filter"
-        >
-          <div class="flex items-center gap-2 flex-wrap text-sm text-color">
-            <span>{{ $t('project.console.roles.filter.whoCan') }}</span>
-            <IconSelect
-              v-model="capFilter"
-              :options="capOptions"
-              size="small"
-              class="min-w-44"
-              :aria-label="$t('project.console.roles.filter.capLabel')"
-              data-test-id="roles-filter-cap"
-            />
-            <span>{{ $t('project.console.roles.filter.in') }}</span>
-            <IconSelect
-              v-model="stageFilter"
-              :options="stageOptions"
-              size="small"
-              class="min-w-44"
-              :aria-label="$t('project.console.roles.filter.stageLabel')"
-              data-test-id="roles-filter-stage"
-            />
-            <Button
-              v-if="filtering"
-              :label="$t('project.console.roles.filter.clear')"
-              icon="pi pi-times"
-              size="small"
-              severity="secondary"
-              variant="text"
-              data-test-id="roles-filter-clear"
-              @click="clearFilter"
-            />
-          </div>
-          <div
-            class="ml-auto flex items-center gap-3 flex-wrap text-xs text-muted-color"
-            data-test-id="roles-legend"
-          >
-            <span v-for="cap in CAPS" :key="cap" class="inline-flex items-center gap-1">
-              <i :class="CAP_ICON[cap]" class="text-xs" aria-hidden="true" />
-              {{ capName(cap) }}
-            </span>
-          </div>
-        </div>
-      </Teleport>
+    <CEmptyState v-else-if="!shownRoles.length" data-test-id="roles-none">
+      {{ $t('project.console.register.none') }}
+    </CEmptyState>
 
+    <template v-else>
       <div
         v-if="view === 'list'"
         class="bg-surface border border-surface rounded-xl overflow-hidden shadow-sm"
@@ -330,7 +307,8 @@ import { stageByKey } from '../../config/stages'
 import { useConsoleStore } from '../../stores/console'
 import SectionLead from '../shared/SectionLead.vue'
 import StatusPill from '../StatusPill.vue'
-import IconSelect from '../shared/IconSelect.vue'
+import RegisterToolbar from '../shared/RegisterToolbar.vue'
+import { textMatches } from '../../config/registerFilters'
 import RoleChip from './RoleChip.vue'
 import PanelMissing from '../shared/PanelMissing.vue'
 import RolePanel from './RolePanel.vue'
@@ -358,8 +336,6 @@ const FLOW = '1.1'
 const { CAvatarStack, CCard, CCardGrid, CEmptyState } = components
 const { t, locale } = useI18n()
 const $toast = inject('$toast', null)
-// The Who can … filter renders in the pane's header card, like a register toolbar.
-const paneToolbar = inject('projectPaneToolbar', null)
 const store = useConsoleStore()
 const { roleName, stageName, capName, chipFor, chipText, chipTooltip } = useRoleText()
 
@@ -377,7 +353,9 @@ const roles = computed(() => store.rolesFor(props.project))
 
 const panelRole = computed(() => roles.value.find(r => r.role === openId.value) || null)
 
-const shownRoles = computed(() => {
+// The roles in the set: an optional role nobody holds and the companion's
+// draft leaves out is not.
+const listed = computed(() => {
   const draft = companion.draftFor(store.rootOf(props.project), FLOW)
   if (!draft) return roles.value
   const set = roleSet(draft)
@@ -386,35 +364,41 @@ const shownRoles = computed(() => {
   )
 })
 
+const query = ref('')
+
+const shownRoles = computed(() =>
+  listed.value.filter(r => textMatches(query.value, roleName(r.role), t(roleBlurbKey(r.role)))),
+)
+
 // Who can …, in …: a capability and a stage, each optional. Every role's
 // stage that answers it is ringed, and the stage asked about is marked as a
 // column of the list.
-const ANY = '-'
-const capFilter = ref(ANY)
-const stageFilter = ref(ANY)
-const filtering = computed(() => capFilter.value !== ANY || stageFilter.value !== ANY)
-const clearFilter = () => {
-  capFilter.value = ANY
-  stageFilter.value = ANY
-}
-const capOptions = computed(() => [
-  { value: ANY, label: t('project.console.roles.filter.anyCap'), icon: 'pi pi-circle' },
-  ...CAPS.map(cap => ({ value: cap, label: capName(cap), icon: CAP_ICON[cap] })),
+const filter = ref({ cap: '', stage: '' })
+const filters = computed(() => [
+  {
+    key: 'cap',
+    label: t('project.console.roles.filter.capLabel'),
+    all: t('project.console.roles.filter.anyCap'),
+    options: CAPS.map(cap => ({ value: cap, label: capName(cap), icon: CAP_ICON[cap] })),
+  },
+  {
+    key: 'stage',
+    label: t('project.console.roles.filter.stageLabel'),
+    all: t('project.console.roles.filter.anywhere'),
+    options: STAGE_KEYS.map(stage => ({
+      value: stage,
+      label: stageName(stage),
+      icon: stageByKey(stage)?.icon,
+    })),
+  },
 ])
-const stageOptions = computed(() => [
-  { value: ANY, label: t('project.console.roles.filter.anywhere'), icon: 'pi pi-globe' },
-  ...STAGE_KEYS.map(stage => ({
-    value: stage,
-    label: stageName(stage),
-    icon: stageByKey(stage)?.icon,
-  })),
-])
+const filtering = computed(() => !!(filter.value.cap || filter.value.stage))
 // Whether a role's stage answers the filter: the stage asked about, where
 // the role may do the capability asked about.
 const cellMatches = (r, stage) =>
   filtering.value &&
-  (stageFilter.value === ANY || stageFilter.value === stage) &&
-  roleCan(r, capFilter.value === ANY ? '' : capFilter.value, stage)
+  (!filter.value.stage || filter.value.stage === stage) &&
+  roleCan(r, filter.value.cap, stage)
 
 const rowClass = () => 'cursor-pointer'
 

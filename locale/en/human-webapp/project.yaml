@@ -1621,13 +1621,10 @@ console:
       request: Request approval
       grant: Grant approval
     filter:
-      whoCan: Who can
-      in: in
       anyCap: Do anything
       anywhere: Anywhere
       capLabel: What the role may do
       stageLabel: Where in the project
-      clear: Clear
     full: Full
     none: None
     nothing: nothing

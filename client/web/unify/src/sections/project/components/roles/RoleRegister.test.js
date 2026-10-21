@@ -8,7 +8,7 @@ import ConfirmationService from 'primevue/confirmationservice'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ROLE_KEYS } from '../../config/projectRoles'
 import { useCompanionStore } from '../../stores/companion'
-import IconSelect from '../shared/IconSelect.vue'
+import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import RoleRegister from './RoleRegister.vue'
 
 const BUILDER = {
@@ -119,24 +119,38 @@ describe('RoleRegister', () => {
       w
         .findAll(`[data-test-id^="role-chip-${role}-"][data-highlighted]`)
         .map(c => c.attributes('data-test-id').replace(`role-chip-${role}-`, ''))
-    const pick = async (id, value) => {
-      const select = w.findAllComponents(IconSelect).find(c => c.vm.$attrs['data-test-id'] === id)
-      select.vm.$emit('update:modelValue', value)
+    const pick = async filter => {
+      w.findComponent(RegisterToolbar).vm.$emit('update:filter', filter)
       await flushPromises()
     }
 
     expect(ringed('builder')).toEqual([])
 
-    await pick('roles-filter-cap', 'edit')
+    await pick({ cap: 'edit', stage: '' })
     expect(ringed('builder')).toEqual(['context', 'build'])
     expect(ringed('project-owner')).toEqual([])
 
-    await pick('roles-filter-stage', 'build')
+    await pick({ cap: 'edit', stage: 'build' })
     expect(ringed('builder')).toEqual(['build'])
 
-    await w.find('[data-test-id="roles-filter-clear"]').trigger('click')
+    expect(w.find('[data-test-id="roles-chip-cap"]').exists()).toBe(true)
+    await w.find('[data-test-id="roles-reset"]').trigger('click')
+    await flushPromises()
     expect(ringed('builder')).toEqual([])
     expect(w.findAll('[data-dimmed]')).toHaveLength(0)
+  })
+
+  it('narrows the roles to those the search names', async () => {
+    const w = mountRegister(api, project(), { editable: true })
+    await flushPromises()
+    w.findComponent(RegisterToolbar).vm.$emit('update:query', 'roles.builder.blurb')
+    await flushPromises()
+    expect(w.findAll('[data-test-id^="role-row-"]').map(r => r.attributes('data-test-id'))).toEqual(
+      ['role-row-builder'],
+    )
+    w.findComponent(RegisterToolbar).vm.$emit('update:query', 'no such role')
+    await flushPromises()
+    expect(w.find('[data-test-id="roles-none"]').exists()).toBe(true)
   })
 
   it('opens a role in the pane in place of the register, by the URL, and back again', async () => {
