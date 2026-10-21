@@ -4196,6 +4196,7 @@ console:
     treeHint: Click a page to see it laid out here and add parts to it. Its actions menu opens it in the Compose page builder.
     treeHintDrag: Click a page to see it laid out here and add parts to it. Drag a page by its grip to change its place in the menu, or drop it onto another page to put it under that page. Its actions menu opens it in the Compose page builder.
     tree:
+      menuPages: In the menu
       show: Show this page in the menu
       hide: Hide this page from the menu
       hiddenHint: Not shown in the menu

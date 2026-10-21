@@ -1,5 +1,5 @@
 <template>
-  <div v-if="!hasNamespace" class="p-5">
+  <div v-if="!hasNamespace">
     <CEmptyState data-test-id="pg-no-namespace">
       {{ $t('project.console.pages.noNamespace') }}
     </CEmptyState>
@@ -21,7 +21,7 @@
     @block="openBlock"
     @design="design"
   />
-  <div v-else class="p-5 flex flex-col gap-4" data-test-id="pg-tree">
+  <div v-else class="flex flex-col gap-3 lg:gap-4" data-test-id="pg-tree">
     <SectionLead :text="lead">
       <span
         v-if="!loading && !failed"
@@ -83,10 +83,7 @@
       </div>
     </CEmptyState>
 
-    <div v-else class="flex flex-col gap-2" data-test-id="pg-rows">
-      <p class="text-xs text-muted-color" data-test-id="pg-tree-hint">
-        {{ $t(`${BASE}.${canMove ? 'treeHintDrag' : 'treeHint'}`) }}
-      </p>
+    <div v-else data-test-id="pg-rows">
       <PageTree
         :tree="tree"
         :modules="modulesByID"
@@ -96,6 +93,7 @@
         :draggable="canMove"
         :persist="persistMove"
         :reload="reloadPages"
+        :hint="$t(`${BASE}.${canMove ? 'treeHintDrag' : 'treeHint'}`)"
         @select="showPage"
         @toggle-visible="toggleVisible"
       />

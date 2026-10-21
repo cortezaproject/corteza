@@ -106,11 +106,13 @@ const BARE = {
     'roles',
     'permissions',
     'users',
+    'pages',
     'customApp',
   ],
   govern: ['sensitiveData', 'dpia', 'knowledgeBases', 'aiSystems', 'riskScenarios'],
   manage: ['approvals'],
   operations: ['approvals'],
+  publish: ['publish'],
   changelog: ['changelog'],
 }
 

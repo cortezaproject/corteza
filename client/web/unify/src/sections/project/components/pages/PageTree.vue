@@ -1,22 +1,30 @@
 <template>
   <div ref="treeEl" class="page-tree-host relative" data-test-id="pg-tree-nodes">
-    <PageTreeBranch
-      v-if="nodes.length"
-      :nodes="nodes"
-      parent-id="0"
-      :depth="0"
-      root
-      class="page-tree"
-    />
-    <PageTreeHidden
-      v-if="hidden.length || drag"
-      :ref="setHiddenEl"
-      :nodes="hidden"
-      :carrying="!!drag"
-      :target="hideTarget"
-      :hint="$t(`${BASE}.hiddenHint`)"
-      :drop-hint="$t(`${BASE}.dropToHide`)"
-    />
+    <section v-if="nodes.length" :class="CARD" data-test-id="pg-menu">
+      <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <h3
+          class="m-0 text-xs font-semibold uppercase tracking-wide text-muted-color flex items-center gap-2"
+        >
+          <span class="pi pi-bars text-xs" aria-hidden="true" />
+          {{ $t(`${BASE}.menuPages`) }}
+        </h3>
+        <span v-if="hint" class="text-xs text-muted-color" data-test-id="pg-tree-hint">
+          {{ hint }}
+        </span>
+      </div>
+      <PageTreeBranch :nodes="nodes" parent-id="0" :depth="0" root class="page-tree" />
+    </section>
+    <div v-if="hidden.length || drag" :class="CARD">
+      <PageTreeHidden
+        :ref="setHiddenEl"
+        class="page-tree-hidden--card"
+        :nodes="hidden"
+        :carrying="!!drag"
+        :target="hideTarget"
+        :hint="$t(`${BASE}.hiddenHint`)"
+        :drop-hint="$t(`${BASE}.dropToHide`)"
+      />
+    </div>
     <PageTreeDragLayer :drag="drag" />
   </div>
 
@@ -71,11 +79,15 @@ const props = defineProps({
   draggable: { type: Boolean, default: false },
   persist: { type: Function, default: async () => {} },
   reload: { type: Function, default: async () => {} },
+  // what a click and a drag do, under the menu card's title
+  hint: { type: String, default: '' },
 })
 
 const emit = defineEmits(['select', 'toggle-visible'])
 
 const BASE = 'project.console.pages.tree'
+
+const CARD = 'bg-surface border border-surface rounded-xl p-4 flex flex-col gap-3 shadow-sm'
 
 const { t } = useI18n()
 const router = useRouter()
@@ -148,8 +160,21 @@ provide('pageTree', {
 /* The guide lines Compose's branch draws between rows */
 .page-tree-host {
   --page-tree-guide: var(--p-content-border-color);
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
   width: 100%;
-  max-width: 48rem;
+}
+
+/* The hidden pages are a card of their own, not a section under a rule; the
+ * drop box still draws out into the card's padding while a page is carried */
+.page-tree-host :deep(.page-tree-hidden--card) {
+  margin-top: 0;
+}
+
+.page-tree-host :deep(.page-tree-hidden--card:not(.page-tree-hidden-droppable)) {
+  padding-top: 0;
+  border-top: 0;
 }
 
 /* Rows reach the same right edge, whatever their title's length */

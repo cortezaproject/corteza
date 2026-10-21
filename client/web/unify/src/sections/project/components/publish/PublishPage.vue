@@ -1,17 +1,16 @@
 <template>
-  <div class="p-5 flex flex-col gap-4" data-test-id="publish-page">
-    <SectionLead :text="lead" />
-
-    <Button
-      class="self-start"
-      :label="$t(`${P}.changelog`)"
-      icon="pi pi-history"
-      size="small"
-      severity="secondary"
-      variant="text"
-      data-test-id="publish-changelog"
-      @click="$router.push(changelogRoute)"
-    />
+  <div class="flex flex-col gap-3 lg:gap-4" data-test-id="publish-page">
+    <SectionLead :text="lead">
+      <Button
+        :label="$t(`${P}.changelog`)"
+        icon="pi pi-history"
+        size="small"
+        severity="secondary"
+        outlined
+        data-test-id="publish-changelog"
+        @click="$router.push(changelogRoute)"
+      />
+    </SectionLead>
 
     <CEmptyState v-if="!isDraft && !published" data-test-id="publish-not-draft">
       {{ $t(`${P}.notDraft`) }}
@@ -48,7 +47,7 @@
     </section>
 
     <template v-else>
-      <div class="flex flex-col gap-3" data-test-id="publish-steps">
+      <div class="flex flex-col gap-4" data-test-id="publish-steps">
         <div
           v-for="step in steps"
           :key="step.key"

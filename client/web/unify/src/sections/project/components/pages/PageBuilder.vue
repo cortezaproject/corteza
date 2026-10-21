@@ -1,5 +1,5 @@
 <template>
-  <div class="flex flex-col min-h-full bg-surface" data-test-id="pgb">
+  <div class="flex flex-col min-h-full" data-test-id="pgb">
     <PanelHeader
       :title="loading ? '' : draft.title || page.handle || $t(`${BASE}.untitled`)"
       :subtitle="loading ? '' : draft.description.trim() || note"
@@ -26,7 +26,10 @@
       {{ $t(`${BASE}.missing`) }}
     </CEmptyState>
 
-    <div v-else class="flex-1 flex min-h-0">
+    <div
+      v-else
+      class="flex-1 flex min-h-0 bg-surface border border-surface rounded-xl overflow-hidden shadow-sm"
+    >
       <aside
         class="w-1/3 min-w-72 shrink-0 p-4 flex flex-col gap-2 border-r border-surface bg-emphasis"
         data-test-id="pgb-aside"
