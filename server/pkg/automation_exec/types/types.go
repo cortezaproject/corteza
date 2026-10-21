@@ -22,6 +22,10 @@ type (
 
 		Steps []Step
 
+		// Entries are the steps each trigger starts, by trigger handle. A run
+		// whose entry point names no trigger here starts all of them.
+		Entries map[string][]id.ID
+
 		// @todo
 		// Limits        ExecutableLimits
 	}

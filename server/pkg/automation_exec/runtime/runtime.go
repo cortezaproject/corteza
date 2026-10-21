@@ -93,7 +93,7 @@ func Runtime(
 		ledger:      ledger,
 		state:       state,
 		entryPoint:  entryPoint,
-		scheduler:   newScheduler(exec),
+		scheduler:   newEntryScheduler(exec, entryPoint),
 		stopCh:      make(chan struct{}),
 		resumeCh:    make(chan struct{}, 1),
 	}

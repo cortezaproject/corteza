@@ -47,7 +47,7 @@ func ConvertNgAutomation(ctx context.Context, svc *ngAutomation, a *automationTy
 		exByID[exSteps[i].ID] = &exSteps[i]
 	}
 
-	wireIssues := wirePaths(a.Paths, stepIdx, triggerIdx, triggerPathCount, idMap, exByID)
+	entries, wireIssues := wirePaths(a.Paths, stepIdx, triggerIdx, triggerPathCount, idMap, exByID)
 	issues = append(issues, wireIssues...)
 
 	// Auto-inject a synthetic termination step for any leaf steps that have no
@@ -72,6 +72,7 @@ func ConvertNgAutomation(ctx context.Context, svc *ngAutomation, a *automationTy
 		Handle:    a.Handle,
 		ProjectID: a.ProjectID,
 		Steps:     exSteps,
+		Entries:   entries,
 	}, issues
 }
 
@@ -242,8 +243,9 @@ func wirePaths(
 	triggerPathCount map[uint64]int,
 	idMap map[uint64]id.ID,
 	exByID map[id.ID]*execTypes.Step,
-) (issues automationTypes.NgAutomationIssueSet) {
+) (entries map[string][]id.ID, issues automationTypes.NgAutomationIssueSet) {
 	stepsWithParents := make(map[uint64]bool)
+	entries = make(map[string][]id.ID)
 
 	// Collect non-gateway, non-trigger step paths grouped by parent (in original order).
 	// Index 0 = try (normal child), index 1 = catch (ErrHandlerStepID).
@@ -299,7 +301,8 @@ func wirePaths(
 			}
 
 			stepsWithParents[p.ChildID] = true
-			_ = childExecID
+			handle := triggerIdx[p.ParentID].Handle
+			entries[handle] = append(entries[handle], childExecID)
 			continue
 		}
 
@@ -407,6 +410,8 @@ func wirePaths(
 		if len(orphanTriggers) == 1 && len(orphanSteps) == 1 {
 			stepsWithParents[orphanSteps[0]] = true
 			triggerPathCount[orphanTriggers[0]] = 1
+			handle := triggerIdx[orphanTriggers[0]].Handle
+			entries[handle] = append(entries[handle], idMap[orphanSteps[0]])
 		} else {
 			issues = append(issues, issue(
 				automationTypes.IssueCodeGraphAmbiguousEntry,

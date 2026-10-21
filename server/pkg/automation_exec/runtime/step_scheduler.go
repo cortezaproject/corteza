@@ -88,7 +88,13 @@ type (
 	frameType uint8
 )
 
+// newScheduler starts every entry of the executable.
 func newScheduler(exe types.Executable) *scheduler {
+	return newEntryScheduler(exe, "")
+}
+
+// newEntryScheduler starts the steps the entry point's trigger leads to.
+func newEntryScheduler(exe types.Executable, entryPoint string) *scheduler {
 	ss := &scheduler{
 		executable:       exe,
 		steps:            make(map[id.ID]*types.Step, len(exe.Steps)),
@@ -97,7 +103,7 @@ func newScheduler(exe types.Executable) *scheduler {
 		activeBranches:   make(map[id.ID]bool),
 	}
 
-	return ss.init(exe)
+	return ss.init(exe, entryPoint)
 }
 
 // Next returns the next step to execute
@@ -624,7 +630,7 @@ func (ss *scheduler) RePushPhase(stepID id.ID) error {
 	return fmt.Errorf("frame for step %v not found on stack", stepID)
 }
 
-func (ss *scheduler) init(exe types.Executable) *scheduler {
+func (ss *scheduler) init(exe types.Executable, entryPoint string) *scheduler {
 	// Index steps
 	for i := range exe.Steps {
 		step := &exe.Steps[i]
@@ -639,9 +645,29 @@ func (ss *scheduler) init(exe types.Executable) *scheduler {
 		}
 	}
 
-	// Find entry points (steps with no parents)
+	// The steps this run starts with: the entry point's, every trigger's
+	// when it names none, or every parentless step of an executable that
+	// records no entries.
+	var starts map[id.ID]bool
+	if len(exe.Entries) > 0 {
+		starts = make(map[id.ID]bool)
+		for _, sid := range exe.Entries[entryPoint] {
+			starts[sid] = true
+		}
+		if len(starts) == 0 {
+			for _, ids := range exe.Entries {
+				for _, sid := range ids {
+					starts[sid] = true
+				}
+			}
+		}
+	}
+
 	for i := range exe.Steps {
 		step := &exe.Steps[i]
+		if starts != nil && !starts[step.ID] {
+			continue
+		}
 		if len(step.Parents) == 0 && !catches[step.ID] {
 			bid := nextFrameID()
 			ss.activeBranches[bid] = true
