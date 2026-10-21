@@ -1,6 +1,7 @@
 package service
 
 import (
+	"slices"
 	"strings"
 	"sync"
 
@@ -57,7 +58,7 @@ func (r *constructRegistry) RemoveFunctions(refPrefix string) {
 	r.mux.Lock()
 	defer r.mux.Unlock()
 
-	kept := r.functions[:0]
+	kept := make([]types.ConstructFunction, 0, len(r.functions))
 	for _, fn := range r.functions {
 		if !strings.HasPrefix(fn.Ref, refPrefix) {
 			kept = append(kept, fn)
@@ -73,7 +74,7 @@ func (r *constructRegistry) RemoveTriggers(resourceType string) {
 	r.mux.Lock()
 	defer r.mux.Unlock()
 
-	kept := r.triggers[:0]
+	kept := make([]types.ConstructTrigger, 0, len(r.triggers))
 	for _, t := range r.triggers {
 		if t.ResourceType != resourceType {
 			kept = append(kept, t)
@@ -115,16 +116,18 @@ func (r *constructRegistry) Function(ref string) (out types.ConstructFunction, o
 	return
 }
 
+// Functions returns a copy; the registry changes while a connection reconnects
 func (r *constructRegistry) Functions() []types.ConstructFunction {
 	r.mux.RLock()
 	defer r.mux.RUnlock()
 
-	return r.functions
+	return slices.Clone(r.functions)
 }
 
+// Triggers returns a copy; the registry changes while a connection reconnects
 func (r *constructRegistry) Triggers() []types.ConstructTrigger {
 	r.mux.RLock()
 	defer r.mux.RUnlock()
 
-	return r.triggers
+	return slices.Clone(r.triggers)
 }
