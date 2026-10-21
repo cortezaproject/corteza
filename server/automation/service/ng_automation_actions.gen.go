@@ -29,6 +29,8 @@ type (
 		trigger      *types.Trigger
 		filter       *types.NgAutomationFilter
 		entry        string
+		issues       string
+		input        string
 		diff         []*revisions.Change
 		old          json.RawMessage
 		before       any
@@ -112,6 +114,22 @@ func (p *ngAutomationActionProps) setEntry(entry string) *ngAutomationActionProp
 	return p
 }
 
+// setIssues updates ngAutomationActionProps's issues
+//
+// This function is auto-generated.
+func (p *ngAutomationActionProps) setIssues(issues string) *ngAutomationActionProps {
+	p.issues = issues
+	return p
+}
+
+// setInput updates ngAutomationActionProps's input
+//
+// This function is auto-generated.
+func (p *ngAutomationActionProps) setInput(input string) *ngAutomationActionProps {
+	p.input = input
+	return p
+}
+
 // setDiff stores the field-level delta of the changed resource for the action log.
 //
 // This function is auto-generated.
@@ -178,6 +196,8 @@ func (p ngAutomationActionProps) Serialize() actionlog.Meta {
 	if p.filter != nil {
 	}
 	m.Set("entry", p.entry, true)
+	m.Set("issues", p.issues, true)
+	m.Set("input", p.input, true)
 
 	return m
 }
@@ -275,6 +295,8 @@ func (p ngAutomationActionProps) Format(in string, err error) string {
 		)
 	}
 	pairs = append(pairs, "{{entry}}", fns(p.entry))
+	pairs = append(pairs, "{{issues}}", fns(p.issues))
+	pairs = append(pairs, "{{input}}", fns(p.input))
 	return strings.NewReplacer(pairs...).Replace(in)
 }
 
@@ -843,6 +865,72 @@ func NgAutomationErrEmptyEntry(mm ...*ngAutomationActionProps) *errors.Error {
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
 		errors.Meta(locale.ErrorMetaKey{}, "ng-automation.errors.emptyEntry"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// NgAutomationErrUnresolvedIssues returns "automation:ng-automation.unresolvedIssues" as *errors.Error
+//
+// This function is auto-generated.
+func NgAutomationErrUnresolvedIssues(mm ...*ngAutomationActionProps) *errors.Error {
+	var p = &ngAutomationActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("the TAQ has unresolved issues and cannot run: {{issues}}", nil),
+
+		errors.Meta("type", "unresolvedIssues"),
+		errors.Meta("resource", "automation:ng-automation"),
+
+		errors.Meta(ngAutomationPropsMetaKey{}, p),
+		errors.Meta(ngAutomationSeverityMetaKey{}, actionlog.Error),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
+		errors.Meta(locale.ErrorMetaKey{}, "ng-automation.errors.unresolvedIssues"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// NgAutomationErrMissingInput returns "automation:ng-automation.missingInput" as *errors.Error
+//
+// This function is auto-generated.
+func NgAutomationErrMissingInput(mm ...*ngAutomationActionProps) *errors.Error {
+	var p = &ngAutomationActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("the TAQ cannot run without its required input {{input}}", nil),
+
+		errors.Meta("type", "missingInput"),
+		errors.Meta("resource", "automation:ng-automation"),
+
+		errors.Meta(ngAutomationPropsMetaKey{}, p),
+		errors.Meta(ngAutomationSeverityMetaKey{}, actionlog.Error),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
+		errors.Meta(locale.ErrorMetaKey{}, "ng-automation.errors.missingInput"),
 
 		errors.StackSkip(1),
 	)

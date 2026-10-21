@@ -5,6 +5,7 @@ import (
 	"fmt"
 	sysTypes "github.com/crusttech/human/server/system/types"
 	"reflect"
+	"strings"
 	"sync"
 
 	"github.com/crusttech/human/server/automation/types"
@@ -552,13 +553,15 @@ func unresolvedIssues(atm *types.NgAutomation) error {
 		return nil
 	}
 
-	msg := "automation has unresolved issues and cannot run:"
+	mm := make([]string, 0, len(atm.Issues))
 	for _, is := range atm.Issues {
 		if is != nil {
-			msg += fmt.Sprintf("\n  - %s", is.Message)
+			mm = append(mm, is.Message)
 		}
 	}
-	return fmt.Errorf("%s", msg)
+
+	issues := strings.Join(mm, "; ")
+	return NgAutomationErrUnresolvedIssues(&ngAutomationActionProps{ngAutomation: atm, issues: issues}).Apply(errors.Meta("issues", issues))
 }
 
 // injectIdentities resolves the invoker (from ctx) and runner (from runAsID, defaulting
@@ -1349,7 +1352,7 @@ func validateAgenticInput(schema types.NgAutomationTriggerSchema, input *expr.Va
 	}
 	for _, p := range schema {
 		if p.Required && !input.Has(p.Name) {
-			return fmt.Errorf("missing required input: %s", p.Name)
+			return NgAutomationErrMissingInput(&ngAutomationActionProps{input: p.Name}).Apply(errors.Meta("input", p.Name))
 		}
 	}
 	return nil

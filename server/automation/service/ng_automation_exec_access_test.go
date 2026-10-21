@@ -213,7 +213,28 @@ func TestNgAutomation_ExecRefusesIssues(t *testing.T) {
 	a = h.seedTAQ(t, a)
 
 	_, err := h.svc.Exec(h.ctx, a.ID, types.NgAutomationExecParams{})
-	require.ErrorContains(t, err, "unresolved issues")
+	requireErrorType(t, err, "unresolvedIssues")
+	require.ErrorContains(t, err, "unresolved issues and cannot run: no entry steps")
+}
+
+// TL;DR: a run without a required input of its trigger is refused by name.
+func TestNgAutomation_ExecRefusesMissingInput(t *testing.T) {
+	h := newTAQProjectHarness(t)
+	p := h.project(t, systemTypes.ProjectStatusDraft)
+	a := validTAQ(p.ID, "needs_input", true)
+	a.Triggers[0].InputSchema = types.NgAutomationTriggerSchema{{Name: "who", Required: true}}
+	a = h.seedTAQ(t, a)
+
+	_, err := h.svc.ExecAndWait(h.ctx, a.ID, types.NgAutomationExecParams{})
+	requireErrorType(t, err, "missingInput")
+	require.ErrorContains(t, err, "required input who")
+}
+
+func requireErrorType(t *testing.T, err error, typ string) {
+	t.Helper()
+	var e *errors.Error
+	require.ErrorAs(t, err, &e)
+	require.Equal(t, typ, e.Meta()["type"])
 }
 
 // TL;DR: a TAQ run its trigger waits for, and that fails, fails the event, so a

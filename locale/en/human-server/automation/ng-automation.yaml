@@ -7,6 +7,7 @@ errors:
   invalidHandle: This handle isn't valid. A handle has at least 2 characters, starts with a letter, ends with a letter or number, and uses only letters, numbers, underscores, dashes and dots.
   invalidID: The TAQ ID is missing or isn't valid.
   maximumCallStackSizeExceeded: This TAQ called itself too many times and was stopped. Check for TAQs that call each other in a loop.
+  missingInput: This TAQ can't run without its required input {{input}}.
   missingName: The TAQ needs a name.
   notAllowedToChangeOwner: You don't have permission to change who owns this TAQ.
   notAllowedToCreate: You don't have permission to create TAQs.
@@ -23,3 +24,4 @@ errors:
   runAsInvalid: The user this TAQ runs as is suspended or deleted. Choose another user under Run as, or restore that user.
   staleData: Someone else, or a TAQ, changed this TAQ after you opened it. Refresh to see the latest version.
   unknownNgAutomationStep: This TAQ has a step the server doesn't recognise.
+  unresolvedIssues: 'This TAQ has problems to fix before it can run: {{issues}}'

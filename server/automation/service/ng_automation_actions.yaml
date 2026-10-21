@@ -28,6 +28,8 @@ props:
   - name: filter
     type: '*types.NgAutomationFilter'
   - name: entry
+  - name: issues
+  - name: input
 
 actions:
   - action: search
@@ -97,6 +99,12 @@ errors:
 
   - error: emptyEntry
     message: 'the TAQ has an empty {{entry}}'
+
+  - error: unresolvedIssues
+    message: 'the TAQ has unresolved issues and cannot run: {{issues}}'
+
+  - error: missingInput
+    message: 'the TAQ cannot run without its required input {{input}}'
 
   - error: staleData
     message: "ngAutomation was modified by someone else or by a ngAutomation after you've opened it. Please refresh to see the latest updated version"
