@@ -1054,8 +1054,23 @@ func (svc *ngAutomation) registerAutomation(ctx context.Context, a *types.NgAuto
 		svc.services.reg[a.ID] = make(map[uint64]uintptr)
 	}
 
+	live := make(map[uint64]bool, len(a.Triggers))
 	for _, t := range a.Triggers {
-		if !t.Enabled {
+		if t != nil && t.Enabled {
+			live[t.ID] = true
+		}
+	}
+
+	// a trigger switched off or dropped from the TAQ comes off the eventbus
+	for tID, ptr := range svc.services.reg[a.ID] {
+		if !live[tID] {
+			svc.services.eventbus.Unregister(ptr)
+			delete(svc.services.reg[a.ID], tID)
+		}
+	}
+
+	for _, t := range a.Triggers {
+		if t == nil || !t.Enabled {
 			continue
 		}
 
@@ -1080,6 +1095,7 @@ func (svc *ngAutomation) registerTrigger(log *zap.Logger, sc projectScope, a *ty
 	// Always unregister existing handler
 	if ptr := svc.services.reg[a.ID][t.ID]; ptr != 0 {
 		svc.services.eventbus.Unregister(ptr)
+		delete(svc.services.reg[a.ID], t.ID)
 	}
 
 	ops := append([]eventbus.HandlerRegOp{

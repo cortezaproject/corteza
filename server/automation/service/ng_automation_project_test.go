@@ -369,3 +369,38 @@ func TestNgAutomationSyncProject(t *testing.T) {
 }
 
 func (permissiveNgAutomationAccess) CanBuildInProject(context.Context, uint64) bool { return true }
+
+// TL;DR: a trigger switched off, or removed from the TAQ, stops firing at once.
+// Example: an admin unticks the record trigger of a two-trigger TAQ and saves;
+// creating a record no longer runs it, while the other trigger still does.
+func TestNgAutomationRegister_DropsDisabledAndRemovedTriggers(t *testing.T) {
+	h := newTAQProjectHarness(t)
+	p := h.project(t, systemTypes.ProjectStatusDraft)
+	a := validTAQ(p.ID, "two_triggers", true)
+	second := *a.Triggers[0]
+	second.ID, second.Handle = 12, "trigger_12"
+	a.Triggers = append(a.Triggers, &second)
+	a.Paths = append(a.Paths, &types.NgAutomationPath{ParentID: 12, ChildID: 21})
+	a = h.seedTAQ(t, a)
+
+	require.NoError(t, h.svc.registerAutomation(h.ctx, a))
+	first, other := h.svc.services.reg[a.ID][11], h.svc.services.reg[a.ID][12]
+	require.True(t, h.bus.live[first])
+	require.True(t, h.bus.live[other])
+
+	a.Triggers[1].Enabled = false
+	require.NoError(t, h.svc.registerAutomation(h.ctx, a))
+	require.False(t, h.bus.live[other], "a disabled trigger is unregistered")
+	require.NotContains(t, h.svc.services.reg[a.ID], uint64(12))
+	require.True(t, h.bus.live[h.svc.services.reg[a.ID][11]], "the enabled trigger stays")
+
+	a.Triggers = a.Triggers[1:]
+	a.Paths = a.Paths[1:]
+	a.Triggers[0].Enabled = true
+	require.NoError(t, h.svc.registerAutomation(h.ctx, a))
+	require.NotContains(t, h.svc.services.reg[a.ID], uint64(11), "a removed trigger is unregistered")
+	for ptr := range h.bus.live {
+		require.NotEqual(t, first, ptr)
+	}
+	require.True(t, h.bus.live[h.svc.services.reg[a.ID][12]])
+}
