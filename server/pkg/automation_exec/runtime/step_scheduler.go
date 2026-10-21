@@ -425,7 +425,7 @@ func (ss *scheduler) handleGateway(ctx context.Context, f *frame, globalVars *ex
 		if idx < 0 || idx >= len(f.step.Children) {
 			continue
 		}
-		nextStep := &f.step.Children[idx]
+		nextStep := ss.indexed(&f.step.Children[idx])
 		bid := f.branchID
 		if len(indices) > 1 {
 			bid = nextFrameID()
@@ -439,6 +439,8 @@ func (ss *scheduler) handleGateway(ctx context.Context, f *frame, globalVars *ex
 			step:     nextStep,
 			handle:   nextStep.Handle,
 			branchID: bid,
+
+			errHandlerStepID: nextStep.ErrHandlerStepID,
 		})
 	}
 
@@ -449,7 +451,7 @@ func (ss *scheduler) pushChildren(step *types.Step, parentID, branchID id.ID) {
 	// Push children in reverse order so first child executes first
 
 	if len(step.Children) == 1 {
-		child := &step.Children[0]
+		child := ss.indexed(&step.Children[0])
 		ss.stack = append(ss.stack, &frame{
 			typ:              frameTypeStep,
 			id:               nextFrameID(),
@@ -467,7 +469,7 @@ func (ss *scheduler) pushChildren(step *types.Step, parentID, branchID id.ID) {
 	delete(ss.activeBranches, branchID)
 
 	for i := len(step.Children) - 1; i >= 0; i-- {
-		child := &step.Children[i]
+		child := ss.indexed(&step.Children[i])
 		bid := nextFrameID()
 		ss.activeBranches[bid] = true
 
@@ -482,6 +484,16 @@ func (ss *scheduler) pushChildren(step *types.Step, parentID, branchID id.ID) {
 			errHandlerStepID: child.ErrHandlerStepID,
 		})
 	}
+}
+
+// indexed returns the executable's own step for a child edge. A parent holds
+// copies of its children taken while paths were wired, so a copy can lack
+// what a later path added, such as its catch.
+func (ss *scheduler) indexed(child *types.Step) *types.Step {
+	if s, ok := ss.steps[child.ID]; ok {
+		return s
+	}
+	return child
 }
 
 // TerminateBranch marks the current branch as terminated
@@ -619,10 +631,18 @@ func (ss *scheduler) init(exe types.Executable) *scheduler {
 		ss.steps[step.ID] = step
 	}
 
+	// A catch step is reached only through the step it guards.
+	catches := make(map[id.ID]bool)
+	for i := range exe.Steps {
+		if h := exe.Steps[i].ErrHandlerStepID; !h.IsZero() {
+			catches[h] = true
+		}
+	}
+
 	// Find entry points (steps with no parents)
 	for i := range exe.Steps {
 		step := &exe.Steps[i]
-		if len(step.Parents) == 0 {
+		if len(step.Parents) == 0 && !catches[step.ID] {
 			bid := nextFrameID()
 			ss.activeBranches[bid] = true
 
