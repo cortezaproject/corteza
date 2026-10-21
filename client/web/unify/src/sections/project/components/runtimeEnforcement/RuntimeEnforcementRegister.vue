@@ -25,6 +25,15 @@
       </template>
     </RegisterToolbar>
 
+    <div
+      v-if="!loading && items.length"
+      class="text-xs whitespace-normal break-words"
+      :class="unwatched ? 'font-semibold text-amber-600 dark:text-amber-400' : 'text-muted-color'"
+      data-test-id="rte-unwatched"
+    >
+      {{ $t(`${T}.unwatched`, { count: unwatched }, unwatched) }}
+    </div>
+
     <CCardGrid :min-width="CARD_MIN_WIDTH" :max-columns="CARD_COLUMNS" v-if="loading" loading />
 
     <CEmptyState v-else-if="!shown.length" data-test-id="rte-empty">
@@ -526,6 +535,18 @@
             {{ firesLine(draft, 'Project') }}
           </span>
         </div>
+        <Button
+          v-if="draft.id && mayWriteRules"
+          :label="$t(`${T}.${watching(draft).length ? 'addRule' : 'makeRule'}`)"
+          icon="pi pi-wave-pulse"
+          size="small"
+          severity="secondary"
+          outlined
+          class="self-start mt-2"
+          :disabled="dirty || makingRule"
+          data-test-id="rte-make-rule"
+          @click="makeRule(draft)"
+        />
       </section>
     </PanelBody>
   </div>
@@ -537,8 +558,16 @@
 import { components, hue, useConfirmDelete, usePresence } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoute, useRouter } from 'vue-router'
 import { aiSystemFromApi } from '../../config/aiSystems'
-import { ruleFromApi, rulesWatching } from '../../config/monitoringRules'
+import {
+  blankRule,
+  ENFORCEMENT_RESOURCE,
+  ENFORCEMENT_TRIGGER,
+  ruleFromApi,
+  rulePayload,
+  rulesWatching,
+} from '../../config/monitoringRules'
 import { CARD_COLUMNS, CARD_MIN_WIDTH } from '../../config/projects'
 import { scenarioFromApi } from '../../config/riskFrameworks'
 import {
@@ -584,6 +613,8 @@ const props = defineProps({
 
 const mayEdit = useAreaCapability(() => props.project, 'govern.runtimeEnforcement', 'edit')
 const editable = computed(() => props.editable && mayEdit.value)
+const mayEditRules = useAreaCapability(() => props.project, 'govern.monitoringRules', 'edit')
+const mayWriteRules = computed(() => props.editable && mayEditRules.value)
 
 const { CCard, CCardGrid, CEmptyState, CSaveConflictDialog, CTypeChip } = components
 
@@ -646,6 +677,41 @@ const loadRefs = async () => {
 
 // The monitoring rules watching an enforcement's trigger.
 const watching = e => (e?.id ? rulesWatching(rules.value, e.id) : [])
+
+const unwatched = computed(() => items.value.filter(e => !watching(e).length).length)
+
+// A draft rule on one enforcement's trigger, for the same risk scenario,
+// opened in Monitoring Rules.
+const route = useRoute()
+const router = useRouter()
+const makingRule = ref(false)
+const makeRule = async e => {
+  const title = e.title || t(`${T}.untitled`)
+  makingRule.value = true
+  try {
+    const rule = {
+      ...blankRule(),
+      name: t(`${T}.ruleFrom.name`, { title }),
+      pattern: 'single',
+      riskScenarioID: e.riskScenarioID,
+      steps: [{ event: ENFORCEMENT_TRIGGER, target: `${ENFORCEMENT_RESOURCE}/${e.id}`, scope: '' }],
+      notes: t(`${T}.ruleFrom.notes`, { title }),
+    }
+    const saved = await $SystemAPI.projectMonitoringRuleCreate({
+      projectID: projectID.value,
+      ...rulePayload(rule),
+    })
+    router.push({
+      name: 'project.stage',
+      params: { ...route.params, stage: 'govern', section: 'monitoringRules' },
+      query: { panel: String(saved.projectMonitoringRuleID) },
+    })
+  } catch (err) {
+    $toast?.toastErrorHandler(t('project.console.panel.saveFailed'))(err)
+  } finally {
+    makingRule.value = false
+  }
+}
 
 onMounted(() =>
   Promise.all([records.load(), loadRefs()]).catch(err =>

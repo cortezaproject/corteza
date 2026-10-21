@@ -1141,6 +1141,12 @@ console:
     notFiredProject: Not yet fired in this project
     ruleWatching: 'No rule watching | 1 rule watching | {count} rules watching'
     untitledRule: Untitled rule
+    unwatched: 'Every enforcement has a monitoring rule watching its event. | 1 enforcement has no monitoring rule watching its event. | {count} enforcements have no monitoring rule watching their events.'
+    makeRule: Create a monitoring rule from this event
+    addRule: Add another monitoring rule
+    ruleFrom:
+      name: 'Runtime enforcement — {title}'
+      notes: 'Created from the runtime enforcement “{title}”, so it watches for the same risk scenario.'
     duplicate: Duplicate
     copyTitle: '{title} (copy)'
     updated: Last change {when}

@@ -7,7 +7,8 @@ import { addOwnerAndBuilder, removeProject } from './_members'
 // harm scenario that watches one runtime enforcement trip, activates it,
 // turns it into an ordered sequence, finds it again after a reload and on its
 // card, duplicates it and deletes the copy; the enforcement's card counts the
-// rule watching it. A builder of the same project, whose role only reads
+// rule watching it, and a rule made from the enforcement opens as a draft on
+// its trigger. A builder of the same project, whose role only reads
 // Govern, sees the rule and cannot change it.
 //
 // The project, its AI system, scenario, enforcement and both members are made
@@ -67,6 +68,7 @@ test.describe.serial('a rule written in Govern › Monitoring Rules', () => {
       projectID,
       title: ENFORCEMENT,
       status: 'draft',
+      riskScenarioID: scenarioID,
     })
     enforcementID = enforcement.projectRuntimeEnforcementID
 
@@ -84,6 +86,11 @@ test.describe.serial('a rule written in Govern › Monitoring Rules', () => {
 
   test('a governance owner writes, activates and duplicates a rule', async ({ page, api }) => {
     await signIn(page.context(), OWNER, PASSWORD)
+    await page.goto(`/projects/${projectID}/govern/runtimeEnforcement`)
+    await expect(byTestId(page, 'rte-unwatched')).toHaveText(
+      '1 enforcement has no monitoring rule watching its event.',
+    )
+
     await page.goto(`/projects/${projectID}/govern/monitoringRules`)
     await expect(byTestId(page, 'mr-empty')).toContainText('Add a rule for each pattern')
     await expect(byTestId(page, 'mr-uncovered')).toHaveText('1 harm scenario has no rule attached')
@@ -181,8 +188,28 @@ test.describe.serial('a rule written in Govern › Monitoring Rules', () => {
     // The enforcement the rule names counts it, on its card and in its panel.
     await page.goto(`/projects/${projectID}/govern/runtimeEnforcement`)
     await expect(byTestId(page, `rte-watching-${enforcementID}`)).toHaveText('1 rule watching')
+    await expect(byTestId(page, 'rte-unwatched')).toHaveText(
+      'Every enforcement has a monitoring rule watching its event.',
+    )
     await byTestId(page, `rte-card-${enforcementID}`).click()
     await expect(byTestId(page, 'rte-logged-rules')).toHaveText(`Watched by ${NAME}`)
+
+    // A rule made from the enforcement is a draft on its trigger, for its
+    // scenario, opened in Monitoring Rules.
+    await expect(byTestId(page, 'rte-make-rule')).toHaveText('Add another monitoring rule')
+    await byTestId(page, 'rte-make-rule').click()
+    await expect(page).toHaveURL(/\/govern\/monitoringRules\?panel=\d+/)
+    await expect(byTestId(page, 'mr-name')).toHaveValue(`Runtime enforcement — ${ENFORCEMENT}`)
+    await expect(byTestId(page, 'mr-panel-status')).toHaveText('Draft')
+    await expect(byTestId(page, 'mr-scenario')).toContainText(SCENARIO)
+    await expect(byTestId(page, 'mr-pattern-single')).toHaveAttribute('aria-checked', 'true')
+    await expect(byTestId(page, 'mr-summary-text')).toHaveText(
+      `Every time: Trigger · Project runtime enforcement on ${ENFORCEMENT}`,
+    )
+    await expect(byTestId(page, 'panel-save')).toBeDisabled()
+    await byTestId(page, 'panel-delete').click()
+    await page.locator('.p-confirmdialog-accept-button').click()
+    await expect(byTestId(page, 'mr-counts')).toHaveText('1 rule')
   })
 
   test('a builder sees the rule and cannot change it', async ({ page }) => {
@@ -200,5 +227,9 @@ test.describe.serial('a rule written in Govern › Monitoring Rules', () => {
     await expect(byTestId(page, 'mr-step-scope-1')).toBeDisabled()
     await expect(byTestId(page, 'mr-step-add')).toHaveCount(0)
     await expect(byTestId(page, 'panel-save')).toHaveCount(0)
+
+    await page.goto(`/projects/${projectID}/govern/runtimeEnforcement?panel=${enforcementID}`)
+    await expect(byTestId(page, 'rte-logged-rules')).toHaveText(`Watched by ${NAME}`)
+    await expect(byTestId(page, 'rte-make-rule')).toHaveCount(0)
   })
 })
