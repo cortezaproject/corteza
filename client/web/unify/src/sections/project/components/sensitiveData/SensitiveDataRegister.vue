@@ -16,7 +16,6 @@
       v-model:query="query"
       :filters="filters"
       :search-placeholder="$t('project.console.sensitiveData.search')"
-      :shown="$t('project.console.register.shown', { shown: shown.length, total: items.length })"
       test-id="sdr"
     >
       <template #actions>

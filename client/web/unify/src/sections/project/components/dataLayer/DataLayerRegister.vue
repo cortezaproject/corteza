@@ -20,7 +20,6 @@
       v-if="!loading && !failed"
       v-model:query="query"
       :search-placeholder="$t('project.console.dataLayer.search')"
-      :shown="$t('project.console.register.shown', { shown: shown.length, total: modules.length })"
       test-id="dl"
     >
       <template v-if="editable" #actions>

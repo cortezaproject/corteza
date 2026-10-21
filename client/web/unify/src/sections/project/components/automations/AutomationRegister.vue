@@ -26,7 +26,6 @@
       v-model:query="query"
       :filters="filters"
       :search-placeholder="$t(`${BASE}.search`)"
-      :shown="$t('project.console.register.shown', { shown: rows.length, total: all.length })"
       test-id="au"
     >
       <template v-if="editable && KINDS.some(k => editorOpen[k])" #actions>

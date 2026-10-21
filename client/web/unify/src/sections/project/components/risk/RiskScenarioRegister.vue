@@ -98,9 +98,6 @@
       v-model:query="query"
       :filters="filters"
       :search-placeholder="$t('project.console.risk.search')"
-      :shown="
-        $t('project.console.register.shown', { shown: shown.length, total: inFramework.length })
-      "
       test-id="risk"
     >
       <template v-if="editable" #actions>

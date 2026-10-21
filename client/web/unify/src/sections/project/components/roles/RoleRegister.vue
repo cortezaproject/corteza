@@ -16,9 +16,6 @@
       v-model:query="query"
       :filters="filters"
       :search-placeholder="$t('project.console.roles.search')"
-      :shown="
-        $t('project.console.register.shown', { shown: shownRoles.length, total: listed.length })
-      "
       test-id="roles"
     >
       <template #actions>

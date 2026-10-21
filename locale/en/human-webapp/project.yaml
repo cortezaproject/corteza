@@ -60,6 +60,8 @@ console:
     leadReadOnly: 'Every configuration change recorded against {version} of this project, most recent first. This version is read-only; open the draft to make changes.'
     search: Search the change log…
     loadFailed: The change log could not be loaded.
+    count: 'No changes | 1 change | {count} changes'
+    countMore: '{count}+ changes'
     empty: Nothing has been recorded against this version yet.
     noMatch: No changes match these filters.
     more: Show older changes
@@ -608,7 +610,6 @@ console:
   register:
     all: All
     allStatuses: All statuses
-    shown: '{shown} of {total} shown'
     none: Nothing matches these filters.
     created: Created {when}
     updated: Updated {when} by {who}

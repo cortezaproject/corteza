@@ -35,7 +35,6 @@
       v-model:query="query"
       :filters="filters"
       :search-placeholder="$t(`${BASE}.search`)"
-      :shown="$t('project.console.register.shown', { shown: shown.length, total: people.length })"
       test-id="eu"
     >
       <template v-if="canManage" #actions>

@@ -18,13 +18,6 @@
           class="w-full sm:w-auto sm:min-w-80 flex-1 flex items-center justify-end gap-2"
           :data-test-id="`${testId}-toolbar-tools`"
         >
-          <span
-            v-if="shown"
-            class="text-xs text-muted-color whitespace-nowrap"
-            :data-test-id="`${testId}-shown`"
-          >
-            {{ shown }}
-          </span>
           <div v-if="filters.length" class="flex min-w-0">
             <Button
               :label="$t('general.filter.label')"
@@ -128,9 +121,9 @@ import IconLabel from './IconLabel.vue'
 import IconSelect from './IconSelect.vue'
 
 // A register's toolbar in the list idiom: create actions on the left; the
-// shown count, the Filter popover, any `tools` (a refresh) and the search on
-// the right; the set filters as removable chips underneath, with Reset, on a
-// row that exists only while a filter is set. `filters` are specs as
+// Filter popover, any `tools` (a refresh) and the search on the right; the
+// set filters as removable chips underneath, with Reset, on a row that exists
+// only while a filter is set. `filters` are specs as
 // config/registerFilters.js describes; an option shows its `icon` and
 // `count` when it has them. Below sm the actions and the tools take a row
 // each. Inside the project shell it renders into the pane's header card, so it
@@ -142,7 +135,6 @@ const props = defineProps({
   filter: { type: Object, default: () => ({}) },
   query: { type: String, default: '' },
   searchPlaceholder: { type: String, default: '' },
-  shown: { type: String, default: '' },
   testId: { type: String, required: true },
 })
 

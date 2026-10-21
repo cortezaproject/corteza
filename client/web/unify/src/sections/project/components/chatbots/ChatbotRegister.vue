@@ -16,7 +16,6 @@
       v-model:query="query"
       :filters="filters"
       :search-placeholder="$t('project.console.chatbots.search')"
-      :shown="$t('project.console.register.shown', { shown: rows.length, total: chatbots.length })"
       test-id="cb"
     >
       <template v-if="editable" #actions>

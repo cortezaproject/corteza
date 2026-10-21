@@ -18,11 +18,6 @@
       v-model:filter="filter"
       :filters="filterSpecs"
       :search-placeholder="$t(`${INBOX}.search`)"
-      :shown="
-        loading
-          ? ''
-          : $t('project.console.register.shown', { shown: shown.length, total: scoped.length })
-      "
       test-id="approvals"
     >
       <template #actions>

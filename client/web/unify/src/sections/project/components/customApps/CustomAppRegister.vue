@@ -27,7 +27,6 @@
       v-model:query="query"
       :filters="filters"
       :search-placeholder="$t(`${BASE}.search`)"
-      :shown="$t('project.console.register.shown', { shown: rows.length, total: apps.length })"
       test-id="ca"
     >
       <template v-if="editable" #actions>

@@ -14,7 +14,6 @@
       v-if="!loading && !failed"
       v-model:query="query"
       :search-placeholder="$t(`${BASE}.registerSearch`)"
-      :shown="$t('project.console.register.shown', { shown: shown.length, total: roles.length })"
       test-id="eur"
     >
       <template v-if="editable" #actions>

@@ -1,19 +1,20 @@
 <template>
   <div class="p-5 flex flex-col gap-4" data-test-id="changelog">
-    <SectionLead
-      :text="$t(`${C}.${isDraft ? 'lead' : 'leadReadOnly'}`, { version: versionLabel })"
-    />
+    <SectionLead :text="$t(`${C}.${isDraft ? 'lead' : 'leadReadOnly'}`, { version: versionLabel })">
+      <span
+        v-if="!loading && !failed"
+        class="text-xs text-muted-color whitespace-nowrap"
+        data-test-id="changelog-count"
+      >
+        {{ $t(`${C}.${more ? 'countMore' : 'count'}`, { count: entries.length }, entries.length) }}
+      </span>
+    </SectionLead>
 
     <RegisterToolbar
       v-model:query="query"
       v-model:filter="filter"
       :filters="filterSpecs"
       :search-placeholder="$t(`${C}.search`)"
-      :shown="
-        loading
-          ? ''
-          : $t('project.console.register.shown', { shown: shown.length, total: entries.length })
-      "
       test-id="changelog"
     />
 

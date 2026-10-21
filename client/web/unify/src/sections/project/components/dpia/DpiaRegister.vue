@@ -9,7 +9,6 @@
     <RegisterToolbar
       v-model:query="query"
       :search-placeholder="$t('project.console.dpia.search')"
-      :shown="$t('project.console.register.shown', { shown: shown.length, total: items.length })"
       test-id="dpia"
     >
       <template #actions>

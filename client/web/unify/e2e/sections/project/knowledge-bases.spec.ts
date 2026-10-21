@@ -142,7 +142,7 @@ test.describe.serial('a knowledge base recorded in Govern › Knowledge Bases', 
     await expect(card).toContainText('Used by 1 AI system')
     await expect(card).toContainText('1 review')
     await expect(card).toContainText('Third-party · Limited')
-    await expect(byTestId(page, 'kr-shown')).toContainText('1')
+    await expect(byTestId(page, 'kr-counts')).toContainText('1')
     await shot(page, 'kb-list')
 
     await byTestId(page, 'kr-search').locator('input').fill('no such material')

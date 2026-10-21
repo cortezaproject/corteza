@@ -16,7 +16,6 @@
       v-model:query="query"
       :filters="filters"
       :search-placeholder="$t('project.console.agents.search')"
-      :shown="$t('project.console.register.shown', { shown: rows.length, total: agents.length })"
       test-id="ag"
     >
       <template v-if="editable" #actions>
