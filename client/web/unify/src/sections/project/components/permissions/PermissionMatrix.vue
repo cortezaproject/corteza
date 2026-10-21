@@ -54,10 +54,9 @@
       </div>
 
       <div class="overflow-x-auto">
-        <div :style="{ minWidth: `${18 + roles.length * 7}rem` }">
+        <div class="grid min-w-min" :style="gridStyle">
           <div
-            class="grid items-stretch border-y border-surface bg-surface"
-            :style="gridStyle"
+            class="grid grid-cols-subgrid col-span-full items-stretch border-y border-surface bg-surface"
             data-test-id="perm-header"
           >
             <div class="flex flex-col gap-1 px-3 py-2.5 min-w-0">
@@ -79,15 +78,13 @@
             <div
               v-for="r in roles"
               :key="r.roleID"
-              class="flex flex-col items-start gap-1 px-2.5 py-2.5 border-l border-surface min-w-0"
+              class="flex items-center gap-2 px-2.5 py-2.5 border-l border-surface"
               :data-test-id="`perm-role-${r.roleID}`"
             >
               <span class="w-5 h-5 rounded-md grid place-items-center shrink-0" :class="ROLE_TILE">
                 <i class="pi pi-id-card text-xs" />
               </span>
-              <span
-                class="w-full min-w-0 text-sm font-bold text-color whitespace-normal break-words"
-              >
+              <span class="text-sm font-bold text-color whitespace-nowrap">
                 {{ r.name }}
               </span>
             </div>
@@ -96,7 +93,7 @@
           <template v-for="g in groups" :key="g.key">
             <button
               type="button"
-              class="w-full flex items-center gap-2.5 px-3 py-2.5 bg-emphasis border-b border-surface text-left"
+              class="col-span-full flex items-center gap-2.5 px-3 py-2.5 bg-emphasis border-b border-surface text-left"
               :aria-expanded="isOpen(g) ? 'true' : 'false'"
               :aria-label="
                 $t(`${BASE}.${isOpen(g) ? 'hideGroup' : 'showGroup'}`, { group: groupLabel(g) })
@@ -122,9 +119,8 @@
               <div
                 v-for="row in visibleRows(g)"
                 :key="row.key"
-                class="grid items-stretch border-b border-surface"
+                class="grid grid-cols-subgrid col-span-full items-stretch border-b border-surface"
                 :class="{ 'bg-emphasis': row.kind === 'field' }"
-                :style="gridStyle"
                 :data-test-id="`perm-row-${row.key}`"
               >
                 <div
@@ -304,7 +300,7 @@ const roles = computed(() => store.endUserRolesFor(props.project))
 const namespaceID = computed(() => String(props.project?.config?.namespaceID || ''))
 
 const gridStyle = computed(() => ({
-  gridTemplateColumns: `minmax(18rem, 1fr) repeat(${roles.value.length}, 8rem)`,
+  gridTemplateColumns: `minmax(18rem, 1fr) repeat(${roles.value.length}, minmax(8rem, max-content))`,
 }))
 
 const verbOptions = computed(() =>
