@@ -192,6 +192,9 @@ func (h *taqHandler) create(ctx context.Context, req mcp.CallToolRequest) (*mcp.
 	if v, present := toolkit.OptBool(args, "enabled"); present {
 		newTaq.Enabled = v
 	}
+	if newTaq.RunAs, err = toolkit.ID(args, "runAs"); err != nil {
+		return nil, err
+	}
 
 	if _, err = toolkit.JSONArg(args, "triggers", "triggers", &newTaq.Triggers); err != nil {
 		return nil, taqTriggersErr(err)
@@ -275,6 +278,11 @@ func (h *taqHandler) update(ctx context.Context, req mcp.CallToolRequest) (*mcp.
 	}
 	if v, present := toolkit.OptBool(args, "enabled"); present {
 		upd.Enabled = v
+	}
+	if raw, given := args["runAs"]; given && raw != nil {
+		if upd.RunAs, err = toolkit.ID(args, "runAs"); err != nil {
+			return nil, err
+		}
 	}
 
 	// Absent leaves a collection alone, [] clears it (CONVENTIONS.md §8.2).

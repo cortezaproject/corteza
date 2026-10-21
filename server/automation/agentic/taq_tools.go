@@ -119,6 +119,7 @@ func (h *taqHandler) register() {
 			mcp.WithString("name", mcp.Required(), mcp.Description("Human-readable name, shown in listings.")),
 			mcp.WithString("description", mcp.Description("What this TAQ is for.")),
 			mcp.WithBoolean("enabled", mcp.Description("Whether the TAQ is live. Defaults to true. False leaves its triggers unregistered AND makes automation_taq_exec refuse it, unless the run is traced.")),
+			mcp.WithString("runAs", mcp.Description("User ID as a string (to prevent precision loss) whose permissions the TAQ's steps run with. Omit to run as whoever or whatever started it. A TAQ with an interval or timestamp trigger needs one: without it the TAQ is stored with the issue 'trigger.runAsRequired' and never runs. A user that does not exist is stored with the issue 'runAs.loadFailed'; naming one you may not impersonate fails the whole call.")),
 			mcp.WithString("triggers", mcp.Description(taqTriggersDoc)),
 			mcp.WithString("steps", mcp.Description(taqStepsDoc)),
 			mcp.WithString("paths", mcp.Description(taqPathsDoc)),
@@ -145,7 +146,7 @@ func (h *taqHandler) register() {
 					"accept, so the safe edit is lookup, change, send back. Echo each trigger's existing "+
 					"triggerID when you resend triggers, or the trigger is replaced by a new one with a new ID "+
 					"and any path pointing at the old one is orphaned. "+
-					"Anything these params do not carry is preserved from the stored TAQ: run-as user, owner, "+
+					"Anything these params do not carry is preserved from the stored TAQ: the run-as user, owner, "+
 					"labels and scope are never cleared by omitting them. "+
 					"The write succeeds even when the graph is invalid. 'issues' says what is wrong, and any "+
 					"issue at all unregisters the TAQ from the runtime — 'runnable' comes back false and "+
@@ -159,6 +160,7 @@ func (h *taqHandler) register() {
 			mcp.WithString("name", mcp.Description("New name. Omit to leave it alone; it cannot be cleared, because a TAQ must have a name.")),
 			mcp.WithString("description", mcp.Description("New description. Omit to leave it alone; an empty string clears it.")),
 			mcp.WithBoolean("enabled", mcp.Description("Whether the TAQ is live. Omit to leave it alone. False unregisters its triggers AND makes automation_taq_exec refuse an untraced run.")),
+			mcp.WithString("runAs", mcp.Description("User ID as a string (to prevent precision loss) whose permissions the steps run with. Omit to leave it alone; an empty string clears it, and a TAQ with an interval or timestamp trigger then stops running, with the issue 'trigger.runAsRequired'. A user that does not exist is stored with the issue 'runAs.loadFailed'; naming one you may not impersonate fails the whole call.")),
 			mcp.WithString("triggers", mcp.Description("Replaces every trigger. Omit to leave the triggers alone. "+taqTriggersDoc)),
 			mcp.WithString("steps", mcp.Description("Replaces every step. Omit to leave the steps alone. "+taqStepsDoc)),
 			mcp.WithString("paths", mcp.Description("Replaces every path. Omit to leave the paths alone. "+taqPathsDoc)),
