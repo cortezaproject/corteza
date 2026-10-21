@@ -187,15 +187,17 @@ export const eventGroups = catalogue => {
     .sort((a, b) => a.label.localeCompare(b.label))
 }
 
-// The rules of a version watching an enforcement: a step on its trigger that
-// names it or no enforcement at all.
+// The active rules of a version watching an enforcement: a step on its trigger
+// that names it or no enforcement at all.
 export const rulesWatching = (rules, enforcementID) =>
-  (rules || []).filter(r =>
-    r.steps.some(
-      s =>
-        s.event === ENFORCEMENT_TRIGGER &&
-        (!s.target || s.target === `${ENFORCEMENT_RESOURCE}/${enforcementID}`),
-    ),
+  (rules || []).filter(
+    r =>
+      r.status === 'active' &&
+      r.steps.some(
+        s =>
+          s.event === ENFORCEMENT_TRIGGER &&
+          (!s.target || s.target === `${ENFORCEMENT_RESOURCE}/${enforcementID}`),
+      ),
   )
 
 export const ruleMatches = (

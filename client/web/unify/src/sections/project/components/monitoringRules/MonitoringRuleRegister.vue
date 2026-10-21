@@ -703,11 +703,13 @@ const countLine = computed(() =>
     : t(`${T}.shown`, { shown: shown.value.length, count: items.value.length }),
 )
 
-// Harm scenarios of the version no rule watches for.
+// Harm scenarios of the version no active rule watches for.
 const uncovered = computed(
   () =>
     scenarios.value.filter(
-      s => s.kind === 'harm' && !items.value.some(r => r.riskScenarioID === s.id),
+      s =>
+        s.kind === 'harm' &&
+        !items.value.some(r => r.status === 'active' && r.riskScenarioID === s.id),
     ).length,
 )
 

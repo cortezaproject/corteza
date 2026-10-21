@@ -1139,9 +1139,9 @@ console:
     fires: 'Not yet fired | {count} enforcement logged | {count} enforcements logged'
     notFired: Not yet fired
     notFiredProject: Not yet fired in this project
-    ruleWatching: 'No rule watching | 1 rule watching | {count} rules watching'
+    ruleWatching: 'No active rule watching | 1 active rule watching | {count} active rules watching'
     untitledRule: Untitled rule
-    unwatched: 'Every enforcement has a monitoring rule watching its event. | 1 enforcement has no monitoring rule watching its event. | {count} enforcements have no monitoring rule watching their events.'
+    unwatched: 'Every enforcement has an active monitoring rule watching its event. | 1 enforcement has no active monitoring rule watching its event. | {count} enforcements have no active monitoring rule watching their events.'
     makeRule: Create a monitoring rule from this event
     addRule: Add another monitoring rule
     ruleFrom:
@@ -1240,7 +1240,7 @@ console:
         block: Output blocked — flagged terms in the AI system
         rephrase: Output withheld and rephrased — flagged terms in the AI system
       meta: 'Metadata — flagged terms · AI system · conversation · action taken. The reply itself is never logged.'
-      noRule: No monitoring rule watches this event yet.
+      noRule: No active monitoring rule watches this event yet.
       watchedBy: 'Watched by {names}'
   monitoringRules:
     new: New rule
@@ -1249,8 +1249,8 @@ console:
     shown: '{shown} of {count} shown'
     empty: Add a rule for each pattern of logged events that would tell you a risk scenario is happening. Pick the scenario, how the events must line up, and the events themselves.
     emptyReadOnly: No monitoring rules are recorded on this version.
-    uncovered: 'Every harm scenario has at least one rule | 1 harm scenario has no rule attached | {count} harm scenarios have no rule attached'
-    covered: Every harm scenario has at least one rule
+    uncovered: 'Every harm scenario has at least one active rule | 1 harm scenario has no active rule attached | {count} harm scenarios have no active rule attached'
+    covered: Every harm scenario has at least one active rule
     back: All rules
     untitled: Untitled rule
     untitledScenario: Untitled scenario

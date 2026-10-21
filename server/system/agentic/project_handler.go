@@ -772,14 +772,14 @@ func statusMonitoringCoverage(ctx context.Context, s *stageStatus, projectID uin
 	}
 	const next = "add a rule with system_project_monitoring_rule_create; system_project_monitoring_rule_lookup names them under uncoveredScenarios and unwatchedEnforcements"
 	if n := len(scenarios); n == 1 {
-		s.gap("1 harm scenario has no monitoring rule", next)
+		s.gap("1 harm scenario has no active monitoring rule", next)
 	} else if n > 1 {
-		s.gap(fmt.Sprintf("%d harm scenarios have no monitoring rule", n), next)
+		s.gap(fmt.Sprintf("%d harm scenarios have no active monitoring rule", n), next)
 	}
 	if n := len(enforcements); n == 1 {
-		s.gap("1 runtime enforcement has no monitoring rule watching it", next)
+		s.gap("1 runtime enforcement has no active monitoring rule watching it", next)
 	} else if n > 1 {
-		s.gap(fmt.Sprintf("%d runtime enforcements have no monitoring rule watching them", n), next)
+		s.gap(fmt.Sprintf("%d runtime enforcements have no active monitoring rule watching them", n), next)
 	}
 }
 

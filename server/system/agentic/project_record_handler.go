@@ -2807,6 +2807,9 @@ func monitoringCoverage(ctx context.Context, projectID uint64) (scenarios []unco
 	attached := map[uint64]bool{}
 	watched := map[string]bool{}
 	for _, r := range rules {
+		if r.Status != sysTypes.MonitoringRuleActive {
+			continue
+		}
 		attached[r.RiskScenarioID] = true
 		for _, st := range r.Meta.Steps {
 			if st.Event == enforcementTriggerEvent {

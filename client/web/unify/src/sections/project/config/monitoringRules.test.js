@@ -146,7 +146,7 @@ describe('event catalogue', () => {
 })
 
 describe('rulesWatching', () => {
-  it('counts rules on the enforcement or on any enforcement', () => {
+  it('counts active rules on the enforcement or on any enforcement', () => {
     const named = ruleFromApi(raw)
     const any = {
       ...named,
@@ -164,7 +164,12 @@ describe('rulesWatching', () => {
         },
       ],
     }
-    expect(rulesWatching([named, any, other], '71').map(r => r.id)).toEqual(['81', '82'])
+    const paused = { ...any, id: '84', status: 'paused' }
+    const draft = { ...named, id: '85', status: 'draft' }
+    expect(rulesWatching([named, any, other, paused, draft], '71').map(r => r.id)).toEqual([
+      '81',
+      '82',
+    ])
   })
 })
 

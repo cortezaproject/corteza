@@ -838,6 +838,19 @@ func TestProjectMonitoringRuleCoverage(t *testing.T) {
 	})
 	require.NoError(t, err)
 	assert.NotContains(t, out, "attention", "a draft rule is not expected to fire")
+
+	// Only an active rule covers: with every rule paused or draft, the
+	// scenario and the enforcements are uncovered again.
+	for _, r := range fakes.monitor.rows {
+		if r.Status == sysTypes.MonitoringRuleActive {
+			r.Status = "paused"
+		}
+	}
+	out, err = reg.call(t, "system_project_monitoring_rule_lookup", map[string]any{"projectID": p})
+	require.NoError(t, err)
+	assert.Contains(t, out["uncoveredScenarios"], map[string]any{"riskScenarioID": "900", "title": "Data exported"})
+	assert.Contains(t, out["unwatchedEnforcements"], map[string]any{"runtimeEnforcementID": "902", "title": "Medical advice"})
+	assert.Contains(t, out["unwatchedEnforcements"], map[string]any{"runtimeEnforcementID": "904", "title": "Card numbers"})
 }
 
 func TestProjectRecordFromAnotherProjectIsRefused(t *testing.T) {
