@@ -27,6 +27,7 @@ allow:
       - delete
       - undelete
       - execute
+      - executions.manage
 
   developer:
     corteza::automation/:
@@ -56,6 +57,7 @@ allow:
       - delete
       - undelete
       - execute
+      - executions.manage
 
     # Opening the webapp that carries the workflow and TAQ builders is a system
     # operation; without it the tile is unreachable for the role the section

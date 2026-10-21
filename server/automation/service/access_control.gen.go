@@ -208,6 +208,11 @@ func (svc accessControl) List() (out []map[string]string) {
 			"op":   "execute",
 		},
 		{
+			"type": types.NgAutomationResourceType,
+			"any":  types.NgAutomationRbacResource(0),
+			"op":   "executions.manage",
+		},
+		{
 			"type": types.ComponentResourceType,
 			"any":  types.ComponentRbacResource(),
 			"op":   "grant",
@@ -436,6 +441,13 @@ func (svc accessControl) CanExecuteNgAutomation(ctx context.Context, r *types.Ng
 	return svc.can(ctx, "execute", r)
 }
 
+// CanManageExecutionsOnNgAutomation checks if current user can manage automation runs
+//
+// This function is auto-generated
+func (svc accessControl) CanManageExecutionsOnNgAutomation(ctx context.Context, r *types.NgAutomation) bool {
+	return svc.can(ctx, "executions.manage", r)
+}
+
 // CanGrant checks if current user can manage automation permissions
 //
 // This function is auto-generated
@@ -573,11 +585,12 @@ func rbacResourceOperations(r string) map[string]bool {
 		}
 	case types.NgAutomationResourceType:
 		return map[string]bool{
-			"read":     true,
-			"update":   true,
-			"delete":   true,
-			"undelete": true,
-			"execute":  true,
+			"read":              true,
+			"update":            true,
+			"delete":            true,
+			"undelete":          true,
+			"execute":           true,
+			"executions.manage": true,
 		}
 	case types.ComponentResourceType:
 		return map[string]bool{

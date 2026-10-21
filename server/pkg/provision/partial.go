@@ -99,6 +99,8 @@ var baseMarkers = []baseMarker{
 	{"project builder sample data", "project-builder", "corteza::compose:record/*/*/*", "update"},
 	// Builders could not read the runs of the workflows they had built.
 	{"project builder workflow runs", "project-builder", "corteza::automation:workflow/*", "sessions.manage"},
+	// Builders could not stop the runs of the TAQs they had built.
+	{"project builder TAQ runs", "project-builder", "corteza::automation:ng-automation/*", "executions.manage"},
 	// Builders could not make the configured connections of their draft.
 	{"project builder connections", "project-builder", "corteza::system:configured-connection/*", "update"},
 	// Policies and Risk and Setup › members were editable in a role's matrix

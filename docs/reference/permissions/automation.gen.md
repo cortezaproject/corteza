@@ -43,3 +43,4 @@ Every operation is denied unless a role is granted it.
 | `delete` | Delete automation |
 | `undelete` | Undelete automation |
 | `execute` | Execute automation |
+| `executions.manage` | Manage automation runs |

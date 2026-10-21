@@ -167,6 +167,23 @@ func (svc *ngAutomation) GetExecutionTrace(ctx context.Context, exeID uint64, ex
 	return out, svc.recordAction(ctx, aProps, NgAutomationActionGetExecutionTrace, err)
 }
 
+func (svc *ngAutomation) StopExecution(ctx context.Context, automationID uint64, executionID uint64) (err error) {
+	var (
+		aProps = &ngAutomationActionProps{}
+	)
+
+	err = func() (err error) {
+		if err = svc.checkScope(ctx, scope.CapWrite); err != nil {
+			return err
+		}
+
+		err = svc.onStopExecution(ctx, aProps, automationID, executionID)
+		return err
+	}()
+
+	return svc.recordAction(ctx, aProps, NgAutomationActionStopExecution, err)
+}
+
 func (svc *ngAutomation) GetAllExecutions(ctx context.Context, f types.NgExecutionFilter) (out []*execTypes.ExecutionResult, fOut types.NgExecutionFilter, err error) {
 	var (
 		aProps = &ngAutomationActionProps{}

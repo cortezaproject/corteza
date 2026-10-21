@@ -27,6 +27,8 @@ func (finishedRunManager) Get(id.ID) (*manager.RuntimeEntry, error) {
 	return nil, manager.ErrExecutionNotFound
 }
 
+func (finishedRunManager) Stop(id.ID) error { return manager.ErrExecutionNotFound }
+
 type completedLedger struct{ ledgerAPI }
 
 func (completedLedger) GetExecution(context.Context, id.ID, id.ID, int) (*types.Execution, error) {

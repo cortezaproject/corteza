@@ -67,6 +67,9 @@ actions:
     log: 'retrieved execution trace'
     severity: info
 
+  - action: stopExecution
+    log: 'stopped a run of {{ngAutomation}}'
+
   - action: getAllExecutions
     log: 'retrieved all executions'
     severity: info
@@ -122,6 +125,13 @@ errors:
   - error: notAllowedToExecute
     message: 'not allowed to execute this ngAutomation'
     log: 'failed to execute {{ngAutomation}}; insufficient permissions'
+
+  - error: notAllowedToManageExecutions
+    message: 'not allowed to manage runs of this ngAutomation'
+    log: 'failed to stop a run of {{ngAutomation}}; insufficient permissions'
+
+  - error: executionNotRunning
+    message: 'this run is not queued or running'
 
   - error: unknownNgAutomationStep
     message: 'unknown ngAutomation step'

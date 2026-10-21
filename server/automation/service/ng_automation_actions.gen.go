@@ -548,6 +548,25 @@ func NgAutomationActionGetExecutionTrace(props ...*ngAutomationActionProps) *ngA
 	return a
 }
 
+// NgAutomationActionStopExecution returns "automation:ng-automation.stopExecution" action
+//
+// This function is auto-generated.
+func NgAutomationActionStopExecution(props ...*ngAutomationActionProps) *ngAutomationAction {
+	a := &ngAutomationAction{
+		timestamp: time.Now(),
+		resource:  "automation:ng-automation",
+		action:    "stopExecution",
+		log:       "stopped a run of {{ngAutomation}}",
+		severity:  actionlog.Notice,
+	}
+
+	if len(props) > 0 {
+		a.props = props[0]
+	}
+
+	return a
+}
+
 // NgAutomationActionGetAllExecutions returns "automation:ng-automation.getAllExecutions" action
 //
 // This function is auto-generated.
@@ -1058,6 +1077,74 @@ func NgAutomationErrNotAllowedToExecute(mm ...*ngAutomationActionProps) *errors.
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
 		errors.Meta(locale.ErrorMetaKey{}, "ng-automation.errors.notAllowedToExecute"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// NgAutomationErrNotAllowedToManageExecutions returns "automation:ng-automation.notAllowedToManageExecutions" as *errors.Error
+//
+// This function is auto-generated.
+func NgAutomationErrNotAllowedToManageExecutions(mm ...*ngAutomationActionProps) *errors.Error {
+	var p = &ngAutomationActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("not allowed to manage runs of this ngAutomation", nil),
+
+		errors.Meta("type", "notAllowedToManageExecutions"),
+		errors.Meta("resource", "automation:ng-automation"),
+
+		// action log entry; no formatting, it will be applied inside recordAction fn.
+		errors.Meta(ngAutomationLogMetaKey{}, "failed to stop a run of {{ngAutomation}}; insufficient permissions"),
+		errors.Meta(ngAutomationPropsMetaKey{}, p),
+		errors.Meta(ngAutomationSeverityMetaKey{}, actionlog.Error),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
+		errors.Meta(locale.ErrorMetaKey{}, "ng-automation.errors.notAllowedToManageExecutions"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// NgAutomationErrExecutionNotRunning returns "automation:ng-automation.executionNotRunning" as *errors.Error
+//
+// This function is auto-generated.
+func NgAutomationErrExecutionNotRunning(mm ...*ngAutomationActionProps) *errors.Error {
+	var p = &ngAutomationActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("this run is not queued or running", nil),
+
+		errors.Meta("type", "executionNotRunning"),
+		errors.Meta("resource", "automation:ng-automation"),
+
+		errors.Meta(ngAutomationPropsMetaKey{}, p),
+		errors.Meta(ngAutomationSeverityMetaKey{}, actionlog.Error),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
+		errors.Meta(locale.ErrorMetaKey{}, "ng-automation.errors.executionNotRunning"),
 
 		errors.StackSkip(1),
 	)

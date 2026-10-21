@@ -9,6 +9,7 @@ import (
 	"github.com/crusttech/human/server/automation/types"
 	cmpService "github.com/crusttech/human/server/compose/service"
 	cmpTypes "github.com/crusttech/human/server/compose/types"
+	"github.com/crusttech/human/server/pkg/api"
 	execTypes "github.com/crusttech/human/server/pkg/automation_exec/types"
 	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/modern-go/reflect2"
@@ -27,6 +28,7 @@ type (
 			ExecAndWait(ctx context.Context, automationID uint64, p types.NgAutomationExecParams) (*execTypes.ExecutionResult, error)
 			GetExecutions(ctx context.Context, automationID uint64) ([]*execTypes.ExecutionResult, error)
 			GetExecutionTrace(ctx context.Context, exeID, executionID uint64, rev int) ([]execTypes.StackFrame, error)
+			StopExecution(ctx context.Context, automationID, executionID uint64) error
 			GetAllExecutions(ctx context.Context, f types.NgExecutionFilter) ([]*execTypes.ExecutionResult, types.NgExecutionFilter, error)
 		}
 
@@ -189,6 +191,10 @@ func (ctrl NgAutomation) ExecutionTrace(ctx context.Context, r *request.NgAutoma
 		// @todo revisions
 		0,
 	)
+}
+
+func (ctrl NgAutomation) StopExecution(ctx context.Context, r *request.NgAutomationStopExecution) (interface{}, error) {
+	return api.OK(), ctrl.ngAutomation.StopExecution(ctx, r.AutomationID, r.ExecutionID)
 }
 
 func (ctrl NgAutomation) makeFilterPayload(ctx context.Context, set types.NgAutomationSet, f types.NgAutomationFilter, err error) (*ngAutomationSetPayload, error) {

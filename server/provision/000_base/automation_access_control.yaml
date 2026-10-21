@@ -31,3 +31,4 @@ allow:
       - delete
       - undelete
       - execute
+      - executions.manage

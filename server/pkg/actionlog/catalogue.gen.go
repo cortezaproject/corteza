@@ -19,6 +19,7 @@ var Catalogue = []CatalogueEntry{
 	{Event: "automation:ng-automation.execAndWait", Component: "automation", Resource: "automation:ng-automation", Action: "execAndWait", Log: "{{ngAutomation}} executed synchronously", Severity: "notice"},
 	{Event: "automation:ng-automation.getExecutions", Component: "automation", Resource: "automation:ng-automation", Action: "getExecutions", Log: "retrieved executions for {{ngAutomation}}", Severity: "info"},
 	{Event: "automation:ng-automation.getExecutionTrace", Component: "automation", Resource: "automation:ng-automation", Action: "getExecutionTrace", Log: "retrieved execution trace", Severity: "info"},
+	{Event: "automation:ng-automation.stopExecution", Component: "automation", Resource: "automation:ng-automation", Action: "stopExecution", Log: "stopped a run of {{ngAutomation}}", Severity: "notice"},
 	{Event: "automation:ng-automation.getAllExecutions", Component: "automation", Resource: "automation:ng-automation", Action: "getAllExecutions", Log: "retrieved all executions", Severity: "info"},
 	{Event: "automation:ng-automation.load", Component: "automation", Resource: "automation:ng-automation", Action: "load", Log: "loaded automations", Severity: "info"},
 	{Event: "automation:session.search", Component: "automation", Resource: "automation:session", Action: "search", Log: "searched for matching sessions", Severity: "info"},

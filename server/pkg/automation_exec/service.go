@@ -42,6 +42,8 @@ type (
 	runtimeManagerAPI interface {
 		Start(ctx context.Context, executableID id.ID, revision int, params types.ExecutionParams) (id.ID, error)
 		StartEntry(ctx context.Context, executableID id.ID, revision int, params types.ExecutionParams) (*manager.RuntimeEntry, error)
+		Get(execID id.ID) (*manager.RuntimeEntry, error)
+		Stop(execID id.ID) error
 	}
 )
 
@@ -115,6 +117,18 @@ func (s *automationService) Execute(
 	params types.ExecutionParams,
 ) (id.ID, error) {
 	return s.rm.Start(ctx, exeID, rev, params)
+}
+
+// StopExecution stops a run of the executable that is queued or running
+func (s *automationService) StopExecution(_ context.Context, exeID, execID id.ID) error {
+	e, err := s.rm.Get(execID)
+	if err != nil {
+		return err
+	}
+	if !e.ExecutableID().Equal(exeID) {
+		return manager.ErrExecutionNotFound
+	}
+	return s.rm.Stop(execID)
 }
 
 func (s *automationService) ExecuteAndWait(

@@ -377,6 +377,36 @@ paths:
                         application/json:
                             schema:
                                 type: object
+    /automation/ng-automation/{automationID}/execution/{executionID}/stop:
+        post:
+            operationId: ngAutomation.stopExecution
+            summary: Stop a queued or running automation execution
+            tags:
+                - NgAutomations
+            parameters:
+                - name: automationID
+                  in: path
+                  required: true
+                  description: NgAutomation ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: executionID
+                  in: path
+                  required: true
+                  description: Execution ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
     /automation/ng-automation/{automationID}/execution/{executionID}/trace:
         get:
             operationId: ngAutomation.executionTrace

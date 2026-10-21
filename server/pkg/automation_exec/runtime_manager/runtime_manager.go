@@ -104,6 +104,8 @@ type RuntimeEntry struct {
 	Started chan struct{}
 	Err     error
 
+	created time.Time
+
 	// stopped is guarded by the manager's mu; halt closes when it is set
 	stopped bool
 	halt    chan struct{}
@@ -118,6 +120,9 @@ type RuntimeEntry struct {
 
 // ID is the run's execution ID
 func (e *RuntimeEntry) ID() id.ID { return e.execID }
+
+// ExecutableID is the ID of the executable the run runs
+func (e *RuntimeEntry) ExecutableID() id.ID { return e.executableID }
 
 //
 // ===== runtime manager =====
@@ -183,7 +188,57 @@ func RuntimeManager(
 	}
 
 	go rm.watchQueue(ctx)
+	go rm.watchPending(ctx)
 	return rm, nil
+}
+
+// pendingStats counts the runs the manager holds by how long ago they were
+// started
+type pendingStats struct {
+	total, pending, pending1m, pending1h, pending1d int
+}
+
+func (rm *runtimeManager) pending(now time.Time) (st pendingStats) {
+	rm.mu.RLock()
+	defer rm.mu.RUnlock()
+
+	st.total = len(rm.executions)
+	for _, e := range rm.executions {
+		switch age := now.Sub(e.created); {
+		case age > time.Hour*24:
+			st.pending1d++
+		case age > time.Hour:
+			st.pending1h++
+		case age > time.Minute:
+			st.pending1m++
+		default:
+			st.pending++
+		}
+	}
+	return
+}
+
+// watchPending logs every 30s how many runs are held and for how long
+func (rm *runtimeManager) watchPending(ctx context.Context) {
+	t := time.NewTicker(30 * time.Second)
+	defer t.Stop()
+
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+			if st := rm.pending(time.Now()); st.total > 0 {
+				rm.log.Info("automation runs pending",
+					zap.Int("total", st.total),
+					zap.Int("pending", st.pending),
+					zap.Int("pending1m", st.pending1m),
+					zap.Int("pending1h", st.pending1h),
+					zap.Int("pending1d", st.pending1d),
+				)
+			}
+		}
+	}
 }
 
 //
@@ -258,7 +313,8 @@ func (rm *runtimeManager) StartEntry(ctx context.Context, executableID id.ID, re
 		traceID:  params.TraceID,
 		parentID: actionlog.ParentFromContext(ctx),
 
-		halt: make(chan struct{}),
+		created: time.Now(),
+		halt:    make(chan struct{}),
 	}
 
 	rm.mu.Lock()

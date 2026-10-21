@@ -44,6 +44,9 @@ func (permissiveNgAutomationAccess) CanUndeleteNgAutomation(context.Context, *ty
 func (permissiveNgAutomationAccess) CanExecuteNgAutomation(context.Context, *types.NgAutomation) bool {
 	return true
 }
+func (permissiveNgAutomationAccess) CanManageExecutionsOnNgAutomation(context.Context, *types.NgAutomation) bool {
+	return true
+}
 func (permissiveNgAutomationAccess) Grant(context.Context, ...*rbac.Rule) error { return nil }
 func (permissiveNgAutomationAccess) CanImpersonateUser(context.Context, *systemTypes.User) bool {
 	return true
@@ -82,6 +85,8 @@ func (b *fakeTAQBus) Unregister(ptrs ...uintptr) {
 type fakeTAQEngine struct {
 	registered map[uint64]bool
 	waitResult *execTypes.ExecutionResult
+	stopped    []id.ID
+	stopErr    error
 }
 
 func (e *fakeTAQEngine) DeprecateExecutable(context.Context, id.ID, int) error { return nil }
@@ -101,6 +106,10 @@ func (e *fakeTAQEngine) RemoveExecutable(_ context.Context, exeID id.ID, _ int) 
 }
 func (e *fakeTAQEngine) GetExecutionTrace(context.Context, id.ID, int, id.ID) ([]execTypes.StackFrame, error) {
 	return nil, nil
+}
+func (e *fakeTAQEngine) StopExecution(_ context.Context, _, execID id.ID) error {
+	e.stopped = append(e.stopped, execID)
+	return e.stopErr
 }
 
 type taqProjectHarness struct {

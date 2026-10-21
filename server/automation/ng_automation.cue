@@ -315,6 +315,7 @@ ng_automation: {
 			"delete": description:   "Delete automation"
 			"undelete": description: "Undelete automation"
 			"execute": description:  "Execute automation"
+			"executions.manage": description: "Manage automation runs"
 		}
 	}
 
@@ -372,6 +373,17 @@ ng_automation: {
 				]
 				results: [
 					{name: "out", goType: "[]execTypes.StackFrame"},
+					{name: "err", goType: "error"},
+				]
+			},
+			{
+				name: "StopExecution"
+				cap:  "write"
+				args: [
+					{name: "automationID", goType: "uint64"},
+					{name: "executionID", goType:  "uint64"},
+				]
+				results: [
 					{name: "err", goType: "error"},
 				]
 			},

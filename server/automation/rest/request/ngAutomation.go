@@ -303,6 +303,18 @@ type (
 		ExecutionID uint64 `json:",string"`
 	}
 
+	NgAutomationStopExecution struct {
+		// AutomationID PATH parameter
+		//
+		// NgAutomation ID
+		AutomationID uint64 `json:",string"`
+
+		// ExecutionID PATH parameter
+		//
+		// Execution ID
+		ExecutionID uint64 `json:",string"`
+	}
+
 	NgAutomationAllExecutions struct {
 		// AutomationID GET parameter
 		//
@@ -1633,6 +1645,53 @@ func (r NgAutomationExecutionTrace) GetExecutionID() uint64 {
 
 // Fill processes request and fills internal variables
 func (r *NgAutomationExecutionTrace) Fill(req *http.Request) (err error) {
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "automationID")
+		r.AutomationID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+		val = chi.URLParam(req, "executionID")
+		r.ExecutionID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewNgAutomationStopExecution request
+func NewNgAutomationStopExecution() *NgAutomationStopExecution {
+	return &NgAutomationStopExecution{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r NgAutomationStopExecution) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"automationID": r.AutomationID,
+		"executionID":  r.ExecutionID,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r NgAutomationStopExecution) GetAutomationID() uint64 {
+	return r.AutomationID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r NgAutomationStopExecution) GetExecutionID() uint64 {
+	return r.ExecutionID
+}
+
+// Fill processes request and fills internal variables
+func (r *NgAutomationStopExecution) Fill(req *http.Request) (err error) {
 
 	{
 		var val string

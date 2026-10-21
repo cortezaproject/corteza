@@ -789,6 +789,15 @@ endpoints:
             - { name: automationID, type: uint64, required: true, title: 'NgAutomation ID' }
             - { name: executionID, type: uint64, required: true, title: 'Execution ID' }
 
+      - name: stopExecution
+        method: POST
+        title: Stop a queued or running automation execution
+        path: '/{automationID}/execution/{executionID}/stop'
+        parameters:
+          path:
+            - { name: automationID, type: uint64, required: true, title: 'NgAutomation ID' }
+            - { name: executionID, type: uint64, required: true, title: 'Execution ID' }
+
       - name: allExecutions
         method: GET
         title: List all ng automation execution sessions

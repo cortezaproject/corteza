@@ -10,6 +10,7 @@ import (
 	"github.com/crusttech/human/server/automation/types"
 	"github.com/crusttech/human/server/pkg/auth"
 	intAuth "github.com/crusttech/human/server/pkg/auth"
+	manager "github.com/crusttech/human/server/pkg/automation_exec/runtime_manager"
 	execTypes "github.com/crusttech/human/server/pkg/automation_exec/types"
 	"github.com/crusttech/human/server/pkg/errors"
 	"github.com/crusttech/human/server/pkg/eventbus"
@@ -45,6 +46,7 @@ type (
 		CanUpdateNgAutomation(context.Context, *types.NgAutomation) bool
 		CanDeleteNgAutomation(context.Context, *types.NgAutomation) bool
 		CanUndeleteNgAutomation(context.Context, *types.NgAutomation) bool
+		CanManageExecutionsOnNgAutomation(context.Context, *types.NgAutomation) bool
 		CanImpersonateUser(context.Context, *sysTypes.User) bool
 		CanGrant(context.Context) bool
 
@@ -70,6 +72,7 @@ type (
 		RemoveExecutable(ctx context.Context, exeID id.ID, rev int) error
 
 		GetExecutionTrace(ctx context.Context, exeID id.ID, rev int, execID id.ID) ([]execTypes.StackFrame, error)
+		StopExecution(ctx context.Context, exeID, execID id.ID) error
 	}
 
 	ngAutomationUpdateHandler func(ctx context.Context, ns *types.NgAutomation) (ngAutomationChanges, error)
@@ -604,6 +607,31 @@ func (svc *ngAutomation) onGetExecutionTrace(ctx context.Context, props *ngAutom
 	}
 
 	return ngExecutionFrames(row), nil
+}
+
+// onStopExecution stops a queued or running run of the TAQ; a deleted TAQ's
+// runs can still be stopped
+func (svc *ngAutomation) onStopExecution(ctx context.Context, props *ngAutomationActionProps, automationID, executionID uint64) error {
+	atm, err := loadNgAutomation(ctx, svc.store, automationID)
+	if err != nil {
+		return err
+	}
+
+	props.setNgAutomation(atm)
+	if !svc.ac.CanManageExecutionsOnNgAutomation(ctx, atm) {
+		return NgAutomationErrNotAllowedToManageExecutions()
+	}
+
+	eng, err := svc.engine(ctx)
+	if err != nil {
+		return err
+	}
+
+	err = eng.StopExecution(ctx, id.MustNumID(automationID), numID(executionID))
+	if errors.Is(err, manager.ErrExecutionNotFound) {
+		return NgAutomationErrExecutionNotRunning(props)
+	}
+	return err
 }
 
 // onGetAllExecutions lists the runs of the TAQs the caller can read, in the

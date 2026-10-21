@@ -1,5 +1,6 @@
 errors:
   disabled: This TAQ or its trigger is turned off.
+  executionNotRunning: This run has already ended, so there is nothing to stop.
   generic: Something went wrong on the server, so the request couldn't be completed. Try again, and contact your administrator if it keeps happening.
   handleNotUnique: Another TAQ already uses this handle.
   invalidHandle: This handle isn't valid. A handle has at least 2 characters, starts with a letter, ends with a letter or number, and uses only letters, numbers, underscores, dashes and dots.
@@ -10,6 +11,7 @@ errors:
   notAllowedToCreate: You don't have permission to create TAQs.
   notAllowedToDelete: You don't have permission to delete this TAQ.
   notAllowedToExecute: You don't have permission to run this TAQ.
+  notAllowedToManageExecutions: You don't have permission to stop runs of this TAQ.
   notAllowedToExecuteCorredorStep: This TAQ has a Corredor step, but Corredor is turned off on this server.
   notAllowedToRead: You don't have permission to view this TAQ.
   notAllowedToSearch: You don't have permission to search or list TAQs.

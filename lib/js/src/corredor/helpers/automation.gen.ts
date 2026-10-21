@@ -336,6 +336,13 @@ export default class GeneratedAutomationHelper {
     return this.AutomationAPI.ngAutomationExecutionTrace(args, extra)
   }
 
+  // Stop a queued or running automation execution
+  async ngAutomationStopExecution(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    args.automationID = await this.resolveRef('ngAutomation', args.automationID, args)
+    return this.AutomationAPI.ngAutomationStopExecution(args, extra)
+  }
+
   // List all ng automation execution sessions
   ngAutomationAllExecutions(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
     const args = argsOf(a)

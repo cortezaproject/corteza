@@ -2015,6 +2015,49 @@ export default class Automation {
     return `/ng-automation/${automationID}/execution/${executionID}/trace`
   }
 
+  // Stop a queued or running automation execution
+  async ngAutomationStopExecution(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { automationID, executionID } = (a as KV) || {}
+    if (!automationID) {
+      throw Error('field automationID is empty')
+    }
+    if (!executionID) {
+      throw Error('field executionID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: this.ngAutomationStopExecutionEndpoint({
+        automationID,
+        executionID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  ngAutomationStopExecutionCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.ngAutomationStopExecution(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  ngAutomationStopExecutionEndpoint(a: KV): string {
+    const { automationID, executionID } = a || {}
+    return `/ng-automation/${automationID}/execution/${executionID}/stop`
+  }
+
   // List all ng automation execution sessions
   async ngAutomationAllExecutions(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
     const { automationID, eventType, resourceType, status, limit, incTotal, pageCursor } =
