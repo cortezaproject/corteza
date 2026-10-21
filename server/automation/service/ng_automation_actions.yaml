@@ -145,6 +145,9 @@ errors:
   - error: executionNotRunning
     message: 'this run is not queued or running'
 
+  - error: executionNotFound
+    message: 'no run with this ID belongs to this ngAutomation'
+
   - error: unknownNgAutomationStep
     message: 'unknown ngAutomation step'
     log: 'failed to execute {{ngAutomation}}; unknown ngAutomation step'

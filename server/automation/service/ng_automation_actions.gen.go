@@ -1287,6 +1287,39 @@ func NgAutomationErrExecutionNotRunning(mm ...*ngAutomationActionProps) *errors.
 	return e
 }
 
+// NgAutomationErrExecutionNotFound returns "automation:ng-automation.executionNotFound" as *errors.Error
+//
+// This function is auto-generated.
+func NgAutomationErrExecutionNotFound(mm ...*ngAutomationActionProps) *errors.Error {
+	var p = &ngAutomationActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("no run with this ID belongs to this ngAutomation", nil),
+
+		errors.Meta("type", "executionNotFound"),
+		errors.Meta("resource", "automation:ng-automation"),
+
+		errors.Meta(ngAutomationPropsMetaKey{}, p),
+		errors.Meta(ngAutomationSeverityMetaKey{}, actionlog.Error),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
+		errors.Meta(locale.ErrorMetaKey{}, "ng-automation.errors.executionNotFound"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
 // NgAutomationErrUnknownNgAutomationStep returns "automation:ng-automation.unknownNgAutomationStep" as *errors.Error
 //
 // This function is auto-generated.

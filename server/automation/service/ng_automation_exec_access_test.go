@@ -13,6 +13,7 @@ import (
 	"github.com/crusttech/human/server/pkg/actionlog"
 	execTypes "github.com/crusttech/human/server/pkg/automation_exec/types"
 	"github.com/crusttech/human/server/pkg/errors"
+	"github.com/crusttech/human/server/pkg/scope"
 	"github.com/crusttech/human/server/store"
 	systemTypes "github.com/crusttech/human/server/system/types"
 )
@@ -254,4 +255,35 @@ func TestNgAutomation_FailedTriggeredRunFailsTheEvent(t *testing.T) {
 
 	h.eng.waitResult = &execTypes.ExecutionResult{Status: execTypes.StatusCompleted}
 	require.NoError(t, handle(h.ctx, quietTestEvent{}))
+}
+
+// A trace asked for a run that does not exist, or that is another TAQ's, is
+// refused as a run not found; a stored run of the TAQ answers with its frames.
+func TestNgAutomation_TraceOfAMissingRun(t *testing.T) {
+	h := newTAQProjectHarness(t)
+	p := h.project(t, systemTypes.ProjectStatusDraft)
+	mine := h.seedTAQ(t, validTAQ(p.ID, "trace_mine", false))
+	other := h.seedTAQ(t, validTAQ(p.ID, "trace_other", false))
+
+	ran, othersRun := nextID(), nextID()
+	require.NoError(t, store.CreateAutomationNgExecution(h.ctx, h.s,
+		&types.NgExecution{ID: ran, AutomationID: mine.ID, Status: "completed", CreatedAt: time.Now()},
+		&types.NgExecution{ID: othersRun, AutomationID: other.ID, Status: "completed", CreatedAt: time.Now()},
+	))
+
+	h.svc.ac = ngAutomationRunsAccess{readable: map[uint64]bool{mine.ID: true, other.ID: true}}
+
+	// the engine holds none of them, the way it holds no run that ended a while ago
+	rt, _ := scope.Default.Get(scope.Scope{})
+	scope.Set[executionEngine](rt.Container(), droppedRunsEngine{h.eng})
+
+	frames, err := h.svc.GetExecutionTrace(h.ctx, mine.ID, ran, 0)
+	require.NoError(t, err)
+	require.Empty(t, frames)
+
+	_, err = h.svc.GetExecutionTrace(h.ctx, mine.ID, nextID(), 0)
+	require.Equal(t, "executionNotFound", execRefusal(err), "%v", err)
+
+	_, err = h.svc.GetExecutionTrace(h.ctx, mine.ID, othersRun, 0)
+	require.Equal(t, "executionNotFound", execRefusal(err), "%v", err)
 }

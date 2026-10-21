@@ -1,6 +1,7 @@
 errors:
   disabled: This TAQ or its trigger is turned off.
   emptyEntry: This TAQ has an empty {{entry}}. Remove the empty entry and save again.
+  executionNotFound: This run doesn't exist, or it belongs to another TAQ.
   executionNotRunning: This run has already ended, so there is nothing to stop.
   generic: Something went wrong on the server, so the request couldn't be completed. Try again, and contact your administrator if it keeps happening.
   handleNotUnique: Another TAQ already uses this handle.

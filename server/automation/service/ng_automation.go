@@ -660,12 +660,11 @@ func (svc *ngAutomation) onGetExecutionTrace(ctx context.Context, props *ngAutom
 	}
 
 	row, err := store.LookupAutomationNgExecutionByID(ctx, svc.store, executionID)
+	if errors.Is(err, store.ErrNotFound) || (err == nil && row.AutomationID != exeID) {
+		return nil, NgAutomationErrExecutionNotFound(props)
+	}
 	if err != nil {
 		return nil, err
-	}
-
-	if row.AutomationID != exeID {
-		return nil, store.ErrNotFound
 	}
 
 	return ngExecutionFrames(row), nil
