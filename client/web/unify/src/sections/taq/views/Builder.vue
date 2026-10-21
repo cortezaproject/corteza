@@ -348,6 +348,7 @@
     <Dialog
       v-model:visible="showNodePicker"
       modal
+      @hide="closeNodePicker"
       :header="
         replaceNodeId
           ? nodePickerCategory === 'trigger'
@@ -878,6 +879,7 @@ function onEdgeAdd(payload) {
 
 // Open node picker
 function openNodePicker(payload) {
+  replaceNodeId.value = null
   insertionPoint.value = payload
   nodePickerCategory.value = payload.first ? 'trigger' : null
   showNodePicker.value = true
