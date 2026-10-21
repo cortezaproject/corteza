@@ -73,6 +73,13 @@
         >
           {{ summary(r) }}
         </div>
+        <div
+          v-if="goneSteps(r, held).length"
+          class="text-xs font-semibold text-amber-600 dark:text-amber-400 whitespace-normal break-words"
+          :data-test-id="`mr-gone-${r.id}`"
+        >
+          {{ goneLine(r) }}
+        </div>
 
         <template #chips>
           <CTypeChip icon="pi pi-sitemap" :data-test-id="`mr-pattern-${r.id}`">
@@ -407,7 +414,7 @@
               <div v-if="targetKind(st.event)" class="flex flex-col gap-1">
                 <Select
                   :model-value="st.target || NONE"
-                  :options="targetOptions(st.event)"
+                  :options="targetOptions(st)"
                   option-label="label"
                   option-value="value"
                   :pt="WRAP"
@@ -416,7 +423,15 @@
                   :data-test-id="`mr-step-target-${i}`"
                   @update:model-value="st.target = unNone($event)"
                 />
-                <span class="text-xs text-muted-color whitespace-normal break-words">
+                <span
+                  class="text-xs whitespace-normal break-words"
+                  :class="
+                    targetGone(st)
+                      ? 'font-semibold text-amber-600 dark:text-amber-400'
+                      : 'text-muted-color'
+                  "
+                  :data-test-id="`mr-step-target-note-${i}`"
+                >
                   {{ targetNote(st) }}
                 </span>
               </div>
@@ -477,6 +492,7 @@ import {
   ENFORCEMENT_RESOURCE,
   eventGroups,
   eventLabel,
+  goneSteps,
   MODULE_RESOURCE,
   moveStep,
   PATTERN_KEYS,
@@ -484,6 +500,7 @@ import {
   pickEvent,
   RULE_RESOURCE,
   ruleFromApi,
+  ruleLive,
   ruleMatches,
   rulePayload,
   ruleSnapshot,
@@ -569,6 +586,12 @@ const scenarios = ref([])
 const systems = ref([])
 const enforcements = ref([])
 const modules = ref([])
+const graphIDs = ref(null)
+
+// The IDs of what the version holds that a step may name.
+const held = computed(() =>
+  graphIDs.value ? new Set([...graphIDs.value, ...enforcements.value.map(e => e.id)]) : null,
+)
 
 const loadRefs = async () => {
   const id = projectID.value
@@ -586,6 +609,7 @@ const loadRefs = async () => {
   modules.value = (g?.nodes || [])
     .filter(n => n.kind === 'module')
     .map(n => ({ id: String(n.id), name: n.name || '' }))
+  graphIDs.value = (g?.nodes || []).map(n => String(n.id))
 }
 
 onMounted(() =>
@@ -703,15 +727,20 @@ const countLine = computed(() =>
     : t(`${T}.shown`, { shown: shown.value.length, count: items.value.length }),
 )
 
-// Harm scenarios of the version no active rule watches for.
+// Harm scenarios of the version no live rule watches for.
 const uncovered = computed(
   () =>
     scenarios.value.filter(
       s =>
         s.kind === 'harm' &&
-        !items.value.some(r => r.status === 'active' && r.riskScenarioID === s.id),
+        !items.value.some(r => ruleLive(r, held.value) && r.riskScenarioID === s.id),
     ).length,
 )
+
+const goneLine = r => {
+  const steps = goneSteps(r, held.value)
+  return t(`${T}.goneSteps`, { steps: steps.join(', ') }, steps.length)
+}
 
 const firesLine = r => (r.fires ? t(`${T}.fires`, { count: r.fires }, r.fires) : t(`${T}.notFired`))
 
@@ -845,17 +874,24 @@ const eventOptions = computed(() => {
     : groups
 })
 
-const targetOptions = event => {
-  const kind = targetKind(event)
-  const any = {
-    value: NONE,
-    label: t(`${T}.steps.any.${kind === MODULE_RESOURCE ? 'module' : 'enforcement'}`),
-  }
+// Whether a step names something the version no longer holds.
+const targetGone = st => !!st.target && !!held.value && !held.value.has(targetID(st.target))
+
+const targetOptions = st => {
+  const kind = targetKind(st.event)
+  const noun = kind === MODULE_RESOURCE ? 'module' : 'enforcement'
+  const any = { value: NONE, label: t(`${T}.steps.any.${noun}`) }
+  const gone = targetGone(st) ? [{ value: st.target, label: t(`${T}.steps.gone.${noun}`) }] : []
   if (kind === MODULE_RESOURCE) {
-    return [any, ...modules.value.map(m => ({ value: `${kind}/${m.id}`, label: m.name || m.id }))]
+    return [
+      any,
+      ...gone,
+      ...modules.value.map(m => ({ value: `${kind}/${m.id}`, label: m.name || m.id })),
+    ]
   }
   return [
     any,
+    ...gone,
     ...enforcements.value.map(e => ({
       value: `${kind}/${e.id}`,
       label: e.title || t(`${T}.untitledEnforcement`),
@@ -865,6 +901,7 @@ const targetOptions = event => {
 
 const targetNote = st => {
   const kind = targetKind(st.event) === MODULE_RESOURCE ? 'module' : 'enforcement'
+  if (targetGone(st)) return t(`${T}.steps.goneNote.${kind}`)
   return st.target
     ? t(`${T}.steps.targetNote.${kind}`, { target: targetName(st.target) })
     : t(`${T}.steps.anyNote.${kind}`)

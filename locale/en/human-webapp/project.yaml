@@ -1251,6 +1251,7 @@ console:
     emptyReadOnly: No monitoring rules are recorded on this version.
     uncovered: 'Every harm scenario has at least one active rule | 1 harm scenario has no active rule attached | {count} harm scenarios have no active rule attached'
     covered: Every harm scenario has at least one active rule
+    goneSteps: 'Step {steps} names something deleted from this version, so it matches nothing until it names another. | Steps {steps} name something deleted from this version, so they match nothing until they name another.'
     back: All rules
     untitled: Untitled rule
     untitledScenario: Untitled scenario
@@ -1259,7 +1260,7 @@ console:
     noScenario: No risk scenario
     scenarioGone: Risk scenario no longer in this version
     chooseScenario: — Choose a risk scenario —
-    targetGone: no longer in this version
+    targetGone: something deleted from this version
     allSystems: All AI systems
     allScenarios: All risk scenarios
     allPatterns: All rule patterns
@@ -1358,6 +1359,12 @@ console:
       anyNote:
         module: Watching records of every module in this version. Pick a module to make this targeted.
         enforcement: Watching every runtime enforcement of this version. Pick one to watch it alone.
+      gone:
+        module: Deleted module
+        enforcement: Deleted runtime enforcement
+      goneNote:
+        module: The module this step watched was deleted, so the step matches nothing. Pick another module, or any module.
+        enforcement: The runtime enforcement this step watched was deleted, so the step matches nothing. Pick another, or any runtime enforcement.
       targetNote:
         module: Fires on any record of {target}.
         enforcement: Fires only when {target} is triggered.

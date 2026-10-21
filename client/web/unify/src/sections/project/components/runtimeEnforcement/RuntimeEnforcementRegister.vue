@@ -660,6 +660,12 @@ const systems = ref([])
 const scenarios = ref([])
 const rules = ref([])
 const names = ref({})
+const graphIDs = ref(null)
+
+// The IDs of what the version holds that a monitoring rule step may name.
+const held = computed(() =>
+  graphIDs.value ? new Set([...graphIDs.value, ...items.value.map(e => e.id)]) : null,
+)
 
 const loadRefs = async () => {
   const id = projectID.value
@@ -672,11 +678,12 @@ const loadRefs = async () => {
   systems.value = (s?.set || []).map(aiSystemFromApi)
   scenarios.value = (c?.set || []).map(scenarioFromApi)
   names.value = Object.fromEntries((g?.nodes || []).map(n => [`${n.kind}:${n.id}`, n.name || '']))
+  graphIDs.value = (g?.nodes || []).map(n => String(n.id))
   rules.value = (m?.set || []).map(ruleFromApi)
 }
 
-// The monitoring rules watching an enforcement's trigger.
-const watching = e => (e?.id ? rulesWatching(rules.value, e.id) : [])
+// The live monitoring rules watching an enforcement's trigger.
+const watching = e => (e?.id ? rulesWatching(rules.value, e.id, held.value) : [])
 
 const unwatched = computed(() => items.value.filter(e => !watching(e).length).length)
 

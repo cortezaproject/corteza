@@ -11,6 +11,8 @@ import {
   ruleMatches,
   rulePayload,
   ruleSnapshot,
+  goneSteps,
+  ruleLive,
   rulesWatching,
   stepsForPattern,
   targetKind,
@@ -170,6 +172,36 @@ describe('rulesWatching', () => {
       '81',
       '82',
     ])
+  })
+})
+
+describe('goneSteps', () => {
+  const rule = {
+    ...ruleFromApi(raw),
+    steps: [
+      { event: 'compose:record.update', target: 'corteza::compose:module/7', scope: '' },
+      { event: 'compose:record.update', target: '', scope: '' },
+      {
+        event: 'system:project-runtime-enforcement.trigger',
+        target: 'corteza::system:project-runtime-enforcement/71',
+        scope: '',
+      },
+    ],
+  }
+
+  it('numbers the steps whose target the version no longer holds', () => {
+    expect(goneSteps(rule, new Set(['7', '71']))).toEqual([])
+    expect(goneSteps(rule, new Set(['71']))).toEqual([1])
+    expect(goneSteps(rule, new Set())).toEqual([1, 3])
+    expect(goneSteps(rule, null)).toEqual([], 'nothing is gone while the version is unknown')
+  })
+
+  it('takes a rule as live only when active with every target held', () => {
+    expect(ruleLive(rule, new Set(['7', '71']))).toBe(true)
+    expect(ruleLive(rule, new Set(['71']))).toBe(false)
+    expect(ruleLive({ ...rule, status: 'paused' }, new Set(['7', '71']))).toBe(false)
+    expect(rulesWatching([rule], '71', new Set(['71']))).toEqual([])
+    expect(rulesWatching([rule], '71', new Set(['7', '71'])).map(r => r.id)).toEqual(['81'])
   })
 })
 

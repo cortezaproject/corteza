@@ -10,7 +10,9 @@ import { addOwnerAndBuilder, removeProject } from './_members'
 // rule watching it, and a rule made from the enforcement opens as a draft on
 // its trigger. Paused, the rule covers nothing: the scenario and the
 // enforcement are flagged again. A builder of the same project, whose role
-// only reads Govern, sees the rule and cannot change it.
+// only reads Govern, sees the rule and cannot change it. Once the enforcement
+// is deleted, the step still names it and is flagged as deleted, and the rule
+// can still be activated, covering nothing.
 //
 // The project, its AI system, scenario, enforcement and both members are made
 // and removed here, through the API as the e2e administrator; the members
@@ -259,5 +261,37 @@ test.describe.serial('a rule written in Govern › Monitoring Rules', () => {
       'No active monitoring rule watches this event yet.',
     )
     await expect(byTestId(page, 'rte-make-rule')).toHaveCount(0)
+  })
+
+  test('a rule whose enforcement was deleted is flagged and still saves', async ({ page, api }) => {
+    await api.system('projectRuntimeEnforcementDelete', {
+      projectID,
+      projectRuntimeEnforcementID: enforcementID,
+    })
+
+    await signIn(page.context(), OWNER, PASSWORD)
+    await page.goto(`/projects/${projectID}/govern/monitoringRules`)
+    await expect(page.locator('[data-test-id^="mr-gone-"]')).toHaveText(
+      'Step 2 names something deleted from this version, so it matches nothing until it names another.',
+    )
+
+    await page.locator('[data-test-id^="mr-card-"]').first().click()
+    await expect(byTestId(page, 'mr-step-target-1')).toContainText('Deleted runtime enforcement')
+    await expect(byTestId(page, 'mr-step-target-note-1')).toContainText(
+      'The runtime enforcement this step watched was deleted',
+    )
+    await byTestId(page, 'mr-state-active').click()
+    await byTestId(page, 'panel-save').click()
+    await expect(byTestId(page, 'panel-save')).toBeDisabled()
+    const saved = await stored(api, page)
+    expect(saved.status).toBe('active')
+    expect(saved.meta.steps[1].target).toBe(
+      `corteza::system:project-runtime-enforcement/${enforcementID}`,
+    )
+
+    await byTestId(page, 'panel-back').click()
+    await expect(byTestId(page, 'mr-uncovered')).toHaveText(
+      '1 harm scenario has no active rule attached',
+    )
   })
 })

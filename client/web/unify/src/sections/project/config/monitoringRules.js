@@ -187,12 +187,23 @@ export const eventGroups = catalogue => {
     .sort((a, b) => a.label.localeCompare(b.label))
 }
 
-// The active rules of a version watching an enforcement: a step on its trigger
+// The steps of a rule, numbered from 1, whose target names something the
+// version no longer holds; held is the set of IDs it holds, null while unknown.
+export const goneSteps = (rule, held) =>
+  held
+    ? rule.steps.flatMap((s, i) => (s.target && !held.has(targetID(s.target)) ? [i + 1] : []))
+    : []
+
+// Whether a rule watches: active, with every step naming what the version
+// holds.
+export const ruleLive = (rule, held) => rule.status === 'active' && !goneSteps(rule, held).length
+
+// The live rules of a version watching an enforcement: a step on its trigger
 // that names it or no enforcement at all.
-export const rulesWatching = (rules, enforcementID) =>
+export const rulesWatching = (rules, enforcementID, held = null) =>
   (rules || []).filter(
     r =>
-      r.status === 'active' &&
+      ruleLive(r, held) &&
       r.steps.some(
         s =>
           s.event === ENFORCEMENT_TRIGGER &&
