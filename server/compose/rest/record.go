@@ -708,7 +708,7 @@ func (ctrl *Record) ImportRun(ctx context.Context, r *request.RecordImportRun) (
 			return
 		}
 	}()
-	return importSession, ctrl.record.RecordImport(ctx, err)
+	return importSession, ctrl.record.RecordImport(ctx, mod, err)
 }
 
 func (ctrl *Record) ImportProgress(ctx context.Context, r *request.RecordImportProgress) (interface{}, error) {
@@ -734,10 +734,11 @@ func (ctrl *Record) Export(ctx context.Context, r *request.RecordExport) (interf
 		}
 
 		contentType string
+		mod         *types.Module
 	)
 
 	// Access control
-	if _, err = ctrl.module.FindByID(ctx, r.NamespaceID, r.ModuleID); err != nil {
+	if mod, err = ctrl.module.FindByID(ctx, r.NamespaceID, r.ModuleID); err != nil {
 		return nil, err
 	}
 
@@ -872,7 +873,7 @@ func (ctrl *Record) Export(ctx context.Context, r *request.RecordExport) (interf
 			return
 		}
 
-		if err = ctrl.record.RecordExport(ctx, *rf); err != nil {
+		if err = ctrl.record.RecordExport(ctx, mod, *rf); err != nil {
 			fail(err)
 		}
 	}, err

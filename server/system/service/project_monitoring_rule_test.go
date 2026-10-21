@@ -229,6 +229,8 @@ func TestMonitoringTargetMatches(t *testing.T) {
 	}{
 		{"", "corteza::compose:record/1/2/3", true},
 		{"corteza::compose:module/2", "corteza::compose:record/1/2/3", true},
+		{"corteza::compose:module/2", "corteza::compose:record/1/2/*", true},
+		{"corteza::compose:module/2", "compose:record", false},
 		{"corteza::compose:record/3", "corteza::compose:record/1/2/3", true},
 		{"corteza::compose:module/4", "corteza::compose:record/1/2/3", false},
 		{"corteza::system:project-runtime-enforcement/9", "corteza::system:project-runtime-enforcement/9", true},

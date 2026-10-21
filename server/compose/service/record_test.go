@@ -12,6 +12,7 @@ import (
 
 	"github.com/crusttech/human/server/compose/service/values"
 	"github.com/crusttech/human/server/compose/types"
+	"github.com/crusttech/human/server/pkg/actionlog"
 	"github.com/crusttech/human/server/pkg/auth"
 	"github.com/crusttech/human/server/pkg/errors"
 	"github.com/crusttech/human/server/pkg/expr"
@@ -1167,4 +1168,49 @@ func TestRecordReportCorrectTypes(t *testing.T) {
 		_, has := entry["dimension_0"]
 		require.False(t, has)
 	})
+}
+
+type actionsCaught struct {
+	actionlog.Recorder
+	set []*actionlog.Action
+}
+
+func (c *actionsCaught) Record(_ context.Context, a *actionlog.Action) { c.set = append(c.set, a) }
+
+func TestRecord_moduleActionsNameTheModuleAndItsProject(t *testing.T) {
+	var (
+		req = require.New(t)
+		ctx = context.Background()
+
+		rbacService = rbac.NewService(zap.NewNop(), nil)
+
+		user    = &sysTypes.User{ID: 2}
+		tester  = &sysTypes.Role{Name: "tester", ID: 3}
+		ns      = &types.Namespace{ID: 4, ProjectID: 9}
+		mod     = &types.Module{ID: 5, NamespaceID: ns.ID, ProjectID: 9, Name: "patients", Config: types.ModuleConfig{DAL: types.ModuleConfigDAL{ConnectionID: 1}}}
+		field   = &types.ModuleField{ID: 6, NamespaceID: ns.ID, ModuleID: mod.ID, Name: "str", Kind: "String"}
+		svc     = makeTestRecordService(t, rbacService, user, ns, mod, field)
+		caught  = &actionsCaught{}
+		f       = types.RecordFilter{NamespaceID: ns.ID, ModuleID: mod.ID}
+		records = types.RecordRbacResource(ns.ID, mod.ID, 0)
+	)
+	svc.actionlog = caught
+
+	rbacService.UpdateRoles(rbac.CommonRole.Make(tester.ID, tester.Name))
+	ctx = auth.SetIdentityToContext(ctx, auth.Authenticated(user.ID, tester.ID))
+	req.NoError(rbacService.Grant(ctx, rbac.AllowRule(tester.ID, mod.RbacResource(), "records.search")))
+
+	_, _, err := svc.Search(ctx, f)
+	req.NoError(err)
+	_, _, _, err = svc.FindN(ctx, f)
+	req.NoError(err)
+	req.NoError(svc.RecordExport(ctx, mod, f))
+	req.NoError(svc.RecordImport(ctx, mod, nil))
+
+	req.Len(caught.set, 4)
+	for _, a := range caught.set {
+		req.Equal(records, a.Resource, a.Event)
+		req.Equal(uint64(9), a.ResourceProjectID, a.Event)
+	}
+	req.Equal("compose:record.export", caught.set[2].Event)
 }

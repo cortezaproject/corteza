@@ -125,8 +125,8 @@ type (
 		PrepareQuery(ctx context.Context, namespaceID, moduleID uint64, query string) (string, error)
 		SearchSensitive(ctx context.Context) (set []types.SensitiveRecordSet, err error)
 		SearchRevisions(ctx context.Context, namespaceID, moduleID, recordID uint64, sorting filter.Sorting) (dal.Iterator, error)
-		RecordExport(context.Context, types.RecordFilter) error
-		RecordImport(context.Context, error) error
+		RecordExport(context.Context, *types.Module, types.RecordFilter) error
+		RecordImport(context.Context, *types.Module, error) error
 
 		Create(ctx context.Context, record *types.Record) (*types.Record, *types.RecordValueErrorSet, error)
 		Update(ctx context.Context, record *types.Record) (*types.Record, *types.RecordValueErrorSet, error)
@@ -379,6 +379,7 @@ func (svc record) Report(ctx context.Context, namespaceID, moduleID uint64, metr
 
 		aProps.setNamespace(ns)
 		aProps.setModule(m)
+		aProps.setRecord(moduleRecords(m))
 
 		if !svc.ac.CanSearchRecordsOnModule(ctx, m) {
 			return RecordErrNotAllowedToSearch()
@@ -440,6 +441,7 @@ func (svc record) Search(ctx context.Context, filter types.RecordFilter) (set ty
 		if m, err = loadModuleWithFields(ctx, svc.store, filter.NamespaceID, filter.ModuleID); err != nil {
 			return err
 		}
+		aProps.setRecord(moduleRecords(m))
 
 		if !svc.ac.CanSearchRecordsOnModule(ctx, m) {
 			return RecordErrNotAllowedToSearch()
@@ -481,6 +483,7 @@ func (svc record) FindN(ctx context.Context, filter types.RecordFilter) (set typ
 		if m, err = loadModuleWithFields(ctx, svc.store, filter.NamespaceID, filter.ModuleID); err != nil {
 			return err
 		}
+		aProps.setRecord(moduleRecords(m))
 
 		if !svc.ac.CanSearchRecordsOnModule(ctx, m) {
 			return RecordErrNotAllowedToSearch()
@@ -664,13 +667,19 @@ func (svc record) SearchRevisions(ctx context.Context, namespaceID, moduleID, re
 	return iter, svc.recordAction(ctx, aProps, RecordActionSearchRevisions, err)
 }
 
-func (svc record) RecordImport(ctx context.Context, err error) error {
-	return svc.recordAction(ctx, &recordActionProps{}, RecordActionImport, err)
+func (svc record) RecordImport(ctx context.Context, m *types.Module, err error) error {
+	return svc.recordAction(ctx, &recordActionProps{record: moduleRecords(m)}, RecordActionImport, err)
 }
 
 // RecordExport records that the export has occurred
-func (svc record) RecordExport(ctx context.Context, f types.RecordFilter) (err error) {
-	return svc.recordAction(ctx, &recordActionProps{filter: &f}, RecordActionExport, err)
+func (svc record) RecordExport(ctx context.Context, m *types.Module, f types.RecordFilter) (err error) {
+	return svc.recordAction(ctx, &recordActionProps{record: moduleRecords(m), filter: &f}, RecordActionExport, err)
+}
+
+// moduleRecords is the records of a module as one logged resource: the
+// module's record path with no record ID, in the module's project.
+func moduleRecords(m *types.Module) *types.Record {
+	return &types.Record{NamespaceID: m.NamespaceID, ModuleID: m.ID, ProjectID: m.ProjectID}
 }
 
 // Bulk handles provided set of bulk record operations.
