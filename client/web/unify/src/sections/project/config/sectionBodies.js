@@ -94,6 +94,13 @@ const GRAPH = {
 
 export const sectionHasGraph = (stage, section) => !!GRAPH[stage]?.includes(section)
 
+// Sections whose body is its own card, shown without the pane's frame.
+const BARE = {
+  build: ['permissions'],
+}
+
+export const sectionIsBare = (stage, section) => !!BARE[stage]?.includes(section)
+
 // Sections whose content every version shares, editable on any version. Who
 // holds a project role is chain-wide; what a role may do stays draft-only.
 const CHAIN_WIDE = {

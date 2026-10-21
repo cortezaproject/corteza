@@ -101,8 +101,15 @@
             @close="graphOpen = false"
           />
           <div
-            class="flex-1 min-h-0 overflow-auto border border-surface rounded-xl body-bg"
-            :class="{ 'rounded-t-none lg:rounded-t-xl': !section || itemOpen }"
+            class="flex-1 min-h-0 overflow-auto"
+            :class="
+              bare
+                ? ''
+                : [
+                    'border border-surface rounded-xl body-bg',
+                    { 'rounded-t-none lg:rounded-t-xl': !section || itemOpen },
+                  ]
+            "
             data-test-id="pane-body"
           >
             <component
@@ -164,6 +171,7 @@ import {
   sectionBody,
   sectionHasGraph,
   sectionHasViews,
+  sectionIsBare,
   sectionIsChainWide,
 } from '../config/sectionBodies'
 import { rolesHeldBy, waitsOn } from '../config/approvals'
@@ -203,6 +211,7 @@ const stage = computed(() => stageByKey(stageKey.value))
 const sectionKey = computed(() => String(route.params.section || ''))
 const section = computed(() => stage.value?.sections.find(s => s.key === sectionKey.value) || null)
 const body = computed(() => sectionBody(stageKey.value, sectionKey.value))
+const bare = computed(() => !!body.value && sectionIsBare(stageKey.value, sectionKey.value))
 // The section's sub-item, from the `sub` query; its first when none is named.
 const subKey = computed(() => subOf(section.value, String(route.query.sub || ''))?.key || '')
 
