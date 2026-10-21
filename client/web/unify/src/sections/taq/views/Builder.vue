@@ -164,15 +164,9 @@
           data-test-id="taq-trace-status"
         >
           <Tag
-            :severity="editor.traceStatus.value === 'failed' ? 'danger' : 'success'"
-            :icon="
-              editor.traceStatus.value === 'failed' ? 'pi pi-times-circle' : 'pi pi-check-circle'
-            "
-            :value="
-              editor.traceStatus.value === 'failed'
-                ? $t('builder.trace.failed')
-                : $t('builder.trace.completed')
-            "
+            :severity="runBadge.severity"
+            :icon="runBadge.icon"
+            :value="$t(runBadge.label)"
             class="text-sm"
           />
           <span
@@ -182,8 +176,9 @@
             <i class="pi pi-clock text-xs" />
             {{ editor.traceExecution.value.duration }}
           </span>
-          <Divider layout="vertical" class="!m-0 !mx-1" />
+          <Divider v-if="!editor.running.value" layout="vertical" class="!m-0 !mx-1" />
           <Button
+            v-if="!editor.running.value"
             :label="$t('builder.trace.clear')"
             icon="pi pi-times"
             severity="secondary"
@@ -673,6 +668,18 @@ provide('activeReferenceArgument', activeReferenceArgument)
 
 // Trace helpers
 const isTraceActive = computed(() => editor.traceStatus.value !== 'idle')
+
+// What the run banner says: running until the run settles, then how it ended.
+const runBadge = computed(() => {
+  switch (editor.traceStatus.value) {
+    case 'running':
+      return { severity: 'info', icon: 'pi pi-spin pi-spinner', label: 'builder.trace.running' }
+    case 'failed':
+      return { severity: 'danger', icon: 'pi pi-times-circle', label: 'builder.trace.failed' }
+    default:
+      return { severity: 'success', icon: 'pi pi-check-circle', label: 'builder.trace.completed' }
+  }
+})
 
 // The canvas reads the run through utils/trace-path; this only supplies the
 // reactive state and the idle guard.
