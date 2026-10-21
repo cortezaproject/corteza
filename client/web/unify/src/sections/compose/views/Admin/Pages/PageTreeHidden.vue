@@ -1,13 +1,5 @@
 <template>
-  <section
-    class="page-tree-hidden flex flex-col gap-3 transition-colors"
-    :class="{
-      'page-tree-hidden-droppable': carrying,
-      'page-tree-hidden-empty': boxedEmpty,
-      'page-tree-hidden-target': target,
-    }"
-    data-test-id="page-tree-hidden"
-  >
+  <section class="page-tree-hidden flex flex-col gap-3" data-test-id="page-tree-hidden">
     <!-- The one root, so the host's ref is this element: the pages the
          navigation leaves out, apart from the tree, and while a page is
          carried the place to drop it to hide it -->
@@ -27,10 +19,27 @@
         </template>
       </span>
     </div>
-    <PageTreeBranch v-if="nodes.length" :nodes="nodes" :parent-id="HIDDEN_PARENT" :depth="0" flat />
-    <p v-else-if="boxedEmpty" class="m-0 py-2 text-sm text-center text-muted-color">
-      {{ emptyHint }}
-    </p>
+    <div
+      v-if="nodes.length || boxedEmpty || carrying"
+      class="page-tree-hidden-body transition-colors"
+      :class="{
+        'page-tree-hidden-droppable': carrying,
+        'page-tree-hidden-empty': boxedEmpty,
+        'page-tree-hidden-target': target,
+      }"
+      data-test-id="page-tree-hidden-body"
+    >
+      <PageTreeBranch
+        v-if="nodes.length"
+        :nodes="nodes"
+        :parent-id="HIDDEN_PARENT"
+        :depth="0"
+        flat
+      />
+      <p v-else-if="boxedEmpty" class="m-0 text-sm text-center text-muted-color">
+        {{ emptyHint }}
+      </p>
+    </div>
   </section>
 </template>
 
@@ -39,11 +48,11 @@ import { computed, inject } from 'vue'
 import PageTreeBranch from './PageTreeBranch.vue'
 import { HIDDEN_PARENT } from './usePageTreeDrag'
 
-// The hidden section under a page tree: the hidden pages flat, a heading
-// with their count, and the hints the host gives it. `carrying` while a page
-// is carried anywhere, `target` while it is over this section. With no hidden
-// page and an `emptyHint`, it stays boxed as the place to drop one and says so
-// inside the box.
+// The hidden section under a page tree: a heading with the hidden pages'
+// count and the hints the host gives it, then the hidden pages flat.
+// `carrying` while a page is carried anywhere, `target` while it is over this
+// section. With no hidden page and an `emptyHint`, the list's place stays
+// boxed as the place to drop one and says so inside the box.
 const props = defineProps({
   nodes: { type: Array, required: true },
   carrying: { type: Boolean, default: false },
@@ -61,10 +70,10 @@ const showDropHint = computed(() => tree.canDrag.value && !!props.dropHint && !b
 </script>
 
 <style scoped>
-/* The section sits under a rule below the tree. While a page is carried it
- * is boxed as a place to drop it, the box drawn out into the host's padding
- * so nothing inside moves, and it lights up like a target row when the page
- * is over it. */
+/* The section sits under a rule below the tree, its heading above the list.
+ * While a page is carried the list is boxed as a place to drop it, the box
+ * drawn out around the rows so none of them moves, and it lights up like a
+ * target row when the page is over it. */
 .page-tree-hidden {
   margin-top: 1.25rem;
   padding-top: 1rem;
@@ -72,18 +81,22 @@ const showDropHint = computed(() => tree.canDrag.value && !!props.dropHint && !b
 }
 
 .page-tree-hidden-droppable {
-  margin: 1.25rem -0.75rem 0;
-  padding: 1rem 0.75rem 0.75rem;
+  margin: -0.5rem -0.75rem 0;
+  padding: 0.5rem 0.75rem 0.75rem;
   border: 1px dashed var(--page-tree-guide);
   border-radius: 0.375rem;
 }
 
-/* Empty, it is a box at all times, inside the host's padding, and keeps that
- * shape while a page is carried */
+/* Empty, the list's place is a box at all times, shaped like the empty tree
+ * box, and keeps that shape while a page is carried */
 .page-tree-hidden-empty,
 .page-tree-hidden-droppable.page-tree-hidden-empty {
-  margin: 1.25rem 0 0;
-  padding: 1rem 0.75rem 0.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 5rem;
+  margin: 0;
+  padding: 1rem 0.75rem;
   border: 1px dashed var(--page-tree-guide);
   border-radius: 0.375rem;
 }

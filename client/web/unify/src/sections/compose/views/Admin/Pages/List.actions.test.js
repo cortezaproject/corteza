@@ -299,8 +299,10 @@ describe('page tree actions', () => {
     await mountList()
     const section = wrapper.find('[data-test-id=page-tree-hidden]')
     expect(section.exists()).toBe(true)
-    expect(section.classes()).toContain('page-tree-hidden-empty')
-    expect(section.text()).toContain('page.list.noHiddenPages')
+    const body = section.get('[data-test-id=page-tree-hidden-body]')
+    expect(body.classes()).toContain('page-tree-hidden-empty')
+    expect(body.text()).toContain('page.list.noHiddenPages')
+    expect(body.text()).not.toContain('page.list.hiddenPages')
     expect(section.text()).not.toContain('page.list.dropToHide')
   })
 
