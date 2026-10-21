@@ -436,6 +436,21 @@ func TestCreateRevision_CopiesEveryProjectScopedKind(t *testing.T) {
 		Meta:       types.ProjectFriaScenarioMeta{Framework: "kinds-framework", Kind: "harm"},
 		CreatedAt:  time.Now(),
 	}))
+	parentScenarios, _, scnErr := store.SearchProjectFriaScenarios(ctx, s, types.ProjectFriaScenarioFilter{ProjectID: parent.ID})
+	require.NoError(t, scnErr)
+	require.NoError(t, store.CreateProjectRuntimeEnforcement(ctx, s, &types.ProjectRuntimeEnforcement{
+		ID:             nextID(),
+		ProjectID:      parent.ID,
+		Title:          "Personal data in agent replies",
+		Status:         "active",
+		Action:         "block",
+		Matching:       "stem",
+		AiSystemID:     aiSystem.ID,
+		RiskScenarioID: parentScenarios[0].ID,
+		ResourceRef:    resourceref.KindAgent + "/" + strconv.FormatUint(agent.ID, 10),
+		Meta:           types.ProjectRuntimeEnforcementMeta{Terms: []string{"date of birth"}},
+		CreatedAt:      time.Now(),
+	}))
 	require.NoError(t, store.CreateProjectRiskFramework(ctx, s, &types.ProjectRiskFramework{
 		ID:        nextID(),
 		ProjectID: parent.ID,
@@ -612,6 +627,19 @@ func TestCreateRevision_CopiesEveryProjectScopedKind(t *testing.T) {
 	require.Len(t, draftScenarios, 1)
 	require.Equal(t, draftSystem.ID, draftScenarios[0].AiSystemID)
 	require.Equal(t, "kinds-framework", draftScenarios[0].Meta.Framework)
+
+	// Runtime enforcement: per revision, checking the draft's copy of the agent
+	// under the draft's AI system and scenario.
+	draftEnforcements, _, err := store.SearchProjectRuntimeEnforcements(ctx, s, types.ProjectRuntimeEnforcementFilter{ProjectID: rev.ID})
+	require.NoError(t, err)
+	require.Len(t, draftEnforcements, 1)
+	require.Equal(t, draftSystem.ID, draftEnforcements[0].AiSystemID)
+	require.Equal(t, draftScenarios[0].ID, draftEnforcements[0].RiskScenarioID)
+	require.Equal(t,
+		resourceref.KindAgent+"/"+strconv.FormatUint(draftAgent.ID, 10),
+		draftEnforcements[0].ResourceRef,
+	)
+	require.Equal(t, []string{"date of birth"}, draftEnforcements[0].Meta.Terms)
 
 	// Risk frameworks, policies and the sensitive data register: per revision,
 	// copied with their meta; scenarios keep naming the framework by handle.

@@ -768,10 +768,12 @@ func (svc *chatbotSession) SubmitMessage(ctx context.Context, cb *types.Chatbot,
 
 	saCtx := ImpersonateServiceAccount(context.Background(), svc.store, scenario.RunAs)
 	agentID := agent.ID
+	chatbotID := cb.ID
 	scenarioID := scenario.ID
 	go func() {
 		resp, err := svc.runtime.Run(saCtx, &runtime.AgentRequest{
 			AgentID:        agentID,
+			ChatbotID:      chatbotID,
 			Unattended:     true,
 			Input:          input,
 			ConversationID: convID,

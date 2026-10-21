@@ -171,9 +171,11 @@ func (s *chatbotPreview) SubmitMessage(ctx context.Context, ps *ChatbotPreviewSe
 	saCtx := ImpersonateServiceAccount(context.Background(), s.store, scenario.RunAs)
 	cid := ps.ConversationID
 	agentID := agent.ID
+	chatbotID := ps.Chatbot.ID
 	go func() {
 		resp, err := s.runtime.Run(saCtx, &runtime.AgentRequest{
 			AgentID:        agentID,
+			ChatbotID:      chatbotID,
 			Unattended:     true,
 			Input:          input,
 			ConversationID: cid,

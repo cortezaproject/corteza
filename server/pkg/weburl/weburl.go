@@ -185,6 +185,12 @@ func ProjectKnowledgeBases(projectID uint64) string {
 	return idPath(projectID, "/projects/%d/govern/knowledgeBases")
 }
 
+// ProjectRuntimeEnforcement is the project's runtime enforcements, in its
+// Govern stage.
+func ProjectRuntimeEnforcement(projectID uint64) string {
+	return idPath(projectID, "/projects/%d/govern/runtimeEnforcement")
+}
+
 // ProjectDpia is the project's DPIA processes, in its Govern stage.
 func ProjectDpia(projectID uint64) string {
 	return idPath(projectID, "/projects/%d/govern/dpia")

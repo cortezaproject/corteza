@@ -1,0 +1,117 @@
+# List of loggable service actions
+
+resource: system:project-runtime-enforcement
+service: projectRuntimeEnforcement
+
+defaultActionSeverity: notice
+
+defaultErrorSeverity: error
+
+import:
+  - github.com/crusttech/human/server/system/types
+
+props:
+  - name: projectRuntimeEnforcement
+    type: "*types.ProjectRuntimeEnforcement"
+    fields: [ title, ID ]
+  - name: new
+    type: "*types.ProjectRuntimeEnforcement"
+    fields: [ title, ID ]
+  - name: update
+    type: "*types.ProjectRuntimeEnforcement"
+    fields: [ title, ID ]
+  - name: search
+    type: "*types.ProjectRuntimeEnforcementFilter"
+    fields: [ ]
+  - name: agent
+    type: "*types.Agent"
+    fields: [ handle, ID ]
+  - name: aiSystemID
+    type: uint64
+  - name: conversationID
+    type: uint64
+  - name: terms
+    type: string
+  - name: outcome
+    type: string
+
+actions:
+  - action: search
+    log: "searched for runtime enforcements"
+    severity: info
+
+  - action: lookup
+    log: "looked-up for a {{projectRuntimeEnforcement}}"
+    severity: info
+
+  - action: create
+    log: "created {{projectRuntimeEnforcement}}"
+
+  - action: update
+    log: "updated {{projectRuntimeEnforcement}}"
+
+  - action: delete
+    log: "deleted {{projectRuntimeEnforcement}}"
+
+  # One reply of a checked agent held a blacklisted term. Outcome is
+  # "blocked" or "rephrased"; the withheld text is never logged.
+  - action: trigger
+    log: "{{outcome}} a reply of {{agent}}: flagged {{terms}}"
+    severity: warning
+
+errors:
+  - error: notFound
+    message: "runtime enforcement not found"
+    severity: warning
+
+  - error: invalidID
+    message: "invalid ID"
+    severity: warning
+
+  - error: missingProject
+    message: "project is required"
+    severity: warning
+
+  - error: invalidValue
+    message: "a runtime enforcement's state, action or matching is not one of the allowed values"
+    severity: warning
+
+  - error: ownerNotMember
+    message: "owner must be a member of this project"
+    severity: warning
+
+  - error: aiSystemNotInProject
+    message: "the AI system must be one of this project's own"
+    severity: warning
+
+  - error: riskScenarioNotInProject
+    message: "the risk scenario must be one of this project's own"
+    severity: warning
+
+  - error: resourceNotInAiSystem
+    message: "the checked agent or chatbot must be part of the chosen AI system"
+    severity: warning
+
+  - error: staleData
+    message: "runtime enforcement was modified by someone else after you've opened it. Please refresh to see the latest updated version"
+    severity: warning
+
+  - error: notAllowedToCreate
+    message: "not allowed to create a runtime enforcement"
+    log: "failed to create a runtime enforcement; insufficient permissions"
+
+  - error: notAllowedToRead
+    message: "not allowed to read this runtime enforcement"
+    log: "failed to read {{projectRuntimeEnforcement.title}}; insufficient permissions"
+
+  - error: notAllowedToSearch
+    message: "not allowed to search or list runtime enforcements"
+    log: "failed to search or list runtime enforcements; insufficient permissions"
+
+  - error: notAllowedToUpdate
+    message: "not allowed to update this runtime enforcement"
+    log: "failed to update {{projectRuntimeEnforcement.title}}; insufficient permissions"
+
+  - error: notAllowedToDelete
+    message: "not allowed to delete this runtime enforcement"
+    log: "failed to delete {{projectRuntimeEnforcement.title}}; insufficient permissions"

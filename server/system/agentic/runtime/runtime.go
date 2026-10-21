@@ -29,6 +29,7 @@ type (
 		providerGuard     guard.GuardService
 		skills            skills.Registry
 		recorder          RunRecorder
+		enforcements      Enforcements
 	}
 
 	// Registry interface for fetching agent definitions
@@ -59,7 +60,13 @@ type (
 		// refused rather than stalling a run nothing will ever come back to.
 		Unattended bool `json:"-"`
 
-		// OnDelta receives the model's text as it streams in.
+		// ChatbotID is the chatbot whose session started the run; the
+		// enforcements that check that chatbot check the run.
+		ChatbotID uint64 `json:"-"`
+
+		// OnDelta receives the model's text as it streams in. Nothing streams
+		// while a runtime enforcement checks the run: a reply is shown only once
+		// it has been checked.
 		OnDelta func(Delta) `json:"-"`
 
 		// OnTool hears each tool call start and end, for a caller showing the

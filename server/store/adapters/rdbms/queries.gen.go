@@ -7861,6 +7861,146 @@ var (
 		}
 	}
 
+	// projectRuntimeEnforcementTable represents projectRuntimeEnforcements store table
+	//
+	// This value is auto-generated
+	projectRuntimeEnforcementTable = goqu.T("project_runtime_enforcements")
+
+	// projectRuntimeEnforcementSelectQuery assembles select query for fetching projectRuntimeEnforcements
+	//
+	// This function is auto-generated
+	projectRuntimeEnforcementSelectQuery = func(d goqu.DialectWrapper) *goqu.SelectDataset {
+		return d.Select(
+			"id",
+			"rel_tenant",
+			"rel_project",
+			"title",
+			"status",
+			"action",
+			"matching",
+			"rel_ai_system",
+			"rel_risk_scenario",
+			"resource_ref",
+			"rel_owner",
+			"meta",
+			"created_at",
+			"updated_at",
+			"deleted_at",
+			"created_by",
+			"updated_by",
+			"deleted_by",
+		).From(projectRuntimeEnforcementTable)
+	}
+
+	// projectRuntimeEnforcementInsertQuery assembles query inserting projectRuntimeEnforcements
+	//
+	// This function is auto-generated
+	projectRuntimeEnforcementInsertQuery = func(d goqu.DialectWrapper, res *systemType.ProjectRuntimeEnforcement) *goqu.InsertDataset {
+		return d.Insert(projectRuntimeEnforcementTable).
+			Rows(goqu.Record{
+				"id":                res.ID,
+				"rel_tenant":        res.TenantID,
+				"rel_project":       res.ProjectID,
+				"title":             res.Title,
+				"status":            res.Status,
+				"action":            res.Action,
+				"matching":          res.Matching,
+				"rel_ai_system":     res.AiSystemID,
+				"rel_risk_scenario": res.RiskScenarioID,
+				"resource_ref":      res.ResourceRef,
+				"rel_owner":         res.OwnerID,
+				"meta":              res.Meta,
+				"created_at":        res.CreatedAt,
+				"updated_at":        res.UpdatedAt,
+				"deleted_at":        res.DeletedAt,
+				"created_by":        res.CreatedBy,
+				"updated_by":        res.UpdatedBy,
+				"deleted_by":        res.DeletedBy,
+			})
+	}
+
+	// projectRuntimeEnforcementUpsertQuery assembles (insert+on-conflict) query for replacing projectRuntimeEnforcements
+	//
+	// This function is auto-generated
+	projectRuntimeEnforcementUpsertQuery = func(d goqu.DialectWrapper, res *systemType.ProjectRuntimeEnforcement) *goqu.InsertDataset {
+		var target = `,id`
+
+		return projectRuntimeEnforcementInsertQuery(d, res).
+			OnConflict(
+				goqu.DoUpdate(target[1:],
+					goqu.Record{
+						"rel_tenant":        res.TenantID,
+						"rel_project":       res.ProjectID,
+						"title":             res.Title,
+						"status":            res.Status,
+						"action":            res.Action,
+						"matching":          res.Matching,
+						"rel_ai_system":     res.AiSystemID,
+						"rel_risk_scenario": res.RiskScenarioID,
+						"resource_ref":      res.ResourceRef,
+						"rel_owner":         res.OwnerID,
+						"meta":              res.Meta,
+						"created_at":        res.CreatedAt,
+						"updated_at":        res.UpdatedAt,
+						"deleted_at":        res.DeletedAt,
+						"created_by":        res.CreatedBy,
+						"updated_by":        res.UpdatedBy,
+						"deleted_by":        res.DeletedBy,
+					},
+				),
+			)
+	}
+
+	// projectRuntimeEnforcementUpdateQuery assembles query for updating projectRuntimeEnforcements
+	//
+	// This function is auto-generated
+	projectRuntimeEnforcementUpdateQuery = func(d goqu.DialectWrapper, res *systemType.ProjectRuntimeEnforcement) *goqu.UpdateDataset {
+		return d.Update(projectRuntimeEnforcementTable).
+			Set(goqu.Record{
+				"rel_tenant":        res.TenantID,
+				"rel_project":       res.ProjectID,
+				"title":             res.Title,
+				"status":            res.Status,
+				"action":            res.Action,
+				"matching":          res.Matching,
+				"rel_ai_system":     res.AiSystemID,
+				"rel_risk_scenario": res.RiskScenarioID,
+				"resource_ref":      res.ResourceRef,
+				"rel_owner":         res.OwnerID,
+				"meta":              res.Meta,
+				"created_at":        res.CreatedAt,
+				"updated_at":        res.UpdatedAt,
+				"deleted_at":        res.DeletedAt,
+				"created_by":        res.CreatedBy,
+				"updated_by":        res.UpdatedBy,
+				"deleted_by":        res.DeletedBy,
+			}).
+			Where(projectRuntimeEnforcementPrimaryKeys(res))
+	}
+
+	// projectRuntimeEnforcementDeleteQuery assembles delete query for removing projectRuntimeEnforcements
+	//
+	// This function is auto-generated
+	projectRuntimeEnforcementDeleteQuery = func(d goqu.DialectWrapper, ee ...goqu.Expression) *goqu.DeleteDataset {
+		return d.Delete(projectRuntimeEnforcementTable).Where(ee...)
+	}
+
+	// projectRuntimeEnforcementDeleteQuery assembles delete query for removing projectRuntimeEnforcements
+	//
+	// This function is auto-generated
+	projectRuntimeEnforcementTruncateQuery = func(d goqu.DialectWrapper) *goqu.TruncateDataset {
+		return d.Truncate(projectRuntimeEnforcementTable)
+	}
+
+	// projectRuntimeEnforcementPrimaryKeys assembles set of conditions for all primary keys
+	//
+	// This function is auto-generated
+	projectRuntimeEnforcementPrimaryKeys = func(res *systemType.ProjectRuntimeEnforcement) goqu.Ex {
+		return goqu.Ex{
+			"id": res.ID,
+		}
+	}
+
 	// projectSensitiveDataTable represents projectSensitiveDatas store table
 	//
 	// This value is auto-generated

@@ -1243,6 +1243,33 @@
   "updatedBy": "uint64",
   "deletedBy": "uint64"
 } },
+  { "project-runtime-enforcement": {
+  "projectRuntimeEnforcementID": "uint64",
+  "tenantID": "uint64",
+  "projectID": "uint64",
+  "title": "string",
+  "status": "string",
+  "action": "string",
+  "matching": "string",
+  "aiSystemID": "uint64",
+  "riskScenarioID": "uint64",
+  "resourceRef": "string",
+  "ownerID": "uint64",
+  "meta": {
+  "terms": "string",
+  "message": "string",
+  "revealTerm": "bool",
+  "source": "string",
+  "fileName": "string",
+  "notes": "string"
+},
+  "createdAt": "time.Time",
+  "updatedAt": "time.Time",
+  "deletedAt": "time.Time",
+  "createdBy": "uint64",
+  "updatedBy": "uint64",
+  "deletedBy": "uint64"
+} },
   { "project-risk-framework": {
   "projectRiskFrameworkID": "uint64",
   "tenantID": "uint64",

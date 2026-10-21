@@ -190,6 +190,10 @@ func (svc *projectAiSystem) DeleteByID(ctx context.Context, ID uint64) (err erro
 			return ProjectAiSystemErrNotAllowedToDelete()
 		}
 
+		if err = svc.beforeDelete(ctx, res); err != nil {
+			return err
+		}
+
 		res.DeletedAt = now()
 		if err = store.UpdateProjectAiSystem(ctx, svc.store, res); err != nil {
 			return

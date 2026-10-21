@@ -65,6 +65,7 @@ tags:
     - name: Project sensitive data register
     - name: Project DPIA processes
     - name: Project knowledge register
+    - name: Project runtime enforcements
     - name: Project risk frameworks
     - name: Tenants
     - name: Data migration layer
@@ -11017,6 +11018,329 @@ paths:
                                     description: Capabilities per area
                             required:
                                 - capabilities
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/projects/{projectID}/runtime-enforcements/:
+        get:
+            operationId: projectRuntimeEnforcement.list
+            summary: List runtime enforcements
+            tags:
+                - Project runtime enforcements
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: query
+                  in: query
+                  required: false
+                  description: Search query (matches the title)
+                  schema:
+                    type: string
+                - name: projectRuntimeEnforcementID
+                  in: query
+                  required: false
+                  description: Filter by runtime enforcement IDs
+                  schema:
+                    type: array
+                    items:
+                        type: string
+                - name: status
+                  in: query
+                  required: false
+                  description: State filter (active|draft|paused)
+                  schema:
+                    type: string
+                - name: aiSystemID
+                  in: query
+                  required: false
+                  description: Filter by AI system
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: riskScenarioID
+                  in: query
+                  required: false
+                  description: Filter by risk scenario
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: resourceRef
+                  in: query
+                  required: false
+                  description: Filter by the checked agent or chatbot ("<kind>/<id>")
+                  schema:
+                    type: string
+                - name: ownerID
+                  in: query
+                  required: false
+                  description: Filter by owner (user ID)
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: deleted
+                  in: query
+                  required: false
+                  description: Deleted filter (0=exclude 1=only 2=include)
+                  schema:
+                    type: integer
+                - name: limit
+                  in: query
+                  required: false
+                  description: Limit
+                  schema:
+                    type: integer
+                - name: incTotal
+                  in: query
+                  required: false
+                  description: Include total count
+                  schema:
+                    type: boolean
+                - name: pageCursor
+                  in: query
+                  required: false
+                  description: Page cursor
+                  schema:
+                    type: string
+                - name: sort
+                  in: query
+                  required: false
+                  description: Sort
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+        post:
+            operationId: projectRuntimeEnforcement.create
+            summary: Create runtime enforcement
+            tags:
+                - Project runtime enforcements
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            requestBody:
+                required: false
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                action:
+                                    type: string
+                                    description: When a term is found (block|rephrase)
+                                aiSystemID:
+                                    type: string
+                                    format: uint64
+                                    description: AI system the checked agent belongs to
+                                fileName:
+                                    type: string
+                                    description: The attached list the terms were read from
+                                matching:
+                                    type: string
+                                    description: Matching (stem|exact)
+                                message:
+                                    type: string
+                                    description: Message shown in place of the withheld reply
+                                notes:
+                                    type: string
+                                    description: Why this enforcement
+                                ownerID:
+                                    type: string
+                                    format: uint64
+                                    description: Owner (user ID of a project member)
+                                resourceRef:
+                                    type: string
+                                    description: Agent or chatbot whose replies are checked ("<kind>/<id>")
+                                revealTerm:
+                                    type: boolean
+                                    description: Whether the message names the term that tripped
+                                riskScenarioID:
+                                    type: string
+                                    format: uint64
+                                    description: Risk scenario the enforcement mitigates
+                                source:
+                                    type: string
+                                    description: How the terms were entered (text|file)
+                                status:
+                                    type: string
+                                    description: State (active|draft|paused)
+                                terms:
+                                    type: array
+                                    items:
+                                        type: string
+                                    description: Blacklist terms
+                                title:
+                                    type: string
+                                    description: What the enforcement prevents; the event is logged under it
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/projects/{projectID}/runtime-enforcements/{projectRuntimeEnforcementID}:
+        delete:
+            operationId: projectRuntimeEnforcement.delete
+            summary: Delete runtime enforcement
+            tags:
+                - Project runtime enforcements
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: projectRuntimeEnforcementID
+                  in: path
+                  required: true
+                  description: Runtime enforcement ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+        get:
+            operationId: projectRuntimeEnforcement.read
+            summary: Read runtime enforcement
+            tags:
+                - Project runtime enforcements
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: projectRuntimeEnforcementID
+                  in: path
+                  required: true
+                  description: Runtime enforcement ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+        put:
+            operationId: projectRuntimeEnforcement.update
+            summary: Update runtime enforcement
+            tags:
+                - Project runtime enforcements
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: projectRuntimeEnforcementID
+                  in: path
+                  required: true
+                  description: Runtime enforcement ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            requestBody:
+                required: false
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                action:
+                                    type: string
+                                    description: When a term is found (block|rephrase)
+                                aiSystemID:
+                                    type: string
+                                    format: uint64
+                                    description: AI system the checked agent belongs to
+                                fileName:
+                                    type: string
+                                    description: The attached list the terms were read from
+                                matching:
+                                    type: string
+                                    description: Matching (stem|exact)
+                                message:
+                                    type: string
+                                    description: Message shown in place of the withheld reply
+                                notes:
+                                    type: string
+                                    description: Why this enforcement
+                                ownerID:
+                                    type: string
+                                    format: uint64
+                                    description: Owner (user ID of a project member)
+                                resourceRef:
+                                    type: string
+                                    description: Agent or chatbot whose replies are checked ("<kind>/<id>")
+                                revealTerm:
+                                    type: boolean
+                                    description: Whether the message names the term that tripped
+                                riskScenarioID:
+                                    type: string
+                                    format: uint64
+                                    description: Risk scenario the enforcement mitigates
+                                source:
+                                    type: string
+                                    description: How the terms were entered (text|file)
+                                status:
+                                    type: string
+                                    description: State (active|draft|paused)
+                                terms:
+                                    type: array
+                                    items:
+                                        type: string
+                                    description: Blacklist terms
+                                title:
+                                    type: string
+                                    description: What the enforcement prevents; the event is logged under it
+                                updatedAt:
+                                    type: string
+                                    format: date-time
+                                    description: Last update timestamp
             responses:
                 "200":
                     description: The result under "response", or the failure under "error".

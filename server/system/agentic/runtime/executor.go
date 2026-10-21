@@ -185,12 +185,22 @@ func (r *runtime) Run(ctx context.Context, req *AgentRequest) (resp *AgentRespon
 		Attributes:     map[string]any{"promptLength": len(systemPrompt)},
 	})
 
+	enforce, err := r.loadEnforcer(ctx, agent, req.ChatbotID, conversation.ID)
+	if err != nil {
+		return nil, err
+	}
+	onDelta := screenDeltas(req.OnDelta, canaryToken)
+	if enforce != nil {
+		onDelta = nil
+	}
+
 	// 5. Execution Loop
 	execResult, runErr := r.runExecutionLoop(
 		ctx, agent, conversation, systemPrompt, canaryToken, planTools(tools, caps, conversation.Messages), caps, config,
 		approvedSet(req.ApprovedTools), req.Unattended, resume, runHooks{
-			onDelta: screenDeltas(req.OnDelta, canaryToken),
+			onDelta: onDelta,
 			onTool:  req.OnTool,
+			enforce: enforce,
 			onAnswer: func(providerID uint64, model string) {
 				run.ProviderID, run.Model = providerID, model
 			},
@@ -608,6 +618,7 @@ func (r *runtime) runExecutionLoop(
 			OnDelta: hooks.onDelta,
 		})
 		hooks.flush()
+		hooks.enforce.dropNote(conversation)
 
 		llmSpan := observability.AgentSpan{
 			ID:             llmSpanID,
@@ -744,6 +755,21 @@ func (r *runtime) runExecutionLoop(
 			respondStart := time.Now()
 			var native *types.AiConversationNative
 			finalResponse, native = r.screenCanary(llmResp.Text, llmResp.Native, canaryToken, tc)
+			reasoning := llmResp.Reasoning
+
+			// A reply holding a blacklisted term is never kept: it goes back
+			// for one more attempt, or the user's notice takes its place.
+			if hits := hooks.enforce.screen(finalResponse); len(hits) > 0 {
+				if hooks.enforce.rephrase(hits) && i+1 < maxIterations {
+					hooks.enforce.askRephrase(conversation, hits)
+					finalResponse = ""
+					continue
+				}
+				finalResponse, native, reasoning = hooks.enforce.notice(hits), nil, ""
+				r.settleEnforcement(ctx, hooks.enforce, hits, tc)
+			} else {
+				r.settleEnforcement(ctx, hooks.enforce, nil, tc)
+			}
 
 			// An empty reply is not kept: the summarise request below asks
 			// again, and an empty assistant turn is one providers refuse.
@@ -752,10 +778,10 @@ func (r *runtime) runExecutionLoop(
 					Role:     "assistant",
 					Content:  finalResponse,
 					Native:   native,
-					Thinking: llmResp.Reasoning,
+					Thinking: reasoning,
 				})
 			}
-			thinking = joinThinking(thinking, llmResp.Reasoning)
+			thinking = joinThinking(thinking, reasoning)
 
 			// Compacted after the answer, so the next turn starts within the
 			// model's window.
@@ -814,6 +840,7 @@ func (r *runtime) runExecutionLoop(
 			OnDelta: hooks.onDelta,
 		})
 		hooks.flush()
+		hooks.enforce.dropNote(conversation)
 		if llmErr != nil {
 			return &executionResult{InitialTokens: initialTokenCount, Usage: usage, ExecutedTools: executedTools, Decisions: decisions}, errLLM(llmErr)
 		} else {
@@ -828,6 +855,12 @@ func (r *runtime) runExecutionLoop(
 				native = nil
 			}
 			finalResponse, native = r.screenCanary(llmResp.Text, native, canaryToken, tc)
+			reasoning := llmResp.Reasoning
+			hits := hooks.enforce.screen(finalResponse)
+			if len(hits) > 0 {
+				finalResponse, native, reasoning = hooks.enforce.notice(hits), nil, ""
+			}
+			r.settleEnforcement(ctx, hooks.enforce, hits, tc)
 			if strings.TrimSpace(finalResponse) == "" {
 				finalResponse = "I ran out of steps before I could finish. Ask me to continue."
 			}
@@ -836,9 +869,9 @@ func (r *runtime) runExecutionLoop(
 				Role:     "assistant",
 				Content:  finalResponse,
 				Native:   native,
-				Thinking: llmResp.Reasoning,
+				Thinking: reasoning,
 			})
-			thinking = joinThinking(thinking, llmResp.Reasoning)
+			thinking = joinThinking(thinking, reasoning)
 		}
 	}
 
@@ -1434,6 +1467,8 @@ func (r *runtime) executeTools(ctx context.Context, agent *types.Agent, calls []
 type runHooks struct {
 	onDelta func(Delta)
 	onTool  func(ToolEvent)
+	// enforce checks each reply against the run's enforcements; nil: none
+	enforce *enforcer
 	// onAnswer is told which provider and model answered each turn.
 	onAnswer func(providerID uint64, model string)
 }

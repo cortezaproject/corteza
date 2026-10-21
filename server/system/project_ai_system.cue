@@ -197,6 +197,7 @@ project_ai_system: {
 		hooks: {
 			beforeCreate: true
 			beforeUpdate: true
+			beforeDelete: true
 		}
 	}
 

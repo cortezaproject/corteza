@@ -1,0 +1,16 @@
+errors:
+  aiSystemNotInProject: The AI system must be one of this project's own.
+  generic: Something went wrong on the server, so the request couldn't be completed. Try again, and contact your administrator if it keeps happening.
+  invalidID: The runtime enforcement ID is missing or isn't valid.
+  invalidValue: The state must be active, draft or paused, the action block or rephrase, and the matching stem or exact.
+  missingProject: A runtime enforcement needs a project.
+  notAllowedToCreate: You don't have permission to create runtime enforcements.
+  notAllowedToDelete: You don't have permission to delete this runtime enforcement.
+  notAllowedToRead: You don't have permission to view this runtime enforcement.
+  notAllowedToSearch: You don't have permission to search or list runtime enforcements.
+  notAllowedToUpdate: You don't have permission to change this runtime enforcement.
+  notFound: This runtime enforcement doesn't exist or has been deleted.
+  ownerNotMember: The owner must be a member of this project.
+  resourceNotInAiSystem: The checked agent or chatbot must be part of the chosen AI system. Add it in Govern › AI Systems first.
+  riskScenarioNotInProject: The risk scenario must be one of this project's own.
+  staleData: Someone else changed this runtime enforcement after you opened it. Refresh to see the latest version.

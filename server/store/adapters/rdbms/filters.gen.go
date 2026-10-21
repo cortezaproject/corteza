@@ -222,6 +222,9 @@ type (
 		// optional projectRiskFramework filter function called after the generated function
 		ProjectRiskFramework func(*Store, systemType.ProjectRiskFrameworkFilter) ([]goqu.Expression, systemType.ProjectRiskFrameworkFilter, error)
 
+		// optional projectRuntimeEnforcement filter function called after the generated function
+		ProjectRuntimeEnforcement func(*Store, systemType.ProjectRuntimeEnforcementFilter) ([]goqu.Expression, systemType.ProjectRuntimeEnforcementFilter, error)
+
 		// optional projectSensitiveData filter function called after the generated function
 		ProjectSensitiveData func(*Store, systemType.ProjectSensitiveDataFilter) ([]goqu.Expression, systemType.ProjectSensitiveDataFilter, error)
 
@@ -2414,6 +2417,56 @@ func ProjectRiskFrameworkFilter(d drivers.Dialect, f systemType.ProjectRiskFrame
 	if f.Query != "" {
 		qq := make([]goqu.Expression, 0, 1)
 		qq = append(qq, goqu.C("name").ILike("%"+f.Query+"%"))
+		ee = append(ee, goqu.Or(qq...))
+	}
+
+	return ee, f, err
+}
+
+// ProjectRuntimeEnforcementFilter returns logical expressions
+//
+// This function is called from Store.QueryProjectRuntimeEnforcements() and can be extended
+// by setting Store.Filters.ProjectRuntimeEnforcement. Extension is called after all expressions
+// are generated and can choose to ignore or alter them.
+//
+// This function is auto-generated
+func ProjectRuntimeEnforcementFilter(d drivers.Dialect, f systemType.ProjectRuntimeEnforcementFilter) (ee []goqu.Expression, _ systemType.ProjectRuntimeEnforcementFilter, err error) {
+
+	if expr := stateNilComparison(d, "deleted_at", f.Deleted); expr != nil {
+		ee = append(ee, expr)
+	}
+
+	if len(f.ProjectRuntimeEnforcementID) > 0 {
+		ee = append(ee, goqu.C("id").In(f.ProjectRuntimeEnforcementID))
+	}
+
+	if f.ProjectID > 0 {
+		ee = append(ee, goqu.C("rel_project").Eq(f.ProjectID))
+	}
+
+	if val := strings.TrimSpace(f.Status); len(val) > 0 {
+		ee = append(ee, goqu.C("status").Eq(f.Status))
+	}
+
+	if f.AiSystemID > 0 {
+		ee = append(ee, goqu.C("rel_ai_system").Eq(f.AiSystemID))
+	}
+
+	if f.RiskScenarioID > 0 {
+		ee = append(ee, goqu.C("rel_risk_scenario").Eq(f.RiskScenarioID))
+	}
+
+	if val := strings.TrimSpace(f.ResourceRef); len(val) > 0 {
+		ee = append(ee, goqu.C("resource_ref").Eq(f.ResourceRef))
+	}
+
+	if f.OwnerID > 0 {
+		ee = append(ee, goqu.C("rel_owner").Eq(f.OwnerID))
+	}
+
+	if f.Query != "" {
+		qq := make([]goqu.Expression, 0, 1)
+		qq = append(qq, goqu.C("title").ILike("%"+f.Query+"%"))
 		ee = append(ee, goqu.Or(qq...))
 	}
 

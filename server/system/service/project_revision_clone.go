@@ -127,6 +127,10 @@ func (m projectCloneIDs) lookupAny(old uint64) (new uint64, remapped bool) {
 // them by ID and so must remap through the same machinery as everything else.
 const kindProjectAiSystem = "human::system:project-ai-system"
 
+// kindProjectFriaScenario is the clone-local id-map key of risk scenarios,
+// which runtime enforcements name by ID.
+const kindProjectFriaScenario = "human::system:project-fria-scenario"
+
 type (
 	// projectClone is the state one branch copy runs against: the two
 	// revisions, the ID map built up as kinds are copied, and what is known
@@ -374,6 +378,10 @@ func (svc *project) cloneProjectResources(ctx context.Context, s store.Storer, p
 
 	if err = svc.cloneProjectAiSystems(ctx, s, c); err != nil {
 		return fmt.Errorf("copy AI systems into revision: %w", err)
+	}
+
+	if err = svc.cloneProjectRuntimeEnforcements(ctx, s, c); err != nil {
+		return fmt.Errorf("copy runtime enforcements into revision: %w", err)
 	}
 
 	if err = svc.cloneProjectPolicies(ctx, s, c); err != nil {
@@ -1058,6 +1066,8 @@ func (svc *project) cloneProjectFriaScenarios(ctx context.Context, s store.Store
 		if err = store.CreateProjectFriaScenario(ctx, s, &cp); err != nil {
 			return err
 		}
+
+		c.ids.set(kindProjectFriaScenario, src.ID, cp.ID)
 	}
 
 	return
@@ -1162,6 +1172,54 @@ func (svc *project) cloneProjectKnowledgeRegister(ctx context.Context, s store.S
 		cp.DeletedAt, cp.DeletedBy = nil, 0
 
 		if err = store.CreateProjectKnowledgeRegister(ctx, s, &cp); err != nil {
+			return err
+		}
+	}
+
+	return
+}
+
+// cloneProjectRuntimeEnforcements copies the runtime enforcements, each bound
+// to the draft's copies of its AI system, risk scenario and checked agent or
+// chatbot. A reference with no copy is cleared: left as it was, the draft's
+// enforcement would claim to check the live version's agent.
+func (svc *project) cloneProjectRuntimeEnforcements(ctx context.Context, s store.Storer, c *projectClone) (err error) {
+	rr, _, err := store.SearchProjectRuntimeEnforcements(ctx, s, types.ProjectRuntimeEnforcementFilter{
+		ProjectID: c.parent.ID,
+		Deleted:   filter.StateExcluded,
+	})
+	if err != nil {
+		return err
+	}
+
+	invoker := a.GetIdentityFromContext(ctx).Identity()
+
+	for _, src := range rr {
+		cp := *src.Clone()
+
+		cp.ID = nextID()
+		cp.ProjectID = c.draft.ID
+		if mapped, ok := c.ids.get(kindProjectAiSystem, src.AiSystemID); ok {
+			cp.AiSystemID = mapped
+		} else {
+			cp.AiSystemID = 0
+		}
+		if mapped, ok := c.ids.get(kindProjectFriaScenario, src.RiskScenarioID); ok {
+			cp.RiskScenarioID = mapped
+		} else {
+			cp.RiskScenarioID = 0
+		}
+		if ref, ok := c.remapResourceRef(src.ResourceRef); ok && ref != src.ResourceRef {
+			cp.ResourceRef = ref
+		} else {
+			cp.ResourceRef = ""
+		}
+		cp.CreatedAt = *now()
+		cp.CreatedBy = invoker
+		cp.UpdatedAt, cp.UpdatedBy = nil, 0
+		cp.DeletedAt, cp.DeletedBy = nil, 0
+
+		if err = store.CreateProjectRuntimeEnforcement(ctx, s, &cp); err != nil {
 			return err
 		}
 	}

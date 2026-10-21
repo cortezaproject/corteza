@@ -206,6 +206,9 @@ func testAllGenerated(t *testing.T, s store.Storer) {
 	t.Run("projectRiskFramework", func(t *testing.T) {
 		testProjectRiskFrameworks(t, s)
 	})
+	t.Run("projectRuntimeEnforcement", func(t *testing.T) {
+		testProjectRuntimeEnforcements(t, s)
+	})
 	t.Run("projectSensitiveData", func(t *testing.T) {
 		testProjectSensitiveDatas(t, s)
 	})

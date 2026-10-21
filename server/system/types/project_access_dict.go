@@ -26,12 +26,13 @@ func (r ProjectFriaScenario) Dict() map[string]interface{} {
 // register are one register each, shown under Policies and Risk and under
 // Govern.
 var (
-	ProjectPolicySections            = []string{"context.policies"}
-	ProjectSensitiveDataSections     = []string{"context.sensitiveData", "govern.sensitiveData"}
-	ProjectRiskSections              = []string{"context.riskScenarios", "govern.riskScenarios"}
-	ProjectAiSystemSections          = []string{"govern.aiSystems"}
-	ProjectDpiaSections              = []string{"govern.dpia"}
-	ProjectKnowledgeRegisterSections = []string{"govern.knowledgeBases"}
+	ProjectPolicySections             = []string{"context.policies"}
+	ProjectSensitiveDataSections      = []string{"context.sensitiveData", "govern.sensitiveData"}
+	ProjectRiskSections               = []string{"context.riskScenarios", "govern.riskScenarios"}
+	ProjectAiSystemSections           = []string{"govern.aiSystems"}
+	ProjectDpiaSections               = []string{"govern.dpia"}
+	ProjectKnowledgeRegisterSections  = []string{"govern.knowledgeBases"}
+	ProjectRuntimeEnforcementSections = []string{"govern.runtimeEnforcement"}
 )
 
 // The Manage sections each work item kind is shown in; read on one of them
@@ -61,30 +62,35 @@ var (
 // ProjectResourceSections are, by RBAC resource type, the console sections a
 // project kind is shown in; read on one of them lets a project role see it.
 var ProjectResourceSections = map[string][]string{
-	AgentResourceType:                    AgentSections,
-	ChatbotResourceType:                  ChatbotSections,
-	KnowledgeBaseResourceType:            KnowledgeBaseSections,
-	ConfiguredConnectionResourceType:     ConfiguredConnectionSections,
-	RoleResourceType:                     RoleSections,
-	"corteza::automation:workflow":       AutomationSections,
-	"corteza::automation:ng-automation":  AutomationSections,
-	ProjectPolicyResourceType:            ProjectPolicySections,
-	ProjectSensitiveDataResourceType:     ProjectSensitiveDataSections,
-	ProjectRiskFrameworkResourceType:     ProjectRiskSections,
-	ProjectFriaScenarioResourceType:      ProjectRiskSections,
-	ProjectAiSystemResourceType:          ProjectAiSystemSections,
-	ProjectDpiaResourceType:              ProjectDpiaSections,
-	ProjectKnowledgeRegisterResourceType: ProjectKnowledgeRegisterSections,
-	ProjectIncidentResourceType:          ProjectIncidentSections,
-	ProjectFeatureResourceType:           ProjectFeatureSections,
-	ProjectPrivacyResourceType:           ProjectPrivacySections,
-	ProjectTaskResourceType:              ProjectTaskSections,
-	ProjectReviewResourceType:            ProjectReviewSections,
-	ProjectBacklogItemResourceType:       ProjectBacklogItemSections,
+	AgentResourceType:                     AgentSections,
+	ChatbotResourceType:                   ChatbotSections,
+	KnowledgeBaseResourceType:             KnowledgeBaseSections,
+	ConfiguredConnectionResourceType:      ConfiguredConnectionSections,
+	RoleResourceType:                      RoleSections,
+	"corteza::automation:workflow":        AutomationSections,
+	"corteza::automation:ng-automation":   AutomationSections,
+	ProjectPolicyResourceType:             ProjectPolicySections,
+	ProjectSensitiveDataResourceType:      ProjectSensitiveDataSections,
+	ProjectRiskFrameworkResourceType:      ProjectRiskSections,
+	ProjectFriaScenarioResourceType:       ProjectRiskSections,
+	ProjectAiSystemResourceType:           ProjectAiSystemSections,
+	ProjectDpiaResourceType:               ProjectDpiaSections,
+	ProjectKnowledgeRegisterResourceType:  ProjectKnowledgeRegisterSections,
+	ProjectRuntimeEnforcementResourceType: ProjectRuntimeEnforcementSections,
+	ProjectIncidentResourceType:           ProjectIncidentSections,
+	ProjectFeatureResourceType:            ProjectFeatureSections,
+	ProjectPrivacyResourceType:            ProjectPrivacySections,
+	ProjectTaskResourceType:               ProjectTaskSections,
+	ProjectReviewResourceType:             ProjectReviewSections,
+	ProjectBacklogItemResourceType:        ProjectBacklogItemSections,
 }
 
 func (r ProjectKnowledgeRegister) Dict() map[string]interface{} {
 	return projectaccess.DictOfSections(r.ProjectID, map[string]interface{}{"ID": r.ID}, ProjectKnowledgeRegisterSections...)
+}
+
+func (r ProjectRuntimeEnforcement) Dict() map[string]interface{} {
+	return projectaccess.DictOfSections(r.ProjectID, map[string]interface{}{"ID": r.ID}, ProjectRuntimeEnforcementSections...)
 }
 
 func (r ProjectAiSystem) Dict() map[string]interface{} {

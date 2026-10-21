@@ -54,6 +54,7 @@ type (
 	ProjectSensitiveDataSet        []*ProjectSensitiveData
 	ProjectDpiaSet                 []*ProjectDpia
 	ProjectKnowledgeRegisterSet    []*ProjectKnowledgeRegister
+	ProjectRuntimeEnforcementSet   []*ProjectRuntimeEnforcement
 	ProjectRiskFrameworkSet        []*ProjectRiskFramework
 	ProjectIncidentSet             []*ProjectIncident
 	ProjectFeatureSet              []*ProjectFeature
@@ -2031,6 +2032,50 @@ func (set ProjectKnowledgeRegisterSet) FindByID(ID uint64) *ProjectKnowledgeRegi
 }
 
 func (set ProjectKnowledgeRegisterSet) IDs() (IDs []uint64) {
+	IDs = make([]uint64, len(set))
+
+	for i := range set {
+		IDs[i] = set[i].ID
+	}
+
+	return
+}
+
+func (set ProjectRuntimeEnforcementSet) Walk(w func(*ProjectRuntimeEnforcement) error) (err error) {
+	for i := range set {
+		if err = w(set[i]); err != nil {
+			return
+		}
+	}
+
+	return
+}
+
+func (set ProjectRuntimeEnforcementSet) Filter(f func(*ProjectRuntimeEnforcement) (bool, error)) (out ProjectRuntimeEnforcementSet, err error) {
+	var ok bool
+	out = ProjectRuntimeEnforcementSet{}
+	for i := range set {
+		if ok, err = f(set[i]); err != nil {
+			return
+		} else if ok {
+			out = append(out, set[i])
+		}
+	}
+
+	return
+}
+
+func (set ProjectRuntimeEnforcementSet) FindByID(ID uint64) *ProjectRuntimeEnforcement {
+	for i := range set {
+		if set[i].ID == ID {
+			return set[i]
+		}
+	}
+
+	return nil
+}
+
+func (set ProjectRuntimeEnforcementSet) IDs() (IDs []uint64) {
 	IDs = make([]uint64, len(set))
 
 	for i := range set {

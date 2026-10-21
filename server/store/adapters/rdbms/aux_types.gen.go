@@ -1152,6 +1152,28 @@ type (
 		DeletedBy uint64                              `db:"deleted_by"`
 	}
 
+	// auxProjectRuntimeEnforcement is an auxiliary structure used for transporting to/from RDBMS store
+	auxProjectRuntimeEnforcement struct {
+		ID             uint64                                   `db:"id"`
+		TenantID       uint64                                   `db:"tenant_id"`
+		ProjectID      uint64                                   `db:"project_id"`
+		Title          string                                   `db:"title"`
+		Status         string                                   `db:"status"`
+		Action         string                                   `db:"action"`
+		Matching       string                                   `db:"matching"`
+		AiSystemID     uint64                                   `db:"ai_system_id"`
+		RiskScenarioID uint64                                   `db:"risk_scenario_id"`
+		ResourceRef    string                                   `db:"resource_ref"`
+		OwnerID        uint64                                   `db:"owner_id"`
+		Meta           systemType.ProjectRuntimeEnforcementMeta `db:"meta"`
+		CreatedAt      time.Time                                `db:"created_at"`
+		UpdatedAt      *time.Time                               `db:"updated_at"`
+		DeletedAt      *time.Time                               `db:"deleted_at"`
+		CreatedBy      uint64                                   `db:"created_by"`
+		UpdatedBy      uint64                                   `db:"updated_by"`
+		DeletedBy      uint64                                   `db:"deleted_by"`
+	}
+
 	// auxProjectSensitiveData is an auxiliary structure used for transporting to/from RDBMS store
 	auxProjectSensitiveData struct {
 		ID        uint64                              `db:"id"`
@@ -5489,6 +5511,83 @@ func (aux *auxProjectRiskFramework) scan(row scanner) error {
 		&aux.ProjectID,
 		&aux.Handle,
 		&aux.Name,
+		&aux.Meta,
+		&aux.CreatedAt,
+		&aux.UpdatedAt,
+		&aux.DeletedAt,
+		&aux.CreatedBy,
+		&aux.UpdatedBy,
+		&aux.DeletedBy,
+	)
+}
+
+// encodes ProjectRuntimeEnforcement to auxProjectRuntimeEnforcement
+//
+// This function is auto-generated
+func (aux *auxProjectRuntimeEnforcement) encode(res *systemType.ProjectRuntimeEnforcement) (_ error) {
+	aux.ID = res.ID
+	aux.TenantID = res.TenantID
+	aux.ProjectID = res.ProjectID
+	aux.Title = res.Title
+	aux.Status = res.Status
+	aux.Action = res.Action
+	aux.Matching = res.Matching
+	aux.AiSystemID = res.AiSystemID
+	aux.RiskScenarioID = res.RiskScenarioID
+	aux.ResourceRef = res.ResourceRef
+	aux.OwnerID = res.OwnerID
+	aux.Meta = res.Meta
+	aux.CreatedAt = res.CreatedAt
+	aux.UpdatedAt = res.UpdatedAt
+	aux.DeletedAt = res.DeletedAt
+	aux.CreatedBy = res.CreatedBy
+	aux.UpdatedBy = res.UpdatedBy
+	aux.DeletedBy = res.DeletedBy
+	return
+}
+
+// decodes ProjectRuntimeEnforcement from auxProjectRuntimeEnforcement
+//
+// This function is auto-generated
+func (aux auxProjectRuntimeEnforcement) decode() (res *systemType.ProjectRuntimeEnforcement, _ error) {
+	res = new(systemType.ProjectRuntimeEnforcement)
+	res.ID = aux.ID
+	res.TenantID = aux.TenantID
+	res.ProjectID = aux.ProjectID
+	res.Title = aux.Title
+	res.Status = aux.Status
+	res.Action = aux.Action
+	res.Matching = aux.Matching
+	res.AiSystemID = aux.AiSystemID
+	res.RiskScenarioID = aux.RiskScenarioID
+	res.ResourceRef = aux.ResourceRef
+	res.OwnerID = aux.OwnerID
+	res.Meta = aux.Meta
+	res.CreatedAt = aux.CreatedAt
+	res.UpdatedAt = aux.UpdatedAt
+	res.DeletedAt = aux.DeletedAt
+	res.CreatedBy = aux.CreatedBy
+	res.UpdatedBy = aux.UpdatedBy
+	res.DeletedBy = aux.DeletedBy
+	return
+}
+
+// scans row and fills auxProjectRuntimeEnforcement fields
+//
+// This function is auto-generated
+func (aux *auxProjectRuntimeEnforcement) scan(row scanner) error {
+	return row.Scan(
+		&aux.ID,
+		&aux.TenantID,
+		&aux.ProjectID,
+		&aux.Title,
+		&aux.Status,
+		&aux.Action,
+		&aux.Matching,
+		&aux.AiSystemID,
+		&aux.RiskScenarioID,
+		&aux.ResourceRef,
+		&aux.OwnerID,
 		&aux.Meta,
 		&aux.CreatedAt,
 		&aux.UpdatedAt,

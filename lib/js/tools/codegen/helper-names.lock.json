@@ -402,7 +402,12 @@
       "projectDpia read": "findProjectDpiaByID",
       "projectDpia update": "updateProjectDpia",
       "projectDpia delete": "deleteProjectDpia",
-      "agent execStream": "agentExecStream"
+      "agent execStream": "agentExecStream",
+      "projectRuntimeEnforcement list": "findProjectRuntimeEnforcements",
+      "projectRuntimeEnforcement create": "createProjectRuntimeEnforcement",
+      "projectRuntimeEnforcement read": "findProjectRuntimeEnforcementByID",
+      "projectRuntimeEnforcement update": "updateProjectRuntimeEnforcement",
+      "projectRuntimeEnforcement delete": "deleteProjectRuntimeEnforcement"
     },
     "compose": {
       "namespace list": "findNamespaces",

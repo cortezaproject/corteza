@@ -54,6 +54,7 @@ const (
 	ProjectSensitiveDataResourceType        = "corteza::system:project-sensitive-data"
 	ProjectDpiaResourceType                 = "corteza::system:project-dpia"
 	ProjectKnowledgeRegisterResourceType    = "corteza::system:project-knowledge-register"
+	ProjectRuntimeEnforcementResourceType   = "corteza::system:project-runtime-enforcement"
 	ProjectRiskFrameworkResourceType        = "corteza::system:project-risk-framework"
 	ProjectIncidentResourceType             = "corteza::system:project-incident"
 	ProjectFeatureResourceType              = "corteza::system:project-feature"

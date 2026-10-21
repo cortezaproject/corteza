@@ -15,6 +15,7 @@ import (
 	a "github.com/crusttech/human/server/pkg/auth"
 	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
+	"github.com/crusttech/human/server/pkg/resourceref"
 	"github.com/crusttech/human/server/pkg/weburl"
 	sysService "github.com/crusttech/human/server/system/service"
 	sysTypes "github.com/crusttech/human/server/system/types"
@@ -39,6 +40,9 @@ var (
 	}
 	knowledgeRegisterService = func() sysService.ProjectKnowledgeRegisterService {
 		return sysService.DefaultProjectKnowledgeRegister
+	}
+	runtimeEnforcementService = func() sysService.ProjectRuntimeEnforcementService {
+		return sysService.DefaultProjectRuntimeEnforcement
 	}
 	dpiaService = func() sysService.ProjectDpiaService {
 		return sysService.DefaultProjectDpia
@@ -75,6 +79,9 @@ var (
 	knowledgeRegisterUses       = []string{"informational", "decision-support", "automated-decision"}
 	knowledgeRegisterAnswers    = []string{"yes", "no"}
 	knowledgeRegisterCategories = []string{"high", "limited", "prohibited", "minimal", "not-applicable"}
+	runtimeEnforcementStatuses  = []string{"active", "draft", "paused"}
+	runtimeEnforcementActions   = []string{"block", "rephrase"}
+	runtimeEnforcementMatchings = []string{"stem", "exact"}
 	knowledgeReviewTypes        = []string{"content-accuracy", "bias-fairness", "data-protection", "security", "regulatory-conformity", "performance"}
 	knowledgeReviewFrequencies  = []string{"monthly", "quarterly", "six-monthly", "annually", "on-change"}
 	knowledgeReviewStatuses     = []string{"open", "in-progress", "blocked", "complete"}
@@ -1217,6 +1224,289 @@ func setKnowledgeReviews(args map[string]any, dst *[]sysTypes.ProjectKnowledgeRe
 
 func knowledgeRegisterLinks(projectID uint64) map[string]string {
 	return map[string]string{"url": weburl.ProjectKnowledgeBases(projectID)}
+}
+
+// --- runtime enforcement ---
+
+type runtimeEnforcementDetail struct {
+	RuntimeEnforcementID string     `json:"runtimeEnforcementID"`
+	ProjectID            string     `json:"projectID"`
+	Title                string     `json:"title"`
+	Status               string     `json:"status"`
+	Action               string     `json:"action"`
+	Matching             string     `json:"matching"`
+	AiSystemID           string     `json:"aiSystemID,omitempty"`
+	AgentID              string     `json:"agentID,omitempty"`
+	ChatbotID            string     `json:"chatbotID,omitempty"`
+	RiskScenarioID       string     `json:"riskScenarioID,omitempty"`
+	OwnerID              string     `json:"ownerID,omitempty"`
+	Terms                []string   `json:"terms"`
+	Message              string     `json:"message,omitempty"`
+	RevealTerm           bool       `json:"revealTerm"`
+	Notes                string     `json:"notes,omitempty"`
+	Fires                int        `json:"fires"`
+	CreatedAt            time.Time  `json:"createdAt"`
+	UpdatedAt            *time.Time `json:"updatedAt,omitempty"`
+}
+
+type runtimeEnforcementItem struct {
+	RuntimeEnforcementID string `json:"runtimeEnforcementID"`
+	Title                string `json:"title"`
+	Status               string `json:"status"`
+	Action               string `json:"action"`
+	AiSystemID           string `json:"aiSystemID,omitempty"`
+	AgentID              string `json:"agentID,omitempty"`
+	ChatbotID            string `json:"chatbotID,omitempty"`
+	RiskScenarioID       string `json:"riskScenarioID,omitempty"`
+	Terms                int    `json:"terms"`
+	Fires                int    `json:"fires"`
+}
+
+// runtimeEnforcementTarget splits the checked resource into the agent or
+// chatbot ID it names.
+func runtimeEnforcementTarget(ref string) (agentID, chatbotID string) {
+	kind, id, _ := strings.Cut(ref, "/")
+	switch kind {
+	case resourceref.KindAgent:
+		return id, ""
+	case resourceref.KindChatbot:
+		return "", id
+	}
+	return "", ""
+}
+
+func newRuntimeEnforcementDetail(r *sysTypes.ProjectRuntimeEnforcement, fires int) runtimeEnforcementDetail {
+	agentID, chatbotID := runtimeEnforcementTarget(r.ResourceRef)
+	return runtimeEnforcementDetail{
+		RuntimeEnforcementID: idStr(r.ID),
+		ProjectID:            idStr(r.ProjectID),
+		Title:                r.Title,
+		Status:               r.Status,
+		Action:               r.Action,
+		Matching:             r.Matching,
+		AiSystemID:           optIDStr(r.AiSystemID),
+		AgentID:              agentID,
+		ChatbotID:            chatbotID,
+		RiskScenarioID:       optIDStr(r.RiskScenarioID),
+		OwnerID:              optIDStr(r.OwnerID),
+		Terms:                nonNil(r.Meta.Terms),
+		Message:              r.Meta.Message,
+		RevealTerm:           r.Meta.RevealTerm,
+		Notes:                r.Meta.Notes,
+		Fires:                fires,
+		CreatedAt:            r.CreatedAt,
+		UpdatedAt:            r.UpdatedAt,
+	}
+}
+
+func runtimeEnforcementFires(ctx context.Context, projectID uint64) map[uint64]int {
+	fires, _ := runtimeEnforcementService().Fires(ctx, projectID)
+	return fires
+}
+
+func (h *projectHandler) runtimeEnforcementLookup(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	args, projectID, err := recordArgs(req)
+	if err != nil {
+		return nil, err
+	}
+
+	id, err := toolkit.ID(args, "runtimeEnforcementID")
+	if err != nil {
+		return nil, err
+	}
+	if id > 0 {
+		r, err := runtimeEnforcementInProject(ctx, projectID, id)
+		if err != nil {
+			return nil, err
+		}
+		return toolkit.JSONResultWith(newRuntimeEnforcementDetail(r, runtimeEnforcementFires(ctx, projectID)[r.ID]), runtimeEnforcementLinks(projectID))
+	}
+
+	f := sysTypes.ProjectRuntimeEnforcementFilter{
+		ProjectID: projectID,
+		Status:    strings.TrimSpace(toolkit.Str(args, "status")),
+		Query:     toolkit.Str(args, "query"),
+	}
+	if f.AiSystemID, err = toolkit.ID(args, "aiSystemID"); err != nil {
+		return nil, err
+	}
+	if f.RiskScenarioID, err = toolkit.ID(args, "riskScenarioID"); err != nil {
+		return nil, err
+	}
+	if f.Paging, err = paging(args); err != nil {
+		return nil, err
+	}
+
+	set, out, err := runtimeEnforcementService().Search(ctx, f)
+	if err != nil {
+		return nil, toolkit.Errf("runtime enforcement list", err)
+	}
+
+	fires := runtimeEnforcementFires(ctx, projectID)
+	items := make([]runtimeEnforcementItem, 0, len(set))
+	for _, r := range set {
+		agentID, chatbotID := runtimeEnforcementTarget(r.ResourceRef)
+		items = append(items, runtimeEnforcementItem{
+			RuntimeEnforcementID: idStr(r.ID),
+			Title:                r.Title,
+			Status:               r.Status,
+			Action:               r.Action,
+			AiSystemID:           optIDStr(r.AiSystemID),
+			AgentID:              agentID,
+			ChatbotID:            chatbotID,
+			RiskScenarioID:       optIDStr(r.RiskScenarioID),
+			Terms:                len(r.Meta.Terms),
+			Fires:                fires[r.ID],
+		})
+	}
+
+	return toolkit.JSONResultWith(map[string]any{
+		"runtimeEnforcements": items,
+		"nextPageCursor":      out.NextPage,
+	}, runtimeEnforcementLinks(projectID))
+}
+
+func (h *projectHandler) runtimeEnforcementCreate(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	args, projectID, err := recordArgs(req)
+	if err != nil {
+		return nil, err
+	}
+	if _, err = toolkit.ReqStr(args, "title"); err != nil {
+		return nil, err
+	}
+	if _, err = requireDraftProject(ctx, projectID); err != nil {
+		return nil, err
+	}
+
+	r := &sysTypes.ProjectRuntimeEnforcement{ProjectID: projectID, Status: "draft", Action: "block", Matching: "stem"}
+	if err = applyRuntimeEnforcementArgs(r, args); err != nil {
+		return nil, err
+	}
+
+	if r, err = runtimeEnforcementService().Create(ctx, r); err != nil {
+		return nil, toolkit.Errf("runtime enforcement creation", err)
+	}
+	return toolkit.JSONResultWith(newRuntimeEnforcementDetail(r, 0), runtimeEnforcementLinks(projectID))
+}
+
+func (h *projectHandler) runtimeEnforcementUpdate(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	args, projectID, err := recordArgs(req)
+	if err != nil {
+		return nil, err
+	}
+	id, err := toolkit.ReqID(args, "runtimeEnforcementID")
+	if err != nil {
+		return nil, err
+	}
+	if _, err = requireDraftProject(ctx, projectID); err != nil {
+		return nil, err
+	}
+
+	r, err := runtimeEnforcementInProject(ctx, projectID, id)
+	if err != nil {
+		return nil, err
+	}
+	r = r.Clone()
+	if err = applyRuntimeEnforcementArgs(r, args); err != nil {
+		return nil, err
+	}
+
+	if r.UpdatedAt, err = toolkit.OptTime(args, toolkit.UpdatedAtArg); err != nil {
+		return nil, err
+	}
+
+	if r, err = runtimeEnforcementService().Update(ctx, r); err != nil {
+		return nil, toolkit.Errf("runtime enforcement update", err)
+	}
+	return toolkit.JSONResultWith(newRuntimeEnforcementDetail(r, runtimeEnforcementFires(ctx, projectID)[r.ID]), runtimeEnforcementLinks(projectID))
+}
+
+func (h *projectHandler) runtimeEnforcementDelete(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	args, projectID, err := recordArgs(req)
+	if err != nil {
+		return nil, err
+	}
+	id, err := toolkit.ReqID(args, "runtimeEnforcementID")
+	if err != nil {
+		return nil, err
+	}
+	if _, err = requireDraftProject(ctx, projectID); err != nil {
+		return nil, err
+	}
+
+	r, err := runtimeEnforcementInProject(ctx, projectID, id)
+	if err != nil {
+		return nil, err
+	}
+	if err = runtimeEnforcementService().DeleteByID(ctx, r.ID); err != nil {
+		return nil, toolkit.Errf("runtime enforcement delete", err)
+	}
+	return toolkit.TextResult("runtime enforcement %d (%q) deleted from project %d", r.ID, r.Title, projectID), nil
+}
+
+func runtimeEnforcementInProject(ctx context.Context, projectID, id uint64) (*sysTypes.ProjectRuntimeEnforcement, error) {
+	r, err := runtimeEnforcementService().FindByID(ctx, id)
+	if err != nil {
+		return nil, lookupErr("runtime enforcement", id, projectID, "runtime enforcement lookup", err)
+	}
+	return r, liveInProject("runtime enforcement", id, r.ProjectID, projectID, r.DeletedAt)
+}
+
+func applyRuntimeEnforcementArgs(r *sysTypes.ProjectRuntimeEnforcement, args map[string]any) (err error) {
+	if err = setName(args, "title", &r.Title); err != nil {
+		return
+	}
+	if err = setEnum(args, "status", runtimeEnforcementStatuses, false, &r.Status); err != nil {
+		return
+	}
+	if err = setEnum(args, "action", runtimeEnforcementActions, false, &r.Action); err != nil {
+		return
+	}
+	if err = setEnum(args, "matching", runtimeEnforcementMatchings, false, &r.Matching); err != nil {
+		return
+	}
+	if err = setID(args, "aiSystemID", &r.AiSystemID); err != nil {
+		return
+	}
+	if err = setID(args, "riskScenarioID", &r.RiskScenarioID); err != nil {
+		return
+	}
+	if err = setID(args, "ownerID", &r.OwnerID); err != nil {
+		return
+	}
+
+	for key, kind := range map[string]string{"agentID": resourceref.KindAgent, "chatbotID": resourceref.KindChatbot} {
+		v, present := toolkit.OptStr(args, key)
+		if !present {
+			continue
+		}
+		if v = strings.TrimSpace(v); v == "" {
+			r.ResourceRef = ""
+			continue
+		}
+		id, perr := strconv.ParseUint(v, 10, 64)
+		if perr != nil || id == 0 {
+			return fmt.Errorf("%s must be an ID as a string, got %q", key, v)
+		}
+		r.ResourceRef = kind + "/" + v
+	}
+	if r.AiSystemID == 0 {
+		r.ResourceRef = ""
+	}
+
+	if err = setNameList(args, "terms", &r.Meta.Terms); err != nil {
+		return
+	}
+	setText(args, "message", &r.Meta.Message)
+	if v, present := toolkit.OptBool(args, "revealTerm"); present {
+		r.Meta.RevealTerm = v
+	}
+	setText(args, "notes", &r.Meta.Notes)
+	return nil
+}
+
+func runtimeEnforcementLinks(projectID uint64) map[string]string {
+	return map[string]string{"url": weburl.ProjectRuntimeEnforcement(projectID)}
 }
 
 // --- risk scenarios ---

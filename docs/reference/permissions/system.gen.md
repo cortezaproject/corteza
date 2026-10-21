@@ -96,6 +96,8 @@ Every operation is denied unless a role is granted it.
 | `project-dpias.search` | List, search or filter DPIA processes |
 | `project-knowledge-register.create` | Create knowledge register entries |
 | `project-knowledge-registers.search` | List, search or filter knowledge register entries |
+| `project-runtime-enforcement.create` | Create runtime enforcements |
+| `project-runtime-enforcements.search` | List, search or filter runtime enforcements |
 | `project-risk-framework.create` | Create risk frameworks |
 | `project-risk-frameworks.search` | List, search or filter risk frameworks |
 
@@ -357,6 +359,14 @@ Every operation is denied unless a role is granted it.
 | `read` | Read knowledge register entry |
 | `update` | Update knowledge register entry |
 | `delete` | Delete knowledge register entry |
+
+## Project Runtime Enforcement
+
+| Operation | Description |
+| --- | --- |
+| `read` | Read runtime enforcement |
+| `update` | Update runtime enforcement |
+| `delete` | Delete runtime enforcement |
 
 ## Project Risk Framework
 

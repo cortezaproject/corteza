@@ -101,6 +101,18 @@ func (svc *projectAiSystem) beforeCreate(ctx context.Context, new *types.Project
 }
 
 // guard keeps a non-draft project's AI systems read-only.
+// beforeDelete clears the AI system, and the agent it scoped, from the
+// version's runtime enforcements.
+func (svc *projectAiSystem) beforeDelete(ctx context.Context, res *types.ProjectAiSystem) error {
+	return detachRuntimeEnforcements(ctx, svc.store, res.ProjectID, func(r *types.ProjectRuntimeEnforcement) bool {
+		if r.AiSystemID != res.ID {
+			return false
+		}
+		r.AiSystemID, r.ResourceRef = 0, ""
+		return true
+	})
+}
+
 func (svc *projectAiSystem) guard(ctx context.Context, res *types.ProjectAiSystem) error {
 	return guardProjectWritable(ctx, svc.store, res.ProjectID)
 }
@@ -199,7 +211,18 @@ func (svc *projectAiSystem) onMemberRemove(ctx context.Context, aProps *projectA
 		return ProjectAiSystemErrNotAllowedToManageResources()
 	}
 
-	return store.DeleteProjectAiSystemEntryByProjectAiSystemIDResourceRef(ctx, svc.store, projectAiSystemID, resourceRef)
+	if err = store.DeleteProjectAiSystemEntryByProjectAiSystemIDResourceRef(ctx, svc.store, projectAiSystemID, resourceRef); err != nil {
+		return err
+	}
+
+	// An enforcement checking the removed agent or chatbot checks nothing.
+	return detachRuntimeEnforcements(ctx, svc.store, g.ProjectID, func(r *types.ProjectRuntimeEnforcement) bool {
+		if r.AiSystemID != projectAiSystemID || r.ResourceRef != resourceRef {
+			return false
+		}
+		r.ResourceRef = ""
+		return true
+	})
 }
 
 // --- helpers ---

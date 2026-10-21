@@ -38,6 +38,7 @@ func (h *projectHandler) registerRecords() {
 	h.registerPolicyTools()
 	h.registerSensitiveDataTools()
 	h.registerKnowledgeRegisterTools()
+	h.registerRuntimeEnforcementTools()
 	h.registerDpiaTools()
 	h.registerRiskScenarioTools()
 	h.registerRiskFrameworkTools()
@@ -733,5 +734,110 @@ func (h *projectHandler) registerRiskFrameworkTools() {
 		),
 		"Delete project risk framework",
 		h.riskFrameworkDelete,
+	)
+}
+
+// --- runtime enforcement ---
+
+const runtimeEnforcementTargetDoc = "An agent or chatbot that is part of the chosen AI system (aiSystemID), as a string; " +
+	"take it from system_project_agent_lookup or system_project_chatbot_lookup. Send one of agentID or chatbotID; empty clears it."
+
+func (h *projectHandler) registerRuntimeEnforcementTools() {
+	h.reg.RegisterTool(
+		mcp.NewTool("system_project_runtime_enforcement_lookup",
+			mcp.WithDescription(
+				"Look up a project's runtime enforcements (Govern › Runtime Enforcement). Each is one blacklist "+
+					"checked against every reply of one agent or chatbot before it reaches the screen: a reply "+
+					"holding a term is blocked, or the agent is asked once to rephrase it, and every hit is logged "+
+					"under the enforcement. Provide 'runtimeEnforcementID' to fetch one in full, with its terms and "+
+					"how often it has fired; omit it to list the project's enforcements in a compact form.",
+			),
+			mcp.WithString("projectID", mcp.Required(), mcp.Description(projectIDArgDoc)),
+			mcp.WithString("runtimeEnforcementID", mcp.Description("Runtime enforcement ID as a string. Omit to list instead.")),
+			mcp.WithString("status", mcp.Description("List filter: active, draft or paused.")),
+			mcp.WithString("aiSystemID", mcp.Description("List filter: the AI system, as a string.")),
+			mcp.WithString("riskScenarioID", mcp.Description("List filter: the risk scenario, as a string.")),
+			mcp.WithString("query", mcp.Description("List filter: matches the title.")),
+			mcp.WithString("limit", mcp.Description("Maximum results, default 50, capped at 200.")),
+			mcp.WithString("pageCursor", mcp.Description("Cursor from a previous response, to fetch the next page.")),
+			hmcp.InGroup(hmcp.GroupProject),
+			hmcp.WithRisk(hmcp.RiskRead),
+		),
+		"Lookup project runtime enforcements",
+		h.runtimeEnforcementLookup,
+	)
+
+	h.reg.RegisterTool(
+		mcp.NewTool("system_project_runtime_enforcement_create",
+			mcp.WithDescription(
+				"Add a runtime enforcement to a draft project: a blacklist of terms one agent or chatbot must "+
+					"never say, what happens when a reply holds one, and the risk scenario it mitigates. It starts "+
+					"as a draft and checks nothing until its status is active. Ask the user for the terms rather "+
+					"than inventing them. Resolve the agent with system_project_agent_lookup or the chatbot with "+
+					"system_project_chatbot_lookup, and the scenario with system_project_risk_scenario_lookup."+draftRuleNote,
+			),
+			mcp.WithString("projectID", mcp.Required(), mcp.Description(projectIDArgDoc)),
+			mcp.WithString("title", mcp.Required(), mcp.Description("What the enforcement prevents, e.g. \"Personal data in agent replies\"; hits are logged under it.")),
+			mcp.WithString("status", mcp.Description("draft (default), active or paused. Only an active enforcement checks replies.")),
+			mcp.WithString("action", mcp.Description("block (default): the reply is withheld and the user's message shown instead; rephrase: the agent is told the term and asked once to answer without it, and a second hit blocks.")),
+			mcp.WithString("matching", mcp.Description("stem (default): plurals, tenses and hyphenated forms of each term match too; exact: only the phrase as written.")),
+			mcp.WithString("aiSystemID", mcp.Description("The AI system the checked agent or chatbot belongs to, as a string. AI systems are set up in the console (Govern › AI Systems); ask the user for its ID.")),
+			mcp.WithString("agentID", mcp.Description(runtimeEnforcementTargetDoc)),
+			mcp.WithString("chatbotID", mcp.Description(runtimeEnforcementTargetDoc)),
+			mcp.WithString("riskScenarioID", mcp.Description("The risk scenario it mitigates, as a string; one of this project's own.")),
+			mcp.WithString("ownerID", mcp.Description(ownerArgDoc)),
+			mcp.WithString("terms", mcp.Description("The blacklist: keywords or key phrases, one per item, matched case-insensitively on whole words."+listArgNote)),
+			mcp.WithString("message", mcp.Description("Shown to the user in place of a withheld reply. Omit for the built-in notice.")),
+			mcp.WithBoolean("revealTerm", mcp.Description("Whether the message names the term that tripped. Default false: naming it discloses the blacklist.")),
+			mcp.WithString("notes", mcp.Description("Why this enforcement: what would go wrong without it.")),
+			hmcp.InGroup(hmcp.GroupProject),
+			hmcp.WithRisk(hmcp.RiskWrite),
+		),
+		"Create project runtime enforcement",
+		h.runtimeEnforcementCreate,
+	)
+
+	h.reg.RegisterTool(
+		mcp.NewTool("system_project_runtime_enforcement_update",
+			mcp.WithDescription(
+				"Change a runtime enforcement of a draft project."+mergeNote+" Vocabularies: status "+
+					"active|draft|paused, action block|rephrase, matching stem|exact."+draftRuleNote,
+			),
+			mcp.WithString("projectID", mcp.Required(), mcp.Description(projectIDArgDoc)),
+			mcp.WithString("runtimeEnforcementID", mcp.Required(), mcp.Description("Runtime enforcement ID as a string.")),
+			mcp.WithString("title", mcp.Description("New title. Cannot be emptied.")),
+			mcp.WithString("status", mcp.Description("active, draft or paused.")),
+			mcp.WithString("action", mcp.Description("block or rephrase.")),
+			mcp.WithString("matching", mcp.Description("stem or exact.")),
+			mcp.WithString("aiSystemID", mcp.Description("The AI system, as a string. Empty clears it, and with it the checked agent or chatbot.")),
+			mcp.WithString("agentID", mcp.Description(runtimeEnforcementTargetDoc)),
+			mcp.WithString("chatbotID", mcp.Description(runtimeEnforcementTargetDoc)),
+			mcp.WithString("riskScenarioID", mcp.Description("The risk scenario, as a string. Empty clears it.")),
+			mcp.WithString("ownerID", mcp.Description(ownerArgDoc)),
+			mcp.WithString("terms", mcp.Description("The blacklist."+listArgNote)),
+			mcp.WithString("message", mcp.Description("Shown in place of a withheld reply. Empty uses the built-in notice.")),
+			mcp.WithBoolean("revealTerm", mcp.Description("Whether the message names the term that tripped.")),
+			mcp.WithString("notes", mcp.Description("Why this enforcement. Empty clears it.")),
+			hmcp.InGroup(hmcp.GroupProject),
+			hmcp.WithRisk(hmcp.RiskWrite),
+			toolkit.WithUpdatedAt(),
+		),
+		"Update project runtime enforcement",
+		h.runtimeEnforcementUpdate,
+	)
+
+	h.reg.RegisterTool(
+		mcp.NewTool("system_project_runtime_enforcement_delete",
+			mcp.WithDescription(
+				"Remove a runtime enforcement from a draft project; its agent's replies are no longer checked "+
+					"against its terms."+noUndeleteNote+draftRuleNote,
+			),
+			mcp.WithString("projectID", mcp.Required(), mcp.Description(projectIDArgDoc)),
+			mcp.WithString("runtimeEnforcementID", mcp.Required(), mcp.Description("Runtime enforcement ID as a string.")),
+			hmcp.InGroup(hmcp.GroupProject),
+			hmcp.WithRisk(hmcp.RiskDestructive),
+		),
+		"Delete project runtime enforcement",
+		h.runtimeEnforcementDelete,
 	)
 }

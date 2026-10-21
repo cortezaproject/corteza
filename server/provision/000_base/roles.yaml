@@ -100,6 +100,7 @@ roles:
           - corteza::system:project-policy
           - corteza::system:project-sensitive-data
           - corteza::system:project-knowledge-register
+          - corteza::system:project-runtime-enforcement
           - corteza::system:project-risk-framework
           - corteza::system:project-fria-scenario
           - corteza::system:project-ai-system
@@ -160,14 +161,15 @@ roles:
       description: |-
         Automatically assigned to the members of a project whose project role
         may edit the section a policy, a sensitive data entry, a knowledge
-        register entry, a risk scenario, an AI system or a DPIA process is
-        written in: they write those of a draft.
+        register entry, a risk scenario, an AI system, a DPIA process or a
+        runtime enforcement is written in: they write those of a draft.
       context:
         expr: has(resource.projectContextEditors, userID)
         resourceType:
           - corteza::system:project-policy
           - corteza::system:project-sensitive-data
           - corteza::system:project-knowledge-register
+          - corteza::system:project-runtime-enforcement
           - corteza::system:project-fria-scenario
           - corteza::system:project-risk-framework
           - corteza::system:project-ai-system

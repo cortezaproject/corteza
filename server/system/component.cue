@@ -55,6 +55,7 @@ component: schema.#component & {
 		"project-sensitive-data":       project_sensitive_data
 		"project-dpia":                 project_dpia
 		"project-knowledge-register":   project_knowledge_register
+		"project-runtime-enforcement":  project_runtime_enforcement
 		"project-risk-framework":       project_risk_framework
 		"project-incident":             project_incident
 		"project-feature":              project_feature
@@ -199,6 +200,9 @@ component: schema.#component & {
 
 		"project-knowledge-register.create": description: "Create knowledge register entries"
 		"project-knowledge-registers.search": description: "List, search or filter knowledge register entries"
+
+		"project-runtime-enforcement.create": description:  "Create runtime enforcements"
+		"project-runtime-enforcements.search": description: "List, search or filter runtime enforcements"
 
 		"project-risk-framework.create": description:  "Create risk frameworks"
 		"project-risk-frameworks.search": description: "List, search or filter risk frameworks"

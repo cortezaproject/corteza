@@ -89,7 +89,15 @@ func (svc *projectFriaScenario) beforeUpdate(ctx context.Context, upd, existing 
 
 func (svc *projectFriaScenario) beforeDelete(ctx context.Context, res *types.ProjectFriaScenario) error {
 	res.DeletedBy = a.GetIdentityFromContext(ctx).Identity()
-	return nil
+
+	// The runtime enforcements that mitigated it lose their scenario.
+	return detachRuntimeEnforcements(ctx, svc.store, res.ProjectID, func(r *types.ProjectRuntimeEnforcement) bool {
+		if r.RiskScenarioID != res.ID {
+			return false
+		}
+		r.RiskScenarioID = 0
+		return true
+	})
 }
 
 // checkFramework refuses a meta.framework handle that names neither the

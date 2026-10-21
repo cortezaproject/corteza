@@ -83,6 +83,7 @@ type (
 		SetProviderGuard(g agenticGuard.GuardService)
 		SetSkillRegistry(s agenticSkills.Registry)
 		SetRecorder(rec agenticRuntime.RunRecorder)
+		SetEnforcements(e agenticRuntime.Enforcements)
 	}
 )
 
@@ -120,57 +121,58 @@ var (
 
 	DefaultSink *sink
 
-	DefaultAuth                     *auth
-	DefaultAuthClient               *authClient
-	DefaultUser                     *user
-	DefaultCredentials              *credentials
-	DefaultDalConnection            *dalConnection
-	DefaultDalSensitivityLevel      *dalSensitivityLevel
-	DefaultDalSchemaAlteration      *dalSchemaAlteration
-	DefaultRole                     *role
-	DefaultUserGroup                *userGroup
-	DefaultApplication              *application
-	DefaultReminder                 ReminderService
-	DefaultNotification             NotificationService
-	DefaultAttachment               AttachmentService
-	DefaultRenderer                 TemplateService
-	DefaultResourceTranslation      ResourceTranslationService
-	DefaultQueue                    *queue
-	DefaultAgent                    *agent
-	DefaultAiConversation           *aiConversation
-	DefaultKnowledgeBase            *knowledgeBase
-	DefaultChatbot                  *chatbot
-	DefaultChatbotSession           *chatbotSession
-	DefaultChatbotPreview           *chatbotPreview
-	DefaultProject                  *project
-	DefaultProjectAiSystem          *projectAiSystem
-	DefaultProjectFriaScenario      *projectFriaScenario
-	DefaultProjectPolicy            *projectPolicy
-	DefaultProjectSensitiveData     *projectSensitiveData
-	DefaultProjectDpia              *projectDpia
-	DefaultProjectKnowledgeRegister *projectKnowledgeRegister
-	DefaultProjectRiskFramework     *projectRiskFramework
-	DefaultProjectIncident          *projectIncident
-	DefaultProjectFeature           *projectFeature
-	DefaultProjectPrivacy           *projectPrivacy
-	DefaultProjectTask              *projectTask
-	DefaultProjectReview            *projectReview
-	DefaultProjectBacklogItem       *projectBacklogItem
-	DefaultProjectReport            *projectReport
-	DefaultProjectBoard             *projectBoard
-	DefaultTenant                   *tenant
-	DefaultAgenticRuntime           AgenticRunner
-	DefaultMCPRegistry              *agenticMcp.Registry
-	DefaultLlmService               *llm.Service
-	DefaultApigwRoute               *apigwRoute
-	DefaultApigwFilter              *apigwFilter
-	DefaultApigwProfiler            *apigwProfiler
-	DefaultReport                   *report
-	DefaultDataPrivacy              *dataPrivacy
-	DefaultSMTPChecker              *smtpConfigurationChecker
-	DefaultExpression               *expression
-	DefaultConnection               *connection
-	DefaultConfiguredConnection     *configuredConnection
+	DefaultAuth                      *auth
+	DefaultAuthClient                *authClient
+	DefaultUser                      *user
+	DefaultCredentials               *credentials
+	DefaultDalConnection             *dalConnection
+	DefaultDalSensitivityLevel       *dalSensitivityLevel
+	DefaultDalSchemaAlteration       *dalSchemaAlteration
+	DefaultRole                      *role
+	DefaultUserGroup                 *userGroup
+	DefaultApplication               *application
+	DefaultReminder                  ReminderService
+	DefaultNotification              NotificationService
+	DefaultAttachment                AttachmentService
+	DefaultRenderer                  TemplateService
+	DefaultResourceTranslation       ResourceTranslationService
+	DefaultQueue                     *queue
+	DefaultAgent                     *agent
+	DefaultAiConversation            *aiConversation
+	DefaultKnowledgeBase             *knowledgeBase
+	DefaultChatbot                   *chatbot
+	DefaultChatbotSession            *chatbotSession
+	DefaultChatbotPreview            *chatbotPreview
+	DefaultProject                   *project
+	DefaultProjectAiSystem           *projectAiSystem
+	DefaultProjectFriaScenario       *projectFriaScenario
+	DefaultProjectPolicy             *projectPolicy
+	DefaultProjectSensitiveData      *projectSensitiveData
+	DefaultProjectDpia               *projectDpia
+	DefaultProjectKnowledgeRegister  *projectKnowledgeRegister
+	DefaultProjectRuntimeEnforcement *projectRuntimeEnforcement
+	DefaultProjectRiskFramework      *projectRiskFramework
+	DefaultProjectIncident           *projectIncident
+	DefaultProjectFeature            *projectFeature
+	DefaultProjectPrivacy            *projectPrivacy
+	DefaultProjectTask               *projectTask
+	DefaultProjectReview             *projectReview
+	DefaultProjectBacklogItem        *projectBacklogItem
+	DefaultProjectReport             *projectReport
+	DefaultProjectBoard              *projectBoard
+	DefaultTenant                    *tenant
+	DefaultAgenticRuntime            AgenticRunner
+	DefaultMCPRegistry               *agenticMcp.Registry
+	DefaultLlmService                *llm.Service
+	DefaultApigwRoute                *apigwRoute
+	DefaultApigwFilter               *apigwFilter
+	DefaultApigwProfiler             *apigwProfiler
+	DefaultReport                    *report
+	DefaultDataPrivacy               *dataPrivacy
+	DefaultSMTPChecker               *smtpConfigurationChecker
+	DefaultExpression                *expression
+	DefaultConnection                *connection
+	DefaultConfiguredConnection      *configuredConnection
 
 	DefaultStatistics *statistics
 
@@ -344,6 +346,7 @@ func Initialize(ctx context.Context, log *zap.Logger, s store.Storer, ws websock
 	DefaultProjectSensitiveData = ProjectSensitiveData()
 	DefaultProjectDpia = ProjectDpia()
 	DefaultProjectKnowledgeRegister = ProjectKnowledgeRegister()
+	DefaultProjectRuntimeEnforcement = ProjectRuntimeEnforcement()
 	DefaultProjectRiskFramework = ProjectRiskFramework()
 	DefaultProjectIncident = ProjectIncident()
 	DefaultProjectFeature = ProjectFeature()
@@ -385,6 +388,7 @@ func Initialize(ctx context.Context, log *zap.Logger, s store.Storer, ws websock
 	}
 
 	DefaultAgenticRuntime.SetRecorder(DefaultAgent)
+	DefaultAgenticRuntime.SetEnforcements(DefaultProjectRuntimeEnforcement)
 
 	// Always-on built-in guard
 	DefaultAgenticRuntime.SetBuiltinGuard(agenticGuard.NewBuiltinGuard())

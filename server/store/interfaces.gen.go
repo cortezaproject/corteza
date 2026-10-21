@@ -108,6 +108,7 @@ type (
 		ProjectPrivacyNoticeVersions
 		ProjectReviews
 		ProjectRiskFrameworks
+		ProjectRuntimeEnforcements
 		ProjectSensitiveDatas
 		ProjectTasks
 		Queues
@@ -949,6 +950,18 @@ type (
 		TruncateProjectRiskFrameworks(ctx context.Context) error
 		LookupProjectRiskFrameworkByID(ctx context.Context, id uint64) (*systemType.ProjectRiskFramework, error)
 		LookupProjectRiskFrameworkByProjectIDHandle(ctx context.Context, projectID uint64, handle string) (*systemType.ProjectRiskFramework, error)
+	}
+
+	ProjectRuntimeEnforcements interface {
+		SearchProjectRuntimeEnforcements(ctx context.Context, f systemType.ProjectRuntimeEnforcementFilter) (systemType.ProjectRuntimeEnforcementSet, systemType.ProjectRuntimeEnforcementFilter, error)
+		CreateProjectRuntimeEnforcement(ctx context.Context, rr ...*systemType.ProjectRuntimeEnforcement) error
+		UpdateProjectRuntimeEnforcement(ctx context.Context, rr ...*systemType.ProjectRuntimeEnforcement) error
+		UpsertProjectRuntimeEnforcement(ctx context.Context, rr ...*systemType.ProjectRuntimeEnforcement) error
+		DeleteProjectRuntimeEnforcement(ctx context.Context, rr ...*systemType.ProjectRuntimeEnforcement) error
+
+		DeleteProjectRuntimeEnforcementByID(ctx context.Context, id uint64) error
+		TruncateProjectRuntimeEnforcements(ctx context.Context) error
+		LookupProjectRuntimeEnforcementByID(ctx context.Context, id uint64) (*systemType.ProjectRuntimeEnforcement, error)
 	}
 
 	ProjectSensitiveDatas interface {
@@ -5268,6 +5281,64 @@ func LookupProjectRiskFrameworkByID(ctx context.Context, s ProjectRiskFrameworks
 // This function is auto-generated
 func LookupProjectRiskFrameworkByProjectIDHandle(ctx context.Context, s ProjectRiskFrameworks, projectID uint64, handle string) (*systemType.ProjectRiskFramework, error) {
 	return s.LookupProjectRiskFrameworkByProjectIDHandle(ctx, projectID, handle)
+}
+
+// SearchProjectRuntimeEnforcements returns all matching ProjectRuntimeEnforcements from store
+//
+// This function is auto-generated
+func SearchProjectRuntimeEnforcements(ctx context.Context, s ProjectRuntimeEnforcements, f systemType.ProjectRuntimeEnforcementFilter) (systemType.ProjectRuntimeEnforcementSet, systemType.ProjectRuntimeEnforcementFilter, error) {
+	return s.SearchProjectRuntimeEnforcements(ctx, f)
+}
+
+// CreateProjectRuntimeEnforcement creates one or more ProjectRuntimeEnforcements in store
+//
+// This function is auto-generated
+func CreateProjectRuntimeEnforcement(ctx context.Context, s ProjectRuntimeEnforcements, rr ...*systemType.ProjectRuntimeEnforcement) error {
+	return s.CreateProjectRuntimeEnforcement(ctx, rr...)
+}
+
+// UpdateProjectRuntimeEnforcement updates one or more (existing) ProjectRuntimeEnforcements in store
+//
+// This function is auto-generated
+func UpdateProjectRuntimeEnforcement(ctx context.Context, s ProjectRuntimeEnforcements, rr ...*systemType.ProjectRuntimeEnforcement) error {
+	return s.UpdateProjectRuntimeEnforcement(ctx, rr...)
+}
+
+// UpsertProjectRuntimeEnforcement creates new or updates existing one or more ProjectRuntimeEnforcements in store
+//
+// This function is auto-generated
+func UpsertProjectRuntimeEnforcement(ctx context.Context, s ProjectRuntimeEnforcements, rr ...*systemType.ProjectRuntimeEnforcement) error {
+	return s.UpsertProjectRuntimeEnforcement(ctx, rr...)
+}
+
+// DeleteProjectRuntimeEnforcement deletes one or more ProjectRuntimeEnforcements from store
+//
+// This function is auto-generated
+func DeleteProjectRuntimeEnforcement(ctx context.Context, s ProjectRuntimeEnforcements, rr ...*systemType.ProjectRuntimeEnforcement) error {
+	return s.DeleteProjectRuntimeEnforcement(ctx, rr...)
+}
+
+// DeleteProjectRuntimeEnforcementByID deletes one or more ProjectRuntimeEnforcements from store
+//
+// This function is auto-generated
+func DeleteProjectRuntimeEnforcementByID(ctx context.Context, s ProjectRuntimeEnforcements, id uint64) error {
+	return s.DeleteProjectRuntimeEnforcementByID(ctx, id)
+}
+
+// TruncateProjectRuntimeEnforcements Deletes all ProjectRuntimeEnforcements from store
+//
+// This function is auto-generated
+func TruncateProjectRuntimeEnforcements(ctx context.Context, s ProjectRuntimeEnforcements) error {
+	return s.TruncateProjectRuntimeEnforcements(ctx)
+}
+
+// LookupProjectRuntimeEnforcementByID searches for runtime enforcement by ID
+//
+// It also returns deleted entries.
+//
+// This function is auto-generated
+func LookupProjectRuntimeEnforcementByID(ctx context.Context, s ProjectRuntimeEnforcements, id uint64) (*systemType.ProjectRuntimeEnforcement, error) {
+	return s.LookupProjectRuntimeEnforcementByID(ctx, id)
 }
 
 // SearchProjectSensitiveDatas returns all matching ProjectSensitiveDatas from store

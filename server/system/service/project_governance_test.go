@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/crusttech/human/server/pkg/errors"
+	"github.com/crusttech/human/server/pkg/resourceref"
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/system/types"
 )
@@ -129,6 +130,119 @@ func TestProjectKnowledgeRegister_OwnerAndKnowledgeBaseAreTheProjectsOwn(t *test
 	require.Equal(t, "n", existing.Meta.Notes, "the meta is taken as sent")
 }
 
+func TestProjectRuntimeEnforcement_ReferencesAreTheVersionsOwn(t *testing.T) {
+	_, s := newTestProjectRevisionService(t)
+	ctx := context.Background()
+	rev, member := seedGovernanceRevision(t, s)
+	svc := &projectRuntimeEnforcement{store: s}
+
+	sys := &types.ProjectAiSystem{ID: nextID(), ProjectID: rev.ID, Handle: "notifier", CreatedAt: time.Now()}
+	require.NoError(t, store.CreateProjectAiSystem(ctx, s, sys))
+	agentRef := resourceref.KindAgent + "/" + strconv.FormatUint(nextID(), 10)
+	require.NoError(t, store.CreateProjectAiSystemEntry(ctx, s, &types.ProjectAiSystemEntry{
+		ID: nextID(), ProjectAiSystemID: sys.ID, ResourceRef: agentRef, CreatedAt: time.Now(),
+	}))
+	scn := &types.ProjectFriaScenario{ID: nextID(), ProjectID: rev.ID, AiSystemID: sys.ID, Title: "Disclosure", CreatedAt: time.Now()}
+	require.NoError(t, store.CreateProjectFriaScenario(ctx, s, scn))
+	elsewhere := &types.ProjectAiSystem{ID: nextID(), ProjectID: nextID(), Handle: "other", CreatedAt: time.Now()}
+	require.NoError(t, store.CreateProjectAiSystem(ctx, s, elsewhere))
+
+	// A new enforcement is a draft that blocks on stems; terms are trimmed and
+	// kept once.
+	draft := &types.ProjectRuntimeEnforcement{ProjectID: rev.ID, Meta: types.ProjectRuntimeEnforcementMeta{Terms: []string{" NHS number ", "nhs number", ""}}}
+	require.NoError(t, svc.beforeCreate(ctx, draft))
+	require.Equal(t, types.RuntimeEnforcementDraft, draft.Status)
+	require.Equal(t, types.RuntimeEnforcementBlock, draft.Action)
+	require.Equal(t, types.RuntimeEnforcementStem, draft.Matching)
+	require.Equal(t, []string{"NHS number"}, draft.Meta.Terms)
+
+	ok := &types.ProjectRuntimeEnforcement{ProjectID: rev.ID, Status: "active", AiSystemID: sys.ID, RiskScenarioID: scn.ID, ResourceRef: agentRef, OwnerID: member}
+	require.NoError(t, svc.beforeCreate(ctx, ok))
+
+	for msg, bad := range map[string]*types.ProjectRuntimeEnforcement{
+		"a runtime enforcement's state, action or matching is not one of the allowed values": {ProjectID: rev.ID, Status: "on"},
+		"owner must be a member of this project":                                             {ProjectID: rev.ID, OwnerID: nextID()},
+		"the AI system must be one of this project's own":                                    {ProjectID: rev.ID, AiSystemID: elsewhere.ID},
+		"the risk scenario must be one of this project's own":                                {ProjectID: rev.ID, RiskScenarioID: nextID()},
+		"the checked agent or chatbot must be part of the chosen AI system":                  {ProjectID: rev.ID, ResourceRef: agentRef},
+	} {
+		requireErrMessage(t, svc.beforeCreate(ctx, bad), msg)
+	}
+	requireErrMessage(t,
+		svc.beforeCreate(ctx, &types.ProjectRuntimeEnforcement{ProjectID: rev.ID, AiSystemID: sys.ID, ResourceRef: resourceref.KindAgent + "/1"}),
+		"the checked agent or chatbot must be part of the chosen AI system")
+	requireErrMessage(t,
+		svc.beforeCreate(ctx, &types.ProjectRuntimeEnforcement{ProjectID: rev.ID, AiSystemID: sys.ID, ResourceRef: resourceref.KindComposeModule + "/1"}),
+		"the checked agent or chatbot must be part of the chosen AI system")
+
+	existing := &types.ProjectRuntimeEnforcement{ProjectID: rev.ID}
+	upd := &types.ProjectRuntimeEnforcement{Status: "paused", Meta: types.ProjectRuntimeEnforcementMeta{Terms: []string{"sort code"}}}
+	require.NoError(t, svc.beforeUpdate(ctx, upd, existing))
+	require.Equal(t, []string{"sort code"}, existing.Meta.Terms, "the meta is taken as sent")
+}
+
+// A reference going away is cleared from the enforcements that hold it; the
+// enforcements stay, and those holding something else are left alone.
+func TestProjectRuntimeEnforcement_ReferencesGoingAwayAreCleared(t *testing.T) {
+	_, s := newTestProjectRevisionService(t)
+	ctx := context.Background()
+	rev, _ := seedGovernanceRevision(t, s)
+
+	sys := &types.ProjectAiSystem{ID: nextID(), ProjectID: rev.ID, Handle: "notifier", CreatedAt: time.Now()}
+	other := &types.ProjectAiSystem{ID: nextID(), ProjectID: rev.ID, Handle: "other", CreatedAt: time.Now()}
+	agentRef := resourceref.KindAgent + "/" + strconv.FormatUint(nextID(), 10)
+	chatRef := resourceref.KindChatbot + "/" + strconv.FormatUint(nextID(), 10)
+	for _, g := range []*types.ProjectAiSystem{sys, other} {
+		require.NoError(t, store.CreateProjectAiSystem(ctx, s, g))
+		for _, ref := range []string{agentRef, chatRef} {
+			require.NoError(t, store.CreateProjectAiSystemEntry(ctx, s, &types.ProjectAiSystemEntry{
+				ID: nextID(), ProjectAiSystemID: g.ID, ResourceRef: ref, CreatedAt: time.Now(),
+			}))
+		}
+	}
+	scn := &types.ProjectFriaScenario{ID: nextID(), ProjectID: rev.ID, Title: "Disclosure", CreatedAt: time.Now()}
+	require.NoError(t, store.CreateProjectFriaScenario(ctx, s, scn))
+
+	enf := func(sysID uint64, ref string) *types.ProjectRuntimeEnforcement {
+		e := &types.ProjectRuntimeEnforcement{
+			ID: nextID(), ProjectID: rev.ID, Status: types.RuntimeEnforcementActive,
+			AiSystemID: sysID, ResourceRef: ref, RiskScenarioID: scn.ID, CreatedAt: time.Now(),
+		}
+		require.NoError(t, store.CreateProjectRuntimeEnforcement(ctx, s, e))
+		return e
+	}
+	onAgent, onChat, onOther := enf(sys.ID, agentRef), enf(sys.ID, chatRef), enf(other.ID, agentRef)
+	reload := func(e *types.ProjectRuntimeEnforcement) *types.ProjectRuntimeEnforcement {
+		got, err := store.LookupProjectRuntimeEnforcementByID(ctx, s, e.ID)
+		require.NoError(t, err)
+		return got
+	}
+
+	sysSvc := &projectAiSystem{store: s, ac: allowRegisters{}}
+	require.NoError(t, sysSvc.onMemberRemove(ctx, &projectAiSystemActionProps{}, sys.ID, agentRef))
+	require.Empty(t, reload(onAgent).ResourceRef, "the removed agent is still checked")
+	require.Equal(t, sys.ID, reload(onAgent).AiSystemID)
+	require.Equal(t, chatRef, reload(onChat).ResourceRef)
+	require.Equal(t, agentRef, reload(onOther).ResourceRef, "another AI system's entry was cleared")
+
+	require.NoError(t, sysSvc.beforeDelete(ctx, sys))
+	got := reload(onChat)
+	require.Zero(t, got.AiSystemID)
+	require.Empty(t, got.ResourceRef)
+	require.Nil(t, got.DeletedAt, "the enforcement went with its AI system")
+	require.Equal(t, other.ID, reload(onOther).AiSystemID)
+
+	require.NoError(t, (&projectFriaScenario{store: s}).beforeDelete(ctx, scn))
+	for _, e := range []*types.ProjectRuntimeEnforcement{onAgent, onChat, onOther} {
+		require.Zero(t, reload(e).RiskScenarioID)
+	}
+
+	// What is left saves again.
+	svc := &projectRuntimeEnforcement{store: s}
+	upd := reload(onChat)
+	require.NoError(t, svc.beforeUpdate(ctx, upd, reload(onChat)))
+}
+
 // TestProjectRiskFramework_ScenarioReferences pins the handle contract between
 // scenarios and frameworks: a scenario may name "rights" or a framework of its
 // own project row, and a framework named by a scenario can be neither deleted
@@ -204,6 +318,8 @@ func TestProjectContextIsWrittenOnlyOnADraft(t *testing.T) {
 	requireErrMessage(t, (&projectSensitiveData{store: s}).guard(ctx, &types.ProjectSensitiveData{ProjectID: rev.ID}), locked)
 	requireErrMessage(t, (&projectKnowledgeRegister{store: s}).guard(ctx, &types.ProjectKnowledgeRegister{ProjectID: rev.ID}), locked)
 	requireErrMessage(t, (&projectKnowledgeRegister{store: s}).beforeCreate(ctx, &types.ProjectKnowledgeRegister{ProjectID: rev.ID}), locked)
+	requireErrMessage(t, (&projectRuntimeEnforcement{store: s}).guard(ctx, &types.ProjectRuntimeEnforcement{ProjectID: rev.ID}), locked)
+	requireErrMessage(t, (&projectRuntimeEnforcement{store: s}).beforeCreate(ctx, &types.ProjectRuntimeEnforcement{ProjectID: rev.ID}), locked)
 	requireErrMessage(t, (&projectFriaScenario{store: s}).guard(ctx, &types.ProjectFriaScenario{ProjectID: rev.ID}), locked)
 	requireErrMessage(t, (&projectRiskFramework{store: s}).guard(ctx, &types.ProjectRiskFramework{ProjectID: rev.ID}), locked)
 	requireErrMessage(t, (&projectDpia{store: s}).guard(ctx, &types.ProjectDpia{ProjectID: rev.ID}), locked)

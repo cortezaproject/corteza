@@ -109,6 +109,12 @@ const refs: RefSpec = {
     by: [],
     parents: ['projectID'],
   },
+  projectRuntimeEnforcement: {
+    idField: 'projectRuntimeEnforcementID',
+    list: 'projectRuntimeEnforcementList',
+    by: [],
+    parents: ['projectID'],
+  },
   projectRiskFramework: {
     idField: 'projectRiskFrameworkID',
     list: 'projectRiskFrameworkList',
@@ -2766,6 +2772,70 @@ export default class GeneratedSystemHelper {
       args,
     )
     return this.SystemAPI.projectKnowledgeRegisterDelete(args, extra)
+  }
+
+  // List runtime enforcements
+  // Mirrors SystemAPI.projectRuntimeEnforcementList.
+  async findProjectRuntimeEnforcements(
+    a: IdArgs = {},
+    extra: AxiosRequestConfig = {},
+  ): Promise<KV> {
+    const args = argsOf(a, 'projectID')
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    return this.SystemAPI.projectRuntimeEnforcementList(args, extra)
+  }
+
+  // Create runtime enforcement
+  // Mirrors SystemAPI.projectRuntimeEnforcementCreate.
+  async createProjectRuntimeEnforcement(
+    a: IdArgs = {},
+    extra: AxiosRequestConfig = {},
+  ): Promise<KV> {
+    const args = argsOf(a, 'projectID')
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    return this.SystemAPI.projectRuntimeEnforcementCreate(args, extra)
+  }
+
+  // Read runtime enforcement
+  // Mirrors SystemAPI.projectRuntimeEnforcementRead.
+  async findProjectRuntimeEnforcementByID(
+    a: Args = {},
+    extra: AxiosRequestConfig = {},
+  ): Promise<KV> {
+    const args = argsOf(a)
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    args.projectRuntimeEnforcementID = await this.resolveRef(
+      'projectRuntimeEnforcement',
+      args.projectRuntimeEnforcementID,
+      args,
+    )
+    return this.SystemAPI.projectRuntimeEnforcementRead(args, extra)
+  }
+
+  // Update runtime enforcement
+  // Mirrors SystemAPI.projectRuntimeEnforcementUpdate.
+  async updateProjectRuntimeEnforcement(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    args.projectRuntimeEnforcementID = await this.resolveRef(
+      'projectRuntimeEnforcement',
+      args.projectRuntimeEnforcementID,
+      args,
+    )
+    return this.SystemAPI.projectRuntimeEnforcementUpdate(args, extra)
+  }
+
+  // Delete runtime enforcement
+  // Mirrors SystemAPI.projectRuntimeEnforcementDelete.
+  async deleteProjectRuntimeEnforcement(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    args.projectRuntimeEnforcementID = await this.resolveRef(
+      'projectRuntimeEnforcement',
+      args.projectRuntimeEnforcementID,
+      args,
+    )
+    return this.SystemAPI.projectRuntimeEnforcementDelete(args, extra)
   }
 
   // List risk frameworks

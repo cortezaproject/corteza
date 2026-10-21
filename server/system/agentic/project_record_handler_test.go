@@ -123,16 +123,27 @@ type recordFakes struct {
 	frameworks *fakeRecords[sysTypes.ProjectRiskFramework, sysTypes.ProjectRiskFrameworkSet, sysTypes.ProjectRiskFrameworkFilter]
 	register   *fakeRecords[sysTypes.ProjectKnowledgeRegister, sysTypes.ProjectKnowledgeRegisterSet, sysTypes.ProjectKnowledgeRegisterFilter]
 	dpias      *fakeRecords[sysTypes.ProjectDpia, sysTypes.ProjectDpiaSet, sysTypes.ProjectDpiaFilter]
+	enforce    fakeEnforcementRecords
+}
+
+// fakeEnforcementRecords adds the hit counts the enforcement service reports.
+type fakeEnforcementRecords struct {
+	*fakeRecords[sysTypes.ProjectRuntimeEnforcement, sysTypes.ProjectRuntimeEnforcementSet, sysTypes.ProjectRuntimeEnforcementFilter]
+	fires map[uint64]int
+}
+
+func (f fakeEnforcementRecords) Fires(context.Context, uint64) (map[uint64]int, error) {
+	return f.fires, nil
 }
 
 func (f recordFakes) writes() int {
-	return f.policies.writes() + f.data.writes() + f.scenarios.writes() + f.frameworks.writes() + f.register.writes() + f.dpias.writes()
+	return f.policies.writes() + f.data.writes() + f.scenarios.writes() + f.frameworks.writes() + f.register.writes() + f.dpias.writes() + f.enforce.writes()
 }
 
 // withRecordFakes swaps every record service for an in-memory fake holding one
 // fully filled record of each kind per project, with IDs 10+projectID (policy),
 // 20+ (sensitive data), 30+ (scenario), 40+ (framework), 50+ (knowledge
-// register) and 60+ (DPIA process).
+// register), 60+ (DPIA process) and 70+ (runtime enforcement).
 func withRecordFakes(t *testing.T) recordFakes {
 	t.Helper()
 
@@ -149,6 +160,7 @@ func withRecordFakes(t *testing.T) recordFakes {
 		ff []*sysTypes.ProjectRiskFramework
 		kk []*sysTypes.ProjectKnowledgeRegister
 		da []*sysTypes.ProjectDpia
+		re []*sysTypes.ProjectRuntimeEnforcement
 	)
 	for _, pid := range []uint64{draftProjectID, activeProjectID, otherProjectID} {
 		pp = append(pp, &sysTypes.ProjectPolicy{
@@ -193,6 +205,11 @@ func withRecordFakes(t *testing.T) recordFakes {
 				Reviews:   []sysTypes.ProjectKnowledgeRegisterReview{{ID: "r1", Title: "Accuracy", Type: "content-accuracy", Status: "open"}},
 			},
 		})
+		re = append(re, &sysTypes.ProjectRuntimeEnforcement{
+			ID: 70 + pid, ProjectID: pid, Title: "Personal data in replies", Status: "active", Action: "block", Matching: "stem",
+			AiSystemID: 5, ResourceRef: "corteza::system:agent/8",
+			Meta: sysTypes.ProjectRuntimeEnforcementMeta{Terms: []string{"date of birth"}},
+		})
 		da = append(da, &sysTypes.ProjectDpia{
 			ID: 60 + pid, ProjectID: pid, Name: "Claims triage", Basis: "b", Result: sysTypes.DpiaRecommended,
 			Meta: sysTypes.ProjectDpiaMeta{
@@ -219,12 +236,18 @@ func withRecordFakes(t *testing.T) recordFakes {
 			func(r *sysTypes.ProjectKnowledgeRegister) uint64 { return r.ID }, func(r *sysTypes.ProjectKnowledgeRegister, id uint64) { r.ID = id }, kk...),
 		dpias: newFake[sysTypes.ProjectDpia, sysTypes.ProjectDpiaSet, sysTypes.ProjectDpiaFilter](
 			func(r *sysTypes.ProjectDpia) uint64 { return r.ID }, func(r *sysTypes.ProjectDpia, id uint64) { r.ID = id }, da...),
+		enforce: fakeEnforcementRecords{
+			fakeRecords: newFake[sysTypes.ProjectRuntimeEnforcement, sysTypes.ProjectRuntimeEnforcementSet, sysTypes.ProjectRuntimeEnforcementFilter](
+				func(r *sysTypes.ProjectRuntimeEnforcement) uint64 { return r.ID }, func(r *sysTypes.ProjectRuntimeEnforcement, id uint64) { r.ID = id }, re...),
+			fires: map[uint64]int{70 + draftProjectID: 3},
+		},
 	}
 
-	origP, origD, origS, origF, origK, origA := policyService, sensitiveDataService, riskScenarioService, riskFrameworkService, knowledgeRegisterService, dpiaService
+	origP, origD, origS, origF, origK, origA, origE := policyService, sensitiveDataService, riskScenarioService, riskFrameworkService, knowledgeRegisterService, dpiaService, runtimeEnforcementService
 	t.Cleanup(func() {
-		policyService, sensitiveDataService, riskScenarioService, riskFrameworkService, knowledgeRegisterService, dpiaService = origP, origD, origS, origF, origK, origA
+		policyService, sensitiveDataService, riskScenarioService, riskFrameworkService, knowledgeRegisterService, dpiaService, runtimeEnforcementService = origP, origD, origS, origF, origK, origA, origE
 	})
+	runtimeEnforcementService = func() sysService.ProjectRuntimeEnforcementService { return f.enforce }
 	dpiaService = func() sysService.ProjectDpiaService { return f.dpias }
 	policyService = func() sysService.ProjectPolicyService { return f.policies }
 	sensitiveDataService = func() sysService.ProjectSensitiveDataService { return f.data }
@@ -241,32 +264,36 @@ func TestProjectRecordToolContracts(t *testing.T) {
 	reg := projectTools(t)
 
 	required := map[string][]string{
-		"system_project_policy_lookup":             {"projectID"},
-		"system_project_policy_create":             {"projectID", "title"},
-		"system_project_policy_update":             {"projectID", "policyID"},
-		"system_project_policy_delete":             {"projectID", "policyID"},
-		"system_project_sensitive_data_lookup":     {"projectID"},
-		"system_project_sensitive_data_create":     {"projectID", "name"},
-		"system_project_sensitive_data_update":     {"projectID", "sensitiveDataID"},
-		"system_project_sensitive_data_delete":     {"projectID", "sensitiveDataID"},
-		"system_project_knowledge_register_lookup": {"projectID"},
-		"system_project_knowledge_register_create": {"projectID", "name"},
-		"system_project_knowledge_register_update": {"projectID", "knowledgeRegisterID"},
-		"system_project_knowledge_register_delete": {"projectID", "knowledgeRegisterID"},
-		"system_project_risk_scenario_lookup":      {"projectID"},
-		"system_project_risk_scenario_create":      {"projectID", "title"},
-		"system_project_risk_scenario_update":      {"projectID", "riskScenarioID"},
-		"system_project_risk_scenario_delete":      {"projectID", "riskScenarioID"},
-		"system_project_risk_framework_lookup":     {"projectID"},
-		"system_project_risk_framework_create":     {"projectID", "handle", "name"},
-		"system_project_risk_framework_update":     {"projectID", "riskFrameworkID"},
-		"system_project_risk_framework_delete":     {"projectID", "riskFrameworkID"},
-		"system_project_dpia_lookup":               {"projectID"},
-		"system_project_dpia_create":               {"projectID", "name"},
-		"system_project_dpia_update":               {"projectID", "dpiaID"},
-		"system_project_dpia_delete":               {"projectID", "dpiaID"},
-		"system_project_member_lookup":             {"projectID"},
-		"system_project_member_role_lookup":        {"projectID"},
+		"system_project_policy_lookup":              {"projectID"},
+		"system_project_policy_create":              {"projectID", "title"},
+		"system_project_policy_update":              {"projectID", "policyID"},
+		"system_project_policy_delete":              {"projectID", "policyID"},
+		"system_project_sensitive_data_lookup":      {"projectID"},
+		"system_project_sensitive_data_create":      {"projectID", "name"},
+		"system_project_sensitive_data_update":      {"projectID", "sensitiveDataID"},
+		"system_project_sensitive_data_delete":      {"projectID", "sensitiveDataID"},
+		"system_project_knowledge_register_lookup":  {"projectID"},
+		"system_project_knowledge_register_create":  {"projectID", "name"},
+		"system_project_knowledge_register_update":  {"projectID", "knowledgeRegisterID"},
+		"system_project_knowledge_register_delete":  {"projectID", "knowledgeRegisterID"},
+		"system_project_risk_scenario_lookup":       {"projectID"},
+		"system_project_risk_scenario_create":       {"projectID", "title"},
+		"system_project_risk_scenario_update":       {"projectID", "riskScenarioID"},
+		"system_project_risk_scenario_delete":       {"projectID", "riskScenarioID"},
+		"system_project_risk_framework_lookup":      {"projectID"},
+		"system_project_risk_framework_create":      {"projectID", "handle", "name"},
+		"system_project_risk_framework_update":      {"projectID", "riskFrameworkID"},
+		"system_project_risk_framework_delete":      {"projectID", "riskFrameworkID"},
+		"system_project_dpia_lookup":                {"projectID"},
+		"system_project_dpia_create":                {"projectID", "name"},
+		"system_project_dpia_update":                {"projectID", "dpiaID"},
+		"system_project_dpia_delete":                {"projectID", "dpiaID"},
+		"system_project_runtime_enforcement_lookup": {"projectID"},
+		"system_project_runtime_enforcement_create": {"projectID", "title"},
+		"system_project_runtime_enforcement_update": {"projectID", "runtimeEnforcementID"},
+		"system_project_runtime_enforcement_delete": {"projectID", "runtimeEnforcementID"},
+		"system_project_member_lookup":              {"projectID"},
+		"system_project_member_role_lookup":         {"projectID"},
 	}
 	for name, want := range required {
 		tool, ok := reg.tools[name]
@@ -286,24 +313,27 @@ func TestProjectRecordWritesRefuseNonDrafts(t *testing.T) {
 
 	p := pid(activeProjectID)
 	calls := map[string]map[string]any{
-		"system_project_policy_create":             {"projectID": p, "title": "X"},
-		"system_project_policy_update":             {"projectID": p, "policyID": pid(10 + activeProjectID), "status": "active"},
-		"system_project_policy_delete":             {"projectID": p, "policyID": pid(10 + activeProjectID)},
-		"system_project_sensitive_data_create":     {"projectID": p, "name": "X"},
-		"system_project_sensitive_data_update":     {"projectID": p, "sensitiveDataID": pid(20 + activeProjectID), "status": "active"},
-		"system_project_sensitive_data_delete":     {"projectID": p, "sensitiveDataID": pid(20 + activeProjectID)},
-		"system_project_knowledge_register_create": {"projectID": p, "name": "X"},
-		"system_project_knowledge_register_update": {"projectID": p, "knowledgeRegisterID": pid(50 + activeProjectID), "status": "approved"},
-		"system_project_knowledge_register_delete": {"projectID": p, "knowledgeRegisterID": pid(50 + activeProjectID)},
-		"system_project_risk_scenario_create":      {"projectID": p, "title": "X"},
-		"system_project_risk_scenario_update":      {"projectID": p, "riskScenarioID": pid(30 + activeProjectID), "severity": "low"},
-		"system_project_risk_scenario_delete":      {"projectID": p, "riskScenarioID": pid(30 + activeProjectID)},
-		"system_project_risk_framework_create":     {"projectID": p, "handle": "x", "name": "X"},
-		"system_project_risk_framework_update":     {"projectID": p, "riskFrameworkID": pid(40 + activeProjectID), "name": "Y"},
-		"system_project_risk_framework_delete":     {"projectID": p, "riskFrameworkID": pid(40 + activeProjectID)},
-		"system_project_dpia_create":               {"projectID": p, "name": "X"},
-		"system_project_dpia_update":               {"projectID": p, "dpiaID": pid(60 + activeProjectID), "basis": "a"},
-		"system_project_dpia_delete":               {"projectID": p, "dpiaID": pid(60 + activeProjectID)},
+		"system_project_policy_create":              {"projectID": p, "title": "X"},
+		"system_project_policy_update":              {"projectID": p, "policyID": pid(10 + activeProjectID), "status": "active"},
+		"system_project_policy_delete":              {"projectID": p, "policyID": pid(10 + activeProjectID)},
+		"system_project_sensitive_data_create":      {"projectID": p, "name": "X"},
+		"system_project_sensitive_data_update":      {"projectID": p, "sensitiveDataID": pid(20 + activeProjectID), "status": "active"},
+		"system_project_sensitive_data_delete":      {"projectID": p, "sensitiveDataID": pid(20 + activeProjectID)},
+		"system_project_knowledge_register_create":  {"projectID": p, "name": "X"},
+		"system_project_knowledge_register_update":  {"projectID": p, "knowledgeRegisterID": pid(50 + activeProjectID), "status": "approved"},
+		"system_project_knowledge_register_delete":  {"projectID": p, "knowledgeRegisterID": pid(50 + activeProjectID)},
+		"system_project_risk_scenario_create":       {"projectID": p, "title": "X"},
+		"system_project_risk_scenario_update":       {"projectID": p, "riskScenarioID": pid(30 + activeProjectID), "severity": "low"},
+		"system_project_risk_scenario_delete":       {"projectID": p, "riskScenarioID": pid(30 + activeProjectID)},
+		"system_project_risk_framework_create":      {"projectID": p, "handle": "x", "name": "X"},
+		"system_project_risk_framework_update":      {"projectID": p, "riskFrameworkID": pid(40 + activeProjectID), "name": "Y"},
+		"system_project_risk_framework_delete":      {"projectID": p, "riskFrameworkID": pid(40 + activeProjectID)},
+		"system_project_dpia_create":                {"projectID": p, "name": "X"},
+		"system_project_dpia_update":                {"projectID": p, "dpiaID": pid(60 + activeProjectID), "basis": "a"},
+		"system_project_dpia_delete":                {"projectID": p, "dpiaID": pid(60 + activeProjectID)},
+		"system_project_runtime_enforcement_create": {"projectID": p, "title": "X"},
+		"system_project_runtime_enforcement_update": {"projectID": p, "runtimeEnforcementID": pid(70 + activeProjectID), "status": "paused"},
+		"system_project_runtime_enforcement_delete": {"projectID": p, "runtimeEnforcementID": pid(70 + activeProjectID)},
 	}
 
 	for name, args := range calls {
@@ -541,6 +571,50 @@ func TestProjectRecordCreate(t *testing.T) {
 		require.Error(t, err)
 		assert.Contains(t, err.Error(), "clauses must be a JSON array")
 	})
+}
+
+func TestProjectRuntimeEnforcementTools(t *testing.T) {
+	fakes := withRecordFakes(t)
+	reg := projectTools(t)
+	p := pid(draftProjectID)
+
+	// The checked agent or chatbot is sent by ID and stored as its ref.
+	out, err := reg.call(t, "system_project_runtime_enforcement_create", map[string]any{
+		"projectID": p, "title": "Restricted advice", "action": "rephrase", "matching": "exact",
+		"aiSystemID": "5", "chatbotID": "9", "terms": []any{"legal advice", "you should sue"}, "revealTerm": true,
+	})
+	require.NoError(t, err)
+	require.Len(t, fakes.enforce.created, 1)
+	got := fakes.enforce.created[0]
+	assert.Equal(t, "corteza::system:chatbot/9", got.ResourceRef)
+	assert.Equal(t, "draft", got.Status)
+	assert.Equal(t, "rephrase", got.Action)
+	assert.Equal(t, []string{"legal advice", "you should sue"}, got.Meta.Terms)
+	assert.True(t, got.Meta.RevealTerm)
+	assert.Equal(t, "9", out["chatbotID"])
+
+	// Changing only the state keeps the terms and the checked agent; the
+	// detail carries the hit count.
+	out, err = reg.call(t, "system_project_runtime_enforcement_update", map[string]any{
+		"projectID": p, "runtimeEnforcementID": pid(70 + draftProjectID), "status": "paused",
+	})
+	require.NoError(t, err)
+	assert.Equal(t, "paused", out["status"])
+	assert.Equal(t, "8", out["agentID"])
+	assert.Equal(t, []any{"date of birth"}, out["terms"])
+	assert.Equal(t, 3.0, out["fires"])
+
+	// Clearing the AI system clears the agent it scoped.
+	_, err = reg.call(t, "system_project_runtime_enforcement_update", map[string]any{
+		"projectID": p, "runtimeEnforcementID": pid(70 + draftProjectID), "aiSystemID": "",
+	})
+	require.NoError(t, err)
+	assert.Empty(t, fakes.enforce.updated[len(fakes.enforce.updated)-1].ResourceRef)
+
+	_, err = reg.call(t, "system_project_runtime_enforcement_create", map[string]any{
+		"projectID": p, "title": "X", "action": "redact",
+	})
+	require.Error(t, err)
 }
 
 func TestProjectRecordFromAnotherProjectIsRefused(t *testing.T) {

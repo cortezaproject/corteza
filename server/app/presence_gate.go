@@ -95,6 +95,9 @@ func presenceLoaders(s store.Storer) map[string]presenceLoader {
 		types.ProjectKnowledgeRegisterResourceType: one(func(ctx context.Context, id uint64) (rbac.Resource, error) {
 			return store.LookupProjectKnowledgeRegisterByID(ctx, s, id)
 		}),
+		types.ProjectRuntimeEnforcementResourceType: one(func(ctx context.Context, id uint64) (rbac.Resource, error) {
+			return store.LookupProjectRuntimeEnforcementByID(ctx, s, id)
+		}),
 		types.RoleResourceType: one(func(ctx context.Context, id uint64) (rbac.Resource, error) {
 			return store.LookupRoleByID(ctx, s, id)
 		}),

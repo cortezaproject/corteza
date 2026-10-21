@@ -387,6 +387,19 @@ func SystemProjectKnowledgeRegisterRbacReferences(projectKnowledgeRegister strin
 	return
 }
 
+// SystemProjectRuntimeEnforcementRbacReferences generates RBAC references
+//
+// Resources with "envoy: false" are skipped
+//
+// This function is auto-generated
+func SystemProjectRuntimeEnforcementRbacReferences(projectRuntimeEnforcement string) (res *Ref, pp []*Ref, err error) {
+	if projectRuntimeEnforcement != "*" {
+		res = &Ref{ResourceType: types.ProjectRuntimeEnforcementResourceType, Identifiers: MakeIdentifiers(projectRuntimeEnforcement)}
+	}
+
+	return
+}
+
 // SystemProjectRiskFrameworkRbacReferences generates RBAC references
 //
 // Resources with "envoy: false" are skipped

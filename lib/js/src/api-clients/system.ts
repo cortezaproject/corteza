@@ -16270,6 +16270,306 @@ export default class System {
     return `/projects/${projectID}/knowledge-register/${projectKnowledgeRegisterID}`
   }
 
+  // List runtime enforcements
+  async projectRuntimeEnforcementList(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const {
+      projectID,
+      query,
+      projectRuntimeEnforcementID,
+      status,
+      aiSystemID,
+      riskScenarioID,
+      resourceRef,
+      ownerID,
+      deleted,
+      limit,
+      incTotal,
+      pageCursor,
+      sort,
+    } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.projectRuntimeEnforcementListEndpoint({
+        projectID,
+      }),
+    }
+    cfg.params = {
+      query,
+      projectRuntimeEnforcementID,
+      status,
+      aiSystemID,
+      riskScenarioID,
+      resourceRef,
+      ownerID,
+      deleted,
+      limit,
+      incTotal,
+      pageCursor,
+      sort,
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectRuntimeEnforcementListCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectRuntimeEnforcementList(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectRuntimeEnforcementListEndpoint(a: KV): string {
+    const { projectID } = a || {}
+    return `/projects/${projectID}/runtime-enforcements/`
+  }
+
+  // Create runtime enforcement
+  async projectRuntimeEnforcementCreate(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const {
+      projectID,
+      title,
+      status,
+      action,
+      matching,
+      aiSystemID,
+      riskScenarioID,
+      resourceRef,
+      ownerID,
+      terms,
+      message,
+      revealTerm,
+      source,
+      fileName,
+      notes,
+    } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: this.projectRuntimeEnforcementCreateEndpoint({
+        projectID,
+      }),
+    }
+    cfg.data = {
+      title,
+      status,
+      action,
+      matching,
+      aiSystemID,
+      riskScenarioID,
+      resourceRef,
+      ownerID,
+      terms,
+      message,
+      revealTerm,
+      source,
+      fileName,
+      notes,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectRuntimeEnforcementCreateCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectRuntimeEnforcementCreate(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectRuntimeEnforcementCreateEndpoint(a: KV): string {
+    const { projectID } = a || {}
+    return `/projects/${projectID}/runtime-enforcements/`
+  }
+
+  // Read runtime enforcement
+  async projectRuntimeEnforcementRead(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID, projectRuntimeEnforcementID } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    if (!projectRuntimeEnforcementID) {
+      throw Error('field projectRuntimeEnforcementID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.projectRuntimeEnforcementReadEndpoint({
+        projectID,
+        projectRuntimeEnforcementID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectRuntimeEnforcementReadCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectRuntimeEnforcementRead(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectRuntimeEnforcementReadEndpoint(a: KV): string {
+    const { projectID, projectRuntimeEnforcementID } = a || {}
+    return `/projects/${projectID}/runtime-enforcements/${projectRuntimeEnforcementID}`
+  }
+
+  // Update runtime enforcement
+  async projectRuntimeEnforcementUpdate(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const {
+      projectID,
+      projectRuntimeEnforcementID,
+      title,
+      status,
+      action,
+      matching,
+      aiSystemID,
+      riskScenarioID,
+      resourceRef,
+      ownerID,
+      terms,
+      message,
+      revealTerm,
+      source,
+      fileName,
+      notes,
+      updatedAt,
+    } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    if (!projectRuntimeEnforcementID) {
+      throw Error('field projectRuntimeEnforcementID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'put',
+      url: this.projectRuntimeEnforcementUpdateEndpoint({
+        projectID,
+        projectRuntimeEnforcementID,
+      }),
+    }
+    cfg.data = {
+      title,
+      status,
+      action,
+      matching,
+      aiSystemID,
+      riskScenarioID,
+      resourceRef,
+      ownerID,
+      terms,
+      message,
+      revealTerm,
+      source,
+      fileName,
+      notes,
+      updatedAt,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectRuntimeEnforcementUpdateCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectRuntimeEnforcementUpdate(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectRuntimeEnforcementUpdateEndpoint(a: KV): string {
+    const { projectID, projectRuntimeEnforcementID } = a || {}
+    return `/projects/${projectID}/runtime-enforcements/${projectRuntimeEnforcementID}`
+  }
+
+  // Delete runtime enforcement
+  async projectRuntimeEnforcementDelete(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID, projectRuntimeEnforcementID } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    if (!projectRuntimeEnforcementID) {
+      throw Error('field projectRuntimeEnforcementID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'delete',
+      url: this.projectRuntimeEnforcementDeleteEndpoint({
+        projectID,
+        projectRuntimeEnforcementID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectRuntimeEnforcementDeleteCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectRuntimeEnforcementDelete(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectRuntimeEnforcementDeleteEndpoint(a: KV): string {
+    const { projectID, projectRuntimeEnforcementID } = a || {}
+    return `/projects/${projectID}/runtime-enforcements/${projectRuntimeEnforcementID}`
+  }
+
   // List risk frameworks
   async projectRiskFrameworkList(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
     const {

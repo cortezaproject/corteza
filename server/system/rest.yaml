@@ -6684,6 +6684,129 @@ endpoints:
                 title: Knowledge register entry ID,
               }
 
+  - title: Project runtime enforcements
+    path: '/projects/{projectID}/runtime-enforcements'
+    entrypoint: projectRuntimeEnforcement
+    genController: true
+    compound: false
+    authentication:
+      - Client ID
+      - Session ID
+    imports:
+      - time
+    apis:
+      - name: list
+        method: GET
+        title: List runtime enforcements
+        path: '/'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+          get:
+            - { type: string, name: query, title: Search query (matches the title) }
+            - {
+                type: '[]string',
+                name: projectRuntimeEnforcementID,
+                title: Filter by runtime enforcement IDs,
+              }
+            - { type: string, name: status, title: 'State filter (active|draft|paused)' }
+            - { type: uint64, name: aiSystemID, title: Filter by AI system }
+            - { type: uint64, name: riskScenarioID, title: Filter by risk scenario }
+            - { type: string, name: resourceRef, title: 'Filter by the checked agent or chatbot ("<kind>/<id>")' }
+            - { type: uint64, name: ownerID, title: Filter by owner (user ID) }
+            - { type: uint, name: deleted, title: 'Deleted filter (0=exclude 1=only 2=include)' }
+            - { type: uint, name: limit, title: Limit }
+            - { type: bool, name: incTotal, title: Include total count }
+            - { type: string, name: pageCursor, title: Page cursor }
+            - { type: string, name: sort, title: Sort }
+
+      - name: create
+        method: POST
+        # Meta-backed params are genHook:true and filled by the companion
+        # beforeCreate, which also assigns projectID (dropped under
+        # compound:false). Nothing is required: an enforcement is drafted in
+        # several sittings.
+        title: Create runtime enforcement
+        path: '/'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+          post:
+            - { type: string, name: title, title: What the enforcement prevents; the event is logged under it }
+            - { type: string, name: status, title: 'State (active|draft|paused)' }
+            - { type: string, name: action, title: 'When a term is found (block|rephrase)' }
+            - { type: string, name: matching, title: 'Matching (stem|exact)' }
+            - { type: uint64, name: aiSystemID, title: AI system the checked agent belongs to }
+            - { type: uint64, name: riskScenarioID, title: Risk scenario the enforcement mitigates }
+            - { type: string, name: resourceRef, title: 'Agent or chatbot whose replies are checked ("<kind>/<id>")' }
+            - { type: uint64, name: ownerID, title: Owner (user ID of a project member) }
+            - { type: '[]string', name: terms, title: Blacklist terms, genHook: true }
+            - { type: string, name: message, title: Message shown in place of the withheld reply, genHook: true }
+            - { type: bool, name: revealTerm, title: Whether the message names the term that tripped, genHook: true }
+            - { type: string, name: source, title: 'How the terms were entered (text|file)', genHook: true }
+            - { type: string, name: fileName, title: The attached list the terms were read from, genHook: true }
+            - { type: string, name: notes, title: Why this enforcement, genHook: true }
+
+      - name: read
+        method: GET
+        title: Read runtime enforcement
+        path: '/{projectRuntimeEnforcementID}'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+            - {
+                type: uint64,
+                name: projectRuntimeEnforcementID,
+                required: true,
+                title: Runtime enforcement ID,
+              }
+
+      - name: update
+        method: PUT
+        # Meta-backed params are genHook:true; the companion beforeUpdate
+        # rebuilds the whole meta blob, which the service stores wholesale.
+        title: Update runtime enforcement
+        path: '/{projectRuntimeEnforcementID}'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+            - {
+                type: uint64,
+                name: projectRuntimeEnforcementID,
+                required: true,
+                title: Runtime enforcement ID,
+              }
+          post:
+            - { type: string, name: title, title: What the enforcement prevents; the event is logged under it }
+            - { type: string, name: status, title: 'State (active|draft|paused)' }
+            - { type: string, name: action, title: 'When a term is found (block|rephrase)' }
+            - { type: string, name: matching, title: 'Matching (stem|exact)' }
+            - { type: uint64, name: aiSystemID, title: AI system the checked agent belongs to }
+            - { type: uint64, name: riskScenarioID, title: Risk scenario the enforcement mitigates }
+            - { type: string, name: resourceRef, title: 'Agent or chatbot whose replies are checked ("<kind>/<id>")' }
+            - { type: uint64, name: ownerID, title: Owner (user ID of a project member) }
+            - { type: '[]string', name: terms, title: Blacklist terms, genHook: true }
+            - { type: string, name: message, title: Message shown in place of the withheld reply, genHook: true }
+            - { type: bool, name: revealTerm, title: Whether the message names the term that tripped, genHook: true }
+            - { type: string, name: source, title: 'How the terms were entered (text|file)', genHook: true }
+            - { type: string, name: fileName, title: The attached list the terms were read from, genHook: true }
+            - { type: string, name: notes, title: Why this enforcement, genHook: true }
+            - { type: '*time.Time', name: updatedAt, title: Last update timestamp }
+
+      - name: delete
+        method: DELETE
+        title: Delete runtime enforcement
+        path: '/{projectRuntimeEnforcementID}'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+            - {
+                type: uint64,
+                name: projectRuntimeEnforcementID,
+                required: true,
+                title: Runtime enforcement ID,
+              }
+
   # Custom risk frameworks of a project row. The built-in fundamental-rights
   # framework is implicit (handle "rights") and has no row. Only the scope id
   # is ever required.
