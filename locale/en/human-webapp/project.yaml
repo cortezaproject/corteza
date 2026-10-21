@@ -307,8 +307,6 @@ console:
       publishedNote: This version went live with the sign-offs below. Changes go into a new draft, which collects its own.
       allSigned: Every gate is signed for this version as it stands. Publishing is not blocked by its gates.
       unsigned: 'This version cannot be published while {count} gate is unsigned. | This version cannot be published while {count} gates are unsigned.'
-    list:
-      title: Gates on this version
     catalogue:
       setup:
         blurb: Who may configure this project, and the infrastructure and providers it runs on. Signed before any version that changes access or where data is held.
@@ -382,7 +380,6 @@ console:
         label: Who signs a gate
         hint: The roles appropriate to each category — the Data Protection Officer on anything holding personal data, the executive authority on Setup and Comply — or one project role on every gate.
         perCategory: Roles appropriate to each category
-        one: '{role} signs every gate'
       quorum:
         label: Quorum
         hint: How many of a gate's named roles must sign before it opens.
@@ -691,7 +688,6 @@ console:
       draft: Draft
     classification:
       tab: Classification
-      intro: Answer each question for this system's intended purpose. The classification and the obligations that follow from it update as you go. Steps that no longer matter are skipped.
       heading: EU AI Act classification
       progress: '{done} of {live} questions answered'
       follows: What follows from it
@@ -1014,7 +1010,6 @@ console:
         diagram: Click any node to include or exclude it. Switch to “All” to see the whole application.
     classification:
       tab: Classification
-      intro: Answer each question for this processing operation. The result and what follows from it update as you go. Steps that no longer matter are skipped.
       heading: GDPR Art. 35 classification
       progress: '{done} of {live} questions answered'
       follows: What follows from it

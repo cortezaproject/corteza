@@ -1,5 +1,5 @@
 <template>
-  <div v-if="!openId" class="p-5 flex flex-col gap-4" data-test-id="dpia-register">
+  <div v-if="!openId" class="flex flex-col gap-3 lg:gap-4" data-test-id="dpia-register">
     <SectionLead :text="lead">
       <span class="text-xs text-muted-color whitespace-nowrap" data-test-id="dpia-counts">
         {{ $t('project.console.dpia.count', { count: items.length }, items.length) }}

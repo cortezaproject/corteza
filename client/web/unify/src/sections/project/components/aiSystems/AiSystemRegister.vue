@@ -1,5 +1,5 @@
 <template>
-  <div v-if="!openId" class="p-5 flex flex-col gap-4" data-test-id="ais-register">
+  <div v-if="!openId" class="flex flex-col gap-3 lg:gap-4" data-test-id="ais-register">
     <SectionLead :text="lead">
       <span class="text-xs text-muted-color whitespace-nowrap" data-test-id="ais-counts">
         {{ $t('project.console.aiSystems.count', { count: items.length }, items.length) }}
@@ -312,37 +312,7 @@
       test-id="ais-transparency"
     />
 
-    <PanelBody
-      v-else
-      role="tabpanel"
-      class="flex flex-col gap-4 items-start"
-      data-test-id="ais-scenarios"
-    >
-      <template v-if="editable && draft.id">
-        <Button
-          size="small"
-          aria-haspopup="true"
-          aria-controls="ais-add-scenario-menu"
-          data-test-id="ais-add-scenario"
-          @click="addMenu.toggle($event)"
-        >
-          <i class="pi pi-plus" />
-          <span>{{ $t('project.console.risk.addScenario') }}</span>
-          <i class="pi pi-chevron-down text-xs" />
-        </Button>
-        <Menu id="ais-add-scenario-menu" ref="addMenu" :model="addItems" popup>
-          <template #item="{ item, props: itemProps }">
-            <a
-              v-bind="itemProps.action"
-              class="flex items-center gap-2"
-              :data-test-id="`ais-new-${item.kind}`"
-            >
-              <i :class="item.icon" />
-              <span>{{ item.label }}</span>
-            </a>
-          </template>
-        </Menu>
-      </template>
+    <PanelBody v-else role="tabpanel" data-test-id="ais-scenarios">
       <section
         class="bg-surface border border-surface rounded-xl p-4 flex flex-col w-full shadow-sm"
       >
@@ -364,6 +334,31 @@
           >
             {{ related.length }}
           </span>
+          <template v-if="editable && draft.id">
+            <Button
+              size="small"
+              aria-haspopup="true"
+              aria-controls="ais-add-scenario-menu"
+              data-test-id="ais-add-scenario"
+              @click="addMenu.toggle($event)"
+            >
+              <i class="pi pi-plus" />
+              <span>{{ $t('project.console.risk.addScenario') }}</span>
+              <i class="pi pi-chevron-down text-xs" />
+            </Button>
+            <Menu id="ais-add-scenario-menu" ref="addMenu" :model="addItems" popup>
+              <template #item="{ item, props: itemProps }">
+                <a
+                  v-bind="itemProps.action"
+                  class="flex items-center gap-2"
+                  :data-test-id="`ais-new-${item.kind}`"
+                >
+                  <i :class="item.icon" />
+                  <span>{{ item.label }}</span>
+                </a>
+              </template>
+            </Menu>
+          </template>
         </div>
         <p class="mt-1 text-sm text-muted-color">
           {{ $t('project.console.aiSystems.scenarios.intro') }}

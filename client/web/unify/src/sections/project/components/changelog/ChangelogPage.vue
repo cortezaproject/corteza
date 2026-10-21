@@ -1,5 +1,5 @@
 <template>
-  <div class="p-5 flex flex-col gap-4" data-test-id="changelog">
+  <div class="flex flex-col gap-3 lg:gap-4" data-test-id="changelog">
     <SectionLead :text="$t(`${C}.${isDraft ? 'lead' : 'leadReadOnly'}`, { version: versionLabel })">
       <span
         v-if="!loading && !failed"

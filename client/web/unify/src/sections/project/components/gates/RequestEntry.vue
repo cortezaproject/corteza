@@ -1,6 +1,6 @@
 <template>
   <div
-    class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-3 shadow-sm"
+    class="border border-surface rounded-lg p-3 flex flex-col gap-3"
     :class="faded && 'opacity-80'"
     :data-test-id="`gate-request-${request.id}`"
     :data-status="state"

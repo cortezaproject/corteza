@@ -35,7 +35,7 @@
     </PanelHeader>
 
     <PanelBody>
-      <div class="flex flex-col gap-5">
+      <div class="flex flex-col gap-4">
         <section
           class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-2 shadow-sm"
         >
@@ -45,7 +45,10 @@
           <p class="text-xs text-muted-color" data-test-id="gate-panel-meta">{{ metaOf(gate) }}</p>
         </section>
 
-        <section class="flex flex-col gap-3" data-test-id="gate-panel-requests">
+        <section
+          class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-3 shadow-sm"
+          data-test-id="gate-panel-requests"
+        >
           <PartHeading
             :title="$t(`${BASE}.panel.requests`)"
             :count="requests.length"
@@ -65,7 +68,7 @@
       </div>
 
       <template #aside>
-        <aside class="flex flex-col gap-5">
+        <aside class="flex flex-col gap-4">
           <section
             class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-3 shadow-sm"
           >

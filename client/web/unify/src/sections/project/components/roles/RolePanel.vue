@@ -42,7 +42,7 @@
       </template>
     </PanelHeader>
 
-    <PanelBody class="flex flex-col gap-5">
+    <PanelBody class="flex flex-col gap-4">
       <section
         class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4 shadow-sm"
       >

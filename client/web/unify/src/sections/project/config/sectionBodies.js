@@ -67,7 +67,7 @@ export const sectionBody = (stage, section) => BODIES[stage]?.[section] || null
 
 // Registers that show as cards or as a list.
 const VIEWS = {
-  setup: ['members', 'connections'],
+  setup: ['members', 'gates', 'connections'],
   context: ['policies', 'sensitiveData', 'riskScenarios'],
   build: ['dataLayer', 'automations', 'agents', 'chatbots', 'roles', 'users'],
   govern: ['sensitiveData', 'knowledgeBases', 'dpia', 'aiSystems', 'riskScenarios'],
@@ -96,6 +96,7 @@ export const sectionHasGraph = (stage, section) => !!GRAPH[stage]?.includes(sect
 
 // Sections whose body is its own card, shown without the pane's frame.
 const BARE = {
+  setup: ['members', 'gates', 'connections'],
   context: ['policies', 'sensitiveData', 'riskScenarios'],
   build: [
     'dataLayer',
@@ -107,7 +108,10 @@ const BARE = {
     'users',
     'customApp',
   ],
-  govern: ['sensitiveData', 'riskScenarios'],
+  govern: ['sensitiveData', 'dpia', 'knowledgeBases', 'aiSystems', 'riskScenarios'],
+  manage: ['approvals'],
+  operations: ['approvals'],
+  changelog: ['changelog'],
 }
 
 export const sectionIsBare = (stage, section) => !!BARE[stage]?.includes(section)

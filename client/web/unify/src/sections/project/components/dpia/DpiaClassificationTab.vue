@@ -1,8 +1,6 @@
 <template>
   <PanelBody data-test-id="dpia-classification">
-    <div class="flex flex-col gap-3">
-      <p class="text-sm text-muted-color">{{ $t(`${T}.intro`) }}</p>
-
+    <div class="flex flex-col gap-4">
       <section
         v-for="(step, i) in STEPS"
         :key="step.id"

@@ -1,5 +1,5 @@
 <template>
-  <div v-if="!openId" class="p-5 flex flex-col gap-4" data-test-id="role-register">
+  <div v-if="!openId" class="flex flex-col gap-3 lg:gap-4" data-test-id="role-register">
     <SectionLead :text="$t('project.console.leads.members', { project: project.name })">
       <span
         v-if="!loading && !failed"

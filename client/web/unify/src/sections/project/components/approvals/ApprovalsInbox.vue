@@ -6,7 +6,7 @@
     @close="close"
     @changed="load"
   />
-  <div v-else class="p-5 flex flex-col gap-4" data-test-id="approvals-inbox">
+  <div v-else class="flex flex-col gap-3 lg:gap-4" data-test-id="approvals-inbox">
     <SectionLead :text="$t(`${INBOX}.lead.${allVersions ? 'all' : 'one'}`)">
       <span v-if="items" class="text-xs text-muted-color whitespace-nowrap">
         {{ $t(`${INBOX}.count`, { count: items.length }, items.length) }}

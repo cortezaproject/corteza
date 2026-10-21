@@ -6,7 +6,7 @@
     :gate="openGate"
     @close="close"
   />
-  <div v-else class="p-5 flex flex-col gap-6" data-test-id="gate-register">
+  <div v-else class="flex flex-col gap-3 lg:gap-4" data-test-id="gate-register">
     <SectionLead :text="$t('project.console.gates.lead', { project: project.name })">
       <span
         v-if="view"
@@ -52,57 +52,51 @@
     </CEmptyState>
 
     <template v-else-if="view">
-      <section class="flex flex-col gap-3" data-test-id="gates-readiness">
+      <section
+        class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4 shadow-sm"
+        data-test-id="gates-readiness"
+      >
         <PartHeading
           :title="$t(`project.console.gates.readiness.${isDraft ? 'title' : 'titlePublished'}`)"
           :text="readinessNote"
           data-test-id="gates-readiness-note"
         />
-        <div class="bg-surface border border-surface rounded-xl p-4 shadow-sm">
-          <div class="flex items-start w-full" role="list" data-test-id="gates-stepper">
-            <template v-for="(c, n) in coverage" :key="c.stage">
+        <div class="flex items-start w-full" role="list" data-test-id="gates-stepper">
+          <template v-for="(c, n) in coverage" :key="c.stage">
+            <span
+              v-if="n > 0"
+              class="flex-1 min-w-3 mt-4 border-t-2"
+              :class="railInto(n)"
+              aria-hidden="true"
+            />
+            <div
+              v-tooltip.bottom="c.tip"
+              role="listitem"
+              class="flex flex-col items-center gap-1.5 shrink-0 px-1 text-center whitespace-nowrap"
+              :data-test-id="`gates-coverage-${c.stage}`"
+              :data-state="c.state"
+            >
               <span
-                v-if="n > 0"
-                class="flex-1 min-w-3 mt-4 border-t-2"
-                :class="railInto(n)"
-                aria-hidden="true"
-              />
-              <div
-                v-tooltip.bottom="c.tip"
-                role="listitem"
-                class="flex flex-col items-center gap-1.5 shrink-0 px-1 text-center whitespace-nowrap"
-                :data-test-id="`gates-coverage-${c.stage}`"
-                :data-state="c.state"
+                class="w-9 h-9 rounded-full grid place-items-center shrink-0 text-sm border"
+                :class="c.circle"
               >
-                <span
-                  class="w-9 h-9 rounded-full grid place-items-center shrink-0 text-sm border"
-                  :class="c.circle"
-                >
-                  <i :class="c.icon" aria-hidden="true" />
-                </span>
-                <span
-                  class="flex items-center justify-center gap-1.5 text-sm font-medium text-color"
-                >
-                  <i
-                    :class="c.stageIcon"
-                    class="text-xs text-muted-color shrink-0"
-                    aria-hidden="true"
-                  />
-                  <span>{{ c.label }}</span>
-                </span>
-                <span class="text-xs font-medium" :class="c.textClass">{{ c.stateLabel }}</span>
-              </div>
-            </template>
-          </div>
+                <i :class="c.icon" aria-hidden="true" />
+              </span>
+              <span class="flex items-center justify-center gap-1.5 text-sm font-medium text-color">
+                <i
+                  :class="c.stageIcon"
+                  class="text-xs text-muted-color shrink-0"
+                  aria-hidden="true"
+                />
+                <span>{{ c.label }}</span>
+              </span>
+              <span class="text-xs font-medium" :class="c.textClass">{{ c.stateLabel }}</span>
+            </div>
+          </template>
         </div>
       </section>
 
-      <section class="flex flex-col gap-3">
-        <PartHeading
-          :title="$t('project.console.gates.list.title')"
-          :count="view.gates.length"
-          :text="settingsLine"
-        />
+      <section>
         <CCardGrid :min-width="CARD_MIN_WIDTH" :max-columns="CARD_COLUMNS">
           <CCard
             v-for="g in view.gates"
@@ -191,7 +185,7 @@ const { CCard, CCardGrid, CEmptyState, CTypeChip } = components
 const { t } = useI18n()
 const store = useConsoleStore()
 const companion = useCompanionStore()
-const { roleName, stageName } = useRoleText()
+const { stageName } = useRoleText()
 const paneToolbar = inject('projectPaneToolbar', null)
 
 const { openId, open, close } = useOpenPanel()
@@ -308,18 +302,6 @@ const readinessNote = computed(() => {
   if (view.value.ready) return t(`${BASE}.readiness.allSigned`)
   const open = view.value.gates.filter(g => g.state !== 'signed').length
   return t(`${BASE}.readiness.unsigned`, { count: open }, open)
-})
-
-const settingsLine = computed(() => {
-  const s = view.value?.settings || {}
-  return [
-    t(`${BASE}.settings.quorum.${s.quorum || 'all'}`),
-    s.signatory
-      ? t(`${BASE}.settings.signatory.one`, { role: roleName(s.signatory) })
-      : t(`${BASE}.settings.signatory.perCategory`),
-    t(`${BASE}.settings.evidence.${s.evidence || 'required'}`),
-    t(`${BASE}.settings.lapse.${s.lapse || 'change'}`),
-  ].join(' · ')
 })
 
 const countsLabel = computed(() => {
