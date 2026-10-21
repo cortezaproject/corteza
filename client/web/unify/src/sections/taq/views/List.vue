@@ -56,7 +56,23 @@
 
       <template #body-name="{ data }">
         <div class="flex flex-col">
-          <span>{{ data.meta?.short || $t('list.untitled') }}</span>
+          <div class="flex flex-wrap items-center gap-2">
+            <span>{{ data.meta?.short || $t('list.untitled') }}</span>
+            <CPill
+              v-if="issuesOf(data).length"
+              v-tooltip.bottom="
+                issuesOf(data)
+                  .map(i => i.message)
+                  .join('\n')
+              "
+              tone="red"
+              variant="outline"
+              icon="pi pi-exclamation-triangle"
+              data-test-id="taq-list-issues"
+            >
+              {{ $t('automation.taq.list.issues', issuesOf(data).length) }}
+            </CPill>
+          </div>
           <span
             v-if="data.meta?.description"
             class="text-xs text-muted-color whitespace-normal [overflow-wrap:anywhere] mr-10"
@@ -139,6 +155,12 @@ const resourceListRef = ref()
 const filterMenu = ref()
 function toggleFilterMenu(event) {
   filterMenu.value.toggle(event)
+}
+
+// The problems that keep a TAQ from running as built; an entry without a
+// message says nothing and is left out.
+function issuesOf(taq) {
+  return (taq.issues || []).filter(i => i.message)
 }
 
 // Column definitions
