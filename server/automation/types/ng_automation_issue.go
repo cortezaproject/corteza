@@ -275,6 +275,11 @@ func issueMessage(code string, details []*NgAutomationIssueDetail) string {
 		return fmt.Sprintf("%s needs the TAQ to run as a user: set run-as", triggerName(d))
 	case IssueCodeTriggerValueRequired:
 		return fmt.Sprintf("%s has no interval or timestamp to fire on", triggerName(d))
+	case IssueCodeTriggerConstraintRequired:
+		if d != nil && d.ResourceRef != nil {
+			return fmt.Sprintf("trigger %d needs a %s to fire on", d.ResourceRef.ID, d.ResourceRef.Field)
+		}
+		return "trigger needs a constraint to fire on"
 	case IssueCodeTriggerInvalidInterval:
 		return fmt.Sprintf("%s has an invalid interval", triggerName(d))
 	case IssueCodeTriggerInvalidTimestamp:

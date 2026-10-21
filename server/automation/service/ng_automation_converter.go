@@ -34,6 +34,7 @@ func ConvertNgAutomation(ctx context.Context, svc *ngAutomation, a *automationTy
 	issues = append(issues, triggerIssues...)
 	issues = append(issues, unknownTriggers(ConstructLibrary().Triggers(), a.Triggers)...)
 	issues = append(issues, scheduledTriggers(a)...)
+	issues = append(issues, requiredConstraints(ConstructLibrary().Triggers(), a)...)
 
 	stepIdx, stepIssues := indexSteps(a.Steps, triggerIdx)
 	issues = append(issues, stepIssues...)
@@ -638,6 +639,54 @@ func invalidScheduleIssue(code string, ref *automationTypes.NgAutomationIssueDet
 	i := issue(code, automationTypes.NgAutomationSeverityError, ref)
 	i.Message = fmt.Sprintf("%s %q: %s", i.Message, value, err)
 	return i
+}
+
+// requiredConstraints flags an enabled trigger without a value for a constraint
+// the catalogue marks required; registered without it, a record trigger fires
+// for every module of every namespace. A project TAQ needs no namespace: it is
+// held to its own revision's namespace, whose ID each revision changes.
+func requiredConstraints(known []automationTypes.ConstructTrigger, a *automationTypes.NgAutomation) (issues automationTypes.NgAutomationIssueSet) {
+	for i, t := range a.Triggers {
+		if t == nil || !t.Enabled {
+			continue
+		}
+
+		for _, k := range known {
+			if k.ResourceType != t.ResourceType || k.EventType != t.EventType {
+				continue
+			}
+
+			for _, kc := range k.Constraints {
+				if a.ProjectID != 0 && kc.Name == "namespace" {
+					continue
+				}
+
+				if kc.Required && !hasConstraintValue(t.Constraints, kc.Name) {
+					issues = append(issues, issue(automationTypes.IssueCodeTriggerConstraintRequired, automationTypes.NgAutomationSeverityError,
+						&automationTypes.NgAutomationIssueDetail{ResourceRef: &automationTypes.DetailResourceRef{
+							Resource: "trigger", ID: t.ID, Index: i, Field: kc.Name,
+						}}))
+				}
+			}
+			break
+		}
+	}
+
+	return issues
+}
+
+func hasConstraintValue(cc []automationTypes.NgTriggerConstraint, name string) bool {
+	for _, c := range cc {
+		if c.Name != name {
+			continue
+		}
+		for _, v := range c.Values {
+			if v.Value != "" {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 func issue(code, severity string, details ...*automationTypes.NgAutomationIssueDetail) *automationTypes.NgAutomationIssue {
