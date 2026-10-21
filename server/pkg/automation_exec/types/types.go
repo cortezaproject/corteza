@@ -80,13 +80,13 @@ type (
 
 		Handler StepHandler
 
-		// Recoverable enables pause-and-retry behaviour when a phase returns a RecoverableError.
-		// Both the step flag and the error type must be set for a pause to trigger.
+		// Recoverable retries a phase that returns a RecoverableError, after
+		// 1s, 2s, 4s… (at most a minute); both the flag and the error type
+		// must be set
 		Recoverable bool
 
-		// MaxRetries is the per-phase retry limit.
-		// 0 = pause indefinitely (user must call ResumeStep or TerminateExecution).
-		// >0 = auto-escalate to the catch handler after N failed retries.
+		// MaxRetries is the per-phase retry limit, 3 when 0; out of retries,
+		// the error goes to the catch handler
 		MaxRetries int
 
 		// ErrHandlerStepID is the ID of the catch step registered for this step.

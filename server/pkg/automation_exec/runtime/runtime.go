@@ -70,6 +70,9 @@ type runtime struct {
 
 	stopCh   chan struct{}
 	resumeCh chan struct{}
+
+	// retryBase is the wait before a recoverable step's first retry
+	retryBase time.Duration
 }
 
 func Runtime(
@@ -96,6 +99,7 @@ func Runtime(
 		scheduler:   newEntryScheduler(exec, entryPoint),
 		stopCh:      make(chan struct{}),
 		resumeCh:    make(chan struct{}, 1),
+		retryBase:   time.Second,
 	}
 }
 
@@ -140,7 +144,9 @@ func (r *runtime) Start(ctx context.Context, global *expr.Vars) error {
 			return err
 		}
 
-		if err := r.executeStep(ctx, step, frameID, parentID); err != nil {
+		if err := r.executeStep(ctx, step, frameID, parentID); errors.Is(err, errRetryStep) {
+			continue
+		} else if err != nil {
 			r.log.Error("step execution failed",
 				zap.String("stepID", step.ID.String()),
 				zap.String("handle", step.Handle),
@@ -388,27 +394,34 @@ func (r *runtime) executeStep(ctx context.Context, step *types.Step, frameID, pa
 	return nil
 }
 
-// dispatchError implements the error dispatch logic from the spec:
-//
-//	if step.Recoverable && isRecoverable(err) && (MaxRetries==0 || retryCount<MaxRetries): pause
-//	else: find catch handler; if none → fail; else push catch frame
+// dispatchError retries a recoverable step that has retries left, after its
+// backoff; otherwise the error goes to the step's catch, or fails the run
 func (r *runtime) dispatchError(ctx context.Context, step *types.Step, cf *frame, phIdx int, err error) error {
 	if r.stopped.Load() {
 		return ErrExecutionStopped
 	}
 
-	if step.Recoverable && types.IsRecoverable(err) {
-		retryCount := 0
-		if cf != nil {
-			retryCount = cf.retryCount
-		}
-		if step.MaxRetries == 0 || retryCount < step.MaxRetries {
-			if cf != nil {
-				cf.retryCount++
-			}
-			_ = r.ledger.ExecutionPaused(ctx, r.exec.ID, r.executionID, step.ID, phIdx, r.exec.Revision, err)
-			r.Block()
-			return nil
+	if step.Recoverable && types.IsRecoverable(err) && cf != nil && cf.retryCount < maxRetries(step) {
+		wait := retryDelay(r.retryBase, cf.retryCount)
+		cf.retryCount++
+
+		r.log.Debug("retrying step",
+			zap.String("stepID", step.ID.String()),
+			zap.Int("phase", phIdx),
+			zap.Int("attempt", cf.retryCount),
+			zap.Duration("after", wait),
+		)
+
+		t := time.NewTimer(wait)
+		defer t.Stop()
+
+		select {
+		case <-t.C:
+			return errRetryStep
+		case <-r.stopCh:
+			return ErrExecutionStopped
+		case <-ctx.Done():
+			return r.ctxErr(ctx)
 		}
 	}
 
@@ -424,6 +437,31 @@ func (r *runtime) dispatchError(ctx context.Context, step *types.Step, cf *frame
 	}
 
 	return nil
+}
+
+// errRetryStep has the loop run the top step's current phase again
+var errRetryStep = errors.New("retry step")
+
+const (
+	defaultMaxRetries = 3
+	maxRetryDelay     = time.Minute
+)
+
+func maxRetries(step *types.Step) int {
+	if step.MaxRetries > 0 {
+		return step.MaxRetries
+	}
+	return defaultMaxRetries
+}
+
+// retryDelay is the wait before retry attempt+1: base doubled per attempt,
+// at most maxRetryDelay
+func retryDelay(base time.Duration, attempt int) time.Duration {
+	d := base
+	for i := 0; i < attempt && d < maxRetryDelay; i++ {
+		d *= 2
+	}
+	return min(d, maxRetryDelay)
 }
 
 // buildErrVars constructs the error context map injected into the catch scope.
