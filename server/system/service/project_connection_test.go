@@ -464,3 +464,34 @@ func TestProject_ListConnectionsSignIn(t *testing.T) {
 	require.False(t, byID[slack.ID].OAuthReady, "slack is not")
 	require.Empty(t, byID[plain.ID].OAuthApp, "no sign-in to speak of")
 }
+
+// TestProject_ListConnectionsNeedsAConnectionsSection — the connectors are read
+// by those whose roles read either Connections section, Setup's or Build's.
+func TestProject_ListConnectionsNeedsAConnectionsSection(t *testing.T) {
+	ctx, s := newScenarioTestStore(t)
+	svc := &project{store: s, ac: permissiveProjectAccess{}}
+	x := useProjectAccess(t, s)
+
+	seedConnector(t, s, "plain", "active")
+	p := seedConnectorProject(t, s, types.ProjectStatusDraft)
+	builder := nextID()
+	seedProjectMember(t, s, p.ID, builder, types.ProjectMemberRoleBuilder)
+
+	_, err := svc.ListConnections(asUser(builder), p.ID)
+	require.NoError(t, err, "on the default matrix a builder reads them")
+
+	m := types.ProjectMemberRoleBuilder.DefaultMatrix()
+	m["setup.connections"] = []types.ProjectCapability{}
+	m["build.connections"] = []types.ProjectCapability{}
+	p.Config.Roles = map[types.ProjectMemberRole]types.ProjectRoleMatrix{types.ProjectMemberRoleBuilder: m}
+	require.NoError(t, store.UpdateProject(ctx, s, p))
+	x.forget()
+	_, err = svc.ListConnections(asUser(builder), p.ID)
+	require.ErrorContains(t, err, "not allowed to read", "neither section read")
+
+	m["build.connections"] = []types.ProjectCapability{types.ProjectCapabilityRead}
+	require.NoError(t, store.UpdateProject(ctx, s, p))
+	x.forget()
+	_, err = svc.ListConnections(asUser(builder), p.ID)
+	require.NoError(t, err, "Build's is enough")
+}

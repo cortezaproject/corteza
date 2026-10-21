@@ -51,9 +51,16 @@ func TestChangelogListsConfigurationChanges(t *testing.T) {
 	p := seedRevisionProject(t, s, "changelog")
 	other := seedRevisionProject(t, s, "changelog-other")
 
-	reader, hidden := nextID(), nextID()
+	reader, hidden, ungated := nextID(), nextID(), nextID()
 	projectaccess.SetLookup(func(id uint64) projectaccess.Access {
-		return projectaccess.Access{SectionReaders: map[string][]uint64{"context.policies": {reader}}}
+		return projectaccess.Access{
+			Members: []uint64{reader, hidden, ungated},
+			SectionReaders: map[string][]uint64{
+				"context.policies": {reader, ungated},
+				"setup.gates":      {reader, hidden},
+				"build.agents":     {reader, ungated},
+			},
+		}
 	})
 	t.Cleanup(func() { projectaccess.SetLookup(nil) })
 	ctx := asUser(reader)
@@ -102,10 +109,30 @@ func TestChangelogListsConfigurationChanges(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, []uint64{10, 8}, ids(twice), "a repeat right after the same entry is left out")
 
-	// A member whose roles hide Policies does not see the policy's changes.
+	// A member whose roles hide Policies and Agents sees none of their changes;
+	// the log names a kind with or without "corteza::".
+	log.actions = append(log.actions, &actionlog.Action{
+		ID: 11, ResourceRevisionID: p.ID, Resource: "system:agent/12", Action: "update",
+		Description: "update system:agent/12",
+	})
 	theirs, err := svc.Changelog(asUser(hidden), p.ID, 0, 0)
 	require.NoError(t, err)
-	require.Equal(t, []uint64{10, 8, 7, 1}, ids(theirs), "the hidden section's entry is left out")
+	require.Equal(t, []uint64{10, 8, 7, 1}, ids(theirs), "the hidden sections' entries are left out")
+	mine, err := svc.Changelog(ctx, p.ID, 0, 0)
+	require.NoError(t, err)
+	require.Equal(t, []uint64{11, 10, 8, 7, 2, 1}, ids(mine))
+
+	// Without Approval gates the gate change goes, and the module creates on
+	// either side of it read as one.
+	ungatedLog, err := svc.Changelog(asUser(ungated), p.ID, 0, 0)
+	require.NoError(t, err)
+	require.Equal(t, []uint64{11, 10, 2, 1}, ids(ungatedLog))
+
+	// Someone reading the project without being a member is not governed by
+	// the matrix.
+	stranger, err := svc.Changelog(asUser(nextID()), p.ID, 0, 0)
+	require.NoError(t, err)
+	require.Equal(t, []uint64{11, 10, 8, 7, 2, 1}, ids(stranger))
 }
 
 // Two members added in a row are two entries, each naming its member, and the

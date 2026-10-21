@@ -205,6 +205,14 @@
 
             <!-- 3 · Get it approved -->
             <template v-else-if="step.key === 'approval'">
+              <p
+                v-if="gatesHidden"
+                class="flex items-center gap-2 text-sm text-muted-color"
+                data-test-id="publish-gates-restricted"
+              >
+                <i class="pi pi-lock" aria-hidden="true" />
+                {{ $t(`${P}.approval.restricted`) }}
+              </p>
               <div
                 v-for="g in gates"
                 :key="g.key"
@@ -293,6 +301,8 @@ import { components, hue } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoleText } from '../../composables/useRoleText'
+import { useSectionRead } from '../../composables/useAreaCapability'
+import { REGISTER_SECTIONS } from '../../config/projectRoles'
 import { GATE_STATE_ICON, GATE_STATE_TONE } from '../../config/gates'
 import {
   allDecided,
@@ -359,6 +369,10 @@ const versions = computed(() => store.versionsFor(props.project))
 const liveVersion = computed(() => versions.value.find(v => v.state === 'active') || null)
 
 const gateView = computed(() => store.gatesFor(props.project))
+// The gates are refused to a viewer whose roles neither read Setup › Approval
+// gates nor raise or sign one; the step says so in their place.
+const readsGates = useSectionRead(() => props.project, REGISTER_SECTIONS.gates)
+const gatesHidden = ref(false)
 const gates = computed(() => gateView.value?.gates || [])
 const toRequest = computed(() => gates.value.filter(g => !['signed', 'awaiting'].includes(g.state)))
 
@@ -372,7 +386,13 @@ const load = async () => {
   try {
     const [p] = await Promise.all([
       store.loadPlan(props.project),
-      store.loadGates(props.project),
+      store.loadGates(props.project).catch(async err => {
+        if (!store.rolesFor(props.project).length) {
+          await store.loadRoles(props.project).catch(() => {})
+        }
+        if (readsGates.value) throw err
+        gatesHidden.value = true
+      }),
       store
         .loadChangelog(props.project)
         .then(set => (log.value = set))
@@ -476,7 +496,9 @@ const steps = computed(() => {
       n: 3,
       title: t(`${P}.approval.title`),
       sub: t(`${P}.approval.sub`),
-      badge: t(`${P}.approval.badge`, { n: signed, of: gates.value.length }),
+      badge: gatesHidden.value
+        ? t('project.console.restricted.inline')
+        : t(`${P}.approval.badge`, { n: signed, of: gates.value.length }),
       done: ready,
       blocking: !ready,
     },

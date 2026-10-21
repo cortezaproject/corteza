@@ -260,6 +260,7 @@
         :nodes="nodes"
         :edges="edges"
         :editable="editable"
+        :project="project"
         copy="project.console.dpia.picker"
         test-id="dpia-picker"
       />

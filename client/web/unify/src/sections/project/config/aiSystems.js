@@ -36,6 +36,17 @@ export const ENTRY_KINDS = [
   },
 ]
 
+// The register each kind of component is kept in, by REGISTER_SECTIONS key;
+// a kind not named is read with the project.
+export const ENTRY_REGISTERS = {
+  automation: 'automations',
+  workflow: 'automations',
+  agent: 'agents',
+  chatbot: 'chatbots',
+  connection: 'connections',
+  'knowledge-base': 'knowledgeBases',
+}
+
 const BY_KIND = Object.fromEntries(ENTRY_KINDS.map(k => [k.kind, k]))
 const BY_TYPE = Object.fromEntries(ENTRY_KINDS.map(k => [k.type, k]))
 

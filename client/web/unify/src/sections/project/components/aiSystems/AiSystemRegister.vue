@@ -276,6 +276,7 @@
         :nodes="nodes"
         :edges="edges"
         :editable="editable"
+        :project="project"
         test-id="ais-picker"
       />
     </PanelBody>

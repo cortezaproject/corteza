@@ -61,6 +61,13 @@ export const REGISTER_SECTIONS = {
   aiSystems: ['govern.aiSystems'],
   dpia: ['govern.dpia'],
   knowledgeRegister: ['govern.knowledgeBases'],
+  agents: ['build.agents'],
+  chatbots: ['build.chatbots'],
+  knowledgeBases: ['build.agents', 'govern.knowledgeBases'],
+  connections: ['build.connections', 'setup.connections'],
+  endUserRoles: ['build.roles', 'build.users', 'build.permissions'],
+  automations: ['build.automations'],
+  gates: ['setup.gates'],
 }
 
 // Edit and grant include read: a role changes or signs only what it can see.
@@ -120,6 +127,13 @@ export const userCan = (roles, userID, area, cap) =>
       (r.userIDs || []).map(String).includes(String(userID)) &&
       (r.role === 'organisation-owner' || holdsCap(areaCaps(r.capabilities, area).caps, cap)),
   )
+
+// Whether the user reads `area` by the matrix. The matrix governs the
+// project's members only: someone holding none of the roles, like anyone
+// before the roles arrive, is the server's to answer.
+export const userReads = (roles, userID, area) =>
+  !(roles || []).some(r => (r.userIDs || []).map(String).includes(String(userID))) ||
+  userCan(roles, userID, area, 'read')
 
 // The chip of a stage on a role row: abbreviations in canonical order, Full
 // when all four, None when the stage grants nothing; the tone follows the

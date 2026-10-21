@@ -14,7 +14,10 @@
 // resources all need it, and none of them may import another.
 package projectaccess
 
-import "sync/atomic"
+import (
+	"slices"
+	"sync/atomic"
+)
 
 type (
 	// Access is who works on one project version's chain, as user IDs.
@@ -221,6 +224,24 @@ func DictOfSections(projectID uint64, d map[string]interface{}, areas ...string)
 func DictOfChainSections(projectID uint64, d map[string]interface{}, areas ...string) map[string]interface{} {
 	d = Dict(projectID, d)
 	d["projectMembers"] = union(Of(projectID).ChainReaders, areas)
+	return d
+}
+
+// DictOfBuildSections is Dict for a Build kind shown in sections of its own:
+// its members are those who read any of areas, its builders the builders
+// among them.
+func DictOfBuildSections(projectID uint64, d map[string]interface{}, areas ...string) map[string]interface{} {
+	d = Dict(projectID, d)
+	a := Of(projectID)
+	readers := union(a.SectionReaders, areas)
+	builders := []uint64{}
+	for _, id := range a.Builders {
+		if slices.Contains(readers, id) {
+			builders = append(builders, id)
+		}
+	}
+	d["projectMembers"] = readers
+	d["projectBuilders"] = builders
 	return d
 }
 

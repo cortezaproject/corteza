@@ -65,23 +65,27 @@ func (svc accessControl) CanEditSectionInProject(ctx context.Context, projectID 
 
 // ReadsProjectSection reports whether the current user reads one of areas
 // ("context.policies") of the project version, by the matrices of the project
-// roles they hold on it; organisation owners read every section.
+// roles they hold on it. The matrix governs the project's members only:
+// organisation owners read every section, and so does anyone reaching the
+// project without being a member, whose own permissions answer instead.
 func ReadsProjectSection(ctx context.Context, projectID uint64, areas ...string) bool {
-	return readsSection(ctx, projectID, projectaccess.Of(projectID).SectionReaders, areas)
+	acc := projectaccess.Of(projectID)
+	return readsSection(ctx, projectID, acc.Members, acc.SectionReaders, areas)
 }
 
 // ReadsProjectChainSection is ReadsProjectSection by the matrices of the
 // chain's live version, for what belongs to the whole chain.
 func ReadsProjectChainSection(ctx context.Context, projectID uint64, areas ...string) bool {
-	return readsSection(ctx, projectID, projectaccess.Of(projectID).ChainReaders, areas)
+	acc := projectaccess.Of(projectID)
+	return readsSection(ctx, projectID, acc.Members, acc.ChainReaders, areas)
 }
 
-func readsSection(ctx context.Context, projectID uint64, readers map[string][]uint64, areas []string) bool {
+func readsSection(ctx context.Context, projectID uint64, members []uint64, readers map[string][]uint64, areas []string) bool {
 	if projectID == 0 {
 		return false
 	}
 	ident := a.GetIdentityFromContext(ctx)
-	if holdsBypassRole(ident.Roles()) {
+	if holdsBypassRole(ident.Roles()) || !slices.Contains(members, ident.Identity()) {
 		return true
 	}
 	for _, area := range areas {

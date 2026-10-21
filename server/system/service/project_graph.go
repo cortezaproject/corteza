@@ -61,14 +61,62 @@ func (s *projectGraphService) Graph(ctx context.Context, projectID uint64) (*typ
 		return nil, ProjectErrNotAllowedToRead()
 	}
 
+	hidden := hiddenGraphKinds(ctx, projectID)
+
 	ctx, sources, err := s.fetch(ctx, projectID)
 	if err != nil {
 		return nil, err
 	}
 
-	sources = filterSources(sources)
+	sources = withoutKinds(filterSources(sources), hidden)
 
 	return s.transform(ctx, sources)
+}
+
+// graphKindSections are, by graph kind, the sections it is shown in; a kind
+// not listed is read with the project.
+var graphKindSections = map[string][]string{
+	"connection":     types.ConfiguredConnectionSections,
+	"automation":     types.AutomationSections,
+	"workflow":       types.AutomationSections,
+	"agent":          types.AgentSections,
+	"chatbot":        types.ChatbotSections,
+	"knowledge-base": types.KnowledgeBaseSections,
+	"role":           types.RoleSections,
+	"user":           types.RoleSections,
+}
+
+// hiddenGraphKinds are the graph kinds the caller's project roles do not read.
+func hiddenGraphKinds(ctx context.Context, projectID uint64) map[string]bool {
+	hidden := map[string]bool{}
+	for kind, areas := range graphKindSections {
+		if !ReadsProjectSection(ctx, projectID, areas...) {
+			hidden[kind] = true
+		}
+	}
+	return hidden
+}
+
+// withoutKinds drops the sources of hidden kinds and every reference to one.
+func withoutKinds(sources []*GraphSource, hidden map[string]bool) []*GraphSource {
+	if len(hidden) == 0 {
+		return sources
+	}
+	out := sources[:0]
+	for _, src := range sources {
+		if hidden[src.Kind] {
+			continue
+		}
+		refs := src.Refs[:0]
+		for _, ref := range src.Refs {
+			if !hidden[graphTargetKind[ref.Kind()]] {
+				refs = append(refs, ref)
+			}
+		}
+		src.Refs = refs
+		out = append(out, src)
+	}
+	return out
 }
 
 func (s *projectGraphService) fetch(ctx context.Context, projectID uint64) (context.Context, []*GraphSource, error) {

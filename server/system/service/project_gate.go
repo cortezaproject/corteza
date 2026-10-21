@@ -125,14 +125,37 @@ func (svc *project) loadGatedDraft(ctx context.Context, projectID uint64, aProps
 	return p, nil
 }
 
-// Gates is a version's gates, where each stands and every request raised.
+// Gates is a version's gates, where each stands and every request raised. Its
+// readers are those whose roles read Setup › Approval gates and those who may
+// raise or sign one of the gates.
 func (svc *project) Gates(ctx context.Context, projectID uint64) (*types.ProjectGateView, error) {
 	p, err := svc.loadGated(ctx, projectID, &projectActionProps{})
 	if err != nil {
 		return nil, err
 	}
 
+	if !ReadsProjectSection(ctx, p.ID, "setup.gates") {
+		c, err := svc.gateCallerOn(ctx, p)
+		if err != nil {
+			return nil, err
+		}
+		if !c.actsOn(p.Config.GateSet()) {
+			return nil, ProjectErrNotAllowedToRead()
+		}
+	}
+
 	return svc.gateView(ctx, p)
+}
+
+// actsOn reports whether the caller may raise or sign any of g's gates.
+func (c gateCaller) actsOn(g types.ProjectGates) bool {
+	acc := c.access()
+	for _, key := range g.Keys {
+		if acc.Can(key, types.ProjectCapabilityRequest) || acc.Can(key, types.ProjectCapabilityGrant) {
+			return true
+		}
+	}
+	return false
 }
 
 func (svc *project) gateView(ctx context.Context, p *types.Project) (*types.ProjectGateView, error) {

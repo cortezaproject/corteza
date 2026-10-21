@@ -15,6 +15,10 @@ import { addOwnerAndBuilder, removeProject } from './_members'
 // navigation, gets "Restricted for your role" on a deep link, is refused the
 // policy by the API, and sees the AI system's scenarios as restricted; once
 // the administrator ticks edit on Policies for the role, Policies is back.
+// The same role reads nothing it could raise or sign and hides Build › Agents
+// and Setup › Approval gates: agents are gone from the navigation and the API
+// and show as restricted in the AI system's components, and the gates are
+// refused and show as restricted on Publish.
 //
 // The project, its policy and AI system and both members are made and
 // removed here, through the API as the e2e administrator; the builder signs in
@@ -31,6 +35,7 @@ test.describe.serial('a project section the role cannot read', () => {
   let projectID = ''
   let policyID = ''
   let aiSystemID = ''
+  let agentID = ''
   const userIDs: string[] = []
 
   test.beforeAll(async ({ api }) => {
@@ -56,6 +61,17 @@ test.describe.serial('a project section the role cannot read', () => {
       name: 'Help assistant',
     })
     aiSystemID = system.projectAiSystemID
+    const agent = await api.system('agentCreate', {
+      projectID,
+      handle: `triage_${STAMP}`,
+      meta: { short: 'Support triage assistant' },
+    })
+    agentID = agent.agentID
+    await api.system('projectAiSystemEntryAdd', {
+      projectID,
+      projectAiSystemID: aiSystemID,
+      resourceRef: `corteza::system:agent/${agentID}`,
+    })
 
     await addOwnerAndBuilder(
       api,
@@ -69,7 +85,9 @@ test.describe.serial('a project section the role cannot read', () => {
       projectID,
       role: 'builder',
       capabilities: {
-        ...builder.capabilities,
+        ...Object.fromEntries(Object.keys(builder.capabilities).map(area => [area, ['read']])),
+        'build.agents': [],
+        'setup.gates': [],
         'context.policies': [],
         'context.riskScenarios': [],
         'govern.riskScenarios': [],
@@ -108,6 +126,41 @@ test.describe.serial('a project section the role cannot read', () => {
     await page.goto(`/projects/${projectID}/govern/aiSystems?panel=${aiSystemID}`)
     await byTestId(page, 'ais-tab-scenarios').click()
     await expect(byTestId(page, 'ais-scenarios-empty')).toHaveText('Restricted for your role')
+  })
+
+  test('the builder neither finds the agents nor the gates', async ({ page }) => {
+    await signIn(page.context(), BUILDER, PASSWORD)
+    await page.goto(`/projects/${projectID}/build/agents`)
+    await appReady(page)
+    await expect(byTestId(page, 'section-restricted')).toContainText('Restricted for your role')
+    await expect(byTestId(page, 'section-chatbots')).toBeVisible()
+    await expect(byTestId(page, 'section-agents')).toHaveCount(0)
+
+    const builder = clientsOn(page)
+    const listed = await builder.system('agentList', { projectID })
+    expect(listed.set ?? []).toHaveLength(0)
+    const refused = (fn: string, args: Record<string, unknown>) =>
+      builder.system(fn, args).then(
+        () => 'read',
+        () => 'refused',
+      )
+    expect(await refused('agentRead', { agentID })).toBe('refused')
+    expect(await refused('projectGates', { projectID })).toBe('refused')
+    const graph = await builder.system('projectGraph', { projectID })
+    expect(graph.nodes.filter((n: any) => n.kind === 'agent')).toHaveLength(0)
+
+    await page.goto(`/projects/${projectID}/govern/aiSystems?panel=${aiSystemID}`)
+    await byTestId(page, 'ais-tab-components').click()
+    await expect(byTestId(page, 'ais-picker-group-agent-restricted')).toBeVisible()
+    await expect(byTestId(page, 'ais-picker-group-chatbot-restricted')).toHaveCount(0)
+
+    await page.goto(`/projects/${projectID}/publish/publish`)
+    await expect(byTestId(page, 'publish-step-approval-toggle')).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    )
+    await expect(byTestId(page, 'publish-gates-restricted')).toBeVisible()
+    await shot(page, 'publish-gates-restricted')
   })
 
   test('ticking edit on Policies for the role brings the section back', async ({ page, api }) => {

@@ -74,7 +74,7 @@
       </span>
     </div>
 
-    <p v-if="!nodes.length" class="p-4 text-sm text-muted-color">
+    <p v-if="!nodes.length && !anyRestricted" class="p-4 text-sm text-muted-color">
       {{ $t('project.console.aiSystems.picker.noResources') }}
     </p>
 
@@ -96,9 +96,19 @@
             <span class="w-2.5 h-2.5 rounded-sm" :class="hue(g.hue).solid" />
             {{ $t(`project.console.graph.kinds.${g.kind}`) }}
           </span>
-          <span class="text-xs text-muted-color">{{ g.picked }} / {{ g.total }}</span>
+          <span v-if="!g.restricted" class="text-xs text-muted-color">
+            {{ g.picked }} / {{ g.total }}
+          </span>
         </div>
-        <p v-if="!g.items.length" class="text-xs italic text-muted-color">
+        <p
+          v-if="g.restricted"
+          class="flex items-center gap-1.5 text-xs italic text-muted-color"
+          :data-test-id="`${testId}-group-${g.kind}-restricted`"
+        >
+          <i class="pi pi-lock text-[0.65rem]" aria-hidden="true" />
+          {{ $t('project.console.restricted.inline') }}
+        </p>
+        <p v-else-if="!g.items.length" class="text-xs italic text-muted-color">
           {{
             $t(
               show === 'selected'
@@ -163,7 +173,16 @@
 import { hue } from '@planetcrust/human-vue'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ENTRY_KINDS, entryKeys, entryRef, nodeKey, parseEntry } from '../../config/aiSystems'
+import {
+  ENTRY_KINDS,
+  ENTRY_REGISTERS,
+  entryKeys,
+  entryRef,
+  nodeKey,
+  parseEntry,
+} from '../../config/aiSystems'
+import { REGISTER_SECTIONS } from '../../config/projectRoles'
+import { useSectionReader } from '../../composables/useAreaCapability'
 import ResourceGraph from '../shared/ResourceGraph.vue'
 
 // The components an AI system is built from, picked from the project's own:
@@ -177,6 +196,9 @@ const props = defineProps({
   editable: { type: Boolean, default: false },
   testId: { type: String, default: 'ais-picker' },
   copy: { type: String, default: 'project.console.aiSystems.picker' },
+  // The project the components belong to; a kind its viewer's roles hide shows
+  // as restricted.
+  project: { type: Object, default: null },
 })
 
 const emit = defineEmits(['update:modelValue'])
@@ -199,6 +221,12 @@ const shows = computed(() => [
   },
 ])
 
+const reads = useSectionReader(() => props.project)
+const restricted = kind =>
+  !!props.project &&
+  !!ENTRY_REGISTERS[kind] &&
+  !reads.value(REGISTER_SECTIONS[ENTRY_REGISTERS[kind]])
+
 const selected = computed(() => entryKeys(props.modelValue))
 const selectedCount = computed(() => props.nodes.filter(n => selected.value.has(nodeKey(n))).length)
 
@@ -212,12 +240,15 @@ const groups = computed(() =>
     return {
       kind: k.kind,
       hue: k.hue,
+      restricted: restricted(k.kind),
       total: all.length,
       picked: all.filter(n => selected.value.has(nodeKey(n))).length,
       items: all.filter(visible).sort((a, b) => a.name.localeCompare(b.name)),
     }
   }),
 )
+
+const anyRestricted = computed(() => groups.value.some(g => g.restricted))
 
 // Includes a node, or removes every entry naming it (an older spelling too).
 const toggle = n => {

@@ -19,6 +19,7 @@ import {
   stageSummary,
   toggleCap,
   userCan,
+  userReads,
 } from './projectRoles'
 
 const BUILDER = {
@@ -269,6 +270,14 @@ describe('userCan', () => {
     expect(userCan(roles, '1', 'setup.connections', 'edit')).toBe(true)
     expect(userCan(roles, '9', 'setup', 'read')).toBe(false)
     expect(userCan(undefined, '2', 'setup', 'read')).toBe(false)
+  })
+
+  it('reads by the matrix only for someone holding one of the roles', () => {
+    expect(userReads(roles, '3', 'setup.connections')).toBe(false)
+    expect(userReads(roles, '3', 'setup.members')).toBe(true)
+    expect(userReads(roles, '1', 'setup.connections')).toBe(true)
+    expect(userReads(roles, '9', 'setup.connections')).toBe(true)
+    expect(userReads([], '3', 'setup.connections')).toBe(true)
   })
 
   it('finds a role by what it may do, anywhere or on one stage', () => {

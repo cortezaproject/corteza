@@ -45,9 +45,29 @@ var (
 	ProjectBacklogItemSections = []string{"manage.backlog"}
 )
 
+// The Build sections each kind is shown in; read on one of them lets a project
+// role see it. Knowledge bases are an agent's sources and a Govern register,
+// connections are configured in Build and permitted in Setup, and end-user
+// roles carry the end users and the permission matrix.
+var (
+	AgentSections                = []string{"build.agents"}
+	ChatbotSections              = []string{"build.chatbots"}
+	KnowledgeBaseSections        = []string{"build.agents", "govern.knowledgeBases"}
+	ConfiguredConnectionSections = []string{"build.connections", "setup.connections"}
+	RoleSections                 = []string{"build.roles", "build.users", "build.permissions"}
+	AutomationSections           = []string{"build.automations"}
+)
+
 // ProjectResourceSections are, by RBAC resource type, the console sections a
 // project kind is shown in; read on one of them lets a project role see it.
 var ProjectResourceSections = map[string][]string{
+	AgentResourceType:                    AgentSections,
+	ChatbotResourceType:                  ChatbotSections,
+	KnowledgeBaseResourceType:            KnowledgeBaseSections,
+	ConfiguredConnectionResourceType:     ConfiguredConnectionSections,
+	RoleResourceType:                     RoleSections,
+	"corteza::automation:workflow":       AutomationSections,
+	"corteza::automation:ng-automation":  AutomationSections,
 	ProjectPolicyResourceType:            ProjectPolicySections,
 	ProjectSensitiveDataResourceType:     ProjectSensitiveDataSections,
 	ProjectRiskFrameworkResourceType:     ProjectRiskSections,
@@ -100,23 +120,23 @@ func (r ProjectBacklogItem) Dict() map[string]interface{} {
 }
 
 func (r Agent) Dict() map[string]interface{} {
-	return projectaccess.Dict(r.ProjectID, map[string]interface{}{"ID": r.ID})
+	return projectaccess.DictOfBuildSections(r.ProjectID, map[string]interface{}{"ID": r.ID}, AgentSections...)
 }
 
 func (r Chatbot) Dict() map[string]interface{} {
-	return projectaccess.Dict(r.ProjectID, map[string]interface{}{"ID": r.ID})
+	return projectaccess.DictOfBuildSections(r.ProjectID, map[string]interface{}{"ID": r.ID}, ChatbotSections...)
 }
 
 func (r ConfiguredConnection) Dict() map[string]interface{} {
-	return projectaccess.Dict(r.ProjectID, map[string]interface{}{"ID": r.ID})
+	return projectaccess.DictOfBuildSections(r.ProjectID, map[string]interface{}{"ID": r.ID}, ConfiguredConnectionSections...)
 }
 
 func (r KnowledgeBase) Dict() map[string]interface{} {
-	return projectaccess.Dict(r.ProjectID, map[string]interface{}{"ID": r.ID})
+	return projectaccess.DictOfBuildSections(r.ProjectID, map[string]interface{}{"ID": r.ID}, KnowledgeBaseSections...)
 }
 
 func (r Role) Dict() map[string]interface{} {
-	return projectaccess.Dict(r.ProjectID, map[string]interface{}{"ID": r.ID})
+	return projectaccess.DictOfBuildSections(r.ProjectID, map[string]interface{}{"ID": r.ID}, RoleSections...)
 }
 
 // Dict exposes a user's co-workers: whoever works on a project the user is a

@@ -205,6 +205,8 @@ import CompanionBanner from '../../companion/CompanionBanner.vue'
 import CompanionLauncher from '../../companion/CompanionLauncher.vue'
 import { statusFilter, textMatches } from '../../config/registerFilters'
 import { useCompanionStore } from '../../stores/companion'
+import { useSectionRead } from '../../composables/useAreaCapability'
+import { REGISTER_SECTIONS } from '../../config/projectRoles'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import NewItemDialog from '../shared/NewItemDialog.vue'
 import SectionLead from '../shared/SectionLead.vue'
@@ -297,11 +299,16 @@ const statusOf = facts => t(`${BASE}.status.${facts.enabled ? 'enabled' : 'disab
 
 const handoffOf = facts => t(`${BASE}.${facts.handoff ? 'handoff' : 'noHandoff'}`)
 
+// The agents a chatbot runs, unnamed when the viewer's project roles hide Agents.
+const readsAgents = useSectionRead(() => props.project, REGISTER_SECTIONS.agents)
+
 const metaOf = facts =>
   [
-    facts.agents.length
-      ? t(`${BASE}.runs`, { agents: facts.agents.join(', ') })
-      : t(`${BASE}.noAgent`),
+    !facts.agents.length
+      ? t(`${BASE}.noAgent`)
+      : readsAgents.value
+        ? t(`${BASE}.runs`, { agents: facts.agents.join(', ') })
+        : t(`${BASE}.runsRestricted`),
     t(`${BASE}.${facts.live ? 'live' : 'notReachable'}`),
   ].join(' · ')
 

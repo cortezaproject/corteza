@@ -165,16 +165,20 @@ func TestProjectStatusOfAPublishedRevision(t *testing.T) {
 // A register the caller's project roles hide is reported restricted: it is
 // neither counted nor a gap.
 func TestProjectStatusOfHiddenSections(t *testing.T) {
-	withStatusFakes(t, map[string]uint{"members": 1, "aiSystems": 0, "open:incident": 2, "open:task": 1})
-	hidden := func(areas ...string) bool {
+	withStatusFakes(t, map[string]uint{"members": 1, "aiSystems": 0, "open:incident": 2, "open:task": 1, "knowledgeBases": 1})
+	hidden := map[string]bool{
+		"context.policies": true, "govern.aiSystems": true, "manage.incidents": true,
+		"build.agents": true, "build.roles": true, "build.users": true, "build.permissions": true,
+	}
+	reads := func(areas ...string) bool {
 		for _, a := range areas {
-			if a == "context.policies" || a == "govern.aiSystems" || a == "manage.incidents" {
-				return false
+			if !hidden[a] {
+				return true
 			}
 		}
-		return true
+		return false
 	}
-	statusReads.section = func(_ context.Context, _ uint64, areas ...string) bool { return hidden(areas...) }
+	statusReads.section = func(_ context.Context, _ uint64, areas ...string) bool { return reads(areas...) }
 	statusReads.chain = statusReads.section
 	reg := projectTools(t)
 
@@ -194,6 +198,13 @@ func TestProjectStatusOfHiddenSections(t *testing.T) {
 	manage := stageByKey(t, out, "manage")
 	assert.Contains(t, manage["unreadable"], "incidents")
 	assert.Contains(t, manage["next"], "1 open items", "hidden work items are not counted")
+
+	build := stageByKey(t, out, "build")
+	assert.Contains(t, build["unreadable"], "agents")
+	assert.Contains(t, build["unreadable"], "endUserRoles")
+	assert.Contains(t, build["unreadable"], "endUsers")
+	assert.NotContains(t, build["missing"], "No end-user role", "a hidden register is not an empty one")
+	assert.Contains(t, build["items"], "knowledgeBases", "Govern's Knowledge Bases still shows them")
 }
 
 func TestProjectStatusNeedsAProject(t *testing.T) {

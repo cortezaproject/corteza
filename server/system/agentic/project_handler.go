@@ -812,14 +812,15 @@ func statusBuild(ctx context.Context, s *stageStatus, p *sysTypes.Project) {
 		s.count("pages", func() (uint, error) { return statusCounts.pages(ctx, ns) })
 		s.count("charts", func() (uint, error) { return statusCounts.charts(ctx, ns) })
 	}
-	s.count("automations", func() (uint, error) { return statusCounts.automations(ctx, p.ID) })
-	s.count("workflows", func() (uint, error) { return statusCounts.workflows(ctx, p.ID) })
-	s.count("knowledgeBases", func() (uint, error) { return statusCounts.knowledgeBases(ctx, p.ID) })
-	s.count("agents", func() (uint, error) { return statusCounts.agents(ctx, p.ID) })
-	s.count("chatbots", func() (uint, error) { return statusCounts.chatbots(ctx, p.ID) })
+	reads := func(areas []string) bool { return statusReads.section(ctx, p.ID, areas...) }
+	s.countIn(reads(sysTypes.AutomationSections), "automations", func() (uint, error) { return statusCounts.automations(ctx, p.ID) })
+	s.countIn(reads(sysTypes.AutomationSections), "workflows", func() (uint, error) { return statusCounts.workflows(ctx, p.ID) })
+	s.countIn(reads(sysTypes.KnowledgeBaseSections), "knowledgeBases", func() (uint, error) { return statusCounts.knowledgeBases(ctx, p.ID) })
+	s.countIn(reads(sysTypes.AgentSections), "agents", func() (uint, error) { return statusCounts.agents(ctx, p.ID) })
+	s.countIn(reads(sysTypes.ChatbotSections), "chatbots", func() (uint, error) { return statusCounts.chatbots(ctx, p.ID) })
 	s.count("customApps", func() (uint, error) { return statusCounts.customApps(ctx, p.ID) })
-	s.count("endUserRoles", func() (uint, error) { return statusCounts.endUserRoles(ctx, p.ID) })
-	s.count("endUsers", func() (uint, error) { return statusCounts.endUsers(ctx, p.ID) })
+	s.countIn(reads(sysTypes.RoleSections), "endUserRoles", func() (uint, error) { return statusCounts.endUserRoles(ctx, p.ID) })
+	s.countIn(reads(sysTypes.RoleSections), "endUsers", func() (uint, error) { return statusCounts.endUsers(ctx, p.ID) })
 
 	if s.readable("modules") && s.Items["modules"] == 0 {
 		s.gap("No module built", fmt.Sprintf("build the data layer: create the project's modules with system_project_module_create, projectID %d", p.ID))

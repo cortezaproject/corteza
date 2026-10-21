@@ -203,6 +203,7 @@ console:
       badge: '{n} of {of} signed'
       request: 'Request approval on {count} gate | Request approval on {count} gates'
       inbox: Open "Manage › Approvals"
+      restricted: Your project roles do not show this version's approval gates, nor any you could request or sign
       dialogTitle: Request approval
       dialogLead: 'One request is raised on each of: {gates}. Their signers are asked to review this version as it stands.'
     goLive:
@@ -3831,6 +3832,7 @@ console:
     handoff: Handoff on
     noHandoff: No handoff
     runs: Runs {agents}
+    runsRestricted: Runs agents your project roles do not show
     noAgent: No agent bound
     live: live in chat
     notReachable: not reachable

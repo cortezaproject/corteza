@@ -74,9 +74,14 @@ func TestProjectMemberRolesAsProvisioned(t *testing.T) {
 			Builders:       []uint64{builder},
 			SectionEditors: map[string][]uint64{"context.policies": {approver}},
 			SetupEditors:   []uint64{approver},
-			SectionReaders: map[string][]uint64{"context.policies": {builder, approver}},
-			ChainReaders:   map[string][]uint64{"manage.incidents": {approver}},
-			Draft:          id == projectID,
+			SectionReaders: map[string][]uint64{
+				"context.policies":  {builder, approver},
+				"build.agents":      {builder, approver},
+				"build.chatbots":    {approver},
+				"build.automations": {approver},
+			},
+			ChainReaders: map[string][]uint64{"manage.incidents": {approver}},
+			Draft:        id == projectID,
 		}
 	})
 	projectaccess.SetAnyMembers(func() []uint64 { return []uint64{builder, approver} })
@@ -98,6 +103,11 @@ func TestProjectMemberRolesAsProvisioned(t *testing.T) {
 		rbac.AllowRule(memberRoleID, types.ApplicationRbacResource(0), "access"),
 		rbac.AllowRule(builderRoleID, types.ProjectRbacResource(0), "build"),
 		rbac.AllowRule(builderRoleID, types.AgentRbacResource(0), "update"),
+		rbac.AllowRule(memberRoleID, types.AgentRbacResource(0), "read"),
+		rbac.AllowRule(memberRoleID, types.ChatbotRbacResource(0), "read"),
+		rbac.AllowRule(builderRoleID, types.ChatbotRbacResource(0), "update"),
+		rbac.AllowRule(memberRoleID, automationTypes.WorkflowRbacResource(0), "read"),
+		rbac.AllowRule(builderRoleID, automationTypes.WorkflowRbacResource(0), "update"),
 		rbac.AllowRule(memberRoleID, composeTypes.RecordRbacResource(0, 0, 0), "read"),
 		rbac.AllowRule(builderRoleID, composeTypes.ModuleRbacResource(0, 0), "record.create"),
 		rbac.AllowRule(builderRoleID, composeTypes.RecordRbacResource(0, 0, 0), "update"),
@@ -156,6 +166,19 @@ func TestProjectMemberRolesAsProvisioned(t *testing.T) {
 	require.False(t, can(approver, "build", ours), "an approver does not build")
 	require.False(t, can(approver, "update", agent))
 	require.False(t, can(builder, "build", theirs), "nor does a builder in somebody else's project")
+
+	// A Build kind is read by the readers of its sections, and built by the
+	// builders among them.
+	require.True(t, can(approver, "read", agent), "a reader of Agents reads the agents")
+	require.False(t, can(hidden, "read", agent), "a member whose roles hide Agents does not")
+	chatbot := &types.Chatbot{ID: 16, ProjectID: projectID}
+	require.True(t, can(approver, "read", chatbot))
+	require.False(t, can(builder, "read", chatbot), "a builder whose roles hide Chatbots neither reads them")
+	require.False(t, can(builder, "update", chatbot), "nor changes them")
+	workflow := &automationTypes.Workflow{ID: 17, ProjectID: projectID}
+	require.True(t, can(approver, "read", workflow), "workflows follow Automations")
+	require.False(t, can(builder, "read", workflow))
+	require.False(t, can(builder, "update", workflow))
 
 	// A builder fills the draft with sample data; the live version's records are
 	// the end-users'.

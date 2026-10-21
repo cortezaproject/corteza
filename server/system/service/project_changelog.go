@@ -67,11 +67,32 @@ func changelogKeeps(a *actionlog.Action) bool {
 	return true
 }
 
+// changelogProjectSections are, by action on the project itself, the sections
+// showing what it changed.
+var changelogProjectSections = map[string][]string{
+	"updateGates":             {"setup.gates"},
+	"raiseGateRequest":        {"setup.gates"},
+	"editGateRequest":         {"setup.gates"},
+	"signGateRequest":         {"setup.gates"},
+	"sendBackGateRequest":     {"setup.gates"},
+	"createEndUser":           {"build.users"},
+	"savePrivacyNotice":       {"build.users"},
+	"publishPrivacyNotice":    {"build.users"},
+	"recordPrivacyAcceptance": {"build.users"},
+}
+
 // readsChange reports whether the caller reads the sections showing the kind
-// a changed; a kind no section holds is read with the version.
+// a changed, or for the project itself the action; anything no section holds
+// is read with the version. The log names a kind with or without "corteza::".
 func readsChange(ctx context.Context, projectID uint64, a *actionlog.Action) bool {
 	kind, _, _ := strings.Cut(a.Resource, "/")
+	if !strings.HasPrefix(kind, "corteza::") {
+		kind = "corteza::" + kind
+	}
 	areas, ok := types.ProjectResourceSections[kind]
+	if !ok && kind == types.ProjectResourceType {
+		areas, ok = changelogProjectSections[a.Action]
+	}
 	return !ok || ReadsProjectSection(ctx, projectID, areas...)
 }
 

@@ -1,5 +1,5 @@
 import { computed, toValue, watch } from 'vue'
-import { userCan } from '../config/projectRoles'
+import { userCan, userReads } from '../config/projectRoles'
 import { useConsoleStore } from '../stores/console'
 
 // Whether the signed-in user holds `cap` on `area` ("<stage>.<section>") of
@@ -22,10 +22,15 @@ export function useAreaCapability(project, area, cap = 'edit') {
   )
 }
 
-// Whether the signed-in user reads any of `areas`, edit and grant included.
-// Until the roles arrive it is true: the server refuses what they hide, and
-// nothing shows as restricted before it is known to be.
+// Whether the signed-in user reads any of `areas`, edit and grant included;
+// see userReads.
 export function useSectionRead(project, areas) {
+  const reads = useSectionReader(project)
+  return computed(() => reads.value(toValue(areas)))
+}
+
+// useSectionRead for areas named later: a function of the areas.
+export function useSectionReader(project) {
   const store = useConsoleStore()
 
   watch(
@@ -39,9 +44,6 @@ export function useSectionRead(project, areas) {
 
   return computed(() => {
     const roles = store.rolesFor(toValue(project))
-    return (
-      !roles.length ||
-      toValue(areas).some(area => userCan(roles, store.currentUserID, area, 'read'))
-    )
+    return areas => areas.some(area => userReads(roles, store.currentUserID, area))
   })
 }

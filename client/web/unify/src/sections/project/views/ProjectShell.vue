@@ -185,7 +185,7 @@ import {
 import { rolesHeldBy, waitsOn } from '../config/approvals'
 import { stageSignoff } from '../config/gates'
 import { projectIcon, projectTile } from '../config/projects'
-import { userCan } from '../config/projectRoles'
+import { userReads } from '../config/projectRoles'
 import {
   landingSection,
   readableStage,
@@ -231,10 +231,9 @@ const bare = computed(() => !!body.value && sectionIsBare(stageKey.value, sectio
 // The section's sub-item, from the `sub` query; its first when none is named.
 const subKey = computed(() => subOf(section.value, String(route.query.sub || ''))?.key || '')
 
-// What the viewer's project roles let them read. Until the roles arrive every
-// section shows; the server refuses what they hide either way.
+// What the viewer's project roles let them read; see userReads.
 const roles = computed(() => store.rolesFor(project.value))
-const reads = area => !roles.value.length || userCan(roles.value, store.currentUserID, area, 'read')
+const reads = area => userReads(roles.value, store.currentUserID, area)
 const navStages = computed(() =>
   STAGES.map(s => readableStage(s, reads)).filter(s => s.sections.length),
 )

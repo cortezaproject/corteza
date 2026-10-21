@@ -150,6 +150,45 @@ func TestApprovalsInboxNeedsManageApprovals(t *testing.T) {
 	require.NoError(t, err, "grant includes read")
 }
 
+// TestGatesNeedSetupGatesOrAGateToActOn — the gates are read by those whose
+// roles read Setup › Approval gates and by those who may raise or sign one.
+func TestGatesNeedSetupGatesOrAGateToActOn(t *testing.T) {
+	svc, s, draft, p := newGateDraft(t, "gates-hidden")
+	x := useProjectAccess(t, s)
+	ctx := context.Background()
+
+	_, err := svc.Gates(asUser(p.builder), draft.ID)
+	require.NoError(t, err, "on the default matrix a builder reads them")
+
+	readOnly := []types.ProjectCapability{types.ProjectCapabilityRead}
+	m := types.ProjectRoleMatrix{
+		types.ProjectStageSetup:   {},
+		types.ProjectStageContext: readOnly,
+		types.ProjectStageBuild:   readOnly,
+		types.ProjectStageGovern:  readOnly,
+		types.ProjectStageManage:  readOnly,
+		types.ProjectStageComply:  readOnly,
+	}
+	draft.Config.Roles = map[types.ProjectMemberRole]types.ProjectRoleMatrix{types.ProjectMemberRoleBuilder: m}
+	require.NoError(t, store.UpdateProject(ctx, s, draft))
+	x.forget()
+	_, err = svc.Gates(asUser(p.builder), draft.ID)
+	require.ErrorContains(t, err, "not allowed to read", "no Setup read and no gate to act on")
+
+	m[types.ProjectStageBuild] = []types.ProjectCapability{types.ProjectCapabilityRead, types.ProjectCapabilityRequest}
+	require.NoError(t, store.UpdateProject(ctx, s, draft))
+	x.forget()
+	_, err = svc.Gates(asUser(p.builder), draft.ID)
+	require.NoError(t, err, "who may raise a gate reads them")
+
+	m[types.ProjectStageBuild] = readOnly
+	m["setup.gates"] = readOnly
+	require.NoError(t, store.UpdateProject(ctx, s, draft))
+	x.forget()
+	_, err = svc.Gates(asUser(p.builder), draft.ID)
+	require.NoError(t, err, "and so does a reader of Approval gates")
+}
+
 func gateKeys(v *types.ProjectGateView) []string {
 	out := make([]string, len(v.Gates))
 	for i, g := range v.Gates {

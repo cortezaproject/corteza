@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	automationTypes "github.com/crusttech/human/server/automation/types"
+	"github.com/crusttech/human/server/pkg/projectaccess"
 	"github.com/crusttech/human/server/pkg/rbac"
 	"github.com/crusttech/human/server/pkg/resourceref"
 	"github.com/crusttech/human/server/system/types"
@@ -272,4 +273,40 @@ func TestAssembleProjectGraphWildcardFanout(t *testing.T) {
 	}, g.Edges)
 
 	require.Empty(t, g.Missing)
+}
+
+// TestProjectGraphLeavesOutHiddenKinds — a member whose roles hide Agents gets
+// no agent in the graph, and nothing that points at one names it.
+func TestProjectGraphLeavesOutHiddenKinds(t *testing.T) {
+	const projectID = 70
+	member, outsider := nextID(), nextID()
+	readers := map[string][]uint64{}
+	for _, area := range types.ProjectSectionAreas() {
+		if area != "build.agents" {
+			readers[area] = []uint64{member}
+		}
+	}
+	projectaccess.SetLookup(func(id uint64) projectaccess.Access {
+		return projectaccess.Access{Members: []uint64{member}, SectionReaders: readers}
+	})
+	t.Cleanup(func() { projectaccess.SetLookup(nil) })
+
+	sources := func() []*GraphSource {
+		return []*GraphSource{
+			{ResourceType: resourceref.KindAgent, Kind: "agent", ID: 1, Name: "Triage"},
+			{ResourceType: types.ChatbotResourceType, Kind: "chatbot", ID: 2, Name: "Help", Refs: []resourceref.Ref{
+				resourceref.Make(resourceref.KindAgent, 1, resourceref.ReasonChatbotAgent),
+			}},
+		}
+	}
+
+	hidden := hiddenGraphKinds(asUser(member), projectID)
+	require.Equal(t, map[string]bool{"agent": true}, hidden)
+	g, err := assembleProjectGraph(context.Background(), withoutKinds(sources(), hidden), noExternal)
+	require.NoError(t, err)
+	require.Equal(t, []*types.ProjectGraphNode{{ID: 2, Kind: "chatbot", Name: "Help"}}, g.Nodes)
+	require.Empty(t, g.Edges)
+	require.Empty(t, g.Missing, "the reference is dropped, not reported missing")
+
+	require.Empty(t, hiddenGraphKinds(asUser(outsider), projectID), "the matrix governs members only")
 }

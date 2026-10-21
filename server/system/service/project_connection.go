@@ -30,11 +30,15 @@ type projectConnectorCatalog interface {
 // ListConnections is every installed connector and every app-store connector
 // not installed yet, each marked with whether the project permits it and how
 // many configured connections the project has of it. A permit whose connector
-// is no longer installed is listed as missing.
+// is no longer installed is listed as missing. Its readers are those whose
+// roles read either Connections section.
 func (svc *project) ListConnections(ctx context.Context, projectID uint64) (types.ProjectConnectorSet, error) {
 	p, err := svc.readableProject(ctx, projectID)
 	if err != nil {
 		return nil, err
+	}
+	if !ReadsProjectSection(ctx, p.ID, types.ConfiguredConnectionSections...) {
+		return nil, ProjectErrNotAllowedToRead()
 	}
 
 	return svc.projectConnectors(ctx, p)

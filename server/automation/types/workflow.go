@@ -64,7 +64,7 @@ func (r Workflow) Executable() bool {
 }
 
 func (r Workflow) Dict() map[string]interface{} {
-	return projectaccess.Dict(r.ProjectID, map[string]interface{}{
+	return projectaccess.DictOfBuildSections(r.ProjectID, map[string]interface{}{
 		"ID":         r.ID,
 		"workflowID": r.ID,
 		"labels":     r.Labels,
@@ -75,7 +75,7 @@ func (r Workflow) Dict() map[string]interface{} {
 		"updatedBy":  r.UpdatedBy,
 		"deletedAt":  r.DeletedAt,
 		"deletedBy":  r.DeletedBy,
-	})
+	}, AutomationSections...)
 }
 
 // setValue handles path-style field keys for nested step argument refs.
