@@ -410,11 +410,15 @@ func (svc *ngAutomation) onExec(ctx context.Context, props *ngAutomationActionPr
 		Trace:        p.Trace,
 		KeepFor:      atm.KeepSessions,
 	})
-	if err != nil {
-		return
-	}
+	return executionID, engineStartError(err)
+}
 
-	return
+// engineStartError is the error a run the engine refused to start reads as
+func engineStartError(err error) error {
+	if errors.Is(err, manager.ErrCallStackExceeded) {
+		return NgAutomationErrMaximumCallStackSizeExceeded()
+	}
+	return err
 }
 
 func (svc *ngAutomation) onExecAndWait(ctx context.Context, props *ngAutomationActionProps, automationID uint64, p types.NgAutomationExecParams) (out *execTypes.ExecutionResult, err error) {
@@ -489,11 +493,7 @@ func (svc *ngAutomation) execAndWait(ctx context.Context, props *ngAutomationAct
 		Trace:        p.Trace,
 		KeepFor:      atm.KeepSessions,
 	})
-	if err != nil {
-		return
-	}
-
-	return
+	return out, engineStartError(err)
 }
 
 // unresolvedIssues refuses a run of a TAQ with issues: it is never registered

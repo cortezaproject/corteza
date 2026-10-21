@@ -124,7 +124,7 @@ func Initialize(ctx context.Context, log *zap.Logger, s store.Storer, ws websock
 				zap.Uint64("tenantID", sc.TenantID),
 				zap.Uint64("projectID", sc.ProjectID),
 			),
-			manager.Config{MaxConcurrent: 10},
+			manager.Config{MaxConcurrent: 10, MaxDepth: c.Workflow.CallStackSize},
 			runnerSvc.WithExecutionSink(recordNgAutomationRun),
 			runnerSvc.WithExecutionStore(storeNgExecution(s, execLog)),
 		)

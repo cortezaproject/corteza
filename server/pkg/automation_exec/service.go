@@ -137,6 +137,7 @@ func (s *automationService) ExecuteAndWait(
 	rev int,
 	params types.ExecutionParams,
 ) (*types.ExecutionResult, error) {
+	params.Wait = true
 	entry, err := s.rm.StartEntry(ctx, exeID, rev, params)
 	if err != nil {
 		return nil, err

@@ -32,6 +32,7 @@ var (
 	ErrInvalidConfig      = errors.New("manager: invalid configuration")
 	ErrNotInDebugMode     = errors.New("manager: not in debug mode")
 	ErrStepInProgress     = errors.New("manager: step already in progress")
+	ErrCallStackExceeded  = errors.New("manager: maximum call stack size exceeded")
 )
 
 //
@@ -42,6 +43,9 @@ type Config struct {
 	MaxConcurrent int
 	MaxQueued     int
 	SlotTimeout   time.Duration
+
+	// MaxDepth is how many runs deep one run may start another, 16 when 0
+	MaxDepth int
 }
 
 //
@@ -105,6 +109,11 @@ type RuntimeEntry struct {
 	Err     error
 
 	created time.Time
+
+	// depth counts the runs this one was started inside; a slotted run holds
+	// one of the manager's slots
+	depth   int
+	slotted bool
 
 	// stopped is guarded by the manager's mu; halt closes when it is set
 	stopped bool
@@ -173,6 +182,9 @@ func RuntimeManager(
 	}
 	if cfg.SlotTimeout <= 0 {
 		cfg.SlotTimeout = 30 * time.Second
+	}
+	if cfg.MaxDepth <= 0 {
+		cfg.MaxDepth = 16
 	}
 
 	rm := &runtimeManager{
@@ -275,6 +287,15 @@ func (rm *runtimeManager) StartEntry(ctx context.Context, executableID id.ID, re
 		return nil, ErrExecutableNotFound
 	}
 
+	parent := runOf(ctx)
+	depth := 0
+	if parent != nil {
+		depth = parent.depth + 1
+	}
+	if depth >= rm.config.MaxDepth {
+		return nil, ErrCallStackExceeded
+	}
+
 	eid := id.MustNumID(id.Next())
 
 	invoker := auth.GetIdentityFromContext(ctx)
@@ -315,11 +336,22 @@ func (rm *runtimeManager) StartEntry(ctx context.Context, executableID id.ID, re
 
 		created: time.Now(),
 		halt:    make(chan struct{}),
+		depth:   depth,
 	}
 
 	rm.mu.Lock()
 	rm.executions[eid] = entry
 	rm.mu.Unlock()
+
+	// a run its parent waits for runs in the parent's slot: queued behind the
+	// parent, or for a slot the parent holds, it would never start
+	if params.Wait && parent != nil {
+		execCtx := rm.execContext(entry)
+		if err := rm.launch(execCtx, entry); err != nil {
+			rm.rejectQueued(execCtx, entry, err)
+		}
+		return entry, nil
+	}
 
 	if err := rm.enqueue(entry); err != nil {
 		rm.mu.Lock()
@@ -458,25 +490,36 @@ func (rm *runtimeManager) processQueue(ctx context.Context) {
 			return
 		}
 
-		// @todo do we want to do something more with the context
-		execCtx := context.Background()
-
-		// Encode runner into execution context
-		// runner is used as identity and for access control
-		execCtx = auth.SetIdentityToContext(execCtx, entry.runner)
-		execCtx = projectrun.With(execCtx, entry.executable.ProjectID)
-		execCtx = actionlog.WithParent(actionlog.WithTrace(execCtx, entry.traceID), entry.parentID)
-		execCtx = actionlog.RequestOriginToContext(execCtx, actionlog.RequestOrigin_Automation)
-
-		// Encode invoker into execution context
-		// invoker is who started the run, recorded beside the runner
-		execCtx = auth.SetInvokerToContext(execCtx, entry.invoker)
-
+		execCtx := rm.execContext(entry)
 		err := rm.startQueued(execCtx, entry)
 		if err != nil {
 			rm.rejectQueued(execCtx, entry, err)
 		}
 	}
+}
+
+// runKey holds the run a context belongs to
+type runKey struct{}
+
+func runOf(ctx context.Context) *RuntimeEntry {
+	e, _ := ctx.Value(runKey{}).(*RuntimeEntry)
+	return e
+}
+
+// execContext is the context a run's steps run in
+func (rm *runtimeManager) execContext(entry *RuntimeEntry) context.Context {
+	execCtx := context.WithValue(context.Background(), runKey{}, entry)
+
+	// Encode runner into execution context
+	// runner is used as identity and for access control
+	execCtx = auth.SetIdentityToContext(execCtx, entry.runner)
+	execCtx = projectrun.With(execCtx, entry.executable.ProjectID)
+	execCtx = actionlog.WithParent(actionlog.WithTrace(execCtx, entry.traceID), entry.parentID)
+	execCtx = actionlog.RequestOriginToContext(execCtx, actionlog.RequestOrigin_Automation)
+
+	// Encode invoker into execution context
+	// invoker is who started the run, recorded beside the runner
+	return auth.SetInvokerToContext(execCtx, entry.invoker)
 }
 
 //
@@ -494,8 +537,14 @@ func (rm *runtimeManager) startQueued(ctx context.Context, entry *RuntimeEntry) 
 		return ctx.Err()
 	}
 
+	entry.slotted = true
+	return rm.launch(ctx, entry)
+}
+
+// launch starts a run's runtime; what it took is given back if it fails
+func (rm *runtimeManager) launch(ctx context.Context, entry *RuntimeEntry) error {
 	if err := rm.governor.AddExecution(entry.execID, 0, types.Budget{}, types.RateLimit{}); err != nil {
-		rm.releaseSlot()
+		rm.releaseSlotOf(entry)
 		return err
 	}
 
@@ -507,7 +556,7 @@ func (rm *runtimeManager) startQueued(ctx context.Context, entry *RuntimeEntry) 
 		rm.mu.Unlock()
 		cancel()
 		rm.governor.RemoveExecution(entry.execID)
-		rm.releaseSlot()
+		rm.releaseSlotOf(entry)
 		return runtime.ErrExecutionStopped
 	}
 	entry.runtime = rt
@@ -603,8 +652,8 @@ func (rm *runtimeManager) finish(ctx context.Context, e *RuntimeEntry, err error
 
 	if started {
 		rm.governor.RemoveExecution(e.execID)
-		rm.releaseSlot()
 	}
+	rm.releaseSlotOf(e)
 
 	rm.mu.Lock()
 	close(e.Done)
@@ -617,7 +666,13 @@ func (rm *runtimeManager) finish(ctx context.Context, e *RuntimeEntry, err error
 	rm.signalQueue()
 }
 
-func (rm *runtimeManager) releaseSlot() {
+// releaseSlotOf gives back the slot e holds, if any
+func (rm *runtimeManager) releaseSlotOf(e *RuntimeEntry) {
+	if !e.slotted {
+		return
+	}
+	e.slotted = false
+
 	select {
 	case <-rm.slots:
 	default:

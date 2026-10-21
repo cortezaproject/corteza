@@ -87,6 +87,7 @@ type fakeTAQEngine struct {
 	waitResult *execTypes.ExecutionResult
 	stopped    []id.ID
 	stopErr    error
+	waitErr    error
 }
 
 func (e *fakeTAQEngine) DeprecateExecutable(context.Context, id.ID, int) error { return nil }
@@ -94,7 +95,7 @@ func (e *fakeTAQEngine) Execute(context.Context, id.ID, int, execTypes.Execution
 	return id.Zero(), nil
 }
 func (e *fakeTAQEngine) ExecuteAndWait(context.Context, id.ID, int, execTypes.ExecutionParams) (*execTypes.ExecutionResult, error) {
-	return e.waitResult, nil
+	return e.waitResult, e.waitErr
 }
 func (e *fakeTAQEngine) RegisterExecutable(_ context.Context, exe execTypes.Executable) error {
 	e.registered[exe.ID.Num()] = true

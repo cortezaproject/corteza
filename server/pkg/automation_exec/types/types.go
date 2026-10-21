@@ -187,6 +187,8 @@ type (
 
 		// Trace keeps every frame of the run, readable for a while after it ends
 		Trace bool
+		// Wait says the caller blocks until the run ends
+		Wait bool
 		// KeepFor is how many seconds the stored run is kept; 0 keeps it for good
 		KeepFor int
 
