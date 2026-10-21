@@ -18,7 +18,7 @@ Traps in the `dev/agent` scripts, the dev MCP tools, worktrees and git, tests an
 
 ### The cleanup ledger holds namespaces only
 
-`.state/created.jsonl` records namespace creates from `api.sh` and `mcp.py`, nothing else; `seed.sh` writes nothing to it. A workflow, role, user, agent or auth client you create is yours to delete by hand. When `cleanup.sh` finds nothing for the current session it names the sessions that do hold entries; re-run with `--session <id>` if one is yours, never `--all`.
+`.state/created.jsonl` records namespace creates from `api.sh` and `mcp.py`, nothing else; `seed.sh` writes nothing to it. A workflow, role, user, agent or auth client you create is yours to delete by hand. When `cleanup.sh` finds nothing for the current session it names the sessions that do hold entries; re-run with `--session <id>` if one is yours, never `--all`. A worktree's `.state` is the primary's, so one session's ledger holds both servers' namespaces, and `cleanup.sh` run in either checkout sends every entry to its own server: run it in the primary for what you made there, and check that a namespace made on the other server is gone.
 
 ### Acting as another user from the shell
 
