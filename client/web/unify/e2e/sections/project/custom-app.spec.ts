@@ -9,7 +9,7 @@ import {
   test,
 } from '../../fixtures'
 
-// Build › Custom web app (sections/project/components/customApps): a builder of
+// Build › Custom apps (sections/project/components/customApps): a builder of
 // a project, who is no administrator, creates a custom app in the draft,
 // writes its page in the console, opens it, and disables and enables it; on the
 // published version the app is read only.

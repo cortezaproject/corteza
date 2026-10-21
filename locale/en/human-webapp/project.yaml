@@ -98,7 +98,7 @@ console:
         knowledge-base: knowledge base
         chatbot: chatbot
         role: end-user role
-        application: custom web app
+        application: custom app
         user: end-user
       compose:
         module: module
@@ -158,7 +158,7 @@ console:
       agent: Agent
       knowledge-base: Knowledge base
       chatbot: Chatbot
-      app: Custom web app
+      app: Custom app
       role: End-user role
       connection: Connection
     changes:
@@ -515,9 +515,7 @@ console:
     interface: User interface
     guides: Guides
   navLabels:
-    pages: "{'@'}Human Namespace"
-    customApp: "{'@'}Human Custom Apps"
-    chatbots: "{'@'}Human Chatbots"
+    pages: Namespace
   version:
     label: Version
     current: Live
@@ -3851,12 +3849,12 @@ console:
       journey: Journey
       handoff: Handoff
       reach: Reach
-  # Build › Custom web app: the custom apps a project version holds.
+  # Build › Custom apps: the custom apps a project version holds.
   customApps:
     statusLabel: Status
     search: Search custom apps…
     count: 'No custom apps | 1 custom app | {count} custom apps'
-    kind: Custom web app
+    kind: Custom app
     new: New app
     newName: App {n}
     createFailed: The app could not be created in this version
@@ -3881,7 +3879,7 @@ console:
       create: "Or start one here with New app and write its page in the editor. Only the project's members can open it."
     editor:
       untitled: Untitled app
-      kind: Custom web app of this project
+      kind: Custom app of this project
       back: Back to custom apps
       save: Save
       delete: Delete app
@@ -4550,7 +4548,7 @@ console:
     automations: Automations
     chatbots: Chatbots
     pages: Pages
-    customApp: Custom web app
+    customApp: Custom apps
     externalForms: External Forms
     pwa: Progressive Web App
     other: Other

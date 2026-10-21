@@ -1,4 +1,4 @@
-// Build › Custom web app: what a card states about a custom application of a
+// Build › Custom apps: what a card states about a custom application of a
 // project version, and what New app and a save send for one.
 
 const CUSTOM = 'custom'

@@ -5,7 +5,7 @@
 // on policies), and list rows (an icon tile first, no unlabelled column).
 // Risk's New framework tab adds a framework, not a register item.
 // Not walked: Setup's six fixed roles (no search), Pages (a tree), Permissions
-// (a matrix), and Custom web app, whose Unlink stays on the card since the
+// (a matrix), and Custom apps, whose Unlink stays on the card since the
 // app has no record in the console.
 //
 // Run: node dev/agent/drive.mjs dev/agent/checks/console/consistency.mjs

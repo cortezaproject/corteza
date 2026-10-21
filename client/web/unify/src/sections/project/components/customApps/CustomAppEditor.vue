@@ -90,7 +90,7 @@ import PanelBody from '../shared/PanelBody.vue'
 import PanelHeader from '../shared/PanelHeader.vue'
 import PanelMissing from '../shared/PanelMissing.vue'
 
-// One custom application of the shown version, open in Build › Custom web app:
+// One custom application of the shown version, open in Build › Custom apps:
 // its name, description and enabled state, and its page through the shared
 // builder, bound to the version's namespace. Save stores the application and
 // then the page when it or the declaration changed; leaving with unsaved

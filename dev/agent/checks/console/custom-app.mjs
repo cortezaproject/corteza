@@ -1,4 +1,4 @@
-// Build › Custom web app, end to end on a throwaway draft project made through
+// Build › Custom apps, end to end on a throwaway draft project made through
 // the API: a Tickets module with two records, the default End user role and an
 // end-user holding it. One custom app is built with the project MCP tools,
 // another through REST in the project. Cards name the modules an app reads,

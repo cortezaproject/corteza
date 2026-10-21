@@ -167,7 +167,7 @@ import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import CustomAppEditor from './CustomAppEditor.vue'
 
-// Build › Custom web app: the custom applications of the shown version as
+// Build › Custom apps: the custom applications of the shown version as
 // cards, each with the modules its source reads (and changes), whether it is
 // enabled and when its source last changed. A card opens the app's editor in
 // place (`?panel=`); its open action serves the app in a new tab. On the

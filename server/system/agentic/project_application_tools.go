@@ -5,7 +5,7 @@ import (
 	"github.com/mark3labs/mcp-go/mcp"
 )
 
-// Linking a custom web app built outside a project into one, and taking it
+// Linking a custom app built outside a project into one, and taking it
 // out again. The app itself is built with system_project_application_*,
 // generated from the application tools in project_build.go.
 //
@@ -16,8 +16,8 @@ func (h *projectHandler) registerApplications() {
 	h.reg.RegisterTool(
 		mcp.NewTool("system_project_application_link",
 			mcp.WithDescription(
-				"Bring a custom web app that belongs to no project into a draft project version: the console's Build "+
-					"› Custom web app › Link. Only a custom app (one with source, built outside any project with the "+
+				"Bring a custom app that belongs to no project into a draft project version: the console's Build "+
+					"› Custom apps › Link. Only a custom app (one with source, built outside any project with the "+
 					"custom_app skill) can be linked, and only when its source declares no namespace or a "+
 					"namespace of this project's chain — a declaration naming an earlier version is moved onto the "+
 					"draft's namespace and modules by handle. Once linked it is copied into every later draft and "+
@@ -38,7 +38,7 @@ func (h *projectHandler) registerApplications() {
 	h.reg.RegisterTool(
 		mcp.NewTool("system_project_application_unlink",
 			mcp.WithDescription(
-				"Take a custom web app out of a draft project version, leaving it an app of no project: it stays "+
+				"Take a custom app out of a draft project version, leaving it an app of no project: it stays "+
 					"in the app selector and keeps its source, but is no longer copied into later drafts, and project "+
 					"roles' permissions on it stop applying to it as a project resource. Linking it again with "+
 					"system_project_application_link reverses it. To remove the app altogether use "+

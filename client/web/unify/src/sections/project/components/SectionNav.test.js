@@ -117,7 +117,7 @@ describe('SectionNav', () => {
     expect(wrapper.text()).not.toContain('project.console.groups.insights')
   })
 
-  it('names the web app, custom app and chatbots by their menu labels', () => {
+  it('names the pages section by its menu label', () => {
     const wrapper = mountNav()
     expect(wrapper.get('[data-test-id="section-pages"]').text()).toContain(
       'project.console.navLabels.pages',
