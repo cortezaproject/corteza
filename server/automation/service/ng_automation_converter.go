@@ -35,6 +35,7 @@ func ConvertNgAutomation(ctx context.Context, svc *ngAutomation, a *automationTy
 	issues = append(issues, unknownTriggers(ConstructLibrary().Triggers(), a.Triggers)...)
 	issues = append(issues, scheduledTriggers(a)...)
 	issues = append(issues, requiredConstraints(ConstructLibrary().Triggers(), a)...)
+	issues = append(issues, unusableConstraints(a)...)
 
 	stepIdx, stepIssues := indexSteps(a.Steps, triggerIdx)
 	issues = append(issues, stepIssues...)
@@ -681,6 +682,29 @@ func requiredConstraints(known []automationTypes.ConstructTrigger, a *automation
 				}
 			}
 			break
+		}
+	}
+
+	return issues
+}
+
+// unusableConstraints flags each constraint of an enabled trigger that
+// registration would refuse, which leaves the trigger unregistered
+func unusableConstraints(a *automationTypes.NgAutomation) (issues automationTypes.NgAutomationIssueSet) {
+	for i, t := range a.Triggers {
+		if t == nil || !t.Enabled || t.ResourceType == "automation:trigger:agentic" {
+			continue
+		}
+
+		for _, c := range t.Constraints {
+			if _, err := triggerConstraint(c); err != nil {
+				is := issue(automationTypes.IssueCodeTriggerConstraintInvalid, automationTypes.NgAutomationSeverityError,
+					&automationTypes.NgAutomationIssueDetail{ResourceRef: &automationTypes.DetailResourceRef{
+						Resource: "trigger", ID: t.ID, Index: i, Field: c.Name,
+					}})
+				is.Message = fmt.Sprintf("%s: %s", is.Message, err)
+				issues = append(issues, is)
+			}
 		}
 	}
 

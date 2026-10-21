@@ -280,6 +280,11 @@ func issueMessage(code string, details []*NgAutomationIssueDetail) string {
 			return fmt.Sprintf("trigger %d needs a %s to fire on", d.ResourceRef.ID, d.ResourceRef.Field)
 		}
 		return "trigger needs a constraint to fire on"
+	case IssueCodeTriggerConstraintInvalid:
+		if d != nil && d.ResourceRef != nil {
+			return fmt.Sprintf("trigger %d's %s constraint cannot be used", d.ResourceRef.ID, d.ResourceRef.Field)
+		}
+		return "trigger has a constraint that cannot be used"
 	case IssueCodeTriggerInvalidInterval:
 		return fmt.Sprintf("%s has an invalid interval", triggerName(d))
 	case IssueCodeTriggerInvalidTimestamp:

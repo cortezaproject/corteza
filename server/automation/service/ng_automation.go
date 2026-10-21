@@ -1266,21 +1266,12 @@ func (svc *ngAutomation) registerTrigger(log *zap.Logger, sc projectScope, a *ty
 	}, sc.handlerOps()...)
 
 	for _, c := range t.Constraints {
-		name, op, values, err := svc.prepConstraintBits(c)
+		cnstr, err := triggerConstraint(c)
 		if err != nil {
 			// Skipping the constraint registers the trigger BROADER than it was
 			// written — a compose:record trigger meant for one module would fire
 			// across every namespace — so an unusable constraint has to stop the
 			// registration rather than be passed over.
-			log.Error("refusing to register trigger with an unusable constraint",
-				zap.Any("constraint", c),
-				zap.Error(err),
-			)
-			return
-		}
-
-		cnstr, err := eventbus.ConstraintMaker(name, op, values...)
-		if err != nil {
 			log.Error("refusing to register trigger with an unusable constraint",
 				zap.Any("constraint", c),
 				zap.Error(err),
@@ -1300,8 +1291,23 @@ func (svc *ngAutomation) registerTrigger(log *zap.Logger, sc projectScope, a *ty
 	)
 }
 
+// triggerConstraint builds the eventbus constraint a trigger registers with;
+// the converter flags each one it rejects, so a refused trigger is an issue
+func triggerConstraint(c types.NgTriggerConstraint) (eventbus.ConstraintMatcher, error) {
+	name, op, values, err := prepConstraintBits(c)
+	if err != nil {
+		return nil, err
+	}
+
+	cnstr, err := eventbus.ConstraintMaker(name, op, values...)
+	if err == eventbus.ErrUnsupportedOp {
+		return nil, fmt.Errorf("operator %q is not supported", op)
+	}
+	return cnstr, err
+}
+
 // @todo expand when needed; will probably need some custom handler on the trigger
-func (svc *ngAutomation) prepConstraintBits(c types.NgTriggerConstraint) (name string, _ string, values []string, err error) {
+func prepConstraintBits(c types.NgTriggerConstraint) (name string, _ string, values []string, err error) {
 	if len(c.Values) == 0 {
 		return c.Name, c.Op, nil, nil
 	}
@@ -1309,7 +1315,7 @@ func (svc *ngAutomation) prepConstraintBits(c types.NgTriggerConstraint) (name s
 	typ := c.Values[0].Type
 	for _, v := range c.Values {
 		if v.Type != typ {
-			err = fmt.Errorf("constraint values must be of the same type")
+			err = fmt.Errorf("its values must all be of one type")
 			return
 		}
 
@@ -1318,7 +1324,7 @@ func (svc *ngAutomation) prepConstraintBits(c types.NgTriggerConstraint) (name s
 
 	var ok bool
 	if name, ok = types.TriggerConstraintMatchName(c.Name, typ); !ok {
-		err = fmt.Errorf("unknown constraint type %s", typ)
+		err = fmt.Errorf("unknown constraint type %q (expected ID, Handle or String)", typ)
 		return
 	}
 

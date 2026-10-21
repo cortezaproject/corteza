@@ -101,6 +101,7 @@ const (
 	IssueCodeTriggerRunAsRequired      = "trigger.runAsRequired"
 	IssueCodeTriggerValueRequired      = "trigger.valueRequired"
 	IssueCodeTriggerConstraintRequired = "trigger.constraintRequired"
+	IssueCodeTriggerConstraintInvalid  = "trigger.constraintInvalid"
 	IssueCodeTriggerInvalidInterval    = "trigger.invalidInterval"
 	IssueCodeTriggerInvalidTimestamp   = "trigger.invalidTimestamp"
 	IssueCodeFunctionUnknown           = "function.unknown"

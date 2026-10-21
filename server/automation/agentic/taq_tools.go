@@ -30,7 +30,7 @@ handle names the trigger: it is what automation_taq_exec takes as entryPoint, an
 enabled defaults to true, arming the trigger with its TAQ; send false to keep one trigger unarmed.
 constraints narrow a trigger to one namespace and module — outside a project a compose:record trigger names both; a project's TAQ is held to its own namespace already, so its module is enough — and each value is a typed object, never a bare string:
 "constraints":[{"name":"namespace","values":[{"@type":"ID","@value":"<namespace ID>"}]},{"name":"module","values":[{"@type":"ID","@value":"<module ID>"}]}]
-"@type" is ID (the ID as a string of digits) or Handle (the namespace slug or module handle); the trigger catalogue names each constraint and the types it takes. A TAQ that belongs to a project fires only for events in that project's own namespace, whatever its constraints say. An enabled trigger missing one of those comes back with a 'trigger.constraintRequired' issue and is not registered.
+"@type" is ID (the ID as a string of digits) or Handle (the namespace slug or module handle); the trigger catalogue names each constraint and the types it takes. A TAQ that belongs to a project fires only for events in that project's own namespace, whatever its constraints say. An enabled trigger missing one of those comes back with a 'trigger.constraintRequired' issue, one with a value of another @type or an op other than =, !=, like, not like, ~ or !~ with a 'trigger.constraintInvalid' issue, and neither is registered.
 inputSchema declares the parameters automation_taq_exec accepts under "input"; it is the only place those names are written down.`
 
 const taqStepsDoc = `JSON array of steps — what the TAQ does. One step:
