@@ -1,0 +1,877 @@
+<template>
+  <div v-if="!openId" class="flex flex-col gap-3 lg:gap-4" data-test-id="rte-register">
+    <SectionLead :text="lead">
+      <span class="text-xs text-muted-color whitespace-nowrap" data-test-id="rte-counts">
+        {{ countLine }}
+      </span>
+    </SectionLead>
+
+    <RegisterToolbar
+      v-model:filter="filter"
+      v-model:query="query"
+      :filters="filters"
+      :search-placeholder="$t(`${T}.search`)"
+      test-id="rte"
+    >
+      <template #actions>
+        <Button
+          v-if="editable"
+          :label="$t(`${T}.new`)"
+          icon="pi pi-plus"
+          size="small"
+          data-test-id="rte-new"
+          @click="open('new')"
+        />
+      </template>
+    </RegisterToolbar>
+
+    <CCardGrid :min-width="CARD_MIN_WIDTH" :max-columns="CARD_COLUMNS" v-if="loading" loading />
+
+    <CEmptyState v-else-if="!shown.length" data-test-id="rte-empty">
+      {{
+        items.length
+          ? $t('project.console.register.none')
+          : $t(`${T}.${editable ? 'empty' : 'emptyReadOnly'}`)
+      }}
+    </CEmptyState>
+
+    <CCardGrid
+      v-else
+      :min-width="CARD_MIN_WIDTH"
+      :max-columns="CARD_COLUMNS"
+      data-test-id="rte-grid"
+    >
+      <CCard
+        v-for="e in shown"
+        :key="e.id"
+        :title="e.title || $t(`${T}.untitled`)"
+        :subtitle="targetLine(e)"
+        icon="pi pi-ban"
+        hue="rose"
+        clickable
+        :data-test-id="`rte-card-${e.id}`"
+        @click="open(e.id)"
+      >
+        <template #aside>
+          <StatusPill :tone="STATUS_TONE[e.status]" :data-test-id="`rte-status-${e.id}`">
+            {{ $t(`${T}.statuses.${e.status}`) }}
+          </StatusPill>
+        </template>
+
+        <div class="rounded-lg border border-surface bg-emphasis px-3 py-2.5 flex flex-col gap-2">
+          <span class="text-xs font-semibold uppercase tracking-wide text-muted-color">
+            {{ $t(`${T}.termCount`, { count: e.terms.length }, e.terms.length) }}
+          </span>
+          <div v-if="e.terms.length" class="flex flex-wrap gap-1.5">
+            <span
+              v-for="term in e.terms.slice(0, CARD_TERMS)"
+              :key="term"
+              class="inline-flex items-center rounded-md border border-surface bg-surface px-2 py-0.5 font-mono text-xs text-color whitespace-normal break-words"
+            >
+              {{ term }}
+            </span>
+            <span
+              v-if="e.terms.length > CARD_TERMS"
+              class="inline-flex items-center px-1 text-xs font-semibold text-muted-color"
+            >
+              {{ $t(`${T}.moreTerms`, { count: e.terms.length - CARD_TERMS }) }}
+            </span>
+          </div>
+        </div>
+
+        <template #chips>
+          <CTypeChip :icon="ACTION_ICON[e.action]" :data-test-id="`rte-action-${e.id}`">
+            {{ $t(`${T}.actions.${e.action}.short`) }}
+          </CTypeChip>
+          <span class="text-xs text-muted-color whitespace-normal break-words">
+            {{ sourceLine(e) }}
+          </span>
+          <span class="text-xs font-semibold text-color" :data-test-id="`rte-fires-${e.id}`">
+            {{ firesLine(e) }}
+          </span>
+        </template>
+
+        <template #meta>
+          <span class="font-semibold text-amber-600 dark:text-amber-400">
+            {{ $t(`${T}.noRuleWatching`) }}
+          </span>
+        </template>
+        <template v-if="editable" #actions>
+          <Button
+            :label="$t(`${T}.duplicate`)"
+            icon="pi pi-copy"
+            size="small"
+            severity="secondary"
+            outlined
+            :data-test-id="`rte-duplicate-${e.id}`"
+            @click="duplicate(e)"
+          />
+        </template>
+      </CCard>
+    </CCardGrid>
+  </div>
+
+  <div v-else-if="draft" class="flex flex-col" data-test-id="rte-panel">
+    <CSaveConflictDialog
+      :visible="!!saving.conflict.value"
+      :subject="$t('general.editor.conflict.subject.projectRuntimeEnforcement')"
+      :conflict="saving.conflict.value"
+      :busy="saveStatus === 'saving'"
+      @keep="saving.keepEditing()"
+      @overwrite="saving.overwrite()"
+      @reload="saving.reload()"
+    />
+    <PanelHeader
+      :title="draft.title || $t(`${T}.untitled`)"
+      :subtitle="headLine"
+      icon="pi pi-ban"
+      tint="rose"
+      :back-label="$t(`${T}.back`)"
+      :delete-label="$t(`${T}.delete`)"
+      :deletable="!!draft.id"
+      :editable="editable"
+      savable
+      :save-label="draft.id ? '' : $t('project.console.panel.create')"
+      :dirty="dirty"
+      :status="saveStatus"
+      :saved-at="savedAt"
+      :error="saveError"
+      @back="close"
+      @save="saving.save"
+      @delete="remove"
+    >
+      <template #tags>
+        <StatusPill :tone="STATUS_TONE[draft.status]" data-test-id="rte-panel-status">
+          {{ $t(`${T}.statuses.${draft.status}`) }}
+        </StatusPill>
+      </template>
+      <template v-if="editable && draft.id" #actions>
+        <Button
+          :label="$t(`${T}.duplicate`)"
+          icon="pi pi-copy"
+          size="small"
+          severity="secondary"
+          outlined
+          :disabled="dirty"
+          data-test-id="rte-panel-duplicate"
+          @click="duplicate(original)"
+        />
+      </template>
+    </PanelHeader>
+
+    <PanelBody aside-first>
+      <template #aside>
+        <section
+          class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4 shadow-sm"
+          data-test-id="rte-settings"
+        >
+          <CFormGroup input-id="rte-title" :label="$t(`${T}.fields.title`)">
+            <InputText
+              id="rte-title"
+              v-model="draft.title"
+              :placeholder="$t(`${T}.fields.titlePlaceholder`)"
+              :disabled="!editable"
+              data-test-id="rte-title"
+            />
+            <template #description>{{ $t(`${T}.fields.titleHint`) }}</template>
+          </CFormGroup>
+
+          <CFormGroup input-id="rte-system" :label="$t(`${T}.fields.aiSystem`)">
+            <Select
+              :model-value="draft.aiSystemID || NONE"
+              input-id="rte-system"
+              :options="systemOptions"
+              option-label="label"
+              option-value="value"
+              :pt="WRAP"
+              :disabled="!editable"
+              data-test-id="rte-system"
+              @update:model-value="pickSystem(unNone($event))"
+            />
+          </CFormGroup>
+
+          <CFormGroup input-id="rte-target" :label="$t(`${T}.fields.target`)">
+            <Select
+              :model-value="draft.resourceRef || NONE"
+              input-id="rte-target"
+              :options="targetOptions"
+              option-label="label"
+              option-value="value"
+              :pt="WRAP"
+              :disabled="!editable || !draft.aiSystemID || !targets.length"
+              data-test-id="rte-target"
+              @update:model-value="draft.resourceRef = unNone($event)"
+            />
+            <template #description>
+              <span
+                v-if="draft.aiSystemID && !targets.length"
+                class="block rounded-md border border-amber-200 bg-amber-50 px-2.5 py-2 text-amber-800 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200"
+                data-test-id="rte-target-none"
+              >
+                {{ $t(`${T}.fields.targetNone`) }}
+              </span>
+              <template v-else>{{ $t(`${T}.fields.targetHint`) }}</template>
+            </template>
+          </CFormGroup>
+
+          <CFormGroup input-id="rte-scenario" :label="$t(`${T}.fields.scenario`)">
+            <Select
+              :model-value="draft.riskScenarioID || NONE"
+              input-id="rte-scenario"
+              :options="scenarioOptions"
+              option-label="label"
+              option-value="value"
+              :pt="WRAP"
+              :disabled="!editable"
+              data-test-id="rte-scenario"
+              @update:model-value="draft.riskScenarioID = unNone($event)"
+            />
+            <template #description>{{ $t(`${T}.fields.scenarioHint`) }}</template>
+          </CFormGroup>
+
+          <CFormGroup :label="$t(`${T}.fields.matching`)">
+            <ScopeSegment
+              v-model="draft.matching"
+              :options="matchingOptions"
+              :disabled="!editable"
+              test-id="rte-matching"
+            />
+            <template #description>{{ $t(`${T}.matchings.${draft.matching}.hint`) }}</template>
+          </CFormGroup>
+
+          <CFormGroup :label="$t(`${T}.fields.status`)">
+            <ScopeSegment
+              v-model="draft.status"
+              :options="statusOptions"
+              :disabled="!editable"
+              test-id="rte-state"
+            />
+            <template #description>{{ $t(`${T}.statusHints.${draft.status}`) }}</template>
+          </CFormGroup>
+
+          <CFormGroup input-id="rte-notes" :label="$t(`${T}.fields.notes`)">
+            <Textarea
+              id="rte-notes"
+              v-model="draft.notes"
+              rows="3"
+              auto-resize
+              :placeholder="$t(`${T}.fields.notesPlaceholder`)"
+              :disabled="!editable"
+              data-test-id="rte-notes"
+            />
+          </CFormGroup>
+
+          <CFormGroup input-id="rte-owner" :label="$t(`${T}.fields.owner`)">
+            <OwnerSelect
+              v-model="draft.ownerID"
+              input-id="rte-owner"
+              :members="members"
+              :disabled="!editable"
+              test-id="rte-owner"
+            />
+          </CFormGroup>
+
+          <div
+            v-if="draft.id"
+            class="border-t border-surface pt-3 text-xs text-muted-color"
+            data-test-id="rte-updated"
+          >
+            {{ updatedLine(draft) }}
+          </div>
+        </section>
+      </template>
+
+      <section
+        class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-3 shadow-sm"
+        data-test-id="rte-action"
+      >
+        <PartHeading :title="$t(`${T}.whenFound`)" :text="$t(`${T}.whenFoundHint`)" />
+        <div class="flex flex-col gap-2" role="radiogroup">
+          <button
+            v-for="a in ACTIONS"
+            :key="a"
+            type="button"
+            role="radio"
+            :aria-checked="draft.action === a"
+            :disabled="!editable"
+            class="w-full rounded-lg border px-3.5 py-3 text-left transition-colors disabled:cursor-default"
+            :class="
+              draft.action === a
+                ? [
+                    ROSE.bg,
+                    'border-rose-300 dark:border-rose-700 ring-1 ring-rose-200 dark:ring-rose-800',
+                  ]
+                : 'border-surface bg-surface enabled:hover:border-surface-hover'
+            "
+            :data-test-id="`rte-action-${a}`"
+            @click="draft.action = a"
+          >
+            <span
+              class="block text-sm font-semibold"
+              :class="draft.action === a ? ROSE.text : 'text-color'"
+            >
+              {{ $t(`${T}.actions.${a}.label`) }}
+            </span>
+            <span class="block mt-0.5 text-xs text-muted-color whitespace-normal break-words">
+              {{ $t(`${T}.actions.${a}.blurb`) }}
+            </span>
+          </button>
+        </div>
+      </section>
+
+      <section
+        class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-3 shadow-sm"
+        data-test-id="rte-message"
+      >
+        <PartHeading
+          :title="$t(`${T}.message.title`)"
+          :text="$t(`${T}.message.intro.${draft.action}`)"
+        />
+        <Textarea
+          v-model="draft.message"
+          rows="3"
+          auto-resize
+          :placeholder="fallbackNotice"
+          :disabled="!editable"
+          :aria-label="$t(`${T}.message.title`)"
+          data-test-id="rte-message-text"
+        />
+        <div class="flex flex-wrap items-center gap-3">
+          <span class="flex-1 min-w-40 text-xs text-muted-color whitespace-normal break-words">
+            {{ $t(`${T}.message.reveal.${draft.revealTerm ? 'on' : 'off'}`) }}
+          </span>
+          <ScopeSegment
+            :model-value="draft.revealTerm ? 'on' : 'off'"
+            :options="revealOptions"
+            :disabled="!editable"
+            test-id="rte-reveal"
+            @update:model-value="draft.revealTerm = $event === 'on'"
+          />
+        </div>
+        <div class="border-t border-surface pt-3 flex flex-col gap-2">
+          <span class="text-xs font-semibold uppercase tracking-wide text-muted-color">
+            {{ $t(`${T}.message.preview`) }}
+          </span>
+          <div
+            class="flex gap-2.5 rounded-lg ring-1 px-3 py-2.5"
+            :class="[ROSE.bg, ROSE.ring]"
+            data-test-id="rte-message-preview"
+          >
+            <i class="pi pi-shield mt-0.5 text-sm" :class="ROSE.text" />
+            <span class="flex-1 min-w-0 flex flex-col gap-1">
+              <span class="text-sm whitespace-normal break-words" :class="ROSE.text">
+                {{ preview }}
+              </span>
+              <span class="text-xs text-muted-color whitespace-normal break-words">
+                {{
+                  $t(`${T}.message.previewMeta.${draft.revealTerm ? 'on' : 'off'}`, {
+                    title: draft.title || $t(`${T}.untitled`),
+                  })
+                }}
+              </span>
+            </span>
+          </div>
+        </div>
+      </section>
+
+      <section
+        class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-3 shadow-sm"
+        data-test-id="rte-blacklist"
+      >
+        <div class="flex flex-wrap items-end gap-3">
+          <PartHeading
+            class="flex-1 min-w-48"
+            :title="$t(`${T}.blacklist.title`)"
+            :text="$t(`${T}.blacklist.hint`)"
+          />
+          <template v-if="editable">
+            <Button
+              :label="$t(`${T}.blacklist.attach`)"
+              icon="pi pi-paperclip"
+              size="small"
+              severity="secondary"
+              outlined
+              data-test-id="rte-attach"
+              @click="fileInput?.click()"
+            />
+            <input
+              ref="fileInput"
+              type="file"
+              accept=".txt,.csv,.tsv,text/plain,text/csv,text/tab-separated-values"
+              class="hidden"
+              data-test-id="rte-file"
+              @change="readFile"
+            />
+          </template>
+        </div>
+
+        <div
+          v-if="draft.source === 'file' && draft.fileName"
+          class="flex items-center gap-2 rounded-lg ring-1 px-3 py-2"
+          :class="[BLUE.bg, BLUE.ring]"
+          data-test-id="rte-file-name"
+        >
+          <i class="pi pi-file text-sm" :class="BLUE.text" />
+          <span
+            class="flex-1 min-w-0 font-mono text-xs whitespace-normal break-all"
+            :class="BLUE.text"
+          >
+            {{ draft.fileName }}
+          </span>
+          <Button
+            v-if="editable"
+            v-tooltip.top="$t(`${T}.blacklist.detach`)"
+            icon="pi pi-times"
+            size="small"
+            severity="secondary"
+            text
+            :aria-label="$t(`${T}.blacklist.detach`)"
+            data-test-id="rte-detach"
+            @click="detach"
+          />
+        </div>
+
+        <Textarea
+          v-model="termsText"
+          rows="5"
+          auto-resize
+          class="font-mono text-sm"
+          :placeholder="$t(`${T}.blacklist.placeholder`)"
+          :disabled="!editable"
+          :aria-label="$t(`${T}.blacklist.title`)"
+          data-test-id="rte-terms"
+          @update:model-value="typeTerms"
+        />
+        <span
+          class="text-xs font-semibold uppercase tracking-wide text-muted-color"
+          data-test-id="rte-term-count"
+        >
+          {{ $t(`${T}.blacklist.count`, { count: draft.terms.length }, draft.terms.length) }}
+        </span>
+        <div
+          v-if="!draft.terms.length"
+          class="rounded-lg border border-dashed border-surface px-4 py-4 text-center text-xs text-muted-color"
+          data-test-id="rte-terms-empty"
+        >
+          {{ $t(`${T}.blacklist.empty`) }}
+        </div>
+        <div v-else class="flex flex-wrap gap-1.5" data-test-id="rte-term-chips">
+          <span
+            v-for="(term, i) in draft.terms"
+            :key="term"
+            class="inline-flex items-center gap-1 rounded-md ring-1 pl-2 pr-1 py-0.5 font-mono text-xs whitespace-normal break-words"
+            :class="[ROSE.bg, ROSE.text, ROSE.ring]"
+          >
+            {{ term }}
+            <button
+              v-if="editable"
+              type="button"
+              class="grid place-items-center w-4 h-4 rounded hover:bg-surface"
+              :aria-label="$t(`${T}.blacklist.remove`, { term })"
+              :data-test-id="`rte-term-remove-${i}`"
+              @click="removeTerm(i)"
+            >
+              <i class="pi pi-times text-[10px]" />
+            </button>
+          </span>
+        </div>
+      </section>
+
+      <section
+        class="rounded-xl ring-1 p-4 flex flex-col gap-1.5"
+        :class="[BLUE.bg, BLUE.ring]"
+        data-test-id="rte-logged"
+      >
+        <span
+          class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide"
+          :class="BLUE.text"
+        >
+          <i class="pi pi-list text-xs" />
+          {{ $t(`${T}.logged.title`) }}
+        </span>
+        <span class="text-sm text-color whitespace-normal break-words">
+          {{ $t(`${T}.logged.category`) }} · {{ draft.title || $t(`${T}.untitled`) }}
+        </span>
+        <span
+          v-if="draft.id"
+          class="font-mono text-xs text-color break-all"
+          data-test-id="rte-logged-ref"
+        >
+          {{ RESOURCE_TYPE }}/{{ draft.id }} · trigger
+        </span>
+        <span class="text-xs text-color">{{ $t(`${T}.logged.line.${draft.action}`) }}</span>
+        <span class="text-xs text-muted-color whitespace-normal break-words">
+          {{ $t(`${T}.logged.meta`) }}
+        </span>
+        <div class="mt-2 pt-2 border-t border-surface flex flex-col gap-0.5 text-xs">
+          <span class="text-color">{{ $t(`${T}.logged.noRule`) }}</span>
+          <span class="text-muted-color" data-test-id="rte-logged-fires">
+            {{ firesLine(draft, 'Project') }}
+          </span>
+        </div>
+      </section>
+    </PanelBody>
+  </div>
+
+  <PanelMissing v-else-if="!loading" :back-label="$t(`${T}.back`)" @back="close" />
+</template>
+
+<script setup>
+import { components, hue, useConfirmDelete, usePresence } from '@planetcrust/human-vue'
+import { computed, inject, onMounted, ref, toRef, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { aiSystemFromApi } from '../../config/aiSystems'
+import { CARD_COLUMNS, CARD_MIN_WIDTH } from '../../config/projects'
+import { scenarioFromApi } from '../../config/riskFrameworks'
+import {
+  ACTIONS,
+  blankEnforcement,
+  CARD_TERMS,
+  checkedEntries,
+  duplicateOf,
+  enforcementFromApi,
+  enforcementMatches,
+  enforcementPayload,
+  enforcementSnapshot,
+  MATCHINGS,
+  parseTerms,
+  STATUS_TONE,
+  STATUSES,
+} from '../../config/runtimeEnforcement'
+import { useAreaCapability } from '../../composables/useAreaCapability'
+import { useOpenPanel } from '../../composables/useOpenPanel'
+import { usePanelSave } from '../../composables/usePanelSave'
+import { useRecords } from '../../composables/useRecords'
+import { relativeTime } from '../../utils/time'
+import ScopeSegment from '../ScopeSegment.vue'
+import PanelBody from '../shared/PanelBody.vue'
+import PanelHeader from '../shared/PanelHeader.vue'
+import PanelMissing from '../shared/PanelMissing.vue'
+import PartHeading from '../shared/PartHeading.vue'
+import OwnerSelect from '../shared/OwnerSelect.vue'
+import RegisterToolbar from '../shared/RegisterToolbar.vue'
+import SectionLead from '../shared/SectionLead.vue'
+import StatusPill from '../StatusPill.vue'
+
+// Govern › Runtime Enforcement: the version's blacklists as cards, each
+// checked against every reply of one agent or chatbot of an AI system before
+// it is shown. One opens in a panel: what it checks, what happens on a hit,
+// the message the user reads instead, the terms, and how a hit is logged.
+const props = defineProps({
+  project: { type: Object, required: true },
+  editable: { type: Boolean, default: false },
+  members: { type: Array, default: () => [] },
+  lead: { type: String, default: '' },
+})
+
+const mayEdit = useAreaCapability(() => props.project, 'govern.runtimeEnforcement', 'edit')
+const editable = computed(() => props.editable && mayEdit.value)
+
+const { CCard, CCardGrid, CEmptyState, CSaveConflictDialog, CTypeChip } = components
+
+const T = 'project.console.runtimeEnforcement'
+const RESOURCE_TYPE = 'corteza::system:project-runtime-enforcement'
+const ROSE = hue('rose')
+const BLUE = hue('blue')
+const ACTION_ICON = { block: 'pi pi-ban', rephrase: 'pi pi-replay' }
+
+// A select reads '' as nothing chosen, so the empty option rides on a stand-in.
+const NONE = '\u0000none'
+const unNone = v => (v === NONE || v == null ? '' : v)
+
+// Long option labels wrap instead of ending in an ellipsis.
+const WRAP = {
+  label: { class: 'whitespace-normal break-words' },
+  option: { class: 'whitespace-normal break-words' },
+}
+
+const { t, locale } = useI18n()
+const $SystemAPI = inject('$SystemAPI')
+const $toast = inject('$toast', null)
+const { confirmDelete } = useConfirmDelete()
+const { openId, open, replace, close } = useOpenPanel()
+
+const project = toRef(props, 'project')
+const projectID = computed(() => String(props.project?.projectID || ''))
+
+const records = useRecords(project, {
+  list: 'projectRuntimeEnforcementList',
+  create: 'projectRuntimeEnforcementCreate',
+  update: 'projectRuntimeEnforcementUpdate',
+  remove: 'projectRuntimeEnforcementDelete',
+  idKey: 'projectRuntimeEnforcementID',
+  fromApi: enforcementFromApi,
+  toPayload: enforcementPayload,
+})
+const { items, loading } = records
+
+// The version's AI systems, risk scenarios and the names of its agents and
+// chatbots, for the pickers and the card lines.
+const systems = ref([])
+const scenarios = ref([])
+const names = ref({})
+
+const loadRefs = async () => {
+  const id = projectID.value
+  const [s, c, g] = await Promise.all([
+    $SystemAPI.projectAiSystemList({ projectID: id, limit: 500 }),
+    $SystemAPI.projectFriaScenarioList({ projectID: id, limit: 500 }),
+    $SystemAPI.projectGraph({ projectID: id }),
+  ])
+  systems.value = (s?.set || []).map(aiSystemFromApi)
+  scenarios.value = (c?.set || []).map(scenarioFromApi)
+  names.value = Object.fromEntries((g?.nodes || []).map(n => [`${n.kind}:${n.id}`, n.name || '']))
+}
+
+onMounted(() =>
+  Promise.all([records.load(), loadRefs()]).catch(err =>
+    $toast?.toastErrorHandler(t('project.console.panel.loadFailed'))(err),
+  ),
+)
+
+const systemOf = id => systems.value.find(s => s.id === id) || null
+const systemName = id => (id ? systemOf(id)?.name || t(`${T}.untitledSystem`) : t(`${T}.noSystem`))
+
+const targetName = e => {
+  const hit = checkedEntries(systemOf(e.aiSystemID)).find(x => x.ref === e.resourceRef)
+  if (!e.resourceRef) return t(`${T}.noTarget`)
+  if (!hit) return t(`${T}.targetGone`)
+  return names.value[`${hit.kind}:${hit.id}`] || t(`${T}.kinds.${hit.kind}`)
+}
+
+const targetLine = e => `${systemName(e.aiSystemID)} · ${targetName(e)}`
+
+// --- list ---------------------------------------------------------------------
+
+const query = ref('')
+const filter = ref({ aiSystemID: '', status: '' })
+
+const filters = computed(() => [
+  {
+    key: 'aiSystemID',
+    label: t(`${T}.fields.aiSystem`),
+    all: t(`${T}.allSystems`),
+    options: systems.value.map(s => ({
+      value: s.id,
+      label: s.name || t(`${T}.untitledSystem`),
+      count: items.value.filter(e => e.aiSystemID === s.id).length,
+    })),
+  },
+  {
+    key: 'status',
+    label: t(`${T}.fields.status`),
+    all: t(`${T}.anyStatus`),
+    options: STATUSES.map(value => ({
+      value,
+      label: t(`${T}.statuses.${value}`),
+      count: items.value.filter(e => e.status === value).length,
+    })),
+  },
+])
+
+const shown = computed(() =>
+  items.value
+    .filter(e => enforcementMatches(e, filter.value, query.value))
+    .sort((a, b) => (a.title || '').localeCompare(b.title || '')),
+)
+
+const countLine = computed(() =>
+  shown.value.length === items.value.length
+    ? t(`${T}.count`, { count: items.value.length }, items.value.length)
+    : t(`${T}.shown`, { shown: shown.value.length, count: items.value.length }),
+)
+
+const sourceLine = e =>
+  e.source === 'file' ? e.fileName || t(`${T}.source.file`) : t(`${T}.source.text`)
+
+const firesLine = (e, where = '') =>
+  e.fires ? t(`${T}.fires`, { count: e.fires }, e.fires) : t(`${T}.notFired${where}`)
+
+const updatedLine = e => {
+  const owner = props.members.find(m => m.id === e.ownerID)?.name
+  const when = relativeTime(e.updatedAt || e.createdAt, locale.value)
+  return owner ? t(`${T}.ownerUpdated`, { owner, when }) : t(`${T}.updated`, { when })
+}
+
+// A copy of an enforcement as a new draft, opened at once.
+async function duplicate(e) {
+  if (!e) return
+  try {
+    const saved = await records.save(
+      duplicateOf(e, t(`${T}.copyTitle`, { title: e.title || t(`${T}.untitled`) })),
+    )
+    open(saved.id)
+  } catch (err) {
+    $toast?.toastErrorHandler(t('project.console.panel.saveFailed'))(err)
+  }
+}
+
+// --- panel -------------------------------------------------------------------
+
+const draft = ref(null)
+const original = computed(() =>
+  openId.value && openId.value !== 'new' ? records.byId(openId.value) : null,
+)
+
+async function reloadOpen() {
+  await records.load()
+  draft.value = original.value ? clone(original.value) : null
+  saving.reset()
+}
+
+usePresence(() => (draft.value?.id ? [`${RESOURCE_TYPE}/${draft.value.id}`] : []), {
+  reload: reloadOpen,
+  label: () => original.value?.title,
+})
+
+const saving = usePanelSave({
+  draft,
+  editable,
+  snapshot: enforcementSnapshot,
+  write: (d, opts) => records.save(d, opts),
+  meta: ['id', 'fires', 'createdAt', 'updatedAt'],
+  onCreated: saved => replace(saved.id),
+  onError: err => $toast?.toastErrorHandler(t('project.console.panel.saveFailed'))(err),
+  reload: reloadOpen,
+})
+const { status: saveStatus, savedAt, error: saveError, dirty } = saving
+
+const clone = v => JSON.parse(JSON.stringify(v))
+
+watch(
+  [openId, () => records.loaded.value],
+  () => {
+    if (!openId.value) return (draft.value = null)
+    if (openId.value === 'new') {
+      if (!draft.value || draft.value.id) {
+        draft.value = { ...blankEnforcement(), aiSystemID: filter.value.aiSystemID || '' }
+        saving.reset()
+      }
+      return
+    }
+    if (draft.value && draft.value.id === openId.value) return
+    draft.value = original.value ? clone(original.value) : null
+    saving.reset()
+  },
+  { immediate: true },
+)
+
+const headLine = computed(() => {
+  const d = draft.value
+  return [
+    t(`${T}.actions.${d.action}.short`),
+    systemName(d.aiSystemID),
+    targetName(d),
+    t(`${T}.termCount`, { count: d.terms.length }, d.terms.length),
+  ].join(' · ')
+})
+
+const systemOptions = computed(() => [
+  { value: NONE, label: t(`${T}.noSystem`) },
+  ...systems.value.map(s => ({ value: s.id, label: s.name || t(`${T}.untitledSystem`) })),
+])
+
+const targets = computed(() => checkedEntries(systemOf(draft.value?.aiSystemID)))
+
+const targetOptions = computed(() => [
+  { value: NONE, label: t(`${T}.chooseTarget`) },
+  ...targets.value.map(x => ({
+    value: x.ref,
+    label: `${names.value[`${x.kind}:${x.id}`] || x.id} · ${t(`${T}.kinds.${x.kind}`)}`,
+  })),
+])
+
+// A new AI system keeps the checked agent only when it holds it too.
+const pickSystem = id => {
+  draft.value.aiSystemID = id || ''
+  if (!checkedEntries(systemOf(id)).some(x => x.ref === draft.value.resourceRef)) {
+    draft.value.resourceRef = ''
+  }
+}
+
+const scenarioOptions = computed(() => [
+  { value: NONE, label: t(`${T}.noScenario`) },
+  ...scenarios.value.map(s => ({
+    value: s.id,
+    label: `${t(`${T}.scenarioKinds.${s.kind}`)} · ${s.title || t(`${T}.untitledScenario`)}`,
+  })),
+])
+
+const matchingOptions = computed(() =>
+  MATCHINGS.map(key => ({ key, label: t(`${T}.matchings.${key}.label`) })),
+)
+const statusOptions = computed(() =>
+  STATUSES.map(key => ({ key, label: t(`${T}.statuses.${key}`) })),
+)
+const revealOptions = computed(() => [
+  { key: 'off', label: t(`${T}.message.revealOptions.off`) },
+  { key: 'on', label: t(`${T}.message.revealOptions.on`) },
+])
+
+// The built-in notice the runtime shows when the message is left empty.
+const fallbackNotice = computed(() => t(`${T}.message.fallback.${draft.value.action}`))
+
+const preview = computed(() => {
+  const d = draft.value
+  const text = d.message.trim() || fallbackNotice.value
+  if (!d.revealTerm || !d.terms.length) return text
+  return `${text} ${t(`${T}.message.revealed`, { term: `“${d.terms[0]}”` })}`
+})
+
+// The blacklist as typed. The text stays as written while the terms follow it;
+// it is rewritten only when the terms change some other way.
+const termsText = ref('')
+watch(
+  () => draft.value?.terms,
+  terms => {
+    if (!terms) return (termsText.value = '')
+    if (parseTerms(termsText.value).join('\n') !== terms.join('\n')) {
+      termsText.value = terms.join('\n')
+    }
+  },
+  { immediate: true, deep: true },
+)
+
+const typeTerms = text => {
+  draft.value.terms = parseTerms(text)
+}
+
+const removeTerm = i => {
+  draft.value.terms = draft.value.terms.filter((_, n) => n !== i)
+}
+
+// An attached list replaces the terms; it is read here, never uploaded.
+const fileInput = ref(null)
+const readFile = async event => {
+  const file = event.target.files?.[0]
+  event.target.value = ''
+  if (!file) return
+  try {
+    draft.value.terms = parseTerms(await file.text())
+    draft.value.source = 'file'
+    draft.value.fileName = file.name
+  } catch (err) {
+    $toast?.toastErrorHandler(t(`${T}.blacklist.readFailed`))(err)
+  }
+}
+
+const detach = () => {
+  draft.value.source = 'text'
+  draft.value.fileName = ''
+}
+
+const remove = () =>
+  confirmDelete({
+    header: t(`${T}.deleteHeader`),
+    message: t(`${T}.deleteConfirm`, { name: draft.value.title || t(`${T}.untitled`) }),
+    onConfirm: async () => {
+      try {
+        await records.destroy(draft.value.id)
+        saving.reset()
+        close()
+      } catch (err) {
+        $toast?.toastErrorHandler(t('project.console.panel.deleteFailed'))(err)
+      }
+    },
+  })
+</script>

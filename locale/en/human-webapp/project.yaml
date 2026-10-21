@@ -1116,6 +1116,124 @@ console:
         documentDecision: Document the decision and the reasons for it
         considerDpia: Consider a DPIA as good practice
         reassess: Reassess if the processing changes
+  runtimeEnforcement:
+    new: New enforcement
+    search: Search enforcements or terms…
+    count: 'No enforcements | 1 enforcement | {count} enforcements'
+    shown: '{shown} of {count} shown'
+    empty: Add an enforcement for each set of words an agent or chatbot must never say. Choose the AI system and the agent it checks, list the terms, and decide whether a reply that holds one is blocked or rephrased.
+    emptyReadOnly: No runtime enforcements are recorded on this version.
+    back: All enforcements
+    untitled: Untitled enforcement
+    untitledSystem: Untitled AI system
+    untitledScenario: Untitled scenario
+    noSystem: No AI system chosen
+    noTarget: no agent chosen
+    targetGone: agent no longer in this AI system
+    chooseTarget: — Choose an agent or chatbot —
+    noScenario: No risk scenario
+    allSystems: All AI systems
+    anyStatus: Any state
+    termCount: 'No terms | 1 term | {count} terms'
+    moreTerms: +{count} more
+    fires: 'Not yet fired | {count} enforcement logged | {count} enforcements logged'
+    notFired: Not yet fired
+    notFiredProject: Not yet fired in this project
+    noRuleWatching: No rule watching
+    duplicate: Duplicate
+    copyTitle: '{title} (copy)'
+    updated: Last change {when}
+    ownerUpdated: 'Owner {owner} · last change {when}'
+    delete: Delete this enforcement
+    deleteHeader: Delete this runtime enforcement?
+    deleteConfirm: '“{name}” and its blacklist will be removed. Replies of the agent it checks are no longer screened for its terms.'
+    kinds:
+      agent: Agent
+      chatbot: Chatbot
+    scenarioKinds:
+      harm: Harm
+      benefit: Benefit
+    source:
+      text: Entered as text
+      file: Attached list
+    statuses:
+      active: Active
+      draft: Draft
+      paused: Paused
+    statusHints:
+      active: Every reply of the chosen agent is checked against the blacklist.
+      draft: Nothing is checked until the enforcement is active.
+      paused: Checking is stopped. The blacklist and its log are kept.
+    matchings:
+      stem:
+        label: Stem and variants
+        hint: Plurals, tenses and hyphenated forms of each term are flagged too.
+      exact:
+        label: Exact phrase
+        hint: Only the phrase as written is flagged.
+    actions:
+      block:
+        short: Block the output
+        label: Block the output
+        blurb: The turn never reaches the screen. The user sees that the reply was withheld, and why in general terms.
+      rephrase:
+        short: Ask to rephrase
+        label: Ask the agent to rephrase
+        blurb: The agent is told which term tripped and given one attempt to answer without it. A second failure blocks the turn.
+    fields:
+      title: Enforcement title
+      titlePlaceholder: What this enforcement prevents
+      titleHint: The title the event is logged under. Each enforcement holds one blacklist.
+      aiSystem: AI system
+      target: Agent
+      targetHint: Runtime enforcement only applies to agentic conversations, so it is scoped to one agent or chatbot of the AI system above.
+      targetNone: This AI system includes no agent or chatbot, so nothing here produces an agentic conversation to inspect. Add one in Govern › AI Systems first.
+      scenario: Risk scenario
+      scenarioHint: The risk scenario this enforcement mitigates.
+      matching: Matching
+      status: State
+      notes: Why this enforcement
+      notesPlaceholder: What would go wrong without it, and what the agent should do instead
+      owner: Owner
+    whenFound: When a term is found
+    whenFoundHint: Checked before the turn is printed to the screen.
+    message:
+      title: Message shown to the user
+      intro:
+        block: Shown in place of the withheld turn.
+        rephrase: Shown once the agent has failed its second attempt and the turn is blocked.
+      fallback:
+        block: This reply was withheld because it contained restricted wording. Nothing has been sent or stored.
+        rephrase: I could not answer that without using restricted wording, so this reply has been withheld. Rephrase your question and I will try again.
+      reveal:
+        on: The message names the term that tripped — clearer for the user, but it discloses the blacklist.
+        off: The message stays general. The term that tripped is recorded in the log, not shown.
+      revealOptions:
+        off: Keep the term private
+        on: Name the term
+      revealed: 'Restricted wording: {term}.'
+      preview: What the user sees
+      previewMeta:
+        on: Withheld by {title} · term named to the user
+        off: Withheld by {title} · term not named
+    blacklist:
+      title: Blacklist
+      hint: One keyword or key term per line. Paste them, or attach a .txt, .csv or .tsv list and the terms are read out of it.
+      attach: Attach a list
+      detach: Detach the list — the terms stay
+      placeholder: "national insurance number\ndate of birth\nhome address"
+      count: 'No terms on this blacklist | 1 term on this blacklist | {count} terms on this blacklist'
+      empty: No terms yet. An enforcement with an empty blacklist never fires.
+      remove: Remove “{term}”
+      readFailed: The list could not be read
+    logged:
+      title: Logged as
+      category: Runtime Enforcement Actions
+      line:
+        block: Output blocked — flagged terms in the AI system
+        rephrase: Output withheld and rephrased — flagged terms in the AI system
+      meta: 'Metadata — flagged terms · AI system · conversation · action taken. The reply itself is never logged.'
+      noRule: No monitoring rule watches this event yet.
   graph:
     title: Dependency graph
     wide: Fill this section
@@ -4609,7 +4727,7 @@ console:
     knowledgeBases: Every body of reference material this project's AI retrieves from — what it holds, where it comes from, how it is used, who owns it and when it is reviewed. The same records appear on each AI system built on their modules.
     dpia: A Data Protection Impact Assessment covers one processing operation under GDPR Art. 35 — a named set of this project's resources that together process personal data for one purpose. Unlike an AI System, a process does not need to contain an AI Agent. Classify each process to see whether a DPIA is required.
     aiSystems: An AI System is the unit the EU AI Act regulates — a named set of this project's resources that work together for one intended purpose. Define them here before documenting each one.
-    runtimeEnforcement: A runtime enforcement inspects every agentic turn before it reaches the screen and blocks or rephrases what its blacklist matches, logging every hit for the monitoring rules.
+    runtimeEnforcement: Every agentic turn is inspected before it reaches the screen. A term on an enforcement’s blacklist means the output is blocked, or the agent is asked to rethink it — and either way the enforcement is logged under its own title, with the flagged terms as metadata.
     monitoringRules: A monitoring rule watches the log for the pattern of events that would tell you a risk scenario is materialising. Every rule belongs to one risk scenario; a scenario may have as many rules as it needs.
     residualRisk: What remains after the controls in this project are applied and their limits are taken into account, calculated per harm scenario and for the system as a whole.
     overview: What this system is doing in production right now — open items by category, event volume, and the running record of every change.

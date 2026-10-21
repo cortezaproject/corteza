@@ -48,6 +48,7 @@ editor:
       projectPolicy: policy
       projectSensitiveData: sensitive data entry
       projectDpia: DPIA
+      projectRuntimeEnforcement: runtime enforcement
       projectFriaScenario: risk scenario
       projectAiSystem: AI system
       projectKnowledgeRegister: knowledge register entry

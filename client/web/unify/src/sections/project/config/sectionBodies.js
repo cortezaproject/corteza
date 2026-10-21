@@ -52,6 +52,9 @@ const BODIES = {
     dpia: defineAsyncComponent(() => import('../components/dpia/DpiaRegister.vue')),
     aiSystems: defineAsyncComponent(() => import('../components/aiSystems/AiSystemRegister.vue')),
     riskScenarios,
+    runtimeEnforcement: defineAsyncComponent(
+      () => import('../components/runtimeEnforcement/RuntimeEnforcementRegister.vue'),
+    ),
   },
   manage: { approvals },
   publish: {
@@ -110,7 +113,14 @@ const BARE = {
     'pages',
     'customApp',
   ],
-  govern: ['sensitiveData', 'dpia', 'knowledgeBases', 'aiSystems', 'riskScenarios'],
+  govern: [
+    'sensitiveData',
+    'dpia',
+    'knowledgeBases',
+    'aiSystems',
+    'riskScenarios',
+    'runtimeEnforcement',
+  ],
   manage: ['approvals'],
   operations: ['approvals'],
   publish: ['publish'],
