@@ -130,3 +130,23 @@ func TestEnrichProjectPrefersTheResources(t *testing.T) {
 	a := enrich(WithProject(context.Background(), 4), &Action{ResourceProjectID: 8})
 	require.Equal(t, uint64(8), a.ProjectID)
 }
+
+func TestEnrichKeepsAWorkItemsOwnRevision(t *testing.T) {
+	unassigned := enrich(context.Background(), &Action{
+		Resource:          "corteza::system:project-incident/12",
+		ResourceProjectID: 8,
+	})
+	require.Zero(t, unassigned.ResourceRevisionID)
+
+	other := enrich(context.Background(), &Action{
+		Resource:          "corteza::system:project-policy/12",
+		ResourceProjectID: 8,
+	})
+	require.Equal(t, uint64(8), other.ResourceRevisionID)
+}
+
+func TestResourceType(t *testing.T) {
+	require.Equal(t, "system:project-incident", ResourceType("corteza::system:project-incident/12"))
+	require.Equal(t, "compose:record", ResourceType("corteza::compose:record/1/2/3"))
+	require.Equal(t, "system:settings", ResourceType("system:settings"))
+}

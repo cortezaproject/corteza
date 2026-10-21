@@ -281,7 +281,7 @@ func enrich(ctx context.Context, a *Action) *Action {
 	// may legitimately be 0 (unassigned). Applying the default to them would
 	// silently mis-attribute unassigned/assigned work items to the chain
 	// root, so they're excluded here by resource identifier.
-	if a.ResourceRevisionID == 0 && a.ResourceProjectID != 0 && !workItemResources[a.Resource] {
+	if a.ResourceRevisionID == 0 && a.ResourceProjectID != 0 && !workItemResources[ResourceType(a.Resource)] {
 		a.ResourceRevisionID = a.ResourceProjectID
 	}
 
@@ -307,6 +307,16 @@ func actorIPAddr(remoteAddr string) string {
 	}
 
 	return addr
+}
+
+// ResourceType is the type of a logged resource, "system:project-incident"
+// of "corteza::system:project-incident/12".
+func ResourceType(resource string) string {
+	resource = strings.TrimPrefix(resource, "corteza::")
+	if i := strings.IndexByte(resource, '/'); i >= 0 {
+		return resource[:i]
+	}
+	return resource
 }
 
 // workItemResources are the resource identifiers of the project work item
