@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -317,4 +318,188 @@ func TestMonitoringEvaluator_FiresOnTheVersionsEvents(t *testing.T) {
 	feed(trigger(rev.ID))
 	require.Len(t, fired, 1, "a paused rule fired")
 	require.Zero(t, held(), "a paused rule held an event")
+}
+
+// A rule's period and count are bounded, and a step only names an event some
+// version logs.
+func TestProjectMonitoringRule_Bounds(t *testing.T) {
+	_, s := newTestProjectRevisionService(t)
+	ctx := context.Background()
+	rev, _ := seedGovernanceRevision(t, s)
+	svc := &projectMonitoringRule{store: s}
+
+	scn := &types.ProjectFriaScenario{ID: nextID(), ProjectID: rev.ID, Title: "Disclosure", CreatedAt: time.Now()}
+	require.NoError(t, store.CreateProjectFriaScenario(ctx, s, scn))
+	rule := func(pattern string, n int, unit string, count int, steps ...string) *types.ProjectMonitoringRule {
+		return &types.ProjectMonitoringRule{
+			ProjectID: rev.ID, Status: "active", Pattern: pattern, RiskScenarioID: scn.ID,
+			Meta: types.ProjectMonitoringRuleMeta{WindowN: n, WindowUnit: unit, Count: count, Steps: mrSteps(steps...)},
+		}
+	}
+
+	require.NoError(t, svc.beforeCreate(ctx, rule("single-window", 52, "weeks", 0, mrRead)))
+	require.NoError(t, svc.beforeCreate(ctx, rule("single-window", 525600, "minutes", 0, mrRead)))
+	require.NoError(t, svc.beforeCreate(ctx, rule("count", 1, "hours", 1000, mrRead)))
+
+	for msg, bad := range map[string]*types.ProjectMonitoringRule{
+		"a period can be at most one year":                      rule("single-window", 53, "weeks", 0, mrRead),
+		"a period can be at most one year ":                     rule("single-window", 20000, "weeks", 0, mrRead),
+		"a period can be at most one year  ":                    rule("single-window", 366, "days", 0, mrRead),
+		"an event count can wait for at most 1000 occurrences":  rule("count", 1, "hours", 1001, mrRead),
+		"a step names an event a monitoring rule cannot watch":  rule("single", 0, "", 0, "federation:node.create"),
+		"a step names an event a monitoring rule cannot watch ": rule("single", 0, "", 0, "system:auth.authenticate"),
+	} {
+		requireErrMessage(t, svc.beforeCreate(ctx, bad), strings.TrimSpace(msg))
+	}
+
+	for _, e := range MonitoringEvents() {
+		require.NotEqual(t, "federation", e.Component)
+		require.NotEqual(t, "system:auth", e.Resource)
+		require.NotContains(t, e.Event, "system:project-monitoring-rule.")
+	}
+}
+
+// Only the pattern, the period, the count and a step's event or target change
+// what a rule matches; a scope note does not.
+func TestMonitoringShapeChanged(t *testing.T) {
+	base := func() *types.ProjectMonitoringRule {
+		return &types.ProjectMonitoringRule{Pattern: "strict-seq", Meta: types.ProjectMonitoringRuleMeta{
+			WindowN: 1, WindowUnit: "hours", Steps: mrSteps(mrRead, mrUpdate),
+		}}
+	}
+	a := base()
+
+	noted := base()
+	noted.Meta.Steps[0].Scope = "claims"
+	noted.Meta.Notes = "why"
+	require.False(t, monitoringShapeChanged(a, noted))
+
+	for name, change := range map[string]func(*types.ProjectMonitoringRule){
+		"pattern": func(r *types.ProjectMonitoringRule) { r.Pattern = "any-seq" },
+		"period":  func(r *types.ProjectMonitoringRule) { r.Meta.WindowN = 2 },
+		"unit":    func(r *types.ProjectMonitoringRule) { r.Meta.WindowUnit = "days" },
+		"order": func(r *types.ProjectMonitoringRule) {
+			r.Meta.Steps[0], r.Meta.Steps[1] = r.Meta.Steps[1], r.Meta.Steps[0]
+		},
+		"target":   func(r *types.ProjectMonitoringRule) { r.Meta.Steps[1].Target = "corteza::compose:module/7" },
+		"one more": func(r *types.ProjectMonitoringRule) { r.Meta.Steps = append(r.Meta.Steps, mrSteps(mrRead)...) },
+	} {
+		b := base()
+		change(b)
+		require.True(t, monitoringShapeChanged(a, b), name)
+	}
+}
+
+// A scenario going away leaves an active rule waiting as a draft.
+func TestProjectMonitoringRule_LosingTheScenarioDrafts(t *testing.T) {
+	_, s := newTestProjectRevisionService(t)
+	ctx := context.Background()
+	rev, _ := seedGovernanceRevision(t, s)
+
+	scn := &types.ProjectFriaScenario{ID: nextID(), ProjectID: rev.ID, Title: "Disclosure", CreatedAt: time.Now()}
+	require.NoError(t, store.CreateProjectFriaScenario(ctx, s, scn))
+	rule := &types.ProjectMonitoringRule{
+		ID: nextID(), ProjectID: rev.ID, Status: "active", Pattern: "single", RiskScenarioID: scn.ID, CreatedAt: time.Now(),
+		Meta: types.ProjectMonitoringRuleMeta{Steps: mrSteps(mrRead)},
+	}
+	require.NoError(t, store.CreateProjectMonitoringRule(ctx, s, rule))
+
+	require.NoError(t, (&projectFriaScenario{store: s}).beforeDelete(ctx, scn))
+	got, err := store.LookupProjectMonitoringRuleByID(ctx, s, rule.ID)
+	require.NoError(t, err)
+	require.Zero(t, got.RiskScenarioID)
+	require.Equal(t, types.MonitoringRuleDraft, got.Status)
+
+	// The draft saves again as it is.
+	upd := *got
+	upd.Name = "renamed"
+	require.NoError(t, (&projectMonitoringRule{store: s}).beforeUpdate(ctx, &upd, got))
+}
+
+// The evaluator sees rules written past the service once told to reload,
+// drops what a rule held when its shape changed, and never counts a copy.
+func TestMonitoringEvaluator_ReloadsAndSkipsCopies(t *testing.T) {
+	_, s := newTestProjectRevisionService(t)
+	ctx := context.Background()
+	rev, _ := seedGovernanceRevision(t, s)
+
+	var fired []uint64
+	e := &monitoringEvaluator{
+		store: s, log: zap.NewNop(), now: time.Now,
+		queue: make(chan *actionlog.Action, 8),
+		fire: func(_ context.Context, r *types.ProjectMonitoringRule, events int) {
+			fired = append(fired, r.ID)
+		},
+	}
+	prev := DefaultMonitoringEvaluator
+	DefaultMonitoringEvaluator = e
+	t.Cleanup(func() { DefaultMonitoringEvaluator = prev })
+	require.NoError(t, e.reload(ctx))
+
+	feed := func(a *actionlog.Action) {
+		e.Listen(a)
+		select {
+		case q := <-e.queue:
+			e.step(ctx, q)
+		default:
+		}
+	}
+	update := func(origin string) *actionlog.Action {
+		return &actionlog.Action{
+			ID: nextID(), Timestamp: time.Now(), Event: mrUpdate, Resource: "corteza::compose:record/1/2/3",
+			Action: "update", ResourceProjectID: rev.ID, ResourceRevisionID: rev.ID, RequestOrigin: origin,
+		}
+	}
+
+	// Written the way a branch copies it: straight to the store, no rule action.
+	rule := &types.ProjectMonitoringRule{
+		ID: nextID(), ProjectID: rev.ID, Status: "active", Pattern: "strict-seq", CreatedAt: time.Now(),
+		Meta: types.ProjectMonitoringRuleMeta{WindowN: 1, WindowUnit: "hours", Steps: mrSteps(mrUpdate, mrRead)},
+	}
+	require.NoError(t, store.CreateProjectMonitoringRule(ctx, s, rule))
+	invalidateMonitoringRules()
+
+	feed(update(actionlog.RequestOrigin_ProjectCopy))
+	held := func() []*types.ProjectMonitoringRuleMatch {
+		set, _, err := store.SearchProjectMonitoringRuleMatches(ctx, s, types.ProjectMonitoringRuleMatchFilter{RuleID: rule.ID})
+		require.NoError(t, err)
+		return set
+	}
+	require.Empty(t, held(), "a copied record counted")
+
+	feed(update(actionlog.RequestOrigin_API_REST))
+	require.Len(t, held(), 1, "a rule written past the service was not loaded")
+
+	// The order flips while the evaluator still holds the old steps.
+	rule.Meta.Steps = mrSteps(mrRead, mrUpdate)
+	require.NoError(t, store.UpdateProjectMonitoringRule(ctx, s, rule))
+	invalidateMonitoringRules()
+	feed(&actionlog.Action{
+		ID: nextID(), Timestamp: time.Now(), Event: mrRead, Resource: "corteza::compose:record/1/2/4",
+		Action: "lookup", ResourceProjectID: rev.ID, ResourceRevisionID: rev.ID,
+	})
+	require.Empty(t, fired, "a match held under the old order completed the new one")
+	require.Len(t, held(), 1)
+	require.Equal(t, 0, held()[0].Step)
+}
+
+// A sequence keeps only the latest matches of each step.
+func TestMonitoringLatestPerStep(t *testing.T) {
+	var mm []monitoringMatch
+	t0 := time.Now()
+	for i := 0; i < monitoringStepMatchesMax+5; i++ {
+		mm = append(mm, monitoringMatch{Step: 0, ActionID: uint64(i + 1), At: t0.Add(time.Duration(i) * time.Second)})
+	}
+	mm = append(mm, monitoringMatch{Step: 1, ActionID: 999, At: t0})
+
+	kept := monitoringLatestPerStep(mm)
+	require.Len(t, kept, monitoringStepMatchesMax+1)
+	require.Equal(t, uint64(6), kept[0].ActionID, "the oldest were not the ones dropped")
+	require.Equal(t, uint64(999), kept[len(kept)-1].ActionID)
+
+	r := &types.ProjectMonitoringRule{Pattern: "strict-seq", Meta: types.ProjectMonitoringRuleMeta{
+		WindowN: 1, WindowUnit: "hours", Steps: mrSteps(mrRead, mrUpdate),
+	}}
+	_, keep := evalMonitoringPattern(r, mm[:monitoringStepMatchesMax+5], t0.Add(time.Hour-time.Minute))
+	require.Len(t, keep, monitoringStepMatchesMax)
 }

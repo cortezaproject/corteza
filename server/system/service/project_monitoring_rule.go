@@ -2,9 +2,9 @@ package service
 
 import (
 	"context"
-	"reflect"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/crusttech/human/server/pkg/actionlog"
 	a "github.com/crusttech/human/server/pkg/auth"
@@ -39,6 +39,54 @@ var projectMonitoringRuleParentKinds = map[string][]string{
 	"corteza::compose:record": {"corteza::compose:namespace", "corteza::compose:module"},
 	"corteza::compose:page":   {"corteza::compose:namespace"},
 	"corteza::compose:chart":  {"corteza::compose:namespace"},
+}
+
+const (
+	// The longest period a rule may watch, and the most occurrences an event
+	// count may wait for.
+	monitoringRuleWindowMax = 365 * 24 * time.Hour
+	monitoringRuleCountMax  = 1000
+)
+
+// Resources whose events are the tenant's, never a project's: a step on one
+// could not fire.
+var monitoringTenantResources = map[string]bool{
+	"system:auth":                  true,
+	"system:connection":            true,
+	"system:credentials":           true,
+	"system:dal-connection":        true,
+	"system:dal-schema-alteration": true,
+	"system:setting":               true,
+	"system:sink":                  true,
+	"system:statistics":            true,
+	"system:tenant":                true,
+}
+
+// MonitoringEvents is the part of the action catalogue a step may name.
+func MonitoringEvents() []actionlog.CatalogueEntry {
+	out := make([]actionlog.CatalogueEntry, 0, len(actionlog.Catalogue))
+	for _, e := range actionlog.Catalogue {
+		if monitoringEventWatchable(e) {
+			out = append(out, e)
+		}
+	}
+	return out
+}
+
+// monitoringEventWatchable leaves out a monitoring rule's own events,
+// federation's and the tenant's, which no version logs.
+func monitoringEventWatchable(e actionlog.CatalogueEntry) bool {
+	return e.Component != "federation" && !monitoringTenantResources[e.Resource] &&
+		!strings.HasPrefix(e.Event, monitoringRuleEventPrefix)
+}
+
+func monitoringEventKnown(event string) bool {
+	for _, e := range actionlog.Catalogue {
+		if e.Event == event {
+			return monitoringEventWatchable(e)
+		}
+	}
+	return false
 }
 
 func ProjectMonitoringRule() *projectMonitoringRule {
@@ -94,8 +142,7 @@ func (svc *projectMonitoringRule) beforeUpdate(ctx context.Context, upd, existin
 
 	// What the rule held towards its pattern no longer counts once the
 	// pattern changes.
-	if upd.Pattern != existing.Pattern || !reflect.DeepEqual(upd.Meta.Steps, existing.Meta.Steps) ||
-		upd.Meta.WindowN != existing.Meta.WindowN || upd.Meta.WindowUnit != existing.Meta.WindowUnit {
+	if monitoringShapeChanged(existing, upd) {
 		if err = clearMonitoringMatches(ctx, svc.store, existing.ID); err != nil {
 			return err
 		}
@@ -109,6 +156,22 @@ func (svc *projectMonitoringRule) beforeUpdate(ctx context.Context, upd, existin
 func (svc *projectMonitoringRule) beforeDelete(ctx context.Context, res *types.ProjectMonitoringRule) error {
 	res.DeletedBy = a.GetIdentityFromContext(ctx).Identity()
 	return clearMonitoringMatches(ctx, svc.store, res.ID)
+}
+
+// monitoringShapeChanged reports whether what a rule matches differs between
+// two of its states: the pattern, the period, or a step's event or target. A
+// step's scope note is a description and changes nothing.
+func monitoringShapeChanged(a, b *types.ProjectMonitoringRule) bool {
+	if a.Pattern != b.Pattern || a.Meta.WindowN != b.Meta.WindowN || a.Meta.WindowUnit != b.Meta.WindowUnit ||
+		a.Meta.Count != b.Meta.Count || len(a.Meta.Steps) != len(b.Meta.Steps) {
+		return true
+	}
+	for i, s := range a.Meta.Steps {
+		if s.Event != b.Meta.Steps[i].Event || s.Target != b.Meta.Steps[i].Target {
+			return true
+		}
+	}
+	return false
 }
 
 // normalizeMonitoringRule fills the defaults of an empty choice, trims the
@@ -161,6 +224,12 @@ func (svc *projectMonitoringRule) check(ctx context.Context, p *types.Project, r
 	if r.Meta.WindowN < 0 || r.Meta.Count < 0 {
 		return ProjectMonitoringRuleErrInvalidValue()
 	}
+	if r.Meta.WindowN > int(monitoringRuleWindowMax/monitoringUnit(r.Meta.WindowUnit)) {
+		return ProjectMonitoringRuleErrWindowTooLong()
+	}
+	if r.Meta.Count > monitoringRuleCountMax {
+		return ProjectMonitoringRuleErrCountTooHigh()
+	}
 
 	if r.Status == types.MonitoringRuleActive {
 		if err := checkMonitoringPattern(r); err != nil {
@@ -169,7 +238,7 @@ func (svc *projectMonitoringRule) check(ctx context.Context, p *types.Project, r
 	}
 
 	for _, s := range r.Meta.Steps {
-		if s.Event != "" && (!actionlog.InCatalogue(s.Event) || strings.HasPrefix(s.Event, monitoringRuleEventPrefix)) {
+		if s.Event != "" && !monitoringEventKnown(s.Event) {
 			return ProjectMonitoringRuleErrUnknownEvent()
 		}
 		if s.Target != "" {
@@ -309,6 +378,7 @@ func detachMonitoringRules(ctx context.Context, s store.Storer, projectID uint64
 			return err
 		}
 	}
+	invalidateMonitoringRules()
 	return nil
 }
 

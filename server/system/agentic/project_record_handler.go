@@ -2802,10 +2802,7 @@ func (h *projectHandler) monitoringRuleEventLookup(ctx context.Context, req mcp.
 		next string
 		seen int
 	)
-	for _, e := range actionlog.Catalogue {
-		if e.Component == "federation" || strings.HasPrefix(e.Event, "system:project-monitoring-rule.") {
-			continue
-		}
+	for _, e := range sysService.MonitoringEvents() {
 		hay := strings.ToLower(e.Event + " " + e.Log)
 		match := true
 		for _, w := range words {

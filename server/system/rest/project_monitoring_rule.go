@@ -2,9 +2,7 @@ package rest
 
 import (
 	"context"
-	"strings"
 
-	"github.com/crusttech/human/server/pkg/actionlog"
 	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/system/rest/request"
 	"github.com/crusttech/human/server/system/service"
@@ -101,16 +99,9 @@ func (ctrl *ProjectMonitoringRule) beforeUpdate(ctx context.Context, res *types.
 	return nil
 }
 
-// Events lists every logged event a step may name: all but a monitoring
-// rule's own and federation's, which no project's events are.
+// Events lists every logged event a step may name.
 func (ctrl *ProjectMonitoringRule) Events(ctx context.Context, r *request.ProjectMonitoringRuleEvents) (interface{}, error) {
-	out := make([]actionlog.CatalogueEntry, 0, len(actionlog.Catalogue))
-	for _, e := range actionlog.Catalogue {
-		if e.Component != "federation" && !strings.HasPrefix(e.Event, "system:project-monitoring-rule.") {
-			out = append(out, e)
-		}
-	}
-	return out, nil
+	return service.MonitoringEvents(), nil
 }
 
 func (ctrl *ProjectMonitoringRule) makePayload(ctx context.Context, s *types.ProjectMonitoringRule, err error) (*projectMonitoringRulePayload, error) {

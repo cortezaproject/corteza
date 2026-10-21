@@ -9,6 +9,7 @@ import (
 	"time"
 
 	composeTypes "github.com/crusttech/human/server/compose/types"
+	"github.com/crusttech/human/server/pkg/actionlog"
 	a "github.com/crusttech/human/server/pkg/auth"
 	"github.com/crusttech/human/server/pkg/dal"
 	"github.com/crusttech/human/server/pkg/errors"
@@ -142,7 +143,8 @@ func (svc *project) createRevision(ctx context.Context, projectID uint64) (rev *
 		Name:     namespaceBaseName(oldNs.Name) + " (revision " + strconv.Itoa(newRevision) + ")",
 		Slug:     revSlug,
 	}
-	clonedNs, clonedIDs, err := svc.services.nsSvc.CloneFromStoreWithIDs(ctx, parent.Config.NamespaceID, dup)
+	copyCtx := actionlog.RequestOriginToContext(ctx, actionlog.RequestOrigin_ProjectCopy)
+	clonedNs, clonedIDs, err := svc.services.nsSvc.CloneFromStoreWithIDs(copyCtx, parent.Config.NamespaceID, dup)
 	if err != nil {
 		return nil, fmt.Errorf("clone namespace for revision: %w", err)
 	}
@@ -586,7 +588,9 @@ func (svc *project) publish(ctx context.Context, projectID uint64, req types.Pub
 		return nil, err
 	}
 
-	if err = svc.migrateRecords(ctx, oldNs, newNs, mappings); err != nil {
+	// The copied records are logged as a copy, not as activity on the version.
+	copyCtx := actionlog.RequestOriginToContext(ctx, actionlog.RequestOrigin_ProjectCopy)
+	if err = svc.migrateRecords(copyCtx, oldNs, newNs, mappings); err != nil {
 		return nil, err
 	}
 

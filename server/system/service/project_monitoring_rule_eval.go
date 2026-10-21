@@ -32,8 +32,8 @@ type (
 		mux   sync.RWMutex
 		index map[string][]*types.ProjectMonitoringRule
 
-		// stale is set by a write to a rule; the worker reloads the index
-		// before it evaluates the next action.
+		// stale is set by a write to a rule, and once a minute; the worker
+		// reloads the index before it evaluates the next action.
 		stale atomic.Bool
 	}
 
@@ -51,9 +51,23 @@ const (
 	monitoringRuleEventPrefix = "system:project-monitoring-rule."
 	monitoringFireMarker      = -1
 	monitoringQueueSize       = 1024
+
+	// How often the index reloads whatever was written to the rules.
+	monitoringReloadEvery = time.Minute
+
+	// The most matches a sequence keeps per step, the latest.
+	monitoringStepMatchesMax = 200
 )
 
 var DefaultMonitoringEvaluator *monitoringEvaluator
+
+// invalidateMonitoringRules has the evaluator reload the rules before the next
+// action, after a write that logs no rule action of its own.
+func invalidateMonitoringRules() {
+	if DefaultMonitoringEvaluator != nil {
+		DefaultMonitoringEvaluator.stale.Store(true)
+	}
+}
 
 func MonitoringEvaluator(s store.Storer, log *zap.Logger, rules *projectMonitoringRule) *monitoringEvaluator {
 	return &monitoringEvaluator{
@@ -73,10 +87,14 @@ func (e *monitoringEvaluator) Start(ctx context.Context) {
 	}
 
 	go func() {
+		tick := time.NewTicker(monitoringReloadEvery)
+		defer tick.Stop()
 		for {
 			select {
 			case <-ctx.Done():
 				return
+			case <-tick.C:
+				e.stale.Store(true)
 			case a := <-e.queue:
 				e.step(ctx, a)
 			}
@@ -86,7 +104,7 @@ func (e *monitoringEvaluator) Start(ctx context.Context) {
 
 // Listen is the action log listener.
 func (e *monitoringEvaluator) Listen(a *actionlog.Action) {
-	if a == nil || a.Error != "" {
+	if a == nil || a.Error != "" || a.RequestOrigin == actionlog.RequestOrigin_ProjectCopy {
 		return
 	}
 
@@ -132,8 +150,25 @@ func (e *monitoringEvaluator) reload(ctx context.Context) error {
 		return err
 	}
 
+	e.mux.RLock()
+	before := map[uint64]*types.ProjectMonitoringRule{}
+	for _, rr := range e.index {
+		for _, r := range rr {
+			before[r.ID] = r
+		}
+	}
+	e.mux.RUnlock()
+
 	index := map[string][]*types.ProjectMonitoringRule{}
 	for _, r := range set {
+		// A rule that changed shape since the last load drops what it held,
+		// including matches evaluated against the old steps while it saved.
+		if old, ok := before[r.ID]; ok && monitoringShapeChanged(old, r) {
+			if err = clearMonitoringMatches(ctx, e.store, r.ID); err != nil {
+				return err
+			}
+		}
+
 		seen := map[string]bool{}
 		for _, s := range r.Meta.Steps {
 			if s.Event != "" && !seen[s.Event] {
@@ -302,7 +337,23 @@ func evalMonitoringPattern(r *types.ProjectMonitoringRule, held []monitoringMatc
 		}
 	}
 
-	return 0, live
+	return 0, monitoringLatestPerStep(live)
+}
+
+// monitoringLatestPerStep keeps the latest matches of each step, oldest first.
+func monitoringLatestPerStep(mm []monitoringMatch) []monitoringMatch {
+	count := map[int]int{}
+	var out []monitoringMatch
+	for i := len(mm) - 1; i >= 0; i-- {
+		if count[mm[i].Step] < monitoringStepMatchesMax {
+			count[mm[i].Step]++
+			out = append(out, mm[i])
+		}
+	}
+	for i, j := 0, len(out)-1; i < j; i, j = i+1, j-1 {
+		out[i], out[j] = out[j], out[i]
+	}
+	return out
 }
 
 // monitoringAssign is how many steps the actions fill, each action filling at
@@ -338,16 +389,19 @@ func monitoringAssign(steps int, actions []uint64, stepsOf map[uint64][]int) int
 }
 
 func monitoringWindow(n int, unit string) time.Duration {
-	d := time.Hour
+	return time.Duration(n) * monitoringUnit(unit)
+}
+
+func monitoringUnit(unit string) time.Duration {
 	switch unit {
 	case types.MonitoringRuleMinutes:
-		d = time.Minute
+		return time.Minute
 	case types.MonitoringRuleDays:
-		d = 24 * time.Hour
+		return 24 * time.Hour
 	case types.MonitoringRuleWeeks:
-		d = 7 * 24 * time.Hour
+		return 7 * 24 * time.Hour
 	}
-	return time.Duration(n) * d
+	return time.Hour
 }
 
 // monitoringEventOf is "<resource type>.<action>" of a logged action.
@@ -355,11 +409,7 @@ func monitoringEventOf(a *actionlog.Action) string {
 	if a.Event != "" {
 		return a.Event
 	}
-	res := strings.TrimPrefix(a.Resource, "corteza::")
-	if i := strings.Index(res, "/"); i >= 0 {
-		res = res[:i]
-	}
-	return res + "." + a.Action
+	return actionlog.ResourceType(a.Resource) + "." + a.Action
 }
 
 // monitoringVersionOf is the version a logged action belongs to: the

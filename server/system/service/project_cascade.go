@@ -199,6 +199,7 @@ func cascadeVersion(ctx context.Context, s store.Storer, v *types.Project, linke
 		},
 		func() error {
 			set, _, err := store.SearchProjectMonitoringRules(ctx, s, types.ProjectMonitoringRuleFilter{ProjectID: id, Deleted: all})
+			invalidateMonitoringRules()
 			return stamp(set, err, func(x *types.ProjectMonitoringRule) **time.Time { return &x.DeletedAt },
 				func(x *types.ProjectMonitoringRule) error {
 					return store.UpdateProjectMonitoringRule(ctx, s, x)

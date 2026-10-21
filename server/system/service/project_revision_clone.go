@@ -1277,6 +1277,7 @@ func (svc *project) cloneProjectMonitoringRules(ctx context.Context, s store.Sto
 		}
 	}
 
+	invalidateMonitoringRules()
 	return
 }
 

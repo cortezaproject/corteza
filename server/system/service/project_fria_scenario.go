@@ -102,11 +102,15 @@ func (svc *projectFriaScenario) beforeDelete(ctx context.Context, res *types.Pro
 	if err != nil {
 		return err
 	}
+	// A rule needs a scenario to be active; one that loses it waits as a draft.
 	return detachMonitoringRules(ctx, svc.store, res.ProjectID, func(r *types.ProjectMonitoringRule) bool {
 		if r.RiskScenarioID != res.ID {
 			return false
 		}
 		r.RiskScenarioID = 0
+		if r.Status == types.MonitoringRuleActive {
+			r.Status = types.MonitoringRuleDraft
+		}
 		return true
 	})
 }

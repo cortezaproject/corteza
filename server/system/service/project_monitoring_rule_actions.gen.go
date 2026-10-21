@@ -712,6 +712,72 @@ func ProjectMonitoringRuleErrInvalidCount(mm ...*projectMonitoringRuleActionProp
 	return e
 }
 
+// ProjectMonitoringRuleErrWindowTooLong returns "system:project-monitoring-rule.windowTooLong" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectMonitoringRuleErrWindowTooLong(mm ...*projectMonitoringRuleActionProps) *errors.Error {
+	var p = &projectMonitoringRuleActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("a period can be at most one year", nil),
+
+		errors.Meta("type", "windowTooLong"),
+		errors.Meta("resource", "system:project-monitoring-rule"),
+
+		errors.Meta(projectMonitoringRulePropsMetaKey{}, p),
+		errors.Meta(projectMonitoringRuleSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project-monitoring-rule.errors.windowTooLong"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectMonitoringRuleErrCountTooHigh returns "system:project-monitoring-rule.countTooHigh" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectMonitoringRuleErrCountTooHigh(mm ...*projectMonitoringRuleActionProps) *errors.Error {
+	var p = &projectMonitoringRuleActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("an event count can wait for at most 1000 occurrences", nil),
+
+		errors.Meta("type", "countTooHigh"),
+		errors.Meta("resource", "system:project-monitoring-rule"),
+
+		errors.Meta(projectMonitoringRulePropsMetaKey{}, p),
+		errors.Meta(projectMonitoringRuleSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project-monitoring-rule.errors.countTooHigh"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
 // ProjectMonitoringRuleErrInvalidSteps returns "system:project-monitoring-rule.invalidSteps" as *errors.Error
 //
 // This function is auto-generated.

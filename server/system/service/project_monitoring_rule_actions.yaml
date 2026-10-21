@@ -80,6 +80,14 @@ errors:
     message: "an event count needs at least 2 occurrences"
     severity: warning
 
+  - error: windowTooLong
+    message: "a period can be at most one year"
+    severity: warning
+
+  - error: countTooHigh
+    message: "an event count can wait for at most 1000 occurrences"
+    severity: warning
+
   - error: invalidSteps
     message: "this pattern needs a different number of events"
     severity: warning
