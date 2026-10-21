@@ -41,7 +41,7 @@ type (
 
 	runtimeManagerAPI interface {
 		Start(ctx context.Context, executableID id.ID, revision int, params types.ExecutionParams) (id.ID, error)
-		Get(execID id.ID) (*manager.RuntimeEntry, error)
+		StartEntry(ctx context.Context, executableID id.ID, revision int, params types.ExecutionParams) (*manager.RuntimeEntry, error)
 	}
 )
 
@@ -123,15 +123,11 @@ func (s *automationService) ExecuteAndWait(
 	rev int,
 	params types.ExecutionParams,
 ) (*types.ExecutionResult, error) {
-	executionID, err := s.rm.Start(ctx, exeID, rev, params)
+	entry, err := s.rm.StartEntry(ctx, exeID, rev, params)
 	if err != nil {
 		return nil, err
 	}
-
-	entry, err := s.rm.Get(executionID)
-	if err != nil {
-		return nil, err
-	}
+	executionID := entry.ID()
 
 	select {
 	case <-entry.Done:

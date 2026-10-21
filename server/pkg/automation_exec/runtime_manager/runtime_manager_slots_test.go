@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/crusttech/human/server/pkg/automation_exec/runtime"
 	"github.com/crusttech/human/server/pkg/automation_exec/types"
 	"github.com/crusttech/human/server/pkg/id"
 )
@@ -175,4 +176,79 @@ func TestGovernorError_ReleasesOnlyItsSlot(t *testing.T) {
 	if n := rm.running.Load(); n != 0 {
 		t.Fatalf("want nothing running, got %d", n)
 	}
+}
+
+// TL;DR: Stopping a run that waits its turn ends it cancelled; it never starts.
+// Example: a bulk import queues 50 runs behind a slow one; stopping the queued
+// ones means none of them run once the slow one ends.
+func TestSlotEnforcement_StopQueuedRun(t *testing.T) {
+	release := make(chan struct{})
+	h := &firstBlocksHandler{release: release}
+	exec := singleStepExec()
+	exec.Steps[0].Handler = h
+
+	led := &mockLedger{}
+	rm := newRM(t, &mockRegistry{exec: exec}, led, &mockGovernor{}, Config{
+		MaxConcurrent: 1,
+		SlotTimeout:   time.Minute,
+	})
+	ctx := context.Background()
+
+	first, err := rm.StartEntry(ctx, exec.ID, 1, types.ExecutionParams{})
+	if err != nil {
+		t.Fatalf("first Start: %v", err)
+	}
+	<-first.Started
+
+	// waiting has been taken off the queue and waits for the slot; queued is behind it
+	waiting, _ := rm.StartEntry(ctx, exec.ID, 1, types.ExecutionParams{})
+	queued, _ := rm.StartEntry(ctx, exec.ID, 1, types.ExecutionParams{})
+	deadline := time.Now().Add(3 * time.Second)
+	for {
+		rm.queueMux.Lock()
+		n := len(rm.queue)
+		rm.queueMux.Unlock()
+		if n == 1 {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("want one run left in the queue, got %d", n)
+		}
+		time.Sleep(time.Millisecond)
+	}
+
+	for _, e := range []*RuntimeEntry{waiting, queued} {
+		if err := rm.Stop(e.ID()); err != nil {
+			t.Fatalf("Stop: %v", err)
+		}
+		waitDone(t, e.Done)
+		if !errors.Is(e.Err, runtime.ErrExecutionStopped) {
+			t.Fatalf("want stopped, got %v", e.Err)
+		}
+	}
+
+	close(release)
+	waitDone(t, first.Done)
+
+	if n := h.calls.Load(); n != 1 {
+		t.Fatalf("want only the first run to run, the step ran %d time(s)", n)
+	}
+	led.mu.Lock()
+	defer led.mu.Unlock()
+	if led.cancelledCalled != 2 {
+		t.Fatalf("want 2 runs recorded cancelled, got %d", led.cancelledCalled)
+	}
+}
+
+// firstBlocksHandler holds its first call until release; later calls return at once
+type firstBlocksHandler struct {
+	release <-chan struct{}
+	calls   atomic.Int32
+}
+
+func (h *firstBlocksHandler) ExecN(context.Context, *types.ExecRequest) (types.ExecResponse, error) {
+	if h.calls.Add(1) == 1 {
+		<-h.release
+	}
+	return nil, nil
 }

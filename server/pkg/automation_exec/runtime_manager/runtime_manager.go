@@ -104,6 +104,10 @@ type RuntimeEntry struct {
 	Started chan struct{}
 	Err     error
 
+	// stopped is guarded by the manager's mu; halt closes when it is set
+	stopped bool
+	halt    chan struct{}
+
 	invoker auth.Identifiable
 	runner  auth.Identifiable
 
@@ -111,6 +115,9 @@ type RuntimeEntry struct {
 	traceID  string
 	parentID uint64
 }
+
+// ID is the run's execution ID
+func (e *RuntimeEntry) ID() id.ID { return e.execID }
 
 //
 // ===== runtime manager =====
@@ -184,8 +191,18 @@ func RuntimeManager(
 //
 
 func (rm *runtimeManager) Start(ctx context.Context, executableID id.ID, revision int, params types.ExecutionParams) (id.ID, error) {
+	e, err := rm.StartEntry(ctx, executableID, revision, params)
+	if err != nil {
+		return id.Zero(), err
+	}
+	return e.execID, nil
+}
+
+// StartEntry queues a run and hands back its entry, which stays valid after
+// the run ends and leaves the manager
+func (rm *runtimeManager) StartEntry(ctx context.Context, executableID id.ID, revision int, params types.ExecutionParams) (*RuntimeEntry, error) {
 	if rm.draining.Load() {
-		return id.Zero(), ErrSystemDraining
+		return nil, ErrSystemDraining
 	}
 
 	rm.log.Debug("queuing execution",
@@ -195,12 +212,12 @@ func (rm *runtimeManager) Start(ctx context.Context, executableID id.ID, revisio
 
 	global, err := rm.validateGlobalState(params.Input)
 	if err != nil {
-		return id.Zero(), err
+		return nil, err
 	}
 
 	executable, err := rm.registry.GetExecutable(ctx, executableID, revision)
 	if err != nil {
-		return id.Zero(), ErrExecutableNotFound
+		return nil, ErrExecutableNotFound
 	}
 
 	eid := id.MustNumID(id.Next())
@@ -215,7 +232,7 @@ func (rm *runtimeManager) Start(ctx context.Context, executableID id.ID, revisio
 
 	err = rm.ledger.RegisterExecution(ctx, executableID, eid, revision, params)
 	if err != nil {
-		return id.Zero(), err
+		return nil, err
 	}
 
 	runner := executable.RunAs
@@ -240,6 +257,8 @@ func (rm *runtimeManager) Start(ctx context.Context, executableID id.ID, revisio
 
 		traceID:  params.TraceID,
 		parentID: actionlog.ParentFromContext(ctx),
+
+		halt: make(chan struct{}),
 	}
 
 	rm.mu.Lock()
@@ -250,39 +269,42 @@ func (rm *runtimeManager) Start(ctx context.Context, executableID id.ID, revisio
 		rm.mu.Lock()
 		delete(rm.executions, eid)
 		rm.mu.Unlock()
-		return id.Zero(), err
+		return nil, err
 	}
 
 	rm.signalQueue()
-	return eid, nil
+	return entry, nil
 }
 
+// Stop ends a run: a running one stops at its next step, a queued one ends
+// cancelled without starting
 func (rm *runtimeManager) Stop(execID id.ID) error {
-	rm.mu.RLock()
+	rm.mu.Lock()
 	e, ok := rm.executions[execID]
-	rm.mu.RUnlock()
+	if !ok {
+		rm.mu.Unlock()
+		return ErrExecutionNotFound
+	}
+	first := !e.stopped
+	e.stopped = true
+	rt, cancel := e.runtime, e.cancel
+	rm.mu.Unlock()
 
-	if ok {
-		if e.runtime != nil {
-			e.runtime.Stop()
-		}
-		if e.cancel != nil {
-			e.cancel()
-		}
+	if first {
+		close(e.halt)
+	}
+
+	if rt != nil {
+		rt.Stop()
+		cancel()
 		return nil
 	}
 
-	rm.queueMux.Lock()
-	defer rm.queueMux.Unlock()
-
-	for i := range rm.queue {
-		if rm.queue[i].execID.Equal(execID) {
-			rm.queue = append(rm.queue[:i], rm.queue[i+1:]...)
-			return nil
-		}
+	// still queued; one already taken off the queue sees halt in startQueued
+	if rm.unqueue(e) {
+		rm.rejectQueued(context.Background(), e, runtime.ErrExecutionStopped)
 	}
-
-	return ErrExecutionNotFound
+	return nil
 }
 
 // ResumeStep unblocks a paused execution so it can retry the current phase.
@@ -326,6 +348,20 @@ func (rm *runtimeManager) enqueue(entry *RuntimeEntry) error {
 
 	rm.queue = append(rm.queue, entry)
 	return nil
+}
+
+// unqueue takes e off the queue, reporting whether it was there
+func (rm *runtimeManager) unqueue(e *RuntimeEntry) bool {
+	rm.queueMux.Lock()
+	defer rm.queueMux.Unlock()
+
+	for i := range rm.queue {
+		if rm.queue[i] == e {
+			rm.queue = append(rm.queue[:i], rm.queue[i+1:]...)
+			return true
+		}
+	}
+	return false
 }
 
 func (rm *runtimeManager) dequeue() (*RuntimeEntry, bool) {
@@ -396,6 +432,8 @@ func (rm *runtimeManager) startQueued(ctx context.Context, entry *RuntimeEntry) 
 	case rm.slots <- struct{}{}:
 	case <-time.After(rm.config.SlotTimeout):
 		return ErrSlotTimeout
+	case <-entry.halt:
+		return runtime.ErrExecutionStopped
 	case <-ctx.Done():
 		return ctx.Err()
 	}
@@ -409,6 +447,13 @@ func (rm *runtimeManager) startQueued(ctx context.Context, entry *RuntimeEntry) 
 	rt := rm.createRuntime(entry.execID, entry.executable, entry.entryPoint)
 
 	rm.mu.Lock()
+	if entry.stopped {
+		rm.mu.Unlock()
+		cancel()
+		rm.governor.RemoveExecution(entry.execID)
+		rm.releaseSlot()
+		return runtime.ErrExecutionStopped
+	}
 	entry.runtime = rt
 	entry.cancel = cancel
 	rm.mu.Unlock()
