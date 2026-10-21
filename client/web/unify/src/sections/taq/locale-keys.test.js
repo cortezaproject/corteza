@@ -3,6 +3,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join, relative } from 'node:path'
 import yaml from 'js-yaml'
+import { STRUCT_FIELDS } from './utils/struct-fields'
 
 // Every translation key the TAQ section names literally exists in the English
 // bundle, so no screen falls back to the inline default or the raw key.
@@ -53,6 +54,14 @@ describe('TAQ translation keys', () => {
     const missing = [...used]
       .filter(([key]) => !bundle.has(key))
       .map(([key, files]) => `${key} ← ${[...files].join(', ')}`)
+    expect(missing).toEqual([])
+  })
+
+  it('names every struct property a step result offers', () => {
+    const missing = Object.values(STRUCT_FIELDS)
+      .flat()
+      .map(f => `builder.referencePanel.fields.${f.name}`)
+      .filter(key => !bundle.has(key))
     expect(missing).toEqual([])
   })
 })

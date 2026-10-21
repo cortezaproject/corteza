@@ -70,7 +70,7 @@
                             :class="isActive(step.handle, result.sourceName) ? '' : 'text-color'"
                           >
                             <span class="capitalize">{{ result.name }}</span>
-                            <span>(whole)</span>
+                            <span>{{ $t('builder.referencePanel.whole') }}</span>
                           </span>
                         </button>
 
@@ -80,7 +80,9 @@
                           class="flex items-center gap-2 px-3 py-4 justify-center"
                         >
                           <i class="pi pi-spin pi-spinner text-muted-color" />
-                          <span class="text-xs text-muted-color">Loading fields...</span>
+                          <span class="text-xs text-muted-color">
+                            {{ $t('builder.referencePanel.loadingFields') }}
+                          </span>
                         </div>
 
                         <!-- Sub-fields -->
@@ -103,7 +105,9 @@
                                     <AccordionHeader
                                       class="hover:!bg-emphasis transition-colors !border-0 focus:!shadow-none text-color"
                                     >
-                                      <span class="text-sm italic">Values</span>
+                                      <span class="text-sm italic">
+                                        {{ $t('builder.referencePanel.fields.values') }}
+                                      </span>
                                     </AccordionHeader>
                                     <AccordionContent class="!p-0 !pt-0 border-none pb-1 mt-1">
                                       <div
@@ -132,8 +136,10 @@
                                                 : 'text-color'
                                             "
                                           >
-                                            <span class="capitalize">Values</span>
-                                            <span>(whole)</span>
+                                            <span class="capitalize">
+                                              {{ $t('builder.referencePanel.fields.values') }}
+                                            </span>
+                                            <span>{{ $t('builder.referencePanel.whole') }}</span>
                                           </span>
                                         </button>
                                         <button
@@ -183,7 +189,7 @@
                                           "
                                           class="text-xs text-[--p-text-muted-color] px-1.5 py-1"
                                         >
-                                          No custom fields
+                                          {{ $t('builder.referencePanel.noCustomFields') }}
                                         </div>
                                       </div>
                                     </AccordionContent>
@@ -227,12 +233,12 @@
                           v-else-if="result.types?.includes('ComposeRecord') && !result.moduleID"
                           class="text-xs text-[--p-text-muted-color] px-2 py-1.5"
                         >
-                          No module configured
+                          {{ $t('builder.referencePanel.noModule') }}
                         </div>
 
                         <!-- No fields found -->
                         <div v-else class="text-xs text-[--p-text-muted-color] px-1.5 py-1">
-                          No fields found
+                          {{ $t('builder.referencePanel.noFields') }}
                         </div>
                       </AccordionContent>
                     </AccordionPanel>
@@ -267,93 +273,9 @@
 <script setup>
 import { computed, inject, reactive, watch, ref } from 'vue'
 import { useModuleStore } from '@planetcrust/human-vue'
+import { useI18n } from 'vue-i18n'
 import TaqIcon from '@/sections/taq/components/common/TaqIcon.vue'
-
-const STRUCT_FIELDS = {
-  ComposeRecord: [
-    { name: 'values', label: 'Values', kind: 'Object', isProperty: true },
-    { name: 'recordID', label: 'Record ID', kind: 'ID', isProperty: true },
-    { name: 'moduleID', label: 'Module ID', kind: 'ID', isProperty: true },
-    { name: 'namespaceID', label: 'Namespace ID', kind: 'ID', isProperty: true },
-    { name: 'ownedBy', label: 'Owned By', kind: 'ID', isProperty: true },
-    { name: 'createdAt', label: 'Created At', kind: 'DateTime', isProperty: true },
-    { name: 'createdBy', label: 'Created By', kind: 'ID', isProperty: true },
-    { name: 'updatedAt', label: 'Updated At', kind: 'DateTime', isProperty: true },
-    { name: 'updatedBy', label: 'Updated By', kind: 'ID', isProperty: true },
-    { name: 'deletedAt', label: 'Deleted At', kind: 'DateTime', isProperty: true },
-    { name: 'deletedBy', label: 'Deleted By', kind: 'ID', isProperty: true },
-  ],
-  SystemUser: [
-    { name: 'userID', label: 'User ID', kind: 'ID', isProperty: true },
-    { name: 'email', label: 'Email', kind: 'String', isProperty: true },
-    { name: 'name', label: 'Name', kind: 'String', isProperty: true },
-    { name: 'username', label: 'Username', kind: 'String', isProperty: true },
-    { name: 'handle', label: 'Handle', kind: 'String', isProperty: true },
-    { name: 'emailConfirmed', label: 'Email Confirmed', kind: 'Boolean', isProperty: true },
-    { name: 'createdAt', label: 'Created At', kind: 'DateTime', isProperty: true },
-    { name: 'updatedAt', label: 'Updated At', kind: 'DateTime', isProperty: true },
-    { name: 'deletedAt', label: 'Deleted At', kind: 'DateTime', isProperty: true },
-    { name: 'suspendedAt', label: 'Suspended At', kind: 'DateTime', isProperty: true },
-  ],
-  SystemRole: [
-    { name: 'roleID', label: 'Role ID', kind: 'ID', isProperty: true },
-    { name: 'name', label: 'Name', kind: 'String', isProperty: true },
-    { name: 'handle', label: 'Handle', kind: 'String', isProperty: true },
-    { name: 'createdAt', label: 'Created At', kind: 'DateTime', isProperty: true },
-    { name: 'updatedAt', label: 'Updated At', kind: 'DateTime', isProperty: true },
-    { name: 'deletedAt', label: 'Deleted At', kind: 'DateTime', isProperty: true },
-    { name: 'archivedAt', label: 'Archived At', kind: 'DateTime', isProperty: true },
-  ],
-  SystemApplication: [
-    { name: 'applicationID', label: 'Application ID', kind: 'ID', isProperty: true },
-    { name: 'name', label: 'Name', kind: 'String', isProperty: true },
-    { name: 'enabled', label: 'Enabled', kind: 'Boolean', isProperty: true },
-    { name: 'unlisted', label: 'Unlisted', kind: 'Boolean', isProperty: true },
-    { name: 'createdAt', label: 'Created At', kind: 'DateTime', isProperty: true },
-    { name: 'updatedAt', label: 'Updated At', kind: 'DateTime', isProperty: true },
-    { name: 'deletedAt', label: 'Deleted At', kind: 'DateTime', isProperty: true },
-  ],
-  ComposeModule: [
-    { name: 'moduleID', label: 'Module ID', kind: 'ID', isProperty: true },
-    { name: 'namespaceID', label: 'Namespace ID', kind: 'ID', isProperty: true },
-    { name: 'name', label: 'Name', kind: 'String', isProperty: true },
-    { name: 'handle', label: 'Handle', kind: 'String', isProperty: true },
-    { name: 'createdAt', label: 'Created At', kind: 'DateTime', isProperty: true },
-    { name: 'updatedAt', label: 'Updated At', kind: 'DateTime', isProperty: true },
-    { name: 'deletedAt', label: 'Deleted At', kind: 'DateTime', isProperty: true },
-  ],
-  ComposeNamespace: [
-    { name: 'namespaceID', label: 'Namespace ID', kind: 'ID', isProperty: true },
-    { name: 'name', label: 'Name', kind: 'String', isProperty: true },
-    { name: 'slug', label: 'Slug', kind: 'String', isProperty: true },
-    { name: 'enabled', label: 'Enabled', kind: 'Boolean', isProperty: true },
-    { name: 'createdAt', label: 'Created At', kind: 'DateTime', isProperty: true },
-    { name: 'updatedAt', label: 'Updated At', kind: 'DateTime', isProperty: true },
-    { name: 'deletedAt', label: 'Deleted At', kind: 'DateTime', isProperty: true },
-  ],
-  ComposePage: [
-    { name: 'pageID', label: 'Page ID', kind: 'ID', isProperty: true },
-    { name: 'moduleID', label: 'Module ID', kind: 'ID', isProperty: true },
-    { name: 'namespaceID', label: 'Namespace ID', kind: 'ID', isProperty: true },
-    { name: 'title', label: 'Title', kind: 'String', isProperty: true },
-    { name: 'handle', label: 'Handle', kind: 'String', isProperty: true },
-    { name: 'description', label: 'Description', kind: 'String', isProperty: true },
-    { name: 'createdAt', label: 'Created At', kind: 'DateTime', isProperty: true },
-    { name: 'updatedAt', label: 'Updated At', kind: 'DateTime', isProperty: true },
-    { name: 'deletedAt', label: 'Deleted At', kind: 'DateTime', isProperty: true },
-  ],
-  HttpRequest: [
-    { name: 'method', label: 'Method', kind: 'String', isProperty: true },
-    { name: 'url', label: 'URL', kind: 'String', isProperty: true },
-    { name: 'header', label: 'Headers', kind: 'Object', isProperty: true },
-    { name: 'cookie', label: 'Cookies', kind: 'Object', isProperty: true },
-    { name: 'form', label: 'Form', kind: 'Object', isProperty: true },
-    { name: 'query', label: 'Query', kind: 'Object', isProperty: true },
-    { name: 'body', label: 'Body', kind: 'Reader', isProperty: true },
-    { name: 'postForm', label: 'Post Form', kind: 'Object', isProperty: true },
-    { name: 'remoteAddr', label: 'Remote Address', kind: 'String', isProperty: true },
-  ],
-}
+import { STRUCT_FIELDS } from '@/sections/taq/utils/struct-fields'
 
 const props = defineProps({
   upstreamResults: {
@@ -371,6 +293,8 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['select', 'close'])
+
+const { t } = useI18n()
 
 const $ComposeAPI = inject('$ComposeAPI')
 const $AutomationAPI = inject('$AutomationAPI')
@@ -490,9 +414,13 @@ async function fetchFields(step, result) {
   let resolvedFields = []
 
   // Add standard struct fields based on result type
-  for (const t of result.types || []) {
-    if (STRUCT_FIELDS[t]) {
-      resolvedFields = [...resolvedFields, ...STRUCT_FIELDS[t]]
+  for (const type of result.types || []) {
+    for (const f of STRUCT_FIELDS[type] || []) {
+      resolvedFields.push({
+        ...f,
+        label: t(`builder.referencePanel.fields.${f.name}`),
+        isProperty: true,
+      })
     }
   }
 

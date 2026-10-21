@@ -12,6 +12,27 @@ type NgAutomation = automation.NgAutomation
 type Expr = automation.Expr
 type TriggerConstraint = automation.TriggerConstraint
 
+type Translate = (key: string) => string
+
+/**
+ * The words the canvas shows for nodes that carry no name of their own.
+ */
+export interface FlowLabels {
+  trigger: string
+  step: string
+  end: string
+  loop: string
+}
+
+export function flowLabels(t: Translate): FlowLabels {
+  return {
+    trigger: t('builder.nodes.trigger'),
+    step: t('builder.nodes.step'),
+    end: t('builder.nodes.end'),
+    loop: t('builder.nodes.loop'),
+  }
+}
+
 /**
  * Optional catalog data for resolving icons during conversion
  */
@@ -73,6 +94,7 @@ const RANK_SEP = NODE_DIMENSIONS.VERTICAL_SEP
  */
 export function automationToVueFlow(
   automation: NgAutomation,
+  labels: FlowLabels,
   catalog?: ConversionCatalog,
 ): VueFlowState {
   const nodes: Node<FlowNodeData>[] = []
@@ -92,7 +114,7 @@ export function automationToVueFlow(
       type: 'trigger',
       position: { x: 0, y: 0 }, // Will be set by layout
       data: {
-        label: trigger.meta?.short || trigger.eventType || 'Trigger',
+        label: trigger.meta?.short || trigger.eventType || labels.trigger,
         description: trigger.meta?.description || '',
         icon:
           normalizeIcon(trigger.meta?.icon) ||
@@ -131,7 +153,7 @@ export function automationToVueFlow(
       selectable: !isTermination,
       data: {
         // Termination steps always display as "End" to user
-        label: isTermination ? 'End' : step.meta?.short || step.ref || 'Step',
+        label: isTermination ? labels.end : step.meta?.short || step.ref || labels.step,
         description: step.meta?.description || '',
         icon: isTermination
           ? DEFAULT_ICONS.END
@@ -210,7 +232,7 @@ export function automationToVueFlow(
           position: { x: 0, y: 0 },
           selectable: false,
           data: {
-            label: 'End',
+            label: labels.end,
             nodeType: 'termination',
             icon: DEFAULT_ICONS.END,
             config: {},
@@ -239,7 +261,7 @@ export function automationToVueFlow(
           position: { x: 0, y: 0 },
           selectable: false,
           data: {
-            label: isBodyEdge ? 'Loop' : 'End',
+            label: isBodyEdge ? labels.loop : labels.end,
             nodeType: isBodyEdge ? 'loop' : 'termination',
             icon: isBodyEdge ? undefined : DEFAULT_ICONS.END,
             config: {},
@@ -265,7 +287,7 @@ export function automationToVueFlow(
         position: { x: 0, y: 0 },
         selectable: false,
         data: {
-          label: isBodyTip ? 'Loop' : 'End',
+          label: isBodyTip ? labels.loop : labels.end,
           nodeType: isBodyTip ? 'loop' : 'termination',
           icon: isBodyTip ? undefined : DEFAULT_ICONS.END,
           config: {},
@@ -455,24 +477,28 @@ function getStepIcon(
   return DEFAULT_ICONS.ACTION
 }
 
-// Operator labels for human-readable condition summaries
-const OP_LABELS: Record<string, string> = {
-  eq: 'equals',
-  ne: 'not equals',
-  lt: 'less than',
-  lte: 'at most',
-  gt: 'greater than',
-  gte: 'at least',
-  isNull: 'is empty',
-  isNotNull: 'is not empty',
-  and: 'AND',
-  or: 'OR',
+// Operator words for human-readable condition summaries
+export type OpLabels = Record<string, string>
+
+export function opLabels(t: Translate): OpLabels {
+  return {
+    eq: t('builder.condition.operators.eq'),
+    ne: t('builder.condition.operators.ne'),
+    lt: t('builder.condition.operators.lt'),
+    lte: t('builder.condition.operators.lte'),
+    gt: t('builder.condition.operators.gt'),
+    gte: t('builder.condition.operators.gte'),
+    isNull: t('builder.condition.operators.isNull'),
+    isNotNull: t('builder.condition.operators.isNotNull'),
+    and: t('builder.condition.and'),
+    or: t('builder.condition.or'),
+  }
 }
 
 /**
  * Convert an ASTNode condition to a human-readable short string for meta.short
  */
-export function conditionToShort(node: Record<string, unknown>): string {
+export function conditionToShort(node: Record<string, unknown>, ops: OpLabels): string {
   if (!node) return ''
 
   // Leaf: value
@@ -489,20 +515,20 @@ export function conditionToShort(node: Record<string, unknown>): string {
 
   // Unary operator (isNull/isNotNull)
   if (ref === 'isNull' || ref === 'isNotNull') {
-    return `${conditionToShort(args[0])} ${OP_LABELS[ref] || ref}`
+    return `${conditionToShort(args[0], ops)} ${ops[ref] || ref}`
   }
 
   // Combinator (and/or)
   if (ref === 'and' || ref === 'or') {
-    const sep = ` ${OP_LABELS[ref]} `
-    return args.map(a => conditionToShort(a)).join(sep)
+    const sep = ` ${ops[ref]} `
+    return args.map(a => conditionToShort(a, ops)).join(sep)
   }
 
   // Binary operator
   if (args.length >= 2) {
-    const left = conditionToShort(args[0])
-    const right = conditionToShort(args[1])
-    return `${left} ${OP_LABELS[ref] || ref} ${right}`
+    const left = conditionToShort(args[0], ops)
+    const right = conditionToShort(args[1], ops)
+    return `${left} ${ops[ref] || ref} ${right}`
   }
 
   return ref
@@ -516,7 +542,10 @@ export type ConditionSegment =
  * Convert an ASTNode condition to an array of segments for rich rendering.
  * Symbol nodes become { type: 'ref' }, everything else becomes { type: 'text' }.
  */
-export function conditionToSegments(node: Record<string, unknown>): ConditionSegment[] {
+export function conditionToSegments(
+  node: Record<string, unknown>,
+  ops: OpLabels,
+): ConditionSegment[] {
   if (!node) return []
 
   // Leaf: value
@@ -536,16 +565,16 @@ export function conditionToSegments(node: Record<string, unknown>): ConditionSeg
 
   // Unary operator
   if (ref === 'isNull' || ref === 'isNotNull') {
-    return [...conditionToSegments(args[0]), { type: 'text', value: ` ${OP_LABELS[ref] || ref}` }]
+    return [...conditionToSegments(args[0], ops), { type: 'text', value: ` ${ops[ref] || ref}` }]
   }
 
   // Combinator (and/or)
   if (ref === 'and' || ref === 'or') {
-    const sep: ConditionSegment = { type: 'text', value: ` ${OP_LABELS[ref]} ` }
+    const sep: ConditionSegment = { type: 'text', value: ` ${ops[ref]} ` }
     const result: ConditionSegment[] = []
     args.forEach((a, i) => {
       if (i > 0) result.push(sep)
-      result.push(...conditionToSegments(a))
+      result.push(...conditionToSegments(a, ops))
     })
     return result
   }
@@ -553,9 +582,9 @@ export function conditionToSegments(node: Record<string, unknown>): ConditionSeg
   // Binary operator
   if (args.length >= 2) {
     return [
-      ...conditionToSegments(args[0]),
-      { type: 'text', value: ` ${OP_LABELS[ref] || ref} ` },
-      ...conditionToSegments(args[1]),
+      ...conditionToSegments(args[0], ops),
+      { type: 'text', value: ` ${ops[ref] || ref} ` },
+      ...conditionToSegments(args[1], ops),
     ]
   }
 

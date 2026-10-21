@@ -82,7 +82,7 @@ import { useI18n } from 'vue-i18n'
 import CViewReference from '@/sections/taq/components/builder/form/viewers/CViewReference.vue'
 import { resolveViewerComponent } from '@/sections/taq/components/builder/form/viewers/registry'
 import { NODE_DIMENSIONS } from '@/sections/taq/utils/flow-constants'
-import { conditionToShort, conditionToSegments } from '@/sections/taq/utils/taq-parser'
+import { conditionToShort, conditionToSegments, opLabels } from '@/sections/taq/utils/taq-parser'
 
 const { t } = useI18n()
 
@@ -242,8 +242,8 @@ const branchPaths = computed(() => {
       else label = t('builder.branch.elseIf')
 
       const condition = edge.data?.condition
-      const conditionSummary = condition ? conditionToShort(condition) : ''
-      const segments = condition ? conditionToSegments(condition) : []
+      const conditionSummary = condition ? conditionToShort(condition, opLabels(t)) : ''
+      const segments = condition ? conditionToSegments(condition, opLabels(t)) : []
 
       return {
         edgeId: edge.id,

@@ -190,8 +190,50 @@ properties:
 readOnly:
   notice: This automation belongs to a project version that is no longer a draft, so it is read-only. Create a new draft version of the project to change it.
 referencePanel:
+  agentInvoked: Agent Invoked
+  fields:
+    applicationID: Application ID
+    archivedAt: Archived At
+    body: Body
+    cookie: Cookies
+    createdAt: Created At
+    createdBy: Created By
+    deletedAt: Deleted At
+    deletedBy: Deleted By
+    description: Description
+    email: Email
+    emailConfirmed: Email Confirmed
+    enabled: Enabled
+    form: Form
+    handle: Handle
+    header: Headers
+    method: Method
+    moduleID: Module ID
+    name: Name
+    namespaceID: Namespace ID
+    ownedBy: Owned By
+    pageID: Page ID
+    postForm: Post Form
+    query: Query
+    recordID: Record ID
+    remoteAddr: Remote Address
+    roleID: Role ID
+    slug: Slug
+    suspendedAt: Suspended At
+    title: Title
+    unlisted: Unlisted
+    updatedAt: Updated At
+    updatedBy: Updated By
+    url: URL
+    userID: User ID
+    username: Username
+    values: Values
   invoker: Invoker
   invokerDescription: The user who triggered this automation.
+  loadingFields: Loading fields…
+  noCustomFields: No custom fields
+  noFields: No fields found
+  noModule: No module configured
   noResults: No upstream steps with results
   runner: Runner
   runnerDescription: The user this automation runs as. Defaults to the invoker unless "Run as" is set.
@@ -207,6 +249,7 @@ referencePanel:
     userID: User ID
     username: Username
   title: Step Results
+  whole: (whole)
 renderOptions:
   contentScale: Content scale (e.g. 1.0)
   documentSize: Document size
@@ -234,6 +277,8 @@ sheetGrid:
   pickColumns: Add a column above to start filling rows.
   pickSheet: Pick a spreadsheet and tab to load its columns.
   row: Row
+sheetColumns:
+  loadError: Could not load the columns
 sheetRow:
   addColumn: + Add column
   column: Column
@@ -302,5 +347,6 @@ workflowInputMap:
   noInputs: This workflow has no declared inputs.
   selectWorkflowFirst: Select a workflow first.
 worksheet:
+  loadError: Could not load the worksheets
   loading: Loading worksheets…
   pick: Select worksheet

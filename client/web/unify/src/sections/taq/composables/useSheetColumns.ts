@@ -1,8 +1,10 @@
 import { computed, inject, ref, watch, type Ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 
 // Fetches the header row of the sheet selected in the current step, reading the
 // sibling spreadsheet/tab/config args. Re-fetches on change or on refresh.
 export function useSheetColumns() {
+  const { t } = useI18n()
   const $SystemAPI = inject<any>('$SystemAPI')
   const argumentsRef = inject<Ref<any[]>>('taq-arguments', ref([]))
   const refreshNonce = inject<Ref<number>>('taq-refresh-nonce', ref(0))
@@ -28,14 +30,16 @@ export function useSheetColumns() {
     }
     loading.value = true
     try {
-      const { data } = await $SystemAPI.api().get(
-        `/configured-connections/${configID.value}/sheet-columns`,
-        { params: { spreadsheetId: spreadsheetId.value, tab: tab.value || '' } },
-      )
+      const { data } = await $SystemAPI
+        .api()
+        .get(`/configured-connections/${configID.value}/sheet-columns`, {
+          params: { spreadsheetId: spreadsheetId.value, tab: tab.value || '' },
+        })
       columns.value = Array.isArray(data?.response) ? data.response : []
     } catch (e: any) {
       columns.value = []
-      error.value = e?.response?.data?.error?.message || e?.message || 'Failed to load columns'
+      error.value =
+        e?.response?.data?.error?.message || e?.message || t('builder.sheetColumns.loadError')
     } finally {
       loading.value = false
     }

@@ -17,6 +17,7 @@ import { toWireArguments, toWireCondition } from '@/sections/taq/utils/reference
 import {
   applyDagreLayout,
   automationToVueFlow,
+  flowLabels,
   type FlowNodeData,
 } from '@/sections/taq/utils/taq-parser'
 
@@ -230,7 +231,7 @@ export function useFlowEditor() {
       clearTrace()
 
       // Convert to VueFlow format (catalog resolves icons inline)
-      const state = automationToVueFlow(automation.value, {
+      const state = automationToVueFlow(automation.value, flowLabels(t), {
         functions: store.functions,
         triggers: store.triggers,
       })
@@ -428,7 +429,7 @@ export function useFlowEditor() {
     // Reload the flow to get proper IDs from backend
     const store = useAutomationStore()
     store.updateInList(automation.value)
-    const state = automationToVueFlow(automation.value, {
+    const state = automationToVueFlow(automation.value, flowLabels(t), {
       functions: store.functions,
       triggers: store.triggers,
     })
@@ -1304,7 +1305,7 @@ export function useFlowEditor() {
 
           upstream.push({
             handle: node.data?.ref || ancestorId,
-            label: node.data?.label || 'Agent Invoked',
+            label: node.data?.label || t('builder.referencePanel.agentInvoked'),
             description: (node.data?.description as string | undefined) || undefined,
             icon: node.data?.icon as IconDef | undefined,
             properties: schema

@@ -227,7 +227,7 @@ import { components, useAutomationStore } from '@planetcrust/human-vue'
 import { DEFAULT_ICONS } from '@planetcrust/human-js/src/automation/types/icon'
 import { computed, inject, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { conditionToShort } from '@/sections/taq/utils/taq-parser'
+import { conditionToShort, opLabels } from '@/sections/taq/utils/taq-parser'
 import TaqIcon from '../common/TaqIcon.vue'
 import ConditionBuilder from './condition/ConditionBuilder.vue'
 import FunctionForm from './form/FunctionForm.vue'
@@ -423,7 +423,7 @@ watch(
           targetId: edge.target,
           label: targetNode?.data?.label || t('builder.configSidebar.end'),
           condition,
-          conditionSummary: condition ? conditionToShort(condition) : '',
+          conditionSummary: condition ? conditionToShort(condition, opLabels(t)) : '',
         }
       })
 
