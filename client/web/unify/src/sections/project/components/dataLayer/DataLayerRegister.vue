@@ -1,11 +1,11 @@
 <template>
-  <div v-if="!hasNamespace" class="p-5">
+  <div v-if="!hasNamespace">
     <CEmptyState data-test-id="dl-no-namespace">
       {{ $t('project.console.dataLayer.noNamespace') }}
     </CEmptyState>
   </div>
 
-  <div v-else-if="!openId" class="p-5 flex flex-col gap-4" data-test-id="dl-register">
+  <div v-else-if="!openId" class="flex flex-col gap-3 lg:gap-4" data-test-id="dl-register">
     <SectionLead :text="lead">
       <span
         v-if="!loading && !failed"

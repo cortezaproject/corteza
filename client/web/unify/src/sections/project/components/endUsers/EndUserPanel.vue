@@ -23,10 +23,6 @@
     />
 
     <PanelBody class="flex flex-col gap-4">
-      <p class="text-sm text-muted-color">
-        {{ $t(`${BASE}.${editing ? 'editSubtitle' : 'addSubtitle'}`) }}
-      </p>
-
       <section
         class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4 shadow-sm"
       >

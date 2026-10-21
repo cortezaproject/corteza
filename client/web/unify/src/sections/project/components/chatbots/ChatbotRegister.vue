@@ -1,5 +1,5 @@
 <template>
-  <div class="p-5 flex flex-col gap-4" data-test-id="cb-register">
+  <div class="flex flex-col gap-3 lg:gap-4" data-test-id="cb-register">
     <SectionLead :text="lead">
       <span
         v-if="!loading && !failed"

@@ -4057,8 +4057,6 @@ console:
     back: All end-users
     form:
       addTitle: Add a user to the project
-      addSubtitle: Add an existing platform user or create a brand-new one, then assign the end-user roles they should hold.
-      editSubtitle: Change the end-user roles this person holds, or record that they accepted the privacy notice outside the application.
       existing: Existing user
       new: New user
       user: User

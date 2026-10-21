@@ -10,7 +10,7 @@
     @deleted="onDeleted"
   />
 
-  <div v-else class="p-5 flex flex-col gap-4" data-test-id="ca-register">
+  <div v-else class="flex flex-col gap-3 lg:gap-4" data-test-id="ca-register">
     <SectionLead :text="lead">
       <span
         v-if="!loading && !failed"

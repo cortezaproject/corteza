@@ -97,7 +97,16 @@ export const sectionHasGraph = (stage, section) => !!GRAPH[stage]?.includes(sect
 // Sections whose body is its own card, shown without the pane's frame.
 const BARE = {
   context: ['policies', 'sensitiveData', 'riskScenarios'],
-  build: ['permissions'],
+  build: [
+    'dataLayer',
+    'automations',
+    'agents',
+    'chatbots',
+    'roles',
+    'permissions',
+    'users',
+    'customApp',
+  ],
   govern: ['sensitiveData', 'riskScenarios'],
 }
 

@@ -30,31 +30,35 @@
       </template>
     </PanelHeader>
 
-    <PanelBody class="flex flex-col gap-4">
-      <CFormGroup input-id="pn-title" :label="`${$t(`${BASE}.editor.noticeTitle`)} *`">
-        <InputText
-          id="pn-title"
-          v-model="form.title"
-          :disabled="!canManage"
-          data-test-id="pn-editor-title"
-        />
-      </CFormGroup>
-      <CFormGroup
-        input-id="pn-body"
-        :label="$t(`${BASE}.editor.body`)"
-        :description="$t(`${BASE}.editor.bodyHint`)"
+    <PanelBody>
+      <section
+        class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4 shadow-sm"
       >
-        <Textarea
-          id="pn-body"
-          v-model="form.body"
-          rows="14"
-          auto-resize
-          class="text-sm leading-relaxed"
-          :disabled="!canManage"
-          :placeholder="$t(`${BASE}.editor.bodyPlaceholder`)"
-          data-test-id="pn-editor-body"
-        />
-      </CFormGroup>
+        <CFormGroup input-id="pn-title" :label="`${$t(`${BASE}.editor.noticeTitle`)} *`">
+          <InputText
+            id="pn-title"
+            v-model="form.title"
+            :disabled="!canManage"
+            data-test-id="pn-editor-title"
+          />
+        </CFormGroup>
+        <CFormGroup
+          input-id="pn-body"
+          :label="$t(`${BASE}.editor.body`)"
+          :description="$t(`${BASE}.editor.bodyHint`)"
+        >
+          <Textarea
+            id="pn-body"
+            v-model="form.body"
+            rows="14"
+            auto-resize
+            class="text-sm leading-relaxed"
+            :disabled="!canManage"
+            :placeholder="$t(`${BASE}.editor.bodyPlaceholder`)"
+            data-test-id="pn-editor-body"
+          />
+        </CFormGroup>
+      </section>
     </PanelBody>
   </div>
 
@@ -69,7 +73,7 @@
       @back="$emit('close')"
     />
     <PanelBody>
-      <ul class="flex flex-col gap-2">
+      <ul class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-2 shadow-sm">
         <li
           v-for="v in notice.versions"
           :key="v.id"
@@ -115,7 +119,7 @@
     <PanelBody>
       <MarkdownText
         :source="version.body"
-        class="rounded-lg bg-emphasis p-4 text-sm text-color leading-relaxed"
+        class="bg-surface border border-surface rounded-xl p-4 shadow-sm text-sm text-color leading-relaxed"
         data-test-id="pn-read-body"
       />
     </PanelBody>
