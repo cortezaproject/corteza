@@ -323,7 +323,11 @@ func wirePaths(
 		parent := exByID[parentExecID]
 		child := exByID[childExecID]
 		if parent == nil || child == nil {
-			issues = append(issues, issue(automationTypes.IssueCodeInternal, automationTypes.NgAutomationSeverityError, automationTypes.NewDetailResourceRef("path", 0, i)))
+			// a step that could not be built has already said why; its paths
+			// add nothing to that
+			if !droppedStep(stepIdx, exByID, idMap, p.ParentID) && !droppedStep(stepIdx, exByID, idMap, p.ChildID) {
+				issues = append(issues, issue(automationTypes.IssueCodeInternal, automationTypes.NgAutomationSeverityError, automationTypes.NewDetailResourceRef("path", 0, i)))
+			}
 			continue
 		}
 
@@ -639,6 +643,14 @@ func invalidScheduleIssue(code string, ref *automationTypes.NgAutomationIssueDet
 	i := issue(code, automationTypes.NgAutomationSeverityError, ref)
 	i.Message = fmt.Sprintf("%s %q: %s", i.Message, value, err)
 	return i
+}
+
+// droppedStep reports whether a step of the TAQ was left out of the build
+func droppedStep(stepIdx map[uint64]*automationTypes.NgAutomationStep, exByID map[id.ID]*execTypes.Step, idMap map[uint64]id.ID, stepID uint64) bool {
+	if _, ok := stepIdx[stepID]; !ok {
+		return false
+	}
+	return exByID[idMap[stepID]] == nil
 }
 
 // requiredConstraints flags an enabled trigger without a value for a constraint
