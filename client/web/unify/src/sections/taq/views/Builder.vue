@@ -210,7 +210,6 @@
         >
           <TracePanel
             :frame="selectedTraceFrame"
-            :execution-error="editor.traceExecution.value?.error"
             :step-name="selectedNode?.data?.label || $t('builder.configSidebar.node')"
             @close="showTracePanel = false"
           />

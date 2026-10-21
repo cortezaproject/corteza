@@ -87,7 +87,6 @@ import TraceValueTree from './TraceValueTree.vue'
 
 const props = defineProps({
   frame: { type: Object, default: null },
-  executionError: { type: String, default: '' },
   stepName: { type: String, default: '' },
 })
 
@@ -96,10 +95,12 @@ const searchInput = ref('')
 const searchOutput = ref('')
 const searchScope = ref('')
 
-const hasError = computed(() => !!props.frame?.error || !!props.executionError)
+// A step failed when its own frame holds an error; the run's error belongs to
+// the step that raised it, not to every step of the run.
+const hasError = computed(() => !!props.frame?.error)
 
 const errorMessage = computed(() => {
-  const raw = props.frame?.error || props.executionError || ''
+  const raw = props.frame?.error || ''
   if (!raw) return ''
   if (typeof raw === 'object') return raw.message || String(raw)
   if (typeof raw === 'string') {
