@@ -50,6 +50,10 @@ The checkout tools (`dev_format_run`, `dev_test_run`, `dev_e2e_run`, `dev_commit
 
 `dev_commit_create` stages its `files` with `git add -A -- <path>`, which fails with "pathspec did not match" on a deletion already staged by `git rm`: the path is in neither the index nor the tree. `git reset -- <paths>` first, then name them; the tool stages the deletion itself. `dev_format_run` with no arguments hands every modified file to prettier, markdown included, so a doc that was never prettier-formatted (`.intent/SPEC.md`) comes back re-flowed end to end; restore it from HEAD and re-apply the edit, or pass `skipFormat` on the commit and format the code files by name.
 
+### Committing part of a file
+
+`dev_commit_create` with `files` re-stages each named file whole, so a hunk staged alone with `git apply --cached` (a regenerated `docs/llms-full.txt` holding a peer's sections beside yours) goes in with all of its hunks. Stage the files and the partial patch yourself and call the tool without `files`: it commits what is staged. Check `git show --stat HEAD` afterwards.
+
 ### `dev_ui_verify` is for one-shot checks
 
 Its `steps` grammar is `click` and `fill` only and it returns no DOM state. For anything longer drive playwright directly, resolving `@playwright/test` through `client/web/unify/package.json` and reusing `dev/mcp/.state/ui-session-<origin>-<email>.json` as `storageState`. A page opened with that session renders, bounces through `/auth/callback` and renders again: wait for `networkidle` and await the selector again before acting.
