@@ -20,9 +20,11 @@ defineProps({
 </script>
 
 <style scoped>
-/* Drawn like the empty hidden section below it, so the two boxes line up */
+/* Drawn like the hidden section's box below it, both standing a little out
+ * past the rows' edge so the two line up */
 .page-tree-empty {
   min-height: 5rem;
+  margin: 0 -0.375rem;
   padding: 1rem 0.75rem;
   border: 1px dashed var(--page-tree-guide);
   border-radius: 0.375rem;

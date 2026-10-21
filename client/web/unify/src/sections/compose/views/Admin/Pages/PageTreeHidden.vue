@@ -72,7 +72,8 @@ const showDropHint = computed(() => tree.canDrag.value && !!props.dropHint && !b
 <style scoped>
 /* The section sits under a rule below the tree, its heading above the list.
  * While a page is carried the list is boxed as a place to drop it, the box
- * drawn out around the rows so none of them moves, and it lights up like a
+ * standing out past the rows' edge as far as the empty boxes do, its margin
+ * and padding cancelling so none of the rows moves, and it lights up like a
  * target row when the page is over it. */
 .page-tree-hidden {
   margin-top: 1.25rem;
@@ -81,8 +82,8 @@ const showDropHint = computed(() => tree.canDrag.value && !!props.dropHint && !b
 }
 
 .page-tree-hidden-droppable {
-  margin: -0.5rem -0.75rem 0;
-  padding: 0.5rem 0.75rem 0.75rem;
+  margin: -0.5rem -0.375rem;
+  padding: calc(0.5rem - 1px) calc(0.375rem - 1px);
   border: 1px dashed var(--page-tree-guide);
   border-radius: 0.375rem;
 }
@@ -95,7 +96,7 @@ const showDropHint = computed(() => tree.canDrag.value && !!props.dropHint && !b
   align-items: center;
   justify-content: center;
   min-height: 5rem;
-  margin: 0;
+  margin: 0 -0.375rem;
   padding: 1rem 0.75rem;
   border: 1px dashed var(--page-tree-guide);
   border-radius: 0.375rem;
