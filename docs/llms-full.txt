@@ -3999,6 +3999,7 @@ Update an existing chart. A field you omit is left unchanged; passing an empty s
 | `description` | string |  | New note, stored with the chart as meta.description: what it shows and any caveat a reader should know. An empty string clears it. |
 | `handle` | string |  | New handle |
 | `name` | string |  | New name |
+| `updatedAt` | string |  | The updatedAt the lookup returned (its createdAt when it was never updated). When given, the update is refused with a staleData error if someone saved in between, so a decision made on an older view is not written over theirs. Omit to write regardless. |
 
 ### `compose_module_create` {#compose\_module\_create}
 
@@ -4067,6 +4068,7 @@ Update an existing module's name, handle, fields, or configuration. Arguments yo
 | `handle` | string |  | New handle for the module. Use snake\_case (lowercase letters, digits, underscores); a hyphen is the subtraction operator wherever an identifier is parsed. |
 | `name` | string |  | New display name for the module |
 | `removeFields` | string |  | JSON array of field names to remove, e.g. \["fieldA","fieldB"] |
+| `updatedAt` | string |  | The updatedAt the lookup returned (its createdAt when it was never updated). When given, the update is refused with a staleData error if someone saved in between, so a decision made on an older view is not written over theirs. Omit to write regardless. |
 
 ### `compose_namespace_create` {#compose\_namespace\_create}
 
@@ -4124,6 +4126,7 @@ Update an existing namespace's name, slug, or enabled state. Only the fields you
 | `enabled` | boolean |  | Whether the namespace should be enabled |
 | `name` | string |  | New display name |
 | `slug` | string |  | New URL-friendly identifier. Use snake\_case (lowercase letters, digits, underscores); a hyphen is the subtraction operator wherever an identifier is parsed. |
+| `updatedAt` | string |  | The updatedAt the lookup returned (its createdAt when it was never updated). When given, the update is refused with a staleData error if someone saved in between, so a decision made on an older view is not written over theirs. Omit to write regardless. |
 
 ### `compose_page_block_schema` {#compose\_page\_block\_schema}
 
@@ -4237,6 +4240,7 @@ Change a layout: move or resize its blocks, retitle it, change its record toolba
 | `buttons` | string |  | JSON object turning record-toolbar buttons on or off, each with an optional label override: {"new":{"enabled":true},"edit":{"enabled":true,"label":"Amend"},"submit":{"enabled":true},"delete":{"enabled":false},"clone":{"enabled":true},"back":{"enabled":true}}. Only meaningful on a record page. A button you omit keeps its current setting. |
 | `handle` | string |  | New URL-friendly identifier |
 | `title` | string |  | New layout title |
+| `updatedAt` | string |  | The updatedAt the lookup returned (its createdAt when it was never updated). When given, the update is refused with a staleData error if someone saved in between, so a decision made on an older view is not written over theirs. Omit to write regardless. |
 | `visibility` | string |  | JSON object deciding when this layout is the one rendered: {"expression":"record.values.status == 'closed'","roles":\["\<roleID>"]}. The expression is evaluated against the record being viewed, so it only makes sense on a record page. Layouts are tried in weight order and the first match wins. |
 | `weight` | number |  | Sort order among the page's layouts; lower is evaluated first. |
 
@@ -4308,6 +4312,7 @@ Update an existing page — the page holds what its blocks ARE and a LAYOUT is w
 | `module` | string |  | Module name, handle, or ID (as string to prevent precision loss) for record detail pages. Pass an empty string to unlink the module. |
 | `parent` | string |  | New parent page title, handle, or ID (as string to prevent precision loss). Pass an empty string to move the page to the root. |
 | `title` | string |  | New title. An empty string is ignored — a page cannot be left without a title. |
+| `updatedAt` | string |  | The updatedAt the lookup returned (its createdAt when it was never updated). When given, the update is refused with a staleData error if someone saved in between, so a decision made on an older view is not written over theirs. Omit to write regardless. |
 | `visible` | boolean |  | Show page in navigation |
 
 ### `compose_record_create` {#compose\_record\_create}
@@ -4410,6 +4415,7 @@ Update an existing record. Requires a record ID — use compose\_record\_lookup 
 | `values` | string | Yes | JSON object of field name to value: {"title":"Kickoff","attendees":42,"done":true}. A MULTI-VALUE field takes an array, and each element becomes one of the record's values in the order given: {"tags":\["red","blue"]}. A field whose value is itself structured takes an object, stored as its JSON — a Geometry point is {"geo":{"coordinates":\[46.05,14.51]}} (latitude first). The list a record lookup returns, \[{"name":"title","value":"Kickoff"}], is accepted as well. Anything else is refused rather than guessed at. A value written as ${userID} or ${user.email} is the user asking, the way a filter reads it: {"reportedBy":"${userID}"} puts them in a User field. A field you leave out is stored as no value at all, which is a different state from a false or an empty one and does not match a query for it: omitting a Bool rather than sending false means "done = false" finds none of those records, and the same goes for a prefilter or a Metric block filter built on that field. Send every field a filter or chart will group on, including the false ones. On update only the fields named here change; the rest of the record is left alone. A named field is replaced entire, so adding one value to a multi-value field still means reading the record and writing the full list back. |
 | `ownedBy` | string |  | User ID (as a string) of the person the record belongs to: whose record it is wherever access is limited to people's own records, such as an applicant who may see only their own applications. Setting someone else takes the permission to create records owned by others, or to change a record's owner; the save is refused without it. Omit it and the record keeps its owner. |
 | `replace` | boolean |  | Write the value set whole, clearing every field not named in 'values'. Off by default — leave it off unless you have read the record and are sending all of it. |
+| `updatedAt` | string |  | The updatedAt the lookup returned (its createdAt when it was never updated). When given, the update is refused with a staleData error if someone saved in between, so a decision made on an older view is not written over theirs. Omit to write regardless. |
 
 ## System
 
@@ -4496,6 +4502,7 @@ Change an existing agent. An agent's configuration is four objects — meta, beh
 | `handle` | string |  | New handle. Pass an empty string to clear it. |
 | `meta` | string |  | JSON object: the agent's labels. {"short":"Support triage","description":"Reads new tickets and files them","sidebarRoles":\["\<roleID>"]}. 'short' is the name a person sees and is required — an agent has no separate name field. 'sidebarRoles' names the roles whose members are offered the agent in the webapp's assistant drawer; an agent listing none is offered to nobody, except a shipped one, which is then offered to everyone signed in. It offers, it does not authorize: a member still needs permission to read the agent and to start a conversation. |
 | `status` | string |  | New lifecycle status. |
+| `updatedAt` | string |  | The updatedAt the lookup returned (its createdAt when it was never updated). When given, the update is refused with a staleData error if someone saved in between, so a decision made on an older view is not written over theirs. Omit to write regardless. |
 
 ### `system_application_create` {#system\_application\_create}
 
@@ -4651,6 +4658,7 @@ Update an application. Omit a field to leave it unchanged. 'unify' is merged key
 | `enabled` | boolean |  | Whether the application is active. Omit to leave unchanged. |
 | `name` | string |  | New administrative name. Omit to leave unchanged; it cannot be set to an empty string. |
 | `unify` | string |  | App selector configuration to merge in, as a JSON object. Same keys as system\_application\_create, "kind" included. Only the keys present are touched, so {"listed":false} hides the application from the selector and leaves the URL, icon and logo alone. |
+| `updatedAt` | string |  | The updatedAt the lookup returned (its createdAt when it was never updated). When given, the update is refused with a staleData error if someone saved in between, so a decision made on an older view is not written over theirs. Omit to write regardless. |
 
 ### `system_auth_client_create` {#system\_auth\_client\_create}
 
@@ -4723,6 +4731,7 @@ Update an auth client's configuration: its handle, name and description, whether
 | `redirectURI` | string |  | Absolute URL the user is sent back to after authorizing. Empty clears it. |
 | `scope` | string |  | Space-separated OAuth2 scopes the client may request, e.g. "profile api". Empty clears it. |
 | `trusted` | boolean |  | Trusted clients skip the consent step users are otherwise shown when authorizing. Grant this only to clients this instance owns. |
+| `updatedAt` | string |  | The updatedAt the lookup returned (its createdAt when it was never updated). When given, the update is refused with a staleData error if someone saved in between, so a decision made on an older view is not written over theirs. Omit to write regardless. |
 | `validFrom` | string |  | Client is unusable before this time. RFC3339, e.g. 2026-08-03T09:00:00Z. Empty removes the restriction. |
 | `validGrant` | string |  | OAuth2 grant type, typically "authorization\_code" or "client\_credentials". Empty clears it. client\_credentials needs security settings this tool does not set. |
 
@@ -4807,6 +4816,7 @@ Change an existing chatbot. A chatbot's configuration is three objects — hando
 | `scenarios` | string |  | JSON array: what the chatbot can do, in order. \[{"id":"triage","name":"Triage","type":"conversation","agentID":"\<agentID>","automation":{"before":{},"after":{}}}]. "type" is one of static\_message (config {"message":"\<p>HTML\</p>","autoAdvanceMs":500}), form (config {"fields":\[{"name":"email","label":"Email","type":"text|email|number|textarea","required":true}],"submitLabel":"Send"}), consent (config {"body":"\<p>HTML\</p>","acceptLabel":"","rejectLabel":""}) or conversation (config {"placeholder":""}); any other type is refused. A scenario of type "conversation" MUST carry an agentID — the whole save is rejected otherwise, not just that scenario. Its "runAs" (a user ID) is whose data access the agent answers anonymous visitors with, so choose a low-access account holding only the project's end-user roles, never an administrator. Find the agent with system\_agent\_lookup. This is a collection and always replaces: send every scenario the chatbot should have, not only the new one. |
 | `sessionTTL` | string |  | How long a visitor's session survives, as a duration string, e.g. "30m". |
 | `styling` | string |  | JSON object: how the widget looks. {"logoAttachmentID":"\<id>","logoURL":"https://…","fontFamily":"Inter","fontSizes":{},"colors":{},"launcher":{}}. An attachment must already exist — it is uploaded through the REST endpoint /chatbots/{id}/upload-asset, and MCP has no way to transfer a file. |
+| `updatedAt` | string |  | The updatedAt the lookup returned (its createdAt when it was never updated). When given, the update is refused with a staleData error if someone saved in between, so a decision made on an older view is not written over theirs. Omit to write regardless. |
 
 ### `system_llm_provider_lookup` {#system\_llm\_provider\_lookup}
 
@@ -4954,6 +4964,7 @@ Change an existing agent. Scoped to a project: links what it creates to the proj
 | `handle` | string |  | New handle. Pass an empty string to clear it. |
 | `meta` | string |  | JSON object: the agent's labels. {"short":"Support triage","description":"Reads new tickets and files them","sidebarRoles":\["\<roleID>"]}. 'short' is the name a person sees and is required — an agent has no separate name field. 'sidebarRoles' names the roles whose members are offered the agent in the webapp's assistant drawer; an agent listing none is offered to nobody, except a shipped one, which is then offered to everyone signed in. It offers, it does not authorize: a member still needs permission to read the agent and to start a conversation. |
 | `status` | string |  | New lifecycle status. |
+| `updatedAt` | string |  | The updatedAt the lookup returned (its createdAt when it was never updated). When given, the update is refused with a staleData error if someone saved in between, so a decision made on an older view is not written over theirs. Omit to write regardless. |
 
 ### `system_project_application_create` {#system\_project\_application\_create}
 
@@ -5105,6 +5116,7 @@ Update an application. Scoped to a project: links what it creates to the project
 | `enabled` | boolean |  | Whether the application is active. Omit to leave unchanged. |
 | `name` | string |  | New administrative name. Omit to leave unchanged; it cannot be set to an empty string. |
 | `unify` | string |  | App selector configuration to merge in, as a JSON object. Same keys as system\_project\_application\_create, "kind" included. Only the keys present are touched, so {"listed":false} hides the application from the selector and leaves the URL, icon and logo alone. |
+| `updatedAt` | string |  | The updatedAt the lookup returned (its createdAt when it was never updated). When given, the update is refused with a staleData error if someone saved in between, so a decision made on an older view is not written over theirs. Omit to write regardless. |
 
 ### `system_project_chart_color_scheme_create` {#system\_project\_chart\_color\_scheme\_create}
 
@@ -5216,6 +5228,7 @@ Update an existing chart. Scoped to a project: resolves the project's namespace 
 | `description` | string |  | New note, stored with the chart as meta.description: what it shows and any caveat a reader should know. An empty string clears it. |
 | `handle` | string |  | New handle |
 | `name` | string |  | New name |
+| `updatedAt` | string |  | The updatedAt the lookup returned (its createdAt when it was never updated). When given, the update is refused with a staleData error if someone saved in between, so a decision made on an older view is not written over theirs. Omit to write regardless. |
 
 ### `system_project_chatbot_create` {#system\_project\_chatbot\_create}
 
@@ -5304,6 +5317,7 @@ Change an existing chatbot. Scoped to a project: links what it creates to the pr
 | `scenarios` | string |  | JSON array: what the chatbot can do, in order. \[{"id":"triage","name":"Triage","type":"conversation","agentID":"\<agentID>","automation":{"before":{},"after":{}}}]. "type" is one of static\_message (config {"message":"\<p>HTML\</p>","autoAdvanceMs":500}), form (config {"fields":\[{"name":"email","label":"Email","type":"text|email|number|textarea","required":true}],"submitLabel":"Send"}), consent (config {"body":"\<p>HTML\</p>","acceptLabel":"","rejectLabel":""}) or conversation (config {"placeholder":""}); any other type is refused. A scenario of type "conversation" MUST carry an agentID — the whole save is rejected otherwise, not just that scenario. Its "runAs" (a user ID) is whose data access the agent answers anonymous visitors with, so choose a low-access account holding only the project's end-user roles, never an administrator. Find the agent with system\_project\_agent\_lookup. This is a collection and always replaces: send every scenario the chatbot should have, not only the new one. |
 | `sessionTTL` | string |  | How long a visitor's session survives, as a duration string, e.g. "30m". |
 | `styling` | string |  | JSON object: how the widget looks. {"logoAttachmentID":"\<id>","logoURL":"https://…","fontFamily":"Inter","fontSizes":{},"colors":{},"launcher":{}}. An attachment must already exist — it is uploaded through the REST endpoint /chatbots/{id}/upload-asset, and MCP has no way to transfer a file. |
+| `updatedAt` | string |  | The updatedAt the lookup returned (its createdAt when it was never updated). When given, the update is refused with a staleData error if someone saved in between, so a decision made on an older view is not written over theirs. Omit to write regardless. |
 
 ### `system_project_create` {#system\_project\_create}
 
@@ -5385,6 +5399,7 @@ Change a DPIA process of a draft project. Only the arguments you send change; ev
 | `purpose` | string |  | Why the personal data is processed. Empty clears it. |
 | `resources` | string |  | The project resources the processing runs on, as "\<kind>/\<id>" references, e.g. \["corteza::compose:module/\<id>","corteza::system:agent/\<id>"]. Kinds: corteza::compose:module, corteza::compose:page, corteza::compose:chart, corteza::automation:ng-automation, corteza::automation:workflow, corteza::system:agent, corteza::system:chatbot, corteza::system:configured-connection, corteza::system:knowledge-base. Send a JSON array or the JSON text of one. On update, omit to keep the list, send \[] to clear it; a list is replaced whole, never merged. |
 | `subjects` | string |  | Whose personal data it is. Empty clears it. |
+| `updatedAt` | string |  | The updatedAt the lookup returned (its createdAt when it was never updated). When given, the update is refused with a staleData error if someone saved in between, so a decision made on an older view is not written over theirs. Omit to write regardless. |
 
 ### `system_project_end_user_create` {#system\_project\_end\_user\_create}
 
@@ -5563,6 +5578,7 @@ Change a knowledge base of a draft project. Only the arguments sent change: omit
 | `handle` | string |  | New handle. Empty clears it. |
 | `modules` | string |  | JSON array of the modules the knowledge base describes — their names and fields are what an agent using it is told. Each is a module ID (as a string) or handle in the project's namespace: \["ticket","customer"]. A module of another namespace cannot be named. On update, omit to keep the list; a list sent replaces it whole and \[] clears it. |
 | `title` | string |  | New title. Cannot be emptied. |
+| `updatedAt` | string |  | The updatedAt the lookup returned (its createdAt when it was never updated). When given, the update is refused with a staleData error if someone saved in between, so a decision made on an older view is not written over theirs. Omit to write regardless. |
 
 ### `system_project_knowledge_register_create` {#system\_project\_knowledge\_register\_create}
 
@@ -5650,6 +5666,7 @@ Change an entry of a draft project's knowledge register. Only the arguments you 
 | `status` | string |  | draft, approved, archived or deprecated. |
 | `thirdParty` | string |  | yes or no. Empty clears the answer. |
 | `thirdPartyCategory` | string |  | high, limited, prohibited, minimal or not-applicable. Empty clears it. |
+| `updatedAt` | string |  | The updatedAt the lookup returned (its createdAt when it was never updated). When given, the update is refused with a staleData error if someone saved in between, so a decision made on an older view is not written over theirs. Omit to write regardless. |
 | `updatedOn` | string |  | Last update of the material, RFC3339. Empty clears it. |
 
 ### `system_project_lookup` {#system\_project\_lookup}
@@ -5806,6 +5823,7 @@ Update an existing module's name, handle, fields, or configuration. Scoped to a 
 | `handle` | string |  | New handle for the module. Use snake\_case (lowercase letters, digits, underscores); a hyphen is the subtraction operator wherever an identifier is parsed. |
 | `name` | string |  | New display name for the module |
 | `removeFields` | string |  | JSON array of field names to remove, e.g. \["fieldA","fieldB"] |
+| `updatedAt` | string |  | The updatedAt the lookup returned (its createdAt when it was never updated). When given, the update is refused with a staleData error if someone saved in between, so a decision made on an older view is not written over theirs. Omit to write regardless. |
 
 ### `system_project_page_create` {#system\_project\_page\_create}
 
@@ -5909,6 +5927,7 @@ Change a layout: move or resize its blocks, retitle it, change its record toolba
 | `buttons` | string |  | JSON object turning record-toolbar buttons on or off, each with an optional label override: {"new":{"enabled":true},"edit":{"enabled":true,"label":"Amend"},"submit":{"enabled":true},"delete":{"enabled":false},"clone":{"enabled":true},"back":{"enabled":true}}. Only meaningful on a record page. A button you omit keeps its current setting. |
 | `handle` | string |  | New URL-friendly identifier |
 | `title` | string |  | New layout title |
+| `updatedAt` | string |  | The updatedAt the lookup returned (its createdAt when it was never updated). When given, the update is refused with a staleData error if someone saved in between, so a decision made on an older view is not written over theirs. Omit to write regardless. |
 | `visibility` | string |  | JSON object deciding when this layout is the one rendered: {"expression":"record.values.status == 'closed'","roles":\["\<roleID>"]}. The expression is evaluated against the record being viewed, so it only makes sense on a record page. Layouts are tried in weight order and the first match wins. |
 | `weight` | number |  | Sort order among the page's layouts; lower is evaluated first. |
 
@@ -5980,6 +5999,7 @@ Update an existing page — the page holds what its blocks ARE and a LAYOUT is w
 | `module` | string |  | Module name, handle, or ID (as string to prevent precision loss) for record detail pages. Pass an empty string to unlink the module. |
 | `parent` | string |  | New parent page title, handle, or ID (as string to prevent precision loss). Pass an empty string to move the page to the root. |
 | `title` | string |  | New title. An empty string is ignored — a page cannot be left without a title. |
+| `updatedAt` | string |  | The updatedAt the lookup returned (its createdAt when it was never updated). When given, the update is refused with a staleData error if someone saved in between, so a decision made on an older view is not written over theirs. Omit to write regardless. |
 | `visible` | boolean |  | Show page in navigation |
 
 ### `system_project_permission_allow` {#system\_project\_permission\_allow}
@@ -6096,6 +6116,7 @@ Change a policy of a draft project. Only the arguments you send change; every ot
 | `ownerID` | string |  | User ID of the owner, as a string. Must be a member of the project — take it from system\_project\_member\_lookup, never guess one; the call fails for anyone else. Empty clears the owner. |
 | `status` | string |  | draft, active or archived. |
 | `title` | string |  | New title. Cannot be emptied. |
+| `updatedAt` | string |  | The updatedAt the lookup returned (its createdAt when it was never updated). When given, the update is refused with a staleData error if someone saved in between, so a decision made on an older view is not written over theirs. Omit to write regardless. |
 | `version` | string |  | Version label. Empty clears it. |
 
 ### `system_project_record_create` {#system\_project\_record\_create}
@@ -6198,6 +6219,7 @@ Update an existing record. Scoped to a project: resolves the project's namespace
 | `values` | string | Yes | JSON object of field name to value: {"title":"Kickoff","attendees":42,"done":true}. A MULTI-VALUE field takes an array, and each element becomes one of the record's values in the order given: {"tags":\["red","blue"]}. A field whose value is itself structured takes an object, stored as its JSON — a Geometry point is {"geo":{"coordinates":\[46.05,14.51]}} (latitude first). The list a record lookup returns, \[{"name":"title","value":"Kickoff"}], is accepted as well. Anything else is refused rather than guessed at. A value written as ${userID} or ${user.email} is the user asking, the way a filter reads it: {"reportedBy":"${userID}"} puts them in a User field. A field you leave out is stored as no value at all, which is a different state from a false or an empty one and does not match a query for it: omitting a Bool rather than sending false means "done = false" finds none of those records, and the same goes for a prefilter or a Metric block filter built on that field. Send every field a filter or chart will group on, including the false ones. On update only the fields named here change; the rest of the record is left alone. A named field is replaced entire, so adding one value to a multi-value field still means reading the record and writing the full list back. |
 | `ownedBy` | string |  | User ID (as a string) of the person the record belongs to: whose record it is wherever access is limited to people's own records, such as an applicant who may see only their own applications. Setting someone else takes the permission to create records owned by others, or to change a record's owner; the save is refused without it. Omit it and the record keeps its owner. |
 | `replace` | boolean |  | Write the value set whole, clearing every field not named in 'values'. Off by default — leave it off unless you have read the record and are sending all of it. |
+| `updatedAt` | string |  | The updatedAt the lookup returned (its createdAt when it was never updated). When given, the update is refused with a staleData error if someone saved in between, so a decision made on an older view is not written over theirs. Omit to write regardless. |
 
 ### `system_project_risk_framework_create` {#system\_project\_risk\_framework\_create}
 
@@ -6272,6 +6294,7 @@ Change a custom risk framework of a draft project. Only the arguments you send c
 | `subtitle` | string |  | Subtitle. Empty clears it. |
 | `triggersBenefit` | string |  | \[{"label":"…","blurb":"one line on what it means"}]. Send a JSON array or the JSON text of one. On update, omit to keep the list, send \[] to clear it; a list is replaced whole, never merged. |
 | `triggersHarm` | string |  | \[{"label":"…","blurb":"one line on what it means"}]. Send a JSON array or the JSON text of one. On update, omit to keep the list, send \[] to clear it; a list is replaced whole, never merged. |
+| `updatedAt` | string |  | The updatedAt the lookup returned (its createdAt when it was never updated). When given, the update is refused with a staleData error if someone saved in between, so a decision made on an older view is not written over theirs. Omit to write regardless. |
 | `values` | string |  | \[{"chapter","label","ref"}]. Send a JSON array or the JSON text of one. On update, omit to keep the list, send \[] to clear it; a list is replaced whole, never merged. |
 | `vectorsBenefit` | string |  | \[{"label":"…","blurb":"one line on what it means"}]. Send a JSON array or the JSON text of one. On update, omit to keep the list, send \[] to clear it; a list is replaced whole, never merged. |
 | `vectorsHarm` | string |  | \[{"label":"…","blurb":"one line on what it means"}]. Send a JSON array or the JSON text of one. On update, omit to keep the list, send \[] to clear it; a list is replaced whole, never merged. |
@@ -6349,6 +6372,7 @@ Change a risk scenario of a draft project. Only the arguments you send change; e
 | `title` | string |  | New title. Cannot be emptied. |
 | `triggerDescription` | string |  | The trigger in prose. Markdown, shown formatted. Empty clears it. |
 | `triggerTypes` | string |  | Triggers, or benefit enablers. Each item names an option of the scenario's framework, by the 'key' or the 'label' system\_project\_risk\_framework\_lookup returns; it is stored as the key. A value that names no option is refused. Send a JSON array or the JSON text of one. On update, omit to keep the list, send \[] to clear it; a list is replaced whole, never merged. |
+| `updatedAt` | string |  | The updatedAt the lookup returned (its createdAt when it was never updated). When given, the update is refused with a staleData error if someone saved in between, so a decision made on an older view is not written over theirs. Omit to write regardless. |
 | `vulnerableGroups` | string |  | Priority groups affected — vulnerable groups under "rights", the framework's own groups under a custom framework. Each item names an option of the scenario's framework, by the 'key' or the 'label' system\_project\_risk\_framework\_lookup returns; it is stored as the key. A value that names no option is refused. Send a JSON array or the JSON text of one. On update, omit to keep the list, send \[] to clear it; a list is replaced whole, never merged. |
 | `vulnerableGroupsNotes` | string |  | Why those groups are exposed. Markdown, shown formatted. Empty clears it. |
 
@@ -6491,6 +6515,7 @@ Rename a role or change its description. Scoped to a project: links what it crea
 | `description` | string |  | New description. Empty clears it. Other role metadata, including any context expression, is left untouched. |
 | `handle` | string |  | New handle. Empty clears it, which leaves the role referenceable only by ID or name. Must stay unique. |
 | `name` | string |  | New name. Empty clears it. Must stay unique. |
+| `updatedAt` | string |  | The updatedAt the lookup returned (its createdAt when it was never updated). When given, the update is refused with a staleData error if someone saved in between, so a decision made on an older view is not written over theirs. Omit to write regardless. |
 
 ### `system_project_sensitive_data_create` {#system\_project\_sensitive\_data\_create}
 
@@ -6575,6 +6600,7 @@ Change an entry of a draft project's sensitive data register. Only the arguments
 | `source` | string |  | Where it comes from. Empty clears it. |
 | `status` | string |  | draft, under-review, active or retired. |
 | `subject` | string |  | Whose data it is. Empty clears it. |
+| `updatedAt` | string |  | The updatedAt the lookup returned (its createdAt when it was never updated). When given, the update is refused with a staleData error if someone saved in between, so a decision made on an older view is not written over theirs. Omit to write regardless. |
 
 ### `system_project_status` {#system\_project\_status}
 
@@ -6695,6 +6721,7 @@ Update a TAQ (Trigger Action Query automation): rename it, enable or disable it,
 | `paths` | string |  | Replaces every path. Omit to leave the paths alone. JSON array of edges: \[{"parentID":"\<trigger or step ID>","childID":"\<step ID>"}]. IDs are strings of digits.Send \[] for the common case. With exactly one unconnected trigger and exactly one unconnected step, the two are wired together for you; more than one of either and you get a graph.ambiguousEntry issue instead.Order carries meaning, not presentation. A non-gateway step's second outbound path is its error handler rather than a second successor; an iterator's paths are its body first, then its exit.A gatewayExclusive or gatewayInclusive step needs at least two outbound paths: each carries a "condition", except exactly one which carries none and is the else branch, always tested last. A condition is an AST object, not an expression string: {"ref":"eq","args":\[{"symbol":"foo"},{"value":{"@type":"String","@value":"bar"}}]}. Operators: and, or, not, isNull, isNotNull, eq, ne, lt, gt, lte, gte. Nothing checks a condition when it is written — a wrong operator, symbol or scope surfaces only when the TAQ runs. |
 | `steps` | string |  | Replaces every step. Omit to leave the steps alone. JSON array of steps — what the TAQ does. One step:{"stepID":"1","handle":"notify","kind":"function","ref":"notificationSend","meta":{"short":"Notify the owner"},"arguments":\[{"argumentName":"recipient","value":"507566326668132353","type":"ID"},{"argumentName":"title","value":"Hello","type":"String"}]}stepID is a string of digits you choose, unique across steps AND triggers; paths reference steps by it.kind is one of: function, iterator, gatewayExclusive, gatewayInclusive, termination, error. Those are the only six, and they are NOT the workflow step kinds — a TAQ has no "expressions" step. A kind outside the six is rejected before anything is written.ref, on a function or an iterator, names a construct-library function. List them with automation\_taq\_construct\_lookup — each with its parameters, their types and whether they are required; it is the authority on which refs exist. Do NOT use automation\_workflow\_function\_lookup: that is the workflow function registry, and most of its entries do not exist here. A ref that is not in the construct library is stored anyway and comes back as a "function.unknown" issue that names the near matches.arguments bind by argumentName, which must equal one of that function's parameter argumentNames exactly; every required parameter must be present. "type" is compared literally against that parameter's "types" array and must be spelled as listed there (ID, String, Integer, Boolean, ComposeRecord, …) — omitting it is the same as sending "" and fails. Supply a literal with "value", copy an earlier step's output with "source" plus "scope" (the producing step's handle), or compute one with "expr".An "expr" is evaluated INSIDE its own "scope", and without one that is the trigger's: so in an iterator body the record variable is still the trigger's record, and reaching the loop item means giving the argument the iterator's handle as "scope". One expression sees one scope, so a formula needing both the trigger's record and the loop item cannot be written as a single expr — split it across arguments, or derive the value with a module field value expression instead (system\_project\_module\_update, "fields\[].expressions.value" — its scope is the record's own fields by bare name, documented on that parameter and in the field\_expressions skill).In an expression a Record-ref field holds the target's ID as a string, not a record: a filter over them reads "card = " + record.values.card (string concatenation). Writing record.values.card.recordID yields nothing, so the query matches nothing and an iterator over it runs ZERO times in silence — no error, no issue, and the execution still reports completed. The resolved query is recorded in that step's frame under "args", which is where a filter that came out wrong becomes obvious.A step's results cannot be set: they are derived from the function definition and anything you send is overwritten. An error step's message likewise cannot be set through the API.A termination step is optional — every leaf step is wired to an auto-injected one. |
 | `triggers` | string |  | Replaces every trigger. Omit to leave the triggers alone. JSON array of triggers — what starts the TAQ. One trigger:{"triggerID":"1001","handle":"onAgent","enabled":true,"resourceType":"automation:trigger:agentic","eventType":"onAgentic","meta":{"short":"Invoked by an agent"},"inputSchema":\[{"name":"subject","type":"String","required":true}]}resourceType and eventType are a pair from the trigger catalogue: automation\_taq\_construct\_lookup with catalogue "triggers", 22 entries. "automation:trigger:agentic" with "onAgentic" is the pair system\_project\_taq\_exec runs, so include one of those if you want to be able to run the TAQ on demand; the compose:record and system:user pairs fire on real events instead.triggerID is a string of digits. Omit it on create and one is minted for you and returned. Supply it when a path references the trigger, and echo the existing triggerID on update — a trigger sent without one is replaced by a new trigger with a new ID, orphaning any path that pointed at the old one.handle names the trigger: it is what system\_project\_taq\_exec takes as entryPoint, and what a step reads from as a scope.enabled defaults to true, arming the trigger with its TAQ; send false to keep one trigger unarmed.constraints narrow a trigger to one namespace and module — outside a project a compose:record trigger names both; a project's TAQ is held to its own namespace already, so its module is enough — and each value is a typed object, never a bare string:"constraints":\[{"name":"namespace","values":\[{"@type":"ID","@value":"\<namespace ID>"}]},{"name":"module","values":\[{"@type":"ID","@value":"\<module ID>"}]}]"@type" is ID (the ID as a string of digits) or Handle (the namespace slug or module handle); the trigger catalogue names each constraint and the types it takes. A TAQ that belongs to a project fires only for events in that project's own namespace, whatever its constraints say.inputSchema declares the parameters system\_project\_taq\_exec accepts under "input"; it is the only place those names are written down. |
+| `updatedAt` | string |  | The updatedAt the lookup returned (its createdAt when it was never updated). When given, the update is refused with a staleData error if someone saved in between, so a decision made on an older view is not written over theirs. Omit to write regardless. |
 
 ### `system_project_trigger_create` {#system\_project\_trigger\_create}
 
@@ -6774,6 +6801,7 @@ Change an existing trigger: re-point it at another workflow or event, enable or 
 | `stepID` | string |  | ID as a string of the workflow step to start at. Empty resets it, which requires the workflow to have exactly one starting step. |
 | `trigger` | string |  | Trigger ID as a string (to prevent precision loss); required. Find it with system\_project\_trigger\_lookup. |
 | `triggerID` | string |  | Alias of 'trigger', the name the other trigger tools' results use for it. |
+| `updatedAt` | string |  | The updatedAt the lookup returned (its createdAt when it was never updated). When given, the update is refused with a staleData error if someone saved in between, so a decision made on an older view is not written over theirs. Omit to write regardless. |
 | `workflow` | string |  | Move the trigger to this workflow: an ID string or a handle. Cannot be cleared. |
 
 ### `system_project_update` {#system\_project\_update}
@@ -6789,6 +6817,7 @@ Change a draft project's name, description, icon or colour. Omit a field to leav
 | `description` | string |  | New description. Empty clears it. |
 | `icon` | string |  | New icon of the project's tile. |
 | `name` | string |  | New display name. Cannot be emptied. |
+| `updatedAt` | string |  | The updatedAt the lookup returned (its createdAt when it was never updated). When given, the update is refused with a staleData error if someone saved in between, so a decision made on an older view is not written over theirs. Omit to write regardless. |
 
 ### `system_project_user_lookup` {#system\_project\_user\_lookup}
 
@@ -6918,6 +6947,7 @@ Change an existing workflow: rename it, enable or disable it, or replace its ste
 | `scope` | string |  | JSON object of variables every run starts with. Replaces the stored set wholesale; {} clears it. |
 | `steps` | string |  | Replaces the stored steps wholesale. JSON array of steps. Give every step a "stepID" of your own choosing, as a QUOTED string, unique within this workflow — paths reference it. Shape: {"stepID":"1","kind":"expressions","ref":"","arguments":\[],"results":\[],"meta":{"name":"","visual":{"id":"1","parent":"1","value":"Label","xywh":\[240,120,180,64]}}}. An argument or a result is {"target":"...","expr":"...","value":...,"type":"..."}: "target" is the name (on a function step, the parameter the argument feeds; on an expressions step or on any result, the scope variable it writes), "expr" is an expression evaluated against the workflow scope, "value" is a literal used when there is no "expr", and "type" is the expression type — "Any" when omitted, except on a function or iterator argument, where it must match one of that parameter's declared types exactly. Step kinds and what each one expects: "expressions" — no ref, one or more arguments, at most one outbound path, e.g. {"target":"total","expr":"1 + 1","type":"Integer"}. "function" — "ref" names a construct from automation\_workflow\_function\_lookup (93 of them; NOT automation\_taq\_construct\_lookup, which is the smaller registry Trigger-Action-Query automations use and which a workflow must not be built from), arguments match that construct's parameters by "target", results copy its outputs into scope as {"target":"\<variable>","expr":"\<result name>","type":"\<type>"}, at most one outbound path. "iterator" — like function but the ref must be an iterating construct (composeRecordsEach and friends), and it needs exactly two outbound paths. "gateway" — "ref" is "fork" (run every branch), "join" (wait for branches to meet), "excl" (take the first matching branch) or "incl" (take every matching branch); no arguments and no results. "termination" — no ref, no arguments, no outbound path; ends the workflow, and takes ONE inbound path: the editor refuses a connection into a termination that already has one, and applies that rule to stored paths as well as drawn ones, so two arms aimed at the same termination make each other invalid and BOTH vanish from the canvas. Give every branch arm its own termination. "error" — a single {"target":"message","type":"String","value":"..."} argument and no outbound path; fails the run. "error-handler" — no ref, one or two outbound paths. "delay" — exactly one argument, either {"target":"timestamp","type":"DateTime"} or {"target":"offset","type":"Duration"}. "prompt" — "ref" names a prompt construct such as "notification". "exec-workflow" — no ref, a required {"target":"workflow","type":"Handle"} (or type "ID") argument naming another workflow, and an optional {"target":"scope","type":"Vars"}. "break" and "continue" — inside an iterator body, nothing else set. "debug" — logs the whole scope. "visual" — a canvas note that never runs. "meta.visual.xywh" is \[x, y, width, height] on the workflow editor's canvas. Omit it and the graph is laid out for you, which is what you usually want: a node is 200x80, a step sits 160 below the one it follows, and a branch opens a column 280 to its right. The first path out of a step carries its column straight down and every later path takes a new column, so a gateway's arms and an error handler's catch branch separate on their own; an iterator inverts that, sending its body (the first path) into the new column and carrying its exit (the second) down. Set the field only to place a node deliberately — a step that carries coordinates is left exactly where you put it, and the computed graph is laid out clear of it. |
 | `subWorkflow` | boolean |  | Mark the workflow as one that only other workflows call. Turning this on unregisters its triggers. |
+| `updatedAt` | string |  | The updatedAt the lookup returned (its createdAt when it was never updated). When given, the update is refused with a staleData error if someone saved in between, so a decision made on an older view is not written over theirs. Omit to write regardless. |
 
 ### `system_reminder_create` {#system\_reminder\_create}
 
@@ -7004,6 +7034,7 @@ Update a reminder. Omit a field to leave it unchanged; pass it empty to clear it
 | `payload` | string |  | Replacement contents, as a JSON object or as the JSON text of one. Empty clears it. Not merged. |
 | `remindAt` | string |  | New due time, RFC3339. Empty clears the schedule. |
 | `resource` | string |  | New resource string. Empty clears it. |
+| `updatedAt` | string |  | The updatedAt the lookup returned (its createdAt when it was never updated). When given, the update is refused with a staleData error if someone saved in between, so a decision made on an older view is not written over theirs. Omit to write regardless. |
 
 ### `system_role_archive` {#system\_role\_archive}
 
@@ -7133,6 +7164,7 @@ Rename a role or change its description. Handle and name are what other tools an
 | `description` | string |  | New description. Empty clears it. Other role metadata, including any context expression, is left untouched. |
 | `handle` | string |  | New handle. Empty clears it, which leaves the role referenceable only by ID or name. Must stay unique. |
 | `name` | string |  | New name. Empty clears it. Must stay unique. |
+| `updatedAt` | string |  | The updatedAt the lookup returned (its createdAt when it was never updated). When given, the update is refused with a staleData error if someone saved in between, so a decision made on an older view is not written over theirs. Omit to write regardless. |
 
 ### `system_skill_lookup` {#system\_skill\_lookup}
 
@@ -7270,6 +7302,7 @@ Update a user group's handle, labels or parent links. Omit a field to leave it u
 | `handle` | string |  | New handle. Must stay unique across all groups. |
 | `parents` | string |  | Replacement JSON array of parent groups, e.g. \["engineering"] or \[{"parent":"engineering","name":"reporting-line"}]. Replaces every existing parent link. Omit to leave the current parents alone. |
 | `short` | string |  | New short label. Empty clears it. |
+| `updatedAt` | string |  | The updatedAt the lookup returned (its createdAt when it was never updated). When given, the update is refused with a staleData error if someone saved in between, so a decision made on an older view is not written over theirs. Omit to write regardless. |
 
 ### `system_user_lookup` {#system\_user\_lookup}
 
@@ -7346,6 +7379,7 @@ Update a user's email address, display name or handle. Omit a field to leave it 
 | `email` | string |  | New email address. Must be valid and unique. Cannot be cleared. |
 | `handle` | string |  | New handle. Empty clears it. Must be unique among users that are not deleted. |
 | `name` | string |  | New display name. Empty clears it. |
+| `updatedAt` | string |  | The updatedAt the lookup returned (its createdAt when it was never updated). When given, the update is refused with a staleData error if someone saved in between, so a decision made on an older view is not written over theirs. Omit to write regardless. |
 
 ## Automation
 
@@ -7474,6 +7508,7 @@ Update a TAQ (Trigger Action Query automation): rename it, enable or disable it,
 | `paths` | string |  | Replaces every path. Omit to leave the paths alone. JSON array of edges: \[{"parentID":"\<trigger or step ID>","childID":"\<step ID>"}]. IDs are strings of digits.Send \[] for the common case. With exactly one unconnected trigger and exactly one unconnected step, the two are wired together for you; more than one of either and you get a graph.ambiguousEntry issue instead.Order carries meaning, not presentation. A non-gateway step's second outbound path is its error handler rather than a second successor; an iterator's paths are its body first, then its exit.A gatewayExclusive or gatewayInclusive step needs at least two outbound paths: each carries a "condition", except exactly one which carries none and is the else branch, always tested last. A condition is an AST object, not an expression string: {"ref":"eq","args":\[{"symbol":"foo"},{"value":{"@type":"String","@value":"bar"}}]}. Operators: and, or, not, isNull, isNotNull, eq, ne, lt, gt, lte, gte. Nothing checks a condition when it is written — a wrong operator, symbol or scope surfaces only when the TAQ runs. |
 | `steps` | string |  | Replaces every step. Omit to leave the steps alone. JSON array of steps — what the TAQ does. One step:{"stepID":"1","handle":"notify","kind":"function","ref":"notificationSend","meta":{"short":"Notify the owner"},"arguments":\[{"argumentName":"recipient","value":"507566326668132353","type":"ID"},{"argumentName":"title","value":"Hello","type":"String"}]}stepID is a string of digits you choose, unique across steps AND triggers; paths reference steps by it.kind is one of: function, iterator, gatewayExclusive, gatewayInclusive, termination, error. Those are the only six, and they are NOT the workflow step kinds — a TAQ has no "expressions" step. A kind outside the six is rejected before anything is written.ref, on a function or an iterator, names a construct-library function. List them with automation\_taq\_construct\_lookup — each with its parameters, their types and whether they are required; it is the authority on which refs exist. Do NOT use automation\_workflow\_function\_lookup: that is the workflow function registry, and most of its entries do not exist here. A ref that is not in the construct library is stored anyway and comes back as a "function.unknown" issue that names the near matches.arguments bind by argumentName, which must equal one of that function's parameter argumentNames exactly; every required parameter must be present. "type" is compared literally against that parameter's "types" array and must be spelled as listed there (ID, String, Integer, Boolean, ComposeRecord, …) — omitting it is the same as sending "" and fails. Supply a literal with "value", copy an earlier step's output with "source" plus "scope" (the producing step's handle), or compute one with "expr".An "expr" is evaluated INSIDE its own "scope", and without one that is the trigger's: so in an iterator body the record variable is still the trigger's record, and reaching the loop item means giving the argument the iterator's handle as "scope". One expression sees one scope, so a formula needing both the trigger's record and the loop item cannot be written as a single expr — split it across arguments, or derive the value with a module field value expression instead (compose\_module\_update, "fields\[].expressions.value" — its scope is the record's own fields by bare name, documented on that parameter and in the field\_expressions skill).In an expression a Record-ref field holds the target's ID as a string, not a record: a filter over them reads "card = " + record.values.card (string concatenation). Writing record.values.card.recordID yields nothing, so the query matches nothing and an iterator over it runs ZERO times in silence — no error, no issue, and the execution still reports completed. The resolved query is recorded in that step's frame under "args", which is where a filter that came out wrong becomes obvious.A step's results cannot be set: they are derived from the function definition and anything you send is overwritten. An error step's message likewise cannot be set through the API.A termination step is optional — every leaf step is wired to an auto-injected one. |
 | `triggers` | string |  | Replaces every trigger. Omit to leave the triggers alone. JSON array of triggers — what starts the TAQ. One trigger:{"triggerID":"1001","handle":"onAgent","enabled":true,"resourceType":"automation:trigger:agentic","eventType":"onAgentic","meta":{"short":"Invoked by an agent"},"inputSchema":\[{"name":"subject","type":"String","required":true}]}resourceType and eventType are a pair from the trigger catalogue: automation\_taq\_construct\_lookup with catalogue "triggers", 22 entries. "automation:trigger:agentic" with "onAgentic" is the pair automation\_taq\_exec runs, so include one of those if you want to be able to run the TAQ on demand; the compose:record and system:user pairs fire on real events instead.triggerID is a string of digits. Omit it on create and one is minted for you and returned. Supply it when a path references the trigger, and echo the existing triggerID on update — a trigger sent without one is replaced by a new trigger with a new ID, orphaning any path that pointed at the old one.handle names the trigger: it is what automation\_taq\_exec takes as entryPoint, and what a step reads from as a scope.enabled defaults to true, arming the trigger with its TAQ; send false to keep one trigger unarmed.constraints narrow a trigger to one namespace and module — outside a project a compose:record trigger names both; a project's TAQ is held to its own namespace already, so its module is enough — and each value is a typed object, never a bare string:"constraints":\[{"name":"namespace","values":\[{"@type":"ID","@value":"\<namespace ID>"}]},{"name":"module","values":\[{"@type":"ID","@value":"\<module ID>"}]}]"@type" is ID (the ID as a string of digits) or Handle (the namespace slug or module handle); the trigger catalogue names each constraint and the types it takes. A TAQ that belongs to a project fires only for events in that project's own namespace, whatever its constraints say.inputSchema declares the parameters automation\_taq\_exec accepts under "input"; it is the only place those names are written down. |
+| `updatedAt` | string |  | The updatedAt the lookup returned (its createdAt when it was never updated). When given, the update is refused with a staleData error if someone saved in between, so a decision made on an older view is not written over theirs. Omit to write regardless. |
 
 ### `automation_trigger_create` {#automation\_trigger\_create}
 
@@ -7548,6 +7583,7 @@ Change an existing trigger: re-point it at another workflow or event, enable or 
 | `stepID` | string |  | ID as a string of the workflow step to start at. Empty resets it, which requires the workflow to have exactly one starting step. |
 | `trigger` | string |  | Trigger ID as a string (to prevent precision loss); required. Find it with automation\_trigger\_lookup. |
 | `triggerID` | string |  | Alias of 'trigger', the name the other trigger tools' results use for it. |
+| `updatedAt` | string |  | The updatedAt the lookup returned (its createdAt when it was never updated). When given, the update is refused with a staleData error if someone saved in between, so a decision made on an older view is not written over theirs. Omit to write regardless. |
 | `workflow` | string |  | Move the trigger to this workflow: an ID string or a handle. Cannot be cleared. |
 
 ### `automation_workflow_create` {#automation\_workflow\_create}
@@ -7666,6 +7702,7 @@ Change an existing workflow: rename it, enable or disable it, or replace its ste
 | `scope` | string |  | JSON object of variables every run starts with. Replaces the stored set wholesale; {} clears it. |
 | `steps` | string |  | Replaces the stored steps wholesale. JSON array of steps. Give every step a "stepID" of your own choosing, as a QUOTED string, unique within this workflow — paths reference it. Shape: {"stepID":"1","kind":"expressions","ref":"","arguments":\[],"results":\[],"meta":{"name":"","visual":{"id":"1","parent":"1","value":"Label","xywh":\[240,120,180,64]}}}. An argument or a result is {"target":"...","expr":"...","value":...,"type":"..."}: "target" is the name (on a function step, the parameter the argument feeds; on an expressions step or on any result, the scope variable it writes), "expr" is an expression evaluated against the workflow scope, "value" is a literal used when there is no "expr", and "type" is the expression type — "Any" when omitted, except on a function or iterator argument, where it must match one of that parameter's declared types exactly. Step kinds and what each one expects: "expressions" — no ref, one or more arguments, at most one outbound path, e.g. {"target":"total","expr":"1 + 1","type":"Integer"}. "function" — "ref" names a construct from automation\_workflow\_function\_lookup (93 of them; NOT automation\_taq\_construct\_lookup, which is the smaller registry Trigger-Action-Query automations use and which a workflow must not be built from), arguments match that construct's parameters by "target", results copy its outputs into scope as {"target":"\<variable>","expr":"\<result name>","type":"\<type>"}, at most one outbound path. "iterator" — like function but the ref must be an iterating construct (composeRecordsEach and friends), and it needs exactly two outbound paths. "gateway" — "ref" is "fork" (run every branch), "join" (wait for branches to meet), "excl" (take the first matching branch) or "incl" (take every matching branch); no arguments and no results. "termination" — no ref, no arguments, no outbound path; ends the workflow, and takes ONE inbound path: the editor refuses a connection into a termination that already has one, and applies that rule to stored paths as well as drawn ones, so two arms aimed at the same termination make each other invalid and BOTH vanish from the canvas. Give every branch arm its own termination. "error" — a single {"target":"message","type":"String","value":"..."} argument and no outbound path; fails the run. "error-handler" — no ref, one or two outbound paths. "delay" — exactly one argument, either {"target":"timestamp","type":"DateTime"} or {"target":"offset","type":"Duration"}. "prompt" — "ref" names a prompt construct such as "notification". "exec-workflow" — no ref, a required {"target":"workflow","type":"Handle"} (or type "ID") argument naming another workflow, and an optional {"target":"scope","type":"Vars"}. "break" and "continue" — inside an iterator body, nothing else set. "debug" — logs the whole scope. "visual" — a canvas note that never runs. "meta.visual.xywh" is \[x, y, width, height] on the workflow editor's canvas. Omit it and the graph is laid out for you, which is what you usually want: a node is 200x80, a step sits 160 below the one it follows, and a branch opens a column 280 to its right. The first path out of a step carries its column straight down and every later path takes a new column, so a gateway's arms and an error handler's catch branch separate on their own; an iterator inverts that, sending its body (the first path) into the new column and carrying its exit (the second) down. Set the field only to place a node deliberately — a step that carries coordinates is left exactly where you put it, and the computed graph is laid out clear of it. |
 | `subWorkflow` | boolean |  | Mark the workflow as one that only other workflows call. Turning this on unregisters its triggers. |
+| `updatedAt` | string |  | The updatedAt the lookup returned (its createdAt when it was never updated). When given, the update is refused with a staleData error if someone saved in between, so a decision made on an older view is not written over theirs. Omit to write regardless. |
 
 ## Discovery
 
