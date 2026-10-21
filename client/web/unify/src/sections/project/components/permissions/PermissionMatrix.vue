@@ -221,11 +221,11 @@
                     :key="s"
                     v-tooltip.bottom="{ value: scopeTip(row, r, s), showDelay: TIP_DELAY }"
                     type="button"
-                    class="px-2.5 py-0.5 rounded-md text-sm whitespace-normal break-words"
+                    class="px-2.5 py-0.5 rounded-md text-sm whitespace-normal break-words transition-colors enabled:cursor-pointer disabled:cursor-default"
                     :class="
                       scopeActive(row, r, s)
                         ? 'bg-surface border border-surface font-semibold text-color'
-                        : 'border border-transparent text-muted-color'
+                        : 'border border-transparent text-muted-color enabled:hover:bg-surface enabled:hover:border-surface enabled:hover:text-color enabled:hover:shadow-sm'
                     "
                     :disabled="!scopeActionable(row, r, s)"
                     :aria-pressed="scopeActive(row, r, s) ? 'true' : 'false'"
