@@ -21,8 +21,10 @@
               class="w-full"
             />
           </div>
-          <h3 v-else class="text-lg font-semibold text-color truncate flex items-center gap-2">
-            <span class="truncate">{{ node.data?.label || $t('builder.configSidebar.node') }}</span>
+          <h3 v-else class="text-lg font-semibold text-color min-w-0 flex items-center gap-2">
+            <span class="min-w-0 whitespace-normal break-words">
+              {{ node.data?.label || $t('builder.configSidebar.node') }}
+            </span>
             <Button
               v-if="!readOnly"
               icon="pi pi-pencil"

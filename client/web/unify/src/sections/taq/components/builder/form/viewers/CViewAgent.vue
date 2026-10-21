@@ -1,6 +1,6 @@
 <template>
   <span
-    class="truncate"
+    class="min-w-0 whitespace-normal break-words"
     :class="displayLabel !== notSet ? 'text-color-emphasis' : 'italic text-muted-color'"
     :title="displayLabel"
   >

@@ -1,10 +1,16 @@
 <template>
   <span class="flex flex-col min-w-0" :title="scriptName">
-    <span class="truncate" :class="scriptName ? 'text-color-emphasis' : 'italic text-muted-color'">
+    <span
+      class="whitespace-normal break-words"
+      :class="scriptName ? 'text-color-emphasis' : 'italic text-muted-color'"
+    >
       {{ scriptName ? label : notSet }}
     </span>
     <!-- The stored value: the script's path inside the extension -->
-    <small v-if="scriptName && label !== scriptName" class="truncate text-muted-color">
+    <small
+      v-if="scriptName && label !== scriptName"
+      class="whitespace-normal break-words text-muted-color"
+    >
       {{ scriptName }}
     </small>
   </span>

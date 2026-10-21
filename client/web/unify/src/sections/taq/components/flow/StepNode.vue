@@ -26,7 +26,10 @@
           </div>
           <div class="flex-1 min-w-0">
             <div class="flex items-center gap-1">
-              <div class="font-medium text-color flex-1 truncate">
+              <div
+                class="font-medium text-color flex-1 truncate"
+                :title="freshNode.data?.label || $t('builder.nodes.step')"
+              >
                 {{ freshNode.data?.label || $t('builder.nodes.step') }}
               </div>
               <Button
@@ -40,7 +43,10 @@
                 @click.stop="toggle"
               />
             </div>
-            <div class="text-sm text-muted-color truncate mb-1">
+            <div
+              class="text-sm text-muted-color truncate mb-1"
+              :title="freshNode.data?.description || ''"
+            >
               {{ freshNode.data?.description || '' }}
             </div>
           </div>

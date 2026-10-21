@@ -1,7 +1,7 @@
 <template>
   <div class="inline-flex items-center gap-1" :title="displayLabel">
     <i class="pi pi-link text-primary text-xs" />
-    <span class="text-color truncate">{{ displayLabel }}</span>
+    <span class="text-color min-w-0 whitespace-normal break-words">{{ displayLabel }}</span>
   </div>
 </template>
 

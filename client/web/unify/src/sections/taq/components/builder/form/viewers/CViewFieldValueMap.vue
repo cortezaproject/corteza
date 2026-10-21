@@ -7,7 +7,10 @@
     </div>
     <!-- Rows -->
     <div v-for="row in rows" :key="row.field" class="flex text-xs border-t border-surface">
-      <span class="px-2 py-1 text-muted-color shrink-0 w-[90px] truncate" :title="row.fieldLabel">
+      <span
+        class="px-2 py-1 text-muted-color shrink-0 w-[90px] whitespace-normal break-words"
+        :title="row.fieldLabel"
+      >
         {{ row.fieldLabel }}
       </span>
       <div v-if="row.isRef" class="px-2 py-1 flex-1">
@@ -15,7 +18,7 @@
       </div>
       <span
         v-else
-        class="px-2 py-1 truncate flex-1"
+        class="px-2 py-1 min-w-0 whitespace-normal break-words flex-1"
         :class="row.value ? 'text-color-emphasis' : 'italic text-muted-color'"
         :title="String(row.value || '')"
       >
