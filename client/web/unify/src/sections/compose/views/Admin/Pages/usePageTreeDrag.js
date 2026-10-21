@@ -14,7 +14,8 @@ import { dropPlan, projectDrop } from './pageTreeDrop'
 // dropPlan's (the new parent when it changed, then the order of the level),
 // with `show` when a hidden page lands in the tree, or `{ hide: true }` for a
 // page let go over the hidden section (`hiddenEl`), which has no rows to land
-// among: it only takes the page out of the navigation.
+// among: it only takes the page out of the navigation. With no row in the tree
+// the page goes to the top level, and `rootTarget` says so in place of a line.
 export const DRAG_THRESHOLD = 5
 // The parent rows of the hidden section carry; they are no place to land
 export const HIDDEN_PARENT = 'hidden'
@@ -57,6 +58,7 @@ export function usePageTreeDrag({ nodes, persist, reload }) {
   const carriedKey = computed(() => drag.value?.node.key ?? null)
   const targetKey = computed(() => drag.value?.spot?.intoKey ?? null)
   const hideTarget = computed(() => !!drag.value?.spot?.hide)
+  const rootTarget = computed(() => !!drag.value?.spot?.root)
 
   // One save per drop: the new parent when it changed, then the order of the
   // level the page landed in. The level it left keeps its weights, in order
@@ -177,9 +179,16 @@ export function usePageTreeDrag({ nodes, persist, reload }) {
       return
     }
 
+    const rows = visibleRows()
+    if (!rows.length) {
+      d.spot = { root: true, parentKey: NoID, afterKey: null, depth: 0, lineY: 0, intoKey: null }
+      d.lineStyle = null
+      return
+    }
+
     const base = treeEl.value.querySelector('.tree-root > .page-node > .page-row')
     const baseX = base ? base.getBoundingClientRect().left : host.left
-    const spot = projectDrop(visibleRows(), d.x - d.offsetX, d.y, {
+    const spot = projectDrop(rows, d.x - d.offsetX, d.y, {
       indent: INDENT,
       baseX,
       gap: GAP,
@@ -218,10 +227,11 @@ export function usePageTreeDrag({ nodes, persist, reload }) {
 
   // On release the card flies to where the line was and stays there while the
   // page is saved and the tree reloaded with it in that place; then it fades
-  // under the real row. Let go over the hidden section it stays where it is.
+  // under the real row. Let go over the hidden section or an empty tree it
+  // stays where it is.
   async function onPointerUp() {
     const d = drag.value
-    if (!d?.spot || !(d.lineStyle || d.spot.hide)) return stopDrag()
+    if (!d?.spot || !(d.lineStyle || d.spot.hide || d.spot.root)) return stopDrag()
     unlisten()
     d.landing = true
     if (d.lineStyle) {
@@ -267,6 +277,7 @@ export function usePageTreeDrag({ nodes, persist, reload }) {
     carriedKey,
     targetKey,
     hideTarget,
+    rootTarget,
     onGripDown,
     applyDrop,
     stopDrag,

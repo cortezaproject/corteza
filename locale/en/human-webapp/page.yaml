@@ -90,6 +90,8 @@ list:
   description: The pages people browse in this namespace, arranged into the menu they see, along with the hidden pages kept out of it.
   dragToMove: Drag to move this page
   dropToHide: Drop a page here to take it out of the navigation; drag one into the tree above to put it back
+  emptyTree: No pages in the navigation
+  emptyTreeHint: Drag a hidden page here to show it in the namespace navigation
   hiddenPages: Hidden pages
   hiddenPagesHint: Not shown in the namespace navigation
   layoutPermissions: Page layout permissions
@@ -97,6 +99,7 @@ list:
   makeSubPageOfTitle: Make “{page}” a sub-page of…
   move: Move page
   moved: Page moved
+  noHiddenPages: No hidden pages. Drop a page here to take it out of the namespace navigation
   pagePermissions: Page permissions
   parentPage: Parent page
   recordPage: Record page

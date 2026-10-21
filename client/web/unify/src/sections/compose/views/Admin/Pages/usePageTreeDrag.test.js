@@ -299,6 +299,32 @@ describe('usePageTreeDrag', () => {
     expect(plan).toEqual({ parentKey: '101', pageIDs: ['104'], index: 0, show: true })
   })
 
+  it('shows a hidden page let go over an empty tree at the top level, with no line drawn', async () => {
+    Object.assign(layout, {
+      zone: { top: 200, left: 0, height: 100 },
+      104: { top: 220, left: 0 },
+    })
+    const hidden = node('104')
+    hidden.data.visible = false
+    mountTree([], [hidden])
+
+    down('104', 10, 230)
+    move(10, 60)
+    await flushPromises()
+    expect(wrapper.vm.$.setupState.rootTarget).toBe(true)
+    expect(wrapper.find('[data-test-id=page-drop-line]').exists()).toBe(false)
+
+    up(10, 60)
+    await flushPromises()
+    expect(persist).toHaveBeenCalledWith(hidden, {
+      parentKey: '0',
+      pageIDs: ['104'],
+      index: 0,
+      show: true,
+    })
+    expect(reload).toHaveBeenCalledTimes(1)
+  })
+
   it('saves nothing for a hidden page let go back in the hidden section', async () => {
     withHidden()
     down('104', 10, 230)

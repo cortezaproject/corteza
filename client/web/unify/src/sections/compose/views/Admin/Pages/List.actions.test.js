@@ -294,21 +294,55 @@ describe('page tree actions', () => {
     expect(section.text()).toContain('page.list.hiddenPages')
   })
 
-  it('shows the hidden section only with hidden pages, or while a page is carried', async () => {
+  it('boxes an empty hidden section as the place to drop a page while pages can be dragged', async () => {
     tree = [page('101'), page('102')]
     await mountList()
-    const section = () => wrapper.find('[data-test-id=page-tree-hidden]')
-    expect(section().exists()).toBe(false)
+    const section = wrapper.find('[data-test-id=page-tree-hidden]')
+    expect(section.exists()).toBe(true)
+    expect(section.classes()).toContain('page-tree-hidden-empty')
+    expect(section.text()).toContain('page.list.noHiddenPages')
+    expect(section.text()).not.toContain('page.list.dropToHide')
+  })
+
+  it('leaves an empty hidden section out while pages cannot be dragged', async () => {
+    tree = [page('101'), page('102')]
+    await mountList({ namespaceID: '1' })
+    expect(wrapper.find('[data-test-id=page-tree-hidden]').exists()).toBe(false)
+
+    wrapper.unmount()
+    await mountList()
+    wrapper.vm.$.setupState.filterValue = '10'
+    await flushPromises()
+    expect(wrapper.find('[data-test-id=page-tree-hidden]').exists()).toBe(false)
+  })
+
+  it('boxes an empty tree as the place to drop a hidden page', async () => {
+    tree = [page('101', { visible: false }), page('102', { visible: false })]
+    await mountList()
+    const empty = wrapper.find('[data-test-id=page-tree-empty]')
+    expect(empty.exists()).toBe(true)
+    expect(empty.text()).toContain('page.list.emptyTree')
+    expect(empty.classes()).not.toContain('page-tree-empty-target')
 
     pointer('pointerdown', 100, 100, rowOf('102').find('.page-grip').element)
     pointer('pointermove', 100, 120)
     await flushPromises()
-    expect(section().exists()).toBe(true)
-    expect(section().text()).toContain('page.list.dropToHide')
+    expect(empty.classes()).toContain('page-tree-empty-target')
 
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
     await flushPromises()
-    expect(section().exists()).toBe(false)
+    expect(empty.classes()).not.toContain('page-tree-empty-target')
+  })
+
+  it('draws no empty tree box while pages cannot be dragged, nor beside a tree', async () => {
+    tree = [page('101', { visible: false })]
+    await mountList({ namespaceID: '1' })
+    expect(wrapper.find('[data-test-id=page-tree-empty]').exists()).toBe(false)
+
+    wrapper.unmount()
+    tree = [page('101'), page('102', { visible: false })]
+    await mountList()
+    expect(wrapper.find('[data-test-id=page-tree-empty]').exists()).toBe(false)
   })
 
   it('hides a page dropped in the hidden section, keeping its parent', async () => {

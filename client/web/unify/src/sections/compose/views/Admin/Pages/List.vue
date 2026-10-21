@@ -54,15 +54,22 @@
               root
               class="page-tree"
             />
+            <PageTreeEmpty
+              v-else-if="canDrag"
+              :label="$t('page.list.emptyTree')"
+              :hint="$t('page.list.emptyTreeHint')"
+              :target="rootTarget"
+            />
 
             <PageTreeHidden
-              v-if="shownHidden.length || drag"
+              v-if="shownHidden.length || drag || canDrag"
               :ref="setHiddenEl"
               :nodes="shownHidden"
               :carrying="!!drag"
               :target="hideTarget"
               :hint="$t('page.list.hiddenPagesHint')"
               :drop-hint="$t('page.list.dropToHide')"
+              :empty-hint="$t('page.list.noHiddenPages')"
             />
 
             <PageTreeDragLayer :drag="drag" />
@@ -143,6 +150,7 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import PageTreeBranch from './PageTreeBranch.vue'
 import PageTreeDragLayer from './PageTreeDragLayer.vue'
+import PageTreeEmpty from './PageTreeEmpty.vue'
 import PageTreeHidden from './PageTreeHidden.vue'
 import { findNode, splitHidden, usePageTreeDrag } from './usePageTreeDrag'
 
@@ -491,7 +499,8 @@ const pageTreeDrag = usePageTreeDrag({
   persist: persistDrop,
   reload: reloadAll,
 })
-const { treeEl, hiddenEl, drag, carriedKey, targetKey, hideTarget, onGripDown } = pageTreeDrag
+const { treeEl, hiddenEl, drag, carriedKey, targetKey, hideTarget, rootTarget, onGripDown } =
+  pageTreeDrag
 // The section's element, from the component the template renders
 const setHiddenEl = c => (hiddenEl.value = c?.$el ?? c ?? null)
 

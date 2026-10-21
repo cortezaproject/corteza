@@ -1,7 +1,11 @@
 <template>
   <section
     class="page-tree-hidden flex flex-col gap-3 transition-colors"
-    :class="{ 'page-tree-hidden-droppable': carrying, 'page-tree-hidden-target': target }"
+    :class="{
+      'page-tree-hidden-droppable': carrying,
+      'page-tree-hidden-empty': boxedEmpty,
+      'page-tree-hidden-target': target,
+    }"
     data-test-id="page-tree-hidden"
   >
     <!-- The one root, so the host's ref is this element: the pages the
@@ -15,36 +19,45 @@
         {{ $t('page.list.hiddenPages') }}
         <span v-if="nodes.length" class="font-normal">{{ nodes.length }}</span>
       </h3>
-      <span v-if="hint || (tree.canDrag.value && dropHint)" class="text-xs text-muted-color">
+      <span v-if="hint || showDropHint" class="text-xs text-muted-color">
         {{ hint }}
-        <template v-if="tree.canDrag.value && dropHint">
+        <template v-if="showDropHint">
           <template v-if="hint">·</template>
           {{ dropHint }}
         </template>
       </span>
     </div>
     <PageTreeBranch v-if="nodes.length" :nodes="nodes" :parent-id="HIDDEN_PARENT" :depth="0" flat />
+    <p v-else-if="boxedEmpty" class="m-0 py-2 text-sm text-center text-muted-color">
+      {{ emptyHint }}
+    </p>
   </section>
 </template>
 
 <script setup>
-import { inject } from 'vue'
+import { computed, inject } from 'vue'
 import PageTreeBranch from './PageTreeBranch.vue'
 import { HIDDEN_PARENT } from './usePageTreeDrag'
 
 // The hidden section under a page tree: the hidden pages flat, a heading
 // with their count, and the hints the host gives it. `carrying` while a page
-// is carried anywhere, `target` while it is over this section.
-defineProps({
+// is carried anywhere, `target` while it is over this section. With no hidden
+// page and an `emptyHint`, it stays boxed as the place to drop one and says so
+// inside the box.
+const props = defineProps({
   nodes: { type: Array, required: true },
   carrying: { type: Boolean, default: false },
   target: { type: Boolean, default: false },
   // What hidden means here, and what a drop here does
   hint: { type: String, default: '' },
   dropHint: { type: String, default: '' },
+  emptyHint: { type: String, default: '' },
 })
 
 const tree = inject('pageTree')
+
+const boxedEmpty = computed(() => !props.nodes.length && !!props.emptyHint && tree.canDrag.value)
+const showDropHint = computed(() => tree.canDrag.value && !!props.dropHint && !boxedEmpty.value)
 </script>
 
 <style scoped>
@@ -60,6 +73,16 @@ const tree = inject('pageTree')
 
 .page-tree-hidden-droppable {
   margin: 1.25rem -0.75rem 0;
+  padding: 1rem 0.75rem 0.75rem;
+  border: 1px dashed var(--page-tree-guide);
+  border-radius: 0.375rem;
+}
+
+/* Empty, it is a box at all times, inside the host's padding, and keeps that
+ * shape while a page is carried */
+.page-tree-hidden-empty,
+.page-tree-hidden-droppable.page-tree-hidden-empty {
+  margin: 1.25rem 0 0;
   padding: 1rem 0.75rem 0.75rem;
   border: 1px dashed var(--page-tree-guide);
   border-radius: 0.375rem;
