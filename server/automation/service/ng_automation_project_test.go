@@ -407,3 +407,26 @@ func TestNgAutomationRegister_DropsDisabledAndRemovedTriggers(t *testing.T) {
 	}
 	require.True(t, h.bus.live[h.svc.services.reg[a.ID][12]])
 }
+
+// TL;DR: renaming a project's TAQ to a handle another TAQ of that project has
+// is refused, whatever project the update payload names.
+func TestNgAutomationUpdate_HandleUniqueInProject(t *testing.T) {
+	h := newTAQProjectHarness(t)
+	p := h.project(t, systemTypes.ProjectStatusDraft)
+	h.seedTAQ(t, validTAQ(p.ID, "taken", false))
+	b := h.seedTAQ(t, validTAQ(p.ID, "free", false))
+
+	upd := b.Clone()
+	upd.ProjectID = 0
+	upd.Handle = "taken"
+	_, err := h.svc.Update(h.ctx, upd)
+	require.Equal(t, "handleNotUnique", execRefusal(err), "%v", err)
+
+	other := h.project(t, systemTypes.ProjectStatusDraft)
+	c := h.seedTAQ(t, validTAQ(other.ID, "elsewhere", false))
+	upd = c.Clone()
+	upd.ProjectID = 0
+	upd.Handle = "taken"
+	_, err = h.svc.Update(h.ctx, upd)
+	require.NoError(t, err, "a handle is unique within its project only")
+}

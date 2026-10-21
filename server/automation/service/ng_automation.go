@@ -743,7 +743,8 @@ func (svc ngAutomation) handleUpdate(upd *types.NgAutomation) ngAutomationUpdate
 			return ngAutomationUnchanged, NgAutomationErrInvalidHandle()
 		}
 
-		if err := svc.uniqueCheck(ctx, upd); err != nil {
+		// the update payload carries no project; the stored TAQ's is the one
+		if err := svc.uniqueCheck(ctx, &types.NgAutomation{ID: res.ID, ProjectID: res.ProjectID, Handle: upd.Handle}); err != nil {
 			return ngAutomationUnchanged, err
 		}
 
