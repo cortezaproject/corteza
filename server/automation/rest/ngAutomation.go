@@ -59,8 +59,6 @@ type (
 		CanUndeleteNgAutomation         bool `json:"canUndeleteNgAutomation"`
 		CanExecuteNgAutomation          bool `json:"canExecuteNgAutomation"`
 		CanManageNgAutomationExecutions bool `json:"canManageNgAutomationExecutions"`
-		CanManageNgAutomationTriggers   bool `json:"canManageNgAutomationTriggers"`
-		CanManageNgAutomationSessions   bool `json:"canManageNgAutomationSessions"`
 	}
 
 	ngAutomationSetPayload struct {

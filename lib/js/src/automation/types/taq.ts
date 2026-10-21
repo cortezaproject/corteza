@@ -169,8 +169,6 @@ export class NgAutomation {
   public canUndeleteNgAutomation = false
   public canExecuteNgAutomation = false
   public canManageNgAutomationExecutions = false
-  public canManageNgAutomationSessions = false
-  public canManageNgAutomationTriggers = false
 
   constructor(t?: PartialNgAutomation) {
     this.apply(t)
@@ -199,8 +197,6 @@ export class NgAutomation {
       'canUndeleteNgAutomation',
       'canExecuteNgAutomation',
       'canManageNgAutomationExecutions',
-      'canManageNgAutomationSessions',
-      'canManageNgAutomationTriggers',
     )
 
     if (IsOf(t, 'meta')) {
