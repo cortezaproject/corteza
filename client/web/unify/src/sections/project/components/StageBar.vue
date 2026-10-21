@@ -53,14 +53,7 @@
         </span>
       </div>
 
-      <div
-        class="flex items-stretch gap-0.5 p-1 rounded-2xl border"
-        :class="
-          phase.active
-            ? 'bg-teal-50 border-teal-100 dark:bg-teal-950/30 dark:border-teal-900/60'
-            : 'border-surface'
-        "
-      >
+      <div class="flex items-stretch gap-0.5 p-1 rounded-2xl border bg-emphasis border-surface">
         <div
           v-for="({ stage, i }, n) in phase.stages"
           :key="stage.key"
@@ -69,11 +62,9 @@
           <span v-if="n > 0" class="w-5 shrink-0 mx-0.5 border-t-2" :class="railClass(i)" />
           <button
             type="button"
-            class="flex items-center gap-3 flex-1 min-w-0 self-stretch min-h-14 px-3 py-1.5 rounded-xl border transition-colors"
+            class="group flex items-center gap-3 flex-1 min-w-0 self-stretch min-h-14 px-3 py-1.5 rounded-xl border transition-colors"
             :class="
-              current === stage.key
-                ? 'bg-surface border-surface shadow-sm'
-                : 'border-transparent hover:bg-surface hover:shadow-sm'
+              current === stage.key ? 'bg-surface border-surface shadow-sm' : 'border-transparent'
             "
             :title="titleOf(stage, $t)"
             :data-test-id="`stage-${stage.key}`"
@@ -132,9 +123,10 @@ import { computed } from 'vue'
 import { STEP_ICON } from '../config/gates'
 
 // The six-step stage bar in its two phases: Define & Build (steps 1–3) and
-// Govern & Assure (4–6), the current step's phase tinted. A step reads done
-// once every approval gate on its stage is signed for the open version, and
-// shows a waiting, sent-back or changed mark while one is not; `signoff`
+// Govern & Assure (4–6), each a grey track with the current step raised on it
+// as a segmented control's selection, its phase named in teal. A step reads
+// done once every approval gate on its stage is signed for the open version,
+// and shows a waiting, sent-back or changed mark while one is not; `signoff`
 // holds each stage's state. The trailing button is Publish while the open
 // version is a draft, Change log otherwise. Below lg the phases give way to
 // a single row of step circles, and below sm the button keeps only its icon.
@@ -204,7 +196,7 @@ const labelClass = i =>
     ? 'font-semibold text-color'
     : isDone(i)
       ? 'font-medium text-color'
-      : 'font-medium text-muted-color'
+      : 'font-medium text-muted-color group-hover:text-color'
 
 const railClass = i => (isDone(i - 1) && isDone(i) ? 'border-teal-600' : 'border-surface')
 </script>
