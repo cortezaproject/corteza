@@ -34,10 +34,12 @@ if (!chromium) {
   process.exit(0)
 }
 const baseURL = input.baseURL || 'http://localhost:5173'
-// Keyed on the origin: each worktree runs its own server against its own
-// database, so a session minted against one is worthless against another.
-const originKey = baseURL.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '')
-const statePath = join(root, 'dev', 'mcp', '.state', `ui-session-${originKey}.json`)
+const email = input.email || 'agent@local.dev'
+// Keyed on the origin and the user: each worktree runs its own server against
+// its own database, so a session minted against one is worthless against
+// another, and a session is only ever reused for the user it signed in.
+const sessionKey = `${baseURL}-${email}`.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '')
+const statePath = join(root, 'dev', 'mcp', '.state', `ui-session-${sessionKey}.json`)
 
 const out = {
   url: null,
@@ -73,7 +75,7 @@ function credentials() {
   // One identity for both paths: bootstrap.sh sets a password on the same user
   // the auth client impersonates, so the browser and the API act as one actor.
   return {
-    email: input.email || 'agent@local.dev',
+    email,
     password: readFileSync(passwordFile, 'utf8').trim(),
   }
 }
