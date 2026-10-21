@@ -260,7 +260,7 @@ func (r *runtime) executeStep(ctx context.Context, step *types.Step, frameID, pa
 			output = nil
 			err = nil
 		} else {
-			output, err = phases[phIdx](ctx, execReq)
+			output, err = callStep(r.log, step, func() (types.ExecResponse, error) { return phases[phIdx](ctx, execReq) })
 			if err == nil && cf != nil {
 				cf.phaseIndex++
 				cf.retryCount = 0
@@ -271,7 +271,7 @@ func (r *runtime) executeStep(ctx context.Context, step *types.Step, frameID, pa
 			}
 		}
 	} else {
-		output, err = step.Handler.ExecN(ctx, execReq)
+		output, err = callStep(r.log, step, func() (types.ExecResponse, error) { return step.Handler.ExecN(ctx, execReq) })
 	}
 
 	// remove "" from inputVars as it's already outlined by "global"
@@ -509,4 +509,26 @@ func (r *runtime) fail(ctx context.Context, err error) error {
 
 func (r *runtime) getStepOps(step *types.Step) int {
 	return 1
+}
+
+// callStep runs one call of a step's handler; a panic in it becomes the
+// step's error, so a crashing handler fails its run and not the server
+func callStep(log *zap.Logger, step *types.Step, call func() (types.ExecResponse, error)) (out types.ExecResponse, err error) {
+	defer func() {
+		reason := recover()
+		if reason == nil {
+			return
+		}
+
+		if rErr, ok := reason.(error); ok {
+			err = fmt.Errorf("step %s crashed: %w", step.Handle, rErr)
+		} else {
+			err = fmt.Errorf("step %s crashed: %v", step.Handle, reason)
+		}
+
+		out = nil
+		log.Error("step crashed", zap.String("handle", step.Handle), zap.Error(err), zap.Stack("stack"))
+	}()
+
+	return call()
 }

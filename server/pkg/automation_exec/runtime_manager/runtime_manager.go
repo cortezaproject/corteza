@@ -430,9 +430,26 @@ func (rm *runtimeManager) startQueued(ctx context.Context, entry *RuntimeEntry) 
 	return nil
 }
 
+// runRuntime runs one execution to its end; a panic outside a step handler
+// (the scheduler, a gateway, an iterator) fails the run instead of the server
 func (rm *runtimeManager) runRuntime(ctx context.Context, e *RuntimeEntry, global *expr.Vars) {
-	err := e.runtime.Start(ctx, global)
-	rm.onExit(ctx, e, err)
+	var err error
+
+	defer func() {
+		if reason := recover(); reason != nil {
+			err = fmt.Errorf("execution crashed: %v", reason)
+			rm.log.Error("execution crashed",
+				zap.Stringer("execID", e.execID),
+				zap.Stringer("executableID", e.executableID),
+				zap.Any("reason", reason),
+				zap.Stack("stack"),
+			)
+		}
+
+		rm.onExit(ctx, e, err)
+	}()
+
+	err = e.runtime.Start(ctx, global)
 }
 
 func (rm *runtimeManager) onExit(ctx context.Context, e *RuntimeEntry, err error) {

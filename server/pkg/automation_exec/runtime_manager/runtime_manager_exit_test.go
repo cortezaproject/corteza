@@ -3,6 +3,7 @@ package manager
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/crusttech/human/server/pkg/automation_exec/types"
@@ -84,5 +85,53 @@ func TestOnExit_Failure(t *testing.T) {
 	}
 	if removed < 1 {
 		t.Errorf("want RemoveExecution called even on failure, got %d", removed)
+	}
+}
+
+type panickingHandler struct{}
+
+func (panickingHandler) ExecN(context.Context, *types.ExecRequest) (types.ExecResponse, error) {
+	var m map[string]int
+	m["x"] = 1
+	return nil, nil
+}
+
+// TL;DR: A step whose handler panics fails its run; the server goes on and the slot is freed.
+// Example: a step writes to a nil map — the run ends failed with "crashed", and the next run starts.
+func TestOnExit_StepPanicFailsRun(t *testing.T) {
+	exec := types.Executable{ID: id.MustNumID(id.Next()), Revision: 1, Steps: []types.Step{
+		{ID: id.MustNumID(id.Next()), Handle: "boom", Kind: "action", Handler: panickingHandler{}},
+	}}
+	led := &mockLedger{}
+	gov := &mockGovernor{}
+	cfg := defaultConfig()
+	cfg.MaxConcurrent = 1
+	rm := newRM(t, &mockRegistry{exec: exec}, led, gov, cfg)
+
+	for run := 0; run < 2; run++ {
+		eid, err := rm.Start(context.Background(), exec.ID, 1, types.ExecutionParams{})
+		if err != nil {
+			t.Fatalf("run %d: Start: %v", run, err)
+		}
+
+		e, err := rm.Get(eid)
+		if err != nil {
+			t.Fatalf("run %d: Get: %v", run, err)
+		}
+		waitDone(t, e.Done)
+
+		if e.Err == nil || !strings.Contains(e.Err.Error(), "step boom crashed") {
+			t.Fatalf("run %d: want the step's crashed error, got %v", run, e.Err)
+		}
+	}
+
+	led.mu.Lock()
+	failed := led.failedCalled
+	led.mu.Unlock()
+	if failed < 2 {
+		t.Fatalf("want each run reported failed, got %d", failed)
+	}
+	if n := rm.running.Load(); n != 0 {
+		t.Fatalf("want nothing running, got %d", n)
 	}
 }
