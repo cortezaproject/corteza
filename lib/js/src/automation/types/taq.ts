@@ -101,11 +101,22 @@ export interface NgAutomationPath {
 }
 
 /**
+ * What an issue is about: a step, trigger or path, named by the parameters of its type
+ */
+export interface TAQIssueDetail {
+  type: string
+  parameters?: Record<string, unknown>
+  details?: TAQIssueDetail[]
+}
+
+/**
  * TAQ issue interface
  */
 export interface TAQIssue {
+  code?: string
   message: string
   severity?: 'warning' | 'error'
+  details?: TAQIssueDetail[]
 }
 
 export type TAQIssueSet = TAQIssue[]

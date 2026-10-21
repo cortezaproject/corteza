@@ -1,5 +1,6 @@
 <template>
-  <div ref="nodeRef" class="flow-node group">
+  <div ref="nodeRef" class="flow-node group relative">
+    <IssueBadge :node-id="id" />
     <Card
       class="rounded-border overflow-hidden border hover:scale-[1.02] hover:shadow transition-all cursor-pointer"
       :class="[
@@ -75,6 +76,7 @@
 
 <script setup>
 import TaqIcon from '@/sections/taq/components/common/TaqIcon.vue'
+import IssueBadge from '@/sections/taq/components/flow/IssueBadge.vue'
 import StepPreviewPopover from '@/sections/taq/components/flow/StepPreviewPopover.vue'
 import { NODE_DIMENSIONS } from '@/sections/taq/utils/flow-constants'
 import { DEFAULT_ICONS } from '@planetcrust/human-js/src/automation/types/icon'

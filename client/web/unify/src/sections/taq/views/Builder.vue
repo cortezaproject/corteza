@@ -104,6 +104,20 @@
               @click="onRunClick"
             />
           </template>
+          <template v-if="issues.all.length">
+            <Divider layout="vertical" class="!m-0" />
+            <Button
+              :label="$t('builder.issues.count', issues.all.length)"
+              icon="pi pi-exclamation-triangle"
+              severity="danger"
+              outlined
+              rounded
+              size="small"
+              aria-haspopup="true"
+              data-test-id="taq-issues"
+              @click="issuesPopover.toggle($event)"
+            />
+          </template>
           <Divider layout="vertical" class="!m-0" />
           <Button
             v-tooltip.bottom="
@@ -136,6 +150,32 @@
           class="bg-surface shadow-sm !border-surface"
         />
       </div>
+
+      <Popover ref="issuesPopover">
+        <div class="flex flex-col gap-2 w-96 max-w-full" data-test-id="taq-issues-list">
+          <div>
+            <div class="font-medium text-color">{{ $t('builder.issues.title') }}</div>
+            <div class="text-xs text-muted-color">{{ $t('builder.issues.caption') }}</div>
+          </div>
+          <ul class="flex flex-col gap-1">
+            <li v-for="(placed, i) in issues.all" :key="i">
+              <button
+                type="button"
+                class="w-full text-left flex flex-col gap-0.5 px-2 py-1.5 rounded-border hover:bg-emphasis disabled:hover:bg-transparent disabled:cursor-default"
+                :disabled="!placed.nodeId"
+                @click="focusIssue(placed)"
+              >
+                <span class="text-xs font-medium text-muted-color whitespace-normal break-words">
+                  {{ issueNodeLabel(placed) }}
+                </span>
+                <span class="text-sm text-color whitespace-normal break-words">
+                  {{ placed.issue.message }}
+                </span>
+              </button>
+            </li>
+          </ul>
+        </div>
+      </Popover>
 
       <!-- Run As card -->
       <div class="bg-surface rounded-lg border border-surface p-4 px-3 pb-3 shadow-sm w-fit">
@@ -544,6 +584,7 @@ import '@vue-flow/core/dist/theme-default.css'
 
 import { useFlowEditor } from '@/sections/taq/composables/useFlowEditor'
 import { isEdgeTraversed as edgeTraversed, traceFrameFor } from '@/sections/taq/utils/trace-path'
+import { placeIssues } from '@/sections/taq/utils/taq-issues'
 import {
   useAutomationStore,
   useRBACStore,
@@ -686,6 +727,25 @@ function handleConfigSave({ name, description, labels, runAs }) {
     labels: labels || {},
     runAs: runAs || '0',
   })
+}
+
+// The issues of the TAQ as last saved, each on the node it is about
+const issues = computed(() => placeIssues(editor.automation.value?.issues, editor.nodes.value))
+const issuesPopover = ref(null)
+provide(
+  'taq-issues-by-node',
+  computed(() => issues.value.byNode),
+)
+
+function issueNodeLabel({ nodeId }) {
+  if (!nodeId) return t('builder.issues.wholeTaq')
+  return editor.nodes.value.find(n => n.id === nodeId)?.data?.label || nodeId
+}
+
+function focusIssue({ nodeId }) {
+  if (!nodeId) return
+  issuesPopover.value?.hide()
+  onNodeClick({ node: { id: nodeId } })
 }
 
 // Provide active reference argument to descendant components (DynamicInput, CInputFieldValueMap)

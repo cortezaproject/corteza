@@ -12,6 +12,7 @@ export type {
   NgAutomationStep,
   NgAutomationTrigger,
   TAQIssue,
+  TAQIssueDetail,
   TAQIssueSet,
   TriggerConstraint,
 } from './types/taq'

@@ -134,6 +134,12 @@ inputSchema:
     boolean: Boolean
     number: Number
     string: String
+issues:
+  badge: 'Has {count} problem to fix | Has {count} problems to fix'
+  caption: As of the last save. Saving checks the TAQ again.
+  count: '{count} issue | {count} issues'
+  title: Problems to fix before this TAQ can run
+  wholeTaq: Whole TAQ
 iterator:
   body: Body
   done: Done

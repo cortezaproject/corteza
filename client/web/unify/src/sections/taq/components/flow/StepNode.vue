@@ -1,5 +1,10 @@
 <template>
-  <div ref="nodeRef" class="flow-node group" :class="{ 'opacity-40': traceActive && !traceFrame }">
+  <div
+    ref="nodeRef"
+    class="flow-node group relative"
+    :class="{ 'opacity-40': traceActive && !traceFrame }"
+  >
+    <IssueBadge :node-id="id" />
     <Handle type="target" :position="Position.Top" />
 
     <Card
@@ -78,6 +83,7 @@
 
 <script setup>
 import TaqIcon from '@/sections/taq/components/common/TaqIcon.vue'
+import IssueBadge from '@/sections/taq/components/flow/IssueBadge.vue'
 import StepPreviewPopover from '@/sections/taq/components/flow/StepPreviewPopover.vue'
 import { NODE_DIMENSIONS } from '@/sections/taq/utils/flow-constants'
 import { DEFAULT_ICONS } from '@planetcrust/human-js/src/automation/types/icon'
