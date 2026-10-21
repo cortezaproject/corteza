@@ -605,31 +605,45 @@ func (ss *scheduler) clearBranchFrames(branchID id.ID) {
 	ss.stack = newStack
 }
 
-// FindCatch walks the stack downward from fromIdx, returning the first frame
-// with a non-zero errHandlerStepID and its frame index.
-// It clears the handler before returning to prevent re-use.
-// Returns (zero, -1) if none found.
-func (ss *scheduler) FindCatch(fromIdx int) (id.ID, int) {
-	for i := fromIdx; i >= 0; i-- {
-		f := ss.stack[i]
-		if !f.errHandlerStepID.IsZero() {
-			catchID := f.errHandlerStepID
-			f.errHandlerStepID = id.Zero()
-			return catchID, i
-		}
+// FindCatch returns the catch of the failing step's frame at idx, and idx;
+// a step frame further down is a sibling still waiting to run, never the
+// failing step's parent. The catch is cleared so it is taken once.
+// Returns (zero, -1) if there is none.
+func (ss *scheduler) FindCatch(idx int) (id.ID, int) {
+	if idx < 0 || idx >= len(ss.stack) {
+		return id.Zero(), -1
 	}
-	return id.Zero(), -1
+
+	f := ss.stack[idx]
+	if f.errHandlerStepID.IsZero() {
+		return id.Zero(), -1
+	}
+
+	catchID := f.errHandlerStepID
+	f.errHandlerStepID = id.Zero()
+	return catchID, idx
 }
 
-// PushCatch pushes a frame for catchStepID onto the stack with errVars as initial outputs.
-func (ss *scheduler) PushCatch(catchStepID id.ID, errVars map[string]expr.TypedValue) error {
+// PushCatch puts the catch in place of the failed frame at idx, and of every
+// frame above it: the catch's path is what follows the failed step, on its
+// branch, with errVars as the catch's initial outputs.
+func (ss *scheduler) PushCatch(catchStepID id.ID, idx int, errVars map[string]expr.TypedValue) error {
 	step, ok := ss.steps[catchStepID]
 	if !ok {
 		return ErrStepNotFound
 	}
+	if idx < 0 || idx >= len(ss.stack) {
+		return fmt.Errorf("catch for frame %d: stack holds %d", idx, len(ss.stack))
+	}
 
-	bid := nextFrameID()
-	ss.activeBranches[bid] = true
+	failed := ss.stack[idx]
+	ss.stack = ss.stack[:idx]
+
+	bid := failed.branchID
+	if bid.IsZero() {
+		bid = nextFrameID()
+		ss.activeBranches[bid] = true
+	}
 
 	ss.stack = append(ss.stack, &frame{
 		typ:      frameTypeStep,
@@ -639,6 +653,7 @@ func (ss *scheduler) PushCatch(catchStepID id.ID, errVars map[string]expr.TypedV
 		handle:   step.Handle,
 		outputs:  errVars,
 		branchID: bid,
+		parentID: failed.parentID,
 	})
 
 	return nil

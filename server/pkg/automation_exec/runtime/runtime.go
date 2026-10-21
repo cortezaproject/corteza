@@ -412,17 +412,15 @@ func (r *runtime) dispatchError(ctx context.Context, step *types.Step, cf *frame
 		}
 	}
 
-	// Walk stack for a catch handler.
-	stackIdx := r.scheduler.topFrameIdx()
-	catchID, _ := r.scheduler.FindCatch(stackIdx)
+	// the run loop reports the failure of an error returned from here
+	catchID, at := r.scheduler.FindCatch(r.scheduler.topFrameIdx())
 	if catchID.IsZero() {
-		return r.fail(ctx, fmt.Errorf("%w: %s: %v", ErrStepFailed, step.ID, err))
+		return fmt.Errorf("%w: %s: %v", ErrStepFailed, step.ID, err)
 	}
 
-	// Build error vars for the catch scope.
 	errVars, _ := buildErrVars(step.ID, err)
-	if pushErr := r.scheduler.PushCatch(catchID, errVars); pushErr != nil {
-		return r.fail(ctx, fmt.Errorf("%w: push catch: %v (original: %v)", ErrStepFailed, pushErr, err))
+	if pushErr := r.scheduler.PushCatch(catchID, at, errVars); pushErr != nil {
+		return fmt.Errorf("%w: push catch: %v (original: %v)", ErrStepFailed, pushErr, err)
 	}
 
 	return nil
