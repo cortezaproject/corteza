@@ -203,6 +203,10 @@ func (svc *ngAutomation) Create(ctx context.Context, new *types.NgAutomation) (a
 			return NgAutomationErrInvalidHandle()
 		}
 
+		if err = emptyEntry(new); err != nil {
+			return err
+		}
+
 		if err = svc.uniqueCheck(ctx, new); err != nil {
 			return err
 		}
@@ -500,6 +504,46 @@ func (svc *ngAutomation) execAndWait(ctx context.Context, props *ngAutomationAct
 	return out, engineStartError(err)
 }
 
+// emptyEntry refuses a TAQ whose trigger, step, path, argument or result list
+// holds a null; every reader of those lists dereferences each entry
+func emptyEntry(atm *types.NgAutomation) error {
+	refuse := func(entry string) error {
+		return NgAutomationErrEmptyEntry(&ngAutomationActionProps{entry: entry}).Apply(errors.Meta("entry", entry))
+	}
+
+	for _, t := range atm.Triggers {
+		if t == nil {
+			return refuse("trigger")
+		}
+	}
+
+	for _, p := range atm.Paths {
+		if p == nil {
+			return refuse("path")
+		}
+	}
+
+	for _, st := range atm.Steps {
+		if st == nil {
+			return refuse("step")
+		}
+
+		for _, a := range st.Arguments {
+			if a == nil {
+				return refuse(fmt.Sprintf("argument on step %q", st.Handle))
+			}
+		}
+
+		for _, r := range st.Results {
+			if r == nil {
+				return refuse(fmt.Sprintf("result on step %q", st.Handle))
+			}
+		}
+	}
+
+	return nil
+}
+
 // unresolvedIssues refuses a run of a TAQ with issues: it is never registered
 // as an executable, so the engine would answer the opaque "executable not
 // found", or run the graph saved before it broke
@@ -788,6 +832,10 @@ func (svc ngAutomation) handleUpdate(upd *types.NgAutomation) ngAutomationUpdate
 
 		if upd.Handle != res.Handle && !handle.IsValid(upd.Handle) {
 			return ngAutomationUnchanged, NgAutomationErrInvalidHandle()
+		}
+
+		if err := emptyEntry(upd); err != nil {
+			return ngAutomationUnchanged, err
 		}
 
 		// the update payload carries no project; the stored TAQ's is the one

@@ -28,6 +28,7 @@ type (
 		update       *types.NgAutomation
 		trigger      *types.Trigger
 		filter       *types.NgAutomationFilter
+		entry        string
 		diff         []*revisions.Change
 		old          json.RawMessage
 		before       any
@@ -103,6 +104,14 @@ func (p *ngAutomationActionProps) setFilter(filter *types.NgAutomationFilter) *n
 	return p
 }
 
+// setEntry updates ngAutomationActionProps's entry
+//
+// This function is auto-generated.
+func (p *ngAutomationActionProps) setEntry(entry string) *ngAutomationActionProps {
+	p.entry = entry
+	return p
+}
+
 // setDiff stores the field-level delta of the changed resource for the action log.
 //
 // This function is auto-generated.
@@ -168,6 +177,7 @@ func (p ngAutomationActionProps) Serialize() actionlog.Meta {
 	}
 	if p.filter != nil {
 	}
+	m.Set("entry", p.entry, true)
 
 	return m
 }
@@ -264,6 +274,7 @@ func (p ngAutomationActionProps) Format(in string, err error) string {
 			fns(),
 		)
 	}
+	pairs = append(pairs, "{{entry}}", fns(p.entry))
 	return strings.NewReplacer(pairs...).Replace(in)
 }
 
@@ -799,6 +810,39 @@ func NgAutomationErrMissingName(mm ...*ngAutomationActionProps) *errors.Error {
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
 		errors.Meta(locale.ErrorMetaKey{}, "ng-automation.errors.missingName"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// NgAutomationErrEmptyEntry returns "automation:ng-automation.emptyEntry" as *errors.Error
+//
+// This function is auto-generated.
+func NgAutomationErrEmptyEntry(mm ...*ngAutomationActionProps) *errors.Error {
+	var p = &ngAutomationActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("the TAQ has an empty {{entry}}", nil),
+
+		errors.Meta("type", "emptyEntry"),
+		errors.Meta("resource", "automation:ng-automation"),
+
+		errors.Meta(ngAutomationPropsMetaKey{}, p),
+		errors.Meta(ngAutomationSeverityMetaKey{}, actionlog.Error),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
+		errors.Meta(locale.ErrorMetaKey{}, "ng-automation.errors.emptyEntry"),
 
 		errors.StackSkip(1),
 	)

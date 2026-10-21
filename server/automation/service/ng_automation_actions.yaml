@@ -27,6 +27,7 @@ props:
     fields: [eventType, resourceType, ID, stepID]
   - name: filter
     type: '*types.NgAutomationFilter'
+  - name: entry
 
 actions:
   - action: search
@@ -93,6 +94,9 @@ errors:
 
   - error: missingName
     message: 'missing name'
+
+  - error: emptyEntry
+    message: 'the TAQ has an empty {{entry}}'
 
   - error: staleData
     message: "ngAutomation was modified by someone else or by a ngAutomation after you've opened it. Please refresh to see the latest updated version"
