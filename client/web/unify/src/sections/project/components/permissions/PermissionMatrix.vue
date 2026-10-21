@@ -34,7 +34,7 @@
 
     <div
       v-else
-      class="bg-surface border border-surface rounded-xl overflow-hidden shadow-sm"
+      class="min-w-min bg-surface border border-surface rounded-xl overflow-clip shadow-sm"
       data-test-id="perm-matrix"
     >
       <div class="flex items-center gap-4 flex-wrap px-4 py-3" data-test-id="perm-legend">
@@ -53,166 +53,169 @@
         </span>
       </div>
 
-      <div class="overflow-x-auto">
-        <div class="grid min-w-min" :style="gridStyle">
-          <div
-            class="grid grid-cols-subgrid col-span-full items-stretch border-y border-surface bg-surface"
-            data-test-id="perm-header"
-          >
-            <div class="flex flex-col gap-1 px-3 py-2.5 min-w-0">
-              <div class="flex items-center gap-2 flex-wrap">
-                <span class="text-xs font-semibold text-muted-color">
-                  {{ $t(`${BASE}.switchLabel`) }}
-                </span>
-                <ScopeSegment
-                  :model-value="recordVerb"
-                  :options="verbOptions"
-                  test-id="perm-verb"
-                  @update:model-value="recordVerb = $event"
-                />
-              </div>
-              <span class="text-xs text-muted-color whitespace-normal break-words">
-                {{ $t(`${BASE}.switchHint`) }}
+      <div class="grid" :style="gridStyle">
+        <div
+          ref="head"
+          class="sticky top-0 z-20 grid grid-cols-subgrid col-span-full items-stretch border-y border-surface bg-surface"
+          data-test-id="perm-header"
+        >
+          <div class="flex flex-col gap-1 px-3 py-2.5 min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-xs font-semibold text-muted-color">
+                {{ $t(`${BASE}.switchLabel`) }}
               </span>
-            </div>
-            <div
-              v-for="r in roles"
-              :key="r.roleID"
-              class="flex items-center gap-2 px-2.5 py-2.5 border-l border-surface"
-              :data-test-id="`perm-role-${r.roleID}`"
-            >
-              <span class="w-5 h-5 rounded-md grid place-items-center shrink-0" :class="ROLE_TILE">
-                <i class="pi pi-id-card text-xs" />
-              </span>
-              <span class="text-sm font-bold text-color whitespace-nowrap">
-                {{ r.name }}
-              </span>
-            </div>
-          </div>
-
-          <template v-for="g in groups" :key="g.key">
-            <button
-              type="button"
-              class="col-span-full flex items-center gap-2.5 px-3 py-2.5 bg-emphasis border-b border-surface text-left"
-              :aria-expanded="isOpen(g) ? 'true' : 'false'"
-              :aria-label="
-                $t(`${BASE}.${isOpen(g) ? 'hideGroup' : 'showGroup'}`, { group: groupLabel(g) })
-              "
-              :data-test-id="`perm-group-${g.key}`"
-              @click="toggleGroup(g)"
-            >
-              <span
-                class="w-6 h-6 rounded-md grid place-items-center shrink-0"
-                :class="hue(g.hue).solid"
-              >
-                <i :class="g.icon" class="text-xs" />
-              </span>
-              <span class="text-sm font-semibold text-color">{{ groupLabel(g) }}</span>
-              <span class="text-xs text-muted-color">{{ g.rows.length }}</span>
-              <i
-                class="pi text-xs text-muted-color"
-                :class="isOpen(g) ? 'pi-chevron-down' : 'pi-chevron-right'"
+              <ScopeSegment
+                :model-value="recordVerb"
+                :options="verbOptions"
+                test-id="perm-verb"
+                @update:model-value="recordVerb = $event"
               />
-            </button>
+            </div>
+            <span class="text-xs text-muted-color whitespace-normal break-words">
+              {{ $t(`${BASE}.switchHint`) }}
+            </span>
+          </div>
+          <div
+            v-for="r in roles"
+            :key="r.roleID"
+            class="flex items-center gap-2 px-2.5 py-2.5 border-l border-surface"
+            :data-test-id="`perm-role-${r.roleID}`"
+          >
+            <span class="w-5 h-5 rounded-md grid place-items-center shrink-0" :class="ROLE_TILE">
+              <i class="pi pi-id-card text-xs" />
+            </span>
+            <span class="text-sm font-bold text-color whitespace-nowrap">
+              {{ r.name }}
+            </span>
+          </div>
+        </div>
 
-            <template v-if="isOpen(g)">
+        <div
+          v-for="g in groups"
+          :key="g.key"
+          class="grid grid-cols-subgrid col-span-full"
+          :data-test-id="`perm-section-${g.key}`"
+        >
+          <button
+            type="button"
+            class="sticky z-10 col-span-full flex items-center gap-2.5 px-3 py-2.5 bg-emphasis border-b border-surface text-left"
+            :style="{ top: `${headHeight}px` }"
+            :aria-expanded="isOpen(g) ? 'true' : 'false'"
+            :aria-label="
+              $t(`${BASE}.${isOpen(g) ? 'hideGroup' : 'showGroup'}`, { group: groupLabel(g) })
+            "
+            :data-test-id="`perm-group-${g.key}`"
+            @click="toggleGroup(g)"
+          >
+            <span
+              class="w-6 h-6 rounded-md grid place-items-center shrink-0"
+              :class="hue(g.hue).solid"
+            >
+              <i :class="g.icon" class="text-xs" />
+            </span>
+            <span class="text-sm font-semibold text-color">{{ groupLabel(g) }}</span>
+            <span class="text-xs text-muted-color">{{ g.rows.length }}</span>
+            <i
+              class="pi text-xs text-muted-color"
+              :class="isOpen(g) ? 'pi-chevron-down' : 'pi-chevron-right'"
+            />
+          </button>
+
+          <template v-if="isOpen(g)">
+            <div
+              v-for="row in visibleRows(g)"
+              :key="row.key"
+              class="grid grid-cols-subgrid col-span-full items-stretch border-b border-surface"
+              :class="{ 'bg-emphasis': row.kind === 'field' }"
+              :data-test-id="`perm-row-${row.key}`"
+            >
               <div
-                v-for="row in visibleRows(g)"
-                :key="row.key"
-                class="grid grid-cols-subgrid col-span-full items-stretch border-b border-surface"
-                :class="{ 'bg-emphasis': row.kind === 'field' }"
-                :data-test-id="`perm-row-${row.key}`"
+                class="flex flex-col gap-0.5 py-2.5 pr-3 min-w-0"
+                :style="{ paddingLeft: `${0.75 + row.depth}rem` }"
               >
-                <div
-                  class="flex flex-col gap-0.5 py-2.5 pr-3 min-w-0"
-                  :style="{ paddingLeft: `${0.75 + row.depth}rem` }"
-                >
-                  <div class="flex items-center gap-2 flex-wrap min-w-0">
-                    <span
-                      class="text-sm font-semibold text-color whitespace-normal break-words"
-                      data-test-id="perm-row-name"
-                    >
-                      {{ rowName(row) }}
-                    </span>
-                    <CPill v-if="kindLabel(row)" tone="neutral" data-test-id="perm-row-kind">
-                      {{ kindLabel(row) }}
-                    </CPill>
-                    <Button
-                      v-if="hasFields(row)"
-                      v-tooltip.bottom="fieldsToggleLabel(row)"
-                      :icon="fieldsOpen[row.key] ? 'pi pi-chevron-down' : 'pi pi-chevron-right'"
-                      severity="secondary"
-                      text
-                      size="small"
-                      :aria-label="fieldsToggleLabel(row)"
-                      :aria-expanded="fieldsOpen[row.key] ? 'true' : 'false'"
-                      data-test-id="perm-row-fields-toggle"
-                      @click="toggleFields(row)"
-                    />
-                  </div>
+                <div class="flex items-center gap-2 flex-wrap min-w-0">
                   <span
-                    class="text-xs text-muted-color whitespace-normal break-words"
-                    data-test-id="perm-row-desc"
+                    class="text-sm font-semibold text-color whitespace-normal break-words"
+                    data-test-id="perm-row-name"
                   >
-                    {{ rowDesc(row) }}
+                    {{ rowName(row) }}
                   </span>
+                  <CPill v-if="kindLabel(row)" tone="neutral" data-test-id="perm-row-kind">
+                    {{ kindLabel(row) }}
+                  </CPill>
+                  <Button
+                    v-if="hasFields(row)"
+                    v-tooltip.bottom="fieldsToggleLabel(row)"
+                    :icon="fieldsOpen[row.key] ? 'pi pi-chevron-down' : 'pi pi-chevron-right'"
+                    severity="secondary"
+                    text
+                    size="small"
+                    :aria-label="fieldsToggleLabel(row)"
+                    :aria-expanded="fieldsOpen[row.key] ? 'true' : 'false'"
+                    data-test-id="perm-row-fields-toggle"
+                    @click="toggleFields(row)"
+                  />
                 </div>
+                <span
+                  class="text-xs text-muted-color whitespace-normal break-words"
+                  data-test-id="perm-row-desc"
+                >
+                  {{ rowDesc(row) }}
+                </span>
+              </div>
 
+              <div
+                v-for="r in roles"
+                :key="r.roleID"
+                class="flex flex-col items-stretch border-l border-surface"
+              >
+                <button
+                  v-tooltip.bottom="cellTip(row, r)"
+                  type="button"
+                  role="switch"
+                  class="w-full grid place-items-center text-lg"
+                  :class="[
+                    scoped(row) ? 'pt-2 pb-1' : 'py-3 flex-1',
+                    cellActionable(row, r) ? 'cursor-pointer hover:bg-emphasis' : 'cursor-default',
+                  ]"
+                  :aria-checked="cellState(row, r) === 'allow' ? 'true' : 'false'"
+                  :aria-disabled="cellActionable(row, r) ? 'false' : 'true'"
+                  :aria-label="cellLabel(row, r)"
+                  :data-state="cellState(row, r)"
+                  :data-test-id="`perm-cell-${row.key}-${r.roleID}`"
+                  @click="toggle(row, r)"
+                >
+                  <i :class="[cellIcon(row, r), cellTone(row, r)]" />
+                </button>
                 <div
-                  v-for="r in roles"
-                  :key="r.roleID"
-                  class="flex flex-col items-stretch border-l border-surface"
+                  v-if="scoped(row)"
+                  class="flex justify-center gap-1 px-1 pb-2"
+                  role="group"
+                  :aria-label="$t(`${BASE}.scope.label`)"
+                  :data-test-id="`perm-scope-${row.key}-${r.roleID}`"
                 >
                   <button
-                    v-tooltip.bottom="cellTip(row, r)"
+                    v-for="s in SCOPES"
+                    :key="s"
+                    v-tooltip.bottom="scopeTip(row, r, s)"
                     type="button"
-                    role="switch"
-                    class="w-full grid place-items-center text-lg"
-                    :class="[
-                      scoped(row) ? 'pt-2 pb-1' : 'py-3 flex-1',
-                      cellActionable(row, r)
-                        ? 'cursor-pointer hover:bg-emphasis'
-                        : 'cursor-default',
-                    ]"
-                    :aria-checked="cellState(row, r) === 'allow' ? 'true' : 'false'"
-                    :aria-disabled="cellActionable(row, r) ? 'false' : 'true'"
-                    :aria-label="cellLabel(row, r)"
-                    :data-state="cellState(row, r)"
-                    :data-test-id="`perm-cell-${row.key}-${r.roleID}`"
-                    @click="toggle(row, r)"
+                    class="px-1.5 rounded text-xs whitespace-normal break-words"
+                    :class="
+                      scopeActive(row, r, s)
+                        ? 'bg-surface border border-surface font-semibold text-color'
+                        : 'border border-transparent text-muted-color'
+                    "
+                    :disabled="!scopeActionable(row, r, s)"
+                    :aria-pressed="scopeActive(row, r, s) ? 'true' : 'false'"
+                    :data-active="scopeActive(row, r, s) ? 'true' : 'false'"
+                    :data-test-id="`perm-scope-${row.key}-${r.roleID}-${s}`"
+                    @click="setScope(row, r, s)"
                   >
-                    <i :class="[cellIcon(row, r), cellTone(row, r)]" />
+                    {{ $t(`${BASE}.scope.${s}`) }}
                   </button>
-                  <div
-                    v-if="scoped(row)"
-                    class="flex justify-center gap-1 px-1 pb-2"
-                    role="group"
-                    :aria-label="$t(`${BASE}.scope.label`)"
-                    :data-test-id="`perm-scope-${row.key}-${r.roleID}`"
-                  >
-                    <button
-                      v-for="s in SCOPES"
-                      :key="s"
-                      v-tooltip.bottom="scopeTip(row, r, s)"
-                      type="button"
-                      class="px-1.5 rounded text-xs whitespace-normal break-words"
-                      :class="
-                        scopeActive(row, r, s)
-                          ? 'bg-surface border border-surface font-semibold text-color'
-                          : 'border border-transparent text-muted-color'
-                      "
-                      :disabled="!scopeActionable(row, r, s)"
-                      :aria-pressed="scopeActive(row, r, s) ? 'true' : 'false'"
-                      :data-active="scopeActive(row, r, s) ? 'true' : 'false'"
-                      :data-test-id="`perm-scope-${row.key}-${r.roleID}-${s}`"
-                      @click="setScope(row, r, s)"
-                    >
-                      {{ $t(`${BASE}.scope.${s}`) }}
-                    </button>
-                  </div>
                 </div>
               </div>
-            </template>
+            </div>
           </template>
         </div>
       </div>
@@ -222,7 +225,7 @@
 
 <script setup>
 import { components, hue } from '@planetcrust/human-vue'
-import { computed, inject, onMounted, reactive, ref } from 'vue'
+import { computed, inject, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import {
@@ -298,6 +301,19 @@ const recordVerb = ref('view')
 
 const roles = computed(() => store.endUserRolesFor(props.project))
 const namespaceID = computed(() => String(props.project?.config?.namespaceID || ''))
+
+// The role header sticks to the top of the pane and each group's bar under
+// it, so the bar of the group being scrolled through stays in view.
+const head = ref(null)
+const headHeight = ref(0)
+const headSize = new ResizeObserver(([entry]) => {
+  headHeight.value = entry.target.offsetHeight
+})
+watch(head, (el, old) => {
+  if (old) headSize.unobserve(old)
+  if (el) headSize.observe(el)
+})
+onBeforeUnmount(() => headSize.disconnect())
 
 const gridStyle = computed(() => ({
   gridTemplateColumns: `minmax(18rem, 1fr) repeat(${roles.value.length}, minmax(8rem, max-content))`,
