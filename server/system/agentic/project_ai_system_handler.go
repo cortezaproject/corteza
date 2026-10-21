@@ -39,6 +39,7 @@ type aiSystemDetail struct {
 	ExpectedEndUsers string                                  `json:"expectedEndUsers,omitempty"`
 	Entries          []string                                `json:"entries"`
 	Classification   *sysTypes.ProjectAiSystemClassification `json:"classification"`
+	Unanswered       []string                                `json:"unanswered"`
 	Oversight        *sysTypes.ProjectAiSystemOversight      `json:"oversight,omitempty"`
 	Transparency     *sysTypes.ProjectAiSystemTransparency   `json:"transparency,omitempty"`
 	CreatedAt        time.Time                               `json:"createdAt"`
@@ -65,6 +66,7 @@ func newAiSystemDetail(a *sysTypes.ProjectAiSystem, entries sysTypes.ProjectAiSy
 		ExpectedEndUsers: a.Meta.ExpectedEndUsers,
 		Entries:          refs,
 		Classification:   c,
+		Unanswered:       c.Unanswered(),
 		Oversight:        a.Meta.Oversight,
 		Transparency:     a.Meta.Transparency,
 		CreatedAt:        a.CreatedAt,

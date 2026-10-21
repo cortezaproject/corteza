@@ -9,9 +9,12 @@ import (
 // --- AI systems ---
 
 const (
-	aiSystemClassificationDoc = " The EU AI Act classification is nine answers, and the risk class is worked out from them, " +
-		"as in the console: out-of-scope, prohibited, high, not-high, limited or minimal, empty while unsettled; it is never " +
-		"sent. An answer counts only once the earlier ones lead to it. Ask the user each answer rather than inferring it."
+	aiSystemClassificationDoc = " The EU AI Act classification is nine answers, and the risk class is worked out from the " +
+		"answers given so far, as in the console; it is never sent. The first rule they meet decides it: out-of-scope, " +
+		"prohibited, high, not-high or limited, so a transparency situation makes it limited before the Annex questions are " +
+		"answered; minimal only once every question that applies is answered, and empty while nothing decides it. The " +
+		"result's unanswered lists the questions that still apply and have no answer; while it holds any, the class is " +
+		"provisional and can still change. Ask the user each answer rather than inferring it."
 
 	aiSystemEntriesDoc = "The project resources the AI system is built from, as \"<kind>/<id>\" references, e.g. " +
 		"[\"corteza::system:agent/<id>\",\"corteza::compose:module/<id>\"]. Kinds: corteza::compose:module, " +

@@ -16,7 +16,6 @@ const (
 	AiSystemMinimal    = "minimal"
 )
 
-// AiSystemRiskClasses are the values a risk class may hold.
 // The answers each classification question takes, as the console offers them.
 var (
 	AiSystemYesNoOptions  = []string{"yes", "no"}
@@ -27,6 +26,7 @@ var (
 	AiSystemRoleOptions   = []string{"provider", "deployer", "both"}
 )
 
+// AiSystemRiskClasses are the values a risk class may hold.
 var AiSystemRiskClasses = []string{
 	"",
 	AiSystemOutOfScope,
@@ -52,36 +52,62 @@ func picksBeyondNone(vv []string) bool {
 	return slices.ContainsFunc(vv, func(v string) bool { return v != "none" })
 }
 
-// steps reports how many classification steps still apply to these answers
-// and how many of those are answered. A step stops applying once an earlier
-// answer settles it: outside the Act, a prohibited practice, or already
-// high-risk under Annex I.
-func (c *ProjectAiSystemClassification) steps() (live, done int) {
+// classificationQuestion is one classification question by its answer key:
+// whether it still applies to the answers and whether it is answered.
+type classificationQuestion struct {
+	key               string
+	applies, answered bool
+}
+
+// questions are the classification questions in the order the console asks
+// them. A question stops applying once an earlier answer settles it: outside
+// the Act, a prohibited practice, or already high-risk under Annex I.
+func (c *ProjectAiSystemClassification) questions() []classificationQuestion {
 	out := c.AI == "no" || c.Excl == "yes"
 	prohib := picksBeyondNone(c.Prohib)
 	hrPath := !out && !prohib
 	annex3 := c.Annex3 != "" && c.Annex3 != "none"
 
-	count := func(applies bool, answered bool) {
-		if !applies {
-			return
-		}
-		live++
-		if answered {
-			done++
+	return []classificationQuestion{
+		{"ai", true, c.AI != ""},
+		{"excl", c.AI != "no", c.Excl != ""},
+		{"prohib", !out, len(c.Prohib) > 0},
+		{"annex1", hrPath, c.Annex1 != ""},
+		{"annex3", hrPath && c.Annex1 != "yes", c.Annex3 != ""},
+		{"profiling", hrPath && c.Annex1 != "yes" && annex3, c.Profiling != ""},
+		{"derog", hrPath && c.Annex1 != "yes" && annex3 && c.Profiling != "yes", c.Derog != ""},
+		{"transp", !out && !prohib, len(c.Transp) > 0},
+		{"role", !out, c.Role != ""},
+	}
+}
+
+// steps reports how many classification questions still apply to these
+// answers and how many of those are answered.
+func (c *ProjectAiSystemClassification) steps() (live, done int) {
+	for _, q := range c.questions() {
+		if q.applies {
+			live++
+			if q.answered {
+				done++
+			}
 		}
 	}
-
-	count(true, c.AI != "")
-	count(c.AI != "no", c.Excl != "")
-	count(!out, len(c.Prohib) > 0)
-	count(hrPath, c.Annex1 != "")
-	count(hrPath && c.Annex1 != "yes", c.Annex3 != "")
-	count(hrPath && c.Annex1 != "yes" && annex3, c.Profiling != "")
-	count(hrPath && c.Annex1 != "yes" && annex3 && c.Profiling != "yes", c.Derog != "")
-	count(!out && !prohib, len(c.Transp) > 0)
-	count(!out, c.Role != "")
 	return
+}
+
+// Unanswered lists, by answer key, the questions that still apply to these
+// answers and have no answer, in the order the console asks them.
+func (c *ProjectAiSystemClassification) Unanswered() []string {
+	if c == nil {
+		c = &ProjectAiSystemClassification{}
+	}
+	out := []string{}
+	for _, q := range c.questions() {
+		if q.applies && !q.answered {
+			out = append(out, q.key)
+		}
+	}
+	return out
 }
 
 // RiskClass works out the classification the answers reach, the first rule

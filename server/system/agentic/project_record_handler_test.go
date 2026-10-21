@@ -1157,6 +1157,7 @@ func TestProjectAiSystemTools(t *testing.T) {
 	assert.Nil(t, got.Meta.Transparency)
 	assert.Equal(t, []any{"corteza::system:agent/9", "corteza::compose:module/7"}, out["entries"])
 	assert.Equal(t, "Clinic assistant", out["name"])
+	assert.Equal(t, []any{}, out["unanswered"], "every question that applies is answered")
 
 	_, err = reg.call(t, "system_project_ai_system_create", map[string]any{"projectID": p, "name": "Bare"})
 	require.NoError(t, err)
@@ -1178,6 +1179,7 @@ func TestProjectAiSystemTools(t *testing.T) {
 	assert.Empty(t, upd.Meta.Classification.Profiling)
 	assert.Equal(t, "Triage assistant", upd.Meta.Short)
 	assert.Equal(t, []any{"corteza::compose:module/7"}, out["entries"])
+	assert.Equal(t, []any{"profiling", "derog", "transp", "role"}, out["unanswered"], "clearing profiling asks it and the derogation again")
 
 	_, err = reg.call(t, "system_project_ai_system_update", map[string]any{
 		"projectID": p, "aiSystemID": sys, "entries": `["corteza::system:agent/9","module/3"]`,

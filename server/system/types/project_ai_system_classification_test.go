@@ -33,3 +33,32 @@ func TestProjectAiSystemClassification_RiskClass(t *testing.T) {
 	var none *ProjectAiSystemClassification
 	require.Equal(t, "", none.RiskClass())
 }
+
+func TestProjectAiSystemClassification_Unanswered(t *testing.T) {
+	cases := []struct {
+		name    string
+		answers *ProjectAiSystemClassification
+		want    []string
+	}{
+		{"nothing answered", nil,
+			[]string{"ai", "excl", "prohib", "annex1", "annex3", "transp", "role"}},
+		{"limited before the Annex questions",
+			&ProjectAiSystemClassification{AI: "yes", Transp: []string{"1"}, Role: "deployer"},
+			[]string{"excl", "prohib", "annex1", "annex3"}},
+		{"out of scope settles the rest", &ProjectAiSystemClassification{AI: "no"}, []string{}},
+		{"Annex I leaves the Annex III questions",
+			&ProjectAiSystemClassification{AI: "yes", Excl: "no", Prohib: []string{"none"}, Annex1: "yes"},
+			[]string{"transp", "role"}},
+		{"an Annex III area asks about profiling and the derogation",
+			&ProjectAiSystemClassification{AI: "yes", Excl: "no", Prohib: []string{"none"}, Annex1: "no", Annex3: "4"},
+			[]string{"profiling", "derog", "transp", "role"}},
+		{"a prohibited practice leaves only the role",
+			&ProjectAiSystemClassification{AI: "yes", Excl: "no", Prohib: []string{"a"}},
+			[]string{"role"}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			require.Equal(t, c.want, c.answers.Unanswered())
+		})
+	}
+}
