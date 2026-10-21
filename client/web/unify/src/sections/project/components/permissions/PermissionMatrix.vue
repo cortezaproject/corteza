@@ -166,7 +166,7 @@
                   </CPill>
                   <Button
                     v-if="hasFields(row)"
-                    v-tooltip.bottom="fieldsToggleLabel(row)"
+                    v-tooltip.bottom="{ value: fieldsToggleLabel(row), showDelay: TIP_DELAY }"
                     :icon="fieldsOpen[row.key] ? 'pi pi-chevron-down' : 'pi pi-chevron-right'"
                     severity="secondary"
                     text
@@ -192,7 +192,7 @@
                 class="flex flex-col items-stretch justify-center border-l border-surface"
               >
                 <button
-                  v-tooltip.bottom="cellTip(row, r)"
+                  v-tooltip.bottom="{ value: cellTip(row, r), showDelay: TIP_DELAY }"
                   type="button"
                   role="switch"
                   class="w-full grid place-items-center text-lg"
@@ -219,7 +219,7 @@
                   <button
                     v-for="s in SCOPES"
                     :key="s"
-                    v-tooltip.bottom="scopeTip(row, r, s)"
+                    v-tooltip.bottom="{ value: scopeTip(row, r, s), showDelay: TIP_DELAY }"
                     type="button"
                     class="px-2.5 py-0.5 rounded-md text-sm whitespace-normal break-words"
                     :class="
@@ -283,6 +283,8 @@ const props = defineProps({
 defineOptions({ inheritAttrs: false })
 
 const BASE = 'project.console.permissions'
+// Milliseconds a pointer rests on a cell before its tooltip shows.
+const TIP_DELAY = 500
 const ROLE_TILE = hue('purple').solid
 const STATES = ['allow', 'deny', 'partial', 'hidden', 'unknown']
 const SCOPES = ['all', 'own']
