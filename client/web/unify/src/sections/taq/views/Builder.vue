@@ -89,7 +89,7 @@
             />
             <label for="taq-enabled" class="text-sm">{{ $t('builder.enabled') }}</label>
           </div>
-          <template v-if="editor.automationId.value && !editor.isEmpty.value">
+          <template v-if="editor.isSaved.value && !editor.isEmpty.value">
             <Divider layout="vertical" class="!m-0" />
             <Button
               :label="$t('builder.run')"
@@ -120,7 +120,7 @@
 
         <!-- Standalone permissions button -->
         <CPermissionsButton
-          v-if="editor.automationId.value && canGrant"
+          v-if="editor.isSaved.value && canGrant"
           v-tooltip.bottom="$t('general.label.permissions')"
           :resource="`corteza::automation:ng-automation/${editor.automationId.value}`"
           :title="editor.name.value"
@@ -581,16 +581,14 @@ const editor = useFlowEditor()
 // Who else has this TAQ open, for the topbar pill.
 usePresence(
   () =>
-    editor.automationId.value && editor.automationId.value !== '0'
-      ? [`corteza::automation:ng-automation/${editor.automationId.value}`]
-      : [],
+    editor.isSaved.value ? [`corteza::automation:ng-automation/${editor.automationId.value}`] : [],
   { reload: () => editor.load(editor.automationId.value) },
 )
 
 // What the Assistant sees of this TAQ while it is open.
 useAgentScreen(() => ({
   kind: 'taq',
-  taqID: editor.automationId.value || undefined,
+  taqID: editor.isSaved.value ? editor.automationId.value : undefined,
   handle: editor.automation.value?.handle || undefined,
   name: editor.name.value || undefined,
   enabled: editor.enabled.value,

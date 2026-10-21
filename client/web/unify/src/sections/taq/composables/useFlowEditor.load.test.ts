@@ -131,4 +131,14 @@ describe('useFlowEditor load', () => {
     expect(editor.traceStatus.value).toBe('idle')
     expect(editor.traceFrames.value).toEqual([])
   })
+
+  it('counts a TAQ as saved only once it has an ID of its own', async () => {
+    const { editor } = editorWith(async id => taq(id))
+    editor.reset()
+    expect(editor.automationId.value).toBe('0')
+    expect(editor.isSaved.value).toBe(false)
+
+    await editor.load('101')
+    expect(editor.isSaved.value).toBe(true)
+  })
 })

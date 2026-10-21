@@ -108,6 +108,8 @@ export function useFlowEditor() {
   const canUndo = computed(() => historyIndex.value > 0)
   const canRedo = computed(() => historyIndex.value < history.value.length - 1)
   const automationId = computed(() => automation.value.automationID)
+  // A new TAQ carries ID '0' until its first save.
+  const isSaved = computed(() => !!automationId.value && automationId.value !== '0')
   const isEmpty = computed(() => nodes.value.length === 0)
 
   const name = computed(() => automation.value.meta?.short || t('builder.newTaq'))
@@ -1714,6 +1716,7 @@ export function useFlowEditor() {
     name,
     enabled,
     automationId,
+    isSaved,
     projectStatus,
     projectName,
     readOnly,
