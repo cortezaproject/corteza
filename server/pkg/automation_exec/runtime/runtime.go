@@ -31,7 +31,6 @@ type stateLedger interface {
 
 	ExecutionCompleted(ctx context.Context, executableID, executionID id.ID, rev int) error
 	ExecutionFailed(ctx context.Context, executableID, executionID id.ID, rev int, err error) error
-	ExecutionPaused(ctx context.Context, executableID, executionID, stepID id.ID, phaseIndex, rev int, err error) error
 
 	RecordFrame(ctx context.Context, executableID, executionID id.ID, rev int, frame types.StackFrame) error
 }
@@ -66,10 +65,8 @@ type runtime struct {
 	state *executionState
 
 	stopped atomic.Bool
-	blocked atomic.Bool
 
-	stopCh   chan struct{}
-	resumeCh chan struct{}
+	stopCh chan struct{}
 
 	// retryBase is the wait before a recoverable step's first retry
 	retryBase time.Duration
@@ -98,7 +95,6 @@ func Runtime(
 		entryPoint:  entryPoint,
 		scheduler:   newEntryScheduler(exec, entryPoint),
 		stopCh:      make(chan struct{}),
-		resumeCh:    make(chan struct{}, 1),
 		retryBase:   time.Second,
 	}
 }
@@ -120,16 +116,6 @@ func (r *runtime) Start(ctx context.Context, global *expr.Vars) error {
 		case <-ctx.Done():
 			return r.ctxErr(ctx)
 		default:
-		}
-
-		if r.blocked.Load() {
-			select {
-			case <-r.resumeCh:
-			case <-r.stopCh:
-				return ErrExecutionStopped
-			case <-ctx.Done():
-				return r.ctxErr(ctx)
-			}
 		}
 
 		step, frameID, parentID, more, err := r.scheduler.Next(ctx, r.globalState, r.entryPoint)
@@ -158,13 +144,9 @@ func (r *runtime) Start(ctx context.Context, global *expr.Vars) error {
 		}
 
 		// After executeStep returns nil:
-		// - A recoverable pause was triggered: r.blocked is true; loop to the wait select.
 		// - Mid-phase success: top frame is still this step with more phases remaining.
 		// - Catch was pushed: top frame is a different step.
 		// Only call OnStepComplete when the step is truly finished.
-		if r.blocked.Load() {
-			continue
-		}
 
 		// If the top frame is still this step and it has more phases, loop again.
 		if tf := r.scheduler.topFrame(); tf != nil && tf.stepID.Equal(step.ID) {
@@ -207,17 +189,6 @@ func (r *runtime) Stop() {
 	}
 }
 
-func (r *runtime) Block() { r.blocked.Store(true) }
-func (r *runtime) Resume() {
-	if r.blocked.CompareAndSwap(true, false) {
-		select {
-		case r.resumeCh <- struct{}{}:
-		default:
-		}
-	}
-}
-
-func (r *runtime) IsBlocked() bool { return r.blocked.Load() }
 func (r *runtime) IsStopped() bool { return r.stopped.Load() }
 
 func (r *runtime) executeStep(ctx context.Context, step *types.Step, frameID, parentID id.ID) error {

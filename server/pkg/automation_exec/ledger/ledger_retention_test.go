@@ -93,9 +93,9 @@ func TestStore_HearsEveryChange(t *testing.T) {
 	saved = nil
 	eID := nextID()
 	_ = l.RegisterExecution(ctx, xID, eID, 1, types.ExecutionParams{})
-	_ = l.ExecutionPaused(ctx, xID, eID, nextID(), 0, 1, nil)
-	if len(saved) != 2 || saved[1].Status != types.StatusPaused {
-		t.Fatalf("a pause should be saved, got %d saves", len(saved))
+	_ = l.ExecutionStarted(ctx, xID, eID, 1)
+	if len(saved) != 2 || saved[1].Status != types.StatusRunning {
+		t.Fatalf("a start should be saved, got %d saves", len(saved))
 	}
 }
 

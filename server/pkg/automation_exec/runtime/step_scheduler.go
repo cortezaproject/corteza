@@ -659,19 +659,6 @@ func (ss *scheduler) PushCatch(catchStepID id.ID, idx int, errVars map[string]ex
 	return nil
 }
 
-// RePushPhase re-pushes the frame for stepID at its current phaseIndex for retry.
-// The frame must still be on the stack (it is kept there between phase executions).
-func (ss *scheduler) RePushPhase(stepID id.ID) error {
-	for _, f := range ss.stack {
-		if f.stepID.Equal(stepID) && f.typ == frameTypeStep {
-			// Frame is already on stack; just reset blocking state so Next() returns it again.
-			// retryCount is already incremented by the runtime before calling Block().
-			return nil
-		}
-	}
-	return fmt.Errorf("frame for step %v not found on stack", stepID)
-}
-
 func (ss *scheduler) init(exe types.Executable, entryPoint string) *scheduler {
 	// Index steps
 	for i := range exe.Steps {

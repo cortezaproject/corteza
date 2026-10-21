@@ -247,7 +247,6 @@ const (
 	EventStepStarted   EventType = "step_started"
 	EventStepCompleted EventType = "step_completed"
 	EventStepFailed    EventType = "step_failed"
-	EventStepPaused    EventType = "step_paused"
 )
 
 func (s ExecutableStatus) String() string {

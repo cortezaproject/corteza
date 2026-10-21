@@ -10,18 +10,18 @@ import (
 )
 
 // The sink hears every terminal transition exactly once, with a snapshot that
-// carries the outcome but not the trace, and never hears a pause.
+// carries the outcome but not the trace, and never hears a run start.
 func TestTerminalSink(t *testing.T) {
 	var got []types.Execution
 	l := Ledger(zap.NewNop(), WithTerminalSink(func(_ context.Context, ex types.Execution) {
 		got = append(got, ex)
 	}))
 
-	xID, eID, pausedID, failedID := nextID(), nextID(), nextID(), nextID()
+	xID, eID, startedID, failedID := nextID(), nextID(), nextID(), nextID()
 	if err := l.RegisterExecution(ctx, xID, eID, 1, types.ExecutionParams{EventType: "onManual"}); err != nil {
 		t.Fatal(err)
 	}
-	if err := l.RegisterExecution(ctx, xID, pausedID, 1, types.ExecutionParams{}); err != nil {
+	if err := l.RegisterExecution(ctx, xID, startedID, 1, types.ExecutionParams{}); err != nil {
 		t.Fatal(err)
 	}
 	if err := l.RegisterExecution(ctx, xID, failedID, 1, types.ExecutionParams{}); err != nil {
@@ -34,7 +34,7 @@ func TestTerminalSink(t *testing.T) {
 	if err := l.ExecutionCompleted(ctx, xID, eID, 1); err != nil {
 		t.Fatal(err)
 	}
-	if err := l.ExecutionPaused(ctx, xID, pausedID, nextID(), 0, 1, nil); err != nil {
+	if err := l.ExecutionStarted(ctx, xID, startedID, 1); err != nil {
 		t.Fatal(err)
 	}
 	if err := l.ExecutionFailed(ctx, xID, failedID, 1, errors.New("boom")); err != nil {

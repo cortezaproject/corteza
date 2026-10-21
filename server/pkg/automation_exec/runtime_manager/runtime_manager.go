@@ -65,7 +65,6 @@ type Ledger interface {
 	ExecutionCompleted(ctx context.Context, executableID, executionID id.ID, rev int) error
 	ExecutionCancelled(ctx context.Context, executableID, executionID id.ID, rev int) error
 	ExecutionFailed(ctx context.Context, executableID, executionID id.ID, rev int, err error) error
-	ExecutionPaused(ctx context.Context, executableID, executionID, stepID id.ID, phaseIndex, rev int, err error) error
 
 	RecordFrame(ctx context.Context, executableID, executionID id.ID, rev int, frame types.StackFrame) error
 
@@ -83,9 +82,6 @@ type Governor interface {
 type Runtime interface {
 	Start(ctx context.Context, global *expr.Vars) error
 	Stop()
-	Block()
-	Resume()
-	IsBlocked() bool
 }
 
 //
@@ -397,29 +393,7 @@ func (rm *runtimeManager) Stop(execID id.ID) error {
 	return nil
 }
 
-// ResumeStep unblocks a paused execution so it can retry the current phase.
-// The scheduler frame is already positioned at the correct phaseIndex; calling
-// runtime.Resume() is sufficient to re-enter the execution loop.
-func (rm *runtimeManager) ResumeStep(execID id.ID) error {
-	rm.mu.RLock()
-	e, ok := rm.executions[execID]
-	rm.mu.RUnlock()
-
-	if !ok {
-		return ErrExecutionNotFound
-	}
-	if e.runtime == nil {
-		return ErrExecutionNotFound
-	}
-	if !e.runtime.IsBlocked() {
-		return nil // idempotent
-	}
-	e.runtime.Resume()
-	_ = rm.ledger.ExecutionStarted(context.Background(), e.executableID, e.execID, e.revision)
-	return nil
-}
-
-// TerminateExecution stops a running or paused execution immediately.
+// TerminateExecution stops a queued or running execution
 func (rm *runtimeManager) TerminateExecution(execID id.ID) error {
 	return rm.Stop(execID)
 }

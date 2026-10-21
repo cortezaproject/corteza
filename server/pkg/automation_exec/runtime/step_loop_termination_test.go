@@ -27,9 +27,6 @@ func (l *loopLedger) ExecutionFailed(context.Context, id.ID, id.ID, int, error) 
 	l.failed++
 	return nil
 }
-func (l *loopLedger) ExecutionPaused(context.Context, id.ID, id.ID, id.ID, int, int, error) error {
-	return nil
-}
 func (l *loopLedger) RecordFrame(context.Context, id.ID, id.ID, int, types.StackFrame) error {
 	return nil
 }
