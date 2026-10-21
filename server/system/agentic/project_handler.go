@@ -350,6 +350,23 @@ func tileArgs(args map[string]any, meta *sysTypes.ProjectMeta) error {
 	return setEnum(args, "color", projectColors, false, &meta.Color)
 }
 
+// projectCreateNext tells the caller of a new project which tools build it.
+func projectCreateNext(projectID uint64) string {
+	return fmt.Sprintf(
+		"everything for this project takes projectID %d: members through system_project_member_*, "+
+			"Policies and Risk records through system_project_policy_*, system_project_sensitive_data_*, "+
+			"system_project_risk_framework_* and system_project_risk_scenario_*, Govern › Knowledge Bases' "+
+			"knowledge register through system_project_knowledge_register_*, Govern › DPIA's processes through "+
+			"system_project_dpia_*, Govern › AI Systems through system_project_ai_system_*, Govern › Runtime "+
+			"Enforcement through system_project_runtime_enforcement_*, Govern › Monitoring Rules through "+
+			"system_project_monitoring_rule_*, and the build through "+
+			"system_project_<kind>_* (module, page, chart, record, knowledge_base, agent, chatbot, taq, workflow, "+
+			"trigger, application, role, end_user, permission) — never the generic compose, agent, chatbot, role "+
+			"or automation tools; system_project_status says what is missing",
+		projectID,
+	)
+}
+
 func (h *projectHandler) create(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 	args, err := toolkit.Args(req)
 	if err != nil {
@@ -379,17 +396,7 @@ func (h *projectHandler) create(ctx context.Context, req mcp.CallToolRequest) (*
 	}
 
 	extra := projectLinks(p)
-	extra["next"] = fmt.Sprintf(
-		"everything for this project takes projectID %d: members through system_project_member_*, "+
-			"Policies and Risk records through system_project_policy_*, system_project_sensitive_data_*, "+
-			"system_project_risk_framework_* and system_project_risk_scenario_*, Govern › Knowledge Bases' "+
-			"knowledge register through system_project_knowledge_register_*, Govern › DPIA's processes through "+
-			"system_project_dpia_*, and the build through "+
-			"system_project_<kind>_* (module, page, chart, record, knowledge_base, agent, chatbot, taq, workflow, "+
-			"trigger, application, role, end_user, permission) — never the generic compose, agent, chatbot, role "+
-			"or automation tools; system_project_status says what is missing",
-		p.ID,
-	)
+	extra["next"] = projectCreateNext(p.ID)
 	return toolkit.JSONResultWith(newProjectDetail(p), extra)
 }
 

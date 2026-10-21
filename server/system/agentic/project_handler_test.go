@@ -3,6 +3,7 @@ package agentic
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 
 	hmcp "github.com/crusttech/human/server/pkg/mcpkit"
@@ -195,4 +196,21 @@ func TestProjectLoadErrNamesTheProjectID(t *testing.T) {
 
 	other := errors.New("boom")
 	require.Equal(t, other, projectLoadErr(123, other))
+}
+
+// A new project's next text names every register a project tool creates in,
+// by its system_project_<family>_* pattern or among the build kinds.
+func TestProjectCreateNextNamesEveryFamily(t *testing.T) {
+	next := projectCreateNext(1)
+	kinds := next[strings.Index(next, "system_project_<kind>_* ("):]
+	kinds = kinds[:strings.Index(kinds, ")")]
+
+	for name := range projectTools(t).tools {
+		family, ok := strings.CutSuffix(strings.TrimPrefix(name, "system_project_"), "_create")
+		if !ok || family == "" {
+			continue
+		}
+		named := strings.Contains(next, "system_project_"+family+"_*") || strings.Contains(kinds, " "+family+",") || strings.Contains(kinds, " "+family+")")
+		assert.True(t, named, "the next text of system_project_create does not name system_project_%s_*", family)
+	}
 }
