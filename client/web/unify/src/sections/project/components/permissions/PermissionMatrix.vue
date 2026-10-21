@@ -37,56 +37,59 @@
       class="min-w-min bg-surface border border-surface rounded-xl overflow-clip shadow-sm"
       data-test-id="perm-matrix"
     >
-      <div class="flex items-center gap-4 flex-wrap px-4 py-3" data-test-id="perm-legend">
-        <span
-          v-for="s in STATES"
-          :key="s"
-          class="flex items-center gap-1.5 text-xs text-muted-color"
-          :data-test-id="`perm-legend-${s}`"
-        >
-          <i :class="[STATE_ICON[s], STATE_TONE[s]]" />
-          {{ $t(`${BASE}.legend.${s}`) }}
-        </span>
-        <span v-if="tracing" class="text-xs text-muted-color" data-test-id="perm-tracing">
-          <i class="pi pi-spin pi-spinner mr-1" />
-          {{ $t(`${BASE}.loading`) }}
-        </span>
-      </div>
-
       <div class="grid" :style="gridStyle">
-        <div
-          ref="head"
-          class="sticky top-0 z-20 grid grid-cols-subgrid col-span-full items-stretch border-y border-surface bg-surface"
-          data-test-id="perm-header"
-        >
-          <div class="flex flex-col gap-1 px-3 py-2.5 min-w-0">
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="text-xs font-semibold text-muted-color">
-                {{ $t(`${BASE}.switchLabel`) }}
-              </span>
-              <ScopeSegment
-                :model-value="recordVerb"
-                :options="verbOptions"
-                test-id="perm-verb"
-                @update:model-value="recordVerb = $event"
-              />
-            </div>
-            <span class="text-xs text-muted-color whitespace-normal break-words">
-              {{ $t(`${BASE}.switchHint`) }}
+        <div ref="head" class="sticky top-0 z-20 grid grid-cols-subgrid col-span-full bg-surface">
+          <div
+            class="col-span-full flex items-center gap-4 flex-wrap px-4 py-3"
+            data-test-id="perm-legend"
+          >
+            <span
+              v-for="s in STATES"
+              :key="s"
+              class="col-span-full flex items-center gap-1.5 text-xs text-muted-color"
+              :data-test-id="`perm-legend-${s}`"
+            >
+              <i :class="[STATE_ICON[s], STATE_TONE[s]]" />
+              {{ $t(`${BASE}.legend.${s}`) }}
+            </span>
+            <span v-if="tracing" class="text-xs text-muted-color" data-test-id="perm-tracing">
+              <i class="pi pi-spin pi-spinner mr-1" />
+              {{ $t(`${BASE}.loading`) }}
             </span>
           </div>
           <div
-            v-for="r in roles"
-            :key="r.roleID"
-            class="flex items-center gap-2 px-2.5 py-2.5 border-l border-surface"
-            :data-test-id="`perm-role-${r.roleID}`"
+            class="grid grid-cols-subgrid col-span-full items-stretch border-y border-surface"
+            data-test-id="perm-header"
           >
-            <span class="w-5 h-5 rounded-md grid place-items-center shrink-0" :class="ROLE_TILE">
-              <i class="pi pi-id-card text-xs" />
-            </span>
-            <span class="text-sm font-bold text-color whitespace-nowrap">
-              {{ r.name }}
-            </span>
+            <div class="flex flex-col gap-1 px-3 py-2.5 min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-xs font-semibold text-muted-color">
+                  {{ $t(`${BASE}.switchLabel`) }}
+                </span>
+                <ScopeSegment
+                  :model-value="recordVerb"
+                  :options="verbOptions"
+                  test-id="perm-verb"
+                  @update:model-value="recordVerb = $event"
+                />
+              </div>
+              <span class="text-xs text-muted-color whitespace-normal break-words">
+                {{ $t(`${BASE}.switchHint`) }}
+              </span>
+            </div>
+            <div
+              v-for="r in roles"
+              :key="r.roleID"
+              class="flex items-center gap-2 px-2.5 py-2.5 border-l border-surface"
+              :data-test-id="`perm-role-${r.roleID}`"
+            >
+              <span class="w-5 h-5 rounded-md grid place-items-center shrink-0" :class="ROLE_TILE">
+                <i class="pi pi-id-card text-xs" />
+              </span>
+              <span class="text-sm font-bold text-color whitespace-nowrap">
+                {{ r.name }}
+              </span>
+            </div>
           </div>
         </div>
 
@@ -302,7 +305,7 @@ const recordVerb = ref('view')
 const roles = computed(() => store.endUserRolesFor(props.project))
 const namespaceID = computed(() => String(props.project?.config?.namespaceID || ''))
 
-// The role header sticks to the top of the pane and each group's bar under
+// The legend and role header stick to the top of the pane and each group's bar under
 // it, so the bar of the group being scrolled through stays in view.
 const head = ref(null)
 const headHeight = ref(0)
