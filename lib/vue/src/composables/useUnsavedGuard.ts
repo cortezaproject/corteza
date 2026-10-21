@@ -1,5 +1,5 @@
 import { onBeforeUnmount, onMounted, ref, toValue, type MaybeRefOrGetter } from 'vue'
-import { onBeforeRouteLeave } from 'vue-router'
+import { onBeforeRouteLeave, onBeforeRouteUpdate, type RouteLocationNormalized } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 
 interface UnsavedGuardOptions {
@@ -31,18 +31,25 @@ export function useUnsavedGuard(options: UnsavedGuardOptions) {
     if (tabClose) window.removeEventListener('beforeunload', beforeUnloadHandler)
   })
 
-  onBeforeRouteLeave((to, from, next) => {
+  function confirmLeave(): boolean {
     if (navigatingAfterSave.value) {
       navigatingAfterSave.value = false
-      next()
-      return
+      return true
     }
-    if (!toValue(isDirty)) {
-      next()
-      return
-    }
-    next(window.confirm(t(messageKey)))
-  })
+    if (!toValue(isDirty)) return true
+    return window.confirm(t(messageKey))
+  }
+
+  onBeforeRouteLeave((to, from, next) => next(confirmLeave()))
+
+  // The same screen with other params shows another item (a sidebar switch);
+  // a change of query or hash alone stays on this one.
+  onBeforeRouteUpdate((to, from, next) => next(sameParams(to, from) || confirmLeave()))
 
   return { markSaved }
+}
+
+function sameParams(to: RouteLocationNormalized, from: RouteLocationNormalized): boolean {
+  const keys = new Set([...Object.keys(to.params), ...Object.keys(from.params)])
+  return [...keys].every(k => String(to.params[k] ?? '') === String(from.params[k] ?? ''))
 }

@@ -12,7 +12,7 @@ const i18n = createI18n({
 })
 
 // Mount the component AS a route-view child so onBeforeRouteLeave works correctly
-async function mountGuardedRoute(isDirty: boolean, tabClose = false) {
+async function mountGuardedRoute(isDirty: boolean, tabClose = false, start = '/') {
   const dirty = ref(isDirty)
   let guardRef: { markSaved: () => void } | undefined
 
@@ -28,6 +28,7 @@ async function mountGuardedRoute(isDirty: boolean, tabClose = false) {
     history: createMemoryHistory(),
     routes: [
       { path: '/', component: GuardedComp, name: 'guarded' },
+      { path: '/item/:id', component: GuardedComp, name: 'item' },
       { path: '/other', component: { template: '<div/>' }, name: 'other' },
     ],
   })
@@ -38,7 +39,7 @@ async function mountGuardedRoute(isDirty: boolean, tabClose = false) {
     attachTo: document.body,
   })
 
-  await router.push('/')
+  await router.push(start)
   await flushPromises()
 
   return {
@@ -83,6 +84,39 @@ describe('useUnsavedGuard', () => {
       const { router } = await mountGuardedRoute(true)
       await router.push('/other')
       expect(confirmSpy).toHaveBeenCalledWith('You have unsaved changes. Leave?')
+    })
+  })
+
+  describe('another item on the same screen', () => {
+    it('asks before params change while dirty, and stays when refused', async () => {
+      const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false)
+      const { router } = await mountGuardedRoute(true, false, '/item/1')
+      await router.push('/item/2')
+      expect(confirmSpy).toHaveBeenCalledWith('You have unsaved changes. Leave?')
+      expect(router.currentRoute.value.path).toBe('/item/1')
+    })
+
+    it('moves to the other item when the user agrees', async () => {
+      vi.spyOn(window, 'confirm').mockReturnValue(true)
+      const { router } = await mountGuardedRoute(true, false, '/item/1')
+      await router.push('/item/2')
+      expect(router.currentRoute.value.path).toBe('/item/2')
+    })
+
+    it('does not ask when only the query changes', async () => {
+      const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false)
+      const { router } = await mountGuardedRoute(true, false, '/item/1')
+      await router.push('/item/1?tab=b')
+      expect(confirmSpy).not.toHaveBeenCalled()
+      expect(router.currentRoute.value.fullPath).toBe('/item/1?tab=b')
+    })
+
+    it('does not ask when clean', async () => {
+      const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false)
+      const { router } = await mountGuardedRoute(false, false, '/item/1')
+      await router.push('/item/2')
+      expect(confirmSpy).not.toHaveBeenCalled()
+      expect(router.currentRoute.value.path).toBe('/item/2')
     })
   })
 
