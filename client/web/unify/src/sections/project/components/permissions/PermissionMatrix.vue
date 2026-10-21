@@ -129,11 +129,12 @@
               v-for="row in visibleRows(g)"
               :key="row.key"
               class="grid grid-cols-subgrid col-span-full items-stretch border-b border-surface"
-              :class="{ 'bg-emphasis': row.kind === 'field' }"
+              :class="row.kind === 'field' ? hue(g.hue).bg : ''"
               :data-test-id="`perm-row-${row.key}`"
             >
               <div
                 class="flex flex-col gap-0.5 py-2.5 pr-3 min-w-0"
+                :class="row.kind === 'field' ? ['border-l-2', hue(g.hue).border] : ''"
                 :style="{ paddingLeft: `${0.75 + row.depth}rem` }"
               >
                 <div class="flex items-center gap-2 flex-wrap min-w-0">
