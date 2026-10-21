@@ -128,7 +128,7 @@
             <div
               v-for="row in visibleRows(g)"
               :key="row.key"
-              class="grid grid-cols-subgrid col-span-full items-stretch border-b border-surface"
+              class="grid grid-cols-subgrid col-span-full items-stretch border-b border-surface hover:shadow-[inset_0_0_0_100vmax_rgb(0_0_0/0.04)] dark:hover:shadow-[inset_0_0_0_100vmax_rgb(255_255_255/0.05)]"
               :class="row.kind === 'field' ? hue(g.hue).bg : ''"
               :data-test-id="`perm-row-${row.key}`"
             >
@@ -136,7 +136,7 @@
                 class="flex flex-col gap-0.5 py-2.5 pr-3 min-w-0"
                 :class="[
                   row.kind === 'field' ? ['border-l-2', hue(g.hue).border] : '',
-                  { 'cursor-pointer hover:bg-emphasis': hasFields(row) },
+                  { 'cursor-pointer': hasFields(row) },
                 ]"
                 :style="{ paddingLeft: `${0.75 + row.depth}rem` }"
                 data-test-id="perm-row-head"
@@ -198,7 +198,7 @@
                   class="w-full grid place-items-center text-lg"
                   :class="[
                     scoped(row) ? 'pt-2 pb-1' : 'py-3 flex-1',
-                    cellActionable(row, r) ? 'cursor-pointer hover:bg-emphasis' : 'cursor-default',
+                    cellActionable(row, r) ? 'cursor-pointer' : 'cursor-default',
                   ]"
                   :aria-checked="cellState(row, r) === 'allow' ? 'true' : 'false'"
                   :aria-disabled="cellActionable(row, r) ? 'false' : 'true'"
