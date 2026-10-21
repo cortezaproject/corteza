@@ -4012,7 +4012,6 @@ console:
       allowOwn: Allow only on their own records
     showFields: Show the fields of {name}
     hideFields: Hide the fields of {name}
-    fieldsCount: no fields | 1 field | {count} fields
     fieldsHidden: '{count} hidden'
     showGroup: 'Show {group}'
     hideGroup: 'Hide {group}'

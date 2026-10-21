@@ -141,26 +141,14 @@
                     <CPill v-if="kindLabel(row)" tone="neutral" data-test-id="perm-row-kind">
                       {{ kindLabel(row) }}
                     </CPill>
-                    <span
-                      class="text-xs font-semibold text-muted-color"
-                      data-test-id="perm-row-verb"
-                    >
-                      {{ $t(`${BASE}.verbs.${verbOf(row)}`) }}
-                    </span>
                     <Button
                       v-if="hasFields(row)"
-                      :label="
-                        $t(`${BASE}.fieldsCount`, { count: row.fields.length }, row.fields.length)
-                      "
+                      v-tooltip.bottom="fieldsToggleLabel(row)"
                       :icon="fieldsOpen[row.key] ? 'pi pi-chevron-down' : 'pi pi-chevron-right'"
                       severity="secondary"
                       text
                       size="small"
-                      :aria-label="
-                        $t(`${BASE}.${fieldsOpen[row.key] ? 'hideFields' : 'showFields'}`, {
-                          name: row.name,
-                        })
-                      "
+                      :aria-label="fieldsToggleLabel(row)"
                       :aria-expanded="fieldsOpen[row.key] ? 'true' : 'false'"
                       data-test-id="perm-row-fields-toggle"
                       @click="toggleFields(row)"
@@ -355,6 +343,9 @@ const visibleRows = g =>
       ? [row, ...row.fields]
       : [row],
   )
+
+const fieldsToggleLabel = row =>
+  t(`${BASE}.${fieldsOpen[row.key] ? 'hideFields' : 'showFields'}`, { name: row.name })
 
 const toggleFields = async row => {
   fieldsOpen[row.key] = !fieldsOpen[row.key]
