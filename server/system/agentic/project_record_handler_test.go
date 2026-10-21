@@ -358,7 +358,7 @@ func TestProjectRecordToolContracts(t *testing.T) {
 		"system_project_risk_scenario_create":         {"projectID", "title"},
 		"system_project_risk_scenario_update":         {"projectID", "riskScenarioID"},
 		"system_project_risk_scenario_delete":         {"projectID", "riskScenarioID"},
-		"system_project_risk_framework_lookup":        {"projectID"},
+		"system_project_risk_framework_lookup":        nil,
 		"system_project_ai_system_lookup":             {"projectID"},
 		"system_project_ai_system_create":             {"projectID", "name"},
 		"system_project_ai_system_update":             {"projectID", "aiSystemID"},
@@ -1210,4 +1210,17 @@ func TestProjectAiSystemTools(t *testing.T) {
 	out, err = reg.call(t, "system_project_ai_system_lookup", map[string]any{"projectID": p, "aiSystemID": sys})
 	require.NoError(t, err)
 	assert.Equal(t, "high", out["riskClass"])
+}
+
+func TestProjectRiskFrameworkLookupOfTheBuiltInNeedsNoProject(t *testing.T) {
+	withRecordFakes(t)
+	reg := projectTools(t)
+
+	out, err := reg.call(t, "system_project_risk_framework_lookup", map[string]any{"handle": "rights"})
+	require.NoError(t, err)
+	assert.Equal(t, true, out["builtIn"])
+
+	_, err = reg.call(t, "system_project_risk_framework_lookup", map[string]any{})
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "projectID")
 }

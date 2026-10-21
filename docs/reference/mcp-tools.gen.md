@@ -2598,10 +2598,10 @@ Look up the risk frameworks a project's scenarios are assessed against: the buil
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `projectID` | string | Yes | ID of the project the record belongs to, as a string: the draft revision's own ID, as system_project_lookup returns it. |
 | `handle` | string |  | "rights" returns the built-in framework in full; any other handle filters the list to that custom framework. |
 | `limit` | string |  | Maximum results, default 50, capped at 200. |
 | `pageCursor` | string |  | Cursor from a previous response, to fetch the next page. |
+| `projectID` | string |  | ID of the project the record belongs to, as a string: the draft revision's own ID, as system_project_lookup returns it. Not needed with handle "rights". |
 | `query` | string |  | List filter: matches the name or handle. |
 | `riskFrameworkID` | string |  | Risk framework ID as a string. Omit to list instead. |
 

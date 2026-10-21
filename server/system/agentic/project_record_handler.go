@@ -2094,7 +2094,18 @@ type riskFrameworkItem struct {
 }
 
 func (h *projectHandler) riskFrameworkLookup(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-	args, projectID, err := recordArgs(req)
+	args, err := toolkit.Args(req)
+	if err != nil {
+		return nil, err
+	}
+	// The built-in framework is the same for every project.
+	if strings.EqualFold(strings.TrimSpace(toolkit.Str(args, "handle")), sysTypes.ProjectRiskFrameworkRights) {
+		if projectID, _ := toolkit.ID(args, "projectID"); projectID > 0 {
+			return toolkit.JSONResultWith(rightsFrameworkDetail(), riskLinks(projectID))
+		}
+		return toolkit.JSONResult(rightsFrameworkDetail())
+	}
+	projectID, err := toolkit.ReqID(args, "projectID")
 	if err != nil {
 		return nil, err
 	}
@@ -2115,9 +2126,6 @@ func (h *projectHandler) riskFrameworkLookup(ctx context.Context, req mcp.CallTo
 		ProjectID: projectID,
 		Handle:    strings.TrimSpace(toolkit.Str(args, "handle")),
 		Query:     toolkit.Str(args, "query"),
-	}
-	if strings.EqualFold(f.Handle, sysTypes.ProjectRiskFrameworkRights) {
-		return toolkit.JSONResultWith(rightsFrameworkDetail(), riskLinks(projectID))
 	}
 	if f.Paging, err = paging(args); err != nil {
 		return nil, err

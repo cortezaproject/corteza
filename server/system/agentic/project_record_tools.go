@@ -645,7 +645,7 @@ func (h *projectHandler) registerRiskFrameworkTools() {
 					"stores the 'key' — a taxonomy key under \"rights\", the label itself under a custom framework. "+
 					"Call this before writing a scenario's option lists.",
 			),
-			mcp.WithString("projectID", mcp.Required(), mcp.Description(projectIDArgDoc)),
+			mcp.WithString("projectID", mcp.Description(projectIDArgDoc+" Not needed with handle \"rights\".")),
 			mcp.WithString("riskFrameworkID", mcp.Description("Risk framework ID as a string. Omit to list instead.")),
 			mcp.WithString("handle", mcp.Description("\"rights\" returns the built-in framework in full; any other handle filters the list to that custom framework.")),
 			mcp.WithString("query", mcp.Description("List filter: matches the name or handle.")),
