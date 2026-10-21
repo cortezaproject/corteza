@@ -654,17 +654,16 @@ func (rm *runtimeManager) finish(ctx context.Context, e *RuntimeEntry, err error
 
 	if started {
 		rm.governor.RemoveExecution(e.execID)
+		rm.running.Add(-1)
 	}
 	rm.releaseSlotOf(e)
 
+	// everything the run held is given back before its waiters are told
 	rm.mu.Lock()
 	close(e.Done)
 	delete(rm.executions, e.execID)
 	rm.mu.Unlock()
 
-	if started {
-		rm.running.Add(-1)
-	}
 	rm.signalQueue()
 }
 
