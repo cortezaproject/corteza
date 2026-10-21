@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/crusttech/human/server/system/agentic/policy"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -50,4 +51,26 @@ func TestChangingAProjectReviewsItsImpact(t *testing.T) {
 	assert.Contains(t, body, "Always ask whether a custom framework fits")
 	assert.Contains(t, body, "Never settle on `rights` alone without asking")
 	assert.Contains(t, body, "again on every change")
+}
+
+// TL;DR: every governance tool of a project loads a skill, so
+// system_skill_lookup on it answers. A build tool the project wraps shares the
+// skills of the tool it wraps and is not counted here.
+// Example: system_skill_lookup {"tool":"system_project_ai_system_create"}
+// returned nothing, because project_setup's triggers did not list the AI
+// system tools.
+func TestEveryProjectGovernanceToolLoadsASkill(t *testing.T) {
+	reg := buildRegistry(t)
+	lib := skillLibrary(t)
+
+	var missing []string
+	for _, tool := range reg.Tools() {
+		if _, wraps := policy.ProjectVariantSource(tool.Name); wraps || !strings.HasPrefix(tool.Name, "system_project_") {
+			continue
+		}
+		if len(lib.ForTool(tool.Name)) == 0 {
+			missing = append(missing, tool.Name)
+		}
+	}
+	assert.Empty(t, missing, "project governance tools no skill triggers on")
 }

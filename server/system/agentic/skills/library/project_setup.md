@@ -7,6 +7,9 @@ triggers:
   - system_project_status
   - system_project_create
   - system_project_update
+  - system_project_gate_lookup
+  - system_project_governance_lookup
+  - system_project_governance_update
   - system_project_member_lookup
   - system_project_user_lookup
   - system_project_member_add
@@ -30,6 +33,10 @@ triggers:
   - system_project_dpia_create
   - system_project_dpia_update
   - system_project_dpia_delete
+  - system_project_ai_system_lookup
+  - system_project_ai_system_create
+  - system_project_ai_system_update
+  - system_project_ai_system_delete
   - system_project_runtime_enforcement_lookup
   - system_project_runtime_enforcement_create
   - system_project_runtime_enforcement_update
@@ -50,6 +57,10 @@ triggers:
   - system_project_module_create
   - system_project_page_create
   - system_project_knowledge_base_create
+  - system_project_knowledge_base_lookup
+  - system_project_knowledge_base_update
+  - system_project_knowledge_base_delete
+  - system_project_knowledge_base_undelete
   - system_project_agent_create
   - system_project_chatbot_create
   - system_project_taq_create
@@ -57,6 +68,7 @@ triggers:
   - system_project_trigger_create
   - system_project_application_create
   - system_project_application_link
+  - system_project_application_unlink
   - system_project_role_create
   - system_project_end_user_lookup
   - system_project_end_user_create
