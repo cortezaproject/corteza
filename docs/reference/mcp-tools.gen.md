@@ -1993,6 +1993,89 @@ Update an existing module's name, handle, fields, or configuration. Scoped to a 
 | `removeFields` | string |  | JSON array of field names to remove, e.g. ["fieldA","fieldB"] |
 | `updatedAt` | string |  | The updatedAt the lookup returned (its createdAt when it was never updated). When given, the update is refused with a staleData error if someone saved in between, so a decision made on an older view is not written over theirs. Omit to write regardless. |
 
+### `system_project_monitoring_rule_create` {#system_project_monitoring_rule_create}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
+
+Add a monitoring rule to a draft project: the pattern of logged events that tells it a risk scenario is happening. It starts as a draft and watches nothing until its status is active; an active rule needs its risk scenario, its period and the steps its pattern takes. Resolve the scenario with system_project_risk_scenario_lookup and each event with system_project_monitoring_rule_event_lookup. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and these tools write only to that draft.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `name` | string | Yes | What the rule watches for, e.g. "Repeated blocked replies"; firings are logged under it. |
+| `projectID` | string | Yes | ID of the project the record belongs to, as a string: the draft revision's own ID, as system_project_lookup returns it. |
+| `count` | number |  | For a count: occurrences needed inside the period, at least 2. |
+| `notes` | string |  | What the rule is for, and what to do when it fires. |
+| `ownerID` | string |  | User ID of the owner, as a string. Must be a member of the project — take it from system_project_member_lookup, never guess one; the call fails for anyone else. Empty clears the owner. |
+| `pattern` | string |  | single (default): fires every time the one event occurs; single-window: fires on the event at most once per period; count: fires when the events occur 'count' times within the period; any-seq: fires when every step occurs within the period, in any order; strict-seq: fires when the steps occur in exactly their order within the period. |
+| `riskScenarioID` | string |  | The risk scenario it watches for, as a string; one of this project's own. Needed to activate it. |
+| `status` | string |  | draft (default), active or paused. Only an active rule is evaluated. |
+| `steps` | string |  | The events the pattern is made of, in order: [{"event":"system:project-runtime-enforcement.trigger","target":"corteza::system:project-runtime-enforcement/123","scope":"blocked replies"}]. event is "&lt;resource type>.&lt;action>" from system_project_monitoring_rule_event_lookup. target is optional and narrows the step to one resource of this project, as "&lt;kind>/&lt;id>": of the event's own kind, or one that holds it (a module or namespace for a record event); omit it to match the event on any of the project's resources. scope says in words what the step catches. single and single-window take one step, count one or more, a sequence two or more. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `windowN` | number |  | The rolling period every pattern but single must complete in, counted in windowUnit. At least 1. |
+| `windowUnit` | string |  | minutes, hours (default), days or weeks. |
+
+### `system_project_monitoring_rule_delete` {#system_project_monitoring_rule_delete}
+
+<Badge type="danger" text="Deletes" /> Listed under `/api/mcp/project`.
+
+Remove a monitoring rule from a draft project; its events are no longer watched for it. The delete is soft, but there is no undelete tool: treat it as final and confirm with the user first. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and these tools write only to that draft.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `monitoringRuleID` | string | Yes | Monitoring rule ID as a string. |
+| `projectID` | string | Yes | ID of the project the record belongs to, as a string: the draft revision's own ID, as system_project_lookup returns it. |
+
+### `system_project_monitoring_rule_event_lookup` {#system_project_monitoring_rule_event_lookup}
+
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/project`.
+
+Find the events a monitoring rule step can watch: every action the platform logs, as "&lt;resource type>.&lt;action>" with the line it logs and its severity. Search by what happened, e.g. "record update" or "enforcement trigger", and pass the event as a step's 'event'.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | ID of the project the record belongs to, as a string: the draft revision's own ID, as system_project_lookup returns it. |
+| `limit` | string |  | Maximum results, default 50, capped at 200. |
+| `pageCursor` | string |  | Cursor from a previous response, to fetch the next page. |
+| `query` | string |  | Words that must all appear in the event name or its log line, case-insensitive. Omit to list every event. |
+
+### `system_project_monitoring_rule_lookup` {#system_project_monitoring_rule_lookup}
+
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/project`.
+
+Look up a project's monitoring rules (Govern › Monitoring Rules). Each is a pattern of logged events that tells the project one of its risk scenarios is happening: while active, every event the project's resources log is checked against it, and each time the pattern completes the rule fires and the firing is logged under it. Provide 'monitoringRuleID' to fetch one in full, with its steps and how often it has fired; omit it to list the project's rules in a compact form.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | ID of the project the record belongs to, as a string: the draft revision's own ID, as system_project_lookup returns it. |
+| `limit` | string |  | Maximum results, default 50, capped at 200. |
+| `monitoringRuleID` | string |  | Monitoring rule ID as a string. Omit to list instead. |
+| `pageCursor` | string |  | Cursor from a previous response, to fetch the next page. |
+| `pattern` | string |  | List filter: single, single-window, count, any-seq or strict-seq. |
+| `query` | string |  | List filter: matches the name. |
+| `riskScenarioID` | string |  | List filter: the risk scenario, as a string. |
+| `status` | string |  | List filter: active, draft or paused. |
+
+### `system_project_monitoring_rule_update` {#system_project_monitoring_rule_update}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
+
+Change a monitoring rule of a draft project. Only the arguments you send change; every other field, list included, keeps its stored value. Vocabularies: status active|draft|paused, pattern single|single-window|count|any-seq|strict-seq, windowUnit minutes|hours|days|weeks. Changing the pattern, period or steps drops what the rule had counted towards its next firing. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and these tools write only to that draft.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `monitoringRuleID` | string | Yes | Monitoring rule ID as a string. |
+| `projectID` | string | Yes | ID of the project the record belongs to, as a string: the draft revision's own ID, as system_project_lookup returns it. |
+| `count` | number |  | For a count: occurrences needed inside the period. |
+| `name` | string |  | New name. Cannot be emptied. |
+| `notes` | string |  | What the rule is for. Empty clears it. |
+| `ownerID` | string |  | User ID of the owner, as a string. Must be a member of the project — take it from system_project_member_lookup, never guess one; the call fails for anyone else. Empty clears the owner. |
+| `pattern` | string |  | single (default): fires every time the one event occurs; single-window: fires on the event at most once per period; count: fires when the events occur 'count' times within the period; any-seq: fires when every step occurs within the period, in any order; strict-seq: fires when the steps occur in exactly their order within the period. |
+| `riskScenarioID` | string |  | The risk scenario, as a string. Empty clears it. |
+| `status` | string |  | active, draft or paused. |
+| `steps` | string |  | The events the pattern is made of, in order: [{"event":"system:project-runtime-enforcement.trigger","target":"corteza::system:project-runtime-enforcement/123","scope":"blocked replies"}]. event is "&lt;resource type>.&lt;action>" from system_project_monitoring_rule_event_lookup. target is optional and narrows the step to one resource of this project, as "&lt;kind>/&lt;id>": of the event's own kind, or one that holds it (a module or namespace for a record event); omit it to match the event on any of the project's resources. scope says in words what the step catches. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `updatedAt` | string |  | The updatedAt the lookup returned (its createdAt when it was never updated). When given, the update is refused with a staleData error if someone saved in between, so a decision made on an older view is not written over theirs. Omit to write regardless. |
+| `windowN` | number |  | The period, counted in windowUnit. |
+| `windowUnit` | string |  | minutes, hours, days or weeks. |
+
 ### `system_project_page_create` {#system_project_page_create}
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.

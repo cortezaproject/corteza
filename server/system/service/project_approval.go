@@ -215,6 +215,16 @@ func (svc *project) governanceLines(ctx context.Context, draft *types.Project) (
 		}
 	}
 
+	mr, _, err := store.SearchProjectMonitoringRules(ctx, svc.store, types.ProjectMonitoringRuleFilter{ProjectID: draft.ID})
+	if err != nil {
+		return nil, err
+	}
+	for _, r := range mr {
+		if err = add("mr", r); err != nil {
+			return nil, err
+		}
+	}
+
 	scenarios, _, err := store.SearchProjectFriaScenarios(ctx, svc.store, types.ProjectFriaScenarioFilter{ProjectID: draft.ID})
 	if err != nil {
 		return nil, err

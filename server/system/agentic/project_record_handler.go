@@ -12,6 +12,7 @@ import (
 	"time"
 	"unicode"
 
+	"github.com/crusttech/human/server/pkg/actionlog"
 	a "github.com/crusttech/human/server/pkg/auth"
 	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
@@ -43,6 +44,9 @@ var (
 	}
 	runtimeEnforcementService = func() sysService.ProjectRuntimeEnforcementService {
 		return sysService.DefaultProjectRuntimeEnforcement
+	}
+	monitoringRuleService = func() sysService.ProjectMonitoringRuleService {
+		return sysService.DefaultProjectMonitoringRule
 	}
 	dpiaService = func() sysService.ProjectDpiaService {
 		return sysService.DefaultProjectDpia
@@ -82,6 +86,9 @@ var (
 	runtimeEnforcementStatuses  = []string{"active", "draft", "paused"}
 	runtimeEnforcementActions   = []string{"block", "rephrase"}
 	runtimeEnforcementMatchings = []string{"stem", "exact"}
+	monitoringRuleStatuses      = []string{"active", "draft", "paused"}
+	monitoringRulePatterns      = []string{"single", "single-window", "count", "any-seq", "strict-seq"}
+	monitoringRuleUnits         = []string{"minutes", "hours", "days", "weeks"}
 	knowledgeReviewTypes        = []string{"content-accuracy", "bias-fairness", "data-protection", "security", "regulatory-conformity", "performance"}
 	knowledgeReviewFrequencies  = []string{"monthly", "quarterly", "six-monthly", "annually", "on-change"}
 	knowledgeReviewStatuses     = []string{"open", "in-progress", "blocked", "complete"}
@@ -2658,4 +2665,326 @@ func nonNil[T any](s []T) []T {
 		return []T{}
 	}
 	return s
+}
+
+// --- monitoring rule ---
+
+type monitoringRuleDetail struct {
+	MonitoringRuleID string                               `json:"monitoringRuleID"`
+	ProjectID        string                               `json:"projectID"`
+	Name             string                               `json:"name"`
+	Status           string                               `json:"status"`
+	Pattern          string                               `json:"pattern"`
+	RiskScenarioID   string                               `json:"riskScenarioID,omitempty"`
+	OwnerID          string                               `json:"ownerID,omitempty"`
+	WindowN          int                                  `json:"windowN,omitempty"`
+	WindowUnit       string                               `json:"windowUnit,omitempty"`
+	Count            int                                  `json:"count,omitempty"`
+	Steps            []sysTypes.ProjectMonitoringRuleStep `json:"steps"`
+	Notes            string                               `json:"notes,omitempty"`
+	Fires            int                                  `json:"fires"`
+	CreatedAt        time.Time                            `json:"createdAt"`
+	UpdatedAt        *time.Time                           `json:"updatedAt,omitempty"`
+}
+
+type monitoringRuleItem struct {
+	MonitoringRuleID string   `json:"monitoringRuleID"`
+	Name             string   `json:"name"`
+	Status           string   `json:"status"`
+	Pattern          string   `json:"pattern"`
+	RiskScenarioID   string   `json:"riskScenarioID,omitempty"`
+	Events           []string `json:"events"`
+	Fires            int      `json:"fires"`
+}
+
+func newMonitoringRuleDetail(r *sysTypes.ProjectMonitoringRule, fires int) monitoringRuleDetail {
+	return monitoringRuleDetail{
+		MonitoringRuleID: idStr(r.ID),
+		ProjectID:        idStr(r.ProjectID),
+		Name:             r.Name,
+		Status:           r.Status,
+		Pattern:          r.Pattern,
+		RiskScenarioID:   optIDStr(r.RiskScenarioID),
+		OwnerID:          optIDStr(r.OwnerID),
+		WindowN:          r.Meta.WindowN,
+		WindowUnit:       r.Meta.WindowUnit,
+		Count:            r.Meta.Count,
+		Steps:            nonNil(r.Meta.Steps),
+		Notes:            r.Meta.Notes,
+		Fires:            fires,
+		CreatedAt:        r.CreatedAt,
+		UpdatedAt:        r.UpdatedAt,
+	}
+}
+
+func monitoringRuleFires(ctx context.Context, projectID uint64) map[uint64]int {
+	fires, _ := monitoringRuleService().Fires(ctx, projectID)
+	return fires
+}
+
+func (h *projectHandler) monitoringRuleLookup(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	args, projectID, err := recordArgs(req)
+	if err != nil {
+		return nil, err
+	}
+
+	id, err := toolkit.ID(args, "monitoringRuleID")
+	if err != nil {
+		return nil, err
+	}
+	if id > 0 {
+		r, err := monitoringRuleInProject(ctx, projectID, id)
+		if err != nil {
+			return nil, err
+		}
+		return toolkit.JSONResultWith(newMonitoringRuleDetail(r, monitoringRuleFires(ctx, projectID)[r.ID]), monitoringRuleLinks(projectID))
+	}
+
+	f := sysTypes.ProjectMonitoringRuleFilter{
+		ProjectID: projectID,
+		Status:    strings.TrimSpace(toolkit.Str(args, "status")),
+		Pattern:   strings.TrimSpace(toolkit.Str(args, "pattern")),
+		Query:     toolkit.Str(args, "query"),
+	}
+	if f.RiskScenarioID, err = toolkit.ID(args, "riskScenarioID"); err != nil {
+		return nil, err
+	}
+	if f.Paging, err = paging(args); err != nil {
+		return nil, err
+	}
+
+	set, out, err := monitoringRuleService().Search(ctx, f)
+	if err != nil {
+		return nil, toolkit.Errf("monitoring rule list", err)
+	}
+
+	fires := monitoringRuleFires(ctx, projectID)
+	items := make([]monitoringRuleItem, 0, len(set))
+	for _, r := range set {
+		events := make([]string, 0, len(r.Meta.Steps))
+		for _, st := range r.Meta.Steps {
+			events = append(events, st.Event)
+		}
+		items = append(items, monitoringRuleItem{
+			MonitoringRuleID: idStr(r.ID),
+			Name:             r.Name,
+			Status:           r.Status,
+			Pattern:          r.Pattern,
+			RiskScenarioID:   optIDStr(r.RiskScenarioID),
+			Events:           events,
+			Fires:            fires[r.ID],
+		})
+	}
+
+	return toolkit.JSONResultWith(map[string]any{
+		"monitoringRules": items,
+		"nextPageCursor":  out.NextPage,
+	}, monitoringRuleLinks(projectID))
+}
+
+func (h *projectHandler) monitoringRuleEventLookup(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	args, _, err := recordArgs(req)
+	if err != nil {
+		return nil, err
+	}
+
+	page := toolkit.Page(args)
+	skip := 0
+	if page.Cursor != "" {
+		if skip, err = strconv.Atoi(page.Cursor); err != nil || skip < 0 {
+			return nil, fmt.Errorf("invalid pageCursor %q", page.Cursor)
+		}
+	}
+	words := strings.Fields(strings.ToLower(toolkit.Str(args, "query")))
+
+	var (
+		out  = make([]actionlog.CatalogueEntry, 0, page.Limit)
+		next string
+		seen int
+	)
+	for _, e := range actionlog.Catalogue {
+		if e.Component == "federation" || strings.HasPrefix(e.Event, "system:project-monitoring-rule.") {
+			continue
+		}
+		hay := strings.ToLower(e.Event + " " + e.Log)
+		match := true
+		for _, w := range words {
+			match = match && strings.Contains(hay, w)
+		}
+		if !match {
+			continue
+		}
+		if seen++; seen <= skip {
+			continue
+		}
+		if uint(len(out)) == page.Limit {
+			next = strconv.Itoa(skip + len(out))
+			break
+		}
+		out = append(out, e)
+	}
+	return toolkit.JSONResult(map[string]any{"events": out, "nextPageCursor": next})
+}
+
+func (h *projectHandler) monitoringRuleCreate(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	args, projectID, err := recordArgs(req)
+	if err != nil {
+		return nil, err
+	}
+	if _, err = toolkit.ReqStr(args, "name"); err != nil {
+		return nil, err
+	}
+	if _, err = requireDraftProject(ctx, projectID); err != nil {
+		return nil, err
+	}
+
+	r := &sysTypes.ProjectMonitoringRule{ProjectID: projectID, Status: "draft", Pattern: "single"}
+	if err = applyMonitoringRuleArgs(r, args); err != nil {
+		return nil, err
+	}
+
+	if r, err = monitoringRuleService().Create(ctx, r); err != nil {
+		return nil, toolkit.Errf("monitoring rule creation", err)
+	}
+	return toolkit.JSONResultWith(newMonitoringRuleDetail(r, 0), monitoringRuleLinks(projectID))
+}
+
+func (h *projectHandler) monitoringRuleUpdate(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	args, projectID, err := recordArgs(req)
+	if err != nil {
+		return nil, err
+	}
+	id, err := toolkit.ReqID(args, "monitoringRuleID")
+	if err != nil {
+		return nil, err
+	}
+	if _, err = requireDraftProject(ctx, projectID); err != nil {
+		return nil, err
+	}
+
+	r, err := monitoringRuleInProject(ctx, projectID, id)
+	if err != nil {
+		return nil, err
+	}
+	r = r.Clone()
+	if err = applyMonitoringRuleArgs(r, args); err != nil {
+		return nil, err
+	}
+
+	if r.UpdatedAt, err = toolkit.OptTime(args, toolkit.UpdatedAtArg); err != nil {
+		return nil, err
+	}
+
+	if r, err = monitoringRuleService().Update(ctx, r); err != nil {
+		return nil, toolkit.Errf("monitoring rule update", err)
+	}
+	return toolkit.JSONResultWith(newMonitoringRuleDetail(r, monitoringRuleFires(ctx, projectID)[r.ID]), monitoringRuleLinks(projectID))
+}
+
+func (h *projectHandler) monitoringRuleDelete(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	args, projectID, err := recordArgs(req)
+	if err != nil {
+		return nil, err
+	}
+	id, err := toolkit.ReqID(args, "monitoringRuleID")
+	if err != nil {
+		return nil, err
+	}
+	if _, err = requireDraftProject(ctx, projectID); err != nil {
+		return nil, err
+	}
+
+	r, err := monitoringRuleInProject(ctx, projectID, id)
+	if err != nil {
+		return nil, err
+	}
+	if err = monitoringRuleService().DeleteByID(ctx, r.ID); err != nil {
+		return nil, toolkit.Errf("monitoring rule delete", err)
+	}
+	return toolkit.TextResult("monitoring rule %d (%q) deleted from project %d", r.ID, r.Name, projectID), nil
+}
+
+func monitoringRuleInProject(ctx context.Context, projectID, id uint64) (*sysTypes.ProjectMonitoringRule, error) {
+	r, err := monitoringRuleService().FindByID(ctx, id)
+	if err != nil {
+		return nil, lookupErr("monitoring rule", id, projectID, "monitoring rule lookup", err)
+	}
+	return r, liveInProject("monitoring rule", id, r.ProjectID, projectID, r.DeletedAt)
+}
+
+func applyMonitoringRuleArgs(r *sysTypes.ProjectMonitoringRule, args map[string]any) (err error) {
+	if err = setName(args, "name", &r.Name); err != nil {
+		return
+	}
+	if err = setEnum(args, "status", monitoringRuleStatuses, false, &r.Status); err != nil {
+		return
+	}
+	if err = setEnum(args, "pattern", monitoringRulePatterns, false, &r.Pattern); err != nil {
+		return
+	}
+	if err = setEnum(args, "windowUnit", monitoringRuleUnits, true, &r.Meta.WindowUnit); err != nil {
+		return
+	}
+	if err = setID(args, "riskScenarioID", &r.RiskScenarioID); err != nil {
+		return
+	}
+	if err = setID(args, "ownerID", &r.OwnerID); err != nil {
+		return
+	}
+	if err = setCount(args, "windowN", &r.Meta.WindowN); err != nil {
+		return
+	}
+	if err = setCount(args, "count", &r.Meta.Count); err != nil {
+		return
+	}
+
+	var steps []sysTypes.ProjectMonitoringRuleStep
+	present, err := decodeJSONArg(args, "steps", "a JSON array", &steps)
+	if err != nil {
+		return err
+	}
+	if present {
+		for i, st := range steps {
+			if strings.TrimSpace(st.Event) == "" {
+				return fmt.Errorf("steps[%d].event is required; find one with system_project_monitoring_rule_event_lookup", i)
+			}
+		}
+		r.Meta.Steps = steps
+	}
+
+	setText(args, "notes", &r.Meta.Notes)
+	return nil
+}
+
+// setCount overlays a whole, non-negative number sent as a number or as the
+// text of one.
+func setCount(args map[string]any, key string, dst *int) error {
+	raw, ok := args[key]
+	if !ok || raw == nil {
+		return nil
+	}
+	var n float64
+	switch v := raw.(type) {
+	case float64:
+		n = v
+	case int:
+		n = float64(v)
+	case string:
+		f, err := strconv.ParseFloat(strings.TrimSpace(v), 64)
+		if err != nil {
+			return fmt.Errorf("%s must be a whole number, got %q", key, v)
+		}
+		n = f
+	default:
+		return fmt.Errorf("%s must be a whole number", key)
+	}
+	if n < 0 || n != float64(int(n)) {
+		return fmt.Errorf("%s must be a whole number of at least 0, got %v", key, raw)
+	}
+	*dst = int(n)
+	return nil
+}
+
+func monitoringRuleLinks(projectID uint64) map[string]string {
+	return map[string]string{"url": weburl.ProjectMonitoringRules(projectID)}
 }

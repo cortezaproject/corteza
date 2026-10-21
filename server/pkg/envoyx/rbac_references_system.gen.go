@@ -400,6 +400,19 @@ func SystemProjectRuntimeEnforcementRbacReferences(projectRuntimeEnforcement str
 	return
 }
 
+// SystemProjectMonitoringRuleRbacReferences generates RBAC references
+//
+// Resources with "envoy: false" are skipped
+//
+// This function is auto-generated
+func SystemProjectMonitoringRuleRbacReferences(projectMonitoringRule string) (res *Ref, pp []*Ref, err error) {
+	if projectMonitoringRule != "*" {
+		res = &Ref{ResourceType: types.ProjectMonitoringRuleResourceType, Identifiers: MakeIdentifiers(projectMonitoringRule)}
+	}
+
+	return
+}
+
 // SystemProjectRiskFrameworkRbacReferences generates RBAC references
 //
 // Resources with "envoy: false" are skipped

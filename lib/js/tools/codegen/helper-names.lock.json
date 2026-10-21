@@ -407,7 +407,13 @@
       "projectRuntimeEnforcement create": "createProjectRuntimeEnforcement",
       "projectRuntimeEnforcement read": "findProjectRuntimeEnforcementByID",
       "projectRuntimeEnforcement update": "updateProjectRuntimeEnforcement",
-      "projectRuntimeEnforcement delete": "deleteProjectRuntimeEnforcement"
+      "projectRuntimeEnforcement delete": "deleteProjectRuntimeEnforcement",
+      "projectMonitoringRule list": "findProjectMonitoringRules",
+      "projectMonitoringRule events": "projectMonitoringRuleEvents",
+      "projectMonitoringRule create": "createProjectMonitoringRule",
+      "projectMonitoringRule read": "findProjectMonitoringRuleByID",
+      "projectMonitoringRule update": "updateProjectMonitoringRule",
+      "projectMonitoringRule delete": "deleteProjectMonitoringRule"
     },
     "compose": {
       "namespace list": "findNamespaces",

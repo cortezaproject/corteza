@@ -1,0 +1,125 @@
+# List of loggable service actions
+
+resource: system:project-monitoring-rule
+service: projectMonitoringRule
+
+defaultActionSeverity: notice
+
+defaultErrorSeverity: error
+
+import:
+  - github.com/crusttech/human/server/system/types
+
+props:
+  - name: projectMonitoringRule
+    type: "*types.ProjectMonitoringRule"
+    fields: [ name, ID ]
+  - name: new
+    type: "*types.ProjectMonitoringRule"
+    fields: [ name, ID ]
+  - name: update
+    type: "*types.ProjectMonitoringRule"
+    fields: [ name, ID ]
+  - name: search
+    type: "*types.ProjectMonitoringRuleFilter"
+    fields: [ ]
+  - name: events
+    type: int
+  - name: riskScenarioID
+    type: uint64
+
+actions:
+  - action: search
+    log: "searched for monitoring rules"
+    severity: info
+
+  - action: lookup
+    log: "looked-up for a {{projectMonitoringRule}}"
+    severity: info
+
+  - action: create
+    log: "created {{projectMonitoringRule}}"
+
+  - action: update
+    log: "updated {{projectMonitoringRule}}"
+
+  - action: delete
+    log: "deleted {{projectMonitoringRule}}"
+
+  # The rule's pattern completed: its risk scenario may be materialising.
+  - action: fire
+    log: "{{projectMonitoringRule}} fired on {{events}} matching events"
+    severity: warning
+
+errors:
+  - error: notFound
+    message: "monitoring rule not found"
+    severity: warning
+
+  - error: invalidID
+    message: "invalid ID"
+    severity: warning
+
+  - error: missingProject
+    message: "project is required"
+    severity: warning
+
+  - error: invalidValue
+    message: "a monitoring rule's state, pattern or period is not one of the allowed values"
+    severity: warning
+
+  - error: missingRiskScenario
+    message: "an active monitoring rule needs a risk scenario"
+    severity: warning
+
+  - error: missingPeriod
+    message: "this pattern needs a period of at least 1"
+    severity: warning
+
+  - error: invalidCount
+    message: "an event count needs at least 2 occurrences"
+    severity: warning
+
+  - error: invalidSteps
+    message: "this pattern needs a different number of events"
+    severity: warning
+
+  - error: unknownEvent
+    message: "a step names an event a monitoring rule cannot watch"
+    severity: warning
+
+  - error: targetNotInProject
+    message: "a step's target must be one of this project's own resources"
+    severity: warning
+
+  - error: ownerNotMember
+    message: "owner must be a member of this project"
+    severity: warning
+
+  - error: riskScenarioNotInProject
+    message: "the risk scenario must be one of this project's own"
+    severity: warning
+
+  - error: staleData
+    message: "monitoring rule was modified by someone else after you've opened it. Please refresh to see the latest updated version"
+    severity: warning
+
+  - error: notAllowedToCreate
+    message: "not allowed to create a monitoring rule"
+    log: "failed to create a monitoring rule; insufficient permissions"
+
+  - error: notAllowedToRead
+    message: "not allowed to read this monitoring rule"
+    log: "failed to read {{projectMonitoringRule.name}}; insufficient permissions"
+
+  - error: notAllowedToSearch
+    message: "not allowed to search or list monitoring rules"
+    log: "failed to search or list monitoring rules; insufficient permissions"
+
+  - error: notAllowedToUpdate
+    message: "not allowed to update this monitoring rule"
+    log: "failed to update {{projectMonitoringRule.name}}; insufficient permissions"
+
+  - error: notAllowedToDelete
+    message: "not allowed to delete this monitoring rule"
+    log: "failed to delete {{projectMonitoringRule.name}}; insufficient permissions"

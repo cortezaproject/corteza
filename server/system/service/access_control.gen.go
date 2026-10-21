@@ -166,6 +166,7 @@ func (svc accessControl) Resources() []rbac.Resource {
 		rbac.NewResource(types.ProjectDpiaRbacResource(0)),
 		rbac.NewResource(types.ProjectKnowledgeRegisterRbacResource(0)),
 		rbac.NewResource(types.ProjectRuntimeEnforcementRbacResource(0)),
+		rbac.NewResource(types.ProjectMonitoringRuleRbacResource(0)),
 		rbac.NewResource(types.ProjectRiskFrameworkRbacResource(0)),
 		rbac.NewResource(types.ProjectIncidentRbacResource(0)),
 		rbac.NewResource(types.ProjectFeatureRbacResource(0)),
@@ -768,6 +769,21 @@ func (svc accessControl) List() (out []map[string]string) {
 			"op":   "delete",
 		},
 		{
+			"type": types.ProjectMonitoringRuleResourceType,
+			"any":  types.ProjectMonitoringRuleRbacResource(0),
+			"op":   "read",
+		},
+		{
+			"type": types.ProjectMonitoringRuleResourceType,
+			"any":  types.ProjectMonitoringRuleRbacResource(0),
+			"op":   "update",
+		},
+		{
+			"type": types.ProjectMonitoringRuleResourceType,
+			"any":  types.ProjectMonitoringRuleRbacResource(0),
+			"op":   "delete",
+		},
+		{
 			"type": types.ProjectRiskFrameworkResourceType,
 			"any":  types.ProjectRiskFrameworkRbacResource(0),
 			"op":   "read",
@@ -1296,6 +1312,16 @@ func (svc accessControl) List() (out []map[string]string) {
 			"type": types.ComponentResourceType,
 			"any":  types.ComponentRbacResource(),
 			"op":   "project-runtime-enforcements.search",
+		},
+		{
+			"type": types.ComponentResourceType,
+			"any":  types.ComponentRbacResource(),
+			"op":   "project-monitoring-rule.create",
+		},
+		{
+			"type": types.ComponentResourceType,
+			"any":  types.ComponentRbacResource(),
+			"op":   "project-monitoring-rules.search",
 		},
 		{
 			"type": types.ComponentResourceType,
@@ -2231,6 +2257,27 @@ func (svc accessControl) CanDeleteProjectRuntimeEnforcement(ctx context.Context,
 	return svc.can(ctx, "delete", r)
 }
 
+// CanReadProjectMonitoringRule checks if current user can read monitoring rule
+//
+// This function is auto-generated
+func (svc accessControl) CanReadProjectMonitoringRule(ctx context.Context, r *types.ProjectMonitoringRule) bool {
+	return svc.can(ctx, "read", r)
+}
+
+// CanUpdateProjectMonitoringRule checks if current user can update monitoring rule
+//
+// This function is auto-generated
+func (svc accessControl) CanUpdateProjectMonitoringRule(ctx context.Context, r *types.ProjectMonitoringRule) bool {
+	return svc.can(ctx, "update", r)
+}
+
+// CanDeleteProjectMonitoringRule checks if current user can delete monitoring rule
+//
+// This function is auto-generated
+func (svc accessControl) CanDeleteProjectMonitoringRule(ctx context.Context, r *types.ProjectMonitoringRule) bool {
+	return svc.can(ctx, "delete", r)
+}
+
 // CanReadProjectRiskFramework checks if current user can read risk framework
 //
 // This function is auto-generated
@@ -3058,6 +3105,22 @@ func (svc accessControl) CanSearchProjectRuntimeEnforcements(ctx context.Context
 	return svc.can(ctx, "project-runtime-enforcements.search", r)
 }
 
+// CanCreateProjectMonitoringRule checks if current user can create monitoring rules
+//
+// This function is auto-generated
+func (svc accessControl) CanCreateProjectMonitoringRule(ctx context.Context) bool {
+	r := &types.Component{}
+	return svc.can(ctx, "project-monitoring-rule.create", r)
+}
+
+// CanSearchProjectMonitoringRules checks if current user can list, search or filter monitoring rules
+//
+// This function is auto-generated
+func (svc accessControl) CanSearchProjectMonitoringRules(ctx context.Context) bool {
+	r := &types.Component{}
+	return svc.can(ctx, "project-monitoring-rules.search", r)
+}
+
 // CanCreateProjectRiskFramework checks if current user can create risk frameworks
 //
 // This function is auto-generated
@@ -3139,6 +3202,8 @@ func rbacResourceValidator(r string, oo ...string) error {
 		return rbacProjectKnowledgeRegisterResourceValidator(r, oo...)
 	case types.ProjectRuntimeEnforcementResourceType:
 		return rbacProjectRuntimeEnforcementResourceValidator(r, oo...)
+	case types.ProjectMonitoringRuleResourceType:
+		return rbacProjectMonitoringRuleResourceValidator(r, oo...)
 	case types.ProjectRiskFrameworkResourceType:
 		return rbacProjectRiskFrameworkResourceValidator(r, oo...)
 	case types.ProjectIncidentResourceType:
@@ -3360,6 +3425,12 @@ func (svc accessControl) resourceLoader(ctx context.Context, resource string) (r
 		}
 
 		return loadProjectRuntimeEnforcement(ctx, svc.store, ids[0])
+	case types.ProjectMonitoringRuleResourceType:
+		if hasWildcard {
+			return rbac.NewResource(types.ProjectMonitoringRuleRbacResource(ids[0])), nil
+		}
+
+		return loadProjectMonitoringRule(ctx, svc.store, ids[0])
 	case types.ProjectRiskFrameworkResourceType:
 		if hasWildcard {
 			return rbac.NewResource(types.ProjectRiskFrameworkRbacResource(ids[0])), nil
@@ -3622,6 +3693,12 @@ func rbacResourceOperations(r string) map[string]bool {
 			"update": true,
 			"delete": true,
 		}
+	case types.ProjectMonitoringRuleResourceType:
+		return map[string]bool{
+			"read":   true,
+			"update": true,
+			"delete": true,
+		}
 	case types.ProjectRiskFrameworkResourceType:
 		return map[string]bool{
 			"read":   true,
@@ -3751,6 +3828,8 @@ func rbacResourceOperations(r string) map[string]bool {
 			"project-knowledge-registers.search":  true,
 			"project-runtime-enforcement.create":  true,
 			"project-runtime-enforcements.search": true,
+			"project-monitoring-rule.create":      true,
+			"project-monitoring-rules.search":     true,
 			"project-risk-framework.create":       true,
 			"project-risk-frameworks.search":      true,
 		}
@@ -5099,6 +5178,51 @@ func rbacProjectRuntimeEnforcementResourceValidator(r string, oo ...string) erro
 		if pp[i] != "*" {
 			if i > 0 && pp[i-1] == "*" {
 				return fmt.Errorf("invalid path wildcard level (%d) for projectRuntimeEnforcement resource", i)
+			}
+
+			if _, err := cast.ToUint64E(pp[i]); err != nil {
+				return fmt.Errorf("invalid reference for %s: '%s'", prc[i], pp[i])
+			}
+		}
+	}
+	return nil
+}
+
+// rbacProjectMonitoringRuleResourceValidator checks validity of RBAC resource and operations
+//
+// # Notes
+// Can be called without operations to check for validity of resource string only
+//
+// This function is auto-generated
+func rbacProjectMonitoringRuleResourceValidator(r string, oo ...string) error {
+	if !strings.HasPrefix(r, types.ProjectMonitoringRuleResourceType) {
+		// expecting resource to always include path
+		return fmt.Errorf("invalid resource type")
+	}
+
+	defOps := rbacResourceOperations(r)
+	for _, o := range oo {
+		if !defOps[o] {
+			return fmt.Errorf("invalid operation '%s' for projectMonitoringRule resource", o)
+		}
+	}
+
+	const sep = "/"
+	var (
+		pp  = strings.Split(strings.Trim(r[len(types.ProjectMonitoringRuleResourceType):], sep), sep)
+		prc = []string{
+			"ID",
+		}
+	)
+
+	if len(pp) != len(prc) {
+		return fmt.Errorf("invalid resource path structure")
+	}
+
+	for i := 0; i < len(pp); i++ {
+		if pp[i] != "*" {
+			if i > 0 && pp[i-1] == "*" {
+				return fmt.Errorf("invalid path wildcard level (%d) for projectMonitoringRule resource", i)
 			}
 
 			if _, err := cast.ToUint64E(pp[i]); err != nil {

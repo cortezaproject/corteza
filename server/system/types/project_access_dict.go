@@ -33,6 +33,7 @@ var (
 	ProjectDpiaSections               = []string{"govern.dpia"}
 	ProjectKnowledgeRegisterSections  = []string{"govern.knowledgeBases"}
 	ProjectRuntimeEnforcementSections = []string{"govern.runtimeEnforcement"}
+	ProjectMonitoringRuleSections     = []string{"govern.monitoringRules"}
 )
 
 // The Manage sections each work item kind is shown in; read on one of them
@@ -77,6 +78,7 @@ var ProjectResourceSections = map[string][]string{
 	ProjectDpiaResourceType:               ProjectDpiaSections,
 	ProjectKnowledgeRegisterResourceType:  ProjectKnowledgeRegisterSections,
 	ProjectRuntimeEnforcementResourceType: ProjectRuntimeEnforcementSections,
+	ProjectMonitoringRuleResourceType:     ProjectMonitoringRuleSections,
 	ProjectIncidentResourceType:           ProjectIncidentSections,
 	ProjectFeatureResourceType:            ProjectFeatureSections,
 	ProjectPrivacyResourceType:            ProjectPrivacySections,
@@ -91,6 +93,10 @@ func (r ProjectKnowledgeRegister) Dict() map[string]interface{} {
 
 func (r ProjectRuntimeEnforcement) Dict() map[string]interface{} {
 	return projectaccess.DictOfSections(r.ProjectID, map[string]interface{}{"ID": r.ID}, ProjectRuntimeEnforcementSections...)
+}
+
+func (r ProjectMonitoringRule) Dict() map[string]interface{} {
+	return projectaccess.DictOfSections(r.ProjectID, map[string]interface{}{"ID": r.ID}, ProjectMonitoringRuleSections...)
 }
 
 func (r ProjectAiSystem) Dict() map[string]interface{} {

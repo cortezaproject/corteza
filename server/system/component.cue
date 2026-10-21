@@ -56,6 +56,8 @@ component: schema.#component & {
 		"project-dpia":                 project_dpia
 		"project-knowledge-register":   project_knowledge_register
 		"project-runtime-enforcement":  project_runtime_enforcement
+		"project-monitoring-rule":      project_monitoring_rule
+		"project-monitoring-rule-match": project_monitoring_rule_match
 		"project-risk-framework":       project_risk_framework
 		"project-incident":             project_incident
 		"project-feature":              project_feature
@@ -203,6 +205,8 @@ component: schema.#component & {
 
 		"project-runtime-enforcement.create": description:  "Create runtime enforcements"
 		"project-runtime-enforcements.search": description: "List, search or filter runtime enforcements"
+		"project-monitoring-rule.create": description:  "Create monitoring rules"
+		"project-monitoring-rules.search": description: "List, search or filter monitoring rules"
 
 		"project-risk-framework.create": description:  "Create risk frameworks"
 		"project-risk-frameworks.search": description: "List, search or filter risk frameworks"

@@ -2736,6 +2736,130 @@ func (r *ProjectRuntimeEnforcement) SetValue(name string, pos uint, value any) (
 	return nil
 }
 
+func (r ProjectMonitoringRule) GetID() uint64 { return r.ID }
+
+func (r *ProjectMonitoringRule) GetValue(name string, pos uint) (any, error) {
+	if r == nil {
+		return nil, nil
+	}
+
+	switch name {
+	case "createdAt", "CreatedAt":
+		return r.CreatedAt, nil
+	case "createdBy", "CreatedBy":
+		return r.CreatedBy, nil
+	case "deletedAt", "DeletedAt":
+		return r.DeletedAt, nil
+	case "deletedBy", "DeletedBy":
+		return r.DeletedBy, nil
+	case "id", "ID":
+		return r.ID, nil
+	case "name", "Name":
+		return r.Name, nil
+	case "ownerID", "OwnerID":
+		return r.OwnerID, nil
+	case "pattern", "Pattern":
+		return r.Pattern, nil
+	case "projectID", "ProjectID":
+		return r.ProjectID, nil
+	case "riskScenarioID", "RiskScenarioID":
+		return r.RiskScenarioID, nil
+	case "status", "Status":
+		return r.Status, nil
+	case "tenantID", "TenantID":
+		return r.TenantID, nil
+	case "updatedAt", "UpdatedAt":
+		return r.UpdatedAt, nil
+	case "updatedBy", "UpdatedBy":
+		return r.UpdatedBy, nil
+
+	}
+	return nil, nil
+}
+
+func (r *ProjectMonitoringRule) SetValue(name string, pos uint, value any) (err error) {
+	if r == nil {
+		r = &ProjectMonitoringRule{}
+	}
+
+	switch name {
+	case "createdAt", "CreatedAt":
+		return cast2.Time(value, &r.CreatedAt)
+	case "createdBy", "CreatedBy":
+		return cast2.Uint64(value, &r.CreatedBy)
+	case "deletedAt", "DeletedAt":
+		return cast2.TimePtr(value, &r.DeletedAt)
+	case "deletedBy", "DeletedBy":
+		return cast2.Uint64(value, &r.DeletedBy)
+	case "id", "ID":
+		return cast2.Uint64(value, &r.ID)
+	case "name", "Name":
+		return cast2.String(value, &r.Name)
+	case "ownerID", "OwnerID":
+		return cast2.Uint64(value, &r.OwnerID)
+	case "pattern", "Pattern":
+		return cast2.String(value, &r.Pattern)
+	case "projectID", "ProjectID":
+		return cast2.Uint64(value, &r.ProjectID)
+	case "riskScenarioID", "RiskScenarioID":
+		return cast2.Uint64(value, &r.RiskScenarioID)
+	case "status", "Status":
+		return cast2.String(value, &r.Status)
+	case "tenantID", "TenantID":
+		return cast2.Uint64(value, &r.TenantID)
+	case "updatedAt", "UpdatedAt":
+		return cast2.TimePtr(value, &r.UpdatedAt)
+	case "updatedBy", "UpdatedBy":
+		return cast2.Uint64(value, &r.UpdatedBy)
+
+	}
+	return nil
+}
+
+func (r ProjectMonitoringRuleMatch) GetID() uint64 { return r.ID }
+
+func (r *ProjectMonitoringRuleMatch) GetValue(name string, pos uint) (any, error) {
+	if r == nil {
+		return nil, nil
+	}
+
+	switch name {
+	case "actionID", "ActionID":
+		return r.ActionID, nil
+	case "id", "ID":
+		return r.ID, nil
+	case "occurredAt", "OccurredAt":
+		return r.OccurredAt, nil
+	case "ruleID", "RuleID":
+		return r.RuleID, nil
+	case "step", "Step":
+		return r.Step, nil
+
+	}
+	return nil, nil
+}
+
+func (r *ProjectMonitoringRuleMatch) SetValue(name string, pos uint, value any) (err error) {
+	if r == nil {
+		r = &ProjectMonitoringRuleMatch{}
+	}
+
+	switch name {
+	case "actionID", "ActionID":
+		return cast2.Uint64(value, &r.ActionID)
+	case "id", "ID":
+		return cast2.Uint64(value, &r.ID)
+	case "occurredAt", "OccurredAt":
+		return cast2.Time(value, &r.OccurredAt)
+	case "ruleID", "RuleID":
+		return cast2.Uint64(value, &r.RuleID)
+	case "step", "Step":
+		return cast2.Int(value, &r.Step)
+
+	}
+	return nil
+}
+
 func (r ProjectRiskFramework) GetID() uint64 { return r.ID }
 
 func (r *ProjectRiskFramework) GetValue(name string, pos uint) (any, error) {

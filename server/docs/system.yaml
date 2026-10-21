@@ -66,6 +66,7 @@ tags:
     - name: Project DPIA processes
     - name: Project knowledge register
     - name: Project runtime enforcements
+    - name: Project monitoring rules
     - name: Project risk frameworks
     - name: Tenants
     - name: Data migration layer
@@ -9972,6 +9973,319 @@ paths:
                   description: Project role to remove (every role of the user when empty)
                   schema:
                     type: string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/projects/{projectID}/monitoring-rules/:
+        get:
+            operationId: projectMonitoringRule.list
+            summary: List monitoring rules
+            tags:
+                - Project monitoring rules
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: query
+                  in: query
+                  required: false
+                  description: Search query (matches the name)
+                  schema:
+                    type: string
+                - name: projectMonitoringRuleID
+                  in: query
+                  required: false
+                  description: Filter by monitoring rule IDs
+                  schema:
+                    type: array
+                    items:
+                        type: string
+                - name: status
+                  in: query
+                  required: false
+                  description: State filter (active|draft|paused)
+                  schema:
+                    type: string
+                - name: pattern
+                  in: query
+                  required: false
+                  description: Pattern filter
+                  schema:
+                    type: string
+                - name: riskScenarioID
+                  in: query
+                  required: false
+                  description: Filter by risk scenario
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: ownerID
+                  in: query
+                  required: false
+                  description: Filter by owner (user ID)
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: deleted
+                  in: query
+                  required: false
+                  description: Deleted filter (0=exclude 1=only 2=include)
+                  schema:
+                    type: integer
+                - name: limit
+                  in: query
+                  required: false
+                  description: Limit
+                  schema:
+                    type: integer
+                - name: incTotal
+                  in: query
+                  required: false
+                  description: Include total count
+                  schema:
+                    type: boolean
+                - name: pageCursor
+                  in: query
+                  required: false
+                  description: Page cursor
+                  schema:
+                    type: string
+                - name: sort
+                  in: query
+                  required: false
+                  description: Sort
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+        post:
+            operationId: projectMonitoringRule.create
+            summary: Create monitoring rule
+            tags:
+                - Project monitoring rules
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            requestBody:
+                required: false
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                count:
+                                    type: integer
+                                    description: Occurrences needed inside the period
+                                name:
+                                    type: string
+                                    description: What the rule would tell you
+                                notes:
+                                    type: string
+                                    description: Why this pattern
+                                ownerID:
+                                    type: string
+                                    format: uint64
+                                    description: Owner (user ID of a project member)
+                                pattern:
+                                    type: string
+                                    description: Rule pattern (single|single-window|count|any-seq|strict-seq)
+                                riskScenarioID:
+                                    type: string
+                                    format: uint64
+                                    description: Risk scenario the rule watches for
+                                status:
+                                    type: string
+                                    description: State (active|draft|paused)
+                                steps:
+                                    type: array
+                                    items:
+                                        type: object
+                                        description: types.ProjectMonitoringRuleStep
+                                    description: The events the pattern is made of
+                                windowN:
+                                    type: integer
+                                    description: Length of the period the pattern must complete in
+                                windowUnit:
+                                    type: string
+                                    description: Unit of the period (minutes|hours|days|weeks)
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/projects/{projectID}/monitoring-rules/{projectMonitoringRuleID}:
+        delete:
+            operationId: projectMonitoringRule.delete
+            summary: Delete monitoring rule
+            tags:
+                - Project monitoring rules
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: projectMonitoringRuleID
+                  in: path
+                  required: true
+                  description: Monitoring rule ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+        get:
+            operationId: projectMonitoringRule.read
+            summary: Read monitoring rule
+            tags:
+                - Project monitoring rules
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: projectMonitoringRuleID
+                  in: path
+                  required: true
+                  description: Monitoring rule ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+        put:
+            operationId: projectMonitoringRule.update
+            summary: Update monitoring rule
+            tags:
+                - Project monitoring rules
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: projectMonitoringRuleID
+                  in: path
+                  required: true
+                  description: Monitoring rule ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            requestBody:
+                required: false
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                count:
+                                    type: integer
+                                    description: Occurrences needed inside the period
+                                name:
+                                    type: string
+                                    description: What the rule would tell you
+                                notes:
+                                    type: string
+                                    description: Why this pattern
+                                ownerID:
+                                    type: string
+                                    format: uint64
+                                    description: Owner (user ID of a project member)
+                                pattern:
+                                    type: string
+                                    description: Rule pattern (single|single-window|count|any-seq|strict-seq)
+                                riskScenarioID:
+                                    type: string
+                                    format: uint64
+                                    description: Risk scenario the rule watches for
+                                status:
+                                    type: string
+                                    description: State (active|draft|paused)
+                                steps:
+                                    type: array
+                                    items:
+                                        type: object
+                                        description: types.ProjectMonitoringRuleStep
+                                    description: The events the pattern is made of
+                                updatedAt:
+                                    type: string
+                                    format: date-time
+                                    description: Last update timestamp
+                                windowN:
+                                    type: integer
+                                    description: Length of the period the pattern must complete in
+                                windowUnit:
+                                    type: string
+                                    description: Unit of the period (minutes|hours|days|weeks)
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/projects/{projectID}/monitoring-rules/events:
+        get:
+            operationId: projectMonitoringRule.events
+            summary: Events a rule step can watch
+            tags:
+                - Project monitoring rules
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
             responses:
                 "200":
                     description: The result under "response", or the failure under "error".

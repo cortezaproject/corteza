@@ -102,6 +102,8 @@ type (
 		ProjectIncidents
 		ProjectKnowledgeRegisters
 		ProjectMembers
+		ProjectMonitoringRules
+		ProjectMonitoringRuleMatches
 		ProjectPolicys
 		ProjectPrivacys
 		ProjectPrivacyNotices
@@ -875,6 +877,29 @@ type (
 		TruncateProjectMembers(ctx context.Context) error
 		LookupProjectMemberByID(ctx context.Context, id uint64) (*systemType.ProjectMember, error)
 		LookupProjectMemberByProjectIDUserIDRole(ctx context.Context, projectID uint64, userID uint64, role systemType.ProjectMemberRole) (*systemType.ProjectMember, error)
+	}
+
+	ProjectMonitoringRules interface {
+		SearchProjectMonitoringRules(ctx context.Context, f systemType.ProjectMonitoringRuleFilter) (systemType.ProjectMonitoringRuleSet, systemType.ProjectMonitoringRuleFilter, error)
+		CreateProjectMonitoringRule(ctx context.Context, rr ...*systemType.ProjectMonitoringRule) error
+		UpdateProjectMonitoringRule(ctx context.Context, rr ...*systemType.ProjectMonitoringRule) error
+		UpsertProjectMonitoringRule(ctx context.Context, rr ...*systemType.ProjectMonitoringRule) error
+		DeleteProjectMonitoringRule(ctx context.Context, rr ...*systemType.ProjectMonitoringRule) error
+
+		DeleteProjectMonitoringRuleByID(ctx context.Context, id uint64) error
+		TruncateProjectMonitoringRules(ctx context.Context) error
+		LookupProjectMonitoringRuleByID(ctx context.Context, id uint64) (*systemType.ProjectMonitoringRule, error)
+	}
+
+	ProjectMonitoringRuleMatches interface {
+		SearchProjectMonitoringRuleMatches(ctx context.Context, f systemType.ProjectMonitoringRuleMatchFilter) (systemType.ProjectMonitoringRuleMatchSet, systemType.ProjectMonitoringRuleMatchFilter, error)
+		CreateProjectMonitoringRuleMatch(ctx context.Context, rr ...*systemType.ProjectMonitoringRuleMatch) error
+		UpdateProjectMonitoringRuleMatch(ctx context.Context, rr ...*systemType.ProjectMonitoringRuleMatch) error
+		UpsertProjectMonitoringRuleMatch(ctx context.Context, rr ...*systemType.ProjectMonitoringRuleMatch) error
+		DeleteProjectMonitoringRuleMatch(ctx context.Context, rr ...*systemType.ProjectMonitoringRuleMatch) error
+
+		DeleteProjectMonitoringRuleMatchByID(ctx context.Context, id uint64) error
+		TruncateProjectMonitoringRuleMatches(ctx context.Context) error
 	}
 
 	ProjectPolicys interface {
@@ -4916,6 +4941,113 @@ func LookupProjectMemberByID(ctx context.Context, s ProjectMembers, id uint64) (
 // This function is auto-generated
 func LookupProjectMemberByProjectIDUserIDRole(ctx context.Context, s ProjectMembers, projectID uint64, userID uint64, role systemType.ProjectMemberRole) (*systemType.ProjectMember, error) {
 	return s.LookupProjectMemberByProjectIDUserIDRole(ctx, projectID, userID, role)
+}
+
+// SearchProjectMonitoringRules returns all matching ProjectMonitoringRules from store
+//
+// This function is auto-generated
+func SearchProjectMonitoringRules(ctx context.Context, s ProjectMonitoringRules, f systemType.ProjectMonitoringRuleFilter) (systemType.ProjectMonitoringRuleSet, systemType.ProjectMonitoringRuleFilter, error) {
+	return s.SearchProjectMonitoringRules(ctx, f)
+}
+
+// CreateProjectMonitoringRule creates one or more ProjectMonitoringRules in store
+//
+// This function is auto-generated
+func CreateProjectMonitoringRule(ctx context.Context, s ProjectMonitoringRules, rr ...*systemType.ProjectMonitoringRule) error {
+	return s.CreateProjectMonitoringRule(ctx, rr...)
+}
+
+// UpdateProjectMonitoringRule updates one or more (existing) ProjectMonitoringRules in store
+//
+// This function is auto-generated
+func UpdateProjectMonitoringRule(ctx context.Context, s ProjectMonitoringRules, rr ...*systemType.ProjectMonitoringRule) error {
+	return s.UpdateProjectMonitoringRule(ctx, rr...)
+}
+
+// UpsertProjectMonitoringRule creates new or updates existing one or more ProjectMonitoringRules in store
+//
+// This function is auto-generated
+func UpsertProjectMonitoringRule(ctx context.Context, s ProjectMonitoringRules, rr ...*systemType.ProjectMonitoringRule) error {
+	return s.UpsertProjectMonitoringRule(ctx, rr...)
+}
+
+// DeleteProjectMonitoringRule deletes one or more ProjectMonitoringRules from store
+//
+// This function is auto-generated
+func DeleteProjectMonitoringRule(ctx context.Context, s ProjectMonitoringRules, rr ...*systemType.ProjectMonitoringRule) error {
+	return s.DeleteProjectMonitoringRule(ctx, rr...)
+}
+
+// DeleteProjectMonitoringRuleByID deletes one or more ProjectMonitoringRules from store
+//
+// This function is auto-generated
+func DeleteProjectMonitoringRuleByID(ctx context.Context, s ProjectMonitoringRules, id uint64) error {
+	return s.DeleteProjectMonitoringRuleByID(ctx, id)
+}
+
+// TruncateProjectMonitoringRules Deletes all ProjectMonitoringRules from store
+//
+// This function is auto-generated
+func TruncateProjectMonitoringRules(ctx context.Context, s ProjectMonitoringRules) error {
+	return s.TruncateProjectMonitoringRules(ctx)
+}
+
+// LookupProjectMonitoringRuleByID searches for monitoring rule by ID
+//
+// It also returns deleted entries.
+//
+// This function is auto-generated
+func LookupProjectMonitoringRuleByID(ctx context.Context, s ProjectMonitoringRules, id uint64) (*systemType.ProjectMonitoringRule, error) {
+	return s.LookupProjectMonitoringRuleByID(ctx, id)
+}
+
+// SearchProjectMonitoringRuleMatches returns all matching ProjectMonitoringRuleMatches from store
+//
+// This function is auto-generated
+func SearchProjectMonitoringRuleMatches(ctx context.Context, s ProjectMonitoringRuleMatches, f systemType.ProjectMonitoringRuleMatchFilter) (systemType.ProjectMonitoringRuleMatchSet, systemType.ProjectMonitoringRuleMatchFilter, error) {
+	return s.SearchProjectMonitoringRuleMatches(ctx, f)
+}
+
+// CreateProjectMonitoringRuleMatch creates one or more ProjectMonitoringRuleMatches in store
+//
+// This function is auto-generated
+func CreateProjectMonitoringRuleMatch(ctx context.Context, s ProjectMonitoringRuleMatches, rr ...*systemType.ProjectMonitoringRuleMatch) error {
+	return s.CreateProjectMonitoringRuleMatch(ctx, rr...)
+}
+
+// UpdateProjectMonitoringRuleMatch updates one or more (existing) ProjectMonitoringRuleMatches in store
+//
+// This function is auto-generated
+func UpdateProjectMonitoringRuleMatch(ctx context.Context, s ProjectMonitoringRuleMatches, rr ...*systemType.ProjectMonitoringRuleMatch) error {
+	return s.UpdateProjectMonitoringRuleMatch(ctx, rr...)
+}
+
+// UpsertProjectMonitoringRuleMatch creates new or updates existing one or more ProjectMonitoringRuleMatches in store
+//
+// This function is auto-generated
+func UpsertProjectMonitoringRuleMatch(ctx context.Context, s ProjectMonitoringRuleMatches, rr ...*systemType.ProjectMonitoringRuleMatch) error {
+	return s.UpsertProjectMonitoringRuleMatch(ctx, rr...)
+}
+
+// DeleteProjectMonitoringRuleMatch deletes one or more ProjectMonitoringRuleMatches from store
+//
+// This function is auto-generated
+func DeleteProjectMonitoringRuleMatch(ctx context.Context, s ProjectMonitoringRuleMatches, rr ...*systemType.ProjectMonitoringRuleMatch) error {
+	return s.DeleteProjectMonitoringRuleMatch(ctx, rr...)
+}
+
+// DeleteProjectMonitoringRuleMatchByID deletes one or more ProjectMonitoringRuleMatches from store
+//
+// This function is auto-generated
+func DeleteProjectMonitoringRuleMatchByID(ctx context.Context, s ProjectMonitoringRuleMatches, id uint64) error {
+	return s.DeleteProjectMonitoringRuleMatchByID(ctx, id)
+}
+
+// TruncateProjectMonitoringRuleMatches Deletes all ProjectMonitoringRuleMatches from store
+//
+// This function is auto-generated
+func TruncateProjectMonitoringRuleMatches(ctx context.Context, s ProjectMonitoringRuleMatches) error {
+	return s.TruncateProjectMonitoringRuleMatches(ctx)
 }
 
 // SearchProjectPolicys returns all matching ProjectPolicys from store

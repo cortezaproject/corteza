@@ -115,6 +115,8 @@ var baseMarkers = []baseMarker{
 	{"DPIA section editor", "project-context-editor", "corteza::system:project-dpia/*", "update"},
 	// Govern › Runtime Enforcement shipped after the grants above were marked.
 	{"runtime enforcement section editor", "project-context-editor", "corteza::system:project-runtime-enforcement/*", "update"},
+	// Govern › Monitoring Rules shipped after the grants above were marked.
+	{"monitoring rule section editor", "project-context-editor", "corteza::system:project-monitoring-rule/*", "update"},
 }
 
 // baseMarkerMissing reports whether the base config should be re-imported,

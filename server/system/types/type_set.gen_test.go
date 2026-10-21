@@ -3515,6 +3515,158 @@ func TestProjectRuntimeEnforcementSetIDs(t *testing.T) {
 	}
 }
 
+func TestProjectMonitoringRuleSetWalk(t *testing.T) {
+	var (
+		value = make(ProjectMonitoringRuleSet, 3)
+		req   = require.New(t)
+	)
+
+	{
+		err := value.Walk(func(*ProjectMonitoringRule) error { return nil })
+		req.NoError(err)
+	}
+
+	req.Error(value.Walk(func(*ProjectMonitoringRule) error { return fmt.Errorf("walk error") }))
+}
+
+func TestProjectMonitoringRuleSetFilter(t *testing.T) {
+	var (
+		value = make(ProjectMonitoringRuleSet, 3)
+		req   = require.New(t)
+	)
+
+	{
+		set, err := value.Filter(func(*ProjectMonitoringRule) (bool, error) { return true, nil })
+		req.NoError(err)
+		req.Equal(len(set), len(value))
+	}
+
+	{
+		found := false
+		set, err := value.Filter(func(*ProjectMonitoringRule) (bool, error) {
+			if !found {
+				found = true
+				return found, nil
+			}
+			return false, nil
+		})
+		req.NoError(err)
+		req.Len(set, 1)
+	}
+
+	{
+		_, err := value.Filter(func(*ProjectMonitoringRule) (bool, error) {
+			return false, fmt.Errorf("filter error")
+		})
+		req.Error(err)
+	}
+}
+
+func TestProjectMonitoringRuleSetIDs(t *testing.T) {
+	var (
+		value = make(ProjectMonitoringRuleSet, 3)
+		req   = require.New(t)
+	)
+
+	value[0] = new(ProjectMonitoringRule)
+	value[1] = new(ProjectMonitoringRule)
+	value[2] = new(ProjectMonitoringRule)
+	value[0].ID = 1
+	value[1].ID = 2
+	value[2].ID = 3
+
+	{
+		val := value.FindByID(2)
+		req.Equal(uint64(2), val.ID)
+	}
+
+	{
+		val := value.FindByID(4)
+		req.Nil(val)
+	}
+
+	{
+		val := value.IDs()
+		req.Equal(len(val), len(value))
+	}
+}
+
+func TestProjectMonitoringRuleMatchSetWalk(t *testing.T) {
+	var (
+		value = make(ProjectMonitoringRuleMatchSet, 3)
+		req   = require.New(t)
+	)
+
+	{
+		err := value.Walk(func(*ProjectMonitoringRuleMatch) error { return nil })
+		req.NoError(err)
+	}
+
+	req.Error(value.Walk(func(*ProjectMonitoringRuleMatch) error { return fmt.Errorf("walk error") }))
+}
+
+func TestProjectMonitoringRuleMatchSetFilter(t *testing.T) {
+	var (
+		value = make(ProjectMonitoringRuleMatchSet, 3)
+		req   = require.New(t)
+	)
+
+	{
+		set, err := value.Filter(func(*ProjectMonitoringRuleMatch) (bool, error) { return true, nil })
+		req.NoError(err)
+		req.Equal(len(set), len(value))
+	}
+
+	{
+		found := false
+		set, err := value.Filter(func(*ProjectMonitoringRuleMatch) (bool, error) {
+			if !found {
+				found = true
+				return found, nil
+			}
+			return false, nil
+		})
+		req.NoError(err)
+		req.Len(set, 1)
+	}
+
+	{
+		_, err := value.Filter(func(*ProjectMonitoringRuleMatch) (bool, error) {
+			return false, fmt.Errorf("filter error")
+		})
+		req.Error(err)
+	}
+}
+
+func TestProjectMonitoringRuleMatchSetIDs(t *testing.T) {
+	var (
+		value = make(ProjectMonitoringRuleMatchSet, 3)
+		req   = require.New(t)
+	)
+
+	value[0] = new(ProjectMonitoringRuleMatch)
+	value[1] = new(ProjectMonitoringRuleMatch)
+	value[2] = new(ProjectMonitoringRuleMatch)
+	value[0].ID = 1
+	value[1].ID = 2
+	value[2].ID = 3
+
+	{
+		val := value.FindByID(2)
+		req.Equal(uint64(2), val.ID)
+	}
+
+	{
+		val := value.FindByID(4)
+		req.Nil(val)
+	}
+
+	{
+		val := value.IDs()
+		req.Equal(len(val), len(value))
+	}
+}
+
 func TestProjectRiskFrameworkSetWalk(t *testing.T) {
 	var (
 		value = make(ProjectRiskFrameworkSet, 3)

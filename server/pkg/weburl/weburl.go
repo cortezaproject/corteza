@@ -191,6 +191,12 @@ func ProjectRuntimeEnforcement(projectID uint64) string {
 	return idPath(projectID, "/projects/%d/govern/runtimeEnforcement")
 }
 
+// ProjectMonitoringRules is the project's monitoring rules, in its Govern
+// stage.
+func ProjectMonitoringRules(projectID uint64) string {
+	return idPath(projectID, "/projects/%d/govern/monitoringRules")
+}
+
 // ProjectDpia is the project's DPIA processes, in its Govern stage.
 func ProjectDpia(projectID uint64) string {
 	return idPath(projectID, "/projects/%d/govern/dpia")

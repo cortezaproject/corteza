@@ -41,9 +41,12 @@ func withStatusFakes(t *testing.T, counts map[string]uint) {
 		func(r *sysTypes.ProjectRuntimeEnforcement) uint64 { return r.ID }, func(r *sysTypes.ProjectRuntimeEnforcement, id uint64) { r.ID = id },
 		&sysTypes.ProjectRuntimeEnforcement{ID: 1}, &sysTypes.ProjectRuntimeEnforcement{ID: 2})}
 
-	origP, origD, origS, origF, origK, origE, origC, origR := policyService, sensitiveDataService, riskScenarioService, riskFrameworkService, knowledgeRegisterService, runtimeEnforcementService, statusCounts, statusReads
+	rules := fakeMonitoringRecords{fakeRecords: newFake[sysTypes.ProjectMonitoringRule, sysTypes.ProjectMonitoringRuleSet, sysTypes.ProjectMonitoringRuleFilter](
+		func(r *sysTypes.ProjectMonitoringRule) uint64 { return r.ID }, func(r *sysTypes.ProjectMonitoringRule, id uint64) { r.ID = id },
+		&sysTypes.ProjectMonitoringRule{ID: 1}, &sysTypes.ProjectMonitoringRule{ID: 2}, &sysTypes.ProjectMonitoringRule{ID: 3})}
+	origP, origD, origS, origF, origK, origE, origM, origC, origR := policyService, sensitiveDataService, riskScenarioService, riskFrameworkService, knowledgeRegisterService, runtimeEnforcementService, monitoringRuleService, statusCounts, statusReads
 	t.Cleanup(func() {
-		policyService, sensitiveDataService, riskScenarioService, riskFrameworkService, knowledgeRegisterService, runtimeEnforcementService, statusCounts, statusReads = origP, origD, origS, origF, origK, origE, origC, origR
+		policyService, sensitiveDataService, riskScenarioService, riskFrameworkService, knowledgeRegisterService, runtimeEnforcementService, monitoringRuleService, statusCounts, statusReads = origP, origD, origS, origF, origK, origE, origM, origC, origR
 	})
 	reads := func(context.Context, uint64, ...string) bool { return true }
 	statusReads.section, statusReads.chain = reads, reads
@@ -51,6 +54,7 @@ func withStatusFakes(t *testing.T, counts map[string]uint) {
 	sensitiveDataService = func() sysService.ProjectSensitiveDataService { return data }
 	knowledgeRegisterService = func() sysService.ProjectKnowledgeRegisterService { return register }
 	runtimeEnforcementService = func() sysService.ProjectRuntimeEnforcementService { return enforcements }
+	monitoringRuleService = func() sysService.ProjectMonitoringRuleService { return rules }
 	riskScenarioService = func() sysService.ProjectFriaScenarioService { return scenarios }
 	riskFrameworkService = func() sysService.ProjectRiskFrameworkService { return frameworks }
 
@@ -139,6 +143,7 @@ func TestProjectStatus(t *testing.T) {
 	assert.Equal(t, []any{"No AI system registered"}, stageByKey(t, out, "govern")["missing"])
 	assert.Equal(t, 1.0, stageByKey(t, out, "govern")["items"].(map[string]any)["knowledgeRegister"])
 	assert.Equal(t, 2.0, stageByKey(t, out, "govern")["items"].(map[string]any)["runtimeEnforcements"])
+	assert.Equal(t, 3.0, stageByKey(t, out, "govern")["items"].(map[string]any)["monitoringRules"])
 
 	manage := stageByKey(t, out, "manage")
 	assert.Equal(t, 2.0, manage["items"].(map[string]any)["incidents"])

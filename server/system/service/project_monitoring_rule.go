@@ -1,0 +1,351 @@
+package service
+
+import (
+	"context"
+	"reflect"
+	"strconv"
+	"strings"
+
+	"github.com/crusttech/human/server/pkg/actionlog"
+	a "github.com/crusttech/human/server/pkg/auth"
+	"github.com/crusttech/human/server/pkg/errors"
+	"github.com/crusttech/human/server/pkg/scope"
+	"github.com/crusttech/human/server/store"
+	"github.com/crusttech/human/server/system/types"
+)
+
+// The CRUD method bodies and the access-controller interface are generated in
+// project_monitoring_rule.gen.go from system/project_monitoring_rule.cue; this
+// file holds the constructor, the service contract and the hooks the generated
+// CRUD calls. What evaluates the rules is project_monitoring_rule_eval.go.
+
+type (
+	ProjectMonitoringRuleService interface {
+		FindByID(ctx context.Context, id uint64) (*types.ProjectMonitoringRule, error)
+		Search(ctx context.Context, f types.ProjectMonitoringRuleFilter) (types.ProjectMonitoringRuleSet, types.ProjectMonitoringRuleFilter, error)
+		Create(ctx context.Context, s *types.ProjectMonitoringRule) (*types.ProjectMonitoringRule, error)
+		Update(ctx context.Context, s *types.ProjectMonitoringRule) (*types.ProjectMonitoringRule, error)
+		DeleteByID(ctx context.Context, id uint64) error
+
+		// Fires counts the logged firings of each rule of a version.
+		Fires(ctx context.Context, projectID uint64) (map[uint64]int, error)
+	}
+)
+
+// The kinds a step may name as its target besides the event's own resource:
+// what holds it.
+var projectMonitoringRuleParentKinds = map[string][]string{
+	"corteza::compose:module": {"corteza::compose:namespace"},
+	"corteza::compose:record": {"corteza::compose:namespace", "corteza::compose:module"},
+	"corteza::compose:page":   {"corteza::compose:namespace"},
+	"corteza::compose:chart":  {"corteza::compose:namespace"},
+}
+
+func ProjectMonitoringRule() *projectMonitoringRule {
+	return &projectMonitoringRule{
+		actionlog: DefaultActionlog,
+		store:     DefaultStore,
+		ac:        DefaultAccessControl,
+	}
+}
+
+// guard keeps a published version's rules as they were published.
+func (svc *projectMonitoringRule) guard(ctx context.Context, res *types.ProjectMonitoringRule) error {
+	return guardProjectWritable(ctx, svc.store, res.ProjectID)
+}
+
+// beforeCreate resolves the owning tenant from the project and checks the
+// pattern and the references; the scenario is the one thing a rule needs.
+func (svc *projectMonitoringRule) beforeCreate(ctx context.Context, new *types.ProjectMonitoringRule) error {
+	if new.ProjectID == 0 {
+		return ProjectMonitoringRuleErrMissingProject()
+	}
+	if err := guardProjectWritable(ctx, svc.store, new.ProjectID); err != nil {
+		return err
+	}
+
+	p, err := loadProject(ctx, svc.store, new.ProjectID)
+	if err != nil {
+		return err
+	}
+
+	normalizeMonitoringRule(new)
+	if err = svc.check(ctx, p, new); err != nil {
+		return err
+	}
+
+	new.TenantID = p.TenantID
+	new.CreatedBy = a.GetIdentityFromContext(ctx).Identity()
+	return nil
+}
+
+// beforeUpdate replaces the meta blob wholesale, so emptied steps clear. The
+// generated Update copies the plain columns afterwards.
+func (svc *projectMonitoringRule) beforeUpdate(ctx context.Context, upd, existing *types.ProjectMonitoringRule) error {
+	p, err := loadProject(ctx, svc.store, existing.ProjectID)
+	if err != nil {
+		return err
+	}
+
+	normalizeMonitoringRule(upd)
+	if err = svc.check(ctx, p, upd); err != nil {
+		return err
+	}
+
+	// What the rule held towards its pattern no longer counts once the
+	// pattern changes.
+	if upd.Pattern != existing.Pattern || !reflect.DeepEqual(upd.Meta.Steps, existing.Meta.Steps) ||
+		upd.Meta.WindowN != existing.Meta.WindowN || upd.Meta.WindowUnit != existing.Meta.WindowUnit {
+		if err = clearMonitoringMatches(ctx, svc.store, existing.ID); err != nil {
+			return err
+		}
+	}
+
+	existing.Meta = upd.Meta
+	upd.UpdatedBy = a.GetIdentityFromContext(ctx).Identity()
+	return nil
+}
+
+func (svc *projectMonitoringRule) beforeDelete(ctx context.Context, res *types.ProjectMonitoringRule) error {
+	res.DeletedBy = a.GetIdentityFromContext(ctx).Identity()
+	return clearMonitoringMatches(ctx, svc.store, res.ID)
+}
+
+// normalizeMonitoringRule fills the defaults of an empty choice, trims the
+// steps and drops what the pattern does not use.
+func normalizeMonitoringRule(r *types.ProjectMonitoringRule) {
+	if r.Status == "" {
+		r.Status = types.MonitoringRuleDraft
+	}
+	if r.Pattern == "" {
+		r.Pattern = types.MonitoringRuleSingle
+	}
+
+	for i := range r.Meta.Steps {
+		s := &r.Meta.Steps[i]
+		s.Event = strings.TrimSpace(s.Event)
+		s.Target = strings.TrimSpace(s.Target)
+		s.Scope = strings.TrimSpace(s.Scope)
+	}
+
+	if r.Pattern == types.MonitoringRuleSingle {
+		r.Meta.WindowN, r.Meta.WindowUnit = 0, ""
+	} else if r.Meta.WindowUnit == "" {
+		r.Meta.WindowUnit = types.MonitoringRuleHours
+	}
+	if r.Pattern != types.MonitoringRuleCount {
+		r.Meta.Count = 0
+	}
+}
+
+// check requires the pattern to be complete for an active rule, every step to
+// name a logged event other than a monitoring rule's own, and each reference
+// to be one of the version's own.
+func (svc *projectMonitoringRule) check(ctx context.Context, p *types.Project, r *types.ProjectMonitoringRule) error {
+	switch r.Status {
+	case types.MonitoringRuleActive, types.MonitoringRuleDraft, types.MonitoringRulePaused:
+	default:
+		return ProjectMonitoringRuleErrInvalidValue()
+	}
+	switch r.Pattern {
+	case types.MonitoringRuleSingle, types.MonitoringRuleSingleWindow, types.MonitoringRuleCount,
+		types.MonitoringRuleAnySeq, types.MonitoringRuleStrictSeq:
+	default:
+		return ProjectMonitoringRuleErrInvalidValue()
+	}
+	switch r.Meta.WindowUnit {
+	case "", types.MonitoringRuleMinutes, types.MonitoringRuleHours, types.MonitoringRuleDays, types.MonitoringRuleWeeks:
+	default:
+		return ProjectMonitoringRuleErrInvalidValue()
+	}
+	if r.Meta.WindowN < 0 || r.Meta.Count < 0 {
+		return ProjectMonitoringRuleErrInvalidValue()
+	}
+
+	if r.Status == types.MonitoringRuleActive {
+		if err := checkMonitoringPattern(r); err != nil {
+			return err
+		}
+	}
+
+	for _, s := range r.Meta.Steps {
+		if s.Event != "" && (!actionlog.InCatalogue(s.Event) || strings.HasPrefix(s.Event, monitoringRuleEventPrefix)) {
+			return ProjectMonitoringRuleErrUnknownEvent()
+		}
+		if s.Target != "" {
+			if err := svc.checkTarget(ctx, p, s); err != nil {
+				return err
+			}
+		}
+	}
+
+	if r.OwnerID != 0 {
+		ok, err := isProjectMember(ctx, svc.store, p, r.OwnerID)
+		if err != nil {
+			return err
+		}
+		if !ok {
+			return ProjectMonitoringRuleErrOwnerNotMember()
+		}
+	}
+
+	if r.RiskScenarioID != 0 {
+		scn, err := store.LookupProjectFriaScenarioByID(ctx, svc.store, r.RiskScenarioID)
+		if err != nil && !errors.IsNotFound(err) {
+			return err
+		}
+		if scn == nil || scn.DeletedAt != nil || scn.ProjectID != p.ID {
+			return ProjectMonitoringRuleErrRiskScenarioNotInProject()
+		}
+	}
+
+	return nil
+}
+
+// checkMonitoringPattern holds an active rule to what its pattern needs: a
+// period for every pattern but a single event, a count of at least two, and
+// one step for a single event, two or more for a sequence.
+func checkMonitoringPattern(r *types.ProjectMonitoringRule) error {
+	if r.RiskScenarioID == 0 {
+		return ProjectMonitoringRuleErrMissingRiskScenario()
+	}
+	if r.Pattern != types.MonitoringRuleSingle && r.Meta.WindowN < 1 {
+		return ProjectMonitoringRuleErrMissingPeriod()
+	}
+	if r.Pattern == types.MonitoringRuleCount && r.Meta.Count < 2 {
+		return ProjectMonitoringRuleErrInvalidCount()
+	}
+
+	n := len(r.Meta.Steps)
+	for _, s := range r.Meta.Steps {
+		if s.Event == "" {
+			return ProjectMonitoringRuleErrInvalidSteps()
+		}
+	}
+	switch r.Pattern {
+	case types.MonitoringRuleSingle, types.MonitoringRuleSingleWindow:
+		if n != 1 {
+			return ProjectMonitoringRuleErrInvalidSteps()
+		}
+	case types.MonitoringRuleCount:
+		if n < 1 {
+			return ProjectMonitoringRuleErrInvalidSteps()
+		}
+	default:
+		if n < 2 {
+			return ProjectMonitoringRuleErrInvalidSteps()
+		}
+	}
+	return nil
+}
+
+// checkTarget accepts "<kind>/<id>" naming a resource the version holds, of
+// the step event's own kind or of a kind that holds it, or a runtime
+// enforcement of the version.
+func (svc *projectMonitoringRule) checkTarget(ctx context.Context, p *types.Project, s types.ProjectMonitoringRuleStep) error {
+	kind, idStr, ok := strings.Cut(s.Target, "/")
+	id, err := strconv.ParseUint(idStr, 10, 64)
+	if !ok || err != nil || id == 0 {
+		return ProjectMonitoringRuleErrTargetNotInProject()
+	}
+
+	evKind := "corteza::" + monitoringEventResource(s.Event)
+	allowed := kind == evKind
+	for _, k := range projectMonitoringRuleParentKinds[evKind] {
+		allowed = allowed || kind == k
+	}
+	if !allowed {
+		return ProjectMonitoringRuleErrTargetNotInProject()
+	}
+
+	if kind == types.ProjectRuntimeEnforcementResourceType {
+		e, err := store.LookupProjectRuntimeEnforcementByID(ctx, svc.store, id)
+		if err != nil && !errors.IsNotFound(err) {
+			return err
+		}
+		if e == nil || e.DeletedAt != nil || e.ProjectID != p.ID {
+			return ProjectMonitoringRuleErrTargetNotInProject()
+		}
+		return nil
+	}
+
+	ctx = scope.SetScopeToContext(ctx, scope.Scope{TenantID: p.TenantID, ProjectID: p.ID})
+	sources, err := ProjectGraph(svc.store).loadSources(ctx, p.ID, nil)
+	if err != nil {
+		return err
+	}
+	for _, src := range sources {
+		if src.ResourceType == kind && src.ID == id {
+			return nil
+		}
+	}
+	return ProjectMonitoringRuleErrTargetNotInProject()
+}
+
+// monitoringEventResource is the resource type of an event,
+// "compose:record" for "compose:record.update".
+func monitoringEventResource(event string) string {
+	if i := strings.LastIndex(event, "."); i > 0 {
+		return event[:i]
+	}
+	return event
+}
+
+// detachMonitoringRules clears a reference that is going away from every rule
+// of the version that holds it; the rules stay. clear reports whether it
+// changed the row.
+func detachMonitoringRules(ctx context.Context, s store.Storer, projectID uint64, clear func(*types.ProjectMonitoringRule) bool) error {
+	set, _, err := store.SearchProjectMonitoringRules(ctx, s, types.ProjectMonitoringRuleFilter{ProjectID: projectID})
+	if err != nil {
+		return err
+	}
+	for _, r := range set {
+		if !clear(r) {
+			continue
+		}
+		r.UpdatedAt = now()
+		r.UpdatedBy = a.GetIdentityFromContext(ctx).Identity()
+		if err = store.UpdateProjectMonitoringRule(ctx, s, r); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// Fires counts the logged firings of each rule of a version.
+func (svc *projectMonitoringRule) Fires(ctx context.Context, projectID uint64) (map[uint64]int, error) {
+	return countFires(ctx, svc.actionlog, projectID, "fire", types.ProjectMonitoringRuleResourceType)
+}
+
+// countFires counts the logged action of each resource of one type in a
+// version, keyed by the resource's ID.
+func countFires(ctx context.Context, al actionlog.Recorder, projectID uint64, action, resourceType string) (map[uint64]int, error) {
+	out := map[uint64]int{}
+	if al == nil {
+		return out, nil
+	}
+
+	rows, err := al.Report(ctx, actionlog.ReportRequest{
+		Dimensions: []string{"resource"},
+		Metrics:    []string{"count"},
+		Filter: actionlog.Filter{
+			ResourceProjectID: projectID,
+			Action:            action,
+		},
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	prefix := resourceType + "/"
+	for _, row := range rows {
+		res, _ := row.Dimensions["resource"].(string)
+		if !strings.HasPrefix(res, prefix) {
+			continue
+		}
+		if id, err := strconv.ParseUint(strings.TrimPrefix(res, prefix), 10, 64); err == nil {
+			out[id] += int(row.Metrics["count"])
+		}
+	}
+	return out, nil
+}

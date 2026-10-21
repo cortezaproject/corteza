@@ -204,6 +204,12 @@ type (
 		// optional projectMember filter function called after the generated function
 		ProjectMember func(*Store, systemType.ProjectMemberFilter) ([]goqu.Expression, systemType.ProjectMemberFilter, error)
 
+		// optional projectMonitoringRule filter function called after the generated function
+		ProjectMonitoringRule func(*Store, systemType.ProjectMonitoringRuleFilter) ([]goqu.Expression, systemType.ProjectMonitoringRuleFilter, error)
+
+		// optional projectMonitoringRuleMatch filter function called after the generated function
+		ProjectMonitoringRuleMatch func(*Store, systemType.ProjectMonitoringRuleMatchFilter) ([]goqu.Expression, systemType.ProjectMonitoringRuleMatchFilter, error)
+
 		// optional projectPolicy filter function called after the generated function
 		ProjectPolicy func(*Store, systemType.ProjectPolicyFilter) ([]goqu.Expression, systemType.ProjectPolicyFilter, error)
 
@@ -2220,6 +2226,68 @@ func ProjectMemberFilter(d drivers.Dialect, f systemType.ProjectMemberFilter) (e
 
 	if f.UserID > 0 {
 		ee = append(ee, goqu.C("rel_user").Eq(f.UserID))
+	}
+
+	return ee, f, err
+}
+
+// ProjectMonitoringRuleFilter returns logical expressions
+//
+// This function is called from Store.QueryProjectMonitoringRules() and can be extended
+// by setting Store.Filters.ProjectMonitoringRule. Extension is called after all expressions
+// are generated and can choose to ignore or alter them.
+//
+// This function is auto-generated
+func ProjectMonitoringRuleFilter(d drivers.Dialect, f systemType.ProjectMonitoringRuleFilter) (ee []goqu.Expression, _ systemType.ProjectMonitoringRuleFilter, err error) {
+
+	if expr := stateNilComparison(d, "deleted_at", f.Deleted); expr != nil {
+		ee = append(ee, expr)
+	}
+
+	if len(f.ProjectMonitoringRuleID) > 0 {
+		ee = append(ee, goqu.C("id").In(f.ProjectMonitoringRuleID))
+	}
+
+	if f.ProjectID > 0 {
+		ee = append(ee, goqu.C("rel_project").Eq(f.ProjectID))
+	}
+
+	if val := strings.TrimSpace(f.Status); len(val) > 0 {
+		ee = append(ee, goqu.C("status").Eq(f.Status))
+	}
+
+	if val := strings.TrimSpace(f.Pattern); len(val) > 0 {
+		ee = append(ee, goqu.C("pattern").Eq(f.Pattern))
+	}
+
+	if f.RiskScenarioID > 0 {
+		ee = append(ee, goqu.C("rel_risk_scenario").Eq(f.RiskScenarioID))
+	}
+
+	if f.OwnerID > 0 {
+		ee = append(ee, goqu.C("rel_owner").Eq(f.OwnerID))
+	}
+
+	if f.Query != "" {
+		qq := make([]goqu.Expression, 0, 1)
+		qq = append(qq, goqu.C("name").ILike("%"+f.Query+"%"))
+		ee = append(ee, goqu.Or(qq...))
+	}
+
+	return ee, f, err
+}
+
+// ProjectMonitoringRuleMatchFilter returns logical expressions
+//
+// This function is called from Store.QueryProjectMonitoringRuleMatches() and can be extended
+// by setting Store.Filters.ProjectMonitoringRuleMatch. Extension is called after all expressions
+// are generated and can choose to ignore or alter them.
+//
+// This function is auto-generated
+func ProjectMonitoringRuleMatchFilter(d drivers.Dialect, f systemType.ProjectMonitoringRuleMatchFilter) (ee []goqu.Expression, _ systemType.ProjectMonitoringRuleMatchFilter, err error) {
+
+	if f.RuleID > 0 {
+		ee = append(ee, goqu.C("rel_rule").Eq(f.RuleID))
 	}
 
 	return ee, f, err

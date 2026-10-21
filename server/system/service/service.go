@@ -151,6 +151,7 @@ var (
 	DefaultProjectDpia               *projectDpia
 	DefaultProjectKnowledgeRegister  *projectKnowledgeRegister
 	DefaultProjectRuntimeEnforcement *projectRuntimeEnforcement
+	DefaultProjectMonitoringRule     *projectMonitoringRule
 	DefaultProjectRiskFramework      *projectRiskFramework
 	DefaultProjectIncident           *projectIncident
 	DefaultProjectFeature            *projectFeature
@@ -347,6 +348,8 @@ func Initialize(ctx context.Context, log *zap.Logger, s store.Storer, ws websock
 	DefaultProjectDpia = ProjectDpia()
 	DefaultProjectKnowledgeRegister = ProjectKnowledgeRegister()
 	DefaultProjectRuntimeEnforcement = ProjectRuntimeEnforcement()
+	DefaultProjectMonitoringRule = ProjectMonitoringRule()
+	DefaultMonitoringEvaluator = MonitoringEvaluator(DefaultStore, log, DefaultProjectMonitoringRule)
 	DefaultProjectRiskFramework = ProjectRiskFramework()
 	DefaultProjectIncident = ProjectIncident()
 	DefaultProjectFeature = ProjectFeature()
@@ -583,6 +586,7 @@ func Initialize(ctx context.Context, log *zap.Logger, s store.Storer, ws websock
 
 func Watchers(ctx context.Context) {
 	DefaultReminder.Watch(ctx)
+	DefaultMonitoringEvaluator.Start(ctx)
 	DefaultNotification.WatchMentionEmails(ctx)
 }
 

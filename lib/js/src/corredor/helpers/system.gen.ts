@@ -115,6 +115,12 @@ const refs: RefSpec = {
     by: [],
     parents: ['projectID'],
   },
+  projectMonitoringRule: {
+    idField: 'projectMonitoringRuleID',
+    list: 'projectMonitoringRuleList',
+    by: [],
+    parents: ['projectID'],
+  },
   projectRiskFramework: {
     idField: 'projectRiskFrameworkID',
     list: 'projectRiskFrameworkList',
@@ -2836,6 +2842,68 @@ export default class GeneratedSystemHelper {
       args,
     )
     return this.SystemAPI.projectRuntimeEnforcementDelete(args, extra)
+  }
+
+  // List monitoring rules
+  // Mirrors SystemAPI.projectMonitoringRuleList.
+  async findProjectMonitoringRules(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'projectID')
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    return this.SystemAPI.projectMonitoringRuleList(args, extra)
+  }
+
+  // Events a rule step can watch
+  async projectMonitoringRuleEvents(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'projectID')
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    return this.SystemAPI.projectMonitoringRuleEvents(args, extra)
+  }
+
+  // Create monitoring rule
+  // Mirrors SystemAPI.projectMonitoringRuleCreate.
+  async createProjectMonitoringRule(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'projectID')
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    return this.SystemAPI.projectMonitoringRuleCreate(args, extra)
+  }
+
+  // Read monitoring rule
+  // Mirrors SystemAPI.projectMonitoringRuleRead.
+  async findProjectMonitoringRuleByID(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    args.projectMonitoringRuleID = await this.resolveRef(
+      'projectMonitoringRule',
+      args.projectMonitoringRuleID,
+      args,
+    )
+    return this.SystemAPI.projectMonitoringRuleRead(args, extra)
+  }
+
+  // Update monitoring rule
+  // Mirrors SystemAPI.projectMonitoringRuleUpdate.
+  async updateProjectMonitoringRule(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    args.projectMonitoringRuleID = await this.resolveRef(
+      'projectMonitoringRule',
+      args.projectMonitoringRuleID,
+      args,
+    )
+    return this.SystemAPI.projectMonitoringRuleUpdate(args, extra)
+  }
+
+  // Delete monitoring rule
+  // Mirrors SystemAPI.projectMonitoringRuleDelete.
+  async deleteProjectMonitoringRule(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    args.projectMonitoringRuleID = await this.resolveRef(
+      'projectMonitoringRule',
+      args.projectMonitoringRuleID,
+      args,
+    )
+    return this.SystemAPI.projectMonitoringRuleDelete(args, extra)
   }
 
   // List risk frameworks

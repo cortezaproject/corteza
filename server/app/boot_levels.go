@@ -475,6 +475,7 @@ func (app *HumanApp) InitServices(ctx context.Context) (err error) {
 
 	// Sessions with a resource open hear about writes to it as they happen.
 	actionlog.Listen(sysService.DefaultActionlog, liveChangeListener(app.WsServer))
+	actionlog.Listen(sysService.DefaultActionlog, sysService.DefaultMonitoringEvaluator.Listen)
 
 	cmpAgentic.RecordHandler(sysService.DefaultMCPRegistry)
 	cmpAgentic.NamespaceHandler(sysService.DefaultMCPRegistry, sysService.DefaultAgent)
@@ -541,6 +542,7 @@ func (app *HumanApp) InitServices(ctx context.Context) (err error) {
 	}
 
 	actionlog.Listen(autService.DefaultActionlog, liveChangeListener(app.WsServer))
+	actionlog.Listen(autService.DefaultActionlog, sysService.DefaultMonitoringEvaluator.Listen)
 
 	// Initializes compose services
 	//
@@ -561,6 +563,7 @@ func (app *HumanApp) InitServices(ctx context.Context) (err error) {
 	}
 
 	actionlog.Listen(cmpService.DefaultActionlog, liveChangeListener(app.WsServer))
+	actionlog.Listen(cmpService.DefaultActionlog, sysService.DefaultMonitoringEvaluator.Listen)
 
 	sysService.SetDmlComposeDeps(sysService.DmlComposeDeps{
 		ModuleSvc:    cmpService.DefaultModule,

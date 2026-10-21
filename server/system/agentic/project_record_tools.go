@@ -39,6 +39,7 @@ func (h *projectHandler) registerRecords() {
 	h.registerSensitiveDataTools()
 	h.registerKnowledgeRegisterTools()
 	h.registerRuntimeEnforcementTools()
+	h.registerMonitoringRuleTools()
 	h.registerDpiaTools()
 	h.registerRiskScenarioTools()
 	h.registerRiskFrameworkTools()
@@ -839,5 +840,130 @@ func (h *projectHandler) registerRuntimeEnforcementTools() {
 		),
 		"Delete project runtime enforcement",
 		h.runtimeEnforcementDelete,
+	)
+}
+
+// --- monitoring rule ---
+
+const (
+	monitoringRuleStepsDoc = "The events the pattern is made of, in order: " +
+		"[{\"event\":\"system:project-runtime-enforcement.trigger\",\"target\":\"corteza::system:project-runtime-enforcement/123\",\"scope\":\"blocked replies\"}]. " +
+		"event is \"<resource type>.<action>\" from system_project_monitoring_rule_event_lookup. target is optional and narrows the step " +
+		"to one resource of this project, as \"<kind>/<id>\": of the event's own kind, or one that holds it (a module or namespace for " +
+		"a record event); omit it to match the event on any of the project's resources. scope says in words what the step catches."
+
+	monitoringRulePatternDoc = "single (default): fires every time the one event occurs; single-window: fires on the event at most " +
+		"once per period; count: fires when the events occur 'count' times within the period; any-seq: fires when every step " +
+		"occurs within the period, in any order; strict-seq: fires when the steps occur in exactly their order within the period."
+)
+
+func (h *projectHandler) registerMonitoringRuleTools() {
+	h.reg.RegisterTool(
+		mcp.NewTool("system_project_monitoring_rule_lookup",
+			mcp.WithDescription(
+				"Look up a project's monitoring rules (Govern › Monitoring Rules). Each is a pattern of logged events "+
+					"that tells the project one of its risk scenarios is happening: while active, every event the "+
+					"project's resources log is checked against it, and each time the pattern completes the rule fires "+
+					"and the firing is logged under it. Provide 'monitoringRuleID' to fetch one in full, with its steps "+
+					"and how often it has fired; omit it to list the project's rules in a compact form.",
+			),
+			mcp.WithString("projectID", mcp.Required(), mcp.Description(projectIDArgDoc)),
+			mcp.WithString("monitoringRuleID", mcp.Description("Monitoring rule ID as a string. Omit to list instead.")),
+			mcp.WithString("status", mcp.Description("List filter: active, draft or paused.")),
+			mcp.WithString("pattern", mcp.Description("List filter: single, single-window, count, any-seq or strict-seq.")),
+			mcp.WithString("riskScenarioID", mcp.Description("List filter: the risk scenario, as a string.")),
+			mcp.WithString("query", mcp.Description("List filter: matches the name.")),
+			mcp.WithString("limit", mcp.Description("Maximum results, default 50, capped at 200.")),
+			mcp.WithString("pageCursor", mcp.Description("Cursor from a previous response, to fetch the next page.")),
+			hmcp.InGroup(hmcp.GroupProject),
+			hmcp.WithRisk(hmcp.RiskRead),
+		),
+		"Lookup project monitoring rules",
+		h.monitoringRuleLookup,
+	)
+
+	h.reg.RegisterTool(
+		mcp.NewTool("system_project_monitoring_rule_event_lookup",
+			mcp.WithDescription(
+				"Find the events a monitoring rule step can watch: every action the platform logs, as "+
+					"\"<resource type>.<action>\" with the line it logs and its severity. Search by what happened, e.g. "+
+					"\"record update\" or \"enforcement trigger\", and pass the event as a step's 'event'.",
+			),
+			mcp.WithString("projectID", mcp.Required(), mcp.Description(projectIDArgDoc)),
+			mcp.WithString("query", mcp.Description("Words that must all appear in the event name or its log line, case-insensitive. Omit to list every event.")),
+			mcp.WithString("limit", mcp.Description("Maximum results, default 50, capped at 200.")),
+			mcp.WithString("pageCursor", mcp.Description("Cursor from a previous response, to fetch the next page.")),
+			hmcp.InGroup(hmcp.GroupProject),
+			hmcp.WithRisk(hmcp.RiskRead),
+		),
+		"Lookup monitoring rule events",
+		h.monitoringRuleEventLookup,
+	)
+
+	h.reg.RegisterTool(
+		mcp.NewTool("system_project_monitoring_rule_create",
+			mcp.WithDescription(
+				"Add a monitoring rule to a draft project: the pattern of logged events that tells it a risk scenario "+
+					"is happening. It starts as a draft and watches nothing until its status is active; an active rule "+
+					"needs its risk scenario, its period and the steps its pattern takes. Resolve the scenario with "+
+					"system_project_risk_scenario_lookup and each event with system_project_monitoring_rule_event_lookup."+draftRuleNote,
+			),
+			mcp.WithString("projectID", mcp.Required(), mcp.Description(projectIDArgDoc)),
+			mcp.WithString("name", mcp.Required(), mcp.Description("What the rule watches for, e.g. \"Repeated blocked replies\"; firings are logged under it.")),
+			mcp.WithString("status", mcp.Description("draft (default), active or paused. Only an active rule is evaluated.")),
+			mcp.WithString("pattern", mcp.Description(monitoringRulePatternDoc)),
+			mcp.WithString("riskScenarioID", mcp.Description("The risk scenario it watches for, as a string; one of this project's own. Needed to activate it.")),
+			mcp.WithNumber("windowN", mcp.Description("The rolling period every pattern but single must complete in, counted in windowUnit. At least 1.")),
+			mcp.WithString("windowUnit", mcp.Description("minutes, hours (default), days or weeks.")),
+			mcp.WithNumber("count", mcp.Description("For a count: occurrences needed inside the period, at least 2.")),
+			mcp.WithString("steps", mcp.Description(monitoringRuleStepsDoc+" single and single-window take one step, count one or more, a sequence two or more."+listArgNote)),
+			mcp.WithString("ownerID", mcp.Description(ownerArgDoc)),
+			mcp.WithString("notes", mcp.Description("What the rule is for, and what to do when it fires.")),
+			hmcp.InGroup(hmcp.GroupProject),
+			hmcp.WithRisk(hmcp.RiskWrite),
+		),
+		"Create project monitoring rule",
+		h.monitoringRuleCreate,
+	)
+
+	h.reg.RegisterTool(
+		mcp.NewTool("system_project_monitoring_rule_update",
+			mcp.WithDescription(
+				"Change a monitoring rule of a draft project."+mergeNote+" Vocabularies: status active|draft|paused, "+
+					"pattern single|single-window|count|any-seq|strict-seq, windowUnit minutes|hours|days|weeks. Changing the "+
+					"pattern, period or steps drops what the rule had counted towards its next firing."+draftRuleNote,
+			),
+			mcp.WithString("projectID", mcp.Required(), mcp.Description(projectIDArgDoc)),
+			mcp.WithString("monitoringRuleID", mcp.Required(), mcp.Description("Monitoring rule ID as a string.")),
+			mcp.WithString("name", mcp.Description("New name. Cannot be emptied.")),
+			mcp.WithString("status", mcp.Description("active, draft or paused.")),
+			mcp.WithString("pattern", mcp.Description(monitoringRulePatternDoc)),
+			mcp.WithString("riskScenarioID", mcp.Description("The risk scenario, as a string. Empty clears it.")),
+			mcp.WithNumber("windowN", mcp.Description("The period, counted in windowUnit.")),
+			mcp.WithString("windowUnit", mcp.Description("minutes, hours, days or weeks.")),
+			mcp.WithNumber("count", mcp.Description("For a count: occurrences needed inside the period.")),
+			mcp.WithString("steps", mcp.Description(monitoringRuleStepsDoc+listArgNote)),
+			mcp.WithString("ownerID", mcp.Description(ownerArgDoc)),
+			mcp.WithString("notes", mcp.Description("What the rule is for. Empty clears it.")),
+			hmcp.InGroup(hmcp.GroupProject),
+			hmcp.WithRisk(hmcp.RiskWrite),
+			toolkit.WithUpdatedAt(),
+		),
+		"Update project monitoring rule",
+		h.monitoringRuleUpdate,
+	)
+
+	h.reg.RegisterTool(
+		mcp.NewTool("system_project_monitoring_rule_delete",
+			mcp.WithDescription(
+				"Remove a monitoring rule from a draft project; its events are no longer watched for it."+noUndeleteNote+draftRuleNote,
+			),
+			mcp.WithString("projectID", mcp.Required(), mcp.Description(projectIDArgDoc)),
+			mcp.WithString("monitoringRuleID", mcp.Required(), mcp.Description("Monitoring rule ID as a string.")),
+			hmcp.InGroup(hmcp.GroupProject),
+			hmcp.WithRisk(hmcp.RiskDestructive),
+		),
+		"Delete project monitoring rule",
+		h.monitoringRuleDelete,
 	)
 }

@@ -345,6 +345,7 @@ func (e *pageAction) ToAction() *actionlog.Action {
 		ID:                 actionID,
 		Timestamp:          beganAt,
 		Resource:           resource,
+		Event:              e.resource + "." + e.action,
 		ResourceProjectID:  resourceProjectID,
 		ResourceRevisionID: resourceRevisionID,
 		Action:             e.action,

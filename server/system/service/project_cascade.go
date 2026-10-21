@@ -198,6 +198,13 @@ func cascadeVersion(ctx context.Context, s store.Storer, v *types.Project, linke
 				}, at, was)
 		},
 		func() error {
+			set, _, err := store.SearchProjectMonitoringRules(ctx, s, types.ProjectMonitoringRuleFilter{ProjectID: id, Deleted: all})
+			return stamp(set, err, func(x *types.ProjectMonitoringRule) **time.Time { return &x.DeletedAt },
+				func(x *types.ProjectMonitoringRule) error {
+					return store.UpdateProjectMonitoringRule(ctx, s, x)
+				}, at, was)
+		},
+		func() error {
 			set, _, err := store.SearchProjectRiskFrameworks(ctx, s, types.ProjectRiskFrameworkFilter{ProjectID: id, Deleted: all})
 			return stamp(set, err, func(x *types.ProjectRiskFramework) **time.Time { return &x.DeletedAt },
 				func(x *types.ProjectRiskFramework) error { return store.UpdateProjectRiskFramework(ctx, s, x) }, at, was)

@@ -16570,6 +16570,327 @@ export default class System {
     return `/projects/${projectID}/runtime-enforcements/${projectRuntimeEnforcementID}`
   }
 
+  // List monitoring rules
+  async projectMonitoringRuleList(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const {
+      projectID,
+      query,
+      projectMonitoringRuleID,
+      status,
+      pattern,
+      riskScenarioID,
+      ownerID,
+      deleted,
+      limit,
+      incTotal,
+      pageCursor,
+      sort,
+    } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.projectMonitoringRuleListEndpoint({
+        projectID,
+      }),
+    }
+    cfg.params = {
+      query,
+      projectMonitoringRuleID,
+      status,
+      pattern,
+      riskScenarioID,
+      ownerID,
+      deleted,
+      limit,
+      incTotal,
+      pageCursor,
+      sort,
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectMonitoringRuleListCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectMonitoringRuleList(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectMonitoringRuleListEndpoint(a: KV): string {
+    const { projectID } = a || {}
+    return `/projects/${projectID}/monitoring-rules/`
+  }
+
+  // Events a rule step can watch
+  async projectMonitoringRuleEvents(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.projectMonitoringRuleEventsEndpoint({
+        projectID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectMonitoringRuleEventsCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectMonitoringRuleEvents(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectMonitoringRuleEventsEndpoint(a: KV): string {
+    const { projectID } = a || {}
+    return `/projects/${projectID}/monitoring-rules/events`
+  }
+
+  // Create monitoring rule
+  async projectMonitoringRuleCreate(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const {
+      projectID,
+      name,
+      status,
+      pattern,
+      riskScenarioID,
+      ownerID,
+      windowN,
+      windowUnit,
+      count,
+      steps,
+      notes,
+    } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: this.projectMonitoringRuleCreateEndpoint({
+        projectID,
+      }),
+    }
+    cfg.data = {
+      name,
+      status,
+      pattern,
+      riskScenarioID,
+      ownerID,
+      windowN,
+      windowUnit,
+      count,
+      steps,
+      notes,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectMonitoringRuleCreateCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectMonitoringRuleCreate(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectMonitoringRuleCreateEndpoint(a: KV): string {
+    const { projectID } = a || {}
+    return `/projects/${projectID}/monitoring-rules/`
+  }
+
+  // Read monitoring rule
+  async projectMonitoringRuleRead(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID, projectMonitoringRuleID } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    if (!projectMonitoringRuleID) {
+      throw Error('field projectMonitoringRuleID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.projectMonitoringRuleReadEndpoint({
+        projectID,
+        projectMonitoringRuleID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectMonitoringRuleReadCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectMonitoringRuleRead(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectMonitoringRuleReadEndpoint(a: KV): string {
+    const { projectID, projectMonitoringRuleID } = a || {}
+    return `/projects/${projectID}/monitoring-rules/${projectMonitoringRuleID}`
+  }
+
+  // Update monitoring rule
+  async projectMonitoringRuleUpdate(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const {
+      projectID,
+      projectMonitoringRuleID,
+      name,
+      status,
+      pattern,
+      riskScenarioID,
+      ownerID,
+      windowN,
+      windowUnit,
+      count,
+      steps,
+      notes,
+      updatedAt,
+    } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    if (!projectMonitoringRuleID) {
+      throw Error('field projectMonitoringRuleID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'put',
+      url: this.projectMonitoringRuleUpdateEndpoint({
+        projectID,
+        projectMonitoringRuleID,
+      }),
+    }
+    cfg.data = {
+      name,
+      status,
+      pattern,
+      riskScenarioID,
+      ownerID,
+      windowN,
+      windowUnit,
+      count,
+      steps,
+      notes,
+      updatedAt,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectMonitoringRuleUpdateCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectMonitoringRuleUpdate(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectMonitoringRuleUpdateEndpoint(a: KV): string {
+    const { projectID, projectMonitoringRuleID } = a || {}
+    return `/projects/${projectID}/monitoring-rules/${projectMonitoringRuleID}`
+  }
+
+  // Delete monitoring rule
+  async projectMonitoringRuleDelete(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID, projectMonitoringRuleID } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    if (!projectMonitoringRuleID) {
+      throw Error('field projectMonitoringRuleID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'delete',
+      url: this.projectMonitoringRuleDeleteEndpoint({
+        projectID,
+        projectMonitoringRuleID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectMonitoringRuleDeleteCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectMonitoringRuleDelete(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectMonitoringRuleDeleteEndpoint(a: KV): string {
+    const { projectID, projectMonitoringRuleID } = a || {}
+    return `/projects/${projectID}/monitoring-rules/${projectMonitoringRuleID}`
+  }
+
   // List risk frameworks
   async projectRiskFrameworkList(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
     const {

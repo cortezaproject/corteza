@@ -188,6 +188,12 @@ func testAllGenerated(t *testing.T, s store.Storer) {
 	t.Run("projectMember", func(t *testing.T) {
 		testProjectMembers(t, s)
 	})
+	t.Run("projectMonitoringRule", func(t *testing.T) {
+		testProjectMonitoringRules(t, s)
+	})
+	t.Run("projectMonitoringRuleMatch", func(t *testing.T) {
+		testProjectMonitoringRuleMatches(t, s)
+	})
 	t.Run("projectPolicy", func(t *testing.T) {
 		testProjectPolicys(t, s)
 	})

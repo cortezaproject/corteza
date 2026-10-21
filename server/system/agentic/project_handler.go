@@ -713,6 +713,11 @@ func (h *projectHandler) status(ctx context.Context, req mcp.CallToolRequest) (*
 				set, f, err := runtimeEnforcementService().Search(ctx, sysTypes.ProjectRuntimeEnforcementFilter{ProjectID: p.ID, Paging: countPaging()})
 				return total(len(set), f.Total), err
 			})
+			reads = statusReads.section(ctx, p.ID, sysTypes.ProjectMonitoringRuleSections...)
+			s.countIn(reads, "monitoringRules", func() (uint, error) {
+				set, f, err := monitoringRuleService().Search(ctx, sysTypes.ProjectMonitoringRuleFilter{ProjectID: p.ID, Paging: countPaging()})
+				return total(len(set), f.Total), err
+			})
 		case "manage":
 			var open uint
 			for _, c := range openItemCategories {

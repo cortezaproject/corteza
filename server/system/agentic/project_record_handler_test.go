@@ -124,6 +124,7 @@ type recordFakes struct {
 	register   *fakeRecords[sysTypes.ProjectKnowledgeRegister, sysTypes.ProjectKnowledgeRegisterSet, sysTypes.ProjectKnowledgeRegisterFilter]
 	dpias      *fakeRecords[sysTypes.ProjectDpia, sysTypes.ProjectDpiaSet, sysTypes.ProjectDpiaFilter]
 	enforce    fakeEnforcementRecords
+	monitor    fakeMonitoringRecords
 }
 
 // fakeEnforcementRecords adds the hit counts the enforcement service reports.
@@ -136,14 +137,26 @@ func (f fakeEnforcementRecords) Fires(context.Context, uint64) (map[uint64]int, 
 	return f.fires, nil
 }
 
+// fakeMonitoringRecords adds the firing counts the monitoring rule service
+// reports.
+type fakeMonitoringRecords struct {
+	*fakeRecords[sysTypes.ProjectMonitoringRule, sysTypes.ProjectMonitoringRuleSet, sysTypes.ProjectMonitoringRuleFilter]
+	fires map[uint64]int
+}
+
+func (f fakeMonitoringRecords) Fires(context.Context, uint64) (map[uint64]int, error) {
+	return f.fires, nil
+}
+
 func (f recordFakes) writes() int {
-	return f.policies.writes() + f.data.writes() + f.scenarios.writes() + f.frameworks.writes() + f.register.writes() + f.dpias.writes() + f.enforce.writes()
+	return f.policies.writes() + f.data.writes() + f.scenarios.writes() + f.frameworks.writes() + f.register.writes() + f.dpias.writes() + f.enforce.writes() + f.monitor.writes()
 }
 
 // withRecordFakes swaps every record service for an in-memory fake holding one
 // fully filled record of each kind per project, with IDs 10+projectID (policy),
 // 20+ (sensitive data), 30+ (scenario), 40+ (framework), 50+ (knowledge
-// register), 60+ (DPIA process) and 70+ (runtime enforcement).
+// register), 60+ (DPIA process), 70+ (runtime enforcement) and 80+
+// (monitoring rule).
 func withRecordFakes(t *testing.T) recordFakes {
 	t.Helper()
 
@@ -161,6 +174,7 @@ func withRecordFakes(t *testing.T) recordFakes {
 		kk []*sysTypes.ProjectKnowledgeRegister
 		da []*sysTypes.ProjectDpia
 		re []*sysTypes.ProjectRuntimeEnforcement
+		mr []*sysTypes.ProjectMonitoringRule
 	)
 	for _, pid := range []uint64{draftProjectID, activeProjectID, otherProjectID} {
 		pp = append(pp, &sysTypes.ProjectPolicy{
@@ -210,6 +224,12 @@ func withRecordFakes(t *testing.T) recordFakes {
 			AiSystemID: 5, ResourceRef: "corteza::system:agent/8",
 			Meta: sysTypes.ProjectRuntimeEnforcementMeta{Terms: []string{"date of birth"}},
 		})
+		mr = append(mr, &sysTypes.ProjectMonitoringRule{
+			ID: 80 + pid, ProjectID: pid, Name: "Repeated blocked replies", Status: "active", Pattern: "count", RiskScenarioID: 30 + pid,
+			Meta: sysTypes.ProjectMonitoringRuleMeta{WindowN: 10, WindowUnit: "minutes", Count: 3, Steps: []sysTypes.ProjectMonitoringRuleStep{
+				{Event: "system:project-runtime-enforcement.trigger", Target: "corteza::system:project-runtime-enforcement/" + idStr(70+pid)},
+			}},
+		})
 		da = append(da, &sysTypes.ProjectDpia{
 			ID: 60 + pid, ProjectID: pid, Name: "Claims triage", Basis: "b", Result: sysTypes.DpiaRecommended,
 			Meta: sysTypes.ProjectDpiaMeta{
@@ -241,12 +261,18 @@ func withRecordFakes(t *testing.T) recordFakes {
 				func(r *sysTypes.ProjectRuntimeEnforcement) uint64 { return r.ID }, func(r *sysTypes.ProjectRuntimeEnforcement, id uint64) { r.ID = id }, re...),
 			fires: map[uint64]int{70 + draftProjectID: 3},
 		},
+		monitor: fakeMonitoringRecords{
+			fakeRecords: newFake[sysTypes.ProjectMonitoringRule, sysTypes.ProjectMonitoringRuleSet, sysTypes.ProjectMonitoringRuleFilter](
+				func(r *sysTypes.ProjectMonitoringRule) uint64 { return r.ID }, func(r *sysTypes.ProjectMonitoringRule, id uint64) { r.ID = id }, mr...),
+			fires: map[uint64]int{80 + draftProjectID: 2},
+		},
 	}
 
-	origP, origD, origS, origF, origK, origA, origE := policyService, sensitiveDataService, riskScenarioService, riskFrameworkService, knowledgeRegisterService, dpiaService, runtimeEnforcementService
+	origP, origD, origS, origF, origK, origA, origE, origM := policyService, sensitiveDataService, riskScenarioService, riskFrameworkService, knowledgeRegisterService, dpiaService, runtimeEnforcementService, monitoringRuleService
 	t.Cleanup(func() {
-		policyService, sensitiveDataService, riskScenarioService, riskFrameworkService, knowledgeRegisterService, dpiaService, runtimeEnforcementService = origP, origD, origS, origF, origK, origA, origE
+		policyService, sensitiveDataService, riskScenarioService, riskFrameworkService, knowledgeRegisterService, dpiaService, runtimeEnforcementService, monitoringRuleService = origP, origD, origS, origF, origK, origA, origE, origM
 	})
+	monitoringRuleService = func() sysService.ProjectMonitoringRuleService { return f.monitor }
 	runtimeEnforcementService = func() sysService.ProjectRuntimeEnforcementService { return f.enforce }
 	dpiaService = func() sysService.ProjectDpiaService { return f.dpias }
 	policyService = func() sysService.ProjectPolicyService { return f.policies }
@@ -264,36 +290,41 @@ func TestProjectRecordToolContracts(t *testing.T) {
 	reg := projectTools(t)
 
 	required := map[string][]string{
-		"system_project_policy_lookup":              {"projectID"},
-		"system_project_policy_create":              {"projectID", "title"},
-		"system_project_policy_update":              {"projectID", "policyID"},
-		"system_project_policy_delete":              {"projectID", "policyID"},
-		"system_project_sensitive_data_lookup":      {"projectID"},
-		"system_project_sensitive_data_create":      {"projectID", "name"},
-		"system_project_sensitive_data_update":      {"projectID", "sensitiveDataID"},
-		"system_project_sensitive_data_delete":      {"projectID", "sensitiveDataID"},
-		"system_project_knowledge_register_lookup":  {"projectID"},
-		"system_project_knowledge_register_create":  {"projectID", "name"},
-		"system_project_knowledge_register_update":  {"projectID", "knowledgeRegisterID"},
-		"system_project_knowledge_register_delete":  {"projectID", "knowledgeRegisterID"},
-		"system_project_risk_scenario_lookup":       {"projectID"},
-		"system_project_risk_scenario_create":       {"projectID", "title"},
-		"system_project_risk_scenario_update":       {"projectID", "riskScenarioID"},
-		"system_project_risk_scenario_delete":       {"projectID", "riskScenarioID"},
-		"system_project_risk_framework_lookup":      {"projectID"},
-		"system_project_risk_framework_create":      {"projectID", "handle", "name"},
-		"system_project_risk_framework_update":      {"projectID", "riskFrameworkID"},
-		"system_project_risk_framework_delete":      {"projectID", "riskFrameworkID"},
-		"system_project_dpia_lookup":                {"projectID"},
-		"system_project_dpia_create":                {"projectID", "name"},
-		"system_project_dpia_update":                {"projectID", "dpiaID"},
-		"system_project_dpia_delete":                {"projectID", "dpiaID"},
-		"system_project_runtime_enforcement_lookup": {"projectID"},
-		"system_project_runtime_enforcement_create": {"projectID", "title"},
-		"system_project_runtime_enforcement_update": {"projectID", "runtimeEnforcementID"},
-		"system_project_runtime_enforcement_delete": {"projectID", "runtimeEnforcementID"},
-		"system_project_member_lookup":              {"projectID"},
-		"system_project_member_role_lookup":         {"projectID"},
+		"system_project_policy_lookup":                {"projectID"},
+		"system_project_policy_create":                {"projectID", "title"},
+		"system_project_policy_update":                {"projectID", "policyID"},
+		"system_project_policy_delete":                {"projectID", "policyID"},
+		"system_project_sensitive_data_lookup":        {"projectID"},
+		"system_project_sensitive_data_create":        {"projectID", "name"},
+		"system_project_sensitive_data_update":        {"projectID", "sensitiveDataID"},
+		"system_project_sensitive_data_delete":        {"projectID", "sensitiveDataID"},
+		"system_project_knowledge_register_lookup":    {"projectID"},
+		"system_project_knowledge_register_create":    {"projectID", "name"},
+		"system_project_knowledge_register_update":    {"projectID", "knowledgeRegisterID"},
+		"system_project_knowledge_register_delete":    {"projectID", "knowledgeRegisterID"},
+		"system_project_risk_scenario_lookup":         {"projectID"},
+		"system_project_risk_scenario_create":         {"projectID", "title"},
+		"system_project_risk_scenario_update":         {"projectID", "riskScenarioID"},
+		"system_project_risk_scenario_delete":         {"projectID", "riskScenarioID"},
+		"system_project_risk_framework_lookup":        {"projectID"},
+		"system_project_risk_framework_create":        {"projectID", "handle", "name"},
+		"system_project_risk_framework_update":        {"projectID", "riskFrameworkID"},
+		"system_project_risk_framework_delete":        {"projectID", "riskFrameworkID"},
+		"system_project_dpia_lookup":                  {"projectID"},
+		"system_project_dpia_create":                  {"projectID", "name"},
+		"system_project_dpia_update":                  {"projectID", "dpiaID"},
+		"system_project_dpia_delete":                  {"projectID", "dpiaID"},
+		"system_project_runtime_enforcement_lookup":   {"projectID"},
+		"system_project_runtime_enforcement_create":   {"projectID", "title"},
+		"system_project_runtime_enforcement_update":   {"projectID", "runtimeEnforcementID"},
+		"system_project_runtime_enforcement_delete":   {"projectID", "runtimeEnforcementID"},
+		"system_project_monitoring_rule_lookup":       {"projectID"},
+		"system_project_monitoring_rule_event_lookup": {"projectID"},
+		"system_project_monitoring_rule_create":       {"projectID", "name"},
+		"system_project_monitoring_rule_update":       {"projectID", "monitoringRuleID"},
+		"system_project_monitoring_rule_delete":       {"projectID", "monitoringRuleID"},
+		"system_project_member_lookup":                {"projectID"},
+		"system_project_member_role_lookup":           {"projectID"},
 	}
 	for name, want := range required {
 		tool, ok := reg.tools[name]
@@ -334,6 +365,9 @@ func TestProjectRecordWritesRefuseNonDrafts(t *testing.T) {
 		"system_project_runtime_enforcement_create": {"projectID": p, "title": "X"},
 		"system_project_runtime_enforcement_update": {"projectID": p, "runtimeEnforcementID": pid(70 + activeProjectID), "status": "paused"},
 		"system_project_runtime_enforcement_delete": {"projectID": p, "runtimeEnforcementID": pid(70 + activeProjectID)},
+		"system_project_monitoring_rule_create":     {"projectID": p, "name": "X"},
+		"system_project_monitoring_rule_update":     {"projectID": p, "monitoringRuleID": pid(80 + activeProjectID), "status": "paused"},
+		"system_project_monitoring_rule_delete":     {"projectID": p, "monitoringRuleID": pid(80 + activeProjectID)},
 	}
 
 	for name, args := range calls {
@@ -615,6 +649,72 @@ func TestProjectRuntimeEnforcementTools(t *testing.T) {
 		"projectID": p, "title": "X", "action": "redact",
 	})
 	require.Error(t, err)
+}
+
+func TestProjectMonitoringRuleTools(t *testing.T) {
+	fakes := withRecordFakes(t)
+	reg := projectTools(t)
+	p := pid(draftProjectID)
+
+	// Steps arrive as a JSON array; numbers as numbers or their text.
+	out, err := reg.call(t, "system_project_monitoring_rule_create", map[string]any{
+		"projectID": p, "name": "Edits after a block", "pattern": "strict-seq", "windowN": 2, "windowUnit": "hours",
+		"riskScenarioID": pid(30 + draftProjectID),
+		"steps":          `[{"event":"system:project-runtime-enforcement.trigger"},{"event":"compose:record.update","target":"corteza::compose:module/7","scope":"claims edited"}]`,
+	})
+	require.NoError(t, err)
+	require.Len(t, fakes.monitor.created, 1)
+	got := fakes.monitor.created[0]
+	assert.Equal(t, "draft", got.Status)
+	assert.Equal(t, "strict-seq", got.Pattern)
+	assert.Equal(t, 2, got.Meta.WindowN)
+	assert.Equal(t, []sysTypes.ProjectMonitoringRuleStep{
+		{Event: "system:project-runtime-enforcement.trigger"},
+		{Event: "compose:record.update", Target: "corteza::compose:module/7", Scope: "claims edited"},
+	}, got.Meta.Steps)
+	assert.Equal(t, "Edits after a block", out["name"])
+
+	// Changing only the state keeps the steps; the detail carries the firings.
+	out, err = reg.call(t, "system_project_monitoring_rule_update", map[string]any{
+		"projectID": p, "monitoringRuleID": pid(80 + draftProjectID), "status": "paused", "count": "4",
+	})
+	require.NoError(t, err)
+	assert.Equal(t, "paused", out["status"])
+	assert.Equal(t, 4.0, out["count"])
+	assert.Len(t, out["steps"], 1)
+	assert.Equal(t, 2.0, out["fires"])
+
+	for name, args := range map[string]map[string]any{
+		"an unknown pattern":   {"pattern": "burst"},
+		"a step with no event": {"steps": `[{"target":"corteza::compose:module/7"}]`},
+		"a fractional period":  {"windowN": 1.5},
+		"a negative count":     {"count": -2},
+	} {
+		args["projectID"], args["name"] = p, "X"
+		_, err = reg.call(t, "system_project_monitoring_rule_create", args)
+		require.Error(t, err, name)
+	}
+	assert.Len(t, fakes.monitor.created, 1, "a refused call reached the service")
+
+	// The events are searched by every word, across name and log line.
+	out, err = reg.call(t, "system_project_monitoring_rule_event_lookup", map[string]any{"projectID": p, "query": "enforcement trigger"})
+	require.NoError(t, err)
+	events := out["events"].([]any)
+	require.Len(t, events, 1)
+	assert.Equal(t, "system:project-runtime-enforcement.trigger", events[0].(map[string]any)["event"])
+
+	out, err = reg.call(t, "system_project_monitoring_rule_event_lookup", map[string]any{"projectID": p, "query": "monitoring-rule"})
+	require.NoError(t, err)
+	assert.Empty(t, out["events"], "a rule's own events are offered")
+
+	first, err := reg.call(t, "system_project_monitoring_rule_event_lookup", map[string]any{"projectID": p, "query": "record", "limit": "2"})
+	require.NoError(t, err)
+	require.Len(t, first["events"], 2)
+	require.Equal(t, "2", first["nextPageCursor"])
+	second, err := reg.call(t, "system_project_monitoring_rule_event_lookup", map[string]any{"projectID": p, "query": "record", "limit": "2", "pageCursor": "2"})
+	require.NoError(t, err)
+	require.Len(t, second["events"], 2)
+	assert.NotEqual(t, first["events"].([]any)[1], second["events"].([]any)[0], "the next page repeats the last event")
 }
 
 func TestProjectRecordFromAnotherProjectIsRefused(t *testing.T) {

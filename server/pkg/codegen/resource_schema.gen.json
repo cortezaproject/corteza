@@ -1270,6 +1270,40 @@
   "updatedBy": "uint64",
   "deletedBy": "uint64"
 } },
+  { "project-monitoring-rule": {
+  "projectMonitoringRuleID": "uint64",
+  "tenantID": "uint64",
+  "projectID": "uint64",
+  "name": "string",
+  "status": "string",
+  "pattern": "string",
+  "riskScenarioID": "uint64",
+  "ownerID": "uint64",
+  "meta": {
+  "windowN": "int",
+  "windowUnit": "string",
+  "count": "int",
+  "steps": {
+  "event": "string",
+  "target": "string",
+  "scope": "string"
+},
+  "notes": "string"
+},
+  "createdAt": "time.Time",
+  "updatedAt": "time.Time",
+  "deletedAt": "time.Time",
+  "createdBy": "uint64",
+  "updatedBy": "uint64",
+  "deletedBy": "uint64"
+} },
+  { "project-monitoring-rule-match": {
+  "projectMonitoringRuleMatchID": "uint64",
+  "ruleID": "uint64",
+  "step": "int",
+  "actionID": "uint64",
+  "occurredAt": "time.Time"
+} },
   { "project-risk-framework": {
   "projectRiskFrameworkID": "uint64",
   "tenantID": "uint64",

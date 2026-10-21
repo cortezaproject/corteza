@@ -98,6 +98,8 @@ Every operation is denied unless a role is granted it.
 | `project-knowledge-registers.search` | List, search or filter knowledge register entries |
 | `project-runtime-enforcement.create` | Create runtime enforcements |
 | `project-runtime-enforcements.search` | List, search or filter runtime enforcements |
+| `project-monitoring-rule.create` | Create monitoring rules |
+| `project-monitoring-rules.search` | List, search or filter monitoring rules |
 | `project-risk-framework.create` | Create risk frameworks |
 | `project-risk-frameworks.search` | List, search or filter risk frameworks |
 
@@ -367,6 +369,14 @@ Every operation is denied unless a role is granted it.
 | `read` | Read runtime enforcement |
 | `update` | Update runtime enforcement |
 | `delete` | Delete runtime enforcement |
+
+## Project Monitoring Rule
+
+| Operation | Description |
+| --- | --- |
+| `read` | Read monitoring rule |
+| `update` | Update monitoring rule |
+| `delete` | Delete monitoring rule |
 
 ## Project Risk Framework
 

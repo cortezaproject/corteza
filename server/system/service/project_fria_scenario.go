@@ -90,8 +90,19 @@ func (svc *projectFriaScenario) beforeUpdate(ctx context.Context, upd, existing 
 func (svc *projectFriaScenario) beforeDelete(ctx context.Context, res *types.ProjectFriaScenario) error {
 	res.DeletedBy = a.GetIdentityFromContext(ctx).Identity()
 
-	// The runtime enforcements that mitigated it lose their scenario.
-	return detachRuntimeEnforcements(ctx, svc.store, res.ProjectID, func(r *types.ProjectRuntimeEnforcement) bool {
+	// The runtime enforcements that mitigated it and the monitoring rules
+	// that watched for it lose their scenario.
+	err := detachRuntimeEnforcements(ctx, svc.store, res.ProjectID, func(r *types.ProjectRuntimeEnforcement) bool {
+		if r.RiskScenarioID != res.ID {
+			return false
+		}
+		r.RiskScenarioID = 0
+		return true
+	})
+	if err != nil {
+		return err
+	}
+	return detachMonitoringRules(ctx, svc.store, res.ProjectID, func(r *types.ProjectMonitoringRule) bool {
 		if r.RiskScenarioID != res.ID {
 			return false
 		}

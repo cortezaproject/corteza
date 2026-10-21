@@ -147,6 +147,10 @@ type (
 		// Resource
 		Resource string `json:"resource"`
 
+		// Event names what happened as "<resource type>.<action>" from the
+		// action definitions, e.g. "compose:record.update"; not stored.
+		Event string `json:"-"`
+
 		// Tenant the event belongs to, taken from the request scope in enrich().
 		TenantID uint64 `json:"tenantID,string"`
 

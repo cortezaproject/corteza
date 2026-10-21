@@ -47,6 +47,7 @@ var table = []struct {
 	{"project knowledge bases", ProjectKnowledgeBases(12), "/projects/:projectId/:stage/:section?"},
 	{"project DPIA", ProjectDpia(12), "/projects/:projectId/:stage/:section?"},
 	{"project runtime enforcement", ProjectRuntimeEnforcement(12), "/projects/:projectId/:stage/:section?"},
+	{"project monitoring rules", ProjectMonitoringRules(12), "/projects/:projectId/:stage/:section?"},
 	{"project risk scenarios", ProjectRiskScenarios(12), "/projects/:projectId/:stage/:section?"},
 }
 

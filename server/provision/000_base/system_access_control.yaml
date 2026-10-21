@@ -28,6 +28,7 @@ allow:
       - project-sensitive-datas.search
       - project-knowledge-registers.search
       - project-runtime-enforcements.search
+      - project-monitoring-rules.search
       - project-risk-frameworks.search
       - project-fria-scenarios.search
       - project-ai-systems.search
@@ -61,6 +62,8 @@ allow:
     corteza::system:project-knowledge-register/*:
       - read
     corteza::system:project-runtime-enforcement/*:
+      - read
+    corteza::system:project-monitoring-rule/*:
       - read
     corteza::system:project-risk-framework/*:
       - read
@@ -128,8 +131,8 @@ allow:
       - source.manage
 
   # Policies, sensitive data, the knowledge register, risk scenarios and
-  # frameworks, AI systems, DPIA processes and runtime enforcements of a
-  # draft, by the section each is edited in.
+  # frameworks, AI systems, DPIA processes, runtime enforcements and
+  # monitoring rules of a draft, by the section each is edited in.
   project-context-editor:
     corteza::system:project-policy/*:
       - update
@@ -141,6 +144,9 @@ allow:
       - update
       - delete
     corteza::system:project-runtime-enforcement/*:
+      - update
+      - delete
+    corteza::system:project-monitoring-rule/*:
       - update
       - delete
     corteza::system:project-fria-scenario/*:
@@ -234,6 +240,8 @@ allow:
       - project-knowledge-registers.search
       - project-runtime-enforcement.create
       - project-runtime-enforcements.search
+      - project-monitoring-rule.create
+      - project-monitoring-rules.search
       - project-risk-framework.create
       - project-risk-frameworks.search
 
@@ -421,6 +429,11 @@ allow:
       - delete
 
     corteza::system:project-runtime-enforcement/*:
+      - read
+      - update
+      - delete
+
+    corteza::system:project-monitoring-rule/*:
       - read
       - update
       - delete

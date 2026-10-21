@@ -6807,6 +6807,124 @@ endpoints:
                 title: Runtime enforcement ID,
               }
 
+  - title: Project monitoring rules
+    path: '/projects/{projectID}/monitoring-rules'
+    entrypoint: projectMonitoringRule
+    genController: true
+    compound: false
+    authentication:
+      - Client ID
+      - Session ID
+    imports:
+      - time
+      - github.com/crusttech/human/server/system/types
+    apis:
+      - name: list
+        method: GET
+        title: List monitoring rules
+        path: '/'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+          get:
+            - { type: string, name: query, title: Search query (matches the name) }
+            - {
+                type: '[]string',
+                name: projectMonitoringRuleID,
+                title: Filter by monitoring rule IDs,
+              }
+            - { type: string, name: status, title: 'State filter (active|draft|paused)' }
+            - { type: string, name: pattern, title: Pattern filter }
+            - { type: uint64, name: riskScenarioID, title: Filter by risk scenario }
+            - { type: uint64, name: ownerID, title: Filter by owner (user ID) }
+            - { type: uint, name: deleted, title: 'Deleted filter (0=exclude 1=only 2=include)' }
+            - { type: uint, name: limit, title: Limit }
+            - { type: bool, name: incTotal, title: Include total count }
+            - { type: string, name: pageCursor, title: Page cursor }
+            - { type: string, name: sort, title: Sort }
+
+      - name: events
+        method: GET
+        title: Events a rule step can watch
+        path: '/events'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+
+      - name: create
+        method: POST
+        # Meta-backed params are genHook:true and filled by the companion
+        # beforeCreate, which also assigns projectID (dropped under
+        # compound:false). Nothing is required: a rule is drafted in several
+        # sittings.
+        title: Create monitoring rule
+        path: '/'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+          post:
+            - { type: string, name: name, title: What the rule would tell you }
+            - { type: string, name: status, title: 'State (active|draft|paused)' }
+            - { type: string, name: pattern, title: 'Rule pattern (single|single-window|count|any-seq|strict-seq)' }
+            - { type: uint64, name: riskScenarioID, title: Risk scenario the rule watches for }
+            - { type: uint64, name: ownerID, title: Owner (user ID of a project member) }
+            - { type: int, name: windowN, title: Length of the period the pattern must complete in, genHook: true }
+            - { type: string, name: windowUnit, title: 'Unit of the period (minutes|hours|days|weeks)', genHook: true }
+            - { type: int, name: count, title: Occurrences needed inside the period, genHook: true }
+            - {
+                type: '[]types.ProjectMonitoringRuleStep',
+                name: steps,
+                title: The events the pattern is made of,
+                genHook: true,
+              }
+            - { type: string, name: notes, title: Why this pattern, genHook: true }
+
+      - name: read
+        method: GET
+        title: Read monitoring rule
+        path: '/{projectMonitoringRuleID}'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+            - { type: uint64, name: projectMonitoringRuleID, required: true, title: Monitoring rule ID }
+
+      - name: update
+        method: PUT
+        # Meta-backed params are genHook:true; the companion beforeUpdate
+        # rebuilds the whole meta blob, which the service stores wholesale.
+        title: Update monitoring rule
+        path: '/{projectMonitoringRuleID}'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+            - { type: uint64, name: projectMonitoringRuleID, required: true, title: Monitoring rule ID }
+          post:
+            - { type: string, name: name, title: What the rule would tell you }
+            - { type: string, name: status, title: 'State (active|draft|paused)' }
+            - { type: string, name: pattern, title: 'Rule pattern (single|single-window|count|any-seq|strict-seq)' }
+            - { type: uint64, name: riskScenarioID, title: Risk scenario the rule watches for }
+            - { type: uint64, name: ownerID, title: Owner (user ID of a project member) }
+            - { type: int, name: windowN, title: Length of the period the pattern must complete in, genHook: true }
+            - { type: string, name: windowUnit, title: 'Unit of the period (minutes|hours|days|weeks)', genHook: true }
+            - { type: int, name: count, title: Occurrences needed inside the period, genHook: true }
+            - {
+                type: '[]types.ProjectMonitoringRuleStep',
+                name: steps,
+                title: The events the pattern is made of,
+                genHook: true,
+              }
+            - { type: string, name: notes, title: Why this pattern, genHook: true }
+            - { type: '*time.Time', name: updatedAt, title: Last update timestamp }
+
+      - name: delete
+        method: DELETE
+        title: Delete monitoring rule
+        path: '/{projectMonitoringRuleID}'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+            - { type: uint64, name: projectMonitoringRuleID, required: true, title: Monitoring rule ID }
+
   # Custom risk frameworks of a project row. The built-in fundamental-rights
   # framework is implicit (handle "rights") and has no row. Only the scope id
   # is ever required.

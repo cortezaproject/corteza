@@ -324,5 +324,5 @@ func genActions(tpl *template.Template, dd ...*actionsDef) (err error) {
 
 	}
 
-	return nil
+	return goTemplate(path.Join("pkg", "actionlog", "catalogue.gen.go"), tpl.Lookup("actions_catalogue.gen.go.tpl"), dd)
 }

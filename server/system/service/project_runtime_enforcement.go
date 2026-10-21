@@ -5,7 +5,6 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/crusttech/human/server/pkg/actionlog"
 	a "github.com/crusttech/human/server/pkg/auth"
 	"github.com/crusttech/human/server/pkg/errors"
 	"github.com/crusttech/human/server/pkg/resourceref"
@@ -97,7 +96,19 @@ func (svc *projectRuntimeEnforcement) beforeUpdate(ctx context.Context, upd, exi
 
 func (svc *projectRuntimeEnforcement) beforeDelete(ctx context.Context, res *types.ProjectRuntimeEnforcement) error {
 	res.DeletedBy = a.GetIdentityFromContext(ctx).Identity()
-	return nil
+
+	// A monitoring rule step that watched it watches every enforcement.
+	ref := types.ProjectRuntimeEnforcementResourceType + "/" + strconv.FormatUint(res.ID, 10)
+	return detachMonitoringRules(ctx, svc.store, res.ProjectID, func(r *types.ProjectMonitoringRule) bool {
+		changed := false
+		for i := range r.Meta.Steps {
+			if r.Meta.Steps[i].Target == ref {
+				r.Meta.Steps[i].Target = ""
+				changed = true
+			}
+		}
+		return changed
+	})
 }
 
 // normalizeRuntimeEnforcement fills the defaults of an empty choice and drops
@@ -214,34 +225,7 @@ func detachRuntimeEnforcements(ctx context.Context, s store.Storer, projectID ui
 
 // Fires counts the logged hits of each enforcement of a version.
 func (svc *projectRuntimeEnforcement) Fires(ctx context.Context, projectID uint64) (map[uint64]int, error) {
-	out := map[uint64]int{}
-	if svc.actionlog == nil {
-		return out, nil
-	}
-
-	rows, err := svc.actionlog.Report(ctx, actionlog.ReportRequest{
-		Dimensions: []string{"resource"},
-		Metrics:    []string{"count"},
-		Filter: actionlog.Filter{
-			ResourceProjectID: projectID,
-			Action:            "trigger",
-		},
-	})
-	if err != nil {
-		return nil, err
-	}
-
-	prefix := types.ProjectRuntimeEnforcementResourceType + "/"
-	for _, row := range rows {
-		res, _ := row.Dimensions["resource"].(string)
-		if !strings.HasPrefix(res, prefix) {
-			continue
-		}
-		if id, err := strconv.ParseUint(strings.TrimPrefix(res, prefix), 10, 64); err == nil {
-			out[id] += int(row.Metrics["count"])
-		}
-	}
-	return out, nil
+	return countFires(ctx, svc.actionlog, projectID, "trigger", types.ProjectRuntimeEnforcementResourceType)
 }
 
 // Active lists the active enforcements that check a run of agent, started by

@@ -438,7 +438,7 @@ func TestCreateRevision_CopiesEveryProjectScopedKind(t *testing.T) {
 	}))
 	parentScenarios, _, scnErr := store.SearchProjectFriaScenarios(ctx, s, types.ProjectFriaScenarioFilter{ProjectID: parent.ID})
 	require.NoError(t, scnErr)
-	require.NoError(t, store.CreateProjectRuntimeEnforcement(ctx, s, &types.ProjectRuntimeEnforcement{
+	parentEnforcement := &types.ProjectRuntimeEnforcement{
 		ID:             nextID(),
 		ProjectID:      parent.ID,
 		Title:          "Personal data in agent replies",
@@ -450,6 +450,21 @@ func TestCreateRevision_CopiesEveryProjectScopedKind(t *testing.T) {
 		ResourceRef:    resourceref.KindAgent + "/" + strconv.FormatUint(agent.ID, 10),
 		Meta:           types.ProjectRuntimeEnforcementMeta{Terms: []string{"date of birth"}},
 		CreatedAt:      time.Now(),
+	}
+	require.NoError(t, store.CreateProjectRuntimeEnforcement(ctx, s, parentEnforcement))
+	require.NoError(t, store.CreateProjectMonitoringRule(ctx, s, &types.ProjectMonitoringRule{
+		ID:             nextID(),
+		ProjectID:      parent.ID,
+		Name:           "Repeated disclosure attempts",
+		Status:         "active",
+		Pattern:        "strict-seq",
+		RiskScenarioID: parentScenarios[0].ID,
+		Meta: types.ProjectMonitoringRuleMeta{WindowN: 1, WindowUnit: "hours", Steps: []types.ProjectMonitoringRuleStep{
+			{Event: "system:project-runtime-enforcement.trigger", Target: types.ProjectRuntimeEnforcementResourceType + "/" + strconv.FormatUint(parentEnforcement.ID, 10)},
+			{Event: "compose:record.update", Target: resourceref.KindComposeModule + "/" + strconv.FormatUint(orders.ID, 10), Scope: "orders edited"},
+			{Event: "compose:record.lookup", Target: resourceref.KindComposeModule + "/" + strconv.FormatUint(nextID(), 10)},
+		}},
+		CreatedAt: time.Now(),
 	}))
 	require.NoError(t, store.CreateProjectRiskFramework(ctx, s, &types.ProjectRiskFramework{
 		ID:        nextID(),
@@ -640,6 +655,18 @@ func TestCreateRevision_CopiesEveryProjectScopedKind(t *testing.T) {
 		draftEnforcements[0].ResourceRef,
 	)
 	require.Equal(t, []string{"date of birth"}, draftEnforcements[0].Meta.Terms)
+
+	// Monitoring rules: per revision, watching the draft's scenario and the
+	// draft's copies of what each step names; a target with no copy clears.
+	draftMonitoringRules, _, err := store.SearchProjectMonitoringRules(ctx, s, types.ProjectMonitoringRuleFilter{ProjectID: rev.ID})
+	require.NoError(t, err)
+	require.Len(t, draftMonitoringRules, 1)
+	require.Equal(t, draftScenarios[0].ID, draftMonitoringRules[0].RiskScenarioID)
+	require.Equal(t, []types.ProjectMonitoringRuleStep{
+		{Event: "system:project-runtime-enforcement.trigger", Target: types.ProjectRuntimeEnforcementResourceType + "/" + strconv.FormatUint(draftEnforcements[0].ID, 10)},
+		{Event: "compose:record.update", Target: resourceref.KindComposeModule + "/" + strconv.FormatUint(draftOrders.ID, 10), Scope: "orders edited"},
+		{Event: "compose:record.lookup"},
+	}, draftMonitoringRules[0].Meta.Steps)
 
 	// Risk frameworks, policies and the sensitive data register: per revision,
 	// copied with their meta; scenarios keep naming the framework by handle.

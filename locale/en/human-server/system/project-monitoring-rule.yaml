@@ -1,0 +1,20 @@
+errors:
+  generic: Something went wrong on the server, so the request couldn't be completed. Try again, and contact your administrator if it keeps happening.
+  invalidCount: An event count needs at least 2 occurrences inside the period.
+  invalidID: The monitoring rule ID is missing or isn't valid.
+  invalidSteps: "This pattern needs a different number of events: one for a single event, at least one for a count, and at least two for a sequence. Every event must be chosen."
+  invalidValue: The state must be active, draft or paused, the pattern one of the five listed, and the period in minutes, hours, days or weeks.
+  missingPeriod: This pattern needs a period of at least 1.
+  missingProject: A monitoring rule needs a project.
+  missingRiskScenario: An active monitoring rule needs the risk scenario it watches for.
+  notAllowedToCreate: You don't have permission to create monitoring rules.
+  notAllowedToDelete: You don't have permission to delete this monitoring rule.
+  notAllowedToRead: You don't have permission to view this monitoring rule.
+  notAllowedToSearch: You don't have permission to search or list monitoring rules.
+  notAllowedToUpdate: You don't have permission to change this monitoring rule.
+  notFound: This monitoring rule doesn't exist or has been deleted.
+  ownerNotMember: The owner must be a member of this project.
+  riskScenarioNotInProject: The risk scenario must be one of this project's own.
+  staleData: Someone else changed this monitoring rule after you opened it. Refresh to see the latest version.
+  targetNotInProject: A step can only narrow to one of this project's own resources, of the kind the event is about or one that holds it.
+  unknownEvent: A step names an event a monitoring rule can't watch. Pick one from the list.

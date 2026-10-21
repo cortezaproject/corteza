@@ -1034,6 +1034,34 @@ type (
 		DeletedAt *time.Time                   `db:"deleted_at"`
 	}
 
+	// auxProjectMonitoringRule is an auxiliary structure used for transporting to/from RDBMS store
+	auxProjectMonitoringRule struct {
+		ID             uint64                               `db:"id"`
+		TenantID       uint64                               `db:"tenant_id"`
+		ProjectID      uint64                               `db:"project_id"`
+		Name           string                               `db:"name"`
+		Status         string                               `db:"status"`
+		Pattern        string                               `db:"pattern"`
+		RiskScenarioID uint64                               `db:"risk_scenario_id"`
+		OwnerID        uint64                               `db:"owner_id"`
+		Meta           systemType.ProjectMonitoringRuleMeta `db:"meta"`
+		CreatedAt      time.Time                            `db:"created_at"`
+		UpdatedAt      *time.Time                           `db:"updated_at"`
+		DeletedAt      *time.Time                           `db:"deleted_at"`
+		CreatedBy      uint64                               `db:"created_by"`
+		UpdatedBy      uint64                               `db:"updated_by"`
+		DeletedBy      uint64                               `db:"deleted_by"`
+	}
+
+	// auxProjectMonitoringRuleMatch is an auxiliary structure used for transporting to/from RDBMS store
+	auxProjectMonitoringRuleMatch struct {
+		ID         uint64    `db:"id"`
+		RuleID     uint64    `db:"rule_id"`
+		Step       int       `db:"step"`
+		ActionID   uint64    `db:"action_id"`
+		OccurredAt time.Time `db:"occurred_at"`
+	}
+
 	// auxProjectPolicy is an auxiliary structure used for transporting to/from RDBMS store
 	auxProjectPolicy struct {
 		ID        uint64                       `db:"id"`
@@ -5098,6 +5126,112 @@ func (aux *auxProjectMember) scan(row scanner) error {
 		&aux.CreatedAt,
 		&aux.UpdatedAt,
 		&aux.DeletedAt,
+	)
+}
+
+// encodes ProjectMonitoringRule to auxProjectMonitoringRule
+//
+// This function is auto-generated
+func (aux *auxProjectMonitoringRule) encode(res *systemType.ProjectMonitoringRule) (_ error) {
+	aux.ID = res.ID
+	aux.TenantID = res.TenantID
+	aux.ProjectID = res.ProjectID
+	aux.Name = res.Name
+	aux.Status = res.Status
+	aux.Pattern = res.Pattern
+	aux.RiskScenarioID = res.RiskScenarioID
+	aux.OwnerID = res.OwnerID
+	aux.Meta = res.Meta
+	aux.CreatedAt = res.CreatedAt
+	aux.UpdatedAt = res.UpdatedAt
+	aux.DeletedAt = res.DeletedAt
+	aux.CreatedBy = res.CreatedBy
+	aux.UpdatedBy = res.UpdatedBy
+	aux.DeletedBy = res.DeletedBy
+	return
+}
+
+// decodes ProjectMonitoringRule from auxProjectMonitoringRule
+//
+// This function is auto-generated
+func (aux auxProjectMonitoringRule) decode() (res *systemType.ProjectMonitoringRule, _ error) {
+	res = new(systemType.ProjectMonitoringRule)
+	res.ID = aux.ID
+	res.TenantID = aux.TenantID
+	res.ProjectID = aux.ProjectID
+	res.Name = aux.Name
+	res.Status = aux.Status
+	res.Pattern = aux.Pattern
+	res.RiskScenarioID = aux.RiskScenarioID
+	res.OwnerID = aux.OwnerID
+	res.Meta = aux.Meta
+	res.CreatedAt = aux.CreatedAt
+	res.UpdatedAt = aux.UpdatedAt
+	res.DeletedAt = aux.DeletedAt
+	res.CreatedBy = aux.CreatedBy
+	res.UpdatedBy = aux.UpdatedBy
+	res.DeletedBy = aux.DeletedBy
+	return
+}
+
+// scans row and fills auxProjectMonitoringRule fields
+//
+// This function is auto-generated
+func (aux *auxProjectMonitoringRule) scan(row scanner) error {
+	return row.Scan(
+		&aux.ID,
+		&aux.TenantID,
+		&aux.ProjectID,
+		&aux.Name,
+		&aux.Status,
+		&aux.Pattern,
+		&aux.RiskScenarioID,
+		&aux.OwnerID,
+		&aux.Meta,
+		&aux.CreatedAt,
+		&aux.UpdatedAt,
+		&aux.DeletedAt,
+		&aux.CreatedBy,
+		&aux.UpdatedBy,
+		&aux.DeletedBy,
+	)
+}
+
+// encodes ProjectMonitoringRuleMatch to auxProjectMonitoringRuleMatch
+//
+// This function is auto-generated
+func (aux *auxProjectMonitoringRuleMatch) encode(res *systemType.ProjectMonitoringRuleMatch) (_ error) {
+	aux.ID = res.ID
+	aux.RuleID = res.RuleID
+	aux.Step = res.Step
+	aux.ActionID = res.ActionID
+	aux.OccurredAt = res.OccurredAt
+	return
+}
+
+// decodes ProjectMonitoringRuleMatch from auxProjectMonitoringRuleMatch
+//
+// This function is auto-generated
+func (aux auxProjectMonitoringRuleMatch) decode() (res *systemType.ProjectMonitoringRuleMatch, _ error) {
+	res = new(systemType.ProjectMonitoringRuleMatch)
+	res.ID = aux.ID
+	res.RuleID = aux.RuleID
+	res.Step = aux.Step
+	res.ActionID = aux.ActionID
+	res.OccurredAt = aux.OccurredAt
+	return
+}
+
+// scans row and fills auxProjectMonitoringRuleMatch fields
+//
+// This function is auto-generated
+func (aux *auxProjectMonitoringRuleMatch) scan(row scanner) error {
+	return row.Scan(
+		&aux.ID,
+		&aux.RuleID,
+		&aux.Step,
+		&aux.ActionID,
+		&aux.OccurredAt,
 	)
 }
 

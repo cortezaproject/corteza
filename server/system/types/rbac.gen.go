@@ -923,6 +923,36 @@ func ProjectRuntimeEnforcementRbacResourceTpl() string {
 	return "%s/%s"
 }
 
+// RbacResource returns string representation of RBAC resource for ProjectMonitoringRule by calling ProjectMonitoringRuleRbacResource fn
+//
+// RBAC resource is in the corteza::system:project-monitoring-rule/... format
+//
+// This function is auto-generated
+func (r ProjectMonitoringRule) RbacResource() string {
+	return ProjectMonitoringRuleRbacResource(r.ID)
+}
+
+// ProjectMonitoringRuleRbacResource returns string representation of RBAC resource for ProjectMonitoringRule
+//
+// RBAC resource is in the corteza::system:project-monitoring-rule/... format
+//
+// This function is auto-generated
+func ProjectMonitoringRuleRbacResource(id uint64) string {
+	cpts := []interface{}{ProjectMonitoringRuleResourceType}
+	if id != 0 {
+		cpts = append(cpts, strconv.FormatUint(id, 10))
+	} else {
+		cpts = append(cpts, "*")
+	}
+
+	return fmt.Sprintf(ProjectMonitoringRuleRbacResourceTpl(), cpts...)
+
+}
+
+func ProjectMonitoringRuleRbacResourceTpl() string {
+	return "%s/%s"
+}
+
 // RbacResource returns string representation of RBAC resource for ProjectRiskFramework by calling ProjectRiskFrameworkRbacResource fn
 //
 // RBAC resource is in the corteza::system:project-risk-framework/... format

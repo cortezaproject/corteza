@@ -384,6 +384,10 @@ func (svc *project) cloneProjectResources(ctx context.Context, s store.Storer, p
 		return fmt.Errorf("copy runtime enforcements into revision: %w", err)
 	}
 
+	if err = svc.cloneProjectMonitoringRules(ctx, s, c); err != nil {
+		return fmt.Errorf("copy monitoring rules into revision: %w", err)
+	}
+
 	if err = svc.cloneProjectPolicies(ctx, s, c); err != nil {
 		return fmt.Errorf("copy policies into revision: %w", err)
 	}
@@ -1220,6 +1224,55 @@ func (svc *project) cloneProjectRuntimeEnforcements(ctx context.Context, s store
 		cp.DeletedAt, cp.DeletedBy = nil, 0
 
 		if err = store.CreateProjectRuntimeEnforcement(ctx, s, &cp); err != nil {
+			return err
+		}
+		c.ids.set(types.ProjectRuntimeEnforcementResourceType, src.ID, cp.ID)
+	}
+
+	return
+}
+
+// cloneProjectMonitoringRules copies the monitoring rules, each bound to the
+// draft's copy of its risk scenario and of every resource a step names. A
+// target with no copy is cleared, so the step watches the event on any of the
+// draft's resources rather than on one of the live version's.
+func (svc *project) cloneProjectMonitoringRules(ctx context.Context, s store.Storer, c *projectClone) (err error) {
+	rr, _, err := store.SearchProjectMonitoringRules(ctx, s, types.ProjectMonitoringRuleFilter{
+		ProjectID: c.parent.ID,
+		Deleted:   filter.StateExcluded,
+	})
+	if err != nil {
+		return err
+	}
+
+	invoker := a.GetIdentityFromContext(ctx).Identity()
+
+	for _, src := range rr {
+		cp := *src.Clone()
+
+		cp.ID = nextID()
+		cp.ProjectID = c.draft.ID
+		if mapped, ok := c.ids.get(kindProjectFriaScenario, src.RiskScenarioID); ok {
+			cp.RiskScenarioID = mapped
+		} else {
+			cp.RiskScenarioID = 0
+		}
+		for i, st := range cp.Meta.Steps {
+			if st.Target == "" {
+				continue
+			}
+			if ref, ok := c.remapResourceRef(st.Target); ok && ref != st.Target {
+				cp.Meta.Steps[i].Target = ref
+			} else {
+				cp.Meta.Steps[i].Target = ""
+			}
+		}
+		cp.CreatedAt = *now()
+		cp.CreatedBy = invoker
+		cp.UpdatedAt, cp.UpdatedBy = nil, 0
+		cp.DeletedAt, cp.DeletedBy = nil, 0
+
+		if err = store.CreateProjectMonitoringRule(ctx, s, &cp); err != nil {
 			return err
 		}
 	}
