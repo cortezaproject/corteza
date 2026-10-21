@@ -500,7 +500,6 @@ console:
   phases:
     define: Define & build
     govern: Govern & assure
-    steps: 'Steps {from}–{to}'
   stages:
     setup: Setup
     context: Policies and Risk

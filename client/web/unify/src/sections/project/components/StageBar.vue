@@ -48,9 +48,6 @@
         :class="phase.active ? 'text-teal-700 dark:text-teal-400' : 'text-muted-color'"
       >
         {{ $t(`project.console.phases.${phase.key}`) }}
-        <span class="font-semibold normal-case tracking-normal text-muted-color">
-          {{ $t('project.console.phases.steps', { from: phase.from, to: phase.to }) }}
-        </span>
       </div>
 
       <div class="flex items-stretch gap-0.5 p-1 rounded-2xl border bg-emphasis border-surface">
@@ -145,8 +142,6 @@ const phases = computed(() =>
     const to = Math.min(from + PHASE_SIZE, props.stages.length)
     return {
       key,
-      from: from + 1,
-      to,
       active: currentIndex.value >= from && currentIndex.value < to,
       stages: props.stages.slice(from, to).map((stage, n) => ({ stage, i: from + n })),
     }
