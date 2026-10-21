@@ -516,7 +516,7 @@ console:
     guides: Guides
   navLabels:
     pages: "{'@'}Human Namespace"
-    customApp: "{'@'}Human Custom Web App"
+    customApp: "{'@'}Human Custom Apps"
     chatbots: "{'@'}Human Chatbots"
   version:
     label: Version
