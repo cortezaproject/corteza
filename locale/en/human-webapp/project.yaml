@@ -1575,7 +1575,6 @@ console:
       back: All scenarios
       delete: Delete framework
       deleteConfirm: Delete the framework “{name}”? A framework that scenarios are written against cannot be deleted.
-      lead: A framework is the structure harm and benefit scenarios are written against — the commitments to assess, the parties and priority groups affected, and the triggers and vectors that start and amplify a scenario.
       handleHint: Scenarios name their framework by this handle; it cannot be changed later.
       groups:
         commitments: Commitments

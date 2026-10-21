@@ -104,7 +104,7 @@
             class="flex-1 min-h-0 overflow-auto"
             :class="
               bare && !restricted
-                ? ''
+                ? '[--c-card-gap:16px]'
                 : [
                     'border border-surface rounded-xl body-bg',
                     { 'rounded-t-none lg:rounded-t-xl': !section || itemOpen || restricted },

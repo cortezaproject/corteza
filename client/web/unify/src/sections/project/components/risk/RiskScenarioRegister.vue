@@ -16,7 +16,7 @@
     @back="closeFramework"
   />
 
-  <div v-else-if="!openId" class="p-5 flex flex-col gap-4" data-test-id="risk-register">
+  <div v-else-if="!openId" class="flex flex-col gap-3 lg:gap-4" data-test-id="risk-register">
     <SectionLead :text="lead">
       <span
         v-if="!loading"
@@ -71,14 +71,9 @@
         <i class="pi pi-plus text-xs" />
         {{ $t('project.console.risk.framework.new') }}
       </button>
-    </div>
-
-    <div class="flex items-center gap-3 pb-4 border-b border-surface">
-      <div class="flex-1 min-w-0 text-sm text-muted-color" data-test-id="framework-subtitle">
-        {{ framework.subtitle || framework.name }}
-      </div>
       <Button
         v-if="!framework.builtin && framework.id"
+        class="ml-auto"
         :label="
           editable
             ? $t('project.console.risk.framework.edit')

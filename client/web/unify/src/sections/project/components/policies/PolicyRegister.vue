@@ -23,13 +23,7 @@
       </template>
     </RegisterToolbar>
 
-    <CCardGrid
-      v-if="loading"
-      :min-width="CARD_MIN_WIDTH"
-      :max-columns="CARD_COLUMNS"
-      class="[--c-card-gap:16px]"
-      loading
-    />
+    <CCardGrid v-if="loading" :min-width="CARD_MIN_WIDTH" :max-columns="CARD_COLUMNS" loading />
 
     <CEmptyState v-else-if="!shown.length" data-test-id="policy-empty">
       {{
@@ -82,7 +76,6 @@
       :min-width="CARD_MIN_WIDTH"
       :max-columns="CARD_COLUMNS"
       v-else
-      class="[--c-card-gap:16px]"
       data-test-id="policy-grid"
     >
       <CCard
