@@ -375,10 +375,8 @@ func (h *taqHandler) exec(ctx context.Context, req mcp.CallToolRequest) (*mcp.Ca
 	}
 
 	params := autoTypes.NgAutomationExecParams{
-		EventType:    "onAgentic",
-		ResourceType: "automation:trigger:agentic",
-		EntryPoint:   toolkit.Str(args, "entryPoint"),
-		Trace:        toolkit.Bool(args, "trace"),
+		EntryPoint: toolkit.Str(args, "entryPoint"),
+		Trace:      toolkit.Bool(args, "trace"),
 	}
 
 	if inputMap, err := parseInput(args["input"]); err != nil {

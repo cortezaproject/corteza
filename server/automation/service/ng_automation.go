@@ -472,11 +472,15 @@ func (svc *ngAutomation) execAndWait(ctx context.Context, props *ngAutomationAct
 		}
 	}
 
-	// Validate input against embedded schema if the trigger corresponds to the entrypoint
+	// the trigger the run starts from checks the input, and names the event
+	// the run is recorded under when the caller did not
 	for _, t := range atm.Triggers {
 		if t.Handle == entryPoint || (entryPoint == "" && t.ID == atm.Triggers[0].ID) {
 			if err := validateAgenticInput(t.InputSchema, p.Input); err != nil {
 				return nil, err
+			}
+			if p.EventType == "" && p.ResourceType == "" {
+				p.EventType, p.ResourceType = t.EventType, t.ResourceType
 			}
 			break
 		}
