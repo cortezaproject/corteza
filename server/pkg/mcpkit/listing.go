@@ -207,7 +207,7 @@ func summarize(desc string) string {
 // passing, so the tie fell through to alphabetical order and the answer was
 // wrong in a way no amount of description editing could fix.
 func (m *MCPServer) searchTools(query string, scope Scope) []mcp.Tool {
-	terms := searchTerms(query)
+	terms, exact := searchTerms(query)
 
 	type scored struct {
 		tool    mcp.Tool
@@ -249,6 +249,15 @@ func (m *MCPServer) searchTools(query string, scope Scope) []mcp.Tool {
 
 			if strings.Contains(desc, term) {
 				score++
+				matched++
+			}
+		}
+		for _, term := range exact {
+			if slices.Contains(segments, term) {
+				score += 20
+				matched++
+			} else if slices.Contains(keywords, term) {
+				score += 8
 				matched++
 			}
 		}
@@ -305,24 +314,27 @@ func (m *MCPServer) searchTools(query string, scope Scope) []mcp.Tool {
 // caller acts on it.
 const minTermLen = 3
 
-// searchTerms splits a query into the words worth matching on.
+// searchTerms splits a query into the words worth matching on, and the short
+// words that count only as a whole name segment or keyword: "ai" in "record an
+// AI system" is the name's `ai`, while "an" matches nothing.
 //
 // A query made entirely of short words keeps them rather than matching nothing:
 // the caller meant something, and the old behaviour is better than silence.
-func searchTerms(query string) []string {
+func searchTerms(query string) (terms, exact []string) {
 	all := strings.Fields(strings.ToLower(query))
 
-	kept := make([]string, 0, len(all))
 	for _, term := range all {
 		if len(term) >= minTermLen {
-			kept = append(kept, term)
+			terms = append(terms, term)
+		} else {
+			exact = append(exact, term)
 		}
 	}
 
-	if len(kept) == 0 {
-		return all
+	if len(terms) == 0 {
+		return all, nil
 	}
-	return kept
+	return terms, exact
 }
 
 // segmentScore matches a term against the parts of a `{app}_{resource}_{op}`

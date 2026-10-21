@@ -216,6 +216,27 @@ func TestSearchRanking(t *testing.T) {
 	})
 }
 
+// A short word counts as a whole name segment or keyword and nothing else:
+// "ai" finds the AI system tools, where dropping it ranked the record tools
+// first on "record", "system" and "project".
+func TestSearchShortWordsMatchWholeSegments(t *testing.T) {
+	reg := NewRegistry()
+	for name, desc := range map[string]string{
+		"system_project_record_create":    "Create a record in a draft project's module.",
+		"system_project_ai_system_create": "Record an AI system in a draft project.",
+	} {
+		reg.RegisterTool(mcp.NewTool(name, mcp.WithDescription(desc), InGroup(GroupProject), WithRisk(RiskWrite)), name, nil)
+	}
+	m := &MCPServer{reg: reg}
+
+	got := names(m.searchTools("record an AI system in a project", Scope{}))
+	require.Len(t, got, 2)
+	assert.Equal(t, "system_project_ai_system_create", got[0])
+	assert.Equal(t, []string{"system_project_ai_system_create"}, names(m.searchTools("ai module", Scope{}))[:1])
+	assert.Equal(t, names(m.searchTools("module", Scope{})), names(m.searchTools("an module", Scope{})),
+		"a short word that is no name segment changed the result")
+}
+
 // Search used to skip the five always-on tools, because a tool already in the
 // listing could not be "disclosed" and returning it wasted a slot. Now search
 // returns documentation rather than access, so every listed tool is a legitimate
