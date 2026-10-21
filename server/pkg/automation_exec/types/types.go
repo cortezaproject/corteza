@@ -2,9 +2,11 @@ package types
 
 import (
 	"context"
+	"encoding/json"
 	"time"
 
 	"github.com/crusttech/human/server/pkg/auth"
+	"github.com/crusttech/human/server/pkg/errors"
 	"github.com/crusttech/human/server/pkg/expr"
 	"github.com/crusttech/human/server/pkg/id"
 )
@@ -252,6 +254,27 @@ const (
 	EventStepCompleted EventType = "step_completed"
 	EventStepFailed    EventType = "step_failed"
 )
+
+// MarshalJSON sends a frame's error the way the API sends errors, without
+// the stack and the errors it wraps
+func (f StackFrame) MarshalJSON() ([]byte, error) {
+	type frame StackFrame
+	out := struct {
+		frame
+		Error any `json:"error,omitempty"`
+	}{frame: frame(f)}
+
+	if f.Error != nil {
+		masked := errors.Mask(f.Error)
+		if _, is := masked.(json.Marshaler); is {
+			out.Error = masked
+		} else {
+			out.Error = map[string]string{"message": masked.Error()}
+		}
+	}
+
+	return json.Marshal(out)
+}
 
 func (s ExecutableStatus) String() string {
 	switch s {

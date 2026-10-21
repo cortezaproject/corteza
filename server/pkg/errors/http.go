@@ -166,6 +166,10 @@ func writeHttpJSON(ctx context.Context, w io.Writer, err error, mask bool) {
 	}
 }
 
+// Mask is an error as a client sees it outside debugging: its message, its
+// type and an error step's title
+func Mask(err error) error { return maskError(err) }
+
 // maskError strips everything but the message and the error's type
 //
 // The type ("staleData", "notFound", …) is the stable name a client branches
