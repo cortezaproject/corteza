@@ -9,7 +9,6 @@ vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: k => k }) }))
 import TracePanel from './TracePanel.vue'
 
 const stubs = {
-  Tag: { props: ['value'], template: '<span data-status>{{ value }}</span>' },
   Tabs: { template: '<div><slot /></div>' },
   TabList: { template: '<div><slot /></div>' },
   Tab: { template: '<div><slot /></div>' },
@@ -27,7 +26,7 @@ function status(frame) {
     props: { frame, stepName: 'Step', executionError: 'runtime: step failed: "3"' },
     global: { stubs, mocks: { $t: k => k } },
   })
-  return wrapper.find('[data-status]').text()
+  return wrapper.find('[data-test-id="taq-step-status"]').text()
 }
 
 describe('trace panel status', () => {

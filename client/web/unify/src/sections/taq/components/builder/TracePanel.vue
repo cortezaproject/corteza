@@ -11,12 +11,13 @@
 
     <!-- Meta/Duration -->
     <div class="shrink-0 flex items-center gap-2 px-3 py-1.5 border-b border-surface">
-      <Tag
-        :severity="hasError ? 'danger' : 'success'"
+      <CPill
+        :tone="hasError ? 'red' : 'green'"
         :icon="hasError ? 'pi pi-times-circle' : 'pi pi-check-circle'"
-        :value="hasError ? $t('builder.trace.failed') : $t('builder.trace.completed')"
-        class="text-xs"
-      />
+        data-test-id="taq-step-status"
+      >
+        {{ hasError ? $t('builder.trace.failed') : $t('builder.trace.completed') }}
+      </CPill>
       <div v-if="duration" class="flex items-center gap-1 text-xs text-muted-color ml-1">
         <i class="pi pi-clock text-[10px]" />
         <span>{{ duration }}</span>
@@ -82,8 +83,11 @@
 </template>
 
 <script setup>
+import { components } from '@planetcrust/human-vue'
 import { computed, ref, watch } from 'vue'
 import TraceValueTree from './TraceValueTree.vue'
+
+const { CPill } = components
 
 const props = defineProps({
   frame: { type: Object, default: null },

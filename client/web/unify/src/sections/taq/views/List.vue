@@ -67,10 +67,9 @@
       </template>
 
       <template #body-enabled="{ data }">
-        <Tag
-          :value="data.enabled ? $t('list.active') : $t('list.disabled')"
-          :severity="data.enabled ? 'success' : 'secondary'"
-        />
+        <CPill :tone="data.enabled ? 'green' : 'neutral'">
+          {{ data.enabled ? $t('list.active') : $t('list.disabled') }}
+        </CPill>
       </template>
 
       <template #body-changedAt="{ data }">
@@ -120,7 +119,7 @@ import { useRouter } from 'vue-router'
 import TaqConfigModal from '../components/common/TaqConfigModal.vue'
 import { useAutomationStore } from '@planetcrust/human-vue'
 
-const { CResourceList, CResourceStatusFilter, CViewContainer } = components
+const { CPill, CResourceList, CResourceStatusFilter, CViewContainer } = components
 
 const router = useRouter()
 const { t } = useI18n()

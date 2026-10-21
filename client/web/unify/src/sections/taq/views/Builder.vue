@@ -164,12 +164,7 @@
           class="bg-surface rounded-lg border border-surface px-3 py-2 shadow-sm flex items-center gap-2 w-fit"
           data-test-id="taq-trace-status"
         >
-          <Tag
-            :severity="runBadge.severity"
-            :icon="runBadge.icon"
-            :value="$t(runBadge.label)"
-            class="text-sm"
-          />
+          <CPill :tone="runBadge.tone" :icon="runBadge.icon">{{ $t(runBadge.label) }}</CPill>
           <span
             v-if="editor.traceExecution.value?.duration"
             class="text-xs text-muted-color flex items-center gap-1"
@@ -531,7 +526,7 @@ import {
 } from '@planetcrust/human-vue'
 import { components } from '@planetcrust/human-vue'
 
-const { CToolbar, CInputUser, CSaveConflictDialog, CEmptyState } = components
+const { CToolbar, CInputUser, CSaveConflictDialog, CEmptyState, CPill } = components
 
 import {
   useConfirmDelete,
@@ -678,11 +673,11 @@ const isTraceActive = computed(() => editor.traceStatus.value !== 'idle')
 const runBadge = computed(() => {
   switch (editor.traceStatus.value) {
     case 'running':
-      return { severity: 'info', icon: 'pi pi-spin pi-spinner', label: 'builder.trace.running' }
+      return { tone: 'blue', icon: 'pi pi-spin pi-spinner', label: 'builder.trace.running' }
     case 'failed':
-      return { severity: 'danger', icon: 'pi pi-times-circle', label: 'builder.trace.failed' }
+      return { tone: 'red', icon: 'pi pi-times-circle', label: 'builder.trace.failed' }
     default:
-      return { severity: 'success', icon: 'pi pi-check-circle', label: 'builder.trace.completed' }
+      return { tone: 'green', icon: 'pi pi-check-circle', label: 'builder.trace.completed' }
   }
 })
 
