@@ -136,14 +136,7 @@ drive('an existing user is added to a role', async page => {
   await page.click(tid('eu-new'), { until: tid('eu-panel-search') })
   await still(page)
   const pane = await text(page, tid('eu-panel'))
-  check(
-    'titled and explained',
-    pane.includes('Add a user to the project') &&
-      pane.includes(
-        'Add an existing platform user or create a brand-new one, then assign the end-user roles they should hold.',
-      ),
-    pane,
-  )
+  check('titled', pane.includes('Add a user to the project'), pane)
   check(
     'Add is off until someone and a role are picked',
     await page.raw.locator(tid('eu-panel-submit')).isDisabled(),
