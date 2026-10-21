@@ -484,18 +484,19 @@ export function useFlowEditor() {
     const isEnd = nodeType.type === 'end'
     const isTrigger = nodeType.type === 'trigger'
 
-    // Find max ID from BOTH triggers and steps (single shared counter)
-    const maxTriggerID =
-      automation.value.triggers?.reduce((max: number, t: any) => {
-        const num = parseInt(t.triggerID, 10)
+    // One counter for triggers and steps, above every ID in the model and on
+    // the canvas: undo brings back nodes the model no longer lists.
+    const ids = [
+      ...(automation.value.triggers || []).map((t: any) => t.triggerID),
+      ...(automation.value.steps || []).map((s: any) => s.stepID),
+      ...nodes.value.flatMap(n => [n.data?.triggerID, n.data?.stepID]),
+    ]
+    const newId = String(
+      ids.reduce((max: number, id) => {
+        const num = parseInt(id, 10)
         return isNaN(num) ? max : Math.max(max, num)
-      }, 0) || 0
-    const maxStepID =
-      automation.value.steps?.reduce((max: number, s: any) => {
-        const num = parseInt(s.stepID, 10)
-        return isNaN(num) ? max : Math.max(max, num)
-      }, 0) || 0
-    const newId = String(Math.max(maxTriggerID, maxStepID) + 1)
+      }, 0) + 1,
+    )
 
     let newHandle: string
 
