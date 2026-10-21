@@ -710,6 +710,9 @@
     "enabled": {
       "type": "boolean"
     },
+    "keepSessions": {
+      "type": "integer"
+    },
     "scope": {
       "type": "object"
     },
@@ -770,6 +773,7 @@
     "automationID",
     "handle",
     "enabled",
+    "keepSessions",
     "scope",
     "triggers",
     "steps",

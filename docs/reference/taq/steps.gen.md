@@ -68,6 +68,115 @@ Continue an existing agent conversation.
 | `output` | `String` |
 | `conversationID` | `ID` |
 
+## Attachments
+
+### Create Attachment {#attachmentCreate}
+
+<div class="env-meta">
+
+`attachmentCreate`
+
+</div>
+
+Upload and create a new attachment.
+
+**Inputs**
+
+| Input | Type | Required |
+| --- | --- | --- |
+| Name | `String` | |
+| Resource | `ComposeRecord` | Yes |
+| Field Name | `String` | |
+| Content | `String`, `Reader`, `Bytes` | Yes |
+
+**Outputs**
+
+| Output | Type |
+| --- | --- |
+| `attachment` | `Attachment` |
+
+### Delete Attachment {#attachmentDelete}
+
+<div class="env-meta">
+
+`attachmentDelete`
+
+</div>
+
+Delete an attachment.
+
+**Inputs**
+
+| Input | Type | Required |
+| --- | --- | --- |
+| Attachment | `ID` | Yes |
+
+### Find Attachment {#attachmentLookup}
+
+<div class="env-meta">
+
+`attachmentLookup`
+
+</div>
+
+Find specific attachment by ID.
+
+**Inputs**
+
+| Input | Type | Required |
+| --- | --- | --- |
+| Attachment | `ID` | Yes |
+
+**Outputs**
+
+| Output | Type |
+| --- | --- |
+| `attachment` | `Attachment` |
+
+### Open Attachment {#attachmentOpenOriginal}
+
+<div class="env-meta">
+
+`attachmentOpenOriginal`
+
+</div>
+
+Open and read attachment content.
+
+**Inputs**
+
+| Input | Type | Required |
+| --- | --- | --- |
+| Attachment | `ID`, `Attachment` | Yes |
+
+**Outputs**
+
+| Output | Type |
+| --- | --- |
+| `content` | `Reader` |
+
+### Preview Attachment {#attachmentOpenPreview}
+
+<div class="env-meta">
+
+`attachmentOpenPreview`
+
+</div>
+
+Generate a preview of an attachment.
+
+**Inputs**
+
+| Input | Type | Required |
+| --- | --- | --- |
+| Attachment | `ID`, `Attachment` | Yes |
+
+**Outputs**
+
+| Output | Type |
+| --- | --- |
+| `content` | `Reader` |
+
 ## Branches
 
 ### First Match {#first-match}
@@ -106,6 +215,61 @@ Run a manual Corredor server script and return what it returns.
 | Output | Type |
 | --- | --- |
 | `results` | `Vars` |
+
+## Email
+
+### Send Email {#ngEmailSend}
+
+<div class="env-meta">
+
+`ngEmailSend`
+
+</div>
+
+Send and configure an email message. Combines functionality of Message, Setting properties, and Sending.
+
+**Inputs**
+
+| Input | Type |
+| --- | --- |
+| To | `String` |
+| CC | `String` |
+| BCC | `String` |
+| Reply-To | `String` |
+| From | `String` |
+| Subject | `String` |
+| Custom Headers (KVV) | `KVV` |
+| Body | `String` |
+| Attach Files | `String` |
+| Attachment Content | `Reader`, `String` |
+| Attachment Name | `String` |
+
+### Send Email from Template {#ngEmailSendFromTemplate}
+
+<div class="env-meta">
+
+`ngEmailSendFromTemplate`
+
+</div>
+
+Send an email whose body is a rendered template — either wired in from a Render Template step, or rendered here from a template and variables.
+
+**Inputs**
+
+| Input | Type | Description |
+| --- | --- | --- |
+| Rendered Template | `RenderedDocument`, `String` | Output of a Render Template step. If set, Template and Variables below are ignored. |
+| Template | `ID`, `Handle`, `Template` | |
+| Variables | `Vars` | |
+| To | `String` | |
+| CC | `String` | |
+| BCC | `String` | |
+| Reply-To | `String` | |
+| From | `String` | |
+| Subject | `String` | |
+| Attachment Content | `Reader`, `String` | |
+| Attachment Name | `String` | |
+| Attach Files | `String` | |
 
 ## Loops
 
@@ -385,6 +549,59 @@ Update an existing record.
 | Output | Type |
 | --- | --- |
 | `record` | `ComposeRecord` |
+
+## Templates
+
+### Find Template {#templatesLookup}
+
+<div class="env-meta">
+
+`templatesLookup`
+
+</div>
+
+Look up a template by ID or handle.
+
+**Inputs**
+
+| Input | Type | Required |
+| --- | --- | --- |
+| Template | `ID`, `Handle`, `Template` | Yes |
+
+**Outputs**
+
+| Output | Type |
+| --- | --- |
+| `template` | `Template` |
+
+### Render Template {#templatesRender}
+
+<div class="env-meta">
+
+`templatesRender`
+
+</div>
+
+Render a template with given variables.
+
+**Inputs**
+
+| Input | Type | Required |
+| --- | --- | --- |
+| Template | `ID`, `Handle`, `Template` | Yes |
+| Document Name | `String` | |
+| Document Type | `String` | |
+| Variables | `Vars`, `Any` | |
+| Options | `RenderOptions`, `String`, `Any` | |
+
+**Outputs**
+
+| Output | Type |
+| --- | --- |
+| `content` | `String` |
+| `document` | `RenderedDocument` |
+| `variables` | `Vars` |
+| `template` | `Template` |
 
 ## Users
 
