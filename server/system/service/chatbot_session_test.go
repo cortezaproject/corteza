@@ -180,17 +180,35 @@ func TestHandoffBelongsToSession(t *testing.T) {
 }
 
 type hookRunnerStub struct {
-	calls []string
+	calls  []string
+	result *execTypes.ExecutionResult
 }
 
 func (h *hookRunnerStub) ExecTriggered(ctx context.Context, id uint64, _ automationTypes.NgAutomationExecParams) (*execTypes.ExecutionResult, error) {
 	h.calls = append(h.calls, fmt.Sprintf("triggered as %d", pkgAuth.GetIdentityFromContext(ctx).Identity()))
-	return nil, nil
+	return h.result, nil
 }
 
 func (h *hookRunnerStub) ExecAndWait(ctx context.Context, id uint64, _ automationTypes.NgAutomationExecParams) (*execTypes.ExecutionResult, error) {
 	h.calls = append(h.calls, fmt.Sprintf("checked as %d", pkgAuth.GetIdentityFromContext(ctx).Identity()))
-	return nil, nil
+	return h.result, nil
+}
+
+// A hook TAQ that fails is recorded, and the chat step it belongs to goes on.
+func TestStepHookFailedRunIsRecorded(t *testing.T) {
+	ctx := context.Background()
+	svc, _, sessionID := newTestChatbotSession(t)
+	pkgAuth.SetSystemUsers(types.UserSet{{ID: nextID(), Handle: pkgAuth.ServiceUserHandle}}, types.RoleSet{{ID: nextID(), Handle: pkgAuth.BypassRoleHandle}})
+	log := &recordingActionlog{}
+	svc.actionlog = log
+	svc.hooks = &hookRunnerStub{result: &execTypes.ExecutionResult{Status: execTypes.StatusFailed, Error: "crm is down"}}
+
+	hook := types.ChatbotAutomationHook{Automation: fmt.Sprintf("%s/%d", automationTypes.NgAutomationResourceType, nextID())}
+	require.NoError(t, svc.runStepHook(ctx, hook, &types.ChatbotScenario{ID: "s"}, sessionID, nextID(), "before"))
+
+	require.Len(t, log.recorded, 1)
+	assert.Equal(t, "automation-error", log.recorded[0].Action)
+	assert.Contains(t, log.recorded[0].Error, "crm is down")
 }
 
 func TestStepHooksRunAsTheScenarioRunAs(t *testing.T) {

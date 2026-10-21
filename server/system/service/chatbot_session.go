@@ -564,12 +564,26 @@ func (svc *chatbotSession) invokeAutomation(ctx context.Context, projectID, runA
 		ResourceType: resourceType,
 		Input:        vars,
 	}
+	var out *execTypes.ExecutionResult
 	if runAs != 0 {
-		_, err = runner.ExecAndWait(ImpersonateServiceAccount(ctx, svc.store, runAs), automationID, p)
+		out, err = runner.ExecAndWait(ImpersonateServiceAccount(ctx, svc.store, runAs), automationID, p)
+	} else {
+		out, err = runner.ExecTriggered(svcCtx, automationID, p)
+	}
+	if err != nil {
 		return err
 	}
-	_, err = runner.ExecTriggered(svcCtx, automationID, p)
-	return err
+
+	// a hook TAQ that failed is recorded and the chat goes on
+	if runErr := automationService.NgRunError(out); runErr != nil {
+		svc.actionlog.Record(svcCtx, &actionlog.Action{
+			Resource: "chatbot-session-step",
+			Action:   "automation-error",
+			Error:    fmt.Sprintf("hook automation %d: %v", automationID, runErr),
+		})
+	}
+
+	return nil
 }
 
 func (svc *chatbotSession) runStepHook(ctx context.Context, hook types.ChatbotAutomationHook, scenario *types.ChatbotScenario, sessionID, stepID uint64, phase string) error {

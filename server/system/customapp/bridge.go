@@ -777,7 +777,11 @@ func (b *bridge) runAutomation(ctx context.Context, a args) (any, error) {
 	if err == nil {
 		for _, t := range taqs {
 			if t.Handle == handle && t.ProjectID == ns.ProjectID {
-				if _, err = autoService.DefaultNgAutomation.ExecAndWait(ctx, t.ID, autoTypes.NgAutomationExecParams{Input: input}); err != nil {
+				out, err := autoService.DefaultNgAutomation.ExecAndWait(ctx, t.ID, autoTypes.NgAutomationExecParams{Input: input})
+				if err == nil {
+					err = autoService.NgRunError(out)
+				}
+				if err != nil {
 					return nil, err
 				}
 				return map[string]bool{"ok": true}, nil

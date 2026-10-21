@@ -79,14 +79,17 @@ func (b *fakeTAQBus) Unregister(ptrs ...uintptr) {
 }
 
 // fakeTAQEngine is an execution engine that records registered executables.
-type fakeTAQEngine struct{ registered map[uint64]bool }
+type fakeTAQEngine struct {
+	registered map[uint64]bool
+	waitResult *execTypes.ExecutionResult
+}
 
 func (e *fakeTAQEngine) DeprecateExecutable(context.Context, id.ID, int) error { return nil }
 func (e *fakeTAQEngine) Execute(context.Context, id.ID, int, execTypes.ExecutionParams) (id.ID, error) {
 	return id.Zero(), nil
 }
 func (e *fakeTAQEngine) ExecuteAndWait(context.Context, id.ID, int, execTypes.ExecutionParams) (*execTypes.ExecutionResult, error) {
-	return nil, nil
+	return e.waitResult, nil
 }
 func (e *fakeTAQEngine) RegisterExecutable(_ context.Context, exe execTypes.Executable) error {
 	e.registered[exe.ID.Num()] = true

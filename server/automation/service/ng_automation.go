@@ -1224,14 +1224,34 @@ func makeAutomationHandler(svc *ngAutomation, a *types.NgAutomation, t *types.Ng
 			}
 		}
 
-		_, err := svc.ExecTriggered(ctx, a.ID, types.NgAutomationExecParams{
+		out, err := svc.ExecTriggered(ctx, a.ID, types.NgAutomationExecParams{
 			EntryPoint:   t.Handle,
 			EventType:    t.EventType,
 			ResourceType: t.ResourceType,
 			Input:        t.Input.MustMerge(scope),
 		})
-		return err
+		if err != nil {
+			return err
+		}
+
+		// a failed run fails the event, so a before-save TAQ refuses the save
+		return NgRunError(out)
 	}
+}
+
+// NgRunError is the error a TAQ run that waited for its end failed with, or
+// nil when it did not fail; a waited run reports its failure in the result,
+// not as an error, so that the caller still gets its ID and trace
+func NgRunError(out *execTypes.ExecutionResult) error {
+	if out == nil || out.Status != execTypes.StatusFailed {
+		return nil
+	}
+
+	if out.Error == "" {
+		return fmt.Errorf("automation %s failed", out.ExecutableID.Value())
+	}
+
+	return errors.New(errors.KindAutomation, out.Error)
 }
 
 func validateAgenticInput(schema types.NgAutomationTriggerSchema, input *expr.Vars) error {

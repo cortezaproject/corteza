@@ -11,6 +11,7 @@ import (
 
 	"github.com/crusttech/human/server/automation/types"
 	"github.com/crusttech/human/server/pkg/actionlog"
+	execTypes "github.com/crusttech/human/server/pkg/automation_exec/types"
 	"github.com/crusttech/human/server/pkg/errors"
 	"github.com/crusttech/human/server/store"
 	systemTypes "github.com/crusttech/human/server/system/types"
@@ -213,4 +214,23 @@ func TestNgAutomation_ExecRefusesIssues(t *testing.T) {
 
 	_, err := h.svc.Exec(h.ctx, a.ID, types.NgAutomationExecParams{})
 	require.ErrorContains(t, err, "unresolved issues")
+}
+
+// TL;DR: a TAQ run its trigger waits for, and that fails, fails the event, so a
+// before-save TAQ refuses the save the way a failing workflow does.
+func TestNgAutomation_FailedTriggeredRunFailsTheEvent(t *testing.T) {
+	h := newTAQProjectHarness(t)
+	prevUsers := DefaultUser
+	DefaultUser = anyUser{}
+	t.Cleanup(func() { DefaultUser = prevUsers })
+
+	p := h.project(t, systemTypes.ProjectStatusDraft)
+	a := h.seedTAQ(t, validTAQ(p.ID, "before_save", true))
+	handle := makeAutomationHandler(h.svc, a, a.Triggers[0])
+
+	h.eng.waitResult = &execTypes.ExecutionResult{Status: execTypes.StatusFailed, Error: "amount must be positive"}
+	require.ErrorContains(t, handle(h.ctx, quietTestEvent{}), "amount must be positive")
+
+	h.eng.waitResult = &execTypes.ExecutionResult{Status: execTypes.StatusCompleted}
+	require.NoError(t, handle(h.ctx, quietTestEvent{}))
 }
