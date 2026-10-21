@@ -486,12 +486,21 @@ func (ss *scheduler) pushChildren(step *types.Step, parentID, branchID id.ID) {
 
 // TerminateBranch marks the current branch as terminated
 // Returns true if all branches are terminated (automation should end)
+//
+// A termination inside a loop body ends only that pass's arm: the frames of
+// its branch above the nearest iterator frame go and the loop goes on. Frames
+// above an iterator frame are all its body, since its exit path is pushed
+// only once the iterator frame is popped.
 func (ss *scheduler) TerminateBranch(stepID id.ID) (bool, error) {
 	// Find the current branch ID from the frame associated with this stepID
-	var branchID id.ID
+	var (
+		branchID id.ID
+		at       = -1
+	)
 	for i := len(ss.stack) - 1; i >= 0; i-- {
 		if ss.stack[i].stepID.Equal(stepID) {
 			branchID = ss.stack[i].branchID
+			at = i
 			break
 		}
 	}
@@ -499,6 +508,27 @@ func (ss *scheduler) TerminateBranch(stepID id.ID) (bool, error) {
 	if branchID.IsZero() {
 		// Should not happen if step is on stack
 		return len(ss.activeBranches) == 0, nil
+	}
+
+	for k := at - 1; k >= 0; k-- {
+		if ss.stack[k].typ != frameTypeIterator {
+			continue
+		}
+
+		loop := ss.stack[k]
+		kept := ss.stack[: k+1 : k+1]
+		for _, f := range ss.stack[k+1:] {
+			if !f.branchID.Equal(branchID) {
+				kept = append(kept, f)
+			}
+		}
+		ss.stack = kept
+
+		if !branchID.Equal(loop.branchID) {
+			delete(ss.activeBranches, branchID)
+		}
+
+		return false, nil
 	}
 
 	delete(ss.activeBranches, branchID)
