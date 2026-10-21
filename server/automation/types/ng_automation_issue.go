@@ -271,6 +271,15 @@ func issueMessage(code string, details []*NgAutomationIssueDetail) string {
 		}
 		return "unknown trigger"
 
+	case IssueCodeTriggerRunAsRequired:
+		return fmt.Sprintf("%s needs the TAQ to run as a user: set run-as", triggerName(d))
+	case IssueCodeTriggerValueRequired:
+		return fmt.Sprintf("%s has no interval or timestamp to fire on", triggerName(d))
+	case IssueCodeTriggerInvalidInterval:
+		return fmt.Sprintf("%s has an invalid interval", triggerName(d))
+	case IssueCodeTriggerInvalidTimestamp:
+		return fmt.Sprintf("%s has an invalid timestamp (RFC 3339 expected)", triggerName(d))
+
 	case IssueCodeFunctionUnknown:
 		if ref := missingRef(d); ref != "" {
 			return fmt.Sprintf("unknown function %q", ref)
@@ -337,4 +346,12 @@ func joinIDs(ids IssueIDs) string {
 		out[i] = strconv.FormatUint(v, 10)
 	}
 	return strings.Join(out, " → ")
+}
+
+// triggerName names the trigger an issue is about
+func triggerName(d *NgAutomationIssueDetail) string {
+	if d != nil && d.ResourceRef != nil {
+		return fmt.Sprintf("scheduled trigger %d", d.ResourceRef.ID)
+	}
+	return "scheduled trigger"
 }

@@ -32,3 +32,44 @@ func TestValidateScopeRefs_deletedStepScope(t *testing.T) {
 	req.Equal("arguments", d.Field)
 	req.Equal(0, d.FieldIndex)
 }
+
+func TestScheduledTriggers(t *testing.T) {
+	scheduled := func(event string, enabled bool, runAs uint64, values ...string) *types.NgAutomation {
+		vv := make([]types.NgTriggerConstraintValue, len(values))
+		for i, v := range values {
+			vv[i] = types.NgTriggerConstraintValue{Type: "String", Value: v}
+		}
+		return &types.NgAutomation{RunAs: runAs, Triggers: types.NgAutomationTriggerSet{{
+			ID: 11, ResourceType: "system", EventType: event, Enabled: enabled,
+			Constraints: []types.NgTriggerConstraint{{Name: "", Values: vv}},
+		}}}
+	}
+
+	codes := func(a *types.NgAutomation) (out []string) {
+		for _, i := range scheduledTriggers(a) {
+			out = append(out, i.Code)
+		}
+		return
+	}
+
+	for _, tc := range []struct {
+		name string
+		a    *types.NgAutomation
+		want []string
+	}{
+		{"interval with run-as", scheduled("onInterval", true, 5, "*/5 * * * *"), nil},
+		{"timestamp with run-as", scheduled("onTimestamp", true, 5, "2026-10-21T10:00:00Z"), nil},
+		{"interval without run-as", scheduled("onInterval", true, 0, "@daily"), []string{types.IssueCodeTriggerRunAsRequired}},
+		{"timestamp without run-as", scheduled("onTimestamp", true, 0, "2026-10-21T10:00:00Z"), []string{types.IssueCodeTriggerRunAsRequired}},
+		{"disabled without run-as", scheduled("onInterval", false, 0, "@daily"), nil},
+		{"bad interval", scheduled("onInterval", true, 5, "every minute"), []string{types.IssueCodeTriggerInvalidInterval}},
+		{"bad timestamp", scheduled("onTimestamp", true, 5, "tomorrow"), []string{types.IssueCodeTriggerInvalidTimestamp}},
+		{"disabled bad interval", scheduled("onInterval", false, 5, "every minute"), []string{types.IssueCodeTriggerInvalidInterval}},
+		{"no value", scheduled("onInterval", true, 5), []string{types.IssueCodeTriggerValueRequired}},
+		{"record trigger", &types.NgAutomation{Triggers: types.NgAutomationTriggerSet{{ID: 1, ResourceType: "compose:record", EventType: "afterCreate", Enabled: true}}}, nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			require.Equal(t, tc.want, codes(tc.a))
+		})
+	}
+}

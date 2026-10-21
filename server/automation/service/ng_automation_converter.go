@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/crusttech/human/server/automation/types"
 	automationTypes "github.com/crusttech/human/server/automation/types"
@@ -13,6 +14,7 @@ import (
 	"github.com/crusttech/human/server/pkg/errors"
 	"github.com/crusttech/human/server/pkg/expr"
 	"github.com/crusttech/human/server/pkg/id"
+	"github.com/crusttech/human/server/pkg/scheduler"
 )
 
 // ConvertNgAutomation converts service lvl structs into pkg/automation_exec
@@ -30,6 +32,7 @@ func ConvertNgAutomation(ctx context.Context, svc *ngAutomation, a *automationTy
 	triggerIdx, triggerPathCount, triggerIssues := indexTriggers(a.Triggers)
 	issues = append(issues, triggerIssues...)
 	issues = append(issues, unknownTriggers(ConstructLibrary().Triggers(), a.Triggers)...)
+	issues = append(issues, scheduledTriggers(a)...)
 
 	stepIdx, stepIssues := indexSteps(a.Steps, triggerIdx)
 	issues = append(issues, stepIssues...)
@@ -573,6 +576,62 @@ func detectCycle(exByID map[id.ID]*execTypes.Step) (ring []id.ID, err error) {
 	}
 
 	return nil, nil
+}
+
+// scheduledTriggers checks the interval and timestamp triggers: each value
+// parses, an enabled one has a value, and an enabled one has a run-as user,
+// since nobody is signed in when the scheduler fires it
+func scheduledTriggers(a *automationTypes.NgAutomation) (issues automationTypes.NgAutomationIssueSet) {
+	for i, t := range a.Triggers {
+		if t == nil || (t.EventType != "onInterval" && t.EventType != "onTimestamp") {
+			continue
+		}
+
+		ref := automationTypes.NewDetailResourceRef("trigger", t.ID, i)
+		hasValue := false
+
+		for _, c := range t.Constraints {
+			for _, v := range c.Values {
+				if v.Value == "" {
+					continue
+				}
+
+				hasValue = true
+
+				switch t.EventType {
+				case "onInterval":
+					if err := scheduler.ValidateInterval(v.Value); err != nil {
+						issues = append(issues, invalidScheduleIssue(automationTypes.IssueCodeTriggerInvalidInterval, ref, v.Value, err))
+					}
+
+				case "onTimestamp":
+					if _, err := time.Parse(time.RFC3339, v.Value); err != nil {
+						issues = append(issues, invalidScheduleIssue(automationTypes.IssueCodeTriggerInvalidTimestamp, ref, v.Value, err))
+					}
+				}
+			}
+		}
+
+		if !t.Enabled {
+			continue
+		}
+
+		if !hasValue {
+			issues = append(issues, issue(automationTypes.IssueCodeTriggerValueRequired, automationTypes.NgAutomationSeverityError, ref))
+		}
+
+		if a.RunAs == 0 {
+			issues = append(issues, issue(automationTypes.IssueCodeTriggerRunAsRequired, automationTypes.NgAutomationSeverityError, ref))
+		}
+	}
+
+	return issues
+}
+
+func invalidScheduleIssue(code string, ref *automationTypes.NgAutomationIssueDetail, value string, err error) *automationTypes.NgAutomationIssue {
+	i := issue(code, automationTypes.NgAutomationSeverityError, ref)
+	i.Message = fmt.Sprintf("%s %q: %s", i.Message, value, err)
+	return i
 }
 
 func issue(code, severity string, details ...*automationTypes.NgAutomationIssueDetail) *automationTypes.NgAutomationIssue {
