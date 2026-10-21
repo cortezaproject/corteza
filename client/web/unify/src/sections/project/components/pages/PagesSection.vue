@@ -32,28 +32,31 @@
       </span>
     </SectionLead>
 
-    <div
-      v-if="editable && !loading && !failed"
-      class="flex items-center gap-2"
-      data-test-id="pg-toolbar"
-    >
-      <Button
-        :label="$t(`${BASE}.new`)"
-        icon="pi pi-plus"
-        size="small"
-        :loading="creating"
-        data-test-id="pg-new"
-        @click="createPage"
-      />
-      <span class="contents" data-test-id="pg-companion">
-        <CompanionLauncher
-          :flow="FLOW"
-          :project="project"
-          :editable="editable"
-          :intro="!pages.length"
+    <Teleport :to="paneToolbar" :disabled="!paneToolbar" defer>
+      <div
+        v-if="editable && !loading && !failed"
+        class="flex items-center gap-2"
+        :class="{ 'border-t border-surface px-3 py-3 lg:px-5': paneToolbar }"
+        data-test-id="pg-toolbar"
+      >
+        <Button
+          :label="$t(`${BASE}.new`)"
+          icon="pi pi-plus"
+          size="small"
+          :loading="creating"
+          data-test-id="pg-new"
+          @click="createPage"
         />
-      </span>
-    </div>
+        <span class="contents" data-test-id="pg-companion">
+          <CompanionLauncher
+            :flow="FLOW"
+            :project="project"
+            :editable="editable"
+            :intro="!pages.length"
+          />
+        </span>
+      </div>
+    </Teleport>
 
     <CompanionBanner :flow="FLOW" :project="project">
       <Button
@@ -158,6 +161,7 @@ const $ComposeAPI = inject('$ComposeAPI')
 const $SystemAPI = inject('$SystemAPI', null)
 const $AutomationAPI = inject('$AutomationAPI', null)
 const $toast = inject('$toast', null)
+const paneToolbar = inject('projectPaneToolbar', null)
 
 const namespaceID = computed(() => String(props.project.config?.namespaceID || ''))
 const hasNamespace = computed(() => isID(namespaceID.value))

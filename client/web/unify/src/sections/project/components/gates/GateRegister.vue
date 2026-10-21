@@ -17,19 +17,25 @@
       </span>
     </SectionLead>
 
-    <div class="flex items-center gap-2" data-test-id="gates-toolbar">
-      <CompanionLauncher :flow="FLOW" :project="project" :editable="editable" />
-      <StatusPill
-        v-if="view"
-        class="ml-auto"
-        :tone="readiness.tone"
-        :icon="readiness.icon"
-        :data-state="readiness.key"
-        data-test-id="gates-ready"
+    <Teleport :to="paneToolbar" :disabled="!paneToolbar" defer>
+      <div
+        class="flex items-center gap-2 empty:hidden"
+        :class="{ 'border-t border-surface px-3 py-3 lg:px-5': paneToolbar }"
+        data-test-id="gates-toolbar"
       >
-        {{ $t(`project.console.gates.readiness.${readiness.key}`) }}
-      </StatusPill>
-    </div>
+        <CompanionLauncher :flow="FLOW" :project="project" :editable="editable" />
+        <StatusPill
+          v-if="view"
+          class="ml-auto"
+          :tone="readiness.tone"
+          :icon="readiness.icon"
+          :data-state="readiness.key"
+          data-test-id="gates-ready"
+        >
+          {{ $t(`project.console.gates.readiness.${readiness.key}`) }}
+        </StatusPill>
+      </div>
+    </Teleport>
 
     <CompanionBanner :flow="FLOW" :project="project" />
 
@@ -142,7 +148,7 @@
 
 <script setup>
 import { components, hue } from '@planetcrust/human-vue'
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CompanionBanner from '../../companion/CompanionBanner.vue'
 import CompanionLauncher from '../../companion/CompanionLauncher.vue'
@@ -186,6 +192,7 @@ const { t } = useI18n()
 const store = useConsoleStore()
 const companion = useCompanionStore()
 const { roleName, stageName } = useRoleText()
+const paneToolbar = inject('projectPaneToolbar', null)
 
 const { openId, open, close } = useOpenPanel()
 
