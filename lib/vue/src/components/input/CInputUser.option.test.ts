@@ -71,4 +71,14 @@ describe('CInputUser option slot', () => {
       expect(w.findComponent({ name }).vm.$slots.option).toBeUndefined()
     })
   }
+
+  it("keeps Select's picked user to one line, its avatar at the size used elsewhere", async () => {
+    const w = mountInput(false, {}, { modelValue: '2' })
+    await flushPromises()
+
+    expect(w.find('[data-user-avatar-part="row"]').classes()).toEqual(
+      expect.arrayContaining(['h-[1lh]', 'align-top']),
+    )
+    expect(w.find('[data-user-avatar]').classes()).toContain('w-7')
+  })
 })

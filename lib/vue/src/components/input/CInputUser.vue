@@ -74,7 +74,15 @@
     @show="onShow"
   >
     <template v-if="showAvatar" #value="{ value, placeholder }">
-      <CUserAvatar v-if="value" :user="pickedUser(value)" :userID="value" with-name />
+      <!-- One line tall and top-aligned, so the avatar overflows into the padding
+           rather than growing the input -->
+      <CUserAvatar
+        v-if="value"
+        :user="pickedUser(value)"
+        :userID="value"
+        with-name
+        class="align-top h-[1lh]"
+      />
       <span v-else>{{ placeholder }}</span>
     </template>
     <template v-if="$slots.option" #option="slotProps">
