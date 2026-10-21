@@ -27,8 +27,8 @@ func ConstructHandler(reg toolRegistrar) *constructHandler {
 // reason is worth stating rather than the conclusion.
 //
 // Both are read straight off the process-wide registries the TAQ and workflow
-// editors already read over REST, with no per-caller dimension: the same 19
-// construct functions and 93 workflow functions for everybody. The construct
+// editors already read over REST, with no per-caller dimension: the same
+// construct functions and workflow functions for everybody. The construct
 // library is not quite a compile-time constant — a configured connection adds
 // one function per operation and one trigger per webhook — but what it adds is a
 // ref, a label and a parameter list, the identical payload

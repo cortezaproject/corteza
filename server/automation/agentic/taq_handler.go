@@ -83,8 +83,8 @@ func (h *taqHandler) lookup(ctx context.Context, req mcp.CallToolRequest) (*mcp.
 		return nil, toolkit.Errf("TAQ list", err)
 	}
 
-	// The query only matches the handle, and handles are slugs, so a
-	// human-shaped query ("my taq") finds nothing where the slug would.
+	// The query matches the handle or the name, and handles are slugs, so a
+	// human-shaped query ("my taq") can miss a TAQ its slug would find.
 	if len(set) == 0 && query != "" {
 		if slugQuery := strings.ReplaceAll(strings.ToLower(query), " ", "_"); slugQuery != query {
 			f.Query = slugQuery

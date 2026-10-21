@@ -38,15 +38,14 @@ func (h *constructHandler) register() {
 					"Two catalogues in one call: 'functions', every ref a TAQ step of kind function or "+
 					"iterator may name, each with its parameters, their exact type names and which are "+
 					"required; and 'triggers', every legal resourceType/eventType pair a TAQ trigger may "+
-					"use. There are around 19 functions and 22 triggers, so the default is to return both "+
-					"whole. "+
+					"use. Both are small, so the default is to return both whole. "+
 					"Read this before automation_taq_create or automation_taq_update. A step whose 'ref' is "+
 					"not in this catalogue is still stored and still returns success — it comes back with a "+
 					"'function.unknown' issue, 'runnable' false, and automation_taq_exec then answers "+
-					"'manager: executable not found'. The same goes for a trigger pair that is not listed: "+
+					"'the TAQ has unresolved issues and cannot run', followed by the issues. The same goes for a trigger pair that is not listed: "+
 					"it stores without complaint and never fires. "+
 					"This is NOT the workflow function registry. A TAQ and a workflow are different engines "+
-					"with different vocabularies, and most of the 93 workflow functions do not exist here. "+
+					"with different vocabularies, and most workflow functions do not exist here. "+
 					"For a workflow use automation_workflow_function_lookup instead — mixing the two is the "+
 					"most common way to author an automation that stores cleanly and never runs. "+
 					"Bind a step's arguments by 'argumentName', spelled exactly as listed here, and give "+

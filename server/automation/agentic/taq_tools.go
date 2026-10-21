@@ -24,7 +24,7 @@ import (
 
 const taqTriggersDoc = `JSON array of triggers — what starts the TAQ. One trigger:
 {"triggerID":"1001","handle":"onAgent","enabled":true,"resourceType":"automation:trigger:agentic","eventType":"onAgentic","meta":{"short":"Invoked by an agent"},"inputSchema":[{"name":"subject","type":"String","required":true}]}
-resourceType and eventType are a pair from the trigger catalogue: automation_taq_construct_lookup with catalogue "triggers", 22 entries. "automation:trigger:agentic" with "onAgentic" is the pair automation_taq_exec runs, so include one of those if you want to be able to run the TAQ on demand; the compose:record and system:user pairs fire on real events instead.
+resourceType and eventType are a pair from the trigger catalogue: automation_taq_construct_lookup with catalogue "triggers". automation_taq_exec starts a run from any trigger, the first one unless 'entryPoint' names another, and records the run under that trigger's pair. "automation:trigger:agentic" with "onAgentic" fires on nothing else, so it is the pair for a TAQ that only runs on demand; the compose:record and system:user pairs also fire on real events.
 triggerID is a string of digits. Omit it on create and one is minted for you and returned. Supply it when a path references the trigger, and echo the existing triggerID on update — a trigger sent without one is replaced by a new trigger with a new ID, orphaning any path that pointed at the old one.
 handle names the trigger: it is what automation_taq_exec takes as entryPoint, and what a step reads from as a scope.
 enabled defaults to true, arming the trigger with its TAQ; send false to keep one trigger unarmed.
@@ -61,14 +61,14 @@ func (h *taqHandler) register() {
 					"with their entry-point handles and input schemas. Do this before automation_taq_exec: the "+
 					"trigger's input schema is the only place the expected input parameter names are written "+
 					"down. "+
-					"'query' matches the handle only — not the name — as a case-insensitive substring. A query "+
+					"'query' matches the handle or the name as a case-insensitive substring. A query "+
 					"containing spaces that matches nothing is retried lowercased with spaces turned into "+
 					"underscores, because handles are slugs. "+
 					"Disabled TAQs are omitted from the list unless you set 'includeDisabled'; deleted ones are "+
 					"always omitted.",
 			),
 			mcp.WithString("taq", mcp.Description("TAQ ID as a string (to prevent precision loss), or handle. Omit to list instead. 'taqID', 'automation' and 'automationID' are accepted as aliases, so a near-miss name fetches the one TAQ rather than silently returning a list.")),
-			mcp.WithString("query", mcp.Description("Case-insensitive substring of the handle. Ignored when 'taq' is given.")),
+			mcp.WithString("query", mcp.Description("Case-insensitive substring of the handle or the name. Ignored when 'taq' is given.")),
 			mcp.WithBoolean("includeDisabled", mcp.Description("Also list disabled TAQs. Ignored when 'taq' is given.")),
 			mcp.WithString("limit", mcp.Description("Maximum results, default 50, capped at 200.")),
 			mcp.WithString("pageCursor", mcp.Description("Cursor from a previous response, to fetch the next page.")),
@@ -97,8 +97,8 @@ func (h *taqHandler) register() {
 					"stored and still succeeds, and says what is wrong under 'issues' — a code, a severity, and "+
 					"the exact step, parameter and legal types. Any issue at all, of any severity, stops the TAQ "+
 					"being registered with the runtime: 'runnable' comes back false and automation_taq_exec "+
-					"answers 'manager: executable not found', which means the TAQ has issues and not that the ID "+
-					"is wrong. No 'issues' key at all is the clean result. Fix issues with automation_taq_update. "+
+					"refuses it with 'the TAQ has unresolved issues and cannot run', followed by the issues. "+
+					"No 'issues' key at all is the clean result. Fix issues with automation_taq_update. "+
 					"'enabled' defaults to true, which arms the TAQ immediately — its triggers begin listening "+
 					"for real events. Pass false to author without arming: a disabled TAQ refuses "+
 					"automation_taq_exec unless the run is traced, so test it with 'trace' before you arm it. "+
@@ -150,7 +150,7 @@ func (h *taqHandler) register() {
 					"labels and scope are never cleared by omitting them. "+
 					"The write succeeds even when the graph is invalid. 'issues' says what is wrong, and any "+
 					"issue at all unregisters the TAQ from the runtime — 'runnable' comes back false and "+
-					"automation_taq_exec answers 'manager: executable not found' until the graph is clean. "+
+					"automation_taq_exec refuses it until the graph is clean. "+
 					"Disabling stops the triggers firing and also makes automation_taq_exec refuse an untraced run. To "+
 					"take one out of service reversibly, prefer enabled:false over automation_taq_delete — a "+
 					"deleted TAQ can no longer be found by handle at all.",
