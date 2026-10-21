@@ -85,12 +85,12 @@ func (ctrl NgAutomation) makeFilter(ctx context.Context, r *request.NgAutomation
 	var (
 		err error
 		f   = types.NgAutomationFilter{
-			// AutomationID:    r.AutomationID,
-			ProjectID: r.ProjectID,
-			Query:     r.Query,
-			Labels:    r.Labels,
-			Deleted:   filter.State(r.Deleted),
-			Disabled:  filter.State(r.Disabled),
+			AutomationID: r.AutomationID,
+			ProjectID:    r.ProjectID,
+			Query:        r.Query,
+			Labels:       r.Labels,
+			Deleted:      filter.State(r.Deleted),
+			Disabled:     filter.State(r.Disabled),
 		}
 	)
 
