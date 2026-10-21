@@ -54,39 +54,34 @@
       </div>
 
       <div class="flex items-stretch gap-0.5 p-1 rounded-2xl border bg-emphasis border-surface">
-        <div
-          v-for="({ stage, i }, n) in phase.stages"
+        <button
+          v-for="{ stage, i } in phase.stages"
           :key="stage.key"
-          class="flex items-center min-w-0 flex-1"
+          type="button"
+          class="group flex items-center gap-3 flex-1 basis-0 min-w-0 min-h-14 px-3 py-1.5 rounded-xl border transition-colors"
+          :class="
+            current === stage.key ? 'bg-surface border-surface shadow-sm' : 'border-transparent'
+          "
+          :title="titleOf(stage, $t)"
+          :data-test-id="`stage-${stage.key}`"
+          :data-state="stateOf(i)"
+          @click="$emit('select', stage.key)"
         >
-          <span v-if="n > 0" class="w-5 shrink-0 mx-0.5 border-t-2" :class="railClass(i)" />
-          <button
-            type="button"
-            class="group flex items-center gap-3 flex-1 min-w-0 self-stretch min-h-14 px-3 py-1.5 rounded-xl border transition-colors"
-            :class="
-              current === stage.key ? 'bg-surface border-surface shadow-sm' : 'border-transparent'
-            "
-            :title="titleOf(stage, $t)"
-            :data-test-id="`stage-${stage.key}`"
-            :data-state="stateOf(i)"
-            @click="$emit('select', stage.key)"
+          <span
+            class="w-9 h-9 rounded-full grid place-items-center shrink-0 text-base border"
+            :class="circleClass(i)"
           >
-            <span
-              class="w-9 h-9 rounded-full grid place-items-center shrink-0 text-base border"
-              :class="circleClass(i)"
-            >
-              <i :class="iconOf(i)" />
+            <i :class="iconOf(i)" />
+          </span>
+          <span class="flex flex-col items-start min-w-0 leading-tight">
+            <span class="text-xs font-bold tracking-wider" :class="stepClass(i)">
+              {{ $t('project.console.step', { n: i + 1 }) }}
             </span>
-            <span class="flex flex-col items-start min-w-0 leading-tight">
-              <span class="text-xs font-bold tracking-wider" :class="stepClass(i)">
-                {{ $t('project.console.step', { n: i + 1 }) }}
-              </span>
-              <span class="text-base whitespace-normal break-words" :class="labelClass(i)">
-                {{ $t(stage.labelKey) }}
-              </span>
+            <span class="text-base whitespace-normal break-words" :class="labelClass(i)">
+              {{ $t(stage.labelKey) }}
             </span>
-          </button>
-        </div>
+          </span>
+        </button>
       </div>
     </div>
 
@@ -129,7 +124,7 @@ import { STEP_ICON } from '../config/gates'
 // and shows a waiting, sent-back or changed mark while one is not; `signoff`
 // holds each stage's state. The trailing button is Publish while the open
 // version is a draft, Change log otherwise. Below lg the phases give way to
-// a single row of step circles, and below sm the button keeps only its icon.
+// a single row of step circles joined by rails, and below sm the button keeps only its icon.
 const props = defineProps({
   stages: { type: Array, required: true },
   current: { type: String, default: '' },
