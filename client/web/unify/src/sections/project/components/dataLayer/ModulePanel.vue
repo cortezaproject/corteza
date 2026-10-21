@@ -148,6 +148,7 @@
             :editable="canEdit"
             :unique-mode="uniqueMode(draft.module, f)"
             :sensitivity="fieldSensitivity(sensitiveData, draft.module, f)"
+            :sensitivity-hidden="!readsData"
             @open="openField(f)"
             @sensitivity="sensitivityField = f"
           />
@@ -199,6 +200,8 @@ import { components, isHue, useConfirmDelete } from '@planetcrust/human-vue'
 import { computed, inject, ref, toRaw, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { usePanelSave } from '../../composables/usePanelSave'
+import { useSectionRead } from '../../composables/useAreaCapability'
+import { REGISTER_SECTIONS } from '../../config/projectRoles'
 import {
   addRule,
   RULE_TABS,
@@ -252,6 +255,10 @@ const props = defineProps({
 })
 
 const { CPill } = components
+
+// Whether the viewer's project roles read the Sensitive Data Registry; a
+// field's level shows as restricted when they do not.
+const readsData = useSectionRead(() => props.project, REGISTER_SECTIONS.sensitiveData)
 
 // The field whose register summary is open.
 const sensitivityField = ref(null)

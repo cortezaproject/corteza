@@ -87,7 +87,16 @@
     </span>
 
     <span class="flex items-center md:justify-end">
+      <CPill
+        v-if="sensitivityHidden"
+        tone="neutral"
+        icon="pi pi-lock"
+        data-test-id="dl-field-sensitivity-restricted"
+      >
+        {{ $t('project.console.restricted.inline') }}
+      </CPill>
       <button
+        v-else
         type="button"
         class="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         :title="sensitivityTitle"
@@ -131,6 +140,8 @@ const props = defineProps({
   uniqueMode: { type: String, default: '' },
   // The Sensitive Data Registry entry that classifies the field, if any.
   sensitivity: { type: Object, default: null },
+  // Whether the viewer's project roles hide the Sensitive Data Registry.
+  sensitivityHidden: { type: Boolean, default: false },
 })
 
 defineEmits(['open', 'sensitivity'])

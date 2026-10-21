@@ -63,6 +63,35 @@ func (svc accessControl) CanEditSectionInProject(ctx context.Context, projectID 
 	return false
 }
 
+// ReadsProjectSection reports whether the current user reads one of areas
+// ("context.policies") of the project version, by the matrices of the project
+// roles they hold on it; organisation owners read every section.
+func ReadsProjectSection(ctx context.Context, projectID uint64, areas ...string) bool {
+	return readsSection(ctx, projectID, projectaccess.Of(projectID).SectionReaders, areas)
+}
+
+// ReadsProjectChainSection is ReadsProjectSection by the matrices of the
+// chain's live version, for what belongs to the whole chain.
+func ReadsProjectChainSection(ctx context.Context, projectID uint64, areas ...string) bool {
+	return readsSection(ctx, projectID, projectaccess.Of(projectID).ChainReaders, areas)
+}
+
+func readsSection(ctx context.Context, projectID uint64, readers map[string][]uint64, areas []string) bool {
+	if projectID == 0 {
+		return false
+	}
+	ident := a.GetIdentityFromContext(ctx)
+	if holdsBypassRole(ident.Roles()) {
+		return true
+	}
+	for _, area := range areas {
+		if slices.Contains(readers[area], ident.Identity()) {
+			return true
+		}
+	}
+	return false
+}
+
 // CanReadInProject checks whether the current user reads the project, which
 // the contextual project-member role holds for its members. A resource in no
 // project (0) is never read this way.

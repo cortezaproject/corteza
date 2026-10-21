@@ -25,6 +25,39 @@ func TestProjectRoleMatrixSectionsInheritTheirStage(t *testing.T) {
 	require.False(t, m.AllowsAnywhere(ProjectCapabilityRequest))
 }
 
+func TestProjectRoleMatrixEditAndGrantIncludeRead(t *testing.T) {
+	m := ProjectRoleMatrix{
+		"context":          {},
+		"context.policies": {ProjectCapabilityEdit},
+		"govern.dpia":      {ProjectCapabilityGrant},
+		"manage":           {ProjectCapabilityRequest},
+	}
+
+	require.True(t, m.Allows("context.policies", ProjectCapabilityRead), "edit includes read")
+	require.True(t, m.Allows("govern.dpia", ProjectCapabilityRead), "and so does grant")
+	require.False(t, m.Allows("manage.tasks", ProjectCapabilityRead), "request does not")
+	require.False(t, m.Allows("context.sensitiveData", ProjectCapabilityRead), "a stage with nothing hides its sections")
+	require.False(t, m.Allows("context.policies", ProjectCapabilityGrant), "read is the only capability included")
+}
+
+func TestProjectSectionAreasNameEverySection(t *testing.T) {
+	areas := ProjectSectionAreas()
+	n := 0
+	for _, stage := range ProjectStages {
+		n += len(ProjectStageSections[stage])
+	}
+	require.Len(t, areas, n)
+	for _, area := range areas {
+		require.True(t, ValidProjectArea(area), area)
+		require.Contains(t, area, ".")
+	}
+	for kind, sections := range ProjectResourceSections {
+		for _, area := range sections {
+			require.Contains(t, areas, area, "%s is shown in a section that exists", kind)
+		}
+	}
+}
+
 func TestProjectAccessIsTheUnionOfRoles(t *testing.T) {
 	builder, _ := ProjectConfig{}.RoleMatrix(ProjectMemberRoleBuilder)
 	exec, _ := ProjectConfig{}.RoleMatrix(ProjectMemberRoleExecutiveAuthority)

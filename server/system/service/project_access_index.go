@@ -38,6 +38,9 @@ type projectAccessSnapshot struct {
 	workOn   map[uint64]map[uint64]bool                      // user → roots they are a member or an end-user of
 	all      []uint64                                        // everybody who is a member of some project
 	building map[uint64]bool                                 // everybody who builds in some live or draft version
+	live     map[uint64]*types.Project                       // root → its active version, while it has one
+
+	readers sync.Map // version → area → members who read it
 }
 
 // projectSectionAreas are the sections whose editors a resource's Dict names,
@@ -88,7 +91,48 @@ func (x *projectAccessIndex) lookup(projectID uint64) projectaccess.Access {
 	for _, area := range projectSectionAreas {
 		a.SectionEditors[area] = snap.editors(root, v, area)
 	}
+	a.SectionReaders = snap.readersOf(root, v)
+	if live := snap.live[root]; live != nil {
+		a.ChainReaders = snap.readersOf(root, live)
+	} else {
+		a.ChainReaders = snap.readersOf(root, x.version(snap, root))
+	}
 	return a
+}
+
+// readersOf are, by every section of every stage, root's members whose roles,
+// by version v's matrices, allow read on it; worked out once per snapshot.
+func (snap *projectAccessSnapshot) readersOf(root uint64, v *types.Project) map[string][]uint64 {
+	if v == nil {
+		return map[string][]uint64{}
+	}
+	if got, ok := snap.readers.Load(v.ID); ok {
+		return got.(map[string][]uint64)
+	}
+
+	areas := types.ProjectSectionAreas()
+	out := make(map[string][]uint64, len(areas))
+	matrices := map[types.ProjectMemberRole]types.ProjectRoleMatrix{}
+	for _, area := range areas {
+		out[area] = []uint64{}
+	}
+	for _, userID := range snap.members[root] {
+		for _, area := range areas {
+			for _, r := range snap.roles[root][userID] {
+				m, ok := matrices[r]
+				if !ok {
+					m, _ = v.Config.RoleMatrix(r)
+					matrices[r] = m
+				}
+				if m.Allows(area, types.ProjectCapabilityRead) {
+					out[area] = append(out[area], userID)
+					break
+				}
+			}
+		}
+	}
+	snap.readers.Store(v.ID, out)
+	return out
 }
 
 // version is the version: from the snapshot, or read when it is newer than
@@ -248,6 +292,7 @@ func (x *projectAccessIndex) load(ctx context.Context) (*projectAccessSnapshot, 
 		workOn:   map[uint64]map[uint64]bool{},
 		all:      []uint64{},
 		building: map[uint64]bool{},
+		live:     map[uint64]*types.Project{},
 	}
 
 	rows, _, err := store.SearchProjectMembers(ctx, x.s, types.ProjectMemberFilter{})
@@ -262,6 +307,9 @@ func (x *projectAccessIndex) load(ctx context.Context) (*projectAccessSnapshot, 
 	for _, p := range pp {
 		if p.DeletedAt == nil {
 			snap.versions[p.ID] = p
+			if p.Status == types.ProjectStatusActive {
+				snap.live[p.RootProjectID()] = p
+			}
 		}
 	}
 

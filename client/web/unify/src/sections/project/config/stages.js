@@ -198,6 +198,18 @@ export const stageByKey = key =>
 
 export const stageIndex = key => STAGES.findIndex(s => s.key === key)
 
+// The matrix area a stage's section is read through, "<stage>.<section>";
+// Operations shows Manage's sections.
+export const sectionAreaOf = (stage, section) =>
+  `${stage?.key === OPERATIONS.key ? 'manage' : stage?.key}.${section?.key}`
+
+// `stage` with only the sections `reads` allows, asked by area; Publish and
+// the change log keep theirs.
+export const readableStage = (stage, reads) =>
+  !stage || stage === PUBLISH || stage === CHANGELOG
+    ? stage
+    : { ...stage, sections: stage.sections.filter(s => reads(sectionAreaOf(stage, s))) }
+
 // Sections that moved, by the one that now holds what they did.
 const RETIRED = { govern: { dataGovernance: 'knowledgeBases' } }
 

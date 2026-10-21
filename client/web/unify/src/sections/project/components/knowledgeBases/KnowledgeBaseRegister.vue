@@ -479,7 +479,11 @@
           </li>
         </ul>
         <p v-else class="m-0 text-sm text-muted-color" data-test-id="kr-used-by-none">
-          {{ $t(`${T}.${draft.moduleIDs.length ? 'usedByNone' : 'usedByNoModule'}`) }}
+          {{
+            readsAiSystems
+              ? $t(`${T}.${draft.moduleIDs.length ? 'usedByNone' : 'usedByNoModule'}`)
+              : $t('project.console.restricted.inline')
+          }}
         </p>
       </section>
 
@@ -578,7 +582,7 @@ import { components, hue, useConfirmDelete, usePresence } from '@planetcrust/hum
 import { computed, inject, onMounted, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
-import { useAreaCapability } from '../../composables/useAreaCapability'
+import { useAreaCapability, useSectionRead } from '../../composables/useAreaCapability'
 import { useOpenPanel } from '../../composables/useOpenPanel'
 import { usePanelSave } from '../../composables/usePanelSave'
 import { useProjectModules } from '../../composables/useProjectModules'
@@ -599,6 +603,7 @@ import {
   withValue,
 } from '../../config/knowledgeRegister'
 import { aiSystemFromApi, knowledgeBaseFromApi, systemsUsingModules } from '../../config/aiSystems'
+import { REGISTER_SECTIONS } from '../../config/projectRoles'
 import { formatDay } from '../../utils/time'
 import OwnerSelect from '../shared/OwnerSelect.vue'
 import PartHeading from '../shared/PartHeading.vue'
@@ -627,6 +632,9 @@ const props = defineProps({
 
 // Writable on a draft by a role whose matrix allows edit here.
 const mayEdit = useAreaCapability(() => props.project, 'govern.knowledgeBases', 'edit')
+// The AI systems built on an entry's modules, hidden when the viewer's
+// project roles do not read them.
+const readsAiSystems = useSectionRead(() => props.project, REGISTER_SECTIONS.aiSystems)
 const editable = computed(() => props.editable && mayEdit.value)
 
 const { CUserAvatar, CCard, CCardGrid, CEmptyState, CInputDateTime, CPill, CSaveConflictDialog } =
@@ -710,6 +718,7 @@ const reviewCount = e => t(`${T}.reviewCount`, { count: e.reviews.length }, e.re
 
 const systemsOf = e => systemsUsingModules(systems.value, e.moduleIDs)
 const usedByLabel = e => {
+  if (!readsAiSystems.value) return t('project.console.restricted.inline')
   const n = systemsOf(e).length
   return n ? t(`${T}.usedBy`, { count: n }, n) : t(`${T}.notUsed`)
 }

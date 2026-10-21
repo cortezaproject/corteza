@@ -51,6 +51,10 @@ console:
   readOnly: '{version} is {state} and cannot be edited. Switch to the draft version from the version picker to make changes.'
   readOnlyShort: Read-only
   placeholder: This section is not built yet. What it will hold is described above.
+  restricted:
+    title: Restricted for your role
+    text: Your project roles do not include read access to this section. A project owner can change that in the role's permission matrix under Setup, Members.
+    inline: Restricted for your role
   changeLog:
     lead: 'Every configuration change recorded against {version} of this project, most recent first.'
     leadReadOnly: 'Every configuration change recorded against {version} of this project, most recent first. This version is read-only; open the draft to make changes.'

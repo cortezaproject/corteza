@@ -21,3 +21,27 @@ export function useAreaCapability(project, area, cap = 'edit') {
     userCan(store.rolesFor(toValue(project)), store.currentUserID, toValue(area), cap),
   )
 }
+
+// Whether the signed-in user reads any of `areas`, edit and grant included.
+// Until the roles arrive it is true: the server refuses what they hide, and
+// nothing shows as restricted before it is known to be.
+export function useSectionRead(project, areas) {
+  const store = useConsoleStore()
+
+  watch(
+    () => toValue(project)?.projectID,
+    id => {
+      const p = toValue(project)
+      if (id && !store.rolesFor(p).length) store.loadRoles(p).catch(() => {})
+    },
+    { immediate: true },
+  )
+
+  return computed(() => {
+    const roles = store.rolesFor(toValue(project))
+    return (
+      !roles.length ||
+      toValue(areas).some(area => userCan(roles, store.currentUserID, area, 'read'))
+    )
+  })
+}

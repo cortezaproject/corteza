@@ -177,8 +177,8 @@ func (svc *project) gateView(ctx context.Context, p *types.Project) (*types.Proj
 
 // Approvals lists the gate requests the caller may see, newest first: on the
 // version named, or with allVersions on every version of its chain. A caller
-// sees the requests they raised and those addressed to a role they hold;
-// organisation owners see them all.
+// whose roles read Manage › Approvals sees the requests they raised and those
+// addressed to a role they hold; organisation owners see them all.
 func (svc *project) Approvals(ctx context.Context, projectID uint64, allVersions bool) ([]*types.ProjectApprovalItem, error) {
 	p, err := svc.loadGated(ctx, projectID, &projectActionProps{})
 	if err != nil {
@@ -190,6 +190,10 @@ func (svc *project) Approvals(ctx context.Context, projectID uint64, allVersions
 		if versions, err = svc.ListRevisions(ctx, projectID); err != nil {
 			return nil, err
 		}
+	}
+
+	if !ReadsProjectChainSection(ctx, p.ID, "manage.approvals") {
+		return nil, ProjectErrNotAllowedToRead()
 	}
 
 	c, err := svc.gateCallerOn(ctx, p)

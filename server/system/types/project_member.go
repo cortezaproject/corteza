@@ -316,7 +316,8 @@ func (m ProjectRoleMatrix) Equal(o ProjectRoleMatrix) bool {
 }
 
 // Allows reports whether the matrix grants c on area. A section with no entry
-// of its own answers with its stage's capabilities.
+// of its own answers with its stage's capabilities. Edit and grant include
+// read: a role changes or signs only what it can see.
 func (m ProjectRoleMatrix) Allows(area string, c ProjectCapability) bool {
 	cc, ok := m[area]
 	if !ok {
@@ -330,11 +331,22 @@ func (m ProjectRoleMatrix) Allows(area string, c ProjectCapability) bool {
 	}
 
 	for _, held := range cc {
-		if held == c {
+		if held == c || (c == ProjectCapabilityRead && (held == ProjectCapabilityEdit || held == ProjectCapabilityGrant)) {
 			return true
 		}
 	}
 	return false
+}
+
+// ProjectSectionAreas are every section of every stage, as "<stage>.<section>".
+func ProjectSectionAreas() []string {
+	out := make([]string, 0, 64)
+	for _, stage := range ProjectStages {
+		for _, section := range ProjectStageSections[stage] {
+			out = append(out, stage+"."+section)
+		}
+	}
+	return out
 }
 
 // AllowsAnywhere reports whether the matrix grants c on any area.

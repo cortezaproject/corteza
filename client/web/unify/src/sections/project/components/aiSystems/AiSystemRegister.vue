@@ -103,7 +103,11 @@
           <CPill
             :tone="knowledgeBasesOf(s.entries, registerEntries).length ? 'violet' : 'neutral'"
             :icon="
-              knowledgeBasesOf(s.entries, registerEntries).length ? 'pi pi-book' : 'pi pi-minus'
+              !readsRegister
+                ? 'pi pi-lock'
+                : knowledgeBasesOf(s.entries, registerEntries).length
+                  ? 'pi pi-book'
+                  : 'pi pi-minus'
             "
             :data-test-id="`ais-kb-${s.id}`"
           >
@@ -111,7 +115,9 @@
           </CPill>
           <CPill
             :tone="personalOn(s).length ? 'teal' : 'neutral'"
-            :icon="personalOn(s).length ? 'pi pi-shield' : 'pi pi-minus'"
+            :icon="
+              !readsData ? 'pi pi-lock' : personalOn(s).length ? 'pi pi-shield' : 'pi pi-minus'
+            "
             :data-test-id="`ais-pd-${s.id}`"
           >
             {{ personalDataLine(s) }}
@@ -237,9 +243,11 @@
             :title="$t('project.console.aiSystems.governance.knowledgeBases')"
             :text="$t('project.console.aiSystems.governance.knowledgeBasesText')"
             :empty-text="
-              $t(
-                `project.console.aiSystems.governance.${knowledgeBasesDeclared ? 'knowledgeBasesEmpty' : 'knowledgeBasesNone'}`,
-              )
+              readsRegister
+                ? $t(
+                    `project.console.aiSystems.governance.${knowledgeBasesDeclared ? 'knowledgeBasesEmpty' : 'knowledgeBasesNone'}`,
+                  )
+                : $t('project.console.restricted.inline')
             "
             icon="pi pi-book"
             hue="violet"
@@ -250,9 +258,11 @@
             :title="$t('project.console.aiSystems.governance.personalData')"
             :text="$t('project.console.aiSystems.governance.personalDataText')"
             :empty-text="
-              $t(
-                `project.console.aiSystems.governance.${sensitiveEntries.length ? 'personalDataEmpty' : 'personalDataNone'}`,
-              )
+              readsData
+                ? $t(
+                    `project.console.aiSystems.governance.${sensitiveEntries.length ? 'personalDataEmpty' : 'personalDataNone'}`,
+                  )
+                : $t('project.console.restricted.inline')
             "
             icon="pi pi-shield"
             hue="teal"
@@ -363,7 +373,11 @@
           class="mt-3 rounded-lg border border-surface bg-emphasis/40 p-3.5 text-xs text-muted-color"
           data-test-id="ais-scenarios-empty"
         >
-          {{ $t(`project.console.aiSystems.scenarios.${draft.id ? 'empty' : 'saveFirst'}`) }}
+          {{
+            readsScenarios
+              ? $t(`project.console.aiSystems.scenarios.${draft.id ? 'empty' : 'saveFirst'}`)
+              : $t('project.console.restricted.inline')
+          }}
         </p>
         <ul v-else class="mt-3 flex flex-col gap-2">
           <li v-for="s in related" :key="s.id">
@@ -426,8 +440,9 @@ import {
   pickableNodes,
 } from '../../config/aiSystems'
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
+import { REGISTER_SECTIONS } from '../../config/projectRoles'
 import { scenarioFromApi, scenarioKindIcon } from '../../config/riskFrameworks'
-import { useAreaCapability } from '../../composables/useAreaCapability'
+import { useAreaCapability, useSectionRead } from '../../composables/useAreaCapability'
 import { useOpenPanel } from '../../composables/useOpenPanel'
 import { useProjectModules } from '../../composables/useProjectModules'
 import { usePanelSave } from '../../composables/usePanelSave'
@@ -463,6 +478,12 @@ const props = defineProps({
 // Writable on a draft by a role whose matrix allows edit here.
 const mayEdit = useAreaCapability(() => props.project, 'govern.aiSystems', 'edit')
 const editable = computed(() => props.editable && mayEdit.value)
+
+// The registers this one shows from, each hidden when the viewer's project
+// roles do not read it.
+const readsScenarios = useSectionRead(() => props.project, REGISTER_SECTIONS.riskScenarios)
+const readsRegister = useSectionRead(() => props.project, REGISTER_SECTIONS.knowledgeRegister)
+const readsData = useSectionRead(() => props.project, REGISTER_SECTIONS.sensitiveData)
 
 const { CCard, CCardGrid, CEmptyState, CPill, CSaveConflictDialog } = components
 
@@ -605,11 +626,13 @@ const governanceLine = s =>
   )
 
 const personalDataLine = s => {
+  if (!readsData.value) return t('project.console.restricted.inline')
   const count = personalOn(s).length
   return t('project.console.aiSystems.tags.personalData', { count }, count)
 }
 
 const knowledgeBasesLine = s => {
+  if (!readsRegister.value) return t('project.console.restricted.inline')
   const count = knowledgeBasesOf(s.entries, registerEntries.value).length
   return t('project.console.aiSystems.tags.knowledgeBases', { count }, count)
 }

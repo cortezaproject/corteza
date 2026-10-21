@@ -42,7 +42,7 @@
   >
     <StageBar
       v-if="!isOperations"
-      :stages="STAGES"
+      :stages="navStages"
       :current="stageKey"
       :can-publish="isDraft"
       :signoff="signoff"
@@ -51,7 +51,7 @@
 
     <div class="flex-1 min-h-0 flex flex-col lg:flex-row lg:gap-3 p-2 lg:p-4">
       <SectionNav
-        :stage="stage"
+        :stage="navStage"
         :current="sectionKey"
         :current-sub="subKey"
         :counts="counts"
@@ -62,7 +62,7 @@
       <div class="flex-1 min-w-0 min-h-0 flex flex-col gap-2 lg:gap-3" data-test-id="section-pane">
         <!-- The section's header card stays put; the body scrolls -->
         <div
-          v-if="section && !itemOpen"
+          v-if="section && !itemOpen && !restricted"
           class="shrink-0 bg-surface border border-surface rounded-xl rounded-t-none lg:rounded-t-xl overflow-hidden"
           data-test-id="pane-top"
         >
@@ -103,18 +103,26 @@
           <div
             class="flex-1 min-h-0 overflow-auto"
             :class="
-              bare
+              bare && !restricted
                 ? ''
                 : [
                     'border border-surface rounded-xl body-bg',
-                    { 'rounded-t-none lg:rounded-t-xl': !section || itemOpen },
+                    { 'rounded-t-none lg:rounded-t-xl': !section || itemOpen || restricted },
                   ]
             "
             data-test-id="pane-body"
           >
+            <SectionPlaceholder
+              v-if="restricted"
+              icon="pi pi-lock"
+              tint="slate"
+              :title="$t('project.console.restricted.title')"
+              :text="$t('project.console.restricted.text')"
+              data-test-id="section-restricted"
+            />
             <component
               :is="body"
-              v-if="section && body"
+              v-else-if="section && body"
               :key="`${project.projectID}-${stageKey}-${sectionKey}`"
               :project="project"
               :editable="isDraft"
@@ -177,7 +185,15 @@ import {
 import { rolesHeldBy, waitsOn } from '../config/approvals'
 import { stageSignoff } from '../config/gates'
 import { projectIcon, projectTile } from '../config/projects'
-import { landingSection, STAGES, stageByKey, subOf } from '../config/stages'
+import { userCan } from '../config/projectRoles'
+import {
+  landingSection,
+  readableStage,
+  sectionAreaOf,
+  STAGES,
+  stageByKey,
+  subOf,
+} from '../config/stages'
 import {
   landingFor,
   operationsVersion,
@@ -214,6 +230,21 @@ const body = computed(() => sectionBody(stageKey.value, sectionKey.value))
 const bare = computed(() => !!body.value && sectionIsBare(stageKey.value, sectionKey.value))
 // The section's sub-item, from the `sub` query; its first when none is named.
 const subKey = computed(() => subOf(section.value, String(route.query.sub || ''))?.key || '')
+
+// What the viewer's project roles let them read. Until the roles arrive every
+// section shows; the server refuses what they hide either way.
+const roles = computed(() => store.rolesFor(project.value))
+const reads = area => !roles.value.length || userCan(roles.value, store.currentUserID, area, 'read')
+const navStages = computed(() =>
+  STAGES.map(s => readableStage(s, reads)).filter(s => s.sections.length),
+)
+const navStage = computed(() => readableStage(stage.value, reads))
+// A section, or a whole stage, the roles hide: the pane says so in its place.
+const restricted = computed(() =>
+  section.value
+    ? !reads(sectionAreaOf(stage.value, section.value))
+    : !!stage.value && !navStage.value.sections.length,
+)
 
 const versions = computed(() => store.versionsFor(project.value))
 const version = computed(() => (project.value ? toVersion(project.value) : null))
@@ -418,8 +449,10 @@ watch(
       return landing && go(landing.stage, undefined, true, landing.id)
     }
     if (!stage.value) return go('setup', undefined, true)
-    if (!section.value)
-      return go(stage.value.key, landingSection(stage.value, sectionKey.value), true)
+    if (!section.value) {
+      const landing = landingSection(navStage.value, sectionKey.value)
+      if (landing) return go(stage.value.key, landing, true)
+    }
   },
   { immediate: true },
 )

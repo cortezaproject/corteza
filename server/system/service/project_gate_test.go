@@ -119,6 +119,37 @@ func TestDefaultGateSetIsSignableOutOfTheBox(t *testing.T) {
 	require.Len(t, ctxGate.Request.Signatures, 2, "the DPO signs Context on the default matrix")
 }
 
+// TestApprovalsInboxNeedsManageApprovals — a member whose roles hide Manage ›
+// Approvals by the live version's matrices is refused the inbox, even for a
+// gate they sign; edit or grant there shows it again.
+func TestApprovalsInboxNeedsManageApprovals(t *testing.T) {
+	svc, s, draft, p := newGateDraft(t, "gates-hidden-inbox")
+	x := useProjectAccess(t, s)
+	ctx := context.Background()
+
+	_, err := svc.RaiseGateRequest(asUser(p.gov), draft.ID, "context", "policies drafted")
+	require.NoError(t, err)
+	_, err = svc.Approvals(asUser(p.dpo), draft.ID, false)
+	require.NoError(t, err, "on the default matrix the DPO reads the inbox")
+
+	live, err := loadProject(ctx, s, draft.ParentRevisionID)
+	require.NoError(t, err)
+	dpo := types.ProjectMemberRoleDataProtectionOfficer.DefaultMatrix()
+	dpo[types.ProjectStageManage] = []types.ProjectCapability{}
+	live.Config.Roles = map[types.ProjectMemberRole]types.ProjectRoleMatrix{types.ProjectMemberRoleDataProtectionOfficer: dpo}
+	require.NoError(t, store.UpdateProject(ctx, s, live))
+	x.forget()
+
+	_, err = svc.Approvals(asUser(p.dpo), draft.ID, false)
+	require.ErrorContains(t, err, "not allowed to read", "hidden by the live version's matrix")
+
+	dpo["manage.approvals"] = []types.ProjectCapability{types.ProjectCapabilityGrant}
+	require.NoError(t, store.UpdateProject(ctx, s, live))
+	x.forget()
+	_, err = svc.Approvals(asUser(p.dpo), draft.ID, false)
+	require.NoError(t, err, "grant includes read")
+}
+
 func gateKeys(v *types.ProjectGateView) []string {
 	out := make([]string, len(v.Gates))
 	for i, g := range v.Gates {
@@ -652,6 +683,7 @@ func TestGateTransitionsAreLogged(t *testing.T) {
 // the chain on request, an unanswerable one closed.
 func TestApprovalsInboxShowsWhatTheCallerMaySee(t *testing.T) {
 	svc, s, draft, p := newGateDraft(t, "gates-inbox")
+	useProjectAccess(t, s)
 	ctx := context.Background()
 	admin := a.SetIdentityToContext(context.Background(), a.Authenticated(nextID(), withBypassRole(t)))
 

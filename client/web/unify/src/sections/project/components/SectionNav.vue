@@ -234,9 +234,8 @@ const headingAt = i => {
 }
 
 const groups = computed(() =>
-  (props.stage.groups || []).map(g => ({
-    ...g,
-    sections: props.stage.sections.filter(s => s.group === g.key),
-  })),
+  (props.stage.groups || [])
+    .map(g => ({ ...g, sections: props.stage.sections.filter(s => s.group === g.key) }))
+    .filter(g => g.sections.length),
 )
 </script>

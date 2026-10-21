@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/crusttech/human/server/pkg/actionlog"
+	"github.com/crusttech/human/server/pkg/projectaccess"
 	"github.com/crusttech/human/server/system/types"
 	"github.com/stretchr/testify/require"
 )
@@ -50,6 +51,13 @@ func TestChangelogListsConfigurationChanges(t *testing.T) {
 	p := seedRevisionProject(t, s, "changelog")
 	other := seedRevisionProject(t, s, "changelog-other")
 
+	reader, hidden := nextID(), nextID()
+	projectaccess.SetLookup(func(id uint64) projectaccess.Access {
+		return projectaccess.Access{SectionReaders: map[string][]uint64{"context.policies": {reader}}}
+	})
+	t.Cleanup(func() { projectaccess.SetLookup(nil) })
+	ctx := asUser(reader)
+
 	add := func(id uint64, rev uint64, resource, action, errText string) {
 		log.actions = append(log.actions, &actionlog.Action{
 			ID: id, ResourceRevisionID: rev, Resource: resource, Action: action, Error: errText,
@@ -74,14 +82,14 @@ func TestChangelogListsConfigurationChanges(t *testing.T) {
 		return out
 	}
 
-	all, err := svc.Changelog(context.Background(), p.ID, 0, 0)
+	all, err := svc.Changelog(ctx, p.ID, 0, 0)
 	require.NoError(t, err)
 	require.Equal(t, []uint64{9, 8, 7, 2, 1}, ids(all), "newest first; no read, record, failure or other version")
 
-	first, err := svc.Changelog(context.Background(), p.ID, 0, 2)
+	first, err := svc.Changelog(ctx, p.ID, 0, 2)
 	require.NoError(t, err)
 	require.Equal(t, []uint64{9, 8}, ids(first))
-	next, err := svc.Changelog(context.Background(), p.ID, first[len(first)-1].ID, 2)
+	next, err := svc.Changelog(ctx, p.ID, first[len(first)-1].ID, 2)
 	require.NoError(t, err)
 	require.Equal(t, []uint64{7, 2}, ids(next), "the next page starts below the last entry")
 
@@ -90,9 +98,14 @@ func TestChangelogListsConfigurationChanges(t *testing.T) {
 		ID: 10, ResourceRevisionID: p.ID, Resource: "corteza::compose:module/7", Action: "create",
 		Description: "create corteza::compose:module/7",
 	})
-	twice, err := svc.Changelog(context.Background(), p.ID, 0, 2)
+	twice, err := svc.Changelog(ctx, p.ID, 0, 2)
 	require.NoError(t, err)
 	require.Equal(t, []uint64{10, 8}, ids(twice), "a repeat right after the same entry is left out")
+
+	// A member whose roles hide Policies does not see the policy's changes.
+	theirs, err := svc.Changelog(asUser(hidden), p.ID, 0, 0)
+	require.NoError(t, err)
+	require.Equal(t, []uint64{10, 8, 7, 1}, ids(theirs), "the hidden section's entry is left out")
 }
 
 // Two members added in a row are two entries, each naming its member, and the

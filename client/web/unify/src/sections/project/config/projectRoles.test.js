@@ -114,6 +114,19 @@ describe('section rules', () => {
     expect(added['build.pages']).toEqual(['read', 'edit', 'request', 'grant'])
   })
 
+  it('keeps read with edit and grant', () => {
+    const own = { ...BUILDER, 'govern.dpia': [] }
+    expect(toggleCap(own, 'govern.dpia', 'edit')['govern.dpia']).toEqual(['read', 'edit'])
+    expect(toggleCap(own, 'govern.dpia', 'grant')['govern.dpia']).toEqual(['read', 'grant'])
+    const full = { ...BUILDER, 'govern.dpia': ['read', 'edit', 'request', 'grant'] }
+    expect(toggleCap(full, 'govern.dpia', 'read')['govern.dpia']).toEqual(['request'])
+    expect(toggleCap(full, 'govern.dpia', 'edit')['govern.dpia']).toEqual([
+      'read',
+      'request',
+      'grant',
+    ])
+  })
+
   it('toggling an own rule or a stage changes that list only', () => {
     const own = { ...BUILDER, 'build.pages': ['read'] }
     expect(toggleCap(own, 'build.pages', 'read')['build.pages']).toEqual([])
@@ -280,8 +293,22 @@ describe('userCan', () => {
     expect(capEverywhere(on, 'edit')).toBe(true)
     expect(on['build.dataLayer']).toEqual(['read', 'edit'])
     const off = setCapEverywhere(on, 'read', false)
-    expect(off.setup).toEqual(['edit'])
-    expect(off['build.dataLayer']).toEqual(['edit'])
-    expect(off.build).toEqual(['edit', 'request'])
+    expect(off.setup).toEqual([])
+    expect(off['build.dataLayer']).toEqual([])
+    expect(off.build).toEqual(['request'], 'taking read takes edit with it')
+  })
+
+  it('reads what a role may edit or sign', () => {
+    const roles = [
+      {
+        role: 'builder',
+        capabilities: { context: [], 'context.dpia': ['grant'], 'context.policies': ['edit'] },
+        userIDs: ['4'],
+      },
+    ]
+    expect(userCan(roles, '4', 'context.policies', 'read')).toBe(true)
+    expect(userCan(roles, '4', 'context.dpia', 'read')).toBe(true)
+    expect(userCan(roles, '4', 'context.sensitiveData', 'read')).toBe(false)
+    expect(userCan(roles, '4', 'context.dpia', 'edit')).toBe(false)
   })
 })

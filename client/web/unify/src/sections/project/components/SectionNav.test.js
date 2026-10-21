@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
-import { STAGES, withSubs } from '../config/stages'
+import { OPERATIONS, readableStage, STAGES, withSubs } from '../config/stages'
 import SectionNav from './SectionNav.vue'
 
 // Build, with sub-items given to Automations so the fold row has some to show.
@@ -101,6 +101,20 @@ describe('SectionNav', () => {
     const list = wrapper.get('[data-test-id="nav-fold-list"]').element
     const rails = [...list.querySelectorAll('div.border-l-2')]
     expect(rails).toHaveLength(14 - 3)
+  })
+
+  // A role that reads none of a group's sections sees no heading for it.
+  it('drops a group whose sections the roles hide', () => {
+    const stage = readableStage(
+      OPERATIONS,
+      area => !area.startsWith('manage.') || area === 'manage.tasks',
+    )
+    const wrapper = mountNav({ stage, current: 'tasks' })
+    expect(
+      wrapper.findAll('button[data-test-id^="section-"]').map(r => r.attributes('data-test-id')),
+    ).toEqual(['section-tasks'])
+    expect(wrapper.text()).toContain('project.console.groups.categories')
+    expect(wrapper.text()).not.toContain('project.console.groups.insights')
   })
 
   it('names the web app, custom app and chatbots by their menu labels', () => {

@@ -52,6 +52,33 @@ export const stageOfArea = area => String(area).split('.')[0]
 
 export const sortCaps = caps => CAPS.filter(c => (caps || []).includes(c))
 
+// The sections each register is shown in, as the server's
+// ProjectResourceSections: read on one of them shows it.
+export const REGISTER_SECTIONS = {
+  policies: ['context.policies'],
+  sensitiveData: ['context.sensitiveData', 'govern.sensitiveData'],
+  riskScenarios: ['context.riskScenarios', 'govern.riskScenarios'],
+  aiSystems: ['govern.aiSystems'],
+  dpia: ['govern.dpia'],
+  knowledgeRegister: ['govern.knowledgeBases'],
+}
+
+// Edit and grant include read: a role changes or signs only what it can see.
+const INCLUDE_READ = ['edit', 'grant']
+
+// Whether `caps` holds `cap`, read included by edit and grant.
+export const holdsCap = (caps, cap) =>
+  (caps || []).includes(cap) || (cap === 'read' && INCLUDE_READ.some(c => (caps || []).includes(c)))
+
+// `caps` with `cap` given or taken, keeping read with edit and grant: giving
+// either gives read, taking read takes both.
+const withCap = (caps, cap, on) => {
+  let next = (caps || []).filter(c => c !== cap)
+  if (on) next.push(cap, ...(INCLUDE_READ.includes(cap) ? ['read'] : []))
+  else if (cap === 'read') next = next.filter(c => !INCLUDE_READ.includes(c))
+  return sortCaps(next)
+}
+
 // Rows in the fixed order; roles the server does not know yet are left out,
 // ones this list does not know are dropped.
 export const orderRoles = list =>
@@ -91,7 +118,7 @@ export const userCan = (roles, userID, area, cap) =>
   (roles || []).some(
     r =>
       (r.userIDs || []).map(String).includes(String(userID)) &&
-      (r.role === 'organisation-owner' || areaCaps(r.capabilities, area).caps.includes(cap)),
+      (r.role === 'organisation-owner' || holdsCap(areaCaps(r.capabilities, area).caps, cap)),
   )
 
 // The chip of a stage on a role row: abbreviations in canonical order, Full
@@ -125,12 +152,11 @@ export const stageLines = (capabilities, stage) => [
   })),
 ]
 
-// Toggles one capability. A section that inherits gets its own rule: the
-// inherited list with that capability toggled.
+// Toggles one capability, keeping read with edit and grant. A section that
+// inherits gets its own rule: the inherited list with that capability toggled.
 export const toggleCap = (capabilities, area, cap) => {
   const current = areaCaps(capabilities, area).caps
-  const next = current.includes(cap) ? current.filter(c => c !== cap) : sortCaps([...current, cap])
-  return { ...(capabilities || {}), [area]: next }
+  return { ...(capabilities || {}), [area]: withCap(current, cap, !current.includes(cap)) }
 }
 
 // Whether every stage, and every section with its own rule, holds `cap`.
@@ -143,13 +169,12 @@ export const capEverywhere = (capabilities, cap) =>
   )
 
 // Gives `cap` to, or takes it from, every stage and every section with its
-// own rule.
+// own rule, keeping read with edit and grant.
 export const setCapEverywhere = (capabilities, cap, on) => {
   const next = { ...(capabilities || {}) }
   STAGE_KEYS.forEach(stage => {
     ;[stage, ...overridesOf(capabilities, stage).map(s => sectionArea(stage, s))].forEach(area => {
-      const caps = areaCaps(capabilities, area).caps.filter(c => c !== cap)
-      next[area] = on ? sortCaps([...caps, cap]) : caps
+      next[area] = withCap(areaCaps(capabilities, area).caps, cap, on)
     })
   })
   return next

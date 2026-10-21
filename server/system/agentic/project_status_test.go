@@ -38,10 +38,12 @@ func withStatusFakes(t *testing.T, counts map[string]uint) {
 		func(r *sysTypes.ProjectKnowledgeRegister) uint64 { return r.ID }, func(r *sysTypes.ProjectKnowledgeRegister, id uint64) { r.ID = id },
 		&sysTypes.ProjectKnowledgeRegister{ID: 1})
 
-	origP, origD, origS, origF, origK, origC := policyService, sensitiveDataService, riskScenarioService, riskFrameworkService, knowledgeRegisterService, statusCounts
+	origP, origD, origS, origF, origK, origC, origR := policyService, sensitiveDataService, riskScenarioService, riskFrameworkService, knowledgeRegisterService, statusCounts, statusReads
 	t.Cleanup(func() {
-		policyService, sensitiveDataService, riskScenarioService, riskFrameworkService, knowledgeRegisterService, statusCounts = origP, origD, origS, origF, origK, origC
+		policyService, sensitiveDataService, riskScenarioService, riskFrameworkService, knowledgeRegisterService, statusCounts, statusReads = origP, origD, origS, origF, origK, origC, origR
 	})
+	reads := func(context.Context, uint64, ...string) bool { return true }
+	statusReads.section, statusReads.chain = reads, reads
 	policyService = func() sysService.ProjectPolicyService { return policies }
 	sensitiveDataService = func() sysService.ProjectSensitiveDataService { return data }
 	knowledgeRegisterService = func() sysService.ProjectKnowledgeRegisterService { return register }
@@ -158,6 +160,40 @@ func TestProjectStatusOfAPublishedRevision(t *testing.T) {
 	assert.Equal(t, false, out["project"].(map[string]any)["draft"])
 	assert.Contains(t, out["next"], "is active and read-only")
 	assert.Empty(t, stageByKey(t, out, "build")["missing"])
+}
+
+// A register the caller's project roles hide is reported restricted: it is
+// neither counted nor a gap.
+func TestProjectStatusOfHiddenSections(t *testing.T) {
+	withStatusFakes(t, map[string]uint{"members": 1, "aiSystems": 0, "open:incident": 2, "open:task": 1})
+	hidden := func(areas ...string) bool {
+		for _, a := range areas {
+			if a == "context.policies" || a == "govern.aiSystems" || a == "manage.incidents" {
+				return false
+			}
+		}
+		return true
+	}
+	statusReads.section = func(_ context.Context, _ uint64, areas ...string) bool { return hidden(areas...) }
+	statusReads.chain = statusReads.section
+	reg := projectTools(t)
+
+	out, err := reg.call(t, "system_project_status", map[string]any{"projectID": pid(draftProjectID)})
+	require.NoError(t, err)
+
+	ctxStage := stageByKey(t, out, "context")
+	assert.Equal(t, "restricted for your project role", ctxStage["unreadable"].(map[string]any)["policies"])
+	assert.NotContains(t, ctxStage["items"], "policies")
+	assert.NotContains(t, ctxStage["missing"], "No policy yet")
+	assert.Equal(t, 1.0, ctxStage["items"].(map[string]any)["sensitiveData"], "what the roles show is still counted")
+
+	govern := stageByKey(t, out, "govern")
+	assert.Contains(t, govern["unreadable"], "aiSystems")
+	assert.Empty(t, govern["missing"], "a hidden register is not an empty one")
+
+	manage := stageByKey(t, out, "manage")
+	assert.Contains(t, manage["unreadable"], "incidents")
+	assert.Contains(t, manage["next"], "1 open items", "hidden work items are not counted")
 }
 
 func TestProjectStatusNeedsAProject(t *testing.T) {

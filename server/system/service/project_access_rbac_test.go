@@ -46,6 +46,7 @@ func TestProjectMemberRolesAsProvisioned(t *testing.T) {
 		builder       = 7
 		approver      = 8
 		stranger      = 9
+		hidden        = 10
 	)
 
 	ctx := context.Background()
@@ -69,10 +70,12 @@ func TestProjectMemberRolesAsProvisioned(t *testing.T) {
 			return projectaccess.Access{}
 		}
 		return projectaccess.Access{
-			Members:        []uint64{builder, approver},
+			Members:        []uint64{builder, approver, hidden},
 			Builders:       []uint64{builder},
 			SectionEditors: map[string][]uint64{"context.policies": {approver}},
 			SetupEditors:   []uint64{approver},
+			SectionReaders: map[string][]uint64{"context.policies": {builder, approver}},
+			ChainReaders:   map[string][]uint64{"manage.incidents": {approver}},
 			Draft:          id == projectID,
 		}
 	})
@@ -89,6 +92,7 @@ func TestProjectMemberRolesAsProvisioned(t *testing.T) {
 	require.NoError(t, svc.Grant(ctx,
 		rbac.AllowRule(memberRoleID, types.ProjectRbacResource(0), "read"),
 		rbac.AllowRule(memberRoleID, types.ProjectPolicyRbacResource(0), "read"),
+		rbac.AllowRule(memberRoleID, types.ProjectIncidentRbacResource(0), "read"),
 		rbac.AllowRule(memberRoleID, composeTypes.NamespaceRbacResource(0), "read"),
 		rbac.AllowRule(builderRoleID, composeTypes.NamespaceRbacResource(0), "module.create"),
 		rbac.AllowRule(memberRoleID, types.ApplicationRbacResource(0), "access"),
@@ -121,6 +125,15 @@ func TestProjectMemberRolesAsProvisioned(t *testing.T) {
 	require.False(t, can(approver, "module.create", ns), "an approver does not")
 
 	require.False(t, can(stranger, "read", ours), "nobody else gets in")
+
+	// What a member reads of a section follows their roles' matrices: a member
+	// whose roles hide Policies reads the project, not its policies, and work
+	// items follow the chain's live matrices.
+	require.True(t, can(hidden, "read", ours), "a member hidden from a section still reads the project")
+	require.False(t, can(hidden, "read", policy), "but not a hidden section's register")
+	incident := &types.ProjectIncident{ID: 16, ProjectID: projectID}
+	require.True(t, can(approver, "read", incident), "a reader of Manage › Incidents reads them")
+	require.False(t, can(builder, "read", incident), "a member whose roles hide them does not")
 	require.False(t, can(stranger, "read", ns))
 
 	projectsApp := &types.Application{ID: 3, Unify: &types.ApplicationUnify{Url: types.ProjectsApplicationURL}}

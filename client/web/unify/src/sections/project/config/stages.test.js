@@ -5,6 +5,8 @@ import {
   landingSection,
   OPERATIONS,
   PUBLISH,
+  readableStage,
+  sectionAreaOf,
   STAGES,
   stageByKey,
   stageIndex,
@@ -171,5 +173,26 @@ describe('landingSection', () => {
     expect(landingSection(govern, 'dataGovernance')).toBe('knowledgeBases')
     expect(landingSection(govern, 'foundation')).toBe('sensitiveData')
     expect(landingSection(stageByKey('build'), 'dataGovernance')).toBe('dataLayer')
+  })
+})
+
+// The sections a role reads, by their matrix area; Operations reads Manage's
+// and Publish and the change log are not in the matrix.
+describe('readableStage', () => {
+  const govern = stageByKey('govern')
+
+  it('keeps only the sections the predicate reads', () => {
+    const seen = []
+    const out = readableStage(govern, area => (seen.push(area), area === 'govern.dpia'))
+    expect(out.sections.map(s => s.key)).toEqual(['dpia'])
+    expect(seen).toContain('govern.aiSystems')
+    expect(govern.sections.length).toBeGreaterThan(1)
+  })
+
+  it('reads Operations through Manage, and leaves Publish and the change log whole', () => {
+    expect(sectionAreaOf(OPERATIONS, { key: 'tasks' })).toBe('manage.tasks')
+    expect(readableStage(PUBLISH, () => false)).toBe(PUBLISH)
+    expect(readableStage(CHANGELOG, () => false)).toBe(CHANGELOG)
+    expect(readableStage(null, () => false)).toBe(null)
   })
 })

@@ -29,6 +29,13 @@ type (
 		// SetupEditors hold a role whose matrix allows edit on Setup › Project
 		// roles and members.
 		SetupEditors []uint64
+		// SectionReaders are, by area, those holding a role whose matrix on
+		// this version allows read on that section.
+		SectionReaders map[string][]uint64
+		// ChainReaders are SectionReaders by the matrix of the chain's live
+		// version (its draft before the first publish), for what belongs to
+		// the whole chain rather than one version.
+		ChainReaders map[string][]uint64
 		// Draft is whether this version is a draft.
 		Draft bool
 	}
@@ -139,6 +146,8 @@ func Of(projectID uint64) Access {
 		Builders:       []uint64{},
 		SectionEditors: map[string][]uint64{},
 		SetupEditors:   []uint64{},
+		SectionReaders: map[string][]uint64{},
+		ChainReaders:   map[string][]uint64{},
 	}
 	if projectID == 0 {
 		return out
@@ -162,6 +171,12 @@ func Of(projectID uint64) Access {
 	if a.SetupEditors != nil {
 		out.SetupEditors = a.SetupEditors
 	}
+	if a.SectionReaders != nil {
+		out.SectionReaders = a.SectionReaders
+	}
+	if a.ChainReaders != nil {
+		out.ChainReaders = a.ChainReaders
+	}
 	out.Draft = a.Draft
 	return out
 }
@@ -177,12 +192,13 @@ func Dict(projectID uint64, d map[string]interface{}) map[string]interface{} {
 	return d
 }
 
-// DictOfSections is Dict for a kind edited in a section of its own: its
-// section editors are those of any of areas ("context.policies"), and only on
-// a draft.
+// DictOfSections is Dict for a kind shown in sections of its own: its members
+// are those who read any of areas ("context.policies"), its section editors
+// those who edit any of them, and only on a draft.
 func DictOfSections(projectID uint64, d map[string]interface{}, areas ...string) map[string]interface{} {
 	d = Dict(projectID, d)
 	a := Of(projectID)
+	d["projectMembers"] = union(a.SectionReaders, areas)
 	editors := []uint64{}
 	if a.Draft {
 		seen := map[uint64]bool{}
@@ -197,6 +213,30 @@ func DictOfSections(projectID uint64, d map[string]interface{}, areas ...string)
 	}
 	d["projectContextEditors"] = editors
 	return d
+}
+
+// DictOfChainSections is Dict for a kind that belongs to the whole chain and
+// is shown in sections of its own: its members are those who read any of
+// areas by the live version's matrix.
+func DictOfChainSections(projectID uint64, d map[string]interface{}, areas ...string) map[string]interface{} {
+	d = Dict(projectID, d)
+	d["projectMembers"] = union(Of(projectID).ChainReaders, areas)
+	return d
+}
+
+// union is everybody listed under any of areas, each once.
+func union(by map[string][]uint64, areas []string) []uint64 {
+	out := []uint64{}
+	seen := map[uint64]bool{}
+	for _, area := range areas {
+		for _, id := range by[area] {
+			if !seen[id] {
+				seen[id] = true
+				out = append(out, id)
+			}
+		}
+	}
+	return out
 }
 
 // DictOfData adds the member lists to a resource that holds or shapes the

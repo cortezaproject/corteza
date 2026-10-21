@@ -318,7 +318,16 @@
           />
         </CFormGroup>
         <CFormGroup input-id="risk-ai-system" :label="$t('project.console.risk.fields.aiSystem')">
+          <p
+            v-if="!readsAiSystems"
+            class="text-sm text-muted-color flex items-center gap-2"
+            data-test-id="risk-ai-system-restricted"
+          >
+            <i class="pi pi-lock" />
+            {{ $t('project.console.restricted.inline') }}
+          </p>
           <Select
+            v-else
             v-model="draft.aiSystemID"
             input-id="risk-ai-system"
             :options="aiSystemChoices"
@@ -492,11 +501,12 @@ import { computed, inject, onMounted, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { relativeTime } from '../../utils/time'
 import { useRoute, useRouter } from 'vue-router'
-import { useAreaCapability } from '../../composables/useAreaCapability'
+import { useAreaCapability, useSectionRead } from '../../composables/useAreaCapability'
 import { useOpenPanel } from '../../composables/useOpenPanel'
 import { usePanelSave } from '../../composables/usePanelSave'
 import { useRecords } from '../../composables/useRecords'
 import { aiSystemFromApi } from '../../config/aiSystems'
+import { REGISTER_SECTIONS } from '../../config/projectRoles'
 import {
   blankScenario,
   frameworkFromApi,
@@ -547,6 +557,9 @@ const props = defineProps({
 // register is shown in.
 const mayEditContext = useAreaCapability(() => props.project, 'context.riskScenarios', 'edit')
 const mayEditGovern = useAreaCapability(() => props.project, 'govern.riskScenarios', 'edit')
+// The AI systems a scenario is attributed to, hidden when the viewer's
+// project roles do not read them.
+const readsAiSystems = useSectionRead(() => props.project, REGISTER_SECTIONS.aiSystems)
 const editable = computed(() => props.editable && (mayEditContext.value || mayEditGovern.value))
 
 const { CCard, CCardGrid, CEmptyState, CSaveConflictDialog } = components

@@ -5,6 +5,7 @@ import (
 	"time"
 
 	composeTypes "github.com/crusttech/human/server/compose/types"
+	"github.com/crusttech/human/server/pkg/projectaccess"
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/system/types"
 	"github.com/stretchr/testify/require"
@@ -101,4 +102,51 @@ func TestProjectAccessIndexNamespaces(t *testing.T) {
 
 	x.ttl = time.Nanosecond
 	require.Equal(t, p.ID, x.namespaceProject(alone.ID), "it is read again once the TTL passes")
+}
+
+// What a member reads follows their roles' matrices: a version's sections by
+// that version's, what belongs to the whole chain by the live version's.
+// Edit includes read.
+func TestProjectAccessIndexReaders(t *testing.T) {
+	ctx, s := newScenarioTestStore(t)
+
+	const builder, dpo = 21, 22
+	root := &types.Project{ID: nextID(), Handle: "readers_root", Status: types.ProjectStatusActive, CreatedAt: *now()}
+	root.Config.Roles = map[types.ProjectMemberRole]types.ProjectRoleMatrix{
+		types.ProjectMemberRoleBuilder: {"manage": {}},
+	}
+	rev := &types.Project{ID: nextID(), ProjectID: root.ID, Handle: "readers_root-rev1", Status: types.ProjectStatusDraft, CreatedAt: *now()}
+	rev.Config.Roles = map[types.ProjectMemberRole]types.ProjectRoleMatrix{
+		types.ProjectMemberRoleBuilder: {
+			"context":          {},
+			"context.policies": {types.ProjectCapabilityEdit},
+			"manage":           {types.ProjectCapabilityRead},
+		},
+	}
+	require.NoError(t, store.CreateProject(ctx, s, root, rev))
+	for _, m := range []*types.ProjectMember{
+		{ID: nextID(), ProjectID: root.ID, UserID: builder, Role: types.ProjectMemberRoleBuilder, CreatedAt: *now()},
+		{ID: nextID(), ProjectID: root.ID, UserID: dpo, Role: types.ProjectMemberRoleDataProtectionOfficer, CreatedAt: *now()},
+	} {
+		require.NoError(t, store.CreateProjectMember(ctx, s, m))
+	}
+
+	x := newProjectAccessIndex(s)
+	draft := x.lookup(rev.ID)
+	require.ElementsMatch(t, []uint64{builder, dpo}, draft.SectionReaders["context.policies"], "editing Policies reads them")
+	require.Equal(t, []uint64{dpo}, draft.SectionReaders["context.sensitiveData"], "a stage with nothing hides its sections")
+	require.ElementsMatch(t, []uint64{builder, dpo}, draft.SectionReaders["manage.incidents"], "by the draft's own matrix")
+	require.Equal(t, []uint64{dpo}, draft.ChainReaders["manage.incidents"], "but the chain reads by the live version's")
+	require.Equal(t, draft.ChainReaders, x.lookup(root.ID).ChainReaders, "the same from every version")
+	require.Equal(t, []uint64{dpo}, x.lookup(root.ID).SectionReaders["context.policies"], "the live version's own sections follow its own matrix")
+}
+
+// useProjectAccess answers the pkg/projectaccess lookups from an index over
+// s for the rest of the test.
+func useProjectAccess(t *testing.T, s store.Storer) *projectAccessIndex {
+	t.Helper()
+	x := newProjectAccessIndex(s)
+	projectaccess.SetLookup(x.lookup)
+	t.Cleanup(func() { projectaccess.SetLookup(nil) })
+	return x
 }

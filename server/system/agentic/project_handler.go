@@ -442,6 +442,14 @@ func (h *projectHandler) update(ctx context.Context, req mcp.CallToolRequest) (*
 // by category and kind; a project holds a handful of each.
 const statusScanLimit = 500
 
+// statusReads answers whether the caller reads a section of the project
+// version, or of its chain, by the matrices of the project roles they hold; a
+// variable so tests can stand in for the roles.
+var statusReads = struct {
+	section func(ctx context.Context, projectID uint64, areas ...string) bool
+	chain   func(ctx context.Context, projectID uint64, areas ...string) bool
+}{sysService.ReadsProjectSection, sysService.ReadsProjectChainSection}
+
 // statusCounts are the single-query counters system_project_status reads; a
 // variable so tests can stand in for the services.
 var statusCounts = struct {
@@ -582,13 +590,16 @@ var policyCategoryLabels = map[string]string{
 
 // openItemCategories are the Manage categories, as the report service names
 // them and as the status tool reports them.
-var openItemCategories = []struct{ report, key string }{
-	{"incident", "incidents"},
-	{"feature", "features"},
-	{"privacy", "privacy"},
-	{"task", "tasks"},
-	{"review", "reviews"},
-	{"backlog-item", "backlogItems"},
+var openItemCategories = []struct {
+	report, key string
+	areas       []string
+}{
+	{"incident", "incidents", sysTypes.ProjectIncidentSections},
+	{"feature", "features", sysTypes.ProjectFeatureSections},
+	{"privacy", "privacy", sysTypes.ProjectPrivacySections},
+	{"task", "tasks", sysTypes.ProjectTaskSections},
+	{"review", "reviews", sysTypes.ProjectReviewSections},
+	{"backlog-item", "backlogItems", sysTypes.ProjectBacklogItemSections},
 }
 
 // stageStatus is one stage of a project as the status tool reports it.
@@ -627,6 +638,19 @@ func (s *stageStatus) count(key string, fn func() (uint, error)) uint {
 	}
 	s.Items[key] = n
 	return n
+}
+
+// countIn is count for a register shown in sections the caller may not read:
+// one their project roles hide is reported restricted, never counted.
+func (s *stageStatus) countIn(reads bool, key string, fn func() (uint, error)) uint {
+	if !reads {
+		if s.Unreadable == nil {
+			s.Unreadable = map[string]string{}
+		}
+		s.Unreadable[key] = "restricted for your project role"
+		return 0
+	}
+	return s.count(key, fn)
 }
 
 // readable reports whether a counter ran; a count that could not be read is
@@ -675,17 +699,20 @@ func (h *projectHandler) status(ctx context.Context, req mcp.CallToolRequest) (*
 		case "build":
 			statusBuild(ctx, s, p)
 		case "govern":
-			if s.count("aiSystems", func() (uint, error) { return statusCounts.aiSystems(ctx, p.ID) }) == 0 && s.readable("aiSystems") {
+			reads := statusReads.section(ctx, p.ID, sysTypes.ProjectAiSystemSections...)
+			if s.countIn(reads, "aiSystems", func() (uint, error) { return statusCounts.aiSystems(ctx, p.ID) }) == 0 && s.readable("aiSystems") {
 				s.gap("No AI system registered", "register the project's AI systems in the console's Govern stage; there is no tool for them")
 			}
-			s.count("knowledgeRegister", func() (uint, error) {
+			reads = statusReads.section(ctx, p.ID, sysTypes.ProjectKnowledgeRegisterSections...)
+			s.countIn(reads, "knowledgeRegister", func() (uint, error) {
 				set, f, err := knowledgeRegisterService().Search(ctx, sysTypes.ProjectKnowledgeRegisterFilter{ProjectID: p.ID, Paging: countPaging()})
 				return total(len(set), f.Total), err
 			})
 		case "manage":
 			var open uint
 			for _, c := range openItemCategories {
-				open += s.count(c.key, func() (uint, error) { return statusCounts.open(ctx, p.ID, c.report) })
+				reads := statusReads.chain(ctx, p.ID, c.areas...)
+				open += s.countIn(reads, c.key, func() (uint, error) { return statusCounts.open(ctx, p.ID, c.report) })
 			}
 			if open > 0 {
 				s.Next = fmt.Sprintf("%d open items across every revision; they are worked in the console's Manage stage", open)
@@ -717,24 +744,25 @@ func (h *projectHandler) status(ctx context.Context, req mcp.CallToolRequest) (*
 // statusContext counts the Policies and Risk records, reading policies and
 // scenarios whole to bucket them by category and kind.
 func statusContext(ctx context.Context, s *stageStatus, projectID uint64) {
+	reads := func(areas []string) bool { return statusReads.section(ctx, projectID, areas...) }
 	policies := map[string]uint{}
-	s.count("policies", func() (uint, error) {
+	s.countIn(reads(sysTypes.ProjectPolicySections), "policies", func() (uint, error) {
 		set, _, err := policyService().Search(ctx, sysTypes.ProjectPolicyFilter{ProjectID: projectID, Paging: filter.Paging{Limit: statusScanLimit}})
 		for _, p := range set {
 			policies[p.Category]++
 		}
 		return uint(len(set)), err
 	})
-	s.count("sensitiveData", func() (uint, error) {
+	s.countIn(reads(sysTypes.ProjectSensitiveDataSections), "sensitiveData", func() (uint, error) {
 		set, f, err := sensitiveDataService().Search(ctx, sysTypes.ProjectSensitiveDataFilter{ProjectID: projectID, Paging: countPaging()})
 		return total(len(set), f.Total), err
 	})
-	s.count("customRiskFrameworks", func() (uint, error) {
+	s.countIn(reads(sysTypes.ProjectRiskSections), "customRiskFrameworks", func() (uint, error) {
 		set, f, err := riskFrameworkService().Search(ctx, sysTypes.ProjectRiskFrameworkFilter{ProjectID: projectID, Paging: countPaging()})
 		return total(len(set), f.Total), err
 	})
 	kinds := map[string]uint{}
-	s.count("riskScenarios", func() (uint, error) {
+	s.countIn(reads(sysTypes.ProjectRiskSections), "riskScenarios", func() (uint, error) {
 		set, _, err := riskScenarioService().Search(ctx, sysTypes.ProjectFriaScenarioFilter{ProjectID: projectID, Paging: filter.Paging{Limit: statusScanLimit}})
 		for _, sc := range set {
 			kinds[scenarioKind(sc)]++

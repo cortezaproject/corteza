@@ -34,6 +34,35 @@ var (
 	ProjectKnowledgeRegisterSections = []string{"govern.knowledgeBases"}
 )
 
+// The Manage sections each work item kind is shown in; read on one of them
+// lets a project role see it.
+var (
+	ProjectIncidentSections    = []string{"manage.incidents"}
+	ProjectFeatureSections     = []string{"manage.features"}
+	ProjectPrivacySections     = []string{"manage.privacy"}
+	ProjectTaskSections        = []string{"manage.tasks"}
+	ProjectReviewSections      = []string{"manage.reviews"}
+	ProjectBacklogItemSections = []string{"manage.backlog"}
+)
+
+// ProjectResourceSections are, by RBAC resource type, the console sections a
+// project kind is shown in; read on one of them lets a project role see it.
+var ProjectResourceSections = map[string][]string{
+	ProjectPolicyResourceType:            ProjectPolicySections,
+	ProjectSensitiveDataResourceType:     ProjectSensitiveDataSections,
+	ProjectRiskFrameworkResourceType:     ProjectRiskSections,
+	ProjectFriaScenarioResourceType:      ProjectRiskSections,
+	ProjectAiSystemResourceType:          ProjectAiSystemSections,
+	ProjectDpiaResourceType:              ProjectDpiaSections,
+	ProjectKnowledgeRegisterResourceType: ProjectKnowledgeRegisterSections,
+	ProjectIncidentResourceType:          ProjectIncidentSections,
+	ProjectFeatureResourceType:           ProjectFeatureSections,
+	ProjectPrivacyResourceType:           ProjectPrivacySections,
+	ProjectTaskResourceType:              ProjectTaskSections,
+	ProjectReviewResourceType:            ProjectReviewSections,
+	ProjectBacklogItemResourceType:       ProjectBacklogItemSections,
+}
+
 func (r ProjectKnowledgeRegister) Dict() map[string]interface{} {
 	return projectaccess.DictOfSections(r.ProjectID, map[string]interface{}{"ID": r.ID}, ProjectKnowledgeRegisterSections...)
 }
@@ -47,27 +76,27 @@ func (r ProjectDpia) Dict() map[string]interface{} {
 }
 
 func (r ProjectIncident) Dict() map[string]interface{} {
-	return projectaccess.Dict(r.ProjectID, map[string]interface{}{"ID": r.ID})
+	return projectaccess.DictOfChainSections(r.ProjectID, map[string]interface{}{"ID": r.ID}, ProjectIncidentSections...)
 }
 
 func (r ProjectFeature) Dict() map[string]interface{} {
-	return projectaccess.Dict(r.ProjectID, map[string]interface{}{"ID": r.ID})
+	return projectaccess.DictOfChainSections(r.ProjectID, map[string]interface{}{"ID": r.ID}, ProjectFeatureSections...)
 }
 
 func (r ProjectPrivacy) Dict() map[string]interface{} {
-	return projectaccess.Dict(r.ProjectID, map[string]interface{}{"ID": r.ID})
+	return projectaccess.DictOfChainSections(r.ProjectID, map[string]interface{}{"ID": r.ID}, ProjectPrivacySections...)
 }
 
 func (r ProjectTask) Dict() map[string]interface{} {
-	return projectaccess.Dict(r.ProjectID, map[string]interface{}{"ID": r.ID})
+	return projectaccess.DictOfChainSections(r.ProjectID, map[string]interface{}{"ID": r.ID}, ProjectTaskSections...)
 }
 
 func (r ProjectReview) Dict() map[string]interface{} {
-	return projectaccess.Dict(r.ProjectID, map[string]interface{}{"ID": r.ID})
+	return projectaccess.DictOfChainSections(r.ProjectID, map[string]interface{}{"ID": r.ID}, ProjectReviewSections...)
 }
 
 func (r ProjectBacklogItem) Dict() map[string]interface{} {
-	return projectaccess.Dict(r.ProjectID, map[string]interface{}{"ID": r.ID})
+	return projectaccess.DictOfChainSections(r.ProjectID, map[string]interface{}{"ID": r.ID}, ProjectBacklogItemSections...)
 }
 
 func (r Agent) Dict() map[string]interface{} {

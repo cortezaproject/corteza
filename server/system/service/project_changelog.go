@@ -9,6 +9,7 @@ import (
 
 	"github.com/crusttech/human/server/pkg/actionlog"
 	"github.com/crusttech/human/server/pkg/revisions"
+	"github.com/crusttech/human/server/system/types"
 )
 
 // ProjectChangelogEntry is one configuration change recorded against a
@@ -66,6 +67,14 @@ func changelogKeeps(a *actionlog.Action) bool {
 	return true
 }
 
+// readsChange reports whether the caller reads the sections showing the kind
+// a changed; a kind no section holds is read with the version.
+func readsChange(ctx context.Context, projectID uint64, a *actionlog.Action) bool {
+	kind, _, _ := strings.Cut(a.Resource, "/")
+	areas, ok := types.ProjectResourceSections[kind]
+	return !ok || ReadsProjectSection(ctx, projectID, areas...)
+}
+
 // repeats reports whether a is the entry just kept again: the same action on
 // the same resource with the same change, recorded within seconds of it. Some
 // writes record themselves twice.
@@ -121,7 +130,7 @@ func (svc *project) Changelog(ctx context.Context, projectID, beforeActionID uin
 		for _, a := range set {
 			scanned++
 			before = a.ID
-			if !changelogKeeps(a) || repeats(out, a) {
+			if !changelogKeeps(a) || repeats(out, a) || !readsChange(ctx, p.ID, a) {
 				continue
 			}
 			out = append(out, &ProjectChangelogEntry{
