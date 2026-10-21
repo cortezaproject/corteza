@@ -140,7 +140,11 @@ func TestProjectStatus(t *testing.T) {
 	assert.NotContains(t, build["items"], "automations")
 	assert.Equal(t, 1.0, build["items"].(map[string]any)["agents"])
 
-	assert.Equal(t, []any{"No AI system registered"}, stageByKey(t, out, "govern")["missing"])
+	assert.Equal(t, []any{
+		"No AI system registered",
+		"1 harm scenario has no monitoring rule",
+		"2 runtime enforcements have no monitoring rule watching them",
+	}, stageByKey(t, out, "govern")["missing"], "the fakes' rules have no scenario and no steps")
 	assert.Equal(t, 1.0, stageByKey(t, out, "govern")["items"].(map[string]any)["knowledgeRegister"])
 	assert.Equal(t, 2.0, stageByKey(t, out, "govern")["items"].(map[string]any)["runtimeEnforcements"])
 	assert.Equal(t, 3.0, stageByKey(t, out, "govern")["items"].(map[string]any)["monitoringRules"])
@@ -203,7 +207,7 @@ func TestProjectStatusOfHiddenSections(t *testing.T) {
 
 	govern := stageByKey(t, out, "govern")
 	assert.Contains(t, govern["unreadable"], "aiSystems")
-	assert.Empty(t, govern["missing"], "a hidden register is not an empty one")
+	assert.NotContains(t, govern["missing"], "No AI system registered", "a hidden register is not an empty one")
 
 	manage := stageByKey(t, out, "manage")
 	assert.Contains(t, manage["unreadable"], "incidents")

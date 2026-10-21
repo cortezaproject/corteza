@@ -2685,6 +2685,7 @@ type monitoringRuleDetail struct {
 	Fires            int                                  `json:"fires"`
 	CreatedAt        time.Time                            `json:"createdAt"`
 	UpdatedAt        *time.Time                           `json:"updatedAt,omitempty"`
+	Attention        []string                             `json:"attention,omitempty"`
 }
 
 type monitoringRuleItem struct {
@@ -2717,6 +2718,102 @@ func newMonitoringRuleDetail(r *sysTypes.ProjectMonitoringRule, fires int) monit
 	}
 }
 
+// enforcementTriggerEvent is what a runtime enforcement logs when a reply
+// holds one of its terms.
+const enforcementTriggerEvent = "system:project-runtime-enforcement.trigger"
+
+// monitoringRuleOut is a rule's detail with what keeps an active rule from
+// firing under attention.
+func monitoringRuleOut(ctx context.Context, r *sysTypes.ProjectMonitoringRule, fires int) monitoringRuleDetail {
+	d := newMonitoringRuleDetail(r, fires)
+	if r.Status != sysTypes.MonitoringRuleActive {
+		return d
+	}
+	enfs, _, err := runtimeEnforcementService().Search(ctx, sysTypes.ProjectRuntimeEnforcementFilter{ProjectID: r.ProjectID, Paging: filter.Paging{Limit: statusScanLimit}})
+	if err != nil {
+		return d
+	}
+	byRef := map[string]*sysTypes.ProjectRuntimeEnforcement{}
+	anyActive := false
+	for _, e := range enfs {
+		byRef[e.RbacResource()] = e
+		anyActive = anyActive || e.Status == sysTypes.RuntimeEnforcementActive
+	}
+	for i, st := range r.Meta.Steps {
+		if st.Event != enforcementTriggerEvent {
+			continue
+		}
+		if st.Target == "" {
+			if !anyActive {
+				d.Attention = append(d.Attention, fmt.Sprintf("Step %d watches every runtime enforcement, and none in this project is active: no reply is checked, so the step never happens.", i+1))
+			}
+			continue
+		}
+		if e := byRef[st.Target]; e == nil {
+			d.Attention = append(d.Attention, fmt.Sprintf("Step %d names a runtime enforcement this project does not have.", i+1))
+		} else if e.Status != sysTypes.RuntimeEnforcementActive {
+			d.Attention = append(d.Attention, fmt.Sprintf("Step %d watches the runtime enforcement %q, which is %s: it trips only once it is active.", i+1, e.Title, e.Status))
+		}
+	}
+	return d
+}
+
+type (
+	uncoveredScenario struct {
+		RiskScenarioID string `json:"riskScenarioID"`
+		Title          string `json:"title"`
+	}
+	unwatchedEnforcement struct {
+		RuntimeEnforcementID string `json:"runtimeEnforcementID"`
+		Title                string `json:"title"`
+	}
+)
+
+// monitoringCoverage is the project's harm scenarios no monitoring rule is
+// attached to and its runtime enforcements no rule watches: a rule on the
+// trigger event watches the enforcement it names, or every one when it names
+// none.
+func monitoringCoverage(ctx context.Context, projectID uint64) (scenarios []uncoveredScenario, enforcements []unwatchedEnforcement, err error) {
+	all := filter.Paging{Limit: statusScanLimit}
+	rules, _, err := monitoringRuleService().Search(ctx, sysTypes.ProjectMonitoringRuleFilter{ProjectID: projectID, Paging: all})
+	if err != nil {
+		return
+	}
+	attached := map[uint64]bool{}
+	watched := map[string]bool{}
+	for _, r := range rules {
+		attached[r.RiskScenarioID] = true
+		for _, st := range r.Meta.Steps {
+			if st.Event == enforcementTriggerEvent {
+				watched[st.Target] = true
+			}
+		}
+	}
+
+	scs, _, err := riskScenarioService().Search(ctx, sysTypes.ProjectFriaScenarioFilter{ProjectID: projectID, Paging: all})
+	if err != nil {
+		return
+	}
+	scenarios = []uncoveredScenario{}
+	for _, sc := range scs {
+		if scenarioKind(sc) == "harm" && !attached[sc.ID] {
+			scenarios = append(scenarios, uncoveredScenario{RiskScenarioID: idStr(sc.ID), Title: sc.Title})
+		}
+	}
+
+	enfs, _, err := runtimeEnforcementService().Search(ctx, sysTypes.ProjectRuntimeEnforcementFilter{ProjectID: projectID, Paging: all})
+	if err != nil {
+		return
+	}
+	enforcements = []unwatchedEnforcement{}
+	for _, e := range enfs {
+		if !watched[""] && !watched[e.RbacResource()] {
+			enforcements = append(enforcements, unwatchedEnforcement{RuntimeEnforcementID: idStr(e.ID), Title: e.Title})
+		}
+	}
+	return
+}
+
 func monitoringRuleFires(ctx context.Context, projectID uint64) map[uint64]int {
 	fires, _ := monitoringRuleService().Fires(ctx, projectID)
 	return fires
@@ -2737,7 +2834,7 @@ func (h *projectHandler) monitoringRuleLookup(ctx context.Context, req mcp.CallT
 		if err != nil {
 			return nil, err
 		}
-		return toolkit.JSONResultWith(newMonitoringRuleDetail(r, monitoringRuleFires(ctx, projectID)[r.ID]), monitoringRuleLinks(projectID))
+		return toolkit.JSONResultWith(monitoringRuleOut(ctx, r, monitoringRuleFires(ctx, projectID)[r.ID]), monitoringRuleLinks(projectID))
 	}
 
 	f := sysTypes.ProjectMonitoringRuleFilter{
@@ -2776,9 +2873,15 @@ func (h *projectHandler) monitoringRuleLookup(ctx context.Context, req mcp.CallT
 		})
 	}
 
+	uncovered, unwatched, err := monitoringCoverage(ctx, projectID)
+	if err != nil {
+		return nil, toolkit.Errf("monitoring rule coverage", err)
+	}
 	return toolkit.JSONResultWith(map[string]any{
-		"monitoringRules": items,
-		"nextPageCursor":  out.NextPage,
+		"monitoringRules":       items,
+		"nextPageCursor":        out.NextPage,
+		"uncoveredScenarios":    uncovered,
+		"unwatchedEnforcements": unwatched,
 	}, monitoringRuleLinks(projectID))
 }
 
@@ -2843,7 +2946,7 @@ func (h *projectHandler) monitoringRuleCreate(ctx context.Context, req mcp.CallT
 	if r, err = monitoringRuleService().Create(ctx, r); err != nil {
 		return nil, toolkit.Errf("monitoring rule creation", err)
 	}
-	return toolkit.JSONResultWith(newMonitoringRuleDetail(r, 0), monitoringRuleLinks(projectID))
+	return toolkit.JSONResultWith(monitoringRuleOut(ctx, r, 0), monitoringRuleLinks(projectID))
 }
 
 func (h *projectHandler) monitoringRuleUpdate(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
@@ -2875,7 +2978,7 @@ func (h *projectHandler) monitoringRuleUpdate(ctx context.Context, req mcp.CallT
 	if r, err = monitoringRuleService().Update(ctx, r); err != nil {
 		return nil, toolkit.Errf("monitoring rule update", err)
 	}
-	return toolkit.JSONResultWith(newMonitoringRuleDetail(r, monitoringRuleFires(ctx, projectID)[r.ID]), monitoringRuleLinks(projectID))
+	return toolkit.JSONResultWith(monitoringRuleOut(ctx, r, monitoringRuleFires(ctx, projectID)[r.ID]), monitoringRuleLinks(projectID))
 }
 
 func (h *projectHandler) monitoringRuleDelete(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {

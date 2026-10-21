@@ -865,7 +865,10 @@ func (h *projectHandler) registerMonitoringRuleTools() {
 					"that tells the project one of its risk scenarios is happening: while active, every event the "+
 					"project's resources log is checked against it, and each time the pattern completes the rule fires "+
 					"and the firing is logged under it. Provide 'monitoringRuleID' to fetch one in full, with its steps "+
-					"and how often it has fired; omit it to list the project's rules in a compact form.",
+					"and how often it has fired; omit it to list the project's rules in a compact form. A list also names, under "+
+					"uncoveredScenarios, the harm scenarios no rule is attached to and, under unwatchedEnforcements, the runtime "+
+					"enforcements no rule watches: a rule on the enforcement trigger watches the one it names, or every one when "+
+					"it names none.",
 			),
 			mcp.WithString("projectID", mcp.Required(), mcp.Description(projectIDArgDoc)),
 			mcp.WithString("monitoringRuleID", mcp.Description("Monitoring rule ID as a string. Omit to list instead.")),
@@ -906,7 +909,9 @@ func (h *projectHandler) registerMonitoringRuleTools() {
 				"Add a monitoring rule to a draft project: the pattern of logged events that tells it a risk scenario "+
 					"is happening. It starts as a draft and watches nothing until its status is active; an active rule "+
 					"needs its risk scenario, its period and the steps its pattern takes. Resolve the scenario with "+
-					"system_project_risk_scenario_lookup and each event with system_project_monitoring_rule_event_lookup."+draftRuleNote,
+					"system_project_risk_scenario_lookup and each event with system_project_monitoring_rule_event_lookup. The result "+
+					"of an active rule lists under attention what keeps it from firing, such as a step on a runtime enforcement "+
+					"that is not active."+draftRuleNote,
 			),
 			mcp.WithString("projectID", mcp.Required(), mcp.Description(projectIDArgDoc)),
 			mcp.WithString("name", mcp.Required(), mcp.Description("What the rule watches for, e.g. \"Repeated blocked replies\"; firings are logged under it.")),
@@ -931,7 +936,8 @@ func (h *projectHandler) registerMonitoringRuleTools() {
 			mcp.WithDescription(
 				"Change a monitoring rule of a draft project."+mergeNote+" Vocabularies: status active|draft|paused, "+
 					"pattern single|single-window|count|any-seq|strict-seq, windowUnit minutes|hours|days|weeks. Changing the "+
-					"pattern, period or steps drops what the rule had counted towards its next firing."+draftRuleNote,
+					"pattern, period or steps drops what the rule had counted towards its next firing. The result of an active rule "+
+					"lists under attention what keeps it from firing."+draftRuleNote,
 			),
 			mcp.WithString("projectID", mcp.Required(), mcp.Description(projectIDArgDoc)),
 			mcp.WithString("monitoringRuleID", mcp.Required(), mcp.Description("Monitoring rule ID as a string.")),

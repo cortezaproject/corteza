@@ -717,6 +717,54 @@ func TestProjectMonitoringRuleTools(t *testing.T) {
 	assert.NotEqual(t, first["events"].([]any)[1], second["events"].([]any)[0], "the next page repeats the last event")
 }
 
+// The list names the harm scenarios no rule is attached to and the
+// enforcements no rule watches; an active rule says what keeps it from firing.
+func TestProjectMonitoringRuleCoverage(t *testing.T) {
+	fakes := withRecordFakes(t)
+	reg := projectTools(t)
+	p := pid(draftProjectID)
+
+	out, err := reg.call(t, "system_project_monitoring_rule_lookup", map[string]any{"projectID": p})
+	require.NoError(t, err)
+	assert.Empty(t, out["uncoveredScenarios"])
+	assert.Empty(t, out["unwatchedEnforcements"])
+
+	fakes.scenarios.rows[900] = &sysTypes.ProjectFriaScenario{ID: 900, ProjectID: draftProjectID, Title: "Data exported", Meta: sysTypes.ProjectFriaScenarioMeta{Kind: "harm"}}
+	fakes.scenarios.rows[901] = &sysTypes.ProjectFriaScenario{ID: 901, ProjectID: draftProjectID, Title: "Faster answers", Meta: sysTypes.ProjectFriaScenarioMeta{Kind: "benefit"}}
+	fakes.enforce.rows[902] = &sysTypes.ProjectRuntimeEnforcement{ID: 902, ProjectID: draftProjectID, Title: "Medical advice", Status: "draft"}
+
+	out, err = reg.call(t, "system_project_monitoring_rule_lookup", map[string]any{"projectID": p})
+	require.NoError(t, err)
+	assert.Equal(t, []any{map[string]any{"riskScenarioID": "900", "title": "Data exported"}}, out["uncoveredScenarios"])
+	assert.Equal(t, []any{map[string]any{"runtimeEnforcementID": "902", "title": "Medical advice"}}, out["unwatchedEnforcements"])
+
+	out, err = reg.call(t, "system_project_monitoring_rule_create", map[string]any{
+		"projectID": p, "name": "Advice blocked", "status": "active", "riskScenarioID": "900",
+		"steps": `[{"event":"system:project-runtime-enforcement.trigger","target":"corteza::system:project-runtime-enforcement/902"},` +
+			`{"event":"system:project-runtime-enforcement.trigger","target":"corteza::system:project-runtime-enforcement/903"},` +
+			`{"event":"system:project-runtime-enforcement.trigger"}]`,
+		"pattern": "count", "windowN": 1, "windowUnit": "hours", "count": 2,
+	})
+	require.NoError(t, err)
+	assert.Equal(t, []any{
+		`Step 1 watches the runtime enforcement "Medical advice", which is draft: it trips only once it is active.`,
+		"Step 2 names a runtime enforcement this project does not have.",
+	}, out["attention"], "a step on every enforcement is live while one is active")
+
+	fakes.enforce.rows[904] = &sysTypes.ProjectRuntimeEnforcement{ID: 904, ProjectID: draftProjectID, Title: "Card numbers", Status: "draft"}
+	out, err = reg.call(t, "system_project_monitoring_rule_lookup", map[string]any{"projectID": p})
+	require.NoError(t, err)
+	assert.Empty(t, out["uncoveredScenarios"])
+	assert.Empty(t, out["unwatchedEnforcements"], "a step on every enforcement watches each")
+
+	out, err = reg.call(t, "system_project_monitoring_rule_create", map[string]any{
+		"projectID": p, "name": "Draft rule", "riskScenarioID": "900",
+		"steps": `[{"event":"system:project-runtime-enforcement.trigger","target":"corteza::system:project-runtime-enforcement/902"}]`,
+	})
+	require.NoError(t, err)
+	assert.NotContains(t, out, "attention", "a draft rule is not expected to fire")
+}
+
 func TestProjectRecordFromAnotherProjectIsRefused(t *testing.T) {
 	fakes := withRecordFakes(t)
 

@@ -718,6 +718,9 @@ func (h *projectHandler) status(ctx context.Context, req mcp.CallToolRequest) (*
 				set, f, err := monitoringRuleService().Search(ctx, sysTypes.ProjectMonitoringRuleFilter{ProjectID: p.ID, Paging: countPaging()})
 				return total(len(set), f.Total), err
 			})
+			if s.readable("monitoringRules") && s.readable("runtimeEnforcements") && statusReads.section(ctx, p.ID, sysTypes.ProjectRiskSections...) {
+				statusMonitoringCoverage(ctx, s, p.ID)
+			}
 		case "manage":
 			var open uint
 			for _, c := range openItemCategories {
@@ -753,6 +756,26 @@ func (h *projectHandler) status(ctx context.Context, req mcp.CallToolRequest) (*
 
 // statusContext counts the Policies and Risk records, reading policies and
 // scenarios whole to bucket them by category and kind.
+// statusMonitoringCoverage names, as gaps, the harm scenarios no monitoring
+// rule is attached to and the runtime enforcements no rule watches.
+func statusMonitoringCoverage(ctx context.Context, s *stageStatus, projectID uint64) {
+	scenarios, enforcements, err := monitoringCoverage(ctx, projectID)
+	if err != nil {
+		return
+	}
+	const next = "add a rule with system_project_monitoring_rule_create; system_project_monitoring_rule_lookup names them under uncoveredScenarios and unwatchedEnforcements"
+	if n := len(scenarios); n == 1 {
+		s.gap("1 harm scenario has no monitoring rule", next)
+	} else if n > 1 {
+		s.gap(fmt.Sprintf("%d harm scenarios have no monitoring rule", n), next)
+	}
+	if n := len(enforcements); n == 1 {
+		s.gap("1 runtime enforcement has no monitoring rule watching it", next)
+	} else if n > 1 {
+		s.gap(fmt.Sprintf("%d runtime enforcements have no monitoring rule watching them", n), next)
+	}
+}
+
 func statusContext(ctx context.Context, s *stageStatus, projectID uint64) {
 	reads := func(areas []string) bool { return statusReads.section(ctx, projectID, areas...) }
 	policies := map[string]uint{}

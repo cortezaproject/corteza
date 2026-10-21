@@ -1997,7 +1997,7 @@ Update an existing module's name, handle, fields, or configuration. Scoped to a 
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
 
-Add a monitoring rule to a draft project: the pattern of logged events that tells it a risk scenario is happening. It starts as a draft and watches nothing until its status is active; an active rule needs its risk scenario, its period and the steps its pattern takes. Resolve the scenario with system_project_risk_scenario_lookup and each event with system_project_monitoring_rule_event_lookup. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and these tools write only to that draft.
+Add a monitoring rule to a draft project: the pattern of logged events that tells it a risk scenario is happening. It starts as a draft and watches nothing until its status is active; an active rule needs its risk scenario, its period and the steps its pattern takes. Resolve the scenario with system_project_risk_scenario_lookup and each event with system_project_monitoring_rule_event_lookup. The result of an active rule lists under attention what keeps it from firing, such as a step on a runtime enforcement that is not active. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and these tools write only to that draft.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -2041,7 +2041,7 @@ Find the events a monitoring rule step can watch: every action the platform logs
 
 <Badge type="tip" text="Reads" /> Listed under `/api/mcp/project`.
 
-Look up a project's monitoring rules (Govern › Monitoring Rules). Each is a pattern of logged events that tells the project one of its risk scenarios is happening: while active, every event the project's resources log is checked against it, and each time the pattern completes the rule fires and the firing is logged under it. Provide 'monitoringRuleID' to fetch one in full, with its steps and how often it has fired; omit it to list the project's rules in a compact form.
+Look up a project's monitoring rules (Govern › Monitoring Rules). Each is a pattern of logged events that tells the project one of its risk scenarios is happening: while active, every event the project's resources log is checked against it, and each time the pattern completes the rule fires and the firing is logged under it. Provide 'monitoringRuleID' to fetch one in full, with its steps and how often it has fired; omit it to list the project's rules in a compact form. A list also names, under uncoveredScenarios, the harm scenarios no rule is attached to and, under unwatchedEnforcements, the runtime enforcements no rule watches: a rule on the enforcement trigger watches the one it names, or every one when it names none.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -2058,7 +2058,7 @@ Look up a project's monitoring rules (Govern › Monitoring Rules). Each is a pa
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
 
-Change a monitoring rule of a draft project. Only the arguments you send change; every other field, list included, keeps its stored value. Vocabularies: status active|draft|paused, pattern single|single-window|count|any-seq|strict-seq, windowUnit minutes|hours|days|weeks. Changing the pattern, period or steps drops what the rule had counted towards its next firing. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and these tools write only to that draft.
+Change a monitoring rule of a draft project. Only the arguments you send change; every other field, list included, keeps its stored value. Vocabularies: status active|draft|paused, pattern single|single-window|count|any-seq|strict-seq, windowUnit minutes|hours|days|weeks. Changing the pattern, period or steps drops what the rule had counted towards its next firing. The result of an active rule lists under attention what keeps it from firing. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and these tools write only to that draft.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
