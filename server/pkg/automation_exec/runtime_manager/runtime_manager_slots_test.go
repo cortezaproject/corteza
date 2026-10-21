@@ -2,6 +2,8 @@ package manager
 
 import (
 	"context"
+	"errors"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -67,5 +69,110 @@ func TestSlotEnforcement_SecondStartWaitsForFirst(t *testing.T) {
 			return
 		}
 		time.Sleep(10 * time.Millisecond)
+	}
+}
+
+// gaugeHandler blocks until released and keeps the most runs it saw at once.
+type gaugeHandler struct {
+	release <-chan struct{}
+	cur     atomic.Int32
+	max     atomic.Int32
+}
+
+func (g *gaugeHandler) ExecN(context.Context, *types.ExecRequest) (types.ExecResponse, error) {
+	n := g.cur.Add(1)
+	for m := g.max.Load(); n > m && !g.max.CompareAndSwap(m, n); m = g.max.Load() {
+	}
+	<-g.release
+	g.cur.Add(-1)
+	return nil, nil
+}
+
+func gaugeExec(g *gaugeHandler) types.Executable {
+	return types.Executable{ID: id.MustNumID(id.Next()), Revision: 1, Steps: []types.Step{
+		{ID: id.MustNumID(id.Next()), Handle: "gauge", Kind: "action", Handler: g},
+	}}
+}
+
+func startWait(t *testing.T, rm *runtimeManager, exec types.Executable) *RuntimeEntry {
+	t.Helper()
+	eid, err := rm.Start(context.Background(), exec.ID, 1, types.ExecutionParams{})
+	if err != nil {
+		t.Fatalf("Start: %v", err)
+	}
+	e, err := rm.Get(eid)
+	if err != nil {
+		t.Fatalf("Get: %v", err)
+	}
+	return e
+}
+
+// TL;DR: A queued run that times out waiting for a slot leaves the running run's slot alone.
+// Example: with one slot busy, a run gives up after the slot timeout; the next run still waits its turn.
+func TestSlotTimeout_KeepsRunningSlot(t *testing.T) {
+	release := make(chan struct{})
+	g := &gaugeHandler{release: release}
+	exec := gaugeExec(g)
+	rm := newRM(t, &mockRegistry{exec: exec}, &mockLedger{}, &mockGovernor{}, Config{MaxConcurrent: 1, SlotTimeout: 100 * time.Millisecond})
+
+	first := startWait(t, rm, exec)
+	<-first.Started
+
+	timedOut := startWait(t, rm, exec)
+	waitDone(t, timedOut.Done)
+	if !errors.Is(timedOut.Err, ErrSlotTimeout) {
+		t.Fatalf("want a slot timeout, got %v", timedOut.Err)
+	}
+
+	next := startWait(t, rm, exec)
+	select {
+	case <-next.Started:
+		t.Fatal("a run started while the only slot is taken")
+	case <-time.After(50 * time.Millisecond):
+	}
+
+	close(release)
+	waitDone(t, first.Done)
+	waitDone(t, next.Done)
+
+	if m := g.max.Load(); m != 1 {
+		t.Fatalf("want at most 1 run at once, saw %d", m)
+	}
+	if n := rm.running.Load(); n != 0 {
+		t.Fatalf("want nothing running, got %d", n)
+	}
+}
+
+// TL;DR: A run the governor refuses gives back only the slot it took.
+// Example: two slots; one run is busy, one is refused — two more runs may not then run beside the busy one.
+func TestGovernorError_ReleasesOnlyItsSlot(t *testing.T) {
+	release := make(chan struct{})
+	g := &gaugeHandler{release: release}
+	exec := gaugeExec(g)
+	gov := &mockGovernor{}
+	rm := newRM(t, &mockRegistry{exec: exec}, &mockLedger{}, gov, Config{MaxConcurrent: 2, SlotTimeout: 100 * time.Millisecond})
+
+	busy := startWait(t, rm, exec)
+	<-busy.Started
+
+	gov.failAdds(errors.New("over budget"))
+	refused := startWait(t, rm, exec)
+	waitDone(t, refused.Done)
+	gov.failAdds(nil)
+
+	more := []*RuntimeEntry{startWait(t, rm, exec), startWait(t, rm, exec)}
+	time.Sleep(50 * time.Millisecond)
+
+	close(release)
+	waitDone(t, busy.Done)
+	for _, e := range more {
+		waitDone(t, e.Done)
+	}
+
+	if m := g.max.Load(); m > 2 {
+		t.Fatalf("want at most 2 runs at once, saw %d", m)
+	}
+	if n := rm.running.Load(); n != 0 {
+		t.Fatalf("want nothing running, got %d", n)
 	}
 }

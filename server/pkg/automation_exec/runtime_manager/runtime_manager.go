@@ -379,7 +379,7 @@ func (rm *runtimeManager) processQueue(ctx context.Context) {
 
 		err := rm.startQueued(execCtx, entry)
 		if err != nil {
-			rm.onExit(execCtx, entry, err)
+			rm.rejectQueued(execCtx, entry, err)
 		}
 	}
 }
@@ -452,7 +452,18 @@ func (rm *runtimeManager) runRuntime(ctx context.Context, e *RuntimeEntry, globa
 	err = e.runtime.Start(ctx, global)
 }
 
+// onExit ends a run that started: it gives back its slot and its governor entry
 func (rm *runtimeManager) onExit(ctx context.Context, e *RuntimeEntry, err error) {
+	rm.finish(ctx, e, err, true)
+}
+
+// rejectQueued ends a queued run that never started; it holds no slot and the
+// governor has no entry for it (startQueued gives back what it took)
+func (rm *runtimeManager) rejectQueued(ctx context.Context, e *RuntimeEntry, err error) {
+	rm.finish(ctx, e, err, false)
+}
+
+func (rm *runtimeManager) finish(ctx context.Context, e *RuntimeEntry, err error, started bool) {
 	e.Err = err
 
 	if err != nil {
@@ -480,15 +491,19 @@ func (rm *runtimeManager) onExit(ctx context.Context, e *RuntimeEntry, err error
 		_ = rm.ledger.ExecutionFailed(ctx, e.executableID, e.execID, e.revision, err)
 	}
 
-	rm.governor.RemoveExecution(e.execID)
-	rm.releaseSlot()
+	if started {
+		rm.governor.RemoveExecution(e.execID)
+		rm.releaseSlot()
+	}
 
 	rm.mu.Lock()
 	close(e.Done)
 	delete(rm.executions, e.execID)
 	rm.mu.Unlock()
 
-	rm.running.Add(-1)
+	if started {
+		rm.running.Add(-1)
+	}
 	rm.signalQueue()
 }
 

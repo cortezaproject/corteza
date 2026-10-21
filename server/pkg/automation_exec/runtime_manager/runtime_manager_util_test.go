@@ -81,9 +81,15 @@ type mockGovernor struct {
 
 func (m *mockGovernor) AddExecution(_ id.ID, _ int, _ types.Budget, _ types.RateLimit) error {
 	m.mu.Lock()
+	defer m.mu.Unlock()
 	m.addCalled++
-	m.mu.Unlock()
 	return m.addErr
+}
+
+func (m *mockGovernor) failAdds(err error) {
+	m.mu.Lock()
+	m.addErr = err
+	m.mu.Unlock()
 }
 func (m *mockGovernor) RemoveExecution(_ id.ID) {
 	m.mu.Lock()
