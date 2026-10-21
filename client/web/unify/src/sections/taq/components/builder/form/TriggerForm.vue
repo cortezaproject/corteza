@@ -60,8 +60,19 @@ function getAggregateValue() {
   return null
 }
 
-function onUpdate(argumentName, value) {
-  let newConstraints = [...props.constraints]
+// Applies one edit's changes to the constraints and emits them once.
+function onUpdate(changes) {
+  emit(
+    'update:constraints',
+    changes.reduce(
+      (constraints, { argumentName, value }) => withConstraint(constraints, argumentName, value),
+      props.constraints,
+    ),
+  )
+}
+
+function withConstraint(constraints, argumentName, value) {
+  let newConstraints = [...constraints]
 
   if (value === null || value === undefined || value === '') {
     // Remove constraint when value is cleared
@@ -91,7 +102,7 @@ function onUpdate(argumentName, value) {
     }
   }
 
-  emit('update:constraints', newConstraints)
+  return newConstraints
 }
 
 const { processedSegments, updateValue } = useSegmentForm({

@@ -111,13 +111,24 @@ function resolveReferenceValue(scope, source) {
   return null
 }
 
-function onUpdate(argumentName, value) {
+// Applies one edit's changes to the arguments and emits them once.
+function onUpdate(changes) {
+  emit(
+    'update:arguments',
+    changes.reduce(
+      (args, { argumentName, value }) => withArgument(args, argumentName, value),
+      props.arguments,
+    ),
+  )
+}
+
+function withArgument(args, argumentName, value) {
   const param = getParam(argumentName)
   const isTypeAggregate =
     param?.types && (param.types.includes('FieldValueMap') || param.types.includes('Array'))
   const isAgg = param?.aggregate || isTypeAggregate || false
 
-  let newArgs = [...props.arguments]
+  let newArgs = [...args]
 
   if (value === null || value === undefined) {
     // Cascade clear: null out or remove the argument
@@ -184,7 +195,7 @@ function onUpdate(argumentName, value) {
     }
   }
 
-  emit('update:arguments', newArgs)
+  return newArgs
 }
 
 // Handle setting a reference on an argument

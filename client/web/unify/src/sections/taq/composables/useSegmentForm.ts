@@ -15,7 +15,8 @@ export function useSegmentForm(options: {
   parameters: () => any[]
   getValue: (_argumentName: string) => any
   getAggregateValue: (_argumentName: string) => any
-  onUpdate: (_argumentName: string, _value: any) => void
+  // Receives every change one edit makes, the dependents' clears first.
+  onUpdate: (_changes: { argumentName: string; value: any }[]) => void
   getReferenceInfo?: (_argumentName: string) => { scope: string; source: string } | null
   resolveReferenceValue?: (_scope: string, _source: string) => any
   upstreamResults?: () => any[]
@@ -187,16 +188,15 @@ export function useSegmentForm(options: {
   })
 
   function updateValue(argumentName: string, value: any) {
+    const changes: { argumentName: string; value: any }[] = []
     // Cascade clear dependents when source value changes
-    const oldValue = options.getValue(argumentName)
-    if (oldValue !== value) {
-      const dependents = getDependentArguments(argumentName)
-      for (const depArg of dependents) {
-        options.onUpdate(depArg, null)
+    if (options.getValue(argumentName) !== value) {
+      for (const depArg of getDependentArguments(argumentName)) {
+        changes.push({ argumentName: depArg, value: null })
       }
     }
-
-    options.onUpdate(argumentName, value)
+    changes.push({ argumentName, value })
+    options.onUpdate(changes)
   }
 
   return {
