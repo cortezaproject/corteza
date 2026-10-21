@@ -26,7 +26,8 @@ import CEmptyState from '../CEmptyState.vue'
 // than that many, the cards stretching to fill the row. With `cardWidth` every card is
 // exactly that wide instead, and what is left of the row stays empty. While `loading` it shows
 // `skeletons` placeholder cards; when `empty` it shows the `empty` slot in a
-// CEmptyState. Attributes land on whichever of the three is shown.
+// CEmptyState. Attributes land on whichever of the three is shown; a
+// `--c-card-gap` set on it spaces the cards (14px by default).
 defineOptions({ name: 'CCardGrid' })
 
 const props = withDefaults(
@@ -63,7 +64,7 @@ const capped = computed(() => (props.maxColumns && !props.cardWidth ? 'c-card-gr
 <style scoped>
 .c-card-grid {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--c-card-min)), 1fr));
-  gap: 14px;
+  gap: var(--c-card-gap, 14px);
 }
 
 .c-card-grid-capped {
@@ -72,7 +73,7 @@ const capped = computed(() => (props.maxColumns && !props.cardWidth ? 'c-card-gr
     minmax(
       max(
         min(100%, var(--c-card-min)),
-        calc((100% - (var(--c-card-cols) - 1) * 14px) / var(--c-card-cols))
+        calc((100% - (var(--c-card-cols) - 1) * var(--c-card-gap, 14px)) / var(--c-card-cols))
       ),
       1fr
     )
