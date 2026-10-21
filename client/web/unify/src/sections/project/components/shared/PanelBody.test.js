@@ -95,6 +95,17 @@ describe('PanelBody', () => {
     }
   })
 
+  it('pads its page in a framed pane and leaves a bare pane flush with the header card', () => {
+    const pad = bare =>
+      mount(PanelBody, {
+        slots: { default: '<div />' },
+        global: { provide: bare === undefined ? {} : { projectPaneBare: bare } },
+      }).classes()
+    expect(pad()).toContain('p-5')
+    expect(pad(false)).toContain('p-5')
+    expect(pad(true)).not.toContain('p-5')
+  })
+
   it('lays every pane, list or panel, on a grey body under white header bands, the toolbar in the header card', () => {
     const shell = readFileSync(join(COMPONENTS, '../views/ProjectShell.vue'), 'utf8')
     const body = shell.match(/<div\s[^>]*data-test-id="pane-body"/)?.[0] || ''
@@ -105,8 +116,6 @@ describe('PanelBody', () => {
       shell.indexOf('data-test-id="pane-body"'),
     )
     expect(top).toContain('id="pane-toolbar"')
-    for (const header of ['PaneHeader.vue', 'shared/PanelHeader.vue']) {
-      expect(readFileSync(join(COMPONENTS, header), 'utf8'), header).not.toContain('bg-emphasis')
-    }
+    expect(readFileSync(join(COMPONENTS, 'PaneHeader.vue'), 'utf8')).not.toContain('bg-emphasis')
   })
 })

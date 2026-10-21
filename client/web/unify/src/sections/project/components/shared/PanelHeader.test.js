@@ -13,13 +13,16 @@ const Button = {
 
 const SECTION = { label: 'Policies', icon: 'pi pi-book', hue: 'blue' }
 
-const mountHeader = (props, section = SECTION) =>
+const mountHeader = (props, section = SECTION, bare = false) =>
   mount(PanelHeader, {
     props: { title: 'Data protection policy', backLabel: 'All policies', ...props },
     global: {
       components: { Button },
       directives: { tooltip: {} },
-      provide: { projectPaneSection: computed(() => section) },
+      provide: {
+        projectPaneSection: computed(() => section),
+        projectPaneBare: computed(() => bare),
+      },
       mocks: { $t: k => k },
     },
   })
@@ -67,8 +70,24 @@ describe('PanelHeader', () => {
     })
     const head = w.get('[data-test-id="panel-head"]')
     expect(head.classes()).toEqual(expect.arrayContaining(['sticky', 'top-0']))
-    const children = Array.from(head.element.children).map(c => c.getAttribute('data-test-id'))
+    const band = w.get('[data-test-id="panel-band"]')
+    const children = Array.from(band.element.children).map(c => c.getAttribute('data-test-id'))
     expect(children).toEqual(['panel-header', 'dl-tabs'])
+  })
+
+  // In a bare pane the band is a white card on the grey body, as the
+  // section's header card is; elsewhere it is the framed pane's white top.
+  it('draws the band as its own card in a bare pane', () => {
+    const framed = mountHeader({})
+    expect(framed.get('[data-test-id="panel-head"]').classes()).toContain('bg-surface')
+    expect(framed.get('[data-test-id="panel-band"]').classes()).not.toContain('rounded-xl')
+
+    const bare = mountHeader({}, SECTION, true)
+    expect(bare.get('[data-test-id="panel-head"]').classes()).toContain('bg-emphasis')
+    expect(bare.get('[data-test-id="panel-band"]').classes()).toEqual(
+      expect.arrayContaining(['bg-surface', 'border', 'rounded-xl']),
+    )
+    expect(bare.get('[data-test-id="panel-header"]').classes()).not.toContain('border-b')
   })
 
   it('goes back on the arrow', async () => {

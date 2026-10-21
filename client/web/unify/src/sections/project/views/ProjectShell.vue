@@ -49,7 +49,7 @@
       @select="goStage"
     />
 
-    <div class="flex-1 min-h-0 flex flex-col lg:flex-row lg:gap-3 p-2 lg:p-4">
+    <div class="flex-1 min-h-0 flex flex-col lg:flex-row lg:gap-4 p-2 lg:p-4">
       <SectionNav
         :stage="navStage"
         :current="sectionKey"
@@ -59,7 +59,7 @@
         @select-sub="goSub"
       />
 
-      <div class="flex-1 min-w-0 min-h-0 flex flex-col gap-2 lg:gap-3" data-test-id="section-pane">
+      <div class="flex-1 min-w-0 min-h-0 flex flex-col gap-3 lg:gap-4" data-test-id="section-pane">
         <!-- The section's header card stays put; the body scrolls -->
         <div
           v-if="section && !itemOpen && !restricted"
@@ -302,6 +302,9 @@ provide(
       : null,
   ),
 )
+
+// A bare section's open item draws its own cards; see PanelHeader and PanelBody.
+provide('projectPaneBare', bare)
 
 // A register's toolbar renders in the header card, held while the list scrolls.
 provide('projectPaneToolbar', '#pane-toolbar')

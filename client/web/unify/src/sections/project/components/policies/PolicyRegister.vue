@@ -1,5 +1,5 @@
 <template>
-  <div v-if="!openId" class="p-5 flex flex-col gap-4" data-test-id="policy-register">
+  <div v-if="!openId" class="flex flex-col gap-3 lg:gap-4" data-test-id="policy-register">
     <SectionLead :text="lead">
       <span class="text-xs text-muted-color whitespace-nowrap" data-test-id="policy-counts">
         {{ countsLabel }}
@@ -24,7 +24,13 @@
       </template>
     </RegisterToolbar>
 
-    <CCardGrid :min-width="CARD_MIN_WIDTH" :max-columns="CARD_COLUMNS" v-if="loading" loading />
+    <CCardGrid
+      v-if="loading"
+      :min-width="CARD_MIN_WIDTH"
+      :max-columns="CARD_COLUMNS"
+      class="[--c-card-gap:16px]"
+      loading
+    />
 
     <CEmptyState v-else-if="!shown.length" data-test-id="policy-empty">
       {{
@@ -77,6 +83,7 @@
       :min-width="CARD_MIN_WIDTH"
       :max-columns="CARD_COLUMNS"
       v-else
+      class="[--c-card-gap:16px]"
       data-test-id="policy-grid"
     >
       <CCard
