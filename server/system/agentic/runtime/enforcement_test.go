@@ -211,6 +211,30 @@ func TestRun_EnforcementBlocksASecondFailure(t *testing.T) {
 	assert.Equal(t, enforcementBlocked, enf.hits[0].Outcome)
 }
 
+// A retry that trips a block enforcement is withheld as a block: the user is
+// not invited to rephrase, and the block's own message is the one shown.
+func TestRun_EnforcementRetryTrippingABlockIsABlock(t *testing.T) {
+	llm := &mockLLM{responses: []LLMResponse{
+		{Text: "You should sue them."},
+		{Text: "You should sue; her date of birth proves it."},
+	}}
+	rephrase := enforcement(8, "rephrase", "exact", "you should sue")
+	rephrase.Meta.Message = "Let me put that another way."
+	enf := &fakeEnforcements{set: types.ProjectRuntimeEnforcementSet{
+		rephrase,
+		enforcement(7, "block", "stem", "date of birth"),
+	}}
+	rt := enforcedRuntime(llm, &historyStore{}, enf)
+
+	resp, err := rt.Run(testCtx(), &AgentRequest{AgentID: 42, Input: "what now?"})
+	require.NoError(t, err)
+	assert.Equal(t, blockedNotice, resp.Output)
+	assert.Len(t, enf.hits, 2)
+	for _, h := range enf.hits {
+		assert.Equal(t, enforcementBlocked, h.Outcome)
+	}
+}
+
 // Block wins over rephrase: a reply that trips both is not sent back.
 func TestRun_EnforcementBlockWinsOverRephrase(t *testing.T) {
 	llm := &mockLLM{responses: []LLMResponse{{Text: "You should sue; her date of birth proves it."}}}

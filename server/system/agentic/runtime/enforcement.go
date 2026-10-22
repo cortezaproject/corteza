@@ -177,19 +177,28 @@ func (e *enforcer) dropNote(conv *types.AiConversation) {
 	e.noteAt = -1
 }
 
-// notice is what the user reads in place of a withheld reply: the first
-// matched enforcement's own message, or the built-in one.
+// notice is what the user reads in place of a withheld reply: the own
+// message of the first matched block enforcement, else of the first match, or
+// the built-in one. Only a reply that failed its rephrase on rephrase
+// enforcements alone invites the user to rephrase.
 func (e *enforcer) notice(mm []enforcementMatch) string {
-	src := mm[0].enf.src
+	m, rephrased := mm[0], e.retried != nil
+	for _, n := range mm {
+		if n.enf.src.Action != types.RuntimeEnforcementRephrase {
+			m, rephrased = n, false
+			break
+		}
+	}
+	src := m.enf.src
 	msg := strings.TrimSpace(src.Meta.Message)
 	if msg == "" {
 		msg = blockedNotice
-		if e.retried != nil {
+		if rephrased {
 			msg = rephrasedNotice
 		}
 	}
 	if src.Meta.RevealTerm {
-		msg += " Restricted wording: " + quoteTerms(mm[0].terms) + "."
+		msg += " Restricted wording: " + quoteTerms(m.terms) + "."
 	}
 	return msg
 }
