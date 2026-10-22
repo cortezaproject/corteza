@@ -21,7 +21,7 @@
     </p>
 
     <RegisterToolbar
-      v-if="!loading && !failed"
+      v-if="!failed"
       v-model:filter="filter"
       v-model:query="query"
       :filters="filters"

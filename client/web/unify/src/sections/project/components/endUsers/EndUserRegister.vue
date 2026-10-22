@@ -30,7 +30,7 @@
     />
 
     <RegisterToolbar
-      v-if="!loading && !failed && roles.length && people.length"
+      v-if="!failed && (loading || (roles.length && people.length))"
       v-model:filter="filter"
       v-model:query="query"
       :filters="filters"

@@ -11,7 +11,7 @@
     </SectionLead>
 
     <RegisterToolbar
-      v-if="!loading && !failed"
+      v-if="!failed"
       v-model:filter="filter"
       v-model:query="query"
       :filters="filters"
@@ -32,7 +32,7 @@
             :flow="FLOW"
             :project="project"
             :editable="editable"
-            :intro="!agents.length"
+            :intro="!loading && !agents.length"
           />
         </span>
       </template>

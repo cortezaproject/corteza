@@ -11,7 +11,7 @@
     </SectionLead>
 
     <RegisterToolbar
-      v-if="!loading && !failed"
+      v-if="!failed"
       v-model:query="query"
       :search-placeholder="$t(`${BASE}.registerSearch`)"
       test-id="eur"

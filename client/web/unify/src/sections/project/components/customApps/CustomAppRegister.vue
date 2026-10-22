@@ -22,7 +22,7 @@
     </SectionLead>
 
     <RegisterToolbar
-      v-if="!loading && !failed && apps.length"
+      v-if="!failed && (loading || apps.length)"
       v-model:filter="filter"
       v-model:query="query"
       :filters="filters"

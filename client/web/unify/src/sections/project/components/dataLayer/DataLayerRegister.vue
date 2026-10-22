@@ -17,7 +17,7 @@
     </SectionLead>
 
     <RegisterToolbar
-      v-if="!loading && !failed"
+      v-if="!failed"
       v-model:query="query"
       :search-placeholder="$t('project.console.dataLayer.search')"
       test-id="dl"
@@ -36,7 +36,7 @@
             :flow="FLOW"
             :project="project"
             :editable="editable"
-            :intro="!modules.length"
+            :intro="!loading && !modules.length"
           />
         </span>
       </template>
