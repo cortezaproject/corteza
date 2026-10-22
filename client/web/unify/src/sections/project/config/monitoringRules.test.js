@@ -6,6 +6,9 @@ import {
   eventGroups,
   eventLabel,
   moveStep,
+  PATTERN_GROUPS,
+  PATTERN_KEYS,
+  PATTERNS,
   pickEvent,
   ruleFromApi,
   ruleMatches,
@@ -97,6 +100,16 @@ describe('monitoring rule records', () => {
       pattern: 'single-window',
       steps: [{ event: 'compose:record.update' }],
     })
+  })
+})
+
+describe('pattern groups', () => {
+  it('holds every pattern once, split by whether it takes a period', () => {
+    expect(PATTERN_GROUPS.flatMap(g => g.patterns).sort()).toEqual([...PATTERN_KEYS].sort())
+    expect(PATTERN_GROUPS.find(g => g.key === 'instant').patterns).toEqual(['single'])
+    expect(
+      PATTERN_GROUPS.find(g => g.key === 'windowed').patterns.every(p => PATTERNS[p].window),
+    ).toBe(true)
   })
 })
 

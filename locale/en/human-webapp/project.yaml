@@ -1290,7 +1290,7 @@ console:
     patterns:
       single:
         label: Single event
-        blurb: Fires every time one event occurs. No time period.
+        blurb: Fires every time one event occurs.
       single-window:
         label: Single event in a period
         blurb: Fires when one event occurs, at most once within a defined time period.
@@ -1306,6 +1306,9 @@ console:
     pattern:
       title: Rule pattern
       hint: What shape of evidence counts as the scenario materialising.
+      groups:
+        instant: No time period
+        windowed: Within a time period
     units:
       minutes: '{count} minutes | {count} minute | {count} minutes'
       hours: '{count} hours | {count} hour | {count} hours'

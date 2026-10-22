@@ -16,6 +16,12 @@ export const PATTERNS = {
 }
 export const PATTERN_KEYS = Object.keys(PATTERNS)
 
+// The patterns split by whether they run inside a time period.
+export const PATTERN_GROUPS = [
+  { key: 'instant', patterns: PATTERN_KEYS.filter(p => !PATTERNS[p].window) },
+  { key: 'windowed', patterns: PATTERN_KEYS.filter(p => PATTERNS[p].window) },
+]
+
 // The StatusPill tone of each state.
 export const STATUS_TONE = { active: 'live', draft: 'draft', paused: 'governance' }
 

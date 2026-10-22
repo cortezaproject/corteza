@@ -237,36 +237,46 @@
         data-test-id="mr-pattern"
       >
         <PartHeading :title="$t(`${T}.pattern.title`)" :text="$t(`${T}.pattern.hint`)" />
-        <div class="grid gap-2 sm:grid-cols-2" role="radiogroup">
-          <button
-            v-for="p in PATTERN_KEYS"
-            :key="p"
-            type="button"
-            role="radio"
-            :aria-checked="draft.pattern === p"
-            :disabled="!editable"
-            class="w-full rounded-lg border px-3.5 py-3 text-left transition-colors disabled:cursor-default"
-            :class="
-              draft.pattern === p
-                ? [
-                    BLUE.bg,
-                    'border-blue-300 dark:border-blue-700 ring-1 ring-blue-200 dark:ring-blue-800',
-                  ]
-                : 'border-surface bg-surface enabled:hover:border-surface-hover'
-            "
-            :data-test-id="`mr-pattern-${p}`"
-            @click="pickPattern(p)"
-          >
+        <div class="flex flex-col gap-2" role="radiogroup">
+          <template v-for="g in PATTERN_GROUPS" :key="g.key">
             <span
-              class="block text-sm font-semibold"
-              :class="draft.pattern === p ? BLUE.text : 'text-color'"
+              class="pt-1 first:pt-0 text-xs font-semibold uppercase tracking-wide text-muted-color"
+              :data-test-id="`mr-pattern-group-${g.key}`"
             >
-              {{ $t(`${T}.patterns.${p}.label`) }}
+              {{ $t(`${T}.pattern.groups.${g.key}`) }}
             </span>
-            <span class="block mt-0.5 text-xs text-muted-color whitespace-normal break-words">
-              {{ $t(`${T}.patterns.${p}.blurb`) }}
-            </span>
-          </button>
+            <div class="grid gap-2" :class="{ 'sm:grid-cols-2': g.patterns.length > 1 }">
+              <button
+                v-for="p in g.patterns"
+                :key="p"
+                type="button"
+                role="radio"
+                :aria-checked="draft.pattern === p"
+                :disabled="!editable"
+                class="w-full rounded-lg border px-3.5 py-3 text-left transition-colors disabled:cursor-default"
+                :class="
+                  draft.pattern === p
+                    ? [
+                        BLUE.bg,
+                        'border-blue-300 dark:border-blue-700 ring-1 ring-blue-200 dark:ring-blue-800',
+                      ]
+                    : 'border-surface bg-surface enabled:hover:border-surface-hover'
+                "
+                :data-test-id="`mr-pattern-${p}`"
+                @click="pickPattern(p)"
+              >
+                <span
+                  class="block text-sm font-semibold"
+                  :class="draft.pattern === p ? BLUE.text : 'text-color'"
+                >
+                  {{ $t(`${T}.patterns.${p}.label`) }}
+                </span>
+                <span class="block mt-0.5 text-xs text-muted-color whitespace-normal break-words">
+                  {{ $t(`${T}.patterns.${p}.blurb`) }}
+                </span>
+              </button>
+            </div>
+          </template>
         </div>
 
         <div v-if="shape.window || shape.count" class="flex flex-wrap gap-4 pt-1">
@@ -496,6 +506,7 @@ import {
   goneSteps,
   MODULE_RESOURCE,
   moveStep,
+  PATTERN_GROUPS,
   PATTERN_KEYS,
   PATTERNS,
   pickEvent,
