@@ -55,11 +55,11 @@
 </template>
 
 <script setup>
-import { components, userAvatarPerson } from '@planetcrust/human-vue'
-import { computed, inject } from 'vue'
+import { components } from '@planetcrust/human-vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRoleText } from '../composables/useRoleText'
-import { lastChangeOf, projectIcon, projectTile } from '../config/projects'
+import { useProjectFace } from '../composables/useProjectFace'
+import { lastChangeOf, projectIcon, projectStatus, projectTile } from '../config/projects'
 import { versionLabel } from '../stores/console'
 import { relativeTime } from '../utils/time'
 import StatusPill from './StatusPill.vue'
@@ -77,43 +77,16 @@ const props = defineProps({
 defineEmits(['open', 'edit'])
 
 const { CAvatarStack } = components
-const $SystemAPI = inject('$SystemAPI', null)
 
-const { t, locale } = useI18n()
+const { locale } = useI18n()
+const face = useProjectFace()
 
-const STATUS_TONE = {
-  draft: 'draft',
-  active: 'live',
-  published: 'live',
-  suspended: 'suspended',
-}
-
-const STATUS_KEYS = ['draft', 'active', 'published', 'archived', 'deprecated', 'suspended']
-
-const statusKey = computed(() =>
-  STATUS_KEYS.includes(props.project.status) ? props.project.status : 'archived',
-)
-const tone = computed(() => STATUS_TONE[props.project.status] || 'archive')
-
-const statusLabel = computed(() => {
-  const label = t(`project.console.card.status.${statusKey.value}`)
-  return tone.value === 'live' ? `${label} ${versionLabel(props.project)}` : label
-})
+const tone = computed(() => projectStatus(props.project).tone)
+const statusLabel = computed(() => face.statusLabel(props.project))
 
 const tile = computed(() => projectTile(props.project))
 
-const { roleName } = useRoleText()
-
-// "Kai Tan · Builder, Project Owner".
-const holderLine = m =>
-  m.roles?.length ? `${m.name} · ${m.roles.map(roleName).join(', ')}` : m.name
-
-const people = computed(() =>
-  props.members.map(m => ({
-    ...userAvatarPerson($SystemAPI?.baseURL || '', { userID: m.id, name: m.name, meta: m.meta }),
-    tooltip: holderLine(m),
-  })),
-)
+const people = computed(() => face.memberPeople(props.members))
 
 const changedAt = computed(() => lastChangeOf(props.project, props.lastAction))
 </script>

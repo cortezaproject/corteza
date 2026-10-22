@@ -30,6 +30,22 @@ export const projectColor = project => project?.meta?.color || DEFAULT_PROJECT_C
 
 export const projectTile = project => hue(projectColor(project)).solid
 
+const STATUS_TONE = {
+  draft: 'draft',
+  active: 'live',
+  published: 'live',
+  suspended: 'suspended',
+}
+
+const STATUS_KEYS = ['draft', 'active', 'published', 'archived', 'deprecated', 'suspended']
+
+// A project's status for its pill: the label key (an unknown status reads as
+// archived) and the tone; a live one also names its version.
+export const projectStatus = project => ({
+  key: STATUS_KEYS.includes(project?.status) ? project.status : 'archived',
+  tone: STATUS_TONE[project?.status] || 'archive',
+})
+
 // The project and console register card grids: cards at least this wide, and
 // at most this many to a row, stretching to fill it.
 export const CARD_MIN_WIDTH = 380

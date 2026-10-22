@@ -4,55 +4,63 @@
   </Teleport>
 
   <CViewContainer width="list">
-    <div class="w-full max-w-7xl mx-auto h-full min-h-0 flex flex-col gap-4" data-test-id="landing">
-      <div class="shrink-0 flex items-end gap-4 flex-wrap border-b border-surface">
-        <div class="flex items-end gap-5 flex-1 min-w-64" role="tablist">
-          <button
-            v-for="item in tabs"
-            :key="item.key"
-            type="button"
-            role="tab"
-            :aria-selected="tab === item.key"
-            class="flex items-center gap-2 pb-3 -mb-px border-b-2 text-base font-semibold transition-colors"
-            :class="
-              tab === item.key
-                ? 'border-primary text-color'
-                : 'border-transparent text-muted-color hover:text-color'
-            "
-            :data-test-id="`landing-tab-${item.key}`"
-            @click="tab = item.key"
+    <div
+      class="w-full max-w-7xl mx-auto h-full min-h-0 flex flex-col gap-3 lg:gap-4"
+      data-test-id="landing"
+    >
+      <template v-if="tab === 'projects'">
+        <!-- The header card stays put; the body scrolls -->
+        <div
+          class="shrink-0 bg-surface border border-surface rounded-xl overflow-hidden"
+          data-test-id="landing-top"
+        >
+          <PaneHeader
+            icon="pi pi-th-large"
+            tint="red"
+            :title="$t('project.console.landing.title')"
+            :lead="$t(`project.console.landing.blurb.${tab}`)"
           >
-            {{ item.label }}
-            <span
-              class="text-xs font-semibold rounded-full px-2 py-0.5 bg-emphasis text-muted-color"
-            >
-              {{ item.count }}
-            </span>
-          </button>
+            <template #actions>
+              <Button
+                :label="$t('project.console.landing.globalAdmin')"
+                icon="pi pi-cog"
+                size="small"
+                severity="secondary"
+                outlined
+                data-test-id="landing-global-admin"
+                @click="router.push('/admin')"
+              />
+              <ScopeSegment
+                v-if="!phone"
+                :model-value="view"
+                :options="viewOptions"
+                test-id="landing-view"
+                @update:model-value="setView"
+              />
+            </template>
+          </PaneHeader>
+
+          <div id="landing-toolbar" class="empty:hidden" />
         </div>
 
-        <Button
-          :label="$t('project.console.landing.globalAdmin')"
-          icon="pi pi-cog"
-          size="small"
-          severity="secondary"
-          variant="text"
-          class="mb-2"
-          data-test-id="landing-global-admin"
-          @click="router.push('/admin')"
-        />
-      </div>
-
-      <p class="shrink-0 text-sm text-muted-color max-w-2xl">
-        {{ $t(`project.console.landing.blurb.${tab}`) }}
-      </p>
-
-      <template v-if="tab === 'projects'">
-        <div class="shrink-0 flex flex-col gap-2">
-          <div
-            class="flex flex-wrap items-center justify-between gap-3"
-            data-test-id="landing-toolbar"
+        <SectionLead>
+          <span
+            v-if="!loading"
+            class="text-xs text-muted-color whitespace-nowrap"
+            data-test-id="landing-count"
           >
+            {{ $t('project.console.landing.showing', { count: projects.length }, projects.length) }}
+          </span>
+        </SectionLead>
+
+        <RegisterToolbar
+          v-model:filter="filter"
+          v-model:query="query"
+          :filters="filters"
+          :search-placeholder="$t('project.list.searchPlaceholder')"
+          test-id="landing"
+        >
+          <template #actions>
             <Button
               :label="$t('project.console.landing.add')"
               icon="pi pi-plus"
@@ -60,28 +68,14 @@
               data-test-id="landing-add"
               @click="openCreate"
             />
-            <div class="flex-1 flex items-center justify-end gap-2 min-w-0">
-              <ScopeSegment v-model="scope" :options="scopeOptions" />
-              <CInputSearch
-                v-model="query"
-                :placeholder="$t('project.list.searchPlaceholder')"
-                size="small"
-                class="flex-1 min-w-0 max-w-xl"
-                data-test-id="landing-search"
-              />
-            </div>
-          </div>
-          <div class="text-xs text-muted-color text-right">
-            {{ $t('project.console.landing.showing', { count: projects.length }, projects.length) }}
-          </div>
-        </div>
+          </template>
+        </RegisterToolbar>
 
-        <!-- Only the cards scroll; the tabs, lead and toolbar stay. -->
         <div class="flex-1 min-h-0 overflow-y-auto" data-test-id="landing-scroll">
           <CCardGrid
+            v-if="loading"
             :min-width="CARD_MIN_WIDTH"
             :max-columns="CARD_COLUMNS"
-            v-if="loading"
             loading
           />
 
@@ -89,10 +83,90 @@
             {{ $t('project.console.landing.empty') }}
           </CEmptyState>
 
+          <div
+            v-else-if="shownView === 'list'"
+            class="bg-surface border border-surface rounded-xl overflow-hidden shadow-sm"
+          >
+            <DataTable
+              :pt="LIST_PT"
+              :value="projects"
+              data-key="projectID"
+              row-hover
+              :row-class="() => 'cursor-pointer'"
+              data-test-id="project-table"
+              @row-click="openProject($event.data)"
+            >
+              <Column :header="$t('project.console.landing.columns.project')">
+                <template #body="{ data: p }">
+                  <div
+                    class="flex items-center gap-3 min-w-0"
+                    :data-test-id="`project-row-${p.projectID}`"
+                  >
+                    <span
+                      class="w-8 h-8 rounded-lg grid place-items-center shrink-0"
+                      :class="projectTile(p)"
+                    >
+                      <i :class="projectIcon(p)" />
+                    </span>
+                    <div class="min-w-0">
+                      <div class="text-sm font-semibold text-color whitespace-normal break-words">
+                        {{ p.name }}
+                      </div>
+                      <div class="text-xs text-muted-color whitespace-normal break-words">
+                        {{ p.meta.description || $t('project.console.card.noDescription') }}
+                      </div>
+                    </div>
+                  </div>
+                </template>
+              </Column>
+              <Column :header="$t('project.console.landing.columns.status')">
+                <template #body="{ data: p }">
+                  <StatusPill :tone="projectStatus(p).tone">{{ statusLabel(p) }}</StatusPill>
+                </template>
+              </Column>
+              <Column :header="$t('project.console.landing.columns.members')">
+                <template #body="{ data: p }">
+                  <CAvatarStack
+                    :people="people(p)"
+                    :label="
+                      $t(
+                        'project.console.card.members',
+                        { count: people(p).length },
+                        people(p).length,
+                      )
+                    "
+                  />
+                </template>
+              </Column>
+              <Column :header="$t('project.console.landing.columns.updated')">
+                <template #body="{ data: p }">
+                  <span class="text-sm text-muted-color whitespace-nowrap">
+                    {{ relativeTime(lastChangeOf(p, store.lastActionOf(p)), locale) }}
+                  </span>
+                </template>
+              </Column>
+              <Column style="width: 1%">
+                <template #body="{ data: p }">
+                  <Button
+                    v-if="p.canUpdateProject"
+                    v-tooltip.left="$t('project.console.card.edit')"
+                    icon="pi pi-pencil"
+                    size="small"
+                    severity="secondary"
+                    text
+                    :aria-label="$t('project.console.card.edit')"
+                    :data-test-id="`project-edit-${p.projectID}`"
+                    @click.stop="openEdit(p)"
+                  />
+                </template>
+              </Column>
+            </DataTable>
+          </div>
+
           <CCardGrid
+            v-else
             :min-width="CARD_MIN_WIDTH"
             :max-columns="CARD_COLUMNS"
-            v-if="!loading"
             data-test-id="project-grid"
           >
             <ProjectCard
@@ -108,6 +182,7 @@
         </div>
       </template>
 
+      <!-- All members; nothing opens it -->
       <div v-else class="flex-1 min-h-0 overflow-auto bg-surface border border-surface rounded-xl">
         <div class="flex items-center gap-3 px-4 py-3 border-b border-surface bg-emphasis">
           <span class="flex-1 text-sm font-semibold text-color">
@@ -221,14 +296,19 @@
 
 <script setup>
 import { components } from '@planetcrust/human-vue'
-import { computed, inject, onMounted, reactive, ref } from 'vue'
+import { computed, inject, onBeforeUnmount, onMounted, provide, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
+import PaneHeader from '../components/PaneHeader.vue'
 import ProjectCard from '../components/ProjectCard.vue'
 import ColorPicker from '../components/shared/ColorPicker.vue'
 import IconPicker from '../components/shared/IconPicker.vue'
+import RegisterToolbar from '../components/shared/RegisterToolbar.vue'
+import SectionLead from '../components/shared/SectionLead.vue'
 import ScopeSegment from '../components/ScopeSegment.vue'
+import { useProjectFace } from '../composables/useProjectFace'
 import { useRoleText } from '../composables/useRoleText'
+import { useViewMode } from '../composables/useViewMode'
 import StatusPill from '../components/StatusPill.vue'
 import {
   CARD_COLUMNS,
@@ -237,18 +317,24 @@ import {
   DEFAULT_PROJECT_ICON,
   LIST_PT,
   PROJECT_ICONS,
+  lastChangeOf,
   projectColor,
   projectIcon,
+  projectStatus,
+  projectTile,
 } from '../config/projects'
+import { textMatches } from '../config/registerFilters'
 import { useConsoleStore } from '../stores/console'
+import { relativeTime } from '../utils/time'
 
-// The landing: every project chain the user can reach, as cards scoped to
-// mine / all, and everyone holding a role on one. Opening a card enters the
-// shell on that chain's head; a new project starts empty on Setup.
-const { CUserAvatar, CViewContainer, CCardGrid, CEmptyState, CInputSearch } = components
+// The landing: every project chain the user can reach, as cards or a list,
+// filtered to mine or all, under a header card in the project sections' idiom.
+// Opening one enters the shell on that chain's head; a new project starts
+// empty on Setup. The All members table is kept but has no way in.
+const { CAvatarStack, CUserAvatar, CViewContainer, CCardGrid, CEmptyState } = components
 
 const router = useRouter()
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const { roleName } = useRoleText()
 const $toast = inject('$toast', null)
 const store = useConsoleStore()
@@ -269,46 +355,62 @@ onMounted(() =>
     }),
 )
 
-const tabs = computed(() => [
+// The register toolbar renders in the header card, as in the project shell.
+provide('projectPaneToolbar', '#landing-toolbar')
+
+const { mode: view, setMode: setView } = useViewMode('landing')
+
+const viewOptions = computed(() => [
+  { key: 'cards', label: t('project.console.views.cards'), icon: 'pi pi-th-large' },
+  { key: 'list', label: t('project.console.views.list'), icon: 'pi pi-list' },
+])
+
+// Below sm the landing always shows cards; the remembered mode is kept for wider screens.
+const PHONE = '(max-width: 639.98px)'
+const phone = ref(false)
+let phoneQuery = null
+const onPhone = e => (phone.value = e.matches)
+onMounted(() => {
+  phoneQuery = window.matchMedia?.(PHONE) || null
+  phone.value = !!phoneQuery?.matches
+  phoneQuery?.addEventListener('change', onPhone)
+})
+
+onBeforeUnmount(() => phoneQuery?.removeEventListener('change', onPhone))
+
+const shownView = computed(() => (phone.value ? 'cards' : view.value))
+
+// Mine or all as the toolbar's one filter: set is mine, unset is all.
+const filters = computed(() => [
   {
-    key: 'projects',
-    label: t('project.console.landing.tabs.projects'),
-    count: store.heads.length,
-  },
-  {
-    key: 'members',
-    label: t('project.console.landing.tabs.members'),
-    count: store.orgMembers.length,
+    key: 'scope',
+    label: t('project.console.landing.filter.scope'),
+    all: t('project.console.landing.scopes.all'),
+    options: [
+      {
+        value: 'mine',
+        label: t('project.console.landing.scopes.mine'),
+        icon: 'pi pi-user',
+        count: store.scopeCounts.mine,
+      },
+    ],
   },
 ])
 
-const scope = computed({
-  get: () => store.scope,
-  set: value => store.setScope(value),
+const filter = computed({
+  get: () => ({ scope: store.scope === 'mine' ? 'mine' : '' }),
+  set: value => store.setScope(value.scope || 'all'),
 })
-
-const scopeOptions = computed(() =>
-  [
-    ['mine', 'pi pi-user'],
-    ['all', 'pi pi-th-large'],
-  ].map(([key, icon]) => ({
-    key,
-    icon,
-    label: t(`project.console.landing.scopes.${key}`),
-    count: store.scopeCounts[key],
-  })),
-)
 
 const query = ref('')
 
 // The scoped projects whose name or description holds the search text.
-const projects = computed(() => {
-  const q = query.value.trim().toLowerCase()
-  if (!q) return store.scopedProjects
-  return store.scopedProjects.filter(p =>
-    `${p.name || ''} ${p.meta?.description || ''}`.toLowerCase().includes(q),
-  )
-})
+const projects = computed(() =>
+  store.scopedProjects.filter(p => textMatches(query.value, p.name, p.meta?.description)),
+)
+
+const { statusLabel, memberPeople } = useProjectFace()
+const people = project => memberPeople(store.membersFor(project))
 
 const openProject = project =>
   router.push({ name: 'project.open', params: { projectId: project.projectID } })

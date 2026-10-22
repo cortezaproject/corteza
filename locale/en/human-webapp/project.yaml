@@ -530,9 +530,6 @@ console:
     customApp: Custom app
   landing:
     title: Projects
-    tabs:
-      projects: Projects
-      members: All members
     globalAdmin: Global Admin
     add: Add a new project
     addHint: Start from a blank project with a name and a short description; it opens on Setup as its first draft.
@@ -542,6 +539,13 @@ console:
     scopes:
       mine: My projects
       all: All projects
+    filter:
+      scope: Scope
+    columns:
+      project: Project
+      status: Status
+      members: Members
+      updated: Updated
     showing: 'Showing {count} project | Showing {count} projects'
     empty: No project matches this scope. Start a new one, or widen the scope.
     loadFailed: The projects could not be loaded
