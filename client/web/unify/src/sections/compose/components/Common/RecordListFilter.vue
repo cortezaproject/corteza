@@ -49,135 +49,164 @@
         </div>
 
         <!-- Filter rows -->
-        <div class="flex-1 overflow-auto p-3">
+        <div class="flex-1 overflow-auto p-3 flex flex-col gap-2">
           <template v-for="(group, gi) in internalFilter" :key="gi">
-            <div v-if="group.filter.length" class="flex flex-col gap-2">
-              <template
-                v-for="{ row: f, index: fi, connector } in orderFilterRows(group.filter)"
-                :key="`${gi}-${fi}`"
-              >
-                <!-- How this row joins the one above; read-only, the query uses the same word -->
-                <span
-                  v-if="connector"
-                  class="text-xs font-medium uppercase tracking-wide text-muted-color pl-3"
-                >
-                  {{ $t(`block.recordList.filter.conditions.${connector.toLowerCase()}`) }}
-                </span>
-                <div class="flex items-start gap-2">
-                  <div class="flex items-start gap-2 flex-1 min-w-0">
-                    <!-- Field picker -->
-                    <Select
-                      v-model="f.name"
-                      :options="filterableFields"
-                      option-label="label"
-                      option-value="name"
-                      :placeholder="$t('block.recordList.filter.fieldPlaceholder')"
-                      filter
-                      class="w-52 shrink-0"
-                      size="small"
-                      @change="onFieldChange(gi, fi)"
-                    />
-
-                    <!-- Operator -->
-                    <Select
-                      v-if="f.name"
-                      v-model="f.operator"
-                      :options="getOperators(f.kind, getField(f.name))"
-                      option-label="text"
-                      option-value="value"
-                      class="w-40 shrink-0"
-                      size="small"
-                      @change="onOperatorChange(gi, fi)"
-                    />
-
-                    <!-- Value editor — omitted for the operators that test only
-                       for the presence of a value -->
-                    <template v-if="f.name && !isValuelessOperator(f.operator)">
-                      <template v-if="isBetween(f.operator)">
-                        <div class="flex flex-col gap-1 flex-1 min-w-0">
-                          <CFieldEditor
-                            :field="makeBetweenField(f.name, 'start')"
-                            :namespace="namespace"
-                            :model-value="f.value?.start"
-                            size="small"
-                            @update:model-value="f.value = { ...f.value, start: $event }"
-                          />
-                          <span class="text-center text-xs text-muted-color">
-                            {{ $t('block.general.label.and') }}
-                          </span>
-                          <CFieldEditor
-                            :field="makeBetweenField(f.name, 'end')"
-                            :namespace="namespace"
-                            :model-value="f.value?.end"
-                            size="small"
-                            @update:model-value="f.value = { ...f.value, end: $event }"
-                          />
-                        </div>
-                      </template>
-                      <CFieldEditor
-                        v-else
-                        :field="getEditorField(f.name, f.operator)"
-                        :namespace="namespace"
-                        :model-value="isMultiOperator(f.operator) ? ensureArray(f.value) : f.value"
-                        :allow-empty="isMultiOperator(f.operator)"
-                        size="small"
-                        class="flex-1 min-w-0"
-                        @update:model-value="f.value = $event"
-                      />
-                    </template>
-                  </div>
-
-                  <!-- Delete row (outside the card) -->
-                  <Button
-                    v-if="f.name"
-                    icon="pi pi-trash"
-                    text
-                    severity="danger"
-                    size="small"
-                    class="shrink-0"
-                    @click="deleteFilter(gi, fi)"
-                  />
-                </div>
-              </template>
-
-              <!-- Add condition -->
-              <Button
-                v-if="group.filter[0]?.name"
-                :label="$t('general.label.add')"
-                icon="pi pi-plus"
-                severity="secondary"
-                text
-                size="small"
-                class="self-start"
-                @click="addFilter(gi)"
-              />
-            </div>
-
-            <!-- Group separator / add group -->
-            <div class="flex items-center my-3" v-if="group.filter[0]?.name">
+            <!-- How this group joins the one above -->
+            <div v-if="gi > 0 && group.filter.length" class="flex items-center gap-2">
               <Divider class="flex-1" />
-              <Select
-                v-if="gi < internalFilter.length - 1"
-                v-model="internalFilter[gi + 1].groupCondition"
+              <SelectButton
+                v-model="group.groupCondition"
                 :options="groupConditionOptions"
                 option-label="text"
                 option-value="value"
-                class="mx-2"
+                :allow-empty="false"
                 size="small"
-              />
-              <Button
-                v-else
-                icon="pi pi-plus"
-                severity="secondary"
-                outlined
-                rounded
-                size="small"
-                class="mx-2"
-                @click="addGroup"
               />
               <Divider class="flex-1" />
             </div>
+
+            <div
+              v-if="group.filter.length"
+              class="flex flex-col gap-4 sm:gap-2 border border-surface rounded-border p-3"
+            >
+              <div
+                v-for="({ row: f, index: fi, connector }, k) in orderFilterRows(group.filter)"
+                :key="`${gi}-${fi}`"
+                class="flex items-start gap-2"
+              >
+                <!-- Where the group starts, then how each row joins the one above; the query uses the same word -->
+                <span
+                  class="filter-connector w-14 shrink-0 text-right text-xs font-semibold uppercase tracking-wide pt-2"
+                  :class="connector === 'OR' ? 'text-primary' : 'text-muted-color'"
+                >
+                  {{
+                    k === 0
+                      ? $t('block.recordList.filter.conditions.where')
+                      : connector &&
+                        $t(`block.recordList.filter.conditions.${connector.toLowerCase()}`)
+                  }}
+                </span>
+
+                <div
+                  class="grid grid-cols-1 sm:grid-cols-[13rem_10rem_minmax(0,1fr)] gap-2 flex-1 min-w-0"
+                >
+                  <!-- Field picker -->
+                  <Select
+                    v-model="f.name"
+                    :options="filterableFields"
+                    option-label="label"
+                    option-value="name"
+                    :placeholder="$t('block.recordList.filter.fieldPlaceholder')"
+                    filter
+                    class="min-w-0"
+                    size="small"
+                    @change="onFieldChange(gi, fi)"
+                  >
+                    <template #value="{ value, placeholder }">
+                      <span v-if="getField(value)" class="flex items-center gap-2 min-w-0">
+                        <i
+                          :class="kindIcon(getField(value).kind)"
+                          class="text-xs text-muted-color"
+                        />
+                        <span class="whitespace-normal break-words">
+                          {{ getField(value).label || value }}
+                        </span>
+                      </span>
+                      <span v-else>{{ placeholder }}</span>
+                    </template>
+                    <template #option="{ option }">
+                      <span class="flex items-center gap-2">
+                        <i :class="kindIcon(option.kind)" class="text-xs text-muted-color" />
+                        <span>{{ option.label || option.name }}</span>
+                      </span>
+                    </template>
+                  </Select>
+
+                  <!-- Operator -->
+                  <Select
+                    v-if="f.name"
+                    v-model="f.operator"
+                    :options="getOperators(f.kind, getField(f.name))"
+                    option-label="text"
+                    option-value="value"
+                    class="min-w-0"
+                    size="small"
+                    @change="onOperatorChange(gi, fi)"
+                  />
+
+                  <!-- Value editor — omitted for the operators that test only
+                       for the presence of a value -->
+                  <div
+                    v-if="f.name && !isValuelessOperator(f.operator)"
+                    class="min-w-0"
+                    :class="{ 'sm:max-w-80': isShortValue(f) }"
+                  >
+                    <div v-if="isBetween(f.operator)" class="flex flex-col gap-1">
+                      <CFieldEditor
+                        :field="makeBetweenField(f.name, 'start')"
+                        :namespace="namespace"
+                        :model-value="f.value?.start"
+                        size="small"
+                        @update:model-value="f.value = { ...f.value, start: $event }"
+                      />
+                      <span class="text-center text-xs text-muted-color">
+                        {{ $t('block.general.label.and') }}
+                      </span>
+                      <CFieldEditor
+                        :field="makeBetweenField(f.name, 'end')"
+                        :namespace="namespace"
+                        :model-value="f.value?.end"
+                        size="small"
+                        @update:model-value="f.value = { ...f.value, end: $event }"
+                      />
+                    </div>
+                    <CFieldEditor
+                      v-else
+                      :field="getEditorField(f.name, f.operator)"
+                      :namespace="namespace"
+                      :model-value="isMultiOperator(f.operator) ? ensureArray(f.value) : f.value"
+                      :allow-empty="isMultiOperator(f.operator)"
+                      size="small"
+                      @update:model-value="f.value = $event"
+                    />
+                  </div>
+                </div>
+
+                <!-- Delete row -->
+                <Button
+                  v-if="f.name"
+                  icon="pi pi-trash"
+                  text
+                  severity="secondary"
+                  size="small"
+                  class="filter-row-delete shrink-0"
+                  :aria-label="$t('general.label.delete')"
+                  @click="deleteFilter(gi, fi)"
+                />
+              </div>
+
+              <Button
+                v-if="group.filter[0]?.name"
+                :label="$t('block.recordList.filter.addCondition')"
+                icon="pi pi-plus"
+                text
+                size="small"
+                class="self-start ml-14"
+                @click="addFilter(gi)"
+              />
+            </div>
           </template>
+
+          <Button
+            v-if="internalFilter[internalFilter.length - 1]?.filter[0]?.name"
+            :label="$t('block.recordList.filter.addGroup')"
+            icon="pi pi-plus"
+            severity="secondary"
+            outlined
+            size="small"
+            class="w-full border-dashed"
+            @click="addGroup"
+          />
         </div>
 
         <!-- Footer -->
@@ -262,6 +291,7 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useConfirm } from 'primevue/useconfirm'
 import { components } from '@planetcrust/human-vue'
+import { kindIcon } from '@/sections/project/config/dataLayer'
 import {
   isBetweenOperator,
   isValuelessOperator,
@@ -459,6 +489,14 @@ function isBetween(op) {
   return isBetweenOperator(op)
 }
 
+// Kinds whose value is a pick or a short token; their editor gets a short box
+// rather than the row's full width
+const shortValueKinds = ['Select', 'Number', 'DateTime', 'Bool', 'User', 'Record']
+
+function isShortValue(f) {
+  return shortValueKinds.includes(f.kind)
+}
+
 // --- CRUD helpers ---
 function createDefaultFilter(field) {
   return {
@@ -629,5 +667,10 @@ function confirmSavePreset() {
  * opened at all. It has to outrank the mask to be usable. */
 .record-list-filter-popover {
   z-index: 1102 !important;
+}
+
+/* A row's delete stays quiet until pointed at */
+.filter-row-delete.p-button:not(:disabled):hover {
+  color: var(--p-button-text-danger-color);
 }
 </style>

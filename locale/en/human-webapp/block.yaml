@@ -941,12 +941,15 @@ recordList:
   federated: Federated
   fields: Module fields
   filter:
+    addCondition: Add condition
     addField: Add new filter field
     addFilterToPreset: Save as preset
+    addGroup: Add group
     byValue: Filter records based on field value
     conditions:
       and: AND
       or: OR
+      where: Where
     discard:
       confirm: Discard changes
       header: Discard filter changes?
