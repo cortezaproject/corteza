@@ -71,9 +71,5 @@ export const backupStanding = infra => {
 
 export const productionCount = infra => infra.entries.filter(e => e.production).length
 
-// Filters the suggestions by what has been typed, leaving out names already
-// entered.
-export const suggestionsFor = (infra, query) => {
-  const q = nameKey(query)
-  return INFRA_SUGGESTIONS.filter(s => (!q || s.toLowerCase().includes(q)) && canAddEntry(infra, s))
-}
+// The suggestions not entered yet.
+export const untakenSuggestions = infra => INFRA_SUGGESTIONS.filter(s => canAddEntry(infra, s))

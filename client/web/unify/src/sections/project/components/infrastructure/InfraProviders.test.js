@@ -15,9 +15,9 @@ const CheckboxStub = {
     '<input type="checkbox" :checked="modelValue" :disabled="disabled" @change="$emit(\'update:modelValue\', $event.target.checked)" />',
 }
 
-const AutoCompleteStub = {
+const InputTextStub = {
   props: ['modelValue'],
-  emits: ['update:modelValue', 'complete'],
+  emits: ['update:modelValue'],
   template:
     '<input :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)" />',
 }
@@ -47,8 +47,8 @@ describe('InfraProviders', () => {
         global: {
           stubs: {
             Checkbox: CheckboxStub,
-            AutoComplete: AutoCompleteStub,
             ToggleSwitch: ToggleStub,
+            InputText: InputTextStub,
             ProgressSpinner: true,
           },
           directives: { tooltip: {} },
@@ -90,8 +90,8 @@ describe('InfraProviders', () => {
     const w = mountInfra()
     await flushPromises()
 
-    await w.find('[data-test-id="ip-add"] input').setValue('OVHcloud — Roubaix')
-    await w.find('[data-test-id="ip-add"]').trigger('submit')
+    await w.find('[data-test-id="ip-add-input"]').setValue('OVHcloud — Roubaix')
+    await w.find('[data-test-id="ip-entries"] form').trigger('submit')
     await flushPromises()
 
     expect(api.projectSetInfrastructure).toHaveBeenCalledWith({
@@ -104,15 +104,17 @@ describe('InfraProviders', () => {
       backupAt: [],
     })
     expect(w.findAll('[data-test-id="ip-name"]')).toHaveLength(2)
-    expect(w.find('[data-test-id="ip-add"] input').element.value).toBe('')
+    expect(w.find('[data-test-id="ip-add-input"]').element.value).toBe('')
   })
 
   it('a name already entered cannot be added again', async () => {
     const w = mountInfra()
     await flushPromises()
 
-    await w.find('[data-test-id="ip-add"] input').setValue('hetzner — helsinki')
-    expect(w.find('[data-test-id="ip-add-button"]').attributes('disabled')).toBeDefined()
+    await w.find('[data-test-id="ip-add-input"]').setValue('hetzner — helsinki')
+    expect(w.find('[data-test-id="ip-add"]').attributes('disabled')).toBeDefined()
+    await w.find('[data-test-id="ip-entries"] form').trigger('submit')
+    expect(api.projectSetInfrastructure).not.toHaveBeenCalled()
   })
 
   it('turning backup on asks where, and warns when every location runs production', async () => {

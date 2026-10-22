@@ -7,8 +7,8 @@ import {
   productionCount,
   removeEntry,
   setProduction,
-  suggestionsFor,
   toggleBackupAt,
+  untakenSuggestions,
 } from './infrastructure'
 
 describe('infrastructure', () => {
@@ -53,8 +53,7 @@ describe('infrastructure', () => {
   })
 
   it('suggests names not entered yet', () => {
-    expect(suggestionsFor(addEntry(infra, 'Hetzner'), 'hetz')).toEqual([])
-    expect(suggestionsFor(infra, 'goo')).toEqual(['Google Cloud'])
-    expect(suggestionsFor(infra, '')).toContain('AWS')
+    expect(untakenSuggestions(addEntry(infra, 'hetzner'))).not.toContain('Hetzner')
+    expect(untakenSuggestions(infra)).toContain('Hetzner')
   })
 })

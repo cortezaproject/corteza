@@ -4763,8 +4763,10 @@ console:
   aiProviders:
     blurb: Every AI provider this project's agents may run on, and the Project AI a new agent starts on. Build › Agents can only choose from the providers ticked here, and an agent is refused when it names any other.
     count: '{permitted} of {total} permitted'
+    title: Production AI providers
+    lead: Choose every provider this project may use in production. Pick as many as you like — each agent can run on a different one, and a second provider is what keeps the application working when the first fails.
     defaultTag: Project AI
-    defaultTitle: Project AI
+    defaultTitle: Project AI — choose one
     defaultLead: The provider a new agent in this project starts on. A builder can still move an agent to any other provider ticked above.
     defaultNoneToPick: Tick a provider above first; the Project AI is chosen from that list.
     defaultNote: New agents in this project start on {name}.
@@ -4777,19 +4779,67 @@ console:
     none: There are no AI providers to choose from yet. An administrator sets them up in Admin › LLM Providers.
     loadFailed: The AI providers this project may use could not be loaded
     saveFailed: The list of AI providers this project may use could not be saved
+    companion:
+      applyLabel: Save the AI providers
+      result: This project's agents may now run only on the providers saved here, and a new agent starts on the Project AI.
+      apply:
+        save: 'Permit no AI provider | Permit {count} AI provider | Permit {count} AI providers'
+      noneLabel: No provider permitted yet
+      noneNote: Go back a step and permit at least one; the Project AI is chosen from that list.
+      projectAiNote: New agents in this project start on {name}. A builder can still move an agent to any other permitted provider.
+      projectAiNoteNone: No Project AI is chosen, so a new agent starts with no provider until a builder picks one.
+      steps:
+        providers:
+          label: Providers
+          subtitle: The AI this project may use
+          title: Which AI providers may this project use?
+          blurb: Every active AI provider this project can reach. Pick as many as you need — each agent can run on a different one, and a second provider is what keeps the application working when the first fails.
+        projectAi:
+          label: Project AI
+          subtitle: The one a new agent starts on
+          title: Which one is the Project AI?
+          blurb: Exactly one. A new agent in this project starts on it; a builder can still move an agent to any other provider permitted in the step before.
+        review:
+          label: Review
+          subtitle: Apply to the project
+          title: Ready to apply
+          blurb: These become the providers this project's agents may run on. Build › Agents can only choose from them.
+      review:
+        providers: AI providers
+        projectAi: Project AI
+        none: None, so no agent in this project can run
+        noProjectAi: None chosen
+      why:
+        providers:
+          title: Why more than one provider
+          plain: A single provider is a single point of failure, and an outage at the model is indistinguishable from an outage of your application. Naming a second one now is cheaper than naming it during an incident.
+          plainExtra: Where a provider runs and what it keeps of your data decide what you can honestly write in the DPIA, so they are part of the choice.
+          technical: Saves the permit list on this version's Setup › AI Providers. Saving an agent of this project on a provider outside the list is refused, and a provider an agent of the version runs on cannot be unticked.
+        projectAi:
+          title: Why one provider is the default
+          plain: A new agent has to start somewhere. Starting every new agent on the same provider keeps the project's agents consistent unless a builder chooses otherwise for a reason.
+          plainExtra: Changing it later only changes where new agents start; agents that already exist keep their provider.
+          technical: Saved as the version's default provider, which must be one of the permitted providers. Build › Agents and the agent companion start a new agent on it.
+        review:
+          title: What applying does
+          plain: Setup › AI Providers will show exactly these values, and every agent of this project is held to them when it is saved.
+          plainExtra: Nothing here is irreversible; the section stays editable while the version is a draft.
+          technical: One save of the permit list and the default provider. If it fails, nothing changes.
   # Setup › Infrastructure Providers: what a project declares it runs on and
   # where its backups are held.
   infraProviders:
     blurb: The infrastructure this project runs on, and where its backups are held. Every entry is this project's own declaration; a backup on the same environment as production is not continuity.
     count: 'No environment runs production | {count} environment runs production | {count} environments run production'
+    title: Permitted infrastructure and continuity
+    lead: Declare every environment this project runs on or keeps its backups on, with its region. Tick the ones that run production.
     none: No infrastructure declared yet. Add each environment this project runs on or keeps backups on below.
     runsProduction: Runs this project in production. Untick it when it only holds backups.
     notProduction: Holds backups only. Tick it when this project also runs here in production.
     runsProductionTag: Runs production
     remove: Remove {name}
-    add: Add
+    add: New infrastructure provider
     addPlaceholder: Name and region, for example Hetzner — Helsinki
-    backupTitle: Backup and restore available
+    backupTitle: Backup / restore available?
     backupLead: The project's data and configuration can be backed up and restored.
     backupAtTitle: Where backups are held
     backupAtLead: Pick the environments the backups themselves sit on. Choose at least one that does not run production, or add it above first.
@@ -4802,6 +4852,55 @@ console:
     readOnlyPublished: This version is published, so what it declares cannot change here. Open the draft to change it.
     loadFailed: The infrastructure this project declares could not be loaded
     saveFailed: The infrastructure this project declares could not be saved
+    companion:
+      applyLabel: Save the infrastructure
+      result: The infrastructure and backup locations are saved on this version.
+      apply:
+        save: 'Declare no environment | Declare {count} environment | Declare {count} environments'
+        backupAt: Hold backups on {names}
+      tags:
+        declared: Declared
+        new: New
+      suggestionNote: A common provider, not declared yet. Tick it if this project runs on it in production.
+      newNote: Added here. Declared once you apply, if it runs production or holds backups.
+      steps:
+        infrastructure:
+          label: Infrastructure
+          subtitle: Where it runs
+          title: Where does this project run?
+          blurb: Tick every environment this project runs on in production. Add your own, with its region, if it is not listed.
+        continuity:
+          label: Continuity
+          subtitle: Where backups live
+          title: Where do backups live?
+          blurb: Pick every environment that holds a restorable copy. Choose none and this project has no backup or restore. A copy on the same environment as production is not continuity.
+        review:
+          label: Review
+          subtitle: Apply to the project
+          title: Ready to apply
+          blurb: This becomes what the project declares about where it runs and where its backups are held.
+      review:
+        infrastructure: Infrastructure
+        backups: Backups
+        none: Nothing runs production
+        noBackup: No backup or restore
+        allProduction: '{names}, all of which also run production'
+      why:
+        infrastructure:
+          title: Why the estate is declared up front
+          plain: Where the application runs decides which transfer rules apply and who can be compelled to hand data over. Declaring it before anything is built means the answer exists before a regulator asks.
+          plainExtra: Self-hosted is not automatically safer; it means the patching is yours.
+          technical: Every entry is this project's own declaration on Setup › Infrastructure Providers. A ticked entry runs production; an unticked one only holds backups, and one that does neither is left out unless it was already declared.
+        continuity:
+          title: Why a backup off the production estate
+          plain: A restore is only a restore if the copy survives whatever took production down. Backups held on the same environment fail with it.
+          plainExtra: Choosing nothing is a legitimate answer for a project that holds nothing worth restoring; it is written down as such.
+          technical: Backup and restore is declared available when any location is chosen, and the chosen environments are recorded as where the backups are held.
+        review:
+          title: What applying does
+          plain: Setup › Infrastructure Providers will show exactly these values.
+          plainExtra: Nothing here is irreversible; the section stays editable while the version is a draft.
+          technical: Saves the declaration, then the backup locations among any environments added here. If a save fails, what went through is put back.
   # Setup › Connections (the connectors a project may use) and Build › Connections
   # (the project's own configured connections of them).
   connections:

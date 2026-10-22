@@ -1,14 +1,32 @@
 <template>
   <div class="flex flex-col gap-3 lg:gap-4" data-test-id="ap-register">
     <SectionLead :text="$t(`${BASE}.blurb`)">
-      <span
+      <CPill
         v-if="!loading && !failed"
-        class="text-xs text-muted-color whitespace-nowrap"
+        :tone="counts.permitted ? 'purple' : 'red'"
+        class="whitespace-nowrap"
         data-test-id="ap-count"
       >
         {{ $t(`${BASE}.count`, counts) }}
-      </span>
+      </CPill>
     </SectionLead>
+
+    <Teleport :to="paneToolbar" :disabled="!paneToolbar" defer>
+      <div
+        class="flex items-center gap-2 empty:hidden"
+        :class="{ 'border-t border-surface px-3 py-3 lg:px-5': paneToolbar }"
+        data-test-id="ap-toolbar"
+      >
+        <CompanionLauncher
+          v-if="!loading && !failed && entries.length"
+          :flow="FLOW"
+          :project="project"
+          :editable="canEdit"
+        />
+      </div>
+    </Teleport>
+
+    <CompanionBanner :flow="FLOW" :project="project" />
 
     <p
       v-if="!loading && !failed && entries.length && !canEdit"
@@ -34,57 +52,46 @@
     </CEmptyState>
 
     <template v-else>
-      <ul :class="PANEL" class="divide-y divide-surface" data-test-id="ap-list">
-        <li
-          v-for="p in entries"
-          :key="aiProviderID(p)"
-          class="flex items-start gap-3 px-4 py-3"
-          :data-test-id="`ap-row-${aiProviderID(p)}`"
-        >
-          <Checkbox
-            :model-value="p.permitted"
-            binary
-            :input-id="`ap-check-${aiProviderID(p)}`"
+      <section class="flex flex-col gap-3" data-test-id="ap-list">
+        <PartHeading :title="$t(`${BASE}.title`)" :text="$t(`${BASE}.lead`)" />
+        <div class="flex flex-col gap-2">
+          <OptionCard
+            v-for="p in entries"
+            :key="aiProviderID(p)"
+            :on="!!p.permitted"
             :disabled="checkDisabled(p)"
-            class="mt-0.5 shrink-0"
-            :data-test-id="`ap-check-${aiProviderID(p)}`"
-            @update:model-value="toggle(p, $event)"
-          />
-          <label
-            :for="`ap-check-${aiProviderID(p)}`"
-            class="flex-1 min-w-0 flex flex-col gap-0.5"
-            :class="canEdit ? 'cursor-pointer' : ''"
+            :input-id="`ap-check-${aiProviderID(p)}`"
+            :label="p.missing ? $t(`${BASE}.missingName`) : p.name"
+            :meta="p.missing ? '' : metaOf(p)"
+            label-test-id="ap-name"
+            :data-test-id="`ap-row-${aiProviderID(p)}`"
+            @change="toggle(p, $event)"
           >
-            <span
-              class="text-sm font-semibold text-color whitespace-normal break-words"
-              data-test-id="ap-name"
+            <template v-if="noteOf(p)" #note>
+              <span
+                class="text-xs whitespace-normal break-words"
+                :class="p.missing ? 'text-amber-700 dark:text-amber-400' : 'text-muted-color'"
+                :data-test-id="`ap-${noteOf(p).id}-${aiProviderID(p)}`"
+              >
+                {{ noteOf(p).text }}
+              </span>
+            </template>
+            <CPill
+              v-if="p.default"
+              tone="purple"
+              class="shrink-0"
+              :data-test-id="`ap-default-tag-${aiProviderID(p)}`"
             >
-              {{ p.missing ? $t(`${BASE}.missingName`) : p.name }}
-            </span>
-            <span v-if="!p.missing" class="text-xs text-muted-color whitespace-normal break-words">
-              {{ metaOf(p) }}
-            </span>
-            <span
-              v-if="noteOf(p)"
-              class="text-xs whitespace-normal break-words"
-              :class="p.missing ? 'text-amber-700 dark:text-amber-400' : 'text-muted-color'"
-              :data-test-id="`ap-${noteOf(p).id}-${aiProviderID(p)}`"
-            >
-              {{ noteOf(p).text }}
-            </span>
-          </label>
-          <CPill
-            v-if="p.default"
-            tone="violet"
-            class="shrink-0"
-            :data-test-id="`ap-default-tag-${aiProviderID(p)}`"
-          >
-            {{ $t(`${BASE}.defaultTag`) }}
-          </CPill>
-        </li>
-      </ul>
+              {{ $t(`${BASE}.defaultTag`) }}
+            </CPill>
+          </OptionCard>
+        </div>
+      </section>
 
-      <section :class="PANEL" class="flex flex-col gap-3 p-4" data-test-id="ap-default">
+      <section
+        class="flex flex-col gap-3 p-4 rounded-xl border border-surface bg-emphasis"
+        data-test-id="ap-default"
+      >
         <div class="flex flex-col gap-1">
           <h3 class="text-sm font-semibold text-color">{{ $t(`${BASE}.defaultTitle`) }}</h3>
           <p class="text-xs text-muted-color whitespace-normal break-words">
@@ -100,25 +107,20 @@
           {{ $t(`${BASE}.defaultNoneToPick`) }}
         </p>
 
-        <div v-else class="flex flex-col gap-2">
-          <label
+        <div v-else class="flex flex-col gap-1.5">
+          <OptionCard
             v-for="p in permitted"
             :key="aiProviderID(p)"
-            class="flex items-center gap-2 text-sm text-color"
-            :class="canEdit ? 'cursor-pointer' : ''"
+            type="radio"
+            name="ap-default"
+            :on="aiProviderID(p) === defaultID"
+            :disabled="!canEdit || saving || !!p.missing"
+            :input-id="`ap-default-${aiProviderID(p)}`"
+            :label="p.missing ? $t(`${BASE}.missingName`) : p.name"
+            :meta="p.missing ? '' : metaOf(p)"
             :data-test-id="`ap-default-option-${aiProviderID(p)}`"
-          >
-            <RadioButton
-              :model-value="defaultID"
-              :value="aiProviderID(p)"
-              :disabled="!canEdit || saving || p.missing"
-              name="ap-default"
-              @update:model-value="chooseDefault"
-            />
-            <span class="whitespace-normal break-words">
-              {{ p.missing ? $t(`${BASE}.missingName`) : p.name }}
-            </span>
-          </label>
+            @change="chooseDefault(aiProviderID(p))"
+          />
         </div>
 
         <p
@@ -134,7 +136,7 @@
 
 <script setup>
 import { components } from '@planetcrust/human-vue'
-import { computed, inject, onMounted, ref } from 'vue'
+import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAreaCapability } from '../../composables/useAreaCapability'
 import {
@@ -146,6 +148,11 @@ import {
   sortAiProviders,
   toggleAiPermit,
 } from '../../config/aiProviders'
+import CompanionBanner from '../../companion/CompanionBanner.vue'
+import CompanionLauncher from '../../companion/CompanionLauncher.vue'
+import { useCompanionStore } from '../../stores/companion'
+import OptionCard from '../shared/OptionCard.vue'
+import PartHeading from '../shared/PartHeading.vue'
 import SectionLead from '../shared/SectionLead.vue'
 
 // Setup › AI Providers: every active LLM provider the project can reach, with
@@ -161,14 +168,15 @@ const props = defineProps({
 defineOptions({ inheritAttrs: false })
 
 const BASE = 'project.console.aiProviders'
-
-const PANEL = 'bg-surface border border-surface rounded-xl overflow-hidden shadow-sm'
+const FLOW = '1.5'
 
 const { CEmptyState, CPill } = components
 
 const { t } = useI18n()
 const $SystemAPI = inject('$SystemAPI')
 const $toast = inject('$toast', null)
+const paneToolbar = inject('projectPaneToolbar', null)
+const companion = useCompanionStore()
 
 const list = ref([])
 const loading = ref(true)
@@ -217,6 +225,13 @@ const load = async () => {
 }
 
 onMounted(load)
+
+watch(
+  () => companion.applying,
+  (now, was) => {
+    if (was && !now) load()
+  },
+)
 
 const save = async (providers, defaultProvider) => {
   if (!canEdit.value || saving.value) return
