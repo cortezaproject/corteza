@@ -5,11 +5,13 @@ import { byTestId, expect, test } from '../../fixtures'
 // components/flow/StepNode.vue):
 // - a step's long name wraps in full rather than ending in an ellipsis;
 // - the step below a tall one keeps the gap a short one would have;
+// - a step with no description has its name centred on its icon;
 // - laying out by rendered height leaves the TAQ saved.
 //
 // What each would have caught:
 // - names were cut off with an ellipsis;
 // - a wrapped node crowded or covered the node under it;
+// - a name with no description under it sat above the icon's centre;
 // - the second layout pass counted as an edit and lit up Undo.
 //
 // One TAQ is made through the API and deleted afterwards. It is off, its
@@ -90,4 +92,18 @@ test('a long step name wraps and the step below keeps its gap', async ({ page })
   expect((await tall.boundingBox())!.height).toBeGreaterThan((await short.boundingBox())!.height)
 
   await expect(byTestId(page, 'taq-undo')).toBeDisabled()
+})
+
+test('a step with no description has its name centred on its icon', async ({ page }) => {
+  await page.goto(`/taq/builder/${id}`)
+  const short = page.locator('.vue-flow__node-step').filter({ hasText: 'Short' })
+  await expect(short).toBeVisible({ timeout: 30000 })
+
+  const middle = async (part: string) => {
+    const box = (await short.locator(`[data-node-part="${part}"]`).boundingBox())!
+    return box.y + box.height / 2
+  }
+  await expect
+    .poll(async () => Math.abs((await middle('name')) - (await middle('icon'))))
+    .toBeLessThanOrEqual(1)
 })

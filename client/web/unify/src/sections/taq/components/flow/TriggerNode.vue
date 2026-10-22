@@ -15,7 +15,10 @@
     >
       <template #content>
         <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-border flex items-center justify-center shrink-0">
+          <div
+            class="w-10 h-10 rounded-border flex items-center justify-center shrink-0"
+            data-node-part="icon"
+          >
             <TaqIcon
               :icon="freshNode.data?.icon"
               :fallback="DEFAULT_ICONS.TRIGGER"
@@ -24,8 +27,13 @@
           </div>
           <div class="flex-1 min-w-0">
             <div class="flex items-start gap-1">
-              <div class="font-medium text-color flex-1 min-w-0 whitespace-normal break-words">
-                {{ freshNode.data?.label || $t('builder.nodes.trigger') }}
+              <div class="flex-1 min-w-0 min-h-7 flex items-center">
+                <span
+                  class="font-medium text-color min-w-0 whitespace-normal break-words"
+                  data-node-part="name"
+                >
+                  {{ freshNode.data?.label || $t('builder.nodes.trigger') }}
+                </span>
               </div>
               <Button
                 v-if="!readOnly"
