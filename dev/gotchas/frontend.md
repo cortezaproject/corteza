@@ -52,6 +52,7 @@ Traps in the unify webapp, lib/vue, Vue 3, PrimeVue, Tailwind, CodeMirror and i1
 
 - **`dark:` with `!` loses to the light class**: utilities are layered, variants are not, and `!important` flips the precedence. Skip `!` when recolouring PrimeVue.
 - **Tailwind turns generic class names into rules**: a literal `block` class emitted `.block { display: block }` and broke every Card. Check hook class names against Tailwind's utilities; assert on `getComputedStyle`.
+- **`bg-surface` takes no variant.** It is a PrimeVue-layer class (`var(--p-content-background)`), not a Tailwind utility, so `hover:bg-surface` generates nothing and the hover does nothing; `bg-emphasis` is a utility and does take one. For a theme-aware white on hover write `hover:bg-[var(--p-content-background)]`. In the light theme `bg-emphasis` is the canvas colour, `rgb(244, 244, 245)`.
 - **Theme tokens are not Tailwind's palette** (`--p-green-500` is `rgb(67, 170, 139)`), and the root font is 15 px. Read the computed value once and paste it.
 - **Theme defaults in code do not reach an existing instance**: provisioning writes a full palette into `ui.studio.themes` once, and `useTheme.ts` merges it over the code defaults. Change the stored value too (`system_theme_update`).
 - **A table in a flex column stretches** to the container; add `self-start`.
