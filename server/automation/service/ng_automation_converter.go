@@ -1033,15 +1033,20 @@ type ngIteratorStep struct {
 func (s *ngIteratorStep) ExecN(ctx context.Context, r *execTypes.ExecRequest) (execTypes.ExecResponse, error) {
 	var args *expr.Vars
 
-	if len(s.arguments) > 0 {
-		evaled, err := s.arguments.EvalN(ctx, r.Scope)
+	arguments, err := s.def.Parameters.PresentArguments(s.arguments, r.Scope)
+	if err != nil {
+		return nil, err
+	}
+
+	if len(arguments) > 0 {
+		evaled, err := arguments.EvalN(ctx, r.Scope)
 		if err != nil {
 			return nil, err
 		}
 
 		if s.def.ArgsMerger == nil {
 			grouped := make(map[string][]expr.TypedValue)
-			for i, e := range s.arguments {
+			for i, e := range arguments {
 				grouped[e.ArgumentName] = append(grouped[e.ArgumentName], evaled[i])
 			}
 
@@ -1069,7 +1074,7 @@ func (s *ngIteratorStep) ExecN(ctx context.Context, r *execTypes.ExecRequest) (e
 			}
 		} else {
 			var err error
-			args, err = s.def.ArgsMerger(ctx, s.arguments, evaled)
+			args, err = s.def.ArgsMerger(ctx, arguments, evaled)
 			if err != nil {
 				return nil, err
 			}

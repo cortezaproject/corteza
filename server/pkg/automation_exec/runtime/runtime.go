@@ -463,6 +463,13 @@ func (r *runtime) resolveInputs(step *types.Step) (map[string]*expr.Vars, error)
 			continue
 		}
 
+		// Another trigger of this executable did not start the run and has no
+		// values; a nil scope marks them absent rather than unknown.
+		if _, isTrigger := r.exec.Entries[arg.Scope]; isTrigger {
+			out[arg.Scope] = nil
+			continue
+		}
+
 		// Get entire output map from the scope handle
 		outputs, err := r.scheduler.FindOutput(arg.Scope)
 		if err != nil {

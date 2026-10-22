@@ -428,6 +428,10 @@ func (ss *scheduler) handleGateway(ctx context.Context, f *frame, globalVars *ex
 	condScope := make(map[string]*expr.Vars, len(ss.completedOutputs)+3)
 	condScope[""] = globalVars
 	condScope["global"] = globalVars
+	// a trigger that did not start the run has no values
+	for handle := range ss.executable.Entries {
+		condScope[handle] = &expr.Vars{}
+	}
 	if entryPoint != "" {
 		condScope[entryPoint] = globalVars
 	}

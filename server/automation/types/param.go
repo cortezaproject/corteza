@@ -111,6 +111,39 @@ func (set ParamSet) VerifyArguments(ee ExprSet) error {
 	return nil
 }
 
+// PresentArguments drops the arguments read from an absent scope — a nil entry
+// in scope, a trigger that did not start the run — so an optional parameter is
+// left out, and refuses when that leaves a required parameter without a value
+func (set ParamSet) PresentArguments(ee ExprSet, scope map[string]*expr.Vars) (ExprSet, error) {
+	absent := func(e *Expr) bool {
+		vv, has := scope[e.Scope]
+		return has && vv == nil
+	}
+
+	out := make(ExprSet, 0, len(ee))
+	dropped := make(map[string]string)
+	for _, e := range ee {
+		if absent(e) {
+			dropped[exprArgKey(e)] = e.Scope
+			continue
+		}
+		out = append(out, e)
+	}
+
+	if len(dropped) == 0 {
+		return ee, nil
+	}
+
+	for _, p := range set {
+		key := paramArgKey(p)
+		if from, was := dropped[key]; was && p.Required && out.getByArgKey(key) == nil {
+			return nil, fmt.Errorf("parameter %s is required, but %s did not start this run", key, from)
+		}
+	}
+
+	return out, nil
+}
+
 // MissingRequired lists the required parameters no argument gives a value:
 // left out, or given only an empty value, expression and source
 func (set ParamSet) MissingRequired(ee ExprSet) (out []string) {

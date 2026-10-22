@@ -346,6 +346,11 @@ func (set ExprSet) evalNOne(ctx context.Context, contexts map[string]*expr.Vars,
 			return errors.NotFound("scope %q does not exist", e.Scope)
 		}
 
+		// an absent scope (a trigger that did not start the run) gives no value
+		if evalScope == nil {
+			return
+		}
+
 		if len(e.Source) > 0 {
 			// Missing variable in scope is treated as an absent optional
 			// input — leave value nil and let downstream casting produce

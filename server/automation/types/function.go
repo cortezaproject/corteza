@@ -95,12 +95,17 @@ func (f functionStep) ExecN(ctx context.Context, r *nx.ExecRequest) (nx.ExecResp
 
 	ctx = logger.ContextWithValue(ctx, log)
 
-	if len(f.arguments) > 0 {
+	arguments, err := f.def.Parameters.PresentArguments(f.arguments, r.Scope)
+	if err != nil {
+		return nil, errors.Internal("function %q, arguments: %s", f.def.Ref, err.Error()).Wrap(err)
+	}
+
+	if len(arguments) > 0 {
 		// Arguments defined, get values from scope and use them when calling
 		// function/handler
 
 		var evaled []expr.TypedValue
-		evaled, err = f.arguments.EvalN(ctx, r.Scope)
+		evaled, err = arguments.EvalN(ctx, r.Scope)
 		if err != nil {
 			return nil, errors.Internal("function %q, arguments: %s", f.def.Ref, err.Error()).Wrap(err)
 		}
@@ -108,7 +113,7 @@ func (f functionStep) ExecN(ctx context.Context, r *nx.ExecRequest) (nx.ExecResp
 		if f.def.ArgsMerger == nil {
 			// Group evaluated values by their ArgumentName
 			grouped := make(map[string][]expr.TypedValue)
-			for i, e := range f.arguments {
+			for i, e := range arguments {
 				grouped[e.ArgumentName] = append(grouped[e.ArgumentName], evaled[i])
 			}
 
@@ -138,7 +143,7 @@ func (f functionStep) ExecN(ctx context.Context, r *nx.ExecRequest) (nx.ExecResp
 				return nil, err
 			}
 		} else {
-			args, err = f.def.ArgsMerger(ctx, f.arguments, evaled)
+			args, err = f.def.ArgsMerger(ctx, arguments, evaled)
 			if err != nil {
 				return nil, err
 			}
