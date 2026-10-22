@@ -146,14 +146,15 @@ func (svc *project) projectAiProviders(ctx context.Context, p *types.Project) (t
 	out := make(types.ProjectAIProviderSet, 0, len(active)+len(permitted))
 	for id, lp := range active {
 		out = append(out, &types.ProjectAIProvider{
-			ID:        id,
-			Handle:    lp.Handle,
-			Name:      llmProviderName(lp),
-			Provider:  lp.Provider,
-			Model:     lp.Config.Model,
-			Permitted: permitted[id],
-			Default:   id == dflt,
-			Agents:    used[id],
+			ID:          id,
+			Handle:      lp.Handle,
+			Name:        llmProviderName(lp),
+			Provider:    lp.Provider,
+			Model:       lp.Config.Model,
+			Description: lp.Meta.Description,
+			Permitted:   permitted[id],
+			Default:     id == dflt,
+			Agents:      used[id],
 		})
 	}
 	for id := range permitted {

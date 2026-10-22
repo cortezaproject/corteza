@@ -17,7 +17,7 @@ func seedLlmProvider(t *testing.T, s store.Storer, name, status string, projectI
 	t.Helper()
 	id := nextID()
 	lp := &types.LlmProvider{ID: id, Handle: fmt.Sprintf("%s_%d", strings.ToLower(name), id), Status: status,
-		Provider: "anthropic", ProjectID: projectID, CreatedAt: *now(), Meta: types.LLMProviderMeta{Short: name}}
+		Provider: "anthropic", ProjectID: projectID, CreatedAt: *now(), Meta: types.LLMProviderMeta{Short: name, Description: name + " notes"}}
 	require.NoError(t, store.CreateLlmProvider(context.Background(), s, lp))
 	return lp
 }
@@ -67,6 +67,7 @@ func TestProject_SetAiProviders(t *testing.T) {
 		for _, p := range set {
 			names = append(names, p.Name)
 			require.Equal(t, p.Name == "Mistral", p.Default, "the default is marked")
+			require.Equal(t, p.Name+" notes", p.Description, "with the provider's own description")
 		}
 		require.Contains(t, names, "Claude")
 		require.NotContains(t, names, elsewhere.Meta.Short)

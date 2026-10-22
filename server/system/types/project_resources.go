@@ -10,15 +10,16 @@ type (
 	// starts on, and how many of the version's agents run on it. A permit
 	// whose provider is gone or inactive is listed as missing.
 	ProjectAIProvider struct {
-		ID        string `json:"llmProviderID"`
-		Handle    string `json:"handle"`
-		Name      string `json:"name"`
-		Provider  string `json:"provider"`
-		Model     string `json:"model,omitempty"`
-		Permitted bool   `json:"permitted"`
-		Default   bool   `json:"default"`
-		Agents    int    `json:"agents"`
-		Missing   bool   `json:"missing,omitempty"`
+		ID          string `json:"llmProviderID"`
+		Handle      string `json:"handle"`
+		Name        string `json:"name"`
+		Provider    string `json:"provider"`
+		Model       string `json:"model,omitempty"`
+		Description string `json:"description,omitempty"`
+		Permitted   bool   `json:"permitted"`
+		Default     bool   `json:"default"`
+		Agents      int    `json:"agents"`
+		Missing     bool   `json:"missing,omitempty"`
 	}
 
 	ProjectAIProviderSet []*ProjectAIProvider
