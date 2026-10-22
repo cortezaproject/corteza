@@ -175,7 +175,7 @@
       </template>
     </PanelHeader>
 
-    <PanelBody aside-first>
+    <PanelBody aside-first class="flex flex-col gap-4">
       <template #aside>
         <section
           class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4 shadow-sm"
