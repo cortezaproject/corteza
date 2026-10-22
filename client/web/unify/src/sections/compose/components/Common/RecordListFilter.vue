@@ -134,7 +134,7 @@
                     text
                     severity="danger"
                     size="small"
-                    class="shrink-0 mt-2"
+                    class="shrink-0"
                     @click="deleteFilter(gi, fi)"
                   />
                 </div>
