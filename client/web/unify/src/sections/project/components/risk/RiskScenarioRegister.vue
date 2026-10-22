@@ -28,66 +28,6 @@
     </SectionLead>
     <ExplainerSteps v-if="inContext" :parts="explainer" test-id="risk-explainer" />
 
-    <div class="flex items-center gap-2 flex-wrap" data-test-id="framework-tabs">
-      <button
-        v-for="f in frameworkTabs"
-        :key="f.handle"
-        type="button"
-        class="inline-flex items-center gap-2 h-9 px-3.5 rounded-full border text-sm font-semibold transition-colors"
-        :class="
-          f.handle === frameworkHandle
-            ? 'bg-primary border-transparent text-primary-contrast'
-            : 'bg-surface border-surface text-color hover:bg-emphasis'
-        "
-        :data-test-id="`framework-tab-${f.handle}`"
-        @click="selectFramework(f.handle)"
-      >
-        <span
-          v-if="frameworkHue(f)"
-          class="w-5 h-5 rounded-full grid place-items-center"
-          :class="hue(frameworkHue(f)).solid"
-          data-test-id="framework-tab-icon"
-        >
-          <i :class="frameworkIcon(f)" class="text-xs" />
-        </span>
-        <i v-else :class="frameworkIcon(f)" class="text-xs" data-test-id="framework-tab-icon" />
-        {{ f.short || f.name }}
-        <span
-          class="text-xs font-semibold rounded-full px-1.5"
-          :class="
-            f.handle === frameworkHandle ? 'bg-surface text-color' : 'bg-emphasis text-muted-color'
-          "
-        >
-          {{ f.count }}
-        </span>
-      </button>
-      <button
-        v-if="editable"
-        type="button"
-        class="inline-flex items-center gap-2 h-9 px-3.5 rounded-full border border-dashed border-surface text-sm font-semibold text-muted-color hover:text-color hover:bg-emphasis transition-colors"
-        data-test-id="framework-new"
-        @click="editFramework(null)"
-      >
-        <i class="pi pi-plus text-xs" />
-        {{ $t('project.console.risk.framework.new') }}
-      </button>
-      <Button
-        v-if="!framework.builtin && framework.id"
-        class="ml-auto"
-        :label="
-          editable
-            ? $t('project.console.risk.framework.edit')
-            : $t('project.console.risk.framework.view')
-        "
-        icon="pi pi-pencil"
-        size="small"
-        severity="secondary"
-        variant="outlined"
-        data-test-id="framework-edit"
-        @click="editFramework(framework)"
-      />
-    </div>
-
     <RegisterToolbar
       v-model:filter="filter"
       v-model:query="query"
@@ -95,8 +35,9 @@
       :search-placeholder="$t('project.console.risk.search')"
       test-id="risk"
     >
-      <template v-if="editable" #actions>
+      <template #actions>
         <Button
+          v-if="editable"
           size="small"
           aria-haspopup="true"
           aria-controls="risk-add-menu"
@@ -107,7 +48,7 @@
           <span>{{ $t('project.console.risk.addScenario') }}</span>
           <i class="pi pi-chevron-down text-xs" />
         </Button>
-        <Menu id="risk-add-menu" ref="addMenu" :model="addItems" popup>
+        <Menu v-if="editable" id="risk-add-menu" ref="addMenu" :model="addItems" popup>
           <template #item="{ item, props: itemProps }">
             <a
               v-bind="itemProps.action"
@@ -119,6 +60,67 @@
             </a>
           </template>
         </Menu>
+        <Divider v-if="editable" layout="vertical" class="!mx-1 !my-0 h-6 self-center" />
+        <div class="flex items-center gap-2 flex-wrap" data-test-id="framework-tabs">
+          <button
+            v-for="f in frameworkTabs"
+            :key="f.handle"
+            type="button"
+            class="inline-flex items-center gap-2 h-8 px-3 rounded-full border text-sm font-semibold transition-colors"
+            :class="
+              f.handle === frameworkHandle
+                ? 'bg-primary border-transparent text-primary-contrast'
+                : 'bg-surface border-surface text-color hover:bg-emphasis'
+            "
+            :data-test-id="`framework-tab-${f.handle}`"
+            @click="selectFramework(f.handle)"
+          >
+            <span
+              v-if="frameworkHue(f)"
+              class="w-5 h-5 rounded-full grid place-items-center"
+              :class="hue(frameworkHue(f)).solid"
+              data-test-id="framework-tab-icon"
+            >
+              <i :class="frameworkIcon(f)" class="text-xs" />
+            </span>
+            <i v-else :class="frameworkIcon(f)" class="text-xs" data-test-id="framework-tab-icon" />
+            {{ f.short || f.name }}
+            <span
+              class="text-xs font-semibold rounded-full px-1.5"
+              :class="
+                f.handle === frameworkHandle
+                  ? 'bg-surface text-color'
+                  : 'bg-emphasis text-muted-color'
+              "
+            >
+              {{ f.count }}
+            </span>
+          </button>
+          <button
+            v-if="editable"
+            type="button"
+            class="inline-flex items-center gap-2 h-8 px-3 rounded-full border border-dashed border-surface text-sm font-semibold text-muted-color hover:text-color hover:bg-emphasis transition-colors"
+            data-test-id="framework-new"
+            @click="editFramework(null)"
+          >
+            <i class="pi pi-plus text-xs" />
+            {{ $t('project.console.risk.framework.new') }}
+          </button>
+          <Button
+            v-if="!framework.builtin && framework.id"
+            :label="
+              editable
+                ? $t('project.console.risk.framework.edit')
+                : $t('project.console.risk.framework.view')
+            "
+            icon="pi pi-pencil"
+            size="small"
+            severity="secondary"
+            variant="outlined"
+            data-test-id="framework-edit"
+            @click="editFramework(framework)"
+          />
+        </div>
       </template>
     </RegisterToolbar>
 

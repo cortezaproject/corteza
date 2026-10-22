@@ -7,7 +7,7 @@
     >
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div
-          class="w-full sm:w-auto sm:shrink-0 min-w-0"
+          class="w-full sm:w-auto sm:shrink-0 min-w-0 max-w-full"
           :data-test-id="`${testId}-toolbar-actions`"
         >
           <div class="flex flex-wrap gap-2">
