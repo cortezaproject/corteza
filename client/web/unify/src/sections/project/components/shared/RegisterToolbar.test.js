@@ -1,4 +1,6 @@
 import { mount } from '@vue/test-utils'
+import PrimeVue from 'primevue/config'
+import PrimeRadioButton from 'primevue/radiobutton'
 import { describe, expect, it } from 'vitest'
 import RegisterToolbar from './RegisterToolbar.vue'
 
@@ -140,5 +142,39 @@ describe('RegisterToolbar', () => {
 
     await wrapper.get('[data-test-id="reg-filter-scope-all"] input').trigger('change')
     expect(wrapper.emitted('update:filter').at(-1)[0]).toEqual({ scope: '' })
+  })
+
+  it('opens a radio spec with All checked when nothing is set', () => {
+    const wrapper = mount(RegisterToolbar, {
+      props: {
+        filters: [
+          {
+            key: 'scope',
+            label: 'Scope',
+            radio: true,
+            all: 'All projects',
+            options: [{ value: 'mine', label: 'My projects' }],
+          },
+        ],
+        filter: { scope: '' },
+        testId: 'reg',
+      },
+      global: {
+        plugins: [[PrimeVue, { unstyled: true }]],
+        mocks: { $t: k => k },
+        stubs: {
+          Button,
+          Chip,
+          CInputSearch,
+          Popover: passthrough,
+          CFormGroup: passthrough,
+          IconSelect: true,
+          RadioButton: PrimeRadioButton,
+        },
+      },
+    })
+
+    expect(wrapper.get('[data-test-id="reg-filter-scope-all"] input').element.checked).toBe(true)
+    expect(wrapper.get('[data-test-id="reg-filter-scope-mine"] input').element.checked).toBe(false)
   })
 })

@@ -108,10 +108,10 @@
                 :data-test-id="`${testId}-filter-${f.key}-${o.value || 'all'}`"
               >
                 <RadioButton
-                  :model-value="filter[f.key]"
-                  :value="o.value"
+                  :model-value="filter[f.key] || RADIO_ALL"
+                  :value="o.value || RADIO_ALL"
                   :name="`${testId}-filter-${f.key}`"
-                  @update:model-value="set(f.key, $event)"
+                  @update:model-value="set(f.key, $event === RADIO_ALL ? '' : $event)"
                 />
                 <IconLabel :icon="o.icon" :label="o.label" :count="o.count" />
               </label>
@@ -174,6 +174,10 @@ const radioChoices = spec => [
   ...spec.options,
   { value: '', label: spec.all, icon: spec.allIcon, count: spec.allCount },
 ]
+
+// The `all` radio's value: PrimeVue drops an empty string as a radio's
+// initial model, which would leave `all` unchecked when the panel opens.
+const RADIO_ALL = '*'
 
 const set = (key, value) => emit('update:filter', { ...props.filter, [key]: value ?? '' })
 
