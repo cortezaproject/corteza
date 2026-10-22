@@ -118,6 +118,11 @@ func (ctrl *ApigwProfiler) PurgeAll(ctx context.Context, r *request.ApigwProfile
 }
 
 func (ctrl *ApigwProfiler) Purge(ctx context.Context, r *request.ApigwProfilerPurge) (interface{}, error) {
+	// a missing or invalid route ID parses to 0, which would purge all hits
+	if r.RouteID == 0 {
+		return nil, service.ApigwRouteErrInvalidID()
+	}
+
 	var (
 		f = &profiler.PurgeFilter{
 			RouteID: r.RouteID,
