@@ -16,6 +16,29 @@ _project_monitoring_ruleDefs: {
 		// The events the pattern is made of, in order.
 		{name: "Steps", slice: true, type: _project_monitoring_ruleDefs.ProjectMonitoringRuleStep, json: "steps,omitempty"},
 		{name: "Notes", type: "string", json: "notes,omitempty"},
+		// What the rule files in Manage each time it fires.
+		{name: "Actions", slice: true, type: _project_monitoring_ruleDefs.ProjectMonitoringRuleAction, json: "actions,omitempty"},
+	]}
+	// A Manage request the rule files when it fires: the template it is
+	// filed from, who it is assigned to and who is told.
+	ProjectMonitoringRuleAction: {name: "ProjectMonitoringRuleAction", fields: [
+		// Stable within the rule.
+		{name: "ID", type: "string", json: "id"},
+		// A Manage request type ("incident", …).
+		{name: "Type", type: "string", json: "type"},
+		{name: "Title", type: "string", json: "title,omitempty"},
+		{name: "Description", type: "string", json: "description,omitempty"},
+		{name: "Priority", type: "string", json: "priority,omitempty"},
+		// The type's canonical fields, by key.
+		{name: "Fields", goType: "map[string]string", json: "fields,omitempty"},
+		// A member of the project; the request is filed unassigned once they
+		// are not.
+		{name: "AssigneeID", type: "string", json: "assigneeID,omitempty"},
+		// Members told in-app, and the project roles ("builder", …) whose
+		// holders are.
+		{name: "NotifyUserIDs", slice: true, type: "string", json: "notifyUserIDs,omitempty"},
+		{name: "NotifyRoles", slice: true, type: "string", json: "notifyRoles,omitempty"},
+		{name: "Message", type: "string", json: "message,omitempty"},
 	]}
 	// One event of a rule: what happened, optionally to which resource.
 	ProjectMonitoringRuleStep: {name: "ProjectMonitoringRuleStep", fields: [

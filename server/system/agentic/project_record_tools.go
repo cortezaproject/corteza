@@ -854,6 +854,15 @@ const (
 		"a record event); omit it to match the event on any of the project's resources. A target that is later deleted stays named and " +
 		"matches nothing until the step names another; the rule's attention says which step. scope says in words what the step catches."
 
+	monitoringRuleActionsDoc = "What the rule files in Manage each time it fires, one request per action and firing, at most 20: " +
+		"[{\"type\":\"incident\",\"title\":\"Bulk ticket deletion\",\"priority\":\"high\",\"fields\":{\"impact\":\"multiple_users\"}," +
+		"\"assigneeID\":\"123\",\"notifyUserIDs\":[\"123\"],\"notifyRoles\":[\"governance-owner\"],\"message\":\"Check who deleted them.\"}]. " +
+		"type is a request type (incident, feature_request, privacy_request, task, review, issue_backlog); fields are that type's canonical " +
+		"fields, as system_project_request_create takes them; priority is critical, high, medium (default) or low. The request is filed " +
+		"on the rule's version with the rule's risk scenario and that scenario's AI system, assigned to assigneeID while they are a " +
+		"member, and every member named or holding a named project role (project-owner, builder, governance-owner, executive-authority, " +
+		"data-protection-officer) is told in-app with message. assigneeID and notifyUserIDs must be project members. Keep an action's id to change it; one without an id is new. The list replaces the rule's actions; [] removes them."
+
 	monitoringRulePatternDoc = "single (default): fires every time the one event occurs; single-window: fires on the event at most " +
 		"once per period; count: fires when the events occur 'count' times within the period; any-seq: fires when every step " +
 		"occurs within the period, in any order; strict-seq: fires when the steps occur in exactly their order within the period."
@@ -867,7 +876,7 @@ func (h *projectHandler) registerMonitoringRuleTools() {
 					"that tells the project one of its risk scenarios is happening: while active, every event the "+
 					"project's resources log is checked against it, and each time the pattern completes the rule fires "+
 					"and the firing is stored under it with the events that completed it. Provide 'monitoringRuleID' to fetch one "+
-					"in full, with its steps, how often it has fired and its latest firings; add 'firingID' for one firing's "+
+					"in full, with its steps, the requests it files in Manage when it fires (actions), how often it has fired and its latest firings; add 'firingID' for one firing's "+
 					"evidence; omit it to list the project's rules in a compact form. A list also names, under "+
 					"uncoveredScenarios, the harm scenarios no active rule is attached to and, under unwatchedEnforcements, the "+
 					"runtime enforcements no active rule watches: a rule on the enforcement trigger watches the one it names, or "+
@@ -933,6 +942,7 @@ func (h *projectHandler) registerMonitoringRuleTools() {
 			mcp.WithString("steps", mcp.Description(monitoringRuleStepsDoc+" single and single-window take one step, count one or more, a sequence two or more."+listArgNote)),
 			mcp.WithString("ownerID", mcp.Description(ownerArgDoc)),
 			mcp.WithString("notes", mcp.Description("What the rule is for, and what to do when it fires.")),
+			mcp.WithString("actions", mcp.Description(monitoringRuleActionsDoc+listArgNote)),
 			hmcp.InGroup(hmcp.GroupProject),
 			hmcp.WithRisk(hmcp.RiskWrite),
 		),
@@ -960,6 +970,7 @@ func (h *projectHandler) registerMonitoringRuleTools() {
 			mcp.WithString("steps", mcp.Description(monitoringRuleStepsDoc+listArgNote)),
 			mcp.WithString("ownerID", mcp.Description(ownerArgDoc)),
 			mcp.WithString("notes", mcp.Description("What the rule is for. Empty clears it.")),
+			mcp.WithString("actions", mcp.Description(monitoringRuleActionsDoc+listArgNote)),
 			hmcp.InGroup(hmcp.GroupProject),
 			hmcp.WithRisk(hmcp.RiskWrite),
 			toolkit.WithUpdatedAt(),

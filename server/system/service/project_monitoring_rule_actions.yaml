@@ -121,6 +121,26 @@ errors:
     message: "the risk scenario must be one of this project's own"
     severity: warning
 
+  - error: invalidAction
+    message: "an action must file a known request type, with a priority and fields that type allows"
+    severity: warning
+
+  - error: tooManyActions
+    message: "a monitoring rule can file at most 20 requests"
+    severity: warning
+
+  - error: actionNotFound
+    message: "monitoring rule action not found"
+    severity: warning
+
+  - error: actionMemberNotInProject
+    message: "an action's assignee and the people it notifies must be members of this project"
+    severity: warning
+
+  - error: actionRoleNotInProject
+    message: "an action can only notify the holders of a project role"
+    severity: warning
+
   - error: staleData
     message: "monitoring rule was modified by someone else after you've opened it. Please refresh to see the latest updated version"
     severity: warning

@@ -511,8 +511,9 @@ func monitoringTargetMatches(target, resource string) bool {
 	return false
 }
 
-// fired stores one firing of a rule with the events that completed it, and
-// logs it; the firing is at its latest event.
+// fired stores one firing of a rule with the events that completed it, logs
+// it and files what the rule's actions describe; the firing is at its latest
+// event.
 func (svc *projectMonitoringRule) fired(ctx context.Context, r *types.ProjectMonitoringRule, matched []types.ProjectMonitoringRuleFiringMatch) {
 	f := &types.ProjectMonitoringRuleFiring{
 		ID:     id.Next(),
@@ -535,6 +536,10 @@ func (svc *projectMonitoringRule) fired(ctx context.Context, r *types.ProjectMon
 		events:                f.Events,
 		firingID:              f.ID,
 	}, ProjectMonitoringRuleActionFire, err)
+
+	if err == nil {
+		fileMonitoringActions(ctx, r, f.ID)
+	}
 }
 
 // clearMonitoringMatches drops what a rule held towards its pattern.

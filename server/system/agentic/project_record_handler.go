@@ -2695,23 +2695,24 @@ func nonNil[T any](s []T) []T {
 // --- monitoring rule ---
 
 type monitoringRuleDetail struct {
-	MonitoringRuleID string                               `json:"monitoringRuleID"`
-	ProjectID        string                               `json:"projectID"`
-	Name             string                               `json:"name"`
-	Status           string                               `json:"status"`
-	Pattern          string                               `json:"pattern"`
-	RiskScenarioID   string                               `json:"riskScenarioID,omitempty"`
-	OwnerID          string                               `json:"ownerID,omitempty"`
-	WindowN          int                                  `json:"windowN,omitempty"`
-	WindowUnit       string                               `json:"windowUnit,omitempty"`
-	Count            int                                  `json:"count,omitempty"`
-	Steps            []sysTypes.ProjectMonitoringRuleStep `json:"steps"`
-	Notes            string                               `json:"notes,omitempty"`
-	Fires            int                                  `json:"fires"`
-	CreatedAt        time.Time                            `json:"createdAt"`
-	UpdatedAt        *time.Time                           `json:"updatedAt,omitempty"`
-	Attention        []string                             `json:"attention,omitempty"`
-	Firings          []monitoringFiringItem               `json:"firings,omitempty"`
+	MonitoringRuleID string                                 `json:"monitoringRuleID"`
+	ProjectID        string                                 `json:"projectID"`
+	Name             string                                 `json:"name"`
+	Status           string                                 `json:"status"`
+	Pattern          string                                 `json:"pattern"`
+	RiskScenarioID   string                                 `json:"riskScenarioID,omitempty"`
+	OwnerID          string                                 `json:"ownerID,omitempty"`
+	WindowN          int                                    `json:"windowN,omitempty"`
+	WindowUnit       string                                 `json:"windowUnit,omitempty"`
+	Count            int                                    `json:"count,omitempty"`
+	Steps            []sysTypes.ProjectMonitoringRuleStep   `json:"steps"`
+	Notes            string                                 `json:"notes,omitempty"`
+	Actions          []sysTypes.ProjectMonitoringRuleAction `json:"actions"`
+	Fires            int                                    `json:"fires"`
+	CreatedAt        time.Time                              `json:"createdAt"`
+	UpdatedAt        *time.Time                             `json:"updatedAt,omitempty"`
+	Attention        []string                               `json:"attention,omitempty"`
+	Firings          []monitoringFiringItem                 `json:"firings,omitempty"`
 }
 
 type monitoringFiringItem struct {
@@ -2744,6 +2745,7 @@ func newMonitoringRuleDetail(r *sysTypes.ProjectMonitoringRule, fires int) monit
 		Count:            r.Meta.Count,
 		Steps:            nonNil(r.Meta.Steps),
 		Notes:            r.Meta.Notes,
+		Actions:          nonNil(r.Meta.Actions),
 		Fires:            fires,
 		CreatedAt:        r.CreatedAt,
 		UpdatedAt:        r.UpdatedAt,
@@ -3155,6 +3157,15 @@ func applyMonitoringRuleArgs(r *sysTypes.ProjectMonitoringRule, args map[string]
 	}
 
 	setText(args, "notes", &r.Meta.Notes)
+
+	var actions []sysTypes.ProjectMonitoringRuleAction
+	present, err = decodeJSONArg(args, "actions", "a JSON array", &actions)
+	if err != nil {
+		return err
+	}
+	if present {
+		r.Meta.Actions = actions
+	}
 	return nil
 }
 

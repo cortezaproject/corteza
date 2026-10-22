@@ -578,3 +578,81 @@ func TestProjectMonitoringRule_DeletedTargetsAreKeptAndReported(t *testing.T) {
 	require.NoError(t, store.UpdateComposeModule(ctx, s, orders))
 	require.Equal(t, []int{2}, missing(), "a restored module is watched again")
 }
+
+// A rule's actions are trimmed, each keeps an ID of its own, and each must
+// file a known type with a title, a priority and its type's fields, naming
+// members and roles a member can hold. Someone the rule already named may
+// have left without the rule failing to save.
+func TestProjectMonitoringRule_Actions(t *testing.T) {
+	_, s := newTestProjectRevisionService(t)
+	ctx := context.Background()
+	rev, member := seedGovernanceRevision(t, s)
+	svc := &projectMonitoringRule{store: s}
+
+	id := func(v uint64) string { return strconv.FormatUint(v, 10) }
+	withActions := func(aa ...types.ProjectMonitoringRuleAction) *types.ProjectMonitoringRule {
+		return &types.ProjectMonitoringRule{ProjectID: rev.ID, Meta: types.ProjectMonitoringRuleMeta{Actions: aa}}
+	}
+	inc := func(f func(*types.ProjectMonitoringRuleAction)) types.ProjectMonitoringRuleAction {
+		a := types.ProjectMonitoringRuleAction{Type: types.ProjectRequestIncident, Title: "Tickets deleted"}
+		if f != nil {
+			f(&a)
+		}
+		return a
+	}
+
+	r := withActions(
+		inc(func(a *types.ProjectMonitoringRuleAction) {
+			a.ID, a.Title, a.Message = "a1", "  Tickets deleted ", " Look "
+			a.Fields = map[string]string{"impact": " widespread ", "urgency": " "}
+			a.AssigneeID = " " + id(member)
+			a.NotifyUserIDs = []string{id(member), "0", id(member), ""}
+			a.NotifyRoles = []string{" builder", "builder"}
+		}),
+		inc(func(a *types.ProjectMonitoringRuleAction) { a.ID = "a1" }),
+		inc(nil),
+	)
+	require.NoError(t, svc.beforeCreate(ctx, r))
+	got := r.Meta.Actions
+	require.Equal(t, "a1", got[0].ID)
+	require.NotEmpty(t, got[1].ID)
+	require.NotEqual(t, "a1", got[1].ID, "a repeated ID is replaced")
+	require.NotEqual(t, got[1].ID, got[2].ID)
+	require.Equal(t, []string{"Tickets deleted", "Look", "medium"}, []string{got[0].Title, got[0].Message, got[0].Priority})
+	require.Equal(t, map[string]string{"impact": "widespread"}, got[0].Fields)
+	require.Equal(t, id(member), got[0].AssigneeID)
+	require.Equal(t, []string{id(member)}, []string(got[0].NotifyUserIDs))
+	require.Equal(t, []string{"builder"}, []string(got[0].NotifyRoles))
+
+	for msg, bad := range map[string]types.ProjectMonitoringRuleAction{
+		"an action must file a known request type, with a priority and fields that type allows": inc(func(a *types.ProjectMonitoringRuleAction) { a.Type = "bug" }),
+		"an action's assignee and the people it notifies must be members of this project":       inc(func(a *types.ProjectMonitoringRuleAction) { a.NotifyUserIDs = []string{id(nextID())} }),
+		"an action can only notify the holders of a project role":                               inc(func(a *types.ProjectMonitoringRuleAction) { a.NotifyRoles = []string{"organisation-owner"} }),
+	} {
+		requireErrMessage(t, svc.beforeCreate(ctx, withActions(bad)), msg)
+	}
+	for name, bad := range map[string]types.ProjectMonitoringRuleAction{
+		"no title":               inc(func(a *types.ProjectMonitoringRuleAction) { a.Title = " " }),
+		"another priority":       inc(func(a *types.ProjectMonitoringRuleAction) { a.Priority = "urgent" }),
+		"a field of no type":     inc(func(a *types.ProjectMonitoringRuleAction) { a.Fields = map[string]string{"product_area": "x"} }),
+		"a value it cannot take": inc(func(a *types.ProjectMonitoringRuleAction) { a.Fields = map[string]string{"impact": "huge"} }),
+		"an assignee not an ID":  inc(func(a *types.ProjectMonitoringRuleAction) { a.AssigneeID = "ana" }),
+	} {
+		require.Error(t, svc.beforeCreate(ctx, withActions(bad)), name)
+	}
+	many := make([]types.ProjectMonitoringRuleAction, monitoringRuleActionsMax+1)
+	for i := range many {
+		many[i] = inc(nil)
+	}
+	requireErrMessage(t, svc.beforeCreate(ctx, withActions(many...)), "a monitoring rule can file at most 20 requests")
+
+	// The member it named has left: the rule still saves, but nobody new
+	// who is not a member may be added.
+	gone := nextID()
+	existing := withActions(inc(func(a *types.ProjectMonitoringRuleAction) { a.ID, a.AssigneeID = "a1", id(gone) }))
+	upd := withActions(inc(func(a *types.ProjectMonitoringRuleAction) { a.ID, a.AssigneeID, a.Title = "a1", id(gone), "Renamed" }))
+	require.NoError(t, svc.beforeUpdate(ctx, upd, existing))
+	require.Equal(t, "Renamed", existing.Meta.Actions[0].Title, "the actions are taken as sent")
+	upd = withActions(inc(func(a *types.ProjectMonitoringRuleAction) { a.ID, a.AssigneeID = "a1", id(nextID()) }))
+	requireErrMessage(t, svc.beforeUpdate(ctx, upd, existing), "an action's assignee and the people it notifies must be members of this project")
+}

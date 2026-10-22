@@ -987,6 +987,171 @@ func ProjectMonitoringRuleErrRiskScenarioNotInProject(mm ...*projectMonitoringRu
 	return e
 }
 
+// ProjectMonitoringRuleErrInvalidAction returns "system:project-monitoring-rule.invalidAction" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectMonitoringRuleErrInvalidAction(mm ...*projectMonitoringRuleActionProps) *errors.Error {
+	var p = &projectMonitoringRuleActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("an action must file a known request type, with a priority and fields that type allows", nil),
+
+		errors.Meta("type", "invalidAction"),
+		errors.Meta("resource", "system:project-monitoring-rule"),
+
+		errors.Meta(projectMonitoringRulePropsMetaKey{}, p),
+		errors.Meta(projectMonitoringRuleSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project-monitoring-rule.errors.invalidAction"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectMonitoringRuleErrTooManyActions returns "system:project-monitoring-rule.tooManyActions" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectMonitoringRuleErrTooManyActions(mm ...*projectMonitoringRuleActionProps) *errors.Error {
+	var p = &projectMonitoringRuleActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("a monitoring rule can file at most 20 requests", nil),
+
+		errors.Meta("type", "tooManyActions"),
+		errors.Meta("resource", "system:project-monitoring-rule"),
+
+		errors.Meta(projectMonitoringRulePropsMetaKey{}, p),
+		errors.Meta(projectMonitoringRuleSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project-monitoring-rule.errors.tooManyActions"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectMonitoringRuleErrActionNotFound returns "system:project-monitoring-rule.actionNotFound" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectMonitoringRuleErrActionNotFound(mm ...*projectMonitoringRuleActionProps) *errors.Error {
+	var p = &projectMonitoringRuleActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("monitoring rule action not found", nil),
+
+		errors.Meta("type", "actionNotFound"),
+		errors.Meta("resource", "system:project-monitoring-rule"),
+
+		errors.Meta(projectMonitoringRulePropsMetaKey{}, p),
+		errors.Meta(projectMonitoringRuleSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project-monitoring-rule.errors.actionNotFound"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectMonitoringRuleErrActionMemberNotInProject returns "system:project-monitoring-rule.actionMemberNotInProject" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectMonitoringRuleErrActionMemberNotInProject(mm ...*projectMonitoringRuleActionProps) *errors.Error {
+	var p = &projectMonitoringRuleActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("an action's assignee and the people it notifies must be members of this project", nil),
+
+		errors.Meta("type", "actionMemberNotInProject"),
+		errors.Meta("resource", "system:project-monitoring-rule"),
+
+		errors.Meta(projectMonitoringRulePropsMetaKey{}, p),
+		errors.Meta(projectMonitoringRuleSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project-monitoring-rule.errors.actionMemberNotInProject"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectMonitoringRuleErrActionRoleNotInProject returns "system:project-monitoring-rule.actionRoleNotInProject" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectMonitoringRuleErrActionRoleNotInProject(mm ...*projectMonitoringRuleActionProps) *errors.Error {
+	var p = &projectMonitoringRuleActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("an action can only notify the holders of a project role", nil),
+
+		errors.Meta("type", "actionRoleNotInProject"),
+		errors.Meta("resource", "system:project-monitoring-rule"),
+
+		errors.Meta(projectMonitoringRulePropsMetaKey{}, p),
+		errors.Meta(projectMonitoringRuleSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project-monitoring-rule.errors.actionRoleNotInProject"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
 // ProjectMonitoringRuleErrStaleData returns "system:project-monitoring-rule.staleData" as *errors.Error
 //
 // This function is auto-generated.

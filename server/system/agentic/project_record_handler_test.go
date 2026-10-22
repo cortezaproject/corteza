@@ -310,6 +310,8 @@ func withRecordFakes(t *testing.T) recordFakes {
 			ID: 80 + pid, ProjectID: pid, Name: "Repeated blocked replies", Status: "active", Pattern: "count", RiskScenarioID: 30 + pid,
 			Meta: sysTypes.ProjectMonitoringRuleMeta{WindowN: 10, WindowUnit: "minutes", Count: 3, Steps: []sysTypes.ProjectMonitoringRuleStep{
 				{Event: "system:project-runtime-enforcement.trigger", Target: "corteza::system:project-runtime-enforcement/" + idStr(70+pid)},
+			}, Actions: []sysTypes.ProjectMonitoringRuleAction{
+				{ID: "a1", Type: "incident", Title: "Blocked replies", Priority: "high"},
 			}},
 		})
 		da = append(da, &sysTypes.ProjectDpia{
@@ -801,6 +803,29 @@ func TestProjectMonitoringRuleTools(t *testing.T) {
 	assert.Equal(t, 4.0, out["count"])
 	assert.Len(t, out["steps"], 1)
 	assert.Equal(t, 2.0, out["fires"])
+	require.Len(t, out["actions"], 1, "a change that names no actions keeps them")
+	assert.Equal(t, "Blocked replies", out["actions"].([]any)[0].(map[string]any)["title"])
+
+	// Actions arrive as a JSON array and replace the rule's.
+	out, err = reg.call(t, "system_project_monitoring_rule_update", map[string]any{
+		"projectID": p, "monitoringRuleID": pid(80 + draftProjectID),
+		"actions": `[{"id":"a1","type":"incident","title":"Renamed","fields":{"impact":"widespread"},"notifyRoles":["builder"],"message":"Look"},{"type":"task","title":"Review the block list"}]`,
+	})
+	require.NoError(t, err)
+	acts := fakes.monitor.updated[len(fakes.monitor.updated)-1].Meta.Actions
+	require.Len(t, acts, 2)
+	assert.Equal(t, sysTypes.ProjectMonitoringRuleAction{
+		ID: "a1", Type: "incident", Title: "Renamed", Fields: map[string]string{"impact": "widespread"},
+		NotifyRoles: []string{"builder"}, Message: "Look",
+	}, acts[0])
+	assert.Equal(t, "task", acts[1].Type)
+	assert.Len(t, out["actions"], 2)
+
+	_, err = reg.call(t, "system_project_monitoring_rule_update", map[string]any{
+		"projectID": p, "monitoringRuleID": pid(80 + draftProjectID), "actions": `{"type":"incident"}`,
+	})
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "actions must be a JSON array")
 
 	for name, args := range map[string]map[string]any{
 		"an unknown pattern":   {"pattern": "burst"},

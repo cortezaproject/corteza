@@ -95,6 +95,7 @@ func (ctrl *ProjectMonitoringRule) beforeCreate(ctx context.Context, res *types.
 	res.ProjectID = r.ProjectID
 	res.Meta = types.ProjectMonitoringRuleMeta{
 		WindowN: r.WindowN, WindowUnit: r.WindowUnit, Count: r.Count, Steps: r.Steps, Notes: r.Notes,
+		Actions: r.Actions,
 	}
 	return nil
 }
@@ -104,6 +105,7 @@ func (ctrl *ProjectMonitoringRule) beforeCreate(ctx context.Context, res *types.
 func (ctrl *ProjectMonitoringRule) beforeUpdate(ctx context.Context, res *types.ProjectMonitoringRule, r *request.ProjectMonitoringRuleUpdate) error {
 	res.Meta = types.ProjectMonitoringRuleMeta{
 		WindowN: r.WindowN, WindowUnit: r.WindowUnit, Count: r.Count, Steps: r.Steps, Notes: r.Notes,
+		Actions: r.Actions,
 	}
 	return nil
 }
@@ -130,6 +132,15 @@ func (ctrl *ProjectMonitoringRule) Firings(ctx context.Context, r *request.Proje
 // Evidence is one firing with the events behind it.
 func (ctrl *ProjectMonitoringRule) Evidence(ctx context.Context, r *request.ProjectMonitoringRuleEvidence) (interface{}, error) {
 	return ctrl.projectMonitoringRule.Evidence(ctx, r.ProjectMonitoringRuleID, r.FiringID, r.Around)
+}
+
+// FileAction files the request one of the rule's actions describes, by hand.
+func (ctrl *ProjectMonitoringRule) FileAction(ctx context.Context, r *request.ProjectMonitoringRuleFileAction) (interface{}, error) {
+	res, err := service.DefaultProjectRequest.FileRuleAction(ctx, r.ProjectID, r.ProjectMonitoringRuleID, r.ActionID)
+	if err != nil {
+		return nil, err
+	}
+	return ProjectRequest{}.New().payload(ctx, res), nil
 }
 
 func (ctrl *ProjectMonitoringRule) makePayload(ctx context.Context, s *types.ProjectMonitoringRule, err error) (*projectMonitoringRulePayload, error) {

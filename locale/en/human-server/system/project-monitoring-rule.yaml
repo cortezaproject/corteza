@@ -1,7 +1,11 @@
 errors:
+  actionMemberNotInProject: An action's assignee and everyone it notifies must be members of this project.
+  actionNotFound: This action of the monitoring rule doesn't exist. Refresh to see the rule's current actions.
+  actionRoleNotInProject: "An action can only notify the holders of a project role: project owner, builder, governance owner, executive authority or data protection officer."
   countTooHigh: An event count can wait for at most 1000 occurrences.
   firingNotFound: This firing of the monitoring rule doesn't exist.
   generic: Something went wrong on the server, so the request couldn't be completed. Try again, and contact your administrator if it keeps happening.
+  invalidAction: An action must file a known request type, with one of the four priorities and only the fields that type has, each set to one of its values.
   invalidCount: An event count needs at least 2 occurrences inside the period.
   invalidID: The monitoring rule ID is missing or isn't valid.
   invalidSteps: "This pattern needs a different number of events: one for a single event, at least one for a count, and at least two for a sequence. Every event must be chosen."
@@ -19,5 +23,6 @@ errors:
   riskScenarioNotInProject: The risk scenario must be one of this project's own.
   staleData: Someone else changed this monitoring rule after you opened it. Refresh to see the latest version.
   targetNotInProject: A step can only narrow to one of this project's own resources, of the kind the event is about or one that holds it.
+  tooManyActions: A monitoring rule can file at most 20 requests each time it fires.
   unknownEvent: A step names an event a monitoring rule can't watch. Pick one from the list.
   windowTooLong: A period can be at most one year — 525,600 minutes, 8,760 hours, 365 days or 52 weeks.

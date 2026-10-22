@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -52,10 +53,11 @@ var projectMonitoringRuleParentKinds = map[string][]string{
 }
 
 const (
-	// The longest period a rule may watch, and the most occurrences an event
-	// count may wait for.
-	monitoringRuleWindowMax = 365 * 24 * time.Hour
-	monitoringRuleCountMax  = 1000
+	// The longest period a rule may watch, the most occurrences an event
+	// count may wait for, and the most requests a firing files.
+	monitoringRuleWindowMax  = 365 * 24 * time.Hour
+	monitoringRuleCountMax   = 1000
+	monitoringRuleActionsMax = 20
 )
 
 // Resources whose events are the tenant's, never a project's: a step on one
@@ -209,6 +211,63 @@ func normalizeMonitoringRule(r *types.ProjectMonitoringRule) {
 	if r.Pattern != types.MonitoringRuleCount {
 		r.Meta.Count = 0
 	}
+
+	normalizeMonitoringActions(r)
+}
+
+// normalizeMonitoringActions trims what was typed, gives an action without an
+// ID of its own one, and drops empty fields and unset or repeated people.
+func normalizeMonitoringActions(r *types.ProjectMonitoringRule) {
+	seen := map[string]bool{}
+	for i := range r.Meta.Actions {
+		act := &r.Meta.Actions[i]
+		act.ID = strings.TrimSpace(act.ID)
+		if act.ID == "" || seen[act.ID] {
+			act.ID = strconv.FormatUint(nextID(), 10)
+		}
+		seen[act.ID] = true
+
+		act.Type = strings.TrimSpace(act.Type)
+		act.Title = strings.TrimSpace(act.Title)
+		act.Description = strings.TrimSpace(act.Description)
+		act.Message = strings.TrimSpace(act.Message)
+		act.Priority = strings.TrimSpace(act.Priority)
+		if act.Priority == "" {
+			act.Priority = "medium"
+		}
+
+		fields := map[string]string{}
+		for k, v := range act.Fields {
+			if v = strings.TrimSpace(v); v != "" {
+				fields[strings.TrimSpace(k)] = v
+			}
+		}
+		act.Fields = fields
+
+		act.AssigneeID = monitoringActionIDs([]string{act.AssigneeID}).first()
+		act.NotifyUserIDs = monitoringActionIDs(act.NotifyUserIDs)
+		act.NotifyRoles = monitoringActionIDs(act.NotifyRoles)
+	}
+}
+
+type monitoringActionIDList []string
+
+// monitoringActionIDs are the IDs or keys set, trimmed, once each.
+func monitoringActionIDs(ids []string) monitoringActionIDList {
+	var out monitoringActionIDList
+	for _, id := range ids {
+		if id = strings.TrimSpace(id); id != "" && id != "0" && !slices.Contains(out, id) {
+			out = append(out, id)
+		}
+	}
+	return out
+}
+
+func (l monitoringActionIDList) first() string {
+	if len(l) == 0 {
+		return ""
+	}
+	return l[0]
 }
 
 // check requires the pattern to be complete for an active rule, every step to
@@ -261,6 +320,10 @@ func (svc *projectMonitoringRule) check(ctx context.Context, p *types.Project, r
 		}
 	}
 
+	if err := svc.checkActions(ctx, p, r, existing); err != nil {
+		return err
+	}
+
 	if r.OwnerID != 0 {
 		ok, err := isProjectMember(ctx, svc.store, p, r.OwnerID)
 		if err != nil {
@@ -282,6 +345,71 @@ func (svc *projectMonitoringRule) check(ctx context.Context, p *types.Project, r
 	}
 
 	return nil
+}
+
+// checkActions refuses an action that files no known request type, or one
+// without a title, with another priority or with a field its type does not
+// have, and one notifying a role a member cannot hold. A person it names must
+// be a member unless the rule already named them, so a rule whose member left
+// can still be edited.
+func (svc *projectMonitoringRule) checkActions(ctx context.Context, p *types.Project, r, existing *types.ProjectMonitoringRule) error {
+	if len(r.Meta.Actions) > monitoringRuleActionsMax {
+		return ProjectMonitoringRuleErrTooManyActions()
+	}
+
+	keptUsers := map[string]bool{}
+	if existing != nil {
+		for _, act := range existing.Meta.Actions {
+			keptUsers[act.AssigneeID] = true
+			for _, id := range act.NotifyUserIDs {
+				keptUsers[id] = true
+			}
+		}
+	}
+
+	for _, act := range r.Meta.Actions {
+		if _, ok := types.ProjectRequestTypes[act.Type]; !ok || act.Title == "" ||
+			!slices.Contains(types.ProjectRequestPriorities, act.Priority) {
+			return ProjectMonitoringRuleErrInvalidAction()
+		}
+		allowed := types.ProjectRequestFields[act.Type]
+		for k, v := range act.Fields {
+			if opts, ok := allowed[k]; !ok || (opts != nil && !slices.Contains(opts, v)) {
+				return ProjectMonitoringRuleErrInvalidAction()
+			}
+		}
+
+		for _, id := range append([]string{act.AssigneeID}, act.NotifyUserIDs...) {
+			if id == "" || keptUsers[id] {
+				continue
+			}
+			userID := parseRuleActionID(id)
+			if userID == 0 {
+				return ProjectMonitoringRuleErrInvalidAction()
+			}
+			ok, err := isProjectMember(ctx, svc.store, p, userID)
+			if err != nil {
+				return err
+			}
+			if !ok {
+				return ProjectMonitoringRuleErrActionMemberNotInProject()
+			}
+		}
+
+		for _, role := range act.NotifyRoles {
+			if !monitoringActionRole(role) {
+				return ProjectMonitoringRuleErrActionRoleNotInProject()
+			}
+		}
+	}
+	return nil
+}
+
+// monitoringActionRole reports whether an action may notify the holders of
+// a project role: one a member holds, so not the implicit organisation owner.
+func monitoringActionRole(role string) bool {
+	r := types.ProjectMemberRole(role)
+	return r != types.ProjectMemberRoleOrganisationOwner && slices.Contains(types.ProjectMemberRoles, r)
 }
 
 // checkMonitoringPattern holds an active rule to what its pattern needs: a

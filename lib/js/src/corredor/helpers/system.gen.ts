@@ -2722,6 +2722,18 @@ export default class GeneratedSystemHelper {
     return this.SystemAPI.projectMonitoringRuleEvidence(args, extra)
   }
 
+  // File the request one of the rule's actions describes, now, with no firing behind it
+  async projectMonitoringRuleFileAction(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    args.projectMonitoringRuleID = await this.resolveRef(
+      'projectMonitoringRule',
+      args.projectMonitoringRuleID,
+      args,
+    )
+    return this.SystemAPI.projectMonitoringRuleFileAction(args, extra)
+  }
+
   // List requests
   // Mirrors SystemAPI.projectRequestList.
   async findProjectRequests(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {

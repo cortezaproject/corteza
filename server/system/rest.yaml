@@ -6392,6 +6392,12 @@ endpoints:
                 genHook: true,
               }
             - { type: string, name: notes, title: Why this pattern, genHook: true }
+            - {
+                type: '[]types.ProjectMonitoringRuleAction',
+                name: actions,
+                title: What the rule files in Manage each time it fires,
+                genHook: true,
+              }
 
       - name: read
         method: GET
@@ -6428,6 +6434,12 @@ endpoints:
                 genHook: true,
               }
             - { type: string, name: notes, title: Why this pattern, genHook: true }
+            - {
+                type: '[]types.ProjectMonitoringRuleAction',
+                name: actions,
+                title: What the rule files in Manage each time it fires,
+                genHook: true,
+              }
             - { type: '*time.Time', name: updatedAt, title: Last update timestamp }
 
       - name: delete
@@ -6465,6 +6477,16 @@ endpoints:
                 name: around,
                 title: 'Also list everything the project logged within this many minutes of the firing (1-30; 0 for none)',
               }
+
+      - name: fileAction
+        method: POST
+        title: File the request one of the rule's actions describes, now, with no firing behind it
+        path: '/{projectMonitoringRuleID}/actions/{actionID}/file'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+            - { type: uint64, name: projectMonitoringRuleID, required: true, title: Monitoring rule ID }
+            - { type: string, name: actionID, required: true, title: Action ID }
 
   # Manage requests (incidents, feature requests, privacy requests, tasks,
   # reviews, backlog items). They belong to the whole revision chain; each

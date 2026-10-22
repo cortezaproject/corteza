@@ -41,6 +41,7 @@ const (
 	ProjectRequestReview         = "review"
 	ProjectRequestBacklog        = "issue_backlog"
 	ProjectRequestStatusNew      = "new"
+	ProjectRequestStatusAssigned = "assigned"
 	ProjectRequestStatusResolved = "resolved"
 	ProjectRequestStatusClosed   = "closed"
 )

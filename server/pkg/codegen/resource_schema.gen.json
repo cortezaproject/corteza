@@ -1296,7 +1296,19 @@
   "target": "string",
   "scope": "string"
 },
-  "notes": "string"
+  "notes": "string",
+  "actions": {
+  "id": "string",
+  "type": "string",
+  "title": "string",
+  "description": "string",
+  "priority": "string",
+  "fields": "map[string]string",
+  "assigneeID": "string",
+  "notifyUserIDs": "string",
+  "notifyRoles": "string",
+  "message": "string"
+}
 },
   "createdAt": "time.Time",
   "updatedAt": "time.Time",

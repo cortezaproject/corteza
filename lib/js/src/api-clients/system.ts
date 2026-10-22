@@ -15242,6 +15242,7 @@ export default class System {
       count,
       steps,
       notes,
+      actions,
     } = (a as KV) || {}
     if (!projectID) {
       throw Error('field projectID is empty')
@@ -15264,6 +15265,7 @@ export default class System {
       count,
       steps,
       notes,
+      actions,
     }
     return this.api()
       .request(cfg)
@@ -15348,6 +15350,7 @@ export default class System {
       count,
       steps,
       notes,
+      actions,
       updatedAt,
     } = (a as KV) || {}
     if (!projectID) {
@@ -15375,6 +15378,7 @@ export default class System {
       count,
       steps,
       notes,
+      actions,
       updatedAt,
     }
     return this.api()
@@ -15539,6 +15543,53 @@ export default class System {
   projectMonitoringRuleEvidenceEndpoint(a: KV): string {
     const { projectID, projectMonitoringRuleID, firingID } = a || {}
     return `/projects/${projectID}/monitoring-rules/${projectMonitoringRuleID}/firings/${firingID}`
+  }
+
+  // File the request one of the rule&#x27;s actions describes, now, with no firing behind it
+  async projectMonitoringRuleFileAction(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID, projectMonitoringRuleID, actionID } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    if (!projectMonitoringRuleID) {
+      throw Error('field projectMonitoringRuleID is empty')
+    }
+    if (!actionID) {
+      throw Error('field actionID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: this.projectMonitoringRuleFileActionEndpoint({
+        projectID,
+        projectMonitoringRuleID,
+        actionID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectMonitoringRuleFileActionCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectMonitoringRuleFileAction(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectMonitoringRuleFileActionEndpoint(a: KV): string {
+    const { projectID, projectMonitoringRuleID, actionID } = a || {}
+    return `/projects/${projectID}/monitoring-rules/${projectMonitoringRuleID}/actions/${actionID}/file`
   }
 
   // List requests

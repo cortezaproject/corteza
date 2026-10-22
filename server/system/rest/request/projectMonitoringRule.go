@@ -159,6 +159,11 @@ type (
 		//
 		// Why this pattern
 		Notes string
+
+		// Actions POST parameter
+		//
+		// What the rule files in Manage each time it fires
+		Actions []types.ProjectMonitoringRuleAction
 	}
 
 	ProjectMonitoringRuleRead struct {
@@ -234,6 +239,11 @@ type (
 		// Why this pattern
 		Notes string
 
+		// Actions POST parameter
+		//
+		// What the rule files in Manage each time it fires
+		Actions []types.ProjectMonitoringRuleAction
+
 		// UpdatedAt POST parameter
 		//
 		// Last update timestamp
@@ -289,6 +299,23 @@ type (
 		//
 		// Also list everything the project logged within this many minutes of the firing (1-30; 0 for none)
 		Around uint
+	}
+
+	ProjectMonitoringRuleFileAction struct {
+		// ProjectID PATH parameter
+		//
+		// Project ID
+		ProjectID uint64 `json:",string"`
+
+		// ProjectMonitoringRuleID PATH parameter
+		//
+		// Monitoring rule ID
+		ProjectMonitoringRuleID uint64 `json:",string"`
+
+		// ActionID PATH parameter
+		//
+		// Action ID
+		ActionID string
 	}
 )
 
@@ -524,6 +551,7 @@ func (r ProjectMonitoringRuleCreate) Auditable() map[string]interface{} {
 		"count":          r.Count,
 		"steps":          r.Steps,
 		"notes":          r.Notes,
+		"actions":        r.Actions,
 	}
 }
 
@@ -580,6 +608,11 @@ func (r ProjectMonitoringRuleCreate) GetSteps() []types.ProjectMonitoringRuleSte
 // Auditable returns all auditable/loggable parameters
 func (r ProjectMonitoringRuleCreate) GetNotes() string {
 	return r.Notes
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectMonitoringRuleCreate) GetActions() []types.ProjectMonitoringRuleAction {
+	return r.Actions
 }
 
 // Fill processes request and fills internal variables
@@ -665,6 +698,7 @@ func (r *ProjectMonitoringRuleCreate) Fill(req *http.Request) (err error) {
 					return err
 				}
 			}
+
 		}
 	}
 
@@ -744,6 +778,13 @@ func (r *ProjectMonitoringRuleCreate) Fill(req *http.Request) (err error) {
 				return err
 			}
 		}
+
+		//if val, ok := req.Form["actions[]"]; ok && len(val) > 0  {
+		//    r.Actions, err = []types.ProjectMonitoringRuleAction(val), nil
+		//    if err != nil {
+		//        return err
+		//    }
+		//}
 	}
 
 	{
@@ -828,6 +869,7 @@ func (r ProjectMonitoringRuleUpdate) Auditable() map[string]interface{} {
 		"count":                   r.Count,
 		"steps":                   r.Steps,
 		"notes":                   r.Notes,
+		"actions":                 r.Actions,
 		"updatedAt":               r.UpdatedAt,
 	}
 }
@@ -890,6 +932,11 @@ func (r ProjectMonitoringRuleUpdate) GetSteps() []types.ProjectMonitoringRuleSte
 // Auditable returns all auditable/loggable parameters
 func (r ProjectMonitoringRuleUpdate) GetNotes() string {
 	return r.Notes
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectMonitoringRuleUpdate) GetActions() []types.ProjectMonitoringRuleAction {
+	return r.Actions
 }
 
 // Auditable returns all auditable/loggable parameters
@@ -1066,6 +1113,13 @@ func (r *ProjectMonitoringRuleUpdate) Fill(req *http.Request) (err error) {
 				return err
 			}
 		}
+
+		//if val, ok := req.Form["actions[]"]; ok && len(val) > 0  {
+		//    r.Actions, err = []types.ProjectMonitoringRuleAction(val), nil
+		//    if err != nil {
+		//        return err
+		//    }
+		//}
 
 		if val, ok := req.Form["updatedAt"]; ok && len(val) > 0 {
 			r.UpdatedAt, err = payload.ParseISODatePtrWithErr(val[0])
@@ -1276,6 +1330,65 @@ func (r *ProjectMonitoringRuleEvidence) Fill(req *http.Request) (err error) {
 
 		val = chi.URLParam(req, "firingID")
 		r.FiringID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewProjectMonitoringRuleFileAction request
+func NewProjectMonitoringRuleFileAction() *ProjectMonitoringRuleFileAction {
+	return &ProjectMonitoringRuleFileAction{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectMonitoringRuleFileAction) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"projectID":               r.ProjectID,
+		"projectMonitoringRuleID": r.ProjectMonitoringRuleID,
+		"actionID":                r.ActionID,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectMonitoringRuleFileAction) GetProjectID() uint64 {
+	return r.ProjectID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectMonitoringRuleFileAction) GetProjectMonitoringRuleID() uint64 {
+	return r.ProjectMonitoringRuleID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectMonitoringRuleFileAction) GetActionID() string {
+	return r.ActionID
+}
+
+// Fill processes request and fills internal variables
+func (r *ProjectMonitoringRuleFileAction) Fill(req *http.Request) (err error) {
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "projectID")
+		r.ProjectID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+		val = chi.URLParam(req, "projectMonitoringRuleID")
+		r.ProjectMonitoringRuleID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+		val = chi.URLParam(req, "actionID")
+		r.ActionID, err = val, nil
 		if err != nil {
 			return err
 		}

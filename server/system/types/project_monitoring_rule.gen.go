@@ -35,11 +35,25 @@ type (
 	}
 
 	ProjectMonitoringRuleMeta struct {
-		WindowN    int                         `json:"windowN,omitempty"`
-		WindowUnit string                      `json:"windowUnit,omitempty"`
-		Count      int                         `json:"count,omitempty"`
-		Steps      []ProjectMonitoringRuleStep `json:"steps,omitempty"`
-		Notes      string                      `json:"notes,omitempty"`
+		WindowN    int                           `json:"windowN,omitempty"`
+		WindowUnit string                        `json:"windowUnit,omitempty"`
+		Count      int                           `json:"count,omitempty"`
+		Steps      []ProjectMonitoringRuleStep   `json:"steps,omitempty"`
+		Notes      string                        `json:"notes,omitempty"`
+		Actions    []ProjectMonitoringRuleAction `json:"actions,omitempty"`
+	}
+
+	ProjectMonitoringRuleAction struct {
+		ID            string            `json:"id"`
+		Type          string            `json:"type"`
+		Title         string            `json:"title,omitempty"`
+		Description   string            `json:"description,omitempty"`
+		Priority      string            `json:"priority,omitempty"`
+		Fields        map[string]string `json:"fields,omitempty"`
+		AssigneeID    string            `json:"assigneeID,omitempty"`
+		NotifyUserIDs []string          `json:"notifyUserIDs,omitempty"`
+		NotifyRoles   []string          `json:"notifyRoles,omitempty"`
+		Message       string            `json:"message,omitempty"`
 	}
 
 	ProjectMonitoringRuleStep struct {
@@ -144,6 +158,13 @@ func (r ProjectMonitoringRuleMeta) Clone() *ProjectMonitoringRuleMeta {
 		}
 	}
 
+	if r.Actions != nil {
+		dup.Actions = make([]ProjectMonitoringRuleAction, len(r.Actions))
+		for i := range r.Actions {
+			dup.Actions[i] = *r.Actions[i].Clone()
+		}
+	}
+
 	return &dup
 }
 
@@ -172,11 +193,88 @@ func (r ProjectMonitoringRuleMeta) Diff(cmp *ProjectMonitoringRuleMeta) []*revis
 		out = append(out, &revisions.Change{Key: "notes", Old: []any{cmp.Notes}, New: []any{r.Notes}})
 	}
 
+	if !reflect.DeepEqual(r.Actions, cmp.Actions) {
+		out = append(out, &revisions.Change{Key: "actions", Old: []any{cmp.Actions}, New: []any{r.Actions}})
+	}
+
 	return out
 }
 
 func (r *ProjectMonitoringRuleMeta) Scan(src any) error          { return sql.ParseJSON(src, r) }
 func (r ProjectMonitoringRuleMeta) Value() (driver.Value, error) { return json.Marshal(r) }
+
+func (r ProjectMonitoringRuleAction) Clone() *ProjectMonitoringRuleAction {
+	dup := r
+	if r.Fields != nil {
+		dup.Fields = make(map[string]string, len(r.Fields))
+		for k, v := range r.Fields {
+			dup.Fields[k] = v
+		}
+	}
+
+	if r.NotifyUserIDs != nil {
+		dup.NotifyUserIDs = make([]string, len(r.NotifyUserIDs))
+		copy(dup.NotifyUserIDs, r.NotifyUserIDs)
+	}
+
+	if r.NotifyRoles != nil {
+		dup.NotifyRoles = make([]string, len(r.NotifyRoles))
+		copy(dup.NotifyRoles, r.NotifyRoles)
+	}
+
+	return &dup
+}
+
+func (r ProjectMonitoringRuleAction) Diff(cmp *ProjectMonitoringRuleAction) []*revisions.Change {
+	out := make([]*revisions.Change, 0)
+	if cmp == nil {
+		cmp = &ProjectMonitoringRuleAction{}
+	}
+	if r.ID != cmp.ID {
+		out = append(out, &revisions.Change{Key: "id", Old: []any{cmp.ID}, New: []any{r.ID}})
+	}
+
+	if r.Type != cmp.Type {
+		out = append(out, &revisions.Change{Key: "type", Old: []any{cmp.Type}, New: []any{r.Type}})
+	}
+
+	if r.Title != cmp.Title {
+		out = append(out, &revisions.Change{Key: "title", Old: []any{cmp.Title}, New: []any{r.Title}})
+	}
+
+	if r.Description != cmp.Description {
+		out = append(out, &revisions.Change{Key: "description", Old: []any{cmp.Description}, New: []any{r.Description}})
+	}
+
+	if r.Priority != cmp.Priority {
+		out = append(out, &revisions.Change{Key: "priority", Old: []any{cmp.Priority}, New: []any{r.Priority}})
+	}
+
+	if !reflect.DeepEqual(r.Fields, cmp.Fields) {
+		out = append(out, &revisions.Change{Key: "fields", Old: []any{cmp.Fields}, New: []any{r.Fields}})
+	}
+
+	if r.AssigneeID != cmp.AssigneeID {
+		out = append(out, &revisions.Change{Key: "assigneeID", Old: []any{cmp.AssigneeID}, New: []any{r.AssigneeID}})
+	}
+
+	if !reflect.DeepEqual(r.NotifyUserIDs, cmp.NotifyUserIDs) {
+		out = append(out, &revisions.Change{Key: "notifyUserIDs", Old: []any{cmp.NotifyUserIDs}, New: []any{r.NotifyUserIDs}})
+	}
+
+	if !reflect.DeepEqual(r.NotifyRoles, cmp.NotifyRoles) {
+		out = append(out, &revisions.Change{Key: "notifyRoles", Old: []any{cmp.NotifyRoles}, New: []any{r.NotifyRoles}})
+	}
+
+	if r.Message != cmp.Message {
+		out = append(out, &revisions.Change{Key: "message", Old: []any{cmp.Message}, New: []any{r.Message}})
+	}
+
+	return out
+}
+
+func (r *ProjectMonitoringRuleAction) Scan(src any) error          { return sql.ParseJSON(src, r) }
+func (r ProjectMonitoringRuleAction) Value() (driver.Value, error) { return json.Marshal(r) }
 
 func (r ProjectMonitoringRuleStep) Clone() *ProjectMonitoringRuleStep {
 	dup := r

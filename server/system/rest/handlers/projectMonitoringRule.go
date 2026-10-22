@@ -27,18 +27,20 @@ type (
 		Delete(context.Context, *request.ProjectMonitoringRuleDelete) (interface{}, error)
 		Firings(context.Context, *request.ProjectMonitoringRuleFirings) (interface{}, error)
 		Evidence(context.Context, *request.ProjectMonitoringRuleEvidence) (interface{}, error)
+		FileAction(context.Context, *request.ProjectMonitoringRuleFileAction) (interface{}, error)
 	}
 
 	// HTTP API interface
 	ProjectMonitoringRule struct {
-		List     func(http.ResponseWriter, *http.Request)
-		Events   func(http.ResponseWriter, *http.Request)
-		Create   func(http.ResponseWriter, *http.Request)
-		Read     func(http.ResponseWriter, *http.Request)
-		Update   func(http.ResponseWriter, *http.Request)
-		Delete   func(http.ResponseWriter, *http.Request)
-		Firings  func(http.ResponseWriter, *http.Request)
-		Evidence func(http.ResponseWriter, *http.Request)
+		List       func(http.ResponseWriter, *http.Request)
+		Events     func(http.ResponseWriter, *http.Request)
+		Create     func(http.ResponseWriter, *http.Request)
+		Read       func(http.ResponseWriter, *http.Request)
+		Update     func(http.ResponseWriter, *http.Request)
+		Delete     func(http.ResponseWriter, *http.Request)
+		Firings    func(http.ResponseWriter, *http.Request)
+		Evidence   func(http.ResponseWriter, *http.Request)
+		FileAction func(http.ResponseWriter, *http.Request)
 	}
 )
 
@@ -172,6 +174,22 @@ func NewProjectMonitoringRule(h ProjectMonitoringRuleAPI) *ProjectMonitoringRule
 
 			api.Send(w, r, value)
 		},
+		FileAction: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewProjectMonitoringRuleFileAction()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.FileAction(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
 	}
 }
 
@@ -186,5 +204,6 @@ func (h ProjectMonitoringRule) MountRoutes(r chi.Router, middlewares ...func(htt
 		r.Delete("/projects/{projectID}/monitoring-rules/{projectMonitoringRuleID}", h.Delete)
 		r.Get("/projects/{projectID}/monitoring-rules/{projectMonitoringRuleID}/firings", h.Firings)
 		r.Get("/projects/{projectID}/monitoring-rules/{projectMonitoringRuleID}/firings/{firingID}", h.Evidence)
+		r.Post("/projects/{projectID}/monitoring-rules/{projectMonitoringRuleID}/actions/{actionID}/file", h.FileAction)
 	})
 }

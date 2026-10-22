@@ -12,6 +12,7 @@ import (
 	"github.com/crusttech/human/server/pkg/scope"
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/system/types"
+	"go.uber.org/zap"
 )
 
 type (
@@ -19,9 +20,11 @@ type (
 	// may edit the section of a request's type, by the matrix of the chain's
 	// live version, raises and works it on any version.
 	projectRequest struct {
-		actionlog actionlog.Recorder
-		store     store.Storer
-		ac        projectRequestAccessController
+		actionlog     actionlog.Recorder
+		store         store.Storer
+		ac            projectRequestAccessController
+		notifications projectRequestNotifier
+		log           *zap.Logger
 	}
 
 	ProjectRequestService interface {
@@ -31,6 +34,11 @@ type (
 		Update(ctx context.Context, r *types.ProjectRequest) (*types.ProjectRequest, error)
 		DeleteByID(ctx context.Context, id uint64) error
 		RootOf(ctx context.Context, projectID uint64) uint64
+	}
+
+	// projectRequestNotifier tells people in-app.
+	projectRequestNotifier interface {
+		Create(context.Context, *types.Notification) (*types.Notification, error)
 	}
 
 	projectRequestAccessController interface {
@@ -47,9 +55,11 @@ const projectRequestTagsMax = 20
 
 func ProjectRequest() *projectRequest {
 	return &projectRequest{
-		actionlog: DefaultActionlog,
-		store:     DefaultStore,
-		ac:        DefaultAccessControl,
+		actionlog:     DefaultActionlog,
+		store:         DefaultStore,
+		ac:            DefaultAccessControl,
+		notifications: DefaultNotification,
+		log:           DefaultLogger,
 	}
 }
 
@@ -146,28 +156,33 @@ func (svc *projectRequest) Create(ctx context.Context, new *types.ProjectRequest
 		if err = svc.check(ctx, p, new); err != nil {
 			return err
 		}
-
-		new.ID = nextID()
-		new.TenantID = p.TenantID
-		new.CreatedAt = *now()
 		new.CreatedBy = a.GetIdentityFromContext(ctx).Identity()
-		if new.Resolved() {
-			new.ResolvedAt = now()
+		if err = svc.insert(ctx, p, new); err != nil {
+			return err
 		}
-
-		return store.Tx(ctx, svc.store, func(ctx context.Context, s store.Storer) error {
-			if new.RefNo, err = nextProjectRequestRef(ctx, s, root, new.Type); err != nil {
-				return err
-			}
-			if err = store.CreateProjectRequest(ctx, s, new); err != nil {
-				return err
-			}
-			res = new
-			return nil
-		})
+		res = new
+		return nil
 	}()
 
 	return res, svc.recordAction(ctx, aProps, ProjectRequestActionCreate, err)
+}
+
+// insert stores a new request of the chain new.ProjectID names, numbered
+// within its chain and type, raised by new.CreatedBy.
+func (svc *projectRequest) insert(ctx context.Context, p *types.Project, new *types.ProjectRequest) error {
+	new.ID = nextID()
+	new.TenantID = p.TenantID
+	new.CreatedAt = *now()
+	if new.Resolved() {
+		new.ResolvedAt = now()
+	}
+
+	return store.Tx(ctx, svc.store, func(ctx context.Context, s store.Storer) (err error) {
+		if new.RefNo, err = nextProjectRequestRef(ctx, s, new.ProjectID, new.Type); err != nil {
+			return err
+		}
+		return store.CreateProjectRequest(ctx, s, new)
+	})
 }
 
 // Update changes what is worked on a request; its type, version, number and
