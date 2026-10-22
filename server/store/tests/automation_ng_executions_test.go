@@ -184,7 +184,7 @@ func testAutomationNgExecutions(t *testing.T, s store.AutomationNgExecutions) {
 			req.NoError(sessions.CreateAutomationSession(ctx, &types.Session{ID: id.Next(), WorkflowID: wf.ID, Status: st, CreatedAt: at(sec)}))
 		}
 		execution := func(sec int, st string) {
-			req.NoError(s.CreateAutomationNgExecution(ctx, &types.NgExecution{ID: id.Next(), AutomationID: taq.ID, Status: st, CreatedAt: at(sec)}))
+			req.NoError(s.CreateAutomationNgExecution(ctx, &types.NgExecution{ID: id.Next(), AutomationID: taq.ID, Status: st, EntryPoint: "on_signup", CreatedAt: at(sec)}))
 		}
 		session(1, types.SessionCompleted)
 		execution(2, "completed")
@@ -210,8 +210,10 @@ func testAutomationNgExecutions(t *testing.T, s store.AutomationNgExecutions) {
 			if r.Kind == types.RunKindWorkflow {
 				req.Equal("Nightly sync", r.AutomationName)
 				req.Equal("runs_wf", r.AutomationHandle)
+				req.Empty(r.EntryPoint)
 			} else {
 				req.Equal("On signup", r.AutomationName)
+				req.Equal("on_signup", r.EntryPoint, "a TAQ run names the trigger it started from")
 			}
 		}
 		req.Len(kinds, 2)

@@ -216,6 +216,7 @@ func (s Store) workflowRunsBranch(f automationType.RunFilter, after *runKey, bac
 			status.As("status"),
 			goqu.I("s.event_type").As("event_type"),
 			goqu.I("s.resource_type").As("resource_type"),
+			goqu.L("''").As("entry_point"),
 			goqu.I("s.error").As("error"),
 			goqu.I("s.created_by").As("created_by"),
 			goqu.I("s.created_at").As("created_at"),
@@ -271,6 +272,7 @@ func (s Store) taqRunsBranch(f automationType.RunFilter, after *runKey, backward
 			status.As("status"),
 			goqu.I("e.event_type").As("event_type"),
 			goqu.I("e.resource_type").As("resource_type"),
+			goqu.I("e.entry_point").As("entry_point"),
 			goqu.I("e.error").As("error"),
 			goqu.I("e.created_by").As("created_by"),
 			goqu.I("e.created_at").As("created_at"),
@@ -329,7 +331,7 @@ func (s Store) scanAutomationRuns(ctx context.Context, query *goqu.SelectDataset
 
 		err = rows.Scan(
 			&r.RunID, &r.Kind, &r.AutomationID, &r.AutomationHandle, &r.AutomationName, &r.Status,
-			&r.EventType, &r.ResourceType, &errText, &r.StartedBy, &r.StartedAt, &r.CompletedAt,
+			&r.EventType, &r.ResourceType, &r.EntryPoint, &errText, &r.StartedBy, &r.StartedAt, &r.CompletedAt,
 		)
 		if err != nil {
 			return nil, err

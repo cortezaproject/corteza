@@ -9,18 +9,20 @@ import (
 type (
 	// Run is one run of either engine: a TAQ execution or a workflow session
 	Run struct {
-		RunID            uint64     `json:"runID,string"`
-		Kind             string     `json:"kind"`
-		AutomationID     uint64     `json:"automationID,string"`
-		AutomationHandle string     `json:"automationHandle"`
-		AutomationName   string     `json:"automationName"`
-		Status           string     `json:"status"`
-		EventType        string     `json:"eventType"`
-		ResourceType     string     `json:"resourceType"`
-		Error            string     `json:"error,omitempty"`
-		StartedBy        uint64     `json:"startedBy,string"`
-		StartedAt        time.Time  `json:"startedAt"`
-		CompletedAt      *time.Time `json:"completedAt,omitempty"`
+		RunID            uint64 `json:"runID,string"`
+		Kind             string `json:"kind"`
+		AutomationID     uint64 `json:"automationID,string"`
+		AutomationHandle string `json:"automationHandle"`
+		AutomationName   string `json:"automationName"`
+		Status           string `json:"status"`
+		EventType        string `json:"eventType"`
+		ResourceType     string `json:"resourceType"`
+		// EntryPoint is the handle of the trigger a TAQ run started from
+		EntryPoint  string     `json:"entryPoint,omitempty"`
+		Error       string     `json:"error,omitempty"`
+		StartedBy   uint64     `json:"startedBy,string"`
+		StartedAt   time.Time  `json:"startedAt"`
+		CompletedAt *time.Time `json:"completedAt,omitempty"`
 	}
 
 	RunSet []*Run
