@@ -22,17 +22,18 @@
           data-test-id="rte-new"
           @click="open('new')"
         />
+        <span
+          v-if="!loading && items.length"
+          class="self-center text-xs whitespace-normal break-words"
+          :class="
+            unwatched ? 'font-semibold text-amber-600 dark:text-amber-400' : 'text-muted-color'
+          "
+          data-test-id="rte-unwatched"
+        >
+          {{ $t(`${T}.unwatched`, { count: unwatched }, unwatched) }}
+        </span>
       </template>
     </RegisterToolbar>
-
-    <div
-      v-if="!loading && items.length"
-      class="text-xs whitespace-normal break-words"
-      :class="unwatched ? 'font-semibold text-amber-600 dark:text-amber-400' : 'text-muted-color'"
-      data-test-id="rte-unwatched"
-    >
-      {{ $t(`${T}.unwatched`, { count: unwatched }, unwatched) }}
-    </div>
 
     <CCardGrid :min-width="CARD_MIN_WIDTH" :max-columns="CARD_COLUMNS" v-if="loading" loading />
 
