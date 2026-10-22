@@ -5,6 +5,9 @@ import {
   duplicateOf,
   eventGroups,
   eventLabel,
+  evidenceFromApi,
+  firingFromApi,
+  offsetWords,
   moveStep,
   PATTERN_GROUPS,
   PATTERN_KEYS,
@@ -229,5 +232,75 @@ describe('ruleMatches', () => {
     expect(ruleMatches(r, { pattern: 'count' })).toBe(false)
     expect(ruleMatches(r, {}, 'claims', sys, 'claims edited')).toBe(true)
     expect(ruleMatches(r, {}, 'passport', sys, 'claims edited')).toBe(false)
+  })
+})
+
+describe('evidence', () => {
+  const rule = {
+    steps: [
+      { event: 'compose:record.lookup', scope: 'a ticket opened' },
+      { event: 'compose:record.delete', scope: '' },
+    ],
+  }
+  const at = s => `2026-10-22T11:25:${String(s).padStart(2, '0')}Z`
+
+  it('lists a firing', () => {
+    expect(firingFromApi({ firingID: '9', firedAt: at(3), events: 2 })).toEqual({
+      id: '9',
+      firedAt: at(3),
+      events: 2,
+    })
+  })
+
+  it('groups the matched events by the step each filled, in step order', () => {
+    const ev = evidenceFromApi(
+      {
+        firing: {
+          firedAt: at(30),
+          events: 3,
+          meta: {
+            matches: [
+              { step: 1, actionID: '2', at: at(10), event: 'compose:record.delete', actorID: '7' },
+              { step: 0, actionID: '1', at: at(0), event: 'compose:record.lookup' },
+              { step: -1, actionID: '3', at: at(30), event: 'compose:record.update' },
+            ],
+          },
+        },
+        around: [{ actionID: '1', at: at(0), event: 'compose:record.lookup', matched: true }],
+        minutes: 5,
+        actors: { 7: 'Ana' },
+      },
+      rule,
+    )
+
+    expect(ev.groups.map(g => [g.step, g.rows.map(r => r.actionID)])).toEqual([
+      [0, ['1']],
+      [1, ['2']],
+      [-1, ['3']],
+    ])
+    expect(ev.groups[0].scope).toBe('a ticket opened')
+    expect(ev.groups[1].rows[0]).toMatchObject({ offset: -20, actorID: '7' })
+    expect(ev.matched).toBe(3)
+    expect(ev.around).toHaveLength(1)
+    expect(ev.around[0]).toMatchObject({ matched: true, offset: -30 })
+    expect(ev.minutes).toBe(5)
+    expect(ev.actors).toEqual({ 7: 'Ana' })
+  })
+
+  it('leaves out a step nothing filled', () => {
+    const ev = evidenceFromApi(
+      { firing: { firedAt: at(0), meta: { matches: [{ step: 1, actionID: '2', at: at(0) }] } } },
+      rule,
+    )
+    expect(ev.groups.map(g => g.step)).toEqual([1])
+    expect(ev.around).toEqual([])
+  })
+
+  it('words how far an event sat from the firing', () => {
+    expect(offsetWords(0)).toEqual({ key: 'atTrigger', count: 0 })
+    expect(offsetWords(-12)).toEqual({ key: 'beforeSeconds', count: 12 })
+    expect(offsetWords(45)).toEqual({ key: 'afterSeconds', count: 45 })
+    expect(offsetWords(-150)).toEqual({ key: 'beforeMinutes', count: 3 })
+    expect(offsetWords(600)).toEqual({ key: 'afterMinutes', count: 10 })
   })
 })

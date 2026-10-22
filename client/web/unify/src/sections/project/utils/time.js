@@ -39,3 +39,24 @@ export const formatDay = (iso, locale) => {
   if (!at || !(at.getTime() > 0)) return ''
   return at.toLocaleDateString(locale, { day: '2-digit', month: 'short', year: 'numeric' })
 }
+
+// "28 Sep 2026, 16:40:05" for an ISO timestamp; unset reads as nothing.
+export const formatStamp = (iso, locale) => {
+  const at = iso ? new Date(iso) : null
+  if (!at || !(at.getTime() > 0)) return ''
+  return at.toLocaleString(locale, {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  })
+}
+
+// "16:40:05" for an ISO timestamp; unset reads as nothing.
+export const formatClock = (iso, locale) => {
+  const at = iso ? new Date(iso) : null
+  if (!at || !(at.getTime() > 0)) return ''
+  return at.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+}

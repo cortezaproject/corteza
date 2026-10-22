@@ -12,7 +12,9 @@ import { addOwnerAndBuilder, removeProject } from './_members'
 // enforcement are flagged again. A builder of the same project, whose role
 // only reads Govern, sees the rule and cannot change it. Once the enforcement
 // is deleted, the step still names it and is flagged as deleted, and the rule
-// can still be activated, covering nothing.
+// can still be activated, covering nothing. A count rule tripped by two
+// reads of the AI system lists its firing, whose evidence holds both reads,
+// and on request the project's activity around it.
 //
 // The project, its AI system, scenario, enforcement and both members are made
 // and removed here, through the API as the e2e administrator; the members
@@ -27,6 +29,7 @@ const SCENARIO = `Misleading advice ${STAMP}`
 const ENFORCEMENT = `Restricted advice ${STAMP}`
 const TRIGGER = 'system:project-runtime-enforcement.trigger'
 const UPDATE = 'compose:record.update'
+const LOOKUP = 'system:project-ai-system.lookup'
 
 // Picks an event in a step's grouped, filterable select by its key.
 async function pickEvent(page: Page, i: number, event: string) {
@@ -41,6 +44,7 @@ test.describe.serial('a rule written in Govern › Monitoring Rules', () => {
   let projectID = ''
   let scenarioID = ''
   let enforcementID = ''
+  let aiSystemID = ''
   const userIDs: string[] = []
 
   const stored = (api: Api, page: Page) =>
@@ -67,6 +71,7 @@ test.describe.serial('a rule written in Govern › Monitoring Rules', () => {
       severity: 'high',
     })
     scenarioID = scenario.projectFriaScenarioID
+    aiSystemID = system.projectAiSystemID
     const enforcement = await api.system('projectRuntimeEnforcementCreate', {
       projectID,
       title: ENFORCEMENT,
@@ -293,5 +298,62 @@ test.describe.serial('a rule written in Govern › Monitoring Rules', () => {
     await expect(byTestId(page, 'mr-uncovered')).toHaveText(
       '1 harm scenario has no active rule attached',
     )
+  })
+
+  test("a rule's firing opens the evidence behind it", async ({ page, api }) => {
+    const rule = await api.system('projectMonitoringRuleCreate', {
+      projectID,
+      name: `Repeated reads ${STAMP}`,
+      status: 'active',
+      pattern: 'count',
+      riskScenarioID: scenarioID,
+      windowN: 1,
+      windowUnit: 'hours',
+      count: 2,
+      steps: [{ event: LOOKUP }],
+    })
+    const ruleID = rule.projectMonitoringRuleID
+    const firings = () =>
+      api.system('projectMonitoringRuleFirings', { projectID, projectMonitoringRuleID: ruleID })
+
+    // The evaluator reloads its rules after a rule action, asynchronously.
+    await expect
+      .poll(async () => {
+        await api.system('projectAiSystemRead', { projectID, projectAiSystemID: aiSystemID })
+        return (await firings()).length
+      })
+      .toBeGreaterThan(0)
+    const [firing] = await firings()
+
+    await signIn(page.context(), OWNER, PASSWORD)
+    await page.goto(`/projects/${projectID}/govern/monitoringRules?panel=${ruleID}`)
+    await expect(byTestId(page, 'mr-logged-fires')).toHaveText('Fired once')
+    const row = byTestId(page, `mr-firing-${firing.firingID}`)
+    await expect(row).toContainText('2 matching events')
+
+    await byTestId(page, `mr-firing-evidence-${firing.firingID}`).click()
+    await expect(byTestId(page, 'mr-evidence')).toBeVisible()
+    await expect(byTestId(page, 'mr-evidence-matched')).toHaveText('2 events matched this rule')
+    const group = byTestId(page, 'mr-evidence-group-0')
+    await expect(group).toContainText(LOOKUP)
+    await expect(group).toContainText('2 events')
+    const rows = group.locator('[data-test-id^="mr-evidence-row-"][data-test-id$="-toggle"]')
+    await expect(rows).toHaveCount(2)
+    await rows.first().click()
+    await expect(group.locator('[data-test-id$="-meta"]')).toContainText(LOOKUP)
+    await expect(group.locator('[data-test-id$="-meta"]')).toContainText('info')
+
+    // Around the firing: whatever the log kept for the project, the rule's
+    // own creation and firing among it.
+    await byTestId(page, 'mr-evidence-all').click()
+    await expect(byTestId(page, 'mr-evidence-all-count')).toContainText('within ± 5 min')
+    await expect(
+      page.locator('[data-test-id^="mr-evidence-around-"][data-test-id$="-tag"]', {
+        hasText: 'Project',
+      }),
+    ).not.toHaveCount(0)
+    await shot(page, 'monitoring-rules-evidence')
+    await byTestId(page, 'mr-evidence-close').click()
+    await expect(byTestId(page, 'mr-evidence')).toHaveCount(0)
   })
 })

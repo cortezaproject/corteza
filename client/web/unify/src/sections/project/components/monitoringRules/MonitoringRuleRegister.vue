@@ -489,6 +489,8 @@
           </span>
         </div>
       </section>
+
+      <RuleFirings v-if="original?.id" :project-id="projectID" :rule="original" />
     </PanelBody>
   </div>
 
@@ -544,6 +546,7 @@ import OwnerSelect from '../shared/OwnerSelect.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import StatusPill from '../StatusPill.vue'
+import RuleFirings from './RuleFirings.vue'
 
 // Govern › Monitoring Rules: the version's rules as cards, each a pattern of
 // logged events that tells the project one of its risk scenarios is

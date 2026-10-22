@@ -228,3 +228,72 @@ export const ruleMatches = (
   (!pattern || r.pattern === pattern) &&
   (!aiSystemID || scenarioSystem(r.riskScenarioID) === aiSystemID) &&
   textMatches(query, r.name, text)
+
+// The windows the Evidence modal widens to, in minutes either side of a firing.
+export const EVIDENCE_WINDOWS = [1, 2, 5, 10, 30]
+
+// One firing of a rule as its history lists it.
+export const firingFromApi = raw => ({
+  id: String(raw.firingID),
+  firedAt: raw.firedAt || '',
+  events: Number(raw.events) || 0,
+})
+
+// One logged event as the Evidence modal shows it: when, relative to the
+// firing in seconds, and what was logged.
+export const evidenceEvent = (raw, firedAt) => ({
+  actionID: String(raw.actionID || ''),
+  step: Number.isInteger(raw.step) ? raw.step : -1,
+  at: raw.at || '',
+  offset: Math.round((Date.parse(raw.at) - Date.parse(firedAt)) / 1000) || 0,
+  event: raw.event || '',
+  resource: raw.resource || '',
+  description: raw.description || '',
+  severity: raw.severity || '',
+  actorID: id(raw.actorID),
+  traceID: raw.traceID || '',
+  matched: !!raw.matched,
+})
+
+// A firing's evidence: its matched events grouped by the step each filled, in
+// the rule's step order, an event under no step of the rule last; and what the
+// project logged around it, oldest first.
+export const evidenceFromApi = (raw, rule) => {
+  const firing = raw.firing || {}
+  const firedAt = firing.firedAt || ''
+  const matches = ((firing.meta || {}).matches || []).map(m => evidenceEvent(m, firedAt))
+  const steps = rule?.steps || []
+
+  const groups = steps
+    .map((s, i) => ({
+      step: i,
+      event: s.event,
+      scope: s.scope,
+      rows: matches.filter(m => m.step === i),
+    }))
+    .filter(g => g.rows.length)
+  const loose = matches.filter(m => m.step < 0 || m.step >= steps.length)
+  if (loose.length) groups.push({ step: -1, event: loose[0].event, scope: '', rows: loose })
+
+  return {
+    firedAt,
+    events: Number(firing.events) || matches.length,
+    groups,
+    matched: matches.length,
+    around: (raw.around || []).map(e => evidenceEvent(e, firedAt)),
+    minutes: Number(raw.minutes) || 0,
+    truncated: !!raw.truncated,
+    actors: raw.actors || {},
+  }
+}
+
+// How far an event sat from the firing, as the modal words it: a key under
+// `evidence.offset` and its count.
+export const offsetWords = seconds => {
+  const s = Math.abs(seconds)
+  if (!s) return { key: 'atTrigger', count: 0 }
+  const side = seconds < 0 ? 'before' : 'after'
+  return s < 60
+    ? { key: `${side}Seconds`, count: s }
+    : { key: `${side}Minutes`, count: Math.round(s / 60) }
+}

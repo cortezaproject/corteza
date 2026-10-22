@@ -1,0 +1,87 @@
+<template>
+  <div class="border-b border-surface last:border-b-0" :data-test-id="testId">
+    <div class="flex items-center gap-3 px-3 py-2">
+      <span class="shrink-0 font-mono text-xs text-muted-color">
+        {{ formatClock(row.at, locale) }}
+      </span>
+      <span class="flex-1 min-w-0 text-sm text-color whitespace-normal break-words">
+        {{ row.description || eventLabel(row.event) }}
+      </span>
+      <CTypeChip
+        v-if="tag"
+        class="shrink-0"
+        :icon="tag === 'rule' ? 'pi pi-wave-pulse' : 'pi pi-folder'"
+        :data-test-id="`${testId}-tag`"
+      >
+        {{ $t(`${E}.tags.${tag}`) }}
+      </CTypeChip>
+      <span class="shrink-0 text-xs text-muted-color whitespace-nowrap">{{ offsetLabel }}</span>
+      <Button
+        :icon="open ? 'pi pi-chevron-up' : 'pi pi-chevron-down'"
+        size="small"
+        severity="secondary"
+        variant="text"
+        rounded
+        :aria-label="$t(`${E}.showMeta`)"
+        :aria-expanded="open"
+        :data-test-id="`${testId}-toggle`"
+        @click="open = !open"
+      />
+    </div>
+    <dl
+      v-if="open"
+      class="grid gap-x-4 gap-y-2 px-3 pb-3 pt-1 sm:grid-cols-2"
+      :data-test-id="`${testId}-meta`"
+    >
+      <div v-for="m in meta" :key="m.key" class="min-w-0">
+        <dt class="text-xs font-semibold uppercase tracking-wide text-muted-color">
+          {{ $t(`${E}.meta.${m.key}`) }}
+        </dt>
+        <dd class="font-mono text-xs text-color break-all">{{ m.value }}</dd>
+      </div>
+    </dl>
+  </div>
+</template>
+
+<script setup>
+import { components } from '@planetcrust/human-vue'
+import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { eventLabel, offsetWords } from '../../config/monitoringRules'
+import { formatClock } from '../../utils/time'
+
+// One logged event in the Evidence modal: when, what, how far from the
+// firing, and on request what was logged about it.
+const props = defineProps({
+  row: { type: Object, required: true },
+  actors: { type: Object, default: () => ({}) },
+  // 'rule' or 'project' marks whose event it is in the all-activity list.
+  tag: { type: String, default: '' },
+  testId: { type: String, default: 'mr-evidence-row' },
+})
+
+const { CTypeChip } = components
+
+const E = 'project.console.monitoringRules.evidence'
+const { t, locale } = useI18n()
+
+const open = ref(false)
+
+const offsetLabel = computed(() => {
+  const { key, count } = offsetWords(props.row.offset)
+  return t(`${E}.offset.${key}`, { count }, count)
+})
+
+const meta = computed(() =>
+  [
+    ['event', props.row.event],
+    ['description', props.row.description],
+    ['severity', props.row.severity],
+    ['resource', props.row.resource],
+    ['actor', props.row.actorID ? props.actors[props.row.actorID] || props.row.actorID : ''],
+    ['trace', props.row.traceID],
+  ]
+    .filter(([, value]) => value)
+    .map(([key, value]) => ({ key, value })),
+)
+</script>

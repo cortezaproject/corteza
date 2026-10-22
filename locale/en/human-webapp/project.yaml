@@ -1271,6 +1271,47 @@ console:
     stepCount: 'No events | 1 event | {count} events'
     fires: 'Not yet fired | Fired once | Fired {count} times'
     notFired: Not yet fired
+    firings:
+      title: Firings
+      empty: No firing of this rule has been stored with its evidence yet. Each time its pattern completes, the firing appears here with the events behind it.
+      loadFailed: The firings of this rule could not be loaded.
+      events: 'No events | 1 matching event | {count} matching events'
+      evidence: See evidence
+    evidence:
+      title: Evidence
+      loadFailed: The evidence behind this firing could not be loaded.
+      matched: 'No event matched this rule | 1 event matched this rule | {count} events matched this rule'
+      anchor: Rule fired {at}
+      events: 'No events | 1 event | {count} events'
+      step: Step {n} — {event}
+      noStep: Events under no step of the rule
+      showMeta: Show what was logged about this event
+      close: Close
+      tags:
+        rule: Rule
+        project: Project
+      offset:
+        atTrigger: at the trigger
+        beforeSeconds: '{count}s before | {count}s before'
+        afterSeconds: '{count}s after | {count}s after'
+        beforeMinutes: '{count} min before | {count} min before'
+        afterMinutes: '{count} min after | {count} min after'
+      meta:
+        event: Logged as
+        description: Log message
+        severity: Severity
+        resource: Resource
+        actor: Actor
+        trace: Trace
+      all:
+        title: View all activity for this period
+        hintOff: Widen the view to everything the project logged around the trigger, not only what this rule watches.
+        hintOn: Every event the project logged in this window, whoever caused it — the rule's own matches are marked. Only events at notice level or above are kept in the log.
+        within: Within
+        minutes: '{count} min | {count} min'
+        count: 'No events in the project within ± {minutes} min of the trigger | 1 event in the project within ± {minutes} min of the trigger | {count} events in the project within ± {minutes} min of the trigger'
+        none: Nothing was logged in the project inside that window.
+        truncated: Only the first 200 events of this window are shown. Narrow the window to see the rest.
     siblings: 'The only rule on this scenario | 1 other rule watches this scenario | {count} other rules watch this scenario'
     onlyRule: The only rule on this scenario
     duplicate: Duplicate
