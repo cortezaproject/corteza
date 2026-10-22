@@ -100,6 +100,9 @@ errors:
   - error: emptyEntry
     message: 'the TAQ has an empty {{entry}}'
 
+  - error: unknownEntryPoint
+    message: 'the TAQ has no trigger {{entry}} to start from'
+
   - error: unresolvedIssues
     message: 'the TAQ has unresolved issues and cannot run: {{issues}}'
 

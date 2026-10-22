@@ -39,7 +39,7 @@ func TestNgExecutions_OutliveTheEngine(t *testing.T) {
 	atmID := id.MustNumID(atm.ID)
 	failed, traced := id.MustNumID(id.Next()), id.MustNumID(id.Next())
 
-	req.NoError(led.RegisterExecution(ctx, atmID, failed, 0, execTypes.ExecutionParams{TraceID: "41", InvokedBy: 7, KeepFor: 3600}))
+	req.NoError(led.RegisterExecution(ctx, atmID, failed, 0, execTypes.ExecutionParams{TraceID: "41", InvokedBy: 7, KeepFor: 3600, EntryPoint: "on_create"}))
 	req.NoError(led.RecordFrame(ctx, atmID, failed, 0, execTypes.StackFrame{ID: id.MustNumID(id.Next()), StepID: id.MustNumID(3), Handle: "step_3", Error: errors.New("no such module")}))
 	req.NoError(led.ExecutionFailed(ctx, atmID, failed, 0, errors.New("no such module")))
 
@@ -57,11 +57,13 @@ func TestNgExecutions_OutliveTheEngine(t *testing.T) {
 	req.Equal(traced, runs[0].ExecutionID, "newest first")
 	req.Equal(execTypes.StatusFailed, runs[1].Status)
 	req.Equal("no such module", runs[1].Error)
+	req.Equal("on_create", runs[1].EntryPoint, "a run names the trigger it started from")
 	req.NotEmpty(runs[1].Duration)
 
 	row, err := h.s.LookupAutomationNgExecutionByID(ctx, failed.Num())
 	req.NoError(err)
 	req.Equal("41", row.TraceID)
+	req.Equal("on_create", row.EntryPoint)
 	req.Equal(uint64(7), row.CreatedBy)
 	req.NotNil(row.PurgeAt)
 	req.Equal(row.CreatedAt.Unix()+3600, row.PurgeAt.Unix())

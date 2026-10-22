@@ -2016,6 +2016,7 @@
   "status": "string",
   "eventType": "string",
   "resourceType": "string",
+  "entryPoint": "string",
   "traceID": "string",
   "stacktrace": "NgExecutionStacktrace",
   "createdBy": "uint64",

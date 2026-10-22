@@ -466,24 +466,17 @@ func (svc *ngAutomation) execAndWait(ctx context.Context, props *ngAutomationAct
 		return nil, err
 	}
 
-	if entryPoint == "" {
-		// In case no entry point, use the first trigger as the parent.
-		if len(atm.Triggers) > 0 {
-			entryPoint = atm.Triggers[0].Handle
-		}
-	}
-
 	// the trigger the run starts from checks the input, and names the event
 	// the run is recorded under when the caller did not
-	for _, t := range atm.Triggers {
-		if t.Handle == entryPoint || (entryPoint == "" && t.ID == atm.Triggers[0].ID) {
-			if err := validateAgenticInput(t.InputSchema, p.Input); err != nil {
-				return nil, err
-			}
-			if p.EventType == "" && p.ResourceType == "" {
-				p.EventType, p.ResourceType = t.EventType, t.ResourceType
-			}
-			break
+	if t, err := entryTrigger(atm, entryPoint); err != nil {
+		return nil, err
+	} else if t != nil {
+		entryPoint = t.Handle
+		if err := validateAgenticInput(t.InputSchema, p.Input); err != nil {
+			return nil, err
+		}
+		if p.EventType == "" && p.ResourceType == "" {
+			p.EventType, p.ResourceType = t.EventType, t.ResourceType
 		}
 	}
 
@@ -508,6 +501,25 @@ func (svc *ngAutomation) execAndWait(ctx context.Context, props *ngAutomationAct
 		KeepFor:      atm.KeepSessions,
 	})
 	return out, engineStartError(err)
+}
+
+// entryTrigger is the trigger a run starts from: the one whose handle the
+// caller named, or the first. A handle no trigger has is refused.
+func entryTrigger(atm *types.NgAutomation, handle string) (*types.NgAutomationTrigger, error) {
+	if handle == "" {
+		if len(atm.Triggers) == 0 {
+			return nil, nil
+		}
+		return atm.Triggers[0], nil
+	}
+
+	for _, t := range atm.Triggers {
+		if t.Handle == handle {
+			return t, nil
+		}
+	}
+
+	return nil, NgAutomationErrUnknownEntryPoint(&ngAutomationActionProps{entry: handle}).Apply(errors.Meta("entry", handle))
 }
 
 // emptyEntry refuses a TAQ whose trigger, step, path, argument or result list

@@ -349,6 +349,8 @@ func (r *NgExecution) GetValue(name string, pos uint) (any, error) {
 		return r.CreatedAt, nil
 	case "createdBy", "CreatedBy":
 		return r.CreatedBy, nil
+	case "entryPoint", "EntryPoint":
+		return r.EntryPoint, nil
 	case "error", "Error":
 		return r.Error, nil
 	case "eventType", "EventType":
@@ -390,6 +392,8 @@ func (r *NgExecution) SetValue(name string, pos uint, value any) (err error) {
 		return cast2.Time(value, &r.CreatedAt)
 	case "createdBy", "CreatedBy":
 		return cast2.Uint64(value, &r.CreatedBy)
+	case "entryPoint", "EntryPoint":
+		return cast2.String(value, &r.EntryPoint)
 	case "error", "Error":
 		return cast2.String(value, &r.Error)
 	case "eventType", "EventType":

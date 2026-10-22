@@ -47,6 +47,10 @@ ng_execution: {
 				goType:   "string"
 				dal: {length: 64}
 			}
+			entry_point: {
+				goType: "string"
+				dal: {length: 64}
+			}
 			trace_id: {
 				ident:  "traceID"
 				goType: "string"

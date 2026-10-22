@@ -14,8 +14,8 @@ errors:
   notAllowedToCreate: You don't have permission to create TAQs.
   notAllowedToDelete: You don't have permission to delete this TAQ.
   notAllowedToExecute: You don't have permission to run this TAQ.
-  notAllowedToManageExecutions: You don't have permission to stop runs of this TAQ.
   notAllowedToExecuteCorredorStep: This TAQ has a Corredor step, but Corredor is turned off on this server.
+  notAllowedToManageExecutions: You don't have permission to stop runs of this TAQ.
   notAllowedToRead: You don't have permission to view this TAQ.
   notAllowedToSearch: You don't have permission to search or list TAQs.
   notAllowedToSetRunAs: You don't have permission to make this TAQ run as the selected user, or to change it while it runs as someone else.
@@ -24,5 +24,6 @@ errors:
   notFound: This TAQ doesn't exist or has been deleted.
   runAsInvalid: The user this TAQ runs as is suspended or deleted. Choose another user under Run as, or restore that user.
   staleData: Someone else, or a TAQ, changed this TAQ after you opened it. Refresh to see the latest version.
+  unknownEntryPoint: This TAQ has no trigger {{entry}} to start the run from. Pick one of its triggers.
   unknownNgAutomationStep: This TAQ has a step the server doesn't recognise.
   unresolvedIssues: 'This TAQ has problems to fix before it can run: {{issues}}'

@@ -126,6 +126,8 @@ type (
 
 		EventType    string
 		ResourceType string
+		// EntryPoint is the handle of the trigger the run started from
+		EntryPoint string
 
 		// ProjectID is the project the automation belongs to, 0 for none
 		ProjectID uint64
@@ -224,6 +226,8 @@ type (
 		Duration     string     `json:"duration"`
 		EventType    string     `json:"eventType,omitempty"`
 		ResourceType string     `json:"resourceType,omitempty"`
+		// EntryPoint is the handle of the trigger the run started from
+		EntryPoint string `json:"entryPoint,omitempty"`
 	}
 )
 

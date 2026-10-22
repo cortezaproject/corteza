@@ -361,6 +361,9 @@ paths:
                                 async:
                                     type: boolean
                                     description: Execute step and return immediately
+                                entryPoint:
+                                    type: string
+                                    description: Handle of the trigger the run starts from; the first trigger when empty
                                 input:
                                     type: object
                                     description: Input

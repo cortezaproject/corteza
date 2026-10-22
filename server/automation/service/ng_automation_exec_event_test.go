@@ -47,3 +47,36 @@ func TestNgAutomation_ExecRecordsTheTriggerEvent(t *testing.T) {
 		})
 	}
 }
+
+// A run starts from the trigger the caller names, or the first; a handle no
+// trigger has is refused before anything runs.
+func TestNgAutomation_ExecStartsFromTheNamedTrigger(t *testing.T) {
+	h := newTAQProjectHarness(t)
+	h.eng.waitResult = &execTypes.ExecutionResult{}
+	prevUsers := DefaultUser
+	DefaultUser = anyUser{}
+	t.Cleanup(func() { DefaultUser = prevUsers })
+	ctx := intAuth.SetIdentityToContext(h.ctx, intAuth.Authenticated(7001))
+
+	p := h.project(t, systemTypes.ProjectStatusDraft)
+	a := validTAQ(p.ID, "named_entry", true)
+	a.Triggers = append(a.Triggers, &types.NgAutomationTrigger{
+		ID: 12, Handle: "by_hand", Enabled: true,
+		ResourceType: "compose:record", EventType: "onManual",
+	})
+	a = h.seedTAQ(t, a)
+
+	_, err := h.svc.ExecAndWait(ctx, a.ID, types.NgAutomationExecParams{EntryPoint: "by_hand"})
+	require.NoError(t, err)
+	require.Equal(t, "by_hand", h.eng.lastParams.EntryPoint)
+
+	_, err = h.svc.ExecAndWait(ctx, a.ID, types.NgAutomationExecParams{})
+	require.NoError(t, err)
+	require.Equal(t, a.Triggers[0].Handle, h.eng.lastParams.EntryPoint)
+
+	h.eng.lastParams = execTypes.ExecutionParams{}
+	_, err = h.svc.ExecAndWait(ctx, a.ID, types.NgAutomationExecParams{EntryPoint: "nobody"})
+	require.Error(t, err)
+	require.Contains(t, err.Error(), "no trigger nobody")
+	require.Empty(t, h.eng.lastParams.EntryPoint, "the refused run never reached the engine")
+}

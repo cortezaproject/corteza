@@ -232,6 +232,7 @@ func (s *automationService) prepMetaResponse(exec *types.Execution) *types.Execu
 		EndedAt:      exec.EndedAt,
 		EventType:    exec.EventType,
 		ResourceType: exec.ResourceType,
+		EntryPoint:   exec.EntryPoint,
 	}
 
 	if exec.EndedAt != nil {

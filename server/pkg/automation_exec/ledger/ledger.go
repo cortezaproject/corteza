@@ -126,6 +126,7 @@ func (l *ledger) register(executableID, executionID id.ID, revision int, params 
 		UpdatedAt:    at,
 		EventType:    params.EventType,
 		ResourceType: params.ResourceType,
+		EntryPoint:   params.EntryPoint,
 		ProjectID:    params.ProjectID,
 		InvokedBy:    params.InvokedBy,
 		TraceID:      params.TraceID,

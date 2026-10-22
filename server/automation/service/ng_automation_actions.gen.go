@@ -875,6 +875,39 @@ func NgAutomationErrEmptyEntry(mm ...*ngAutomationActionProps) *errors.Error {
 	return e
 }
 
+// NgAutomationErrUnknownEntryPoint returns "automation:ng-automation.unknownEntryPoint" as *errors.Error
+//
+// This function is auto-generated.
+func NgAutomationErrUnknownEntryPoint(mm ...*ngAutomationActionProps) *errors.Error {
+	var p = &ngAutomationActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("the TAQ has no trigger {{entry}} to start from", nil),
+
+		errors.Meta("type", "unknownEntryPoint"),
+		errors.Meta("resource", "automation:ng-automation"),
+
+		errors.Meta(ngAutomationPropsMetaKey{}, p),
+		errors.Meta(ngAutomationSeverityMetaKey{}, actionlog.Error),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "automation"),
+		errors.Meta(locale.ErrorMetaKey{}, "ng-automation.errors.unknownEntryPoint"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
 // NgAutomationErrUnresolvedIssues returns "automation:ng-automation.unresolvedIssues" as *errors.Error
 //
 // This function is auto-generated.

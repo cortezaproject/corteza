@@ -275,6 +275,12 @@ var NgExecution = &dal.Model{
 		},
 
 		&dal.Attribute{
+			Ident: "EntryPoint",
+			Type:  &dal.TypeText{Length: 64},
+			Store: &dal.CodecAlias{Ident: "entry_point"},
+		},
+
+		&dal.Attribute{
 			Ident: "TraceID",
 			Type:  &dal.TypeText{Length: 32},
 			Store: &dal.CodecAlias{Ident: "trace_id"},

@@ -106,6 +106,7 @@ func ngExecutionRow(ex execTypes.Execution) *types.NgExecution {
 		Status:       string(ex.Status),
 		EventType:    ex.EventType,
 		ResourceType: ex.ResourceType,
+		EntryPoint:   ex.EntryPoint,
 		TraceID:      ex.TraceID,
 		CreatedBy:    ex.InvokedBy,
 		CreatedAt:    createdAt,
@@ -161,6 +162,7 @@ func ngExecutionResult(row *types.NgExecution) *execTypes.ExecutionResult {
 		EndedAt:      row.CompletedAt,
 		EventType:    row.EventType,
 		ResourceType: row.ResourceType,
+		EntryPoint:   row.EntryPoint,
 	}
 
 	if row.CompletedAt != nil {

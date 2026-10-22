@@ -769,6 +769,7 @@ endpoints:
                 title: 'Input',
                 parser: 'types.ParseWorkflowVariables',
               }
+            - { name: entryPoint, type: string, title: 'Handle of the trigger the run starts from; the first trigger when empty' }
             - { name: trace, type: bool, title: 'Trace ngAutomation execution' }
             - { name: wait, type: bool, title: 'Wait for ngAutomation to complete' }
             - { name: async, type: bool, title: 'Execute step and return immediately' }

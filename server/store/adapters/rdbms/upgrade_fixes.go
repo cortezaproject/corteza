@@ -111,6 +111,7 @@ var (
 		fix_2026_10_14_makeChatbotHandoffClosedAtNullable,
 		fix_2026_10_19_addTraceOnAutomationSessions,
 		fix_2026_10_19_addKeepSessionsOnNgAutomations,
+		fix_2026_10_22_addEntryPointOnNgExecutions,
 	}, actionlogFixes...)
 
 	// actionlog-only additive column fixes. Shared here so both the main Upgrade
@@ -145,6 +146,18 @@ func fix_2026_10_19_addTraceOnAutomationSessions(ctx context.Context, s *Store) 
 // them for good.
 func fix_2026_10_19_addKeepSessionsOnNgAutomations(ctx context.Context, s *Store) error {
 	return addColumn(ctx, s, automationModel.NgAutomation.Ident, automationModel.NgAutomation.Attributes.FindByIdent("KeepSessions"))
+}
+
+// A TAQ run keeps the handle of the trigger it started from. Existing runs
+// have none.
+func fix_2026_10_22_addEntryPointOnNgExecutions(ctx context.Context, s *Store) error {
+	return addColumn(ctx, s, automationModel.NgExecution.Ident,
+		&dal.Attribute{
+			Ident: "EntryPoint",
+			Type:  &dal.TypeText{Length: 64, HasDefault: true, DefaultValue: ""},
+			Store: &dal.CodecAlias{Ident: "entry_point"},
+		},
+	)
 }
 
 func fix_2026_06_22_addDeltaOnActionlog(ctx context.Context, s *Store) error {

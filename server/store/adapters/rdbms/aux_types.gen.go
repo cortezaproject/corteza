@@ -251,6 +251,7 @@ type (
 		Status       string                               `db:"status"`
 		EventType    string                               `db:"event_type"`
 		ResourceType string                               `db:"resource_type"`
+		EntryPoint   string                               `db:"entry_point"`
 		TraceID      string                               `db:"trace_id"`
 		Stacktrace   automationType.NgExecutionStacktrace `db:"stacktrace"`
 		CreatedBy    uint64                               `db:"created_by"`
@@ -2256,6 +2257,7 @@ func (aux *auxAutomationNgExecution) encode(res *automationType.NgExecution) (_ 
 	aux.Status = res.Status
 	aux.EventType = res.EventType
 	aux.ResourceType = res.ResourceType
+	aux.EntryPoint = res.EntryPoint
 	aux.TraceID = res.TraceID
 	aux.Stacktrace = res.Stacktrace
 	aux.CreatedBy = res.CreatedBy
@@ -2280,6 +2282,7 @@ func (aux auxAutomationNgExecution) decode() (res *automationType.NgExecution, _
 	res.Status = aux.Status
 	res.EventType = aux.EventType
 	res.ResourceType = aux.ResourceType
+	res.EntryPoint = aux.EntryPoint
 	res.TraceID = aux.TraceID
 	res.Stacktrace = aux.Stacktrace
 	res.CreatedBy = aux.CreatedBy
@@ -2304,6 +2307,7 @@ func (aux *auxAutomationNgExecution) scan(row scanner) error {
 		&aux.Status,
 		&aux.EventType,
 		&aux.ResourceType,
+		&aux.EntryPoint,
 		&aux.TraceID,
 		&aux.Stacktrace,
 		&aux.CreatedBy,

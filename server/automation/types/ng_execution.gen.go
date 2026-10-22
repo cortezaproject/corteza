@@ -25,6 +25,7 @@ type (
 		Status       string                `json:"status"`
 		EventType    string                `json:"eventType"`
 		ResourceType string                `json:"resourceType"`
+		EntryPoint   string                `json:"entryPoint"`
 		TraceID      string                `json:"traceID"`
 		Stacktrace   NgExecutionStacktrace `json:"stacktrace"`
 		CreatedBy    uint64                `json:"createdBy,string,omitempty"`
@@ -91,6 +92,10 @@ func (r NgExecution) Diff(cmp *NgExecution) []*revisions.Change {
 
 	if r.ResourceType != cmp.ResourceType {
 		out = append(out, &revisions.Change{Key: "resourceType", Old: []any{cmp.ResourceType}, New: []any{r.ResourceType}})
+	}
+
+	if r.EntryPoint != cmp.EntryPoint {
+		out = append(out, &revisions.Change{Key: "entryPoint", Old: []any{cmp.EntryPoint}, New: []any{r.EntryPoint}})
 	}
 
 	if r.TraceID != cmp.TraceID {

@@ -268,6 +268,11 @@ type (
 		// Input
 		Input *expr.Vars
 
+		// EntryPoint POST parameter
+		//
+		// Handle of the trigger the run starts from; the first trigger when empty
+		EntryPoint string
+
 		// Trace POST parameter
 		//
 		// Trace ngAutomation execution
@@ -1442,6 +1447,7 @@ func (r NgAutomationExec) Auditable() map[string]interface{} {
 	return map[string]interface{}{
 		"automationID": r.AutomationID,
 		"input":        r.Input,
+		"entryPoint":   r.EntryPoint,
 		"trace":        r.Trace,
 		"wait":         r.Wait,
 		"async":        r.Async,
@@ -1456,6 +1462,11 @@ func (r NgAutomationExec) GetAutomationID() uint64 {
 // Auditable returns all auditable/loggable parameters
 func (r NgAutomationExec) GetInput() *expr.Vars {
 	return r.Input
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r NgAutomationExec) GetEntryPoint() string {
+	return r.EntryPoint
 }
 
 // Auditable returns all auditable/loggable parameters
@@ -1506,6 +1517,13 @@ func (r *NgAutomationExec) Fill(req *http.Request) (err error) {
 				}
 			}
 
+			if val, ok := req.MultipartForm.Value["entryPoint"]; ok && len(val) > 0 {
+				r.EntryPoint, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
 			if val, ok := req.MultipartForm.Value["trace"]; ok && len(val) > 0 {
 				r.Trace, err = payload.ParseBool(val[0]), nil
 				if err != nil {
@@ -1543,6 +1561,13 @@ func (r *NgAutomationExec) Fill(req *http.Request) (err error) {
 			}
 		} else if val, ok := req.Form["input"]; ok {
 			r.Input, err = types.ParseWorkflowVariables(val)
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["entryPoint"]; ok && len(val) > 0 {
+			r.EntryPoint, err = val[0], nil
 			if err != nil {
 				return err
 			}

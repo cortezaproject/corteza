@@ -1891,7 +1891,7 @@ export default class Automation {
 
   // Executes automation on a specific step (must be orphan step and connected to &#x27;onManual&#x27; trigger)
   async ngAutomationExec(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const { automationID, input, trace, wait, async } = (a as KV) || {}
+    const { automationID, input, entryPoint, trace, wait, async } = (a as KV) || {}
     if (!automationID) {
       throw Error('field automationID is empty')
     }
@@ -1904,6 +1904,7 @@ export default class Automation {
     }
     cfg.data = {
       input,
+      entryPoint,
       trace,
       wait,
       async,

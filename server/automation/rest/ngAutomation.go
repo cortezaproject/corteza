@@ -149,8 +149,9 @@ func (ctrl NgAutomation) Exec(ctx context.Context, r *request.NgAutomationExec) 
 	}
 
 	return ctrl.ngAutomation.ExecAndWait(ctx, r.AutomationID, types.NgAutomationExecParams{
-		Input: input,
-		Trace: r.Trace,
+		EntryPoint: r.EntryPoint,
+		Input:      input,
+		Trace:      r.Trace,
 	})
 }
 
