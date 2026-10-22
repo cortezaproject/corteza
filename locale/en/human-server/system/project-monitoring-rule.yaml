@@ -1,5 +1,6 @@
 errors:
   countTooHigh: An event count can wait for at most 1000 occurrences.
+  firingNotFound: This firing of the monitoring rule doesn't exist.
   generic: Something went wrong on the server, so the request couldn't be completed. Try again, and contact your administrator if it keeps happening.
   invalidCount: An event count needs at least 2 occurrences inside the period.
   invalidID: The monitoring rule ID is missing or isn't valid.
