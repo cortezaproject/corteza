@@ -82,10 +82,17 @@ test.describe.serial('a blacklist written in Govern › Runtime Enforcement', ()
     await expect(byTestId(page, 'rte-panel')).toBeVisible()
     await expect(byTestId(page, 'rte-target')).toContainText('Choose an agent or chatbot')
     await byTestId(page, 'rte-title').fill(TITLE)
+
+    // Active names what it still lacks: the agent, then the terms.
+    await byTestId(page, 'rte-state-active').click()
+    await expect(byTestId(page, 'rte-active-needs')).toContainText('checks one agent or chatbot')
     await byTestId(page, 'rte-system').click()
     await page.locator('.p-select-option', { hasText: 'Support assistant' }).click()
     await byTestId(page, 'rte-target').click()
     await page.locator('.p-select-option', { hasText: 'Support advisor · Agent' }).click()
+    await expect(byTestId(page, 'rte-active-needs')).toContainText('at least one term')
+    await byTestId(page, 'rte-state-draft').click()
+    await expect(byTestId(page, 'rte-active-needs')).toBeHidden()
     await byTestId(page, 'rte-action-rephrase').click()
     await byTestId(page, 'rte-matching-exact').click()
     await expect(byTestId(page, 'rte-message')).toContainText(

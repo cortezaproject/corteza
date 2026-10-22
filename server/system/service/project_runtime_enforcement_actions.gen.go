@@ -794,6 +794,72 @@ func ProjectRuntimeEnforcementErrResourceNotInAiSystem(mm ...*projectRuntimeEnfo
 	return e
 }
 
+// ProjectRuntimeEnforcementErrMissingResource returns "system:project-runtime-enforcement.missingResource" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectRuntimeEnforcementErrMissingResource(mm ...*projectRuntimeEnforcementActionProps) *errors.Error {
+	var p = &projectRuntimeEnforcementActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("an active runtime enforcement needs the agent or chatbot it checks", nil),
+
+		errors.Meta("type", "missingResource"),
+		errors.Meta("resource", "system:project-runtime-enforcement"),
+
+		errors.Meta(projectRuntimeEnforcementPropsMetaKey{}, p),
+		errors.Meta(projectRuntimeEnforcementSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project-runtime-enforcement.errors.missingResource"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectRuntimeEnforcementErrMissingTerms returns "system:project-runtime-enforcement.missingTerms" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectRuntimeEnforcementErrMissingTerms(mm ...*projectRuntimeEnforcementActionProps) *errors.Error {
+	var p = &projectRuntimeEnforcementActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("an active runtime enforcement needs at least one term on its blacklist", nil),
+
+		errors.Meta("type", "missingTerms"),
+		errors.Meta("resource", "system:project-runtime-enforcement"),
+
+		errors.Meta(projectRuntimeEnforcementPropsMetaKey{}, p),
+		errors.Meta(projectRuntimeEnforcementSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project-runtime-enforcement.errors.missingTerms"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
 // ProjectRuntimeEnforcementErrStaleData returns "system:project-runtime-enforcement.staleData" as *errors.Error
 //
 // This function is auto-generated.

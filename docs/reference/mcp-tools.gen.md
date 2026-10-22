@@ -2872,7 +2872,7 @@ Add a runtime enforcement to a draft project: a blacklist of terms one agent or 
 | `ownerID` | string |  | User ID of the owner, as a string. Must be a member of the project — take it from system_project_member_lookup, never guess one; the call fails for anyone else. Empty clears the owner. |
 | `revealTerm` | boolean |  | Whether the message names the term that tripped. Default false: naming it discloses the blacklist. |
 | `riskScenarioID` | string |  | The risk scenario it mitigates, as a string; one of this project's own. |
-| `status` | string |  | draft (default), active or paused. Only an active enforcement checks replies. |
+| `status` | string |  | draft (default), active or paused. Only an active enforcement checks replies; active needs resourceRef and at least one term. |
 | `terms` | string |  | The blacklist: keywords or key phrases, one per item, matched case-insensitively on whole words. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
 
 ### `system_project_runtime_enforcement_delete` {#system_project_runtime_enforcement_delete}
@@ -2923,7 +2923,7 @@ Change a runtime enforcement of a draft project. Only the arguments you send cha
 | `ownerID` | string |  | User ID of the owner, as a string. Must be a member of the project — take it from system_project_member_lookup, never guess one; the call fails for anyone else. Empty clears the owner. |
 | `revealTerm` | boolean |  | Whether the message names the term that tripped. |
 | `riskScenarioID` | string |  | The risk scenario, as a string. Empty clears it. |
-| `status` | string |  | active, draft or paused. |
+| `status` | string |  | active, draft or paused. Active needs resourceRef and at least one term. |
 | `terms` | string |  | The blacklist. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
 | `title` | string |  | New title. Cannot be emptied. |
 | `updatedAt` | string |  | The updatedAt the lookup returned (its createdAt when it was never updated). When given, the update is refused with a staleData error if someone saved in between, so a decision made on an older view is not written over theirs. Omit to write regardless. |

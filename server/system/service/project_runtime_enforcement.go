@@ -187,12 +187,28 @@ func (svc *projectRuntimeEnforcement) check(ctx context.Context, p *types.Projec
 		}
 	}
 
+	if r.Status == types.RuntimeEnforcementActive {
+		return checkRuntimeEnforcementActive(r)
+	}
+	return nil
+}
+
+// checkRuntimeEnforcementActive holds an active enforcement to what checking
+// needs: the agent or chatbot it checks and at least one term.
+func checkRuntimeEnforcementActive(r *types.ProjectRuntimeEnforcement) error {
+	if r.ResourceRef == "" {
+		return ProjectRuntimeEnforcementErrMissingResource()
+	}
+	if len(r.Meta.Terms) == 0 {
+		return ProjectRuntimeEnforcementErrMissingTerms()
+	}
 	return nil
 }
 
 // detachRuntimeEnforcements clears a reference that is going away from every
-// enforcement of the version that holds it; the enforcements stay. clear
-// reports whether it changed the row.
+// enforcement of the version that holds it; the enforcements stay, and an
+// active one left checking nothing returns to draft. clear reports whether it
+// changed the row.
 func detachRuntimeEnforcements(ctx context.Context, s store.Storer, projectID uint64, clear func(*types.ProjectRuntimeEnforcement) bool) error {
 	set, _, err := store.SearchProjectRuntimeEnforcements(ctx, s, types.ProjectRuntimeEnforcementFilter{ProjectID: projectID})
 	if err != nil {
@@ -201,6 +217,9 @@ func detachRuntimeEnforcements(ctx context.Context, s store.Storer, projectID ui
 	for _, r := range set {
 		if !clear(r) {
 			continue
+		}
+		if r.Status == types.RuntimeEnforcementActive && checkRuntimeEnforcementActive(r) != nil {
+			r.Status = types.RuntimeEnforcementDraft
 		}
 		r.UpdatedAt = now()
 		r.UpdatedBy = a.GetIdentityFromContext(ctx).Identity()

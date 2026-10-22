@@ -265,7 +265,16 @@
               fluid
               test-id="rte-state"
             />
-            <template #description>{{ $t(`${T}.statusHints.${draft.status}`) }}</template>
+            <template #description>
+              <span
+                v-if="activeNeeds"
+                class="block rounded-md border border-amber-200 bg-amber-50 px-2.5 py-2 text-amber-800 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200"
+                data-test-id="rte-active-needs"
+              >
+                {{ $t(`${T}.activeNeeds.${activeNeeds}`) }}
+              </span>
+              <template v-else>{{ $t(`${T}.statusHints.${draft.status}`) }}</template>
+            </template>
           </CFormGroup>
 
           <CFormGroup input-id="rte-notes" :label="$t(`${T}.fields.notes`)">
@@ -896,6 +905,14 @@ const scenarioOptions = computed(() => [
     label: `${t(`${T}.scenarioKinds.${s.kind}`)} · ${s.title || t(`${T}.untitledScenario`)}`,
   })),
 ])
+
+// What an active enforcement still lacks before it can check anything.
+const activeNeeds = computed(() => {
+  const d = draft.value
+  if (d.status !== 'active') return ''
+  if (!d.resourceRef) return 'target'
+  return d.terms.length ? '' : 'terms'
+})
 
 const matchingOptions = computed(() =>
   MATCHINGS.map(key => ({ key, label: t(`${T}.matchings.${key}.label`) })),

@@ -156,8 +156,18 @@ func TestProjectRuntimeEnforcement_ReferencesAreTheVersionsOwn(t *testing.T) {
 	require.Equal(t, types.RuntimeEnforcementStem, draft.Matching)
 	require.Equal(t, []string{"NHS number"}, draft.Meta.Terms)
 
-	ok := &types.ProjectRuntimeEnforcement{ProjectID: rev.ID, Status: "active", AiSystemID: sys.ID, RiskScenarioID: scn.ID, ResourceRef: agentRef, OwnerID: member}
+	terms := types.ProjectRuntimeEnforcementMeta{Terms: []string{"NHS number"}}
+	ok := &types.ProjectRuntimeEnforcement{ProjectID: rev.ID, Status: "active", AiSystemID: sys.ID, RiskScenarioID: scn.ID, ResourceRef: agentRef, OwnerID: member, Meta: terms}
 	require.NoError(t, svc.beforeCreate(ctx, ok))
+
+	// An active enforcement checks something: an agent, with terms.
+	requireErrMessage(t,
+		svc.beforeCreate(ctx, &types.ProjectRuntimeEnforcement{ProjectID: rev.ID, Status: "active", AiSystemID: sys.ID, Meta: terms}),
+		"an active runtime enforcement needs the agent or chatbot it checks")
+	requireErrMessage(t,
+		svc.beforeCreate(ctx, &types.ProjectRuntimeEnforcement{ProjectID: rev.ID, Status: "active", AiSystemID: sys.ID, ResourceRef: agentRef}),
+		"an active runtime enforcement needs at least one term on its blacklist")
+	require.NoError(t, svc.beforeCreate(ctx, &types.ProjectRuntimeEnforcement{ProjectID: rev.ID, Status: "paused"}), "only active needs both")
 
 	for msg, bad := range map[string]*types.ProjectRuntimeEnforcement{
 		"a runtime enforcement's state, action or matching is not one of the allowed values": {ProjectID: rev.ID, Status: "on"},
@@ -182,7 +192,8 @@ func TestProjectRuntimeEnforcement_ReferencesAreTheVersionsOwn(t *testing.T) {
 }
 
 // A reference going away is cleared from the enforcements that hold it; the
-// enforcements stay, and those holding something else are left alone.
+// enforcements stay, an active one left without an agent returns to draft, and
+// those holding something else are left alone.
 func TestProjectRuntimeEnforcement_ReferencesGoingAwayAreCleared(t *testing.T) {
 	_, s := newTestProjectRevisionService(t)
 	ctx := context.Background()
@@ -207,6 +218,7 @@ func TestProjectRuntimeEnforcement_ReferencesGoingAwayAreCleared(t *testing.T) {
 		e := &types.ProjectRuntimeEnforcement{
 			ID: nextID(), ProjectID: rev.ID, Status: types.RuntimeEnforcementActive,
 			AiSystemID: sysID, ResourceRef: ref, RiskScenarioID: scn.ID, CreatedAt: time.Now(),
+			Meta: types.ProjectRuntimeEnforcementMeta{Terms: []string{"date of birth"}},
 		}
 		require.NoError(t, store.CreateProjectRuntimeEnforcement(ctx, s, e))
 		return e
@@ -221,6 +233,8 @@ func TestProjectRuntimeEnforcement_ReferencesGoingAwayAreCleared(t *testing.T) {
 	sysSvc := &projectAiSystem{store: s, ac: allowRegisters{}}
 	require.NoError(t, sysSvc.onMemberRemove(ctx, &projectAiSystemActionProps{}, sys.ID, agentRef))
 	require.Empty(t, reload(onAgent).ResourceRef, "the removed agent is still checked")
+	require.Equal(t, types.RuntimeEnforcementDraft, reload(onAgent).Status, "active while checking nothing")
+	require.Equal(t, types.RuntimeEnforcementActive, reload(onChat).Status)
 	require.Equal(t, sys.ID, reload(onAgent).AiSystemID)
 	require.Equal(t, chatRef, reload(onChat).ResourceRef)
 	require.Equal(t, agentRef, reload(onOther).ResourceRef, "another AI system's entry was cleared")
@@ -230,12 +244,14 @@ func TestProjectRuntimeEnforcement_ReferencesGoingAwayAreCleared(t *testing.T) {
 	require.Zero(t, got.AiSystemID)
 	require.Empty(t, got.ResourceRef)
 	require.Nil(t, got.DeletedAt, "the enforcement went with its AI system")
+	require.Equal(t, types.RuntimeEnforcementDraft, got.Status)
 	require.Equal(t, other.ID, reload(onOther).AiSystemID)
 
 	require.NoError(t, (&projectFriaScenario{store: s}).beforeDelete(ctx, scn))
 	for _, e := range []*types.ProjectRuntimeEnforcement{onAgent, onChat, onOther} {
 		require.Zero(t, reload(e).RiskScenarioID)
 	}
+	require.Equal(t, types.RuntimeEnforcementActive, reload(onOther).Status, "still checks its agent")
 
 	// What is left saves again.
 	svc := &projectRuntimeEnforcement{store: s}

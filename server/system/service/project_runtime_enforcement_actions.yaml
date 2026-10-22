@@ -92,6 +92,14 @@ errors:
     message: "the checked agent or chatbot must be part of the chosen AI system"
     severity: warning
 
+  - error: missingResource
+    message: "an active runtime enforcement needs the agent or chatbot it checks"
+    severity: warning
+
+  - error: missingTerms
+    message: "an active runtime enforcement needs at least one term on its blacklist"
+    severity: warning
+
   - error: staleData
     message: "runtime enforcement was modified by someone else after you've opened it. Please refresh to see the latest updated version"
     severity: warning

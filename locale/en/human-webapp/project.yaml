@@ -1175,6 +1175,9 @@ console:
       active: Every reply of the chosen agent is checked against the blacklist.
       draft: Nothing is checked until the enforcement is active.
       paused: Checking is stopped. The blacklist and its log are kept.
+    activeNeeds:
+      target: An active enforcement checks one agent or chatbot. Choose it above, or save this as a draft.
+      terms: An active enforcement needs at least one term on its blacklist. Add the terms below, or save this as a draft.
     matchings:
       stem:
         label: Stem and variants
