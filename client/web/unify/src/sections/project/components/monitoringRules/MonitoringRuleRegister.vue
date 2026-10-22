@@ -22,17 +22,20 @@
           data-test-id="mr-new"
           @click="open('new')"
         />
+        <span
+          v-if="!loading && scenarios.length"
+          class="self-center text-xs whitespace-normal break-words"
+          :class="
+            uncovered ? 'font-semibold text-amber-600 dark:text-amber-400' : 'text-muted-color'
+          "
+          data-test-id="mr-uncovered"
+        >
+          {{
+            uncovered ? $t(`${T}.uncovered`, { count: uncovered }, uncovered) : $t(`${T}.covered`)
+          }}
+        </span>
       </template>
     </RegisterToolbar>
-
-    <div
-      v-if="!loading && scenarios.length"
-      class="text-xs whitespace-normal break-words"
-      :class="uncovered ? 'font-semibold text-amber-600 dark:text-amber-400' : 'text-muted-color'"
-      data-test-id="mr-uncovered"
-    >
-      {{ uncovered ? $t(`${T}.uncovered`, { count: uncovered }, uncovered) : $t(`${T}.covered`) }}
-    </div>
 
     <CCardGrid :min-width="CARD_MIN_WIDTH" :max-columns="CARD_COLUMNS" v-if="loading" loading />
 
