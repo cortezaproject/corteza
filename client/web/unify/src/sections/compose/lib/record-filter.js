@@ -331,9 +331,14 @@ const toBoolean = v => {
   return undefined
 }
 
+// Operators that pick values in. Rows on one field with these OR together
+// (status = open, status = pending); rows with any other operator exclude or
+// bound, and AND (status != failed, status != cancelled; amount > 10, amount < 100).
+const includeOperators = ['=', 'IN', 'LIKE', 'BETWEEN', IS_EMPTY]
+
 export function convertRecordListFilter(groupFilter = []) {
   // Group filters by name
-  const filtersByName = groupFilter
+  const filtersByName = [...groupFilter]
     .sort((a, b) => a.name.localeCompare(b.name))
     .reduce((acc, filter) => {
       if (!acc[filter.name]) {
@@ -345,13 +350,16 @@ export function convertRecordListFilter(groupFilter = []) {
       return acc
     }, {})
 
-  // Rebuild filter array with proper conditions
-  return Object.entries(filtersByName).flatMap(([_, filters], groupIndex) =>
-    filters.map((filter, idx) => ({
+  // Per field: the include rows OR'd, then the exclude rows AND'd onto them
+  return Object.values(filtersByName).flatMap((filters, groupIndex) => {
+    const include = filters.filter(f => includeOperators.includes(f.operator))
+    const exclude = filters.filter(f => !includeOperators.includes(f.operator))
+
+    return [...include, ...exclude].map((filter, idx) => ({
       ...filter,
-      condition: idx === 0 ? (groupIndex === 0 ? '' : 'AND') : 'OR',
-    })),
-  )
+      condition: idx === 0 ? (groupIndex === 0 ? '' : 'AND') : idx < include.length ? 'OR' : 'AND',
+    }))
+  })
 }
 
 // Takes fields and prefilter and record list filter and merges them into query string

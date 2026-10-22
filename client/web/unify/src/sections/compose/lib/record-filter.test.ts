@@ -8,6 +8,7 @@ import {
   getFieldFilter,
   getPathFilter,
   getRecordListFilterSql,
+  convertRecordListFilter,
   queryToFilter,
   recordListFilterStorageKey,
   recordListPresetsStorageKey,
@@ -341,6 +342,52 @@ describe('lib/record-filter', () => {
         [group([field('A', '1')]), group([field('B', '2')], 'OR')],
       )
       expect(out).toBe("(((A = '1')) OR ((B = '2')))")
+    })
+  })
+
+  // The filter builder has no AND/OR between rows of one group; the operator
+  // decides how rows on the same field combine.
+  describe('convertRecordListFilter', () => {
+    const sql = (rows: any[]) => queryToFilter('', '', [], [group(convertRecordListFilter(rows))])
+    const status = (operator: string, value: string) =>
+      field('status', value, { kind: 'Select', operator })
+
+    it('ANDs two exclusions on one field', () => {
+      expect(sql([status('!=', 'failed'), status('!=', 'cancelled')])).toBe(
+        "((((status != 'failed') OR (status IS NULL))) AND (((status != 'cancelled') OR (status IS NULL))))",
+      )
+    })
+
+    it('ORs two inclusions on one field', () => {
+      expect(sql([status('=', 'open'), status('=', 'pending')])).toBe(
+        "(((status = 'open') OR (status = 'pending')))",
+      )
+    })
+
+    it('ANDs an exclusion onto the inclusions of the same field', () => {
+      expect(sql([status('!=', 'failed'), status('=', 'open'), status('=', 'pending')])).toBe(
+        "(((status = 'open') OR (status = 'pending')) AND (((status != 'failed') OR (status IS NULL))))",
+      )
+    })
+
+    it('ANDs a lower and an upper bound into a range', () => {
+      const amount = (operator: string, value: string) =>
+        field('amount', value, { kind: 'Number', operator })
+      expect(sql([amount('>', '10'), amount('<', '100')])).toBe(
+        "((amount > '10') AND (amount < '100'))",
+      )
+    })
+
+    it('ANDs different fields', () => {
+      expect(sql([status('=', 'open'), field('name', 'x')])).toBe(
+        "((name = 'x') AND (status = 'open'))",
+      )
+    })
+
+    it('leaves the stored rows in the order they were entered', () => {
+      const rows = [status('=', 'open'), field('name', 'x')]
+      convertRecordListFilter(rows)
+      expect(rows.map(r => r.name)).toEqual(['status', 'name'])
     })
   })
 
