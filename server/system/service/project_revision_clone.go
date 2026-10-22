@@ -404,10 +404,6 @@ func (svc *project) cloneProjectResources(ctx context.Context, s store.Storer, p
 		return fmt.Errorf("copy knowledge register into revision: %w", err)
 	}
 
-	if err = svc.cloneProjectReviews(ctx, s, c); err != nil {
-		return fmt.Errorf("copy reviews into revision: %w", err)
-	}
-
 	if err = svc.cloneProjectApplications(ctx, s, c); err != nil {
 		return fmt.Errorf("copy custom applications into revision: %w", err)
 	}
@@ -1378,43 +1374,6 @@ func (svc *project) cloneProjectDpias(ctx context.Context, s store.Storer, c *pr
 		cp.DeletedAt, cp.DeletedBy = nil, 0
 
 		if err = store.CreateProjectDpia(ctx, s, &cp); err != nil {
-			return err
-		}
-	}
-
-	return
-}
-
-// cloneProjectReviews copies the reviews bound to the parent revision.
-//
-// A review is a work item: its ProjectID is the CHAIN ROOT, shared by every
-// revision, and RevisionID is what ties it to one of them. So the copy keeps
-// ProjectID and rebinds RevisionID -- the reverse of every other kind here.
-//
-// Reviews with no revision (RevisionID 0) are deliberately not copied: those are
-// chain-wide by design and the draft already sees them.
-func (svc *project) cloneProjectReviews(ctx context.Context, s store.Storer, c *projectClone) (err error) {
-	rr, _, err := store.SearchProjectReviews(ctx, s, types.ProjectReviewFilter{
-		RevisionID: c.parent.ID,
-		Deleted:    filter.StateExcluded,
-	})
-	if err != nil {
-		return err
-	}
-
-	invoker := a.GetIdentityFromContext(ctx).Identity()
-
-	for _, src := range rr {
-		cp := *src.Clone()
-
-		cp.ID = nextID()
-		cp.RevisionID = c.draft.ID
-		cp.CreatedAt = *now()
-		cp.CreatedBy = invoker
-		cp.UpdatedAt, cp.UpdatedBy = nil, 0
-		cp.DeletedAt, cp.DeletedBy = nil, 0
-
-		if err = store.CreateProjectReview(ctx, s, &cp); err != nil {
 			return err
 		}
 	}

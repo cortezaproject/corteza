@@ -18,7 +18,7 @@ func TestIDsMarshalAsStrings(t *testing.T) {
 		"settings filter": {SettingsFilter{OwnedBy: big}, `"ownedBy":"516687706984677377"`},
 		"reminder filter": {ReminderFilter{AssignedTo: big, ReminderID: []uint64{big}}, `"assignedTo":"516687706984677377","scheduledFrom"`},
 		"reminder IDs":    {ReminderFilter{ReminderID: []uint64{big}}, `"reminderID":["516687706984677377"]`},
-		"task filter":     {ProjectTaskFilter{TaskID: []uint64{big}}, `"taskID":["516687706984677377"]`},
+		"fria filter":     {ProjectFriaScenarioFilter{ProjectFriaScenarioID: []uint64{big}}, `"projectFriaScenarioID":["516687706984677377"]`},
 		"auth client":     {AuthClient{OwnedBy: big, CreatedBy: big}, `"ownedBy":"516687706984677377"`},
 		"report":          {Report{CreatedBy: big}, `"createdBy":"516687706984677377"`},
 	}

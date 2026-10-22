@@ -8,8 +8,10 @@ import (
 
 	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/store"
+	"github.com/crusttech/human/server/store/adapters/rdbms/drivers/sqlite"
 	"github.com/crusttech/human/server/system/types"
 	"github.com/stretchr/testify/require"
+	"go.uber.org/zap"
 )
 
 // requestAC lets a caller edit Manage sections of the chain, or not; the
@@ -150,4 +152,37 @@ func TestProjectRequest_GoesWithTheProject(t *testing.T) {
 	set, _, err := svc.Search(ctx, types.ProjectRequestFilter{ProjectID: root.ID, Deleted: filter.StateExcluded})
 	require.NoError(t, err)
 	require.Empty(t, set)
+}
+
+// newTestWorkItemStore is an upgraded in-memory sqlite store: the request
+// service calls package-level store.* functions, so the tests run against a
+// real store rather than a fake.
+func newTestWorkItemStore(t *testing.T) store.Storer {
+	t.Helper()
+	ctx := context.Background()
+
+	s, err := sqlite.ConnectInMemory(ctx)
+	require.NoError(t, err)
+	require.NoError(t, store.Upgrade(ctx, zap.NewNop(), s))
+	return s
+}
+
+// seedRevisionChain creates a root project and one revision branched off it:
+// the chain HEAD (the revision) and the chain ROOT.
+func seedRevisionChain(t *testing.T, s store.Storer) (root, rev *types.Project) {
+	t.Helper()
+	ctx := context.Background()
+
+	// sqlite.ConnectInMemory hands every caller the same in-memory database, so
+	// handles have to be unique across the whole package's tests, not just
+	// within one of them.
+	root = &types.Project{ID: nextID(), Status: types.ProjectStatusDeprecated}
+	root.Handle = "work-item-scope-root-" + strconv.FormatUint(root.ID, 10)
+	require.NoError(t, store.CreateProject(ctx, s, root))
+
+	rev = &types.Project{ID: nextID(), Status: types.ProjectStatusActive, ProjectID: root.ID, Revision: 1}
+	rev.Handle = "work-item-scope-rev-" + strconv.FormatUint(rev.ID, 10)
+	require.NoError(t, store.CreateProject(ctx, s, rev))
+
+	return root, rev
 }

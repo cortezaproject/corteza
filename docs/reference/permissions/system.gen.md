@@ -58,18 +58,6 @@ Every operation is denied unless a role is granted it.
 | `agents.search` | List, search or filter agents |
 | `project-request.create` | Create Manage requests |
 | `project-requests.search` | List, search or filter Manage requests |
-| `project-incident.create` | Create project incidents |
-| `project-incidents.search` | List, search or filter project incidents |
-| `project-feature.create` | Create project features |
-| `project-features.search` | List, search or filter project features |
-| `project-privacy.create` | Create project privacy items |
-| `project-privacys.search` | List, search or filter project privacy items |
-| `project-task.create` | Create project tasks |
-| `project-tasks.search` | List, search or filter project tasks |
-| `project-review.create` | Create project reviews |
-| `project-reviews.search` | List, search or filter project reviews |
-| `project-backlog-item.create` | Create project backlog items |
-| `project-backlog-items.search` | List, search or filter project backlog items |
 | `ai-conversation.create` | Create AI conversations |
 | `ai-conversations.search` | List, search or filter AI conversations |
 | `knowledge-base.create` | Create knowledge bases |
@@ -395,51 +383,3 @@ Every operation is denied unless a role is granted it.
 | `read` | Read request |
 | `update` | Update request |
 | `delete` | Delete request |
-
-## Project Incident
-
-| Operation | Description |
-| --- | --- |
-| `read` | Read project incident |
-| `update` | Update project incident |
-| `delete` | Delete project incident |
-
-## Project Feature
-
-| Operation | Description |
-| --- | --- |
-| `read` | Read project feature |
-| `update` | Update project feature |
-| `delete` | Delete project feature |
-
-## Project Privacy
-
-| Operation | Description |
-| --- | --- |
-| `read` | Read project privacy |
-| `update` | Update project privacy |
-| `delete` | Delete project privacy |
-
-## Project Task
-
-| Operation | Description |
-| --- | --- |
-| `read` | Read project task |
-| `update` | Update project task |
-| `delete` | Delete project task |
-
-## Project Review
-
-| Operation | Description |
-| --- | --- |
-| `read` | Read project review |
-| `update` | Update project review |
-| `delete` | Delete project review |
-
-## Project Backlog Item
-
-| Operation | Description |
-| --- | --- |
-| `read` | Read project backlog item |
-| `update` | Update project backlog item |
-| `delete` | Delete project backlog item |

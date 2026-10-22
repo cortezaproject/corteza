@@ -356,36 +356,6 @@ func (r ProjectRequest) ProjectRef() uint64 {
 	return r.ProjectID
 }
 
-// ProjectRef returns the ID of the project ProjectIncident belongs to.
-//
-// It implements actionlog.ProjectResourcer, letting the action log attribute an
-// event to the project owning the affected resource.
-//
-// This function is auto-generated
-func (r ProjectIncident) ProjectRef() uint64 {
-	return r.ProjectID
-}
-
-// ProjectRef returns the ID of the project ProjectFeature belongs to.
-//
-// It implements actionlog.ProjectResourcer, letting the action log attribute an
-// event to the project owning the affected resource.
-//
-// This function is auto-generated
-func (r ProjectFeature) ProjectRef() uint64 {
-	return r.ProjectID
-}
-
-// ProjectRef returns the ID of the project ProjectPrivacy belongs to.
-//
-// It implements actionlog.ProjectResourcer, letting the action log attribute an
-// event to the project owning the affected resource.
-//
-// This function is auto-generated
-func (r ProjectPrivacy) ProjectRef() uint64 {
-	return r.ProjectID
-}
-
 // ProjectRef returns the ID of the project ProjectPrivacyNotice belongs to.
 //
 // It implements actionlog.ProjectResourcer, letting the action log attribute an
@@ -403,35 +373,5 @@ func (r ProjectPrivacyNotice) ProjectRef() uint64 {
 //
 // This function is auto-generated
 func (r ProjectPrivacyNoticeVersion) ProjectRef() uint64 {
-	return r.ProjectID
-}
-
-// ProjectRef returns the ID of the project ProjectTask belongs to.
-//
-// It implements actionlog.ProjectResourcer, letting the action log attribute an
-// event to the project owning the affected resource.
-//
-// This function is auto-generated
-func (r ProjectTask) ProjectRef() uint64 {
-	return r.ProjectID
-}
-
-// ProjectRef returns the ID of the project ProjectReview belongs to.
-//
-// It implements actionlog.ProjectResourcer, letting the action log attribute an
-// event to the project owning the affected resource.
-//
-// This function is auto-generated
-func (r ProjectReview) ProjectRef() uint64 {
-	return r.ProjectID
-}
-
-// ProjectRef returns the ID of the project ProjectBacklogItem belongs to.
-//
-// It implements actionlog.ProjectResourcer, letting the action log attribute an
-// event to the project owning the affected resource.
-//
-// This function is auto-generated
-func (r ProjectBacklogItem) ProjectRef() uint64 {
 	return r.ProjectID
 }

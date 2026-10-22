@@ -36,17 +36,6 @@ var (
 	ProjectMonitoringRuleSections     = []string{"govern.monitoringRules"}
 )
 
-// The Manage sections each work item kind is shown in; read on one of them
-// lets a project role see it.
-var (
-	ProjectIncidentSections    = []string{"manage.incidents"}
-	ProjectFeatureSections     = []string{"manage.features"}
-	ProjectPrivacySections     = []string{"manage.privacy"}
-	ProjectTaskSections        = []string{"manage.tasks"}
-	ProjectReviewSections      = []string{"manage.reviews"}
-	ProjectBacklogItemSections = []string{"manage.backlog"}
-)
-
 // The Build sections each kind is shown in; read on one of them lets a project
 // role see it. Knowledge bases are an agent's sources and a Govern register,
 // connections are configured in Build and permitted in Setup, and end-user
@@ -79,12 +68,6 @@ var ProjectResourceSections = map[string][]string{
 	ProjectKnowledgeRegisterResourceType:  ProjectKnowledgeRegisterSections,
 	ProjectRuntimeEnforcementResourceType: ProjectRuntimeEnforcementSections,
 	ProjectMonitoringRuleResourceType:     ProjectMonitoringRuleSections,
-	ProjectIncidentResourceType:           ProjectIncidentSections,
-	ProjectFeatureResourceType:            ProjectFeatureSections,
-	ProjectPrivacyResourceType:            ProjectPrivacySections,
-	ProjectTaskResourceType:               ProjectTaskSections,
-	ProjectReviewResourceType:             ProjectReviewSections,
-	ProjectBacklogItemResourceType:        ProjectBacklogItemSections,
 	ProjectRequestResourceType:            ProjectRequestSections,
 }
 
@@ -118,30 +101,6 @@ var ProjectRequestSections = []string{
 // Dict is the request's by the section of its type.
 func (r ProjectRequest) Dict() map[string]interface{} {
 	return projectaccess.DictOfChainSections(r.ProjectID, map[string]interface{}{"ID": r.ID}, r.Section())
-}
-
-func (r ProjectIncident) Dict() map[string]interface{} {
-	return projectaccess.DictOfChainSections(r.ProjectID, map[string]interface{}{"ID": r.ID}, ProjectIncidentSections...)
-}
-
-func (r ProjectFeature) Dict() map[string]interface{} {
-	return projectaccess.DictOfChainSections(r.ProjectID, map[string]interface{}{"ID": r.ID}, ProjectFeatureSections...)
-}
-
-func (r ProjectPrivacy) Dict() map[string]interface{} {
-	return projectaccess.DictOfChainSections(r.ProjectID, map[string]interface{}{"ID": r.ID}, ProjectPrivacySections...)
-}
-
-func (r ProjectTask) Dict() map[string]interface{} {
-	return projectaccess.DictOfChainSections(r.ProjectID, map[string]interface{}{"ID": r.ID}, ProjectTaskSections...)
-}
-
-func (r ProjectReview) Dict() map[string]interface{} {
-	return projectaccess.DictOfChainSections(r.ProjectID, map[string]interface{}{"ID": r.ID}, ProjectReviewSections...)
-}
-
-func (r ProjectBacklogItem) Dict() map[string]interface{} {
-	return projectaccess.DictOfChainSections(r.ProjectID, map[string]interface{}{"ID": r.ID}, ProjectBacklogItemSections...)
 }
 
 func (r Agent) Dict() map[string]interface{} {

@@ -2032,36 +2032,35 @@ func fix_2026_07_21_dropModeOnProjects(ctx context.Context, s *Store) error {
 // revision reads like a GitHub milestone over one shared item pool. Existing
 // rows are left unassigned (null/0) by design — no backfill.
 func fix_2026_07_28_addRelRevisionOnProjectWorkItems(ctx context.Context, s *Store) error {
-	workItemModels := []struct {
-		table string
-		model *dal.Model
-	}{
-		{"project_backlog_items", systemModel.ProjectBacklogItem},
-		{"project_incidents", systemModel.ProjectIncident},
-		{"project_features", systemModel.ProjectFeature},
-		{"project_privacys", systemModel.ProjectPrivacy},
-		{"project_reviews", systemModel.ProjectReview},
-		{"project_tasks", systemModel.ProjectTask},
+	workItemTables := []string{
+		"project_backlog_items",
+		"project_incidents",
+		"project_features",
+		"project_privacys",
+		"project_reviews",
+		"project_tasks",
 	}
 
-	for _, wi := range workItemModels {
-		if _, err := s.DataDefiner.TableLookup(ctx, wi.table); err != nil {
+	attr := &dal.Attribute{
+		Ident: "RevisionID", Sortable: true,
+		Type:  &dal.TypeID{HasDefault: true, DefaultValue: 0},
+		Store: &dal.CodecAlias{Ident: "rel_revision"},
+	}
+
+	for _, table := range workItemTables {
+		if _, err := s.DataDefiner.TableLookup(ctx, table); err != nil {
 			if errors.IsNotFound(err) {
 				continue
 			}
 			return err
 		}
 
-		attr := wi.model.Attributes.FindByIdent("RevisionID")
-		if attr == nil {
-			return fmt.Errorf("%s model is missing the RevisionID attribute", wi.table)
-		}
-		if err := addColumn(ctx, s, wi.table, attr); err != nil {
+		if err := addColumn(ctx, s, table, attr); err != nil {
 			return err
 		}
 
-		indexName := wi.table + "_rel_revision"
-		idx, err := s.DataDefiner.IndexLookup(ctx, indexName, wi.table)
+		indexName := table + "_rel_revision"
+		idx, err := s.DataDefiner.IndexLookup(ctx, indexName, table)
 		if err != nil && !errors.IsNotFound(err) {
 			return err
 		}
@@ -2069,8 +2068,8 @@ func fix_2026_07_28_addRelRevisionOnProjectWorkItems(ctx context.Context, s *Sto
 			continue
 		}
 
-		if err := s.DataDefiner.IndexCreate(ctx, wi.table, &ddl.Index{
-			TableIdent: wi.table,
+		if err := s.DataDefiner.IndexCreate(ctx, table, &ddl.Index{
+			TableIdent: table,
 			Ident:      indexName,
 			Type:       "BTREE",
 			Fields:     []*ddl.IndexField{{Column: "rel_revision"}},

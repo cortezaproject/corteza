@@ -98,7 +98,6 @@ func TestProjectMemberRolesAsProvisioned(t *testing.T) {
 	require.NoError(t, svc.Grant(ctx,
 		rbac.AllowRule(memberRoleID, types.ProjectRbacResource(0), "read"),
 		rbac.AllowRule(memberRoleID, types.ProjectPolicyRbacResource(0), "read"),
-		rbac.AllowRule(memberRoleID, types.ProjectIncidentRbacResource(0), "read"),
 		rbac.AllowRule(memberRoleID, types.ProjectRequestRbacResource(0), "read"),
 		rbac.AllowRule(contextRoleID, types.ProjectRequestRbacResource(0), "update"),
 		rbac.AllowRule(memberRoleID, composeTypes.NamespaceRbacResource(0), "read"),
@@ -140,13 +139,9 @@ func TestProjectMemberRolesAsProvisioned(t *testing.T) {
 	require.False(t, can(stranger, "read", ours), "nobody else gets in")
 
 	// What a member reads of a section follows their roles' matrices: a member
-	// whose roles hide Policies reads the project, not its policies, and work
-	// items follow the chain's live matrices.
+	// whose roles hide Policies reads the project, not its policies.
 	require.True(t, can(hidden, "read", ours), "a member hidden from a section still reads the project")
 	require.False(t, can(hidden, "read", policy), "but not a hidden section's register")
-	incident := &types.ProjectIncident{ID: 16, ProjectID: projectID}
-	require.True(t, can(approver, "read", incident), "a reader of Manage › Incidents reads them")
-	require.False(t, can(builder, "read", incident), "a member whose roles hide them does not")
 	require.False(t, can(stranger, "read", ns))
 
 	// A request is read by the readers of its type's section and worked by
@@ -245,8 +240,7 @@ func TestProjectMemberRoleTypesExposeMembers(t *testing.T) {
 	kinds := map[string]rbac.Resource{}
 	for _, r := range []rbac.Resource{
 		&types.Application{}, &types.User{}, &types.Project{}, &types.ProjectPolicy{}, &types.ProjectSensitiveData{}, &types.ProjectKnowledgeRegister{}, &types.ProjectRuntimeEnforcement{}, &types.ProjectMonitoringRule{}, &types.ProjectRiskFramework{},
-		&types.ProjectFriaScenario{}, &types.ProjectAiSystem{}, &types.ProjectDpia{}, &types.ProjectRequest{}, &types.ProjectIncident{}, &types.ProjectFeature{},
-		&types.ProjectPrivacy{}, &types.ProjectTask{}, &types.ProjectReview{}, &types.ProjectBacklogItem{},
+		&types.ProjectFriaScenario{}, &types.ProjectAiSystem{}, &types.ProjectDpia{}, &types.ProjectRequest{},
 		&composeTypes.Namespace{}, &composeTypes.Module{}, &composeTypes.ModuleField{}, &composeTypes.Record{},
 		&composeTypes.Chart{}, &composeTypes.Page{}, &composeTypes.PageLayout{},
 		&types.Agent{}, &types.Chatbot{}, &types.KnowledgeBase{}, &types.ConfiguredConnection{}, &types.Role{},

@@ -133,7 +133,7 @@ func TestEnrichProjectPrefersTheResources(t *testing.T) {
 
 func TestEnrichKeepsAWorkItemsOwnRevision(t *testing.T) {
 	unassigned := enrich(context.Background(), &Action{
-		Resource:          "corteza::system:project-incident/12",
+		Resource:          "corteza::system:project-request/12",
 		ResourceProjectID: 8,
 	})
 	require.Zero(t, unassigned.ResourceRevisionID)
@@ -146,7 +146,7 @@ func TestEnrichKeepsAWorkItemsOwnRevision(t *testing.T) {
 }
 
 func TestResourceType(t *testing.T) {
-	require.Equal(t, "system:project-incident", ResourceType("corteza::system:project-incident/12"))
+	require.Equal(t, "system:project-request", ResourceType("corteza::system:project-request/12"))
 	require.Equal(t, "compose:record", ResourceType("corteza::compose:record/1/2/3"))
 	require.Equal(t, "system:settings", ResourceType("system:settings"))
 }

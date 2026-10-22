@@ -438,19 +438,6 @@ func SplitResourceIdentifier(ref string) (out map[string]Ref) {
 			Scope:        scope,
 		}
 
-	case "corteza::system:project-backlog-item":
-		scope := Scope{}
-
-		if gRef(pp, 0) == "" {
-			return
-		}
-
-		out["Path.0"] = Ref{
-			ResourceType: "corteza::system:project-backlog-item",
-			Identifiers:  MakeIdentifiers(gRef(pp, 0)),
-			Scope:        scope,
-		}
-
 	case "corteza::system:project-dpia":
 		scope := Scope{}
 
@@ -464,19 +451,6 @@ func SplitResourceIdentifier(ref string) (out map[string]Ref) {
 			Scope:        scope,
 		}
 
-	case "corteza::system:project-feature":
-		scope := Scope{}
-
-		if gRef(pp, 0) == "" {
-			return
-		}
-
-		out["Path.0"] = Ref{
-			ResourceType: "corteza::system:project-feature",
-			Identifiers:  MakeIdentifiers(gRef(pp, 0)),
-			Scope:        scope,
-		}
-
 	case "corteza::system:project-fria-scenario":
 		scope := Scope{}
 
@@ -486,19 +460,6 @@ func SplitResourceIdentifier(ref string) (out map[string]Ref) {
 
 		out["Path.0"] = Ref{
 			ResourceType: "corteza::system:project-fria-scenario",
-			Identifiers:  MakeIdentifiers(gRef(pp, 0)),
-			Scope:        scope,
-		}
-
-	case "corteza::system:project-incident":
-		scope := Scope{}
-
-		if gRef(pp, 0) == "" {
-			return
-		}
-
-		out["Path.0"] = Ref{
-			ResourceType: "corteza::system:project-incident",
 			Identifiers:  MakeIdentifiers(gRef(pp, 0)),
 			Scope:        scope,
 		}
@@ -581,19 +542,6 @@ func SplitResourceIdentifier(ref string) (out map[string]Ref) {
 			Scope:        scope,
 		}
 
-	case "corteza::system:project-privacy":
-		scope := Scope{}
-
-		if gRef(pp, 0) == "" {
-			return
-		}
-
-		out["Path.0"] = Ref{
-			ResourceType: "corteza::system:project-privacy",
-			Identifiers:  MakeIdentifiers(gRef(pp, 0)),
-			Scope:        scope,
-		}
-
 	case "corteza::system:project-privacy-notice":
 		scope := Scope{}
 
@@ -633,19 +581,6 @@ func SplitResourceIdentifier(ref string) (out map[string]Ref) {
 			Scope:        scope,
 		}
 
-	case "corteza::system:project-review":
-		scope := Scope{}
-
-		if gRef(pp, 0) == "" {
-			return
-		}
-
-		out["Path.0"] = Ref{
-			ResourceType: "corteza::system:project-review",
-			Identifiers:  MakeIdentifiers(gRef(pp, 0)),
-			Scope:        scope,
-		}
-
 	case "corteza::system:project-risk-framework":
 		scope := Scope{}
 
@@ -681,19 +616,6 @@ func SplitResourceIdentifier(ref string) (out map[string]Ref) {
 
 		out["Path.0"] = Ref{
 			ResourceType: "corteza::system:project-sensitive-data",
-			Identifiers:  MakeIdentifiers(gRef(pp, 0)),
-			Scope:        scope,
-		}
-
-	case "corteza::system:project-task":
-		scope := Scope{}
-
-		if gRef(pp, 0) == "" {
-			return
-		}
-
-		out["Path.0"] = Ref{
-			ResourceType: "corteza::system:project-task",
 			Identifiers:  MakeIdentifiers(gRef(pp, 0)),
 			Scope:        scope,
 		}

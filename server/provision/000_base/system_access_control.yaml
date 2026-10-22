@@ -34,12 +34,6 @@ allow:
       - project-ai-systems.search
       - project-dpias.search
       - project-requests.search
-      - project-incidents.search
-      - project-features.search
-      - project-privacys.search
-      - project-tasks.search
-      - project-reviews.search
-      - project-backlog-items.search
       - agents.search
       - chatbots.search
       - knowledge-bases.search
@@ -75,18 +69,6 @@ allow:
     corteza::system:project-dpia/*:
       - read
     corteza::system:project-request/*:
-      - read
-    corteza::system:project-incident/*:
-      - read
-    corteza::system:project-feature/*:
-      - read
-    corteza::system:project-privacy/*:
-      - read
-    corteza::system:project-task/*:
-      - read
-    corteza::system:project-review/*:
-      - read
-    corteza::system:project-backlog-item/*:
       - read
     corteza::system:agent/*:
       - read
@@ -215,18 +197,6 @@ allow:
       - llm-providers.search
       - project-request.create
       - project-requests.search
-      - project-incident.create
-      - project-incidents.search
-      - project-feature.create
-      - project-features.search
-      - project-privacy.create
-      - project-privacys.search
-      - project-task.create
-      - project-tasks.search
-      - project-review.create
-      - project-reviews.search
-      - project-backlog-item.create
-      - project-backlog-items.search
       # The project itself, and the two compliance kinds that hang off it, were
       # missing here while every work-item kind above was already granted — so
       # an admin could file a task against a project they could neither see nor
@@ -456,35 +426,6 @@ allow:
       - read
       - update
       - delete
-    corteza::system:project-incident/*:
-      - read
-      - update
-      - delete
-
-    corteza::system:project-feature/*:
-      - read
-      - update
-      - delete
-
-    corteza::system:project-privacy/*:
-      - read
-      - update
-      - delete
-
-    corteza::system:project-task/*:
-      - read
-      - update
-      - delete
-
-    corteza::system:project-review/*:
-      - read
-      - update
-      - delete
-
-    corteza::system:project-backlog-item/*:
-      - read
-      - update
-      - delete
 
   security-admin:
     corteza::system:user-group/*:
@@ -544,18 +485,6 @@ allow:
       - llm-providers.search
       - project-request.create
       - project-requests.search
-      - project-incident.create
-      - project-incidents.search
-      - project-feature.create
-      - project-features.search
-      - project-privacy.create
-      - project-privacys.search
-      - project-task.create
-      - project-tasks.search
-      - project-review.create
-      - project-reviews.search
-      - project-backlog-item.create
-      - project-backlog-items.search
 
     corteza::system:auth-client/*:
       - read

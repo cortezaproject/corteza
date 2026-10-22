@@ -309,8 +309,8 @@ func actorIPAddr(remoteAddr string) string {
 	return addr
 }
 
-// ResourceType is the type of a logged resource, "system:project-incident"
-// of "corteza::system:project-incident/12".
+// ResourceType is the type of a logged resource, "system:project-request"
+// of "corteza::system:project-request/12".
 func ResourceType(resource string) string {
 	resource = strings.TrimPrefix(resource, "corteza::")
 	if i := strings.IndexByte(resource, '/'); i >= 0 {
@@ -320,15 +320,9 @@ func ResourceType(resource string) string {
 }
 
 // workItemResources are the resource identifiers of the project work item
-// types (see server/system/service/project_*_actions.yaml `resource:`).
-// They're the sole RevisionResourcer implementers today, so enrich() must
-// not apply the generic ResourceRevisionID default to them (see above).
+// types (see server/system/service/project_request_actions.yaml `resource:`).
+// They populate their own ResourceRevisionID, so enrich() must not apply the
+// generic ResourceRevisionID default to them (see above).
 var workItemResources = map[string]bool{
-	"system:project-request":      true,
-	"system:project-incident":     true,
-	"system:project-feature":      true,
-	"system:project-privacy":      true,
-	"system:project-task":         true,
-	"system:project-review":       true,
-	"system:project-backlog-item": true,
+	"system:project-request": true,
 }

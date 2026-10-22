@@ -527,15 +527,6 @@ func TestCreateRevision_CopiesEveryProjectScopedKind(t *testing.T) {
 		CreatedAt: time.Now(),
 	}))
 
-	require.NoError(t, store.CreateProjectReview(ctx, s, &types.ProjectReview{
-		ID:         nextID(),
-		ProjectID:  parent.RootProjectID(),
-		RevisionID: parent.ID,
-		Title:      "Pre-deployment review",
-		Status:     "pending",
-		CreatedAt:  time.Now(),
-	}))
-
 	role := &types.Role{
 		ID:        nextID(),
 		ProjectID: parent.ID,
@@ -709,12 +700,6 @@ func TestCreateRevision_CopiesEveryProjectScopedKind(t *testing.T) {
 	require.Len(t, draftRegister, 1)
 	require.Equal(t, "approved", draftRegister[0].Status)
 	require.Equal(t, "Accuracy", draftRegister[0].Meta.Reviews[0].Title)
-
-	// Review: bound to the draft, still filed under the chain root.
-	draftReviews, _, err := store.SearchProjectReviews(ctx, s, types.ProjectReviewFilter{RevisionID: rev.ID})
-	require.NoError(t, err)
-	require.Len(t, draftReviews, 1)
-	require.Equal(t, parent.RootProjectID(), draftReviews[0].ProjectID)
 
 	// Role: re-minted handle, members carried, rules rewritten onto the draft's
 	// module — and the rule naming nothing in the revision left alone.

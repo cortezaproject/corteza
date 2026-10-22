@@ -154,14 +154,6 @@ var (
 	DefaultProjectMonitoringRule     *projectMonitoringRule
 	DefaultProjectRequest            *projectRequest
 	DefaultProjectRiskFramework      *projectRiskFramework
-	DefaultProjectIncident           *projectIncident
-	DefaultProjectFeature            *projectFeature
-	DefaultProjectPrivacy            *projectPrivacy
-	DefaultProjectTask               *projectTask
-	DefaultProjectReview             *projectReview
-	DefaultProjectBacklogItem        *projectBacklogItem
-	DefaultProjectReport             *projectReport
-	DefaultProjectBoard              *projectBoard
 	DefaultTenant                    *tenant
 	DefaultAgenticRuntime            AgenticRunner
 	DefaultMCPRegistry               *agenticMcp.Registry
@@ -353,14 +345,6 @@ func Initialize(ctx context.Context, log *zap.Logger, s store.Storer, ws websock
 	DefaultProjectRequest = ProjectRequest()
 	DefaultMonitoringEvaluator = MonitoringEvaluator(DefaultStore, log, DefaultProjectMonitoringRule)
 	DefaultProjectRiskFramework = ProjectRiskFramework()
-	DefaultProjectIncident = ProjectIncident()
-	DefaultProjectFeature = ProjectFeature()
-	DefaultProjectPrivacy = ProjectPrivacy()
-	DefaultProjectTask = ProjectTask()
-	DefaultProjectReview = ProjectReview()
-	DefaultProjectBacklogItem = ProjectBacklogItem()
-	DefaultProjectReport = ProjectReport()
-	DefaultProjectBoard = ProjectBoard()
 	DefaultTenant = Tenant()
 
 	DefaultLlmService, err = llm.New(s, DefaultAccessControl, c.Agentic.AnthropicApiVersion)

@@ -61,14 +61,8 @@ component: schema.#component & {
 		"project-monitoring-rule-firing": project_monitoring_rule_firing
 		"project-risk-framework":       project_risk_framework
 		"project-request":              project_request
-		"project-incident":             project_incident
-		"project-feature":              project_feature
-		"project-privacy":              project_privacy
 		"project-privacy-notice":       project_privacy_notice
 		"project-privacy-notice-version": project_privacy_notice_version
-		"project-task":                 project_task
-		"project-review":               project_review
-		"project-backlog-item":         project_backlog_item
 		"dml-connection":               dml_connection
 		"dml-mapping":                  dml_mapping
 		"dml-import-run":               dml_import_run
@@ -147,23 +141,6 @@ component: schema.#component & {
 
 		"project-request.create": description:  "Create Manage requests"
 		"project-requests.search": description: "List, search or filter Manage requests"
-		"project-incident.create": description:  "Create project incidents"
-		"project-incidents.search": description: "List, search or filter project incidents"
-
-		"project-feature.create": description:  "Create project features"
-		"project-features.search": description: "List, search or filter project features"
-
-		"project-privacy.create": description:  "Create project privacy items"
-		"project-privacys.search": description: "List, search or filter project privacy items"
-
-		"project-task.create": description:  "Create project tasks"
-		"project-tasks.search": description: "List, search or filter project tasks"
-
-		"project-review.create": description:  "Create project reviews"
-		"project-reviews.search": description: "List, search or filter project reviews"
-
-		"project-backlog-item.create": description:  "Create project backlog items"
-		"project-backlog-items.search": description: "List, search or filter project backlog items"
 
 		"ai-conversation.create": description:  "Create AI conversations"
 		"ai-conversations.search": description: "List, search or filter AI conversations"

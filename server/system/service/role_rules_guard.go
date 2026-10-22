@@ -41,14 +41,8 @@ var unresolvedProjectRuleKinds = map[string]bool{
 	types.ProjectDpiaResourceType:                 true,
 	types.ProjectRiskFrameworkResourceType:        true,
 	types.ProjectRequestResourceType:              true,
-	types.ProjectIncidentResourceType:             true,
-	types.ProjectFeatureResourceType:              true,
-	types.ProjectPrivacyResourceType:              true,
 	types.ProjectPrivacyNoticeResourceType:        true,
 	types.ProjectPrivacyNoticeVersionResourceType: true,
-	types.ProjectTaskResourceType:                 true,
-	types.ProjectReviewResourceType:               true,
-	types.ProjectBacklogItemResourceType:          true,
 }
 
 // ruleOwner is the project a rule's resource belongs to. A global resource

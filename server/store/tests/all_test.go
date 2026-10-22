@@ -167,20 +167,11 @@ func testAllGenerated(t *testing.T, s store.Storer) {
 	t.Run("projectAiSystemEntry", func(t *testing.T) {
 		testProjectAiSystemEntrys(t, s)
 	})
-	t.Run("projectBacklogItem", func(t *testing.T) {
-		testProjectBacklogItems(t, s)
-	})
 	t.Run("projectDpia", func(t *testing.T) {
 		testProjectDpias(t, s)
 	})
-	t.Run("projectFeature", func(t *testing.T) {
-		testProjectFeatures(t, s)
-	})
 	t.Run("projectFriaScenario", func(t *testing.T) {
 		testProjectFriaScenarios(t, s)
-	})
-	t.Run("projectIncident", func(t *testing.T) {
-		testProjectIncidents(t, s)
 	})
 	t.Run("projectKnowledgeRegister", func(t *testing.T) {
 		testProjectKnowledgeRegisters(t, s)
@@ -200,9 +191,6 @@ func testAllGenerated(t *testing.T, s store.Storer) {
 	t.Run("projectPolicy", func(t *testing.T) {
 		testProjectPolicys(t, s)
 	})
-	t.Run("projectPrivacy", func(t *testing.T) {
-		testProjectPrivacys(t, s)
-	})
 	t.Run("projectPrivacyNotice", func(t *testing.T) {
 		testProjectPrivacyNotices(t, s)
 	})
@@ -212,9 +200,6 @@ func testAllGenerated(t *testing.T, s store.Storer) {
 	t.Run("projectRequest", func(t *testing.T) {
 		testProjectRequests(t, s)
 	})
-	t.Run("projectReview", func(t *testing.T) {
-		testProjectReviews(t, s)
-	})
 	t.Run("projectRiskFramework", func(t *testing.T) {
 		testProjectRiskFrameworks(t, s)
 	})
@@ -223,9 +208,6 @@ func testAllGenerated(t *testing.T, s store.Storer) {
 	})
 	t.Run("projectSensitiveData", func(t *testing.T) {
 		testProjectSensitiveDatas(t, s)
-	})
-	t.Run("projectTask", func(t *testing.T) {
-		testProjectTasks(t, s)
 	})
 	t.Run("queue", func(t *testing.T) {
 		testQueues(t, s)

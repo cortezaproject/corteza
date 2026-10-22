@@ -18,7 +18,7 @@ import (
 // and everything those versions own — the namespace and its modules, fields,
 // pages, layouts and charts, the roles, agents, chatbots, knowledge bases,
 // automations and custom apps, and the policies, registers, risk records,
-// members and work items. Deleting stamps one time on everything not yet
+// members and Manage requests. Deleting stamps one time on everything not yet
 // deleted; restoring clears it from exactly what carries that time, so what
 // was deleted before stays deleted. Records stay in their modules.
 
@@ -229,36 +229,6 @@ func cascadeVersion(ctx context.Context, s store.Storer, v *types.Project, linke
 			set, _, err := store.SearchProjectRequests(ctx, s, types.ProjectRequestFilter{ProjectID: id, Deleted: all})
 			return stamp(set, err, func(x *types.ProjectRequest) **time.Time { return &x.DeletedAt },
 				func(x *types.ProjectRequest) error { return store.UpdateProjectRequest(ctx, s, x) }, at, was)
-		},
-		func() error {
-			set, _, err := store.SearchProjectTasks(ctx, s, types.ProjectTaskFilter{ProjectID: id, Deleted: all})
-			return stamp(set, err, func(x *types.ProjectTask) **time.Time { return &x.DeletedAt },
-				func(x *types.ProjectTask) error { return store.UpdateProjectTask(ctx, s, x) }, at, was)
-		},
-		func() error {
-			set, _, err := store.SearchProjectIncidents(ctx, s, types.ProjectIncidentFilter{ProjectID: id, Deleted: all})
-			return stamp(set, err, func(x *types.ProjectIncident) **time.Time { return &x.DeletedAt },
-				func(x *types.ProjectIncident) error { return store.UpdateProjectIncident(ctx, s, x) }, at, was)
-		},
-		func() error {
-			set, _, err := store.SearchProjectFeatures(ctx, s, types.ProjectFeatureFilter{ProjectID: id, Deleted: all})
-			return stamp(set, err, func(x *types.ProjectFeature) **time.Time { return &x.DeletedAt },
-				func(x *types.ProjectFeature) error { return store.UpdateProjectFeature(ctx, s, x) }, at, was)
-		},
-		func() error {
-			set, _, err := store.SearchProjectReviews(ctx, s, types.ProjectReviewFilter{ProjectID: id, Deleted: all})
-			return stamp(set, err, func(x *types.ProjectReview) **time.Time { return &x.DeletedAt },
-				func(x *types.ProjectReview) error { return store.UpdateProjectReview(ctx, s, x) }, at, was)
-		},
-		func() error {
-			set, _, err := store.SearchProjectBacklogItems(ctx, s, types.ProjectBacklogItemFilter{ProjectID: id, Deleted: all})
-			return stamp(set, err, func(x *types.ProjectBacklogItem) **time.Time { return &x.DeletedAt },
-				func(x *types.ProjectBacklogItem) error { return store.UpdateProjectBacklogItem(ctx, s, x) }, at, was)
-		},
-		func() error {
-			set, _, err := store.SearchProjectPrivacys(ctx, s, types.ProjectPrivacyFilter{ProjectID: id, Deleted: all})
-			return stamp(set, err, func(x *types.ProjectPrivacy) **time.Time { return &x.DeletedAt },
-				func(x *types.ProjectPrivacy) error { return store.UpdateProjectPrivacy(ctx, s, x) }, at, was)
 		},
 	}
 

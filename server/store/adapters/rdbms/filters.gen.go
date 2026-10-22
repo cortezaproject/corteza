@@ -183,20 +183,11 @@ type (
 		// optional projectAiSystemEntry filter function called after the generated function
 		ProjectAiSystemEntry func(*Store, systemType.ProjectAiSystemEntryFilter) ([]goqu.Expression, systemType.ProjectAiSystemEntryFilter, error)
 
-		// optional projectBacklogItem filter function called after the generated function
-		ProjectBacklogItem func(*Store, systemType.ProjectBacklogItemFilter) ([]goqu.Expression, systemType.ProjectBacklogItemFilter, error)
-
 		// optional projectDpia filter function called after the generated function
 		ProjectDpia func(*Store, systemType.ProjectDpiaFilter) ([]goqu.Expression, systemType.ProjectDpiaFilter, error)
 
-		// optional projectFeature filter function called after the generated function
-		ProjectFeature func(*Store, systemType.ProjectFeatureFilter) ([]goqu.Expression, systemType.ProjectFeatureFilter, error)
-
 		// optional projectFriaScenario filter function called after the generated function
 		ProjectFriaScenario func(*Store, systemType.ProjectFriaScenarioFilter) ([]goqu.Expression, systemType.ProjectFriaScenarioFilter, error)
-
-		// optional projectIncident filter function called after the generated function
-		ProjectIncident func(*Store, systemType.ProjectIncidentFilter) ([]goqu.Expression, systemType.ProjectIncidentFilter, error)
 
 		// optional projectKnowledgeRegister filter function called after the generated function
 		ProjectKnowledgeRegister func(*Store, systemType.ProjectKnowledgeRegisterFilter) ([]goqu.Expression, systemType.ProjectKnowledgeRegisterFilter, error)
@@ -216,9 +207,6 @@ type (
 		// optional projectPolicy filter function called after the generated function
 		ProjectPolicy func(*Store, systemType.ProjectPolicyFilter) ([]goqu.Expression, systemType.ProjectPolicyFilter, error)
 
-		// optional projectPrivacy filter function called after the generated function
-		ProjectPrivacy func(*Store, systemType.ProjectPrivacyFilter) ([]goqu.Expression, systemType.ProjectPrivacyFilter, error)
-
 		// optional projectPrivacyNotice filter function called after the generated function
 		ProjectPrivacyNotice func(*Store, systemType.ProjectPrivacyNoticeFilter) ([]goqu.Expression, systemType.ProjectPrivacyNoticeFilter, error)
 
@@ -228,9 +216,6 @@ type (
 		// optional projectRequest filter function called after the generated function
 		ProjectRequest func(*Store, systemType.ProjectRequestFilter) ([]goqu.Expression, systemType.ProjectRequestFilter, error)
 
-		// optional projectReview filter function called after the generated function
-		ProjectReview func(*Store, systemType.ProjectReviewFilter) ([]goqu.Expression, systemType.ProjectReviewFilter, error)
-
 		// optional projectRiskFramework filter function called after the generated function
 		ProjectRiskFramework func(*Store, systemType.ProjectRiskFrameworkFilter) ([]goqu.Expression, systemType.ProjectRiskFrameworkFilter, error)
 
@@ -239,9 +224,6 @@ type (
 
 		// optional projectSensitiveData filter function called after the generated function
 		ProjectSensitiveData func(*Store, systemType.ProjectSensitiveDataFilter) ([]goqu.Expression, systemType.ProjectSensitiveDataFilter, error)
-
-		// optional projectTask filter function called after the generated function
-		ProjectTask func(*Store, systemType.ProjectTaskFilter) ([]goqu.Expression, systemType.ProjectTaskFilter, error)
 
 		// optional queue filter function called after the generated function
 		Queue func(*Store, systemType.QueueFilter) ([]goqu.Expression, systemType.QueueFilter, error)
@@ -1971,48 +1953,6 @@ func ProjectAiSystemEntryFilter(d drivers.Dialect, f systemType.ProjectAiSystemE
 	return ee, f, err
 }
 
-// ProjectBacklogItemFilter returns logical expressions
-//
-// This function is called from Store.QueryProjectBacklogItems() and can be extended
-// by setting Store.Filters.ProjectBacklogItem. Extension is called after all expressions
-// are generated and can choose to ignore or alter them.
-//
-// This function is auto-generated
-func ProjectBacklogItemFilter(d drivers.Dialect, f systemType.ProjectBacklogItemFilter) (ee []goqu.Expression, _ systemType.ProjectBacklogItemFilter, err error) {
-
-	if expr := stateNilComparison(d, "deleted_at", f.Deleted); expr != nil {
-		ee = append(ee, expr)
-	}
-
-	if f.ProjectID > 0 {
-		ee = append(ee, goqu.C("rel_project").Eq(f.ProjectID))
-	}
-
-	if f.RevisionID > 0 {
-		ee = append(ee, goqu.C("rel_revision").Eq(f.RevisionID))
-	}
-
-	if f.EventID > 0 {
-		ee = append(ee, goqu.C("event_id").Eq(f.EventID))
-	}
-
-	if val := strings.TrimSpace(f.Category); len(val) > 0 {
-		ee = append(ee, goqu.C("category").Eq(f.Category))
-	}
-
-	if val := strings.TrimSpace(f.Status); len(val) > 0 {
-		ee = append(ee, goqu.C("status").Eq(f.Status))
-	}
-
-	if f.Query != "" {
-		qq := make([]goqu.Expression, 0, 1)
-		qq = append(qq, goqu.C("title").ILike("%"+f.Query+"%"))
-		ee = append(ee, goqu.Or(qq...))
-	}
-
-	return ee, f, err
-}
-
 // ProjectDpiaFilter returns logical expressions
 //
 // This function is called from Store.QueryProjectDpias() and can be extended
@@ -2041,45 +1981,6 @@ func ProjectDpiaFilter(d drivers.Dialect, f systemType.ProjectDpiaFilter) (ee []
 	if f.Query != "" {
 		qq := make([]goqu.Expression, 0, 1)
 		qq = append(qq, goqu.C("name").ILike("%"+f.Query+"%"))
-		ee = append(ee, goqu.Or(qq...))
-	}
-
-	return ee, f, err
-}
-
-// ProjectFeatureFilter returns logical expressions
-//
-// This function is called from Store.QueryProjectFeatures() and can be extended
-// by setting Store.Filters.ProjectFeature. Extension is called after all expressions
-// are generated and can choose to ignore or alter them.
-//
-// This function is auto-generated
-func ProjectFeatureFilter(d drivers.Dialect, f systemType.ProjectFeatureFilter) (ee []goqu.Expression, _ systemType.ProjectFeatureFilter, err error) {
-
-	if expr := stateNilComparison(d, "deleted_at", f.Deleted); expr != nil {
-		ee = append(ee, expr)
-	}
-
-	if len(f.FeatureID) > 0 {
-		ee = append(ee, goqu.C("id").In(f.FeatureID))
-	}
-
-	if f.ProjectID > 0 {
-		ee = append(ee, goqu.C("rel_project").Eq(f.ProjectID))
-	}
-
-	if f.RevisionID > 0 {
-		ee = append(ee, goqu.C("rel_revision").Eq(f.RevisionID))
-	}
-
-	if val := strings.TrimSpace(f.Status); len(val) > 0 {
-		ee = append(ee, goqu.C("status").Eq(f.Status))
-	}
-
-	if f.Query != "" {
-		qq := make([]goqu.Expression, 0, 2)
-		qq = append(qq, goqu.C("title").ILike("%"+f.Query+"%"))
-		qq = append(qq, goqu.C("status").ILike("%"+f.Query+"%"))
 		ee = append(ee, goqu.Or(qq...))
 	}
 
@@ -2118,45 +2019,6 @@ func ProjectFriaScenarioFilter(d drivers.Dialect, f systemType.ProjectFriaScenar
 	if f.Query != "" {
 		qq := make([]goqu.Expression, 0, 1)
 		qq = append(qq, goqu.C("title").ILike("%"+f.Query+"%"))
-		ee = append(ee, goqu.Or(qq...))
-	}
-
-	return ee, f, err
-}
-
-// ProjectIncidentFilter returns logical expressions
-//
-// This function is called from Store.QueryProjectIncidents() and can be extended
-// by setting Store.Filters.ProjectIncident. Extension is called after all expressions
-// are generated and can choose to ignore or alter them.
-//
-// This function is auto-generated
-func ProjectIncidentFilter(d drivers.Dialect, f systemType.ProjectIncidentFilter) (ee []goqu.Expression, _ systemType.ProjectIncidentFilter, err error) {
-
-	if expr := stateNilComparison(d, "deleted_at", f.Deleted); expr != nil {
-		ee = append(ee, expr)
-	}
-
-	if len(f.IncidentID) > 0 {
-		ee = append(ee, goqu.C("id").In(f.IncidentID))
-	}
-
-	if f.ProjectID > 0 {
-		ee = append(ee, goqu.C("rel_project").Eq(f.ProjectID))
-	}
-
-	if f.RevisionID > 0 {
-		ee = append(ee, goqu.C("rel_revision").Eq(f.RevisionID))
-	}
-
-	if val := strings.TrimSpace(f.Status); len(val) > 0 {
-		ee = append(ee, goqu.C("status").Eq(f.Status))
-	}
-
-	if f.Query != "" {
-		qq := make([]goqu.Expression, 0, 2)
-		qq = append(qq, goqu.C("title").ILike("%"+f.Query+"%"))
-		qq = append(qq, goqu.C("status").ILike("%"+f.Query+"%"))
 		ee = append(ee, goqu.Or(qq...))
 	}
 
@@ -2361,45 +2223,6 @@ func ProjectPolicyFilter(d drivers.Dialect, f systemType.ProjectPolicyFilter) (e
 	return ee, f, err
 }
 
-// ProjectPrivacyFilter returns logical expressions
-//
-// This function is called from Store.QueryProjectPrivacys() and can be extended
-// by setting Store.Filters.ProjectPrivacy. Extension is called after all expressions
-// are generated and can choose to ignore or alter them.
-//
-// This function is auto-generated
-func ProjectPrivacyFilter(d drivers.Dialect, f systemType.ProjectPrivacyFilter) (ee []goqu.Expression, _ systemType.ProjectPrivacyFilter, err error) {
-
-	if expr := stateNilComparison(d, "deleted_at", f.Deleted); expr != nil {
-		ee = append(ee, expr)
-	}
-
-	if len(f.PrivacyID) > 0 {
-		ee = append(ee, goqu.C("id").In(f.PrivacyID))
-	}
-
-	if f.ProjectID > 0 {
-		ee = append(ee, goqu.C("rel_project").Eq(f.ProjectID))
-	}
-
-	if f.RevisionID > 0 {
-		ee = append(ee, goqu.C("rel_revision").Eq(f.RevisionID))
-	}
-
-	if val := strings.TrimSpace(f.Status); len(val) > 0 {
-		ee = append(ee, goqu.C("status").Eq(f.Status))
-	}
-
-	if f.Query != "" {
-		qq := make([]goqu.Expression, 0, 2)
-		qq = append(qq, goqu.C("title").ILike("%"+f.Query+"%"))
-		qq = append(qq, goqu.C("status").ILike("%"+f.Query+"%"))
-		ee = append(ee, goqu.Or(qq...))
-	}
-
-	return ee, f, err
-}
-
 // ProjectPrivacyNoticeFilter returns logical expressions
 //
 // This function is called from Store.QueryProjectPrivacyNotices() and can be extended
@@ -2488,45 +2311,6 @@ func ProjectRequestFilter(d drivers.Dialect, f systemType.ProjectRequestFilter) 
 	if f.Query != "" {
 		qq := make([]goqu.Expression, 0, 1)
 		qq = append(qq, goqu.C("title").ILike("%"+f.Query+"%"))
-		ee = append(ee, goqu.Or(qq...))
-	}
-
-	return ee, f, err
-}
-
-// ProjectReviewFilter returns logical expressions
-//
-// This function is called from Store.QueryProjectReviews() and can be extended
-// by setting Store.Filters.ProjectReview. Extension is called after all expressions
-// are generated and can choose to ignore or alter them.
-//
-// This function is auto-generated
-func ProjectReviewFilter(d drivers.Dialect, f systemType.ProjectReviewFilter) (ee []goqu.Expression, _ systemType.ProjectReviewFilter, err error) {
-
-	if expr := stateNilComparison(d, "deleted_at", f.Deleted); expr != nil {
-		ee = append(ee, expr)
-	}
-
-	if len(f.ReviewID) > 0 {
-		ee = append(ee, goqu.C("id").In(f.ReviewID))
-	}
-
-	if f.ProjectID > 0 {
-		ee = append(ee, goqu.C("rel_project").Eq(f.ProjectID))
-	}
-
-	if f.RevisionID > 0 {
-		ee = append(ee, goqu.C("rel_revision").Eq(f.RevisionID))
-	}
-
-	if val := strings.TrimSpace(f.Status); len(val) > 0 {
-		ee = append(ee, goqu.C("status").Eq(f.Status))
-	}
-
-	if f.Query != "" {
-		qq := make([]goqu.Expression, 0, 2)
-		qq = append(qq, goqu.C("title").ILike("%"+f.Query+"%"))
-		qq = append(qq, goqu.C("status").ILike("%"+f.Query+"%"))
 		ee = append(ee, goqu.Or(qq...))
 	}
 
@@ -2657,45 +2441,6 @@ func ProjectSensitiveDataFilter(d drivers.Dialect, f systemType.ProjectSensitive
 	if f.Query != "" {
 		qq := make([]goqu.Expression, 0, 1)
 		qq = append(qq, goqu.C("name").ILike("%"+f.Query+"%"))
-		ee = append(ee, goqu.Or(qq...))
-	}
-
-	return ee, f, err
-}
-
-// ProjectTaskFilter returns logical expressions
-//
-// This function is called from Store.QueryProjectTasks() and can be extended
-// by setting Store.Filters.ProjectTask. Extension is called after all expressions
-// are generated and can choose to ignore or alter them.
-//
-// This function is auto-generated
-func ProjectTaskFilter(d drivers.Dialect, f systemType.ProjectTaskFilter) (ee []goqu.Expression, _ systemType.ProjectTaskFilter, err error) {
-
-	if expr := stateNilComparison(d, "deleted_at", f.Deleted); expr != nil {
-		ee = append(ee, expr)
-	}
-
-	if len(f.TaskID) > 0 {
-		ee = append(ee, goqu.C("id").In(f.TaskID))
-	}
-
-	if f.ProjectID > 0 {
-		ee = append(ee, goqu.C("rel_project").Eq(f.ProjectID))
-	}
-
-	if f.RevisionID > 0 {
-		ee = append(ee, goqu.C("rel_revision").Eq(f.RevisionID))
-	}
-
-	if val := strings.TrimSpace(f.Status); len(val) > 0 {
-		ee = append(ee, goqu.C("status").Eq(f.Status))
-	}
-
-	if f.Query != "" {
-		qq := make([]goqu.Expression, 0, 2)
-		qq = append(qq, goqu.C("title").ILike("%"+f.Query+"%"))
-		qq = append(qq, goqu.C("status").ILike("%"+f.Query+"%"))
 		ee = append(ee, goqu.Or(qq...))
 	}
 
