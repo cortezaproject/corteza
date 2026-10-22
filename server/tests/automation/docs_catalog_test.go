@@ -6,7 +6,6 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"runtime"
 	"sort"
 	"strings"
 	"testing"
@@ -43,8 +42,11 @@ type (
 // TestDocsCatalog holds docs/reference/taq/*.gen.md to the construct catalog the
 // builder reads; HUMAN_UPDATE_DOCS=1 rewrites the pages.
 func TestDocsCatalog(t *testing.T) {
-	_, file, _, _ := runtime.Caller(0)
-	root := filepath.Join(filepath.Dir(file), "..", "..", "..")
+	wd, err := os.Getwd() // server/tests/automation
+	if err != nil {
+		t.Fatal(err)
+	}
+	root := filepath.Join(wd, "..", "..", "..")
 	dir := filepath.Join(root, "docs", "reference", "taq")
 
 	branches := loadBranchStrings(t, filepath.Join(root, "locale", "en", "human-webapp", "builder.yaml"))

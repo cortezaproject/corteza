@@ -11,7 +11,6 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
-	"runtime"
 	"sort"
 	"strings"
 	"testing"
@@ -28,9 +27,9 @@ import (
 const schemasDir = "docs/public/schemas"
 
 func repoRoot(t *testing.T) string {
-	_, file, _, ok := runtime.Caller(0)
-	require.True(t, ok)
-	return filepath.Clean(filepath.Join(filepath.Dir(file), "..", "..", ".."))
+	wd, err := os.Getwd() // server/tests/schemas
+	require.NoError(t, err)
+	return filepath.Clean(filepath.Join(wd, "..", "..", ".."))
 }
 
 // reflector maps the Go types that do not describe themselves: IDs are
