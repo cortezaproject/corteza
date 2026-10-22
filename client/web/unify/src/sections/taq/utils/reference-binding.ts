@@ -87,3 +87,36 @@ export function fromWireCondition(node: ConditionNode | null): ConditionNode | n
     return { ...n, symbol: match[2], meta: { ...n.meta, scope: match[1] } }
   })
 }
+
+/**
+ * The scope a step reads trigger values from when a TAQ has several triggers:
+ * the run's input, which holds whichever trigger started the run. With one
+ * trigger, references name that trigger's handle instead.
+ */
+export const ANY_TRIGGER_SCOPE = 'global'
+
+/** Arguments with every scope in `from` renamed to `to`; the same array when none is. */
+export function rebindArguments<T extends ArgumentExpr>(
+  args: T[] | undefined,
+  from: string[],
+  to: string,
+): T[] | undefined {
+  if (!args?.some(a => a?.scope && from.includes(a.scope))) return args
+  return args.map(a => (a?.scope && from.includes(a.scope) ? { ...a, scope: to } : a))
+}
+
+/** A condition with every scope in `from` renamed to `to`; the same node when none is. */
+export function rebindCondition(
+  node: ConditionNode | null,
+  from: string[],
+  to: string,
+): ConditionNode | null {
+  let changed = false
+  const out = mapConditionRefs(node, n => {
+    const scope = n.meta?.scope
+    if (typeof scope !== 'string' || !from.includes(scope)) return n
+    changed = true
+    return { ...n, meta: { ...n.meta, scope: to } }
+  })
+  return changed ? out : node
+}

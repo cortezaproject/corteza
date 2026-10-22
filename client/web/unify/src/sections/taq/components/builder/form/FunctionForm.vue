@@ -12,6 +12,7 @@
 <script setup>
 import { computed, provide, toRef } from 'vue'
 import { useSegmentForm } from '@/sections/taq/composables/useSegmentForm'
+import { ANY_TRIGGER_SCOPE } from '@/sections/taq/utils/reference-binding'
 import DynamicForm from './DynamicForm.vue'
 
 const props = defineProps({
@@ -95,6 +96,15 @@ function getReferenceInfo(argumentName) {
  * For trigger references: look up the trigger node's constraints for the matching property.
  */
 function resolveReferenceValue(scope, source) {
+  // Read from whichever trigger started the run: known when every trigger
+  // gives the same value
+  if (scope === ANY_TRIGGER_SCOPE) {
+    const values = props.nodes
+      .filter(n => n.type === 'trigger')
+      .map(n => resolveReferenceValue(n.data?.ref, source))
+    return values.length && values.every(v => v && v === values[0]) ? values[0] : null
+  }
+
   // Find the node whose handle (data.ref) matches the scope
   const node = props.nodes.find(n => n.data?.ref === scope)
   if (!node) return null

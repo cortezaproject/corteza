@@ -7,6 +7,8 @@ import {
   toWireArguments,
   toWireCondition,
   fromWireCondition,
+  rebindArguments,
+  rebindCondition,
 } from '@/sections/taq/utils/reference-binding'
 
 describe('toWireArgument', () => {
@@ -158,5 +160,48 @@ describe('conditions', () => {
   it('tolerates null', () => {
     expect(toWireCondition(null)).toBeNull()
     expect(fromWireCondition(null)).toBeNull()
+  })
+})
+
+describe('rebindArguments', () => {
+  it('renames the scopes it is given and leaves the rest', () => {
+    const args = [
+      { argumentName: 'record', scope: 'trigger_1', expr: 'record' },
+      { argumentName: 'title', scope: 'step_2', expr: 'title' },
+      { argumentName: 'note', value: 'plain' },
+    ]
+    expect(rebindArguments(args, ['trigger_1'], 'global')).toEqual([
+      { argumentName: 'record', scope: 'global', expr: 'record' },
+      { argumentName: 'title', scope: 'step_2', expr: 'title' },
+      { argumentName: 'note', value: 'plain' },
+    ])
+  })
+
+  it('hands back the same array when nothing matches, so an untouched step stays unchanged', () => {
+    const args = [{ argumentName: 'title', scope: 'step_2', expr: 'title' }]
+    expect(rebindArguments(args, ['trigger_1'], 'global')).toBe(args)
+  })
+})
+
+describe('rebindCondition', () => {
+  const cond = {
+    ref: 'and',
+    args: [
+      {
+        ref: 'eq',
+        args: [{ symbol: 'record.values.x', meta: { scope: 'trigger_1' } }, { value: 1 }],
+      },
+      { ref: 'eq', args: [{ symbol: 'total', meta: { scope: 'step_2' } }, { value: 2 }] },
+    ],
+  }
+
+  it('renames the scopes of nested symbols', () => {
+    const out = rebindCondition(cond, ['trigger_1'], 'global') as any
+    expect(out.args[0].args[0].meta.scope).toBe('global')
+    expect(out.args[1].args[0].meta.scope).toBe('step_2')
+  })
+
+  it('hands back the same node when nothing matches', () => {
+    expect(rebindCondition(cond, ['trigger_9'], 'global')).toBe(cond)
   })
 })

@@ -69,3 +69,53 @@ describe('applyDagreLayout below a fork', () => {
     expect(gap).toBe(NODE_DIMENSIONS.VERTICAL_SEP)
   })
 })
+
+// Where several triggers' lanes meet, the join and its + sit in a drop of their
+// own: the node they lead into, and everything after it, moves down by it.
+
+describe('applyDagreLayout with several triggers', () => {
+  const joined = {
+    nodes: [
+      node('trigger_1', 'trigger'),
+      node('trigger_4', 'trigger'),
+      node('step_2'),
+      node('step_3'),
+    ],
+    edges: [
+      { id: 'a', source: 'trigger_1', target: 'step_2' },
+      { id: 'b', source: 'trigger_4', target: 'step_2' },
+      { id: 'c', source: 'step_2', target: 'step_3' },
+    ] as Edge[],
+  }
+
+  it('leaves room for the join above the node the lanes lead into', () => {
+    const laid = applyDagreLayout(joined)
+    const gap = top(laid, 'step_2') - (top(laid, 'trigger_1') + NODE_DIMENSIONS.HEIGHT)
+    expect(gap).toBe(NODE_DIMENSIONS.VERTICAL_SEP + NODE_DIMENSIONS.JOIN_DROP)
+  })
+
+  it('keeps the usual gap below the join', () => {
+    const laid = applyDagreLayout(joined)
+    const gap = top(laid, 'step_3') - (top(laid, 'step_2') + NODE_DIMENSIONS.HEIGHT)
+    expect(gap).toBe(NODE_DIMENSIONS.VERTICAL_SEP)
+  })
+})
+
+describe('applyDagreLayout with a step for one trigger', () => {
+  it('keeps every trigger in the top row', () => {
+    const laid = applyDagreLayout({
+      nodes: [
+        node('trigger_1', 'trigger'),
+        node('trigger_4', 'trigger'),
+        node('step_5'),
+        node('step_2'),
+      ],
+      edges: [
+        { id: 'a', source: 'trigger_1', target: 'step_2' },
+        { id: 'b', source: 'trigger_4', target: 'step_5' },
+        { id: 'c', source: 'step_5', target: 'step_2' },
+      ] as Edge[],
+    })
+    expect(top(laid, 'trigger_1')).toBe(top(laid, 'trigger_4'))
+  })
+})

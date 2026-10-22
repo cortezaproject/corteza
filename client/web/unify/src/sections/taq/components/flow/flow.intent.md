@@ -22,13 +22,13 @@ the passed `nodes` array, never from VueFlow's (possibly stale) props.
 
 ## Map
 
-- `TriggerNode.vue` — flow root; shows trigger label/icon from the triggers catalog; context menu (replace/delete).
+- `TriggerNode.vue` — flow root; shows trigger label/icon from the triggers catalog; context menu (replace, add another trigger, delete); the rightmost trigger carries the "Add trigger" card beside it.
 - `StepNode.vue` — function step card; hover (or "show all") opens `StepPreviewPopover`; trace tint when executed.
 - `BranchNode.vue` — gateway (exclusive/inclusive) with N ordered outputs; per-path condition labels on edges.
 - `IteratorNode.vue` — loop-over-collection step with two outputs: body (ends in a loop node) and done.
 - `EndNode.vue` — non-selectable leaf; persisted as a termination step.
 - `LoopNode.vue` — non-selectable marker closing an iterator body.
-- `AddableEdge.vue` — every edge type; a "+" emits `add {edgeId, source, target}` for mid-edge insertion, and stays available while a trace is on screen so a run can be read and edited at once; renders branch/iterator path labels, ancestor-highlight and trace-traversed styling.
+- `AddableEdge.vue` — every edge type; a "+" emits `add {edgeId, source, target}` for mid-edge insertion, and stays available while a trace is on screen so a run can be read and edited at once; renders branch/iterator path labels, ancestor-highlight and trace-traversed styling. Edges from several triggers' runs into one node are lanes: each lane's "+" adds a step only that lane's trigger runs, and the first plain lane draws the join and, below it, the "+" that adds a step for every trigger (`add {join}`); the lanes' join line itself carries no "+".
 - `StepPreviewPopover.vue` — read-only config summary of a node: resolves the catalog definition and renders argument values via `form/viewers/registry` (references shown as chips, conditions via `conditionToSegments`).
 
 ## When changing this

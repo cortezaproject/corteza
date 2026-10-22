@@ -1,3 +1,4 @@
+addAnotherTrigger: Add Another Trigger
 addStep: Add Step
 addTrigger: Add Trigger
 arrayInput:
@@ -30,6 +31,8 @@ calendarLocation:
   pick: Search for a place or address
   searching: Searching…
 canvas:
+  addForEveryTrigger: Add a step for every trigger. Every trigger's run passes through it.
+  addOnlyFor: Add a step only for {trigger}. The other triggers skip it.
   addStepHere: Add a step here
   editSettings: Edit the TAQ name and settings
   fitView: Fit the whole flow on the screen
@@ -179,11 +182,14 @@ nodePicker:
   searchSteps: Search steps...
   searchTriggers: Search triggers...
 nodes:
+  addTrigger: Add trigger
+  addTriggerHint: Another event that starts this flow
   branch: Branch
   end: End
   iterator: Loop
   loop: Loop
   menu:
+    addTrigger: Add another trigger
     delete: Delete
     open: More actions for this step
     replace: Replace
@@ -210,6 +216,8 @@ readOnly:
   notice: This automation belongs to a project version that is no longer a draft, so it is read-only. Create a new draft version of the project to change it.
 referencePanel:
   agentInvoked: Agent Invoked
+  anyTrigger: Trigger
+  anyTriggerDescription: Whichever of the {count} triggers started this run. A value that trigger does not provide is empty.
   close: Close the step results
   fields:
     applicationID: Application ID
@@ -255,6 +263,8 @@ referencePanel:
   noFields: No fields found
   noModule: No module configured
   noResults: No upstream steps with results
+  notFrom: Not from {triggers}
+  onlyFrom: Only from {triggers}
   runner: Runner
   runnerDescription: The user this automation runs as. Defaults to the invoker unless "Run as" is set.
   systemUser:

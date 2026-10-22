@@ -30,7 +30,7 @@ editing forms.
 
 - `NodePicker.vue` — the step palette dialog: triggers and function steps from the catalog, grouped (`groups[0]`) with fixed group icons; branches and loops pinned under the search box; search lists matches from every group at once, each with its group chip, picked by arrow keys and Enter; emits the chosen node type. A construct the catalog marks `disabled` (today only `corredorExec`, while `CORREDOR_ENABLED` is off) is listed greyed with a hint and cannot be picked, so a step's absence is never mistaken for a missing feature.
 - `ConfigSidebar.vue` — right drawer for the selected node: inline label/description edit, `TriggerForm`/`FunctionForm` dispatch, agent-trigger `InputSchemaEditor`, gateway type switch, drag-reorderable branch list with per-path `ConditionBuilder`; relays all changes as events and exposes `applyReference()`.
-- `ReferencePanel.vue` — accordion of upstream sources (invoker/runner, trigger properties, step results); expandable typed values (e.g. ComposeRecord loads module fields) emit `{scope, source}` selections.
+- `ReferencePanel.vue` — accordion of upstream sources (invoker/runner, trigger properties, step results); expandable typed values (e.g. ComposeRecord loads module fields) emit `{scope, source}` selections. A step several triggers reach sees their properties as one Trigger group, each marked with the triggers that do not provide it; a step one trigger reaches sees that trigger alone.
 - `RunModal.vue` — pre-run input: renders only supported trigger property types, prefills from constraint values, emits the run scope.
 - `TracePanel.vue` — input/scope/output tabs for one executed step's frame, searchable, error display (parses JSON errors).
 - `TraceValueTree.vue` / `TraceValueRow.vue` — recursive typed-value tree (unwraps `{@type,@value}`), search auto-expands matches.
@@ -38,7 +38,7 @@ editing forms.
 - `condition/ConditionRow.vue` — one comparison: variable side (reference), operator, value side (literal via `CFieldEditor` or reference); emits toggleReference per side.
 - `form/DynamicForm.vue` — renders `useSegmentForm.processedSegments` as sections of `DynamicInput`s.
 - `form/DynamicInput.vue` — one argument: resolves editor from `inputs/registry`, reference chip toggle, disabled/dependency placeholders.
-- `form/FunctionForm.vue` — step arguments ↔ `Expr[]` (`value` vs `expr`/`source` reference mode, aggregate targets for map/array types).
+- `form/FunctionForm.vue` — step arguments ↔ `Expr[]` (`value` vs `expr`/`source` reference mode, aggregate targets for map/array types); a constraint read through the Trigger group resolves only when every trigger gives the same value.
 - `form/TriggerForm.vue` — trigger constraints ↔ catalog constraint defs (`values[0]['@value']` encoding).
 - `form/InputSchemaEditor.vue` — agent/manual trigger declared input params (name/type/required/description; duplicate-name validation).
 - `form/CReferenceChip.vue` — the "bound to upstream value" chip: click re-opens panel, clear unbinds.

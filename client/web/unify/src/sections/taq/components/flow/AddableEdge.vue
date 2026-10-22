@@ -53,6 +53,31 @@ const isIteratorEdge = computed(() => {
 // Whether to use forked path rendering (branch or iterator)
 const isForkedEdge = computed(() => isBranchEdge.value || isIteratorEdge.value)
 
+// Lanes: the edges of several triggers' runs meeting at one node. Each lane's
+// + adds a step for its trigger alone; the first plain lane also draws the
+// join and its drop, whose + adds a step for every trigger.
+const lanes = computed(() => getEdges.value.filter(e => e.target === props.target))
+const isLane = computed(() => !isForkedEdge.value && lanes.value.length > 1)
+const ownsJoin = computed(() => {
+  if (!isLane.value) return false
+  const forked = id => ['branch', 'iterator'].includes(getNodes.value.find(n => n.id === id)?.type)
+  return lanes.value.find(e => !forked(e.source))?.id === props.id
+})
+
+// The trigger whose runs come down this lane
+const laneTrigger = computed(() => {
+  if (!isLane.value) return ''
+  const seen = new Set()
+  let id = props.source
+  while (id && !seen.has(id)) {
+    seen.add(id)
+    const node = getNodes.value.find(n => n.id === id)
+    if (!node || node.type === 'trigger') return node?.data?.label || ''
+    id = getEdges.value.find(e => e.target === id)?.source
+  }
+  return ''
+})
+
 // Get the index of this edge among siblings from same source (for labeling)
 const edgeIndex = computed(() => {
   if (!isForkedEdge.value) return -1
@@ -84,6 +109,23 @@ const path = computed(() => {
     const buttonY = below + (endY - below) / 2
 
     return { edgePath, labelX, labelY, buttonY }
+  } else if (isLane.value) {
+    // Down the lane, across to the join, and (the join's owner) down into the node
+    const joinY = props.targetY - NODE_DIMENSIONS.JOIN_DROP
+    const edgePath = `M ${props.sourceX} ${props.sourceY}
+                      L ${props.sourceX} ${joinY}
+                      L ${props.targetX} ${joinY}${
+                        ownsJoin.value ? ` L ${props.targetX} ${props.targetY}` : ''
+                      }`
+
+    return {
+      edgePath,
+      labelX: props.sourceX,
+      buttonY: props.sourceY + (joinY - props.sourceY) / 2,
+      joinX: props.targetX,
+      joinY,
+      joinButtonY: joinY + NODE_DIMENSIONS.JOIN_DROP / 2,
+    }
   } else {
     // Regular smooth step path for non-forked edges
     const [edgePath, labelX, labelY] = getSmoothStepPath({
@@ -135,6 +177,10 @@ const edgeStyle = computed(() => {
 function handleAdd() {
   emit('add', { edgeId: props.id, source: props.source, target: props.target })
 }
+
+function handleAddForEveryTrigger() {
+  emit('add', { join: props.target })
+}
 </script>
 
 <template>
@@ -169,14 +215,50 @@ function handleAdd() {
       }"
     >
       <Button
+        v-tooltip.top="isLane ? $t('builder.canvas.addOnlyFor', { trigger: laneTrigger }) : null"
         icon="pi pi-plus"
         size="small"
         severity="secondary"
         class="!p-1 !min-w-0 !w-7 !h-7 bg-surface"
-        :aria-label="$t('builder.canvas.addStepHere')"
+        :aria-label="
+          isLane
+            ? $t('builder.canvas.addOnlyFor', { trigger: laneTrigger })
+            : $t('builder.canvas.addStepHere')
+        "
+        :data-test-id="isLane ? 'taq-lane-add' : undefined"
         @click.stop="handleAdd"
       />
     </div>
+
+    <!-- Where the lanes meet -->
+    <template v-if="ownsJoin">
+      <div
+        class="join-dot"
+        :style="{
+          position: 'absolute',
+          transform: `translate(-50%, -50%) translate(${path.joinX}px, ${path.joinY}px)`,
+        }"
+      />
+      <div
+        v-if="!readOnly"
+        :style="{
+          position: 'absolute',
+          transform: `translate(-50%, -50%) translate(${path.joinX}px, ${path.joinButtonY}px)`,
+          pointerEvents: 'all',
+        }"
+      >
+        <Button
+          v-tooltip.top="$t('builder.canvas.addForEveryTrigger')"
+          icon="pi pi-plus"
+          size="small"
+          severity="secondary"
+          class="!p-1 !min-w-0 !w-7 !h-7 bg-surface"
+          :aria-label="$t('builder.canvas.addForEveryTrigger')"
+          data-test-id="taq-add-for-every-trigger"
+          @click.stop="handleAddForEveryTrigger"
+        />
+      </div>
+    </template>
   </EdgeLabelRenderer>
 </template>
 
@@ -196,6 +278,13 @@ function handleAdd() {
   background: var(--p-content-background);
   padding: 2px 8px;
   border-radius: 4px;
+}
+
+.join-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--p-text-muted-color);
 }
 
 /* Highlighted path styling */

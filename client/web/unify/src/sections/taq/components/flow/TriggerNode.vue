@@ -72,6 +72,26 @@
       :node-el="nodeRef"
     />
 
+    <!-- Beside the rightmost trigger: another event that starts this flow -->
+    <button
+      v-if="!readOnly && isLastTrigger"
+      type="button"
+      data-test-id="taq-add-trigger"
+      class="absolute top-0 flex items-center gap-3 p-2 text-left rounded-border border border-dashed border-primary bg-surface hover:bg-emphasis transition-colors cursor-pointer"
+      :style="{ left: `calc(100% + ${ADD_TRIGGER_GAP}px)`, width: `${NODE_DIMENSIONS.WIDTH}px` }"
+      @click.stop="emit('add-trigger')"
+    >
+      <span class="w-10 h-10 rounded-border flex items-center justify-center shrink-0">
+        <i class="pi pi-plus text-primary" />
+      </span>
+      <span class="flex flex-col min-w-0">
+        <span class="font-medium text-primary">{{ $t('builder.nodes.addTrigger') }}</span>
+        <span class="text-sm text-muted-color whitespace-normal break-words">
+          {{ $t('builder.nodes.addTriggerHint') }}
+        </span>
+      </span>
+    </button>
+
     <Handle type="source" :position="Position.Bottom" />
   </div>
 </template>
@@ -99,7 +119,9 @@ const props = defineProps({
   traceActive: { type: Boolean, default: false },
 })
 
-const emit = defineEmits(['delete', 'replace'])
+const emit = defineEmits(['delete', 'replace', 'add-trigger'])
+
+const ADD_TRIGGER_GAP = 48
 const { t } = useI18n()
 const nodeRef = ref(null)
 const menuRef = ref()
@@ -111,11 +133,26 @@ const freshNode = computed(() => {
   return props.nodes.find(n => n.id === props.id) || { type: 'trigger', data: props.data }
 })
 
+// The flow's triggers sit in one row; the add card goes after the rightmost
+const isLastTrigger = computed(() => {
+  const triggers = props.nodes.filter(n => n.type === 'trigger')
+  const last = triggers.reduce(
+    (a, b) => ((b.position?.x ?? 0) > (a.position?.x ?? 0) ? b : a),
+    triggers[0],
+  )
+  return last?.id === props.id
+})
+
 const menuItems = [
   {
     label: t('builder.nodes.menu.replace'),
     icon: 'pi pi-sync',
     command: () => emit('replace', props.id),
+  },
+  {
+    label: t('builder.nodes.menu.addTrigger'),
+    icon: 'pi pi-plus',
+    command: () => emit('add-trigger'),
   },
   {
     label: t('builder.nodes.menu.delete'),

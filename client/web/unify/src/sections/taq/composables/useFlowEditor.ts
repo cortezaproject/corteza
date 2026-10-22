@@ -13,7 +13,13 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 
 import { useAutomationStore } from '@planetcrust/human-vue'
-import { toWireArguments, toWireCondition } from '@/sections/taq/utils/reference-binding'
+import {
+  ANY_TRIGGER_SCOPE,
+  rebindArguments,
+  rebindCondition,
+  toWireArguments,
+  toWireCondition,
+} from '@/sections/taq/utils/reference-binding'
 import {
   applyDagreLayout,
   automationToVueFlow,
@@ -51,9 +57,13 @@ interface TaqPayload {
 
 interface InsertionPoint {
   first?: boolean
+  // another trigger, starting the flow the existing ones start
+  trigger?: boolean
   edgeId?: string
   source?: string
   target?: string
+  // where the triggers' lanes meet: a step every trigger runs, ahead of this node
+  join?: string
 }
 
 interface NodeType {
@@ -654,6 +664,61 @@ export function useFlowEditor() {
     let nextNodes: typeof nodes.value = [...nodes.value]
     let nextEdges: typeof edges.value = [...edges.value]
 
+    // The new node's edges on into `target`. A branch's second arm and an
+    // iterator's body end in a node of their own.
+    function edgesInto(target: string) {
+      if (!isBranch && !isIterator) {
+        return {
+          nodes: [] as typeof nodes.value,
+          edges: [
+            {
+              id: `${vueFlowNodeId}_${target}`,
+              source: vueFlowNodeId,
+              target,
+              type: 'addable',
+            },
+          ] as typeof edges.value,
+        }
+      }
+
+      const bodyEndId = String(parseInt(newId) + 1)
+      const bodyEndVueId = isIterator ? `loop_${bodyEndId}` : `end_${bodyEndId}`
+      const [first, second] = isIterator ? [bodyEndVueId, target] : [target, bodyEndVueId]
+
+      return {
+        nodes: [
+          {
+            id: bodyEndVueId,
+            type: isIterator ? 'loop' : 'end',
+            position: { x: 0, y: 0 },
+            selectable: false,
+            data: {
+              label: isIterator ? t('builder.nodes.loop') : t('builder.nodes.end'),
+              nodeType: isIterator ? 'loop' : 'termination',
+              icon: isIterator ? undefined : DEFAULT_ICONS.END,
+              config: {},
+              arguments: [],
+              ref: bodyEndVueId,
+            },
+          },
+        ] as typeof nodes.value,
+        edges: [
+          {
+            id: `${vueFlowNodeId}_0_${first}`,
+            source: vueFlowNodeId,
+            target: first,
+            type: 'addable',
+          },
+          {
+            id: `${vueFlowNodeId}_1_${second}`,
+            source: vueFlowNodeId,
+            target: second,
+            type: 'addable',
+          },
+        ] as typeof edges.value,
+      }
+    }
+
     if (insertionPoint?.first) {
       // First node (trigger)
       nextNodes = [newNode]
@@ -684,101 +749,52 @@ export function useFlowEditor() {
           type: 'addable',
         },
       ]
+    } else if (insertionPoint?.trigger) {
+      // Another trigger: it joins where the existing triggers' lanes meet
+      const entry = sharedEntry(nodes.value, edges.value)
+      nextNodes.push(newNode)
+      if (entry) {
+        nextEdges.push({
+          id: `${vueFlowNodeId}_${entry}`,
+          source: vueFlowNodeId,
+          target: entry,
+          type: 'addable',
+        })
+      }
+      ;({ nodes: nextNodes, edges: nextEdges } = bindTriggerReferences(nextNodes, nextEdges))
     } else if (insertionPoint?.edgeId) {
       // Insert on an edge
       const edgeIndex = edges.value.findIndex(e => e.id === insertionPoint.edgeId)
       const edge = edges.value[edgeIndex]
       if (edge && edgeIndex !== -1) {
-        // Collect new nodes and edges first, then apply in batch
-        const newNodes: typeof nodes.value = [newNode]
-        const newEdges: typeof edges.value = []
-        let insertEdge: (typeof edges.value)[0] | null = null
-
-        if (isBranch || isIterator) {
-          // Edge from source to branch/iterator (will be inserted at original position)
-          insertEdge = {
-            id: `${edge.source}_${vueFlowNodeId}`,
-            source: edge.source,
-            target: vueFlowNodeId,
-            type: 'addable',
-          }
-
-          // First output: body (for iterator) or first branch path
-          // For iterators: body starts with a new loop node (user adds steps into it)
-          // For branches: connect to original target (leftmost)
-          const bodyEndId = String(parseInt(newId) + 1)
-          const bodyEndVueId = isIterator ? `loop_${bodyEndId}` : `end_${bodyEndId}`
-
-          newNodes.push({
-            id: bodyEndVueId,
-            type: isIterator ? 'loop' : 'end',
-            position: { x: 0, y: 0 },
-            selectable: false,
-            data: {
-              label: isIterator ? t('builder.nodes.loop') : t('builder.nodes.end'),
-              nodeType: isIterator ? 'loop' : 'termination',
-              icon: isIterator ? undefined : DEFAULT_ICONS.END,
-              config: {},
-              arguments: [],
-              ref: bodyEndVueId,
-            },
-          })
-
-          if (isIterator) {
-            // Iterator: first output (body) to new end node, second output (done) to original target
-            newEdges.push({
-              id: `${vueFlowNodeId}_0_${bodyEndVueId}`,
-              source: vueFlowNodeId,
-              target: bodyEndVueId,
-              type: 'addable',
-            })
-            newEdges.push({
-              id: `${vueFlowNodeId}_1_${edge.target}`,
-              source: vueFlowNodeId,
-              target: edge.target,
-              type: 'addable',
-            })
-          } else {
-            // Branch: first output to original target, second to new end node
-            newEdges.push({
-              id: `${vueFlowNodeId}_0_${edge.target}`,
-              source: vueFlowNodeId,
-              target: edge.target,
-              type: 'addable',
-            })
-            newEdges.push({
-              id: `${vueFlowNodeId}_1_${bodyEndVueId}`,
-              source: vueFlowNodeId,
-              target: bodyEndVueId,
-              type: 'addable',
-            })
-          }
-        } else {
-          // Regular node: source -> new -> target
-          insertEdge = {
-            id: `${edge.source}_${vueFlowNodeId}`,
-            source: edge.source,
-            target: vueFlowNodeId,
-            type: 'addable',
-          }
-          newEdges.push({
-            id: `${vueFlowNodeId}_${edge.target}`,
-            source: vueFlowNodeId,
-            target: edge.target,
-            type: 'addable',
-          })
-        }
+        const out = edgesInto(edge.target)
 
         // Prepare new state immutably: NODES FIRST, then edges
-        nextNodes = [...nodes.value, ...newNodes]
+        nextNodes = [...nodes.value, newNode, ...out.nodes]
 
         // Remove old edge and insert replacement at same position, then add rest
         const filteredEdges = edges.value.filter(e => e.id !== insertionPoint.edgeId)
-        if (insertEdge) {
-          filteredEdges.splice(edgeIndex, 0, insertEdge)
-        }
-        nextEdges = [...filteredEdges, ...newEdges]
+        filteredEdges.splice(edgeIndex, 0, {
+          id: `${edge.source}_${vueFlowNodeId}`,
+          source: edge.source,
+          target: vueFlowNodeId,
+          type: 'addable',
+        })
+        nextEdges = [...filteredEdges, ...out.edges]
       }
+    } else if (insertionPoint?.join) {
+      // Insert where the lanes meet: every lane now leads into the new node
+      const target = insertionPoint.join
+      const out = edgesInto(target)
+      nextNodes = [...nodes.value, newNode, ...out.nodes]
+      nextEdges = [
+        ...edges.value.map(e =>
+          e.target === target
+            ? { ...e, id: `${e.source}_${vueFlowNodeId}`, target: vueFlowNodeId }
+            : e,
+        ),
+        ...out.edges,
+      ]
     }
 
     // Re-layout nodes
@@ -908,9 +924,94 @@ export function useFlowEditor() {
       }
     })
 
+    if (nodeToDelete.type === 'trigger') {
+      ;({ nodes: nodes.value, edges: edges.value } = bindTriggerReferences(
+        nodes.value,
+        edges.value,
+        [nodeToDelete.data?.ref as string],
+      ))
+    }
+
     // Clean up any orphaned nodes (nodes with no incoming edges, except triggers)
     cleanupOrphanedNodes()
     relayout()
+  }
+
+  // Points each step's trigger references at the scope its own triggers call
+  // for: reached by several, whichever started the run; by one, that
+  // trigger. An edge's condition goes by the node it leaves. `gone` names the
+  // handles of triggers just removed.
+  function bindTriggerReferences(
+    nodeList: Node<FlowNodeData>[],
+    edgeList: typeof edges.value,
+    gone: string[] = [],
+  ) {
+    const handles = nodeList.filter(n => n.type === 'trigger').map(n => n.data?.ref as string)
+    if (!handles.length) return { nodes: nodeList, edges: edgeList }
+
+    const scopeFor = (nodeId: string): [string[], string] | null => {
+      const own = triggerAncestors(nodeId, nodeList, edgeList)
+      if (own.length > 1) return [[...handles, ...gone], ANY_TRIGGER_SCOPE]
+      if (own.length === 1) return [[ANY_TRIGGER_SCOPE, ...gone], own[0]]
+      return null
+    }
+
+    return {
+      nodes: nodeList.map(n => {
+        const scope = scopeFor(n.id)
+        if (!scope) return n
+        const args = rebindArguments(n.data?.arguments as any[], ...scope)
+        return args === n.data?.arguments ? n : { ...n, data: { ...n.data, arguments: args } }
+      }),
+      edges: edgeList.map(e => {
+        const scope = scopeFor(e.source)
+        if (!scope) return e
+        const condition = rebindCondition(e.data?.condition ?? null, ...scope)
+        return condition === (e.data?.condition ?? null)
+          ? e
+          : { ...e, data: { ...e.data, condition } }
+      }),
+    }
+  }
+
+  // The handles of the triggers whose runs reach a node
+  function triggerAncestors(
+    nodeId: string,
+    nodeList: Node<FlowNodeData>[],
+    edgeList: typeof edges.value,
+  ) {
+    const seen = new Set<string>()
+    const queue = [nodeId]
+    while (queue.length) {
+      const id = queue.shift()!
+      if (seen.has(id)) continue
+      seen.add(id)
+      edgeList.filter(e => e.target === id).forEach(e => queue.push(e.source))
+    }
+    return nodeList
+      .filter(n => n.type === 'trigger' && seen.has(n.id))
+      .map(n => n.data?.ref as string)
+  }
+
+  // The first node every trigger's run reaches: below the join, or the one
+  // trigger's first step
+  function sharedEntry(nodeList: Node<FlowNodeData>[], edgeList: typeof edges.value) {
+    const reach = (from: string) => {
+      const order: string[] = []
+      const queue = edgeList.filter(e => e.source === from).map(e => e.target)
+      while (queue.length) {
+        const id = queue.shift()!
+        if (order.includes(id)) continue
+        order.push(id)
+        edgeList.filter(e => e.source === id).forEach(e => queue.push(e.target))
+      }
+      return order
+    }
+
+    const [first, ...rest] = nodeList.filter(n => n.type === 'trigger').map(n => reach(n.id))
+    if (!first) return null
+    const others = rest.map(r => new Set(r))
+    return first.find(id => others.every(o => o.has(id))) ?? null
   }
 
   // Remove orphaned nodes - nodes with no incoming edges (except triggers which are roots)
@@ -1320,12 +1421,17 @@ export function useFlowEditor() {
       },
     )
 
+    const triggerGroups: typeof upstream = []
+    let triggerAt = -1
+
     // For each ancestor node, look up results (functions) or properties (triggers)
     for (const ancestorId of visited) {
       const node = nodes.value.find(n => n.id === ancestorId)
       if (!node || node.type === 'end') continue
 
       if (node.type === 'trigger') {
+        if (triggerAt < 0) triggerAt = upstream.length
+
         // Look up trigger definition for properties
         const eventType = node.data?.nodeType
         const resourceType = node.data?.resourceType
@@ -1337,7 +1443,7 @@ export function useFlowEditor() {
             (node.data?.inputSchema as Array<{ name: string; type: string }> | undefined) || []
           if (!schema.length) continue
 
-          upstream.push({
+          triggerGroups.push({
             handle: node.data?.ref || ancestorId,
             label: node.data?.label || t('builder.referencePanel.agentInvoked'),
             description: (node.data?.description as string | undefined) || undefined,
@@ -1358,7 +1464,7 @@ export function useFlowEditor() {
         )
         if (!triggerDef?.properties?.length) continue
 
-        upstream.push({
+        triggerGroups.push({
           handle: node.data?.ref || ancestorId,
           label: node.data?.label || triggerDef.meta?.short || triggerDef.eventType,
           description:
@@ -1429,7 +1535,54 @@ export function useFlowEditor() {
       }
     }
 
+    // Reached by several triggers, their properties are one group, read from
+    // whichever trigger started the run
+    if (triggerGroups.length > 1) {
+      upstream.splice(triggerAt, 0, mergeTriggerGroups(triggerGroups))
+    } else {
+      upstream.splice(triggerAt, 0, ...triggerGroups)
+    }
+
     return upstream
+  }
+
+  // One reference group for several triggers, read from whichever started the
+  // run: each property once, telling which triggers do not provide it
+  function mergeTriggerGroups(groups: any[]) {
+    const merged = new Map<string, { property: any; from: number[] }>()
+    groups.forEach((g, i) => {
+      for (const p of g.properties || []) {
+        const m = merged.get(p.sourceName)
+        if (!m) {
+          merged.set(p.sourceName, { property: { ...p }, from: [i] })
+          continue
+        }
+        m.from.push(i)
+        // a record's fields come from one module; triggers on different ones have none in common
+        if (m.property.namespaceID !== p.namespaceID) m.property.namespaceID = null
+        if (m.property.moduleID !== p.moduleID) m.property.moduleID = null
+      }
+    })
+
+    const label = (ii: number[]) => ii.map(i => groups[i].label).join(', ')
+
+    return {
+      handle: ANY_TRIGGER_SCOPE,
+      label: t('builder.referencePanel.anyTrigger'),
+      description: t('builder.referencePanel.anyTriggerDescription', { count: groups.length }),
+      icon: DEFAULT_ICONS.TRIGGER,
+      properties: [...merged.values()].map(({ property, from }) => {
+        const missing = groups.map((_, i) => i).filter(i => !from.includes(i))
+        if (!missing.length) return property
+        return {
+          ...property,
+          availability:
+            missing.length === 1
+              ? t('builder.referencePanel.notFrom', { triggers: label(missing) })
+              : t('builder.referencePanel.onlyFrom', { triggers: label(from) }),
+        }
+      }),
+    }
   }
 
   // Update the condition on an edge (for branch conditions)

@@ -294,6 +294,7 @@
             :trace-active="isTraceActive"
             @delete="confirmDeleteNode"
             @replace="startReplace"
+            @add-trigger="openNodePicker({ trigger: true })"
           />
         </template>
         <template #node-step="props">
@@ -431,9 +432,11 @@
           ? nodePickerCategory === 'trigger'
             ? $t('builder.replaceTrigger')
             : $t('builder.replaceStep')
-          : nodePickerCategory === 'trigger'
-            ? $t('builder.selectTrigger')
-            : $t('builder.addStep')
+          : insertionPoint?.trigger
+            ? $t('builder.addAnotherTrigger')
+            : nodePickerCategory === 'trigger'
+              ? $t('builder.selectTrigger')
+              : $t('builder.addStep')
       "
       :pt="{ content: { class: 'p-0' } }"
       :style="{ width: '50rem' }"
@@ -999,7 +1002,9 @@ function onMiddleMouseClick(event) {
 }
 
 function onEdgeAdd(payload) {
-  insertionPoint.value = { edgeId: payload.edgeId, source: payload.source, target: payload.target }
+  insertionPoint.value = payload.join
+    ? { join: payload.join }
+    : { edgeId: payload.edgeId, source: payload.source, target: payload.target }
   nodePickerCategory.value = null
   showNodePicker.value = true
 }
@@ -1008,7 +1013,7 @@ function onEdgeAdd(payload) {
 function openNodePicker(payload) {
   replaceNodeId.value = null
   insertionPoint.value = payload
-  nodePickerCategory.value = payload.first ? 'trigger' : null
+  nodePickerCategory.value = payload.first || payload.trigger ? 'trigger' : null
   showNodePicker.value = true
 }
 

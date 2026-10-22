@@ -442,6 +442,21 @@ export function applyDagreLayout(state: VueFlowState, heights: NodeHeights = {})
     })
   })
 
+  // Where several triggers' lanes meet, the join and its + take a drop of
+  // their own above the node they lead into
+  const belowJoin = new Set<string>()
+  layoutedNodes
+    .filter(n => state.edges.filter(e => e.target === n.id).length > 1)
+    .forEach(join => [join.id, ...getDescendants(join.id)].forEach(id => belowJoin.add(id)))
+  layoutedNodes.forEach(n => {
+    if (belowJoin.has(n.id)) n.position.y += NODE_DIMENSIONS.JOIN_DROP
+  })
+
+  // The triggers share the top row, however long the lane below each one
+  const triggers = layoutedNodes.filter(n => n.type === 'trigger')
+  const triggerTop = Math.min(...triggers.map(n => n.position.y))
+  triggers.forEach(n => (n.position.y = triggerTop))
+
   return { nodes: layoutedNodes, edges: state.edges }
 }
 
