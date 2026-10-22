@@ -12,6 +12,12 @@ const Chip = {
   template: '<div v-bind="$attrs"><slot /><i class="remove" @click="$emit(\'remove\')" /></div>',
 }
 const CInputSearch = { template: '<input v-bind="$attrs" />' }
+const RadioButton = {
+  props: ['modelValue', 'value'],
+  emits: ['update:modelValue'],
+  template:
+    '<input type="radio" :checked="modelValue === value" @change="$emit(\'update:modelValue\', value)" />',
+}
 const passthrough = { template: '<div><slot /></div>' }
 
 const filters = [
@@ -95,5 +101,44 @@ describe('RegisterToolbar', () => {
 
     await wrapper.get('[data-test-id="reg-reset"]').trigger('click')
     expect(wrapper.emitted('update:filter').at(-1)[0]).toEqual({ kind: '', severity: [] })
+  })
+
+  it('shows a radio spec as its options then All, and picks one', async () => {
+    const wrapper = mount(RegisterToolbar, {
+      props: {
+        filters: [
+          {
+            key: 'scope',
+            label: 'Scope',
+            radio: true,
+            all: 'All projects',
+            allCount: 3,
+            options: [{ value: 'mine', label: 'My projects', count: 2 }],
+          },
+        ],
+        filter: { scope: 'mine' },
+        testId: 'reg',
+      },
+      global: {
+        mocks: { $t: k => k },
+        stubs: {
+          Button,
+          Chip,
+          CInputSearch,
+          Popover: passthrough,
+          CFormGroup: passthrough,
+          IconSelect: true,
+          RadioButton,
+        },
+      },
+    })
+
+    const group = wrapper.get('[data-test-id="reg-filter-scope"]')
+    expect(group.findAll('label').map(l => l.text())).toEqual(['My projects2', 'All projects3'])
+    expect(wrapper.get('[data-test-id="reg-filter-scope-mine"] input').element.checked).toBe(true)
+    expect(wrapper.find('icon-select-stub').exists()).toBe(false)
+
+    await wrapper.get('[data-test-id="reg-filter-scope-all"] input').trigger('change')
+    expect(wrapper.emitted('update:filter').at(-1)[0]).toEqual({ scope: '' })
   })
 })

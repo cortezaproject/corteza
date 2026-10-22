@@ -385,7 +385,10 @@ const filters = computed(() => [
   {
     key: 'scope',
     label: t('project.console.landing.filter.scope'),
+    radio: true,
     all: t('project.console.landing.scopes.all'),
+    allIcon: 'pi pi-th-large',
+    allCount: store.scopeCounts.all,
     options: [
       {
         value: 'mine',

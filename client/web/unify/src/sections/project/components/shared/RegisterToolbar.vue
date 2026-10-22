@@ -94,6 +94,28 @@
                 <IconLabel :icon="option.icon" :label="option.label" :count="option.count" />
               </template>
             </MultiSelect>
+            <div
+              v-else-if="f.radio"
+              class="flex flex-col gap-2"
+              role="radiogroup"
+              :aria-label="f.label"
+              :data-test-id="`${testId}-filter-${f.key}`"
+            >
+              <label
+                v-for="o in radioChoices(f)"
+                :key="o.value || 'all'"
+                class="flex items-center gap-2 text-sm cursor-pointer"
+                :data-test-id="`${testId}-filter-${f.key}-${o.value || 'all'}`"
+              >
+                <RadioButton
+                  :model-value="filter[f.key]"
+                  :value="o.value"
+                  :name="`${testId}-filter-${f.key}`"
+                  @update:model-value="set(f.key, $event)"
+                />
+                <IconLabel :icon="o.icon" :label="o.label" :count="o.count" />
+              </label>
+            </div>
             <IconSelect
               v-else
               :model-value="filter[f.key]"
@@ -125,7 +147,8 @@ import IconSelect from './IconSelect.vue'
 // set filters as removable chips underneath, with Reset, on a row that exists
 // only while a filter is set. `filters` are specs as
 // config/registerFilters.js describes; an option shows its `icon` and
-// `count` when it has them. Below sm the actions and the tools take a row
+// `count` when it has them. A radio spec lists its options, then its `all`
+// choice. Below sm the actions and the tools take a row
 // each. Inside the project shell it renders into the pane's header card, so it
 // stays put while the register scrolls.
 const paneToolbar = inject('projectPaneToolbar', null)
@@ -145,6 +168,12 @@ const { CInputSearch } = components
 const panel = ref(null)
 
 const chips = computed(() => filterChips(props.filters, props.filter))
+
+// A radio spec's choices: its options, then `all` as the unset value.
+const radioChoices = spec => [
+  ...spec.options,
+  { value: '', label: spec.all, icon: spec.allIcon, count: spec.allCount },
+]
 
 const set = (key, value) => emit('update:filter', { ...props.filter, [key]: value ?? '' })
 
