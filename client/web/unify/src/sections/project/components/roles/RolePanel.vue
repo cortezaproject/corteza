@@ -66,14 +66,13 @@
               {{ nobodyText }}
             </span>
           </div>
-          <div v-if="canEditMembers" data-test-id="role-panel-add">
+          <div v-if="canEditMembers" class="w-full max-w-md" data-test-id="role-panel-add">
             <CInputUser
               :placeholder="
                 $t('project.console.roles.people.search', { role: roleName(role.role) })
               "
               clear-on-select
               :exclude-users="holders"
-              size="small"
               :disabled="saving"
               @select="add"
             />
