@@ -31,7 +31,7 @@
       </div>
 
       <c-input-confirm
-        :disabled="!items.length"
+        :disabled="!routeIDs.length"
         :processing="processingPurge"
         :text="$t('purge.this')"
         variant="danger"
@@ -204,6 +204,13 @@ export default {
     hasNextPage () {
       return this.filter.next
     },
+
+    // IDs of gateway routes the listed hits were captured on;
+    // hits not bound to a route have route ID 0
+    routeIDs () {
+      return [...new Set(this.items.map(({ route }) => route))]
+        .filter(routeID => routeID && routeID !== '0')
+    },
   },
 
   watch: {
@@ -252,17 +259,16 @@ export default {
     },
 
     purgeRequests () {
-      this.processingPurge = false
+      this.processingPurge = true
 
-      const { routeID } = this.filter
-      this.$SystemAPI.apigwProfilerPurge({ routeID })
+      Promise.all(this.routeIDs.map(routeID => this.$SystemAPI.apigwProfilerPurge({ routeID })))
         .then(() => {
           this.loadItems()
           this.toastSuccess(this.$t('notification:gateway.profiler.purge.success'))
         })
         .catch(this.toastErrorHandler(this.$t('notification:gateway.profiler.purge.error')))
         .finally(() => {
-          this.processingPurge = true
+          this.processingPurge = false
         })
     },
 
