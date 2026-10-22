@@ -42,7 +42,7 @@ export const NODE_DIMENSIONS = {
   HORIZONTAL_SEP: 200, // Between sibling branches
   VERTICAL_SEP: 100, // Between parent-child ranks
   FORK_DROP: 30, // A branch or iterator edge's drop below its node before it turns
-  JOIN_DROP: 48, // Where the triggers' lanes meet, above the node they lead into
+  JOIN_DROP: 100, // Where the triggers' lanes meet, a full rank gap above the node they lead into
 }
 
 // Helper to get center offset for viewport centering
