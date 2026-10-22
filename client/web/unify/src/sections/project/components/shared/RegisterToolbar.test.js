@@ -105,7 +105,7 @@ describe('RegisterToolbar', () => {
     expect(wrapper.emitted('update:filter').at(-1)[0]).toEqual({ kind: '', severity: [] })
   })
 
-  it('shows a radio spec as its options then All, and picks one', async () => {
+  it('shows a radio spec as All then its options, and picks one', async () => {
     const wrapper = mount(RegisterToolbar, {
       props: {
         filters: [
@@ -136,7 +136,7 @@ describe('RegisterToolbar', () => {
     })
 
     const group = wrapper.get('[data-test-id="reg-filter-scope"]')
-    expect(group.findAll('label').map(l => l.text())).toEqual(['My projects2', 'All projects3'])
+    expect(group.findAll('label').map(l => l.text())).toEqual(['All projects3', 'My projects2'])
     expect(wrapper.get('[data-test-id="reg-filter-scope-mine"] input').element.checked).toBe(true)
     expect(wrapper.find('icon-select-stub').exists()).toBe(false)
 

@@ -65,24 +65,25 @@ describe('ProjectList', () => {
     api.actionlogList = vi.fn().mockResolvedValue({ set: [] })
   })
 
-  it('shows my projects as cards, then every project once the filter is cleared', async () => {
+  it('shows every project as cards, then only mine once the filter is set', async () => {
     const w = mountList(api)
     await flushPromises()
 
-    expect(shownIDs(w, 'project-card-')).toEqual(['project-card-1', 'project-card-2'])
-
-    useConsoleStore().setScope('all')
-    await flushPromises()
     expect(shownIDs(w, 'project-card-')).toEqual([
       'project-card-1',
       'project-card-2',
       'project-card-3',
     ])
+
+    useConsoleStore().setScope('mine')
+    await flushPromises()
+    expect(shownIDs(w, 'project-card-')).toEqual(['project-card-1', 'project-card-2'])
   })
 
   it('lists the filtered projects as rows in the list view, and searches both', async () => {
     const w = mountList(api)
     await flushPromises()
+    useConsoleStore().setScope('mine')
 
     await w.find('[data-test-id="landing-view-list"]').trigger('click')
     await flushPromises()

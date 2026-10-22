@@ -103,7 +103,7 @@ export const useConsoleStore = defineStore('project-console', () => {
   const users = ref([])
   const manageCountsByRoot = ref({})
   const lastActionByRoot = ref({})
-  const scope = ref('mine')
+  const scope = ref('all')
   const loaded = ref(false)
 
   const currentUserID = computed(() => String($Auth?.user?.userID || ''))

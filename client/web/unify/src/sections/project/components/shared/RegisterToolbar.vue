@@ -147,8 +147,8 @@ import IconSelect from './IconSelect.vue'
 // set filters as removable chips underneath, with Reset, on a row that exists
 // only while a filter is set. `filters` are specs as
 // config/registerFilters.js describes; an option shows its `icon` and
-// `count` when it has them. A radio spec lists its options, then its `all`
-// choice. Below sm the actions and the tools take a row
+// `count` when it has them. A radio spec lists its `all` choice, then its
+// options. Below sm the actions and the tools take a row
 // each. Inside the project shell it renders into the pane's header card, so it
 // stays put while the register scrolls.
 const paneToolbar = inject('projectPaneToolbar', null)
@@ -169,10 +169,10 @@ const panel = ref(null)
 
 const chips = computed(() => filterChips(props.filters, props.filter))
 
-// A radio spec's choices: its options, then `all` as the unset value.
+// A radio spec's choices: `all` as the unset value, then its options.
 const radioChoices = spec => [
-  ...spec.options,
   { value: '', label: spec.all, icon: spec.allIcon, count: spec.allCount },
+  ...spec.options,
 ]
 
 // The `all` radio's value: PrimeVue drops an empty string as a radio's

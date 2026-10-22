@@ -112,9 +112,9 @@ describe('useConsoleStore', () => {
       '10',
       '2',
     ])
-    expect(store.scopedProjects.map(p => p.projectID)).toEqual(['1', '12'])
-    store.setScope('all')
     expect(store.scopedProjects).toHaveLength(3)
+    store.setScope('mine')
+    expect(store.scopedProjects.map(p => p.projectID)).toEqual(['1', '12'])
     expect(store.scopeCounts).toEqual({ mine: 2, all: 3 })
   })
 
