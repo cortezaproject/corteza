@@ -33,3 +33,39 @@ describe('applyDagreLayout', () => {
     expect(gap).toBe(NODE_DIMENSIONS.VERTICAL_SEP)
   })
 })
+
+// A branch's or iterator's edges drop below it before they turn; from the turn
+// to each child is the same gap as between two steps.
+
+const fork = (type: string) => ({
+  nodes: [node('trigger_1', 'trigger'), node('fork_2', type), node('step_3'), node('end_4', 'end')],
+  edges: [
+    { id: 'a', source: 'trigger_1', target: 'fork_2' },
+    { id: 'b', source: 'fork_2', target: 'step_3' },
+    { id: 'c', source: 'fork_2', target: 'end_4' },
+  ] as Edge[],
+})
+
+describe('applyDagreLayout below a fork', () => {
+  for (const type of ['branch', 'iterator']) {
+    it(`keeps a step's gap from the ${type}'s turn to each child`, () => {
+      const laid = applyDagreLayout(fork(type))
+      const turn = top(laid, 'fork_2') + NODE_DIMENSIONS.HEIGHT + NODE_DIMENSIONS.FORK_DROP
+      expect(top(laid, 'step_3') - turn).toBe(NODE_DIMENSIONS.VERTICAL_SEP)
+      expect(top(laid, 'end_4') - turn).toBe(NODE_DIMENSIONS.VERTICAL_SEP)
+    })
+  }
+
+  it('keeps that gap below a fork taller than the default', () => {
+    const laid = applyDagreLayout(fork('branch'), { fork_2: 160 })
+    const turn = top(laid, 'fork_2') + 160 + NODE_DIMENSIONS.FORK_DROP
+    expect(top(laid, 'step_3') - turn).toBe(NODE_DIMENSIONS.VERTICAL_SEP)
+    expect(top(laid, 'end_4') - turn).toBe(NODE_DIMENSIONS.VERTICAL_SEP)
+  })
+
+  it("keeps the gap above the fork a step's gap", () => {
+    const laid = applyDagreLayout(fork('branch'))
+    const gap = top(laid, 'fork_2') - (top(laid, 'trigger_1') + NODE_DIMENSIONS.HEIGHT)
+    expect(gap).toBe(NODE_DIMENSIONS.VERTICAL_SEP)
+  })
+})

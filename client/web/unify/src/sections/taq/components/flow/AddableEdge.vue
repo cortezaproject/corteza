@@ -2,6 +2,10 @@
 import { BaseEdge, EdgeLabelRenderer, getSmoothStepPath, useVueFlow } from '@vue-flow/core'
 import { computed, inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { NODE_DIMENSIONS } from '@/sections/taq/utils/flow-constants'
+
+// Half the rendered height of a branch label (.edge-label)
+const LABEL_HALF_HEIGHT = 9
 
 // A read-only TAQ offers no step to add.
 const readOnly = inject('taq-read-only', ref(false))
@@ -34,9 +38,6 @@ const emit = defineEmits(['add'])
 // Get nodes to check source type
 const { getNodes, getEdges } = useVueFlow()
 
-// Constants for branch edge layout
-const FORK_DROP = 30 // How far down before splitting
-
 // Determine if this is a branch edge (source is a branch node)
 const isBranchEdge = computed(() => {
   const sourceNode = getNodes.value.find(n => n.id === props.source)
@@ -66,7 +67,7 @@ const path = computed(() => {
     // Shape: down from center -> horizontal to target X -> down to target
     const startX = props.sourceX
     const startY = props.sourceY
-    const forkY = startY + FORK_DROP
+    const forkY = startY + NODE_DIMENSIONS.FORK_DROP
     const endX = props.targetX
     const endY = props.targetY
 
@@ -76,10 +77,11 @@ const path = computed(() => {
                       L ${endX} ${forkY}
                       L ${endX} ${endY}`
 
-    // Label near top of vertical segment, button centered
+    // Label near top of vertical segment, button centered on what the label leaves
     const labelX = endX
     const labelY = forkY + 20 // 20px from top of vertical segment
-    const buttonY = forkY + (endY - forkY) / 2 // Centered on vertical segment
+    const below = edgeLabel.value ? labelY + LABEL_HALF_HEIGHT : forkY
+    const buttonY = below + (endY - below) / 2
 
     return { edgePath, labelX, labelY, buttonY }
   } else {

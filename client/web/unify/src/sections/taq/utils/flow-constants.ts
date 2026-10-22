@@ -41,6 +41,7 @@ export const NODE_DIMENSIONS = {
   // Spacing
   HORIZONTAL_SEP: 200, // Between sibling branches
   VERTICAL_SEP: 100, // Between parent-child ranks
+  FORK_DROP: 30, // A branch or iterator edge's drop below its node before it turns
 }
 
 // Helper to get center offset for viewport centering

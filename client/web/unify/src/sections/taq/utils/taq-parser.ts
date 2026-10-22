@@ -327,6 +327,14 @@ function layoutHeight(node: Node, heights: NodeHeights): number {
   return heights[node.id] ?? (node.type === 'end' ? 40 : NODE_HEIGHT)
 }
 
+const isFork = (node: Node) => node.type === 'branch' || node.type === 'iterator'
+
+// A fork's edges drop below it before they turn, so it takes that much more of
+// its rank and the stretch from the turn to a child is a full rank gap
+function rankHeight(node: Node, heights: NodeHeights): number {
+  return layoutHeight(node, heights) + (isFork(node) ? NODE_DIMENSIONS.FORK_DROP : 0)
+}
+
 /**
  * Apply dagre layout to position nodes automatically
  */
@@ -338,7 +346,7 @@ export function applyDagreLayout(state: VueFlowState, heights: NodeHeights = {})
 
   // Add nodes to graph
   state.nodes.forEach(node => {
-    g.setNode(node.id, { width: NODE_WIDTH, height: layoutHeight(node, heights) })
+    g.setNode(node.id, { width: NODE_WIDTH, height: rankHeight(node, heights) })
   })
 
   // Add edges to graph
@@ -349,21 +357,28 @@ export function applyDagreLayout(state: VueFlowState, heights: NodeHeights = {})
   // Run layout
   dagre.layout(g)
 
+  // dagre centres a rank's nodes on one line; each takes the rank's top, so
+  // every node starts one gap below the rank above
+  const rankHalf = new Map<number, number>()
+  state.nodes.forEach(node => {
+    const { y } = g.node(node.id)
+    rankHalf.set(y, Math.max(rankHalf.get(y) ?? 0, rankHeight(node, heights) / 2))
+  })
+
   // Apply positions
   const layoutedNodes = state.nodes.map(node => {
     const nodeWithPosition = g.node(node.id)
-    const height = layoutHeight(node, heights)
     return {
       ...node,
       position: {
         x: nodeWithPosition.x - NODE_WIDTH / 2,
-        y: nodeWithPosition.y - height / 2,
+        y: nodeWithPosition.y - rankHalf.get(nodeWithPosition.y)!,
       },
     }
   })
 
-  // Post-process: Align branch/iterator children's Y positions and ensure minimum End node distance
-  const forkedNodes = layoutedNodes.filter(n => n.type === 'branch' || n.type === 'iterator')
+  // Post-process: Align branch/iterator children's Y positions
+  const forkedNodes = layoutedNodes.filter(isFork)
 
   // Helper to get all descendants of a node
   const getDescendants = (nodeId: string, visited = new Set<string>()): string[] => {
@@ -423,23 +438,6 @@ export function applyDagreLayout(state: VueFlowState, heights: NodeHeights = {})
           const node = layoutedNodes.find(n => n.id === id)
           if (node) node.position.y += yDiff
         })
-      }
-    })
-  })
-
-  // Ensure End nodes directly connected to branches/iterators have consistent minimum distance
-  const MIN_END_DISTANCE = 120
-  forkedNodes.forEach(forkedNode => {
-    const forkedEdges = state.edges.filter(e => e.source === forkedNode.id)
-
-    forkedEdges.forEach(edge => {
-      const targetNode = layoutedNodes.find(n => n.id === edge.target)
-      if (targetNode && targetNode.type === 'end') {
-        const currentDistance = targetNode.position.y - forkedNode.position.y
-        if (currentDistance < MIN_END_DISTANCE) {
-          const adjustment = MIN_END_DISTANCE - currentDistance
-          targetNode.position.y += adjustment
-        }
       }
     })
   })
