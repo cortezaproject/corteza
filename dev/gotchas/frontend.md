@@ -148,9 +148,9 @@ Vitest compiles only the SFCs some test imports, so a template syntax error in a
 
 `.pi` sets no `font-size`, so an icon in a tile without a text class renders at the body's 15px (the root is 15px, `styles.css`). The console's header tile is `w-10 h-10 rounded-lg text-lg` (project card and headers, resource list heading, register card, editor section); a tile that leaves `text-lg` off is visibly smaller even at the same box size.
 
-### The primary's vite can miss an edit under lib/vue
+### Vite can miss an edit
 
-After an editor-tool write to a `lib/vue/src` file, the running vite kept serving the old transform while the file on disk held the new one. Ask vite before trusting a screenshot: `curl -s 'http://localhost:5173/@fs/<abs path to the .vue>' | grep <new class>`. A plain in-place rewrite (`cp f f.tmp && cat f.tmp > f`) fires the change event and the next request serves the edit; no restart needed.
+After an editor-tool write to a `lib/vue/src` file, or a second write to an app file within the same second (a merge rewriting it, then a patch reapplied on top), the running vite kept serving the old transform while the file on disk held the new one; an e2e spec then fails as if the change were missing. Ask vite before trusting a screenshot: `curl -s 'http://localhost:5173/@fs/<abs path to the .vue>' | grep <new class>`. A plain in-place rewrite (`cp f f.tmp && cat f.tmp > f`) fires the change event and the next request serves the edit; no restart needed.
 
 ### Tailwind sizes are 15px rems
 
