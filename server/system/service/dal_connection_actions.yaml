@@ -2,6 +2,7 @@
 
 resource: system:dal-connection
 service: dalConnection
+title: "Data Connection Actions"
 
 # Default sensitivity for actions
 defaultActionSeverity: notice
@@ -28,26 +29,33 @@ props:
 
 actions:
   - action: search
+    title: "Search Data Connections"
     log: "searched for connection"
     severity: info
 
   - action: lookup
+    title: "View Data Connection"
     log: "looked-up for a {{connection}}"
     severity: info
 
   - action: create
+    title: "Create Data Connection"
     log: "created {{connection}}"
 
   - action: update
+    title: "Update Data Connection"
     log: "updated {{connection}}"
 
   - action: delete
+    title: "Delete Data Connection"
     log: "deleted {{connection}}"
 
   - action: undelete
+    title: "Restore Data Connection"
     log: "undeleted {{connection}}"
 
   - action: reloadConnections
+    title: "Reload Data Connections"
     log: "reloaded DAL connections"
 
 errors:

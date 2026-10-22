@@ -2,6 +2,7 @@
 
 resource: compose:page
 service: page
+title: "Page Actions"
 
 # Default sensitivity for actions
 defaultActionSeverity: notice
@@ -28,33 +29,42 @@ props:
 
 actions:
   - action: search
+    title: "Search Pages"
     log: "searched for pages"
     severity: info
 
   - action: lookup
+    title: "View Page"
     log: "looked-up for a {{page}}"
     severity: info
 
   - action: create
+    title: "Create Page"
     log: "created {{page}}"
 
   - action: update
+    title: "Update Page"
     log: "updated {{page}}"
 
   - action: delete
+    title: "Delete Page"
     log: "deleted {{page}}"
 
   - action: undelete
+    title: "Restore Page"
     log: "undeleted {{page}}"
 
   - action: reorder
+    title: "Reorder Pages"
     log: "reordered pages in {{namespace}}"
 
   - action: tree
+    title: "View Page Tree"
     log: "fetched page tree"
     severity: info
 
   - action: updateIcon
+    title: "Update Page Icon"
     log: "updated icon for {{page}}"
 
 errors:

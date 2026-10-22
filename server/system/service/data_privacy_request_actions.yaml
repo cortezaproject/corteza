@@ -2,6 +2,7 @@
 
 resource: system:data-privacy-request
 service: dataPrivacy
+title: "Data Privacy Request Actions"
 
 # Default sensitivity for actions
 defaultActionSeverity: notice
@@ -28,20 +29,25 @@ props:
 
 actions:
   - action: search
+    title: "Search Data Privacy Requests"
     log: "searched for data privacy requests"
     severity: info
 
   - action: lookup
+    title: "View Data Privacy Request"
     log: "looked-up for a {{dataPrivacyRequest}}"
     severity: info
 
   - action: create
+    title: "Create Data Privacy Request"
     log: "created {{dataPrivacyRequest}}"
 
   - action: update
+    title: "Update Data Privacy Request"
     log: "updated {{dataPrivacyRequest}}"
 
   - action: approve
+    title: "Approve Data Privacy Request"
     log: "approved {{dataPrivacyRequest}}"
 
 

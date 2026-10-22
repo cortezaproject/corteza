@@ -2,6 +2,7 @@
 
 resource: system:apigw-route
 service: apigwRoute
+title: "API Gateway Route Actions"
 
 # Default sensitivity for actions
 defaultActionSeverity: notice
@@ -28,23 +29,29 @@ props:
 
 actions:
   - action: search
+    title: "Search API Gateway Routes"
     log: "searched for route"
     severity: info
 
   - action: lookup
+    title: "View API Gateway Route"
     log: "looked-up for a {{route}}"
     severity: info
 
   - action: create
+    title: "Create API Gateway Route"
     log: "created {{route}}"
 
   - action: update
+    title: "Update API Gateway Route"
     log: "updated {{route}}"
 
   - action: delete
+    title: "Delete API Gateway Route"
     log: "deleted {{route}}"
 
   - action: undelete
+    title: "Restore API Gateway Route"
     log: "undeleted {{route}}"
 
 errors:

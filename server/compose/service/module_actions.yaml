@@ -2,6 +2,7 @@
 
 resource: compose:module
 service: module
+title: "Module Actions"
 
 # Default sensitivity for actions
 defaultActionSeverity: notice
@@ -28,26 +29,33 @@ props:
 
 actions:
   - action: search
+    title: "Search Modules"
     log: "searched for modules"
     severity: info
 
   - action: lookup
+    title: "View Module"
     log: "looked-up for a {{module}}"
     severity: info
 
   - action: create
+    title: "Create Module"
     log: "created {{module}}"
 
   - action: update
+    title: "Update Module"
     log: "updated {{module}}"
 
   - action: delete
+    title: "Delete Module"
     log: "deleted {{module}}"
 
   - action: undelete
+    title: "Restore Module"
     log: "undeleted {{module}}"
 
   - action: reloadDALModels
+    title: "Reload Data Models"
     log: "reloaded DAL models"
 
 errors:

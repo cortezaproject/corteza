@@ -2,6 +2,7 @@
 
 resource: system:project-knowledge-register
 service: projectKnowledgeRegister
+title: "Knowledge Register Actions"
 
 defaultActionSeverity: notice
 
@@ -26,20 +27,25 @@ props:
 
 actions:
   - action: search
+    title: "Search Knowledge Register Entries"
     log: "searched for knowledge register entries"
     severity: info
 
   - action: lookup
+    title: "View Knowledge Register Entry"
     log: "looked-up for a {{projectKnowledgeRegister}}"
     severity: info
 
   - action: create
+    title: "Create Knowledge Register Entry"
     log: "created {{projectKnowledgeRegister}}"
 
   - action: update
+    title: "Update Knowledge Register Entry"
     log: "updated {{projectKnowledgeRegister}}"
 
   - action: delete
+    title: "Delete Knowledge Register Entry"
     log: "deleted {{projectKnowledgeRegister}}"
 
 errors:

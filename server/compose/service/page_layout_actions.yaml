@@ -2,6 +2,7 @@
 
 resource: compose:page-layout
 service: pageLayout
+title: "Page Layout Actions"
 
 # Default sensitivity for actions
 defaultActionSeverity: notice
@@ -28,26 +29,33 @@ props:
 
 actions:
   - action: search
+    title: "Search Page Layouts"
     log: "searched for pageLayouts"
     severity: info
 
   - action: lookup
+    title: "View Page Layout"
     log: "looked-up for a {{pageLayout}}"
     severity: info
 
   - action: create
+    title: "Create Page Layout"
     log: "created {{pageLayout}}"
 
   - action: update
+    title: "Update Page Layout"
     log: "updated {{pageLayout}}"
 
   - action: reorder
+    title: "Reorder Page Layouts"
     log: "reordered page layouts in {{namespace}}"
 
   - action: delete
+    title: "Delete Page Layout"
     log: "deleted {{pageLayout}}"
 
   - action: undelete
+    title: "Restore Page Layout"
     log: "undeleted {{pageLayout}}"
 
 errors:

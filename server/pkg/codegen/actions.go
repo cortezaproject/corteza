@@ -29,6 +29,9 @@ type (
 		Service  string `yaml:"service"`
 		Resource string `yaml:"resource"`
 
+		// Title of the category the actions are listed under, "Record Actions"
+		Title string `yaml:"title"`
+
 		// Default severity for actions
 		DefaultActionSeverity string `yaml:"defaultActionSeverity"`
 
@@ -56,6 +59,9 @@ type (
 	actionDef struct {
 		// Action name
 		Action string `yaml:"action"`
+
+		// Title the action is listed under, "Update Record"
+		Title string `yaml:"title"`
 
 		// String to log when action is successful
 		Log string `yaml:"log"`
@@ -143,6 +149,17 @@ func procActions(mm ...string) (dd []*actionsDef, err error) {
 }
 
 func actionNormalize(d *actionsDef) error {
+	// A missing title is spelled from the resource and the action names
+	noun := actionTitleWords(d.Resource[strings.Index(d.Resource, ":")+1:])
+	if d.Title == "" {
+		d.Title = noun + " Actions"
+	}
+	for _, a := range d.Actions {
+		if a.Title == "" {
+			a.Title = actionTitleWords(a.Action) + " " + noun
+		}
+	}
+
 	// Prepend generic error
 	d.Errors = append([]*errorDef{{
 		Error:    "generic",
@@ -325,4 +342,16 @@ func genActions(tpl *template.Template, dd ...*actionsDef) (err error) {
 	}
 
 	return goTemplate(path.Join("pkg", "actionlog", "catalogue.gen.go"), tpl.Lookup("actions_catalogue.gen.go.tpl"), dd)
+}
+
+// actionTitleWords spells a handle as title-case words:
+// "project-runtime-enforcement" → "Project Runtime Enforcement",
+// "searchSensitive" → "Search Sensitive".
+func actionTitleWords(h string) string {
+	h = regexp.MustCompile(`([a-z0-9])([A-Z])`).ReplaceAllString(h, "$1 $2")
+	ww := strings.Fields(strings.NewReplacer("-", " ", "_", " ").Replace(h))
+	for i, w := range ww {
+		ww[i] = strings.ToUpper(w[:1]) + w[1:]
+	}
+	return strings.Join(ww, " ")
 }

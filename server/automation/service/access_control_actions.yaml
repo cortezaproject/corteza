@@ -2,6 +2,7 @@
 
 resource: automation:access_control
 service: accessControl
+title: "Access Control Actions"
 
 # Default sensitivity for actions
 defaultActionSeverity: notice
@@ -19,6 +20,7 @@ props:
 
 actions:
   - action: grant
+    title: "Grant Automation Access"
 
 errors:
   - error: notAllowedToSetPermissions

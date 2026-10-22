@@ -2,6 +2,7 @@
 
 resource: system:setting
 service: settings
+title: "Setting Actions"
 
 # Default sensitivity for actions
 defaultActionSeverity: notice
@@ -19,6 +20,7 @@ props:
 
 actions:
   - action: lookup
+    title: "View Setting"
     log: "looked-up for a setting"
     severity: info
 

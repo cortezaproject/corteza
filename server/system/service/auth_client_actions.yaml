@@ -2,6 +2,7 @@
 
 resource: system:auth-client
 service: authClient
+title: "Authentication Client Actions"
 
 # Default sensitivity for actions
 defaultActionSeverity: notice
@@ -28,29 +29,37 @@ props:
 
 actions:
   - action: search
+    title: "Search Authentication Clients"
     log: "searched for auth clients"
     severity: info
 
   - action: lookup
+    title: "View Authentication Client"
     log: "looked-up for a {{authClient}}"
     severity: info
 
   - action: create
+    title: "Create Authentication Client"
     log: "created {{authClient}}"
 
   - action: update
+    title: "Update Authentication Client"
     log: "updated {{authClient}}"
 
   - action: delete
+    title: "Delete Authentication Client"
     log: "deleted {{authClient}}"
 
   - action: undelete
+    title: "Restore Authentication Client"
     log: "undeleted {{authClient}}"
 
   - action: exposeSecret
+    title: "Reveal Authentication Client Secret"
     log: "secret exposed"
 
   - action: regenerateSecret
+    title: "Regenerate Authentication Client Secret"
     log: "secret regenerated"
 errors:
   - error: notFound

@@ -2,6 +2,7 @@
 
 resource: system:queue
 service: queue
+title: "Queue Actions"
 
 # Default sensitivity for actions
 defaultActionSeverity: notice
@@ -28,23 +29,29 @@ props:
 
 actions:
   - action: search
+    title: "Search Queues"
     log: "searched for queues"
     severity: info
 
   - action: lookup
+    title: "View Queue"
     log: "looked-up for a {{queue}}"
     severity: info
 
   - action: create
+    title: "Create Queue"
     log: "created {{queue}}"
 
   - action: update
+    title: "Update Queue"
     log: "updated {{queue}}"
 
   - action: delete
+    title: "Delete Queue"
     log: "deleted {{queue}}"
 
   - action: undelete
+    title: "Restore Queue"
     log: "undeleted {{queue}}"
 
 errors:

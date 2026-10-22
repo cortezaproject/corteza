@@ -2,6 +2,7 @@
 
 resource: federation:node
 service: node
+title: "Federation Node Actions"
 
 # Default sensitivity for actions
 defaultActionSeverity: notice
@@ -23,46 +24,60 @@ props:
 
 actions:
   - action: search
+    title: "Search Federation Nodes"
     log: "searched for nodes"
 
   - action: lookup
+    title: "View Federation Node"
     log: "looked-up for a {{node}}"
     severity: info
 
   - action: create
+    title: "Create Federation Node"
     log: "created {{node}}"
 
   - action: createFromPairingURI
+    title: "Create Federation Node from Pairing URI"
     log: "created {{node}} from pairing URI"
 
   - action: recreateFromPairingURI
+    title: "Recreate Federation Node from Pairing URI"
     log: "recreate {{node}} from pairing URI"
 
   - action: update
+    title: "Update Federation Node"
     log: "updated {{node}}"
 
   - action: delete
+    title: "Delete Federation Node"
     log: "deleted {{node}}"
 
   - action: undelete
+    title: "Restore Federation Node"
     log: "undeleted {{node}}"
 
   - action: ottRegenerated
+    title: "Regenerate Federation Node One-Time Token"
     log: "regenerated one-time-token for {{node}}"
 
   - action: pair
+    title: "Start Federation Node Pairing"
     log: "{{node}} pairing started"
 
   - action: handshakeInit
+    title: "Initialize Federation Node Handshake"
     log: "{{node}} handshake initialized"
 
   - action: handshakeConfirm
+    title: "Confirm Federation Node Handshake"
     log: "{{node}} handshake confirmed"
 
   - action: handshakeComplete
+    title: "Complete Federation Node Handshake"
     log: "{{node}} handshake completed"
 
   - action: regenerateNodeURI
+    title: "Regenerate Federation Node URI"
     log: "regenerated URI for {{node}}"
 
 errors:

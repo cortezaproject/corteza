@@ -2,6 +2,7 @@
 
 resource: compose:notification
 service: notification
+title: "Notification Actions"
 
 # Default sensitivity for actions
 defaultActionSeverity: info
@@ -24,9 +25,11 @@ props:
 
 actions:
   - action: send
+    title: "Send Notification"
     log: "notification sent"
 
   - action: attachmentDownload
+    title: "Download Notification Attachment"
     log: "attachment downloaded"
     severity: debug
 

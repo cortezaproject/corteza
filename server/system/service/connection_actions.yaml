@@ -2,6 +2,7 @@
 
 resource: system:connection
 service: connection
+title: "Connection Actions"
 
 # Default sensitivity for actions
 defaultActionSeverity: notice
@@ -28,23 +29,29 @@ props:
 
 actions:
   - action: search
+    title: "Search Connections"
     log: "searched for matching connections"
     severity: info
 
   - action: lookup
+    title: "View Connection"
     log: "looked-up for a {{connection}}"
     severity: info
 
   - action: create
+    title: "Create Connection"
     log: "created {{connection}}"
 
   - action: update
+    title: "Update Connection"
     log: "updated {{connection}}"
 
   - action: delete
+    title: "Delete Connection"
     log: "deleted {{connection}}"
 
   - action: undelete
+    title: "Restore Connection"
     log: "undeleted {{connection}}"
 
 errors:

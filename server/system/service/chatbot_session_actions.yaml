@@ -2,6 +2,7 @@
 
 resource: system:chatbot-session
 service: chatbotSession
+title: "Chatbot Session Actions"
 
 defaultActionSeverity: notice
 defaultErrorSeverity: error
@@ -22,20 +23,25 @@ props:
 
 actions:
   - action: search
+    title: "Search Chatbot Sessions"
     log: "searched for chatbot sessions"
     severity: info
 
   - action: lookup
+    title: "View Chatbot Session"
     log: "looked-up for a {{session}}"
     severity: info
 
   - action: create
+    title: "Create Chatbot Session"
     log: "created {{session}}"
 
   - action: update
+    title: "Update Chatbot Session"
     log: "updated {{session}}"
 
   - action: delete
+    title: "Delete Chatbot Session"
     log: "deleted {{session}}"
 
 errors:

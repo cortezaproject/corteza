@@ -2,6 +2,7 @@
 
 resource: system:ai-conversation
 service: aiConversation
+title: "AI Conversation Actions"
 
 # Default sensitivity for actions
 defaultActionSeverity: notice
@@ -28,23 +29,29 @@ props:
 
 actions:
   - action: search
+    title: "Search AI Conversations"
     log: "searched for AI conversations"
     severity: info
 
   - action: lookup
+    title: "View AI Conversation"
     log: "looked-up for a {{aiConversation}}"
     severity: info
 
   - action: create
+    title: "Create AI Conversation"
     log: "created {{aiConversation}}"
 
   - action: update
+    title: "Update AI Conversation"
     log: "updated {{aiConversation}}"
 
   - action: delete
+    title: "Delete AI Conversation"
     log: "deleted {{aiConversation}}"
 
   - action: undelete
+    title: "Restore AI Conversation"
     log: "undeleted {{aiConversation}}"
 
 errors:

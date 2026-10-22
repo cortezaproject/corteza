@@ -2,6 +2,7 @@
 
 resource: system:chatbot
 service: chatbot
+title: "Chatbot Actions"
 
 defaultActionSeverity: notice
 
@@ -26,26 +27,33 @@ props:
 
 actions:
   - action: search
+    title: "Search Chatbots"
     log: "searched for chatbots"
     severity: info
 
   - action: lookup
+    title: "View Chatbot"
     log: "looked-up for a {{chatbot}}"
     severity: info
 
   - action: create
+    title: "Create Chatbot"
     log: "created {{chatbot}}"
 
   - action: update
+    title: "Update Chatbot"
     log: "updated {{chatbot}}"
 
   - action: delete
+    title: "Delete Chatbot"
     log: "deleted {{chatbot}}"
 
   - action: undelete
+    title: "Restore Chatbot"
     log: "undeleted {{chatbot}}"
 
   - action: regenerateWidgetKey
+    title: "Regenerate Chatbot Widget Key"
     log: "regenerated widget key for {{chatbot}}"
 
 errors:

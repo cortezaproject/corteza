@@ -2,6 +2,7 @@
 
 resource: system:project-ai-system
 service: projectAiSystem
+title: "AI System Actions"
 
 defaultActionSeverity: notice
 
@@ -26,30 +27,38 @@ props:
 
 actions:
   - action: search
+    title: "Search AI Systems"
     log: "searched for AI systems"
     severity: info
 
   - action: lookup
+    title: "View AI System"
     log: "looked-up for a {{projectAiSystem}}"
     severity: info
 
   - action: create
+    title: "Create AI System"
     log: "created {{projectAiSystem}}"
 
   - action: update
+    title: "Update AI System"
     log: "updated {{projectAiSystem}}"
 
   - action: delete
+    title: "Delete AI System"
     log: "deleted {{projectAiSystem}}"
 
   - action: memberList
+    title: "List AI System Resources"
     log: "listed resources of {{projectAiSystem}}"
     severity: info
 
   - action: memberAdd
+    title: "Add Resource to AI System"
     log: "added resource to {{projectAiSystem}}"
 
   - action: memberRemove
+    title: "Remove Resource from AI System"
     log: "removed resource from {{projectAiSystem}}"
 
 errors:

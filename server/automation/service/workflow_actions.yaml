@@ -2,6 +2,7 @@
 
 resource: automation:workflow
 service: workflow
+title: "Workflow Actions"
 
 import:
   - github.com/crusttech/human/server/automation/types
@@ -32,26 +33,33 @@ props:
 
 actions:
   - action: search
+    title: "Search Workflows"
     log: "searched for matching workflows"
     severity: info
 
   - action: lookup
+    title: "View Workflow"
     log: "looked-up for a {{workflow}}"
     severity: info
 
   - action: create
+    title: "Create Workflow"
     log: "created {{workflow}}"
 
   - action: update
+    title: "Update Workflow"
     log: "updated {{workflow}}"
 
   - action: delete
+    title: "Delete Workflow"
     log: "deleted {{workflow}}"
 
   - action: undelete
+    title: "Restore Workflow"
     log: "undeleted {{workflow}}"
 
   - action: execute
+    title: "Execute Workflow Manually"
     # NOTE: only explicitly triggered workflow execution is logged
     log: "{{workflow}} executed"
 

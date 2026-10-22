@@ -2,6 +2,7 @@
 
 resource: system:user
 service: user
+title: "User Actions"
 
 # Default sensitivity for actions
 defaultActionSeverity: notice
@@ -31,59 +32,77 @@ props:
 
 actions:
   - action: search
+    title: "Search Users"
     log: 'searched for matching users'
     severity: info
 
   - action: lookup
+    title: "View User"
     log: 'looked-up for a {{user}}'
     severity: info
 
   - action: create
+    title: "Create User"
     log: 'created {{user}}'
 
   - action: update
+    title: "Update User"
     log: 'updated {{user}}'
 
   - action: delete
+    title: "Delete User"
     log: 'deleted {{user}}'
 
   - action: undelete
+    title: "Restore User"
     log: 'undeleted {{user}}'
 
   - action: suspend
+    title: "Suspend User"
     log: 'suspended {{user}}'
 
   - action: unsuspend
+    title: "Reinstate Suspended User"
     log: 'unsuspended {{user}}'
 
   - action: setPassword
+    title: "Set User Password"
     log: 'password changed for {{user}}'
 
   - action: setUsername
+    title: "Change Username"
     log: 'username changed for {{user}}'
 
   - action: removePassword
+    title: "Remove User Password"
     log: 'password removed for {{user}}'
 
   - action: deleteAuthTokens
+    title: "Revoke User Authentication Tokens"
     log: 'deleted auth tokens of {{user}}'
 
   - action: deleteAuthSessions
+    title: "End User Authentication Sessions"
     log: 'deleted auth sessions of {{user}}'
 
   - action: uploadAvatar
+    title: "Upload User Avatar"
     log: 'uploaded avatar of {{user}}'
 
   - action: generateAvatar
+    title: "Generate User Avatar"
     log: 'generated avatar of {{user}}'
 
   - action: deleteAvatar
+    title: "Delete User Avatar"
     log: 'deleted avatar of {{user}}'
 
   - action: createSynthetic
+    title: "Create Synthetic Users"
     log: 'created synthetic users'
 
   - action: removeSynthetic
+    title: "Remove Synthetic Users"
     log: 'removed synthetic users'
 
 errors:

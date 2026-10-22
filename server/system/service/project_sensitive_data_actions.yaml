@@ -2,6 +2,7 @@
 
 resource: system:project-sensitive-data
 service: projectSensitiveData
+title: "Sensitive Data Actions"
 
 defaultActionSeverity: notice
 
@@ -26,20 +27,25 @@ props:
 
 actions:
   - action: search
+    title: "Search Sensitive Data Entries"
     log: "searched for sensitive data register entries"
     severity: info
 
   - action: lookup
+    title: "View Sensitive Data Entry"
     log: "looked-up for a {{projectSensitiveData}}"
     severity: info
 
   - action: create
+    title: "Create Sensitive Data Entry"
     log: "created {{projectSensitiveData}}"
 
   - action: update
+    title: "Update Sensitive Data Entry"
     log: "updated {{projectSensitiveData}}"
 
   - action: delete
+    title: "Delete Sensitive Data Entry"
     log: "deleted {{projectSensitiveData}}"
 
 errors:

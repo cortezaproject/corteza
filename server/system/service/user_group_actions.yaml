@@ -2,6 +2,7 @@
 
 resource: system:user-group
 service: userGroup
+title: "User Group Actions"
 
 # Default sensitivity for actions
 defaultActionSeverity: notice
@@ -34,35 +35,45 @@ props:
 
 actions:
   - action: search
+    title: "Search User Groups"
     log: 'searched for matching userGroups'
     severity: info
 
   - action: lookup
+    title: "View User Group"
     log: 'looked-up for a {{userGroup}}'
     severity: info
 
   - action: create
+    title: "Create User Group"
     log: 'created {{userGroup}}'
 
   - action: update
+    title: "Update User Group"
     log: 'updated {{userGroup}}'
 
   - action: delete
+    title: "Delete User Group"
     log: 'deleted {{userGroup}}'
 
   - action: undelete
+    title: "Restore User Group"
     log: 'undeleted {{userGroup}}'
 
   - action: members
+    title: "View User Group Members"
     log: 'searched for members of {{userGroup}}'
 
   - action: memberAdd
+    title: "Add User to User Group"
     log: 'added {{member.email}} to {{userGroup}}'
 
   - action: memberRemove
+    title: "Remove User from User Group"
     log: 'removed {{member.email}} from {{userGroup}}'
 
   - action: activate
+    title: "Activate User Groups"
     log: 'activated user groups'
 
 errors:

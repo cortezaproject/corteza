@@ -2,6 +2,7 @@
 
 resource: system:project-feature
 service: projectFeature
+title: "Feature Request Actions"
 
 # Default sensitivity for actions
 defaultActionSeverity: notice
@@ -28,20 +29,25 @@ props:
 
 actions:
   - action: search
+    title: "Search Feature Requests"
     log: "searched for project features"
     severity: info
 
   - action: lookup
+    title: "View Feature Request"
     log: "looked-up for a {{projectFeature}}"
     severity: info
 
   - action: create
+    title: "Create Feature Request"
     log: "created {{projectFeature}}"
 
   - action: update
+    title: "Update Feature Request"
     log: "updated {{projectFeature}}"
 
   - action: delete
+    title: "Delete Feature Request"
     log: "deleted {{projectFeature}}"
 
 errors:

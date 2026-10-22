@@ -2,6 +2,7 @@
 
 resource: system:agent
 service: agent
+title: "Agent Actions"
 
 # Default sensitivity for actions
 defaultActionSeverity: notice
@@ -50,39 +51,50 @@ props:
 
 actions:
   - action: search
+    title: "Search Agents"
     log: "searched for agents"
     severity: info
 
   - action: lookup
+    title: "View Agent"
     log: "looked-up for a {{agent}}"
     severity: info
 
   - action: create
+    title: "Create Agent"
     log: "created {{agent}}"
 
   - action: update
+    title: "Update Agent"
     log: "updated {{agent}}"
 
   - action: delete
+    title: "Delete Agent"
     log: "deleted {{agent}}"
 
   - action: undelete
+    title: "Restore Agent"
     log: "undeleted {{agent}}"
 
   - action: run
+    title: "Run Agent"
     log: "ran {{agent}}"
 
   - action: toolCall
+    title: "Agent Called a Tool"
     log: "{{agent}} called {{tool}}"
 
   - action: toolRefused
+    title: "Refuse Agent Tool Call"
     log: "refused {{tool}} to {{agent}}"
     severity: warning
 
   - action: toolHeld
+    title: "Hold Agent Tool Call for Approval"
     log: "held {{tool}} of {{agent}} for approval"
 
   - action: guardBlocked
+    title: "Agent Guard Blocked Input or Output"
     log: "blocked the {{source}} of {{agent}}"
     severity: warning
 

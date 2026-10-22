@@ -2,6 +2,7 @@
 
 resource: system:application
 service: application
+title: "Application Actions"
 
 # Default sensitivity for actions
 defaultActionSeverity: notice
@@ -28,50 +29,65 @@ props:
 
 actions:
   - action: search
+    title: "Search Applications"
     log: 'searched for applications'
     severity: info
 
   - action: reorder
+    title: "Reorder Applications"
     log: 'reordered applications'
 
   - action: lookup
+    title: "View Application"
     log: 'looked-up for a {{application}}'
     severity: info
 
   - action: create
+    title: "Create Application"
     log: 'created {{application}}'
 
   - action: update
+    title: "Update Application"
     log: 'updated {{application}}'
 
   - action: delete
+    title: "Delete Application"
     log: 'deleted {{application}}'
 
   - action: undelete
+    title: "Restore Application"
     log: 'undeleted {{application}}'
 
   - action: flagManage
+    title: "Manage Application Feature Flags"
     log: 'managed flags for application {{application}}'
 
   - action: flagManageGlobal
+    title: "Manage Global Application Feature Flags"
     log: 'managed global flags for application {{application}}'
 
   - action: flag
+    title: "Flag Application"
     log: 'flagged application {{application}}'
 
   - action: unflag
+    title: "Unflag Application"
     log: 'unflagged application {{application}}'
 
   - action: sourceSet
+    title: "Replace Application Source"
     log: 'replaced source of application {{application}}'
 
   - action: publicSet
+    title: "Change Application Public Link Access"
     log: 'changed who may open application {{application}} by its public link'
 
   - action: link
+    title: "Link Application to Project"
     log: 'linked {{application}} to a project'
 
   - action: unlink
+    title: "Unlink Application from Project"
     log: 'unlinked {{application}} from its project'
 
 errors:

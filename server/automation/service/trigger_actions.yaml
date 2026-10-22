@@ -2,6 +2,7 @@
 
 resource: automation:trigger
 service: trigger
+title: "Automation Trigger Actions"
 
 import:
   - github.com/crusttech/human/server/automation/types
@@ -29,26 +30,33 @@ props:
 
 actions:
   - action: search
+    title: "Search Automation Triggers"
     log: "searched for matching triggers"
     severity: info
 
   - action: lookup
+    title: "View Automation Trigger"
     log: "looked-up for a {{trigger}}"
     severity: info
 
   - action: create
+    title: "Create Automation Trigger"
     log: "created {{trigger}}"
 
   - action: update
+    title: "Update Automation Trigger"
     log: "updated {{trigger}}"
 
   - action: delete
+    title: "Delete Automation Trigger"
     log: "deleted {{trigger}}"
 
   - action: undelete
+    title: "Restore Automation Trigger"
     log: "undeleted {{trigger}}"
 
   - action: searchOnManual
+    title: "Search Manual Automation Triggers"
     log: "searched for manual trigger"
     severity: info
 

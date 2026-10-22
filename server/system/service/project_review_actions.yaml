@@ -2,6 +2,7 @@
 
 resource: system:project-review
 service: projectReview
+title: "Review Actions"
 
 # Default sensitivity for actions
 defaultActionSeverity: notice
@@ -28,20 +29,25 @@ props:
 
 actions:
   - action: search
+    title: "Search Reviews"
     log: "searched for project reviews"
     severity: info
 
   - action: lookup
+    title: "View Review"
     log: "looked-up for a {{projectReview}}"
     severity: info
 
   - action: create
+    title: "Create Review"
     log: "created {{projectReview}}"
 
   - action: update
+    title: "Update Review"
     log: "updated {{projectReview}}"
 
   - action: delete
+    title: "Delete Review"
     log: "deleted {{projectReview}}"
 
 errors:

@@ -2,6 +2,7 @@
 
 resource: system:tenant
 service: tenant
+title: "Tenant Actions"
 
 defaultActionSeverity: notice
 
@@ -26,54 +27,70 @@ props:
 
 actions:
   - action: search
+    title: "Search Tenants"
     log: "searched for tenants"
     severity: info
 
   - action: lookup
+    title: "View Tenant"
     log: "looked-up for a {{tenant}}"
     severity: info
 
   - action: create
+    title: "Create Tenant"
     log: "created {{tenant}}"
 
   - action: update
+    title: "Update Tenant"
     log: "updated {{tenant}}"
 
   - action: delete
+    title: "Delete Tenant"
     log: "deleted {{tenant}}"
 
   - action: undelete
+    title: "Restore Tenant"
     log: "undeleted {{tenant}}"
 
   - action: suspend
+    title: "Suspend Tenant"
     log: "suspended {{tenant}}"
 
   - action: activate
+    title: "Activate Tenant"
     log: "activated {{tenant}}"
 
   - action: archive
+    title: "Archive Tenant"
     log: "archived {{tenant}}"
 
   - action: searchMembers
+    title: "Search Tenant Members"
     log: "searched members of {{tenant}}"
     severity: info
 
   - action: invite
+    title: "Invite Tenant Member"
     log: "invited member to {{tenant}}"
 
   - action: acceptInvite
+    title: "Accept Tenant Invitation"
     log: "accepted invite to {{tenant}}"
 
   - action: updateMember
+    title: "Update Tenant Member"
     log: "updated member of {{tenant}}"
 
   - action: removeMember
+    title: "Remove Tenant Member"
     log: "removed member from {{tenant}}"
 
   - action: suspendMember
+    title: "Suspend Tenant Member"
     log: "suspended member of {{tenant}}"
 
   - action: activateMember
+    title: "Activate Tenant Member"
     log: "activated member of {{tenant}}"
 
 errors:

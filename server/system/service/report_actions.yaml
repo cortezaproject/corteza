@@ -2,6 +2,7 @@
 
 resource: system:report
 service: report
+title: "Report Actions"
 
 # Default sensitivity for actions
 defaultActionSeverity: notice
@@ -28,29 +29,37 @@ props:
 
 actions:
   - action: search
+    title: "Search Reports"
     log: "searched for reports"
     severity: info
 
   - action: lookup
+    title: "View Report"
     log: "looked-up for a {{report}}"
     severity: info
 
   - action: create
+    title: "Create Report"
     log: "created {{report}}"
 
   - action: update
+    title: "Update Report"
     log: "updated {{report}}"
 
   - action: delete
+    title: "Delete Report"
     log: "deleted {{report}}"
 
   - action: undelete
+    title: "Restore Report"
     log: "undeleted {{report}}"
 
   - action: run
+    title: "Run Report"
     log: report ran
 
   - action: describe
+    title: "Describe Report Sources"
     log: "described report sources"
     severity: info
 

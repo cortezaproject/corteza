@@ -2,6 +2,7 @@
 
 resource: system:filter
 service: apigwFilter
+title: "API Gateway Filter Actions"
 
 # Default sensitivity for actions
 defaultActionSeverity: notice
@@ -22,23 +23,29 @@ props:
 
 actions:
   - action: search
+    title: "Search API Gateway Filters"
     log: "searched for filter"
     severity: info
 
   - action: lookup
+    title: "View API Gateway Filter"
     log: "looked-up for a {{filter}}"
     severity: info
 
   - action: create
+    title: "Create API Gateway Filter"
     log: "created {{filter}}"
 
   - action: update
+    title: "Update API Gateway Filter"
     log: "updated {{filter}}"
 
   - action: delete
+    title: "Delete API Gateway Filter"
     log: "deleted {{filter}}"
 
   - action: undelete
+    title: "Restore API Gateway Filter"
     log: "undeleted {{filter}}"
 
 errors:

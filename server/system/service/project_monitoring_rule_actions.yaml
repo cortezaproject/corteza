@@ -2,6 +2,7 @@
 
 resource: system:project-monitoring-rule
 service: projectMonitoringRule
+title: "Monitoring Rule Actions"
 
 defaultActionSeverity: notice
 
@@ -32,24 +33,30 @@ props:
 
 actions:
   - action: search
+    title: "Search Monitoring Rules"
     log: "searched for monitoring rules"
     severity: info
 
   - action: lookup
+    title: "View Monitoring Rule"
     log: "looked-up for a {{projectMonitoringRule}}"
     severity: info
 
   - action: create
+    title: "Create Monitoring Rule"
     log: "created {{projectMonitoringRule}}"
 
   - action: update
+    title: "Update Monitoring Rule"
     log: "updated {{projectMonitoringRule}}"
 
   - action: delete
+    title: "Delete Monitoring Rule"
     log: "deleted {{projectMonitoringRule}}"
 
   # The rule's pattern completed: its risk scenario may be materialising.
   - action: fire
+    title: "Monitoring Rule Fired"
     log: "{{projectMonitoringRule}} fired on {{events}} matching events"
     severity: warning
 

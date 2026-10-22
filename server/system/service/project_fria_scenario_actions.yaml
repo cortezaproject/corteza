@@ -2,6 +2,7 @@
 
 resource: system:project-fria-scenario
 service: projectFriaScenario
+title: "Risk Scenario Actions"
 
 defaultActionSeverity: notice
 
@@ -26,20 +27,25 @@ props:
 
 actions:
   - action: search
+    title: "Search Risk Scenarios"
     log: "searched for FRIA risk scenarios"
     severity: info
 
   - action: lookup
+    title: "View Risk Scenario"
     log: "looked-up for a {{projectFriaScenario}}"
     severity: info
 
   - action: create
+    title: "Create Risk Scenario"
     log: "created {{projectFriaScenario}}"
 
   - action: update
+    title: "Update Risk Scenario"
     log: "updated {{projectFriaScenario}}"
 
   - action: delete
+    title: "Delete Risk Scenario"
     log: "deleted {{projectFriaScenario}}"
 
 errors:

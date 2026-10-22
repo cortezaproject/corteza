@@ -2,6 +2,7 @@
 
 resource: system:role
 service: role
+title: "Role Actions"
 
 # Default sensitivity for actions
 defaultActionSeverity: notice
@@ -40,53 +41,69 @@ props:
 
 actions:
   - action: search
+    title: "Search Roles"
     log: "searched for roles"
     severity: info
 
   - action: lookup
+    title: "View Role"
     log: "looked-up for a {{role}}"
     severity: info
 
   - action: create
+    title: "Create Role"
     log: "created {{role}}"
 
   - action: update
+    title: "Update Role"
     log: "updated {{role}}"
 
   - action: delete
+    title: "Delete Role"
     log: "deleted {{role}}"
 
   - action: undelete
+    title: "Restore Role"
     log: "undeleted {{role}}"
 
   - action: archive
+    title: "Archive Role"
     log: "archived {{role}}"
 
   - action: unarchive
+    title: "Unarchive Role"
     log: "unarchived {{role}}"
 
   - action: merge
+    title: "Merge Roles"
     log: "merged {{target}} with {{role}}"
 
   - action: members
+    title: "View Role Members"
     log: "searched for members of {{role}}"
 
   - action: memberAdd
+    title: "Add User to Role"
     log: "added {{member.email}} to {{role}}"
 
   - action: memberRemove
+    title: "Remove User from Role"
     log: "removed {{member.email}} from {{role}}"
 
   - action: memberAddGroup
+    title: "Add User Group to Role"
     log: "added user group {{group}} to {{role}}"
 
   - action: memberRemoveGroup
+    title: "Remove User Group from Role"
     log: "removed user group {{group}} from {{role}}"
 
   - action: cloneRules
+    title: "Clone Role Rules"
     log: "cloned rules from {{role}}"
 
   - action: membership
+    title: "List Role Membership"
     log: "listed membership for user"
     severity: info
 

@@ -2,6 +2,7 @@
 
 resource: federation:node_sync
 service: nodeSync
+title: "Node Synchronization Actions"
 
 # Default sensitivity for actions
 defaultActionSeverity: notice
@@ -22,13 +23,16 @@ props:
 
 actions:
   - action: search
+    title: "Search Node Synchronizations"
     log: "searched for node_sync"
 
   - action: lookup
+    title: "View Last Successful Node Synchronization"
     log: "looked-up for the last successful sync"
     severity: info
 
   - action: create
+    title: "Create Node Synchronization Record"
     log: "created node_sync"
 
 errors:

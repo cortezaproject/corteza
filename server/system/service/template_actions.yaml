@@ -2,6 +2,7 @@
 
 resource: system:template
 service: template
+title: "Template Actions"
 
 # Default sensitivity for actions
 defaultActionSeverity: notice
@@ -28,26 +29,33 @@ props:
 
 actions:
   - action: search
+    title: "Search Templates"
     log: "searched for templates"
     severity: info
 
   - action: lookup
+    title: "View Template"
     log: "looked-up for a {{template}}"
     severity: info
 
   - action: create
+    title: "Create Template"
     log: "created {{template}}"
 
   - action: update
+    title: "Update Template"
     log: "updated {{template}}"
 
   - action: delete
+    title: "Delete Template"
     log: "deleted {{template}}"
 
   - action: undelete
+    title: "Restore Template"
     log: "undeleted {{template}}"
 
   - action: render
+    title: "Render Template"
     log: "rendered {{template}}"
 
 errors:

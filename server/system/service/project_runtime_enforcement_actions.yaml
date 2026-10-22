@@ -2,6 +2,7 @@
 
 resource: system:project-runtime-enforcement
 service: projectRuntimeEnforcement
+title: "Runtime Enforcement Actions"
 
 defaultActionSeverity: notice
 
@@ -37,25 +38,31 @@ props:
 
 actions:
   - action: search
+    title: "Search Runtime Enforcements"
     log: "searched for runtime enforcements"
     severity: info
 
   - action: lookup
+    title: "View Runtime Enforcement"
     log: "looked-up for a {{projectRuntimeEnforcement}}"
     severity: info
 
   - action: create
+    title: "Create Runtime Enforcement"
     log: "created {{projectRuntimeEnforcement}}"
 
   - action: update
+    title: "Update Runtime Enforcement"
     log: "updated {{projectRuntimeEnforcement}}"
 
   - action: delete
+    title: "Delete Runtime Enforcement"
     log: "deleted {{projectRuntimeEnforcement}}"
 
   # One reply of a checked agent held a blacklisted term. Outcome is
   # "blocked" or "rephrased"; the withheld text is never logged.
   - action: trigger
+    title: "Reply Withheld by Runtime Enforcement"
     log: "{{outcome}} a reply of {{agent}}: flagged {{terms}}"
     severity: warning
 

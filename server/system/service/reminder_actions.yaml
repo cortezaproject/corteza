@@ -2,6 +2,7 @@
 
 resource: system:reminder
 service: reminder
+title: "Reminder Actions"
 
 # Default sensitivity for actions
 defaultActionSeverity: notice
@@ -28,32 +29,41 @@ props:
 
 actions:
   - action: search
+    title: "Search Reminders"
     log: "searched for reminders"
     severity: info
 
   - action: lookup
+    title: "View Reminder"
     log: "looked-up for a {{reminder}}"
     severity: info
 
   - action: create
+    title: "Create Reminder"
     log: "created {{reminder}}"
 
   - action: update
+    title: "Update Reminder"
     log: "updated {{reminder}}"
 
   - action: delete
+    title: "Delete Reminder"
     log: "deleted {{reminder}}"
 
   - action: dismiss
+    title: "Dismiss Reminder"
     log: "dismissed {{reminder}}"
 
   - action: undismiss
+    title: "Restore Dismissed Reminder"
     log: "undismissed {{reminder}}"
 
   - action: snooze
+    title: "Snooze Reminder"
     log: "snoozed {{reminder}}"
 
   - action: findByIDs
+    title: "Find Reminders by ID"
     log: "found reminders by IDs"
     severity: info
 

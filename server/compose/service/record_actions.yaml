@@ -2,6 +2,7 @@
 
 resource: compose:record
 service: record
+title: "Record Actions"
 
 # Default sensitivity for actions
 defaultActionSeverity: notice
@@ -43,67 +44,87 @@ props:
 
 actions:
   - action: search
+    title: "Search Records"
     log: 'searched for records'
     severity: info
 
   - action: searchSensitive
+    title: "Search Records Containing Sensitive Data"
     log: 'searched for records with sensitive data'
     severity: info
 
   - action: lookup
+    title: "View Record"
     log: 'looked-up for a {{record}}'
     severity: info
 
   - action: report
+    title: "Generate Record Report"
     log: 'report generated'
     severity: info
 
   - action: bulk
+    title: "Perform Bulk Record Operation"
     log: 'bulk record operation'
 
   - action: create
+    title: "Create Record"
     log: 'created {{record}}'
 
   - action: update
+    title: "Update Record"
     log: 'updated {{record}}'
 
   - action: delete
+    title: "Delete Record"
     log: 'deleted {{record}}'
 
   - action: patch
+    title: "Partially Update Record"
     log: 'patched {{record}}'
 
   - action: undelete
+    title: "Restore Record"
     log: 'undeleted {{record}}'
 
   - action: import
+    title: "Import Records"
     log: 'records imported'
 
   - action: searchRevisions
+    title: "Search Record Revisions"
     log: 'record revisions searched'
 
   - action: export
+    title: "Export Records"
     log: 'records exported'
 
   - action: organize
+    title: "Organize Records"
     log: 'records organized'
 
   - action: iteratorInvoked
+    title: "Start Record Iterator"
     log: 'iterator invoked'
 
   - action: iteratorIteration
+    title: "Process Record Iterator Item"
     log: 'processed record iteration'
 
   - action: iteratorClone
+    title: "Clone Record During Iteration"
     log: 'cloned record in iteration'
 
   - action: iteratorUpdate
+    title: "Update Record During Iteration"
     log: 'updated record in iteration'
 
   - action: iteratorDelete
+    title: "Delete Record During Iteration"
     log: 'deleted record in iteration'
 
   - action: iteratorUndelete
+    title: "Restore Record During Iteration"
     log: 'undeleted record in iteration'
 
 errors:

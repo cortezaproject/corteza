@@ -2,6 +2,7 @@
 
 resource: system:project-incident
 service: projectIncident
+title: "Incident Actions"
 
 # Default sensitivity for actions
 defaultActionSeverity: notice
@@ -28,20 +29,25 @@ props:
 
 actions:
   - action: search
+    title: "Search Incidents"
     log: "searched for project incidents"
     severity: info
 
   - action: lookup
+    title: "View Incident"
     log: "looked-up for a {{projectIncident}}"
     severity: info
 
   - action: create
+    title: "Create Incident"
     log: "created {{projectIncident}}"
 
   - action: update
+    title: "Update Incident"
     log: "updated {{projectIncident}}"
 
   - action: delete
+    title: "Delete Incident"
     log: "deleted {{projectIncident}}"
 
 errors:

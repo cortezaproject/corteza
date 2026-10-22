@@ -2,6 +2,7 @@
 
 resource: system:statistics
 service: statistics
+title: "System Metrics Actions"
 
 # Default sensitivity for actions
 defaultActionSeverity: debug
@@ -11,6 +12,7 @@ defaultErrorSeverity: error
 
 actions:
   - action: serve
+    title: "Serve System Metrics"
     log: "metrics served"
 
 errors:

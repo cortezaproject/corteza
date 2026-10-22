@@ -2,6 +2,7 @@
 
 resource: system:dal-schema-alteration
 service: dalSchemaAlteration
+title: "Data Schema Alteration Actions"
 
 # Default sensitivity for actions
 defaultActionSeverity: notice
@@ -32,18 +33,22 @@ props:
 
 actions:
   - action: search
+    title: "Search Data Schema Alterations"
     log: "searched for matching dalSchemaAlterations"
     severity: info
 
   - action: apply
+    title: "Apply Data Schema Alteration"
     log: "applied {{dalSchemaAlteration}}"
     severity: info
 
   - action: dismiss
+    title: "Dismiss Data Schema Alteration"
     log: "dismissed {{dalSchemaAlteration}}"
     severity: info
 
   - action: lookup
+    title: "View Data Schema Alteration"
     log: "looked-up for a {{dalSchemaAlteration}}"
     severity: info
 

@@ -2,6 +2,7 @@
 
 resource: compose:attachment
 service: attachment
+title: "Attachment Actions"
 
 # Default sensitivity for actions
 defaultActionSeverity: notice
@@ -39,17 +40,21 @@ props:
 
 actions:
   - action: search
+    title: "Search Compose Attachments"
     log: "searched for attachments"
     severity: info
 
   - action: lookup
+    title: "View Compose Attachment"
     log: "looked-up for a {{attachment}}"
     severity: info
 
   - action: create
+    title: "Upload Compose Attachment"
     log: "created {{attachment}}"
 
   - action: delete
+    title: "Delete Compose Attachment"
     log: "deleted {{attachment}}"
 
 errors:

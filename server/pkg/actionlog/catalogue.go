@@ -7,8 +7,11 @@ type CatalogueEntry struct {
 	Component string `json:"component"`
 	Resource  string `json:"resource"`
 	Action    string `json:"action"`
-	Log       string `json:"log"`
-	Severity  string `json:"severity"`
+	// "Update Record", listed under the category "Record Actions"
+	Title    string `json:"title"`
+	Category string `json:"category"`
+	Log      string `json:"log"`
+	Severity string `json:"severity"`
 }
 
 var catalogueIndex = func() map[string]bool {

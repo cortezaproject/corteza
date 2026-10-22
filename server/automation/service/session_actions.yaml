@@ -2,6 +2,7 @@
 
 resource: automation:session
 service: session
+title: "Automation Session Actions"
 
 import:
   - github.com/crusttech/human/server/automation/types
@@ -28,23 +29,29 @@ props:
 
 actions:
   - action: search
+    title: "Search Automation Sessions"
     log: "searched for matching sessions"
     severity: info
 
   - action: lookup
+    title: "View Automation Session"
     log: "looked-up for a {{session}}"
     severity: info
 
   - action: create
+    title: "Create Automation Session"
     log: "created {{session}}"
 
   - action: update
+    title: "Update Automation Session"
     log: "updated {{session}}"
 
   - action: delete
+    title: "Delete Automation Session"
     log: "deleted {{session}}"
 
   - action: undelete
+    title: "Restore Automation Session"
     log: "undeleted {{session}}"
 
 errors:

@@ -2,6 +2,7 @@
 
 resource: system:project
 service: project
+title: "Project Actions"
 
 defaultActionSeverity: notice
 
@@ -26,29 +27,37 @@ props:
 
 actions:
   - action: search
+    title: "Search Projects"
     log: 'searched for projects'
     severity: info
 
   - action: lookup
+    title: "View Project"
     log: 'looked-up for a {{project}}'
     severity: info
 
   - action: create
+    title: "Create Project"
     log: 'created {{project}}'
 
   - action: update
+    title: "Update Project"
     log: 'updated {{project}}'
 
   - action: delete
+    title: "Delete Project"
     log: 'deleted {{project}}'
 
   - action: undelete
+    title: "Restore Project"
     log: 'undeleted {{project}}'
 
   - action: archive
+    title: "Archive Project"
     log: 'archived {{project}}'
 
   - action: unarchive
+    title: "Unarchive Project"
     log: 'unarchived {{project}}'
 
   # Approval gates. The requests on the version row hold the current standing;
@@ -56,56 +65,73 @@ actions:
   # severity -- "who signed this version, and who asked" has to survive in the
   # audit trail.
   - action: updateGates
+    title: "Set Project Approval Gates"
     log: 'set the approval gates of {{project}}'
 
   - action: raiseGateRequest
+    title: "Request Gate Sign-off"
     log: 'requested gate sign-off on {{project}}'
 
   - action: editGateRequest
+    title: "Edit Gate Request"
     log: 'edited a gate request on {{project}}'
 
   - action: signGateRequest
+    title: "Sign Gate Request"
     log: 'signed a gate request on {{project}}'
 
   - action: sendBackGateRequest
+    title: "Send Gate Request Back"
     log: 'sent a gate request back on {{project}}'
 
   - action: savePrivacyNotice
+    title: "Save Privacy Notice Draft"
     log: 'saved the privacy notice draft of {{project}}'
 
   - action: publishPrivacyNotice
+    title: "Publish Privacy Notice"
     log: 'published the privacy notice of {{project}}'
 
   - action: recordPrivacyAcceptance
+    title: "Record Privacy Notice Acceptance"
     log: "recorded an end-user's privacy notice acceptance on {{project}}"
 
   - action: createEndUser
+    title: "Add Project End-User"
     log: 'added an end-user to {{project}}'
 
   - action: searchMembers
+    title: "Search Project Members"
     log: 'searched members of {{project}}'
     severity: info
 
   - action: addMember
+    title: "Add Project Member"
     log: 'added member to {{project}}'
 
   - action: removeMember
+    title: "Remove Project Member"
     log: 'removed member from {{project}}'
 
   - action: createRevision
+    title: "Create Project Draft Version"
     log: 'created a new draft of {{project}}'
 
   - action: publish
+    title: "Publish Project Version"
     log: 'published {{project}}'
 
   - action: listRoles
+    title: "List Project Roles"
     log: 'listed roles of {{project}}'
     severity: info
 
   - action: updateRole
+    title: "Update Project Role Capabilities"
     log: "updated a role's capabilities on {{project}}"
 
   - action: resetRole
+    title: "Reset Project Role Capabilities"
     log: "reset a role's capabilities on {{project}}"
 
 errors:

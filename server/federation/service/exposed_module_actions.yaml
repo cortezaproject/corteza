@@ -2,6 +2,7 @@
 
 resource: federation:exposed_module
 service: exposedModule
+title: "Exposed Module Actions"
 
 # Default sensitivity for actions
 defaultActionSeverity: notice
@@ -34,23 +35,29 @@ props:
 
 actions:
   - action: search
+    title: "Search Exposed Modules"
     log: "searched for modules"
     severity: info
 
   - action: lookup
+    title: "View Exposed Module"
     log: "looked-up for a {{module}}"
     severity: info
 
   - action: create
+    title: "Expose Module"
     log: "created {{module}}"
 
   - action: update
+    title: "Update Exposed Module"
     log: "updated {{module}}"
 
   - action: delete
+    title: "Remove Exposed Module"
     log: "deleted {{module}}"
 
   - action: undelete
+    title: "Restore Exposed Module"
     log: "undeleted {{module}}"
 
 errors:

@@ -2,6 +2,7 @@
 
 resource: system:project-policy
 service: projectPolicy
+title: "Policy Actions"
 
 defaultActionSeverity: notice
 
@@ -26,20 +27,25 @@ props:
 
 actions:
   - action: search
+    title: "Search Policies"
     log: "searched for policies"
     severity: info
 
   - action: lookup
+    title: "View Policy"
     log: "looked-up for a {{projectPolicy}}"
     severity: info
 
   - action: create
+    title: "Create Policy"
     log: "created {{projectPolicy}}"
 
   - action: update
+    title: "Update Policy"
     log: "updated {{projectPolicy}}"
 
   - action: delete
+    title: "Delete Policy"
     log: "deleted {{projectPolicy}}"
 
 errors:

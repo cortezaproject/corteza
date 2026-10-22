@@ -2,6 +2,7 @@
 
 resource: automation:ng-automation
 service: ngAutomation
+title: "Next-Generation Automation Actions"
 
 import:
   - github.com/crusttech/human/server/automation/types
@@ -33,51 +34,65 @@ props:
 
 actions:
   - action: search
+    title: "Search Next-Generation Automations"
     log: 'searched for matching ngAutomations'
     severity: info
 
   - action: lookup
+    title: "View Next-Generation Automation"
     log: 'looked-up for a {{ngAutomation}}'
     severity: info
 
   - action: create
+    title: "Create Next-Generation Automation"
     log: 'created {{ngAutomation}}'
 
   - action: update
+    title: "Update Next-Generation Automation"
     log: 'updated {{ngAutomation}}'
 
   - action: delete
+    title: "Delete Next-Generation Automation"
     log: 'deleted {{ngAutomation}}'
 
   - action: undelete
+    title: "Restore Next-Generation Automation"
     log: 'undeleted {{ngAutomation}}'
 
   - action: execute
+    title: "Execute Next-Generation Automation Manually"
     # NOTE: only explicitly triggered ngAutomation execution is logged
     log: '{{ngAutomation}} executed'
 
   - action: exec
+    title: "Start Next-Generation Automation Run"
     log: '{{ngAutomation}} execution started'
 
   - action: execAndWait
+    title: "Run Next-Generation Automation and Wait"
     log: '{{ngAutomation}} executed synchronously'
 
   - action: getExecutions
+    title: "List Next-Generation Automation Runs"
     log: 'retrieved executions for {{ngAutomation}}'
     severity: info
 
   - action: getExecutionTrace
+    title: "View Next-Generation Automation Run Trace"
     log: 'retrieved execution trace'
     severity: info
 
   - action: stopExecution
+    title: "Stop Next-Generation Automation Run"
     log: 'stopped a run of {{ngAutomation}}'
 
   - action: getAllExecutions
+    title: "List All Next-Generation Automation Runs"
     log: 'retrieved all executions'
     severity: info
 
   - action: load
+    title: "Load Next-Generation Automations"
     log: 'loaded automations'
     severity: info
 

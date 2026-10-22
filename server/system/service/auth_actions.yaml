@@ -2,6 +2,7 @@
 
 resource: system:auth
 service: auth
+title: "Authentication Actions"
 
 # Default sensitivity for actions
 defaultActionSeverity: notice
@@ -27,69 +28,91 @@ props:
 
 actions:
   - action: authenticate
+    title: "Authenticate User"
     log: 'successfully authenticated with {{credentials.kind}}'
 
   - action: issueToken
+    title: "Issue Authentication Token"
     log: "token '{{credentials.kind}}' issued"
 
   - action: validateToken
+    title: "Validate Authentication Token"
     log: "token '{{credentials.kind}}' validated"
 
   - action: changePassword
+    title: "Change Password"
     log: 'password changed'
 
   - action: internalSignup
+    title: "Register User with Internal Authentication"
     log: '{{user.email}} signed-up'
 
   - action: confirmEmail
+    title: "Confirm User Email Address"
     log: 'email {{user.email}} confirmed'
 
   - action: externalSignup
+    title: "Register User with External Authentication"
     log: '{{user.email}} signed-up after successful external authentication via {{credentials.kind}}'
 
   - action: sendEmailConfirmationToken
+    title: "Send Email Confirmation Token"
     log: 'confirmation notification sent to {{email}}'
 
   - action: sendPasswordResetToken
+    title: "Send Password Reset Token"
     log: 'password reset token sent to {{email}}'
 
   - action: exchangePasswordResetToken
+    title: "Exchange Password Reset Token"
     log: 'password reset token exchanged'
 
   - action: generatePasswordCreateToken
+    title: "Generate Password Creation Token"
     log: 'password create token generated for {{email}}'
 
   - action: autoPromote
+    title: "Automatically Assign Role"
     log: 'auto-promoted to {{role}}'
 
   - action: updateCredentials
+    title: "Update Authentication Credentials"
     log: 'credentials {{credentials.kind}} updated'
 
   - action: createCredentials
+    title: "Create Authentication Credentials"
     log: 'new credentials {{credentials.kind}} created'
 
   - action: impersonate
+    title: "Impersonate User"
     log: 'impersonating {{user}}'
 
   - action: impersonateEnd
+    title: "End User Impersonation"
     log: 'impersonation of {{user}} ended'
 
   - action: totpConfigure
+    title: "Configure Authenticator App MFA"
     log: 'time-based one-time-password for {{user}} configured'
 
   - action: totpRemove
+    title: "Remove Authenticator App MFA"
     log: 'time-based one-time-password for {{user}} removed'
 
   - action: totpValidate
+    title: "Validate Authenticator App MFA Code"
     log: 'time-based one-time-password for {{user}} validated'
 
   - action: emailOtpVerify
+    title: "Verify Email One-Time Password"
     log: 'email one-time-password for {{user}} verified'
 
   - action: accessTokensRemoved
+    title: "Revoke User Access Tokens"
     log: 'access tokens for {{user}} removed'
 
   - action: sendInviteEMail
+    title: "Send User Invitation Email"
     log: 'invite email sent to {{email}}'
 errors:
   - error: invalidCredentials

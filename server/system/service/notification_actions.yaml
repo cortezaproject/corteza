@@ -2,6 +2,7 @@
 
 resource: system:notification
 service: notification
+title: "Notification Actions"
 
 # Default sensitivity for actions
 defaultActionSeverity: notice
@@ -28,32 +29,41 @@ props:
 
 actions:
   - action: search
+    title: "Search Notifications"
     log: "searched for notifications"
     severity: info
 
   - action: lookup
+    title: "View Notification"
     log: "looked-up for a {{notification}}"
     severity: info
 
   - action: create
+    title: "Create Notification"
     log: "created {{notification}}"
 
   - action: update
+    title: "Update Notification"
     log: "updated {{notification}}"
 
   - action: delete
+    title: "Delete Notification"
     log: "deleted {{notification}}"
 
   - action: markAsRead
+    title: "Mark Notification as Read"
     log: "marked {{notification}} as read"
 
   - action: markAsUnread
+    title: "Mark Notification as Unread"
     log: "marked {{notification}} as unread"
 
   - action: markAllAsRead
+    title: "Mark All Notifications as Read"
     log: "marked all notifications as read for current user"
 
   - action: markAllAsUnread
+    title: "Mark All Notifications as Unread"
     log: "marked all notifications as unread for current user"
 
 errors:

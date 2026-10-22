@@ -2,6 +2,7 @@
 
 resource: compose:chart
 service: chart
+title: "Chart Actions"
 
 # Default sensitivity for actions
 defaultActionSeverity: notice
@@ -28,26 +29,33 @@ props:
 
 actions:
   - action: search
+    title: "Search Charts"
     log: "searched for charts"
     severity: info
 
   - action: lookup
+    title: "View Chart"
     log: "looked-up for a {{chart}}"
     severity: info
 
   - action: create
+    title: "Create Chart"
     log: "created {{chart}}"
 
   - action: update
+    title: "Update Chart"
     log: "updated {{chart}}"
 
   - action: delete
+    title: "Delete Chart"
     log: "deleted {{chart}}"
 
   - action: undelete
+    title: "Restore Chart"
     log: "undeleted {{chart}}"
 
   - action: reorder
+    title: "Reorder Charts"
     log: "reordered {{chart}}"
 
 errors:

@@ -2,6 +2,7 @@
 
 resource: system:project-dpia
 service: projectDpia
+title: "DPIA Process Actions"
 
 defaultActionSeverity: notice
 
@@ -26,20 +27,25 @@ props:
 
 actions:
   - action: search
+    title: "Search DPIA Processes"
     log: "searched for DPIA processes"
     severity: info
 
   - action: lookup
+    title: "View DPIA Process"
     log: "looked-up for a {{projectDpia}}"
     severity: info
 
   - action: create
+    title: "Create DPIA Process"
     log: "created {{projectDpia}}"
 
   - action: update
+    title: "Update DPIA Process"
     log: "updated {{projectDpia}}"
 
   - action: delete
+    title: "Delete DPIA Process"
     log: "deleted {{projectDpia}}"
 
 errors:

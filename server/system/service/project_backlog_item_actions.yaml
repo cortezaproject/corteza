@@ -2,6 +2,7 @@
 
 resource: system:project-backlog-item
 service: projectBacklogItem
+title: "Backlog Item Actions"
 
 # Default sensitivity for actions
 defaultActionSeverity: notice
@@ -28,20 +29,25 @@ props:
 
 actions:
   - action: search
+    title: "Search Backlog Items"
     log: "searched for project backlog items"
     severity: info
 
   - action: lookup
+    title: "View Backlog Item"
     log: "looked-up for a {{projectBacklogItem}}"
     severity: info
 
   - action: create
+    title: "Create Backlog Item"
     log: "created {{projectBacklogItem}}"
 
   - action: update
+    title: "Update Backlog Item"
     log: "updated {{projectBacklogItem}}"
 
   - action: delete
+    title: "Delete Backlog Item"
     log: "deleted {{projectBacklogItem}}"
 
 errors:

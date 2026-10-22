@@ -2,6 +2,7 @@
 
 resource: system:attachment
 service: attachment
+title: "Attachment Actions"
 
 # Default sensitivity for actions
 defaultActionSeverity: notice
@@ -27,17 +28,21 @@ props:
 
 actions:
   - action: search
+    title: "Search System Attachments"
     log: "searched for attachments"
     severity: info
 
   - action: lookup
+    title: "View System Attachment"
     log: "looked-up for a {{attachment}}"
     severity: info
 
   - action: create
+    title: "Upload System Attachment"
     log: "created {{attachment}}"
 
   - action: delete
+    title: "Delete System Attachment"
     log: "deleted {{attachment}}"
 
 errors:

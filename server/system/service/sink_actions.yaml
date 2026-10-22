@@ -2,6 +2,7 @@
 
 resource: system:sink
 service: sink
+title: "Sink Request Actions"
 
 # Default sensitivity for actions
 defaultActionSeverity: notice
@@ -25,12 +26,15 @@ props:
 
 actions:
   - action: sign
+    title: "Sign Sink Request URL"
     log: "signed sink request URL"
     severity: notice
 
   - action: preprocess
+    title: "Preprocess Sink Request"
 
   - action: request
+    title: "Process Sink Request"
     log: "sink request processed"
 
 

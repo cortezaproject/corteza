@@ -2,6 +2,7 @@
 
 resource: compose:namespace
 service: namespace
+title: "Namespace Actions"
 
 # Default sensitivity for actions
 defaultActionSeverity: notice
@@ -27,38 +28,49 @@ props:
 
 actions:
   - action: search
+    title: "Search Namespaces"
     log: 'searched for namespaces'
     severity: info
 
   - action: lookup
+    title: "View Namespace"
     log: 'looked-up for a {{namespace}}'
     severity: info
 
   - action: create
+    title: "Create Namespace"
     log: 'created {{namespace}}'
 
   - action: update
+    title: "Update Namespace"
     log: 'updated {{namespace}}'
 
   - action: clone
+    title: "Clone Namespace"
     log: 'cloned {namespace}'
 
   - action: export
+    title: "Export Namespace"
     log: 'exported {namespace}'
 
   - action: importInit
+    title: "Start Namespace Import"
     log: 'import initialized for {namespace}'
 
   - action: importRun
+    title: "Import Namespace"
     log: 'imported {namespace}'
 
   - action: delete
+    title: "Delete Namespace"
     log: 'deleted {{namespace}}'
 
   - action: undelete
+    title: "Restore Namespace"
     log: 'undeleted {{namespace}}'
 
   - action: reorder
+    title: "Reorder Namespace"
     log: 'reordered {{namespace}}'
 
 errors:

@@ -2,6 +2,7 @@
 
 resource: system:resource-translation
 service: resourceTranslation
+title: "Resource Translation Actions"
 
 # Default sensitivity for actions
 defaultActionSeverity: notice
@@ -28,23 +29,29 @@ props:
 
 actions:
   - action: search
+    title: "Search Resource Translations"
     log: "searched for resourceTranslations"
     severity: info
 
   - action: lookup
+    title: "View Resource Translation"
     log: "looked-up for a {{resourceTranslation}}"
     severity: info
 
   - action: create
+    title: "Create Resource Translation"
     log: "created {{resourceTranslation}}"
 
   - action: update
+    title: "Update Resource Translation"
     log: "updated {{resourceTranslation}}"
 
   - action: delete
+    title: "Delete Resource Translation"
     log: "deleted {{resourceTranslation}}"
 
   - action: undelete
+    title: "Restore Resource Translation"
     log: "undeleted {{resourceTranslation}}"
 
 errors:

@@ -2,6 +2,7 @@
 
 resource: system:project-task
 service: projectTask
+title: "Task Actions"
 
 # Default sensitivity for actions
 defaultActionSeverity: notice
@@ -28,20 +29,25 @@ props:
 
 actions:
   - action: search
+    title: "Search Tasks"
     log: "searched for project tasks"
     severity: info
 
   - action: lookup
+    title: "View Task"
     log: "looked-up for a {{projectTask}}"
     severity: info
 
   - action: create
+    title: "Create Task"
     log: "created {{projectTask}}"
 
   - action: update
+    title: "Update Task"
     log: "updated {{projectTask}}"
 
   - action: delete
+    title: "Delete Task"
     log: "deleted {{projectTask}}"
 
 errors:

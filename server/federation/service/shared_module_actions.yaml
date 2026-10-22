@@ -2,6 +2,7 @@
 
 resource: federation:shared_module
 service: sharedModule
+title: "Shared Module Actions"
 
 # Default sensitivity for actions
 defaultActionSeverity: notice
@@ -28,23 +29,29 @@ props:
 
 actions:
   - action: search
+    title: "Search Shared Modules"
     log: "searched for modules"
     severity: info
 
   - action: lookup
+    title: "View Shared Module"
     log: "looked-up for a {{module}}"
     severity: info
 
   - action: create
+    title: "Create Shared Module"
     log: "created {{module}}"
 
   - action: update
+    title: "Update Shared Module"
     log: "updated {{module}}"
 
   - action: delete
+    title: "Delete Shared Module"
     log: "deleted {{module}}"
 
   - action: undelete
+    title: "Restore Shared Module"
     log: "undeleted {{module}}"
 
 errors:

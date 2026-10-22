@@ -1,5 +1,6 @@
 resource: system:knowledge-base
 service: knowledgeBase
+title: "Knowledge Base Actions"
 
 defaultActionSeverity: notice
 defaultErrorSeverity: error
@@ -23,23 +24,29 @@ props:
 
 actions:
   - action: search
+    title: "Search Knowledge Bases"
     log: "searched for knowledge bases"
     severity: info
 
   - action: lookup
+    title: "View Knowledge Base"
     log: "looked-up for a {{knowledgeBase}}"
     severity: info
 
   - action: create
+    title: "Create Knowledge Base"
     log: "created {{knowledgeBase}}"
 
   - action: update
+    title: "Update Knowledge Base"
     log: "updated {{knowledgeBase}}"
 
   - action: delete
+    title: "Delete Knowledge Base"
     log: "deleted {{knowledgeBase}}"
 
   - action: undelete
+    title: "Restore Knowledge Base"
     log: "undeleted {{knowledgeBase}}"
 
 errors:

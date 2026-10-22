@@ -2,6 +2,7 @@
 
 resource: system:project-risk-framework
 service: projectRiskFramework
+title: "Risk Framework Actions"
 
 defaultActionSeverity: notice
 
@@ -26,20 +27,25 @@ props:
 
 actions:
   - action: search
+    title: "Search Risk Frameworks"
     log: "searched for risk frameworks"
     severity: info
 
   - action: lookup
+    title: "View Risk Framework"
     log: "looked-up for a {{projectRiskFramework}}"
     severity: info
 
   - action: create
+    title: "Create Risk Framework"
     log: "created {{projectRiskFramework}}"
 
   - action: update
+    title: "Update Risk Framework"
     log: "updated {{projectRiskFramework}}"
 
   - action: delete
+    title: "Delete Risk Framework"
     log: "deleted {{projectRiskFramework}}"
 
 errors:
