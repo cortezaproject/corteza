@@ -39,135 +39,112 @@
       </span>
     </p>
 
-    <div v-if="loading" class="flex justify-center py-10" data-test-id="ip-loading">
-      <ProgressSpinner />
-    </div>
+    <CCardGrid v-if="loading" :max-columns="1" loading :skeletons="2" data-test-id="ip-loading" />
 
     <CEmptyState v-else-if="failed" data-test-id="ip-failed">
       {{ $t(`${BASE}.loadFailed`) }}
     </CEmptyState>
 
-    <template v-else>
-      <section class="flex flex-col gap-3" data-test-id="ip-entries">
-        <PartHeading :title="$t(`${BASE}.title`)" :text="$t(`${BASE}.lead`)" />
-
-        <p
-          v-if="!infra.entries.length"
-          class="px-4 py-6 text-sm text-center text-muted-color whitespace-normal break-words rounded-lg border border-dashed border-surface"
-          data-test-id="ip-none"
-        >
-          {{ $t(`${BASE}.none`) }}
-        </p>
-        <div v-else class="flex flex-col gap-2">
-          <OptionCard
-            v-for="e in infra.entries"
-            :key="e.id"
-            :on="e.production"
-            :disabled="!canEdit || saving"
-            :input-id="`ip-check-${e.id}`"
-            :label="e.name"
-            :meta="$t(`${BASE}.${e.production ? 'runsProduction' : 'notProduction'}`)"
-            label-test-id="ip-name"
-            :data-test-id="`ip-row-${e.id}`"
-            @change="save(setProduction(infra, e.id, $event))"
+    <PanelBody v-else class="flex flex-col gap-3 lg:gap-4">
+      <CCard :title="$t(`${BASE}.title`)" :subtitle="$t(`${BASE}.lead`)" data-test-id="ip-entries">
+        <div class="flex flex-col gap-3">
+          <p
+            v-if="!infra.entries.length"
+            class="px-4 py-6 text-center whitespace-normal break-words rounded-lg border border-dashed border-surface"
+            data-test-id="ip-none"
           >
-            <Button
-              v-if="canEdit"
-              icon="pi pi-trash"
-              size="small"
-              severity="danger"
-              variant="outlined"
-              :aria-label="$t(`${BASE}.remove`, { name: e.name })"
-              v-tooltip.top="$t(`${BASE}.remove`, { name: e.name })"
-              :disabled="saving"
-              :data-test-id="`ip-remove-${e.id}`"
-              @click="save(removeEntry(infra, e.id))"
-            />
-          </OptionCard>
+            {{ $t(`${BASE}.none`) }}
+          </p>
+          <div v-else class="flex flex-col gap-2">
+            <OptionCard
+              v-for="e in infra.entries"
+              :key="e.id"
+              :on="e.production"
+              :disabled="!canEdit || saving"
+              :input-id="`ip-check-${e.id}`"
+              :label="e.name"
+              :meta="$t(`${BASE}.${e.production ? 'runsProduction' : 'notProduction'}`)"
+              label-test-id="ip-name"
+              :data-test-id="`ip-row-${e.id}`"
+              @change="save(setProduction(infra, e.id, $event))"
+            >
+              <Button
+                v-if="canEdit"
+                icon="pi pi-trash"
+                size="small"
+                severity="danger"
+                variant="outlined"
+                :aria-label="$t(`${BASE}.remove`, { name: e.name })"
+                v-tooltip.top="$t(`${BASE}.remove`, { name: e.name })"
+                :disabled="saving"
+                class="shrink-0 whitespace-nowrap"
+                :data-test-id="`ip-remove-${e.id}`"
+                @click="save(removeEntry(infra, e.id))"
+              />
+            </OptionCard>
+          </div>
+
+          <AddRow
+            v-if="canEdit"
+            :placeholder="$t(`${BASE}.addPlaceholder`)"
+            :label="$t(`${BASE}.add`)"
+            :suggestions="suggestions"
+            :valid="name => canAddEntry(infra, name)"
+            :disabled="saving"
+            test-id="ip-add"
+            @add="add"
+          />
         </div>
+      </CCard>
 
-        <AddRow
-          v-if="canEdit"
-          :placeholder="$t(`${BASE}.addPlaceholder`)"
-          :label="$t(`${BASE}.add`)"
-          :suggestions="suggestions"
-          :valid="name => canAddEntry(infra, name)"
-          :disabled="saving"
-          test-id="ip-add"
-          @add="add"
-        />
-      </section>
+      <CInputToggleCard
+        :model-value="infra.backup"
+        :label="$t(`${BASE}.backupTitle`)"
+        :description="$t(`${BASE}.backupLead`)"
+        :disabled="!canEdit || saving"
+        class="bg-surface shadow-sm"
+        data-test-id="ip-backup-toggle"
+        @update:model-value="save({ ...infra, backup: $event })"
+      />
 
-      <section
-        class="flex items-center gap-3 max-w-md p-3.5 rounded-xl border border-surface bg-emphasis"
-        data-test-id="ip-backup"
-      >
-        <label for="ip-backup-toggle" class="flex-1 min-w-0 flex flex-col gap-1">
-          <span class="text-xs font-bold uppercase tracking-wider text-muted-color">
-            {{ $t(`${BASE}.backupTitle`) }}
-          </span>
-          <span class="text-xs text-muted-color whitespace-normal break-words">
-            {{ $t(`${BASE}.backupLead`) }}
-          </span>
-        </label>
-        <ToggleSwitch
-          :model-value="infra.backup"
-          input-id="ip-backup-toggle"
-          :disabled="!canEdit || saving"
-          data-test-id="ip-backup-toggle"
-          @update:model-value="save({ ...infra, backup: $event })"
-        />
-      </section>
-
-      <section
+      <CCard
         v-if="infra.backup"
-        class="flex flex-col gap-3 p-4 rounded-xl border border-surface bg-emphasis"
+        :title="$t(`${BASE}.backupAtTitle`)"
+        :subtitle="$t(`${BASE}.backupAtLead`)"
         data-test-id="ip-backup-at"
       >
-        <div class="flex flex-col gap-1">
-          <h3 class="text-sm font-semibold text-color">{{ $t(`${BASE}.backupAtTitle`) }}</h3>
-          <p class="text-xs text-muted-color whitespace-normal break-words">
-            {{ $t(`${BASE}.backupAtLead`) }}
+        <div class="flex flex-col gap-3">
+          <p v-if="!infra.entries.length" class="whitespace-normal break-words">
+            {{ $t(`${BASE}.backupAtNone`) }}
+          </p>
+
+          <div v-else class="flex flex-col gap-2">
+            <OptionCard
+              v-for="e in infra.entries"
+              :key="e.id"
+              :on="infra.backupAt.includes(e.id)"
+              :disabled="!canEdit || saving"
+              :input-id="`ip-backup-at-check-${e.id}`"
+              :label="e.name"
+              :data-test-id="`ip-backup-at-${e.id}`"
+              @change="save(toggleBackupAt(infra, e.id, $event))"
+            >
+              <CPill v-if="e.production" tone="neutral" class="shrink-0">
+                {{ $t(`${BASE}.runsProductionTag`) }}
+              </CPill>
+            </OptionCard>
+          </div>
+
+          <p
+            class="text-xs whitespace-normal break-words"
+            :class="standing.key === 'offProduction' ? '' : 'text-amber-700 dark:text-amber-400'"
+            data-test-id="ip-backup-note"
+          >
+            {{ $t(`${BASE}.backupNote.${standing.key}`, { names: standing.names }) }}
           </p>
         </div>
-
-        <p
-          v-if="!infra.entries.length"
-          class="text-sm text-muted-color whitespace-normal break-words"
-        >
-          {{ $t(`${BASE}.backupAtNone`) }}
-        </p>
-
-        <div v-else class="flex flex-col gap-1.5">
-          <OptionCard
-            v-for="e in infra.entries"
-            :key="e.id"
-            :on="infra.backupAt.includes(e.id)"
-            :disabled="!canEdit || saving"
-            :input-id="`ip-backup-at-check-${e.id}`"
-            :label="e.name"
-            :data-test-id="`ip-backup-at-${e.id}`"
-            @change="save(toggleBackupAt(infra, e.id, $event))"
-          >
-            <CPill v-if="e.production" tone="neutral" class="shrink-0">
-              {{ $t(`${BASE}.runsProductionTag`) }}
-            </CPill>
-          </OptionCard>
-        </div>
-
-        <p
-          class="text-xs whitespace-normal break-words"
-          :class="
-            standing.key === 'offProduction'
-              ? 'text-muted-color'
-              : 'text-amber-700 dark:text-amber-400'
-          "
-          data-test-id="ip-backup-note"
-        >
-          {{ $t(`${BASE}.backupNote.${standing.key}`, { names: standing.names }) }}
-        </p>
-      </section>
-    </template>
+      </CCard>
+    </PanelBody>
   </div>
 </template>
 
@@ -193,7 +170,7 @@ import CompanionLauncher from '../../companion/CompanionLauncher.vue'
 import AddRow from '../../companion/kinds/AddRow.vue'
 import { useCompanionStore } from '../../stores/companion'
 import OptionCard from '../shared/OptionCard.vue'
-import PartHeading from '../shared/PartHeading.vue'
+import PanelBody from '../shared/PanelBody.vue'
 import SectionLead from '../shared/SectionLead.vue'
 
 // Setup › Infrastructure Providers: what the project declares it runs on,
@@ -210,7 +187,7 @@ defineOptions({ inheritAttrs: false })
 const BASE = 'project.console.infraProviders'
 const FLOW = '1.6'
 
-const { CEmptyState, CPill } = components
+const { CCard, CCardGrid, CEmptyState, CInputToggleCard, CPill } = components
 
 const { t } = useI18n()
 const $SystemAPI = inject('$SystemAPI')

@@ -52,7 +52,7 @@ export const changed = draft =>
 
 const nameOf = (t, p) => (p.missing ? t(`${SECTION}.missingName`) : p.name)
 
-const metaOf = p => [p.provider, p.model].filter(Boolean).join(' · ') || p.handle || ''
+const metaOf = p => p.description || ''
 
 const noteOf = (t, draft, p) => {
   if (p.missing) return t(`${SECTION}.missing`)

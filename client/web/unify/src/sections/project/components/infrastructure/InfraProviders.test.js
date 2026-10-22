@@ -122,7 +122,7 @@ describe('InfraProviders', () => {
     await flushPromises()
 
     expect(w.find('[data-test-id="ip-backup-at-a"]').exists()).toBe(false)
-    await w.find('[data-test-id="ip-backup-toggle"]').setValue(true)
+    await w.find('[data-test-id="ip-backup-toggle"] input').setValue(true)
     await flushPromises()
     expect(w.find('[data-test-id="ip-backup-note"]').text()).toBe(
       'project.console.infraProviders.backupNote.none',

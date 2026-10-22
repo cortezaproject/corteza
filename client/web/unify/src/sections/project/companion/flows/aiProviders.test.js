@@ -79,6 +79,10 @@ describe('aiProviders flow', () => {
   it('offers only permitted providers still there as the Project AI', () => {
     const draft = seedDraft(list())
     expect(projectAiCards(t, draft).map(c => c.key)).toEqual(['1', '2'])
+    expect(projectAiCards(t, draft).map(c => c.note)).toEqual(['', ''])
+    const described = seedDraft([p('1', 'Claude', { permitted: true, description: 'EU region' })])
+    expect(projectAiCards(t, described)[0].note).toBe('EU region')
+    expect(providerCards(t, described)[0].note).toBe('EU region')
 
     const step = buildStep(2, { draft, set: set(draft), t })
     step.on.toggle('9')
