@@ -61,87 +61,96 @@
       />
 
       <div class="flex-1 min-w-0 min-h-0 flex flex-col gap-3 lg:gap-4" data-test-id="section-pane">
-        <!-- The section's header card stays put; the body scrolls -->
-        <div
-          v-if="section && !itemOpen && !restricted"
-          class="shrink-0 bg-surface border border-surface rounded-xl rounded-t-none lg:rounded-t-xl overflow-hidden"
-          data-test-id="pane-top"
-        >
-          <PaneHeader :icon="section.icon" :tint="section.hue" :title="$t(section.labelKey)">
-            <template v-if="(showViews && !phone) || hasGraph" #actions>
-              <Button
-                v-if="hasGraph"
-                :label="$t('project.console.graph.title')"
-                icon="pi pi-sitemap"
-                severity="secondary"
-                outlined
-                size="small"
-                :aria-pressed="graphOpen ? 'true' : 'false'"
-                data-test-id="dependency-graph-open"
-                @click="graphOpen = !graphOpen"
-              />
-              <ScopeSegment
-                v-if="showViews && !phone"
-                :model-value="view"
-                :options="viewOptions"
-                test-id="view"
-                @update:model-value="setView"
-              />
-            </template>
-          </PaneHeader>
-
-          <!-- A register's toolbar, under the title in the same card -->
-          <div id="pane-toolbar" class="empty:hidden" />
-        </div>
-
-        <div class="relative flex-1 min-h-0 flex flex-col">
-          <BuildGraphPanel
-            v-if="graphOpen && hasGraph"
-            v-model:wide="graphWide"
-            :project="project"
-            @close="graphOpen = false"
-          />
+        <!-- Drawn once the section's code is in, so its header, toolbar and body
+             arrive in one frame -->
+        <template v-if="bodyReady">
+          <!-- The section's header card stays put; the body scrolls -->
           <div
-            class="flex-1 min-h-0 overflow-auto"
-            :class="
-              bare && !restricted
-                ? '[--c-card-gap:16px]'
-                : [
-                    'border border-surface rounded-xl body-bg',
-                    { 'rounded-t-none lg:rounded-t-xl': !section || itemOpen || restricted },
-                  ]
-            "
-            data-test-id="pane-body"
+            v-if="section && !itemOpen && !restricted"
+            class="shrink-0 bg-surface border border-surface rounded-xl rounded-t-none lg:rounded-t-xl overflow-hidden"
+            data-test-id="pane-top"
           >
-            <SectionPlaceholder
-              v-if="restricted"
-              icon="pi pi-lock"
-              tint="slate"
-              :title="$t('project.console.restricted.title')"
-              :text="$t('project.console.restricted.text')"
-              data-test-id="section-restricted"
-            />
-            <component
-              :is="body"
-              v-else-if="section && body"
-              :key="`${project.projectID}-${stageKey}-${sectionKey}`"
-              :project="project"
-              :editable="isDraft"
-              :members="members"
-              :lead="lead"
-              :view="phone ? 'cards' : view"
-              v-bind="subProps"
-            />
-            <SectionPlaceholder
-              v-else-if="section"
+            <PaneHeader
               :icon="section.icon"
               :tint="section.hue"
               :title="$t(section.labelKey)"
-              :text="lead"
-              :note="$t('project.console.placeholder')"
-            />
+              :lead="paneLead?.text || lead"
+            >
+              <template v-if="(showViews && !phone) || hasGraph" #actions>
+                <Button
+                  v-if="hasGraph"
+                  :label="$t('project.console.graph.title')"
+                  icon="pi pi-sitemap"
+                  severity="secondary"
+                  outlined
+                  size="small"
+                  :aria-pressed="graphOpen ? 'true' : 'false'"
+                  data-test-id="dependency-graph-open"
+                  @click="graphOpen = !graphOpen"
+                />
+                <ScopeSegment
+                  v-if="showViews && !phone"
+                  :model-value="view"
+                  :options="viewOptions"
+                  test-id="view"
+                  @update:model-value="setView"
+                />
+              </template>
+            </PaneHeader>
+
+            <!-- A register's toolbar, under the title in the same card -->
+            <div id="pane-toolbar" class="empty:hidden" />
           </div>
-        </div>
+
+          <div class="relative flex-1 min-h-0 flex flex-col">
+            <BuildGraphPanel
+              v-if="graphOpen && hasGraph"
+              v-model:wide="graphWide"
+              :project="project"
+              @close="graphOpen = false"
+            />
+            <div
+              class="flex-1 min-h-0 overflow-auto"
+              :class="
+                bare && !restricted
+                  ? '[--c-card-gap:16px]'
+                  : [
+                      'border border-surface rounded-xl body-bg',
+                      { 'rounded-t-none lg:rounded-t-xl': !section || itemOpen || restricted },
+                    ]
+              "
+              data-test-id="pane-body"
+            >
+              <SectionPlaceholder
+                v-if="restricted"
+                icon="pi pi-lock"
+                tint="slate"
+                :title="$t('project.console.restricted.title')"
+                :text="$t('project.console.restricted.text')"
+                data-test-id="section-restricted"
+              />
+              <component
+                :is="body"
+                v-else-if="section && body"
+                :key="`${project.projectID}-${stageKey}-${sectionKey}`"
+                :project="project"
+                :editable="isDraft"
+                :members="members"
+                :lead="lead"
+                :view="phone ? 'cards' : view"
+                v-bind="subProps"
+              />
+              <SectionPlaceholder
+                v-else-if="section"
+                :icon="section.icon"
+                :tint="section.hue"
+                :title="$t(section.labelKey)"
+                :text="lead"
+                :note="$t('project.console.placeholder')"
+              />
+            </div>
+          </div>
+        </template>
       </div>
     </div>
 
@@ -177,6 +186,7 @@ import CompanionModal from '../companion/CompanionModal.vue'
 import { useViewMode } from '../composables/useViewMode'
 import {
   itemIsOpen,
+  prefetchSectionBodies,
   sectionBody,
   sectionHasGraph,
   sectionHasViews,
@@ -228,6 +238,18 @@ const stage = computed(() => stageByKey(stageKey.value))
 const sectionKey = computed(() => String(route.params.section || ''))
 const section = computed(() => stage.value?.sections.find(s => s.key === sectionKey.value) || null)
 const body = computed(() => sectionBody(stageKey.value, sectionKey.value))
+// Whether the section body's code has loaded; see prefetchSectionBodies.
+const bodyReady = ref(false)
+watch(
+  body,
+  b => {
+    bodyReady.value = !b?.__asyncLoader || !!b.__asyncResolved
+    if (bodyReady.value) return
+    const done = () => body.value === b && (bodyReady.value = true)
+    b.__asyncLoader().then(done, done)
+  },
+  { immediate: true },
+)
 const bare = computed(() => !!body.value && sectionIsBare(stageKey.value, sectionKey.value))
 // The section's sub-item, from the `sub` query; its first when none is named.
 const subKey = computed(() => subOf(section.value, String(route.query.sub || ''))?.key || '')
@@ -309,6 +331,10 @@ provide(
 // A bare section's open item draws its own cards; see PanelHeader and PanelBody.
 provide('projectPaneBare', bare)
 
+// The description a mounted section body sets in place of its lead; see SectionLead.
+const paneLead = ref(null)
+provide('projectPaneLead', paneLead)
+
 // A register's toolbar renders in the header card, held while the list scrolls.
 provide('projectPaneToolbar', '#pane-toolbar')
 
@@ -337,7 +363,14 @@ onMounted(() => {
   phone.value = !!phoneQuery?.matches
   phoneQuery?.addEventListener('change', onPhone)
 })
+
 onBeforeUnmount(() => phoneQuery?.removeEventListener('change', onPhone))
+
+// The other sections' code, fetched once the browser is idle.
+onMounted(() => {
+  const idle = window.requestIdleCallback?.bind(window) || (fn => setTimeout(fn, 200))
+  idle(() => prefetchSectionBodies())
+})
 
 // The dependency graph, opened from the section header and kept open, and
 // as wide, across the sections that offer it.
@@ -381,7 +414,9 @@ const namespaceHref = computed(() => {
 })
 
 const lead = computed(() =>
-  section.value && te(section.value.leadKey) ? t(section.value.leadKey) : '',
+  section.value && te(section.value.leadKey)
+    ? t(section.value.leadKey, { project: project.value?.name })
+    : '',
 )
 
 const go = (stageKey, sectionKey, replace = false, id = projectId.value) => {

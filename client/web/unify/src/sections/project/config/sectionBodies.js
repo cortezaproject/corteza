@@ -71,6 +71,13 @@ const BODIES = {
 
 export const sectionBody = (stage, section) => BODIES[stage]?.[section] || null
 
+// Loads every section body's code ahead of use; a body whose code is in
+// renders in the same frame its section is picked.
+export const prefetchSectionBodies = () =>
+  Promise.allSettled(
+    [...new Set(Object.values(BODIES).flatMap(Object.values))].map(c => c.__asyncLoader?.()),
+  )
+
 // Registers that show as cards or as a list.
 const VIEWS = {
   setup: ['members', 'gates', 'connections'],
