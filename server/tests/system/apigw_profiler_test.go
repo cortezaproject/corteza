@@ -22,6 +22,8 @@ import (
 func (h helper) pushProfilerHit(routeID uint64, path string) string {
 	req := httptest.NewRequest(http.MethodGet, path, nil)
 	req.Header.Set("Token", "route-secret")
+	req.Header.Set("Authorization", "Bearer user-jwt")
+	req.Header.Set("Cookie", "session=user-session")
 
 	ar, err := pkgHttp.NewRequest(req)
 	h.noError(err)
@@ -223,7 +225,14 @@ func TestApigwProfilerRead(t *testing.T) {
 		Status(http.StatusOK).
 		Assert(helpers.AssertNoErrors).
 		Assert(jsonpath.Equal(`$.response.ID`, hitID)).
+		Assert(jsonpath.Equal(`$.response.request.Header.Authorization[0]`, "[masked]")).
+		Assert(jsonpath.Equal(`$.response.request.Header.Cookie[0]`, "[masked]")).
+		Assert(jsonpath.Equal(`$.response.request.Header.Token[0]`, "route-secret")).
 		End()
+
+	// masking must not alter the captured request
+	hh := apigw.Service().Profiler().Hits(profiler.Sort{Hit: hitID})
+	h.a.Equal("Bearer user-jwt", hh["/profiled"][0].R.Header.Get("Authorization"))
 }
 
 func TestApigwProfilerPurge(t *testing.T) {
