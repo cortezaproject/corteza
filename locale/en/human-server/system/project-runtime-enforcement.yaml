@@ -16,3 +16,7 @@ errors:
   resourceNotInAiSystem: The checked agent or chatbot must be part of the chosen AI system. Add it in Govern › AI Systems first.
   riskScenarioNotInProject: The risk scenario must be one of this project's own.
   staleData: Someone else changed this runtime enforcement after you opened it. Refresh to see the latest version.
+notice:
+  block: This reply was withheld because it contained restricted wording. Nothing has been sent or stored.
+  rephrase: I could not answer that without using restricted wording, so this reply has been withheld. Rephrase your question and I will try again.
+  revealed: 'Restricted wording: {{term}}.'

@@ -765,7 +765,7 @@ func (r *runtime) runExecutionLoop(
 					finalResponse = ""
 					continue
 				}
-				finalResponse, native, reasoning = hooks.enforce.notice(hits), nil, ""
+				finalResponse, native, reasoning = hooks.enforce.notice(ctx, hits), nil, ""
 				r.settleEnforcement(ctx, hooks.enforce, hits, tc)
 			} else {
 				r.settleEnforcement(ctx, hooks.enforce, nil, tc)
@@ -858,7 +858,7 @@ func (r *runtime) runExecutionLoop(
 			reasoning := llmResp.Reasoning
 			hits := hooks.enforce.screen(finalResponse)
 			if len(hits) > 0 {
-				finalResponse, native, reasoning = hooks.enforce.notice(hits), nil, ""
+				finalResponse, native, reasoning = hooks.enforce.notice(ctx, hits), nil, ""
 			}
 			r.settleEnforcement(ctx, hooks.enforce, hits, tc)
 			if strings.TrimSpace(finalResponse) == "" {

@@ -7,6 +7,7 @@ import (
 	"time"
 	"unicode"
 
+	"github.com/crusttech/human/server/pkg/locale"
 	"github.com/crusttech/human/server/system/agentic/observability"
 	"github.com/crusttech/human/server/system/types"
 )
@@ -68,8 +69,10 @@ const (
 	enforcementBlocked   = "blocked"
 	enforcementRephrased = "rephrased"
 
-	blockedNotice   = "This reply was withheld because it contained restricted wording. Nothing has been sent or stored."
-	rephrasedNotice = "I could not answer that without using restricted wording, so this reply has been withheld. Rephrase your question and I will try again."
+	// The built-in notices, in the system namespace of the server bundle.
+	noticeBlock    = "project-runtime-enforcement.notice.block"
+	noticeRephrase = "project-runtime-enforcement.notice.rephrase"
+	noticeRevealed = "project-runtime-enforcement.notice.revealed"
 )
 
 func (r *runtime) SetEnforcements(e Enforcements) {
@@ -181,7 +184,7 @@ func (e *enforcer) dropNote(conv *types.AiConversation) {
 // message of the first matched block enforcement, else of the first match, or
 // the built-in one. Only a reply that failed its rephrase on rephrase
 // enforcements alone invites the user to rephrase.
-func (e *enforcer) notice(mm []enforcementMatch) string {
+func (e *enforcer) notice(ctx context.Context, mm []enforcementMatch) string {
 	m, rephrased := mm[0], e.retried != nil
 	for _, n := range mm {
 		if n.enf.src.Action != types.RuntimeEnforcementRephrase {
@@ -192,13 +195,14 @@ func (e *enforcer) notice(mm []enforcementMatch) string {
 	src := m.enf.src
 	msg := strings.TrimSpace(src.Meta.Message)
 	if msg == "" {
-		msg = blockedNotice
+		key := noticeBlock
 		if rephrased {
-			msg = rephrasedNotice
+			key = noticeRephrase
 		}
+		msg = locale.Global().T(ctx, "system", key)
 	}
 	if src.Meta.RevealTerm {
-		msg += " Restricted wording: " + quoteTerms(m.terms) + "."
+		msg += " " + locale.Global().T(ctx, "system", noticeRevealed, "term", quoteTerms(m.terms))
 	}
 	return msg
 }

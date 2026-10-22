@@ -2,13 +2,69 @@ package runtime
 
 import (
 	"context"
+	"os"
 	"strings"
 	"testing"
 
+	"github.com/crusttech/human/server/pkg/locale"
+	"github.com/crusttech/human/server/pkg/options"
 	"github.com/crusttech/human/server/system/types"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"go.uber.org/zap"
+	"gopkg.in/yaml.v3"
 )
+
+const repoLocale = "../../../../locale"
+
+// The runtime's user-facing texts come from the server's English bundle.
+func TestMain(m *testing.M) {
+	svc, err := locale.Service(zap.NewNop(), options.LocaleOpt{Path: repoLocale, Languages: "en"})
+	if err != nil {
+		panic(err)
+	}
+	locale.SetGlobal(svc)
+	os.Exit(m.Run())
+}
+
+// noticeText is a built-in notice as the user reads it, never its key.
+func noticeText(t *testing.T, key string) string {
+	t.Helper()
+	text := locale.Global().T(testCtx(), "system", key)
+	require.NotEqual(t, key, text, "no English text for the notice")
+	return text
+}
+
+// The built-in notices are the fallbacks the Runtime Enforcement panel
+// previews; the two bundles hold them in step.
+func TestEnforcementNoticesMatchThePanelPreview(t *testing.T) {
+	read := func(path string, into any) {
+		raw, err := os.ReadFile(repoLocale + "/en/" + path)
+		require.NoError(t, err)
+		require.NoError(t, yaml.Unmarshal(raw, into))
+	}
+	var server struct {
+		Notice struct{ Block, Rephrase, Revealed string }
+	}
+	read("human-server/system/project-runtime-enforcement.yaml", &server)
+	var webapp struct {
+		Console struct {
+			RuntimeEnforcement struct {
+				Message struct {
+					Fallback struct{ Block, Rephrase string }
+					Revealed string
+				}
+			} `yaml:"runtimeEnforcement"`
+		}
+	}
+	read("human-webapp/project.yaml", &webapp)
+
+	preview := webapp.Console.RuntimeEnforcement.Message
+	require.NotEmpty(t, preview.Fallback.Block)
+	assert.Equal(t, preview.Fallback.Block, server.Notice.Block)
+	assert.Equal(t, preview.Fallback.Rephrase, server.Notice.Rephrase)
+	assert.Equal(t, strings.ReplaceAll(preview.Revealed, "{term}", "{{term}}"), server.Notice.Revealed)
+}
 
 // fakeEnforcements answers Active with the set, filtered the way the service
 // filters it, and keeps every hit.
@@ -131,7 +187,7 @@ func TestRun_EnforcementBlocksTheReply(t *testing.T) {
 
 	resp, err := rt.Run(testCtx(), &AgentRequest{AgentID: 42, Input: "when was she born?"})
 	require.NoError(t, err)
-	assert.Equal(t, blockedNotice, resp.Output)
+	assert.Equal(t, noticeText(t, noticeBlock), resp.Output)
 	assert.Empty(t, resp.Thinking)
 
 	for _, m := range store.conv.Messages {
@@ -143,7 +199,7 @@ func TestRun_EnforcementBlocksTheReply(t *testing.T) {
 	}
 	last := store.conv.Messages[len(store.conv.Messages)-1]
 	assert.Equal(t, "assistant", last.Role)
-	assert.Equal(t, blockedNotice, last.Content)
+	assert.Equal(t, noticeText(t, noticeBlock), last.Content)
 
 	require.Len(t, enf.hits, 1)
 	assert.Equal(t, uint64(7), enf.hits[0].Enforcement.ID)
@@ -205,7 +261,7 @@ func TestRun_EnforcementBlocksASecondFailure(t *testing.T) {
 
 	resp, err := rt.Run(testCtx(), &AgentRequest{AgentID: 42, Input: "what now?"})
 	require.NoError(t, err)
-	assert.Equal(t, rephrasedNotice, resp.Output)
+	assert.Equal(t, noticeText(t, noticeRephrase), resp.Output)
 	assert.Equal(t, 2, llm.callIdx, "asked more than once more")
 	require.Len(t, enf.hits, 1)
 	assert.Equal(t, enforcementBlocked, enf.hits[0].Outcome)
@@ -228,7 +284,7 @@ func TestRun_EnforcementRetryTrippingABlockIsABlock(t *testing.T) {
 
 	resp, err := rt.Run(testCtx(), &AgentRequest{AgentID: 42, Input: "what now?"})
 	require.NoError(t, err)
-	assert.Equal(t, blockedNotice, resp.Output)
+	assert.Equal(t, noticeText(t, noticeBlock), resp.Output)
 	assert.Len(t, enf.hits, 2)
 	for _, h := range enf.hits {
 		assert.Equal(t, enforcementBlocked, h.Outcome)
@@ -275,5 +331,5 @@ func TestRun_EnforcementHoldsTheStream(t *testing.T) {
 	resp, err := rt.Run(testCtx(), &AgentRequest{AgentID: 42, Input: "hi", OnDelta: func(d Delta) { streamed.WriteString(d.Text) }})
 	require.NoError(t, err)
 	assert.Empty(t, streamed.String())
-	assert.Equal(t, blockedNotice, resp.Output)
+	assert.Equal(t, noticeText(t, noticeBlock), resp.Output)
 }
