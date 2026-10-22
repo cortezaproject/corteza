@@ -13590,6 +13590,169 @@ export default class System {
     return `/projects/${projectID}/connections`
   }
 
+  // List the active LLM providers and whether each is permitted in the project
+  async projectListAiProviders(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.projectListAiProvidersEndpoint({
+        projectID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectListAiProvidersCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectListAiProviders(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectListAiProvidersEndpoint(a: KV): string {
+    const { projectID } = a || {}
+    return `/projects/${projectID}/ai-providers`
+  }
+
+  // Set which LLM providers the project&#x27;s agents may run on, and the default
+  async projectSetAiProviders(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID, providers, defaultProvider } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'put',
+      url: this.projectSetAiProvidersEndpoint({
+        projectID,
+      }),
+    }
+    cfg.data = {
+      providers,
+      defaultProvider,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectSetAiProvidersCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectSetAiProviders(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectSetAiProvidersEndpoint(a: KV): string {
+    const { projectID } = a || {}
+    return `/projects/${projectID}/ai-providers`
+  }
+
+  // Read the infrastructure the project declares and where its backups are held
+  async projectGetInfrastructure(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.projectGetInfrastructureEndpoint({
+        projectID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectGetInfrastructureCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectGetInfrastructure(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectGetInfrastructureEndpoint(a: KV): string {
+    const { projectID } = a || {}
+    return `/projects/${projectID}/infrastructure`
+  }
+
+  // Set the infrastructure the project declares and where its backups are held
+  async projectSetInfrastructure(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID, entries, backup, backupAt } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'put',
+      url: this.projectSetInfrastructureEndpoint({
+        projectID,
+      }),
+    }
+    cfg.data = {
+      entries,
+      backup,
+      backupAt,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectSetInfrastructureCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectSetInfrastructure(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectSetInfrastructureEndpoint(a: KV): string {
+    const { projectID } = a || {}
+    return `/projects/${projectID}/infrastructure`
+  }
+
   // List the privacy notice acceptances recorded on the project, every version&#x27;s
   async projectListPrivacyNotices(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
     const { projectID } = (a as KV) || {}

@@ -2263,6 +2263,208 @@ func ProjectErrConnectorInUse(mm ...*projectActionProps) *errors.Error {
 	return e
 }
 
+// ProjectErrNotAllowedToEditAiProviders returns "system:project.notAllowedToEditAiProviders" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectErrNotAllowedToEditAiProviders(mm ...*projectActionProps) *errors.Error {
+	var p = &projectActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("not allowed to change which LLM providers this project may use", nil),
+
+		errors.Meta("type", "notAllowedToEditAiProviders"),
+		errors.Meta("resource", "system:project"),
+
+		// action log entry; no formatting, it will be applied inside recordAction fn.
+		errors.Meta(projectLogMetaKey{}, "failed to change the permitted LLM providers of {{project.handle}}; insufficient permissions"),
+		errors.Meta(projectPropsMetaKey{}, p),
+		errors.Meta(projectSeverityMetaKey{}, actionlog.Error),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project.errors.notAllowedToEditAiProviders"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectErrAiProviderNotFound returns "system:project.aiProviderNotFound" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectErrAiProviderNotFound(mm ...*projectActionProps) *errors.Error {
+	var p = &projectActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("that LLM provider does not exist or is not active; an administrator sets it up in Admin › LLM Providers first", nil),
+
+		errors.Meta("type", "aiProviderNotFound"),
+		errors.Meta("resource", "system:project"),
+
+		errors.Meta(projectPropsMetaKey{}, p),
+		errors.Meta(projectSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project.errors.aiProviderNotFound"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectErrAiProviderInUse returns "system:project.aiProviderInUse" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectErrAiProviderInUse(mm ...*projectActionProps) *errors.Error {
+	var p = &projectActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("an agent of this version still runs on that LLM provider; move it to another provider in Build › Agents first", nil),
+
+		errors.Meta("type", "aiProviderInUse"),
+		errors.Meta("resource", "system:project"),
+
+		errors.Meta(projectPropsMetaKey{}, p),
+		errors.Meta(projectSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project.errors.aiProviderInUse"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectErrAiDefaultNotPermitted returns "system:project.aiDefaultNotPermitted" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectErrAiDefaultNotPermitted(mm ...*projectActionProps) *errors.Error {
+	var p = &projectActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("the default LLM provider must be one the project permits", nil),
+
+		errors.Meta("type", "aiDefaultNotPermitted"),
+		errors.Meta("resource", "system:project"),
+
+		errors.Meta(projectPropsMetaKey{}, p),
+		errors.Meta(projectSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project.errors.aiDefaultNotPermitted"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectErrNotAllowedToEditInfrastructure returns "system:project.notAllowedToEditInfrastructure" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectErrNotAllowedToEditInfrastructure(mm ...*projectActionProps) *errors.Error {
+	var p = &projectActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("not allowed to change the infrastructure this project declares", nil),
+
+		errors.Meta("type", "notAllowedToEditInfrastructure"),
+		errors.Meta("resource", "system:project"),
+
+		// action log entry; no formatting, it will be applied inside recordAction fn.
+		errors.Meta(projectLogMetaKey{}, "failed to change the declared infrastructure of {{project.handle}}; insufficient permissions"),
+		errors.Meta(projectPropsMetaKey{}, p),
+		errors.Meta(projectSeverityMetaKey{}, actionlog.Error),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project.errors.notAllowedToEditInfrastructure"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectErrInvalidInfrastructure returns "system:project.invalidInfrastructure" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectErrInvalidInfrastructure(mm ...*projectActionProps) *errors.Error {
+	var p = &projectActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("every infrastructure entry needs a name of at most 200 characters, each name once, and at most 50 entries", nil),
+
+		errors.Meta("type", "invalidInfrastructure"),
+		errors.Meta("resource", "system:project"),
+
+		errors.Meta(projectPropsMetaKey{}, p),
+		errors.Meta(projectSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project.errors.invalidInfrastructure"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
 // *********************************************************************************************************************
 // *********************************************************************************************************************
 

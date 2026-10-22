@@ -415,7 +415,11 @@
       "projectMonitoringRule update": "updateProjectMonitoringRule",
       "projectMonitoringRule delete": "deleteProjectMonitoringRule",
       "projectMonitoringRule firings": "projectMonitoringRuleFirings",
-      "projectMonitoringRule evidence": "projectMonitoringRuleEvidence"
+      "projectMonitoringRule evidence": "projectMonitoringRuleEvidence",
+      "project listAiProviders": "projectListAiProviders",
+      "project setAiProviders": "projectSetAiProviders",
+      "project getInfrastructure": "projectGetInfrastructure",
+      "project setInfrastructure": "projectSetInfrastructure"
     },
     "compose": {
       "namespace list": "findNamespaces",

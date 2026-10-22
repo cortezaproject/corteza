@@ -1,0 +1,150 @@
+import {
+  createMockSystemAPI,
+  createTestPinia,
+  mountWithContext,
+} from '@planetcrust/human-test-utils'
+import { flushPromises } from '@vue/test-utils'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import InfraProviders from './InfraProviders.vue'
+import { auth, rolesWith } from '../connections/fixtures'
+
+const CheckboxStub = {
+  props: ['modelValue', 'disabled'],
+  emits: ['update:modelValue'],
+  template:
+    '<input type="checkbox" :checked="modelValue" :disabled="disabled" @change="$emit(\'update:modelValue\', $event.target.checked)" />',
+}
+
+const AutoCompleteStub = {
+  props: ['modelValue'],
+  emits: ['update:modelValue', 'complete'],
+  template:
+    '<input :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)" />',
+}
+
+const ToggleStub = {
+  props: ['modelValue', 'disabled'],
+  emits: ['update:modelValue'],
+  template:
+    '<input type="checkbox" :checked="modelValue" :disabled="disabled" @change="$emit(\'update:modelValue\', $event.target.checked)" />',
+}
+
+const EDIT_SETUP = { setup: ['read', 'edit'] }
+
+describe('InfraProviders', () => {
+  let api, stored
+
+  const mountInfra = (props = {}) =>
+    mountWithContext(
+      InfraProviders,
+      { systemAPI: api, auth },
+      {
+        props: {
+          project: { projectID: '11', rootProjectID: '10', status: 'draft' },
+          editable: true,
+          ...props,
+        },
+        global: {
+          stubs: {
+            Checkbox: CheckboxStub,
+            AutoComplete: AutoCompleteStub,
+            ToggleSwitch: ToggleStub,
+            ProgressSpinner: true,
+          },
+          directives: { tooltip: {} },
+        },
+      },
+    )
+
+  beforeEach(() => {
+    api = createMockSystemAPI()
+    createTestPinia({ $SystemAPI: api, $Auth: auth })
+    api.projectListRoles = vi.fn().mockResolvedValue({ set: rolesWith(EDIT_SETUP) })
+    api.userList = vi.fn().mockResolvedValue({ set: [] })
+    stored = {
+      entries: [{ id: 'a', name: 'Hetzner — Helsinki', production: true }],
+      backup: false,
+      backupAt: [],
+    }
+    api.projectGetInfrastructure = vi.fn(async () => stored)
+    api.projectSetInfrastructure = vi.fn(async ({ entries, backup, backupAt }) => {
+      stored = {
+        entries: entries.map((e, i) => ({ ...e, id: e.id || `new${i}` })),
+        backup,
+        backupAt,
+      }
+      return stored
+    })
+  })
+
+  it('lists the declared entries and counts production', async () => {
+    const w = mountInfra()
+    await flushPromises()
+
+    expect(api.projectGetInfrastructure).toHaveBeenCalledWith({ projectID: '11' })
+    expect(w.findAll('[data-test-id="ip-name"]').map(n => n.text())).toEqual(['Hetzner — Helsinki'])
+    expect(w.vm.$.setupState.production).toBe(1)
+  })
+
+  it('adds an entry, running production, and clears the field', async () => {
+    const w = mountInfra()
+    await flushPromises()
+
+    await w.find('[data-test-id="ip-add"] input').setValue('OVHcloud — Roubaix')
+    await w.find('[data-test-id="ip-add"]').trigger('submit')
+    await flushPromises()
+
+    expect(api.projectSetInfrastructure).toHaveBeenCalledWith({
+      projectID: '11',
+      entries: [
+        { id: 'a', name: 'Hetzner — Helsinki', production: true },
+        { id: '', name: 'OVHcloud — Roubaix', production: true },
+      ],
+      backup: false,
+      backupAt: [],
+    })
+    expect(w.findAll('[data-test-id="ip-name"]')).toHaveLength(2)
+    expect(w.find('[data-test-id="ip-add"] input').element.value).toBe('')
+  })
+
+  it('a name already entered cannot be added again', async () => {
+    const w = mountInfra()
+    await flushPromises()
+
+    await w.find('[data-test-id="ip-add"] input').setValue('hetzner — helsinki')
+    expect(w.find('[data-test-id="ip-add-button"]').attributes('disabled')).toBeDefined()
+  })
+
+  it('turning backup on asks where, and warns when every location runs production', async () => {
+    const w = mountInfra()
+    await flushPromises()
+
+    expect(w.find('[data-test-id="ip-backup-at-a"]').exists()).toBe(false)
+    await w.find('[data-test-id="ip-backup-toggle"]').setValue(true)
+    await flushPromises()
+    expect(w.find('[data-test-id="ip-backup-note"]').text()).toBe(
+      'project.console.infraProviders.backupNote.none',
+    )
+
+    await w.find('[data-test-id="ip-backup-at-a"] input').setValue(true)
+    await flushPromises()
+    expect(api.projectSetInfrastructure).toHaveBeenLastCalledWith(
+      expect.objectContaining({ backup: true, backupAt: ['a'] }),
+    )
+    expect(w.find('[data-test-id="ip-backup-note"]').text()).toBe(
+      'project.console.infraProviders.backupNote.allProduction',
+    )
+  })
+
+  it('is read-only without Edit on Setup › Infrastructure Providers', async () => {
+    api.projectListRoles = vi.fn().mockResolvedValue({
+      set: rolesWith({ setup: ['read', 'edit'], 'setup.infraProviders': ['read'] }),
+    })
+    const w = mountInfra()
+    await flushPromises()
+
+    expect(w.find('[data-test-id="ip-read-only"]').exists()).toBe(true)
+    expect(w.find('[data-test-id="ip-add"]').exists()).toBe(false)
+    expect(w.find('[data-test-id="ip-remove-a"]').exists()).toBe(false)
+  })
+})

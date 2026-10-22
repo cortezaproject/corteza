@@ -126,3 +126,7 @@ errors:
   - error: missingName
     message: "missing name"
     severity: warning
+
+  - error: providerNotPermittedInProject
+    message: "the project does not permit that LLM provider; tick it in Setup › AI Providers first"
+    severity: warning

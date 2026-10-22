@@ -17,6 +17,12 @@ const BODIES = {
   setup: {
     members: defineAsyncComponent(() => import('../components/roles/RoleRegister.vue')),
     gates: defineAsyncComponent(() => import('../components/gates/GateRegister.vue')),
+    aiProviders: defineAsyncComponent(
+      () => import('../components/aiProviders/AiProviderPermits.vue'),
+    ),
+    infraProviders: defineAsyncComponent(
+      () => import('../components/infrastructure/InfraProviders.vue'),
+    ),
     connections: defineAsyncComponent(
       () => import('../components/connections/ConnectionPermits.vue'),
     ),
@@ -109,7 +115,7 @@ export const sectionHasGraph = (stage, section) => !!GRAPH[stage]?.includes(sect
 
 // Sections whose body is its own card, shown without the pane's frame.
 const BARE = {
-  setup: ['members', 'gates', 'connections'],
+  setup: ['members', 'gates', 'aiProviders', 'infraProviders', 'connections'],
   context: ['policies', 'sensitiveData', 'riskScenarios'],
   build: [
     'dataLayer',

@@ -9,4 +9,5 @@ errors:
   notAllowedToSearch: You don't have permission to search or list agents.
   notAllowedToUpdate: You don't have permission to change this agent.
   notFound: This agent doesn't exist or has been deleted.
+  providerNotPermittedInProject: This project doesn't permit that AI provider. Tick it in Setup › AI Providers, or pick one the project permits.
   staleData: Someone else changed this agent after you opened it. Refresh to see the latest version.

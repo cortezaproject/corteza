@@ -110,9 +110,31 @@ _projectDefs: {
 	]}
 
 	ProjectResourceManagement: {name: "ProjectResourceManagement", fields: [
-						{name: "AI", goType:          "map[string]any", json:                "ai,omitempty"},
-						{name: "Infra", goType:       "map[string]any", json:                "infra,omitempty"},
+						{name: "AI", goType:          "*ProjectAIProviders", json:           "ai,omitempty"},
+						{name: "Infra", goType:       "*ProjectInfrastructure", json:        "infra,omitempty"},
 						{name: "Connections", goType: "[]*ProjectPermittedConnection", json: "connections,omitempty"},
+	]}
+
+	// The LLM providers a version's agents may run on, and the one a new
+	// agent starts on.
+	ProjectAIProviders: {name: "ProjectAIProviders", fields: [
+		{name: "Providers", slice: true, type: "string", json: "providers"},
+		{name: "Default", type: "string", json: "default,omitempty"},
+	]}
+
+	// The infrastructure a version is declared to run on, and where its
+	// backups are held.
+	ProjectInfrastructure: {name: "ProjectInfrastructure", fields: [
+		{name: "Entries", goType: "[]*ProjectInfrastructureEntry", json: "entries"},
+		{name: "Backup", type: "bool", json: "backup"},
+		{name: "BackupAt", slice: true, type: "string", json: "backupAt"},
+	]}
+
+	ProjectInfrastructureEntry: {name: "ProjectInfrastructureEntry", fields: [
+		{name: "ID", type: "string", json: "id"},
+		{name: "Name", type: "string", json: "name"},
+		// Runs the version in production, rather than only holding backups.
+		{name: "Production", type: "bool", json: "production"},
 	]}
 
 	ProjectMeta: {name: "ProjectMeta", fields: [

@@ -971,8 +971,15 @@
   "featureFlags": "map[string]bool",
   "namespaceID": "uint64",
   "resourceManagement": {
-  "ai": "map[string]any",
-  "infra": "map[string]any",
+  "ai": {
+  "providers": "string",
+  "default": "string"
+},
+  "infra": {
+  "entries": "*ProjectInfrastructureEntry",
+  "backup": "bool",
+  "backupAt": "string"
+},
   "connections": "*ProjectPermittedConnection"
 },
   "restoreNamespaceOnUnarchive": "bool",

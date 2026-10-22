@@ -200,6 +200,7 @@ import {
 import CompanionBanner from '../../companion/CompanionBanner.vue'
 import CompanionLauncher from '../../companion/CompanionLauncher.vue'
 import { statusFilter, textMatches } from '../../config/registerFilters'
+import { defaultAiProviderID } from '../../config/aiProviders'
 import { useCompanionStore } from '../../stores/companion'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import NewItemDialog from '../shared/NewItemDialog.vue'
@@ -230,6 +231,8 @@ const $toast = inject('$toast', null)
 
 const agents = ref([])
 const providers = ref([])
+// The Project AI, which a new agent starts on.
+const defaultProviderID = ref('')
 const loading = ref(true)
 const failed = ref(false)
 const creating = ref(false)
@@ -313,12 +316,14 @@ const load = async () => {
   loading.value = true
   failed.value = false
   try {
-    const [list, active] = await Promise.all([
+    const [list, active, permits] = await Promise.all([
       $SystemAPI.agentList({ projectID: projectID.value, limit: 1000 }),
       $SystemAPI.llmProviderList({ status: 'active' }).catch(() => ({ set: [] })),
+      $SystemAPI.projectListAiProviders({ projectID: projectID.value }).catch(() => ({ set: [] })),
     ])
     agents.value = sortAgents(list?.set || [])
     providers.value = (active?.set || []).filter(p => !p.deletedAt && p.status === 'active')
+    defaultProviderID.value = defaultAiProviderID(permits?.set)
   } catch (err) {
     failed.value = true
     $toast?.toastErrorHandler(t('project.console.agents.loadFailed'))(err)
@@ -359,6 +364,7 @@ const createAgent = async ({ name, description }) => {
         name,
         description,
         agents: agents.value,
+        llmProviderID: defaultProviderID.value,
       })
       const made = await $SystemAPI.agentCreate(payload)
       agents.value = [...agents.value, made]

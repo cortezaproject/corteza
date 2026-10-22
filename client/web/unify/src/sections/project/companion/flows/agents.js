@@ -7,6 +7,11 @@ import {
   slugOf,
   uniqueHandle,
 } from '../../config/agents'
+import {
+  defaultAiProviderID,
+  permittedAiProviders,
+  pickableProviders,
+} from '../../config/aiProviders'
 
 // Flow 3.4, Agents: a purpose preset and a brief, the agent's name and
 // handle, its provider, model and ceilings, a system prompt drafted from the
@@ -165,9 +170,14 @@ export const liveOf = ({
 })
 
 // The draft as it opens: earlier choices kept where the live data still
-// allows them, the sole active provider picked when none is, and a
-// knowledge base an earlier apply already linked to an agent forgotten.
-export const seedDraft = (live, previous = {}, { providersFailed = false } = {}) => {
+// allows them, the project's default provider (else the sole one) picked when
+// none is, and a knowledge base an earlier apply already linked to an agent
+// forgotten.
+export const seedDraft = (
+  live,
+  previous = {},
+  { providersFailed = false, defaultProviderID = '' } = {},
+) => {
   const data = liveOf(live)
   const kept = Object.fromEntries(CHOICES.filter(k => k in previous).map(k => [k, previous[k]]))
   const draft = { ...DEFAULTS, ...kept, ...data, providersFailed }
@@ -177,9 +187,11 @@ export const seedDraft = (live, previous = {}, { providersFailed = false } = {})
 
   const provider = data.providers.find(p => p.id === draft.providerID)
   if (!provider) {
-    const sole = data.providers.length === 1 ? data.providers[0] : null
-    draft.providerID = sole?.id || ''
-    draft.model = sole?.model || ''
+    const pick =
+      data.providers.find(p => p.id === String(defaultProviderID)) ||
+      (data.providers.length === 1 ? data.providers[0] : null)
+    draft.providerID = pick?.id || ''
+    draft.model = pick?.model || ''
   }
 
   const moduleIDs = data.modules.map(m => m.moduleID)
@@ -918,15 +930,20 @@ export default {
     const projectID = String(project.projectID)
     const namespaceID = namespaceOf(project)
     let providersFailed = false
-    const [agents, providers, modules, taqs] = await Promise.all([
+    const failed = () => {
+      providersFailed = true
+      return []
+    }
+    const [agents, all, permits, modules, taqs] = await Promise.all([
       systemAPI.agentList({ projectID, limit: 1000 }).then(r => r?.set || []),
       systemAPI
         .llmProviderList({ status: 'active' })
         .then(r => r?.set || [])
-        .catch(() => {
-          providersFailed = true
-          return []
-        }),
+        .catch(failed),
+      systemAPI
+        .projectListAiProviders({ projectID })
+        .then(r => r?.set || [])
+        .catch(failed),
       namespaceID
         ? composeAPI.moduleList({ namespaceID, limit: 1000 }).then(r => r?.set || [])
         : [],
@@ -937,8 +954,10 @@ export default {
             .catch(() => [])
         : [],
     ])
+    const providers = pickableProviders(all, permittedAiProviders(permits))
     return seedDraft({ agents, providers, modules, taqs, namespaceID }, previous, {
       providersFailed,
+      defaultProviderID: defaultAiProviderID(permits),
     })
   },
 

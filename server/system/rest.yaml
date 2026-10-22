@@ -5422,6 +5422,46 @@ endpoints:
                 name: connectionIDs,
                 title: IDs of the installed connectors the project may use,
               }
+      - name: listAiProviders
+        method: GET
+        title: List the active LLM providers and whether each is permitted in the project
+        path: '/{projectID}/ai-providers'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+      - name: setAiProviders
+        method: PUT
+        title: Set which LLM providers the project's agents may run on, and the default
+        path: '/{projectID}/ai-providers'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+          post:
+            - { type: '[]string', name: providers, title: IDs of the LLM providers the project permits }
+            - { type: string, name: defaultProvider, title: 'ID of the permitted provider a new agent starts on; empty for none' }
+      - name: getInfrastructure
+        method: GET
+        title: Read the infrastructure the project declares and where its backups are held
+        path: '/{projectID}/infrastructure'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+      - name: setInfrastructure
+        method: PUT
+        title: Set the infrastructure the project declares and where its backups are held
+        path: '/{projectID}/infrastructure'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+          post:
+            - {
+                type: 'types.ProjectInfrastructureEntrySet',
+                name: entries,
+                title: 'Declared entries, each {id, name}; an entry without an id is new',
+                parser: 'types.ParseProjectInfrastructureEntrySet',
+              }
+            - { type: bool, name: backup, title: Whether data and configuration can be backed up and restored }
+            - { type: '[]string', name: backupAt, title: IDs of the entries the backups are held on }
       # End-users: the people holding the project's end-user roles. The
       # privacy notice, its versions and the acceptances of each are on the
       # chain root.

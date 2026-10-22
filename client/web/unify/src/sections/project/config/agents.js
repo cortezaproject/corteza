@@ -121,9 +121,16 @@ export const nextAgentNumber = (agents, nameOf) => {
 // What New agent creates: an inactive agent named `name`, described by
 // `description` when one is given, with a handle made from the name that no
 // agent of the project holds.
-export const newAgentPayload = ({ projectID, name, description = '', agents = [] }) => ({
+export const newAgentPayload = ({
+  projectID,
+  name,
+  description = '',
+  agents = [],
+  llmProviderID = '',
+}) => ({
   projectID: String(projectID),
   handle: uniqueHandle(slugOf(name), agents),
   status: 'inactive',
   meta: description ? { short: name, description } : { short: name },
+  ...(llmProviderID ? { execution: { model: { llmProviderID: String(llmProviderID) } } } : {}),
 })

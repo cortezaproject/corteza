@@ -2364,8 +2364,8 @@ console:
         providerRequired: Choose the LLM provider this agent runs on.
         modelRequired: Choose the model this agent runs.
         iterationCount: '{count} iteration | {count} iterations'
-        providersFailed: The LLM providers of this instance could not be read, so none can be offered. Close the Companion and open it again to retry.
-        noProviders: "No LLM provider is switched on for this {'@'}Human instance, so this agent has nothing to run on yet. An administrator adds and switches on providers in the admin area, under LLM providers."
+        providersFailed: The LLM providers this project may use could not be read, so none can be offered. Close the Companion and open it again to retry.
+        noProviders: "This project permits no LLM provider yet, so this agent has nothing to run on. Tick the providers its agents may use in Setup › AI Providers; an administrator adds and switches on providers in the admin area, under LLM providers."
         temperatures:
           deterministic: '{n} · deterministic'
           precise: '{n} · precise'
@@ -4759,6 +4759,49 @@ console:
       User: User
       Url: URL
       Geometry: Location
+  # Setup › AI Providers: the LLM providers a project's agents may run on.
+  aiProviders:
+    blurb: Every AI provider this project's agents may run on, and the Project AI a new agent starts on. Build › Agents can only choose from the providers ticked here, and an agent is refused when it names any other.
+    count: '{permitted} of {total} permitted'
+    defaultTag: Project AI
+    defaultTitle: Project AI
+    defaultLead: The provider a new agent in this project starts on. A builder can still move an agent to any other provider ticked above.
+    defaultNoneToPick: Tick a provider above first; the Project AI is chosen from that list.
+    defaultNote: New agents in this project start on {name}.
+    defaultNoteNone: No Project AI is chosen, so a new agent starts with no provider until a builder picks one.
+    missingName: Removed provider
+    missing: An administrator has removed or switched off this provider, so no agent can run on it. It stays on this project until you untick it.
+    inUse: '{count} agent in this version runs on it. Move it to another provider in Build › Agents before unticking this one. | {count} agents in this version run on it. Move them to another provider in Build › Agents before unticking this one.'
+    readOnly: Only a project role allowed to edit Setup › AI Providers can change which providers this project may use.
+    readOnlyPublished: This version is published, so the providers it may use cannot change here. Open the draft to change them.
+    none: There are no AI providers to choose from yet. An administrator sets them up in Admin › LLM Providers.
+    loadFailed: The AI providers this project may use could not be loaded
+    saveFailed: The list of AI providers this project may use could not be saved
+  # Setup › Infrastructure Providers: what a project declares it runs on and
+  # where its backups are held.
+  infraProviders:
+    blurb: The infrastructure this project runs on, and where its backups are held. Every entry is this project's own declaration; a backup on the same environment as production is not continuity.
+    count: 'No environment runs production | {count} environment runs production | {count} environments run production'
+    none: No infrastructure declared yet. Add each environment this project runs on or keeps backups on below.
+    runsProduction: Runs this project in production. Untick it when it only holds backups.
+    notProduction: Holds backups only. Tick it when this project also runs here in production.
+    runsProductionTag: Runs production
+    remove: Remove {name}
+    add: Add
+    addPlaceholder: Name and region, for example Hetzner — Helsinki
+    backupTitle: Backup and restore available
+    backupLead: The project's data and configuration can be backed up and restored.
+    backupAtTitle: Where backups are held
+    backupAtLead: Pick the environments the backups themselves sit on. Choose at least one that does not run production, or add it above first.
+    backupAtNone: Add the environments above first; backups are held on one of them.
+    backupNote:
+      none: No backup location chosen yet, so nothing is restorable.
+      allProduction: 'Backups are held on {names}, which all run production. A single environment failure would take the backups with it.'
+      offProduction: 'Backups are held on {names}. At least one sits off production, which is what a restore needs.'
+    readOnly: Only a project role allowed to edit Setup › Infrastructure Providers can change what this project declares.
+    readOnlyPublished: This version is published, so what it declares cannot change here. Open the draft to change it.
+    loadFailed: The infrastructure this project declares could not be loaded
+    saveFailed: The infrastructure this project declares could not be saved
   # Setup › Connections (the connectors a project may use) and Build › Connections
   # (the project's own configured connections of them).
   connections:
@@ -4898,8 +4941,8 @@ console:
     gates: Which changes need a sign-off before they take effect, and from whom.
     auth: How members of this project sign in. Organisation-wide defaults, identity-provider metadata and account recovery live in Global Admin.
     encryption: How the data this project holds is encrypted at rest and in transit.
-    aiProviders: The AI model providers this project may call, and the access level each one is recorded with.
-    infraProviders: Where this project runs, and the infrastructure it depends on.
+    aiProviders: The AI providers this project's agents may run on, and the Project AI a new agent starts on.
+    infraProviders: The infrastructure this project runs on, and where its backups are held.
     clients: The external clients that may call this project.
     cdn: The only external hosts custom code in this project may load files from. Each entry says what the CDN is, why it is needed, what it serves, whether what it serves is an AI system, and who approved it. Anything not listed here is blocked by the project's content security policy.
     connections: Connect the external systems and data sources this project draws on. Pick one from the catalogue and enter its credentials so later steps can reuse it.

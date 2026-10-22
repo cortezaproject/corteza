@@ -35,6 +35,10 @@ type (
 		ResetRole(context.Context, *request.ProjectResetRole) (interface{}, error)
 		ListConnections(context.Context, *request.ProjectListConnections) (interface{}, error)
 		SetConnections(context.Context, *request.ProjectSetConnections) (interface{}, error)
+		ListAiProviders(context.Context, *request.ProjectListAiProviders) (interface{}, error)
+		SetAiProviders(context.Context, *request.ProjectSetAiProviders) (interface{}, error)
+		GetInfrastructure(context.Context, *request.ProjectGetInfrastructure) (interface{}, error)
+		SetInfrastructure(context.Context, *request.ProjectSetInfrastructure) (interface{}, error)
 		ListPrivacyNotices(context.Context, *request.ProjectListPrivacyNotices) (interface{}, error)
 		SetPrivacyNotice(context.Context, *request.ProjectSetPrivacyNotice) (interface{}, error)
 		PrivacyNotice(context.Context, *request.ProjectPrivacyNotice) (interface{}, error)
@@ -75,6 +79,10 @@ type (
 		ResetRole              func(http.ResponseWriter, *http.Request)
 		ListConnections        func(http.ResponseWriter, *http.Request)
 		SetConnections         func(http.ResponseWriter, *http.Request)
+		ListAiProviders        func(http.ResponseWriter, *http.Request)
+		SetAiProviders         func(http.ResponseWriter, *http.Request)
+		GetInfrastructure      func(http.ResponseWriter, *http.Request)
+		SetInfrastructure      func(http.ResponseWriter, *http.Request)
 		ListPrivacyNotices     func(http.ResponseWriter, *http.Request)
 		SetPrivacyNotice       func(http.ResponseWriter, *http.Request)
 		PrivacyNotice          func(http.ResponseWriter, *http.Request)
@@ -349,6 +357,70 @@ func NewProject(h ProjectAPI) *Project {
 			}
 
 			value, err := h.SetConnections(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
+		ListAiProviders: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewProjectListAiProviders()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.ListAiProviders(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
+		SetAiProviders: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewProjectSetAiProviders()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.SetAiProviders(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
+		GetInfrastructure: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewProjectGetInfrastructure()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.GetInfrastructure(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
+		SetInfrastructure: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewProjectSetInfrastructure()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.SetInfrastructure(r.Context(), params)
 			if err != nil {
 				api.Send(w, r, err)
 				return
@@ -698,6 +770,10 @@ func (h Project) MountRoutes(r chi.Router, middlewares ...func(http.Handler) htt
 		r.Delete("/projects/{projectID}/roles/{role}", h.ResetRole)
 		r.Get("/projects/{projectID}/connections", h.ListConnections)
 		r.Put("/projects/{projectID}/connections", h.SetConnections)
+		r.Get("/projects/{projectID}/ai-providers", h.ListAiProviders)
+		r.Put("/projects/{projectID}/ai-providers", h.SetAiProviders)
+		r.Get("/projects/{projectID}/infrastructure", h.GetInfrastructure)
+		r.Put("/projects/{projectID}/infrastructure", h.SetInfrastructure)
 		r.Get("/projects/{projectID}/privacy-notices", h.ListPrivacyNotices)
 		r.Put("/projects/{projectID}/privacy-notices/{userID}", h.SetPrivacyNotice)
 		r.Get("/projects/{projectID}/privacy-notice", h.PrivacyNotice)

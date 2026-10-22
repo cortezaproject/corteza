@@ -224,9 +224,9 @@ describe('execution', () => {
     expect(pickProvider(d, '50')).toEqual({ providerID: '50', model: '' })
   })
 
-  it('says so when no provider is switched on', () => {
+  it('says so when the project permits no provider', () => {
     const step = buildStep(3, { draft: draftOf({}, { providers: [] }), set: vi.fn(), t })
-    expect(step.props.notes[0]).toMatch(/^No LLM provider is switched on/)
+    expect(step.props.notes[0]).toMatch(/^This project permits no LLM provider/)
   })
 })
 
@@ -527,6 +527,7 @@ describe('the flow', () => {
     const systemAPI = {
       agentList: vi.fn().mockResolvedValue({ set: [] }),
       llmProviderList: vi.fn().mockRejectedValue(new Error('no')),
+      projectListAiProviders: vi.fn().mockResolvedValue({ set: [] }),
     }
     const composeAPI = { moduleList: vi.fn().mockResolvedValue({ set: live().modules }) }
     const automationAPI = { ngAutomationList: vi.fn().mockResolvedValue({ set: live().taqs }) }
@@ -551,5 +552,32 @@ describe('the flow', () => {
       2,
       1,
     ])
+  })
+
+  it('offers only the providers the project permits, its Project AI picked', async () => {
+    const systemAPI = {
+      agentList: vi.fn().mockResolvedValue({ set: [] }),
+      llmProviderList: vi.fn().mockResolvedValue({
+        set: [
+          { llmProviderID: '50', status: 'active', meta: { short: 'Mistral' } },
+          { llmProviderID: '51', status: 'active', meta: { short: 'Claude' } },
+          { llmProviderID: '52', status: 'active', meta: { short: 'Gemini' } },
+        ],
+      }),
+      projectListAiProviders: vi.fn().mockResolvedValue({
+        set: [
+          { llmProviderID: '50', permitted: true },
+          { llmProviderID: '51', permitted: true, default: true },
+          { llmProviderID: '52', permitted: false },
+        ],
+      }),
+    }
+    const d = await flow.seed(
+      { project: { projectID: '9', config: {} }, systemAPI, composeAPI: {}, automationAPI: null },
+      undefined,
+    )
+    expect(systemAPI.projectListAiProviders).toHaveBeenCalledWith({ projectID: '9' })
+    expect(d.providers.map(p => p.name)).toEqual(['Claude', 'Mistral'])
+    expect(d.providerID).toBe('51')
   })
 })

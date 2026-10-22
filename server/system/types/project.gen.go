@@ -85,9 +85,26 @@ type (
 	}
 
 	ProjectResourceManagement struct {
-		AI          map[string]any                `json:"ai,omitempty"`
-		Infra       map[string]any                `json:"infra,omitempty"`
+		AI          *ProjectAIProviders           `json:"ai,omitempty"`
+		Infra       *ProjectInfrastructure        `json:"infra,omitempty"`
 		Connections []*ProjectPermittedConnection `json:"connections,omitempty"`
+	}
+
+	ProjectAIProviders struct {
+		Providers []string `json:"providers"`
+		Default   string   `json:"default,omitempty"`
+	}
+
+	ProjectInfrastructure struct {
+		Entries  []*ProjectInfrastructureEntry `json:"entries"`
+		Backup   bool                          `json:"backup"`
+		BackupAt []string                      `json:"backupAt"`
+	}
+
+	ProjectInfrastructureEntry struct {
+		ID         string `json:"id"`
+		Name       string `json:"name"`
+		Production bool   `json:"production"`
 	}
 
 	ProjectMeta struct {
@@ -505,17 +522,11 @@ func (r ProjectApprovalSignature) Value() (driver.Value, error) { return json.Ma
 func (r ProjectResourceManagement) Clone() *ProjectResourceManagement {
 	dup := r
 	if r.AI != nil {
-		dup.AI = make(map[string]any, len(r.AI))
-		for k, v := range r.AI {
-			dup.AI[k] = v
-		}
+		dup.AI = r.AI.Clone()
 	}
 
 	if r.Infra != nil {
-		dup.Infra = make(map[string]any, len(r.Infra))
-		for k, v := range r.Infra {
-			dup.Infra[k] = v
-		}
+		dup.Infra = r.Infra.Clone()
 	}
 
 	if r.Connections != nil {
@@ -531,12 +542,22 @@ func (r ProjectResourceManagement) Diff(cmp *ProjectResourceManagement) []*revis
 	if cmp == nil {
 		cmp = &ProjectResourceManagement{}
 	}
-	if !reflect.DeepEqual(r.AI, cmp.AI) {
+	if (r.AI == nil) != (cmp.AI == nil) {
 		out = append(out, &revisions.Change{Key: "ai", Old: []any{cmp.AI}, New: []any{r.AI}})
+	} else if r.AI != nil {
+		for _, c := range r.AI.Diff(cmp.AI) {
+			c.Key = "ai." + c.Key
+			out = append(out, c)
+		}
 	}
 
-	if !reflect.DeepEqual(r.Infra, cmp.Infra) {
+	if (r.Infra == nil) != (cmp.Infra == nil) {
 		out = append(out, &revisions.Change{Key: "infra", Old: []any{cmp.Infra}, New: []any{r.Infra}})
+	} else if r.Infra != nil {
+		for _, c := range r.Infra.Diff(cmp.Infra) {
+			c.Key = "infra." + c.Key
+			out = append(out, c)
+		}
 	}
 
 	if !reflect.DeepEqual(r.Connections, cmp.Connections) {
@@ -548,6 +569,101 @@ func (r ProjectResourceManagement) Diff(cmp *ProjectResourceManagement) []*revis
 
 func (r *ProjectResourceManagement) Scan(src any) error          { return sql.ParseJSON(src, r) }
 func (r ProjectResourceManagement) Value() (driver.Value, error) { return json.Marshal(r) }
+
+func (r ProjectAIProviders) Clone() *ProjectAIProviders {
+	dup := r
+	if r.Providers != nil {
+		dup.Providers = make([]string, len(r.Providers))
+		copy(dup.Providers, r.Providers)
+	}
+
+	return &dup
+}
+
+func (r ProjectAIProviders) Diff(cmp *ProjectAIProviders) []*revisions.Change {
+	out := make([]*revisions.Change, 0)
+	if cmp == nil {
+		cmp = &ProjectAIProviders{}
+	}
+	if !reflect.DeepEqual(r.Providers, cmp.Providers) {
+		out = append(out, &revisions.Change{Key: "providers", Old: []any{cmp.Providers}, New: []any{r.Providers}})
+	}
+
+	if r.Default != cmp.Default {
+		out = append(out, &revisions.Change{Key: "default", Old: []any{cmp.Default}, New: []any{r.Default}})
+	}
+
+	return out
+}
+
+func (r *ProjectAIProviders) Scan(src any) error          { return sql.ParseJSON(src, r) }
+func (r ProjectAIProviders) Value() (driver.Value, error) { return json.Marshal(r) }
+
+func (r ProjectInfrastructure) Clone() *ProjectInfrastructure {
+	dup := r
+	if r.Entries != nil {
+		dup.Entries = make([]*ProjectInfrastructureEntry, len(r.Entries))
+		copy(dup.Entries, r.Entries)
+	}
+
+	if r.BackupAt != nil {
+		dup.BackupAt = make([]string, len(r.BackupAt))
+		copy(dup.BackupAt, r.BackupAt)
+	}
+
+	return &dup
+}
+
+func (r ProjectInfrastructure) Diff(cmp *ProjectInfrastructure) []*revisions.Change {
+	out := make([]*revisions.Change, 0)
+	if cmp == nil {
+		cmp = &ProjectInfrastructure{}
+	}
+	if !reflect.DeepEqual(r.Entries, cmp.Entries) {
+		out = append(out, &revisions.Change{Key: "entries", Old: []any{cmp.Entries}, New: []any{r.Entries}})
+	}
+
+	if r.Backup != cmp.Backup {
+		out = append(out, &revisions.Change{Key: "backup", Old: []any{cmp.Backup}, New: []any{r.Backup}})
+	}
+
+	if !reflect.DeepEqual(r.BackupAt, cmp.BackupAt) {
+		out = append(out, &revisions.Change{Key: "backupAt", Old: []any{cmp.BackupAt}, New: []any{r.BackupAt}})
+	}
+
+	return out
+}
+
+func (r *ProjectInfrastructure) Scan(src any) error          { return sql.ParseJSON(src, r) }
+func (r ProjectInfrastructure) Value() (driver.Value, error) { return json.Marshal(r) }
+
+func (r ProjectInfrastructureEntry) Clone() *ProjectInfrastructureEntry {
+	dup := r
+	return &dup
+}
+
+func (r ProjectInfrastructureEntry) Diff(cmp *ProjectInfrastructureEntry) []*revisions.Change {
+	out := make([]*revisions.Change, 0)
+	if cmp == nil {
+		cmp = &ProjectInfrastructureEntry{}
+	}
+	if r.ID != cmp.ID {
+		out = append(out, &revisions.Change{Key: "id", Old: []any{cmp.ID}, New: []any{r.ID}})
+	}
+
+	if r.Name != cmp.Name {
+		out = append(out, &revisions.Change{Key: "name", Old: []any{cmp.Name}, New: []any{r.Name}})
+	}
+
+	if r.Production != cmp.Production {
+		out = append(out, &revisions.Change{Key: "production", Old: []any{cmp.Production}, New: []any{r.Production}})
+	}
+
+	return out
+}
+
+func (r *ProjectInfrastructureEntry) Scan(src any) error          { return sql.ParseJSON(src, r) }
+func (r ProjectInfrastructureEntry) Value() (driver.Value, error) { return json.Marshal(r) }
 
 func (r ProjectMeta) Clone() *ProjectMeta {
 	dup := r

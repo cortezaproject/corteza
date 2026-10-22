@@ -65,6 +65,10 @@ type (
 
 		ListConnections(ctx context.Context, projectID uint64) (types.ProjectConnectorSet, error)
 		SetConnections(ctx context.Context, projectID uint64, connectionIDs []string) (types.ProjectConnectorSet, error)
+		ListAiProviders(ctx context.Context, projectID uint64) (types.ProjectAIProviderSet, error)
+		SetAiProviders(ctx context.Context, projectID uint64, providerIDs []string, dflt string) (types.ProjectAIProviderSet, error)
+		GetInfrastructure(ctx context.Context, projectID uint64) (*types.ProjectInfrastructure, error)
+		SetInfrastructure(ctx context.Context, projectID uint64, entries types.ProjectInfrastructureEntrySet, backup bool, backupAt []string) (*types.ProjectInfrastructure, error)
 
 		ListPrivacyNotices(ctx context.Context, projectID uint64) (types.ProjectPrivacyNoticeSet, error)
 		SetPrivacyNotice(ctx context.Context, projectID, userID uint64, accepted bool, note string) (*types.ProjectPrivacyNotice, error)
@@ -227,6 +231,28 @@ func (ctrl *Project) ListConnections(ctx context.Context, r *request.ProjectList
 func (ctrl *Project) SetConnections(ctx context.Context, r *request.ProjectSetConnections) (interface{}, error) {
 	set, err := ctrl.svc.SetConnections(ctx, r.ProjectID, r.ConnectionIDs)
 	return projectConnectorSetPayload{Set: set}, err
+}
+
+func (ctrl *Project) ListAiProviders(ctx context.Context, r *request.ProjectListAiProviders) (interface{}, error) {
+	set, err := ctrl.svc.ListAiProviders(ctx, r.ProjectID)
+	return projectAiProviderSetPayload{Set: set}, err
+}
+
+func (ctrl *Project) SetAiProviders(ctx context.Context, r *request.ProjectSetAiProviders) (interface{}, error) {
+	set, err := ctrl.svc.SetAiProviders(ctx, r.ProjectID, r.Providers, r.DefaultProvider)
+	return projectAiProviderSetPayload{Set: set}, err
+}
+
+type projectAiProviderSetPayload struct {
+	Set types.ProjectAIProviderSet `json:"set"`
+}
+
+func (ctrl *Project) GetInfrastructure(ctx context.Context, r *request.ProjectGetInfrastructure) (interface{}, error) {
+	return ctrl.svc.GetInfrastructure(ctx, r.ProjectID)
+}
+
+func (ctrl *Project) SetInfrastructure(ctx context.Context, r *request.ProjectSetInfrastructure) (interface{}, error) {
+	return ctrl.svc.SetInfrastructure(ctx, r.ProjectID, r.Entries, r.Backup, r.BackupAt)
 }
 
 type projectConnectorSetPayload struct {

@@ -1,4 +1,7 @@
 errors:
+  aiDefaultNotPermitted: The Project AI has to be one of the providers this project permits.
+  aiProviderInUse: An agent in this version still runs on that provider. Move it to another provider in Build › Agents before you untick it.
+  aiProviderNotFound: That AI provider doesn't exist or isn't switched on. An administrator sets it up in Admin › LLM Providers first.
   cannotApproveOwnRequest: You raised this request, so someone else has to sign it or send it back.
   connectorInUse: This project still has connections of that connector. Remove them in Build › Connections before you withdraw it.
   connectorNotInstalled: That connector isn't installed. An administrator installs it in Admin › Connections first.
@@ -18,6 +21,7 @@ errors:
   invalidGates: Those approval gates can't be saved. Reload the page and try again.
   invalidHandle: This handle isn't valid. A handle has at least 2 characters, starts with a letter, ends with a letter or number, and uses only letters, numbers, underscores, dashes and dots.
   invalidID: The project ID is missing or isn't valid.
+  invalidInfrastructure: Give every entry a name of at most 200 characters, use each name once, and keep to 50 entries.
   invalidProjectRoleContext: A project role can only carry the condition Build › Permissions writes for "only their own records" — the person owns the record and holds a role of the same project version. Any other condition would give the role's permissions to people who hold none of the project's roles, so it is refused.
   invalidRole: That role isn't one a project can use.
   invalidRoleCapabilities: Those capabilities aren't valid. An area is a stage (setup, context, build, govern, manage or comply) or a section of one, and a capability is read, edit, request or grant.
@@ -28,8 +32,10 @@ errors:
   noDefaultUserGroup: New users can't be created because no default user group is configured. An administrator sets one on the default auth client in Global Admin, or with AUTH_DEFAULT_USER_GROUP.
   notAllowedToCreate: You don't have permission to create projects.
   notAllowedToDelete: You don't have permission to delete this project.
+  notAllowedToEditAiProviders: You don't have permission to change which AI providers this project may use.
   notAllowedToEditConnections: You don't have permission to change which connectors this project may use.
   notAllowedToEditGates: You don't have permission to set the approval gates of this project.
+  notAllowedToEditInfrastructure: You don't have permission to change the infrastructure this project declares.
   notAllowedToManageMembers: You don't have permission to manage this project's members.
   notAllowedToPublish: You don't have permission to publish this project.
   notAllowedToRead: You don't have permission to view this project.

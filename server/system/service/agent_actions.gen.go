@@ -1015,6 +1015,39 @@ func AgentErrMissingName(mm ...*agentActionProps) *errors.Error {
 	return e
 }
 
+// AgentErrProviderNotPermittedInProject returns "system:agent.providerNotPermittedInProject" as *errors.Error
+//
+// This function is auto-generated.
+func AgentErrProviderNotPermittedInProject(mm ...*agentActionProps) *errors.Error {
+	var p = &agentActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("the project does not permit that LLM provider; tick it in Setup › AI Providers first", nil),
+
+		errors.Meta("type", "providerNotPermittedInProject"),
+		errors.Meta("resource", "system:agent"),
+
+		errors.Meta(agentPropsMetaKey{}, p),
+		errors.Meta(agentSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "agent.errors.providerNotPermittedInProject"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
 // *********************************************************************************************************************
 // *********************************************************************************************************************
 

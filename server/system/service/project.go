@@ -373,6 +373,11 @@ func (svc *project) beforeUpdate(ctx context.Context, upd, res *types.Project) e
 	// Permitted connectors are written by the connector endpoint alone.
 	upd.Config.ResourceManagement.Connections = res.Config.ResourceManagement.Connections
 
+	// Permitted AI providers and declared infrastructure are written by their
+	// endpoints alone.
+	upd.Config.ResourceManagement.AI = res.Config.ResourceManagement.AI
+	upd.Config.ResourceManagement.Infra = res.Config.ResourceManagement.Infra
+
 	return nil
 }
 

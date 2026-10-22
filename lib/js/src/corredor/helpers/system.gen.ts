@@ -2309,6 +2309,34 @@ export default class GeneratedSystemHelper {
     return this.SystemAPI.projectSetConnections(args, extra)
   }
 
+  // List the active LLM providers and whether each is permitted in the project
+  async projectListAiProviders(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'projectID')
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    return this.SystemAPI.projectListAiProviders(args, extra)
+  }
+
+  // Set which LLM providers the project's agents may run on, and the default
+  async projectSetAiProviders(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'projectID')
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    return this.SystemAPI.projectSetAiProviders(args, extra)
+  }
+
+  // Read the infrastructure the project declares and where its backups are held
+  async projectGetInfrastructure(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'projectID')
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    return this.SystemAPI.projectGetInfrastructure(args, extra)
+  }
+
+  // Set the infrastructure the project declares and where its backups are held
+  async projectSetInfrastructure(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'projectID')
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    return this.SystemAPI.projectSetInfrastructure(args, extra)
+  }
+
   // List the privacy notice acceptances recorded on the project, every version's
   async projectListPrivacyNotices(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
     const args = argsOf(a, 'projectID')

@@ -284,3 +284,27 @@ errors:
   - error: connectorInUse
     message: 'the project still has connections of that connector; remove them in Build › Connections first'
     severity: warning
+
+  - error: notAllowedToEditAiProviders
+    message: 'not allowed to change which LLM providers this project may use'
+    log: 'failed to change the permitted LLM providers of {{project.handle}}; insufficient permissions'
+
+  - error: aiProviderNotFound
+    message: 'that LLM provider does not exist or is not active; an administrator sets it up in Admin › LLM Providers first'
+    severity: warning
+
+  - error: aiProviderInUse
+    message: 'an agent of this version still runs on that LLM provider; move it to another provider in Build › Agents first'
+    severity: warning
+
+  - error: aiDefaultNotPermitted
+    message: 'the default LLM provider must be one the project permits'
+    severity: warning
+
+  - error: notAllowedToEditInfrastructure
+    message: 'not allowed to change the infrastructure this project declares'
+    log: 'failed to change the declared infrastructure of {{project.handle}}; insufficient permissions'
+
+  - error: invalidInfrastructure
+    message: 'every infrastructure entry needs a name of at most 200 characters, each name once, and at most 50 entries'
+    severity: warning

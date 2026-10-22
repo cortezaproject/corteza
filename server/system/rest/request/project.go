@@ -289,6 +289,59 @@ type (
 		ConnectionIDs []string
 	}
 
+	ProjectListAiProviders struct {
+		// ProjectID PATH parameter
+		//
+		// Project ID
+		ProjectID uint64 `json:",string"`
+	}
+
+	ProjectSetAiProviders struct {
+		// ProjectID PATH parameter
+		//
+		// Project ID
+		ProjectID uint64 `json:",string"`
+
+		// Providers POST parameter
+		//
+		// IDs of the LLM providers the project permits
+		Providers []string
+
+		// DefaultProvider POST parameter
+		//
+		// ID of the permitted provider a new agent starts on; empty for none
+		DefaultProvider string
+	}
+
+	ProjectGetInfrastructure struct {
+		// ProjectID PATH parameter
+		//
+		// Project ID
+		ProjectID uint64 `json:",string"`
+	}
+
+	ProjectSetInfrastructure struct {
+		// ProjectID PATH parameter
+		//
+		// Project ID
+		ProjectID uint64 `json:",string"`
+
+		// Entries POST parameter
+		//
+		// Declared entries, each {id, name}; an entry without an id is new
+		Entries types.ProjectInfrastructureEntrySet
+
+		// Backup POST parameter
+		//
+		// Whether data and configuration can be backed up and restored
+		Backup bool
+
+		// BackupAt POST parameter
+		//
+		// IDs of the entries the backups are held on
+		BackupAt []string
+	}
+
 	ProjectListPrivacyNotices struct {
 		// ProjectID PATH parameter
 		//
@@ -1774,6 +1827,299 @@ func (r *ProjectSetConnections) Fill(req *http.Request) (err error) {
 
 		//if val, ok := req.Form["connectionIDs[]"]; ok && len(val) > 0  {
 		//    r.ConnectionIDs, err = val, nil
+		//    if err != nil {
+		//        return err
+		//    }
+		//}
+	}
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "projectID")
+		r.ProjectID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewProjectListAiProviders request
+func NewProjectListAiProviders() *ProjectListAiProviders {
+	return &ProjectListAiProviders{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectListAiProviders) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"projectID": r.ProjectID,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectListAiProviders) GetProjectID() uint64 {
+	return r.ProjectID
+}
+
+// Fill processes request and fills internal variables
+func (r *ProjectListAiProviders) Fill(req *http.Request) (err error) {
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "projectID")
+		r.ProjectID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewProjectSetAiProviders request
+func NewProjectSetAiProviders() *ProjectSetAiProviders {
+	return &ProjectSetAiProviders{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectSetAiProviders) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"projectID":       r.ProjectID,
+		"providers":       r.Providers,
+		"defaultProvider": r.DefaultProvider,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectSetAiProviders) GetProjectID() uint64 {
+	return r.ProjectID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectSetAiProviders) GetProviders() []string {
+	return r.Providers
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectSetAiProviders) GetDefaultProvider() string {
+	return r.DefaultProvider
+}
+
+// Fill processes request and fills internal variables
+func (r *ProjectSetAiProviders) Fill(req *http.Request) (err error) {
+
+	if strings.HasPrefix(strings.ToLower(req.Header.Get("content-type")), "application/json") {
+		err = json.NewDecoder(req.Body).Decode(r)
+
+		switch {
+		case err == io.EOF:
+			err = nil
+		case err != nil:
+			return fmt.Errorf("error parsing http request body: %w", err)
+		}
+	}
+
+	{
+		// Caching 32MB to memory, the rest to disk
+		if err = req.ParseMultipartForm(32 << 20); err != nil && err != http.ErrNotMultipart {
+			return err
+		} else if err == nil {
+			// Multipart params
+
+			if val, ok := req.MultipartForm.Value["defaultProvider"]; ok && len(val) > 0 {
+				r.DefaultProvider, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+		}
+	}
+
+	{
+		if err = req.ParseForm(); err != nil {
+			return err
+		}
+
+		// POST params
+
+		//if val, ok := req.Form["providers[]"]; ok && len(val) > 0  {
+		//    r.Providers, err = val, nil
+		//    if err != nil {
+		//        return err
+		//    }
+		//}
+
+		if val, ok := req.Form["defaultProvider"]; ok && len(val) > 0 {
+			r.DefaultProvider, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+	}
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "projectID")
+		r.ProjectID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewProjectGetInfrastructure request
+func NewProjectGetInfrastructure() *ProjectGetInfrastructure {
+	return &ProjectGetInfrastructure{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectGetInfrastructure) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"projectID": r.ProjectID,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectGetInfrastructure) GetProjectID() uint64 {
+	return r.ProjectID
+}
+
+// Fill processes request and fills internal variables
+func (r *ProjectGetInfrastructure) Fill(req *http.Request) (err error) {
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "projectID")
+		r.ProjectID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewProjectSetInfrastructure request
+func NewProjectSetInfrastructure() *ProjectSetInfrastructure {
+	return &ProjectSetInfrastructure{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectSetInfrastructure) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"projectID": r.ProjectID,
+		"entries":   r.Entries,
+		"backup":    r.Backup,
+		"backupAt":  r.BackupAt,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectSetInfrastructure) GetProjectID() uint64 {
+	return r.ProjectID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectSetInfrastructure) GetEntries() types.ProjectInfrastructureEntrySet {
+	return r.Entries
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectSetInfrastructure) GetBackup() bool {
+	return r.Backup
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectSetInfrastructure) GetBackupAt() []string {
+	return r.BackupAt
+}
+
+// Fill processes request and fills internal variables
+func (r *ProjectSetInfrastructure) Fill(req *http.Request) (err error) {
+
+	if strings.HasPrefix(strings.ToLower(req.Header.Get("content-type")), "application/json") {
+		err = json.NewDecoder(req.Body).Decode(r)
+
+		switch {
+		case err == io.EOF:
+			err = nil
+		case err != nil:
+			return fmt.Errorf("error parsing http request body: %w", err)
+		}
+	}
+
+	{
+		// Caching 32MB to memory, the rest to disk
+		if err = req.ParseMultipartForm(32 << 20); err != nil && err != http.ErrNotMultipart {
+			return err
+		} else if err == nil {
+			// Multipart params
+
+			if val, ok := req.MultipartForm.Value["entries[]"]; ok {
+				r.Entries, err = types.ParseProjectInfrastructureEntrySet(val)
+				if err != nil {
+					return err
+				}
+			} else if val, ok := req.MultipartForm.Value["entries"]; ok {
+				r.Entries, err = types.ParseProjectInfrastructureEntrySet(val)
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["backup"]; ok && len(val) > 0 {
+				r.Backup, err = payload.ParseBool(val[0]), nil
+				if err != nil {
+					return err
+				}
+			}
+
+		}
+	}
+
+	{
+		if err = req.ParseForm(); err != nil {
+			return err
+		}
+
+		// POST params
+
+		if val, ok := req.Form["entries[]"]; ok {
+			r.Entries, err = types.ParseProjectInfrastructureEntrySet(val)
+			if err != nil {
+				return err
+			}
+		} else if val, ok := req.Form["entries"]; ok {
+			r.Entries, err = types.ParseProjectInfrastructureEntrySet(val)
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["backup"]; ok && len(val) > 0 {
+			r.Backup, err = payload.ParseBool(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+
+		//if val, ok := req.Form["backupAt[]"]; ok && len(val) > 0  {
+		//    r.BackupAt, err = val, nil
 		//    if err != nil {
 		//        return err
 		//    }

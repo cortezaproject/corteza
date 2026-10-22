@@ -60,6 +60,25 @@ func (svc *agent) onLookup(ctx context.Context, ID uint64, aProps *agentActionPr
 	return a, nil
 }
 
+// validateAgentProvider refuses a project agent that names an LLM provider
+// the project does not permit (Setup › AI Providers). An agent outside
+// projects, or one naming no provider, is not checked.
+func validateAgentProvider(ctx context.Context, s store.Projects, ag *types.Agent) error {
+	id := ag.Execution.Model.LLMProviderID
+	if ag.ProjectID == 0 || id == 0 {
+		return nil
+	}
+
+	ok, err := aiProviderPermitted(ctx, s, ag.ProjectID, id)
+	if err != nil {
+		return err
+	}
+	if !ok {
+		return AgentErrProviderNotPermittedInProject()
+	}
+	return nil
+}
+
 // onCreate is the custom body for the generated Create. The generated method
 // owns the action-log scaffold + recordAction + the CanCreateAgent check; the
 // project guard, handle / name / access checks, Revision / Status defaults and
@@ -94,6 +113,10 @@ func (svc *agent) onCreate(ctx context.Context, new *types.Agent) (err error) {
 
 	if err = ValidateAgentModules(ctx, svc.store, new); err != nil {
 		return agentAccessErr(err)
+	}
+
+	if err = validateAgentProvider(ctx, svc.store, new); err != nil {
+		return
 	}
 
 	new.ID = nextID()
@@ -202,6 +225,10 @@ func (svc *agent) onUpdate(ctx context.Context, s store.Storer, upd, res *types.
 
 	if err := ValidateAgentModules(ctx, s, upd); err != nil {
 		return agentAccessErr(err)
+	}
+
+	if err := validateAgentProvider(ctx, s, upd); err != nil {
+		return err
 	}
 
 	upd.Revision = res.Revision + 1
