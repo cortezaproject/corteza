@@ -94,6 +94,7 @@ const (
 	IssueCodeStepEmptyID               = "step.emptyID"
 	IssueCodeStepIDCollision           = "step.idCollision"
 	IssueCodeStepInvalid               = "step.invalid"
+	IssueCodeStepArgumentRequired      = "step.argumentRequired"
 	IssueCodeTriggerDuplicateID        = "trigger.duplicateID"
 	IssueCodeTriggerEmptyID            = "trigger.emptyID"
 	IssueCodeTriggerMultiPaths         = "trigger.multiplePaths"

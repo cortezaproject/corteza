@@ -94,8 +94,50 @@ func (set ParamSet) getByArgKey(key string) *Param {
 	return nil
 }
 
-// CheckArguments validates (at compile-time) input data (arguments)
+// VerifyArguments validates (at compile-time) input data (arguments): every
+// argument names a parameter, has a type it takes, and no required parameter
+// is left out
 func (set ParamSet) VerifyArguments(ee ExprSet) error {
+	if err := set.VerifyArgumentTypes(ee); err != nil {
+		return err
+	}
+
+	for _, p := range set {
+		if p.Required && ee.getByArgKey(paramArgKey(p)) == nil {
+			return fmt.Errorf("parameter %s is required", paramArgKey(p))
+		}
+	}
+
+	return nil
+}
+
+// MissingRequired lists the required parameters no argument gives a value:
+// left out, or given only an empty value, expression and source
+func (set ParamSet) MissingRequired(ee ExprSet) (out []string) {
+	for _, p := range set {
+		if !p.Required {
+			continue
+		}
+
+		given := false
+		for _, e := range ee {
+			if exprArgKey(e) == paramArgKey(p) && !e.IsBlank() {
+				given = true
+				break
+			}
+		}
+
+		if !given {
+			out = append(out, paramArgKey(p))
+		}
+	}
+
+	return out
+}
+
+// VerifyArgumentTypes checks that every argument names a parameter and has a
+// type it takes; it does not check that required parameters are given
+func (set ParamSet) VerifyArgumentTypes(ee ExprSet) error {
 	for _, e := range ee {
 		if set.getByArgKey(exprArgKey(e)) == nil {
 			return fmt.Errorf("unknown parameter %s is used", exprArgKey(e))
@@ -107,10 +149,6 @@ func (set ParamSet) VerifyArguments(ee ExprSet) error {
 		e := ee.getByArgKey(paramArgKey(p))
 
 		if e == nil {
-			if p.Required {
-				return fmt.Errorf("parameter %s is required", paramArgKey(p))
-			}
-
 			continue
 		}
 

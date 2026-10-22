@@ -36,6 +36,7 @@ func ConvertNgAutomation(ctx context.Context, svc *ngAutomation, a *automationTy
 	issues = append(issues, scheduledTriggers(a)...)
 	issues = append(issues, requiredConstraints(ConstructLibrary().Triggers(), a)...)
 	issues = append(issues, unusableConstraints(a)...)
+	issues = append(issues, requiredArguments(a)...)
 
 	stepIdx, stepIssues := indexSteps(a.Steps, triggerIdx)
 	issues = append(issues, stepIssues...)
@@ -688,6 +689,33 @@ func requiredConstraints(known []automationTypes.ConstructTrigger, a *automation
 	return issues
 }
 
+// requiredArguments flags each required argument of a function or iterator
+// step that is left out or given no value; such a step stores, but its run
+// fails on the missing value
+func requiredArguments(a *automationTypes.NgAutomation) (issues automationTypes.NgAutomationIssueSet) {
+	reg := ConstructLibrary()
+
+	for i, s := range a.Steps {
+		if s == nil || (s.Kind != "function" && s.Kind != "iterator") {
+			continue
+		}
+
+		def, ok := reg.Function(s.Ref)
+		if !ok || def.Kind != string(s.Kind) {
+			continue
+		}
+
+		for _, name := range def.Parameters.MissingRequired(s.Arguments) {
+			issues = append(issues, issue(automationTypes.IssueCodeStepArgumentRequired, automationTypes.NgAutomationSeverityError,
+				&automationTypes.NgAutomationIssueDetail{ResourceRef: &automationTypes.DetailResourceRef{
+					Resource: "step", ID: s.ID, Index: i, Field: name,
+				}}))
+		}
+	}
+
+	return issues
+}
+
 // unusableConstraints flags each constraint of an enabled trigger that
 // registration would refuse, which leaves the trigger unregistered
 func unusableConstraints(a *automationTypes.NgAutomation) (issues automationTypes.NgAutomationIssueSet) {
@@ -875,7 +903,8 @@ func stepConvFunction(step *automationTypes.NgAutomationStep) (out execTypes.Ste
 		}
 	}
 
-	if err = def.Parameters.VerifyArguments(step.Arguments); err != nil {
+	// a required argument left out or empty is requiredArguments' issue
+	if err = def.Parameters.VerifyArgumentTypes(step.Arguments); err != nil {
 		return nil, errors.Internal("failed to verify argument expressions for %s %s: %s", step.Kind, step.Ref, err).Wrap(err)
 	}
 

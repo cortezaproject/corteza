@@ -280,6 +280,11 @@ func issueMessage(code string, details []*NgAutomationIssueDetail) string {
 			return fmt.Sprintf("trigger %d needs a %s to fire on", d.ResourceRef.ID, d.ResourceRef.Field)
 		}
 		return "trigger needs a constraint to fire on"
+	case IssueCodeStepArgumentRequired:
+		if d != nil && d.ResourceRef != nil {
+			return fmt.Sprintf("step %d needs a value for %s", d.ResourceRef.ID, d.ResourceRef.Field)
+		}
+		return "step needs a value for a required argument"
 	case IssueCodeTriggerConstraintInvalid:
 		if d != nil && d.ResourceRef != nil {
 			return fmt.Sprintf("trigger %d's %s constraint cannot be used", d.ResourceRef.ID, d.ResourceRef.Field)

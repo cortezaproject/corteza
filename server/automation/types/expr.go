@@ -3,6 +3,7 @@ package types
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"github.com/crusttech/human/server/pkg/errors"
 	"github.com/crusttech/human/server/pkg/expr"
@@ -118,6 +119,25 @@ func (e *Expr) ArgKey() string {
 }
 
 func exprArgKey(e *Expr) string { return e.ArgKey() }
+
+// IsBlank reports an argument that gives nothing: no expression, no source and
+// an empty value
+func (e *Expr) IsBlank() bool {
+	if strings.TrimSpace(e.Expr) != "" || strings.TrimSpace(e.Source) != "" {
+		return false
+	}
+
+	switch v := e.Value.(type) {
+	case nil:
+		return true
+	case string:
+		return strings.TrimSpace(v) == ""
+	case []interface{}:
+		return len(v) == 0
+	}
+
+	return false
+}
 
 func (set ExprSet) getByArgKey(key string) *Expr {
 	for _, e := range set {
