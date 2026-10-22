@@ -257,6 +257,17 @@ func TestApigwProfilerPurge(t *testing.T) {
 
 	helpers.AllowMe(h, types.ComponentRbacResource(), "apigw-routes.search")
 
+	// route path key instead of route ID must not purge all hits
+	h.apiInit().
+		Post("/apigw/profiler/purge/"+profilerRouteKey("/other")).
+		Header("Accept", "application/json").
+		Expect(t).
+		Status(http.StatusOK).
+		Assert(helpers.AssertError("apigw-route.errors.invalidID")).
+		End()
+
+	h.a.Len(apigw.Service().Profiler().Hits(profiler.Sort{}), 1)
+
 	h.apiInit().
 		Post("/apigw/profiler/purge").
 		Header("Accept", "application/json").
