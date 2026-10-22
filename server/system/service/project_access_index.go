@@ -94,10 +94,16 @@ func (x *projectAccessIndex) lookup(projectID uint64) projectaccess.Access {
 		a.SectionEditors[area] = snap.editors(root, v, area)
 	}
 	a.SectionReaders = snap.readersOf(root, v)
-	if live := snap.live[root]; live != nil {
-		a.ChainReaders = snap.readersOf(root, live)
-	} else {
-		a.ChainReaders = snap.readersOf(root, x.version(snap, root))
+	chain := snap.live[root]
+	if chain == nil {
+		chain = x.version(snap, root)
+	}
+	a.ChainReaders = snap.readersOf(root, chain)
+	a.ChainEditors = make(map[string][]uint64, len(types.ProjectRequestTypes))
+	if chain != nil {
+		for _, t := range types.ProjectRequestTypes {
+			a.ChainEditors[t.Section] = snap.editors(root, chain, t.Section)
+		}
 	}
 	return a
 }

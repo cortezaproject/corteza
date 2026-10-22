@@ -60,6 +60,7 @@ component: schema.#component & {
 		"project-monitoring-rule-match": project_monitoring_rule_match
 		"project-monitoring-rule-firing": project_monitoring_rule_firing
 		"project-risk-framework":       project_risk_framework
+		"project-request":              project_request
 		"project-incident":             project_incident
 		"project-feature":              project_feature
 		"project-privacy":              project_privacy
@@ -144,6 +145,8 @@ component: schema.#component & {
 		"agent.create": description:  "Create agents"
 		"agents.search": description: "List, search or filter agents"
 
+		"project-request.create": description:  "Create Manage requests"
+		"project-requests.search": description: "List, search or filter Manage requests"
 		"project-incident.create": description:  "Create project incidents"
 		"project-incidents.search": description: "List, search or filter project incidents"
 

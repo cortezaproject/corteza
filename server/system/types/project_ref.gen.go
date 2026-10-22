@@ -346,6 +346,16 @@ func (r ProjectRiskFramework) ProjectRef() uint64 {
 	return r.ProjectID
 }
 
+// ProjectRef returns the ID of the project ProjectRequest belongs to.
+//
+// It implements actionlog.ProjectResourcer, letting the action log attribute an
+// event to the project owning the affected resource.
+//
+// This function is auto-generated
+func (r ProjectRequest) ProjectRef() uint64 {
+	return r.ProjectID
+}
+
 // ProjectRef returns the ID of the project ProjectIncident belongs to.
 //
 // It implements actionlog.ProjectResourcer, letting the action log attribute an

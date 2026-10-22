@@ -1152,6 +1152,35 @@ type (
 		UpdatedBy   uint64     `db:"updated_by"`
 	}
 
+	// auxProjectRequest is an auxiliary structure used for transporting to/from RDBMS store
+	auxProjectRequest struct {
+		ID             uint64                        `db:"id"`
+		TenantID       uint64                        `db:"tenant_id"`
+		ProjectID      uint64                        `db:"project_id"`
+		RevisionID     uint64                        `db:"revision_id"`
+		Type           string                        `db:"type"`
+		RefNo          int                           `db:"ref_no"`
+		Title          string                        `db:"title"`
+		Description    string                        `db:"description"`
+		Status         string                        `db:"status"`
+		Priority       string                        `db:"priority"`
+		Source         string                        `db:"source"`
+		AssigneeID     uint64                        `db:"assignee_id"`
+		RiskScenarioID uint64                        `db:"risk_scenario_id"`
+		AiSystemID     uint64                        `db:"ai_system_id"`
+		RuleID         uint64                        `db:"rule_id"`
+		FiringID       uint64                        `db:"firing_id"`
+		DueAt          *time.Time                    `db:"due_at"`
+		ResolvedAt     *time.Time                    `db:"resolved_at"`
+		Meta           systemType.ProjectRequestMeta `db:"meta"`
+		CreatedAt      time.Time                     `db:"created_at"`
+		UpdatedAt      *time.Time                    `db:"updated_at"`
+		DeletedAt      *time.Time                    `db:"deleted_at"`
+		CreatedBy      uint64                        `db:"created_by"`
+		UpdatedBy      uint64                        `db:"updated_by"`
+		DeletedBy      uint64                        `db:"deleted_by"`
+	}
+
 	// auxProjectReview is an auxiliary structure used for transporting to/from RDBMS store
 	auxProjectReview struct {
 		ID              uint64     `db:"id"`
@@ -5568,6 +5597,104 @@ func (aux *auxProjectPrivacyNoticeVersion) scan(row scanner) error {
 		&aux.CreatedBy,
 		&aux.UpdatedAt,
 		&aux.UpdatedBy,
+	)
+}
+
+// encodes ProjectRequest to auxProjectRequest
+//
+// This function is auto-generated
+func (aux *auxProjectRequest) encode(res *systemType.ProjectRequest) (_ error) {
+	aux.ID = res.ID
+	aux.TenantID = res.TenantID
+	aux.ProjectID = res.ProjectID
+	aux.RevisionID = res.RevisionID
+	aux.Type = res.Type
+	aux.RefNo = res.RefNo
+	aux.Title = res.Title
+	aux.Description = res.Description
+	aux.Status = res.Status
+	aux.Priority = res.Priority
+	aux.Source = res.Source
+	aux.AssigneeID = res.AssigneeID
+	aux.RiskScenarioID = res.RiskScenarioID
+	aux.AiSystemID = res.AiSystemID
+	aux.RuleID = res.RuleID
+	aux.FiringID = res.FiringID
+	aux.DueAt = res.DueAt
+	aux.ResolvedAt = res.ResolvedAt
+	aux.Meta = res.Meta
+	aux.CreatedAt = res.CreatedAt
+	aux.UpdatedAt = res.UpdatedAt
+	aux.DeletedAt = res.DeletedAt
+	aux.CreatedBy = res.CreatedBy
+	aux.UpdatedBy = res.UpdatedBy
+	aux.DeletedBy = res.DeletedBy
+	return
+}
+
+// decodes ProjectRequest from auxProjectRequest
+//
+// This function is auto-generated
+func (aux auxProjectRequest) decode() (res *systemType.ProjectRequest, _ error) {
+	res = new(systemType.ProjectRequest)
+	res.ID = aux.ID
+	res.TenantID = aux.TenantID
+	res.ProjectID = aux.ProjectID
+	res.RevisionID = aux.RevisionID
+	res.Type = aux.Type
+	res.RefNo = aux.RefNo
+	res.Title = aux.Title
+	res.Description = aux.Description
+	res.Status = aux.Status
+	res.Priority = aux.Priority
+	res.Source = aux.Source
+	res.AssigneeID = aux.AssigneeID
+	res.RiskScenarioID = aux.RiskScenarioID
+	res.AiSystemID = aux.AiSystemID
+	res.RuleID = aux.RuleID
+	res.FiringID = aux.FiringID
+	res.DueAt = aux.DueAt
+	res.ResolvedAt = aux.ResolvedAt
+	res.Meta = aux.Meta
+	res.CreatedAt = aux.CreatedAt
+	res.UpdatedAt = aux.UpdatedAt
+	res.DeletedAt = aux.DeletedAt
+	res.CreatedBy = aux.CreatedBy
+	res.UpdatedBy = aux.UpdatedBy
+	res.DeletedBy = aux.DeletedBy
+	return
+}
+
+// scans row and fills auxProjectRequest fields
+//
+// This function is auto-generated
+func (aux *auxProjectRequest) scan(row scanner) error {
+	return row.Scan(
+		&aux.ID,
+		&aux.TenantID,
+		&aux.ProjectID,
+		&aux.RevisionID,
+		&aux.Type,
+		&aux.RefNo,
+		&aux.Title,
+		&aux.Description,
+		&aux.Status,
+		&aux.Priority,
+		&aux.Source,
+		&aux.AssigneeID,
+		&aux.RiskScenarioID,
+		&aux.AiSystemID,
+		&aux.RuleID,
+		&aux.FiringID,
+		&aux.DueAt,
+		&aux.ResolvedAt,
+		&aux.Meta,
+		&aux.CreatedAt,
+		&aux.UpdatedAt,
+		&aux.DeletedAt,
+		&aux.CreatedBy,
+		&aux.UpdatedBy,
+		&aux.DeletedBy,
 	)
 }
 

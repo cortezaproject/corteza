@@ -109,6 +109,7 @@ type (
 		ProjectPrivacys
 		ProjectPrivacyNotices
 		ProjectPrivacyNoticeVersions
+		ProjectRequests
 		ProjectReviews
 		ProjectRiskFrameworks
 		ProjectRuntimeEnforcements
@@ -963,6 +964,18 @@ type (
 		TruncateProjectPrivacyNoticeVersions(ctx context.Context) error
 		LookupProjectPrivacyNoticeVersionByID(ctx context.Context, id uint64) (*systemType.ProjectPrivacyNoticeVersion, error)
 		LookupProjectPrivacyNoticeVersionByProjectIDNumber(ctx context.Context, projectID uint64, number int) (*systemType.ProjectPrivacyNoticeVersion, error)
+	}
+
+	ProjectRequests interface {
+		SearchProjectRequests(ctx context.Context, f systemType.ProjectRequestFilter) (systemType.ProjectRequestSet, systemType.ProjectRequestFilter, error)
+		CreateProjectRequest(ctx context.Context, rr ...*systemType.ProjectRequest) error
+		UpdateProjectRequest(ctx context.Context, rr ...*systemType.ProjectRequest) error
+		UpsertProjectRequest(ctx context.Context, rr ...*systemType.ProjectRequest) error
+		DeleteProjectRequest(ctx context.Context, rr ...*systemType.ProjectRequest) error
+
+		DeleteProjectRequestByID(ctx context.Context, id uint64) error
+		TruncateProjectRequests(ctx context.Context) error
+		LookupProjectRequestByID(ctx context.Context, id uint64) (*systemType.ProjectRequest, error)
 	}
 
 	ProjectReviews interface {
@@ -5359,6 +5372,64 @@ func LookupProjectPrivacyNoticeVersionByID(ctx context.Context, s ProjectPrivacy
 // This function is auto-generated
 func LookupProjectPrivacyNoticeVersionByProjectIDNumber(ctx context.Context, s ProjectPrivacyNoticeVersions, projectID uint64, number int) (*systemType.ProjectPrivacyNoticeVersion, error) {
 	return s.LookupProjectPrivacyNoticeVersionByProjectIDNumber(ctx, projectID, number)
+}
+
+// SearchProjectRequests returns all matching ProjectRequests from store
+//
+// This function is auto-generated
+func SearchProjectRequests(ctx context.Context, s ProjectRequests, f systemType.ProjectRequestFilter) (systemType.ProjectRequestSet, systemType.ProjectRequestFilter, error) {
+	return s.SearchProjectRequests(ctx, f)
+}
+
+// CreateProjectRequest creates one or more ProjectRequests in store
+//
+// This function is auto-generated
+func CreateProjectRequest(ctx context.Context, s ProjectRequests, rr ...*systemType.ProjectRequest) error {
+	return s.CreateProjectRequest(ctx, rr...)
+}
+
+// UpdateProjectRequest updates one or more (existing) ProjectRequests in store
+//
+// This function is auto-generated
+func UpdateProjectRequest(ctx context.Context, s ProjectRequests, rr ...*systemType.ProjectRequest) error {
+	return s.UpdateProjectRequest(ctx, rr...)
+}
+
+// UpsertProjectRequest creates new or updates existing one or more ProjectRequests in store
+//
+// This function is auto-generated
+func UpsertProjectRequest(ctx context.Context, s ProjectRequests, rr ...*systemType.ProjectRequest) error {
+	return s.UpsertProjectRequest(ctx, rr...)
+}
+
+// DeleteProjectRequest deletes one or more ProjectRequests from store
+//
+// This function is auto-generated
+func DeleteProjectRequest(ctx context.Context, s ProjectRequests, rr ...*systemType.ProjectRequest) error {
+	return s.DeleteProjectRequest(ctx, rr...)
+}
+
+// DeleteProjectRequestByID deletes one or more ProjectRequests from store
+//
+// This function is auto-generated
+func DeleteProjectRequestByID(ctx context.Context, s ProjectRequests, id uint64) error {
+	return s.DeleteProjectRequestByID(ctx, id)
+}
+
+// TruncateProjectRequests Deletes all ProjectRequests from store
+//
+// This function is auto-generated
+func TruncateProjectRequests(ctx context.Context, s ProjectRequests) error {
+	return s.TruncateProjectRequests(ctx)
+}
+
+// LookupProjectRequestByID searches for request by ID
+//
+// It also returns deleted entries.
+//
+// This function is auto-generated
+func LookupProjectRequestByID(ctx context.Context, s ProjectRequests, id uint64) (*systemType.ProjectRequest, error) {
+	return s.LookupProjectRequestByID(ctx, id)
 }
 
 // SearchProjectReviews returns all matching ProjectReviews from store

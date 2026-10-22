@@ -1385,6 +1385,37 @@
   "updatedBy": "uint64",
   "deletedBy": "uint64"
 } },
+  { "project-request": {
+  "requestID": "uint64",
+  "tenantID": "uint64",
+  "projectID": "uint64",
+  "revisionID": "uint64",
+  "type": "string",
+  "refNo": "int",
+  "title": "string",
+  "description": "string",
+  "status": "string",
+  "priority": "string",
+  "source": "string",
+  "assigneeID": "uint64",
+  "riskScenarioID": "uint64",
+  "aiSystemID": "uint64",
+  "ruleID": "uint64",
+  "firingID": "uint64",
+  "dueAt": "time.Time",
+  "resolvedAt": "time.Time",
+  "meta": {
+  "tags": "string",
+  "fields": "map[string]string",
+  "resolution": "string"
+},
+  "createdAt": "time.Time",
+  "updatedAt": "time.Time",
+  "deletedAt": "time.Time",
+  "createdBy": "uint64",
+  "updatedBy": "uint64",
+  "deletedBy": "uint64"
+} },
   { "project-incident": {
   "incidentID": "uint64",
   "tenantID": "uint64",

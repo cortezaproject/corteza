@@ -63,6 +63,23 @@ func (svc accessControl) CanEditSectionInProject(ctx context.Context, projectID 
 	return false
 }
 
+// CanEditChainSection checks whether the current user may edit one of areas
+// ("manage.incidents") of what belongs to the whole chain, on any of its
+// versions, by the matrices of the chain's live version.
+func (svc accessControl) CanEditChainSection(ctx context.Context, projectID uint64, areas ...string) bool {
+	if projectID == 0 {
+		return false
+	}
+	acc := projectaccess.Of(projectID)
+	userID := a.GetIdentityFromContext(ctx).Identity()
+	for _, area := range areas {
+		if slices.Contains(acc.ChainEditors[area], userID) {
+			return true
+		}
+	}
+	return false
+}
+
 // ReadsProjectSection reports whether the current user reads one of areas
 // ("context.policies") of the project version, by the matrices of the project
 // roles they hold on it. The matrix governs the project's members only:

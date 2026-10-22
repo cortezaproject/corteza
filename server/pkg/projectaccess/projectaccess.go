@@ -39,6 +39,10 @@ type (
 		// version (its draft before the first publish), for what belongs to
 		// the whole chain rather than one version.
 		ChainReaders map[string][]uint64
+		// ChainEditors are, by area, those holding a role whose matrix on the
+		// chain's live version allows edit on that section, for what belongs
+		// to the whole chain and is written on any version.
+		ChainEditors map[string][]uint64
 		// Draft is whether this version is a draft.
 		Draft bool
 	}
@@ -151,6 +155,7 @@ func Of(projectID uint64) Access {
 		SetupEditors:   []uint64{},
 		SectionReaders: map[string][]uint64{},
 		ChainReaders:   map[string][]uint64{},
+		ChainEditors:   map[string][]uint64{},
 	}
 	if projectID == 0 {
 		return out
@@ -179,6 +184,9 @@ func Of(projectID uint64) Access {
 	}
 	if a.ChainReaders != nil {
 		out.ChainReaders = a.ChainReaders
+	}
+	if a.ChainEditors != nil {
+		out.ChainEditors = a.ChainEditors
 	}
 	out.Draft = a.Draft
 	return out
@@ -220,10 +228,13 @@ func DictOfSections(projectID uint64, d map[string]interface{}, areas ...string)
 
 // DictOfChainSections is Dict for a kind that belongs to the whole chain and
 // is shown in sections of its own: its members are those who read any of
-// areas by the live version's matrix.
+// areas by the live version's matrix, its section editors those who edit any
+// of them, on every version.
 func DictOfChainSections(projectID uint64, d map[string]interface{}, areas ...string) map[string]interface{} {
 	d = Dict(projectID, d)
-	d["projectMembers"] = union(Of(projectID).ChainReaders, areas)
+	a := Of(projectID)
+	d["projectMembers"] = union(a.ChainReaders, areas)
+	d["projectContextEditors"] = union(a.ChainEditors, areas)
 	return d
 }
 

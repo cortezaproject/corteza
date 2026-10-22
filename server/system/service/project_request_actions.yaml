@@ -1,0 +1,118 @@
+# List of loggable service actions
+
+resource: system:project-request
+service: projectRequest
+title: "Request Actions"
+
+defaultActionSeverity: notice
+
+defaultErrorSeverity: error
+
+import:
+  - github.com/crusttech/human/server/system/types
+
+props:
+  - name: projectRequest
+    type: "*types.ProjectRequest"
+    fields: [ title, ID ]
+  - name: new
+    type: "*types.ProjectRequest"
+    fields: [ title, ID ]
+  - name: update
+    type: "*types.ProjectRequest"
+    fields: [ title, ID ]
+  - name: search
+    type: "*types.ProjectRequestFilter"
+    fields: [ ]
+
+actions:
+  - action: search
+    title: "Search Requests"
+    log: "searched for requests"
+    severity: info
+
+  - action: lookup
+    title: "View Request"
+    log: "looked-up for a {{projectRequest}}"
+    severity: info
+
+  - action: create
+    title: "Create Request"
+    log: "raised {{projectRequest}}"
+
+  - action: update
+    title: "Update Request"
+    log: "updated {{projectRequest}}"
+
+  - action: delete
+    title: "Delete Request"
+    log: "deleted {{projectRequest}}"
+
+errors:
+  - error: notFound
+    message: "request not found"
+    severity: warning
+
+  - error: invalidID
+    message: "invalid ID"
+    severity: warning
+
+  - error: missingProject
+    message: "project is required"
+    severity: warning
+
+  - error: missingTitle
+    message: "a request needs a title"
+    severity: warning
+
+  - error: invalidValue
+    message: "a request's type, status, priority or source is not one of the allowed values"
+    severity: warning
+
+  - error: invalidField
+    message: "a field is not part of this request type, or its value is not one of the allowed values"
+    severity: warning
+
+  - error: revisionNotInProject
+    message: "the version must be one of this project's own"
+    severity: warning
+
+  - error: assigneeNotMember
+    message: "the assignee must be a member of this project"
+    severity: warning
+
+  - error: riskScenarioNotInProject
+    message: "the risk scenario must be one of the version's own"
+    severity: warning
+
+  - error: aiSystemNotInProject
+    message: "the AI system must be one of the version's own"
+    severity: warning
+
+  - error: missingResolution
+    message: "resolving a request needs a resolution note"
+    severity: warning
+
+  - error: staleData
+    message: "request was modified by someone else after you've opened it. Please refresh to see the latest updated version"
+    severity: warning
+
+  - error: notAllowedToCreate
+    message: "not allowed to raise this request"
+    log: "failed to raise a request; insufficient permissions"
+
+  - error: notAllowedToRead
+    message: "not allowed to read this request"
+    log: "failed to read {{projectRequest.title}}; insufficient permissions"
+
+  - error: notAllowedToSearch
+    message: "not allowed to search or list requests"
+    log: "failed to search or list requests; insufficient permissions"
+
+  - error: notAllowedToUpdate
+    message: "not allowed to update this request"
+    log: "failed to update {{projectRequest.title}}; insufficient permissions"
+
+  - error: notAllowedToDelete
+    message: "not allowed to delete this request"
+    log: "failed to delete {{projectRequest.title}}; insufficient permissions"

@@ -2968,6 +2968,126 @@ func (r *ProjectRiskFramework) SetValue(name string, pos uint, value any) (err e
 	return nil
 }
 
+func (r ProjectRequest) GetID() uint64 { return r.ID }
+
+func (r *ProjectRequest) GetValue(name string, pos uint) (any, error) {
+	if r == nil {
+		return nil, nil
+	}
+
+	switch name {
+	case "aiSystemID", "AiSystemID":
+		return r.AiSystemID, nil
+	case "assigneeID", "AssigneeID":
+		return r.AssigneeID, nil
+	case "createdAt", "CreatedAt":
+		return r.CreatedAt, nil
+	case "createdBy", "CreatedBy":
+		return r.CreatedBy, nil
+	case "deletedAt", "DeletedAt":
+		return r.DeletedAt, nil
+	case "deletedBy", "DeletedBy":
+		return r.DeletedBy, nil
+	case "description", "Description":
+		return r.Description, nil
+	case "dueAt", "DueAt":
+		return r.DueAt, nil
+	case "firingID", "FiringID":
+		return r.FiringID, nil
+	case "id", "ID":
+		return r.ID, nil
+	case "priority", "Priority":
+		return r.Priority, nil
+	case "projectID", "ProjectID":
+		return r.ProjectID, nil
+	case "refNo", "RefNo":
+		return r.RefNo, nil
+	case "resolvedAt", "ResolvedAt":
+		return r.ResolvedAt, nil
+	case "revisionID", "RevisionID":
+		return r.RevisionID, nil
+	case "riskScenarioID", "RiskScenarioID":
+		return r.RiskScenarioID, nil
+	case "ruleID", "RuleID":
+		return r.RuleID, nil
+	case "source", "Source":
+		return r.Source, nil
+	case "status", "Status":
+		return r.Status, nil
+	case "tenantID", "TenantID":
+		return r.TenantID, nil
+	case "title", "Title":
+		return r.Title, nil
+	case "type", "Type":
+		return r.Type, nil
+	case "updatedAt", "UpdatedAt":
+		return r.UpdatedAt, nil
+	case "updatedBy", "UpdatedBy":
+		return r.UpdatedBy, nil
+
+	}
+	return nil, nil
+}
+
+func (r *ProjectRequest) SetValue(name string, pos uint, value any) (err error) {
+	if r == nil {
+		r = &ProjectRequest{}
+	}
+
+	switch name {
+	case "aiSystemID", "AiSystemID":
+		return cast2.Uint64(value, &r.AiSystemID)
+	case "assigneeID", "AssigneeID":
+		return cast2.Uint64(value, &r.AssigneeID)
+	case "createdAt", "CreatedAt":
+		return cast2.Time(value, &r.CreatedAt)
+	case "createdBy", "CreatedBy":
+		return cast2.Uint64(value, &r.CreatedBy)
+	case "deletedAt", "DeletedAt":
+		return cast2.TimePtr(value, &r.DeletedAt)
+	case "deletedBy", "DeletedBy":
+		return cast2.Uint64(value, &r.DeletedBy)
+	case "description", "Description":
+		return cast2.String(value, &r.Description)
+	case "dueAt", "DueAt":
+		return cast2.TimePtr(value, &r.DueAt)
+	case "firingID", "FiringID":
+		return cast2.Uint64(value, &r.FiringID)
+	case "id", "ID":
+		return cast2.Uint64(value, &r.ID)
+	case "priority", "Priority":
+		return cast2.String(value, &r.Priority)
+	case "projectID", "ProjectID":
+		return cast2.Uint64(value, &r.ProjectID)
+	case "refNo", "RefNo":
+		return cast2.Int(value, &r.RefNo)
+	case "resolvedAt", "ResolvedAt":
+		return cast2.TimePtr(value, &r.ResolvedAt)
+	case "revisionID", "RevisionID":
+		return cast2.Uint64(value, &r.RevisionID)
+	case "riskScenarioID", "RiskScenarioID":
+		return cast2.Uint64(value, &r.RiskScenarioID)
+	case "ruleID", "RuleID":
+		return cast2.Uint64(value, &r.RuleID)
+	case "source", "Source":
+		return cast2.String(value, &r.Source)
+	case "status", "Status":
+		return cast2.String(value, &r.Status)
+	case "tenantID", "TenantID":
+		return cast2.Uint64(value, &r.TenantID)
+	case "title", "Title":
+		return cast2.String(value, &r.Title)
+	case "type", "Type":
+		return cast2.String(value, &r.Type)
+	case "updatedAt", "UpdatedAt":
+		return cast2.TimePtr(value, &r.UpdatedAt)
+	case "updatedBy", "UpdatedBy":
+		return cast2.Uint64(value, &r.UpdatedBy)
+
+	}
+	return nil
+}
+
 func (r ProjectPrivacyNotice) GetID() uint64 { return r.ID }
 
 func (r *ProjectPrivacyNotice) GetValue(name string, pos uint) (any, error) {

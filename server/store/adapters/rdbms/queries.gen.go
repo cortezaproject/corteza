@@ -7913,6 +7913,174 @@ var (
 		}
 	}
 
+	// projectRequestTable represents projectRequests store table
+	//
+	// This value is auto-generated
+	projectRequestTable = goqu.T("project_requests")
+
+	// projectRequestSelectQuery assembles select query for fetching projectRequests
+	//
+	// This function is auto-generated
+	projectRequestSelectQuery = func(d goqu.DialectWrapper) *goqu.SelectDataset {
+		return d.Select(
+			"id",
+			"rel_tenant",
+			"rel_project",
+			"rel_revision",
+			"type",
+			"ref_no",
+			"title",
+			"description",
+			"status",
+			"priority",
+			"source",
+			"rel_assignee",
+			"rel_risk_scenario",
+			"rel_ai_system",
+			"rel_rule",
+			"rel_firing",
+			"due_at",
+			"resolved_at",
+			"meta",
+			"created_at",
+			"updated_at",
+			"deleted_at",
+			"created_by",
+			"updated_by",
+			"deleted_by",
+		).From(projectRequestTable)
+	}
+
+	// projectRequestInsertQuery assembles query inserting projectRequests
+	//
+	// This function is auto-generated
+	projectRequestInsertQuery = func(d goqu.DialectWrapper, res *systemType.ProjectRequest) *goqu.InsertDataset {
+		return d.Insert(projectRequestTable).
+			Rows(goqu.Record{
+				"id":                res.ID,
+				"rel_tenant":        res.TenantID,
+				"rel_project":       res.ProjectID,
+				"rel_revision":      res.RevisionID,
+				"type":              res.Type,
+				"ref_no":            res.RefNo,
+				"title":             res.Title,
+				"description":       res.Description,
+				"status":            res.Status,
+				"priority":          res.Priority,
+				"source":            res.Source,
+				"rel_assignee":      res.AssigneeID,
+				"rel_risk_scenario": res.RiskScenarioID,
+				"rel_ai_system":     res.AiSystemID,
+				"rel_rule":          res.RuleID,
+				"rel_firing":        res.FiringID,
+				"due_at":            res.DueAt,
+				"resolved_at":       res.ResolvedAt,
+				"meta":              res.Meta,
+				"created_at":        res.CreatedAt,
+				"updated_at":        res.UpdatedAt,
+				"deleted_at":        res.DeletedAt,
+				"created_by":        res.CreatedBy,
+				"updated_by":        res.UpdatedBy,
+				"deleted_by":        res.DeletedBy,
+			})
+	}
+
+	// projectRequestUpsertQuery assembles (insert+on-conflict) query for replacing projectRequests
+	//
+	// This function is auto-generated
+	projectRequestUpsertQuery = func(d goqu.DialectWrapper, res *systemType.ProjectRequest) *goqu.InsertDataset {
+		var target = `,id`
+
+		return projectRequestInsertQuery(d, res).
+			OnConflict(
+				goqu.DoUpdate(target[1:],
+					goqu.Record{
+						"rel_tenant":        res.TenantID,
+						"rel_project":       res.ProjectID,
+						"rel_revision":      res.RevisionID,
+						"type":              res.Type,
+						"ref_no":            res.RefNo,
+						"title":             res.Title,
+						"description":       res.Description,
+						"status":            res.Status,
+						"priority":          res.Priority,
+						"source":            res.Source,
+						"rel_assignee":      res.AssigneeID,
+						"rel_risk_scenario": res.RiskScenarioID,
+						"rel_ai_system":     res.AiSystemID,
+						"rel_rule":          res.RuleID,
+						"rel_firing":        res.FiringID,
+						"due_at":            res.DueAt,
+						"resolved_at":       res.ResolvedAt,
+						"meta":              res.Meta,
+						"created_at":        res.CreatedAt,
+						"updated_at":        res.UpdatedAt,
+						"deleted_at":        res.DeletedAt,
+						"created_by":        res.CreatedBy,
+						"updated_by":        res.UpdatedBy,
+						"deleted_by":        res.DeletedBy,
+					},
+				),
+			)
+	}
+
+	// projectRequestUpdateQuery assembles query for updating projectRequests
+	//
+	// This function is auto-generated
+	projectRequestUpdateQuery = func(d goqu.DialectWrapper, res *systemType.ProjectRequest) *goqu.UpdateDataset {
+		return d.Update(projectRequestTable).
+			Set(goqu.Record{
+				"rel_tenant":        res.TenantID,
+				"rel_project":       res.ProjectID,
+				"rel_revision":      res.RevisionID,
+				"type":              res.Type,
+				"ref_no":            res.RefNo,
+				"title":             res.Title,
+				"description":       res.Description,
+				"status":            res.Status,
+				"priority":          res.Priority,
+				"source":            res.Source,
+				"rel_assignee":      res.AssigneeID,
+				"rel_risk_scenario": res.RiskScenarioID,
+				"rel_ai_system":     res.AiSystemID,
+				"rel_rule":          res.RuleID,
+				"rel_firing":        res.FiringID,
+				"due_at":            res.DueAt,
+				"resolved_at":       res.ResolvedAt,
+				"meta":              res.Meta,
+				"created_at":        res.CreatedAt,
+				"updated_at":        res.UpdatedAt,
+				"deleted_at":        res.DeletedAt,
+				"created_by":        res.CreatedBy,
+				"updated_by":        res.UpdatedBy,
+				"deleted_by":        res.DeletedBy,
+			}).
+			Where(projectRequestPrimaryKeys(res))
+	}
+
+	// projectRequestDeleteQuery assembles delete query for removing projectRequests
+	//
+	// This function is auto-generated
+	projectRequestDeleteQuery = func(d goqu.DialectWrapper, ee ...goqu.Expression) *goqu.DeleteDataset {
+		return d.Delete(projectRequestTable).Where(ee...)
+	}
+
+	// projectRequestDeleteQuery assembles delete query for removing projectRequests
+	//
+	// This function is auto-generated
+	projectRequestTruncateQuery = func(d goqu.DialectWrapper) *goqu.TruncateDataset {
+		return d.Truncate(projectRequestTable)
+	}
+
+	// projectRequestPrimaryKeys assembles set of conditions for all primary keys
+	//
+	// This function is auto-generated
+	projectRequestPrimaryKeys = func(res *systemType.ProjectRequest) goqu.Ex {
+		return goqu.Ex{
+			"id": res.ID,
+		}
+	}
+
 	// projectReviewTable represents projectReviews store table
 	//
 	// This value is auto-generated

@@ -26,7 +26,7 @@ func (h *projectHandler) register() {
 					"a compact row per revision. A project is a revision chain: 'draft' is the one revision that can "+
 					"still change, 'active' is the published one; set 'chain' with a project to list its versions. "+
 					"Only a draft may be changed through these tools. "+
-					"A project is not a project task, feature or incident — those are separate families.",
+					"A project is not a Manage request — an incident, feature request, task and the like are system_project_request_*.",
 			),
 			mcp.WithString("projectID", mcp.Description("Project ID as a string, to prevent precision loss. Omit (with 'handle') to list instead.")),
 			mcp.WithString("handle", mcp.Description("Project handle, to fetch one project by it. Most projects have none; prefer projectID.")),
@@ -111,6 +111,7 @@ func (h *projectHandler) register() {
 	)
 
 	h.registerRecords()
+	h.registerRequestTools()
 	h.registerGovernance()
 	h.registerMembers()
 	h.registerGates()

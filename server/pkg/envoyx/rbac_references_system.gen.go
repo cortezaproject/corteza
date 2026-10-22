@@ -426,6 +426,19 @@ func SystemProjectRiskFrameworkRbacReferences(projectRiskFramework string) (res 
 	return
 }
 
+// SystemProjectRequestRbacReferences generates RBAC references
+//
+// Resources with "envoy: false" are skipped
+//
+// This function is auto-generated
+func SystemProjectRequestRbacReferences(projectRequest string) (res *Ref, pp []*Ref, err error) {
+	if projectRequest != "*" {
+		res = &Ref{ResourceType: types.ProjectRequestResourceType, Identifiers: MakeIdentifiers(projectRequest)}
+	}
+
+	return
+}
+
 // SystemProjectIncidentRbacReferences generates RBAC references
 //
 // Resources with "envoy: false" are skipped

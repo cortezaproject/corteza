@@ -33,6 +33,7 @@ allow:
       - project-fria-scenarios.search
       - project-ai-systems.search
       - project-dpias.search
+      - project-requests.search
       - project-incidents.search
       - project-features.search
       - project-privacys.search
@@ -72,6 +73,8 @@ allow:
     corteza::system:project-ai-system/*:
       - read
     corteza::system:project-dpia/*:
+      - read
+    corteza::system:project-request/*:
       - read
     corteza::system:project-incident/*:
       - read
@@ -132,7 +135,8 @@ allow:
 
   # Policies, sensitive data, the knowledge register, risk scenarios and
   # frameworks, AI systems, DPIA processes, runtime enforcements and
-  # monitoring rules of a draft, by the section each is edited in.
+  # monitoring rules of a draft, by the section each is edited in; Manage
+  # requests on every version.
   project-context-editor:
     corteza::system:project-policy/*:
       - update
@@ -147,6 +151,9 @@ allow:
       - update
       - delete
     corteza::system:project-monitoring-rule/*:
+      - update
+      - delete
+    corteza::system:project-request/*:
       - update
       - delete
     corteza::system:project-fria-scenario/*:
@@ -206,6 +213,8 @@ allow:
       - knowledge-bases.search
       - llm-provider.create
       - llm-providers.search
+      - project-request.create
+      - project-requests.search
       - project-incident.create
       - project-incidents.search
       - project-feature.create
@@ -443,6 +452,10 @@ allow:
       - update
       - delete
 
+    corteza::system:project-request/*:
+      - read
+      - update
+      - delete
     corteza::system:project-incident/*:
       - read
       - update
@@ -529,6 +542,8 @@ allow:
       - knowledge-bases.search
       - llm-provider.create
       - llm-providers.search
+      - project-request.create
+      - project-requests.search
       - project-incident.create
       - project-incidents.search
       - project-feature.create

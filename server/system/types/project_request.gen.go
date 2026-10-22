@@ -1,0 +1,235 @@
+package types
+
+// This file is auto-generated.
+//
+// Changes to this file may cause incorrect behavior and will be lost if
+// the code is regenerated.
+//
+
+import (
+	"database/sql/driver"
+	"encoding/json"
+	"github.com/crusttech/human/server/pkg/revisions"
+	"github.com/crusttech/human/server/pkg/sql"
+	"reflect"
+	"time"
+)
+
+type (
+	ProjectRequest struct {
+		ID             uint64             `json:"requestID,string"`
+		TenantID       uint64             `json:"tenantID,string,omitempty"`
+		ProjectID      uint64             `json:"projectID,string"`
+		RevisionID     uint64             `json:"revisionID,string"`
+		Type           string             `json:"type"`
+		RefNo          int                `json:"refNo"`
+		Title          string             `json:"title"`
+		Description    string             `json:"description"`
+		Status         string             `json:"status"`
+		Priority       string             `json:"priority"`
+		Source         string             `json:"source"`
+		AssigneeID     uint64             `json:"assigneeID,string"`
+		RiskScenarioID uint64             `json:"riskScenarioID,string"`
+		AiSystemID     uint64             `json:"aiSystemID,string"`
+		RuleID         uint64             `json:"ruleID,string"`
+		FiringID       uint64             `json:"firingID,string"`
+		DueAt          *time.Time         `json:"dueAt,omitempty"`
+		ResolvedAt     *time.Time         `json:"resolvedAt,omitempty"`
+		Meta           ProjectRequestMeta `json:"meta"`
+		CreatedAt      time.Time          `json:"createdAt,omitempty"`
+		UpdatedAt      *time.Time         `json:"updatedAt,omitempty"`
+		DeletedAt      *time.Time         `json:"deletedAt,omitempty"`
+		CreatedBy      uint64             `json:"createdBy,string"`
+		UpdatedBy      uint64             `json:"updatedBy,string,omitempty"`
+		DeletedBy      uint64             `json:"deletedBy,string,omitempty"`
+	}
+
+	ProjectRequestMeta struct {
+		Tags       []string          `json:"tags,omitempty"`
+		Fields     map[string]string `json:"fields,omitempty"`
+		Resolution string            `json:"resolution,omitempty"`
+	}
+)
+
+func (r ProjectRequest) Clone() *ProjectRequest {
+	dup := r
+	if r.DueAt != nil {
+		v := *r.DueAt
+		dup.DueAt = &v
+	}
+
+	if r.ResolvedAt != nil {
+		v := *r.ResolvedAt
+		dup.ResolvedAt = &v
+	}
+
+	dup.Meta = *r.Meta.Clone()
+
+	if r.UpdatedAt != nil {
+		v := *r.UpdatedAt
+		dup.UpdatedAt = &v
+	}
+
+	if r.DeletedAt != nil {
+		v := *r.DeletedAt
+		dup.DeletedAt = &v
+	}
+
+	return &dup
+}
+
+func (r ProjectRequest) Diff(cmp *ProjectRequest) []*revisions.Change {
+	out := make([]*revisions.Change, 0)
+	if cmp == nil {
+		cmp = &ProjectRequest{}
+	}
+	if r.ID != cmp.ID {
+		out = append(out, &revisions.Change{Key: "requestID", Old: []any{cmp.ID}, New: []any{r.ID}})
+	}
+
+	if r.TenantID != cmp.TenantID {
+		out = append(out, &revisions.Change{Key: "tenantID", Old: []any{cmp.TenantID}, New: []any{r.TenantID}})
+	}
+
+	if r.ProjectID != cmp.ProjectID {
+		out = append(out, &revisions.Change{Key: "projectID", Old: []any{cmp.ProjectID}, New: []any{r.ProjectID}})
+	}
+
+	if r.RevisionID != cmp.RevisionID {
+		out = append(out, &revisions.Change{Key: "revisionID", Old: []any{cmp.RevisionID}, New: []any{r.RevisionID}})
+	}
+
+	if r.Type != cmp.Type {
+		out = append(out, &revisions.Change{Key: "type", Old: []any{cmp.Type}, New: []any{r.Type}})
+	}
+
+	if r.RefNo != cmp.RefNo {
+		out = append(out, &revisions.Change{Key: "refNo", Old: []any{cmp.RefNo}, New: []any{r.RefNo}})
+	}
+
+	if r.Title != cmp.Title {
+		out = append(out, &revisions.Change{Key: "title", Old: []any{cmp.Title}, New: []any{r.Title}})
+	}
+
+	if r.Description != cmp.Description {
+		out = append(out, &revisions.Change{Key: "description", Old: []any{cmp.Description}, New: []any{r.Description}})
+	}
+
+	if r.Status != cmp.Status {
+		out = append(out, &revisions.Change{Key: "status", Old: []any{cmp.Status}, New: []any{r.Status}})
+	}
+
+	if r.Priority != cmp.Priority {
+		out = append(out, &revisions.Change{Key: "priority", Old: []any{cmp.Priority}, New: []any{r.Priority}})
+	}
+
+	if r.Source != cmp.Source {
+		out = append(out, &revisions.Change{Key: "source", Old: []any{cmp.Source}, New: []any{r.Source}})
+	}
+
+	if r.AssigneeID != cmp.AssigneeID {
+		out = append(out, &revisions.Change{Key: "assigneeID", Old: []any{cmp.AssigneeID}, New: []any{r.AssigneeID}})
+	}
+
+	if r.RiskScenarioID != cmp.RiskScenarioID {
+		out = append(out, &revisions.Change{Key: "riskScenarioID", Old: []any{cmp.RiskScenarioID}, New: []any{r.RiskScenarioID}})
+	}
+
+	if r.AiSystemID != cmp.AiSystemID {
+		out = append(out, &revisions.Change{Key: "aiSystemID", Old: []any{cmp.AiSystemID}, New: []any{r.AiSystemID}})
+	}
+
+	if r.RuleID != cmp.RuleID {
+		out = append(out, &revisions.Change{Key: "ruleID", Old: []any{cmp.RuleID}, New: []any{r.RuleID}})
+	}
+
+	if r.FiringID != cmp.FiringID {
+		out = append(out, &revisions.Change{Key: "firingID", Old: []any{cmp.FiringID}, New: []any{r.FiringID}})
+	}
+
+	if !reflect.DeepEqual(r.DueAt, cmp.DueAt) {
+		out = append(out, &revisions.Change{Key: "dueAt", Old: []any{cmp.DueAt}, New: []any{r.DueAt}})
+	}
+
+	if !reflect.DeepEqual(r.ResolvedAt, cmp.ResolvedAt) {
+		out = append(out, &revisions.Change{Key: "resolvedAt", Old: []any{cmp.ResolvedAt}, New: []any{r.ResolvedAt}})
+	}
+
+	for _, c := range r.Meta.Diff(&cmp.Meta) {
+		c.Key = "meta." + c.Key
+		out = append(out, c)
+	}
+
+	if !reflect.DeepEqual(r.CreatedAt, cmp.CreatedAt) {
+		out = append(out, &revisions.Change{Key: "createdAt", Old: []any{cmp.CreatedAt}, New: []any{r.CreatedAt}})
+	}
+
+	if !reflect.DeepEqual(r.UpdatedAt, cmp.UpdatedAt) {
+		out = append(out, &revisions.Change{Key: "updatedAt", Old: []any{cmp.UpdatedAt}, New: []any{r.UpdatedAt}})
+	}
+
+	if !reflect.DeepEqual(r.DeletedAt, cmp.DeletedAt) {
+		out = append(out, &revisions.Change{Key: "deletedAt", Old: []any{cmp.DeletedAt}, New: []any{r.DeletedAt}})
+	}
+
+	if r.CreatedBy != cmp.CreatedBy {
+		out = append(out, &revisions.Change{Key: "createdBy", Old: []any{cmp.CreatedBy}, New: []any{r.CreatedBy}})
+	}
+
+	if r.UpdatedBy != cmp.UpdatedBy {
+		out = append(out, &revisions.Change{Key: "updatedBy", Old: []any{cmp.UpdatedBy}, New: []any{r.UpdatedBy}})
+	}
+
+	if r.DeletedBy != cmp.DeletedBy {
+		out = append(out, &revisions.Change{Key: "deletedBy", Old: []any{cmp.DeletedBy}, New: []any{r.DeletedBy}})
+	}
+
+	return out
+}
+
+func (r ProjectRequestMeta) Clone() *ProjectRequestMeta {
+	dup := r
+	if r.Tags != nil {
+		dup.Tags = make([]string, len(r.Tags))
+		copy(dup.Tags, r.Tags)
+	}
+
+	if r.Fields != nil {
+		dup.Fields = make(map[string]string, len(r.Fields))
+		for k, v := range r.Fields {
+			dup.Fields[k] = v
+		}
+	}
+
+	return &dup
+}
+
+func (r ProjectRequestMeta) Diff(cmp *ProjectRequestMeta) []*revisions.Change {
+	out := make([]*revisions.Change, 0)
+	if cmp == nil {
+		cmp = &ProjectRequestMeta{}
+	}
+	if !reflect.DeepEqual(r.Tags, cmp.Tags) {
+		out = append(out, &revisions.Change{Key: "tags", Old: []any{cmp.Tags}, New: []any{r.Tags}})
+	}
+
+	if !reflect.DeepEqual(r.Fields, cmp.Fields) {
+		out = append(out, &revisions.Change{Key: "fields", Old: []any{cmp.Fields}, New: []any{r.Fields}})
+	}
+
+	if r.Resolution != cmp.Resolution {
+		out = append(out, &revisions.Change{Key: "resolution", Old: []any{cmp.Resolution}, New: []any{r.Resolution}})
+	}
+
+	return out
+}
+
+func (r *ProjectRequestMeta) Scan(src any) error          { return sql.ParseJSON(src, r) }
+func (r ProjectRequestMeta) Value() (driver.Value, error) { return json.Marshal(r) }
+
+func ParseProjectRequestMeta(ss []string) (p ProjectRequestMeta, err error) {
+	if len(ss) == 0 {
+		return
+	}
+	return p, json.Unmarshal([]byte(ss[0]), &p)
+}

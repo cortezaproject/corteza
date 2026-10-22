@@ -209,6 +209,9 @@ func testAllGenerated(t *testing.T, s store.Storer) {
 	t.Run("projectPrivacyNoticeVersion", func(t *testing.T) {
 		testProjectPrivacyNoticeVersions(t, s)
 	})
+	t.Run("projectRequest", func(t *testing.T) {
+		testProjectRequests(t, s)
+	})
 	t.Run("projectReview", func(t *testing.T) {
 		testProjectReviews(t, s)
 	})

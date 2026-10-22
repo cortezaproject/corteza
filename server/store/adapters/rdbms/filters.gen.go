@@ -225,6 +225,9 @@ type (
 		// optional projectPrivacyNoticeVersion filter function called after the generated function
 		ProjectPrivacyNoticeVersion func(*Store, systemType.ProjectPrivacyNoticeVersionFilter) ([]goqu.Expression, systemType.ProjectPrivacyNoticeVersionFilter, error)
 
+		// optional projectRequest filter function called after the generated function
+		ProjectRequest func(*Store, systemType.ProjectRequestFilter) ([]goqu.Expression, systemType.ProjectRequestFilter, error)
+
 		// optional projectReview filter function called after the generated function
 		ProjectReview func(*Store, systemType.ProjectReviewFilter) ([]goqu.Expression, systemType.ProjectReviewFilter, error)
 
@@ -2432,6 +2435,60 @@ func ProjectPrivacyNoticeVersionFilter(d drivers.Dialect, f systemType.ProjectPr
 
 	if f.ProjectID > 0 {
 		ee = append(ee, goqu.C("rel_project").Eq(f.ProjectID))
+	}
+
+	return ee, f, err
+}
+
+// ProjectRequestFilter returns logical expressions
+//
+// This function is called from Store.QueryProjectRequests() and can be extended
+// by setting Store.Filters.ProjectRequest. Extension is called after all expressions
+// are generated and can choose to ignore or alter them.
+//
+// This function is auto-generated
+func ProjectRequestFilter(d drivers.Dialect, f systemType.ProjectRequestFilter) (ee []goqu.Expression, _ systemType.ProjectRequestFilter, err error) {
+
+	if expr := stateNilComparison(d, "deleted_at", f.Deleted); expr != nil {
+		ee = append(ee, expr)
+	}
+
+	if len(f.ProjectRequestID) > 0 {
+		ee = append(ee, goqu.C("id").In(f.ProjectRequestID))
+	}
+
+	if f.ProjectID > 0 {
+		ee = append(ee, goqu.C("rel_project").Eq(f.ProjectID))
+	}
+
+	if f.RevisionID > 0 {
+		ee = append(ee, goqu.C("rel_revision").Eq(f.RevisionID))
+	}
+
+	if val := strings.TrimSpace(f.Type); len(val) > 0 {
+		ee = append(ee, goqu.C("type").Eq(f.Type))
+	}
+
+	if ss := trimStringSlice(f.Status); len(ss) > 0 {
+		ee = append(ee, goqu.C("status").In(ss))
+	}
+
+	if f.AssigneeID > 0 {
+		ee = append(ee, goqu.C("rel_assignee").Eq(f.AssigneeID))
+	}
+
+	if f.RuleID > 0 {
+		ee = append(ee, goqu.C("rel_rule").Eq(f.RuleID))
+	}
+
+	if f.FiringID > 0 {
+		ee = append(ee, goqu.C("rel_firing").Eq(f.FiringID))
+	}
+
+	if f.Query != "" {
+		qq := make([]goqu.Expression, 0, 1)
+		qq = append(qq, goqu.C("title").ILike("%"+f.Query+"%"))
+		ee = append(ee, goqu.Or(qq...))
 	}
 
 	return ee, f, err

@@ -1,0 +1,374 @@
+package service
+
+import (
+	"context"
+	"slices"
+	"strings"
+
+	"github.com/crusttech/human/server/pkg/actionlog"
+	a "github.com/crusttech/human/server/pkg/auth"
+	"github.com/crusttech/human/server/pkg/errors"
+	"github.com/crusttech/human/server/pkg/filter"
+	"github.com/crusttech/human/server/pkg/scope"
+	"github.com/crusttech/human/server/store"
+	"github.com/crusttech/human/server/system/types"
+)
+
+type (
+	// projectRequest keeps the Manage requests of a revision chain. Whoever
+	// may edit the section of a request's type, by the matrix of the chain's
+	// live version, raises and works it on any version.
+	projectRequest struct {
+		actionlog actionlog.Recorder
+		store     store.Storer
+		ac        projectRequestAccessController
+	}
+
+	ProjectRequestService interface {
+		FindByID(ctx context.Context, id uint64) (*types.ProjectRequest, error)
+		Search(ctx context.Context, f types.ProjectRequestFilter) (types.ProjectRequestSet, types.ProjectRequestFilter, error)
+		Create(ctx context.Context, r *types.ProjectRequest) (*types.ProjectRequest, error)
+		Update(ctx context.Context, r *types.ProjectRequest) (*types.ProjectRequest, error)
+		DeleteByID(ctx context.Context, id uint64) error
+		RootOf(ctx context.Context, projectID uint64) uint64
+	}
+
+	projectRequestAccessController interface {
+		CanCreateProjectRequest(context.Context) bool
+		CanSearchProjectRequests(context.Context) bool
+		CanReadProjectRequest(context.Context, *types.ProjectRequest) bool
+		CanUpdateProjectRequest(context.Context, *types.ProjectRequest) bool
+		CanDeleteProjectRequest(context.Context, *types.ProjectRequest) bool
+		CanEditChainSection(context.Context, uint64, ...string) bool
+	}
+)
+
+const projectRequestTagsMax = 20
+
+func ProjectRequest() *projectRequest {
+	return &projectRequest{
+		actionlog: DefaultActionlog,
+		store:     DefaultStore,
+		ac:        DefaultAccessControl,
+	}
+}
+
+func (svc *projectRequest) FindByID(ctx context.Context, ID uint64) (res *types.ProjectRequest, err error) {
+	aProps := &projectRequestActionProps{projectRequest: &types.ProjectRequest{ID: ID}}
+
+	err = func() error {
+		if err = svc.checkScope(ctx, scope.CapRead); err != nil {
+			return err
+		}
+		if res, err = loadProjectRequest(ctx, svc.store, ID); err != nil {
+			return err
+		}
+		aProps.setProjectRequest(res)
+
+		if !svc.ac.CanReadProjectRequest(ctx, res) {
+			return ProjectRequestErrNotAllowedToRead()
+		}
+		return nil
+	}()
+
+	return res, svc.recordAction(ctx, aProps, ProjectRequestActionLookup, err)
+}
+
+// Search lists the requests of the chain f.ProjectID belongs to, whichever of
+// its versions it names.
+func (svc *projectRequest) Search(ctx context.Context, f types.ProjectRequestFilter) (set types.ProjectRequestSet, _ types.ProjectRequestFilter, err error) {
+	aProps := &projectRequestActionProps{search: &f}
+
+	f.Check = func(res *types.ProjectRequest) (bool, error) {
+		return svc.ac.CanReadProjectRequest(ctx, res), nil
+	}
+
+	err = func() error {
+		if err = svc.checkScope(ctx, scope.CapRead); err != nil {
+			return err
+		}
+		if !svc.ac.CanSearchProjectRequests(ctx) {
+			return ProjectRequestErrNotAllowedToSearch()
+		}
+
+		f.ProjectID = rootProjectID(ctx, svc.store, f.ProjectID)
+		set, f, err = store.SearchProjectRequests(ctx, svc.store, f)
+		return err
+	}()
+
+	return set, f, svc.recordAction(ctx, aProps, ProjectRequestActionSearch, err)
+}
+
+// Create raises a request on the version new.ProjectID names, or on
+// new.RevisionID when it is set, and numbers it within its chain and type.
+func (svc *projectRequest) Create(ctx context.Context, new *types.ProjectRequest) (res *types.ProjectRequest, err error) {
+	aProps := &projectRequestActionProps{projectRequest: new, new: new}
+
+	err = func() error {
+		if err = svc.checkScope(ctx, scope.CapWrite); err != nil {
+			return err
+		}
+		if new.ProjectID == 0 {
+			return ProjectRequestErrMissingProject()
+		}
+		if _, ok := types.ProjectRequestTypes[new.Type]; !ok {
+			return ProjectRequestErrInvalidValue()
+		}
+
+		p, err := loadProject(ctx, svc.store, new.ProjectID)
+		if err != nil {
+			return err
+		}
+		root := p.RootProjectID()
+		if new.RevisionID == 0 {
+			new.RevisionID = p.ID
+		} else if ok, err := revisionInChain(ctx, svc.store, root, new.RevisionID); err != nil {
+			return err
+		} else if !ok {
+			return ProjectRequestErrRevisionNotInProject()
+		}
+		new.ProjectID = root
+
+		if !svc.ac.CanCreateProjectRequest(ctx) && !svc.ac.CanEditChainSection(ctx, root, new.Section()) {
+			return ProjectRequestErrNotAllowedToCreate()
+		}
+
+		normalizeProjectRequest(new)
+		if new.Status == "" {
+			new.Status = types.ProjectRequestStatusNew
+		}
+		if new.Priority == "" {
+			new.Priority = "medium"
+		}
+		if new.Source == "" {
+			new.Source = "portal"
+		}
+		if err = svc.check(ctx, p, new); err != nil {
+			return err
+		}
+
+		new.ID = nextID()
+		new.TenantID = p.TenantID
+		new.CreatedAt = *now()
+		new.CreatedBy = a.GetIdentityFromContext(ctx).Identity()
+		if new.Resolved() {
+			new.ResolvedAt = now()
+		}
+
+		return store.Tx(ctx, svc.store, func(ctx context.Context, s store.Storer) error {
+			if new.RefNo, err = nextProjectRequestRef(ctx, s, root, new.Type); err != nil {
+				return err
+			}
+			if err = store.CreateProjectRequest(ctx, s, new); err != nil {
+				return err
+			}
+			res = new
+			return nil
+		})
+	}()
+
+	return res, svc.recordAction(ctx, aProps, ProjectRequestActionCreate, err)
+}
+
+// Update changes what is worked on a request; its type, version, number and
+// the rule that opened it stay as they were raised.
+func (svc *projectRequest) Update(ctx context.Context, upd *types.ProjectRequest) (res *types.ProjectRequest, err error) {
+	var (
+		aProps = &projectRequestActionProps{update: upd}
+		old    *types.ProjectRequest
+	)
+
+	err = func() error {
+		if err = svc.checkScope(ctx, scope.CapWrite); err != nil {
+			return err
+		}
+		if res, err = loadProjectRequest(ctx, svc.store, upd.ID); err != nil {
+			return err
+		}
+		old = res.Clone()
+		aProps.setProjectRequest(res)
+
+		if !svc.ac.CanUpdateProjectRequest(ctx, res) {
+			return ProjectRequestErrNotAllowedToUpdate()
+		}
+		if isStale(upd.UpdatedAt, res.UpdatedAt, res.CreatedAt) {
+			return ProjectRequestErrStaleData()
+		}
+
+		p, err := loadProject(ctx, svc.store, res.RevisionID)
+		if err != nil {
+			return err
+		}
+
+		upd.Type = res.Type
+		normalizeProjectRequest(upd)
+		if err = svc.check(ctx, p, upd); err != nil {
+			return err
+		}
+
+		switch {
+		case upd.Resolved() && !res.Resolved():
+			res.ResolvedAt = now()
+		case !upd.Resolved():
+			res.ResolvedAt = nil
+		}
+
+		res.Title = upd.Title
+		res.Description = upd.Description
+		res.Status = upd.Status
+		res.Priority = upd.Priority
+		res.Source = upd.Source
+		res.AssigneeID = upd.AssigneeID
+		res.RiskScenarioID = upd.RiskScenarioID
+		res.AiSystemID = upd.AiSystemID
+		res.DueAt = upd.DueAt
+		res.Meta = upd.Meta
+		res.UpdatedBy = a.GetIdentityFromContext(ctx).Identity()
+		res.UpdatedAt = now()
+
+		return store.UpdateProjectRequest(ctx, svc.store, res)
+	}()
+
+	return res, svc.recordAction(ctx, aProps, ProjectRequestActionUpdate, err, old, res)
+}
+
+func (svc *projectRequest) DeleteByID(ctx context.Context, ID uint64) (err error) {
+	aProps := &projectRequestActionProps{}
+
+	err = func() error {
+		if err = svc.checkScope(ctx, scope.CapWrite); err != nil {
+			return err
+		}
+		res, err := loadProjectRequest(ctx, svc.store, ID)
+		if err != nil {
+			return err
+		}
+		aProps.setProjectRequest(res)
+
+		if !svc.ac.CanDeleteProjectRequest(ctx, res) {
+			return ProjectRequestErrNotAllowedToDelete()
+		}
+
+		res.DeletedAt = now()
+		res.DeletedBy = a.GetIdentityFromContext(ctx).Identity()
+		return store.UpdateProjectRequest(ctx, svc.store, res)
+	}()
+
+	return svc.recordAction(ctx, aProps, ProjectRequestActionDelete, err)
+}
+
+// RootOf is the root of the chain projectID belongs to.
+func (svc *projectRequest) RootOf(ctx context.Context, projectID uint64) uint64 {
+	return rootProjectID(ctx, svc.store, projectID)
+}
+
+// check refuses what a request may not hold. p is the version it was raised
+// on, which its scenario and AI system must belong to.
+func (svc *projectRequest) check(ctx context.Context, p *types.Project, r *types.ProjectRequest) error {
+	if r.Title == "" {
+		return ProjectRequestErrMissingTitle()
+	}
+	if !slices.Contains(types.ProjectRequestStatuses, r.Status) ||
+		!slices.Contains(types.ProjectRequestPriorities, r.Priority) ||
+		!slices.Contains(types.ProjectRequestSources, r.Source) {
+		return ProjectRequestErrInvalidValue()
+	}
+	if r.Resolved() && r.Meta.Resolution == "" {
+		return ProjectRequestErrMissingResolution()
+	}
+
+	allowed := types.ProjectRequestFields[r.Type]
+	for k, v := range r.Meta.Fields {
+		opts, ok := allowed[k]
+		if !ok || (opts != nil && !slices.Contains(opts, v)) {
+			return ProjectRequestErrInvalidField()
+		}
+	}
+
+	if r.AssigneeID != 0 {
+		ok, err := isProjectMember(ctx, svc.store, p, r.AssigneeID)
+		if err != nil {
+			return err
+		}
+		if !ok {
+			return ProjectRequestErrAssigneeNotMember()
+		}
+	}
+
+	if r.RiskScenarioID != 0 {
+		scn, err := store.LookupProjectFriaScenarioByID(ctx, svc.store, r.RiskScenarioID)
+		if err != nil && !errors.IsNotFound(err) {
+			return err
+		}
+		if scn == nil || scn.DeletedAt != nil || scn.ProjectID != p.ID {
+			return ProjectRequestErrRiskScenarioNotInProject()
+		}
+	}
+
+	if r.AiSystemID != 0 {
+		sys, err := store.LookupProjectAiSystemByID(ctx, svc.store, r.AiSystemID)
+		if err != nil && !errors.IsNotFound(err) {
+			return err
+		}
+		if sys == nil || sys.DeletedAt != nil || sys.ProjectID != p.ID {
+			return ProjectRequestErrAiSystemNotInProject()
+		}
+	}
+
+	return nil
+}
+
+// normalizeProjectRequest trims what was typed and drops empty fields and
+// repeated tags.
+func normalizeProjectRequest(r *types.ProjectRequest) {
+	r.Title = strings.TrimSpace(r.Title)
+	r.Description = strings.TrimSpace(r.Description)
+	r.Meta.Resolution = strings.TrimSpace(r.Meta.Resolution)
+
+	fields := map[string]string{}
+	for k, v := range r.Meta.Fields {
+		if v = strings.TrimSpace(v); v != "" {
+			fields[strings.TrimSpace(k)] = v
+		}
+	}
+	r.Meta.Fields = fields
+
+	var tags []string
+	for _, t := range r.Meta.Tags {
+		if t = strings.TrimSpace(t); t != "" && !slices.Contains(tags, t) && len(tags) < projectRequestTagsMax {
+			tags = append(tags, t)
+		}
+	}
+	r.Meta.Tags = tags
+}
+
+// nextProjectRequestRef is the number the next request of a type in the chain
+// takes; deleted requests keep theirs.
+func nextProjectRequestRef(ctx context.Context, s store.ProjectRequests, root uint64, typ string) (int, error) {
+	f := types.ProjectRequestFilter{ProjectID: root, Type: typ, Deleted: filter.StateInclusive}
+	f.Sort = filter.SortExprSet{{Column: "refNo", Descending: true}}
+	f.Limit = 1
+
+	set, _, err := store.SearchProjectRequests(ctx, s, f)
+	if err != nil || len(set) == 0 {
+		return 1, err
+	}
+	return set[0].RefNo + 1, nil
+}
+
+func loadProjectRequest(ctx context.Context, s store.ProjectRequests, ID uint64) (res *types.ProjectRequest, err error) {
+	if ID == 0 {
+		return nil, ProjectRequestErrInvalidID()
+	}
+	if res, err = store.LookupProjectRequestByID(ctx, s, ID); errors.IsNotFound(err) {
+		return nil, ProjectRequestErrNotFound()
+	}
+	return
+}
+
+func (svc *projectRequest) checkScope(ctx context.Context, cap scope.Capability) error {
+	if err := scope.RequireTenantMembership(ctx); err != nil {
+		return err
+	}
+	return scope.RequireCapability(ctx, cap)
+}

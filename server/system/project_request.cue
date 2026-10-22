@@ -1,0 +1,200 @@
+package system
+
+import (
+	"github.com/crusttech/human/server/codegen/schema"
+)
+
+_project_requestDefs: {
+	// Everything on a request that is not a filterable column.
+	ProjectRequestMeta: {name: "ProjectRequestMeta", fields: [
+		// Provider-neutral labels.
+		{name: "Tags", slice: true, type: "string", json: "tags,omitempty"},
+		// The fields its type adds to the envelope, by their canonical key
+		// ("incident_category", "impact", …).
+		{name: "Fields", goType: "map[string]string", json: "fields,omitempty"},
+		// What was done and why it fixes it; required to resolve.
+		{name: "Resolution", type: "string", json: "resolution,omitempty"},
+	]}
+}
+
+// A Manage request: an incident, feature request, privacy request, task,
+// review or backlog item. Requests belong to the whole revision chain and
+// name the version they were raised on.
+project_request: {
+	features: {
+		labels: false
+	}
+
+	types: {
+		gen:  true
+		defs: _project_requestDefs
+	}
+
+	model: {
+		attributes: {
+			id:        schema.IdField & {json: "requestID,string"}
+			tenant_id: schema.TenantRefField
+			// The chain's root project.
+			project_id: schema.ProjectRefField & {
+				json: {field: "projectID", string: true}
+			}
+			// The version it was raised on.
+			revision_id: {
+				ident:      "revisionID"
+				expIdent:   "RevisionID"
+				goType:     "uint64"
+				storeIdent: "rel_revision"
+				dal: {type: "ID", default: 0}
+				json: {field: "revisionID", string: true}
+				sortable: true
+			}
+			// incident | feature_request | privacy_request | task | review | issue_backlog
+			type: {
+				goType:   "string"
+				sortable: true
+				dal: {type: "Text", length: 32}
+			}
+			// Numbered per chain and type; shown as "INC-0001".
+			ref_no: {
+				ident:    "refNo"
+				expIdent: "RefNo"
+				goType:   "int"
+				sortable: true
+				dal: {type: "Number", meta: {"rdbms:type": "integer"}}
+			}
+			title: {
+				goType:   "string"
+				sortable: true
+				dal: {type: "Text", length: 255}
+			}
+			description: {
+				goType: "string"
+				dal: {type: "Text", length: 0}
+			}
+			// new | assigned | in_progress | waiting_customer | waiting_third_party | resolved | closed
+			status: {
+				goType:   "string"
+				sortable: true
+				dal: {type: "Text", length: 32}
+			}
+			// critical | high | medium | low
+			priority: {
+				goType:   "string"
+				sortable: true
+				dal: {type: "Text", length: 16}
+			}
+			// portal | api | email | monitoring | automation | agent | import
+			source: {
+				goType: "string"
+				dal: {type: "Text", length: 32}
+			}
+			// Must be a member of the project.
+			assignee_id: {
+				schema.AttributeUserRef
+				ident:      "assigneeID"
+				expIdent:   "AssigneeID"
+				storeIdent: "rel_assignee"
+				json:       "assigneeID,string"
+				sortable:   true
+			}
+			// A risk scenario of the version it was raised on.
+			risk_scenario_id: {
+				ident:      "riskScenarioID"
+				expIdent:   "RiskScenarioID"
+				goType:     "uint64"
+				storeIdent: "rel_risk_scenario"
+				dal: {type: "Ref", refModelResType: "corteza::system:project-fria-scenario"}
+				json: {field: "riskScenarioID", string: true}
+			}
+			// An AI system of the version it was raised on.
+			ai_system_id: {
+				ident:      "aiSystemID"
+				expIdent:   "AiSystemID"
+				goType:     "uint64"
+				storeIdent: "rel_ai_system"
+				dal: {type: "Ref", refModelResType: "corteza::system:project-ai-system"}
+				json: {field: "aiSystemID", string: true}
+			}
+			// The monitoring rule whose firing opened it; 0 when raised by hand.
+			rule_id: {
+				ident:      "ruleID"
+				expIdent:   "RuleID"
+				goType:     "uint64"
+				storeIdent: "rel_rule"
+				dal: {type: "Ref", refModelResType: "corteza::system:project-monitoring-rule"}
+				json: {field: "ruleID", string: true}
+			}
+			firing_id: {
+				ident:      "firingID"
+				expIdent:   "FiringID"
+				goType:     "uint64"
+				storeIdent: "rel_firing"
+				dal: {type: "ID", default: 0}
+				json: {field: "firingID", string: true}
+			}
+			due_at:      schema.SortableTimestampNilField
+			resolved_at: schema.SortableTimestampNilField
+			meta: {
+				type: _project_requestDefs.ProjectRequestMeta
+				dal: {type: "JSON", defaultEmptyObject: true}
+				omitSetter: true
+				omitGetter: true
+			}
+			created_at: schema.SortableTimestampNowField
+			updated_at: schema.SortableTimestampNilField
+			deleted_at: schema.SortableTimestampNilField
+			created_by: schema.AttributeUserRef & {json: "createdBy,string"}
+			updated_by: schema.AttributeUserRef
+			deleted_by: schema.AttributeUserRef
+		}
+
+		indexes: {
+			"primary": {attribute: "id"}
+			"project": {attribute: "project_id"}
+		}
+	}
+
+	filter: {
+		struct: {
+			project_request_id: {goType: "[]uint64", ident: "projectRequestID", storeIdent: "id"}
+			tenant_id:          schema.TenantFilterField
+			project_id:         schema.ProjectFilterField
+			revision_id: {goType: "uint64", ident: "revisionID", storeIdent: "rel_revision"}
+			type: {goType: "string"}
+			status: {goType: "[]string"}
+			assignee_id: {goType: "uint64", ident: "assigneeID", storeIdent: "rel_assignee"}
+			rule_id: {goType: "uint64", ident: "ruleID", storeIdent: "rel_rule"}
+			firing_id: {goType: "uint64", ident: "firingID", storeIdent: "rel_firing"}
+			deleted: {goType: "filter.State", storeIdent: "deleted_at"}
+		}
+
+		query: ["title"]
+		byValue: ["project_request_id", "project_id", "revision_id", "type", "status", "assignee_id", "rule_id", "firing_id"]
+		byNilState: ["deleted"]
+	}
+
+	rbac: {
+		operations: {
+			read: description:   "Read request"
+			update: description: "Update request"
+			delete: description: "Delete request"
+		}
+	}
+
+	envoy: {omit: true}
+
+	store: {
+		api: {
+			lookups: [
+				{
+					fields: ["id"]
+					description: """
+						searches for request by ID
+
+						It also returns deleted entries.
+						"""
+				},
+			]
+		}
+	}
+}

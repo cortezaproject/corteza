@@ -1,0 +1,153 @@
+package service
+
+import (
+	"context"
+	"strconv"
+	"testing"
+	"time"
+
+	"github.com/crusttech/human/server/pkg/filter"
+	"github.com/crusttech/human/server/store"
+	"github.com/crusttech/human/server/system/types"
+	"github.com/stretchr/testify/require"
+)
+
+// requestAC lets a caller edit Manage sections of the chain, or not; the
+// component-wide create is never held, so a raise rests on the section.
+type requestAC struct{ edit bool }
+
+func (requestAC) CanCreateProjectRequest(context.Context) bool  { return false }
+func (requestAC) CanSearchProjectRequests(context.Context) bool { return true }
+func (requestAC) CanReadProjectRequest(context.Context, *types.ProjectRequest) bool {
+	return true
+}
+func (ac requestAC) CanUpdateProjectRequest(context.Context, *types.ProjectRequest) bool {
+	return ac.edit
+}
+func (ac requestAC) CanDeleteProjectRequest(context.Context, *types.ProjectRequest) bool {
+	return ac.edit
+}
+func (ac requestAC) CanEditChainSection(_ context.Context, _ uint64, areas ...string) bool {
+	return ac.edit && len(areas) == 1 && areas[0] == "manage.incidents"
+}
+
+// A request raised on a published version belongs to the chain, names that
+// version, is numbered per type, and is held to its type's fields.
+func TestProjectRequest_RaisedOnAVersion(t *testing.T) {
+	ctx := context.Background()
+	s := newTestWorkItemStore(t)
+	root, rev := seedRevisionChain(t, s)
+
+	ac := &requestAC{edit: true}
+	svc := &projectRequest{store: s, ac: ac}
+
+	inc := func(title string) *types.ProjectRequest {
+		return &types.ProjectRequest{ProjectID: rev.ID, Type: types.ProjectRequestIncident, Title: title}
+	}
+
+	first, err := svc.Create(ctx, inc(" Bulk deletion "))
+	require.NoError(t, err)
+	require.Equal(t, root.ID, first.ProjectID, "filed under the chain root")
+	require.Equal(t, rev.ID, first.RevisionID, "raised on the version it was asked on")
+	require.Equal(t, "INC-0001", first.Ref())
+	require.Equal(t, "Bulk deletion", first.Title)
+	require.Equal(t, []string{"new", "medium", "portal"}, []string{first.Status, first.Priority, first.Source})
+
+	second, err := svc.Create(ctx, &types.ProjectRequest{ProjectID: root.ID, RevisionID: rev.ID, Type: types.ProjectRequestIncident, Title: "second"})
+	require.NoError(t, err)
+	require.Equal(t, "INC-0002", second.Ref(), "numbered within the chain and type")
+
+	other := &types.Project{ID: nextID(), Status: types.ProjectStatusActive}
+	other.Handle = "request-other-" + strconv.FormatUint(other.ID, 10)
+	require.NoError(t, store.CreateProject(ctx, s, other))
+	_, err = svc.Create(ctx, &types.ProjectRequest{ProjectID: root.ID, RevisionID: other.ID, Type: types.ProjectRequestIncident, Title: "x"})
+	requireErrMessage(t, err, "the version must be one of this project's own")
+
+	set, _, err := svc.Search(ctx, types.ProjectRequestFilter{ProjectID: rev.ID, RevisionID: rev.ID, Type: types.ProjectRequestIncident})
+	require.NoError(t, err)
+	require.Len(t, set, 2, "listed from the version")
+
+	for _, c := range []struct {
+		name string
+		r    *types.ProjectRequest
+		msg  string
+	}{
+		{"no title", inc("  "), "a request needs a title"},
+		{"unknown status", &types.ProjectRequest{ProjectID: rev.ID, Type: types.ProjectRequestIncident, Title: "x", Status: "open"}, "a request's type, status, priority or source is not one of the allowed values"},
+		{"unknown type", &types.ProjectRequest{ProjectID: rev.ID, Type: "bug", Title: "x"}, "a request's type, status, priority or source is not one of the allowed values"},
+		{"a field of no type", &types.ProjectRequest{ProjectID: rev.ID, Type: types.ProjectRequestIncident, Title: "x", Meta: types.ProjectRequestMeta{Fields: map[string]string{"product_area": "Pages"}}}, "a field is not part of this request type, or its value is not one of the allowed values"},
+		{"a value it does not allow", &types.ProjectRequest{ProjectID: rev.ID, Type: types.ProjectRequestIncident, Title: "x", Meta: types.ProjectRequestMeta{Fields: map[string]string{"impact": "huge"}}}, "a field is not part of this request type, or its value is not one of the allowed values"},
+		{"resolved with no note", &types.ProjectRequest{ProjectID: rev.ID, Type: types.ProjectRequestIncident, Title: "x", Status: "resolved"}, "resolving a request needs a resolution note"},
+		{"an assignee who is no member", &types.ProjectRequest{ProjectID: rev.ID, Type: types.ProjectRequestIncident, Title: "x", AssigneeID: nextID()}, "the assignee must be a member of this project"},
+		{"a scenario of no such version", &types.ProjectRequest{ProjectID: rev.ID, Type: types.ProjectRequestIncident, Title: "x", RiskScenarioID: nextID()}, "the risk scenario must be one of the version's own"},
+	} {
+		_, err = svc.Create(ctx, c.r)
+		requireErrMessage(t, err, c.msg)
+	}
+
+	ac.edit = false
+	_, err = svc.Create(ctx, inc("not mine to raise"))
+	requireErrMessage(t, err, "not allowed to raise this request")
+	_, err = svc.Update(ctx, &types.ProjectRequest{ID: first.ID, Title: "x", Status: "new", Priority: "low", Source: "portal"})
+	requireErrMessage(t, err, "not allowed to update this request")
+}
+
+// Resolving takes a note and stamps the time; reopening clears it. The type,
+// version and number stay as raised.
+func TestProjectRequest_Resolving(t *testing.T) {
+	ctx := context.Background()
+	s := newTestWorkItemStore(t)
+	_, rev := seedRevisionChain(t, s)
+	svc := &projectRequest{store: s, ac: &requestAC{edit: true}}
+
+	r, err := svc.Create(ctx, &types.ProjectRequest{
+		ProjectID: rev.ID, Type: types.ProjectRequestIncident, Title: "Override rate",
+		Meta: types.ProjectRequestMeta{Fields: map[string]string{"impact": "widespread", "detected_at": " "}},
+	})
+	require.NoError(t, err)
+	require.Equal(t, map[string]string{"impact": "widespread"}, r.Meta.Fields, "empty fields are dropped")
+
+	upd := *r
+	upd.Type, upd.RevisionID, upd.RefNo = types.ProjectRequestTask, nextID(), 99
+	upd.Status = "resolved"
+	_, err = svc.Update(ctx, &upd)
+	requireErrMessage(t, err, "resolving a request needs a resolution note")
+
+	upd.Meta.Resolution = "Rolled the safeguard back"
+	r, err = svc.Update(ctx, &upd)
+	require.NoError(t, err)
+	require.Equal(t, "resolved", r.Status)
+	require.NotNil(t, r.ResolvedAt)
+	require.Equal(t, types.ProjectRequestIncident, r.Type, "the type stays as raised")
+	require.Equal(t, rev.ID, r.RevisionID, "and the version")
+	require.Equal(t, 1, r.RefNo, "and the number")
+
+	upd = *r
+	upd.Status = "in_progress"
+	r, err = svc.Update(ctx, &upd)
+	require.NoError(t, err)
+	require.Nil(t, r.ResolvedAt, "reopened")
+}
+
+// Deleting a project deletes its chain's requests with it.
+func TestProjectRequest_GoesWithTheProject(t *testing.T) {
+	ctx := context.Background()
+	s := newTestWorkItemStore(t)
+	root, rev := seedRevisionChain(t, s)
+	svc := &projectRequest{store: s, ac: &requestAC{edit: true}}
+
+	r, err := svc.Create(ctx, &types.ProjectRequest{ProjectID: rev.ID, Type: types.ProjectRequestIncident, Title: "x"})
+	require.NoError(t, err)
+
+	at := time.Now()
+	_, err = cascadeChain(ctx, s, root.ID, &at, nil)
+	require.NoError(t, err)
+
+	got, err := store.LookupProjectRequestByID(ctx, s, r.ID)
+	require.NoError(t, err)
+	require.NotNil(t, got.DeletedAt)
+
+	set, _, err := svc.Search(ctx, types.ProjectRequestFilter{ProjectID: root.ID, Deleted: filter.StateExcluded})
+	require.NoError(t, err)
+	require.Empty(t, set)
+}

@@ -202,6 +202,25 @@ func ProjectMonitoringRules(projectID uint64) string {
 	return idPath(projectID, "/projects/%d/govern/monitoringRules")
 }
 
+// ProjectRequests is a Manage section of the project's console, listing the
+// requests of one type; section is the type's, e.g. "manage.incidents".
+func ProjectRequests(projectID uint64, section string) string {
+	stage, name, ok := strings.Cut(section, ".")
+	if !ok {
+		return ""
+	}
+	return idPath(projectID, "/projects/%d/"+stage+"/"+name)
+}
+
+// ProjectRequest is one Manage request, opened in its section's panel.
+func ProjectRequest(projectID uint64, section string, requestID uint64) string {
+	list := ProjectRequests(projectID, section)
+	if list == "" || requestID == 0 {
+		return ""
+	}
+	return fmt.Sprintf("%s?panel=%d", list, requestID)
+}
+
 // ProjectDpia is the project's DPIA processes, in its Govern stage.
 func ProjectDpia(projectID uint64) string {
 	return idPath(projectID, "/projects/%d/govern/dpia")

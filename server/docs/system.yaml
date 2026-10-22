@@ -67,6 +67,7 @@ tags:
     - name: Project knowledge register
     - name: Project runtime enforcements
     - name: Project monitoring rules
+    - name: Project requests
     - name: Project risk frameworks
     - name: Tenants
     - name: Data migration layer
@@ -11053,6 +11054,330 @@ paths:
                                         type: object
                                         description: types.ModuleMapping
                                     description: Per-module record migration mappings; anything omitted is taken from the deployment plan
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/projects/{projectID}/requests/:
+        get:
+            operationId: projectRequest.list
+            summary: List requests
+            tags:
+                - Project requests
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: query
+                  in: query
+                  required: false
+                  description: Search query (matches the title)
+                  schema:
+                    type: string
+                - name: type
+                  in: query
+                  required: false
+                  description: Request type (incident|feature_request|privacy_request|task|review|issue_backlog)
+                  schema:
+                    type: string
+                - name: revisionID
+                  in: query
+                  required: false
+                  description: Only those raised on this version
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: status
+                  in: query
+                  required: false
+                  description: Status filter
+                  schema:
+                    type: array
+                    items:
+                        type: string
+                - name: assigneeID
+                  in: query
+                  required: false
+                  description: Filter by assignee (user ID)
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: ruleID
+                  in: query
+                  required: false
+                  description: Only those a monitoring rule opened
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: firingID
+                  in: query
+                  required: false
+                  description: Only those one firing opened
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: deleted
+                  in: query
+                  required: false
+                  description: Deleted filter (0=exclude 1=only 2=include)
+                  schema:
+                    type: integer
+                - name: limit
+                  in: query
+                  required: false
+                  description: Limit
+                  schema:
+                    type: integer
+                - name: incTotal
+                  in: query
+                  required: false
+                  description: Include total count
+                  schema:
+                    type: boolean
+                - name: pageCursor
+                  in: query
+                  required: false
+                  description: Page cursor
+                  schema:
+                    type: string
+                - name: sort
+                  in: query
+                  required: false
+                  description: Sort
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+        post:
+            operationId: projectRequest.create
+            summary: Raise a request
+            tags:
+                - Project requests
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                aiSystemID:
+                                    type: string
+                                    format: uint64
+                                    description: An AI system of the version it was raised on
+                                assigneeID:
+                                    type: string
+                                    format: uint64
+                                    description: Assignee (user ID of a project member)
+                                description:
+                                    type: string
+                                    description: What happened or what is being asked for
+                                dueAt:
+                                    type: string
+                                    format: date-time
+                                    description: Fulfilment target
+                                fields:
+                                    type: object
+                                    description: The fields its type adds, by canonical key (incident_category, impact, …)
+                                priority:
+                                    type: string
+                                    description: Priority (critical|high|medium|low)
+                                resolution:
+                                    type: string
+                                    description: What was done and why it fixes it; required to resolve
+                                revisionID:
+                                    type: string
+                                    format: uint64
+                                    description: 'The version it is raised on (default: the project version in the path)'
+                                riskScenarioID:
+                                    type: string
+                                    format: uint64
+                                    description: A risk scenario of the version it was raised on
+                                source:
+                                    type: string
+                                    description: Channel or source (portal|api|email|monitoring|automation|agent|import)
+                                status:
+                                    type: string
+                                    description: Status (new|assigned|in_progress|waiting_customer|waiting_third_party|resolved|closed)
+                                tags:
+                                    type: array
+                                    items:
+                                        type: string
+                                    description: Provider-neutral labels
+                                title:
+                                    type: string
+                                    description: One line a service desk could read at a glance
+                                type:
+                                    type: string
+                                    description: Request type (incident|feature_request|privacy_request|task|review|issue_backlog)
+                            required:
+                                - type
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/projects/{projectID}/requests/{requestID}:
+        delete:
+            operationId: projectRequest.delete
+            summary: Delete request
+            tags:
+                - Project requests
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: requestID
+                  in: path
+                  required: true
+                  description: Request ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+        get:
+            operationId: projectRequest.read
+            summary: Read request
+            tags:
+                - Project requests
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: requestID
+                  in: path
+                  required: true
+                  description: Request ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+        put:
+            operationId: projectRequest.update
+            summary: Update request
+            tags:
+                - Project requests
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: requestID
+                  in: path
+                  required: true
+                  description: Request ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            requestBody:
+                required: false
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                aiSystemID:
+                                    type: string
+                                    format: uint64
+                                    description: An AI system of the version it was raised on
+                                assigneeID:
+                                    type: string
+                                    format: uint64
+                                    description: Assignee (user ID of a project member)
+                                description:
+                                    type: string
+                                    description: What happened or what is being asked for
+                                dueAt:
+                                    type: string
+                                    format: date-time
+                                    description: Fulfilment target
+                                fields:
+                                    type: object
+                                    description: The fields its type adds, by canonical key (incident_category, impact, …)
+                                priority:
+                                    type: string
+                                    description: Priority (critical|high|medium|low)
+                                resolution:
+                                    type: string
+                                    description: What was done and why it fixes it; required to resolve
+                                riskScenarioID:
+                                    type: string
+                                    format: uint64
+                                    description: A risk scenario of the version it was raised on
+                                source:
+                                    type: string
+                                    description: Channel or source (portal|api|email|monitoring|automation|agent|import)
+                                status:
+                                    type: string
+                                    description: Status (new|assigned|in_progress|waiting_customer|waiting_third_party|resolved|closed)
+                                tags:
+                                    type: array
+                                    items:
+                                        type: string
+                                    description: Provider-neutral labels
+                                title:
+                                    type: string
+                                    description: One line a service desk could read at a glance
+                                updatedAt:
+                                    type: string
+                                    format: date-time
+                                    description: Last update timestamp
             responses:
                 "200":
                     description: The result under "response", or the failure under "error".

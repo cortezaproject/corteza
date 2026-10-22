@@ -1923,7 +1923,7 @@ Change an entry of a draft project's knowledge register. Only the arguments you 
 
 <Badge type="tip" text="Reads" /> Listed under `/api/mcp/project`.
 
-Look up a project — a governed application with its own namespace, policies, sensitive-data register and risk scenarios — or list projects. Provide 'projectID' or 'handle' to fetch one, which returns its status, revision, approval status, icon, colour and the 'namespaceID' its modules, pages, automations, agents and chatbots are built in. Omit both to list, which returns a compact row per revision. A project is a revision chain: 'draft' is the one revision that can still change, 'active' is the published one; set 'chain' with a project to list its versions. Only a draft may be changed through these tools. A project is not a project task, feature or incident — those are separate families.
+Look up a project — a governed application with its own namespace, policies, sensitive-data register and risk scenarios — or list projects. Provide 'projectID' or 'handle' to fetch one, which returns its status, revision, approval status, icon, colour and the 'namespaceID' its modules, pages, automations, agents and chatbots are built in. Omit both to list, which returns a compact row per revision. A project is a revision chain: 'draft' is the one revision that can still change, 'active' is the published one; set 'chain' with a project to list its versions. Only a draft may be changed through these tools. A project is not a Manage request — an incident, feature request, task and the like are system_project_request_\*.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -2554,6 +2554,71 @@ Update an existing record. Scoped to a project: resolves the project's namespace
 | `values` | string | Yes | JSON object of field name to value: {"title":"Kickoff","attendees":42,"done":true}. A MULTI-VALUE field takes an array, and each element becomes one of the record's values in the order given: {"tags":["red","blue"]}. A field whose value is itself structured takes an object, stored as its JSON — a Geometry point is {"geo":{"coordinates":[46.05,14.51]}} (latitude first). The list a record lookup returns, [{"name":"title","value":"Kickoff"}], is accepted as well. Anything else is refused rather than guessed at. A value written as ${userID} or ${user.email} is the user asking, the way a filter reads it: {"reportedBy":"${userID}"} puts them in a User field. A field you leave out is stored as no value at all, which is a different state from a false or an empty one and does not match a query for it: omitting a Bool rather than sending false means "done = false" finds none of those records, and the same goes for a prefilter or a Metric block filter built on that field. Send every field a filter or chart will group on, including the false ones. On update only the fields named here change; the rest of the record is left alone. A named field is replaced entire, so adding one value to a multi-value field still means reading the record and writing the full list back. |
 | `ownedBy` | string |  | User ID (as a string) of the person the record belongs to: whose record it is wherever access is limited to people's own records, such as an applicant who may see only their own applications. Setting someone else takes the permission to create records owned by others, or to change a record's owner; the save is refused without it. Omit it and the record keeps its owner. |
 | `replace` | boolean |  | Write the value set whole, clearing every field not named in 'values'. Off by default — leave it off unless you have read the record and are sending all of it. |
+| `updatedAt` | string |  | The updatedAt the lookup returned (its createdAt when it was never updated). When given, the update is refused with a staleData error if someone saved in between, so a decision made on an older view is not written over theirs. Omit to write regardless. |
+
+### `system_project_request_create` {#system_project_request_create}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
+
+Raise a request in a project's Manage stage, on the version projectID names: an incident, feature request, privacy request, task, review or backlog item. It is numbered within the project and its type, and starts new unless a status is sent. Allowed to whoever may edit the request type's Manage section by the project's live version, on any version, published ones included.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | ID of a version of the project, as a string, as system_project_lookup returns it. Requests belong to every version of the project alike; a new one is raised on the version named here. |
+| `title` | string | Yes | What happened or is asked for, in a line. |
+| `type` | string | Yes | incident, feature_request, privacy_request, task, review or issue_backlog; each is numbered on its own (INC-0001, FR-0001, PRV-0001, TSK-0001, REV-0001, BLG-0001) and shown in its own Manage section. |
+| `aiSystemID` | string |  | The AI system it concerns, as a string; one of the version's own, from system_project_ai_system_lookup. Empty clears it. |
+| `assigneeID` | string |  | User ID of whoever works it, as a string. Must be a member of the project — take it from system_project_member_lookup. Empty clears it. |
+| `description` | string |  | The whole account. |
+| `dueAt` | string |  | When it is due, RFC3339. |
+| `fields` | string |  | The request type's own fields, as a JSON object of text values, e.g. {"impact":"widespread"}. incident: affected_data_categories (text); affected_users (text); detected_at (text); detection_method (monitoring_rule, user_report, agent, manual_review, third_party); environment (production, staging, development); impact (widespread, multiple_users, single_user, no_user_impact); incident_category (availability, data_quality, safety, security, privacy, bias_or_discrimination, oversight, transparency); service_or_component (text); severity (critical_serious, major, minor, cosmetic); urgency (high, medium, low). Other types take none yet. |
+| `priority` | string |  | critical, high, medium (default) or low. |
+| `resolution` | string |  | How it was resolved; needed to resolve or close it. |
+| `riskScenarioID` | string |  | The risk scenario it concerns, as a string; one of the version's own, from system_project_risk_scenario_lookup. Empty clears it. |
+| `source` | string |  | Where it came from: portal (default), api, email, monitoring, automation, agent or import. |
+| `status` | string |  | new, assigned, in_progress, waiting_customer, waiting_third_party, resolved or closed. Resolved and closed need a resolution. Default new. |
+| `tags` | string |  | Free labels, up to 20. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+
+### `system_project_request_lookup` {#system_project_request_lookup}
+
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/project`.
+
+Look up the requests worked in a project's Manage stage: incidents, feature requests, privacy requests, tasks, reviews and backlog items. They belong to the whole project, every version alike, and each names the version it was raised on. Provide 'requestID' to fetch one in full; omit it to list them in a compact form, newest first, narrowed by the filters.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | ID of a version of the project, as a string, as system_project_lookup returns it. Requests belong to every version of the project alike; a new one is raised on the version named here. |
+| `assigneeID` | string |  | List filter: only those this user works, as a string. |
+| `limit` | string |  | Maximum results, default 50, capped at 200. |
+| `pageCursor` | string |  | Cursor from a previous response, to fetch the next page. |
+| `query` | string |  | List filter: matches the title. |
+| `requestID` | string |  | Request ID as a string. Omit to list instead. |
+| `revisionID` | string |  | List filter: only those raised on this version, as a string. |
+| `status` | string |  | List filter: open (every status before resolved), or one status: new, assigned, in_progress, waiting_customer, waiting_third_party, resolved or closed. Resolved and closed need a resolution. |
+| `type` | string |  | List filter: incident, feature_request, privacy_request, task, review or issue_backlog; each is numbered on its own (INC-0001, FR-0001, PRV-0001, TSK-0001, REV-0001, BLG-0001) and shown in its own Manage section. |
+
+### `system_project_request_update` {#system_project_request_update}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
+
+Work a request of a project's Manage stage: move its status, assign it, reprioritise it, fill its fields or resolve it with a resolution. Its type, the version it was raised on and its number stay as raised. Only the arguments you send change; every other field, list included, keeps its stored value. A field sent empty in 'fields' is removed; fields not sent keep their value. Allowed to whoever may edit the request type's Manage section by the project's live version, on any version, published ones included.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | ID of a version of the project, as a string, as system_project_lookup returns it. Requests belong to every version of the project alike; a new one is raised on the version named here. |
+| `requestID` | string | Yes | Request ID as a string. |
+| `aiSystemID` | string |  | The AI system it concerns, as a string; one of the version's own, from system_project_ai_system_lookup. Empty clears it. |
+| `assigneeID` | string |  | User ID of whoever works it, as a string. Must be a member of the project — take it from system_project_member_lookup. Empty clears it. |
+| `description` | string |  | The whole account. Empty clears it. |
+| `dueAt` | string |  | When it is due, RFC3339. Empty clears it. |
+| `fields` | string |  | The request type's own fields, as a JSON object of text values, e.g. {"impact":"widespread"}. incident: affected_data_categories (text); affected_users (text); detected_at (text); detection_method (monitoring_rule, user_report, agent, manual_review, third_party); environment (production, staging, development); impact (widespread, multiple_users, single_user, no_user_impact); incident_category (availability, data_quality, safety, security, privacy, bias_or_discrimination, oversight, transparency); service_or_component (text); severity (critical_serious, major, minor, cosmetic); urgency (high, medium, low). Other types take none yet. |
+| `priority` | string |  | critical, high, medium or low. |
+| `resolution` | string |  | How it was resolved. Empty clears it. |
+| `riskScenarioID` | string |  | The risk scenario it concerns, as a string; one of the version's own, from system_project_risk_scenario_lookup. Empty clears it. |
+| `source` | string |  | portal, api, email, monitoring, automation, agent or import. |
+| `status` | string |  | new, assigned, in_progress, waiting_customer, waiting_third_party, resolved or closed. Resolved and closed need a resolution. Moving it back to an open status clears when it was resolved. |
+| `tags` | string |  | Free labels, up to 20. Send a JSON array or the JSON text of one. On update, omit to keep the list, send [] to clear it; a list is replaced whole, never merged. |
+| `title` | string |  | New title. Cannot be emptied. |
 | `updatedAt` | string |  | The updatedAt the lookup returned (its createdAt when it was never updated). When given, the update is refused with a staleData error if someone saved in between, so a decision made on an older view is not written over theirs. Omit to write regardless. |
 
 ### `system_project_risk_framework_create` {#system_project_risk_framework_create}

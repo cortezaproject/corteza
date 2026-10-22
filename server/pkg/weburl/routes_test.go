@@ -50,6 +50,8 @@ var table = []struct {
 	{"project runtime enforcement", ProjectRuntimeEnforcement(12), "/projects/:projectId/:stage/:section?"},
 	{"project monitoring rules", ProjectMonitoringRules(12), "/projects/:projectId/:stage/:section?"},
 	{"project risk scenarios", ProjectRiskScenarios(12), "/projects/:projectId/:stage/:section?"},
+	{"project requests", ProjectRequests(12, "manage.incidents"), "/projects/:projectId/:stage/:section?"},
+	{"project request", ProjectRequest(12, "manage.incidents", 34), "/projects/:projectId/:stage/:section?"},
 }
 
 // sectionPrefix is what a section's index.js prepends to its own absolute

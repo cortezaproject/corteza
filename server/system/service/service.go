@@ -152,6 +152,7 @@ var (
 	DefaultProjectKnowledgeRegister  *projectKnowledgeRegister
 	DefaultProjectRuntimeEnforcement *projectRuntimeEnforcement
 	DefaultProjectMonitoringRule     *projectMonitoringRule
+	DefaultProjectRequest            *projectRequest
 	DefaultProjectRiskFramework      *projectRiskFramework
 	DefaultProjectIncident           *projectIncident
 	DefaultProjectFeature            *projectFeature
@@ -349,6 +350,7 @@ func Initialize(ctx context.Context, log *zap.Logger, s store.Storer, ws websock
 	DefaultProjectKnowledgeRegister = ProjectKnowledgeRegister()
 	DefaultProjectRuntimeEnforcement = ProjectRuntimeEnforcement()
 	DefaultProjectMonitoringRule = ProjectMonitoringRule()
+	DefaultProjectRequest = ProjectRequest()
 	DefaultMonitoringEvaluator = MonitoringEvaluator(DefaultStore, log, DefaultProjectMonitoringRule)
 	DefaultProjectRiskFramework = ProjectRiskFramework()
 	DefaultProjectIncident = ProjectIncident()

@@ -1,0 +1,173 @@
+package rest
+
+import (
+	"context"
+
+	"github.com/crusttech/human/server/pkg/api"
+	"github.com/crusttech/human/server/pkg/filter"
+	"github.com/crusttech/human/server/system/rest/request"
+	"github.com/crusttech/human/server/system/service"
+	"github.com/crusttech/human/server/system/types"
+)
+
+type (
+	ProjectRequest struct {
+		projectRequest projectRequestService
+		ac             projectRequestAccessController
+	}
+
+	projectRequestPayload struct {
+		*types.ProjectRequest
+
+		// Ref is how the request is referred to, e.g. "INC-0001".
+		Ref string `json:"ref"`
+
+		CanUpdate bool `json:"canUpdate"`
+		CanDelete bool `json:"canDelete"`
+	}
+
+	projectRequestSetPayload struct {
+		Filter types.ProjectRequestFilter `json:"filter"`
+		Set    []*projectRequestPayload   `json:"set"`
+	}
+
+	projectRequestService interface {
+		FindByID(ctx context.Context, id uint64) (*types.ProjectRequest, error)
+		Search(ctx context.Context, f types.ProjectRequestFilter) (types.ProjectRequestSet, types.ProjectRequestFilter, error)
+		Create(ctx context.Context, r *types.ProjectRequest) (*types.ProjectRequest, error)
+		Update(ctx context.Context, r *types.ProjectRequest) (*types.ProjectRequest, error)
+		DeleteByID(ctx context.Context, id uint64) error
+		RootOf(ctx context.Context, projectID uint64) uint64
+	}
+
+	projectRequestAccessController interface {
+		CanUpdateProjectRequest(context.Context, *types.ProjectRequest) bool
+		CanDeleteProjectRequest(context.Context, *types.ProjectRequest) bool
+	}
+)
+
+func (ProjectRequest) New() *ProjectRequest {
+	return &ProjectRequest{
+		projectRequest: service.DefaultProjectRequest,
+		ac:             service.DefaultAccessControl,
+	}
+}
+
+func (ctrl *ProjectRequest) List(ctx context.Context, r *request.ProjectRequestList) (interface{}, error) {
+	var (
+		err error
+		f   = types.ProjectRequestFilter{
+			ProjectID:  r.ProjectID,
+			Query:      r.Query,
+			Type:       r.Type,
+			RevisionID: r.RevisionID,
+			Status:     r.Status,
+			AssigneeID: r.AssigneeID,
+			RuleID:     r.RuleID,
+			FiringID:   r.FiringID,
+			Deleted:    filter.State(r.Deleted),
+		}
+	)
+
+	if f.Paging, err = filter.NewPaging(r.Limit, r.PageCursor); err != nil {
+		return nil, err
+	}
+	f.IncTotal = r.IncTotal
+	if f.Sorting, err = filter.NewSorting(r.Sort); err != nil {
+		return nil, err
+	}
+
+	set, f, err := ctrl.projectRequest.Search(ctx, f)
+	if err != nil {
+		return nil, err
+	}
+
+	out := &projectRequestSetPayload{Filter: f, Set: make([]*projectRequestPayload, len(set))}
+	for i, res := range set {
+		out.Set[i] = ctrl.payload(ctx, res)
+	}
+	return out, nil
+}
+
+func (ctrl *ProjectRequest) Create(ctx context.Context, r *request.ProjectRequestCreate) (interface{}, error) {
+	res, err := ctrl.projectRequest.Create(ctx, &types.ProjectRequest{
+		ProjectID:      r.ProjectID,
+		RevisionID:     r.RevisionID,
+		Type:           r.Type,
+		Title:          r.Title,
+		Description:    r.Description,
+		Status:         r.Status,
+		Priority:       r.Priority,
+		Source:         r.Source,
+		AssigneeID:     r.AssigneeID,
+		RiskScenarioID: r.RiskScenarioID,
+		AiSystemID:     r.AiSystemID,
+		DueAt:          r.DueAt,
+		Meta:           types.ProjectRequestMeta{Tags: r.Tags, Fields: r.Fields, Resolution: r.Resolution},
+	})
+	if err != nil {
+		return nil, err
+	}
+	return ctrl.payload(ctx, res), nil
+}
+
+func (ctrl *ProjectRequest) Read(ctx context.Context, r *request.ProjectRequestRead) (interface{}, error) {
+	res, err := ctrl.load(ctx, r.ProjectID, r.RequestID)
+	if err != nil {
+		return nil, err
+	}
+	return ctrl.payload(ctx, res), nil
+}
+
+func (ctrl *ProjectRequest) Update(ctx context.Context, r *request.ProjectRequestUpdate) (interface{}, error) {
+	if _, err := ctrl.load(ctx, r.ProjectID, r.RequestID); err != nil {
+		return nil, err
+	}
+
+	res, err := ctrl.projectRequest.Update(ctx, &types.ProjectRequest{
+		ID:             r.RequestID,
+		Title:          r.Title,
+		Description:    r.Description,
+		Status:         r.Status,
+		Priority:       r.Priority,
+		Source:         r.Source,
+		AssigneeID:     r.AssigneeID,
+		RiskScenarioID: r.RiskScenarioID,
+		AiSystemID:     r.AiSystemID,
+		DueAt:          r.DueAt,
+		Meta:           types.ProjectRequestMeta{Tags: r.Tags, Fields: r.Fields, Resolution: r.Resolution},
+		UpdatedAt:      r.UpdatedAt,
+	})
+	if err != nil {
+		return nil, err
+	}
+	return ctrl.payload(ctx, res), nil
+}
+
+func (ctrl *ProjectRequest) Delete(ctx context.Context, r *request.ProjectRequestDelete) (interface{}, error) {
+	if _, err := ctrl.load(ctx, r.ProjectID, r.RequestID); err != nil {
+		return nil, err
+	}
+	return api.OK(), ctrl.projectRequest.DeleteByID(ctx, r.RequestID)
+}
+
+// load reads a request of the chain projectID belongs to.
+func (ctrl *ProjectRequest) load(ctx context.Context, projectID, requestID uint64) (*types.ProjectRequest, error) {
+	res, err := ctrl.projectRequest.FindByID(ctx, requestID)
+	if err != nil {
+		return nil, err
+	}
+	if res.ProjectID != ctrl.projectRequest.RootOf(ctx, projectID) {
+		return nil, service.ProjectRequestErrNotFound()
+	}
+	return res, nil
+}
+
+func (ctrl *ProjectRequest) payload(ctx context.Context, res *types.ProjectRequest) *projectRequestPayload {
+	return &projectRequestPayload{
+		ProjectRequest: res,
+		Ref:            res.Ref(),
+		CanUpdate:      ctrl.ac.CanUpdateProjectRequest(ctx, res),
+		CanDelete:      ctrl.ac.CanDeleteProjectRequest(ctx, res),
+	}
+}

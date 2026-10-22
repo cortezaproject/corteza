@@ -106,6 +106,7 @@ roles:
           - corteza::system:project-fria-scenario
           - corteza::system:project-ai-system
           - corteza::system:project-dpia
+          - corteza::system:project-request
           - corteza::system:project-incident
           - corteza::system:project-feature
           - corteza::system:project-privacy
@@ -164,7 +165,8 @@ roles:
         may edit the section a policy, a sensitive data entry, a knowledge
         register entry, a risk scenario, an AI system, a DPIA process, a
         runtime enforcement or a monitoring rule is written in: they write
-        those of a draft.
+        those of a draft. Editors of a Manage section work its requests on
+        every version.
       context:
         expr: has(resource.projectContextEditors, userID)
         resourceType:
@@ -173,6 +175,7 @@ roles:
           - corteza::system:project-knowledge-register
           - corteza::system:project-runtime-enforcement
           - corteza::system:project-monitoring-rule
+          - corteza::system:project-request
           - corteza::system:project-fria-scenario
           - corteza::system:project-risk-framework
           - corteza::system:project-ai-system

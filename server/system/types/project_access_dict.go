@@ -85,6 +85,7 @@ var ProjectResourceSections = map[string][]string{
 	ProjectTaskResourceType:               ProjectTaskSections,
 	ProjectReviewResourceType:             ProjectReviewSections,
 	ProjectBacklogItemResourceType:        ProjectBacklogItemSections,
+	ProjectRequestResourceType:            ProjectRequestSections,
 }
 
 func (r ProjectKnowledgeRegister) Dict() map[string]interface{} {
@@ -105,6 +106,18 @@ func (r ProjectAiSystem) Dict() map[string]interface{} {
 
 func (r ProjectDpia) Dict() map[string]interface{} {
 	return projectaccess.DictOfSections(r.ProjectID, map[string]interface{}{"ID": r.ID}, ProjectDpiaSections...)
+}
+
+// ProjectRequestSections are the Manage sections requests are shown in, one
+// per type.
+var ProjectRequestSections = []string{
+	"manage.incidents", "manage.features", "manage.privacy",
+	"manage.tasks", "manage.reviews", "manage.backlog",
+}
+
+// Dict is the request's by the section of its type.
+func (r ProjectRequest) Dict() map[string]interface{} {
+	return projectaccess.DictOfChainSections(r.ProjectID, map[string]interface{}{"ID": r.ID}, r.Section())
 }
 
 func (r ProjectIncident) Dict() map[string]interface{} {

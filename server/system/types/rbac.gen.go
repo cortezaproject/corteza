@@ -983,6 +983,36 @@ func ProjectRiskFrameworkRbacResourceTpl() string {
 	return "%s/%s"
 }
 
+// RbacResource returns string representation of RBAC resource for ProjectRequest by calling ProjectRequestRbacResource fn
+//
+// RBAC resource is in the corteza::system:project-request/... format
+//
+// This function is auto-generated
+func (r ProjectRequest) RbacResource() string {
+	return ProjectRequestRbacResource(r.ID)
+}
+
+// ProjectRequestRbacResource returns string representation of RBAC resource for ProjectRequest
+//
+// RBAC resource is in the corteza::system:project-request/... format
+//
+// This function is auto-generated
+func ProjectRequestRbacResource(id uint64) string {
+	cpts := []interface{}{ProjectRequestResourceType}
+	if id != 0 {
+		cpts = append(cpts, strconv.FormatUint(id, 10))
+	} else {
+		cpts = append(cpts, "*")
+	}
+
+	return fmt.Sprintf(ProjectRequestRbacResourceTpl(), cpts...)
+
+}
+
+func ProjectRequestRbacResourceTpl() string {
+	return "%s/%s"
+}
+
 // RbacResource returns string representation of RBAC resource for ProjectIncident by calling ProjectIncidentRbacResource fn
 //
 // RBAC resource is in the corteza::system:project-incident/... format

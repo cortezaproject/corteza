@@ -6992,6 +6992,114 @@ endpoints:
                 title: 'Also list everything the project logged within this many minutes of the firing (1-30; 0 for none)',
               }
 
+  # Manage requests (incidents, feature requests, privacy requests, tasks,
+  # reviews, backlog items). They belong to the whole revision chain; each
+  # names the version it was raised on.
+  - title: Project requests
+    path: '/projects/{projectID}/requests'
+    entrypoint: projectRequest
+    authentication:
+      - Client ID
+      - Session ID
+    imports:
+      - time
+      - github.com/crusttech/human/server/system/types
+    apis:
+      - name: list
+        method: GET
+        title: List requests
+        path: '/'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+          get:
+            - { type: string, name: query, title: Search query (matches the title) }
+            - { type: string, name: type, title: 'Request type (incident|feature_request|privacy_request|task|review|issue_backlog)' }
+            - { type: uint64, name: revisionID, title: Only those raised on this version }
+            - { type: '[]string', name: status, title: Status filter }
+            - { type: uint64, name: assigneeID, title: Filter by assignee (user ID) }
+            - { type: uint64, name: ruleID, title: Only those a monitoring rule opened }
+            - { type: uint64, name: firingID, title: Only those one firing opened }
+            - { type: uint, name: deleted, title: 'Deleted filter (0=exclude 1=only 2=include)' }
+            - { type: uint, name: limit, title: Limit }
+            - { type: bool, name: incTotal, title: Include total count }
+            - { type: string, name: pageCursor, title: Page cursor }
+            - { type: string, name: sort, title: Sort }
+
+      - name: create
+        method: POST
+        title: Raise a request
+        path: '/'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+          post:
+            - { type: string, name: type, required: true, title: 'Request type (incident|feature_request|privacy_request|task|review|issue_backlog)' }
+            - { type: uint64, name: revisionID, title: 'The version it is raised on (default: the project version in the path)' }
+            - { type: string, name: title, title: One line a service desk could read at a glance }
+            - { type: string, name: description, title: What happened or what is being asked for }
+            - { type: string, name: status, title: 'Status (new|assigned|in_progress|waiting_customer|waiting_third_party|resolved|closed)' }
+            - { type: string, name: priority, title: 'Priority (critical|high|medium|low)' }
+            - { type: string, name: source, title: 'Channel or source (portal|api|email|monitoring|automation|agent|import)' }
+            - { type: uint64, name: assigneeID, title: Assignee (user ID of a project member) }
+            - { type: uint64, name: riskScenarioID, title: A risk scenario of the version it was raised on }
+            - { type: uint64, name: aiSystemID, title: An AI system of the version it was raised on }
+            - { type: '*time.Time', name: dueAt, title: Fulfilment target }
+            - { type: '[]string', name: tags, title: Provider-neutral labels }
+            - {
+                type: 'map[string]string',
+                name: fields,
+                title: 'The fields its type adds, by canonical key (incident_category, impact, …)',
+                parser: types.ParseProjectRequestFields,
+              }
+            - { type: string, name: resolution, title: What was done and why it fixes it; required to resolve }
+
+      - name: read
+        method: GET
+        title: Read request
+        path: '/{requestID}'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+            - { type: uint64, name: requestID, required: true, title: Request ID }
+
+      - name: update
+        method: PUT
+        title: Update request
+        path: '/{requestID}'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+            - { type: uint64, name: requestID, required: true, title: Request ID }
+          post:
+            - { type: string, name: title, title: One line a service desk could read at a glance }
+            - { type: string, name: description, title: What happened or what is being asked for }
+            - { type: string, name: status, title: 'Status (new|assigned|in_progress|waiting_customer|waiting_third_party|resolved|closed)' }
+            - { type: string, name: priority, title: 'Priority (critical|high|medium|low)' }
+            - { type: string, name: source, title: 'Channel or source (portal|api|email|monitoring|automation|agent|import)' }
+            - { type: uint64, name: assigneeID, title: Assignee (user ID of a project member) }
+            - { type: uint64, name: riskScenarioID, title: A risk scenario of the version it was raised on }
+            - { type: uint64, name: aiSystemID, title: An AI system of the version it was raised on }
+            - { type: '*time.Time', name: dueAt, title: Fulfilment target }
+            - { type: '[]string', name: tags, title: Provider-neutral labels }
+            - {
+                type: 'map[string]string',
+                name: fields,
+                title: 'The fields its type adds, by canonical key (incident_category, impact, …)',
+                parser: types.ParseProjectRequestFields,
+              }
+            - { type: string, name: resolution, title: What was done and why it fixes it; required to resolve }
+            - { type: '*time.Time', name: updatedAt, title: Last update timestamp }
+
+      - name: delete
+        method: DELETE
+        title: Delete request
+        path: '/{requestID}'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+            - { type: uint64, name: requestID, required: true, title: Request ID }
+
   # Custom risk frameworks of a project row. The built-in fundamental-rights
   # framework is implicit (handle "rights") and has no row. Only the scope id
   # is ever required.

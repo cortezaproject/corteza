@@ -419,7 +419,12 @@
       "project listAiProviders": "projectListAiProviders",
       "project setAiProviders": "projectSetAiProviders",
       "project getInfrastructure": "projectGetInfrastructure",
-      "project setInfrastructure": "projectSetInfrastructure"
+      "project setInfrastructure": "projectSetInfrastructure",
+      "projectRequest list": "findProjectRequests",
+      "projectRequest create": "createProjectRequest",
+      "projectRequest read": "findProjectRequestByID",
+      "projectRequest update": "updateProjectRequest",
+      "projectRequest delete": "deleteProjectRequest"
     },
     "compose": {
       "namespace list": "findNamespaces",

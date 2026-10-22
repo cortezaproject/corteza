@@ -119,6 +119,8 @@ var baseMarkers = []baseMarker{
 	{"runtime enforcement section editor", "project-context-editor", "corteza::system:project-runtime-enforcement/*", "update"},
 	// Govern › Monitoring Rules shipped after the grants above were marked.
 	{"monitoring rule section editor", "project-context-editor", "corteza::system:project-monitoring-rule/*", "update"},
+	// Manage requests shipped after the grants above were marked.
+	{"Manage request section editor", "project-context-editor", "corteza::system:project-request/*", "update"},
 }
 
 // baseMarkerMissing reports whether the base config should be re-imported,

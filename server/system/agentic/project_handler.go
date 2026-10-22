@@ -359,7 +359,8 @@ func projectCreateNext(projectID uint64) string {
 			"knowledge register through system_project_knowledge_register_*, Govern › DPIA's processes through "+
 			"system_project_dpia_*, Govern › AI Systems through system_project_ai_system_*, Govern › Runtime "+
 			"Enforcement through system_project_runtime_enforcement_*, Govern › Monitoring Rules through "+
-			"system_project_monitoring_rule_*, and the build through "+
+			"system_project_monitoring_rule_*, Manage's incidents, feature requests, tasks and the like through "+
+			"system_project_request_*, and the build through "+
 			"system_project_<kind>_* (module, page, chart, record, knowledge_base, agent, chatbot, taq, workflow, "+
 			"trigger, application, role, end_user, permission) — never the generic compose, agent, chatbot, role "+
 			"or automation tools; system_project_status says what is missing",
@@ -473,7 +474,7 @@ var statusCounts = struct {
 	endUserRoles   func(ctx context.Context, projectID uint64) (uint, error)
 	endUsers       func(ctx context.Context, projectID uint64) (uint, error)
 	aiSystems      func(ctx context.Context, projectID uint64) (uint, error)
-	open           func(ctx context.Context, projectID uint64, category string) (uint, error)
+	open           func(ctx context.Context, projectID uint64, typ string) (uint, error)
 }{
 	members: func(ctx context.Context, id uint64) (uint, error) {
 		set, f, err := searchProjectMembers(ctx, sysTypes.ProjectMemberFilter{ProjectID: id, Paging: countPaging()})
@@ -530,14 +531,11 @@ var statusCounts = struct {
 		set, f, err := sysService.DefaultProjectAiSystem.Search(ctx, sysTypes.ProjectAiSystemFilter{ProjectID: id, Paging: countPaging()})
 		return total(len(set), f.Total), err
 	},
-	open: func(ctx context.Context, id uint64, category string) (uint, error) {
-		res, err := sysService.DefaultProjectReport.Report(ctx, &sysTypes.ProjectReportRequest{
-			Resource: category, Metrics: []string{"open"}, ProjectID: id,
+	open: func(ctx context.Context, id uint64, typ string) (uint, error) {
+		set, f, err := sysService.DefaultProjectRequest.Search(ctx, sysTypes.ProjectRequestFilter{
+			ProjectID: id, Type: typ, Status: sysTypes.ProjectRequestOpenStatuses, Paging: countPaging(),
 		})
-		if err != nil || len(res.Set) == 0 {
-			return 0, err
-		}
-		return uint(res.Set[0].Metrics["open"]), nil
+		return total(len(set), f.Total), err
 	},
 }
 
@@ -595,18 +593,17 @@ var policyCategoryLabels = map[string]string{
 	"procurement": "Procurement",
 }
 
-// openItemCategories are the Manage categories, as the report service names
-// them and as the status tool reports them.
+// openItemCategories are the Manage request types, as the status tool
+// reports them.
 var openItemCategories = []struct {
-	report, key string
-	areas       []string
+	typ, key string
 }{
-	{"incident", "incidents", sysTypes.ProjectIncidentSections},
-	{"feature", "features", sysTypes.ProjectFeatureSections},
-	{"privacy", "privacy", sysTypes.ProjectPrivacySections},
-	{"task", "tasks", sysTypes.ProjectTaskSections},
-	{"review", "reviews", sysTypes.ProjectReviewSections},
-	{"backlog-item", "backlogItems", sysTypes.ProjectBacklogItemSections},
+	{sysTypes.ProjectRequestIncident, "incidents"},
+	{sysTypes.ProjectRequestFeature, "features"},
+	{sysTypes.ProjectRequestPrivacy, "privacy"},
+	{sysTypes.ProjectRequestTask, "tasks"},
+	{sysTypes.ProjectRequestReview, "reviews"},
+	{sysTypes.ProjectRequestBacklog, "backlogItems"},
 }
 
 // stageStatus is one stage of a project as the status tool reports it.
@@ -731,8 +728,8 @@ func (h *projectHandler) status(ctx context.Context, req mcp.CallToolRequest) (*
 		case "manage":
 			var open uint
 			for _, c := range openItemCategories {
-				reads := statusReads.chain(ctx, p.ID, c.areas...)
-				open += s.countIn(reads, c.key, func() (uint, error) { return statusCounts.open(ctx, p.ID, c.report) })
+				reads := statusReads.chain(ctx, p.ID, sysTypes.ProjectRequestTypes[c.typ].Section)
+				open += s.countIn(reads, c.key, func() (uint, error) { return statusCounts.open(ctx, p.ID, c.typ) })
 			}
 			if open > 0 {
 				s.Next = fmt.Sprintf("%d open items across every revision; they are worked in the console's Manage stage", open)

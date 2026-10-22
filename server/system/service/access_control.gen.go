@@ -168,6 +168,7 @@ func (svc accessControl) Resources() []rbac.Resource {
 		rbac.NewResource(types.ProjectRuntimeEnforcementRbacResource(0)),
 		rbac.NewResource(types.ProjectMonitoringRuleRbacResource(0)),
 		rbac.NewResource(types.ProjectRiskFrameworkRbacResource(0)),
+		rbac.NewResource(types.ProjectRequestRbacResource(0)),
 		rbac.NewResource(types.ProjectIncidentRbacResource(0)),
 		rbac.NewResource(types.ProjectFeatureRbacResource(0)),
 		rbac.NewResource(types.ProjectPrivacyRbacResource(0)),
@@ -799,6 +800,21 @@ func (svc accessControl) List() (out []map[string]string) {
 			"op":   "delete",
 		},
 		{
+			"type": types.ProjectRequestResourceType,
+			"any":  types.ProjectRequestRbacResource(0),
+			"op":   "read",
+		},
+		{
+			"type": types.ProjectRequestResourceType,
+			"any":  types.ProjectRequestRbacResource(0),
+			"op":   "update",
+		},
+		{
+			"type": types.ProjectRequestResourceType,
+			"any":  types.ProjectRequestRbacResource(0),
+			"op":   "delete",
+		},
+		{
 			"type": types.ProjectIncidentResourceType,
 			"any":  types.ProjectIncidentRbacResource(0),
 			"op":   "read",
@@ -1102,6 +1118,16 @@ func (svc accessControl) List() (out []map[string]string) {
 			"type": types.ComponentResourceType,
 			"any":  types.ComponentRbacResource(),
 			"op":   "agents.search",
+		},
+		{
+			"type": types.ComponentResourceType,
+			"any":  types.ComponentRbacResource(),
+			"op":   "project-request.create",
+		},
+		{
+			"type": types.ComponentResourceType,
+			"any":  types.ComponentRbacResource(),
+			"op":   "project-requests.search",
 		},
 		{
 			"type": types.ComponentResourceType,
@@ -2299,6 +2325,27 @@ func (svc accessControl) CanDeleteProjectRiskFramework(ctx context.Context, r *t
 	return svc.can(ctx, "delete", r)
 }
 
+// CanReadProjectRequest checks if current user can read request
+//
+// This function is auto-generated
+func (svc accessControl) CanReadProjectRequest(ctx context.Context, r *types.ProjectRequest) bool {
+	return svc.can(ctx, "read", r)
+}
+
+// CanUpdateProjectRequest checks if current user can update request
+//
+// This function is auto-generated
+func (svc accessControl) CanUpdateProjectRequest(ctx context.Context, r *types.ProjectRequest) bool {
+	return svc.can(ctx, "update", r)
+}
+
+// CanDeleteProjectRequest checks if current user can delete request
+//
+// This function is auto-generated
+func (svc accessControl) CanDeleteProjectRequest(ctx context.Context, r *types.ProjectRequest) bool {
+	return svc.can(ctx, "delete", r)
+}
+
 // CanReadProjectIncident checks if current user can read project incident
 //
 // This function is auto-generated
@@ -2769,6 +2816,22 @@ func (svc accessControl) CanSearchAgents(ctx context.Context) bool {
 	return svc.can(ctx, "agents.search", r)
 }
 
+// CanCreateProjectRequest checks if current user can create manage requests
+//
+// This function is auto-generated
+func (svc accessControl) CanCreateProjectRequest(ctx context.Context) bool {
+	r := &types.Component{}
+	return svc.can(ctx, "project-request.create", r)
+}
+
+// CanSearchProjectRequests checks if current user can list, search or filter manage requests
+//
+// This function is auto-generated
+func (svc accessControl) CanSearchProjectRequests(ctx context.Context) bool {
+	r := &types.Component{}
+	return svc.can(ctx, "project-requests.search", r)
+}
+
 // CanCreateProjectIncident checks if current user can create project incidents
 //
 // This function is auto-generated
@@ -3206,6 +3269,8 @@ func rbacResourceValidator(r string, oo ...string) error {
 		return rbacProjectMonitoringRuleResourceValidator(r, oo...)
 	case types.ProjectRiskFrameworkResourceType:
 		return rbacProjectRiskFrameworkResourceValidator(r, oo...)
+	case types.ProjectRequestResourceType:
+		return rbacProjectRequestResourceValidator(r, oo...)
 	case types.ProjectIncidentResourceType:
 		return rbacProjectIncidentResourceValidator(r, oo...)
 	case types.ProjectFeatureResourceType:
@@ -3437,6 +3502,12 @@ func (svc accessControl) resourceLoader(ctx context.Context, resource string) (r
 		}
 
 		return loadProjectRiskFramework(ctx, svc.store, ids[0])
+	case types.ProjectRequestResourceType:
+		if hasWildcard {
+			return rbac.NewResource(types.ProjectRequestRbacResource(ids[0])), nil
+		}
+
+		return loadProjectRequest(ctx, svc.store, ids[0])
 	case types.ProjectIncidentResourceType:
 		if hasWildcard {
 			return rbac.NewResource(types.ProjectIncidentRbacResource(ids[0])), nil
@@ -3705,6 +3776,12 @@ func rbacResourceOperations(r string) map[string]bool {
 			"update": true,
 			"delete": true,
 		}
+	case types.ProjectRequestResourceType:
+		return map[string]bool{
+			"read":   true,
+			"update": true,
+			"delete": true,
+		}
 	case types.ProjectIncidentResourceType:
 		return map[string]bool{
 			"read":   true,
@@ -3786,6 +3863,8 @@ func rbacResourceOperations(r string) map[string]bool {
 			"llm-providers.search":                true,
 			"agent.create":                        true,
 			"agents.search":                       true,
+			"project-request.create":              true,
+			"project-requests.search":             true,
 			"project-incident.create":             true,
 			"project-incidents.search":            true,
 			"project-feature.create":              true,
@@ -5268,6 +5347,51 @@ func rbacProjectRiskFrameworkResourceValidator(r string, oo ...string) error {
 		if pp[i] != "*" {
 			if i > 0 && pp[i-1] == "*" {
 				return fmt.Errorf("invalid path wildcard level (%d) for projectRiskFramework resource", i)
+			}
+
+			if _, err := cast.ToUint64E(pp[i]); err != nil {
+				return fmt.Errorf("invalid reference for %s: '%s'", prc[i], pp[i])
+			}
+		}
+	}
+	return nil
+}
+
+// rbacProjectRequestResourceValidator checks validity of RBAC resource and operations
+//
+// # Notes
+// Can be called without operations to check for validity of resource string only
+//
+// This function is auto-generated
+func rbacProjectRequestResourceValidator(r string, oo ...string) error {
+	if !strings.HasPrefix(r, types.ProjectRequestResourceType) {
+		// expecting resource to always include path
+		return fmt.Errorf("invalid resource type")
+	}
+
+	defOps := rbacResourceOperations(r)
+	for _, o := range oo {
+		if !defOps[o] {
+			return fmt.Errorf("invalid operation '%s' for projectRequest resource", o)
+		}
+	}
+
+	const sep = "/"
+	var (
+		pp  = strings.Split(strings.Trim(r[len(types.ProjectRequestResourceType):], sep), sep)
+		prc = []string{
+			"ID",
+		}
+	)
+
+	if len(pp) != len(prc) {
+		return fmt.Errorf("invalid resource path structure")
+	}
+
+	for i := 0; i < len(pp); i++ {
+		if pp[i] != "*" {
+			if i > 0 && pp[i-1] == "*" {
+				return fmt.Errorf("invalid path wildcard level (%d) for projectRequest resource", i)
 			}
 
 			if _, err := cast.ToUint64E(pp[i]); err != nil {

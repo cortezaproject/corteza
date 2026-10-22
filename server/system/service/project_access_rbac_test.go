@@ -81,6 +81,7 @@ func TestProjectMemberRolesAsProvisioned(t *testing.T) {
 				"build.automations": {approver},
 			},
 			ChainReaders: map[string][]uint64{"manage.incidents": {approver}},
+			ChainEditors: map[string][]uint64{"manage.incidents": {approver}},
 			Draft:        id == projectID,
 		}
 	})
@@ -98,6 +99,8 @@ func TestProjectMemberRolesAsProvisioned(t *testing.T) {
 		rbac.AllowRule(memberRoleID, types.ProjectRbacResource(0), "read"),
 		rbac.AllowRule(memberRoleID, types.ProjectPolicyRbacResource(0), "read"),
 		rbac.AllowRule(memberRoleID, types.ProjectIncidentRbacResource(0), "read"),
+		rbac.AllowRule(memberRoleID, types.ProjectRequestRbacResource(0), "read"),
+		rbac.AllowRule(contextRoleID, types.ProjectRequestRbacResource(0), "update"),
 		rbac.AllowRule(memberRoleID, composeTypes.NamespaceRbacResource(0), "read"),
 		rbac.AllowRule(builderRoleID, composeTypes.NamespaceRbacResource(0), "module.create"),
 		rbac.AllowRule(memberRoleID, types.ApplicationRbacResource(0), "access"),
@@ -145,6 +148,23 @@ func TestProjectMemberRolesAsProvisioned(t *testing.T) {
 	require.True(t, can(approver, "read", incident), "a reader of Manage › Incidents reads them")
 	require.False(t, can(builder, "read", incident), "a member whose roles hide them does not")
 	require.False(t, can(stranger, "read", ns))
+
+	// A request is read by the readers of its type's section and worked by
+	// its editors, by the live matrices, on any version, draft or not.
+	request := &types.ProjectRequest{ID: 18, ProjectID: projectID, Type: types.ProjectRequestIncident}
+	liveRequest := &types.ProjectRequest{ID: 19, ProjectID: liveID, Type: types.ProjectRequestIncident}
+	task := &types.ProjectRequest{ID: 20, ProjectID: projectID, Type: types.ProjectRequestTask}
+	require.True(t, can(approver, "read", request), "a reader of Manage › Incidents reads its requests")
+	require.False(t, can(builder, "read", request), "a member whose roles hide them does not")
+	require.True(t, can(approver, "update", request), "an editor of Manage › Incidents works them")
+	require.True(t, can(approver, "update", liveRequest), "on a published version too")
+	require.False(t, can(builder, "update", request), "a member without that edit does not")
+	require.False(t, can(approver, "read", task), "another type's section is another matter")
+	require.False(t, can(approver, "update", task))
+	as := func(u uint64) context.Context { return pkgAuth.SetIdentityToContext(ctx, pkgAuth.Authenticated(u)) }
+	require.True(t, accessControl{}.CanEditChainSection(as(approver), liveID, "manage.incidents"), "and raises them on a published version")
+	require.False(t, accessControl{}.CanEditChainSection(as(builder), projectID, "manage.incidents"))
+	require.False(t, accessControl{}.CanEditChainSection(as(approver), projectID, "manage.tasks"))
 
 	projectsApp := &types.Application{ID: 3, Unify: &types.ApplicationUnify{Url: types.ProjectsApplicationURL}}
 	customApp := &types.Application{ID: 4, ProjectID: projectID, Unify: &types.ApplicationUnify{Kind: "custom"}}
@@ -225,7 +245,7 @@ func TestProjectMemberRoleTypesExposeMembers(t *testing.T) {
 	kinds := map[string]rbac.Resource{}
 	for _, r := range []rbac.Resource{
 		&types.Application{}, &types.User{}, &types.Project{}, &types.ProjectPolicy{}, &types.ProjectSensitiveData{}, &types.ProjectKnowledgeRegister{}, &types.ProjectRuntimeEnforcement{}, &types.ProjectMonitoringRule{}, &types.ProjectRiskFramework{},
-		&types.ProjectFriaScenario{}, &types.ProjectAiSystem{}, &types.ProjectDpia{}, &types.ProjectIncident{}, &types.ProjectFeature{},
+		&types.ProjectFriaScenario{}, &types.ProjectAiSystem{}, &types.ProjectDpia{}, &types.ProjectRequest{}, &types.ProjectIncident{}, &types.ProjectFeature{},
 		&types.ProjectPrivacy{}, &types.ProjectTask{}, &types.ProjectReview{}, &types.ProjectBacklogItem{},
 		&composeTypes.Namespace{}, &composeTypes.Module{}, &composeTypes.ModuleField{}, &composeTypes.Record{},
 		&composeTypes.Chart{}, &composeTypes.Page{}, &composeTypes.PageLayout{},

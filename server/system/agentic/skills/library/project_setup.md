@@ -46,6 +46,9 @@ triggers:
   - system_project_monitoring_rule_create
   - system_project_monitoring_rule_update
   - system_project_monitoring_rule_delete
+  - system_project_request_lookup
+  - system_project_request_create
+  - system_project_request_update
   - system_project_risk_scenario_lookup
   - system_project_risk_scenario_create
   - system_project_risk_scenario_update
@@ -90,14 +93,14 @@ A project is a governed, publishable application. It is walked through six stage
 2. **Policies and Risk** — the policies the application operates under, the sensitive data register, and the risk scenarios.
 3. **Build** — data layer (modules), connections, automations, agents, chatbots, pages, roles, permissions, users.
 4. **Govern** — AI systems, risk scenarios re-evaluated against what was built, runtime enforcement, monitoring rules, residual risk.
-5. **Manage** — incidents, features, tasks, reviews, reports.
+5. **Manage** — the requests worked once it runs: incidents, feature requests, privacy requests, tasks, reviews, backlog items.
 6. **Comply** — EU AI Act, ISO 42001, UK, GDPR.
 
 A project is a revision chain. A new project is a `draft`; publishing makes it `active`. There is at most one draft per chain, and a new draft is branched from the active version.
 
 ## Rules that are never bent
 
-- **Write only to a draft.** Every project write tool refuses a project whose status is not `draft`. When it does, tell the user the owner must create a new revision in the console, then work on that draft. Do not look for another way in. Three things are shared by every version and so change on any version, published ones included: members and their role matrices (`system_project_member_*`), who holds an end-user role (`system_project_end_user_*`, `system_project_role_member_add` / `_remove`), and the privacy notice with its versions and acceptances. Records are the application's data, not its build: `system_project_record_*` writes them on the live (active) version as well as on the draft, for whoever the end-user permissions allow there.
+- **Write only to a draft.** Every project write tool refuses a project whose status is not `draft`. When it does, tell the user the owner must create a new revision in the console, then work on that draft. Do not look for another way in. Four things are shared by every version and so change on any version, published ones included: members and their role matrices (`system_project_member_*`), who holds an end-user role (`system_project_end_user_*`, `system_project_role_member_add` / `_remove`), and the privacy notice with its versions and acceptances, and the Manage requests (`system_project_request_*`), raised and worked by whoever may edit their section by the live version's matrix. Records are the application's data, not its build: `system_project_record_*` writes them on the live (active) version as well as on the draft, for whoever the end-user permissions allow there.
 - **Never approve, publish or branch a revision.** Those are human actions in the console, and there are no tools for them. When the work is ready, read `system_project_gate_lookup` and tell the user which approval gates the version carries, who signs each, and that every gate has to be signed before it can be published.
 - **Build with the project's own tools.** Everything built for a project goes through the `system_project_<kind>_<verb>` tools — `module`, `page`, `page_layout`, `chart`, `record`, `knowledge_base`, `agent`, `chatbot`, `taq`, `workflow`, `trigger`, `application`, `role`, `end_user`, `permission`. Each takes `projectID`: it puts compose resources in the project's namespace, links everything else to the project, and refuses a resource the project does not own. Never use the generic `compose_*`, `system_agent_*`, `system_chatbot_*`, `system_application_*`, `automation_taq_*`, `automation_workflow_*`, `automation_trigger_*`, `system_role_*`, `system_user_*` or `system_permission_*` tools for a project, and never create a namespace for one — a resource built that way is not part of the project, and a rule written that way can reach outside it.
 - **Know where the project stands before acting.** Call `system_project_status` at the start of a session, after a break, and before telling the user what is left: it reports each stage's contents, what is missing and the next step, with console links.
@@ -170,6 +173,8 @@ An AI system (Govern › AI Systems) is the unit the EU AI Act regulates: a name
 A runtime enforcement (Govern › Runtime Enforcement) is a blacklist of **terms** checked against every reply of one agent or chatbot of an AI system before anyone sees it: **aiSystemID**, then **agentID** or **chatbotID** (an entry of that AI system), **matching** `stem` (plurals and tenses too) or `exact`, **action** `block` or `rephrase` (asked once more, then blocked), an optional **message** shown instead and **revealTerm**. Only an `active` one checks replies; it starts as `draft`. Tools: `system_project_runtime_enforcement_lookup`, `system_project_runtime_enforcement_create`, `system_project_runtime_enforcement_update`, `system_project_runtime_enforcement_delete`.
 
 A monitoring rule (Govern › Monitoring Rules) is a pattern of logged events that tells the project a **risk scenario** is happening: **pattern** `single` (every time), `single-window` (at most once per period), `count` (**count** times in the period), `any-seq` (every step, any order) or `strict-seq` (the steps in order), a period of **windowN** **windowUnit**, and **steps**, each an **event** from `system_project_monitoring_rule_event_lookup` with an optional **target** narrowing it to one of the project's resources. Only an `active` one is evaluated, and it needs its scenario; it starts as `draft`. Each firing is logged under the rule. Tools: `system_project_monitoring_rule_lookup`, `system_project_monitoring_rule_event_lookup`, `system_project_monitoring_rule_create`, `system_project_monitoring_rule_update`, `system_project_monitoring_rule_delete`.
+
+A Manage request is an incident, feature request, privacy request, task, review or backlog item (**type**), numbered per type across the project (`INC-0001`, `FR-0001`, …) and naming the version it was raised on. It has a **title**, **description**, **status** (`new`, `assigned`, `in_progress`, `waiting_customer`, `waiting_third_party`, `resolved`, `closed`; resolving or closing needs a **resolution**), **priority**, **source**, an **assigneeID** who is a member, the **riskScenarioID** and **aiSystemID** it concerns, and the type's own **fields** (an incident's category, impact, urgency, severity and the like). Tools: `system_project_request_lookup`, `system_project_request_create`, `system_project_request_update`.
 
 ### 4. Risk scenarios
 

@@ -1,0 +1,1250 @@
+package request
+
+// This file is auto-generated.
+//
+// Changes to this file may cause incorrect behavior and will be lost if
+// the code is regenerated.
+//
+// Definitions file that controls how this file is generated:
+//
+
+import (
+	"encoding/json"
+	"fmt"
+	"github.com/crusttech/human/server/pkg/payload"
+	"github.com/crusttech/human/server/system/types"
+	"github.com/go-chi/chi/v5"
+	"io"
+	"mime/multipart"
+	"net/http"
+	"strings"
+	"time"
+)
+
+// dummy vars to prevent
+// unused imports complain
+var (
+	_ = chi.URLParam
+	_ = multipart.ErrMessageTooLarge
+	_ = payload.ParseUint64s
+	_ = strings.ToLower
+	_ = io.EOF
+	_ = fmt.Errorf
+	_ = json.NewEncoder
+)
+
+type (
+	// Internal API interface
+	ProjectRequestList struct {
+		// ProjectID PATH parameter
+		//
+		// Project ID
+		ProjectID uint64 `json:",string"`
+
+		// Query GET parameter
+		//
+		// Search query (matches the title)
+		Query string
+
+		// Type GET parameter
+		//
+		// Request type (incident|feature_request|privacy_request|task|review|issue_backlog)
+		Type string
+
+		// RevisionID GET parameter
+		//
+		// Only those raised on this version
+		RevisionID uint64 `json:",string"`
+
+		// Status GET parameter
+		//
+		// Status filter
+		Status []string
+
+		// AssigneeID GET parameter
+		//
+		// Filter by assignee (user ID)
+		AssigneeID uint64 `json:",string"`
+
+		// RuleID GET parameter
+		//
+		// Only those a monitoring rule opened
+		RuleID uint64 `json:",string"`
+
+		// FiringID GET parameter
+		//
+		// Only those one firing opened
+		FiringID uint64 `json:",string"`
+
+		// Deleted GET parameter
+		//
+		// Deleted filter (0=exclude 1=only 2=include)
+		Deleted uint
+
+		// Limit GET parameter
+		//
+		// Limit
+		Limit uint
+
+		// IncTotal GET parameter
+		//
+		// Include total count
+		IncTotal bool
+
+		// PageCursor GET parameter
+		//
+		// Page cursor
+		PageCursor string
+
+		// Sort GET parameter
+		//
+		// Sort
+		Sort string
+	}
+
+	ProjectRequestCreate struct {
+		// ProjectID PATH parameter
+		//
+		// Project ID
+		ProjectID uint64 `json:",string"`
+
+		// Type POST parameter
+		//
+		// Request type (incident|feature_request|privacy_request|task|review|issue_backlog)
+		Type string
+
+		// RevisionID POST parameter
+		//
+		// The version it is raised on (default: the project version in the path)
+		RevisionID uint64 `json:",string"`
+
+		// Title POST parameter
+		//
+		// One line a service desk could read at a glance
+		Title string
+
+		// Description POST parameter
+		//
+		// What happened or what is being asked for
+		Description string
+
+		// Status POST parameter
+		//
+		// Status (new|assigned|in_progress|waiting_customer|waiting_third_party|resolved|closed)
+		Status string
+
+		// Priority POST parameter
+		//
+		// Priority (critical|high|medium|low)
+		Priority string
+
+		// Source POST parameter
+		//
+		// Channel or source (portal|api|email|monitoring|automation|agent|import)
+		Source string
+
+		// AssigneeID POST parameter
+		//
+		// Assignee (user ID of a project member)
+		AssigneeID uint64 `json:",string"`
+
+		// RiskScenarioID POST parameter
+		//
+		// A risk scenario of the version it was raised on
+		RiskScenarioID uint64 `json:",string"`
+
+		// AiSystemID POST parameter
+		//
+		// An AI system of the version it was raised on
+		AiSystemID uint64 `json:",string"`
+
+		// DueAt POST parameter
+		//
+		// Fulfilment target
+		DueAt *time.Time
+
+		// Tags POST parameter
+		//
+		// Provider-neutral labels
+		Tags []string
+
+		// Fields POST parameter
+		//
+		// The fields its type adds, by canonical key (incident_category, impact, …)
+		Fields map[string]string
+
+		// Resolution POST parameter
+		//
+		// What was done and why it fixes it; required to resolve
+		Resolution string
+	}
+
+	ProjectRequestRead struct {
+		// ProjectID PATH parameter
+		//
+		// Project ID
+		ProjectID uint64 `json:",string"`
+
+		// RequestID PATH parameter
+		//
+		// Request ID
+		RequestID uint64 `json:",string"`
+	}
+
+	ProjectRequestUpdate struct {
+		// ProjectID PATH parameter
+		//
+		// Project ID
+		ProjectID uint64 `json:",string"`
+
+		// RequestID PATH parameter
+		//
+		// Request ID
+		RequestID uint64 `json:",string"`
+
+		// Title POST parameter
+		//
+		// One line a service desk could read at a glance
+		Title string
+
+		// Description POST parameter
+		//
+		// What happened or what is being asked for
+		Description string
+
+		// Status POST parameter
+		//
+		// Status (new|assigned|in_progress|waiting_customer|waiting_third_party|resolved|closed)
+		Status string
+
+		// Priority POST parameter
+		//
+		// Priority (critical|high|medium|low)
+		Priority string
+
+		// Source POST parameter
+		//
+		// Channel or source (portal|api|email|monitoring|automation|agent|import)
+		Source string
+
+		// AssigneeID POST parameter
+		//
+		// Assignee (user ID of a project member)
+		AssigneeID uint64 `json:",string"`
+
+		// RiskScenarioID POST parameter
+		//
+		// A risk scenario of the version it was raised on
+		RiskScenarioID uint64 `json:",string"`
+
+		// AiSystemID POST parameter
+		//
+		// An AI system of the version it was raised on
+		AiSystemID uint64 `json:",string"`
+
+		// DueAt POST parameter
+		//
+		// Fulfilment target
+		DueAt *time.Time
+
+		// Tags POST parameter
+		//
+		// Provider-neutral labels
+		Tags []string
+
+		// Fields POST parameter
+		//
+		// The fields its type adds, by canonical key (incident_category, impact, …)
+		Fields map[string]string
+
+		// Resolution POST parameter
+		//
+		// What was done and why it fixes it; required to resolve
+		Resolution string
+
+		// UpdatedAt POST parameter
+		//
+		// Last update timestamp
+		UpdatedAt *time.Time
+	}
+
+	ProjectRequestDelete struct {
+		// ProjectID PATH parameter
+		//
+		// Project ID
+		ProjectID uint64 `json:",string"`
+
+		// RequestID PATH parameter
+		//
+		// Request ID
+		RequestID uint64 `json:",string"`
+	}
+)
+
+// NewProjectRequestList request
+func NewProjectRequestList() *ProjectRequestList {
+	return &ProjectRequestList{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestList) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"projectID":  r.ProjectID,
+		"query":      r.Query,
+		"type":       r.Type,
+		"revisionID": r.RevisionID,
+		"status":     r.Status,
+		"assigneeID": r.AssigneeID,
+		"ruleID":     r.RuleID,
+		"firingID":   r.FiringID,
+		"deleted":    r.Deleted,
+		"limit":      r.Limit,
+		"incTotal":   r.IncTotal,
+		"pageCursor": r.PageCursor,
+		"sort":       r.Sort,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestList) GetProjectID() uint64 {
+	return r.ProjectID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestList) GetQuery() string {
+	return r.Query
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestList) GetType() string {
+	return r.Type
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestList) GetRevisionID() uint64 {
+	return r.RevisionID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestList) GetStatus() []string {
+	return r.Status
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestList) GetAssigneeID() uint64 {
+	return r.AssigneeID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestList) GetRuleID() uint64 {
+	return r.RuleID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestList) GetFiringID() uint64 {
+	return r.FiringID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestList) GetDeleted() uint {
+	return r.Deleted
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestList) GetLimit() uint {
+	return r.Limit
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestList) GetIncTotal() bool {
+	return r.IncTotal
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestList) GetPageCursor() string {
+	return r.PageCursor
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestList) GetSort() string {
+	return r.Sort
+}
+
+// Fill processes request and fills internal variables
+func (r *ProjectRequestList) Fill(req *http.Request) (err error) {
+
+	{
+		// GET params
+		tmp := req.URL.Query()
+
+		if val, ok := tmp["query"]; ok && len(val) > 0 {
+			r.Query, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["type"]; ok && len(val) > 0 {
+			r.Type, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["revisionID"]; ok && len(val) > 0 {
+			r.RevisionID, err = payload.ParseUint64(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["status[]"]; ok {
+			r.Status, err = val, nil
+			if err != nil {
+				return err
+			}
+		} else if val, ok := tmp["status"]; ok {
+			r.Status, err = val, nil
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["assigneeID"]; ok && len(val) > 0 {
+			r.AssigneeID, err = payload.ParseUint64(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["ruleID"]; ok && len(val) > 0 {
+			r.RuleID, err = payload.ParseUint64(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["firingID"]; ok && len(val) > 0 {
+			r.FiringID, err = payload.ParseUint64(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["deleted"]; ok && len(val) > 0 {
+			r.Deleted, err = payload.ParseUint(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["limit"]; ok && len(val) > 0 {
+			r.Limit, err = payload.ParseUint(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["incTotal"]; ok && len(val) > 0 {
+			r.IncTotal, err = payload.ParseBool(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["pageCursor"]; ok && len(val) > 0 {
+			r.PageCursor, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["sort"]; ok && len(val) > 0 {
+			r.Sort, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+	}
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "projectID")
+		r.ProjectID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewProjectRequestCreate request
+func NewProjectRequestCreate() *ProjectRequestCreate {
+	return &ProjectRequestCreate{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestCreate) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"projectID":      r.ProjectID,
+		"type":           r.Type,
+		"revisionID":     r.RevisionID,
+		"title":          r.Title,
+		"description":    r.Description,
+		"status":         r.Status,
+		"priority":       r.Priority,
+		"source":         r.Source,
+		"assigneeID":     r.AssigneeID,
+		"riskScenarioID": r.RiskScenarioID,
+		"aiSystemID":     r.AiSystemID,
+		"dueAt":          r.DueAt,
+		"tags":           r.Tags,
+		"fields":         r.Fields,
+		"resolution":     r.Resolution,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestCreate) GetProjectID() uint64 {
+	return r.ProjectID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestCreate) GetType() string {
+	return r.Type
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestCreate) GetRevisionID() uint64 {
+	return r.RevisionID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestCreate) GetTitle() string {
+	return r.Title
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestCreate) GetDescription() string {
+	return r.Description
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestCreate) GetStatus() string {
+	return r.Status
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestCreate) GetPriority() string {
+	return r.Priority
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestCreate) GetSource() string {
+	return r.Source
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestCreate) GetAssigneeID() uint64 {
+	return r.AssigneeID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestCreate) GetRiskScenarioID() uint64 {
+	return r.RiskScenarioID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestCreate) GetAiSystemID() uint64 {
+	return r.AiSystemID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestCreate) GetDueAt() *time.Time {
+	return r.DueAt
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestCreate) GetTags() []string {
+	return r.Tags
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestCreate) GetFields() map[string]string {
+	return r.Fields
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestCreate) GetResolution() string {
+	return r.Resolution
+}
+
+// Fill processes request and fills internal variables
+func (r *ProjectRequestCreate) Fill(req *http.Request) (err error) {
+
+	if strings.HasPrefix(strings.ToLower(req.Header.Get("content-type")), "application/json") {
+		err = json.NewDecoder(req.Body).Decode(r)
+
+		switch {
+		case err == io.EOF:
+			err = nil
+		case err != nil:
+			return fmt.Errorf("error parsing http request body: %w", err)
+		}
+	}
+
+	{
+		// Caching 32MB to memory, the rest to disk
+		if err = req.ParseMultipartForm(32 << 20); err != nil && err != http.ErrNotMultipart {
+			return err
+		} else if err == nil {
+			// Multipart params
+
+			if val, ok := req.MultipartForm.Value["type"]; ok && len(val) > 0 {
+				r.Type, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["revisionID"]; ok && len(val) > 0 {
+				r.RevisionID, err = payload.ParseUint64(val[0]), nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["title"]; ok && len(val) > 0 {
+				r.Title, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["description"]; ok && len(val) > 0 {
+				r.Description, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["status"]; ok && len(val) > 0 {
+				r.Status, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["priority"]; ok && len(val) > 0 {
+				r.Priority, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["source"]; ok && len(val) > 0 {
+				r.Source, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["assigneeID"]; ok && len(val) > 0 {
+				r.AssigneeID, err = payload.ParseUint64(val[0]), nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["riskScenarioID"]; ok && len(val) > 0 {
+				r.RiskScenarioID, err = payload.ParseUint64(val[0]), nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["aiSystemID"]; ok && len(val) > 0 {
+				r.AiSystemID, err = payload.ParseUint64(val[0]), nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["dueAt"]; ok && len(val) > 0 {
+				r.DueAt, err = payload.ParseISODatePtrWithErr(val[0])
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["fields[]"]; ok {
+				r.Fields, err = types.ParseProjectRequestFields(val)
+				if err != nil {
+					return err
+				}
+			} else if val, ok := req.MultipartForm.Value["fields"]; ok {
+				r.Fields, err = types.ParseProjectRequestFields(val)
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["resolution"]; ok && len(val) > 0 {
+				r.Resolution, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+		}
+	}
+
+	{
+		if err = req.ParseForm(); err != nil {
+			return err
+		}
+
+		// POST params
+
+		if val, ok := req.Form["type"]; ok && len(val) > 0 {
+			r.Type, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["revisionID"]; ok && len(val) > 0 {
+			r.RevisionID, err = payload.ParseUint64(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["title"]; ok && len(val) > 0 {
+			r.Title, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["description"]; ok && len(val) > 0 {
+			r.Description, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["status"]; ok && len(val) > 0 {
+			r.Status, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["priority"]; ok && len(val) > 0 {
+			r.Priority, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["source"]; ok && len(val) > 0 {
+			r.Source, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["assigneeID"]; ok && len(val) > 0 {
+			r.AssigneeID, err = payload.ParseUint64(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["riskScenarioID"]; ok && len(val) > 0 {
+			r.RiskScenarioID, err = payload.ParseUint64(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["aiSystemID"]; ok && len(val) > 0 {
+			r.AiSystemID, err = payload.ParseUint64(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["dueAt"]; ok && len(val) > 0 {
+			r.DueAt, err = payload.ParseISODatePtrWithErr(val[0])
+			if err != nil {
+				return err
+			}
+		}
+
+		//if val, ok := req.Form["tags[]"]; ok && len(val) > 0  {
+		//    r.Tags, err = val, nil
+		//    if err != nil {
+		//        return err
+		//    }
+		//}
+
+		if val, ok := req.Form["fields[]"]; ok {
+			r.Fields, err = types.ParseProjectRequestFields(val)
+			if err != nil {
+				return err
+			}
+		} else if val, ok := req.Form["fields"]; ok {
+			r.Fields, err = types.ParseProjectRequestFields(val)
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["resolution"]; ok && len(val) > 0 {
+			r.Resolution, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+	}
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "projectID")
+		r.ProjectID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewProjectRequestRead request
+func NewProjectRequestRead() *ProjectRequestRead {
+	return &ProjectRequestRead{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestRead) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"projectID": r.ProjectID,
+		"requestID": r.RequestID,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestRead) GetProjectID() uint64 {
+	return r.ProjectID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestRead) GetRequestID() uint64 {
+	return r.RequestID
+}
+
+// Fill processes request and fills internal variables
+func (r *ProjectRequestRead) Fill(req *http.Request) (err error) {
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "projectID")
+		r.ProjectID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+		val = chi.URLParam(req, "requestID")
+		r.RequestID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewProjectRequestUpdate request
+func NewProjectRequestUpdate() *ProjectRequestUpdate {
+	return &ProjectRequestUpdate{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestUpdate) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"projectID":      r.ProjectID,
+		"requestID":      r.RequestID,
+		"title":          r.Title,
+		"description":    r.Description,
+		"status":         r.Status,
+		"priority":       r.Priority,
+		"source":         r.Source,
+		"assigneeID":     r.AssigneeID,
+		"riskScenarioID": r.RiskScenarioID,
+		"aiSystemID":     r.AiSystemID,
+		"dueAt":          r.DueAt,
+		"tags":           r.Tags,
+		"fields":         r.Fields,
+		"resolution":     r.Resolution,
+		"updatedAt":      r.UpdatedAt,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestUpdate) GetProjectID() uint64 {
+	return r.ProjectID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestUpdate) GetRequestID() uint64 {
+	return r.RequestID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestUpdate) GetTitle() string {
+	return r.Title
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestUpdate) GetDescription() string {
+	return r.Description
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestUpdate) GetStatus() string {
+	return r.Status
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestUpdate) GetPriority() string {
+	return r.Priority
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestUpdate) GetSource() string {
+	return r.Source
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestUpdate) GetAssigneeID() uint64 {
+	return r.AssigneeID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestUpdate) GetRiskScenarioID() uint64 {
+	return r.RiskScenarioID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestUpdate) GetAiSystemID() uint64 {
+	return r.AiSystemID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestUpdate) GetDueAt() *time.Time {
+	return r.DueAt
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestUpdate) GetTags() []string {
+	return r.Tags
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestUpdate) GetFields() map[string]string {
+	return r.Fields
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestUpdate) GetResolution() string {
+	return r.Resolution
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestUpdate) GetUpdatedAt() *time.Time {
+	return r.UpdatedAt
+}
+
+// Fill processes request and fills internal variables
+func (r *ProjectRequestUpdate) Fill(req *http.Request) (err error) {
+
+	if strings.HasPrefix(strings.ToLower(req.Header.Get("content-type")), "application/json") {
+		err = json.NewDecoder(req.Body).Decode(r)
+
+		switch {
+		case err == io.EOF:
+			err = nil
+		case err != nil:
+			return fmt.Errorf("error parsing http request body: %w", err)
+		}
+	}
+
+	{
+		// Caching 32MB to memory, the rest to disk
+		if err = req.ParseMultipartForm(32 << 20); err != nil && err != http.ErrNotMultipart {
+			return err
+		} else if err == nil {
+			// Multipart params
+
+			if val, ok := req.MultipartForm.Value["title"]; ok && len(val) > 0 {
+				r.Title, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["description"]; ok && len(val) > 0 {
+				r.Description, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["status"]; ok && len(val) > 0 {
+				r.Status, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["priority"]; ok && len(val) > 0 {
+				r.Priority, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["source"]; ok && len(val) > 0 {
+				r.Source, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["assigneeID"]; ok && len(val) > 0 {
+				r.AssigneeID, err = payload.ParseUint64(val[0]), nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["riskScenarioID"]; ok && len(val) > 0 {
+				r.RiskScenarioID, err = payload.ParseUint64(val[0]), nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["aiSystemID"]; ok && len(val) > 0 {
+				r.AiSystemID, err = payload.ParseUint64(val[0]), nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["dueAt"]; ok && len(val) > 0 {
+				r.DueAt, err = payload.ParseISODatePtrWithErr(val[0])
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["fields[]"]; ok {
+				r.Fields, err = types.ParseProjectRequestFields(val)
+				if err != nil {
+					return err
+				}
+			} else if val, ok := req.MultipartForm.Value["fields"]; ok {
+				r.Fields, err = types.ParseProjectRequestFields(val)
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["resolution"]; ok && len(val) > 0 {
+				r.Resolution, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["updatedAt"]; ok && len(val) > 0 {
+				r.UpdatedAt, err = payload.ParseISODatePtrWithErr(val[0])
+				if err != nil {
+					return err
+				}
+			}
+		}
+	}
+
+	{
+		if err = req.ParseForm(); err != nil {
+			return err
+		}
+
+		// POST params
+
+		if val, ok := req.Form["title"]; ok && len(val) > 0 {
+			r.Title, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["description"]; ok && len(val) > 0 {
+			r.Description, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["status"]; ok && len(val) > 0 {
+			r.Status, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["priority"]; ok && len(val) > 0 {
+			r.Priority, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["source"]; ok && len(val) > 0 {
+			r.Source, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["assigneeID"]; ok && len(val) > 0 {
+			r.AssigneeID, err = payload.ParseUint64(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["riskScenarioID"]; ok && len(val) > 0 {
+			r.RiskScenarioID, err = payload.ParseUint64(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["aiSystemID"]; ok && len(val) > 0 {
+			r.AiSystemID, err = payload.ParseUint64(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["dueAt"]; ok && len(val) > 0 {
+			r.DueAt, err = payload.ParseISODatePtrWithErr(val[0])
+			if err != nil {
+				return err
+			}
+		}
+
+		//if val, ok := req.Form["tags[]"]; ok && len(val) > 0  {
+		//    r.Tags, err = val, nil
+		//    if err != nil {
+		//        return err
+		//    }
+		//}
+
+		if val, ok := req.Form["fields[]"]; ok {
+			r.Fields, err = types.ParseProjectRequestFields(val)
+			if err != nil {
+				return err
+			}
+		} else if val, ok := req.Form["fields"]; ok {
+			r.Fields, err = types.ParseProjectRequestFields(val)
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["resolution"]; ok && len(val) > 0 {
+			r.Resolution, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["updatedAt"]; ok && len(val) > 0 {
+			r.UpdatedAt, err = payload.ParseISODatePtrWithErr(val[0])
+			if err != nil {
+				return err
+			}
+		}
+	}
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "projectID")
+		r.ProjectID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+		val = chi.URLParam(req, "requestID")
+		r.RequestID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewProjectRequestDelete request
+func NewProjectRequestDelete() *ProjectRequestDelete {
+	return &ProjectRequestDelete{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestDelete) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"projectID": r.ProjectID,
+		"requestID": r.RequestID,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestDelete) GetProjectID() uint64 {
+	return r.ProjectID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestDelete) GetRequestID() uint64 {
+	return r.RequestID
+}
+
+// Fill processes request and fills internal variables
+func (r *ProjectRequestDelete) Fill(req *http.Request) (err error) {
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "projectID")
+		r.ProjectID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+		val = chi.URLParam(req, "requestID")
+		r.RequestID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}

@@ -1,0 +1,157 @@
+package agentic
+
+import (
+	"context"
+	"testing"
+	"time"
+
+	sysService "github.com/crusttech/human/server/system/service"
+	sysTypes "github.com/crusttech/human/server/system/types"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+// fakeRequests stands in for the request service; every version below is of
+// the chain rooted at draftProjectID but otherProjectID.
+type fakeRequests struct {
+	*fakeRecords[sysTypes.ProjectRequest, sysTypes.ProjectRequestSet, sysTypes.ProjectRequestFilter]
+	searched *sysTypes.ProjectRequestFilter
+}
+
+func (f fakeRequests) Search(ctx context.Context, flt sysTypes.ProjectRequestFilter) (sysTypes.ProjectRequestSet, sysTypes.ProjectRequestFilter, error) {
+	*f.searched = flt
+	return f.fakeRecords.Search(ctx, flt)
+}
+
+func (fakeRequests) RootOf(_ context.Context, projectID uint64) uint64 {
+	if projectID == otherProjectID {
+		return otherProjectID
+	}
+	return draftProjectID
+}
+
+func withRequestFakes(t *testing.T) fakeRequests {
+	t.Helper()
+	f := fakeRequests{
+		fakeRecords: newFake[sysTypes.ProjectRequest, sysTypes.ProjectRequestSet, sysTypes.ProjectRequestFilter](
+			func(r *sysTypes.ProjectRequest) uint64 { return r.ID }, func(r *sysTypes.ProjectRequest, id uint64) { r.ID = id },
+			&sysTypes.ProjectRequest{
+				ID: 500, ProjectID: draftProjectID, RevisionID: activeProjectID, Type: sysTypes.ProjectRequestIncident, RefNo: 3,
+				Title: "Bulk deletion", Status: "new", Priority: "high", Source: "monitoring", RuleID: 81,
+				Meta:      sysTypes.ProjectRequestMeta{Tags: []string{"tickets"}, Fields: map[string]string{"impact": "widespread", "urgency": "high"}},
+				CreatedAt: time.Date(2026, 10, 22, 9, 0, 0, 0, time.UTC),
+			},
+			&sysTypes.ProjectRequest{ID: 501, ProjectID: otherProjectID, RevisionID: otherProjectID, Type: sysTypes.ProjectRequestTask, RefNo: 1, Title: "Elsewhere"},
+		),
+		searched: &sysTypes.ProjectRequestFilter{},
+	}
+
+	orig := requestService
+	t.Cleanup(func() { requestService = orig })
+	requestService = func() sysService.ProjectRequestService { return f }
+	return f
+}
+
+func TestProjectRequestToolContracts(t *testing.T) {
+	reg := projectTools(t)
+	for name, want := range map[string][]string{
+		"system_project_request_lookup": {"projectID"},
+		"system_project_request_create": {"projectID", "type", "title"},
+		"system_project_request_update": {"projectID", "requestID"},
+	} {
+		tool, ok := reg.tools[name]
+		require.True(t, ok, name)
+		assert.ElementsMatch(t, want, tool.InputSchema.Required, name)
+	}
+	assert.NotContains(t, reg.tools, "system_project_request_delete", "requests are not deleted through MCP")
+	assert.Contains(t, reg.tools["system_project_request_create"].InputSchema.Properties["fields"].(map[string]any)["description"],
+		"severity (critical_serious, major, minor, cosmetic)", "the fields are documented from the type's own")
+}
+
+// A request is raised on any version, a published one included, with the
+// console's labels read as keys.
+func TestProjectRequestCreateOnAPublishedVersion(t *testing.T) {
+	fakes := withRequestFakes(t)
+	reg := projectTools(t)
+
+	out, err := reg.call(t, "system_project_request_create", map[string]any{
+		"projectID": pid(activeProjectID), "type": "Incident", "title": "Override rate", "priority": "High",
+		"fields": map[string]any{"impact": "Multiple users", "severity": "Critical/Serious", "service_or_component": "Replies"},
+		"tags":   []any{"replies"},
+	})
+	require.NoError(t, err)
+	require.Len(t, fakes.created, 1)
+	got := fakes.created[0]
+	assert.Equal(t, activeProjectID, got.ProjectID, "raised on the version named")
+	assert.Equal(t, sysTypes.ProjectRequestIncident, got.Type)
+	assert.Equal(t, "high", got.Priority)
+	assert.Equal(t, map[string]string{"impact": "multiple_users", "severity": "critical_serious", "service_or_component": "Replies"}, got.Meta.Fields)
+	assert.Equal(t, []string{"replies"}, got.Meta.Tags)
+	assert.Contains(t, out["url"], "/projects/2/manage/incidents?panel=")
+
+	for name, args := range map[string]map[string]any{
+		"an unknown type":            {"type": "bug"},
+		"a field of no such type":    {"type": "incident", "fields": `{"product_area":"Pages"}`},
+		"a field value not allowed":  {"type": "incident", "fields": `{"impact":"huge"}`},
+		"a field on a type of none":  {"type": "task", "fields": `{"impact":"widespread"}`},
+		"an unknown status":          {"type": "incident", "status": "open"},
+		"a due date that is no date": {"type": "incident", "dueAt": "tomorrow"},
+	} {
+		args["projectID"], args["title"] = pid(activeProjectID), "X"
+		_, err = reg.call(t, "system_project_request_create", args)
+		require.Error(t, err, name)
+	}
+	assert.Len(t, fakes.created, 1, "a refused call reached the service")
+}
+
+// An update lays what was sent over the stored request; fields merge by key
+// and one sent empty is removed.
+func TestProjectRequestUpdateMerges(t *testing.T) {
+	fakes := withRequestFakes(t)
+	reg := projectTools(t)
+
+	out, err := reg.call(t, "system_project_request_update", map[string]any{
+		"projectID": pid(activeProjectID), "requestID": pid(500), "status": "Waiting on customer",
+		"fields": `{"urgency":"","severity":"Minor"}`,
+	})
+	require.NoError(t, err)
+	require.Len(t, fakes.updated, 1)
+	got := fakes.updated[0]
+	assert.Equal(t, "waiting_customer", got.Status)
+	assert.Equal(t, map[string]string{"impact": "widespread", "severity": "minor"}, got.Meta.Fields)
+	assert.Equal(t, "Bulk deletion", got.Title)
+	assert.Equal(t, []string{"tickets"}, got.Meta.Tags)
+	assert.Equal(t, "INC-0003", out["ref"])
+	assert.Equal(t, "81", out["ruleID"])
+
+	_, err = reg.call(t, "system_project_request_update", map[string]any{"projectID": pid(activeProjectID), "requestID": pid(500), "title": " "})
+	require.Error(t, err, "the title cannot be emptied")
+
+	_, err = reg.call(t, "system_project_request_update", map[string]any{"projectID": pid(draftProjectID), "requestID": pid(501), "status": "closed"})
+	require.ErrorContains(t, err, "request 501 belongs to project 3")
+	assert.Len(t, fakes.updated, 1)
+}
+
+// A list follows the filters, "open" standing for every status before
+// resolved, newest first.
+func TestProjectRequestLookup(t *testing.T) {
+	fakes := withRequestFakes(t)
+	reg := projectTools(t)
+
+	_, err := reg.call(t, "system_project_request_lookup", map[string]any{
+		"projectID": pid(activeProjectID), "type": "feature request", "status": "open", "revisionID": pid(activeProjectID),
+	})
+	require.NoError(t, err)
+	assert.Equal(t, sysTypes.ProjectRequestFeature, fakes.searched.Type)
+	assert.Equal(t, sysTypes.ProjectRequestOpenStatuses, fakes.searched.Status)
+	assert.Equal(t, activeProjectID, fakes.searched.RevisionID)
+	assert.Equal(t, "createdAt", fakes.searched.Sort[0].Column)
+
+	out, err := reg.call(t, "system_project_request_lookup", map[string]any{"projectID": pid(activeProjectID), "requestID": pid(500)})
+	require.NoError(t, err)
+	assert.Equal(t, "Bulk deletion", out["title"])
+	assert.Equal(t, pid(activeProjectID), out["revisionID"])
+
+	_, err = reg.call(t, "system_project_request_lookup", map[string]any{"projectID": pid(draftProjectID), "requestID": pid(501)})
+	require.Error(t, err, "a request of another project is not read")
+}

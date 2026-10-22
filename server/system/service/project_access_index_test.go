@@ -141,6 +141,32 @@ func TestProjectAccessIndexReaders(t *testing.T) {
 	require.Equal(t, []uint64{dpo}, x.lookup(root.ID).SectionReaders["context.policies"], "the live version's own sections follow its own matrix")
 }
 
+// A Manage section's editors are those of the live version's matrix, on every
+// version of the chain, published or draft.
+func TestProjectAccessIndexChainEditors(t *testing.T) {
+	ctx, s := newScenarioTestStore(t)
+
+	const builder = 21
+	root := &types.Project{ID: nextID(), Handle: "editors_root", Status: types.ProjectStatusActive, CreatedAt: *now()}
+	root.Config.Roles = map[types.ProjectMemberRole]types.ProjectRoleMatrix{
+		types.ProjectMemberRoleBuilder: {"manage.incidents": {types.ProjectCapabilityEdit}},
+	}
+	rev := &types.Project{ID: nextID(), ProjectID: root.ID, Handle: "editors_root-rev1", Status: types.ProjectStatusDraft, CreatedAt: *now()}
+	rev.Config.Roles = map[types.ProjectMemberRole]types.ProjectRoleMatrix{
+		types.ProjectMemberRoleBuilder: {"manage": {types.ProjectCapabilityRead}},
+	}
+	require.NoError(t, store.CreateProject(ctx, s, root, rev))
+	require.NoError(t, store.CreateProjectMember(ctx, s,
+		&types.ProjectMember{ID: nextID(), ProjectID: root.ID, UserID: builder, Role: types.ProjectMemberRoleBuilder, CreatedAt: *now()}))
+
+	x := newProjectAccessIndex(s)
+	live := x.lookup(root.ID)
+	require.Equal(t, []uint64{builder}, live.ChainEditors["manage.incidents"], "an editor by the live matrix")
+	require.False(t, live.Draft, "on a published version")
+	require.Equal(t, live.ChainEditors, x.lookup(rev.ID).ChainEditors, "and the same from the draft, whose own matrix only reads")
+	require.Empty(t, live.ChainEditors["manage.tasks"], "only the sections the matrix allows")
+}
+
 // useProjectAccess answers the pkg/projectaccess lookups from an index over
 // s for the rest of the test.
 func useProjectAccess(t *testing.T, s store.Storer) *projectAccessIndex {

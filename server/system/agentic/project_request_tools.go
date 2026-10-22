@@ -1,0 +1,163 @@
+package agentic
+
+import (
+	"sort"
+	"strings"
+
+	hmcp "github.com/crusttech/human/server/pkg/mcpkit"
+	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
+	sysTypes "github.com/crusttech/human/server/system/types"
+	"github.com/mark3labs/mcp-go/mcp"
+)
+
+// Project request tools: the requests worked in a project's Manage stage —
+// incidents, feature requests, privacy requests, tasks, reviews and backlog
+// items. A request belongs to the whole revision chain and names the version
+// it was raised on; it is raised and worked on any version, published ones
+// included, by whoever may edit its type's Manage section.
+//
+// This file holds declarations only. Implementations are in
+// project_request_handler.go, in the same order.
+
+const (
+	requestProjectArgDoc = "ID of a version of the project, as a string, as system_project_lookup returns it. Requests belong " +
+		"to every version of the project alike; a new one is raised on the version named here."
+
+	requestTypeDoc = "incident, feature_request, privacy_request, task, review or issue_backlog; each is numbered on its own " +
+		"(INC-0001, FR-0001, PRV-0001, TSK-0001, REV-0001, BLG-0001) and shown in its own Manage section."
+
+	requestStatusDoc = "new, assigned, in_progress, waiting_customer, waiting_third_party, resolved or closed. Resolved and " +
+		"closed need a resolution."
+
+	requestAssigneeDoc = "User ID of whoever works it, as a string. Must be a member of the project — take it from " +
+		"system_project_member_lookup. Empty clears it."
+
+	requestScenarioDoc = "The risk scenario it concerns, as a string; one of the version's own, from " +
+		"system_project_risk_scenario_lookup. Empty clears it."
+
+	requestAiSystemDoc = "The AI system it concerns, as a string; one of the version's own, from " +
+		"system_project_ai_system_lookup. Empty clears it."
+
+	requestEditNote = " Allowed to whoever may edit the request type's Manage section by the project's live version, on any " +
+		"version, published ones included."
+)
+
+// requestFieldsDoc lists the canonical fields each request type takes, with
+// the values a restricted one allows.
+func requestFieldsDoc() string {
+	types := make([]string, 0, len(sysTypes.ProjectRequestFields))
+	for t := range sysTypes.ProjectRequestFields {
+		types = append(types, t)
+	}
+	sort.Strings(types)
+
+	var b strings.Builder
+	b.WriteString("The request type's own fields, as a JSON object of text values, e.g. {\"impact\":\"widespread\"}.")
+	for _, t := range types {
+		fields := sysTypes.ProjectRequestFields[t]
+		keys := make([]string, 0, len(fields))
+		for k := range fields {
+			keys = append(keys, k)
+		}
+		sort.Strings(keys)
+
+		b.WriteString(" " + t + ": ")
+		for i, k := range keys {
+			if i > 0 {
+				b.WriteString("; ")
+			}
+			b.WriteString(k)
+			if opts := fields[k]; opts != nil {
+				b.WriteString(" (" + strings.Join(opts, ", ") + ")")
+			} else {
+				b.WriteString(" (text)")
+			}
+		}
+		b.WriteString(".")
+	}
+	b.WriteString(" Other types take none yet.")
+	return b.String()
+}
+
+func (h *projectHandler) registerRequestTools() {
+	h.reg.RegisterTool(
+		mcp.NewTool("system_project_request_lookup",
+			mcp.WithDescription(
+				"Look up the requests worked in a project's Manage stage: incidents, feature requests, privacy requests, "+
+					"tasks, reviews and backlog items. They belong to the whole project, every version alike, and each "+
+					"names the version it was raised on. Provide 'requestID' to fetch one in full; omit it to list them in "+
+					"a compact form, newest first, narrowed by the filters.",
+			),
+			mcp.WithString("projectID", mcp.Required(), mcp.Description(requestProjectArgDoc)),
+			mcp.WithString("requestID", mcp.Description("Request ID as a string. Omit to list instead.")),
+			mcp.WithString("type", mcp.Description("List filter: "+requestTypeDoc)),
+			mcp.WithString("status", mcp.Description("List filter: open (every status before resolved), or one status: "+requestStatusDoc)),
+			mcp.WithString("revisionID", mcp.Description("List filter: only those raised on this version, as a string.")),
+			mcp.WithString("assigneeID", mcp.Description("List filter: only those this user works, as a string.")),
+			mcp.WithString("query", mcp.Description("List filter: matches the title.")),
+			mcp.WithString("limit", mcp.Description("Maximum results, default 50, capped at 200.")),
+			mcp.WithString("pageCursor", mcp.Description("Cursor from a previous response, to fetch the next page.")),
+			hmcp.InGroup(hmcp.GroupProject),
+			hmcp.WithRisk(hmcp.RiskRead),
+		),
+		"Lookup project requests",
+		h.requestLookup,
+	)
+
+	h.reg.RegisterTool(
+		mcp.NewTool("system_project_request_create",
+			mcp.WithDescription(
+				"Raise a request in a project's Manage stage, on the version projectID names: an incident, feature "+
+					"request, privacy request, task, review or backlog item. It is numbered within the project and its "+
+					"type, and starts new unless a status is sent."+requestEditNote,
+			),
+			mcp.WithString("projectID", mcp.Required(), mcp.Description(requestProjectArgDoc)),
+			mcp.WithString("type", mcp.Required(), mcp.Description(requestTypeDoc)),
+			mcp.WithString("title", mcp.Required(), mcp.Description("What happened or is asked for, in a line.")),
+			mcp.WithString("description", mcp.Description("The whole account.")),
+			mcp.WithString("status", mcp.Description(requestStatusDoc+" Default new.")),
+			mcp.WithString("priority", mcp.Description("critical, high, medium (default) or low.")),
+			mcp.WithString("source", mcp.Description("Where it came from: portal (default), api, email, monitoring, automation, agent or import.")),
+			mcp.WithString("assigneeID", mcp.Description(requestAssigneeDoc)),
+			mcp.WithString("riskScenarioID", mcp.Description(requestScenarioDoc)),
+			mcp.WithString("aiSystemID", mcp.Description(requestAiSystemDoc)),
+			mcp.WithString("dueAt", mcp.Description("When it is due, RFC3339.")),
+			mcp.WithString("tags", mcp.Description("Free labels, up to 20."+listArgNote)),
+			mcp.WithString("fields", mcp.Description(requestFieldsDoc())),
+			mcp.WithString("resolution", mcp.Description("How it was resolved; needed to resolve or close it.")),
+			hmcp.InGroup(hmcp.GroupProject),
+			hmcp.WithRisk(hmcp.RiskWrite),
+		),
+		"Create project request",
+		h.requestCreate,
+	)
+
+	h.reg.RegisterTool(
+		mcp.NewTool("system_project_request_update",
+			mcp.WithDescription(
+				"Work a request of a project's Manage stage: move its status, assign it, reprioritise it, fill its fields "+
+					"or resolve it with a resolution. Its type, the version it was raised on and its number stay as raised."+
+					mergeNote+" A field sent empty in 'fields' is removed; fields not sent keep their value."+requestEditNote,
+			),
+			mcp.WithString("projectID", mcp.Required(), mcp.Description(requestProjectArgDoc)),
+			mcp.WithString("requestID", mcp.Required(), mcp.Description("Request ID as a string.")),
+			mcp.WithString("title", mcp.Description("New title. Cannot be emptied.")),
+			mcp.WithString("description", mcp.Description("The whole account. Empty clears it.")),
+			mcp.WithString("status", mcp.Description(requestStatusDoc+" Moving it back to an open status clears when it was resolved.")),
+			mcp.WithString("priority", mcp.Description("critical, high, medium or low.")),
+			mcp.WithString("source", mcp.Description("portal, api, email, monitoring, automation, agent or import.")),
+			mcp.WithString("assigneeID", mcp.Description(requestAssigneeDoc)),
+			mcp.WithString("riskScenarioID", mcp.Description(requestScenarioDoc)),
+			mcp.WithString("aiSystemID", mcp.Description(requestAiSystemDoc)),
+			mcp.WithString("dueAt", mcp.Description("When it is due, RFC3339. Empty clears it.")),
+			mcp.WithString("tags", mcp.Description("Free labels, up to 20."+listArgNote)),
+			mcp.WithString("fields", mcp.Description(requestFieldsDoc())),
+			mcp.WithString("resolution", mcp.Description("How it was resolved. Empty clears it.")),
+			hmcp.InGroup(hmcp.GroupProject),
+			hmcp.WithRisk(hmcp.RiskWrite),
+			toolkit.WithUpdatedAt(),
+		),
+		"Update project request",
+		h.requestUpdate,
+	)
+}

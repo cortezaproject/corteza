@@ -1,0 +1,1070 @@
+package service
+
+// This file is auto-generated.
+//
+// Changes to this file may cause incorrect behavior and will be lost if
+// the code is regenerated.
+//
+// Definitions file that controls how this file is generated:
+// system/service/project_request_actions.yaml
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"github.com/crusttech/human/server/pkg/actionlog"
+	"github.com/crusttech/human/server/pkg/errors"
+	"github.com/crusttech/human/server/pkg/locale"
+	"github.com/crusttech/human/server/pkg/revisions"
+	"github.com/crusttech/human/server/system/types"
+	"strings"
+	"time"
+)
+
+type (
+	projectRequestActionProps struct {
+		projectRequest *types.ProjectRequest
+		new            *types.ProjectRequest
+		update         *types.ProjectRequest
+		search         *types.ProjectRequestFilter
+		diff           []*revisions.Change
+		old            json.RawMessage
+		before         any
+
+		// the ID reserved by begin, and when it was
+		actionID uint64
+		beganAt  time.Time
+	}
+
+	projectRequestAction struct {
+		timestamp time.Time
+		resource  string
+		action    string
+		log       string
+		severity  actionlog.Severity
+
+		// prefix for error when action fails
+		errorMessage string
+
+		props *projectRequestActionProps
+	}
+
+	projectRequestLogMetaKey      struct{}
+	projectRequestPropsMetaKey    struct{}
+	projectRequestSeverityMetaKey struct{}
+)
+
+var (
+	// just a placeholder to cover template cases w/o fmt package use
+	_ = fmt.Println
+)
+
+// *********************************************************************************************************************
+// *********************************************************************************************************************
+// Props methods
+// setProjectRequest updates projectRequestActionProps's projectRequest
+//
+// This function is auto-generated.
+func (p *projectRequestActionProps) setProjectRequest(projectRequest *types.ProjectRequest) *projectRequestActionProps {
+	p.projectRequest = projectRequest
+	return p
+}
+
+// setNew updates projectRequestActionProps's new
+//
+// This function is auto-generated.
+func (p *projectRequestActionProps) setNew(new *types.ProjectRequest) *projectRequestActionProps {
+	p.new = new
+	return p
+}
+
+// setUpdate updates projectRequestActionProps's update
+//
+// This function is auto-generated.
+func (p *projectRequestActionProps) setUpdate(update *types.ProjectRequest) *projectRequestActionProps {
+	p.update = update
+	return p
+}
+
+// setSearch updates projectRequestActionProps's search
+//
+// This function is auto-generated.
+func (p *projectRequestActionProps) setSearch(search *types.ProjectRequestFilter) *projectRequestActionProps {
+	p.search = search
+	return p
+}
+
+// setDiff stores the field-level delta of the changed resource for the action log.
+//
+// This function is auto-generated.
+func (p *projectRequestActionProps) setDiff(diff []*revisions.Change) *projectRequestActionProps {
+	p.diff = diff
+	return p
+}
+
+// begin reserves the ID of the action these props describe, before what it
+// causes runs: the returned context runs that, with the action as its parent.
+// The action is logged at the time it began, ahead of what it caused.
+//
+// This function is auto-generated.
+func (p *projectRequestActionProps) begin(ctx context.Context) context.Context {
+	ctx, p.actionID = actionlog.Begin(ctx)
+	p.beganAt = time.Now()
+	return ctx
+}
+
+// setOld stores the JSON snapshot of the resource before the update, in the
+// shape the action log diffs it.
+//
+// This function is auto-generated.
+func (p *projectRequestActionProps) setOld(v any) *projectRequestActionProps {
+	p.old, _ = json.Marshal(actionlog.LoggedState(v))
+	return p
+}
+
+// setBefore is the state an update is diffed against, when the one the
+// update loaded holds less than the resource it changes.
+//
+// This function is auto-generated.
+func (p *projectRequestActionProps) setBefore(v any) *projectRequestActionProps {
+	p.before = v
+	return p
+}
+
+// Serialize converts projectRequestActionProps to actionlog.Meta
+//
+// This function is auto-generated.
+func (p projectRequestActionProps) Serialize() actionlog.Meta {
+	var (
+		m = make(actionlog.Meta)
+	)
+
+	if p.projectRequest != nil {
+		m.Set("projectRequest.title", p.projectRequest.Title, true)
+		m.Set("projectRequest.ID", p.projectRequest.ID, true)
+	}
+	if p.new != nil {
+		m.Set("new.title", p.new.Title, true)
+		m.Set("new.ID", p.new.ID, true)
+	}
+	if p.update != nil {
+		m.Set("update.title", p.update.Title, true)
+		m.Set("update.ID", p.update.ID, true)
+	}
+	if p.search != nil {
+	}
+
+	return m
+}
+
+// tr translates string and replaces meta value placeholder with values
+//
+// This function is auto-generated.
+func (p projectRequestActionProps) Format(in string, err error) string {
+	var (
+		pairs = []string{"{{err}}"}
+		// first non-empty string
+		fns = func(ii ...interface{}) string {
+			for _, i := range ii {
+				if s := fmt.Sprintf("%v", i); len(s) > 0 {
+					return s
+				}
+			}
+
+			return ""
+		}
+	)
+
+	if err != nil {
+		pairs = append(pairs, err.Error())
+	} else {
+		pairs = append(pairs, "nil")
+	}
+
+	if p.projectRequest != nil {
+		// replacement for "{{projectRequest}}" (in order how fields are defined)
+		pairs = append(
+			pairs,
+			"{{projectRequest}}",
+			fns(
+				p.projectRequest.Title,
+				p.projectRequest.ID,
+			),
+		)
+		pairs = append(pairs, "{{projectRequest.title}}", fns(p.projectRequest.Title))
+		pairs = append(pairs, "{{projectRequest.ID}}", fns(p.projectRequest.ID))
+	}
+
+	if p.new != nil {
+		// replacement for "{{new}}" (in order how fields are defined)
+		pairs = append(
+			pairs,
+			"{{new}}",
+			fns(
+				p.new.Title,
+				p.new.ID,
+			),
+		)
+		pairs = append(pairs, "{{new.title}}", fns(p.new.Title))
+		pairs = append(pairs, "{{new.ID}}", fns(p.new.ID))
+	}
+
+	if p.update != nil {
+		// replacement for "{{update}}" (in order how fields are defined)
+		pairs = append(
+			pairs,
+			"{{update}}",
+			fns(
+				p.update.Title,
+				p.update.ID,
+			),
+		)
+		pairs = append(pairs, "{{update.title}}", fns(p.update.Title))
+		pairs = append(pairs, "{{update.ID}}", fns(p.update.ID))
+	}
+
+	if p.search != nil {
+		// replacement for "{{search}}" (in order how fields are defined)
+		pairs = append(
+			pairs,
+			"{{search}}",
+			fns(),
+		)
+	}
+	return strings.NewReplacer(pairs...).Replace(in)
+}
+
+// *********************************************************************************************************************
+// *********************************************************************************************************************
+// Action methods
+
+// String returns loggable description as string
+//
+// This function is auto-generated.
+func (a *projectRequestAction) String() string {
+	var props = &projectRequestActionProps{}
+
+	if a.props != nil {
+		props = a.props
+	}
+
+	return props.Format(a.log, nil)
+}
+
+func (e *projectRequestAction) ToAction() *actionlog.Action {
+	resource := e.resource
+	var resourceProjectID uint64
+	var resourceRevisionID uint64
+	if e.props != nil && e.props.projectRequest != nil {
+		if r, ok := any(e.props.projectRequest).(actionlog.RbacResourcer); ok {
+			resource = r.RbacResource()
+		}
+
+		// Attribute the event to the project owning the affected resource. This is
+		// independent of the request scope, so the log stays filterable per project
+		// on routes that carry no project.
+		if r, ok := any(e.props.projectRequest).(actionlog.ProjectResourcer); ok {
+			resourceProjectID = r.ProjectRef()
+		}
+
+		// Attribute the event to the revision owning (or assigned to) the affected
+		// resource. Work items (RevisionResourcer) file against the chain root and
+		// carry their own, independent revision assignment. Everything else already
+		// denormalises the revision onto ProjectRef() -- every projects row is its
+		// own revision, so whichever revision project row a resource lives under
+		// already is one.
+		if r, ok := any(e.props.projectRequest).(actionlog.RevisionResourcer); ok {
+			resourceRevisionID = r.RevisionRef()
+		} else {
+			resourceRevisionID = resourceProjectID
+		}
+	}
+	var (
+		actionID uint64
+		beganAt  time.Time
+	)
+	if e.props != nil {
+		actionID, beganAt = e.props.actionID, e.props.beganAt
+	}
+	return &actionlog.Action{
+		ID:                 actionID,
+		Timestamp:          beganAt,
+		Resource:           resource,
+		Event:              e.resource + "." + e.action,
+		ResourceProjectID:  resourceProjectID,
+		ResourceRevisionID: resourceRevisionID,
+		Action:             e.action,
+		Severity:           e.severity,
+		Description:        e.String(),
+		Meta:               e.props.Serialize(),
+		Delta:              actionlog.Delta(e.props.diff),
+		OldState:           actionlog.OldState(e.props.old),
+	}
+}
+
+// *********************************************************************************************************************
+// *********************************************************************************************************************
+// Action constructors
+
+// ProjectRequestActionSearch returns "system:project-request.search" action
+//
+// This function is auto-generated.
+func ProjectRequestActionSearch(props ...*projectRequestActionProps) *projectRequestAction {
+	a := &projectRequestAction{
+		timestamp: time.Now(),
+		resource:  "system:project-request",
+		action:    "search",
+		log:       "searched for requests",
+		severity:  actionlog.Info,
+	}
+
+	if len(props) > 0 {
+		a.props = props[0]
+	}
+
+	return a
+}
+
+// ProjectRequestActionLookup returns "system:project-request.lookup" action
+//
+// This function is auto-generated.
+func ProjectRequestActionLookup(props ...*projectRequestActionProps) *projectRequestAction {
+	a := &projectRequestAction{
+		timestamp: time.Now(),
+		resource:  "system:project-request",
+		action:    "lookup",
+		log:       "looked-up for a {{projectRequest}}",
+		severity:  actionlog.Info,
+	}
+
+	if len(props) > 0 {
+		a.props = props[0]
+	}
+
+	return a
+}
+
+// ProjectRequestActionCreate returns "system:project-request.create" action
+//
+// This function is auto-generated.
+func ProjectRequestActionCreate(props ...*projectRequestActionProps) *projectRequestAction {
+	a := &projectRequestAction{
+		timestamp: time.Now(),
+		resource:  "system:project-request",
+		action:    "create",
+		log:       "raised {{projectRequest}}",
+		severity:  actionlog.Notice,
+	}
+
+	if len(props) > 0 {
+		a.props = props[0]
+	}
+
+	return a
+}
+
+// ProjectRequestActionUpdate returns "system:project-request.update" action
+//
+// This function is auto-generated.
+func ProjectRequestActionUpdate(props ...*projectRequestActionProps) *projectRequestAction {
+	a := &projectRequestAction{
+		timestamp: time.Now(),
+		resource:  "system:project-request",
+		action:    "update",
+		log:       "updated {{projectRequest}}",
+		severity:  actionlog.Notice,
+	}
+
+	if len(props) > 0 {
+		a.props = props[0]
+	}
+
+	return a
+}
+
+// ProjectRequestActionDelete returns "system:project-request.delete" action
+//
+// This function is auto-generated.
+func ProjectRequestActionDelete(props ...*projectRequestActionProps) *projectRequestAction {
+	a := &projectRequestAction{
+		timestamp: time.Now(),
+		resource:  "system:project-request",
+		action:    "delete",
+		log:       "deleted {{projectRequest}}",
+		severity:  actionlog.Notice,
+	}
+
+	if len(props) > 0 {
+		a.props = props[0]
+	}
+
+	return a
+}
+
+// *********************************************************************************************************************
+// *********************************************************************************************************************
+// Error constructors
+
+// ProjectRequestErrGeneric returns "system:project-request.generic" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectRequestErrGeneric(mm ...*projectRequestActionProps) *errors.Error {
+	var p = &projectRequestActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("failed to complete request due to internal error", nil),
+
+		errors.Meta("type", "generic"),
+		errors.Meta("resource", "system:project-request"),
+
+		// action log entry; no formatting, it will be applied inside recordAction fn.
+		errors.Meta(projectRequestLogMetaKey{}, "{{err}}"),
+		errors.Meta(projectRequestPropsMetaKey{}, p),
+		errors.Meta(projectRequestSeverityMetaKey{}, actionlog.Error),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project-request.errors.generic"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectRequestErrNotFound returns "system:project-request.notFound" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectRequestErrNotFound(mm ...*projectRequestActionProps) *errors.Error {
+	var p = &projectRequestActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("request not found", nil),
+
+		errors.Meta("type", "notFound"),
+		errors.Meta("resource", "system:project-request"),
+
+		errors.Meta(projectRequestPropsMetaKey{}, p),
+		errors.Meta(projectRequestSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project-request.errors.notFound"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectRequestErrInvalidID returns "system:project-request.invalidID" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectRequestErrInvalidID(mm ...*projectRequestActionProps) *errors.Error {
+	var p = &projectRequestActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("invalid ID", nil),
+
+		errors.Meta("type", "invalidID"),
+		errors.Meta("resource", "system:project-request"),
+
+		errors.Meta(projectRequestPropsMetaKey{}, p),
+		errors.Meta(projectRequestSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project-request.errors.invalidID"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectRequestErrMissingProject returns "system:project-request.missingProject" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectRequestErrMissingProject(mm ...*projectRequestActionProps) *errors.Error {
+	var p = &projectRequestActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("project is required", nil),
+
+		errors.Meta("type", "missingProject"),
+		errors.Meta("resource", "system:project-request"),
+
+		errors.Meta(projectRequestPropsMetaKey{}, p),
+		errors.Meta(projectRequestSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project-request.errors.missingProject"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectRequestErrMissingTitle returns "system:project-request.missingTitle" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectRequestErrMissingTitle(mm ...*projectRequestActionProps) *errors.Error {
+	var p = &projectRequestActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("a request needs a title", nil),
+
+		errors.Meta("type", "missingTitle"),
+		errors.Meta("resource", "system:project-request"),
+
+		errors.Meta(projectRequestPropsMetaKey{}, p),
+		errors.Meta(projectRequestSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project-request.errors.missingTitle"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectRequestErrInvalidValue returns "system:project-request.invalidValue" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectRequestErrInvalidValue(mm ...*projectRequestActionProps) *errors.Error {
+	var p = &projectRequestActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("a request's type, status, priority or source is not one of the allowed values", nil),
+
+		errors.Meta("type", "invalidValue"),
+		errors.Meta("resource", "system:project-request"),
+
+		errors.Meta(projectRequestPropsMetaKey{}, p),
+		errors.Meta(projectRequestSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project-request.errors.invalidValue"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectRequestErrInvalidField returns "system:project-request.invalidField" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectRequestErrInvalidField(mm ...*projectRequestActionProps) *errors.Error {
+	var p = &projectRequestActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("a field is not part of this request type, or its value is not one of the allowed values", nil),
+
+		errors.Meta("type", "invalidField"),
+		errors.Meta("resource", "system:project-request"),
+
+		errors.Meta(projectRequestPropsMetaKey{}, p),
+		errors.Meta(projectRequestSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project-request.errors.invalidField"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectRequestErrRevisionNotInProject returns "system:project-request.revisionNotInProject" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectRequestErrRevisionNotInProject(mm ...*projectRequestActionProps) *errors.Error {
+	var p = &projectRequestActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("the version must be one of this project's own", nil),
+
+		errors.Meta("type", "revisionNotInProject"),
+		errors.Meta("resource", "system:project-request"),
+
+		errors.Meta(projectRequestPropsMetaKey{}, p),
+		errors.Meta(projectRequestSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project-request.errors.revisionNotInProject"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectRequestErrAssigneeNotMember returns "system:project-request.assigneeNotMember" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectRequestErrAssigneeNotMember(mm ...*projectRequestActionProps) *errors.Error {
+	var p = &projectRequestActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("the assignee must be a member of this project", nil),
+
+		errors.Meta("type", "assigneeNotMember"),
+		errors.Meta("resource", "system:project-request"),
+
+		errors.Meta(projectRequestPropsMetaKey{}, p),
+		errors.Meta(projectRequestSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project-request.errors.assigneeNotMember"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectRequestErrRiskScenarioNotInProject returns "system:project-request.riskScenarioNotInProject" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectRequestErrRiskScenarioNotInProject(mm ...*projectRequestActionProps) *errors.Error {
+	var p = &projectRequestActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("the risk scenario must be one of the version's own", nil),
+
+		errors.Meta("type", "riskScenarioNotInProject"),
+		errors.Meta("resource", "system:project-request"),
+
+		errors.Meta(projectRequestPropsMetaKey{}, p),
+		errors.Meta(projectRequestSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project-request.errors.riskScenarioNotInProject"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectRequestErrAiSystemNotInProject returns "system:project-request.aiSystemNotInProject" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectRequestErrAiSystemNotInProject(mm ...*projectRequestActionProps) *errors.Error {
+	var p = &projectRequestActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("the AI system must be one of the version's own", nil),
+
+		errors.Meta("type", "aiSystemNotInProject"),
+		errors.Meta("resource", "system:project-request"),
+
+		errors.Meta(projectRequestPropsMetaKey{}, p),
+		errors.Meta(projectRequestSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project-request.errors.aiSystemNotInProject"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectRequestErrMissingResolution returns "system:project-request.missingResolution" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectRequestErrMissingResolution(mm ...*projectRequestActionProps) *errors.Error {
+	var p = &projectRequestActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("resolving a request needs a resolution note", nil),
+
+		errors.Meta("type", "missingResolution"),
+		errors.Meta("resource", "system:project-request"),
+
+		errors.Meta(projectRequestPropsMetaKey{}, p),
+		errors.Meta(projectRequestSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project-request.errors.missingResolution"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectRequestErrStaleData returns "system:project-request.staleData" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectRequestErrStaleData(mm ...*projectRequestActionProps) *errors.Error {
+	var p = &projectRequestActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("request was modified by someone else after you've opened it. Please refresh to see the latest updated version", nil),
+
+		errors.Meta("type", "staleData"),
+		errors.Meta("resource", "system:project-request"),
+
+		errors.Meta(projectRequestPropsMetaKey{}, p),
+		errors.Meta(projectRequestSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project-request.errors.staleData"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectRequestErrNotAllowedToCreate returns "system:project-request.notAllowedToCreate" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectRequestErrNotAllowedToCreate(mm ...*projectRequestActionProps) *errors.Error {
+	var p = &projectRequestActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("not allowed to raise this request", nil),
+
+		errors.Meta("type", "notAllowedToCreate"),
+		errors.Meta("resource", "system:project-request"),
+
+		// action log entry; no formatting, it will be applied inside recordAction fn.
+		errors.Meta(projectRequestLogMetaKey{}, "failed to raise a request; insufficient permissions"),
+		errors.Meta(projectRequestPropsMetaKey{}, p),
+		errors.Meta(projectRequestSeverityMetaKey{}, actionlog.Error),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project-request.errors.notAllowedToCreate"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectRequestErrNotAllowedToRead returns "system:project-request.notAllowedToRead" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectRequestErrNotAllowedToRead(mm ...*projectRequestActionProps) *errors.Error {
+	var p = &projectRequestActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("not allowed to read this request", nil),
+
+		errors.Meta("type", "notAllowedToRead"),
+		errors.Meta("resource", "system:project-request"),
+
+		// action log entry; no formatting, it will be applied inside recordAction fn.
+		errors.Meta(projectRequestLogMetaKey{}, "failed to read {{projectRequest.title}}; insufficient permissions"),
+		errors.Meta(projectRequestPropsMetaKey{}, p),
+		errors.Meta(projectRequestSeverityMetaKey{}, actionlog.Error),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project-request.errors.notAllowedToRead"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectRequestErrNotAllowedToSearch returns "system:project-request.notAllowedToSearch" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectRequestErrNotAllowedToSearch(mm ...*projectRequestActionProps) *errors.Error {
+	var p = &projectRequestActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("not allowed to search or list requests", nil),
+
+		errors.Meta("type", "notAllowedToSearch"),
+		errors.Meta("resource", "system:project-request"),
+
+		// action log entry; no formatting, it will be applied inside recordAction fn.
+		errors.Meta(projectRequestLogMetaKey{}, "failed to search or list requests; insufficient permissions"),
+		errors.Meta(projectRequestPropsMetaKey{}, p),
+		errors.Meta(projectRequestSeverityMetaKey{}, actionlog.Error),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project-request.errors.notAllowedToSearch"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectRequestErrNotAllowedToUpdate returns "system:project-request.notAllowedToUpdate" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectRequestErrNotAllowedToUpdate(mm ...*projectRequestActionProps) *errors.Error {
+	var p = &projectRequestActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("not allowed to update this request", nil),
+
+		errors.Meta("type", "notAllowedToUpdate"),
+		errors.Meta("resource", "system:project-request"),
+
+		// action log entry; no formatting, it will be applied inside recordAction fn.
+		errors.Meta(projectRequestLogMetaKey{}, "failed to update {{projectRequest.title}}; insufficient permissions"),
+		errors.Meta(projectRequestPropsMetaKey{}, p),
+		errors.Meta(projectRequestSeverityMetaKey{}, actionlog.Error),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project-request.errors.notAllowedToUpdate"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectRequestErrNotAllowedToDelete returns "system:project-request.notAllowedToDelete" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectRequestErrNotAllowedToDelete(mm ...*projectRequestActionProps) *errors.Error {
+	var p = &projectRequestActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("not allowed to delete this request", nil),
+
+		errors.Meta("type", "notAllowedToDelete"),
+		errors.Meta("resource", "system:project-request"),
+
+		// action log entry; no formatting, it will be applied inside recordAction fn.
+		errors.Meta(projectRequestLogMetaKey{}, "failed to delete {{projectRequest.title}}; insufficient permissions"),
+		errors.Meta(projectRequestPropsMetaKey{}, p),
+		errors.Meta(projectRequestSeverityMetaKey{}, actionlog.Error),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project-request.errors.notAllowedToDelete"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// *********************************************************************************************************************
+// *********************************************************************************************************************
+
+// recordAction is a service helper function wraps function that can return error
+//
+// It will wrap unrecognized/internal errors with generic errors.
+//
+// This function is auto-generated.
+func (svc projectRequest) recordAction(ctx context.Context, props *projectRequestActionProps, actionFn func(...*projectRequestActionProps) *projectRequestAction, err error, diff ...any) error {
+	if len(diff) == 2 && diff[0] != nil {
+		if props.before != nil {
+			diff[0] = props.before
+		}
+		props.setDiff(actionlog.DiffResourceState(diff[0], diff[1]))
+		props.setOld(diff[0])
+	}
+	if svc.actionlog == nil || actionFn == nil {
+		// action log disabled or no action fn passed, return error as-is
+		return err
+	} else if err == nil {
+		// action completed w/o error, record it
+		svc.actionlog.Record(ctx, actionFn(props).ToAction())
+		return nil
+	}
+
+	a := actionFn(props).ToAction()
+
+	// Extracting error information and recording it as action
+	a.Error = err.Error()
+	a.Severity = actionlog.Error
+	// the action's own message describes it succeeding
+	a.Description = "failed: " + a.Description
+
+	switch c := err.(type) {
+	case *errors.Error:
+		m := c.Meta()
+
+		a.Error = err.Error()
+		if s, ok := m[projectRequestSeverityMetaKey{}].(actionlog.Severity); ok {
+			a.Severity = s
+		}
+		if log := m.AsString(projectRequestLogMetaKey{}); log != "" {
+			a.Description = props.Format(log, err)
+		}
+
+		if p, has := m[projectRequestPropsMetaKey{}]; has {
+			a.Meta = p.(*projectRequestActionProps).Serialize()
+		}
+
+		svc.actionlog.Record(ctx, a)
+	default:
+		svc.actionlog.Record(ctx, a)
+	}
+
+	// Original error is passed on
+	return err
+}

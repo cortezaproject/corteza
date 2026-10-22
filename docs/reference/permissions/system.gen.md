@@ -56,6 +56,8 @@ Every operation is denied unless a role is granted it.
 | `llm-providers.search` | List, search or filter LLM providers |
 | `agent.create` | Create agents |
 | `agents.search` | List, search or filter agents |
+| `project-request.create` | Create Manage requests |
+| `project-requests.search` | List, search or filter Manage requests |
 | `project-incident.create` | Create project incidents |
 | `project-incidents.search` | List, search or filter project incidents |
 | `project-feature.create` | Create project features |
@@ -385,6 +387,14 @@ Every operation is denied unless a role is granted it.
 | `read` | Read risk framework |
 | `update` | Update risk framework |
 | `delete` | Delete risk framework |
+
+## Project Request
+
+| Operation | Description |
+| --- | --- |
+| `read` | Read request |
+| `update` | Update request |
+| `delete` | Delete request |
 
 ## Project Incident
 

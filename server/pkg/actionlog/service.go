@@ -324,6 +324,7 @@ func ResourceType(resource string) string {
 // They're the sole RevisionResourcer implementers today, so enrich() must
 // not apply the generic ResourceRevisionID default to them (see above).
 var workItemResources = map[string]bool{
+	"system:project-request":      true,
 	"system:project-incident":     true,
 	"system:project-feature":      true,
 	"system:project-privacy":      true,

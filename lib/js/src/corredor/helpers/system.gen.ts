@@ -121,6 +121,12 @@ const refs: RefSpec = {
     by: [],
     parents: ['projectID'],
   },
+  projectRequest: {
+    idField: 'requestID',
+    list: 'projectRequestList',
+    by: [],
+    parents: ['projectID'],
+  },
   projectRiskFramework: {
     idField: 'projectRiskFrameworkID',
     list: 'projectRiskFrameworkList',
@@ -1424,26 +1430,33 @@ export default class GeneratedSystemHelper {
   }
 
   // Get details about specific request
-  dataPrivacyRequestRead(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+  async dataPrivacyRequestRead(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
     const args = argsOf(a, 'requestID')
+    args.requestID = await this.resolveRef('projectRequest', args.requestID, args)
     return this.SystemAPI.dataPrivacyRequestRead(args, extra)
   }
 
   // Update data privacy request status
-  dataPrivacyRequestUpdateStatus(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+  async dataPrivacyRequestUpdateStatus(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
     const args = argsOf(a)
+    args.requestID = await this.resolveRef('projectRequest', args.requestID, args)
     return this.SystemAPI.dataPrivacyRequestUpdateStatus(args, extra)
   }
 
   // List data privacy request comments
-  dataPrivacyRequestCommentList(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+  async dataPrivacyRequestCommentList(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
     const args = argsOf(a, 'requestID')
+    args.requestID = await this.resolveRef('projectRequest', args.requestID, args)
     return this.SystemAPI.dataPrivacyRequestCommentList(args, extra)
   }
 
   // Create data privacy request comment
-  dataPrivacyRequestCommentCreate(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+  async dataPrivacyRequestCommentCreate(
+    a: IdArgs = {},
+    extra: AxiosRequestConfig = {},
+  ): Promise<KV> {
     const args = argsOf(a, 'requestID')
+    args.requestID = await this.resolveRef('projectRequest', args.requestID, args)
     return this.SystemAPI.dataPrivacyRequestCommentCreate(args, extra)
   }
 
@@ -2454,6 +2467,7 @@ export default class GeneratedSystemHelper {
   async projectSignGateRequest(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
     const args = argsOf(a)
     args.projectID = await this.resolveRef('project', args.projectID, args)
+    args.requestID = await this.resolveRef('projectRequest', args.requestID, args)
     return this.SystemAPI.projectSignGateRequest(args, extra)
   }
 
@@ -2461,6 +2475,7 @@ export default class GeneratedSystemHelper {
   async projectSendBackGateRequest(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
     const args = argsOf(a)
     args.projectID = await this.resolveRef('project', args.projectID, args)
+    args.requestID = await this.resolveRef('projectRequest', args.requestID, args)
     return this.SystemAPI.projectSendBackGateRequest(args, extra)
   }
 
@@ -2956,6 +2971,49 @@ export default class GeneratedSystemHelper {
       args,
     )
     return this.SystemAPI.projectMonitoringRuleEvidence(args, extra)
+  }
+
+  // List requests
+  // Mirrors SystemAPI.projectRequestList.
+  async findProjectRequests(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'projectID')
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    return this.SystemAPI.projectRequestList(args, extra)
+  }
+
+  // Raise a request
+  // Mirrors SystemAPI.projectRequestCreate.
+  async createProjectRequest(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'projectID')
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    return this.SystemAPI.projectRequestCreate(args, extra)
+  }
+
+  // Read request
+  // Mirrors SystemAPI.projectRequestRead.
+  async findProjectRequestByID(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    args.requestID = await this.resolveRef('projectRequest', args.requestID, args)
+    return this.SystemAPI.projectRequestRead(args, extra)
+  }
+
+  // Update request
+  // Mirrors SystemAPI.projectRequestUpdate.
+  async updateProjectRequest(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    args.requestID = await this.resolveRef('projectRequest', args.requestID, args)
+    return this.SystemAPI.projectRequestUpdate(args, extra)
+  }
+
+  // Delete request
+  // Mirrors SystemAPI.projectRequestDelete.
+  async deleteProjectRequest(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    args.requestID = await this.resolveRef('projectRequest', args.requestID, args)
+    return this.SystemAPI.projectRequestDelete(args, extra)
   }
 
   // List risk frameworks
