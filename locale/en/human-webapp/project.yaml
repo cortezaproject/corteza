@@ -548,7 +548,7 @@ console:
   card:
     noDescription: No description yet.
     edit: Edit
-    members: Members
+    members: '0 members | 1 member | {count} members'
     updated: Updated {when}
     status:
       draft: Draft

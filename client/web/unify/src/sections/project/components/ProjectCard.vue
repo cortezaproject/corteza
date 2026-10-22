@@ -36,7 +36,7 @@
     <div class="flex items-center gap-3 pt-3 mt-auto border-t border-surface text-xs">
       <CAvatarStack
         :people="people"
-        :label="$t('project.console.card.members')"
+        :label="$t('project.console.card.members', { count: people.length }, people.length)"
         class="shrink-0"
         data-test-id="project-card-avatars"
       />
