@@ -11,10 +11,15 @@ import (
 
 	"github.com/cortezaproject/corteza/server/pkg/apigw"
 	"github.com/cortezaproject/corteza/server/pkg/apigw/profiler"
+	pkgHttp "github.com/cortezaproject/corteza/server/pkg/http"
 	"github.com/cortezaproject/corteza/server/system/types"
 )
 
 var (
+	// request headers masked in profiler hits so captured
+	// credentials are not exposed to whoever can read the profiler
+	profilerMaskedHeaders = []string{"Authorization", "Proxy-Authorization", "Cookie"}
+
 	sortAggFields   = []string{"path", "count", "size_min", "size_max", "size_avg", "time_min", "time_max", "time_avg"}
 	sortRouteFields = []string{"time_start", "time_finish", "time_duration", "content_length", "http_status_code", "http_method"}
 )
@@ -108,7 +113,7 @@ func (svc *apigwProfiler) Hits(ctx context.Context, filter types.ApigwProfilerFi
 
 			Route:   h.Route,
 			Status:  h.Status,
-			Request: *h.R,
+			Request: maskProfilerRequest(h.R),
 
 			Ts: h.Ts,
 			Tf: h.Tf,
@@ -239,6 +244,26 @@ func (svc *apigwProfiler) Purge(ctx context.Context, f *profiler.PurgeFilter) er
 
 	apigw.Service().Profiler().Purge(f)
 	return nil
+}
+
+// maskProfilerRequest returns a copy of the captured request
+// with credential headers masked
+func maskProfilerRequest(r *pkgHttp.Request) pkgHttp.Request {
+	rr := *r
+
+	if r.Request == nil || r.Header == nil {
+		return rr
+	}
+
+	rr.Request = r.Request.Clone(r.Context())
+
+	for _, k := range profilerMaskedHeaders {
+		if len(rr.Header.Values(k)) > 0 {
+			rr.Header.Set(k, "[masked]")
+		}
+	}
+
+	return rr
 }
 
 // hitReadChecker returns a function that checks if the current user
