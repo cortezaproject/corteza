@@ -21,12 +21,12 @@ change here runs into are in `dev/gotchas/project.md`.
 - Publish fills every module the request leaves unmapped from the plan's suggested mappings (`resolveMappings`). `discardRecords: true` is the explicit opt-out.
 - Record migration runs as one `dml.Migration` across all mappings. Record links are remapped in a second pass through an old-to-new id map. Each migrated row is stamped with its source id, so a retry clears only migrated rows and hand-typed draft records survive. `ownedBy`, `createdBy`, `createdAt` and `updatedAt` are written straight to the DAL.
 - Value-level rejections land in `ValueError`, not `Error`. A run that only checks `Error` counts rejected rows as processed.
-- Work items (incidents, tasks, features, privacy, backlog, reviews) are chain-wide: reads and writes both resolve to the chain root through `rootProjectID` (`system/service/project.go`).
+- Manage requests (`ProjectRequest`, one kind for incidents, features, privacy, tasks, reviews and backlog, told apart by `type`) are stored on the chain root through `rootProjectID` (`system/service/project.go`) and carry the version they were raised on (`RevisionID`, defaulting to the version the call names). A Manage section lists the selected version's. Raising and working one needs edit on its section by the live version's matrix, else the root's (`ChainEditors`, `CanEditChainSection`), on any version, published ones included.
 - A compose resource belongs to its namespace's project. `rel_project` is inherited from the namespace and repointed when a revision is branched.
 
 ## Lifecycle rulings
 
-1. Work items stay chain-wide. They are never per-revision.
+1. Manage requests stay chain-wide: a new version neither copies nor hides them, and a request keeps the version it was raised on.
 2. Members are chain-wide (keyed by `RootProjectID()`). Roles are per revision, copied on branch with their RBAC rules rewritten onto the clone's resource ids.
 3. A copied role's handle is `proj_<newRevisionID>_<suffix>` (`projectRoleHandle`). `diffSources` compares project roles by suffix, so the plan reports no role churn.
 4. Chain identity belongs to the root: the live namespace slug is always the root's handle and its name the project's name; a draft's handle carries `-revN` and its namespace name ` (revision N)`, neither compounding.
@@ -42,7 +42,7 @@ change here runs into are in `dev/gotchas/project.md`.
 - The first publish needs approval too.
 - Publish needs both an approved revision and `project.publish`.
 - A branch does not inherit its parent's approval.
-- Multi-approver quorums are out of scope. `ProjectReview` is a scheduled-review work item, not an approval record.
+- Multi-approver quorums are out of scope. A Manage review request is a scheduled-review work item, not an approval record.
 
 ## Branch copy
 

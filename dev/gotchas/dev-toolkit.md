@@ -168,9 +168,9 @@ A loop exercising one control against one resource hits domain rules after the f
 
 **How to apply:** run the three tests directly, `HUMAN_UPDATE_DOCS=1 go test ./tests/mcp/ -run TestToolReferenceIsCurrent` (and `./tests/automation/ -run TestDocsCatalog`, `./tests/schemas/`) from `server/`, and delete a stray `tests/schemas/github.com/` if a `make` run left one.
 
-### Project work-item creates take no trailing slash
+### A second person's token comes from `server_cli`
 
-`POST /system/project-incidents` (and `-tasks`, `-features`, `-privacies`, `-reviews`, `-backlog-items`) is declared with path `''`, so `api.sh POST /system/project-incidents/` answers HTTP 405. Only their list (`GET …/`) wants the slash. `server_cli auth jwt <email> --scope profile --scope api` mints a token for any user, which is how a second person grants a publish approval from the toolkit.
+`server_cli auth jwt <email> --scope profile --scope api` mints a token for any user, which is how a second person grants a publish approval from the toolkit.
 
 ### `worktree.sh land` rebases onto code you never checked
 
