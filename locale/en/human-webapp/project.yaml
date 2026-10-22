@@ -2255,7 +2255,7 @@ console:
           label: Execution
           subtitle: Provider, model and ceilings
           title: Provider, model and ceilings
-          blurb: "Every LLM provider that is switched on for this {'@'}Human instance is offered, and its models are read from the provider itself. The four ceilings below are what stop a loop becoming an invoice."
+          blurb: "The providers this project permits in Setup › AI Providers are offered, starting on its Project AI, and their models are read from the provider itself. The four ceilings below are what stop a loop becoming an invoice."
         behaviour:
           label: Behaviour
           subtitle: The system prompt and its guardrails
