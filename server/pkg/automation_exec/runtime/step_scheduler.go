@@ -678,16 +678,19 @@ func (ss *scheduler) init(exe types.Executable, entryPoint string) *scheduler {
 		}
 	}
 
-	// The steps this run starts with: the entry point's, every trigger's
-	// when it names none, or every parentless step of an executable that
-	// records no entries.
+	// The steps this run starts with: the entry point's, even one another
+	// trigger's lane also leads into; every trigger's parentless ones when it
+	// names none; or every parentless step of an executable that records no
+	// entries.
 	var starts map[id.ID]bool
+	named := false
 	if len(exe.Entries) > 0 {
 		starts = make(map[id.ID]bool)
 		for _, sid := range exe.Entries[entryPoint] {
 			starts[sid] = true
 		}
-		if len(starts) == 0 {
+		named = len(starts) > 0
+		if !named {
 			for _, ids := range exe.Entries {
 				for _, sid := range ids {
 					starts[sid] = true
@@ -701,7 +704,7 @@ func (ss *scheduler) init(exe types.Executable, entryPoint string) *scheduler {
 		if starts != nil && !starts[step.ID] {
 			continue
 		}
-		if len(step.Parents) == 0 && !catches[step.ID] {
+		if (named || len(step.Parents) == 0) && !catches[step.ID] {
 			bid := nextFrameID()
 			ss.activeBranches[bid] = true
 
