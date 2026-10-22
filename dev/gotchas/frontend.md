@@ -156,3 +156,7 @@ After an editor-tool write to a `lib/vue/src` file, or a second write to an app 
 ### Tailwind sizes are 15px rems
 
 The root font is 15px (`styles.css`), so every rem-based utility is 15/16 of its Tailwind-docs size: `w-48` is 180px, `min-w-[12.5rem]` 187.5px. Size a box against measured content in rem at 15px, not px at 16.
+
+### A companion flow's `rebase` is synchronous
+
+`stores/companion.js` `apply` writes what `flow.rebase(draft, ctx, result)` returns straight into the draft without awaiting it, so an `async rebase` leaves a Promise as the draft after a failed apply. Rebase from what the apply result and the console store already hold; a flow with nothing to refetch leaves `rebase` out, and `runSteps` rolls back the steps that went through.
