@@ -30,6 +30,9 @@ export const ENFORCEMENT_RESOURCE = 'corteza::system:project-runtime-enforcement
 export const MODULE_RESOURCE = 'corteza::compose:module'
 export const ENFORCEMENT_TRIGGER = 'system:project-runtime-enforcement.trigger'
 
+// The injection key of the catalogue's event titles, by event key.
+export const EVENT_TITLES = Symbol('monitoringEventTitles')
+
 // The event a new rule starts on.
 export const DEFAULT_EVENT = 'compose:record.update'
 
@@ -163,33 +166,72 @@ const words = s => {
 // The resource an event is about, "compose:record" of "compose:record.update".
 export const eventResource = event => String(event || '').replace(/\.[^.]*$/, '')
 
-// "Update · Record" for "compose:record.update".
-export const eventLabel = event => {
+// "Update · Record" for "compose:record.update": the name of an event the
+// catalogue does not title.
+const spelledLabel = event => {
   const e = String(event || '')
   const action = e.slice(e.lastIndexOf('.') + 1)
   const resource = eventResource(e).split(':')[1] || eventResource(e)
   return `${words(action)} · ${words(resource)}`
 }
 
-// The catalogue grouped by the resource each event is about, groups and
-// events in name order, with one option per event.
-export const eventGroups = catalogue => {
-  const byResource = new Map()
+// The title of each event of the catalogue, by its key.
+export const eventTitles = catalogue =>
+  new Map((catalogue || []).map(e => [e.event, e.title || spelledLabel(e.event)]))
+
+// What an event is called: its catalogue title, else a name spelled from it.
+export const eventLabel = (event, titles = null) => titles?.get(event) || spelledLabel(event)
+
+// The categories of the catalogue, as listed: a title more than one component
+// uses carries the component, "Compose — Attachment Actions".
+const categoryLabel = catalogue => {
+  const components = new Map()
   for (const e of catalogue || []) {
-    if (!byResource.has(e.resource)) byResource.set(e.resource, [])
-    byResource.get(e.resource).push(e)
+    if (!components.has(e.category)) components.set(e.category, new Set())
+    components.get(e.category).add(e.component)
   }
-  return [...byResource.entries()]
-    .map(([resource, events]) => {
-      const [component, name] = resource.split(':')
-      return {
-        key: resource,
-        label: `${words(name || resource)} · ${words(component)}`,
-        items: events
-          .map(e => ({ value: e.event, label: eventLabel(e.event), log: e.log }))
-          .sort((a, b) => a.label.localeCompare(b.label)),
-      }
-    })
+  return e =>
+    components.get(e.category)?.size > 1 ? `${words(e.component)} — ${e.category}` : e.category
+}
+
+// A log message as read, each {{placeholder}} marked as a word filled in
+// when logged: "updated {{record}}" → "updated ‹record›".
+export const logLine = log =>
+  String(log || '')
+    .replace(/\{\{\s*([^}]+?)\s*\}\}/g, (_, k) => `‹${words(k).toLowerCase()}›`)
+    .trim()
+
+// Whether an event matches a search: its title, key, log message or category.
+export const eventMatches = (item, query) =>
+  textMatches(query, item.label, item.value, item.log, item.category)
+
+// The catalogue by category, categories and events in name order. Each event
+// carries its title, log message, severity and category; its key is the value.
+export const eventGroups = catalogue => {
+  const label = categoryLabel(catalogue)
+  const byCategory = new Map()
+  for (const e of catalogue || []) {
+    const key = e.category
+      ? label(e)
+      : `${words(String(e.resource).split(':')[1] || e.resource)} actions`
+    if (!byCategory.has(key)) byCategory.set(key, { component: e.component, events: [] })
+    byCategory.get(key).events.push(e)
+  }
+  return [...byCategory.entries()]
+    .map(([key, { component, events }]) => ({
+      key,
+      label: key,
+      component,
+      items: events
+        .map(e => ({
+          value: e.event,
+          label: e.title || spelledLabel(e.event),
+          log: e.log || '',
+          severity: e.severity || '',
+          category: key,
+        }))
+        .sort((a, b) => a.label.localeCompare(b.label)),
+    }))
     .sort((a, b) => a.label.localeCompare(b.label))
 }
 

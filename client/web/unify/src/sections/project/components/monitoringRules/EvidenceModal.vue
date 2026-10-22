@@ -54,7 +54,6 @@
             <span class="text-sm font-semibold text-color whitespace-normal break-words">
               {{ groupLabel(g) }}
             </span>
-            <span class="text-xs text-muted-color font-mono break-all">{{ g.event }}</span>
           </div>
           <span
             v-if="g.scope"
@@ -152,7 +151,12 @@
 import { hue } from '@planetcrust/human-vue'
 import { computed, inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { EVIDENCE_WINDOWS, eventLabel, evidenceFromApi } from '../../config/monitoringRules'
+import {
+  EVENT_TITLES,
+  EVIDENCE_WINDOWS,
+  eventLabel,
+  evidenceFromApi,
+} from '../../config/monitoringRules'
 import { formatStamp } from '../../utils/time'
 import ScopeSegment from '../ScopeSegment.vue'
 import EvidenceRow from './EvidenceRow.vue'
@@ -173,6 +177,7 @@ const E = `${T}.evidence`
 const BLUE = hue('blue')
 
 const $SystemAPI = inject('$SystemAPI')
+const titles = inject(EVENT_TITLES, ref(null))
 const { t, locale } = useI18n()
 
 const evidence = ref(null)
@@ -219,6 +224,6 @@ const groupLabel = g =>
   g.step < 0
     ? t(`${E}.noStep`)
     : props.rule.steps.length > 1
-      ? t(`${E}.step`, { n: g.step + 1, event: eventLabel(g.event) })
-      : eventLabel(g.event)
+      ? t(`${E}.step`, { n: g.step + 1, event: eventLabel(g.event, titles.value) })
+      : eventLabel(g.event, titles.value)
 </script>

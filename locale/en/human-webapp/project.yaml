@@ -1315,6 +1315,28 @@ console:
         count: 'No events in the project within ± {minutes} min of the trigger | 1 event in the project within ± {minutes} min of the trigger | {count} events in the project within ± {minutes} min of the trigger'
         none: Nothing was logged in the project inside that window.
         truncated: Only the first 200 events of this window are shown. Narrow the window to see the rest.
+    reference:
+      title: Event log reference
+      card: Every event a rule can watch — search by title, log message or category.
+      lead: Every event written to the log that a monitoring rule can watch, by category.
+      total: '{events} across {categories}'
+      count: 'No events | 1 event | {count} events'
+      categories: 'no categories | 1 category | {count} categories'
+      events: 'No events | 1 event | {count} events'
+      matching: '{shown} of {count} events match'
+      search: Search events, log messages or categories…
+      none: No events match that search.
+      noLog: No log message — the event is recorded without one.
+      createRule: Create a rule from this event
+      ruleName: 'Rule from “{title}”'
+      ruleNotes: Created from the event log reference. Pick the risk scenario this belongs to, then narrow the event to what the rule is about.
+      close: Close
+      severities:
+        debug: Debug
+        info: Info
+        notice: Notice
+        warning: Warning
+        other: Other
     siblings: 'The only rule on this scenario | 1 other rule watches this scenario | {count} other rules watch this scenario'
     onlyRule: The only rule on this scenario
     duplicate: Duplicate

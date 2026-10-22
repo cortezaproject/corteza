@@ -32,10 +32,12 @@ const UPDATE = 'compose:record.update'
 const LOOKUP = 'system:project-ai-system.lookup'
 
 // Picks an event in a step's grouped, filterable select by its key.
+// Picks an event by its key, which the picker searches but does not show.
 async function pickEvent(page: Page, i: number, event: string) {
   await byTestId(page, `mr-step-event-${i}`).click()
   await page.locator('.p-select-filter').fill(event)
-  await page.locator('.p-select-option', { hasText: event }).click()
+  await expect(page.locator('.p-select-option')).toHaveCount(1)
+  await page.locator('.p-select-option').click()
 }
 
 test.describe.serial('a rule written in Govern › Monitoring Rules', () => {
@@ -121,7 +123,7 @@ test.describe.serial('a rule written in Govern › Monitoring Rules', () => {
     await page.locator('#mr-window').fill('2')
     await page.locator('#mr-window').press('Tab')
     await expect(byTestId(page, 'mr-summary-text')).toHaveText(
-      `Trigger · Project runtime enforcement on ${ENFORCEMENT} — once within 2 hours`,
+      `Reply Withheld by Runtime Enforcement on ${ENFORCEMENT} — once within 2 hours`,
     )
     await byTestId(page, 'mr-state-active').click()
 
@@ -159,7 +161,7 @@ test.describe.serial('a rule written in Govern › Monitoring Rules', () => {
     await pickEvent(page, 1, UPDATE)
     await byTestId(page, 'mr-step-up-1').click()
     await expect(byTestId(page, 'mr-summary-text')).toHaveText(
-      `In order: Update · Record → Trigger · Project runtime enforcement on ${ENFORCEMENT} — within 2 hours`,
+      `In order: Update Record → Reply Withheld by Runtime Enforcement on ${ENFORCEMENT} — within 2 hours`,
     )
     await shot(page, 'monitoring-rules-panel')
     await byTestId(page, 'panel-save').click()
@@ -216,7 +218,7 @@ test.describe.serial('a rule written in Govern › Monitoring Rules', () => {
     await expect(byTestId(page, 'mr-scenario')).toContainText(SCENARIO)
     await expect(byTestId(page, 'mr-pattern-single')).toHaveAttribute('aria-checked', 'true')
     await expect(byTestId(page, 'mr-summary-text')).toHaveText(
-      `Every time: Trigger · Project runtime enforcement on ${ENFORCEMENT}`,
+      `Every time: Reply Withheld by Runtime Enforcement on ${ENFORCEMENT}`,
     )
     await expect(byTestId(page, 'panel-save')).toBeDisabled()
     await byTestId(page, 'panel-delete').click()
@@ -335,12 +337,13 @@ test.describe.serial('a rule written in Govern › Monitoring Rules', () => {
     await expect(byTestId(page, 'mr-evidence')).toBeVisible()
     await expect(byTestId(page, 'mr-evidence-matched')).toHaveText('2 events matched this rule')
     const group = byTestId(page, 'mr-evidence-group-0')
-    await expect(group).toContainText(LOOKUP)
+    await expect(group).toContainText('View AI System')
+    await expect(group).not.toContainText(LOOKUP)
     await expect(group).toContainText('2 events')
     const rows = group.locator('[data-test-id^="mr-evidence-row-"][data-test-id$="-toggle"]')
     await expect(rows).toHaveCount(2)
     await rows.first().click()
-    await expect(group.locator('[data-test-id$="-meta"]')).toContainText(LOOKUP)
+    await expect(group.locator('[data-test-id$="-meta"]')).toContainText('View AI System')
     await expect(group.locator('[data-test-id$="-meta"]')).toContainText('info')
 
     // Around the firing: whatever the log kept for the project, the rule's
@@ -355,5 +358,28 @@ test.describe.serial('a rule written in Govern › Monitoring Rules', () => {
     await shot(page, 'monitoring-rules-evidence')
     await byTestId(page, 'mr-evidence-close').click()
     await expect(byTestId(page, 'mr-evidence')).toHaveCount(0)
+  })
+
+  test('the event log reference lists the events and starts a rule from one', async ({ page }) => {
+    await signIn(page.context(), OWNER, PASSWORD)
+    await page.goto(`/projects/${projectID}/govern/monitoringRules`)
+    await expect(byTestId(page, 'mr-evr-total')).toContainText('categories')
+    await byTestId(page, 'mr-evr-open').click()
+    await expect(byTestId(page, 'mr-evr')).toBeVisible()
+
+    // Titles and log messages are shown; the key only finds the event.
+    await byTestId(page, 'mr-evr-search').fill(UPDATE)
+    await expect(byTestId(page, 'mr-evr-count')).toContainText('1 of')
+    const event = byTestId(page, `mr-evr-event-${UPDATE}`)
+    await expect(event).toContainText('Update Record')
+    await expect(event).toContainText('updated ‹record›')
+    await expect(event).not.toContainText(UPDATE)
+    await shot(page, 'monitoring-rules-event-reference')
+
+    await byTestId(page, `mr-evr-create-${UPDATE}`).click()
+    await expect(byTestId(page, 'mr-evr')).toHaveCount(0)
+    await expect(byTestId(page, 'mr-name')).toHaveValue('Rule from “Update Record”')
+    await expect(byTestId(page, 'mr-pattern-single')).toHaveAttribute('aria-checked', 'true')
+    await expect(byTestId(page, 'mr-summary-text')).toHaveText('Every time: Update Record')
   })
 })

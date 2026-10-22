@@ -5,6 +5,9 @@ import {
   duplicateOf,
   eventGroups,
   eventLabel,
+  eventMatches,
+  eventTitles,
+  logLine,
   evidenceFromApi,
   firingFromApi,
   offsetWords,
@@ -141,25 +144,71 @@ describe('steps', () => {
 })
 
 describe('event catalogue', () => {
-  it('labels and groups events by resource', () => {
-    expect(eventLabel('compose:record.searchSensitive')).toBe('Search sensitive · Record')
-    const groups = eventGroups([
-      { event: 'compose:record.update', resource: 'compose:record', log: 'updated {{record}}' },
-      { event: 'compose:record.create', resource: 'compose:record', log: 'created {{record}}' },
-      {
-        event: 'system:project-runtime-enforcement.trigger',
-        resource: 'system:project-runtime-enforcement',
-        log: '',
-      },
-    ])
+  const catalogue = [
+    {
+      event: 'compose:record.update',
+      component: 'compose',
+      resource: 'compose:record',
+      title: 'Update Record',
+      category: 'Record Actions',
+      log: 'updated {{record}}',
+      severity: 'notice',
+    },
+    {
+      event: 'compose:record.create',
+      component: 'compose',
+      resource: 'compose:record',
+      title: 'Create Record',
+      category: 'Record Actions',
+      log: 'created {{record}}',
+    },
+    {
+      event: 'compose:attachment.create',
+      component: 'compose',
+      resource: 'compose:attachment',
+      title: 'Upload Attachment',
+      category: 'Attachment Actions',
+    },
+    {
+      event: 'system:attachment.create',
+      component: 'system',
+      resource: 'system:attachment',
+      title: 'Upload Attachment',
+      category: 'Attachment Actions',
+    },
+  ]
+
+  it('names an event by its title, else spells it from its key', () => {
+    const titles = eventTitles(catalogue)
+    expect(eventLabel('compose:record.update', titles)).toBe('Update Record')
+    expect(eventLabel('compose:record.searchSensitive', titles)).toBe('Search sensitive · Record')
+    expect(eventLabel('compose:record.update')).toBe('Update · Record')
+  })
+
+  it('groups by category, telling apart a title two components share', () => {
+    const groups = eventGroups(catalogue)
     expect(groups.map(g => g.label)).toEqual([
-      'Project runtime enforcement · System',
-      'Record · Compose',
+      'Compose — Attachment Actions',
+      'Record Actions',
+      'System — Attachment Actions',
     ])
-    expect(groups[1].items.map(i => i.value)).toEqual([
-      'compose:record.create',
-      'compose:record.update',
+    expect(groups[1].items.map(i => [i.value, i.label])).toEqual([
+      ['compose:record.create', 'Create Record'],
+      ['compose:record.update', 'Update Record'],
     ])
+  })
+
+  it('searches by title, key, log message and category', () => {
+    const [, records] = eventGroups(catalogue)
+    const update = records.items[1]
+    for (const q of ['update rec', 'record.update', 'updated {{', 'record actions']) {
+      expect(eventMatches(update, q)).toBe(true)
+    }
+    expect(eventMatches(update, 'attachment')).toBe(false)
+  })
+
+  it('marks the placeholders of a log message', () => {
+    expect(logLine('{{outcome}} a reply of {{agent}}')).toBe('‹outcome› a reply of ‹agent›')
   })
 })
 

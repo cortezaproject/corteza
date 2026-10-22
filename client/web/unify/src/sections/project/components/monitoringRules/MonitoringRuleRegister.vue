@@ -37,6 +37,42 @@
       </template>
     </RegisterToolbar>
 
+    <button
+      type="button"
+      class="flex items-center gap-3 w-full rounded-xl border border-surface bg-surface px-4 py-3 text-left shadow-sm transition-colors hover:border-surface-hover"
+      data-test-id="mr-evr-open"
+      @click="referenceOpen = true"
+    >
+      <span
+        class="shrink-0 grid place-items-center w-9 h-9 rounded-lg ring-1"
+        :class="[BLUE.bg, BLUE.ring, BLUE.text]"
+      >
+        <i class="pi pi-book" />
+      </span>
+      <span class="flex-1 min-w-0 flex flex-col">
+        <span class="text-sm font-semibold text-color">{{ $t(`${T}.reference.title`) }}</span>
+        <span class="text-xs text-muted-color whitespace-normal break-words">
+          {{ $t(`${T}.reference.card`) }}
+        </span>
+      </span>
+      <span
+        v-if="catalogue.length"
+        class="shrink-0 text-xs text-muted-color whitespace-normal break-words"
+        data-test-id="mr-evr-total"
+      >
+        {{ referenceTotal }}
+      </span>
+      <i class="pi pi-chevron-right shrink-0 text-xs text-muted-color" />
+    </button>
+
+    <EventLogReference
+      :visible="referenceOpen"
+      :catalogue="catalogue"
+      :editable="editable"
+      @close="referenceOpen = false"
+      @create="createFrom"
+    />
+
     <CCardGrid :min-width="CARD_MIN_WIDTH" :max-columns="CARD_COLUMNS" v-if="loading" loading />
 
     <CEmptyState v-else-if="!shown.length" data-test-id="mr-empty">
@@ -371,23 +407,14 @@
                   option-group-label="label"
                   option-group-children="items"
                   filter
-                  :filter-fields="['label', 'value', 'log']"
+                  :filter-fields="['label', 'value', 'log', 'category']"
                   :pt="WRAP"
                   class="flex-1 min-w-56"
                   :disabled="!editable"
                   :aria-label="$t(`${T}.steps.event`)"
                   :data-test-id="`mr-step-event-${i}`"
                   @update:model-value="draft.steps[i] = pickEvent(st, $event)"
-                >
-                  <template #option="{ option }">
-                    <span class="flex flex-col">
-                      <span class="whitespace-normal break-words">{{ option.label }}</span>
-                      <span class="font-mono text-xs text-muted-color break-all">
-                        {{ option.value }}
-                      </span>
-                    </span>
-                  </template>
-                </Select>
+                ></Select>
                 <template v-if="editable && shape.ordered && draft.steps.length > 1">
                   <Button
                     v-tooltip.top="$t(`${T}.steps.up`)"
@@ -499,15 +526,17 @@
 
 <script setup>
 import { components, hue, useConfirmDelete, usePresence } from '@planetcrust/human-vue'
-import { computed, inject, onMounted, ref, toRef, watch } from 'vue'
+import { computed, inject, onMounted, provide, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
   addStep,
   blankRule,
   duplicateOf,
   ENFORCEMENT_RESOURCE,
+  EVENT_TITLES,
   eventGroups,
   eventLabel,
+  eventTitles,
   goneSteps,
   MODULE_RESOURCE,
   moveStep,
@@ -546,6 +575,7 @@ import OwnerSelect from '../shared/OwnerSelect.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import StatusPill from '../StatusPill.vue'
+import EventLogReference from './EventLogReference.vue'
 import RuleFirings from './RuleFirings.vue'
 
 // Govern › Monitoring Rules: the version's rules as cards, each a pattern of
@@ -630,6 +660,10 @@ const loadRefs = async () => {
   graphIDs.value = (g?.nodes || []).map(n => String(n.id))
 }
 
+// The catalogue's event titles, for this panel and the Evidence modal.
+const titles = computed(() => eventTitles(catalogue.value))
+provide(EVENT_TITLES, titles)
+
 onMounted(() =>
   Promise.all([records.load(), loadRefs()]).catch(err =>
     $toast?.toastErrorHandler(t('project.console.panel.loadFailed'))(err),
@@ -657,7 +691,7 @@ const targetName = target => {
 }
 
 const stepName = st => {
-  const base = eventLabel(st.event)
+  const base = eventLabel(st.event, titles.value)
   return st.target ? t(`${T}.summary.on`, { event: base, target: targetName(st.target) }) : base
 }
 
@@ -768,6 +802,25 @@ const updatedLine = r => {
   return owner ? t(`${T}.ownerUpdated`, { owner, when }) : t(`${T}.updated`, { when })
 }
 
+// The Event log reference, and the event a new rule started from it watches.
+const referenceOpen = ref(false)
+const startEvent = ref(null)
+
+const referenceTotal = computed(() => {
+  const groups = eventGroups(catalogue.value)
+  const events = groups.reduce((n, g) => n + g.items.length, 0)
+  return t(`${T}.reference.total`, {
+    events: t(`${T}.reference.count`, { count: events }, events),
+    categories: t(`${T}.reference.categories`, { count: groups.length }, groups.length),
+  })
+})
+
+const createFrom = event => {
+  referenceOpen.value = false
+  startEvent.value = event
+  open('new')
+}
+
 // A copy of a rule as a new draft, opened at once.
 async function duplicate(r) {
   if (!r) return
@@ -818,8 +871,18 @@ watch(
   () => {
     if (!openId.value) return (draft.value = null)
     if (openId.value === 'new') {
-      if (!draft.value || draft.value.id) {
+      if (!draft.value || draft.value.id || startEvent.value) {
         draft.value = { ...blankRule(), riskScenarioID: filter.value.riskScenarioID || '' }
+        const ev = startEvent.value
+        if (ev) {
+          Object.assign(draft.value, {
+            name: t(`${T}.reference.ruleName`, { title: ev.label }),
+            pattern: 'single',
+            steps: [{ event: ev.value, target: '', scope: '' }],
+            notes: t(`${T}.reference.ruleNotes`),
+          })
+          startEvent.value = null
+        }
         saving.reset()
       }
       return
@@ -885,7 +948,12 @@ const eventOptions = computed(() => {
         {
           key: 'missing',
           label: t(`${T}.steps.unknown`),
-          items: [...new Set(missing)].map(value => ({ value, label: eventLabel(value), log: '' })),
+          items: [...new Set(missing)].map(value => ({
+            value,
+            label: eventLabel(value, titles.value),
+            log: '',
+            category: '',
+          })),
         },
         ...groups,
       ]

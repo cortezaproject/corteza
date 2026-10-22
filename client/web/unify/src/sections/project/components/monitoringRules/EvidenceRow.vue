@@ -5,7 +5,7 @@
         {{ formatClock(row.at, locale) }}
       </span>
       <span class="flex-1 min-w-0 text-sm text-color whitespace-normal break-words">
-        {{ row.description || eventLabel(row.event) }}
+        {{ row.description || eventLabel(row.event, titles) }}
       </span>
       <CTypeChip
         v-if="tag"
@@ -45,9 +45,9 @@
 
 <script setup>
 import { components } from '@planetcrust/human-vue'
-import { computed, ref } from 'vue'
+import { computed, inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { eventLabel, offsetWords } from '../../config/monitoringRules'
+import { EVENT_TITLES, eventLabel, offsetWords } from '../../config/monitoringRules'
 import { formatClock } from '../../utils/time'
 
 // One logged event in the Evidence modal: when, what, how far from the
@@ -66,6 +66,8 @@ const E = 'project.console.monitoringRules.evidence'
 const { t, locale } = useI18n()
 
 const open = ref(false)
+const titleMap = inject(EVENT_TITLES, ref(null))
+const titles = computed(() => titleMap.value)
 
 const offsetLabel = computed(() => {
   const { key, count } = offsetWords(props.row.offset)
@@ -74,7 +76,7 @@ const offsetLabel = computed(() => {
 
 const meta = computed(() =>
   [
-    ['event', props.row.event],
+    ['event', eventLabel(props.row.event, titles.value)],
     ['description', props.row.description],
     ['severity', props.row.severity],
     ['resource', props.row.resource],
