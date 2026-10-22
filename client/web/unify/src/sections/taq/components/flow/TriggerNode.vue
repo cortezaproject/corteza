@@ -81,7 +81,7 @@
       v-if="!readOnly && isLastTrigger"
       type="button"
       data-test-id="taq-add-trigger"
-      class="absolute top-0 flex items-center gap-3 p-2 text-left rounded-border border border-dashed border-primary bg-surface hover:bg-emphasis transition-colors cursor-pointer"
+      class="absolute top-0 flex items-center gap-3 p-2 text-left rounded-border border border-dashed border-primary bg-emphasis hover:bg-[var(--p-content-background)] transition-colors cursor-pointer"
       :style="{ left: `calc(100% + ${ADD_TRIGGER_GAP}px)`, width: `${NODE_DIMENSIONS.WIDTH}px` }"
       @click.stop="emit('add-trigger')"
     >
