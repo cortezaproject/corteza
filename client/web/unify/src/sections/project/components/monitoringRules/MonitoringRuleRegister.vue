@@ -194,6 +194,7 @@
               v-model="draft.status"
               :options="statusOptions"
               :disabled="!editable"
+              fluid
               test-id="mr-state"
             />
             <template #description>{{ $t(`${T}.statusHints.${draft.status}`) }}</template>

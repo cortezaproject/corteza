@@ -250,6 +250,7 @@
               v-model="draft.matching"
               :options="matchingOptions"
               :disabled="!editable"
+              fluid
               test-id="rte-matching"
             />
             <template #description>{{ $t(`${T}.matchings.${draft.matching}.hint`) }}</template>
@@ -260,6 +261,7 @@
               v-model="draft.status"
               :options="statusOptions"
               :disabled="!editable"
+              fluid
               test-id="rte-state"
             />
             <template #description>{{ $t(`${T}.statusHints.${draft.status}`) }}</template>
