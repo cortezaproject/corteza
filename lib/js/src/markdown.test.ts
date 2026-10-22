@@ -1,0 +1,122 @@
+import { expect } from 'chai'
+import { JSDOM } from 'jsdom'
+import { renderMarkdown, sanitizeHtml } from './markdown'
+
+const g = globalThis as { window?: unknown }
+
+// Parses rendered HTML so assertions read the DOM, not attribute order.
+function dom(html: string): Document {
+  return new JSDOM(html).window.document
+}
+
+describe('markdown sanitising', () => {
+  before(() => {
+    g.window = new JSDOM('').window
+  })
+
+  after(() => {
+    delete g.window
+  })
+
+  describe('renderMarkdown', () => {
+    it('drops style tags', () => {
+      const out = renderMarkdown('hi <style>body{display:none}</style>')
+      expect(out).to.not.contain('<style')
+      expect(out).to.contain('hi')
+    })
+
+    it('drops form controls', () => {
+      const out = renderMarkdown(
+        '<form action="https://evil.example"><input type="password" name="p"><textarea></textarea><select><option>a</option></select><button>Sign in</button></form>',
+      )
+      const d = dom(out)
+      expect(d.querySelector('form, input, textarea, select, option, button')).to.equal(null)
+    })
+
+    it('drops position from inline styles', () => {
+      const d = dom(renderMarkdown('<div style="position:fixed;inset:0;color:red">x</div>'))
+      const div = d.querySelector('div') as HTMLElement
+      expect(div.style.position).to.equal('')
+      expect(div.style.color).to.equal('red')
+    })
+
+    it('opens markdown links in a new tab without an opener', () => {
+      const a = dom(renderMarkdown('[x](https://example.com)')).querySelector(
+        'a',
+      ) as HTMLAnchorElement
+      expect(a.getAttribute('target')).to.equal('_blank')
+      expect(a.getAttribute('rel')).to.equal('noopener noreferrer')
+    })
+
+    it('drops a raw link target other than _blank', () => {
+      const a = dom(
+        renderMarkdown('<a href="https://example.com" target="_top">x</a>'),
+      ).querySelector('a') as HTMLAnchorElement
+      expect(a.hasAttribute('target')).to.equal(false)
+    })
+
+    it('gives a raw _blank link a safe rel', () => {
+      const a = dom(
+        renderMarkdown('<a href="https://example.com" target="_blank" rel="opener">x</a>'),
+      ).querySelector('a') as HTMLAnchorElement
+      expect(a.getAttribute('target')).to.equal('_blank')
+      expect(a.getAttribute('rel')).to.equal('noopener noreferrer')
+    })
+
+    it('keeps task-list checkboxes', () => {
+      const d = dom(renderMarkdown('- [x] done\n- [ ] open'))
+      const boxes = d.querySelectorAll('input[type="checkbox"]')
+      expect(boxes.length).to.equal(2)
+      expect((boxes[0] as HTMLInputElement).hasAttribute('checked')).to.equal(true)
+    })
+
+    it('keeps images', () => {
+      const img = dom(renderMarkdown('![x](https://example.com/a.png)')).querySelector('img')
+      expect(img?.getAttribute('src')).to.equal('https://example.com/a.png')
+    })
+
+    it('still strips scripts and handlers', () => {
+      const out = renderMarkdown('<img src="x" onerror="alert(1)"><script>alert(1)</script>')
+      expect(out).to.not.contain('onerror')
+      expect(out).to.not.contain('<script')
+    })
+  })
+
+  describe('sanitizeHtml', () => {
+    it('drops style tags and form controls', () => {
+      const d = dom(
+        sanitizeHtml('<p>x</p><style>p{display:none}</style><form><input type="text"></form>'),
+      )
+      expect(d.querySelector('style, form, input')).to.equal(null)
+      expect(d.querySelector('p')?.textContent).to.equal('x')
+    })
+
+    it('keeps rich-text editor output unchanged', () => {
+      const html = [
+        '<p style="text-align: center"><span style="color: rgb(255, 0, 0)">red</span></p>',
+        '<p><mark data-color="#ff0" style="background-color: #ff0; color: inherit">marked</mark></p>',
+        '<table><tbody><tr><td><p>cell</p></td></tr></tbody></table>',
+        '<ul data-type="taskList"><li data-checked="true" data-type="taskItem"><label><input type="checkbox" checked="checked"><span></span></label><div><p>task</p></div></li></ul>',
+        '<p><a href="https://example.com" target="_blank" rel="noopener noreferrer nofollow">link</a></p>',
+      ].join('')
+      const before = dom(html).body
+      const after = dom(sanitizeHtml(html)).body
+      expect(after.querySelector('span')?.getAttribute('style')).to.equal(
+        before.querySelector('span')?.getAttribute('style'),
+      )
+      expect(after.querySelector('p')?.getAttribute('style')).to.equal('text-align: center')
+      expect(after.querySelector('mark')?.getAttribute('style')).to.contain('background-color')
+      expect(after.querySelector('td')?.textContent).to.equal('cell')
+      expect(after.querySelector('input[type="checkbox"]')?.hasAttribute('checked')).to.equal(true)
+      expect(after.querySelector('a')?.getAttribute('target')).to.equal('_blank')
+    })
+
+    it('drops a link target other than _blank', () => {
+      const a = dom(sanitizeHtml('<a href="/x" target="_parent">x</a>')).querySelector(
+        'a',
+      ) as HTMLAnchorElement
+      expect(a.hasAttribute('target')).to.equal(false)
+      expect(a.getAttribute('href')).to.equal('/x')
+    })
+  })
+})

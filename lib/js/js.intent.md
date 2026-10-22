@@ -12,6 +12,7 @@ touched-by:
 tests:
   - lib/js/src/cast.test.ts
   - lib/js/src/guards.test.ts
+  - lib/js/src/markdown.test.ts
 ---
 
 # @planetcrust/human-js — shared JS/TS library
@@ -30,7 +31,7 @@ here may import from `lib/vue` or any app.
 - `src/cast.ts` — casting helpers (`Apply`, `HumanID`, `ISO8601Date`, `NoID`); every resource class builds on these.
 - `src/guards.ts` — structural type guards (`IsOf`, `AreObjectsOf`, …).
 - `src/eventStream.ts` — `postEventStream`: a POST answered with server-sent events (agent runs), read with fetch because EventSource sends no body or Authorization header; takes base URL and credentials from a generated client's `api()`. `parseEvents` splits buffered text into events.
-- `src/markdown.ts` — `renderMarkdown`: markdown-it + DOMPurify pipeline shared by all chat surfaces (agent chat, chatbot inbox, embeddable widget).
+- `src/markdown.ts` — `renderMarkdown` (markdown-it) and `sanitizeHtml` (HTML as written), both through one DOMPurify purifier: chat surfaces (agent chat, chatbot inbox, embeddable widget), authored markdown (policies, privacy notices), rich-text values, notifications and prompts. Beyond DOMPurify's defaults it drops `<style>`, form controls (a checkbox stays, for task lists), any link target but `_blank` (which always carries `noopener noreferrer`) and inline `position`.
 - `src/api-clients/` — CODEGEN-OWNED (see below); each subsystem's axios client class.
 - `src/corredor/helpers/*.gen.ts` — CODEGEN-OWNED by the same chain: the scripting helper layer over those clients, named through an append-only lock.
 - Subfolders each carry their own intent doc (validator, corredor, compose, system, automation, eventbus, formatting, shared).

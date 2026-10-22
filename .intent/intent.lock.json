@@ -3421,10 +3421,15 @@
       "doc": "lib/js/js.intent.md",
       "t": "2026-10-17"
     },
-    "lib/js/src/markdown.ts": {
-      "h": "55867dd1c7ed",
+    "lib/js/src/markdown.test.ts": {
+      "h": "1faaa485bba4",
       "doc": "lib/js/js.intent.md",
-      "t": "2026-09-22"
+      "t": "2026-10-22"
+    },
+    "lib/js/src/markdown.ts": {
+      "h": "4a3588f29f81",
+      "doc": "lib/js/js.intent.md",
+      "t": "2026-10-22"
     },
     "lib/js/src/shared/index.ts": {
       "h": "9bc5dd27c070",

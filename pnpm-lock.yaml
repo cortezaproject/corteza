@@ -500,6 +500,9 @@ importers:
       js-yaml:
         specifier: ^4.3.2
         version: 4.3.2
+      jsdom:
+        specifier: ^26.1.0
+        version: 26.1.0
       mocha:
         specifier: ^12.0.2
         version: 12.0.2

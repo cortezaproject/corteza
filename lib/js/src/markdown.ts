@@ -1,5 +1,5 @@
 import MarkdownIt from 'markdown-it'
-import DOMPurify from 'dompurify'
+import DOMPurify, { type Config, type DOMPurify as Purifier, type WindowLike } from 'dompurify'
 // @ts-expect-error — no type defs published
 import { full as emoji } from 'markdown-it-emoji'
 // @ts-expect-error — no type defs published
@@ -51,6 +51,49 @@ md.renderer.rules.link_open = function (tokens, idx, options, env, self) {
   return defaultLinkRender(tokens, idx, options, env, self)
 }
 
+// Tags that restyle or overlay the page or collect input, wherever the HTML came from.
+const purifyConfig: Config = {
+  ADD_ATTR: ['target', 'rel'],
+  FORBID_TAGS: ['style', 'form', 'button', 'textarea', 'select', 'option', 'optgroup'],
+}
+
+let purifier: Purifier | undefined
+
+// The purifier both entry points share, bound on first use to the window
+// present then: the browser's, or a test's jsdom.
+function purify(html: string): string {
+  if (!purifier) {
+    purifier = DOMPurify(globalThis.window as unknown as WindowLike)
+
+    // A checkbox is the one input kept: task lists render as checkboxes.
+    purifier.addHook('uponSanitizeElement', (node, data) => {
+      if (data.tagName !== 'input') return
+      if ((node as Element).getAttribute('type')?.toLowerCase() !== 'checkbox') {
+        node.parentNode?.removeChild(node)
+      }
+    })
+
+    // A link opens in place or in a new tab with no opener, never in another
+    // frame; nothing positions itself over the page.
+    purifier.addHook('afterSanitizeAttributes', node => {
+      const el = node as HTMLElement
+      if (el.hasAttribute?.('target')) {
+        if (el.getAttribute('target')?.toLowerCase() === '_blank') {
+          const rel = new Set((el.getAttribute('rel') || '').split(/\s+/).filter(Boolean))
+          rel.delete('opener')
+          rel.add('noopener').add('noreferrer')
+          el.setAttribute('rel', [...rel].join(' '))
+        } else {
+          el.removeAttribute('target')
+        }
+      }
+      if (el.style?.position) el.style.removeProperty('position')
+    })
+  }
+
+  return purifier.sanitize(html, purifyConfig) as string
+}
+
 // Author-written HTML, made safe to render as it is.
 //
 // Where renderMarkdown turns source into HTML, this one only takes HTML apart:
@@ -58,15 +101,10 @@ md.renderer.rules.link_open = function (tokens, idx, options, env, self) {
 // way it was written, minus anything that would run.
 export function sanitizeHtml(html: string): string {
   if (!html) return ''
-  return DOMPurify.sanitize(html, {
-    ADD_ATTR: ['target', 'rel'],
-  })
+  return purify(html)
 }
 
 export function renderMarkdown(source: string): string {
   if (!source) return ''
-  const html = md.render(source)
-  return DOMPurify.sanitize(html, {
-    ADD_ATTR: ['target', 'rel'],
-  })
+  return purify(md.render(source))
 }
