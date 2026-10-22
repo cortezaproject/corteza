@@ -1835,6 +1835,14 @@ export function useFlowEditor() {
       return c?.values?.[0]?.['@value'] ?? null
     }
 
+    // A constraint value an ID picker can take: a constraint may name its
+    // resource by handle, which no picker resolves
+    const pickerTypes = ['ComposeNamespace', 'ComposeModule', 'ComposeRecord', 'ComposePage']
+    function getTriggerConstraintID(nodeData: any, propName: string): string | null {
+      const v = getTriggerConstraintValue(nodeData, propName)
+      return v && /^\d+$/.test(v) ? v : null
+    }
+
     nodes.value
       .filter(n => n.type === 'trigger' && (!entryPoint || n.data?.ref === entryPoint))
       .forEach(node => {
@@ -1878,14 +1886,16 @@ export function useFlowEditor() {
               const prop: any = {
                 name: p.name,
                 type: p.type || 'String',
-                defaultValue: getTriggerConstraintValue(node.data, p.name),
+                defaultValue: pickerTypes.includes(p.type)
+                  ? getTriggerConstraintID(node.data, p.name)
+                  : getTriggerConstraintValue(node.data, p.name),
                 meta: p.meta || {},
               }
 
               // Extract namespace and module if it's a ComposeRecord
               if (prop.type === 'ComposeRecord') {
-                prop.namespaceID = getTriggerConstraintValue(node.data, 'namespace')
-                prop.moduleID = getTriggerConstraintValue(node.data, 'module')
+                prop.namespaceID = getTriggerConstraintID(node.data, 'namespace')
+                prop.moduleID = getTriggerConstraintID(node.data, 'module')
               }
 
               allProperties.set(p.name, prop)

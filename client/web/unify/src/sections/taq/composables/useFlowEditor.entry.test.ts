@@ -39,6 +39,12 @@ vi.mock(import('@planetcrust/human-vue'), async importOriginal => ({
 
 import { useFlowEditor } from './useFlowEditor'
 
+const constraint = (name: string, type: string, value: string) => ({
+  name,
+  op: 'eq',
+  values: [{ '@type': type, '@value': value }],
+})
+
 const taq = (constraints: unknown[]) => ({
   automationID: '7',
   enabled: false,
@@ -117,5 +123,29 @@ describe('useFlowEditor run entry point', () => {
     expect(automationAPI.ngAutomationExec).toHaveBeenCalledWith(
       expect.objectContaining({ automationID: '7', entryPoint: 'trigger_4' }),
     )
+  })
+
+  it('prefills a picker from an ID constraint, never from a handle', async () => {
+    const byHandle = await loaded([
+      constraint('namespace', 'Handle', 'crm'),
+      constraint('module', 'Handle', 'lead'),
+    ])
+    const handleProps = byHandle.editor.getTriggerProperties('trigger_4')
+    expect(handleProps.map(p => p.defaultValue ?? null)).toEqual([null, null, null])
+    expect(handleProps.find(p => p.name === 'record')).toMatchObject({
+      namespaceID: null,
+      moduleID: null,
+    })
+
+    const byID = await loaded([
+      constraint('namespace', 'ID', '101'),
+      constraint('module', 'ID', '202'),
+    ])
+    const idProps = byID.editor.getTriggerProperties('trigger_4')
+    expect(idProps.map(p => p.defaultValue ?? null)).toEqual(['101', '202', null])
+    expect(idProps.find(p => p.name === 'record')).toMatchObject({
+      namespaceID: '101',
+      moduleID: '202',
+    })
   })
 })
