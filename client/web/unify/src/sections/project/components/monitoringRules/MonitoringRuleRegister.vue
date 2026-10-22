@@ -245,7 +245,7 @@
             >
               {{ $t(`${T}.pattern.groups.${g.key}`) }}
             </span>
-            <div class="grid gap-2" :class="{ 'sm:grid-cols-2': g.patterns.length > 1 }">
+            <div class="grid gap-2 sm:grid-cols-2">
               <button
                 v-for="p in g.patterns"
                 :key="p"
