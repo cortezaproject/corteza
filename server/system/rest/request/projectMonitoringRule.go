@@ -251,6 +251,45 @@ type (
 		// Monitoring rule ID
 		ProjectMonitoringRuleID uint64 `json:",string"`
 	}
+
+	ProjectMonitoringRuleFirings struct {
+		// ProjectID PATH parameter
+		//
+		// Project ID
+		ProjectID uint64 `json:",string"`
+
+		// ProjectMonitoringRuleID PATH parameter
+		//
+		// Monitoring rule ID
+		ProjectMonitoringRuleID uint64 `json:",string"`
+
+		// Limit GET parameter
+		//
+		// Limit (default 50, at most 200)
+		Limit uint
+	}
+
+	ProjectMonitoringRuleEvidence struct {
+		// ProjectID PATH parameter
+		//
+		// Project ID
+		ProjectID uint64 `json:",string"`
+
+		// ProjectMonitoringRuleID PATH parameter
+		//
+		// Monitoring rule ID
+		ProjectMonitoringRuleID uint64 `json:",string"`
+
+		// FiringID PATH parameter
+		//
+		// Firing ID
+		FiringID uint64 `json:",string"`
+
+		// Around GET parameter
+		//
+		// Also list everything the project logged within this many minutes of the firing (1-30; 0 for none)
+		Around uint
+	}
 )
 
 // NewProjectMonitoringRuleList request
@@ -1095,6 +1134,148 @@ func (r *ProjectMonitoringRuleDelete) Fill(req *http.Request) (err error) {
 
 		val = chi.URLParam(req, "projectMonitoringRuleID")
 		r.ProjectMonitoringRuleID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewProjectMonitoringRuleFirings request
+func NewProjectMonitoringRuleFirings() *ProjectMonitoringRuleFirings {
+	return &ProjectMonitoringRuleFirings{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectMonitoringRuleFirings) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"projectID":               r.ProjectID,
+		"projectMonitoringRuleID": r.ProjectMonitoringRuleID,
+		"limit":                   r.Limit,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectMonitoringRuleFirings) GetProjectID() uint64 {
+	return r.ProjectID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectMonitoringRuleFirings) GetProjectMonitoringRuleID() uint64 {
+	return r.ProjectMonitoringRuleID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectMonitoringRuleFirings) GetLimit() uint {
+	return r.Limit
+}
+
+// Fill processes request and fills internal variables
+func (r *ProjectMonitoringRuleFirings) Fill(req *http.Request) (err error) {
+
+	{
+		// GET params
+		tmp := req.URL.Query()
+
+		if val, ok := tmp["limit"]; ok && len(val) > 0 {
+			r.Limit, err = payload.ParseUint(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+	}
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "projectID")
+		r.ProjectID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+		val = chi.URLParam(req, "projectMonitoringRuleID")
+		r.ProjectMonitoringRuleID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewProjectMonitoringRuleEvidence request
+func NewProjectMonitoringRuleEvidence() *ProjectMonitoringRuleEvidence {
+	return &ProjectMonitoringRuleEvidence{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectMonitoringRuleEvidence) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"projectID":               r.ProjectID,
+		"projectMonitoringRuleID": r.ProjectMonitoringRuleID,
+		"firingID":                r.FiringID,
+		"around":                  r.Around,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectMonitoringRuleEvidence) GetProjectID() uint64 {
+	return r.ProjectID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectMonitoringRuleEvidence) GetProjectMonitoringRuleID() uint64 {
+	return r.ProjectMonitoringRuleID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectMonitoringRuleEvidence) GetFiringID() uint64 {
+	return r.FiringID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectMonitoringRuleEvidence) GetAround() uint {
+	return r.Around
+}
+
+// Fill processes request and fills internal variables
+func (r *ProjectMonitoringRuleEvidence) Fill(req *http.Request) (err error) {
+
+	{
+		// GET params
+		tmp := req.URL.Query()
+
+		if val, ok := tmp["around"]; ok && len(val) > 0 {
+			r.Around, err = payload.ParseUint(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+	}
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "projectID")
+		r.ProjectID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+		val = chi.URLParam(req, "projectMonitoringRuleID")
+		r.ProjectMonitoringRuleID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+		val = chi.URLParam(req, "firingID")
+		r.FiringID, err = payload.ParseUint64(val), nil
 		if err != nil {
 			return err
 		}

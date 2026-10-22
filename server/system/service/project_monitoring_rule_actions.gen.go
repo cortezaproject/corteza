@@ -28,6 +28,7 @@ type (
 		update                *types.ProjectMonitoringRule
 		search                *types.ProjectMonitoringRuleFilter
 		events                int
+		firingID              uint64
 		riskScenarioID        uint64
 		diff                  []*revisions.Change
 		old                   json.RawMessage
@@ -104,6 +105,14 @@ func (p *projectMonitoringRuleActionProps) setEvents(events int) *projectMonitor
 	return p
 }
 
+// setFiringID updates projectMonitoringRuleActionProps's firingID
+//
+// This function is auto-generated.
+func (p *projectMonitoringRuleActionProps) setFiringID(firingID uint64) *projectMonitoringRuleActionProps {
+	p.firingID = firingID
+	return p
+}
+
 // setRiskScenarioID updates projectMonitoringRuleActionProps's riskScenarioID
 //
 // This function is auto-generated.
@@ -172,6 +181,7 @@ func (p projectMonitoringRuleActionProps) Serialize() actionlog.Meta {
 	if p.search != nil {
 	}
 	m.Set("events", p.events, true)
+	m.Set("firingID", p.firingID, true)
 	m.Set("riskScenarioID", p.riskScenarioID, true)
 
 	return m
@@ -252,6 +262,7 @@ func (p projectMonitoringRuleActionProps) Format(in string, err error) string {
 		)
 	}
 	pairs = append(pairs, "{{events}}", fns(p.events))
+	pairs = append(pairs, "{{firingID}}", fns(p.firingID))
 	pairs = append(pairs, "{{riskScenarioID}}", fns(p.riskScenarioID))
 	return strings.NewReplacer(pairs...).Replace(in)
 }
@@ -504,6 +515,39 @@ func ProjectMonitoringRuleErrNotFound(mm ...*projectMonitoringRuleActionProps) *
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
 		errors.Meta(locale.ErrorMetaKey{}, "project-monitoring-rule.errors.notFound"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectMonitoringRuleErrFiringNotFound returns "system:project-monitoring-rule.firingNotFound" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectMonitoringRuleErrFiringNotFound(mm ...*projectMonitoringRuleActionProps) *errors.Error {
+	var p = &projectMonitoringRuleActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("monitoring rule firing not found", nil),
+
+		errors.Meta("type", "firingNotFound"),
+		errors.Meta("resource", "system:project-monitoring-rule"),
+
+		errors.Meta(projectMonitoringRulePropsMetaKey{}, p),
+		errors.Meta(projectMonitoringRuleSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project-monitoring-rule.errors.firingNotFound"),
 
 		errors.StackSkip(1),
 	)

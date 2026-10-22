@@ -5344,6 +5344,74 @@ var ProjectMonitoringRule = &dal.Model{
 	},
 }
 
+var ProjectMonitoringRuleFiring = &dal.Model{
+	Ident:        "project_monitoring_rule_firings",
+	ResourceType: types.ProjectMonitoringRuleFiringResourceType,
+
+	Attributes: dal.AttributeSet{
+		&dal.Attribute{
+			Ident: "ID",
+			Type:  &dal.TypeID{},
+			Store: &dal.CodecAlias{Ident: "id"},
+		},
+
+		&dal.Attribute{
+			Ident: "RuleID",
+			Type: &dal.TypeRef{
+				RefAttribute: "id",
+				RefModel: &dal.ModelRef{
+					ResourceType: "corteza::system:project-monitoring-rule",
+				},
+			},
+			Store: &dal.CodecAlias{Ident: "rel_rule"},
+		},
+
+		&dal.Attribute{
+			Ident: "FiredAt", Sortable: true,
+			Type:  &dal.TypeTimestamp{Timezone: true, Precision: -1},
+			Store: &dal.CodecAlias{Ident: "fired_at"},
+		},
+
+		&dal.Attribute{
+			Ident: "Events",
+			Type:  &dal.TypeNumber{Precision: -1, Scale: -1, Meta: map[string]interface{}{"rdbms:type": "integer"}},
+			Store: &dal.CodecAlias{Ident: "events"},
+		},
+
+		&dal.Attribute{
+			Ident: "Meta",
+			Type: &dal.TypeJSON{
+				DefaultValue: "{}",
+			},
+			Store: &dal.CodecAlias{Ident: "meta"},
+		},
+	},
+
+	Indexes: dal.IndexSet{
+		&dal.Index{
+			Ident: "PRIMARY",
+			Type:  "BTREE",
+
+			Fields: []*dal.IndexField{
+				{
+					AttributeIdent: "ID",
+				},
+			},
+		},
+
+		&dal.Index{
+			Ident: "project_monitoring_rule_firings_rule",
+			Type:  "BTREE",
+
+			Fields: []*dal.IndexField{
+				{
+					AttributeIdent: "RuleID",
+				},
+			},
+		},
+	},
+}
+
 var ProjectMonitoringRuleMatch = &dal.Model{
 	Ident:        "project_monitoring_rule_matchs",
 	ResourceType: types.ProjectMonitoringRuleMatchResourceType,
@@ -5384,6 +5452,14 @@ var ProjectMonitoringRuleMatch = &dal.Model{
 			Ident: "OccurredAt",
 			Type:  &dal.TypeTimestamp{Timezone: true, Precision: -1},
 			Store: &dal.CodecAlias{Ident: "occurred_at"},
+		},
+
+		&dal.Attribute{
+			Ident: "Snapshot",
+			Type: &dal.TypeJSON{
+				DefaultValue: "{}",
+			},
+			Store: &dal.CodecAlias{Ident: "snapshot"},
 		},
 	},
 
@@ -8370,6 +8446,7 @@ func init() {
 		ProjectKnowledgeRegister,
 		ProjectMember,
 		ProjectMonitoringRule,
+		ProjectMonitoringRuleFiring,
 		ProjectMonitoringRuleMatch,
 		ProjectPolicy,
 		ProjectPrivacy,

@@ -2,6 +2,7 @@ package rest
 
 import (
 	"context"
+	"time"
 
 	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/system/rest/request"
@@ -18,11 +19,17 @@ type (
 	projectMonitoringRulePayload struct {
 		*types.ProjectMonitoringRule
 
-		// Fires is how many firings the action log holds for it.
+		// Fires is how many firings are stored for it.
 		Fires int `json:"fires"`
 
 		CanUpdate bool `json:"canUpdate"`
 		CanDelete bool `json:"canDelete"`
+	}
+
+	projectMonitoringRuleFiringPayload struct {
+		FiringID uint64    `json:"firingID,string"`
+		FiredAt  time.Time `json:"firedAt"`
+		Events   int       `json:"events"`
 	}
 
 	projectMonitoringRuleSetPayload struct {
@@ -37,6 +44,8 @@ type (
 		Update(ctx context.Context, s *types.ProjectMonitoringRule) (*types.ProjectMonitoringRule, error)
 		DeleteByID(ctx context.Context, id uint64) error
 		Fires(ctx context.Context, projectID uint64) (map[uint64]int, error)
+		Firings(ctx context.Context, ruleID uint64, limit uint) (types.ProjectMonitoringRuleFiringSet, error)
+		Evidence(ctx context.Context, ruleID, firingID uint64, around uint) (*service.MonitoringEvidence, error)
 	}
 
 	projectMonitoringRuleAccessController interface {
@@ -102,6 +111,25 @@ func (ctrl *ProjectMonitoringRule) beforeUpdate(ctx context.Context, res *types.
 // Events lists every logged event a step may name.
 func (ctrl *ProjectMonitoringRule) Events(ctx context.Context, r *request.ProjectMonitoringRuleEvents) (interface{}, error) {
 	return service.MonitoringEvents(), nil
+}
+
+// Firings lists the rule's firings, newest first, without their events.
+func (ctrl *ProjectMonitoringRule) Firings(ctx context.Context, r *request.ProjectMonitoringRuleFirings) (interface{}, error) {
+	set, err := ctrl.projectMonitoringRule.Firings(ctx, r.ProjectMonitoringRuleID, r.Limit)
+	if err != nil {
+		return nil, err
+	}
+
+	out := make([]*projectMonitoringRuleFiringPayload, len(set))
+	for i, f := range set {
+		out[i] = &projectMonitoringRuleFiringPayload{FiringID: f.ID, FiredAt: f.FiredAt, Events: f.Events}
+	}
+	return out, nil
+}
+
+// Evidence is one firing with the events behind it.
+func (ctrl *ProjectMonitoringRule) Evidence(ctx context.Context, r *request.ProjectMonitoringRuleEvidence) (interface{}, error) {
+	return ctrl.projectMonitoringRule.Evidence(ctx, r.ProjectMonitoringRuleID, r.FiringID, r.Around)
 }
 
 func (ctrl *ProjectMonitoringRule) makePayload(ctx context.Context, s *types.ProjectMonitoringRule, err error) (*projectMonitoringRulePayload, error) {

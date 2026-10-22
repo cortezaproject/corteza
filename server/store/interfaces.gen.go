@@ -103,6 +103,7 @@ type (
 		ProjectKnowledgeRegisters
 		ProjectMembers
 		ProjectMonitoringRules
+		ProjectMonitoringRuleFirings
 		ProjectMonitoringRuleMatches
 		ProjectPolicys
 		ProjectPrivacys
@@ -889,6 +890,18 @@ type (
 		DeleteProjectMonitoringRuleByID(ctx context.Context, id uint64) error
 		TruncateProjectMonitoringRules(ctx context.Context) error
 		LookupProjectMonitoringRuleByID(ctx context.Context, id uint64) (*systemType.ProjectMonitoringRule, error)
+	}
+
+	ProjectMonitoringRuleFirings interface {
+		SearchProjectMonitoringRuleFirings(ctx context.Context, f systemType.ProjectMonitoringRuleFiringFilter) (systemType.ProjectMonitoringRuleFiringSet, systemType.ProjectMonitoringRuleFiringFilter, error)
+		CreateProjectMonitoringRuleFiring(ctx context.Context, rr ...*systemType.ProjectMonitoringRuleFiring) error
+		UpdateProjectMonitoringRuleFiring(ctx context.Context, rr ...*systemType.ProjectMonitoringRuleFiring) error
+		UpsertProjectMonitoringRuleFiring(ctx context.Context, rr ...*systemType.ProjectMonitoringRuleFiring) error
+		DeleteProjectMonitoringRuleFiring(ctx context.Context, rr ...*systemType.ProjectMonitoringRuleFiring) error
+
+		DeleteProjectMonitoringRuleFiringByID(ctx context.Context, id uint64) error
+		TruncateProjectMonitoringRuleFirings(ctx context.Context) error
+		LookupProjectMonitoringRuleFiringByID(ctx context.Context, id uint64) (*systemType.ProjectMonitoringRuleFiring, error)
 	}
 
 	ProjectMonitoringRuleMatches interface {
@@ -4999,6 +5012,62 @@ func TruncateProjectMonitoringRules(ctx context.Context, s ProjectMonitoringRule
 // This function is auto-generated
 func LookupProjectMonitoringRuleByID(ctx context.Context, s ProjectMonitoringRules, id uint64) (*systemType.ProjectMonitoringRule, error) {
 	return s.LookupProjectMonitoringRuleByID(ctx, id)
+}
+
+// SearchProjectMonitoringRuleFirings returns all matching ProjectMonitoringRuleFirings from store
+//
+// This function is auto-generated
+func SearchProjectMonitoringRuleFirings(ctx context.Context, s ProjectMonitoringRuleFirings, f systemType.ProjectMonitoringRuleFiringFilter) (systemType.ProjectMonitoringRuleFiringSet, systemType.ProjectMonitoringRuleFiringFilter, error) {
+	return s.SearchProjectMonitoringRuleFirings(ctx, f)
+}
+
+// CreateProjectMonitoringRuleFiring creates one or more ProjectMonitoringRuleFirings in store
+//
+// This function is auto-generated
+func CreateProjectMonitoringRuleFiring(ctx context.Context, s ProjectMonitoringRuleFirings, rr ...*systemType.ProjectMonitoringRuleFiring) error {
+	return s.CreateProjectMonitoringRuleFiring(ctx, rr...)
+}
+
+// UpdateProjectMonitoringRuleFiring updates one or more (existing) ProjectMonitoringRuleFirings in store
+//
+// This function is auto-generated
+func UpdateProjectMonitoringRuleFiring(ctx context.Context, s ProjectMonitoringRuleFirings, rr ...*systemType.ProjectMonitoringRuleFiring) error {
+	return s.UpdateProjectMonitoringRuleFiring(ctx, rr...)
+}
+
+// UpsertProjectMonitoringRuleFiring creates new or updates existing one or more ProjectMonitoringRuleFirings in store
+//
+// This function is auto-generated
+func UpsertProjectMonitoringRuleFiring(ctx context.Context, s ProjectMonitoringRuleFirings, rr ...*systemType.ProjectMonitoringRuleFiring) error {
+	return s.UpsertProjectMonitoringRuleFiring(ctx, rr...)
+}
+
+// DeleteProjectMonitoringRuleFiring deletes one or more ProjectMonitoringRuleFirings from store
+//
+// This function is auto-generated
+func DeleteProjectMonitoringRuleFiring(ctx context.Context, s ProjectMonitoringRuleFirings, rr ...*systemType.ProjectMonitoringRuleFiring) error {
+	return s.DeleteProjectMonitoringRuleFiring(ctx, rr...)
+}
+
+// DeleteProjectMonitoringRuleFiringByID deletes one or more ProjectMonitoringRuleFirings from store
+//
+// This function is auto-generated
+func DeleteProjectMonitoringRuleFiringByID(ctx context.Context, s ProjectMonitoringRuleFirings, id uint64) error {
+	return s.DeleteProjectMonitoringRuleFiringByID(ctx, id)
+}
+
+// TruncateProjectMonitoringRuleFirings Deletes all ProjectMonitoringRuleFirings from store
+//
+// This function is auto-generated
+func TruncateProjectMonitoringRuleFirings(ctx context.Context, s ProjectMonitoringRuleFirings) error {
+	return s.TruncateProjectMonitoringRuleFirings(ctx)
+}
+
+// LookupProjectMonitoringRuleFiringByID searches for a firing by ID
+//
+// This function is auto-generated
+func LookupProjectMonitoringRuleFiringByID(ctx context.Context, s ProjectMonitoringRuleFirings, id uint64) (*systemType.ProjectMonitoringRuleFiring, error) {
+	return s.LookupProjectMonitoringRuleFiringByID(ctx, id)
 }
 
 // SearchProjectMonitoringRuleMatches returns all matching ProjectMonitoringRuleMatches from store

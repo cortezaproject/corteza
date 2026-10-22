@@ -10271,6 +10271,86 @@ paths:
                         application/json:
                             schema:
                                 type: object
+    /system/projects/{projectID}/monitoring-rules/{projectMonitoringRuleID}/firings:
+        get:
+            operationId: projectMonitoringRule.firings
+            summary: List a rule's firings, newest first
+            tags:
+                - Project monitoring rules
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: projectMonitoringRuleID
+                  in: path
+                  required: true
+                  description: Monitoring rule ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: limit
+                  in: query
+                  required: false
+                  description: Limit (default 50, at most 200)
+                  schema:
+                    type: integer
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/projects/{projectID}/monitoring-rules/{projectMonitoringRuleID}/firings/{firingID}:
+        get:
+            operationId: projectMonitoringRule.evidence
+            summary: Read the events behind one firing
+            tags:
+                - Project monitoring rules
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: projectMonitoringRuleID
+                  in: path
+                  required: true
+                  description: Monitoring rule ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: firingID
+                  in: path
+                  required: true
+                  description: Firing ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: around
+                  in: query
+                  required: false
+                  description: Also list everything the project logged within this many minutes of the firing (1-30; 0 for none)
+                  schema:
+                    type: integer
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
     /system/projects/{projectID}/monitoring-rules/events:
         get:
             operationId: projectMonitoringRule.events

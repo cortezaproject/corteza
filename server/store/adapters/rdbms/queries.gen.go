@@ -7209,6 +7209,94 @@ var (
 		}
 	}
 
+	// projectMonitoringRuleFiringTable represents projectMonitoringRuleFirings store table
+	//
+	// This value is auto-generated
+	projectMonitoringRuleFiringTable = goqu.T("project_monitoring_rule_firings")
+
+	// projectMonitoringRuleFiringSelectQuery assembles select query for fetching projectMonitoringRuleFirings
+	//
+	// This function is auto-generated
+	projectMonitoringRuleFiringSelectQuery = func(d goqu.DialectWrapper) *goqu.SelectDataset {
+		return d.Select(
+			"id",
+			"rel_rule",
+			"fired_at",
+			"events",
+			"meta",
+		).From(projectMonitoringRuleFiringTable)
+	}
+
+	// projectMonitoringRuleFiringInsertQuery assembles query inserting projectMonitoringRuleFirings
+	//
+	// This function is auto-generated
+	projectMonitoringRuleFiringInsertQuery = func(d goqu.DialectWrapper, res *systemType.ProjectMonitoringRuleFiring) *goqu.InsertDataset {
+		return d.Insert(projectMonitoringRuleFiringTable).
+			Rows(goqu.Record{
+				"id":       res.ID,
+				"rel_rule": res.RuleID,
+				"fired_at": res.FiredAt,
+				"events":   res.Events,
+				"meta":     res.Meta,
+			})
+	}
+
+	// projectMonitoringRuleFiringUpsertQuery assembles (insert+on-conflict) query for replacing projectMonitoringRuleFirings
+	//
+	// This function is auto-generated
+	projectMonitoringRuleFiringUpsertQuery = func(d goqu.DialectWrapper, res *systemType.ProjectMonitoringRuleFiring) *goqu.InsertDataset {
+		var target = `,id`
+
+		return projectMonitoringRuleFiringInsertQuery(d, res).
+			OnConflict(
+				goqu.DoUpdate(target[1:],
+					goqu.Record{
+						"rel_rule": res.RuleID,
+						"fired_at": res.FiredAt,
+						"events":   res.Events,
+						"meta":     res.Meta,
+					},
+				),
+			)
+	}
+
+	// projectMonitoringRuleFiringUpdateQuery assembles query for updating projectMonitoringRuleFirings
+	//
+	// This function is auto-generated
+	projectMonitoringRuleFiringUpdateQuery = func(d goqu.DialectWrapper, res *systemType.ProjectMonitoringRuleFiring) *goqu.UpdateDataset {
+		return d.Update(projectMonitoringRuleFiringTable).
+			Set(goqu.Record{
+				"rel_rule": res.RuleID,
+				"fired_at": res.FiredAt,
+				"events":   res.Events,
+				"meta":     res.Meta,
+			}).
+			Where(projectMonitoringRuleFiringPrimaryKeys(res))
+	}
+
+	// projectMonitoringRuleFiringDeleteQuery assembles delete query for removing projectMonitoringRuleFirings
+	//
+	// This function is auto-generated
+	projectMonitoringRuleFiringDeleteQuery = func(d goqu.DialectWrapper, ee ...goqu.Expression) *goqu.DeleteDataset {
+		return d.Delete(projectMonitoringRuleFiringTable).Where(ee...)
+	}
+
+	// projectMonitoringRuleFiringDeleteQuery assembles delete query for removing projectMonitoringRuleFirings
+	//
+	// This function is auto-generated
+	projectMonitoringRuleFiringTruncateQuery = func(d goqu.DialectWrapper) *goqu.TruncateDataset {
+		return d.Truncate(projectMonitoringRuleFiringTable)
+	}
+
+	// projectMonitoringRuleFiringPrimaryKeys assembles set of conditions for all primary keys
+	//
+	// This function is auto-generated
+	projectMonitoringRuleFiringPrimaryKeys = func(res *systemType.ProjectMonitoringRuleFiring) goqu.Ex {
+		return goqu.Ex{
+			"id": res.ID,
+		}
+	}
+
 	// projectMonitoringRuleMatchTable represents projectMonitoringRuleMatches store table
 	//
 	// This value is auto-generated
@@ -7224,6 +7312,7 @@ var (
 			"step",
 			"action_id",
 			"occurred_at",
+			"snapshot",
 		).From(projectMonitoringRuleMatchTable)
 	}
 
@@ -7238,6 +7327,7 @@ var (
 				"step":        res.Step,
 				"action_id":   res.ActionID,
 				"occurred_at": res.OccurredAt,
+				"snapshot":    res.Snapshot,
 			})
 	}
 
@@ -7255,6 +7345,7 @@ var (
 						"step":        res.Step,
 						"action_id":   res.ActionID,
 						"occurred_at": res.OccurredAt,
+						"snapshot":    res.Snapshot,
 					},
 				),
 			)
@@ -7270,6 +7361,7 @@ var (
 				"step":        res.Step,
 				"action_id":   res.ActionID,
 				"occurred_at": res.OccurredAt,
+				"snapshot":    res.Snapshot,
 			}).
 			Where(projectMonitoringRuleMatchPrimaryKeys(res))
 	}

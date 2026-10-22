@@ -57,6 +57,7 @@ const (
 	ProjectRuntimeEnforcementResourceType   = "corteza::system:project-runtime-enforcement"
 	ProjectMonitoringRuleResourceType       = "corteza::system:project-monitoring-rule"
 	ProjectMonitoringRuleMatchResourceType  = "corteza::system:project-monitoring-rule-match"
+	ProjectMonitoringRuleFiringResourceType = "corteza::system:project-monitoring-rule-firing"
 	ProjectRiskFrameworkResourceType        = "corteza::system:project-risk-framework"
 	ProjectIncidentResourceType             = "corteza::system:project-incident"
 	ProjectFeatureResourceType              = "corteza::system:project-feature"

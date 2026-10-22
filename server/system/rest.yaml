@@ -6925,6 +6925,33 @@ endpoints:
             - { type: uint64, name: projectID, required: true, title: Project ID }
             - { type: uint64, name: projectMonitoringRuleID, required: true, title: Monitoring rule ID }
 
+      - name: firings
+        method: GET
+        title: List a rule's firings, newest first
+        path: '/{projectMonitoringRuleID}/firings'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+            - { type: uint64, name: projectMonitoringRuleID, required: true, title: Monitoring rule ID }
+          get:
+            - { type: uint, name: limit, title: 'Limit (default 50, at most 200)' }
+
+      - name: evidence
+        method: GET
+        title: Read the events behind one firing
+        path: '/{projectMonitoringRuleID}/firings/{firingID}'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+            - { type: uint64, name: projectMonitoringRuleID, required: true, title: Monitoring rule ID }
+            - { type: uint64, name: firingID, required: true, title: Firing ID }
+          get:
+            - {
+                type: uint,
+                name: around,
+                title: 'Also list everything the project logged within this many minutes of the firing (1-30; 0 for none)',
+              }
+
   # Custom risk frameworks of a project row. The built-in fundamental-rights
   # framework is implicit (handle "rights") and has no row. Only the scope id
   # is ever required.

@@ -58,6 +58,7 @@ component: schema.#component & {
 		"project-runtime-enforcement":  project_runtime_enforcement
 		"project-monitoring-rule":      project_monitoring_rule
 		"project-monitoring-rule-match": project_monitoring_rule_match
+		"project-monitoring-rule-firing": project_monitoring_rule_firing
 		"project-risk-framework":       project_risk_framework
 		"project-incident":             project_incident
 		"project-feature":              project_feature

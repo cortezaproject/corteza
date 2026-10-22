@@ -174,49 +174,53 @@ func TestEvalMonitoringPattern(t *testing.T) {
 	}
 
 	for _, c := range []struct {
-		name   string
-		rule   *types.ProjectMonitoringRule
-		held   []monitoringMatch
-		now    int
-		events int
-		kept   int
+		name  string
+		rule  *types.ProjectMonitoringRule
+		held  []monitoringMatch
+		now   int
+		fired string
+		kept  int
 	}{
-		{"single fires every time", rule("single", 0, 0, mrRead), []monitoringMatch{m(0, 1, 0)}, 0, 1, 0},
+		{"single fires every time", rule("single", 0, 0, mrRead), []monitoringMatch{m(0, 1, 0)}, 0, "1:0", 0},
 
-		{"single in a period fires on the first", rule("single-window", 10, 0, mrRead), []monitoringMatch{m(0, 1, 0)}, 0, 1, 1},
-		{"single in a period holds while it fired", rule("single-window", 10, 0, mrRead), []monitoringMatch{m(-1, 0, 0), m(0, 2, 5)}, 5, 0, 1},
-		{"single in a period fires again after it", rule("single-window", 10, 0, mrRead), []monitoringMatch{m(-1, 0, 0), m(0, 2, 11)}, 11, 1, 1},
+		{"single in a period fires on the first", rule("single-window", 10, 0, mrRead), []monitoringMatch{m(0, 1, 0)}, 0, "1:0", 1},
+		{"single in a period holds while it fired", rule("single-window", 10, 0, mrRead), []monitoringMatch{m(-1, 0, 0), m(0, 2, 5)}, 5, "", 1},
+		{"single in a period fires again after it", rule("single-window", 10, 0, mrRead), []monitoringMatch{m(-1, 0, 0), m(0, 2, 11)}, 11, "2:0", 1},
 
-		{"count below", rule("count", 10, 3, mrTrigger), []monitoringMatch{m(0, 1, 0), m(0, 2, 1)}, 1, 0, 2},
-		{"count reached", rule("count", 10, 3, mrTrigger), []monitoringMatch{m(0, 1, 0), m(0, 2, 1), m(0, 3, 2)}, 2, 3, 0},
-		{"count outside the period", rule("count", 10, 3, mrTrigger), []monitoringMatch{m(0, 1, 0), m(0, 2, 9), m(0, 3, 11)}, 11, 0, 2},
-		{"count of one action in two steps", rule("count", 10, 2, mrTrigger, mrTrigger), []monitoringMatch{m(0, 1, 0), m(1, 1, 0)}, 0, 0, 2},
+		{"count below", rule("count", 10, 3, mrTrigger), []monitoringMatch{m(0, 1, 0), m(0, 2, 1)}, 1, "", 2},
+		{"count reached", rule("count", 10, 3, mrTrigger), []monitoringMatch{m(0, 1, 0), m(0, 2, 1), m(0, 3, 2)}, 2, "1:0 2:0 3:0", 0},
+		{"count outside the period", rule("count", 10, 3, mrTrigger), []monitoringMatch{m(0, 1, 0), m(0, 2, 9), m(0, 3, 11)}, 11, "", 2},
+		{"count of one action in two steps", rule("count", 10, 2, mrTrigger, mrTrigger), []monitoringMatch{m(0, 1, 0), m(1, 1, 0)}, 0, "", 2},
 
-		{"any order complete", rule("any-seq", 10, 0, mrRead, mrUpdate), []monitoringMatch{m(1, 1, 0), m(0, 2, 3)}, 3, 2, 0},
-		{"any order missing one", rule("any-seq", 10, 0, mrRead, mrUpdate), []monitoringMatch{m(1, 1, 0), m(1, 2, 3)}, 3, 0, 2},
-		{"any order outside the period", rule("any-seq", 10, 0, mrRead, mrUpdate), []monitoringMatch{m(1, 1, 0), m(0, 2, 11)}, 11, 0, 1},
-		{"any order, an action fills one step", rule("any-seq", 10, 0, mrRead, mrRead), []monitoringMatch{m(0, 1, 0), m(1, 1, 0)}, 0, 0, 2},
+		{"any order complete", rule("any-seq", 10, 0, mrRead, mrUpdate), []monitoringMatch{m(1, 1, 0), m(0, 2, 3)}, 3, "1:1 2:0", 0},
+		{"any order missing one", rule("any-seq", 10, 0, mrRead, mrUpdate), []monitoringMatch{m(1, 1, 0), m(1, 2, 3)}, 3, "", 2},
+		{"any order outside the period", rule("any-seq", 10, 0, mrRead, mrUpdate), []monitoringMatch{m(1, 1, 0), m(0, 2, 11)}, 11, "", 1},
+		{"any order, an action fills one step", rule("any-seq", 10, 0, mrRead, mrRead), []monitoringMatch{m(0, 1, 0), m(1, 1, 0)}, 0, "", 2},
 		{"any order reassigns", rule("any-seq", 10, 0, mrTrigger, mrUpdate),
-			[]monitoringMatch{m(0, 1, 0), m(1, 1, 0), m(0, 2, 1)}, 1, 2, 0},
+			[]monitoringMatch{m(0, 1, 0), m(1, 1, 0), m(0, 2, 1)}, 1, "1:1 2:0", 0},
 
 		{"strict order complete", rule("strict-seq", 10, 0, mrRead, mrUpdate, mrTrigger),
-			[]monitoringMatch{m(0, 1, 0), m(1, 2, 1), m(2, 3, 2)}, 2, 3, 0},
+			[]monitoringMatch{m(0, 1, 0), m(1, 2, 1), m(2, 3, 2)}, 2, "1:0 2:1 3:2", 0},
 		{"strict order with noise between", rule("strict-seq", 10, 0, mrRead, mrUpdate),
-			[]monitoringMatch{m(0, 1, 0), m(0, 2, 1), m(1, 3, 2)}, 2, 2, 0},
+			[]monitoringMatch{m(0, 1, 0), m(0, 2, 1), m(1, 3, 2)}, 2, "1:0 3:1", 0},
 		{"strict order reversed", rule("strict-seq", 10, 0, mrRead, mrUpdate),
-			[]monitoringMatch{m(1, 1, 0), m(0, 2, 1)}, 1, 0, 2},
+			[]monitoringMatch{m(1, 1, 0), m(0, 2, 1)}, 1, "", 2},
 		{"strict order, the second step twice", rule("strict-seq", 10, 0, mrRead, mrUpdate),
-			[]monitoringMatch{m(1, 1, 0), m(1, 2, 1)}, 1, 0, 2},
+			[]monitoringMatch{m(1, 1, 0), m(1, 2, 1)}, 1, "", 2},
 		{"strict order, a repeated event", rule("strict-seq", 10, 0, mrTrigger, mrTrigger),
-			[]monitoringMatch{m(0, 1, 0), m(1, 1, 0), m(0, 2, 1), m(1, 2, 1)}, 1, 2, 0},
+			[]monitoringMatch{m(0, 1, 0), m(1, 1, 0), m(0, 2, 1), m(1, 2, 1)}, 1, "1:0 2:1", 0},
 		{"strict order, one action is not two steps", rule("strict-seq", 10, 0, mrTrigger, mrTrigger),
-			[]monitoringMatch{m(0, 1, 0), m(1, 1, 0)}, 0, 0, 2},
+			[]monitoringMatch{m(0, 1, 0), m(1, 1, 0)}, 0, "", 2},
 		{"strict order outside the period", rule("strict-seq", 10, 0, mrRead, mrUpdate),
-			[]monitoringMatch{m(0, 1, 0), m(1, 2, 11)}, 11, 0, 1},
+			[]monitoringMatch{m(0, 1, 0), m(1, 2, 11)}, 11, "", 1},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			events, keep := evalMonitoringPattern(c.rule, c.held, at(c.now))
-			require.Equal(t, c.events, events, "events")
+			fired, keep := evalMonitoringPattern(c.rule, c.held, at(c.now))
+			pairs := make([]string, len(fired))
+			for i, f := range fired {
+				pairs[i] = strconv.FormatUint(f.ActionID, 10) + ":" + strconv.Itoa(f.Step)
+			}
+			require.Equal(t, c.fired, strings.Join(pairs, " "), "fired")
 			require.Len(t, keep, c.kept, "kept")
 		})
 	}
@@ -269,12 +273,16 @@ func TestMonitoringEvaluator_FiresOnTheVersionsEvents(t *testing.T) {
 	}
 	require.NoError(t, store.CreateProjectMonitoringRule(ctx, s, rule, paused, onFires))
 
-	var fired []uint64
+	var (
+		fired   []uint64
+		matched []types.ProjectMonitoringRuleFiringMatch
+	)
 	e := &monitoringEvaluator{
 		store: s, log: zap.NewNop(), now: time.Now,
 		queue: make(chan *actionlog.Action, 8),
-		fire: func(_ context.Context, r *types.ProjectMonitoringRule, events int) {
+		fire: func(_ context.Context, r *types.ProjectMonitoringRule, mm []types.ProjectMonitoringRuleFiringMatch) {
 			fired = append(fired, r.ID)
+			matched = mm
 		},
 	}
 	require.NoError(t, e.reload(ctx))
@@ -282,7 +290,7 @@ func TestMonitoringEvaluator_FiresOnTheVersionsEvents(t *testing.T) {
 	trigger := func(project uint64) *actionlog.Action {
 		return &actionlog.Action{
 			ID: nextID(), Timestamp: time.Now(), Event: mrTrigger, Resource: enfRes, Action: "trigger",
-			ResourceProjectID: project, ResourceRevisionID: project,
+			ResourceProjectID: project, ResourceRevisionID: project, Description: "blocked a reply", ActorID: 7,
 		}
 	}
 	feed := func(a *actionlog.Action) {
@@ -299,7 +307,8 @@ func TestMonitoringEvaluator_FiresOnTheVersionsEvents(t *testing.T) {
 		return len(set)
 	}
 
-	feed(trigger(rev.ID))
+	first := trigger(rev.ID)
+	feed(first)
 	feed(trigger(nextID()))
 	require.Empty(t, fired, "another version's event counted")
 	require.Equal(t, 1, held())
@@ -308,9 +317,21 @@ func TestMonitoringEvaluator_FiresOnTheVersionsEvents(t *testing.T) {
 	feed(&actionlog.Action{ID: nextID(), Event: "system:project-monitoring-rule.fire", Resource: ruleRes, Action: "fire", ResourceProjectID: rev.ID})
 	require.Empty(t, fired, "a rule fired on a firing")
 
-	feed(trigger(rev.ID))
+	second := trigger(rev.ID)
+	feed(second)
 	require.Equal(t, []uint64{rule.ID}, fired)
 	require.Zero(t, held(), "a fired count starts over")
+
+	// The match held from before the firing keeps the action as it was logged.
+	require.Len(t, matched, 2)
+	for i, a := range []*actionlog.Action{first, second} {
+		require.Equal(t, a.ID, matched[i].ActionID)
+		require.Equal(t, 0, matched[i].Step)
+		require.Equal(t, mrTrigger, matched[i].Event)
+		require.Equal(t, enfRes, matched[i].Resource)
+		require.Equal(t, "blocked a reply", matched[i].Description)
+		require.Equal(t, uint64(7), matched[i].ActorID)
+	}
 
 	// A write to a rule reloads the index before the next action.
 	rule.Status = types.MonitoringRulePaused
@@ -429,7 +450,7 @@ func TestMonitoringEvaluator_ReloadsAndSkipsCopies(t *testing.T) {
 	e := &monitoringEvaluator{
 		store: s, log: zap.NewNop(), now: time.Now,
 		queue: make(chan *actionlog.Action, 8),
-		fire: func(_ context.Context, r *types.ProjectMonitoringRule, events int) {
+		fire: func(_ context.Context, r *types.ProjectMonitoringRule, matched []types.ProjectMonitoringRuleFiringMatch) {
 			fired = append(fired, r.ID)
 		},
 	}

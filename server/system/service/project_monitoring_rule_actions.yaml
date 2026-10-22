@@ -25,6 +25,8 @@ props:
     fields: [ ]
   - name: events
     type: int
+  - name: firingID
+    type: uint64
   - name: riskScenarioID
     type: uint64
 
@@ -54,6 +56,10 @@ actions:
 errors:
   - error: notFound
     message: "monitoring rule not found"
+    severity: warning
+
+  - error: firingNotFound
+    message: "monitoring rule firing not found"
     severity: warning
 
   - error: invalidID

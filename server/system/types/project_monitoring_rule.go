@@ -33,6 +33,15 @@ type (
 		RuleID uint64 `json:"ruleID,string,omitempty"`
 		Limit  uint   `json:"-"`
 	}
+
+	// ProjectMonitoringRuleFiringFilter is the hand-written counterpart of the
+	// filter.struct block in system/project_monitoring_rule_firing.cue.
+	ProjectMonitoringRuleFiringFilter struct {
+		RuleID uint64 `json:"ruleID,string,omitempty"`
+
+		filter.Sorting
+		filter.Paging
+	}
 )
 
 const (

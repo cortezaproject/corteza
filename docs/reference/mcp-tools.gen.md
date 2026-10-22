@@ -2123,11 +2123,13 @@ Find the events a monitoring rule step can watch: every action the platform logs
 
 <Badge type="tip" text="Reads" /> Listed under `/api/mcp/project`.
 
-Look up a project's monitoring rules (Govern › Monitoring Rules). Each is a pattern of logged events that tells the project one of its risk scenarios is happening: while active, every event the project's resources log is checked against it, and each time the pattern completes the rule fires and the firing is logged under it. Provide 'monitoringRuleID' to fetch one in full, with its steps and how often it has fired; omit it to list the project's rules in a compact form. A list also names, under uncoveredScenarios, the harm scenarios no active rule is attached to and, under unwatchedEnforcements, the runtime enforcements no active rule watches: a rule on the enforcement trigger watches the one it names, or every one when it names none. A draft or paused rule covers nothing until it is active, and nor does a rule with a step naming what the project no longer has.
+Look up a project's monitoring rules (Govern › Monitoring Rules). Each is a pattern of logged events that tells the project one of its risk scenarios is happening: while active, every event the project's resources log is checked against it, and each time the pattern completes the rule fires and the firing is stored under it with the events that completed it. Provide 'monitoringRuleID' to fetch one in full, with its steps, how often it has fired and its latest firings; add 'firingID' for one firing's evidence; omit it to list the project's rules in a compact form. A list also names, under uncoveredScenarios, the harm scenarios no active rule is attached to and, under unwatchedEnforcements, the runtime enforcements no active rule watches: a rule on the enforcement trigger watches the one it names, or every one when it names none. A draft or paused rule covers nothing until it is active, and nor does a rule with a step naming what the project no longer has.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
 | `projectID` | string | Yes | ID of the project the record belongs to, as a string: the draft revision's own ID, as system_project_lookup returns it. |
+| `around` | string |  | With firingID: also list everything the project logged within this many minutes either side of the firing (1-30), the rule's own events marked matched. |
+| `firingID` | string |  | With monitoringRuleID: one of the rule's firings, as a string, to read its evidence instead of the rule: the events that completed the pattern, each as it was logged and with the step it filled (-1 for none), and the names of the people who caused them. |
 | `limit` | string |  | Maximum results, default 50, capped at 200. |
 | `monitoringRuleID` | string |  | Monitoring rule ID as a string. Omit to list instead. |
 | `pageCursor` | string |  | Cursor from a previous response, to fetch the next page. |

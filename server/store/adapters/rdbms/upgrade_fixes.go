@@ -112,6 +112,7 @@ var (
 		fix_2026_10_19_addTraceOnAutomationSessions,
 		fix_2026_10_19_addKeepSessionsOnNgAutomations,
 		fix_2026_10_22_addEntryPointOnNgExecutions,
+		fix_2026_10_22_addSnapshotOnProjectMonitoringRuleMatches,
 	}, actionlogFixes...)
 
 	// actionlog-only additive column fixes. Shared here so both the main Upgrade
@@ -657,6 +658,12 @@ func fix_2026_10_12_addPublicKeyOnApplications(ctx context.Context, s *Store) er
 
 func fix_2026_10_13_addEmailDueAtOnNotifications(ctx context.Context, s *Store) error {
 	return addColumn(ctx, s, systemModel.Notification.Ident, systemModel.Notification.Attributes.FindByIdent("EmailDueAt"))
+}
+
+// A held match keeps the action it matched as it was logged; rows held before
+// carry an empty one.
+func fix_2026_10_22_addSnapshotOnProjectMonitoringRuleMatches(ctx context.Context, s *Store) error {
+	return addColumn(ctx, s, systemModel.ProjectMonitoringRuleMatch.Ident, systemModel.ProjectMonitoringRuleMatch.Attributes.FindByIdent("Snapshot"))
 }
 
 func fix_2026_08_24_addMetaOnComposeCharts(ctx context.Context, s *Store) error {

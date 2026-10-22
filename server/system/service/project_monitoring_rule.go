@@ -27,8 +27,14 @@ type (
 		Update(ctx context.Context, s *types.ProjectMonitoringRule) (*types.ProjectMonitoringRule, error)
 		DeleteByID(ctx context.Context, id uint64) error
 
-		// Fires counts the logged firings of each rule of a version.
+		// Fires counts the stored firings of each rule of a version.
 		Fires(ctx context.Context, projectID uint64) (map[uint64]int, error)
+
+		// Firings lists a rule's firings, newest first.
+		Firings(ctx context.Context, ruleID uint64, limit uint) (types.ProjectMonitoringRuleFiringSet, error)
+
+		// Evidence is one firing with the events behind it.
+		Evidence(ctx context.Context, ruleID, firingID uint64, around uint) (*MonitoringEvidence, error)
 
 		// MissingTargets reports, by rule, the steps (numbered from 1) whose
 		// target the version no longer holds.
@@ -454,9 +460,24 @@ func detachMonitoringRules(ctx context.Context, s store.Storer, projectID uint64
 	return nil
 }
 
-// Fires counts the logged firings of each rule of a version.
+// Fires counts the stored firings of each rule of a version.
 func (svc *projectMonitoringRule) Fires(ctx context.Context, projectID uint64) (map[uint64]int, error) {
-	return countFires(ctx, svc.actionlog, projectID, "fire", types.ProjectMonitoringRuleResourceType)
+	out := map[uint64]int{}
+	rules, _, err := store.SearchProjectMonitoringRules(ctx, svc.store, types.ProjectMonitoringRuleFilter{ProjectID: projectID})
+	if err != nil {
+		return nil, err
+	}
+	for _, r := range rules {
+		f := types.ProjectMonitoringRuleFiringFilter{RuleID: r.ID}
+		f.Limit, f.IncTotal = 1, true
+		if _, f, err = store.SearchProjectMonitoringRuleFirings(ctx, svc.store, f); err != nil {
+			return nil, err
+		}
+		if f.Total > 0 {
+			out[r.ID] = int(f.Total)
+		}
+	}
+	return out, nil
 }
 
 // countFires counts the logged action of each resource of one type in a

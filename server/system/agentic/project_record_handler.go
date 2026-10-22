@@ -2711,6 +2711,13 @@ type monitoringRuleDetail struct {
 	CreatedAt        time.Time                            `json:"createdAt"`
 	UpdatedAt        *time.Time                           `json:"updatedAt,omitempty"`
 	Attention        []string                             `json:"attention,omitempty"`
+	Firings          []monitoringFiringItem               `json:"firings,omitempty"`
+}
+
+type monitoringFiringItem struct {
+	FiringID string    `json:"firingID"`
+	FiredAt  time.Time `json:"firedAt"`
+	Events   int       `json:"events"`
 }
 
 type monitoringRuleItem struct {
@@ -2888,7 +2895,25 @@ func (h *projectHandler) monitoringRuleLookup(ctx context.Context, req mcp.CallT
 		if err != nil {
 			return nil, err
 		}
-		return toolkit.JSONResultWith(monitoringRuleOut(ctx, r, monitoringRuleFires(ctx, projectID)[r.ID]), monitoringRuleLinks(projectID))
+		firingID, err := toolkit.ID(args, "firingID")
+		if err != nil {
+			return nil, err
+		}
+		if firingID > 0 {
+			return monitoringFiringEvidence(ctx, r, firingID, toolkit.Str(args, "around"))
+		}
+
+		d := monitoringRuleOut(ctx, r, monitoringRuleFires(ctx, projectID)[r.ID])
+		firings, err := monitoringRuleService().Firings(ctx, r.ID, monitoringFiringsShown)
+		if err != nil {
+			return nil, toolkit.Errf("monitoring rule firings", err)
+		}
+		for _, f := range firings {
+			d.Firings = append(d.Firings, monitoringFiringItem{FiringID: idStr(f.ID), FiredAt: f.FiredAt, Events: f.Events})
+		}
+		return toolkit.JSONResultWith(d, monitoringRuleLinks(projectID))
+	} else if toolkit.Str(args, "firingID") != "" {
+		return nil, fmt.Errorf("firingID needs the monitoringRuleID it belongs to")
 	}
 
 	f := sysTypes.ProjectMonitoringRuleFilter{
@@ -2937,6 +2962,29 @@ func (h *projectHandler) monitoringRuleLookup(ctx context.Context, req mcp.CallT
 		"uncoveredScenarios":    uncovered,
 		"unwatchedEnforcements": unwatched,
 	}, monitoringRuleLinks(projectID))
+}
+
+// monitoringFiringsShown is how many of a rule's latest firings its lookup
+// lists.
+const monitoringFiringsShown = 10
+
+// monitoringFiringEvidence is one firing of a rule with the events that
+// completed it and, for around minutes (1-30), what the project logged around
+// it.
+func monitoringFiringEvidence(ctx context.Context, r *sysTypes.ProjectMonitoringRule, firingID uint64, around string) (*mcp.CallToolResult, error) {
+	minutes := 0
+	if around = strings.TrimSpace(around); around != "" {
+		n, err := strconv.Atoi(around)
+		if err != nil || n < 0 || n > 30 {
+			return nil, fmt.Errorf("around must be a number of minutes from 0 to 30, got %q", around)
+		}
+		minutes = n
+	}
+	ev, err := monitoringRuleService().Evidence(ctx, r.ID, firingID, uint(minutes))
+	if err != nil {
+		return nil, toolkit.Errf("monitoring rule firing", err)
+	}
+	return toolkit.JSONResult(ev)
 }
 
 func (h *projectHandler) monitoringRuleEventLookup(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {

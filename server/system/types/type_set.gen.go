@@ -57,6 +57,7 @@ type (
 	ProjectRuntimeEnforcementSet   []*ProjectRuntimeEnforcement
 	ProjectMonitoringRuleSet       []*ProjectMonitoringRule
 	ProjectMonitoringRuleMatchSet  []*ProjectMonitoringRuleMatch
+	ProjectMonitoringRuleFiringSet []*ProjectMonitoringRuleFiring
 	ProjectRiskFrameworkSet        []*ProjectRiskFramework
 	ProjectIncidentSet             []*ProjectIncident
 	ProjectFeatureSet              []*ProjectFeature
@@ -2166,6 +2167,50 @@ func (set ProjectMonitoringRuleMatchSet) FindByID(ID uint64) *ProjectMonitoringR
 }
 
 func (set ProjectMonitoringRuleMatchSet) IDs() (IDs []uint64) {
+	IDs = make([]uint64, len(set))
+
+	for i := range set {
+		IDs[i] = set[i].ID
+	}
+
+	return
+}
+
+func (set ProjectMonitoringRuleFiringSet) Walk(w func(*ProjectMonitoringRuleFiring) error) (err error) {
+	for i := range set {
+		if err = w(set[i]); err != nil {
+			return
+		}
+	}
+
+	return
+}
+
+func (set ProjectMonitoringRuleFiringSet) Filter(f func(*ProjectMonitoringRuleFiring) (bool, error)) (out ProjectMonitoringRuleFiringSet, err error) {
+	var ok bool
+	out = ProjectMonitoringRuleFiringSet{}
+	for i := range set {
+		if ok, err = f(set[i]); err != nil {
+			return
+		} else if ok {
+			out = append(out, set[i])
+		}
+	}
+
+	return
+}
+
+func (set ProjectMonitoringRuleFiringSet) FindByID(ID uint64) *ProjectMonitoringRuleFiring {
+	for i := range set {
+		if set[i].ID == ID {
+			return set[i]
+		}
+	}
+
+	return nil
+}
+
+func (set ProjectMonitoringRuleFiringSet) IDs() (IDs []uint64) {
 	IDs = make([]uint64, len(set))
 
 	for i := range set {

@@ -1302,7 +1302,28 @@
   "ruleID": "uint64",
   "step": "int",
   "actionID": "uint64",
-  "occurredAt": "time.Time"
+  "occurredAt": "time.Time",
+  "snapshot": "ProjectMonitoringRuleFiringMatch"
+} },
+  { "project-monitoring-rule-firing": {
+  "firingID": "uint64",
+  "ruleID": "uint64",
+  "firedAt": "time.Time",
+  "events": "int",
+  "meta": {
+  "matches": {
+  "step": "int",
+  "actionID": "uint64",
+  "at": "time.Time",
+  "event": "string",
+  "resource": "string",
+  "description": "string",
+  "severity": "string",
+  "actorID": "uint64",
+  "agentID": "uint64",
+  "traceID": "string"
+}
+}
 } },
   { "project-risk-framework": {
   "projectRiskFrameworkID": "uint64",

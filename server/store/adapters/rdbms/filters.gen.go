@@ -207,6 +207,9 @@ type (
 		// optional projectMonitoringRule filter function called after the generated function
 		ProjectMonitoringRule func(*Store, systemType.ProjectMonitoringRuleFilter) ([]goqu.Expression, systemType.ProjectMonitoringRuleFilter, error)
 
+		// optional projectMonitoringRuleFiring filter function called after the generated function
+		ProjectMonitoringRuleFiring func(*Store, systemType.ProjectMonitoringRuleFiringFilter) ([]goqu.Expression, systemType.ProjectMonitoringRuleFiringFilter, error)
+
 		// optional projectMonitoringRuleMatch filter function called after the generated function
 		ProjectMonitoringRuleMatch func(*Store, systemType.ProjectMonitoringRuleMatchFilter) ([]goqu.Expression, systemType.ProjectMonitoringRuleMatchFilter, error)
 
@@ -2272,6 +2275,22 @@ func ProjectMonitoringRuleFilter(d drivers.Dialect, f systemType.ProjectMonitori
 		qq := make([]goqu.Expression, 0, 1)
 		qq = append(qq, goqu.C("name").ILike("%"+f.Query+"%"))
 		ee = append(ee, goqu.Or(qq...))
+	}
+
+	return ee, f, err
+}
+
+// ProjectMonitoringRuleFiringFilter returns logical expressions
+//
+// This function is called from Store.QueryProjectMonitoringRuleFirings() and can be extended
+// by setting Store.Filters.ProjectMonitoringRuleFiring. Extension is called after all expressions
+// are generated and can choose to ignore or alter them.
+//
+// This function is auto-generated
+func ProjectMonitoringRuleFiringFilter(d drivers.Dialect, f systemType.ProjectMonitoringRuleFiringFilter) (ee []goqu.Expression, _ systemType.ProjectMonitoringRuleFiringFilter, err error) {
+
+	if f.RuleID > 0 {
+		ee = append(ee, goqu.C("rel_rule").Eq(f.RuleID))
 	}
 
 	return ee, f, err

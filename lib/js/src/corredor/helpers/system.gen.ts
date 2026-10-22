@@ -2906,6 +2906,30 @@ export default class GeneratedSystemHelper {
     return this.SystemAPI.projectMonitoringRuleDelete(args, extra)
   }
 
+  // List a rule's firings, newest first
+  async projectMonitoringRuleFirings(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    args.projectMonitoringRuleID = await this.resolveRef(
+      'projectMonitoringRule',
+      args.projectMonitoringRuleID,
+      args,
+    )
+    return this.SystemAPI.projectMonitoringRuleFirings(args, extra)
+  }
+
+  // Read the events behind one firing
+  async projectMonitoringRuleEvidence(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    args.projectMonitoringRuleID = await this.resolveRef(
+      'projectMonitoringRule',
+      args.projectMonitoringRuleID,
+      args,
+    )
+    return this.SystemAPI.projectMonitoringRuleEvidence(args, extra)
+  }
+
   // List risk frameworks
   // Mirrors SystemAPI.projectRiskFrameworkList.
   async findProjectRiskFrameworks(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {

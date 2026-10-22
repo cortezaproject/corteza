@@ -24,7 +24,7 @@ type (
 	monitoringEvaluator struct {
 		store store.Storer
 		log   *zap.Logger
-		fire  func(ctx context.Context, r *types.ProjectMonitoringRule, events int)
+		fire  func(ctx context.Context, r *types.ProjectMonitoringRule, matched []types.ProjectMonitoringRuleFiringMatch)
 		now   func() time.Time
 
 		queue chan *actionlog.Action
@@ -38,12 +38,14 @@ type (
 	}
 
 	// monitoringMatch is one logged action that matched one step of a rule;
-	// step -1 marks a firing of a single event in a period.
+	// step -1 marks a firing of a single event in a period. Snap is the action
+	// as it was logged.
 	monitoringMatch struct {
 		ID       uint64
 		Step     int
 		ActionID uint64
 		At       time.Time
+		Snap     types.ProjectMonitoringRuleFiringMatch
 	}
 )
 
@@ -222,8 +224,10 @@ func (e *monitoringEvaluator) evaluate(ctx context.Context, r *types.ProjectMoni
 		at = e.now()
 	}
 
+	snap := monitoringSnapshot(a, at)
+
 	if r.Pattern == types.MonitoringRuleSingle {
-		e.fire(ctx, r, 1)
+		e.fire(ctx, r, monitoringFired([]monitoringMatch{{Step: steps[0], ActionID: a.ID, At: at, Snap: snap}}))
 		return nil
 	}
 
@@ -234,15 +238,15 @@ func (e *monitoringEvaluator) evaluate(ctx context.Context, r *types.ProjectMoni
 
 	held := make([]monitoringMatch, 0, len(rows)+len(steps))
 	for _, m := range rows {
-		held = append(held, monitoringMatch{ID: m.ID, Step: m.Step, ActionID: m.ActionID, At: m.OccurredAt})
+		held = append(held, monitoringMatch{ID: m.ID, Step: m.Step, ActionID: m.ActionID, At: m.OccurredAt, Snap: m.Snapshot})
 	}
 	for _, s := range steps {
-		held = append(held, monitoringMatch{Step: s, ActionID: a.ID, At: at})
+		held = append(held, monitoringMatch{Step: s, ActionID: a.ID, At: at, Snap: snap})
 	}
 
-	events, keep := evalMonitoringPattern(r, held, at)
-	if events > 0 {
-		e.fire(ctx, r, events)
+	matched, keep := evalMonitoringPattern(r, held, at)
+	if len(matched) > 0 {
+		e.fire(ctx, r, monitoringFired(matched))
 	}
 
 	kept := map[uint64]bool{}
@@ -252,7 +256,7 @@ func (e *monitoringEvaluator) evaluate(ctx context.Context, r *types.ProjectMoni
 			continue
 		}
 		if err = store.CreateProjectMonitoringRuleMatch(ctx, e.store, &types.ProjectMonitoringRuleMatch{
-			ID: id.Next(), RuleID: r.ID, Step: m.Step, ActionID: m.ActionID, OccurredAt: m.At,
+			ID: id.Next(), RuleID: r.ID, Step: m.Step, ActionID: m.ActionID, OccurredAt: m.At, Snapshot: m.Snap,
 		}); err != nil {
 			return err
 		}
@@ -268,10 +272,11 @@ func (e *monitoringEvaluator) evaluate(ctx context.Context, r *types.ProjectMoni
 }
 
 // evalMonitoringPattern decides whether a rule fires on the action logged at
-// at, given every match it holds including that action's. It returns how
-// many events completed the pattern (0 when it does not fire) and the matches
-// to keep for the next evaluation.
-func evalMonitoringPattern(r *types.ProjectMonitoringRule, held []monitoringMatch, at time.Time) (int, []monitoringMatch) {
+// at, given every match it holds including that action's. It returns the
+// matches that completed the pattern, one per action and oldest first, each
+// with the step it filled (none when it does not fire), and the matches to
+// keep for the next evaluation.
+func evalMonitoringPattern(r *types.ProjectMonitoringRule, held []monitoringMatch, at time.Time) ([]monitoringMatch, []monitoringMatch) {
 	window := monitoringWindow(r.Meta.WindowN, r.Meta.WindowUnit)
 
 	var live, markers []monitoringMatch
@@ -295,49 +300,75 @@ func evalMonitoringPattern(r *types.ProjectMonitoringRule, held []monitoringMatc
 	// Each action fills at most one step; group its matches.
 	var actions []uint64
 	stepsOf := map[uint64][]int{}
+	firstOf := map[uint64]monitoringMatch{}
 	for _, m := range live {
 		if _, ok := stepsOf[m.ActionID]; !ok {
 			actions = append(actions, m.ActionID)
+			firstOf[m.ActionID] = m
 		}
 		stepsOf[m.ActionID] = append(stepsOf[m.ActionID], m.Step)
+	}
+	filled := func(action uint64, step int) monitoringMatch {
+		m := firstOf[action]
+		m.Step = step
+		return m
 	}
 
 	switch r.Pattern {
 	case types.MonitoringRuleSingle:
-		return 1, nil
+		if len(actions) == 0 {
+			return nil, nil
+		}
+		last := actions[len(actions)-1]
+		return []monitoringMatch{firstOf[last]}, nil
 
 	case types.MonitoringRuleSingleWindow:
 		if len(markers) > 0 {
-			return 0, markers
+			return nil, markers
 		}
-		return 1, []monitoringMatch{{Step: monitoringFireMarker, At: at}}
+		var fired []monitoringMatch
+		for _, act := range actions {
+			if firstOf[act].At.Equal(at) {
+				fired = append(fired, firstOf[act])
+			}
+		}
+		return fired, []monitoringMatch{{Step: monitoringFireMarker, At: at}}
 
 	case types.MonitoringRuleCount:
 		if len(actions) >= r.Meta.Count {
-			return len(actions), nil
+			fired := make([]monitoringMatch, len(actions))
+			for i, act := range actions {
+				fired[i] = firstOf[act]
+			}
+			return fired, nil
 		}
 
 	case types.MonitoringRuleAnySeq:
-		if n := monitoringAssign(len(r.Meta.Steps), actions, stepsOf); n == len(r.Meta.Steps) {
-			return n, nil
+		if owner := monitoringAssign(len(r.Meta.Steps), actions, stepsOf); len(owner) == len(r.Meta.Steps) {
+			fired := make([]monitoringMatch, 0, len(owner))
+			for s, a := range owner {
+				fired = append(fired, filled(actions[a], s))
+			}
+			sort.SliceStable(fired, func(i, j int) bool { return fired[i].At.Before(fired[j].At) })
+			return fired, nil
 		}
 
 	case types.MonitoringRuleStrictSeq:
-		next := 0
+		var fired []monitoringMatch
 		for _, act := range actions {
 			for _, s := range stepsOf[act] {
-				if s == next {
-					next++
+				if s == len(fired) {
+					fired = append(fired, filled(act, s))
 					break
 				}
 			}
-			if next == len(r.Meta.Steps) {
-				return next, nil
+			if len(fired) == len(r.Meta.Steps) {
+				return fired, nil
 			}
 		}
 	}
 
-	return 0, monitoringLatestPerStep(live)
+	return nil, monitoringLatestPerStep(live)
 }
 
 // monitoringLatestPerStep keeps the latest matches of each step, oldest first.
@@ -356,9 +387,10 @@ func monitoringLatestPerStep(mm []monitoringMatch) []monitoringMatch {
 	return out
 }
 
-// monitoringAssign is how many steps the actions fill, each action filling at
-// most one step it matches.
-func monitoringAssign(steps int, actions []uint64, stepsOf map[uint64][]int) int {
+// monitoringAssign fills as many steps as it can with the actions, each action
+// filling at most one step it matches, and returns the index of the action in
+// each filled step; complete when every step is filled.
+func monitoringAssign(steps int, actions []uint64, stepsOf map[uint64][]int) map[int]int {
 	owner := make([]int, steps)
 	for i := range owner {
 		owner[i] = -1
@@ -379,13 +411,44 @@ func monitoringAssign(steps int, actions []uint64, stepsOf map[uint64][]int) int
 		return false
 	}
 
-	n := 0
 	for a := range actions {
-		if try(a, make([]bool, steps)) {
-			n++
+		try(a, make([]bool, steps))
+	}
+
+	out := map[int]int{}
+	for s, a := range owner {
+		if a >= 0 {
+			out[s] = a
 		}
 	}
-	return n
+	return out
+}
+
+// monitoringSnapshot is a logged action as a firing keeps it.
+func monitoringSnapshot(a *actionlog.Action, at time.Time) types.ProjectMonitoringRuleFiringMatch {
+	return types.ProjectMonitoringRuleFiringMatch{
+		Step:        -1,
+		ActionID:    a.ID,
+		At:          at,
+		Event:       monitoringEventOf(a),
+		Resource:    a.Resource,
+		Description: a.Description,
+		Severity:    a.Severity.String(),
+		ActorID:     a.ActorID,
+		AgentID:     a.AgentID,
+		TraceID:     a.TraceID,
+	}
+}
+
+// monitoringFired is what a firing keeps of the matches that completed it.
+func monitoringFired(mm []monitoringMatch) []types.ProjectMonitoringRuleFiringMatch {
+	out := make([]types.ProjectMonitoringRuleFiringMatch, len(mm))
+	for i, m := range mm {
+		snap := m.Snap
+		snap.Step, snap.ActionID, snap.At = m.Step, m.ActionID, m.At
+		out[i] = snap
+	}
+	return out
 }
 
 func monitoringWindow(n int, unit string) time.Duration {
@@ -448,12 +511,30 @@ func monitoringTargetMatches(target, resource string) bool {
 	return false
 }
 
-// fired records one firing of a rule.
-func (svc *projectMonitoringRule) fired(ctx context.Context, r *types.ProjectMonitoringRule, events int) {
+// fired stores one firing of a rule with the events that completed it, and
+// logs it; the firing is at its latest event.
+func (svc *projectMonitoringRule) fired(ctx context.Context, r *types.ProjectMonitoringRule, matched []types.ProjectMonitoringRuleFiringMatch) {
+	f := &types.ProjectMonitoringRuleFiring{
+		ID:     id.Next(),
+		RuleID: r.ID,
+		Events: len(matched),
+		Meta:   types.ProjectMonitoringRuleFiringMeta{Matches: matched},
+	}
+	for _, m := range matched {
+		if m.At.After(f.FiredAt) {
+			f.FiredAt = m.At
+		}
+	}
+	if f.FiredAt.IsZero() {
+		f.FiredAt = time.Now()
+	}
+
+	err := store.CreateProjectMonitoringRuleFiring(ctx, svc.store, f)
 	_ = svc.recordAction(ctx, &projectMonitoringRuleActionProps{
 		projectMonitoringRule: r,
-		events:                events,
-	}, ProjectMonitoringRuleActionFire, nil)
+		events:                f.Events,
+		firingID:              f.ID,
+	}, ProjectMonitoringRuleActionFire, err)
 }
 
 // clearMonitoringMatches drops what a rule held towards its pattern.

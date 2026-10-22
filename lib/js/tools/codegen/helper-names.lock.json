@@ -413,7 +413,9 @@
       "projectMonitoringRule create": "createProjectMonitoringRule",
       "projectMonitoringRule read": "findProjectMonitoringRuleByID",
       "projectMonitoringRule update": "updateProjectMonitoringRule",
-      "projectMonitoringRule delete": "deleteProjectMonitoringRule"
+      "projectMonitoringRule delete": "deleteProjectMonitoringRule",
+      "projectMonitoringRule firings": "projectMonitoringRuleFirings",
+      "projectMonitoringRule evidence": "projectMonitoringRuleEvidence"
     },
     "compose": {
       "namespace list": "findNamespaces",

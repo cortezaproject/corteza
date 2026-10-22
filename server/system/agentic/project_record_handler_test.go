@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -179,10 +180,24 @@ type fakeMonitoringRecords struct {
 	fires   map[uint64]int
 	gone    map[string]bool
 	enforce fakeEnforcementRecords
+	firings map[uint64]sysTypes.ProjectMonitoringRuleFiringSet
 }
 
 func (f fakeMonitoringRecords) Fires(context.Context, uint64) (map[uint64]int, error) {
 	return f.fires, nil
+}
+
+func (f fakeMonitoringRecords) Firings(_ context.Context, ruleID uint64, _ uint) (sysTypes.ProjectMonitoringRuleFiringSet, error) {
+	return f.firings[ruleID], nil
+}
+
+func (f fakeMonitoringRecords) Evidence(_ context.Context, ruleID, firingID uint64, around uint) (*sysService.MonitoringEvidence, error) {
+	for _, fr := range f.firings[ruleID] {
+		if fr.ID == firingID {
+			return &sysService.MonitoringEvidence{Firing: fr, Minutes: around, Actors: map[string]string{}}, nil
+		}
+	}
+	return nil, fmt.Errorf("monitoring rule firing not found")
 }
 
 func (f fakeMonitoringRecords) MissingTargets(_ context.Context, _ uint64, rules sysTypes.ProjectMonitoringRuleSet) (map[uint64][]int, error) {
@@ -333,6 +348,10 @@ func withRecordFakes(t *testing.T) recordFakes {
 				func(r *sysTypes.ProjectMonitoringRule) uint64 { return r.ID }, func(r *sysTypes.ProjectMonitoringRule, id uint64) { r.ID = id }, mr...),
 			fires: map[uint64]int{80 + draftProjectID: 2},
 			gone:  map[string]bool{},
+			firings: map[uint64]sysTypes.ProjectMonitoringRuleFiringSet{80 + draftProjectID: {{
+				ID: 85, RuleID: 80 + draftProjectID, FiredAt: time.Date(2026, 10, 22, 9, 0, 0, 0, time.UTC), Events: 3,
+				Meta: sysTypes.ProjectMonitoringRuleFiringMeta{Matches: []sysTypes.ProjectMonitoringRuleFiringMatch{{Step: 0, ActionID: 851, Event: "compose:record.delete"}}},
+			}}},
 		},
 		aiSystems: fakeAiSystemRecords{
 			fakeRecords: newFake[sysTypes.ProjectAiSystem, sysTypes.ProjectAiSystemSet, sysTypes.ProjectAiSystemFilter](
@@ -924,6 +943,36 @@ func TestProjectMonitoringRuleDeletedTarget(t *testing.T) {
 	out, err = reg.call(t, "system_project_monitoring_rule_lookup", map[string]any{"projectID": p})
 	require.NoError(t, err)
 	assert.NotContains(t, out["uncoveredScenarios"], map[string]any{"riskScenarioID": "900", "title": "Claims tampered"}, "a restored module covers again")
+}
+
+// A rule's lookup lists its latest firings, and a firing ID reads that
+// firing's evidence through its rule.
+func TestMonitoringRuleLookupFirings(t *testing.T) {
+	withRecordFakes(t)
+	reg := projectTools(t)
+	p, rule := pid(draftProjectID), pid(80+draftProjectID)
+
+	out, err := reg.call(t, "system_project_monitoring_rule_lookup", map[string]any{"projectID": p, "monitoringRuleID": rule})
+	require.NoError(t, err)
+	require.Len(t, out["firings"], 1)
+	assert.Equal(t, "85", out["firings"].([]any)[0].(map[string]any)["firingID"])
+	assert.EqualValues(t, 3, out["firings"].([]any)[0].(map[string]any)["events"])
+
+	out, err = reg.call(t, "system_project_monitoring_rule_lookup", map[string]any{"projectID": p, "monitoringRuleID": rule, "firingID": "85", "around": "5"})
+	require.NoError(t, err)
+	assert.Equal(t, "85", out["firing"].(map[string]any)["firingID"])
+	assert.EqualValues(t, 5, out["minutes"])
+	matches := out["firing"].(map[string]any)["meta"].(map[string]any)["matches"].([]any)
+	assert.Equal(t, "compose:record.delete", matches[0].(map[string]any)["event"])
+
+	_, err = reg.call(t, "system_project_monitoring_rule_lookup", map[string]any{"projectID": p, "monitoringRuleID": rule, "firingID": "85", "around": "45"})
+	require.ErrorContains(t, err, "around must be a number of minutes from 0 to 30")
+
+	_, err = reg.call(t, "system_project_monitoring_rule_lookup", map[string]any{"projectID": p, "firingID": "85"})
+	require.ErrorContains(t, err, "firingID needs the monitoringRuleID")
+
+	_, err = reg.call(t, "system_project_monitoring_rule_lookup", map[string]any{"projectID": p, "monitoringRuleID": rule, "firingID": "86"})
+	require.ErrorContains(t, err, "firing not found")
 }
 
 func TestProjectRecordFromAnotherProjectIsRefused(t *testing.T) {

@@ -16,6 +16,8 @@ project_monitoring_rule_match: {
 
 	types: {
 		gen: true
+		// Its Scan/Value come with the firing's types.
+		jsonTypesSkip: ["ProjectMonitoringRuleFiringMatch"]
 	}
 
 	model: {
@@ -42,6 +44,13 @@ project_monitoring_rule_match: {
 			occurred_at: {
 				goType: "time.Time"
 				dal: {type: "Timestamp", timezone: true}
+			}
+			// The action as it was logged, carried into the firing it completes.
+			snapshot: {
+				type: _project_monitoring_rule_firingDefs.ProjectMonitoringRuleFiringMatch
+				dal: {type: "JSON", defaultEmptyObject: true}
+				omitSetter: true
+				omitGetter: true
 			}
 		}
 

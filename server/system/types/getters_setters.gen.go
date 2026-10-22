@@ -2860,6 +2860,46 @@ func (r *ProjectMonitoringRuleMatch) SetValue(name string, pos uint, value any) 
 	return nil
 }
 
+func (r ProjectMonitoringRuleFiring) GetID() uint64 { return r.ID }
+
+func (r *ProjectMonitoringRuleFiring) GetValue(name string, pos uint) (any, error) {
+	if r == nil {
+		return nil, nil
+	}
+
+	switch name {
+	case "events", "Events":
+		return r.Events, nil
+	case "firedAt", "FiredAt":
+		return r.FiredAt, nil
+	case "id", "ID":
+		return r.ID, nil
+	case "ruleID", "RuleID":
+		return r.RuleID, nil
+
+	}
+	return nil, nil
+}
+
+func (r *ProjectMonitoringRuleFiring) SetValue(name string, pos uint, value any) (err error) {
+	if r == nil {
+		r = &ProjectMonitoringRuleFiring{}
+	}
+
+	switch name {
+	case "events", "Events":
+		return cast2.Int(value, &r.Events)
+	case "firedAt", "FiredAt":
+		return cast2.Time(value, &r.FiredAt)
+	case "id", "ID":
+		return cast2.Uint64(value, &r.ID)
+	case "ruleID", "RuleID":
+		return cast2.Uint64(value, &r.RuleID)
+
+	}
+	return nil
+}
+
 func (r ProjectRiskFramework) GetID() uint64 { return r.ID }
 
 func (r *ProjectRiskFramework) GetValue(name string, pos uint) (any, error) {

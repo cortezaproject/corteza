@@ -14,11 +14,12 @@ import (
 
 type (
 	ProjectMonitoringRuleMatch struct {
-		ID         uint64    `json:"projectMonitoringRuleMatchID,string"`
-		RuleID     uint64    `json:"ruleID,string"`
-		Step       int       `json:"step"`
-		ActionID   uint64    `json:"actionID,string"`
-		OccurredAt time.Time `json:"occurredAt,omitempty"`
+		ID         uint64                           `json:"projectMonitoringRuleMatchID,string"`
+		RuleID     uint64                           `json:"ruleID,string"`
+		Step       int                              `json:"step"`
+		ActionID   uint64                           `json:"actionID,string"`
+		OccurredAt time.Time                        `json:"occurredAt,omitempty"`
+		Snapshot   ProjectMonitoringRuleFiringMatch `json:"snapshot"`
 	}
 )
 
@@ -50,6 +51,10 @@ func (r ProjectMonitoringRuleMatch) Diff(cmp *ProjectMonitoringRuleMatch) []*rev
 
 	if !reflect.DeepEqual(r.OccurredAt, cmp.OccurredAt) {
 		out = append(out, &revisions.Change{Key: "occurredAt", Old: []any{cmp.OccurredAt}, New: []any{r.OccurredAt}})
+	}
+
+	if !reflect.DeepEqual(r.Snapshot, cmp.Snapshot) {
+		out = append(out, &revisions.Change{Key: "snapshot", Old: []any{cmp.Snapshot}, New: []any{r.Snapshot}})
 	}
 
 	return out

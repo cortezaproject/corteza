@@ -1054,13 +1054,23 @@ type (
 		DeletedBy      uint64                               `db:"deleted_by"`
 	}
 
+	// auxProjectMonitoringRuleFiring is an auxiliary structure used for transporting to/from RDBMS store
+	auxProjectMonitoringRuleFiring struct {
+		ID      uint64                                     `db:"id"`
+		RuleID  uint64                                     `db:"rule_id"`
+		FiredAt time.Time                                  `db:"fired_at"`
+		Events  int                                        `db:"events"`
+		Meta    systemType.ProjectMonitoringRuleFiringMeta `db:"meta"`
+	}
+
 	// auxProjectMonitoringRuleMatch is an auxiliary structure used for transporting to/from RDBMS store
 	auxProjectMonitoringRuleMatch struct {
-		ID         uint64    `db:"id"`
-		RuleID     uint64    `db:"rule_id"`
-		Step       int       `db:"step"`
-		ActionID   uint64    `db:"action_id"`
-		OccurredAt time.Time `db:"occurred_at"`
+		ID         uint64                                      `db:"id"`
+		RuleID     uint64                                      `db:"rule_id"`
+		Step       int                                         `db:"step"`
+		ActionID   uint64                                      `db:"action_id"`
+		OccurredAt time.Time                                   `db:"occurred_at"`
+		Snapshot   systemType.ProjectMonitoringRuleFiringMatch `db:"snapshot"`
 	}
 
 	// auxProjectPolicy is an auxiliary structure used for transporting to/from RDBMS store
@@ -5201,6 +5211,44 @@ func (aux *auxProjectMonitoringRule) scan(row scanner) error {
 	)
 }
 
+// encodes ProjectMonitoringRuleFiring to auxProjectMonitoringRuleFiring
+//
+// This function is auto-generated
+func (aux *auxProjectMonitoringRuleFiring) encode(res *systemType.ProjectMonitoringRuleFiring) (_ error) {
+	aux.ID = res.ID
+	aux.RuleID = res.RuleID
+	aux.FiredAt = res.FiredAt
+	aux.Events = res.Events
+	aux.Meta = res.Meta
+	return
+}
+
+// decodes ProjectMonitoringRuleFiring from auxProjectMonitoringRuleFiring
+//
+// This function is auto-generated
+func (aux auxProjectMonitoringRuleFiring) decode() (res *systemType.ProjectMonitoringRuleFiring, _ error) {
+	res = new(systemType.ProjectMonitoringRuleFiring)
+	res.ID = aux.ID
+	res.RuleID = aux.RuleID
+	res.FiredAt = aux.FiredAt
+	res.Events = aux.Events
+	res.Meta = aux.Meta
+	return
+}
+
+// scans row and fills auxProjectMonitoringRuleFiring fields
+//
+// This function is auto-generated
+func (aux *auxProjectMonitoringRuleFiring) scan(row scanner) error {
+	return row.Scan(
+		&aux.ID,
+		&aux.RuleID,
+		&aux.FiredAt,
+		&aux.Events,
+		&aux.Meta,
+	)
+}
+
 // encodes ProjectMonitoringRuleMatch to auxProjectMonitoringRuleMatch
 //
 // This function is auto-generated
@@ -5210,6 +5258,7 @@ func (aux *auxProjectMonitoringRuleMatch) encode(res *systemType.ProjectMonitori
 	aux.Step = res.Step
 	aux.ActionID = res.ActionID
 	aux.OccurredAt = res.OccurredAt
+	aux.Snapshot = res.Snapshot
 	return
 }
 
@@ -5223,6 +5272,7 @@ func (aux auxProjectMonitoringRuleMatch) decode() (res *systemType.ProjectMonito
 	res.Step = aux.Step
 	res.ActionID = aux.ActionID
 	res.OccurredAt = aux.OccurredAt
+	res.Snapshot = aux.Snapshot
 	return
 }
 
@@ -5236,6 +5286,7 @@ func (aux *auxProjectMonitoringRuleMatch) scan(row scanner) error {
 		&aux.Step,
 		&aux.ActionID,
 		&aux.OccurredAt,
+		&aux.Snapshot,
 	)
 }
 
