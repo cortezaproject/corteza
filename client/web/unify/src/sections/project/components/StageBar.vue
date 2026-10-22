@@ -37,7 +37,7 @@
     <div
       v-for="phase in phases"
       :key="phase.key"
-      class="hidden lg:flex flex-col"
+      class="hidden lg:flex flex-auto flex-col"
       :data-test-id="`stage-phase-${phase.key}`"
       :data-state="phase.active ? 'active' : 'idle'"
     >
@@ -120,8 +120,8 @@ import { STEP_ICON } from '../config/gates'
 // The six-step stage bar in its two phases: Define & Build (steps 1–3) and
 // Govern & Assure (4–6), each a grey track with the current step raised on it
 // as a segmented control's selection, its phase named in teal. Steps share one
-// width and keep their label on one line; phases that do not fit side by side
-// wrap whole onto the next row. A step reads
+// width and keep their label on one line; phases grow to fill their row, and
+// phases that do not fit side by side wrap whole onto the next row. A step reads
 // done once every approval gate on its stage is signed for the open version,
 // and shows a waiting, sent-back or changed mark while one is not; `signoff`
 // holds each stage's state. The trailing button is Publish while the open
