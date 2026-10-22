@@ -48,6 +48,7 @@ const RESOURCE_LABELS = {
   'corteza::system:project-incident': 'Project incident',
   'corteza::system:project-member': 'Project member',
   'corteza::system:project-privacy': 'Project privacy request',
+  'corteza::system:project-request': 'Project request',
   'corteza::system:project-review': 'Project review',
   'corteza::system:project-task': 'Project task',
   'corteza::system:queue': 'Queue',
