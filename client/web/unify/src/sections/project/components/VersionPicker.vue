@@ -4,13 +4,15 @@
     :severity="active ? undefined : 'secondary'"
     :variant="active ? undefined : 'outlined'"
     :aria-label="ariaLabel"
+    :title="ariaLabel"
     data-test-id="version-picker"
     @click="onClick"
   >
     <template v-if="current">
       <i :class="VERSION_ICON[current.state]" class="text-xs" />
       <span class="whitespace-nowrap" data-test-id="topbar-version">
-        {{ current.label }} · {{ stateLabel(current.state) }}
+        {{ current.label }}
+        <span class="version-picker__state">· {{ stateLabel(current.state) }}</span>
       </span>
     </template>
     <span v-else>{{ $t('project.console.topbar.versions') }}</span>
@@ -52,7 +54,8 @@ import StatusPill from './StatusPill.vue'
 
 // The Versions button, labelled with the open version and its state. Outside
 // versions mode a click enters it; inside, it opens the list of every version
-// with its state, the live one reading "Current". Picking one emits it.
+// with its state, the live one reading "Current". Picking one emits it. In a
+// top bar narrower than 1000px the label keeps the version and its state icon.
 const props = defineProps({
   versions: { type: Array, required: true },
   current: { type: Object, default: null },
@@ -83,3 +86,11 @@ const pick = v => {
   popover.value?.hide()
 }
 </script>
+
+<style scoped>
+@container (max-width: 1000px) {
+  .version-picker__state {
+    display: none;
+  }
+}
+</style>
