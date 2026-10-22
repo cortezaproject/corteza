@@ -5,7 +5,7 @@
     :options="options"
     option-label="label"
     option-value="value"
-    :placeholder="$t('project.console.panel.noOwner')"
+    :placeholder="placeholder || $t('project.console.panel.noOwner')"
     show-clear
     filter
     :disabled="disabled"
@@ -28,11 +28,13 @@ import { computed } from 'vue'
 
 const { CUserAvatar } = components
 
-// Owner picker over the project chain's members; the value is a user ID.
+// Owner picker over the project chain's members; the value is a user ID and
+// `placeholder` names an empty one.
 const props = defineProps({
   modelValue: { type: String, default: '' },
   members: { type: Array, default: () => [] },
   inputId: { type: String, default: undefined },
+  placeholder: { type: String, default: '' },
   disabled: { type: Boolean, default: false },
   testId: { type: String, default: 'owner' },
 })

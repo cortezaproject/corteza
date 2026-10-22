@@ -266,15 +266,50 @@ describe('useConsoleStore', () => {
     expect(api.projectResetRole).toHaveBeenCalledWith({ projectID: '11', role: 'builder' })
   })
 
-  it('counts each Manage category across the chain', async () => {
-    api.projectIncidentList = vi.fn().mockResolvedValue({ set: [{}, {}] })
-    api.projectTaskList = vi.fn().mockRejectedValue(new Error('nope'))
+  it("counts each Manage section's open requests raised on the version", async () => {
+    api.projectRequestList = vi.fn(({ type }) =>
+      type === 'task'
+        ? Promise.reject(new Error('nope'))
+        : Promise.resolve({ filter: { total: type === 'incident' ? 2 : 0 }, set: [{}] }),
+    )
     const store = useConsoleStore()
     const project = { projectID: '11', rootProjectID: '10' }
     await store.loadManageCounts(project)
 
-    expect(api.projectIncidentList).toHaveBeenCalledWith({ projectID: '10', limit: 500 })
-    expect(store.manageCounts(project)).toEqual({ incidents: 2 })
+    expect(api.projectRequestList).toHaveBeenCalledWith({
+      projectID: '11',
+      revisionID: '11',
+      type: 'incident',
+      status: ['new', 'assigned', 'in_progress', 'waiting_customer', 'waiting_third_party'],
+      limit: 1,
+      incTotal: true,
+    })
+    expect(store.manageCounts(project)).toEqual({
+      incidents: 2,
+      features: 0,
+      privacy: 0,
+      reviews: 0,
+      backlog: 0,
+    })
+    expect(store.manageCounts({ projectID: '10' }), 'another version counts its own').toEqual({})
+  })
+
+  it('keeps the counts of the last load asked for when loads overlap', async () => {
+    const replies = []
+    api.projectRequestList = vi.fn(
+      () => new Promise(resolve => replies.push(n => resolve({ filter: { total: n } }))),
+    )
+    const store = useConsoleStore()
+    const project = { projectID: '11' }
+    const first = store.loadManageCounts(project)
+    const second = store.loadManageCounts(project)
+    await new Promise(r => setTimeout(r))
+    replies.slice(6).forEach(r => r(0))
+    await second
+    replies.slice(0, 6).forEach(r => r(1))
+    await first
+
+    expect(store.manageCounts(project).incidents).toBe(0)
   })
 
   describe('end-users', () => {

@@ -53,6 +53,7 @@ editor:
       projectFriaScenario: risk scenario
       projectAiSystem: AI system
       projectKnowledgeRegister: knowledge register entry
+      projectRequest: request
 enable: Enable
 enabled: Enabled
 error: Error

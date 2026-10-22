@@ -1457,6 +1457,166 @@ console:
       count: '{count}× {events} within {window}'
       anySeq: 'All of: {events} — any order, within {window}'
       strictSeq: 'In order: {events} — within {window}'
+  requests:
+    new: New request
+    search: Search tickets…
+    count: 'No requests | 1 request | {count} requests'
+    empty: 'No open {kinds} on this version. Raise one here, or let a monitoring rule open one.'
+    emptyResolved: Nothing on this version has been resolved yet.
+    back: 'All {section}'
+    create: Create request
+    newTitle: 'New {kind}'
+    newSubtitle: 'Raised by hand on this version. Give the {kind} a title, then fill in what you know.'
+    unassigned: Unassigned
+    assignedTo: 'Assigned to {name}'
+    opened: 'Opened {when}'
+    origin: '{version} · from {source}'
+    fromRule: Monitoring rule
+    gone: No longer on this version
+    untitledScenario: Untitled scenario
+    untitledSystem: Untitled AI system
+    scenarioKinds:
+      harm: Harm
+      benefit: Benefit
+    kinds:
+      incident: Incident
+      feature_request: Feature request
+      privacy_request: Privacy request
+      task: Task
+      review: Review
+      issue_backlog: Backlog item
+    tabs:
+      open: Open
+      resolved: Resolved
+    columns:
+      priority: Priority
+      ticket: Ticket
+      status: Status
+      assignee: Assigned to
+      opened: Opened
+    statuses:
+      new: New
+      assigned: Assigned
+      in_progress: In progress
+      waiting_customer: Waiting on customer
+      waiting_third_party: Waiting on third party
+      resolved: Resolved
+      closed: Closed
+    priorities:
+      critical: Critical
+      high: High
+      medium: Medium
+      low: Low
+    sources:
+      portal: Portal
+      api: API
+      email: Email
+      monitoring: Monitoring
+      automation: Automation
+      agent: Agent
+      import: Import
+    status:
+      title: Status
+      resolutionPlaceholder: Resolution — what was done and why it fixes it
+      actions:
+        start: Start work
+        resolve: Resolve
+        waitCustomer: Wait on customer
+        waitThirdParty: Wait on third party
+        resume: Resume
+        close: Close
+        reopen: Reopen
+    assignee:
+      title: Assigned to
+      take: Take it
+    facts:
+      reference: Reference
+      version: Version
+      opened: Opened
+      raisedBy: Raised by
+      resolved: Resolved
+    description:
+      title: Description
+      edit: Edit
+      none: No description yet.
+      placeholder: What happened, who is affected, and what evidence there is
+      from: 'From {source} · {when}'
+    inherited:
+      title: Inherited from the rule action
+    upstream:
+      title: Upstream association
+      note: Set by hand. A request raised in this section has no rule behind it, so nothing is inherited — choose the scenario and system it belongs to, or leave it unassociated.
+      none: Not associated
+    provenance:
+      title: Provenance and siblings
+      byRule: A monitoring rule opened this request when it fired.
+      byHand: Raised by hand in this section. No runtime enforcement, monitoring rule or rule action is associated with it, and none can be — only a rule that fires can open a request with that provenance.
+    record:
+      title: The record
+      allFields: 'All canonical fields ({count} more)'
+      commonOnly: Show the common fields only
+      notSet: Not set
+    groups:
+      envelope: Request envelope
+      classification: Classification
+      prioritisation: Prioritisation
+      detection: Detection
+      scope: Affected scope
+    fields:
+      title: Title
+      titlePlaceholder: One line a service desk could read at a glance
+      priority: Priority
+      source: Channel / source
+      dueAt: Due date
+      dueAtPlaceholder: Fulfilment target
+      tags: Tags
+      tagsPlaceholder: Provider-neutral labels
+      riskScenario: Risk scenario
+      aiSystem: AI system
+      incident_category: Incident category
+      service_or_component: Service or component
+      environment: Environment
+      impact: Impact
+      urgency: Urgency
+      severity: Severity
+      detection_method: Detection method
+      detected_at: Detected at
+      affected_users: Affected users
+      affected_data_categories: Affected data categories
+    values:
+      incident_category:
+        availability: Availability
+        data_quality: Data quality
+        safety: Safety
+        security: Security
+        privacy: Privacy
+        bias_or_discrimination: Bias or discrimination
+        oversight: Oversight
+        transparency: Transparency
+      environment:
+        production: Production
+        staging: Staging
+        development: Development
+      impact:
+        widespread: Widespread
+        multiple_users: Multiple users
+        single_user: Single user
+        no_user_impact: No user impact
+      urgency:
+        high: High
+        medium: Medium
+        low: Low
+      severity:
+        critical_serious: Critical/Serious
+        major: Major
+        minor: Minor
+        cosmetic: Cosmetic
+      detection_method:
+        monitoring_rule: Monitoring rule
+        user_report: User report
+        agent: Agent
+        manual_review: Manual review
+        third_party: Third party
   graph:
     title: Dependency graph
     wide: Fill this section

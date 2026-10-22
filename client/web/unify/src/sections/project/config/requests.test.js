@@ -1,0 +1,137 @@
+import { describe, expect, it } from 'vitest'
+import {
+  blankRequest,
+  byNewest,
+  fieldGroups,
+  isOpen,
+  OPEN_STATUSES,
+  requestFromApi,
+  requestMatches,
+  requestPayload,
+  requestSnapshot,
+  SECTION_TYPES,
+  STATUSES,
+} from './requests'
+
+const row = {
+  requestID: '41',
+  ref: 'INC-0003',
+  projectID: '7',
+  revisionID: '9',
+  type: 'incident',
+  title: 'Bulk ticket deletion',
+  description: 'Three tickets went in a minute.',
+  status: 'assigned',
+  priority: 'high',
+  source: 'monitoring',
+  assigneeID: '12',
+  riskScenarioID: '0',
+  aiSystemID: '33',
+  ruleID: '81',
+  firingID: '85',
+  meta: { tags: ['tickets'], fields: { impact: 'multiple_users' }, resolution: '' },
+  canUpdate: true,
+  createdAt: '2026-10-22T09:00:00Z',
+  createdBy: '12',
+}
+
+describe('requestFromApi', () => {
+  it('flattens a row, an unset ID reading as none', () => {
+    const r = requestFromApi(row)
+    expect(r).toMatchObject({
+      id: '41',
+      ref: 'INC-0003',
+      revisionID: '9',
+      assigneeID: '12',
+      riskScenarioID: '',
+      aiSystemID: '33',
+      ruleID: '81',
+      firingID: '85',
+      tags: ['tickets'],
+      fields: { impact: 'multiple_users' },
+      canUpdate: true,
+    })
+  })
+
+  it('reads a row with no meta', () => {
+    const r = requestFromApi({ requestID: '1', type: 'task' })
+    expect(r.tags).toEqual([])
+    expect(r.fields).toEqual({})
+    expect(r.status).toBe('new')
+    expect(r.canUpdate).toBe(false)
+  })
+})
+
+describe('requestPayload', () => {
+  it('raises with its type and version', () => {
+    const r = { ...blankRequest('incident', '9'), title: ' Override rate ' }
+    expect(requestPayload(r)).toMatchObject({
+      type: 'incident',
+      revisionID: '9',
+      title: 'Override rate',
+      assigneeID: '0',
+    })
+  })
+
+  it('updates without them, and drops fields left empty', () => {
+    const r = requestFromApi(row)
+    r.fields = { impact: 'widespread', urgency: ' ', severity: 'major' }
+    const p = requestPayload(r)
+    expect(p).not.toHaveProperty('type')
+    expect(p).not.toHaveProperty('revisionID')
+    expect(p.fields).toEqual({ impact: 'widespread', severity: 'major' })
+    expect(p.riskScenarioID).toBe('0')
+  })
+
+  it('compares what a save would send, whatever order the fields were set in', () => {
+    const a = { ...requestFromApi(row), fields: { impact: 'widespread', severity: 'major' } }
+    const b = { ...requestFromApi(row), fields: { severity: 'major', impact: 'widespread' } }
+    expect(requestSnapshot(a)).toBe(requestSnapshot(b))
+  })
+})
+
+describe('the vocabularies', () => {
+  it('names a type for every Manage request section', () => {
+    expect(Object.keys(SECTION_TYPES)).toEqual([
+      'incidents',
+      'features',
+      'privacy',
+      'tasks',
+      'reviews',
+      'backlog',
+    ])
+  })
+
+  it('counts the first five statuses open', () => {
+    expect(OPEN_STATUSES).toEqual(STATUSES.slice(0, 5))
+    expect(isOpen({ status: 'waiting_third_party' })).toBe(true)
+    expect(isOpen({ status: 'resolved' })).toBe(false)
+  })
+
+  it('gives an incident its four groups, the last two folded', () => {
+    const groups = fieldGroups('incident')
+    expect(groups.map(g => g.key)).toEqual([
+      'classification',
+      'prioritisation',
+      'detection',
+      'scope',
+    ])
+    expect(groups.filter(g => g.advanced).map(g => g.key)).toEqual(['detection', 'scope'])
+    expect(fieldGroups('task')).toEqual([])
+  })
+})
+
+describe('requestMatches', () => {
+  it('matches the ref, title, description and tags', () => {
+    const r = requestFromApi(row)
+    for (const q of ['inc-0003', 'bulk', 'a minute', 'TICKETS'])
+      expect(requestMatches(r, q)).toBe(true)
+    expect(requestMatches(r, 'refund')).toBe(false)
+    expect(requestMatches(r, '  ')).toBe(true)
+  })
+})
+
+it('lists newest first', () => {
+  const set = [{ createdAt: '2026-10-01' }, { createdAt: '2026-10-22' }].sort(byNewest)
+  expect(set[0].createdAt).toBe('2026-10-22')
+})

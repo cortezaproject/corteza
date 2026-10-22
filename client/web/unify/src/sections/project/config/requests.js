@@ -1,0 +1,202 @@
+// Manage requests: mapping between an API row and the request a Manage
+// section lists and works. Labels resolve under `project.console.requests`.
+
+// The request type each Manage section lists.
+export const SECTION_TYPES = {
+  incidents: 'incident',
+  features: 'feature_request',
+  privacy: 'privacy_request',
+  tasks: 'task',
+  reviews: 'review',
+  backlog: 'issue_backlog',
+}
+
+// The statuses in the order a request moves through them; the first five are
+// open.
+export const STATUSES = [
+  'new',
+  'assigned',
+  'in_progress',
+  'waiting_customer',
+  'waiting_third_party',
+  'resolved',
+  'closed',
+]
+export const OPEN_STATUSES = STATUSES.slice(0, 5)
+
+export const PRIORITIES = ['critical', 'high', 'medium', 'low']
+export const SOURCES = ['portal', 'api', 'email', 'monitoring', 'automation', 'agent', 'import']
+
+// The CPill tone of each priority and status.
+export const PRIORITY_TONE = { critical: 'rose', high: 'orange', medium: 'amber', low: 'neutral' }
+export const STATUS_TONE = {
+  new: 'blue',
+  assigned: 'violet',
+  in_progress: 'amber',
+  waiting_customer: 'neutral',
+  waiting_third_party: 'neutral',
+  resolved: 'green',
+  closed: 'neutral',
+}
+
+// By type, the canonical fields it adds to the envelope, in the groups the
+// ticket shows them; `options` restrict a field, `kind` says how a free one
+// is typed, and `advanced` groups are folded until opened.
+export const FIELD_GROUPS = {
+  incident: [
+    {
+      key: 'classification',
+      fields: [
+        {
+          key: 'incident_category',
+          options: [
+            'availability',
+            'data_quality',
+            'safety',
+            'security',
+            'privacy',
+            'bias_or_discrimination',
+            'oversight',
+            'transparency',
+          ],
+        },
+        { key: 'service_or_component', kind: 'text' },
+        { key: 'environment', options: ['production', 'staging', 'development'] },
+      ],
+    },
+    {
+      key: 'prioritisation',
+      fields: [
+        {
+          key: 'impact',
+          options: ['widespread', 'multiple_users', 'single_user', 'no_user_impact'],
+        },
+        { key: 'urgency', options: ['high', 'medium', 'low'] },
+        { key: 'severity', options: ['critical_serious', 'major', 'minor', 'cosmetic'] },
+      ],
+    },
+    {
+      key: 'detection',
+      advanced: true,
+      fields: [
+        {
+          key: 'detection_method',
+          options: ['monitoring_rule', 'user_report', 'agent', 'manual_review', 'third_party'],
+        },
+        { key: 'detected_at', kind: 'datetime' },
+      ],
+    },
+    {
+      key: 'scope',
+      advanced: true,
+      fields: [
+        { key: 'affected_users', kind: 'text' },
+        { key: 'affected_data_categories', kind: 'text' },
+      ],
+    },
+  ],
+}
+
+export const fieldGroups = type => FIELD_GROUPS[type] || []
+
+export const isOpen = r => OPEN_STATUSES.includes(r.status)
+export const isResolved = status => status === 'resolved' || status === 'closed'
+
+const strings = v => (Array.isArray(v) ? v.map(String) : [])
+const id = v => (v && v !== '0' ? String(v) : '')
+
+export const blankRequest = (type, revisionID = '') => ({
+  id: '',
+  ref: '',
+  type,
+  revisionID: String(revisionID || ''),
+  title: '',
+  description: '',
+  status: 'new',
+  priority: 'medium',
+  source: 'portal',
+  assigneeID: '',
+  riskScenarioID: '',
+  aiSystemID: '',
+  ruleID: '',
+  firingID: '',
+  dueAt: '',
+  resolvedAt: '',
+  tags: [],
+  fields: {},
+  resolution: '',
+  canUpdate: true,
+  createdAt: '',
+  updatedAt: '',
+  createdBy: '',
+})
+
+export const requestFromApi = raw => ({
+  id: String(raw.requestID),
+  ref: raw.ref || '',
+  type: raw.type || '',
+  revisionID: id(raw.revisionID),
+  title: raw.title || '',
+  description: raw.description || '',
+  status: raw.status || 'new',
+  priority: raw.priority || 'medium',
+  source: raw.source || 'portal',
+  assigneeID: id(raw.assigneeID),
+  riskScenarioID: id(raw.riskScenarioID),
+  aiSystemID: id(raw.aiSystemID),
+  ruleID: id(raw.ruleID),
+  firingID: id(raw.firingID),
+  dueAt: raw.dueAt || '',
+  resolvedAt: raw.resolvedAt || '',
+  tags: strings(raw.meta?.tags),
+  fields: { ...(raw.meta?.fields || {}) },
+  resolution: raw.meta?.resolution || '',
+  canUpdate: !!raw.canUpdate,
+  createdAt: raw.createdAt || '',
+  updatedAt: raw.updatedAt || '',
+  createdBy: id(raw.createdBy),
+})
+
+// The fields with a value, keyed in a stable order.
+const filledFields = fields =>
+  Object.fromEntries(
+    Object.entries(fields || {})
+      .map(([k, v]) => [k, String(v ?? '').trim()])
+      .filter(([, v]) => v)
+      .sort(([a], [b]) => a.localeCompare(b)),
+  )
+
+// The request body of a raise or an update. Type and version go only on a
+// raise; the server keeps them as raised.
+export const requestPayload = r => ({
+  ...(r.id ? {} : { type: r.type, revisionID: r.revisionID || undefined }),
+  title: r.title.trim(),
+  description: r.description,
+  status: r.status,
+  priority: r.priority,
+  source: r.source,
+  assigneeID: r.assigneeID || '0',
+  riskScenarioID: r.riskScenarioID || '0',
+  aiSystemID: r.aiSystemID || '0',
+  dueAt: r.dueAt || undefined,
+  tags: [...r.tags],
+  fields: filledFields(r.fields),
+  resolution: r.resolution,
+})
+
+export const requestSnapshot = r => JSON.stringify(requestPayload(r))
+
+export const requestMatches = (r, query) => {
+  const q = String(query || '')
+    .trim()
+    .toLowerCase()
+  if (!q) return true
+  return [r.ref, r.title, r.description, ...r.tags].some(v =>
+    String(v || '')
+      .toLowerCase()
+      .includes(q),
+  )
+}
+
+// Newest first.
+export const byNewest = (a, b) => String(b.createdAt).localeCompare(String(a.createdAt))

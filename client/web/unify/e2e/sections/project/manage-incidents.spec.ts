@@ -1,0 +1,181 @@
+import {
+  byTestId,
+  clientsOn,
+  expect,
+  shot,
+  signIn,
+  SIGNED_OUT,
+  test,
+  type Api,
+} from '../../fixtures'
+import { addOwnerAndBuilder, removeProject } from './_members'
+
+// Manage › Incidents (sections/project/components/requests): a governance
+// owner of a project, who is no administrator, raises an incident by hand on
+// the draft, associates it with a harm scenario and fills its impact; the
+// section's badge counts it while it is open. They start work on it, cannot
+// resolve it without a note, resolve it with one, and find it under Resolved.
+// A builder of the same project, whose role only reads Manage, opens it and
+// cannot change it or raise another. Once the version is published, the
+// owner still raises and works incidents on it: the section is not read-only.
+//
+// The project, its AI system, scenario and both members are made and removed
+// here, through the API as the e2e administrator; the members sign in through
+// the login form.
+
+const STAMP = Date.now()
+const OWNER = `e2e-inc-owner-${STAMP}@local.dev`
+const BUILDER = `e2e-inc-builder-${STAMP}@local.dev`
+const PASSWORD = `Members-${STAMP}!a1`
+const TITLE = `Override rate above threshold ${STAMP}`
+const LIVE_TITLE = `Bulk ticket deletion ${STAMP}`
+const SCENARIO = `Unfair refusals ${STAMP}`
+
+test.describe.serial('an incident raised in Manage › Incidents', () => {
+  test.use({ storageState: SIGNED_OUT })
+
+  let projectID = ''
+  let scenarioID = ''
+  let requestID = ''
+  const userIDs: string[] = []
+
+  const stored = (api: Api, id = requestID) =>
+    api.system('projectRequestRead', { projectID, requestID: id })
+
+  test.beforeAll(async ({ api }) => {
+    const project = await api.system('projectCreate', {
+      handle: `e2e_inc_${STAMP}`,
+      meta: { name: `e2e Manage Incidents ${STAMP}` },
+    })
+    projectID = project.projectID
+
+    const system = await api.system('projectAiSystemCreate', {
+      projectID,
+      name: 'Support assistant',
+    })
+    const scenario = await api.system('projectFriaScenarioCreate', {
+      projectID,
+      aiSystemID: system.projectAiSystemID,
+      title: SCENARIO,
+      severity: 'high',
+    })
+    scenarioID = scenario.projectFriaScenarioID
+
+    await addOwnerAndBuilder(
+      api,
+      projectID,
+      { owner: OWNER, builder: BUILDER, password: PASSWORD },
+      userIDs,
+    )
+  })
+
+  test.afterAll(async ({ api }) => {
+    await removeProject(api, projectID, userIDs)
+  })
+
+  test('a governance owner raises an incident and resolves it', async ({ page, api }) => {
+    await signIn(page.context(), OWNER, PASSWORD)
+    await page.goto(`/projects/${projectID}/manage/incidents`)
+    await expect(byTestId(page, 'requests-empty')).toContainText(
+      'No open incidents on this version',
+    )
+    await expect(byTestId(page, 'section-count-incidents')).toHaveText('0')
+
+    await byTestId(page, 'requests-new').click()
+    await expect(byTestId(page, 'request-panel')).toBeVisible()
+    await expect(byTestId(page, 'request-provenance-note')).toContainText('Raised by hand')
+    await byTestId(page, 'request-title').fill(TITLE)
+    await byTestId(page, 'request-description-input').fill('Reviewers overrode 40% of replies.')
+    await byTestId(page, 'request-scenario').click()
+    await page.locator('.p-select-option', { hasText: SCENARIO }).click()
+    await byTestId(page, 'request-field-impact').click()
+    await page.locator('.p-select-option', { hasText: 'Multiple users' }).click()
+    await byTestId(page, 'panel-save').click()
+
+    await expect(page).toHaveURL(/[?&]panel=\d+/)
+    requestID = new URL(page.url()).searchParams.get('panel') || ''
+    await expect(byTestId(page, 'panel-save')).toBeDisabled()
+    await expect(byTestId(page, 'section-count-incidents')).toHaveText('1')
+    expect(await stored(api)).toMatchObject({
+      ref: 'INC-0001',
+      type: 'incident',
+      revisionID: projectID,
+      status: 'new',
+      priority: 'medium',
+      riskScenarioID: scenarioID,
+      meta: { fields: { impact: 'multiple_users' } },
+    })
+
+    await byTestId(page, 'request-action-start').click()
+    await expect(byTestId(page, 'request-status-pill')).toHaveText('In progress')
+    await byTestId(page, 'request-resolution').fill('Retrained')
+    await expect(byTestId(page, 'request-action-resolve')).toBeEnabled()
+    await byTestId(page, 'request-resolution').fill('')
+    await expect(byTestId(page, 'request-action-resolve')).toBeDisabled()
+    await byTestId(page, 'request-resolution').fill('Retrained the reviewers on the policy.')
+    await byTestId(page, 'request-action-resolve').click()
+    await expect(byTestId(page, 'request-status-pill')).toHaveText('Resolved')
+    await expect(byTestId(page, 'request-action-close')).toBeVisible()
+    await expect(byTestId(page, 'section-count-incidents')).toHaveText('0')
+    const resolved = await stored(api)
+    expect(resolved).toMatchObject({
+      status: 'resolved',
+      meta: { resolution: 'Retrained the reviewers on the policy.' },
+    })
+    expect(resolved.resolvedAt).toBeTruthy()
+    await shot(page, 'manage-incident-resolved')
+
+    await byTestId(page, 'panel-back').click()
+    await expect(byTestId(page, 'requests-empty')).toBeVisible()
+    await byTestId(page, 'requests-tab-resolved').click()
+    await expect(byTestId(page, `requests-card-${requestID}`)).toContainText(TITLE)
+    await expect(byTestId(page, `requests-status-${requestID}`)).toHaveText('Resolved')
+  })
+
+  test('a builder reads the incident and cannot change it', async ({ page }) => {
+    test.skip(!requestID, 'the incident was not raised')
+    await signIn(page.context(), BUILDER, PASSWORD)
+    await page.goto(`/projects/${projectID}/manage/incidents?panel=${requestID}`)
+    await expect(byTestId(page, 'request-panel')).toBeVisible()
+    await expect(byTestId(page, 'request-title')).toBeDisabled()
+    await expect(byTestId(page, 'request-action-close')).toHaveCount(0)
+    await expect(byTestId(page, 'request-description-edit')).toHaveCount(0)
+
+    await page.goto(`/projects/${projectID}/manage/incidents`)
+    await expect(byTestId(page, 'requests-register')).toBeVisible()
+    await expect(byTestId(page, 'requests-new')).toHaveCount(0)
+  })
+
+  test('on the published version the owner still raises and works one', async ({ page, api }) => {
+    test.skip(!requestID, 'the incident was not raised')
+    await signIn(page.context(), OWNER, PASSWORD)
+    await page.goto(`/projects/${projectID}/manage/incidents`)
+    await expect(byTestId(page, 'requests-register')).toBeVisible()
+
+    // The draft needs only the conformity gate, signed once. The owner asks
+    // for it and an administrator signs it: nobody signs their own request.
+    await api.system('projectUpdateGates', { projectID, keys: ['comply'], quorum: 'one' })
+    const raised = await clientsOn(page).system('projectRaiseGateRequest', {
+      projectID,
+      gate: 'comply',
+      note: 'Ready to go live',
+    })
+    const gate = raised.gates.find((g: any) => g.key === 'comply').request
+    await api.system('projectSignGateRequest', { projectID, requestID: gate.id, note: 'Reviewed' })
+    await api.system('projectPublish', { projectID, confirm: true })
+
+    await page.reload()
+    await expect(byTestId(page, 'requests-register')).toBeVisible()
+    await expect(byTestId(page, 'read-only-note')).toHaveCount(0)
+    await byTestId(page, 'requests-new').click()
+    await byTestId(page, 'request-title').fill(LIVE_TITLE)
+    await byTestId(page, 'panel-save').click()
+    await expect(page).toHaveURL(/[?&]panel=\d+/)
+    const liveID = new URL(page.url()).searchParams.get('panel') || ''
+    expect(await stored(api, liveID)).toMatchObject({ ref: 'INC-0002', status: 'new' })
+
+    await byTestId(page, 'request-action-start').click()
+    await expect(byTestId(page, 'request-status-pill')).toHaveText('In progress')
+    expect((await stored(api, liveID)).status).toBe('in_progress')
+  })
+})

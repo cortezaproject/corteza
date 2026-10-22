@@ -1,4 +1,5 @@
-import { defineAsyncComponent } from 'vue'
+import { defineAsyncComponent, h } from 'vue'
+import { SECTION_TYPES } from './requests'
 
 const approvals = defineAsyncComponent(() => import('../components/approvals/ApprovalsInbox.vue'))
 
@@ -9,6 +10,20 @@ const riskScenarios = defineAsyncComponent(
 const sensitiveData = defineAsyncComponent(
   () => import('../components/sensitiveData/SensitiveDataRegister.vue'),
 )
+
+const RequestRegister = defineAsyncComponent(
+  () => import('../components/requests/RequestRegister.vue'),
+)
+
+// A Manage section's requests, of the type the section lists. Who works them
+// is the register's to say, on any version, so the pane's draft-only
+// `editable` stays out.
+const requests = section => {
+  const body = (_, { attrs: { editable: _editable, ...attrs } }) =>
+    h(RequestRegister, { ...attrs, section, type: SECTION_TYPES[section] })
+  body.__asyncLoader = RequestRegister.__asyncLoader
+  return body
+}
 
 // Built section bodies, by stage and section key. A section missing here
 // renders its placeholder. Govern's Risk Scenarios and Sensitive Data
@@ -65,7 +80,7 @@ const BODIES = {
       () => import('../components/monitoringRules/MonitoringRuleRegister.vue'),
     ),
   },
-  manage: { approvals },
+  manage: { approvals, incidents: requests('incidents') },
   publish: {
     publish: defineAsyncComponent(() => import('../components/publish/PublishPage.vue')),
   },
@@ -90,7 +105,7 @@ const VIEWS = {
   context: ['policies', 'sensitiveData', 'riskScenarios'],
   build: ['dataLayer', 'automations', 'agents', 'chatbots', 'roles', 'users'],
   govern: ['sensitiveData', 'knowledgeBases', 'dpia', 'aiSystems', 'riskScenarios'],
-  manage: ['approvals'],
+  manage: ['approvals', 'incidents'],
   operations: ['approvals'],
 }
 
@@ -138,7 +153,7 @@ const BARE = {
     'runtimeEnforcement',
     'monitoringRules',
   ],
-  manage: ['approvals'],
+  manage: ['approvals', 'incidents'],
   operations: ['approvals'],
   publish: ['publish'],
   changelog: ['changelog'],
@@ -148,9 +163,11 @@ export const sectionIsBare = (stage, section) => !!BARE[stage]?.includes(section
 
 // Sections whose content every version shares, editable on any version. Who
 // holds a project role is chain-wide; what a role may do stays draft-only.
+// Manage requests belong to the chain and are worked on any version.
 const CHAIN_WIDE = {
   setup: ['members'],
   build: ['users'],
+  manage: ['incidents'],
 }
 
 export const sectionIsChainWide = (stage, section) => !!CHAIN_WIDE[stage]?.includes(section)

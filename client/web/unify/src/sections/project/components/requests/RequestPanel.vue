@@ -1,0 +1,631 @@
+<template>
+  <div v-if="draft" class="flex flex-col" data-test-id="request-panel">
+    <CSaveConflictDialog
+      :visible="!!saving.conflict.value"
+      :subject="$t('general.editor.conflict.subject.projectRequest')"
+      :conflict="saving.conflict.value"
+      :busy="saveStatus === 'saving'"
+      @keep="saving.keepEditing()"
+      @overwrite="saving.overwrite()"
+      @reload="saving.reload()"
+    />
+    <PanelHeader
+      :title="draft.title || $t(`${T}.newTitle`, { kind: kindLabel })"
+      :subtitle="headerLine"
+      :back-label="$t(`${T}.back`, { section: sectionLabel })"
+      :editable="editable"
+      savable
+      :can-save="!!draft.title.trim()"
+      :save-label="draft.id ? '' : $t(`${T}.create`)"
+      :dirty="dirty"
+      :status="saveStatus"
+      :saved-at="savedAt"
+      :error="saveError"
+      @back="$emit('back')"
+      @save="saving.save"
+    />
+
+    <PanelBody>
+      <template #aside>
+        <div class="flex flex-col gap-4 min-w-0">
+          <section :class="CARD" data-test-id="request-status">
+            <div class="flex items-center gap-2">
+              <span :class="LABEL" class="flex-1">{{ $t(`${T}.status.title`) }}</span>
+              <CPill :tone="STATUS_TONE[draft.status]" data-test-id="request-status-pill">
+                {{ statusLabel(draft.status) }}
+              </CPill>
+            </div>
+            <CFormGroup input-id="request-priority" :label="$t(`${T}.fields.priority`)">
+              <Select
+                v-model="draft.priority"
+                input-id="request-priority"
+                :options="priorityOptions"
+                option-label="label"
+                option-value="value"
+                :disabled="!editable"
+                data-test-id="request-priority"
+              />
+            </CFormGroup>
+            <template v-if="draft.id && editable">
+              <Textarea
+                v-if="resolving"
+                v-model="draft.resolution"
+                rows="3"
+                auto-resize
+                :placeholder="$t(`${T}.status.resolutionPlaceholder`)"
+                data-test-id="request-resolution"
+              />
+              <p v-else-if="draft.resolution" class="text-sm text-color whitespace-pre-wrap">
+                {{ draft.resolution }}
+              </p>
+              <div class="flex flex-wrap gap-2">
+                <Button
+                  v-for="a in actions"
+                  :key="a.to"
+                  :label="$t(`${T}.status.actions.${a.key}`)"
+                  :severity="a.primary ? undefined : 'secondary'"
+                  :outlined="!a.primary"
+                  size="small"
+                  :disabled="saveStatus === 'saving' || (a.needsNote && !draft.resolution.trim())"
+                  :data-test-id="`request-action-${a.key}`"
+                  @click="move(a.to)"
+                />
+              </div>
+            </template>
+            <p v-else-if="draft.resolution" class="text-sm text-color whitespace-pre-wrap">
+              {{ draft.resolution }}
+            </p>
+          </section>
+
+          <section :class="CARD" data-test-id="request-assignee">
+            <span :class="LABEL">{{ $t(`${T}.assignee.title`) }}</span>
+            <OwnerSelect
+              v-model="draft.assigneeID"
+              input-id="request-assignee"
+              :members="members"
+              :placeholder="$t(`${T}.unassigned`)"
+              :disabled="!editable"
+              test-id="request-assignee-select"
+            />
+            <Button
+              v-if="editable && isMember && draft.assigneeID !== me"
+              :label="$t(`${T}.assignee.take`)"
+              icon="pi pi-user"
+              severity="secondary"
+              outlined
+              size="small"
+              class="self-start"
+              data-test-id="request-take"
+              @click="draft.assigneeID = me"
+            />
+          </section>
+
+          <section v-if="draft.id" :class="CARD" data-test-id="request-facts">
+            <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+              <template v-for="f in facts" :key="f.key">
+                <dt class="text-muted-color">{{ $t(`${T}.facts.${f.key}`) }}</dt>
+                <dd class="text-color whitespace-normal break-words">{{ f.value }}</dd>
+              </template>
+            </dl>
+          </section>
+        </div>
+      </template>
+
+      <div class="flex flex-col gap-4 min-w-0">
+        <div
+          v-if="draft.id"
+          class="flex rounded-lg overflow-hidden border border-surface"
+          data-test-id="request-steps"
+        >
+          <span
+            v-for="(s, i) in STEPS"
+            :key="s"
+            class="flex-1 px-2 py-1.5 text-xs font-semibold text-center whitespace-normal break-words"
+            :class="
+              i < stepAt
+                ? 'bg-emphasis text-color'
+                : i === stepAt
+                  ? `${CURRENT.solid}`
+                  : 'text-muted-color'
+            "
+            :data-test-id="`request-step-${s}`"
+          >
+            {{ i === stepAt ? statusLabel(draft.status) : statusLabel(s) }}
+          </span>
+        </div>
+
+        <section :class="CARD" data-test-id="request-description">
+          <div class="flex items-center gap-2">
+            <span :class="LABEL" class="flex-1">{{ $t(`${T}.description.title`) }}</span>
+            <Button
+              v-if="editable && draft.id && !editingDescription"
+              :label="$t(`${T}.description.edit`)"
+              icon="pi pi-pencil"
+              severity="secondary"
+              text
+              size="small"
+              data-test-id="request-description-edit"
+              @click="editingDescription = true"
+            />
+          </div>
+          <template v-if="!draft.id">
+            <CFormGroup input-id="request-title" :label="$t(`${T}.fields.title`)">
+              <InputText
+                id="request-title"
+                v-model="draft.title"
+                :placeholder="$t(`${T}.fields.titlePlaceholder`)"
+                data-test-id="request-title"
+              />
+            </CFormGroup>
+          </template>
+          <Textarea
+            v-if="!draft.id || editingDescription"
+            v-model="draft.description"
+            rows="4"
+            auto-resize
+            :placeholder="$t(`${T}.description.placeholder`)"
+            data-test-id="request-description-input"
+          />
+          <p
+            v-else
+            class="text-sm whitespace-pre-wrap break-words"
+            :class="draft.description ? 'text-color' : 'text-muted-color'"
+            data-test-id="request-description-text"
+          >
+            {{ draft.description || $t(`${T}.description.none`) }}
+          </p>
+          <span v-if="draft.id" class="text-xs text-muted-color flex items-center gap-1.5">
+            <i class="pi pi-inbox text-xs" />
+            {{ fromLine }}
+          </span>
+        </section>
+
+        <section v-if="draft.ruleID" :class="CARD" data-test-id="request-inherited">
+          <span :class="LABEL">{{ $t(`${T}.inherited.title`) }}</span>
+          <div
+            class="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))]"
+          >
+            <div class="flex flex-col gap-1">
+              <span :class="LABEL">{{ $t(`${T}.fields.riskScenario`) }}</span>
+              <span class="text-sm text-color whitespace-normal break-words">
+                {{ scenarioName(draft.riskScenarioID) }}
+              </span>
+            </div>
+            <div class="flex flex-col gap-1">
+              <span :class="LABEL">{{ $t(`${T}.fields.aiSystem`) }}</span>
+              <span class="text-sm text-color whitespace-normal break-words">
+                {{ systemName(draft.aiSystemID) }}
+              </span>
+            </div>
+          </div>
+        </section>
+
+        <section v-else :class="CARD" data-test-id="request-upstream">
+          <span :class="LABEL">{{ $t(`${T}.upstream.title`) }}</span>
+          <p class="text-sm text-muted-color">{{ $t(`${T}.upstream.note`) }}</p>
+          <div
+            class="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))]"
+          >
+            <CFormGroup input-id="request-scenario" :label="$t(`${T}.fields.riskScenario`)">
+              <Select
+                v-model="draft.riskScenarioID"
+                input-id="request-scenario"
+                :options="scenarioOptions"
+                option-label="label"
+                option-value="value"
+                :placeholder="$t(`${T}.upstream.none`)"
+                show-clear
+                filter
+                :disabled="!editable"
+                data-test-id="request-scenario"
+                @update:model-value="draft.riskScenarioID = $event || ''"
+              />
+            </CFormGroup>
+            <CFormGroup input-id="request-system" :label="$t(`${T}.fields.aiSystem`)">
+              <Select
+                v-model="draft.aiSystemID"
+                input-id="request-system"
+                :options="systemOptions"
+                option-label="label"
+                option-value="value"
+                :placeholder="$t(`${T}.upstream.none`)"
+                show-clear
+                filter
+                :disabled="!editable"
+                data-test-id="request-system"
+                @update:model-value="draft.aiSystemID = $event || ''"
+              />
+            </CFormGroup>
+          </div>
+        </section>
+
+        <section :class="CARD" data-test-id="request-provenance">
+          <span :class="LABEL">{{ $t(`${T}.provenance.title`) }}</span>
+          <p class="text-sm text-muted-color" data-test-id="request-provenance-note">
+            {{ $t(`${T}.provenance.${draft.ruleID ? 'byRule' : 'byHand'}`) }}
+          </p>
+        </section>
+
+        <section :class="CARD" data-test-id="request-record">
+          <div class="flex items-center gap-2">
+            <span :class="LABEL" class="flex-1">{{ $t(`${T}.record.title`) }}</span>
+            <Button
+              v-if="hasAdvanced"
+              :label="
+                showAll
+                  ? $t(`${T}.record.commonOnly`)
+                  : $t(`${T}.record.allFields`, { count: advancedCount })
+              "
+              severity="secondary"
+              text
+              size="small"
+              data-test-id="request-record-all"
+              @click="showAll = !showAll"
+            />
+          </div>
+          <div
+            class="grid gap-x-4 gap-y-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))]"
+          >
+            <span :class="[LABEL, GROUP]">{{ $t(`${T}.groups.envelope`) }}</span>
+            <CFormGroup v-if="draft.id" input-id="request-title" :label="$t(`${T}.fields.title`)">
+              <InputText
+                id="request-title"
+                v-model="draft.title"
+                :disabled="!editable"
+                data-test-id="request-title"
+              />
+            </CFormGroup>
+            <CFormGroup input-id="request-source" :label="$t(`${T}.fields.source`)">
+              <Select
+                v-model="draft.source"
+                input-id="request-source"
+                :options="sourceOptions"
+                option-label="label"
+                option-value="value"
+                :disabled="!editable"
+                data-test-id="request-source"
+              />
+            </CFormGroup>
+            <CFormGroup input-id="request-due" :label="$t(`${T}.fields.dueAt`)">
+              <DatePicker
+                :model-value="dueDate"
+                input-id="request-due"
+                :placeholder="$t(`${T}.fields.dueAtPlaceholder`)"
+                show-icon
+                show-button-bar
+                fluid
+                :disabled="!editable"
+                data-test-id="request-due"
+                @update:model-value="setDue"
+              />
+            </CFormGroup>
+            <CFormGroup input-id="request-tags" :label="$t(`${T}.fields.tags`)">
+              <TagInput
+                v-model="draft.tags"
+                :placeholder="$t(`${T}.fields.tagsPlaceholder`)"
+                :disabled="!editable"
+                test-id="request-tags"
+              />
+            </CFormGroup>
+
+            <template v-for="g in groups" :key="g.key">
+              <span :class="[LABEL, GROUP]" :data-test-id="`request-group-${g.key}`">
+                {{ $t(`${T}.groups.${g.key}`) }}
+              </span>
+              <CFormGroup
+                v-for="f in g.fields"
+                :key="f.key"
+                :input-id="`request-field-${f.key}`"
+                :label="$t(`${T}.fields.${f.key}`)"
+              >
+                <Select
+                  v-if="f.options"
+                  :model-value="draft.fields[f.key] || null"
+                  :input-id="`request-field-${f.key}`"
+                  :options="f.options.map(v => ({ value: v, label: valueLabel(f.key, v) }))"
+                  option-label="label"
+                  option-value="value"
+                  :placeholder="$t(`${T}.record.notSet`)"
+                  show-clear
+                  :disabled="!editable"
+                  :data-test-id="`request-field-${f.key}`"
+                  @update:model-value="setField(f.key, $event)"
+                />
+                <InputText
+                  v-else
+                  :id="`request-field-${f.key}`"
+                  :model-value="draft.fields[f.key] || ''"
+                  :type="f.kind === 'datetime' ? 'datetime-local' : 'text'"
+                  :disabled="!editable"
+                  :data-test-id="`request-field-${f.key}`"
+                  @update:model-value="setField(f.key, $event)"
+                />
+              </CFormGroup>
+            </template>
+          </div>
+        </section>
+      </div>
+    </PanelBody>
+  </div>
+
+  <PanelMissing
+    v-else-if="loaded"
+    :back-label="$t(`${T}.back`, { section: sectionLabel })"
+    @back="$emit('back')"
+  />
+</template>
+
+<script setup>
+import { components, hue } from '@planetcrust/human-vue'
+import { computed, inject, onMounted, ref, toRef, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { aiSystemFromApi } from '../../config/aiSystems'
+import {
+  blankRequest,
+  fieldGroups,
+  PRIORITIES,
+  requestFromApi,
+  requestPayload,
+  requestSnapshot,
+  SOURCES,
+  STATUS_TONE,
+} from '../../config/requests'
+import { scenarioFromApi } from '../../config/riskFrameworks'
+import { usePanelSave } from '../../composables/usePanelSave'
+import { useConsoleStore } from '../../stores/console'
+import { formatStamp } from '../../utils/time'
+import OwnerSelect from '../shared/OwnerSelect.vue'
+import PanelBody from '../shared/PanelBody.vue'
+import PanelHeader from '../shared/PanelHeader.vue'
+import PanelMissing from '../shared/PanelMissing.vue'
+import TagInput from '../shared/TagInput.vue'
+
+// One Manage request as its ticket: where it stands on the steps bar, what
+// happened, the scenario and AI system it concerns, how it came to be raised,
+// and the fields of its type; beside it its status and the moves out of it,
+// who works it, and the facts it was raised with. A new one is raised on the
+// selected version.
+const props = defineProps({
+  project: { type: Object, required: true },
+  type: { type: String, required: true },
+  request: { type: Object, default: null },
+  loaded: { type: Boolean, default: false },
+  mayRaise: { type: Boolean, default: false },
+  members: { type: Array, default: () => [] },
+  kindLabel: { type: String, required: true },
+  versionLabel: { type: Function, required: true },
+})
+
+const emit = defineEmits(['saved', 'back'])
+
+const { CPill, CSaveConflictDialog } = components
+
+const T = 'project.console.requests'
+const CARD = 'bg-surface border border-surface rounded-xl p-4 flex flex-col gap-3 shadow-sm'
+const LABEL = 'text-xs font-bold uppercase tracking-wide text-muted-color'
+const GROUP = 'col-span-full border-t border-surface pt-3 first:border-t-0 first:pt-0'
+const CURRENT = hue('blue')
+
+// The steps bar; a request waiting on somebody stands on In progress.
+const STEPS = ['new', 'assigned', 'in_progress', 'resolved', 'closed']
+const STEP_OF = { waiting_customer: 'in_progress', waiting_third_party: 'in_progress' }
+
+// The moves out of each status; one that resolves needs the note.
+const MOVES = {
+  new: [{ key: 'start', to: 'in_progress', primary: true }],
+  assigned: [{ key: 'start', to: 'in_progress', primary: true }],
+  in_progress: [
+    { key: 'resolve', to: 'resolved', primary: true, needsNote: true },
+    { key: 'waitCustomer', to: 'waiting_customer' },
+    { key: 'waitThirdParty', to: 'waiting_third_party' },
+  ],
+  waiting_customer: [{ key: 'resume', to: 'in_progress', primary: true }],
+  waiting_third_party: [{ key: 'resume', to: 'in_progress', primary: true }],
+  resolved: [
+    { key: 'close', to: 'closed', primary: true },
+    { key: 'reopen', to: 'in_progress' },
+  ],
+  closed: [{ key: 'reopen', to: 'in_progress' }],
+}
+
+const { t, locale } = useI18n()
+const $SystemAPI = inject('$SystemAPI')
+const $toast = inject('$toast', null)
+const store = useConsoleStore()
+const paneSection = inject('projectPaneSection', null)
+
+const project = toRef(props, 'project')
+const projectID = computed(() => String(project.value?.projectID || ''))
+const sectionLabel = computed(() =>
+  paneSection?.value?.labelKey ? t(paneSection.value.labelKey) : props.kindLabel,
+)
+
+const me = computed(() => String(store.currentUserID || ''))
+const isMember = computed(() => props.members.some(m => m.id === me.value))
+
+const draft = ref(null)
+const editingDescription = ref(false)
+const showAll = ref(false)
+
+// Raised by whoever may edit the section; worked by whoever the server lets,
+// as it said when the request was read or last saved.
+const editable = computed(() => (draft.value?.id ? !!draft.value.canUpdate : props.mayRaise))
+
+const clone = v => JSON.parse(JSON.stringify(v))
+
+const reset = () => {
+  draft.value = props.request ? clone(props.request) : blankRequest(props.type, projectID.value)
+  editingDescription.value = false
+  showAll.value = false
+  saving.reset()
+}
+
+async function write(r, opts = {}) {
+  const body = { projectID: projectID.value, ...requestPayload(r) }
+  const stamp = r.updatedAt || r.createdAt
+  if (r.id && stamp && !opts.overwrite) body.updatedAt = stamp
+  const raw = r.id
+    ? await $SystemAPI.projectRequestUpdate({ ...body, requestID: r.id })
+    : await $SystemAPI.projectRequestCreate(body)
+  const saved = requestFromApi(raw)
+  emit('saved', saved, !r.id)
+  return saved
+}
+
+async function reloadOpen() {
+  if (!draft.value?.id) return reset()
+  const raw = await $SystemAPI.projectRequestRead({
+    projectID: projectID.value,
+    requestID: draft.value.id,
+  })
+  emit('saved', requestFromApi(raw), false)
+  draft.value = requestFromApi(raw)
+  saving.reset()
+}
+
+const saving = usePanelSave({
+  draft,
+  editable,
+  snapshot: requestSnapshot,
+  write,
+  meta: ['id', 'ref', 'resolvedAt', 'canUpdate', 'createdAt', 'updatedAt', 'createdBy'],
+  onError: err => $toast?.toastErrorHandler(t('project.console.panel.saveFailed'))(err),
+  reload: reloadOpen,
+})
+const { status: saveStatus, savedAt, error: saveError, dirty } = saving
+
+watch(
+  () => [props.request?.id || 'new', props.loaded],
+  ([id]) => {
+    if (draft.value && (draft.value.id || 'new') === id && (id !== 'new' || !draft.value.id)) return
+    if (id !== 'new' && !props.request) return (draft.value = null)
+    reset()
+  },
+  { immediate: true },
+)
+
+// A picked assignee on a new request assigns it.
+watch(
+  () => draft.value?.assigneeID,
+  (id, was) => {
+    if (id && !was && draft.value.status === 'new') draft.value.status = 'assigned'
+  },
+)
+
+// Moves the request to `to` and saves it at once, with whatever else was
+// changed.
+const move = to => {
+  draft.value.status = to
+  saving.save()
+}
+
+const actions = computed(() => MOVES[draft.value?.status] || [])
+const resolving = computed(() => draft.value?.status === 'in_progress')
+
+const stepAt = computed(() => STEPS.indexOf(STEP_OF[draft.value.status] || draft.value.status))
+
+// --- what it concerns ----------------------------------------------------------
+
+const scenarios = ref([])
+const systems = ref([])
+
+// The scenarios and AI systems of the version the request was raised on.
+const loadRefs = async () => {
+  const id = draft.value?.revisionID || projectID.value
+  const [c, s] = await Promise.all([
+    $SystemAPI.projectFriaScenarioList({ projectID: id, limit: 500 }),
+    $SystemAPI.projectAiSystemList({ projectID: id, limit: 500 }),
+  ])
+  scenarios.value = (c?.set || []).map(scenarioFromApi)
+  systems.value = (s?.set || []).map(aiSystemFromApi)
+}
+
+onMounted(() =>
+  loadRefs().catch(err => $toast?.toastErrorHandler(t('project.console.panel.loadFailed'))(err)),
+)
+watch(
+  () => draft.value?.revisionID,
+  (id, was) => id && was && id !== was && loadRefs(),
+)
+
+const scenarioLabel = s =>
+  `${t(`${T}.scenarioKinds.${s.kind}`)} · ${s.title || t(`${T}.untitledScenario`)}`
+const scenarioOptions = computed(() =>
+  scenarios.value.map(s => ({ value: s.id, label: scenarioLabel(s) })),
+)
+const systemOptions = computed(() =>
+  systems.value.map(s => ({ value: s.id, label: s.name || t(`${T}.untitledSystem`) })),
+)
+const scenarioName = id => {
+  if (!id) return t(`${T}.upstream.none`)
+  const s = scenarios.value.find(x => x.id === id)
+  return s ? scenarioLabel(s) : t(`${T}.gone`)
+}
+const systemName = id => {
+  if (!id) return t(`${T}.upstream.none`)
+  const s = systems.value.find(x => x.id === id)
+  return s ? s.name || t(`${T}.untitledSystem`) : t(`${T}.gone`)
+}
+
+// --- the record -----------------------------------------------------------------
+
+const allGroups = computed(() => fieldGroups(props.type))
+const hasAdvanced = computed(() => allGroups.value.some(g => g.advanced))
+const advancedCount = computed(() =>
+  allGroups.value.filter(g => g.advanced).reduce((n, g) => n + g.fields.length, 0),
+)
+// The folded groups show once opened, or while one of their fields is filled.
+const groups = computed(() =>
+  allGroups.value.filter(
+    g => !g.advanced || showAll.value || g.fields.some(f => draft.value.fields[f.key]),
+  ),
+)
+
+const setField = (key, value) => {
+  const fields = { ...draft.value.fields }
+  if (value) fields[key] = value
+  else delete fields[key]
+  draft.value.fields = fields
+}
+
+const dueDate = computed(() => (draft.value.dueAt ? new Date(draft.value.dueAt) : null))
+const setDue = d => (draft.value.dueAt = d ? new Date(d).toISOString() : '')
+
+// --- labels ---------------------------------------------------------------------
+
+const statusLabel = s => t(`${T}.statuses.${s}`)
+const valueLabel = (key, v) => t(`${T}.values.${key}.${v}`)
+const priorityOptions = computed(() =>
+  PRIORITIES.map(p => ({ value: p, label: t(`${T}.priorities.${p}`) })),
+)
+const sourceOptions = computed(() =>
+  SOURCES.map(s => ({ value: s, label: t(`${T}.sources.${s}`) })),
+)
+
+const headerLine = computed(() => {
+  const d = draft.value
+  if (!d.id) return t(`${T}.newSubtitle`, { kind: props.kindLabel.toLowerCase() })
+  const category = d.fields.incident_category
+  return [d.ref, category ? valueLabel('incident_category', category) : props.kindLabel].join(' · ')
+})
+
+const fromLine = computed(() =>
+  t(`${T}.description.from`, {
+    source: t(draft.value.ruleID ? `${T}.fromRule` : `${T}.sources.${draft.value.source}`),
+    when: formatStamp(draft.value.createdAt, locale.value),
+  }),
+)
+
+const memberName = id => props.members.find(m => m.id === id)?.name || id
+
+const facts = computed(() => {
+  const d = draft.value
+  return [
+    { key: 'reference', value: d.ref },
+    { key: 'version', value: props.versionLabel(d.revisionID) || d.revisionID },
+    { key: 'opened', value: formatStamp(d.createdAt, locale.value) },
+    ...(d.createdBy ? [{ key: 'raisedBy', value: memberName(d.createdBy) }] : []),
+    ...(d.resolvedAt ? [{ key: 'resolved', value: formatStamp(d.resolvedAt, locale.value) }] : []),
+  ]
+})
+</script>

@@ -17,6 +17,7 @@ import {
 } from '../config/endUsers'
 import { ownerRoleBase, ownerRolePayload } from '../config/permissions'
 import { groupMembers, orderRoles, sortRoles } from '../config/projectRoles'
+import { OPEN_STATUSES, SECTION_TYPES } from '../config/requests'
 
 // Version state a revision's status reads as in the picker: the live one is
 // current, the draft is the one being edited, everything else is history.
@@ -62,16 +63,6 @@ export const landingFor = versions => {
   return working ? { id: working.id, stage: 'setup' } : null
 }
 
-// Manage nav badge → the category list it counts.
-const MANAGE_LISTS = {
-  incidents: 'projectIncidentList',
-  features: 'projectFeatureList',
-  privacy: 'projectPrivacyList',
-  tasks: 'projectTaskList',
-  reviews: 'projectReviewList',
-  backlog: 'projectBacklogItemList',
-}
-
 const toUser = u => ({
   id: String(u.userID),
   name: u.name || u.username || u.email || u.handle || String(u.userID),
@@ -101,7 +92,7 @@ export const useConsoleStore = defineStore('project-console', () => {
   const privacyByRoot = ref({})
   const noticeByRoot = ref({})
   const users = ref([])
-  const manageCountsByRoot = ref({})
+  const manageCountsByVersion = ref({})
   const lastActionByRoot = ref({})
   const scope = ref('all')
   const loaded = ref(false)
@@ -625,20 +616,36 @@ export const useConsoleStore = defineStore('project-console', () => {
   }
 
   // Items filed in each Manage category, across the whole chain.
+  // The open requests of each Manage section raised on the version, as its
+  // list shows them; of overlapping loads, the last one asked for stands.
+  const manageCountsAsked = {}
   async function loadManageCounts(project) {
-    const root = rootOf(project)
+    const id = String(project?.projectID || '')
+    const asked = (manageCountsAsked[id] = (manageCountsAsked[id] || 0) + 1)
     const entries = await Promise.all(
-      Object.entries(MANAGE_LISTS).map(([key, method]) =>
+      Object.entries(SECTION_TYPES).map(([key, type]) =>
         Promise.resolve()
-          .then(() => $SystemAPI[method]({ projectID: root, limit: 500 }))
-          .then(({ set = [] } = {}) => [key, (set || []).length])
+          .then(() =>
+            $SystemAPI.projectRequestList({
+              projectID: id,
+              revisionID: id,
+              type,
+              status: OPEN_STATUSES,
+              limit: 1,
+              incTotal: true,
+            }),
+          )
+          .then(({ filter = {} } = {}) => [key, Number(filter.total) || 0])
           .catch(() => [key, null]),
       ),
     )
-    manageCountsByRoot.value[root] = Object.fromEntries(entries.filter(([, n]) => n != null))
+    if (asked !== manageCountsAsked[id]) return
+    manageCountsByVersion.value[id] = Object.fromEntries(entries.filter(([, n]) => n != null))
   }
 
-  const manageCounts = computed(() => project => manageCountsByRoot.value[rootOf(project)] || {})
+  const manageCounts = computed(
+    () => project => manageCountsByVersion.value[String(project?.projectID || '')] || {},
+  )
 
   const setScope = value => {
     scope.value = value
