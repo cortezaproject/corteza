@@ -30,7 +30,9 @@
             />
             <i v-else :class="itemIcon" />
           </span>
-          <span class="truncate">{{ label }}</span>
+          <span class="min-w-0 text-left whitespace-normal break-words" data-nav-part="label">
+            {{ label }}
+          </span>
         </div>
         <!-- Trailing marker. The default is the value/severity Tag the badge
              contract describes; a caller whose marker carries its own palette
