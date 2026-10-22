@@ -295,6 +295,8 @@ runModal:
   description: Provide initial variables to execute triggers that expect a specific scope.
   header: Execution Scope
   pageIdPlaceholder: Enter the ID of the page to pass into this execution
+  startFrom: Start from
+  startFromHint: The trigger this run starts from. The run follows that trigger's lane, and its inputs are the ones that trigger provides.
 save: Save
 saveAndRun: Save & Run
 selectTrigger: Select Trigger
@@ -356,6 +358,7 @@ trace:
   scope: Scope
   searchPlaceholder: Search keys or values…
   skipped: Skipped
+  startedBy: Started by {trigger}
   stepsExecuted: steps executed
 triggers:
   interval:

@@ -215,6 +215,13 @@
         >
           <CPill :tone="runBadge.tone" :icon="runBadge.icon">{{ $t(runBadge.label) }}</CPill>
           <span
+            v-if="runStartedBy"
+            class="text-xs text-muted-color whitespace-normal break-words"
+            data-test-id="taq-trace-started-by"
+          >
+            {{ $t('builder.trace.startedBy', { trigger: runStartedBy }) }}
+          </span>
+          <span
             v-if="editor.traceExecution.value?.duration"
             class="text-xs text-muted-color flex items-center gap-1"
           >
@@ -292,6 +299,7 @@
             :nodes="editor.nodes.value"
             :always-show-preview="showAllPreviews"
             :trace-active="isTraceActive"
+            :trace-ran="nodeRan(props)"
             @delete="confirmDeleteNode"
             @replace="startReplace"
             @add-trigger="openNodePicker({ trigger: true })"
@@ -553,7 +561,13 @@
     </Dialog>
 
     <!-- Run Modal -->
-    <RunModal v-model:visible="showRunModal" :properties="runProperties" @run="onRunConfirm" />
+    <RunModal
+      v-model:visible="showRunModal"
+      v-model:entryPoint="runEntryPoint"
+      :properties="runProperties"
+      :triggers="editor.triggerChoices.value"
+      @run="onRunConfirm"
+    />
 
     <!-- General Config Modal -->
     <TaqConfigModal
@@ -586,7 +600,11 @@ import '@vue-flow/core/dist/style.css'
 import '@vue-flow/core/dist/theme-default.css'
 
 import { useFlowEditor } from '@/sections/taq/composables/useFlowEditor'
-import { isEdgeTraversed as edgeTraversed, traceFrameFor } from '@/sections/taq/utils/trace-path'
+import {
+  isEdgeTraversed as edgeTraversed,
+  nodeHasTrace,
+  traceFrameFor,
+} from '@/sections/taq/utils/trace-path'
 import { placeIssues } from '@/sections/taq/utils/taq-issues'
 import {
   useAutomationStore,
@@ -734,7 +752,10 @@ const showTracePanel = ref(true)
 
 // Run Modal State
 const showRunModal = ref(false)
-const runProperties = ref([])
+const runEntryPoint = ref('')
+const runProperties = computed(() =>
+  showRunModal.value ? editor.getTriggerProperties(runEntryPoint.value || undefined) : [],
+)
 const showUnsavedDialog = ref(false)
 
 // Config Modal State
@@ -786,6 +807,15 @@ const runBadge = computed(() => {
   }
 })
 
+// The trigger the traced run started from, named only when there was a choice
+const runStartedBy = computed(() => {
+  const triggers = editor.triggerChoices.value
+  const handle = editor.traceExecution.value?.entryPoint
+  if (triggers.length < 2 || !handle) return ''
+  const trigger = triggers.find(t => t.handle === handle)
+  return trigger?.label || handle
+})
+
 // The canvas reads the run through utils/trace-path; this only supplies the
 // reactive state and the idle guard.
 const trace = computed(() => ({
@@ -797,6 +827,12 @@ function getTraceFrame(nodeProps) {
   if (!isTraceActive.value) return null
   return traceFrameFor(nodeProps, trace.value)
 }
+
+function nodeRan(nodeProps) {
+  if (!isTraceActive.value) return false
+  return nodeHasTrace(nodeProps, trace.value)
+}
+provide('taq-node-ran', nodeId => nodeRan(editor.nodes.value.find(n => n.id === nodeId)))
 
 function isEdgeTraversed(edgeProps) {
   if (!isTraceActive.value) return false
@@ -938,18 +974,19 @@ async function proceedRun(saveFirst) {
     if (!saved) return
   }
 
-  const props = editor.getTriggerProperties()
-  if (props && props.length > 0) {
-    runProperties.value = props
+  // With more than one trigger the run starts from a picked one, the first by
+  // default; the modal opens to pick it even when no trigger takes input
+  const triggers = editor.triggerChoices.value
+  runEntryPoint.value = triggers.length > 1 ? triggers[0].handle : ''
+  if (triggers.length > 1 || editor.getTriggerProperties().length > 0) {
     showRunModal.value = true
   } else {
-    // If no complex scopes, just execute directly
     editor.exec()
   }
 }
 
 function onRunConfirm(scope) {
-  editor.exec(scope)
+  editor.exec(scope, runEntryPoint.value || undefined)
 }
 
 // Center viewport on a node (preserving current zoom)

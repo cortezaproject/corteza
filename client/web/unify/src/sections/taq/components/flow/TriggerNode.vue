@@ -1,11 +1,15 @@
 <template>
-  <div ref="nodeRef" class="flow-node group relative">
+  <div
+    ref="nodeRef"
+    class="flow-node group relative"
+    :class="{ 'opacity-40': traceActive && !traceRan }"
+  >
     <IssueBadge :node-id="id" />
     <Card
       class="rounded-border overflow-hidden border hover:scale-[1.02] hover:shadow transition-all cursor-pointer"
       :class="[
         selected ? '!border-primary scale-[1.02] shadow' : '',
-        !selected && traceActive ? '!border-green-500' : '',
+        !selected && traceActive && traceRan ? '!border-green-500' : '',
         !selected && !traceActive ? 'border-surface' : '',
       ]"
       :style="{ width: `${NODE_DIMENSIONS.WIDTH}px` }"
@@ -117,6 +121,8 @@ const props = defineProps({
   nodes: { type: Array, default: () => [] },
   alwaysShowPreview: { type: Boolean, default: false },
   traceActive: { type: Boolean, default: false },
+  // Whether the traced run started from this trigger
+  traceRan: { type: Boolean, default: true },
 })
 
 const emit = defineEmits(['delete', 'replace', 'add-trigger'])

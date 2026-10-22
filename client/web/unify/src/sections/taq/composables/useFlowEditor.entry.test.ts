@@ -1,0 +1,121 @@
+import { describe, it, expect, vi } from 'vitest'
+import { defineComponent } from 'vue'
+import { flushPromises, mount } from '@vue/test-utils'
+
+// A TAQ with several triggers runs from one of them: the run names it, and
+// the run's inputs are that trigger's alone.
+
+vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (k: string) => k }) }))
+vi.mock('vue-router', () => ({
+  useRouter: () => ({ replace: vi.fn(), currentRoute: { value: { params: { id: '7' } } } }),
+}))
+
+const store = {
+  functions: [],
+  triggers: [
+    {
+      eventType: 'onManual',
+      resourceType: 'compose:record',
+      properties: [{ name: 'selected', type: 'String' }],
+    },
+    {
+      eventType: 'afterCreate',
+      resourceType: 'compose:record',
+      properties: [
+        { name: 'namespace', type: 'ComposeNamespace' },
+        { name: 'module', type: 'ComposeModule' },
+        { name: 'record', type: 'ComposeRecord' },
+      ],
+    },
+  ],
+  updateInList: () => {},
+  ensureCatalog: vi.fn(async () => {}),
+}
+vi.mock(import('@planetcrust/human-vue'), async importOriginal => ({
+  ...(await importOriginal()),
+  withMinDuration: (p: Promise<unknown>) => p,
+  useAutomationStore: () => store,
+}))
+
+import { useFlowEditor } from './useFlowEditor'
+
+const taq = (constraints: unknown[]) => ({
+  automationID: '7',
+  enabled: false,
+  meta: { short: 'Two ways in' },
+  triggers: [
+    {
+      triggerID: '1',
+      handle: 'trigger_1',
+      enabled: true,
+      resourceType: 'compose:record',
+      eventType: 'onManual',
+      meta: { short: 'From the list' },
+    },
+    {
+      triggerID: '4',
+      handle: 'trigger_4',
+      enabled: true,
+      resourceType: 'compose:record',
+      eventType: 'afterCreate',
+      meta: { short: 'From the record' },
+      constraints,
+    },
+  ],
+  steps: [{ stepID: '2', handle: 'step_2', kind: 'function', ref: 'fnA', arguments: [] }],
+  paths: [
+    { parentID: '1', childID: '2' },
+    { parentID: '4', childID: '2' },
+  ],
+})
+
+async function loaded(constraints: unknown[] = []) {
+  const automationAPI = {
+    ngAutomationRead: vi.fn(async () => taq(constraints)),
+    ngAutomationExec: vi.fn(async () => ({ executionID: '', entryPoint: 'trigger_4' })),
+  }
+  let editor!: ReturnType<typeof useFlowEditor>
+  mount(
+    defineComponent({
+      setup() {
+        editor = useFlowEditor()
+        return () => null
+      },
+    }),
+    { global: { provide: { $AutomationAPI: automationAPI, $SystemAPI: {}, $toast: null } } },
+  )
+  await editor.load('7')
+  await flushPromises()
+  return { editor, automationAPI }
+}
+
+const names = (props: Array<{ name: string }>) => props.map(p => p.name)
+
+describe('useFlowEditor run entry point', () => {
+  it('offers every trigger to start from, left to right', async () => {
+    const { editor } = await loaded()
+    expect(editor.triggerChoices.value).toEqual([
+      { handle: 'trigger_1', label: 'From the list' },
+      { handle: 'trigger_4', label: 'From the record' },
+    ])
+  })
+
+  it("asks for the named trigger's inputs alone", async () => {
+    const { editor } = await loaded()
+    expect(names(editor.getTriggerProperties('trigger_1'))).toEqual(['selected'])
+    expect(names(editor.getTriggerProperties('trigger_4'))).toEqual([
+      'namespace',
+      'module',
+      'record',
+    ])
+    expect(names(editor.getTriggerProperties())).toHaveLength(4)
+  })
+
+  it('names the trigger the run starts from', async () => {
+    const { editor, automationAPI } = await loaded()
+    await editor.exec(undefined, 'trigger_4')
+    expect(automationAPI.ngAutomationExec).toHaveBeenCalledWith(
+      expect.objectContaining({ automationID: '7', entryPoint: 'trigger_4' }),
+    )
+  })
+})

@@ -12,6 +12,31 @@
 
     <div class="flex flex-col gap-4">
       <CFormGroup
+        v-if="triggers.length > 1"
+        :label="$t('builder.runModal.startFrom')"
+        :description="$t('builder.runModal.startFromHint')"
+        data-test-id="taq-run-start-from"
+      >
+        <div class="flex flex-col gap-2">
+          <div v-for="trigger in triggers" :key="trigger.handle" class="flex items-start gap-2">
+            <RadioButton
+              :modelValue="entryPoint"
+              :inputId="`taq-run-start-${trigger.handle}`"
+              :value="trigger.handle"
+              :data-test-id="`taq-run-start-${trigger.handle}`"
+              @update:modelValue="emit('update:entryPoint', $event)"
+            />
+            <label
+              :for="`taq-run-start-${trigger.handle}`"
+              class="text-sm cursor-pointer whitespace-normal break-words"
+            >
+              {{ trigger.label || trigger.handle }}
+            </label>
+          </div>
+        </div>
+      </CFormGroup>
+
+      <CFormGroup
         v-for="prop in filteredProperties"
         :key="prop.name"
         :required="!!prop.required"
@@ -103,9 +128,12 @@ import InputText from 'primevue/inputtext'
 const props = defineProps({
   visible: { type: Boolean, default: false },
   properties: { type: Array, default: () => [] },
+  // The triggers a run can start from, as { handle, label }
+  triggers: { type: Array, default: () => [] },
+  entryPoint: { type: String, default: '' },
 })
 
-const emit = defineEmits(['update:visible', 'run'])
+const emit = defineEmits(['update:visible', 'update:entryPoint', 'run'])
 
 const { t } = useI18n()
 
@@ -148,20 +176,29 @@ function capitalize(str) {
   return str.charAt(0).toUpperCase() + str.slice(1)
 }
 
-// Reset scope when modal opens
+function resetScope() {
+  scope.value = {}
+  props.properties.forEach(p => {
+    if (p.defaultValue !== undefined) {
+      scope.value[p.name] = p.defaultValue
+    } else if (p.type === 'Boolean') {
+      scope.value[p.name] = false
+    }
+  })
+}
+
+// The scope starts over when the modal opens and when the run's trigger, and
+// with it the inputs, changes
 watch(
   () => props.visible,
   isVisible => {
-    if (isVisible) {
-      scope.value = {}
-      props.properties.forEach(p => {
-        if (p.defaultValue !== undefined) {
-          scope.value[p.name] = p.defaultValue
-        } else if (p.type === 'Boolean') {
-          scope.value[p.name] = false
-        }
-      })
-    }
+    if (isVisible) resetScope()
+  },
+)
+watch(
+  () => props.properties,
+  () => {
+    if (props.visible) resetScope()
   },
 )
 

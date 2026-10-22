@@ -9,6 +9,7 @@ const LABEL_HALF_HEIGHT = 9
 
 // A read-only TAQ offers no step to add.
 const readOnly = inject('taq-read-only', ref(false))
+const nodeRan = inject('taq-node-ran', () => false)
 
 const { t } = useI18n()
 
@@ -110,16 +111,18 @@ const path = computed(() => {
 
     return { edgePath, labelX, labelY, buttonY }
   } else if (isLane.value) {
-    // Down the lane, across to the join, and (the join's owner) down into the node
+    // Down the lane and across to the join; the join's owner also draws the
+    // drop from the join into the node
     const joinY = props.targetY - NODE_DIMENSIONS.JOIN_DROP
     const edgePath = `M ${props.sourceX} ${props.sourceY}
                       L ${props.sourceX} ${joinY}
-                      L ${props.targetX} ${joinY}${
-                        ownsJoin.value ? ` L ${props.targetX} ${props.targetY}` : ''
-                      }`
+                      L ${props.targetX} ${joinY}`
 
     return {
       edgePath,
+      dropPath: ownsJoin.value
+        ? `M ${props.targetX} ${joinY} L ${props.targetX} ${props.targetY}`
+        : '',
       labelX: props.sourceX,
       buttonY: props.sourceY + (joinY - props.sourceY) / 2,
       joinX: props.targetX,
@@ -162,17 +165,20 @@ const edgeLabel = computed(() => {
 const isHighlighted = computed(() => props.data?.highlighted === true)
 
 // Compute edge style for trace mode
-const edgeStyle = computed(() => {
-  if (props.traceActive) {
-    if (props.traceTraversed) {
-      return { stroke: 'var(--p-green-500)', strokeWidth: '2.5px' }
-    }
+function styleFor(traversed) {
+  if (props.traceActive && traversed) {
+    return { stroke: 'var(--p-green-500)', strokeWidth: '2.5px' }
   }
   if (isHighlighted.value) {
     return { stroke: 'var(--p-primary-color)', strokeWidth: '2.5px' }
   }
   return {}
-})
+}
+const edgeStyle = computed(() => styleFor(props.traceTraversed))
+
+// The drop below the join carries every lane's run, so it is lit when the
+// node it leads into ran, whichever lane got there
+const dropStyle = computed(() => styleFor(props.traceActive && nodeRan(props.target)))
 
 function handleAdd() {
   emit('add', { edgeId: props.id, source: props.source, target: props.target })
@@ -186,7 +192,19 @@ function handleAddForEveryTrigger() {
 <template>
   <!-- The edge path wrapped for highlighting -->
   <g :class="{ 'highlighted-edge': isHighlighted && !traceActive }">
-    <BaseEdge :id="id" :path="path.edgePath" :marker-end="markerEnd" :style="edgeStyle" />
+    <BaseEdge
+      :id="id"
+      :path="path.edgePath"
+      :marker-end="path.dropPath ? undefined : markerEnd"
+      :style="edgeStyle"
+    />
+    <BaseEdge
+      v-if="path.dropPath"
+      :id="`${id}-drop`"
+      :path="path.dropPath"
+      :marker-end="markerEnd"
+      :style="dropStyle"
+    />
   </g>
 
   <!-- Edge label and + button -->

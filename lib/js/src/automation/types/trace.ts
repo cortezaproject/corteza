@@ -36,6 +36,8 @@ export interface ExecutionResult {
   startedAt: string
   endedAt?: string
   duration: string
+  /** Handle of the trigger the run started from */
+  entryPoint?: string
 }
 
 export type ExecutionStatus =

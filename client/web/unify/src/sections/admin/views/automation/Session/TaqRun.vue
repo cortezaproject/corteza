@@ -69,6 +69,15 @@
               <span>{{ locFullDateTime(run.completedAt) }} · {{ runDuration(run) }}</span>
             </div>
 
+            <div v-if="run.entryPoint" class="flex flex-col gap-1" data-test-id="taq-run-trigger">
+              <span class="text-xs text-muted-color">
+                {{ $t('automation.sessions.taqRun.info.trigger') }}
+              </span>
+              <span class="whitespace-normal break-words">
+                {{ triggerLabel || run.entryPoint }}
+              </span>
+            </div>
+
             <div v-if="run.eventType" class="flex flex-col gap-1">
               <span class="text-xs text-muted-color">
                 {{ $t('automation.sessions.taqRun.info.eventType') }}
@@ -187,6 +196,8 @@ const stopping = ref(false)
 const run = ref(null)
 const frames = ref([])
 const canManageRuns = ref(false)
+// The name of the trigger the run started from, read from the TAQ
+const triggerLabel = ref('')
 
 const canStop = computed(() => run.value && !run.value.completedAt && canManageRuns.value)
 
@@ -212,13 +223,14 @@ async function loadRun() {
     run.value = r
     actors.resolve([r.startedBy])
 
-    // Stopping takes executions.manage on the TAQ, read from it only while the run is unfinished
-    canManageRuns.value = !r.completedAt
-      ? await $AutomationAPI
-          .ngAutomationRead({ automationID: r.automationID })
-          .then(a => !!a.canManageNgAutomationExecutions)
-          .catch(() => false)
-      : false
+    // The TAQ names the run's trigger, and stopping takes executions.manage on
+    // it while the run is unfinished
+    const taq =
+      r.entryPoint || !r.completedAt
+        ? await $AutomationAPI.ngAutomationRead({ automationID: r.automationID }).catch(() => null)
+        : null
+    canManageRuns.value = !r.completedAt && !!taq?.canManageNgAutomationExecutions
+    triggerLabel.value = taq?.triggers?.find(tr => tr.handle === r.entryPoint)?.meta?.short || ''
 
     // Steps are kept only for a traced or a failed run; none is an answer
     frames.value = await $AutomationAPI

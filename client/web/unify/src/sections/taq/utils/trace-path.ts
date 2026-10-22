@@ -54,10 +54,17 @@ export function traceFrameFor(node: FlowNode | null | undefined, trace: Trace): 
   return null
 }
 
-/** Whether a node ran. Triggers always count: the run started at one. */
+/**
+ * Whether a node ran. A trigger ran when the trace records it as the one the
+ * run started from; a trace without trigger frames counts every trigger.
+ */
 export function nodeHasTrace(node: FlowNode | null | undefined, trace: Trace): boolean {
   if (!node) return false
-  if (node.type === 'trigger') return true
+  if (node.type === 'trigger') {
+    const started = trace.frames.filter(f => f.kind === 'trigger')
+    if (!started.length) return true
+    return started.some(f => !!f.handle && f.handle === node.data?.ref)
+  }
   return traceFrameFor(node, trace) !== null
 }
 

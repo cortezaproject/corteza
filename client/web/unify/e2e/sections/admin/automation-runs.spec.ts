@@ -2,7 +2,8 @@ import { expect, test } from '../../fixtures'
 
 // Contract under test: sections/admin/views/automation/Session — one list of
 // the runs of both engines, filtered from the route, a TAQ run opening its own
-// page, and a running TAQ run stopped from it.
+// page that names the trigger it started from, and a running TAQ run stopped
+// from it.
 
 const STAMP = Date.now()
 const NAME = `e2e runs ${STAMP}`
@@ -65,6 +66,7 @@ test.describe.serial('automation runs', () => {
 
     await expect(page).toHaveURL(new RegExp(`/admin/automation/sessions/taq/${runID}$`))
     await expect(page.getByText(runID)).toBeVisible()
+    await expect(page.locator('[data-test-id="taq-run-trigger"]')).toContainText('Run')
     await expect(page.getByRole('link', { name: NAME })).toHaveAttribute(
       'href',
       new RegExp(`/admin/automation/taq/.*${automationID}`),

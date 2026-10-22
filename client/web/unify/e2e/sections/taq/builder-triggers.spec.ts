@@ -7,7 +7,9 @@ import { byTestId, expect, test } from '../../fixtures'
 // - once there are two, a step's trigger reference reads whichever trigger
 //   started the run (the `global` scope), and Save keeps both triggers;
 // - where the triggers' lanes meet, the + below the join puts a step that
-//   every lane leads into; a lane's own + puts a step only that trigger runs.
+//   every lane leads into; a lane's own + puts a step only that trigger runs;
+// - Run asks which trigger to start from, and the run follows that trigger's
+//   lane: the banner names it, the other trigger and its lane stay unlit.
 //
 // What it would have caught:
 // - a second trigger left unconnected, so the server reported an ambiguous
@@ -15,15 +17,18 @@ import { byTestId, expect, test } from '../../fixtures'
 // - a step still naming the first trigger, which fails every run the second
 //   trigger starts;
 // - a step meant for every trigger hung on one lane, so the other triggers'
-//   runs skip it.
+//   runs skip it;
+// - a builder run that always started from the first trigger, so the second
+//   trigger's lane could never be tried.
 //
-// Two TAQs are made through the API and deleted afterwards. They start off,
+// Three TAQs are made through the API and deleted afterwards. They start off,
 // and their steps notify the e2e administrator.
 
 const NAME = 'e2e-builder-triggers'
 
 let automationID = ''
 let lanesID = ''
+let runsID = ''
 
 const manual = (triggerID: string, short: string) => ({
   triggerID,
@@ -97,11 +102,43 @@ test.beforeAll(async ({ api }) => {
     ],
   })
   lanesID = lanes.automationID
+
+  const users = await api.system('userList', { email: process.env.E2E_USER })
+  const me = (users.set || users.response?.set)[0].userID
+  const tellMe = (stepID: string, short: string) => ({
+    stepID,
+    handle: `step_${stepID}`,
+    meta: { short },
+    kind: 'function',
+    ref: 'notificationSend',
+    arguments: [
+      { argumentName: 'recipient', value: me, type: 'ID' },
+      { argumentName: 'title', value: 'Hello', type: 'String' },
+    ],
+  })
+  const runs = await api.automation('ngAutomationCreate', {
+    meta: { short: `${NAME}-runs`, description: '' },
+    enabled: false,
+    triggers: [manual('1', 'From the list'), manual('4', 'From the record')],
+    steps: [
+      tellMe('2', 'Tell everyone'),
+      tellMe('5', 'Tell the record'),
+      { stepID: '3', handle: 'step_3', kind: 'termination', ref: 'termination', arguments: [] },
+    ],
+    paths: [
+      { parentID: '1', childID: '2' },
+      { parentID: '4', childID: '5' },
+      { parentID: '5', childID: '2' },
+      { parentID: '2', childID: '3' },
+    ],
+  })
+  runsID = runs.automationID
 })
 
 test.afterAll(async ({ api }) => {
   if (automationID) await api.automation('ngAutomationDelete', { automationID })
   if (lanesID) await api.automation('ngAutomationDelete', { automationID: lanesID })
+  if (runsID) await api.automation('ngAutomationDelete', { automationID: runsID })
 })
 
 async function pickNotification(page: import('@playwright/test').Page) {
@@ -188,4 +225,31 @@ test('a step for every trigger goes where the lanes meet, a lane step on one tri
   await page.reload()
   await expect(page.locator('.vue-flow__node-step')).toHaveCount(3, { timeout: 30000 })
   await expect(byTestId(page, 'taq-add-for-every-trigger')).toHaveCount(1)
+})
+
+test('Run starts from the picked trigger and lights only its lane', async ({ page, api }) => {
+  await page.goto(`/taq/builder/${runsID}`)
+  const triggers = page.locator('.vue-flow__node-trigger')
+  await expect(triggers).toHaveCount(2, { timeout: 30000 })
+
+  await byTestId(page, 'taq-run').click()
+  const scope = page.getByRole('dialog')
+  await expect(scope.locator('[data-test-id="taq-run-start-from"]')).toBeVisible({ timeout: 30000 })
+  await expect(scope.locator('#taq-run-start-trigger_1')).toBeChecked()
+  await scope.getByText('From the record', { exact: true }).click()
+  await scope.getByRole('button', { name: 'Run', exact: true }).click()
+
+  const status = byTestId(page, 'taq-trace-status')
+  await expect(status).toContainText('Completed', { timeout: 30000 })
+  await expect(byTestId(page, 'taq-trace-started-by')).toHaveText('Started by From the record')
+
+  const node = (text: string) => page.locator('.vue-flow__node').filter({ hasText: text })
+  await expect(node('From the list').locator('.flow-node')).toHaveClass(/opacity-40/)
+  await expect(node('From the record').locator('.flow-node')).not.toHaveClass(/opacity-40/)
+  await expect(node('Tell the record').locator('.flow-node')).not.toHaveClass(/opacity-40/)
+  await expect(node('Tell everyone').locator('.flow-node')).not.toHaveClass(/opacity-40/)
+
+  const executions = await api.automation('ngAutomationExecutions', { automationID: runsID })
+  const latest = (executions.response || executions)[0]
+  expect(latest.entryPoint).toBe('trigger_4')
 })

@@ -98,7 +98,7 @@ sessions:
     info:
       automation: TAQ
       completedAt: Finished at
-      description: 'Read-only details of this TAQ run: its status, the TAQ and event that started it, who started it and when.'
+      description: 'Read-only details of this TAQ run: its status, the TAQ, trigger and event that started it, who started it and when.'
       eventType: Event type
       resourceType: Resource type
       runID: Run ID
@@ -106,6 +106,7 @@ sessions:
       startedBy: Started by
       status: Status
       title: Basic information
+      trigger: Trigger
     openBuilder: Open in builder
     openTaq: Open TAQ
     steps:

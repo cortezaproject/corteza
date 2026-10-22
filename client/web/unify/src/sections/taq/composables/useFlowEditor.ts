@@ -1196,7 +1196,17 @@ export function useFlowEditor() {
     saveToHistory()
   }
 
-  async function exec(input?: Record<string, unknown>) {
+  // The triggers a run can start from, in canvas order
+  const triggerChoices = computed(() =>
+    nodes.value
+      .filter(n => n.type === 'trigger')
+      .sort((a, b) => (a.position?.x ?? 0) - (b.position?.x ?? 0))
+      .map(n => ({ handle: n.data?.ref as string, label: n.data?.label as string })),
+  )
+
+  // `entryPoint` names the trigger the run starts from; the server takes the
+  // first when it is left out
+  async function exec(input?: Record<string, unknown>, entryPoint?: string) {
     const id = automation.value.automationID
     if (!id || id === '0') return
 
@@ -1210,6 +1220,7 @@ export function useFlowEditor() {
       const result = await $AutomationAPI.ngAutomationExec({
         automationID: id,
         trace: true,
+        ...(entryPoint ? { entryPoint } : {}),
         ...(input ? { input } : {}),
       })
 
@@ -1811,8 +1822,9 @@ export function useFlowEditor() {
     saveToHistory()
   }
 
-  // Get all expected properties from all triggers in the flow
-  function getTriggerProperties() {
+  // The properties a run takes as input: the named trigger's, or every
+  // trigger's when none is named
+  function getTriggerProperties(entryPoint?: string) {
     const store = useAutomationStore()
     const allProperties = new Map<string, any>()
 
@@ -1824,7 +1836,7 @@ export function useFlowEditor() {
     }
 
     nodes.value
-      .filter(n => n.type === 'trigger')
+      .filter(n => n.type === 'trigger' && (!entryPoint || n.data?.ref === entryPoint))
       .forEach(node => {
         const eventType = node.data?.nodeType
         const resourceType = node.data?.resourceType
@@ -1947,5 +1959,6 @@ export function useFlowEditor() {
     saveToHistory,
     getUpstreamResults,
     getTriggerProperties,
+    triggerChoices,
   }
 }

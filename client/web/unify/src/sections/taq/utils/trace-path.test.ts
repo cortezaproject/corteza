@@ -61,8 +61,31 @@ describe('traceFrameFor', () => {
 })
 
 describe('nodeHasTrace', () => {
-  it('always counts a trigger', () => {
+  it('counts every trigger when the trace records none', () => {
     expect(nodeHasTrace(step('trigger_1', 'trigger', '1'), indexTrace([]))).toBe(true)
+  })
+
+  it('counts only the trigger the run started from', () => {
+    const trace = indexTrace([frame('trigger_4', 'trigger'), frame('step_5', 'function')])
+    expect(nodeHasTrace(step('trigger_4', 'trigger', '4'), trace)).toBe(true)
+    expect(nodeHasTrace(step('trigger_1', 'trigger', '1'), trace)).toBe(false)
+  })
+
+  it('leaves the lane of a trigger that did not start the run unlit', () => {
+    const nodes = [
+      step('trigger_1', 'trigger', '1'),
+      step('trigger_4', 'trigger', '4'),
+      step('step_5', 'step', '5'),
+      step('step_2', 'step', '2'),
+    ]
+    const trace = indexTrace([
+      frame('trigger_4', 'trigger'),
+      frame('step_5', 'function'),
+      frame('step_2', 'function'),
+    ])
+    expect(isEdgeTraversed(edge('trigger_4', 'step_5'), nodes, trace)).toBe(true)
+    expect(isEdgeTraversed(edge('step_5', 'step_2'), nodes, trace)).toBe(true)
+    expect(isEdgeTraversed(edge('trigger_1', 'step_2'), nodes, trace)).toBe(false)
   })
 
   it('is false for a step with no frame', () => {
