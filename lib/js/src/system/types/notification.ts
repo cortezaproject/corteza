@@ -9,6 +9,7 @@ export enum NotificationKind {
 export interface SimpleNotificationConfig {
   title: string
   description: string
+  link?: string // A webapp URL the notification opens
 }
 
 export interface RecordNotificationConfig {

@@ -4,10 +4,12 @@ import { useRoute, useRouter } from 'vue-router'
 
 const isSet = (id?: string) => !!id && id !== '0'
 
-// Opens what a `record` notification points at, in the notification's
-// openMode: the record on its record page (`pageID` names the page, else the
-// module's first record page), or, with only `pageID`, that page. `commentID`
-// rides along as the `comment` query param; any other kind has nothing to open.
+// Opens what a notification points at. One with a `link` opens it, through
+// the router when it is one of this app's routes. A `record` notification
+// opens in its openMode: the record on its record page (`pageID` names the
+// page, else the module's first record page), or, with only `pageID`, that
+// page; `commentID` rides along as the `comment` query param. Anything else
+// has nothing to open.
 export function useOpenNotification() {
   const route = useRoute()
   const router = useRouter()
@@ -15,8 +17,20 @@ export function useOpenNotification() {
   const $toast = inject<any>('$toast', null)
   const { t } = useI18n()
 
+  function openLink(link: string) {
+    const url = new URL(link, window.location.href)
+    const path = url.pathname + url.search + url.hash
+    if (url.origin === window.location.origin && router.resolve(path).matched?.length) {
+      return router.push(path)
+    }
+    window.location.href = url.toString()
+  }
+
   return async function openNotification(notification: { kind?: string; config?: any }) {
     const { config = {}, kind } = notification
+    if (config.link) {
+      return openLink(config.link)
+    }
     if (kind !== 'record' || !$ComposeAPI) {
       return
     }

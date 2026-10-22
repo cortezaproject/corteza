@@ -39,6 +39,7 @@ type (
 	SimpleNotificationConfig struct {
 		Title       string `json:"title"`
 		Description string `json:"description"`
+		Link        string `json:"link,omitempty"`
 	}
 
 	RecordNotificationConfig struct {
@@ -185,6 +186,10 @@ func (r SimpleNotificationConfig) Diff(cmp *SimpleNotificationConfig) []*revisio
 
 	if r.Description != cmp.Description {
 		out = append(out, &revisions.Change{Key: "description", Old: []any{cmp.Description}, New: []any{r.Description}})
+	}
+
+	if r.Link != cmp.Link {
+		out = append(out, &revisions.Change{Key: "link", Old: []any{cmp.Link}, New: []any{r.Link}})
 	}
 
 	return out

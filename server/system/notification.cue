@@ -12,6 +12,8 @@ _notificationDefs: {
 			SimpleNotificationConfig: { name: "SimpleNotificationConfig", fields: [
 				{ name: "Title", type: "string", json: "title" },
 				{ name: "Description", type: "string", json: "description" },
+				// A webapp URL the notification opens; empty opens nothing.
+				{ name: "Link", type: "string", json: "link,omitempty" },
 			]}
 			RecordNotificationConfig: { name: "RecordNotificationConfig", fields: [
 				{ name: "Title", type: "string", json: "title" },

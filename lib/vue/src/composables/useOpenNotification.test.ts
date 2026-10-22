@@ -141,6 +141,52 @@ describe('useOpenNotification', () => {
     ])
   })
 
+  it("opens a linked notification through the router when the link is one of the app's routes", async () => {
+    router.resolve.mockReturnValueOnce({ href: '', matched: [{}] } as any)
+    const link = `${window.location.origin}/projects/7/manage/incidents?panel=41`
+
+    await opener()({ kind: 'simple', config: { title: 'INC-0001', link } })
+
+    expect(router.resolve).toHaveBeenCalledWith('/projects/7/manage/incidents?panel=41')
+    expect(router.push).toHaveBeenCalledWith('/projects/7/manage/incidents?panel=41')
+    expect(api.namespaceRead).not.toHaveBeenCalled()
+  })
+
+  it('opens a link that is no route of the app as a page', async () => {
+    router.resolve.mockReturnValueOnce({ href: '', matched: [] } as any)
+    const loc = window.location
+    const href = loc.href
+    const assigned: string[] = []
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: {
+        origin: loc.origin,
+        get href() {
+          return href
+        },
+        set href(v: string) {
+          assigned.push(v)
+        },
+      },
+    })
+
+    try {
+      await opener()({ kind: 'simple', config: { link: '/elsewhere?x=1' } })
+    } finally {
+      Object.defineProperty(window, 'location', { configurable: true, value: loc })
+    }
+
+    expect(router.push).not.toHaveBeenCalled()
+    expect(assigned).toEqual([`${loc.origin}/elsewhere?x=1`])
+  })
+
+  it('opens nothing for a simple notification without a link', async () => {
+    await opener()({ kind: 'simple', config: { title: 'x' } })
+
+    expect(router.push).not.toHaveBeenCalled()
+    expect(api.namespaceRead).not.toHaveBeenCalled()
+  })
+
   it('still resolves the module record page when no page is named', async () => {
     await opener()({
       kind: 'record',

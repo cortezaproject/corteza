@@ -64,6 +64,11 @@ function formatDateTime(value) {
   return date.toLocaleString()
 }
 
+// A record notification opens its record; any other opens its link.
+const opens = computed(
+  () => props.notification.kind === 'record' || !!props.notification.config?.link,
+)
+
 const menuItems = computed(() => [
   {
     label: props.notification.readAt
@@ -79,7 +84,7 @@ const menuItems = computed(() => [
     icon: 'pi pi-trash',
     command: () => emit('delete'),
   },
-  ...(props.notification.kind === 'record'
+  ...(opens.value
     ? [
         {
           label: t('notifications.open'),
@@ -95,7 +100,7 @@ function handleClick() {
     emit('mark-read')
   }
 
-  if (props.notification.kind === 'record') {
+  if (opens.value) {
     openNotification(props.notification)
   }
 }

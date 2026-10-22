@@ -285,7 +285,8 @@
   "config": {
   "simple": {
   "title": "string",
-  "description": "string"
+  "description": "string",
+  "link": "string"
 },
   "record": {
   "title": "string",
