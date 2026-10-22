@@ -9,6 +9,7 @@ import {
   getPathFilter,
   getRecordListFilterSql,
   convertRecordListFilter,
+  orderFilterRows,
   queryToFilter,
   recordListFilterStorageKey,
   recordListPresetsStorageKey,
@@ -380,7 +381,13 @@ describe('lib/record-filter', () => {
 
     it('ANDs different fields', () => {
       expect(sql([status('=', 'open'), field('name', 'x')])).toBe(
-        "((name = 'x') AND (status = 'open'))",
+        "((status = 'open') AND (name = 'x'))",
+      )
+    })
+
+    it('ORs inclusions on one field even when another field sits between them', () => {
+      expect(sql([status('=', 'open'), field('name', 'x'), status('=', 'pending')])).toBe(
+        "(((status = 'open') OR (status = 'pending')) AND (name = 'x'))",
       )
     })
 
@@ -388,6 +395,36 @@ describe('lib/record-filter', () => {
       const rows = [status('=', 'open'), field('name', 'x')]
       convertRecordListFilter(rows)
       expect(rows.map(r => r.name)).toEqual(['status', 'name'])
+    })
+  })
+
+  describe('orderFilterRows', () => {
+    const status = (operator: string, value: string) =>
+      field('status', value, { kind: 'Select', operator })
+    const view = (rows: any[]) =>
+      orderFilterRows(rows).map(({ row, index, connector }) =>
+        [connector, `${row.name || '-'}${row.operator}${row.value}`, index].join(' ').trim(),
+      )
+
+    it('puts rows on one field together, in the order fields were first added', () => {
+      expect(view([status('=', 'open'), field('name', 'x'), status('=', 'pending')])).toEqual([
+        'status=open 0',
+        'OR status=pending 2',
+        'AND name=x 1',
+      ])
+    })
+
+    it('joins exclusions with AND, after the inclusions of their field', () => {
+      expect(
+        view([status('!=', 'failed'), status('=', 'open'), status('!=', 'cancelled')]),
+      ).toEqual(['status=open 1', 'AND status!=failed 0', 'AND status!=cancelled 2'])
+    })
+
+    it('puts rows with no field last, with no word before them', () => {
+      expect(view([{ name: '', operator: '=', value: '' }, status('=', 'open')])).toEqual([
+        'status=open 1',
+        '-= 0',
+      ])
     })
   })
 

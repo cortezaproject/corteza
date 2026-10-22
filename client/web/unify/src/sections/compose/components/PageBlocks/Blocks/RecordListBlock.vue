@@ -125,71 +125,80 @@
       <template v-for="(segment, si) in groupedActiveFilters" :key="si">
         <div class="flex items-center flex-wrap gap-1 border border-surface rounded-border p-1">
           <template v-for="(fg, fgi) in segment.groups" :key="fg.originalIndex">
-            <Chip
-              v-for="(f, fi) in fg.filter"
+            <template
+              v-for="{ row: f, index: fi, connector } in orderFilterRows(fg.filter)"
               :key="fi"
-              removable
-              class="text-sm rounded-border"
-              @remove="removeFilter(fg.originalIndex, fi)"
             >
-              <span class="font-medium">{{ getFieldLabel(f) }}</span>
-              <span class="mx-1 text-muted-color">{{ getOperatorLabel(f.operator) }}</span>
-              <span
-                v-if="f.value != null"
-                class="font-semibold text-primary inline-flex gap-1 flex-wrap items-center"
+              <span v-if="connector" class="text-xs text-muted-color uppercase font-medium">
+                {{ $t(`block.recordList.filter.conditions.${connector.toLowerCase()}`) }}
+              </span>
+              <Chip
+                removable
+                class="text-sm rounded-border"
+                @remove="removeFilter(fg.originalIndex, fi)"
               >
-                <template v-if="isBetweenOperator(f.operator)">
-                  <CFieldViewer
-                    v-if="getField(f.name)"
-                    :field="getField(f.name)"
-                    :record="getFilterMockRecord(f, f.value?.start)"
-                    :namespace="namespace"
-                  />
-                  <span v-else>{{ f.value?.start || '?' }}</span>
-                  <span class="text-muted-color mx-1">-</span>
-                  <CFieldViewer
-                    v-if="getField(f.name)"
-                    :field="getField(f.name)"
-                    :record="getFilterMockRecord(f, f.value?.end)"
-                    :namespace="namespace"
-                  />
-                  <span v-else>{{ f.value?.end || '?' }}</span>
-                </template>
-                <template
-                  v-else-if="['IN', 'NOT IN'].includes(f.operator) && !getField(f.name)?.isMulti"
+                <span class="font-medium">{{ getFieldLabel(f) }}</span>
+                <span class="mx-1 text-muted-color">{{ getOperatorLabel(f.operator) }}</span>
+                <span
+                  v-if="f.value != null"
+                  class="font-semibold text-primary inline-flex gap-1 flex-wrap items-center"
                 >
-                  <template v-for="(v, i) in Array.isArray(f.value) ? f.value : [f.value]" :key="i">
+                  <template v-if="isBetweenOperator(f.operator)">
                     <CFieldViewer
                       v-if="getField(f.name)"
                       :field="getField(f.name)"
-                      :record="getFilterMockRecord(f, v)"
+                      :record="getFilterMockRecord(f, f.value?.start)"
                       :namespace="namespace"
                     />
-                    <span v-else>{{ v }}</span>
-                    <span
-                      v-if="i < (Array.isArray(f.value) ? f.value.length : 1) - 1"
-                      class="text-muted-color"
-                    >
-                      ,
-                    </span>
+                    <span v-else>{{ f.value?.start || '?' }}</span>
+                    <span class="text-muted-color mx-1">-</span>
+                    <CFieldViewer
+                      v-if="getField(f.name)"
+                      :field="getField(f.name)"
+                      :record="getFilterMockRecord(f, f.value?.end)"
+                      :namespace="namespace"
+                    />
+                    <span v-else>{{ f.value?.end || '?' }}</span>
                   </template>
-                </template>
-                <template v-else>
-                  <CFieldViewer
-                    v-if="getField(f.name)"
-                    :field="getField(f.name)"
-                    :record="getFilterMockRecord(f, f.value)"
-                    :namespace="namespace"
-                  />
-                  <span v-else>{{ formatFilterValue(f) }}</span>
-                </template>
-              </span>
-              <!-- "is empty" already says what it tests; appending NULL to it
+                  <template
+                    v-else-if="['IN', 'NOT IN'].includes(f.operator) && !getField(f.name)?.isMulti"
+                  >
+                    <template
+                      v-for="(v, i) in Array.isArray(f.value) ? f.value : [f.value]"
+                      :key="i"
+                    >
+                      <CFieldViewer
+                        v-if="getField(f.name)"
+                        :field="getField(f.name)"
+                        :record="getFilterMockRecord(f, v)"
+                        :namespace="namespace"
+                      />
+                      <span v-else>{{ v }}</span>
+                      <span
+                        v-if="i < (Array.isArray(f.value) ? f.value.length : 1) - 1"
+                        class="text-muted-color"
+                      >
+                        ,
+                      </span>
+                    </template>
+                  </template>
+                  <template v-else>
+                    <CFieldViewer
+                      v-if="getField(f.name)"
+                      :field="getField(f.name)"
+                      :record="getFilterMockRecord(f, f.value)"
+                      :namespace="namespace"
+                    />
+                    <span v-else>{{ formatFilterValue(f) }}</span>
+                  </template>
+                </span>
+                <!-- "is empty" already says what it tests; appending NULL to it
                    would read "Text is empty NULL". -->
-              <span v-else-if="!isValuelessOperator(f.operator)" class="text-muted-color italic">
-                {{ $t('block.recordList.filter.nil') }}
-              </span>
-            </Chip>
+                <span v-else-if="!isValuelessOperator(f.operator)" class="text-muted-color italic">
+                  {{ $t('block.recordList.filter.nil') }}
+                </span>
+              </Chip>
+            </template>
             <span
               v-if="fgi < segment.groups.length - 1"
               class="text-xs text-muted-color uppercase font-medium"
@@ -731,6 +740,7 @@ import {
   queryToFilter,
   getFieldFilter,
   convertRecordListFilter,
+  orderFilterRows,
   formatActiveFilterOperator,
   isBetweenOperator,
   isValuelessOperator,

@@ -336,30 +336,42 @@ const toBoolean = v => {
 // bound, and AND (status != failed, status != cancelled; amount > 10, amount < 100).
 const includeOperators = ['=', 'IN', 'LIKE', 'BETWEEN', IS_EMPTY]
 
-export function convertRecordListFilter(groupFilter = []) {
-  // Group filters by name
-  const filtersByName = [...groupFilter]
-    .sort((a, b) => a.name.localeCompare(b.name))
-    .reduce((acc, filter) => {
-      if (!acc[filter.name]) {
-        acc[filter.name] = []
-      }
+// The rows of one filter group in the order they combine: rows on one field
+// together, fields in the order they first appear, include rows before exclude
+// rows, rows with no field last. `index` is the row's position in `rows`;
+// `connector` joins it to the row before ('' for the first and for rows with
+// no field). The builder and the chips draw from this, the query is built from
+// it, so the word shown between two rows is the one sent.
+export function orderFilterRows(rows = []) {
+  const byField = new Map()
+  const unnamed = []
 
-      acc[filter.name].push(filter)
+  rows.forEach((row, index) => {
+    if (!row.name) return unnamed.push({ row, index, connector: '' })
+    if (!byField.has(row.name)) byField.set(row.name, [])
+    byField.get(row.name).push({ row, index })
+  })
 
-      return acc
-    }, {})
+  const ordered = [...byField.values()].flatMap(entries => {
+    const include = entries.filter(e => includeOperators.includes(e.row.operator))
+    const exclude = entries.filter(e => !includeOperators.includes(e.row.operator))
 
-  // Per field: the include rows OR'd, then the exclude rows AND'd onto them
-  return Object.values(filtersByName).flatMap((filters, groupIndex) => {
-    const include = filters.filter(f => includeOperators.includes(f.operator))
-    const exclude = filters.filter(f => !includeOperators.includes(f.operator))
-
-    return [...include, ...exclude].map((filter, idx) => ({
-      ...filter,
-      condition: idx === 0 ? (groupIndex === 0 ? '' : 'AND') : idx < include.length ? 'OR' : 'AND',
+    return [...include, ...exclude].map((e, idx) => ({
+      ...e,
+      connector: idx > 0 && idx < include.length ? 'OR' : 'AND',
     }))
   })
+
+  if (ordered.length) ordered[0].connector = ''
+
+  return [...ordered, ...unnamed]
+}
+
+export function convertRecordListFilter(groupFilter = []) {
+  return orderFilterRows(groupFilter).map(({ row, connector }) => ({
+    ...row,
+    condition: connector,
+  }))
 }
 
 // Takes fields and prefilter and record list filter and merges them into query string
