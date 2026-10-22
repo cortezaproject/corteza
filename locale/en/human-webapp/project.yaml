@@ -1402,7 +1402,9 @@ console:
       owner: Owner
       window: Time period
       windowUnit: Unit of the time period
-      windowHint: Rolling window, evaluated on every matching event.
+      windowHint:
+        once: Measured back from each matching event. After it fires, the rule stays quiet for one period.
+        restart: Measured back from each matching event. After it fires, the rule starts counting again from nothing.
       count: Threshold count
       countHint: Occurrences needed inside the period.
     steps:
@@ -1411,7 +1413,7 @@ console:
         many: Events watched
         ordered: Event sequence — order matters
       hint:
-        one: One event from what this project logs. Narrow it to one of the project's resources, or describe a scope, if the rule is about something particular.
+        one: One event from what this project logs. Narrow it to one of the project's resources if the rule is about something particular.
         many: All of these must occur inside the time period, in any order.
         count: Any of these events counts towards the threshold.
         ordered: The rule fires only if these occur in this order, inside the time period. Reorder with the arrows.
@@ -1441,8 +1443,8 @@ console:
       targetNote:
         module: Fires on any record of {target}.
         enforcement: Fires only when {target} is triggered.
-      scope: Scope
-      scopePlaceholder: Scope — record, role, dataset or condition that narrows this event
+      note: Note
+      notePlaceholder: Note for people reading the rule — not used when matching events
     summary:
       lead:
         active: This rule is watching for

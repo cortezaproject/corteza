@@ -111,9 +111,8 @@ test.describe.serial('a blacklist written in Govern › Runtime Enforcement', ()
     await byTestId(page, 'panel-save').click()
     await expect(page).toHaveURL(/[?&]panel=\d+/)
     await expect(byTestId(page, 'panel-save')).toBeDisabled()
-    await expect(byTestId(page, 'rte-logged-ref')).toContainText(
-      'corteza::system:project-runtime-enforcement/',
-    )
+    await expect(byTestId(page, 'rte-logged')).toContainText('Runtime Enforcement Actions')
+    await expect(byTestId(page, 'rte-logged')).not.toContainText('corteza::')
     await shot(page, 'runtime-enforcement-panel')
 
     const saved = await stored(api, page)

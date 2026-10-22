@@ -14,7 +14,8 @@ import { addOwnerAndBuilder, removeProject } from './_members'
 // is deleted, the step still names it and is flagged as deleted, and the rule
 // can still be activated, covering nothing. A count rule tripped by two
 // reads of the AI system lists its firing, whose evidence holds both reads,
-// and on request the project's activity around it.
+// and on request the project's activity around it. The scenario filter offers
+// only the chosen AI system's scenarios and lets go of another system's.
 //
 // The project, its AI system, scenario, enforcement and both members are made
 // and removed here, through the API as the e2e administrator; the members
@@ -31,7 +32,6 @@ const TRIGGER = 'system:project-runtime-enforcement.trigger'
 const UPDATE = 'compose:record.update'
 const LOOKUP = 'system:project-ai-system.lookup'
 
-// Picks an event in a step's grouped, filterable select by its key.
 // Picks an event by its key, which the picker searches but does not show.
 async function pickEvent(page: Page, i: number, event: string) {
   await byTestId(page, `mr-step-event-${i}`).click()
@@ -118,7 +118,7 @@ test.describe.serial('a rule written in Govern › Monitoring Rules', () => {
     await pickEvent(page, 0, TRIGGER)
     await byTestId(page, 'mr-step-target-0').click()
     await page.locator('.p-select-option', { hasText: ENFORCEMENT }).click()
-    await byTestId(page, 'mr-step-scope-0').fill('medical wording')
+    await byTestId(page, 'mr-step-note-0').fill('medical wording')
     // InputNumber commits its value on blur.
     await page.locator('#mr-window').fill('2')
     await page.locator('#mr-window').press('Tab')
@@ -130,8 +130,9 @@ test.describe.serial('a rule written in Govern › Monitoring Rules', () => {
     await byTestId(page, 'panel-save').click()
     await expect(page).toHaveURL(/[?&]panel=\d+/)
     await expect(byTestId(page, 'panel-save')).toBeDisabled()
-    await expect(byTestId(page, 'mr-logged-ref')).toContainText(
-      'corteza::system:project-monitoring-rule/',
+    await expect(byTestId(page, 'mr-summary')).not.toContainText('corteza::')
+    await expect(byTestId(page, 'mr-window-hint')).toHaveText(
+      'Measured back from each matching event. After it fires, the rule stays quiet for one period.',
     )
     await expect(byTestId(page, 'mr-logged-fires')).toHaveText('Not yet fired')
 
@@ -259,7 +260,7 @@ test.describe.serial('a rule written in Govern › Monitoring Rules', () => {
     await expect(byTestId(page, 'mr-panel')).toBeVisible()
     await expect(byTestId(page, 'mr-name')).toBeDisabled()
     await expect(byTestId(page, 'mr-pattern-count')).toBeDisabled()
-    await expect(byTestId(page, 'mr-step-scope-1')).toBeDisabled()
+    await expect(byTestId(page, 'mr-step-note-1')).toBeDisabled()
     await expect(byTestId(page, 'mr-step-add')).toHaveCount(0)
     await expect(byTestId(page, 'panel-save')).toHaveCount(0)
 
@@ -381,5 +382,32 @@ test.describe.serial('a rule written in Govern › Monitoring Rules', () => {
     await expect(byTestId(page, 'mr-name')).toHaveValue('Rule from “Update Record”')
     await expect(byTestId(page, 'mr-pattern-single')).toHaveAttribute('aria-checked', 'true')
     await expect(byTestId(page, 'mr-summary-text')).toHaveText('Every time: Update Record')
+  })
+
+  test('the scenario filter follows the chosen AI system', async ({ page, api }) => {
+    const other = await api.system('projectAiSystemCreate', {
+      projectID,
+      name: 'Billing assistant',
+    })
+    await api.system('projectFriaScenarioCreate', {
+      projectID,
+      aiSystemID: other.projectAiSystemID,
+      title: `Overcharge ${STAMP}`,
+      severity: 'high',
+    })
+
+    await signIn(page.context(), OWNER, PASSWORD)
+    await page.goto(`/projects/${projectID}/govern/monitoringRules`)
+    await byTestId(page, 'mr-filter').click()
+    await byTestId(page, 'mr-filter-riskScenarioID').click()
+    await page.locator('.p-select-option', { hasText: SCENARIO }).click()
+    await expect(byTestId(page, 'mr-chip-riskScenarioID')).toBeVisible()
+
+    await byTestId(page, 'mr-filter-aiSystemID').click()
+    await page.locator('.p-select-option', { hasText: 'Billing assistant' }).click()
+    await expect(byTestId(page, 'mr-chip-riskScenarioID')).toHaveCount(0)
+    await byTestId(page, 'mr-filter-riskScenarioID').click()
+    await expect(page.locator('.p-select-option', { hasText: `Overcharge ${STAMP}` })).toBeVisible()
+    await expect(page.locator('.p-select-option', { hasText: SCENARIO })).toHaveCount(0)
   })
 })

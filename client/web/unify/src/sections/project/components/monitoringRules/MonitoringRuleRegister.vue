@@ -340,7 +340,11 @@
                 data-test-id="mr-window-unit"
               />
             </div>
-            <template #description>{{ $t(`${T}.fields.windowHint`) }}</template>
+            <template #description>
+              <span data-test-id="mr-window-hint">
+                {{ $t(`${T}.fields.windowHint.${shape.multi ? 'restart' : 'once'}`) }}
+              </span>
+            </template>
           </CFormGroup>
           <CFormGroup v-if="shape.count" input-id="mr-count" :label="$t(`${T}.fields.count`)">
             <InputNumber
@@ -479,10 +483,10 @@
 
               <InputText
                 v-model="st.scope"
-                :placeholder="$t(`${T}.steps.scopePlaceholder`)"
+                :placeholder="$t(`${T}.steps.notePlaceholder`)"
                 :disabled="!editable"
-                :aria-label="$t(`${T}.steps.scope`)"
-                :data-test-id="`mr-step-scope-${i}`"
+                :aria-label="$t(`${T}.steps.note`)"
+                :data-test-id="`mr-step-note-${i}`"
               />
             </div>
           </template>
@@ -508,9 +512,6 @@
           {{ summary(draft) }}
         </span>
         <div class="mt-2 pt-2 border-t border-surface flex flex-col gap-0.5 text-xs">
-          <span v-if="draft.id" class="font-mono text-color break-all" data-test-id="mr-logged-ref">
-            {{ RULE_RESOURCE }}/{{ draft.id }} · fire
-          </span>
           <span class="text-muted-color" data-test-id="mr-logged-fires">
             {{ firesLine(draft) }}
           </span>
@@ -741,11 +742,13 @@ const filters = computed(() => [
     key: 'riskScenarioID',
     label: t(`${T}.fields.scenario`),
     all: t(`${T}.allScenarios`),
-    options: scenarios.value.map(s => ({
-      value: s.id,
-      label: scenarioLabel(s),
-      count: items.value.filter(r => r.riskScenarioID === s.id).length,
-    })),
+    options: scenarios.value
+      .filter(s => !filter.value.aiSystemID || s.aiSystemID === filter.value.aiSystemID)
+      .map(s => ({
+        value: s.id,
+        label: scenarioLabel(s),
+        count: items.value.filter(r => r.riskScenarioID === s.id).length,
+      })),
   },
   {
     key: 'pattern',
@@ -758,6 +761,16 @@ const filters = computed(() => [
     })),
   },
 ])
+
+// A scenario of another AI system drops out of the filter with the system.
+watch(
+  () => filter.value.aiSystemID,
+  id => {
+    const sc = filter.value.riskScenarioID
+    if (id && sc && scenarioSystem(sc) !== id)
+      filter.value = { ...filter.value, riskScenarioID: '' }
+  },
+)
 
 const shown = computed(() =>
   items.value

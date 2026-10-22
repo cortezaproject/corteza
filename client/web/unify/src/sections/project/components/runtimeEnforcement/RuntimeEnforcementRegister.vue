@@ -520,13 +520,6 @@
         <span class="text-sm text-color whitespace-normal break-words">
           {{ $t(`${T}.logged.category`) }} · {{ draft.title || $t(`${T}.untitled`) }}
         </span>
-        <span
-          v-if="draft.id"
-          class="font-mono text-xs text-color break-all"
-          data-test-id="rte-logged-ref"
-        >
-          {{ RESOURCE_TYPE }}/{{ draft.id }} · trigger
-        </span>
         <span class="text-xs text-color">{{ $t(`${T}.logged.line.${draft.action}`) }}</span>
         <span class="text-xs text-muted-color whitespace-normal break-words">
           {{ $t(`${T}.logged.meta`) }}
