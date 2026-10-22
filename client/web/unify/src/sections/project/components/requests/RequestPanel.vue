@@ -240,10 +240,81 @@
         </section>
 
         <section :class="CARD" data-test-id="request-provenance">
-          <span :class="LABEL">{{ $t(`${T}.provenance.title`) }}</span>
-          <p class="text-sm text-muted-color" data-test-id="request-provenance-note">
-            {{ $t(`${T}.provenance.${draft.ruleID ? 'byRule' : 'byHand'}`) }}
-          </p>
+          <div class="flex flex-wrap items-start gap-2">
+            <div class="flex-1 min-w-48 flex flex-col gap-1">
+              <span :class="LABEL">{{ $t(`${T}.provenance.title`) }}</span>
+              <span
+                v-if="draft.ruleID && rule"
+                class="text-sm font-semibold text-color whitespace-normal break-words"
+                data-test-id="request-provenance-rule"
+              >
+                {{ ruleLine }}
+              </span>
+              <p class="text-sm text-muted-color" data-test-id="request-provenance-note">
+                {{ $t(`${T}.provenance.${provenanceKey}`) }}
+              </p>
+            </div>
+            <template v-if="rule">
+              <Button
+                v-if="firing"
+                v-tooltip.top="$t(`${T}.provenance.evidenceTitle`)"
+                severity="secondary"
+                outlined
+                size="small"
+                data-test-id="request-evidence"
+                @click="evidenceOpen = true"
+              >
+                <i class="pi pi-file" />
+                {{ $t(`${T}.provenance.evidence`) }}
+                <span
+                  class="text-xs font-bold rounded-full px-2 py-0.5 bg-emphasis text-muted-color"
+                  data-test-id="request-evidence-count"
+                >
+                  {{ firing.events }}
+                </span>
+              </Button>
+              <Button
+                as="router-link"
+                :to="ruleRoute"
+                :label="$t(`${T}.provenance.openRule`)"
+                severity="secondary"
+                outlined
+                size="small"
+                data-test-id="request-open-rule"
+              />
+            </template>
+          </div>
+          <template v-if="firing">
+            <p
+              v-if="!siblings.length"
+              class="text-sm text-muted-color"
+              data-test-id="request-siblings-none"
+            >
+              {{ $t(`${T}.provenance.siblingsNone`) }}
+            </p>
+            <ul v-else class="flex flex-col gap-1.5">
+              <li v-for="r in siblings" :key="r.id">
+                <RouterLink
+                  :to="requestRoute(r)"
+                  class="flex flex-wrap items-center gap-2 rounded-lg border border-surface px-3 py-2 text-sm transition-colors hover:bg-emphasis"
+                  :data-test-id="`request-sibling-${r.id}`"
+                >
+                  <span class="font-semibold text-color">{{ r.ref }}</span>
+                  <span class="flex-1 min-w-0 text-color whitespace-normal break-words">
+                    {{ r.title }}
+                  </span>
+                  <CPill :tone="STATUS_TONE[r.status]">{{ statusLabel(r.status) }}</CPill>
+                </RouterLink>
+              </li>
+            </ul>
+          </template>
+          <EvidenceModal
+            v-if="rule && firing"
+            :project-id="String(draft.revisionID)"
+            :rule="rule"
+            :firing="evidenceOpen ? firing : null"
+            @close="evidenceOpen = false"
+          />
         </section>
 
         <section :class="CARD" data-test-id="request-record">
@@ -308,40 +379,12 @@
               />
             </CFormGroup>
 
-            <template v-for="g in groups" :key="g.key">
-              <span :class="[LABEL, GROUP]" :data-test-id="`request-group-${g.key}`">
-                {{ $t(`${T}.groups.${g.key}`) }}
-              </span>
-              <CFormGroup
-                v-for="f in g.fields"
-                :key="f.key"
-                :input-id="`request-field-${f.key}`"
-                :label="$t(`${T}.fields.${f.key}`)"
-              >
-                <Select
-                  v-if="f.options"
-                  :model-value="draft.fields[f.key] || null"
-                  :input-id="`request-field-${f.key}`"
-                  :options="f.options.map(v => ({ value: v, label: valueLabel(f.key, v) }))"
-                  option-label="label"
-                  option-value="value"
-                  :placeholder="$t(`${T}.record.notSet`)"
-                  show-clear
-                  :disabled="!editable"
-                  :data-test-id="`request-field-${f.key}`"
-                  @update:model-value="setField(f.key, $event)"
-                />
-                <InputText
-                  v-else
-                  :id="`request-field-${f.key}`"
-                  :model-value="draft.fields[f.key] || ''"
-                  :type="f.kind === 'datetime' ? 'datetime-local' : 'text'"
-                  :disabled="!editable"
-                  :data-test-id="`request-field-${f.key}`"
-                  @update:model-value="setField(f.key, $event)"
-                />
-              </CFormGroup>
-            </template>
+            <RequestFieldGroups
+              v-model="draft.fields"
+              :type="type"
+              :show-all="showAll"
+              :editable="editable"
+            />
           </div>
         </section>
       </div>
@@ -357,18 +400,26 @@
 
 <script setup>
 import { components, hue } from '@planetcrust/human-vue'
-import { computed, inject, onMounted, ref, toRef, watch } from 'vue'
+import { computed, inject, onMounted, provide, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoute } from 'vue-router'
 import { aiSystemFromApi } from '../../config/aiSystems'
 import {
+  EVENT_TITLES,
+  eventTitles,
+  evidenceFromApi,
+  ruleFromApi,
+} from '../../config/monitoringRules'
+import {
+  advancedFieldCount,
   blankRequest,
-  fieldGroups,
   PRIORITIES,
   requestFromApi,
   requestPayload,
   requestSnapshot,
   SOURCES,
   STATUS_TONE,
+  typeSection,
 } from '../../config/requests'
 import { scenarioFromApi } from '../../config/riskFrameworks'
 import { usePanelSave } from '../../composables/usePanelSave'
@@ -379,12 +430,15 @@ import PanelBody from '../shared/PanelBody.vue'
 import PanelHeader from '../shared/PanelHeader.vue'
 import PanelMissing from '../shared/PanelMissing.vue'
 import TagInput from '../shared/TagInput.vue'
+import EvidenceModal from '../monitoringRules/EvidenceModal.vue'
+import RequestFieldGroups from './RequestFieldGroups.vue'
 
 // One Manage request as its ticket: where it stands on the steps bar, what
 // happened, the scenario and AI system it concerns, how it came to be raised,
 // and the fields of its type; beside it its status and the moves out of it,
-// who works it, and the facts it was raised with. A new one is raised on the
-// selected version.
+// who works it, and the facts it was raised with. One a rule filed names the
+// rule, opens the logged events behind the firing, and lists what else the
+// firing filed. A new one is raised on the selected version.
 const props = defineProps({
   project: { type: Object, required: true },
   type: { type: String, required: true },
@@ -504,11 +558,12 @@ watch(
   { immediate: true },
 )
 
-// A picked assignee on a new request assigns it.
+// A picked assignee on a new request assigns it; a request loaded with one is
+// left as it is.
 watch(
-  () => draft.value?.assigneeID,
-  (id, was) => {
-    if (id && !was && draft.value.status === 'new') draft.value.status = 'assigned'
+  () => [draft.value, draft.value?.assigneeID],
+  ([d, id], [wasDraft, was]) => {
+    if (d && d === wasDraft && id && !was && d.status === 'new') d.status = 'assigned'
   },
 )
 
@@ -567,26 +622,92 @@ const systemName = id => {
   return s ? s.name || t(`${T}.untitledSystem`) : t(`${T}.gone`)
 }
 
+// --- provenance -----------------------------------------------------------------
+
+const route = useRoute()
+
+// The rule that filed the request, while it is readable; the firing behind
+// it, with how many events completed the pattern; and what else it filed.
+const rule = ref(null)
+const ruleMissing = ref(false)
+const firing = ref(null)
+const siblings = ref([])
+const evidenceOpen = ref(false)
+const catalogue = ref([])
+provide(
+  EVENT_TITLES,
+  computed(() => eventTitles(catalogue.value)),
+)
+
+const loadProvenance = async () => {
+  rule.value = firing.value = null
+  ruleMissing.value = false
+  siblings.value = []
+  const d = draft.value
+  if (!d?.ruleID) return
+  const version = String(d.revisionID)
+  try {
+    rule.value = ruleFromApi(
+      await $SystemAPI.projectMonitoringRuleRead({
+        projectID: version,
+        projectMonitoringRuleID: d.ruleID,
+      }),
+    )
+  } catch {
+    ruleMissing.value = true
+    return
+  }
+  if (!d.firingID) return
+  const [ev, list, cat] = await Promise.all([
+    $SystemAPI.projectMonitoringRuleEvidence({
+      projectID: version,
+      projectMonitoringRuleID: d.ruleID,
+      firingID: d.firingID,
+    }),
+    $SystemAPI.projectRequestList({ projectID: projectID.value, firingID: d.firingID, limit: 100 }),
+    $SystemAPI.projectMonitoringRuleEvents({ projectID: version }),
+  ])
+  const e = evidenceFromApi(ev, rule.value)
+  firing.value = { id: String(d.firingID), firedAt: e.firedAt, events: e.events }
+  siblings.value = (list?.set || []).map(requestFromApi).filter(r => r.id !== d.id)
+  catalogue.value = Array.isArray(cat) ? cat : []
+}
+
+watch(
+  () => draft.value?.id && `${draft.value.id}:${draft.value.ruleID}`,
+  (key, was) => key !== was && loadProvenance().catch(() => {}),
+  { immediate: true },
+)
+
+const provenanceKey = computed(() => {
+  const d = draft.value
+  if (!d.ruleID) return 'byHand'
+  if (ruleMissing.value) return 'ruleGone'
+  return d.firingID ? 'byRule' : 'byRuleByHand'
+})
+
+const ruleLine = computed(() =>
+  t(`${T}.provenance.createdBy`, {
+    name: rule.value?.name || t('project.console.monitoringRules.untitled'),
+  }),
+)
+
+const ruleRoute = computed(() => ({
+  name: 'project.stage',
+  params: { ...route.params, stage: 'govern', section: 'monitoringRules' },
+  query: { panel: draft.value.ruleID },
+}))
+
+const requestRoute = r => ({
+  name: 'project.stage',
+  params: { ...route.params, stage: 'manage', section: typeSection(r.type) },
+  query: { panel: r.id },
+})
+
 // --- the record -----------------------------------------------------------------
 
-const allGroups = computed(() => fieldGroups(props.type))
-const hasAdvanced = computed(() => allGroups.value.some(g => g.advanced))
-const advancedCount = computed(() =>
-  allGroups.value.filter(g => g.advanced).reduce((n, g) => n + g.fields.length, 0),
-)
-// The folded groups show once opened, or while one of their fields is filled.
-const groups = computed(() =>
-  allGroups.value.filter(
-    g => !g.advanced || showAll.value || g.fields.some(f => draft.value.fields[f.key]),
-  ),
-)
-
-const setField = (key, value) => {
-  const fields = { ...draft.value.fields }
-  if (value) fields[key] = value
-  else delete fields[key]
-  draft.value.fields = fields
-}
+const advancedCount = computed(() => advancedFieldCount(props.type))
+const hasAdvanced = computed(() => advancedCount.value > 0)
 
 const dueDate = computed(() => (draft.value.dueAt ? new Date(draft.value.dueAt) : null))
 const setDue = d => (draft.value.dueAt = d ? new Date(d).toISOString() : '')

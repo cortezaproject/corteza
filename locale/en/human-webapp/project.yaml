@@ -1457,6 +1457,60 @@ console:
       count: '{count}× {events} within {window}'
       anySeq: 'All of: {events} — any order, within {window}'
       strictSeq: 'In order: {events} — within {window}'
+    tabs:
+      rule: Rule
+      actions: Related Actions
+    actions:
+      title: Actions in Manage
+      lead: "When this rule fires, {'@'}Human files the following in Manage, each as a request in the same words and fields the Manage sections use."
+      leadNone: Nothing happens when this rule fires yet. Add the requests it should file in Manage.
+      add:
+        incident: Create an incident
+      none: No actions on this rule yet. Pick one above — a rule may file as many requests as it needs.
+      noneReadOnly: This rule files nothing in Manage when it fires.
+      index: 'Action {n} · Manage › {section}'
+      untitled: Untitled
+      immediately: created immediately
+      notifies: 'no notification | notifies 1 | notifies {count}'
+      toggle: Show or hide this action
+      duplicate: Duplicate
+      remove: Remove this action
+      when: When
+      whenImmediately: Immediately
+      whenNote: Filed the moment the rule fires, once for every firing.
+      fields:
+        title: Title
+        titlePlaceholder: What the request is called when it is filed
+        description: Description
+        descriptionPlaceholder: What whoever works the request should know
+        priority: Priority
+      inherited:
+        scenario: Risk scenario
+        system: AI system
+        none: None
+        scenarioNote: Inherited from this rule — change it on the Rule tab.
+        systemNote: Inherited from the risk scenario — it cannot be changed here.
+      record: The record
+      recordNote: These are the canonical request fields — the same names the Manage sections use.
+      allFields: 'All canonical fields ({count} more)'
+      commonOnly: Show the common fields only
+      assignee: Assigned to
+      assigneeNote: A member of the project. Filed unassigned once they no longer are.
+      notify: Notify
+      notifyUsers: Members
+      notifyUsersPlaceholder: Choose members to tell
+      formerMember: No longer a member of the project
+      notifyRoles: Project roles
+      notifyRolesPlaceholder: Choose roles whose holders are told
+      notifyNote: Told in-app, once each, with a link to the request.
+      message: Message
+      messagePlaceholder: What the people told read; left empty, it names the rule that filed the request
+      create: Create in Manage
+      createHint: Files this action now, from the saved rule, without a firing behind it.
+      createSaveFirst: Save the rule first; the request is filed from what is saved.
+      created: '{ref} created in Manage › {section}'
+      openCreated: Open it
+      createFailed: The request could not be filed
   requests:
     new: New request
     search: Search tickets…
@@ -1549,7 +1603,14 @@ console:
       none: Not associated
     provenance:
       title: Provenance and siblings
-      byRule: A monitoring rule opened this request when it fired.
+      byRule: The rule action that opened this request, the logged events behind it, and everything else the same firing filed.
+      byRuleByHand: Filed by hand from an action of this rule, so no firing and no logged events are behind it.
+      createdBy: 'Created by rule · {name}'
+      ruleGone: The rule that filed this request is no longer on this version.
+      evidence: Evidence
+      evidenceTitle: The logged events this request was filed on
+      openRule: Open the rule
+      siblingsNone: Nothing else was filed alongside this request.
       byHand: Raised by hand in this section. No runtime enforcement, monitoring rule or rule action is associated with it, and none can be — only a rule that fires can open a request with that provenance.
     record:
       title: The record

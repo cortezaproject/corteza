@@ -193,9 +193,27 @@
           @click="duplicate(original)"
         />
       </template>
+      <template #tabs>
+        <PanelTabs v-model="tab" :tabs="tabs" test-id="mr-panel" />
+      </template>
     </PanelHeader>
 
-    <PanelBody aside-first class="flex flex-col gap-4">
+    <PanelBody v-if="tab === 'actions'" role="tabpanel" class="flex flex-col gap-4">
+      <RuleActions
+        v-model="draft.actions"
+        :project="project"
+        :rule="original"
+        :rule-name="draft.name"
+        :dirty="dirty"
+        :editable="editable"
+        :may-file="mayFile"
+        :members="members"
+        :scenario-label="draft.riskScenarioID ? scenarioName(draft.riskScenarioID) : ''"
+        :system-label="systemLabel"
+      />
+    </PanelBody>
+
+    <PanelBody v-else role="tabpanel" aside-first class="flex flex-col gap-4">
       <template #aside>
         <section
           class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4 shadow-sm"
@@ -566,23 +584,27 @@ import { useAreaCapability } from '../../composables/useAreaCapability'
 import { useOpenPanel } from '../../composables/useOpenPanel'
 import { usePanelSave } from '../../composables/usePanelSave'
 import { useRecords } from '../../composables/useRecords'
+import { liveVersion, useConsoleStore } from '../../stores/console'
 import { relativeTime } from '../../utils/time'
 import ScopeSegment from '../ScopeSegment.vue'
 import PanelBody from '../shared/PanelBody.vue'
 import PanelHeader from '../shared/PanelHeader.vue'
 import PanelMissing from '../shared/PanelMissing.vue'
+import PanelTabs from '../shared/PanelTabs.vue'
 import PartHeading from '../shared/PartHeading.vue'
 import OwnerSelect from '../shared/OwnerSelect.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import StatusPill from '../StatusPill.vue'
 import EventLogReference from './EventLogReference.vue'
+import RuleActions from './RuleActions.vue'
 import RuleFirings from './RuleFirings.vue'
 
 // Govern › Monitoring Rules: the version's rules as cards, each a pattern of
 // logged events that tells the project one of its risk scenarios is
 // happening. One opens in a panel: its scenario and state, the pattern and
-// its period, the events it is made of, and what it watches for in words.
+// its period, the events it is made of, and what it watches for in words;
+// beside the rule, the requests it files in Manage when it fires.
 const props = defineProps({
   project: { type: Object, required: true },
   editable: { type: Boolean, default: false },
@@ -906,6 +928,29 @@ watch(
   },
   { immediate: true },
 )
+
+const tab = ref('rule')
+watch(openId, () => (tab.value = 'rule'))
+
+const tabs = computed(() => [
+  { key: 'rule', label: t(`${T}.tabs.rule`) },
+  { key: 'actions', label: t(`${T}.tabs.actions`), count: draft.value?.actions.length || 0 },
+])
+
+// Who may file an action by hand: whoever may raise an incident on the
+// chain, by the live version's matrix, else the root's.
+const store = useConsoleStore()
+const chainProject = computed(() => {
+  const live = liveVersion(store.versionsFor(props.project))
+  return { projectID: live?.id || String(props.project?.rootProjectID || projectID.value) }
+})
+const mayFile = useAreaCapability(chainProject, 'manage.incidents', 'edit')
+
+const systemLabel = computed(() => {
+  const id = scenarioSystem(draft.value?.riskScenarioID)
+  if (!id) return ''
+  return systems.value.find(s => s.id === id)?.name || t(`${T}.untitledSystem`)
+})
 
 const shape = computed(() => PATTERNS[draft.value?.pattern] || PATTERNS.single)
 const minSteps = computed(() => (draft.value?.pattern === 'count' ? 1 : shape.value.multi ? 2 : 1))

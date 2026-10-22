@@ -11,6 +11,10 @@ export const SECTION_TYPES = {
   backlog: 'issue_backlog',
 }
 
+// The Manage section a request type is listed in.
+export const typeSection = type =>
+  Object.keys(SECTION_TYPES).find(k => SECTION_TYPES[k] === type) || ''
+
 // The statuses in the order a request moves through them; the first five are
 // open.
 export const STATUSES = [
@@ -97,7 +101,18 @@ export const FIELD_GROUPS = {
   ],
 }
 
-export const fieldGroups = type => FIELD_GROUPS[type] || []
+// A type's field groups; for a template, without the fields only a filed
+// request can know.
+export const fieldGroups = (type, template = false) =>
+  (FIELD_GROUPS[type] || [])
+    .map(g => (template ? { ...g, fields: g.fields.filter(f => f.kind !== 'datetime') } : g))
+    .filter(g => g.fields.length)
+
+// How many fields the folded groups hold.
+export const advancedFieldCount = (type, template = false) =>
+  fieldGroups(type, template)
+    .filter(g => g.advanced)
+    .reduce((n, g) => n + g.fields.length, 0)
 
 export const isOpen = r => OPEN_STATUSES.includes(r.status)
 export const isResolved = status => status === 'resolved' || status === 'closed'
@@ -158,7 +173,7 @@ export const requestFromApi = raw => ({
 })
 
 // The fields with a value, keyed in a stable order.
-const filledFields = fields =>
+export const filledFields = fields =>
   Object.fromEntries(
     Object.entries(fields || {})
       .map(([k, v]) => [k, String(v ?? '').trim()])

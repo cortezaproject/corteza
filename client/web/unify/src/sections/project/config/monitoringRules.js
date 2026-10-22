@@ -2,6 +2,7 @@
 // register edits, and the event catalogue a step picks from. Labels resolve
 // under `project.console.monitoringRules`.
 import { textMatches } from './registerFilters'
+import { actionFromApi, actionPayload, duplicateAction } from './ruleActions'
 
 export const STATUSES = ['active', 'draft', 'paused']
 export const UNITS = ['minutes', 'hours', 'days', 'weeks']
@@ -52,6 +53,7 @@ export const blankRule = () => ({
   count: 2,
   steps: [blankStep()],
   notes: '',
+  actions: [],
   fires: 0,
   createdAt: '',
   updatedAt: '',
@@ -75,6 +77,7 @@ export const ruleFromApi = raw => {
       scope: s.scope || '',
     })),
     notes: m.notes || '',
+    actions: (Array.isArray(m.actions) ? m.actions : []).map(actionFromApi),
     fires: Number(raw.fires) || 0,
     createdAt: raw.createdAt || '',
     updatedAt: raw.updatedAt || '',
@@ -96,6 +99,7 @@ export const rulePayload = r => {
     count: p.count ? Number(r.count) || 0 : 0,
     steps: r.steps.map(s => ({ event: s.event, target: s.target, scope: s.scope.trim() })),
     notes: r.notes,
+    actions: r.actions.map(actionPayload),
   }
 }
 
@@ -110,6 +114,7 @@ export const duplicateOf = (r, name) => ({
   status: 'draft',
   fires: 0,
   steps: r.steps.map(s => ({ ...s })),
+  actions: r.actions.map(a => duplicateAction(a)),
   createdAt: '',
   updatedAt: '',
 })

@@ -80,6 +80,7 @@ describe('monitoring rule records', () => {
         },
       ],
       notes: 'Someone works around the blacklist.',
+      actions: [],
     })
   })
 
