@@ -54,10 +54,11 @@ so branding/visibility changes need no code.
   navigation by patching `history.pushState/replaceState` (restored on unmount).
 - `#tools` slot and the `#topbar-title` / `#topbar-tools` div ids are teleport
   targets apps mount page titles/actions into — ids are API.
-- Topbar rows wrap content-driven (ruled 2026-07-24): the title keeps its
-  natural width and the tools + right-icon cluster drops to its own
-  right-aligned row when the bar runs out of room — the title truncates only
-  past a full row's width. There is no forced layout switch at any width: the
+- Topbar rows wrap content-driven (ruled 2026-10-22): when the bar runs out of
+  room the title shrinks first and its text wraps onto more lines, never
+  truncated, down to a 12rem floor; only when the title cannot fit at its
+  narrowest does the tools + right-icon cluster drop to its own right-aligned
+  row. There is no forced layout switch at any width: the
   ≤550px container query (which measures the topbar's own width — window
   minus sidebar — not the viewport) applies mobile trims only: `#topbar-tools`
   hidden and a smaller title font. The bar is `min-height` sized, so wrapping

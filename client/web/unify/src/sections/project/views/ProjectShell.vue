@@ -8,7 +8,8 @@
         <i :class="projectIcon(project)" />
       </span>
       <span
-        class="max-w-2xl whitespace-normal break-words text-lg font-semibold leading-tight text-color"
+        class="max-w-2xl break-words text-lg font-semibold leading-tight text-color"
+        :class="nameWraps ? 'min-w-40 whitespace-normal' : 'whitespace-nowrap'"
         data-test-id="topbar-project-name"
       >
         {{ project.name }}
@@ -246,6 +247,9 @@ const restricted = computed(() =>
 )
 
 const versions = computed(() => store.versionsFor(project.value))
+// A name longer than the 10rem it may shrink to wraps there in a narrow top
+// bar; a shorter one keeps one line at its own width.
+const nameWraps = computed(() => (project.value?.name || '').length > 16)
 const version = computed(() => (project.value ? toVersion(project.value) : null))
 const members = computed(() => store.membersFor(project.value))
 const isDraft = computed(() => version.value?.state === 'draft')

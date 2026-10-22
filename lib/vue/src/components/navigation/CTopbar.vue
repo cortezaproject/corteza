@@ -18,13 +18,13 @@
       </template>
     </div>
 
-    <!-- grow/shrink-0: the title keeps its natural width so the tools + right
-         cluster wrap below it (root flex-wrap) instead of squeezing it into
-         truncation; max-w-full still caps pathological titles (truncate). -->
-    <div class="topbar-title-area flex grow shrink-0 basis-auto max-w-full items-center gap-2 ml-2">
+    <!-- basis-0: the title gives up width before the row wraps, its text
+         wrapping onto more lines down to the 12rem floor; the tools + right
+         cluster drop below it (root flex-wrap) only past that floor. -->
+    <div class="topbar-title-area flex grow shrink basis-0 max-w-full items-center gap-2 ml-2 mr-2">
       <div
         id="topbar-title"
-        class="topbar-title flex items-center min-w-0 overflow-hidden whitespace-nowrap truncate text-2xl font-medium text-color mb-0"
+        class="topbar-title flex items-center min-w-48 whitespace-normal break-words text-2xl font-medium text-color mb-0"
       />
 
       <div v-if="visiblePageButtons.length" class="flex items-center gap-2">

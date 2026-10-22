@@ -4502,9 +4502,9 @@
       "t": "2026-10-01"
     },
     "lib/vue/src/components/navigation/CTopbar.vue": {
-      "h": "fd0a55aaec82",
+      "h": "d20a3f34a3f4",
       "doc": "lib/vue/src/components/navigation/navigation.intent.md",
-      "t": "2026-10-20"
+      "t": "2026-10-22"
     },
     "lib/vue/src/components/navigation/index.ts": {
       "h": "929828136c25",
