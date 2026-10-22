@@ -28,11 +28,21 @@ const (
 )
 
 type (
-	apigwProfiler struct{}
+	apigwProfiler struct {
+		ac profilerAccessController
+	}
+
+	profilerAccessController interface {
+		CanSearchApigwRoutes(context.Context) bool
+		CanReadApigwRoute(context.Context, *types.ApigwRoute) bool
+		CanUpdateApigwRoute(context.Context, *types.ApigwRoute) bool
+	}
 )
 
 func Profiler() *apigwProfiler {
-	return &apigwProfiler{}
+	return &apigwProfiler{
+		ac: DefaultAccessControl,
+	}
 }
 
 // HitsAggregated fetches a list of hits from integration gateway profiler
@@ -40,6 +50,11 @@ func (svc *apigwProfiler) Hits(ctx context.Context, filter types.ApigwProfilerFi
 
 	f = filter
 	r = make(types.ApigwProfilerHitSet, 0)
+
+	if !svc.ac.CanSearchApigwRoutes(ctx) {
+		err = ApigwRouteErrNotAllowedToSearch()
+		return
+	}
 
 	uDec, err := base64.URLEncoding.DecodeString(filter.Path)
 
@@ -81,7 +96,13 @@ func (svc *apigwProfiler) Hits(ctx context.Context, filter types.ApigwProfilerFi
 		return
 	}
 
+	canRead := svc.hitReadChecker(ctx)
+
 	for _, h := range list[pp] {
+		if !canRead(h) {
+			continue
+		}
+
 		hh := &types.ApigwProfilerHit{
 			ID: h.ID,
 
@@ -118,6 +139,11 @@ func (svc *apigwProfiler) HitsAggregated(ctx context.Context, filter types.Apigw
 	f = filter
 	r = make(types.ApigwProfilerAggregationSet, 0)
 
+	if !svc.ac.CanSearchApigwRoutes(ctx) {
+		err = ApigwRouteErrNotAllowedToSearch()
+		return
+	}
+
 	uDec, err := base64.URLEncoding.DecodeString(filter.Path)
 
 	if err != nil {
@@ -134,6 +160,8 @@ func (svc *apigwProfiler) HitsAggregated(ctx context.Context, filter types.Apigw
 		tsum, tmin, tmax time.Duration
 		ssum, smin, smax int64
 		i                uint64 = 1
+
+		canRead = svc.hitReadChecker(ctx)
 	)
 
 	for p, v := range list {
@@ -143,6 +171,10 @@ func (svc *apigwProfiler) HitsAggregated(ctx context.Context, filter types.Apigw
 		i = 0
 
 		for _, vv := range v {
+			if !canRead(vv) {
+				continue
+			}
+
 			var (
 				d = *vv.D
 				s = vv.R.ContentLength
@@ -169,6 +201,10 @@ func (svc *apigwProfiler) HitsAggregated(ctx context.Context, filter types.Apigw
 			i++
 		}
 
+		if i == 0 {
+			continue
+		}
+
 		r = append(r, &types.ApigwProfilerAggregation{
 			Path:  p,
 			Count: i,
@@ -192,8 +228,39 @@ func (svc *apigwProfiler) HitsAggregated(ctx context.Context, filter types.Apigw
 	return
 }
 
-func (svc *apigwProfiler) Purge(ctx context.Context, f *profiler.PurgeFilter) {
+func (svc *apigwProfiler) Purge(ctx context.Context, f *profiler.PurgeFilter) error {
+	if f.RouteID == 0 {
+		if !svc.ac.CanSearchApigwRoutes(ctx) {
+			return ApigwRouteErrNotAllowedToSearch()
+		}
+	} else if !svc.ac.CanUpdateApigwRoute(ctx, &types.ApigwRoute{ID: f.RouteID}) {
+		return ApigwRouteErrNotAllowedToUpdate()
+	}
+
 	apigw.Service().Profiler().Purge(f)
+	return nil
+}
+
+// hitReadChecker returns a function that checks if the current user
+// can read hits captured on a route; results are cached per route
+//
+// Hits not bound to a route (captured by the global profiler)
+// are covered by the routes search check
+func (svc *apigwProfiler) hitReadChecker(ctx context.Context) func(*profiler.Hit) bool {
+	cache := make(map[uint64]bool)
+
+	return func(h *profiler.Hit) bool {
+		if h.Route == 0 {
+			return true
+		}
+
+		if can, ok := cache[h.Route]; ok {
+			return can
+		}
+
+		cache[h.Route] = svc.ac.CanReadApigwRoute(ctx, &types.ApigwRoute{ID: h.Route})
+		return cache[h.Route]
+	}
 }
 
 func sortAggregation(list *types.ApigwProfilerAggregationSet, filter *types.ApigwProfilerFilter) {

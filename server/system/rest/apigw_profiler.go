@@ -14,12 +14,11 @@ type (
 	profilerService interface {
 		Hits(context.Context, types.ApigwProfilerFilter) (types.ApigwProfilerHitSet, types.ApigwProfilerFilter, error)
 		HitsAggregated(context.Context, types.ApigwProfilerFilter) (types.ApigwProfilerAggregationSet, types.ApigwProfilerFilter, error)
-		Purge(context.Context, *profiler.PurgeFilter)
+		Purge(context.Context, *profiler.PurgeFilter) error
 	}
 
 	ApigwProfiler struct {
 		svc profilerService
-		ac  templateAccessController
 	}
 
 	profilerRoutePayload struct {
@@ -44,7 +43,6 @@ type (
 func (ApigwProfiler) New() *ApigwProfiler {
 	return &ApigwProfiler{
 		svc: service.DefaultApigwProfiler,
-		ac:  service.DefaultAccessControl,
 	}
 }
 
@@ -104,31 +102,29 @@ func (ctrl *ApigwProfiler) Hit(ctx context.Context, r *request.ApigwProfilerHit)
 
 	set, f, err := ctrl.svc.Hits(ctx, f)
 
-	if len(set) != 1 {
-		return nil, nil
+	if err != nil || len(set) != 1 {
+		return nil, err
 	}
 
-	return ctrl.makeRoutePayload(ctx, set[0], err)
+	return ctrl.makeRoutePayload(ctx, set[0], nil)
 }
 
-func (ctrl *ApigwProfiler) PurgeAll(ctx context.Context, r *request.ApigwProfilerPurgeAll) (_ interface{}, _ error) {
+func (ctrl *ApigwProfiler) PurgeAll(ctx context.Context, r *request.ApigwProfilerPurgeAll) (interface{}, error) {
 	var (
 		f = &profiler.PurgeFilter{}
 	)
 
-	ctrl.svc.Purge(ctx, f)
-	return
+	return nil, ctrl.svc.Purge(ctx, f)
 }
 
-func (ctrl *ApigwProfiler) Purge(ctx context.Context, r *request.ApigwProfilerPurge) (_ interface{}, _ error) {
+func (ctrl *ApigwProfiler) Purge(ctx context.Context, r *request.ApigwProfilerPurge) (interface{}, error) {
 	var (
 		f = &profiler.PurgeFilter{
 			RouteID: r.RouteID,
 		}
 	)
 
-	ctrl.svc.Purge(ctx, f)
-	return
+	return nil, ctrl.svc.Purge(ctx, f)
 }
 
 func (ctrl *ApigwProfiler) makePayload(ctx context.Context, q *types.ApigwProfilerAggregation, err error) (*profilerHitPayload, error) {
