@@ -160,3 +160,7 @@ The root font is 15px (`styles.css`), so every rem-based utility is 15/16 of its
 ### A companion flow's `rebase` is synchronous
 
 `stores/companion.js` `apply` writes what `flow.rebase(draft, ctx, result)` returns straight into the draft without awaiting it, so an `async rebase` leaves a Promise as the draft after a failed apply. Rebase from what the apply result and the console store already hold; a flow with nothing to refetch leaves `rebase` out, and `runSteps` rolls back the steps that went through.
+
+### Rich-text record values are sanitised on the server before they are stored
+
+A String field with the rich-text editor goes through `server/pkg/xss/rich_text.go` (bluemonday UGC, plus `color`/`background-color` as hex or rgb and `text-align`) on write, so `<style>`, forms and a named colour like `color: red` never reach the database. A record field cannot reproduce a webapp sanitiser bug; use a value stored as written, such as a project policy `body` (rendered by `MarkdownText.vue`) or a notification description.

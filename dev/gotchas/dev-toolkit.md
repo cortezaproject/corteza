@@ -211,3 +211,7 @@ The worktree server rebuilds on a `.go` write only. An edit to a file the binary
 ## External sign-in can be tested against a mock OIDC provider
 
 No docker here, so `github.com/oauth2-proxy/mockoidc` in a throwaway Go module stands in: it serves discovery at `http://127.0.0.1:<port>/oidc` and approves every authorize without a login screen. Register it in settings as `auth.external.enabled` plus `auth.external.providers.openid-connect.<name>.{enabled,key,secret,issuer,scope}`; the login page then links `/auth/external/openid-connect.<name>`. Three traps: its userinfo carries no `sub`, which the OIDC client refuses, so wrap `/userinfo` in a middleware that adds one matching the queued user's `Subject`; each authorize pops one queued user and falls back to `jane.doe` (`sub` 1234567890) when the queue is empty, so push the user many times; and every user shares the username `jane.doe`, so the second sign-in fails with "username not unique" unless `PreferredUsername` differs. The signed-in user's token is the `Bearer` header on the webapp's API calls; the first `authorization` header seen is the client's Basic auth for the token exchange.
+
+## `pnpm add` rewrites the whole lockfile
+
+`pnpm-lock.yaml` is committed prettier-formatted, and pnpm writes its own layout, so `pnpm add` turns a three-line change into thousands. Add the dependency to `package.json` by hand (pnpm also re-sorts its keys), run `pnpm install`, then `npx prettier --write pnpm-lock.yaml`.
