@@ -23,11 +23,8 @@
             />
           </div>
           <div class="flex-1 min-w-0">
-            <div class="flex items-center gap-1">
-              <div
-                class="font-medium text-color flex-1 truncate"
-                :title="freshNode.data?.label || $t('builder.nodes.trigger')"
-              >
+            <div class="flex items-start gap-1">
+              <div class="font-medium text-color flex-1 min-w-0 whitespace-normal break-words">
                 {{ freshNode.data?.label || $t('builder.nodes.trigger') }}
               </div>
               <Button
@@ -42,10 +39,7 @@
                 @click.stop="toggle"
               />
             </div>
-            <div
-              class="text-sm text-muted-color truncate mb-1"
-              :title="freshNode.data?.description || $t('builder.nodes.startAutomation')"
-            >
+            <div class="text-sm text-muted-color whitespace-normal break-words mb-1">
               {{ freshNode.data?.description || $t('builder.nodes.startAutomation') }}
             </div>
           </div>

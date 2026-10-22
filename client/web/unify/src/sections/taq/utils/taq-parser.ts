@@ -96,6 +96,7 @@ export function automationToVueFlow(
   automation: NgAutomation,
   labels: FlowLabels,
   catalog?: ConversionCatalog,
+  heights: NodeHeights = {},
 ): VueFlowState {
   const nodes: Node<FlowNodeData>[] = []
   const edges: Edge[] = []
@@ -313,13 +314,23 @@ export function automationToVueFlow(
   const keptEdges = edges.filter(e => keptNodeIds.has(e.source) && keptNodeIds.has(e.target))
 
   // Apply automatic layout
-  return applyDagreLayout({ nodes: keptNodes, edges: keptEdges })
+  return applyDagreLayout({ nodes: keptNodes, edges: keptEdges }, heights)
+}
+
+/**
+ * Rendered heights of canvas nodes by node ID; a node missing from it is laid
+ * out at its default height.
+ */
+export type NodeHeights = Record<string, number>
+
+function layoutHeight(node: Node, heights: NodeHeights): number {
+  return heights[node.id] ?? (node.type === 'end' ? 40 : NODE_HEIGHT)
 }
 
 /**
  * Apply dagre layout to position nodes automatically
  */
-export function applyDagreLayout(state: VueFlowState): VueFlowState {
+export function applyDagreLayout(state: VueFlowState, heights: NodeHeights = {}): VueFlowState {
   const g = new dagre.graphlib.Graph()
   g.setDefaultEdgeLabel(() => ({}))
   // Configure graph: TB = top-to-bottom, align undefined = center alignment
@@ -327,8 +338,7 @@ export function applyDagreLayout(state: VueFlowState): VueFlowState {
 
   // Add nodes to graph
   state.nodes.forEach(node => {
-    const height = node.type === 'end' ? 40 : NODE_HEIGHT
-    g.setNode(node.id, { width: NODE_WIDTH, height })
+    g.setNode(node.id, { width: NODE_WIDTH, height: layoutHeight(node, heights) })
   })
 
   // Add edges to graph
@@ -342,7 +352,7 @@ export function applyDagreLayout(state: VueFlowState): VueFlowState {
   // Apply positions
   const layoutedNodes = state.nodes.map(node => {
     const nodeWithPosition = g.node(node.id)
-    const height = node.type === 'end' ? 40 : NODE_HEIGHT
+    const height = layoutHeight(node, heights)
     return {
       ...node,
       position: {

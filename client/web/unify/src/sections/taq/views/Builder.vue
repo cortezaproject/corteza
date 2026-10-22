@@ -687,14 +687,30 @@ const {
   removeSelectedNodes,
   addSelectedNodes,
   onNodesInitialized,
+  getNodes,
 } = useVueFlow()
 
-// Fit view only once when nodes are initially loaded
+// The rendered height of each node; the layout spaces ranks by them, so a
+// name that wraps onto more lines never crowds the node below
+function renderedHeights() {
+  return Object.fromEntries(
+    getNodes.value.filter(n => n.dimensions?.height).map(n => [n.id, n.dimensions.height]),
+  )
+}
+
+watch(
+  () => getNodes.value.map(n => `${n.id}:${Math.round(n.dimensions?.height || 0)}`).join('|'),
+  () => editor.setNodeHeights(renderedHeights()),
+)
+
+// Fit view only once when nodes are initially loaded, after they are laid out
+// by their rendered heights
 let hasInitiallyFit = false
 onNodesInitialized(() => {
+  editor.setNodeHeights(renderedHeights())
   if (!hasInitiallyFit) {
-    fitView({ padding: 0.2, maxZoom: 1.2 })
     hasInitiallyFit = true
+    nextTick(() => fitView({ padding: 0.2, maxZoom: 1.2 }))
   }
 })
 

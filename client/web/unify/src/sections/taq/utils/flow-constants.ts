@@ -35,7 +35,7 @@ export function getTriggerMeta(eventType: string, _resourceType?: string): { ico
 
 export const NODE_DIMENSIONS = {
   // Default node dimensions
-  WIDTH: 260,
+  WIDTH: 300,
   HEIGHT: 100,
 
   // Spacing

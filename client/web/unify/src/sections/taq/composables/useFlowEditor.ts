@@ -19,6 +19,7 @@ import {
   automationToVueFlow,
   flowLabels,
   type FlowNodeData,
+  type NodeHeights,
 } from '@/sections/taq/utils/taq-parser'
 
 const { NgAutomation } = automation
@@ -99,6 +100,9 @@ export function useFlowEditor() {
   const nodes = ref<Node<FlowNodeData>[]>([])
   const edges = ref<Edge[]>([])
 
+  // Rendered node heights the canvas reports; the layout spaces ranks by them
+  const nodeHeights = ref<NodeHeights>({})
+
   // History for undo/redo
   const history = ref<string[]>([])
   const historyIndex = ref(-1)
@@ -143,12 +147,16 @@ export function useFlowEditor() {
   }
 
   // History management
-  function saveToHistory() {
-    const state = JSON.stringify({
+  function historyEntry() {
+    return JSON.stringify({
       nodes: nodes.value,
       edges: edges.value,
       settings: settingsSnapshot(),
     })
+  }
+
+  function saveToHistory() {
+    const state = historyEntry()
     history.value = history.value.slice(0, historyIndex.value + 1)
     history.value.push(state)
     // Cap history to prevent unbounded memory growth
@@ -231,10 +239,12 @@ export function useFlowEditor() {
       clearTrace()
 
       // Convert to VueFlow format (catalog resolves icons inline)
-      const state = automationToVueFlow(automation.value, flowLabels(t), {
-        functions: store.functions,
-        triggers: store.triggers,
-      })
+      const state = automationToVueFlow(
+        automation.value,
+        flowLabels(t),
+        { functions: store.functions, triggers: store.triggers },
+        nodeHeights.value,
+      )
       nodes.value = state.nodes
       edges.value = state.edges
       history.value = []
@@ -429,10 +439,12 @@ export function useFlowEditor() {
     // Reload the flow to get proper IDs from backend
     const store = useAutomationStore()
     store.updateInList(automation.value)
-    const state = automationToVueFlow(automation.value, flowLabels(t), {
-      functions: store.functions,
-      triggers: store.triggers,
-    })
+    const state = automationToVueFlow(
+      automation.value,
+      flowLabels(t),
+      { functions: store.functions, triggers: store.triggers },
+      nodeHeights.value,
+    )
     nodes.value = state.nodes
     edges.value = state.edges
 
@@ -770,7 +782,7 @@ export function useFlowEditor() {
     }
 
     // Re-layout nodes
-    const layouted = applyDagreLayout({ nodes: nextNodes, edges: nextEdges })
+    const layouted = applyDagreLayout({ nodes: nextNodes, edges: nextEdges }, nodeHeights.value)
     nodes.value = layouted.nodes
     edges.value = layouted.edges
 
@@ -962,10 +974,32 @@ export function useFlowEditor() {
     saveToHistory()
   }
 
+  // Takes the heights the canvas measured and lays the flow out again when one
+  // changed. It is not an edit: the current history entry is rewritten in
+  // place, so the TAQ stays as clean or dirty as it was.
+  function setNodeHeights(measured: NodeHeights) {
+    const changed = Object.entries(measured).some(
+      ([id, h]) => Math.abs((nodeHeights.value[id] ?? -1) - h) > 1,
+    )
+    if (!changed) return
+
+    nodeHeights.value = { ...nodeHeights.value, ...measured }
+    if (!nodes.value.length) return
+
+    nodes.value = applyDagreLayout(
+      { nodes: nodes.value, edges: edges.value },
+      nodeHeights.value,
+    ).nodes
+    if (historyIndex.value >= 0) history.value[historyIndex.value] = historyEntry()
+  }
+
   // Re-layout nodes after changes
   function relayout() {
     if (nodes.value.length > 0) {
-      const layouted = applyDagreLayout({ nodes: nodes.value, edges: edges.value })
+      const layouted = applyDagreLayout(
+        { nodes: nodes.value, edges: edges.value },
+        nodeHeights.value,
+      )
       nodes.value = layouted.nodes
       edges.value = layouted.edges
     }
@@ -1021,7 +1055,7 @@ export function useFlowEditor() {
     }
 
     // Re-layout
-    const layouted = applyDagreLayout({ nodes: nextNodes, edges: nextEdges })
+    const layouted = applyDagreLayout({ nodes: nextNodes, edges: nextEdges }, nodeHeights.value)
     nodes.value = layouted.nodes
     edges.value = layouted.edges
 
@@ -1054,7 +1088,7 @@ export function useFlowEditor() {
     edges.value = [...beforeBranch, ...reorderedBranchEdges, ...afterBranch]
 
     // Re-layout
-    const layouted = applyDagreLayout({ nodes: nodes.value, edges: edges.value })
+    const layouted = applyDagreLayout({ nodes: nodes.value, edges: edges.value }, nodeHeights.value)
     nodes.value = layouted.nodes
     edges.value = layouted.edges
 
@@ -1740,6 +1774,7 @@ export function useFlowEditor() {
     // Actions
     load,
     save,
+    setNodeHeights,
     conflict,
     handleOverwrite,
     exec,
