@@ -32,12 +32,7 @@
           @click="createModule"
         />
         <span class="contents" data-test-id="dl-companion">
-          <CompanionLauncher
-            :flow="FLOW"
-            :project="project"
-            :editable="editable"
-            :intro="!loading && !modules.length"
-          />
+          <CompanionLauncher :flow="FLOW" :project="project" :editable="editable" />
         </span>
       </template>
     </RegisterToolbar>

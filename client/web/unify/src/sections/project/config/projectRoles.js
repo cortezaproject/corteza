@@ -222,19 +222,6 @@ export const sameCapabilities = (a, b) =>
 export const holderCount = roles =>
   new Set((roles || []).filter(r => !r.implicit).flatMap(r => r.userIDs || [])).size
 
-// Whether the roster is as a new project starts it: at most one person holds
-// an assignable role, and only Project Owner, and every role may still do what
-// it does by default. The implicit role is not counted.
-export const isUntouchedRoster = roles => {
-  const assignable = (roles || []).filter(r => !r.implicit)
-  const others = assignable.filter(r => r.role !== 'project-owner' && (r.userIDs || []).length)
-  return (
-    holderCount(assignable) <= 1 &&
-    !others.length &&
-    assignable.every(r => sameCapabilities(r.capabilities, r.defaults))
-  )
-}
-
 // Member rows (one per user and role) grouped per user, roles in the fixed
 // order.
 export const groupMembers = rows => {

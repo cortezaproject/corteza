@@ -19,13 +19,7 @@
       test-id="roles"
     >
       <template #actions>
-        <CompanionLauncher
-          :flow="FLOW"
-          :project="project"
-          :editable="editable"
-          :intro="!loading && isUntouchedRoster(roles)"
-          :intro-scope="String(store.rootOf(project))"
-        />
+        <CompanionLauncher :flow="FLOW" :project="project" :editable="editable" />
         <div
           class="flex items-center gap-3 flex-wrap text-xs text-muted-color"
           data-test-id="roles-legend"
@@ -294,7 +288,6 @@ import {
   roleCan,
   CAPS,
   holderCount,
-  isUntouchedRoster,
   roleBlurbKey,
   roleLook,
   STAGE_KEYS,

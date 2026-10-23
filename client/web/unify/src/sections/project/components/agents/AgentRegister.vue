@@ -28,12 +28,7 @@
           @click="dialogOpen = true"
         />
         <span class="contents" data-test-id="ag-companion">
-          <CompanionLauncher
-            :flow="FLOW"
-            :project="project"
-            :editable="editable"
-            :intro="!loading && !agents.length"
-          />
+          <CompanionLauncher :flow="FLOW" :project="project" :editable="editable" />
         </span>
       </template>
     </RegisterToolbar>

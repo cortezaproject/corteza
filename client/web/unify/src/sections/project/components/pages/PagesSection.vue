@@ -48,12 +48,7 @@
           @click="createPage"
         />
         <span class="contents" data-test-id="pg-companion">
-          <CompanionLauncher
-            :flow="FLOW"
-            :project="project"
-            :editable="editable"
-            :intro="!pages.length"
-          />
+          <CompanionLauncher :flow="FLOW" :project="project" :editable="editable" />
         </span>
       </div>
     </Teleport>

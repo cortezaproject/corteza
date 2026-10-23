@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  isUntouchedRoster,
   groupMembers,
   holderCount,
   listCaps,
@@ -194,54 +193,6 @@ describe('roleLook', () => {
 
   it('falls back to the generic look for a role it does not know', () => {
     expect(roleLook('someone-new')).toEqual({ icon: 'pi pi-id-card', hue: 'purple' })
-  })
-})
-
-// Example: the members companion opened by itself on a project whose four
-// members were already set, the first time each browser visited it.
-describe('untouched roster', () => {
-  const caps = { setup: ['read'] }
-  const role = (key, userIDs = [], extra = {}) => ({
-    role: key,
-    userIDs,
-    capabilities: caps,
-    defaults: caps,
-    ...extra,
-  })
-  const fresh = () => [
-    role('organisation-owner', ['1', '2'], { implicit: true }),
-    role('project-owner', ['7']),
-    role('builder'),
-    role('governance-owner'),
-  ]
-
-  it('is a new project: its creator as Project Owner, every matrix the default', () => {
-    expect(isUntouchedRoster(fresh())).toBe(true)
-    expect(isUntouchedRoster([])).toBe(true)
-  })
-
-  it('is not once someone else holds a role', () => {
-    const rr = fresh()
-    rr[2].userIDs = ['8']
-    expect(isUntouchedRoster(rr)).toBe(false)
-  })
-
-  it('is not once a second Project Owner is added', () => {
-    const rr = fresh()
-    rr[1].userIDs = ['7', '8']
-    expect(isUntouchedRoster(rr)).toBe(false)
-  })
-
-  it('is not once the only member also holds another role', () => {
-    const rr = fresh()
-    rr[3].userIDs = ['7']
-    expect(isUntouchedRoster(rr)).toBe(false)
-  })
-
-  it('is not once a role may do something other than its default', () => {
-    const rr = fresh()
-    rr[2].capabilities = { setup: ['read', 'edit'] }
-    expect(isUntouchedRoster(rr)).toBe(false)
   })
 })
 
