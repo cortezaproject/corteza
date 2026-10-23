@@ -232,14 +232,27 @@ console:
     search: Search requests…
     loadFailed: The requests could not be loaded.
     empty: Nothing to show. You have not sent a request, and none is addressed to a role you hold.
-    noMatch: No requests match these filters.
+    none:
+      wait:
+        title: Nothing is waiting on you
+        sub: Requests addressed to a role you hold appear here until someone decides them.
+      other:
+        title: No approval requests match
+        sub: Change the view or clear the filters.
     back: All requests
     openGate: Open the gate
     request: Request
     facts: Details
     you: you
     or: ' or '
-    waitsOnYou: Waiting on you
+    decisionNeeded: Your decision needed
+    sub:
+      gate: '{gate} · {version} · Sent by {name}'
+      plain: '{version} · Sent by {name}'
+    sent:
+      from: Sent from
+      to: Sent until
+      any: Any day
     yourRoles: Your approver roles
     noRoles: None. You see the requests you sent.
     lapsedNote: The version changed after this request was raised, so it can no longer be signed. Request approval again from the gate.

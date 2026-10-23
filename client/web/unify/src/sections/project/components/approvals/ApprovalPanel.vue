@@ -110,9 +110,10 @@
 </template>
 
 <script setup>
-import { hue, tile } from '@planetcrust/human-vue'
+import { tile } from '@planetcrust/human-vue'
 import { computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useApprovalLines } from '../../composables/useApprovalLines'
 import { useGates } from '../../composables/useGates'
 import { useRoleText } from '../../composables/useRoleText'
 import { roleLook } from '../../config/projectRoles'
@@ -216,39 +217,9 @@ const facts = computed(() => [
   { key: 'at', label: t(`${INBOX}.columns.at`), value: when(props.item.requestedAt) },
 ])
 
-// Where each named role stands: who signed it, or who could and is awaited;
-// a role several people hold is decided by whichever of them signs first.
-const roleRows = computed(() =>
-  (props.item.signatories || []).map(role => {
-    const s = (props.item.signatures || []).find(x => x.role === role)
-    const ids = holders(role)
-    const names = ids.map(id =>
-      String(id) === String(store.currentUserID) ? t(`${INBOX}.you`) : userName(id),
-    )
-    if (s)
-      return {
-        role,
-        text: t(`${INBOX}.role.signed`, { name: userName(s.by), when: when(s.at) }),
-        tone: hue('green').text,
-      }
-    if (props.item.state === 'sent-back' && ids.includes(String(props.item.sentBackBy)))
-      return {
-        role,
-        text: t(`${INBOX}.role.sentBack`, { name: userName(props.item.sentBackBy) }),
-        tone: hue('red').text,
-      }
-    if (props.item.state !== 'open')
-      return { role, text: t(`${INBOX}.role.unsigned`), tone: 'text-muted-color' }
-    return {
-      role,
-      text: ids.length
-        ? t(`${INBOX}.role.awaiting`, { names: names.join(t(`${INBOX}.or`)) })
-        : t(`${INBOX}.role.nobody`),
-      tone: ids.length ? hue('amber').text : hue('red').text,
-      shared: ids.length > 1 ? t(`${INBOX}.role.shared`) : '',
-    }
-  }),
-)
+const { linesOf } = useApprovalLines(holders)
+
+const roleRows = computed(() => linesOf(props.item))
 
 const gateRoute = computed(() => ({
   name: 'project.stage',

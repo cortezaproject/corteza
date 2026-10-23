@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { blankFilter, clearKeys, filterChips, statusFilter, textMatches } from './registerFilters'
+import {
+  blankFilter,
+  clearKeys,
+  dayOf,
+  filterChips,
+  statusFilter,
+  textMatches,
+} from './registerFilters'
 
 const specs = [
   {
@@ -36,6 +43,14 @@ describe('register filters', () => {
 
   it('shows a value no option holds as it is', () => {
     expect(filterChips(specs, { kind: 'docx', severity: [] })[0].value).toBe('docx')
+  })
+
+  it('chips a date spec through its format', () => {
+    const dates = [{ key: 'from', label: 'Sent from', date: true, format: v => `on ${v}` }]
+    expect(filterChips(dates, { from: '2026-10-01' })).toEqual([
+      { key: 'from', label: 'Sent from', value: 'on 2026-10-01' },
+    ])
+    expect(dayOf(new Date(2026, 0, 5, 23, 30))).toBe('2026-01-05')
   })
 
   it('clears only the named keys', () => {

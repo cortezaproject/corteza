@@ -3,7 +3,15 @@
 // the filter value holds '' (single) or [] (multiple) for a key that is not
 // set. A `radio` spec shows its choices as radio buttons, `all` last, with the
 // spec's `allIcon` and `allCount`; a multiple `checkbox` spec shows its options
-// as checkboxes, and a multiple `filter` spec searches its list.
+// as checkboxes, and a multiple `filter` spec searches its list. A `date` spec
+// picks one day, held as YYYY-MM-DD, and chips it through its `format`.
+
+// The local day of a date or timestamp, as YYYY-MM-DD.
+export const dayOf = at => {
+  const d = new Date(at)
+  const pad = n => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}
 
 export const unset = spec => (spec.multiple ? [] : '')
 
@@ -21,7 +29,9 @@ export const filterChips = (specs, filter) =>
       label: s.label,
       value: []
         .concat(filter[s.key])
-        .map(v => s.options.find(o => o.value === v)?.label ?? v)
+        .map(v =>
+          s.date ? (s.format ? s.format(v) : v) : (s.options.find(o => o.value === v)?.label ?? v),
+        )
         .join(', '),
     }))
 

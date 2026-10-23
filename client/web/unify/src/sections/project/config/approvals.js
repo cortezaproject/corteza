@@ -1,4 +1,5 @@
 import { roleCan } from './projectRoles'
+import { dayOf } from './registerFilters'
 
 // Manage › Approvals: which gate requests a person is shown under each scope,
 // and the filters over them. Items are the server's approval items: a request
@@ -58,15 +59,34 @@ export const scopeCounts = (items, userID, me) =>
     SCOPES.map(s => [s, (items || []).filter(i => inScope(i, s, userID, me)).length]),
   )
 
-// Whether an item passes the set filters: gate, version, state and how
-// recently it was raised.
+// Whether an item passes the set filters: gate, version, state, how recently
+// it was raised, and the days it was sent between (`from` and `to`, as
+// YYYY-MM-DD, both inclusive).
 export const passes = (item, filter, now = Date.now()) => {
   if (filter.gate && item.gate !== filter.gate) return false
   if (filter.version && String(item.versionID) !== String(filter.version)) return false
   if (filter.status && item.state !== filter.status) return false
-  if (filter.window) {
-    const at = item.requestedAt ? new Date(item.requestedAt).getTime() : 0
-    if (!(at > 0) || now - at > WINDOWS[filter.window] * DAY) return false
-  }
+  const at = item.requestedAt ? new Date(item.requestedAt).getTime() : 0
+  if (filter.window && (!(at > 0) || now - at > WINDOWS[filter.window] * DAY)) return false
+  if (filter.from && !(at > 0 && dayOf(at) >= filter.from)) return false
+  if (filter.to && !(at > 0 && dayOf(at) <= filter.to)) return false
   return true
 }
+
+// Where each named role stands on a request: `signed` (with its signature),
+// `sentBack` by one of its holders, `unsigned` once the request no longer
+// stands, else `awaiting` its holders — `nobody` when none hold it. An
+// organisation owner holds every role, and whoever sent the request answers
+// none of it. `holders` maps a role to the IDs of the users holding it.
+export const roleLines = (item, holders) =>
+  (item.signatories || []).map(role => {
+    const ids = [...(holders(role) || []), ...(holders('organisation-owner') || [])]
+      .map(String)
+      .filter((id, i, all) => all.indexOf(id) === i && id !== String(item.requestedBy))
+    const signature = (item.signatures || []).find(s => s.role === role)
+    if (signature) return { role, state: 'signed', ids, signature }
+    if (item.state === 'sent-back' && ids.includes(String(item.sentBackBy)))
+      return { role, state: 'sentBack', ids }
+    if (item.state !== 'open') return { role, state: 'unsigned', ids }
+    return { role, state: ids.length ? 'awaiting' : 'nobody', ids }
+  })

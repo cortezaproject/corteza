@@ -20,7 +20,10 @@ type Page = import('@playwright/test').Page
 // category. Under Approvals they see the approver role
 // they hold, and the gate requests of the version the desk's version filter
 // names: the draft's on the draft, the Current version's once picked, and
-// both under All versions. A builder holds no approver role and is told so.
+// both under All versions. A request waiting on them is marked as their
+// decision and its role line awaits them; a signed one names the signer, and
+// a sent-from day past every request leaves nothing. A builder holds no
+// approver role and is told so.
 //
 // The project and both members are made and removed here, through the API as
 // the e2e administrator, who also raises the gate requests the owner signs.
@@ -29,6 +32,7 @@ const STAMP = Date.now()
 const OWNER = `e2e-desk-owner-${STAMP}@local.dev`
 const BUILDER = `e2e-desk-builder-${STAMP}@local.dev`
 const PASSWORD = `Members-${STAMP}!a1`
+const AWAITING_ME = /Awaiting · (.* or )?you\b/
 
 test.describe.serial('the service desk', () => {
   test.use({ storageState: SIGNED_OUT })
@@ -135,6 +139,10 @@ test.describe.serial('the service desk', () => {
 
     await open(page, `/projects/${projectID}/manage/approvals`, 'approvals-role-governance-owner')
     await expect(byTestId(page, `approval-card-${v1Request}`)).toBeVisible()
+    await expect(byTestId(page, `approval-decision-${v1Request}`)).toBeVisible()
+    await expect(byTestId(page, `approval-card-${v1Request}-role-governance-owner`)).toContainText(
+      AWAITING_ME,
+    )
 
     await clientsOn(page).system('projectSignGateRequest', {
       projectID,
@@ -151,16 +159,40 @@ test.describe.serial('the service desk', () => {
     await expect(byTestId(page, `approval-card-${v1Request}`)).toHaveCount(0)
     await expect(byTestId(page, 'section-count-approvals')).toHaveText('1')
 
+    await byTestId(page, 'view-list').click()
+    await expect(byTestId(page, `approval-row-${v2Request}`)).toBeVisible()
+    await expect(byTestId(page, `approval-decision-${v2Request}`)).toBeVisible()
+    await expect(byTestId(page, `approval-row-${v2Request}-role-governance-owner`)).toContainText(
+      AWAITING_ME,
+    )
+
     await byTestId(page, 'approvals-scope-all').click()
     await byTestId(page, 'desk-version').click()
     await page.locator('.p-select-option', { hasText: 'Current · v1' }).click()
-    await expect(byTestId(page, `approval-card-${v1Request}`)).toBeVisible()
-    await expect(byTestId(page, `approval-card-${v2Request}`)).toHaveCount(0)
+    await expect(byTestId(page, `approval-row-${v1Request}`)).toBeVisible()
+    await expect(byTestId(page, `approval-row-${v2Request}`)).toHaveCount(0)
+    await expect(byTestId(page, `approval-row-${v1Request}-role-governance-owner`)).toContainText(
+      'Signed by',
+    )
+    await expect(byTestId(page, `approval-decision-${v1Request}`)).toHaveCount(0)
+
+    await byTestId(page, 'approvals-scope-wait').click()
+    await expect(byTestId(page, 'approvals-empty')).toContainText('Nothing is waiting on you')
+    await byTestId(page, 'approvals-scope-all').click()
+
+    await byTestId(page, 'approvals-filter').click()
+    await byTestId(page, 'approvals-filter-from').locator('input').fill('12/31/2099')
+    await page.keyboard.press('Escape')
+    await expect(byTestId(page, 'approvals-chip-from')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(byTestId(page, 'approvals-filter-panel')).toBeHidden()
+    await expect(byTestId(page, 'approvals-empty')).toContainText('No approval requests match')
+    await byTestId(page, 'approvals-reset').click()
 
     await byTestId(page, 'desk-version').click()
     await page.locator('.p-select-option', { hasText: 'All versions' }).click()
-    await expect(byTestId(page, `approval-card-${v1Request}`)).toBeVisible()
-    await expect(byTestId(page, `approval-card-${v2Request}`)).toBeVisible()
+    await expect(byTestId(page, `approval-row-${v1Request}`)).toBeVisible()
+    await expect(byTestId(page, `approval-row-${v2Request}`)).toBeVisible()
     await shot(page, 'manage-desk-approvals')
   })
 

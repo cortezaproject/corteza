@@ -51,87 +51,117 @@
     </CEmptyState>
 
     <CEmptyState v-else-if="!shown.length" data-test-id="approvals-empty">
-      {{ items.length ? $t(`${INBOX}.noMatch`) : $t(`${INBOX}.empty`) }}
+      <span v-if="items.length" class="flex flex-col items-center gap-1">
+        <i v-if="scope === 'wait'" :class="['pi pi-check-circle text-lg', hue('green').text]" />
+        <span class="font-semibold text-color">{{ emptyText.title }}</span>
+        <span class="whitespace-normal break-words">{{ emptyText.sub }}</span>
+      </span>
+      <template v-else>{{ $t(`${INBOX}.empty`) }}</template>
     </CEmptyState>
 
     <div
       v-else-if="view === 'list'"
-      class="bg-surface border border-surface rounded-xl overflow-hidden shadow-sm"
+      class="bg-surface border border-surface rounded-xl overflow-hidden shadow-sm divide-y divide-surface"
+      data-test-id="approvals-table"
     >
-      <DataTable
-        :pt="LIST_PT"
-        :value="shown"
-        :data-key="rowKey"
-        row-hover
-        :row-class="() => 'cursor-pointer'"
-        data-test-id="approvals-table"
-        @row-click="open(rowKey($event.data))"
+      <button
+        v-for="r in rows"
+        :key="r.key"
+        type="button"
+        class="w-full flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 text-left cursor-pointer hover:bg-emphasis"
+        :data-test-id="`approval-row-${r.id}`"
+        :data-state="r.state"
+        @click="open(r.key)"
       >
-        <Column :header="$t(`${INBOX}.columns.gate`)" style="min-width: 10rem">
-          <template #body="{ data: r }">
-            <span class="flex items-center gap-2 text-sm font-semibold text-color">
-              <i :class="stageByKey(r.gate)?.icon" class="text-muted-color" />
-              {{ gateTitle(r.gate) }}
+        <span
+          class="w-9 h-9 rounded-lg grid place-items-center shrink-0"
+          :class="tile(r.stage?.hue || 'gray')"
+        >
+          <i :class="r.stage?.icon" />
+        </span>
+        <span class="flex flex-col gap-1 min-w-0" style="flex: 1 1 16rem">
+          <span class="text-sm font-semibold text-color whitespace-normal break-words">
+            {{ r.title }}
+          </span>
+          <span v-if="r.waitsOnMe" class="flex">
+            <CPill
+              tone="orange"
+              icon="pi pi-exclamation-circle"
+              :data-test-id="`approval-decision-${r.id}`"
+            >
+              {{ $t(`${INBOX}.decisionNeeded`) }}
+            </CPill>
+          </span>
+          <span class="text-xs text-muted-color whitespace-normal break-words">{{ r.sub }}</span>
+        </span>
+        <span class="flex flex-col gap-1 min-w-0" style="flex: 2 1 18rem">
+          <span
+            v-for="l in r.lines"
+            :key="l.role"
+            class="flex flex-wrap items-baseline gap-x-2 min-w-0"
+            :data-test-id="`approval-row-${r.id}-role-${l.role}`"
+          >
+            <span class="w-2 h-2 rounded-full shrink-0" :class="l.dot" />
+            <span class="text-xs font-bold uppercase tracking-wider text-muted-color shrink-0">
+              {{ roleName(l.role) }}
             </span>
-          </template>
-        </Column>
-        <Column :header="$t(`${INBOX}.columns.note`)">
-          <template #body="{ data: r }">
-            <span class="text-sm text-color whitespace-normal break-words">
-              {{ firstLine(r.note) }}
+            <span class="text-xs font-semibold whitespace-normal break-words" :class="l.tone">
+              {{ l.text }}
             </span>
-          </template>
-        </Column>
-        <Column v-if="allVersions" :header="$t(`${INBOX}.columns.version`)">
-          <template #body="{ data: r }">
-            <span class="text-sm text-color whitespace-nowrap">{{ versionLabel(r) }}</span>
-          </template>
-        </Column>
-        <Column :header="$t(`${INBOX}.columns.by`)">
-          <template #body="{ data: r }">
-            <span class="text-sm text-color">{{ userName(r.requestedBy) }}</span>
-            <span class="block text-xs text-muted-color">{{ when(r.requestedAt) }}</span>
-          </template>
-        </Column>
-        <Column :header="$t(`${INBOX}.columns.status`)">
-          <template #body="{ data: r }">
-            <StatusPill :tone="TONE[r.state]" :icon="ICON[r.state]">{{ stateText(r) }}</StatusPill>
-          </template>
-        </Column>
-      </DataTable>
+          </span>
+        </span>
+        <span class="flex flex-col items-end gap-1 shrink-0">
+          <StatusPill :tone="TONE[r.state]" :icon="ICON[r.state]">{{ r.status }}</StatusPill>
+          <span class="text-xs text-muted-color whitespace-nowrap">{{ r.when }}</span>
+        </span>
+        <i class="pi pi-chevron-right text-xs text-muted-color shrink-0" />
+      </button>
     </div>
 
     <CCardGrid v-else :min-width="CARD_MIN_WIDTH" :max-columns="2">
       <CCard
-        v-for="r in shown"
-        :key="rowKey(r)"
-        :title="$t(`${BASE}.line.title`, { gate: gateTitle(r.gate) })"
-        :subtitle="
-          $t(`${BASE}.requests.by`, { name: userName(r.requestedBy), when: when(r.requestedAt) })
-        "
-        :icon="stageByKey(r.gate)?.icon"
-        :hue="stageByKey(r.gate)?.hue || 'gray'"
+        v-for="r in rows"
+        :key="r.key"
+        :title="r.title"
+        :subtitle="r.sub"
+        :icon="r.stage?.icon"
+        :hue="r.stage?.hue || 'gray'"
         tile="soft"
         clickable
         :data-test-id="`approval-card-${r.id}`"
         :data-state="r.state"
-        @click="open(rowKey(r))"
+        @click="open(r.key)"
       >
         <template #aside>
-          <StatusPill :tone="TONE[r.state]" :icon="ICON[r.state]">{{ stateText(r) }}</StatusPill>
+          <StatusPill :tone="TONE[r.state]" :icon="ICON[r.state]">{{ r.status }}</StatusPill>
         </template>
-        <MarkdownText v-if="r.note" class="text-sm text-color" :source="r.note" />
-        <template #chips>
-          <CTypeChip
-            v-for="role in r.signatories"
-            :key="role"
-            :icon="signedRole(r, role) ? 'pi pi-check' : r.state === 'open' ? 'pi pi-clock' : ''"
+        <div class="flex flex-col gap-1">
+          <span
+            v-for="l in r.lines"
+            :key="l.role"
+            class="flex flex-wrap items-baseline gap-x-2 min-w-0"
+            :data-test-id="`approval-card-${r.id}-role-${l.role}`"
           >
-            {{ roleName(role) }}
-          </CTypeChip>
+            <span class="w-2 h-2 rounded-full shrink-0" :class="l.dot" />
+            <span class="text-xs font-bold uppercase tracking-wider text-muted-color shrink-0">
+              {{ roleName(l.role) }}
+            </span>
+            <span class="text-xs font-semibold whitespace-normal break-words" :class="l.tone">
+              {{ l.text }}
+            </span>
+          </span>
+        </div>
+        <template v-if="r.waitsOnMe" #chips>
+          <CPill
+            tone="orange"
+            icon="pi pi-exclamation-circle"
+            :data-test-id="`approval-decision-${r.id}`"
+          >
+            {{ $t(`${INBOX}.decisionNeeded`) }}
+          </CPill>
         </template>
         <template #meta>
-          <span>{{ waitsOnMe(r) ? $t(`${INBOX}.waitsOnYou`) : versionLabel(r) }}</span>
+          <span>{{ r.when }}</span>
         </template>
       </CCard>
     </CCardGrid>
@@ -139,10 +169,11 @@
 </template>
 
 <script setup>
-import { components } from '@planetcrust/human-vue'
+import { components, hue, tile } from '@planetcrust/human-vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
+import { useApprovalLines } from '../../composables/useApprovalLines'
 import { useOpenPanel } from '../../composables/useOpenPanel'
 import { useRoleText } from '../../composables/useRoleText'
 import { versionFilter } from '../../config/desk'
@@ -153,10 +184,11 @@ import {
   rolesHeldBy,
   SCOPES,
   scopeCounts,
+  sentBy,
   waitsOn,
   WINDOWS,
 } from '../../config/approvals'
-import { CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
+import { CARD_MIN_WIDTH } from '../../config/projects'
 import { textMatches } from '../../config/registerFilters'
 import { stageByKey } from '../../config/stages'
 import { useConsoleStore } from '../../stores/console'
@@ -167,7 +199,6 @@ import SectionLead from '../shared/SectionLead.vue'
 import StatusPill from '../StatusPill.vue'
 import ApprovalPanel from './ApprovalPanel.vue'
 import DeskScope from '../desk/DeskScope.vue'
-import MarkdownText from '@/components/MarkdownText.vue'
 
 // Manage › Approvals: the gate requests this person may see — those they
 // raised and those addressed to a role they hold — scoped to what waits on
@@ -198,7 +229,7 @@ const ICON = {
   closed: 'pi pi-minus-circle',
 }
 
-const { CCard, CCardGrid, CEmptyState, CTypeChip } = components
+const { CCard, CCardGrid, CEmptyState, CPill, CTypeChip } = components
 const { t, locale } = useI18n()
 const route = useRoute()
 const store = useConsoleStore()
@@ -264,7 +295,7 @@ const scopeOptions = computed(() =>
 )
 
 const query = ref('')
-const filter = ref({ gate: '', version: '', status: '', window: '' })
+const filter = ref({ gate: '', version: '', status: '', window: '', from: '', to: '' })
 
 const uniq = list => list.filter((v, i) => list.indexOf(v) === i)
 
@@ -306,6 +337,13 @@ const filterSpecs = computed(() =>
         label: t(`${INBOX}.windows.${value}`),
       })),
     },
+    ...['from', 'to'].map(key => ({
+      key,
+      label: t(`${INBOX}.sent.${key}`),
+      all: t(`${INBOX}.sent.any`),
+      date: true,
+      format: when,
+    })),
   ].filter(Boolean),
 )
 
@@ -330,9 +368,35 @@ const firstLine = note =>
     .split('\n')
     .find(Boolean) || ''
 
-const signedRole = (r, role) => (r.signatures || []).some(s => s.role === role)
+const holders = role => roles.value.find(r => r.role === role)?.userIDs || []
+const { linesOf } = useApprovalLines(holders)
 
-const waitsOnMe = r => waitsOn(r, store.currentUserID, me.value)
+// A request as a row: its note's first line, else the gate's name; the gate
+// (when the title is the note), version and sender; where each named role
+// stands, and whether it waits on this person.
+const rows = computed(() =>
+  shown.value.map(r => ({
+    key: rowKey(r),
+    id: r.id,
+    state: r.state,
+    stage: stageByKey(r.gate),
+    title: firstLine(r.note) || t(`${BASE}.line.title`, { gate: gateTitle(r.gate) }),
+    sub: t(`${INBOX}.sub.${firstLine(r.note) ? 'gate' : 'plain'}`, {
+      gate: t(`${BASE}.line.title`, { gate: gateTitle(r.gate) }),
+      version: versionLabel(r),
+      name: sentBy(r, store.currentUserID) ? t(`${INBOX}.you`) : userName(r.requestedBy),
+    }),
+    waitsOnMe: waitsOn(r, store.currentUserID, me.value),
+    lines: linesOf(r),
+    status: stateText(r),
+    when: when(r.requestedAt),
+  })),
+)
+
+const emptyText = computed(() => {
+  const key = scope.value === 'wait' ? 'wait' : 'other'
+  return { title: t(`${INBOX}.none.${key}.title`), sub: t(`${INBOX}.none.${key}.sub`) }
+})
 
 const versionLabel = r =>
   r

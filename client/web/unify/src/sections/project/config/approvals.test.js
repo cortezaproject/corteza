@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { approverRolesOf, inScope, passes, rolesHeldBy, scopeCounts, waitsOn } from './approvals'
+import {
+  approverRolesOf,
+  inScope,
+  passes,
+  roleLines,
+  rolesHeldBy,
+  scopeCounts,
+  waitsOn,
+} from './approvals'
+import { dayOf } from './registerFilters'
 
 const roles = [
   { role: 'organisation-owner', userIDs: ['9'] },
@@ -57,6 +66,60 @@ describe('approvals filters', () => {
         window: 'month',
       }),
     ).toBe(false)
+  })
+
+  it('narrows to the days it was sent between, both inclusive', () => {
+    const at = item().requestedAt
+    const day = dayOf(at)
+    expect(passes(item(), { from: day, to: day })).toBe(true)
+    expect(passes(item(), { from: dayOf(Date.now()) })).toBe(false)
+    expect(passes(item(), { to: dayOf(new Date(at).getTime() - 864e5) })).toBe(false)
+    expect(passes(item({ requestedAt: '' }), { from: day })).toBe(false)
+  })
+})
+
+describe('roleLines', () => {
+  const holders = role => roles.find(r => r.role === role)?.userIDs || []
+  const states = over => roleLines(item(over), holders).map(l => [l.role, l.state])
+
+  it('reads a signed role, and awaits the holders of the rest', () => {
+    const lines = roleLines(
+      item({ signatures: [{ role: 'governance-owner', by: '2', at: '2026-10-01' }] }),
+      holders,
+    )
+    expect(lines.map(l => l.state)).toEqual(['awaiting', 'signed'])
+    expect(lines[0].ids).toEqual(['3', '9'])
+    expect(lines[1].signature.by).toBe('2')
+  })
+
+  it('names who sent it back, and the rest unsigned', () => {
+    expect(states({ state: 'sent-back', sentBackBy: 3 })).toEqual([
+      ['executive-authority', 'sentBack'],
+      ['governance-owner', 'unsigned'],
+    ])
+  })
+
+  it('awaits an organisation owner on every role, after its own holders', () => {
+    const lines = roleLines(item({ signatories: ['governance-owner', 'risk-owner'] }), holders)
+    expect(lines.map(l => [l.state, l.ids])).toEqual([
+      ['awaiting', ['1', '2', '9']],
+      ['awaiting', ['9']],
+    ])
+  })
+
+  it('never awaits whoever sent the request', () => {
+    const lines = roleLines(item({ requestedBy: '1', signatories: ['governance-owner'] }), holders)
+    expect(lines[0].ids).toEqual(['2', '9'])
+    expect(
+      roleLines(item({ requestedBy: '9', signatories: ['risk-owner'] }), holders)[0].state,
+    ).toBe('nobody')
+  })
+
+  it('awaits nobody on a role no one holds', () => {
+    const none = role => (role === 'builder' ? ['4'] : [])
+    const of = over => roleLines(item(over), none).map(l => l.state)
+    expect(of({ signatories: ['risk-owner'] })).toEqual(['nobody'])
+    expect(of({ state: 'lapsed', signatories: ['risk-owner'] })).toEqual(['unsigned'])
   })
 })
 

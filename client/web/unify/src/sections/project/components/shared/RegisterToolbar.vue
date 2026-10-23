@@ -139,6 +139,18 @@
                 <IconLabel :icon="o.icon" :label="o.label" :count="o.count" />
               </label>
             </div>
+            <DatePicker
+              v-else-if="f.date"
+              :model-value="filter[f.key] ? new Date(`${filter[f.key]}T00:00:00`) : null"
+              :input-id="`${testId}-filter-${f.key}`"
+              :placeholder="f.all"
+              show-icon
+              show-button-bar
+              fluid
+              size="small"
+              :data-test-id="`${testId}-filter-${f.key}`"
+              @update:model-value="set(f.key, $event ? dayOf($event) : '')"
+            />
             <IconSelect
               v-else
               :model-value="filter[f.key]"
@@ -161,7 +173,7 @@
 <script setup>
 import { components } from '@planetcrust/human-vue'
 import { computed, inject, ref } from 'vue'
-import { clearKeys, filterChips } from '../../config/registerFilters'
+import { clearKeys, dayOf, filterChips } from '../../config/registerFilters'
 import IconLabel from './IconLabel.vue'
 import IconSelect from './IconSelect.vue'
 
@@ -172,8 +184,8 @@ import IconSelect from './IconSelect.vue'
 // config/registerFilters.js describes; an option shows its `icon` and
 // `count` when it has them. A radio spec lists its `all` choice, then its
 // options; a multiple `checkbox` spec lists its options as checkboxes, and a
-// multiple `filter` spec searches its list. Below sm the actions and the tools take a row
-// each. Inside the project shell it renders into the pane's header card, so it
+// multiple `filter` spec searches its list; a `date` spec picks a day. Below
+// sm the actions and the tools take a row each. Inside the project shell it renders into the pane's header card, so it
 // stays put while the register scrolls.
 const paneToolbar = inject('projectPaneToolbar', null)
 
