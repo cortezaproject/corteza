@@ -51,10 +51,10 @@
             </template>
           </Menu>
         </template>
+        <ScopeSegment v-model="tab" :options="tabs" test-id="requests-tab" />
         <DeskScope :project="project" />
       </template>
     </RegisterToolbar>
-    <PanelTabs v-model="tab" :tabs="tabs" test-id="requests" />
     <CCardGrid :min-width="CARD_MIN_WIDTH" :max-columns="CARD_COLUMNS" v-if="loading" loading />
     <CEmptyState v-else-if="!shown.length" data-test-id="requests-empty">
       {{ emptyText }}
@@ -79,21 +79,16 @@
         </Column>
         <Column :header="$t(`${T}.columns.ticket`)">
           <template #body="{ data: r }">
-            <div class="flex items-center gap-3 min-w-0" :data-test-id="`requests-row-${r.id}`">
-              <span
-                class="w-8 h-8 rounded-lg grid place-items-center shrink-0"
-                :class="hue(categoryOf(r).hue).solid"
-              >
-                <i :class="categoryOf(r).icon" />
+            <div class="flex flex-col gap-1 min-w-0" :data-test-id="`requests-row-${r.id}`">
+              <span class="text-sm text-color whitespace-normal break-words">
+                <span class="font-mono text-xs text-muted-color mr-2">{{ r.ref }}</span>
+                <span class="font-semibold">{{ r.title }}</span>
               </span>
-              <span class="flex flex-col gap-1 min-w-0">
-                <span class="text-sm text-color whitespace-normal break-words">
-                  <span class="font-mono text-xs text-muted-color mr-2">{{ r.ref }}</span>
-                  <span class="font-semibold">{{ r.title }}</span>
-                </span>
-                <span class="text-xs text-muted-color whitespace-normal break-words">
-                  {{ originLine(r) }}
-                </span>
+              <span
+                class="text-xs text-muted-color whitespace-normal break-words"
+                :data-test-id="`requests-origin-${r.id}`"
+              >
+                {{ rowLine(r) }}
               </span>
             </div>
           </template>
@@ -105,18 +100,31 @@
         </Column>
         <Column :header="$t(`${T}.columns.assignee`)">
           <template #body="{ data: r }">
-            <CUserAvatar
-              v-if="r.assigneeID"
-              :userID="r.assigneeID"
-              :name="memberName(r.assigneeID)"
-              with-name
-            />
-            <span v-else class="text-xs text-muted-color">{{ $t(`${T}.unassigned`) }}</span>
+            <span
+              class="inline-flex"
+              :aria-label="r.assigneeID ? memberName(r.assigneeID) : $t(`${T}.unassigned`)"
+              :data-test-id="`requests-assignee-${r.id}`"
+            >
+              <CUserAvatar
+                v-if="r.assigneeID"
+                :userID="r.assigneeID"
+                :name="memberName(r.assigneeID)"
+              />
+              <span
+                v-else
+                v-tooltip.top="$t(`${T}.unassigned`)"
+                class="w-8 h-8 rounded-full border border-dashed border-surface grid place-items-center text-xs text-muted-color"
+              >
+                —
+              </span>
+            </span>
           </template>
         </Column>
         <Column :header="$t(`${T}.columns.opened`)">
           <template #body="{ data: r }">
-            <span class="text-xs text-muted-color">{{ openedLine(r) }}</span>
+            <span class="text-xs text-muted-color whitespace-nowrap">
+              {{ relativeTime(r.createdAt, locale) }}
+            </span>
           </template>
         </Column>
       </DataTable>
@@ -134,21 +142,22 @@
         :subtitle="`${r.ref} · ${kindLabel(r.type)}`"
         :icon="categoryOf(r).icon"
         :hue="categoryOf(r).hue"
-        :meta="openedLine(r)"
         clickable
         :data-test-id="`requests-card-${r.id}`"
         @click="open(r.id)"
       >
-        <span class="whitespace-normal break-words">{{ originLine(r) }}</span>
-        <template #chips>
+        <template #aside>
           <CPill :tone="PRIORITY_TONE[r.priority]" :data-test-id="`requests-priority-${r.id}`">
             {{ priorityLabel(r.priority) }}
           </CPill>
+        </template>
+        <span class="whitespace-normal break-words">{{ originLine(r) }}</span>
+        <template #chips>
           <CPill :tone="STATUS_TONE[r.status]" :data-test-id="`requests-status-${r.id}`">
             {{ statusLabel(r.status) }}
           </CPill>
-          <CPill tone="plain" icon="pi pi-user">{{ whoLine(r) }}</CPill>
         </template>
+        <template #meta>{{ whoLine(r) }} · {{ openedLine(r) }}</template>
       </CCard>
     </CCardGrid>
   </div>
@@ -167,7 +176,7 @@
   />
 </template>
 <script setup>
-import { components, hue, resourceKind } from '@planetcrust/human-vue'
+import { components, resourceKind } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { deskQuery, deskTabs, inTab } from '../../config/desk'
@@ -188,7 +197,7 @@ import { useAreaCapability } from '../../composables/useAreaCapability'
 import { useOpenPanel } from '../../composables/useOpenPanel'
 import { currentVersion, liveVersion, useConsoleStore } from '../../stores/console'
 import { relativeTime } from '../../utils/time'
-import PanelTabs from '../shared/PanelTabs.vue'
+import ScopeSegment from '../ScopeSegment.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import RequestPanel from '../requests/RequestPanel.vue'
@@ -362,5 +371,8 @@ const originLine = r =>
   })
 const whoLine = r =>
   r.assigneeID ? t(`${T}.assignedTo`, { name: memberName(r.assigneeID) }) : t(`${T}.unassigned`)
+// A list row's line under its title: where it came from, and in a work view,
+// which category it is in.
+const rowLine = r => (isWorkView.value ? `${originLine(r)} · ${kindLabel(r.type)}` : originLine(r))
 const openedLine = r => t(`${T}.opened`, { when: relativeTime(r.createdAt, locale.value) })
 </script>

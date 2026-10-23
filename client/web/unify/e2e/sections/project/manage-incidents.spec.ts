@@ -152,6 +152,16 @@ test.describe.serial('an incident raised in Manage › Incidents', () => {
     await expect(byTestId(page, 'requests-tab-unassigned')).toHaveCount(0)
     await byTestId(page, 'requests-tab-resolved').click()
     await expect(byTestId(page, `requests-card-${requestID}`)).toContainText(TITLE)
+
+    await byTestId(page, 'view-list').click()
+    await expect(byTestId(page, `requests-row-${requestID}`)).toContainText(`INC-0001${TITLE}`)
+    await expect(byTestId(page, `requests-origin-${requestID}`)).toHaveText(
+      / · from .+ · Incident$/,
+    )
+    await expect(byTestId(page, `requests-assignee-${requestID}`)).toHaveAttribute(
+      'aria-label',
+      OWNER.split('@')[0],
+    )
   })
 
   test('a builder reads the incident and cannot change it', async ({ page }) => {
