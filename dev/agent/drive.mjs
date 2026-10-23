@@ -59,18 +59,6 @@ const SCRATCH = join(STATE_DIR, 'sessions', SESSION, basename(REPO_DIR))
 const SHOT_DIR = join(SCRATCH, 'drive')
 const STORAGE = join(SCRATCH, 'ui-storage.json')
 
-// The cached login, without what pages left in localStorage when it was
-// taken: the companion intros a check preseeds as seen would otherwise reach
-// every later context, the ones asking for the intros included.
-const PAGE_KEYS = ['project.companion.introSeen']
-const loginOnly = state => ({
-  ...state,
-  origins: (state.origins || []).map(o => ({
-    ...o,
-    localStorage: (o.localStorage || []).filter(kv => !PAGE_KEYS.includes(kv.name)),
-  })),
-})
-
 const { HUMAN_WEBAPP: WEBAPP, HUMAN_BASE: API_BASE, HUMAN_API } = stack()
 
 // Per-action ceiling. Long enough for a slow render, short enough that a
@@ -487,7 +475,7 @@ async function login(context, page) {
   // Cached so later runs skip the form. It also removes a race that reads as a
   // product bug: a fresh context deep-linked before its session settled lands
   // on /auth/login, which looks exactly like a route that refuses to open.
-  writeFileSync(STORAGE, JSON.stringify(loginOnly(await context.storageState())))
+  writeFileSync(STORAGE, JSON.stringify(await context.storageState()))
   return true
 }
 
@@ -562,25 +550,11 @@ export async function run({
     const context = await browser.newContext({
       viewport: c.opts.viewport || viewport,
       ...(existsSync(STORAGE) && !c.opts.freshLogin
-        ? { storageState: loginOnly(JSON.parse(readFileSync(STORAGE, 'utf8'))) }
+        ? { storageState: JSON.parse(readFileSync(STORAGE, 'utf8')) }
         : {}),
     })
 
     await forceTheme(context, wantTheme)
-
-    // The project console opens a section's companion by itself the first time
-    // the section is empty; every check starts with those intros seen unless
-    // it asks for them (opts.companionIntro).
-    if (!c.opts.companionIntro) {
-      await context.addInitScript(() => {
-        try {
-          const seen = { 1.1: true, 3.1: true, 3.4: true, 3.5: true, 6.1: true }
-          localStorage.setItem('project.companion.introSeen', JSON.stringify(seen))
-        } catch {
-          // about:blank and foreign origins have no storage
-        }
-      })
-    }
 
     const page = await context.newPage()
 
