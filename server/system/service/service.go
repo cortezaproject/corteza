@@ -383,7 +383,7 @@ func Initialize(ctx context.Context, log *zap.Logger, s store.Storer, ws websock
 	DefaultAgenticRuntime.SetBuiltinGuard(agenticGuard.NewBuiltinGuard())
 
 	// Wire guard provider if an LlmProvider with guard config exists
-	if guardProvider, guardKey, err := findGuardProvider(ctx, s); err != nil {
+	if guardProvider, guardKey, err := findGuardProvider(ctx, s, log); err != nil {
 		log.Error("failed to find guard provider", zap.Error(err))
 	} else if guardProvider != nil {
 		DefaultAgenticRuntime.SetProviderGuard(agenticGuard.NewLlamaGuard(guardProvider, guardKey))
@@ -649,28 +649,57 @@ func initializeCredentialRegistry(s store.Storer, log *zap.Logger) error {
 	return nil
 }
 
-// findGuardProvider scans all LlmProvider records for one with Config.Guard.Enabled == true
-// and Config.Guard.Provider == "llama-guard". Returns the provider and its API key, or nil
-// if no guard provider is configured.
-func findGuardProvider(ctx context.Context, s store.Storer) (*types.LlmProvider, string, error) {
+// findGuardProvider returns the LlmProvider the guard calls (see pickGuardProvider)
+// and its API key, or nil if no guard provider is configured.
+func findGuardProvider(ctx context.Context, s store.Storer, log *zap.Logger) (*types.LlmProvider, string, error) {
 	set, _, err := store.SearchLlmProviders(ctx, s, types.LlmProviderFilter{})
 	if err != nil {
 		return nil, "", err
 	}
 
-	for _, p := range set {
-		if p.Config.Guard == nil || !p.Config.Guard.Enabled || p.Config.Guard.Provider != "llama-guard" {
-			continue
-		}
-		apiKey := ""
-		if p.CredentialID != 0 {
-			cred, err := store.LookupCredentialByID(ctx, s, p.CredentialID)
-			if err == nil && cred != nil {
-				apiKey = cred.Credentials
-			}
-		}
-		return p, apiKey, nil
+	p, ignored := pickGuardProvider(set)
+	for _, i := range ignored {
+		log.Warn("guard config ignored on LLM provider; another provider is the guard",
+			zap.String("provider", i.Handle))
+	}
+	if p == nil {
+		return nil, "", nil
 	}
 
-	return nil, "", nil
+	apiKey := ""
+	if p.CredentialID != 0 {
+		cred, err := store.LookupCredentialByID(ctx, s, p.CredentialID)
+		if err == nil && cred != nil {
+			apiKey = cred.Credentials
+		}
+	}
+	return p, apiKey, nil
+}
+
+// pickGuardProvider chooses among the providers with an enabled "llama-guard"
+// guard config. The guard posts to the chosen provider's promptURL, so one
+// whose own model is the guard model (a dedicated guard endpoint) wins over a
+// chat provider that merely carries the config; otherwise the first one does.
+// The rest are returned as ignored.
+func pickGuardProvider(set types.LlmProviderSet) (*types.LlmProvider, types.LlmProviderSet) {
+	var candidates types.LlmProviderSet
+	for _, p := range set {
+		if p.Config.Guard != nil && p.Config.Guard.Enabled && p.Config.Guard.Provider == "llama-guard" {
+			candidates = append(candidates, p)
+		}
+	}
+	if len(candidates) == 0 {
+		return nil, nil
+	}
+
+	chosen := 0
+	for i, p := range candidates {
+		if p.Config.Model != "" && p.Config.Model == p.Config.Guard.Model {
+			chosen = i
+			break
+		}
+	}
+
+	ignored := append(types.LlmProviderSet{}, candidates[:chosen]...)
+	return candidates[chosen], append(ignored, candidates[chosen+1:]...)
 }

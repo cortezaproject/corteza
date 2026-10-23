@@ -18,12 +18,14 @@ import (
 	"github.com/crusttech/human/server/pkg/auth"
 	"github.com/crusttech/human/server/pkg/expr"
 	"github.com/crusttech/human/server/pkg/id"
+	"github.com/crusttech/human/server/pkg/logger"
 	"github.com/crusttech/human/server/system/agentic/guard"
 	"github.com/crusttech/human/server/system/agentic/knowledge"
 	"github.com/crusttech/human/server/system/agentic/observability"
 	"github.com/crusttech/human/server/system/agentic/policy"
 	"github.com/crusttech/human/server/system/agentic/projectlink"
 	"github.com/crusttech/human/server/system/types"
+	"go.uber.org/zap"
 )
 
 //go:embed human.md
@@ -2104,9 +2106,12 @@ func (r *runtime) runGuardCheck(ctx context.Context, input string, history []typ
 		}
 	}
 
-	// Tier 2: provider guard (optional)
+	// Tier 2: provider guard (optional); a failed check lets the input through.
 	if r.providerGuard != nil {
-		if result, err := r.providerGuard.CheckInput(ctx, input, history); err == nil && result != nil && result.Blocked {
+		result, err := r.providerGuard.CheckInput(ctx, input, history)
+		if err != nil {
+			logger.Default().Warn("provider guard check failed; input not screened", zap.Error(err))
+		} else if result != nil && result.Blocked {
 			return result
 		}
 	}
