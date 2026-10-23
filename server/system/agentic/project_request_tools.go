@@ -78,7 +78,9 @@ func requestFieldsDoc() string {
 		}
 		b.WriteString(".")
 	}
-	b.WriteString(" Other types take none yet.")
+	if len(types) < len(sysTypes.ProjectRequestTypes) {
+		b.WriteString(" Other types take none yet.")
+	}
 	return b.String()
 }
 

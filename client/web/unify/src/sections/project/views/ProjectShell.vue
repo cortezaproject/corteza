@@ -403,15 +403,12 @@ const approvalsWaiting = computed(() => {
   ).length
 })
 
-// The desk's count badges, on the sections built so far.
 const counts = computed(() =>
   hasManageNav(stageKey.value)
-    ? Object.fromEntries(
-        Object.entries({
-          ...store.manageCounts(project.value),
-          ...(approvalsWaiting.value ? { approvals: approvalsWaiting.value } : {}),
-        }).filter(([key]) => sectionBody(stageKey.value, key)),
-      )
+    ? {
+        ...store.manageCounts(project.value),
+        ...(approvalsWaiting.value ? { approvals: approvalsWaiting.value } : {}),
+      }
     : {},
 )
 

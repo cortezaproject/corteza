@@ -124,7 +124,7 @@ describe('the vocabularies', () => {
       'scope',
     ])
     expect(groups.filter(g => g.advanced).map(g => g.key)).toEqual(['detection', 'scope'])
-    expect(fieldGroups('review')).toEqual([])
+    expect(fieldGroups('unknown')).toEqual([])
   })
 
   it('gives a feature request and a task their own groups', () => {
@@ -137,6 +137,32 @@ describe('the vocabularies', () => {
     ])
     expect(fieldGroups('task').map(g => g.key)).toEqual(['work', 'planning', 'governance'])
     expect(CATEGORY_FIELD.task).toBe('task_type')
+  })
+
+  it('gives privacy, review and backlog requests their own groups', () => {
+    expect(fieldGroups('privacy_request').map(g => g.key)).toEqual([
+      'privacyClassification',
+      'dataSubject',
+      'verification',
+      'legalTiming',
+      'inScope',
+    ])
+    expect(fieldGroups('review').map(g => g.key)).toEqual([
+      'reviewDefinition',
+      'schedule',
+      'inScope',
+    ])
+    expect(fieldGroups('issue_backlog').map(g => g.key)).toEqual([
+      'engineering',
+      'planning',
+      'quality',
+    ])
+    expect(fieldGroups('privacy_request', true).find(g => g.key === 'legalTiming')).toBeUndefined()
+    expect(CATEGORY_FIELD).toMatchObject({
+      privacy_request: 'privacy_request_type',
+      review: 'review_type',
+      issue_backlog: 'issue_type',
+    })
   })
 
   it('leaves out of a task template when work should start', () => {

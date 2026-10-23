@@ -100,13 +100,15 @@ func TestProjectRequest_RaisedOnAVersion(t *testing.T) {
 	requireErrMessage(t, err, "not allowed to update this request")
 }
 
-// A feature request and a task are held to their own type's fields: each
-// takes its own, with the values a restricted one allows, and no other's.
+// Each type is held to its own fields: it takes its own, with the values a
+// restricted one allows, and no other's.
 func TestProjectRequest_TypeFields(t *testing.T) {
 	ctx := context.Background()
 	s := newTestWorkItemStore(t)
 	_, rev := seedRevisionChain(t, s)
-	svc := &projectRequest{store: s, ac: &requestAC{edit: true, areas: []string{"manage.features", "manage.tasks"}}}
+	svc := &projectRequest{store: s, ac: &requestAC{edit: true, areas: []string{
+		"manage.features", "manage.tasks", "manage.privacy", "manage.reviews", "manage.backlog",
+	}}}
 
 	raise := func(typ string, fields map[string]string) (*types.ProjectRequest, error) {
 		return svc.Create(ctx, &types.ProjectRequest{
@@ -126,6 +128,26 @@ func TestProjectRequest_TypeFields(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "TSK-0001", tsk.Ref())
 
+	for typ, want := range map[string]struct {
+		ref    string
+		fields map[string]string
+	}{
+		types.ProjectRequestPrivacy: {"PRV-0001", map[string]string{
+			"privacy_request_type": "erasure", "legal_regime": "uk_gdpr", "statutory_due_at": "2026-11-23T00:00",
+		}},
+		types.ProjectRequestReview: {"REV-0001", map[string]string{
+			"review_type": "post_incident", "framework": "iso_42001", "review_scope": "The refusal log since v2",
+		}},
+		types.ProjectRequestBacklog: {"BLG-0001", map[string]string{
+			"issue_type": "technical_debt", "severity": "high", "backlog_state": "ready",
+		}},
+	} {
+		r, err := raise(typ, want.fields)
+		require.NoError(t, err, typ)
+		require.Equal(t, want.ref, r.Ref())
+		require.Equal(t, want.fields, r.Meta.Fields)
+	}
+
 	for _, c := range []struct {
 		name   string
 		typ    string
@@ -135,6 +157,9 @@ func TestProjectRequest_TypeFields(t *testing.T) {
 		{"an incident's field on a feature", types.ProjectRequestFeature, map[string]string{"impact": "widespread"}},
 		{"a feature's field on a task", types.ProjectRequestTask, map[string]string{"product_area": "pages"}},
 		{"a task type it does not allow", types.ProjectRequestTask, map[string]string{"task_type": "nap"}},
+		{"a privacy request type it does not allow", types.ProjectRequestPrivacy, map[string]string{"privacy_request_type": "gossip"}},
+		{"an incident's severity on a backlog item", types.ProjectRequestBacklog, map[string]string{"severity": "critical_serious"}},
+		{"a backlog field on a review", types.ProjectRequestReview, map[string]string{"issue_type": "bug"}},
 	} {
 		_, err = raise(c.typ, c.fields)
 		requireErrMessage(t, err, "a field is not part of this request type, or its value is not one of the allowed values")

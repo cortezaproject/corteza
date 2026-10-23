@@ -124,6 +124,45 @@ var (
 			"acceptance_criteria": nil,
 			"approval_required":   {"not_required", "required"},
 		},
+		ProjectRequestPrivacy: {
+			"privacy_request_type": {
+				"access", "erasure", "rectification", "restriction", "portability",
+				"objection", "breach_assessment",
+			},
+			"legal_regime":                 {"gdpr", "uk_gdpr", "eprivacy", "ccpa_cpra", "other"},
+			"legal_basis":                  nil,
+			"data_subject_name":            nil,
+			"contact_method":               nil,
+			"identity_verification_status": {"not_started", "pending_evidence", "verified", "failed"},
+			"received_at":                  nil,
+			"statutory_due_at":             nil,
+			"data_categories":              nil,
+		},
+		ProjectRequestReview: {
+			"review_type": {
+				"re_evaluate", "human_oversight", "policy", "risk_scenario", "model_performance",
+				"post_incident", "fundamental_rights_impact", "data_protection_impact",
+				"conformity_assessment", "periodic_compliance",
+			},
+			"review_subject_type":   {"ai_system", "risk_scenario", "policy", "model", "incident", "control"},
+			"framework":             {"eu_ai_act", "iso_42001", "gdpr", "uk_principles", "internal"},
+			"review_period_start":   nil,
+			"review_period_end":     nil,
+			"recurrence":            {"one_off", "monthly", "quarterly", "annually"},
+			"review_scope":          nil,
+			"evidence_requirements": nil,
+		},
+		ProjectRequestBacklog: {
+			"issue_type":         {"bug", "change", "improvement", "technical_debt", "spike"},
+			"component":          nil,
+			"problem_statement":  nil,
+			"proposed_approach":  nil,
+			"backlog_state":      {"triage", "ready", "in_sprint", "blocked", "done"},
+			"estimate":           nil,
+			"target_release":     nil,
+			"severity":           {"critical", "high", "medium", "low"},
+			"definition_of_done": nil,
+		},
 	}
 )
 

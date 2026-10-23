@@ -28,7 +28,10 @@ const DESK = {
   approvals,
   incidents: requests('incidents'),
   features: requests('features'),
+  privacy: requests('privacy'),
   tasks: requests('tasks'),
+  reviews: requests('reviews'),
+  backlog: requests('backlog'),
 }
 
 // Built section bodies, by stage and section key. A section missing here
@@ -119,8 +122,17 @@ const VIEWS = {
     'runtimeEnforcement',
     'monitoringRules',
   ],
-  manage: ['my', 'approvals', 'incidents', 'features', 'tasks'],
-  operations: ['my', 'approvals', 'incidents', 'features', 'tasks'],
+  manage: ['my', 'approvals', 'incidents', 'features', 'privacy', 'tasks', 'reviews', 'backlog'],
+  operations: [
+    'my',
+    'approvals',
+    'incidents',
+    'features',
+    'privacy',
+    'tasks',
+    'reviews',
+    'backlog',
+  ],
 }
 
 export const sectionHasViews = (stage, section) => !!VIEWS[stage]?.includes(section)
@@ -167,8 +179,17 @@ const BARE = {
     'runtimeEnforcement',
     'monitoringRules',
   ],
-  manage: ['my', 'approvals', 'incidents', 'features', 'tasks'],
-  operations: ['my', 'approvals', 'incidents', 'features', 'tasks'],
+  manage: ['my', 'approvals', 'incidents', 'features', 'privacy', 'tasks', 'reviews', 'backlog'],
+  operations: [
+    'my',
+    'approvals',
+    'incidents',
+    'features',
+    'privacy',
+    'tasks',
+    'reviews',
+    'backlog',
+  ],
   publish: ['publish'],
   changelog: ['changelog'],
 }

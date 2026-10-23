@@ -200,6 +200,135 @@ export const FIELD_GROUPS = {
       fields: [{ key: 'approval_required', options: ['not_required', 'required'] }],
     },
   ],
+  privacy_request: [
+    {
+      key: 'privacyClassification',
+      fields: [
+        {
+          key: 'privacy_request_type',
+          options: [
+            'access',
+            'erasure',
+            'rectification',
+            'restriction',
+            'portability',
+            'objection',
+            'breach_assessment',
+          ],
+        },
+        { key: 'legal_regime', options: ['gdpr', 'uk_gdpr', 'eprivacy', 'ccpa_cpra', 'other'] },
+        { key: 'legal_basis', kind: 'text' },
+      ],
+    },
+    {
+      key: 'dataSubject',
+      fields: [
+        { key: 'data_subject_name', kind: 'text' },
+        { key: 'contact_method', kind: 'text' },
+      ],
+    },
+    {
+      key: 'verification',
+      advanced: true,
+      fields: [
+        {
+          key: 'identity_verification_status',
+          options: ['not_started', 'pending_evidence', 'verified', 'failed'],
+        },
+      ],
+    },
+    {
+      key: 'legalTiming',
+      fields: [
+        { key: 'received_at', kind: 'datetime' },
+        { key: 'statutory_due_at', kind: 'datetime' },
+      ],
+    },
+    {
+      key: 'inScope',
+      advanced: true,
+      fields: [{ key: 'data_categories', kind: 'text' }],
+    },
+  ],
+  review: [
+    {
+      key: 'reviewDefinition',
+      fields: [
+        {
+          key: 'review_type',
+          options: [
+            're_evaluate',
+            'human_oversight',
+            'policy',
+            'risk_scenario',
+            'model_performance',
+            'post_incident',
+            'fundamental_rights_impact',
+            'data_protection_impact',
+            'conformity_assessment',
+            'periodic_compliance',
+          ],
+        },
+        {
+          key: 'review_subject_type',
+          options: ['ai_system', 'risk_scenario', 'policy', 'model', 'incident', 'control'],
+        },
+        {
+          key: 'framework',
+          options: ['eu_ai_act', 'iso_42001', 'gdpr', 'uk_principles', 'internal'],
+        },
+      ],
+    },
+    {
+      key: 'schedule',
+      advanced: true,
+      fields: [
+        { key: 'review_period_start', kind: 'datetime' },
+        { key: 'review_period_end', kind: 'datetime' },
+        { key: 'recurrence', options: ['one_off', 'monthly', 'quarterly', 'annually'] },
+      ],
+    },
+    {
+      key: 'inScope',
+      fields: [
+        { key: 'review_scope', kind: 'longtext' },
+        { key: 'evidence_requirements', kind: 'longtext' },
+      ],
+    },
+  ],
+  issue_backlog: [
+    {
+      key: 'engineering',
+      fields: [
+        {
+          key: 'issue_type',
+          options: ['bug', 'change', 'improvement', 'technical_debt', 'spike'],
+        },
+        { key: 'component', kind: 'text' },
+        { key: 'problem_statement', kind: 'longtext' },
+        { key: 'proposed_approach', kind: 'longtext' },
+      ],
+    },
+    {
+      key: 'planning',
+      fields: [
+        {
+          key: 'backlog_state',
+          options: ['triage', 'ready', 'in_sprint', 'blocked', 'done'],
+        },
+        { key: 'estimate', kind: 'text' },
+        { key: 'target_release', kind: 'text' },
+      ],
+    },
+    {
+      key: 'quality',
+      advanced: true,
+      fields: [
+        { key: 'severity', options: ['critical', 'high', 'medium', 'low'] },
+        { key: 'definition_of_done', kind: 'longtext' },
+      ],
+    },
+  ],
 }
 
 // The field that names what kind of request of its type one is.
@@ -207,6 +336,9 @@ export const CATEGORY_FIELD = {
   incident: 'incident_category',
   feature_request: 'category',
   task: 'task_type',
+  privacy_request: 'privacy_request_type',
+  review: 'review_type',
+  issue_backlog: 'issue_type',
 }
 
 // A type's field groups; for a template, without the fields only a filed

@@ -1706,6 +1706,15 @@ console:
       governance: Governance
       work: Work definition
       planning: Planning
+      privacyClassification: Request classification
+      dataSubject: Data subject
+      verification: Verification
+      legalTiming: Legal timing
+      inScope: Scope
+      reviewDefinition: Review definition
+      schedule: Schedule
+      engineering: Engineering definition
+      quality: Quality
     fields:
       title: Title
       titlePlaceholder: One line a service desk could read at a glance
@@ -1743,6 +1752,28 @@ console:
       start_at: Start at
       estimated_effort: Estimated effort
       approval_required: Approval required
+      privacy_request_type: Privacy request type
+      legal_regime: Legal regime
+      legal_basis: Legal basis
+      data_subject_name: Data subject
+      contact_method: Contact method
+      identity_verification_status: Identity verification
+      received_at: Received at
+      statutory_due_at: Statutory due date
+      data_categories: Data categories
+      review_type: Review type
+      review_subject_type: Review subject
+      framework: Framework
+      review_period_start: Review period starts
+      review_period_end: Review period ends
+      recurrence: Recurrence
+      review_scope: Scope of review
+      evidence_requirements: Evidence requirements
+      issue_type: Issue type
+      proposed_approach: Proposed approach
+      backlog_state: Backlog state
+      estimate: Estimate
+      definition_of_done: Definition of done
     values:
       incident_category:
         availability: Availability
@@ -1771,6 +1802,10 @@ console:
         major: Major
         minor: Minor
         cosmetic: Cosmetic
+        critical: Critical
+        high: High
+        medium: Medium
+        low: Low
       detection_method:
         monitoring_rule: Monitoring rule
         user_report: User report
@@ -1808,6 +1843,66 @@ console:
       approval_required:
         not_required: Not required
         required: Required
+      privacy_request_type:
+        access: Access
+        erasure: Erasure
+        rectification: Rectification
+        restriction: Restriction
+        portability: Portability
+        objection: Objection
+        breach_assessment: Breach assessment
+      legal_regime:
+        gdpr: GDPR
+        uk_gdpr: UK GDPR
+        eprivacy: ePrivacy
+        ccpa_cpra: CCPA / CPRA
+        other: Other
+      identity_verification_status:
+        not_started: Not started
+        pending_evidence: Pending evidence
+        verified: Verified
+        failed: Failed
+      review_type:
+        re_evaluate: Re-evaluate
+        human_oversight: Human oversight review
+        policy: Policy review
+        risk_scenario: Risk scenario review
+        model_performance: Model performance review
+        post_incident: Post-incident review
+        fundamental_rights_impact: Fundamental rights impact review
+        data_protection_impact: Data protection impact review
+        conformity_assessment: Conformity assessment review
+        periodic_compliance: Periodic compliance review
+      review_subject_type:
+        ai_system: AI system
+        risk_scenario: Risk scenario
+        policy: Policy
+        model: Model
+        incident: Incident
+        control: Control
+      framework:
+        eu_ai_act: EU AI Act
+        iso_42001: ISO 42001
+        gdpr: GDPR
+        uk_principles: UK principles
+        internal: Internal
+      recurrence:
+        one_off: One-off
+        monthly: Monthly
+        quarterly: Quarterly
+        annually: Annually
+      issue_type:
+        bug: Bug
+        change: Change
+        improvement: Improvement
+        technical_debt: Technical debt
+        spike: Spike
+      backlog_state:
+        triage: Triage
+        ready: Ready
+        in_sprint: In sprint
+        blocked: Blocked
+        done: Done
   graph:
     title: Dependency graph
     wide: Fill this section

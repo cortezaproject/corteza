@@ -14,8 +14,9 @@ type Page = import('@playwright/test').Page
 
 // The service desk's categories and its Approvals (sections/project/
 // components/desk). A governance owner of a project, who is no administrator,
-// raises a feature request under Features and a task under Tasks, each with
-// its own type's category and a long field, then another task from My work by
+// raises a request under each category but Incidents (a feature request, a
+// task, a privacy request, a review and a backlog item), each with its own
+// type's category and a text field, then another task from My work by
 // picking its type; each is numbered by its type and counted on its own
 // category. Under Approvals they see the approver role they hold, and the
 // gate requests of the version the console shows: the draft's on the draft,
@@ -23,8 +24,8 @@ type Page = import('@playwright/test').Page
 // decision and its role line awaits them; a signed one names the signer, and
 // a sent-from day past every request leaves nothing. From a request's page
 // they send one back with a reason and sign the next with a note. A builder
-// holds no approver role and is told so. The views and categories not built
-// yet are listed without a count and open their placeholder.
+// holds no approver role and is told so. The work views not built yet are
+// listed and open their placeholder.
 //
 // The project and both members are made and removed here, through the API as
 // the e2e administrator, who also raises the gate requests the owner signs.
@@ -79,28 +80,73 @@ test.describe.serial('the service desk', () => {
     await removeProject(api, projectID, userIDs)
   })
 
-  test('unbuilt views and categories are listed and open their placeholder', async ({ page }) => {
+  test('unbuilt views are listed and open their placeholder', async ({ page }) => {
     await signIn(page.context(), OWNER, PASSWORD)
     await open(page, `/projects/${projectID}/manage/watching`, 'section-placeholder')
     await expect(byTestId(page, 'section-placeholder')).toContainText('Watching')
 
-    for (const key of ['triage', 'nearBreach', 'major', 'board', 'overview', 'privacy']) {
+    for (const key of ['triage', 'nearBreach', 'major', 'board', 'overview']) {
       await expect(byTestId(page, `section-${key}`)).toBeVisible()
     }
-    await expect(byTestId(page, 'section-count-incidents')).toHaveText('0')
-    await expect(byTestId(page, 'section-count-privacy')).toHaveCount(0)
-
-    await byTestId(page, 'section-privacy').click()
-    await expect(byTestId(page, 'section-placeholder')).toContainText('Privacy')
+    await byTestId(page, 'section-major').click()
+    await expect(byTestId(page, 'section-placeholder')).toContainText('Major incidents')
     await shot(page, 'manage-desk-placeholder')
   })
 
-  test('features and tasks are raised and counted in their own category', async ({ page, api }) => {
+  test('each category raises and counts its own type', async ({ page, api }) => {
     await signIn(page.context(), OWNER, PASSWORD)
 
-    for (const [section, type, ref, hint, category] of [
-      ['features', 'feature_request', 'FR-0001', 'What should the system do', 'Safeguard'],
-      ['tasks', 'task', 'TSK-0001', 'What has to be done', 'Remediation'],
+    for (const [section, type, ref, hint, field, category, value, longField] of [
+      [
+        'features',
+        'feature_request',
+        'FR-0001',
+        'What should the system do',
+        'category',
+        'Safeguard',
+        'safeguard',
+        'problem_statement',
+      ],
+      [
+        'tasks',
+        'task',
+        'TSK-0001',
+        'What has to be done',
+        'task_type',
+        'Remediation',
+        'remediation',
+        'instructions',
+      ],
+      [
+        'privacy',
+        'privacy_request',
+        'PRV-0001',
+        'Who is asking',
+        'privacy_request_type',
+        'Erasure',
+        'erasure',
+        'legal_basis',
+      ],
+      [
+        'reviews',
+        'review',
+        'REV-0001',
+        'What is to be reviewed',
+        'review_type',
+        'Post-incident review',
+        'post_incident',
+        'review_scope',
+      ],
+      [
+        'backlog',
+        'issue_backlog',
+        'BLG-0001',
+        'What the problem or idea is',
+        'issue_type',
+        'Technical debt',
+        'technical_debt',
+        'proposed_approach',
+      ],
     ]) {
       await open(page, `/projects/${projectID}/manage/${section}`, 'requests-empty')
       await expect(byTestId(page, `section-count-${section}`)).toHaveText('0')
@@ -111,8 +157,6 @@ test.describe.serial('the service desk', () => {
         new RegExp(hint),
       )
       await byTestId(page, 'request-title').fill(`${section} ${STAMP}`)
-      const [field, longField] =
-        type === 'task' ? ['task_type', 'instructions'] : ['category', 'problem_statement']
       await byTestId(page, `request-field-${field}`).click()
       await page.locator('.p-select-option', { hasText: category }).click()
       await byTestId(page, `request-field-${longField}`).fill(`Why ${section} ${STAMP}`)
@@ -126,7 +170,7 @@ test.describe.serial('the service desk', () => {
         type,
         status: 'new',
         meta: {
-          fields: { [field]: category.toLowerCase(), [longField]: `Why ${section} ${STAMP}` },
+          fields: { [field]: value, [longField]: `Why ${section} ${STAMP}` },
         },
       })
     }
