@@ -5361,6 +5361,14 @@ var ProjectRequest = &dal.Model{
 		},
 
 		&dal.Attribute{
+			Ident: "LastRevisionID",
+			Type: &dal.TypeID{HasDefault: true,
+				DefaultValue: 0,
+			},
+			Store: &dal.CodecAlias{Ident: "rel_last_revision"},
+		},
+
+		&dal.Attribute{
 			Ident: "Type", Sortable: true,
 			Type:  &dal.TypeText{Length: 32},
 			Store: &dal.CodecAlias{Ident: "type"},

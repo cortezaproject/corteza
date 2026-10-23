@@ -9550,6 +9550,14 @@ paths:
                     type: string
                     format: uint64
                     description: 64-bit integer as a string
+                - name: versionID
+                  in: query
+                  required: false
+                  description: 'Only those tagged with this version: raised on it, or carried over to it by a publish'
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
                 - name: status
                   in: query
                   required: false

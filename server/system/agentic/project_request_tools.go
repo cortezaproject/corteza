@@ -12,16 +12,18 @@ import (
 
 // Project request tools: the requests worked in a project's Manage stage —
 // incidents, feature requests, privacy requests, tasks, reviews and backlog
-// items. A request belongs to the whole revision chain and names the version
-// it was raised on; it is raised and worked on any version, published ones
-// included, by whoever may edit its type's Manage section.
+// items. A request belongs to the whole revision chain and is tagged with the
+// version it was raised on and each one a publish carried it over to. It is
+// raised on the Current version only, and worked while still tagged with it,
+// by whoever may edit its type's Manage section.
 //
 // This file holds declarations only. Implementations are in
 // project_request_handler.go, in the same order.
 
 const (
 	requestProjectArgDoc = "ID of a version of the project, as a string, as system_project_lookup returns it. Requests belong " +
-		"to every version of the project alike; a new one is raised on the version named here."
+		"to the whole project; a new one is raised on the version named here, which must be its Current version: the live " +
+		"one, or its draft while nothing is published."
 
 	requestTypeDoc = "incident, feature_request, privacy_request, task, review or issue_backlog; each is numbered on its own " +
 		"(INC-0001, FR-0001, PRV-0001, TSK-0001, REV-0001, BLG-0001) and shown in its own Manage section."
@@ -38,8 +40,9 @@ const (
 	requestAiSystemDoc = "The AI system it concerns, as a string; one of the version's own, from " +
 		"system_project_ai_system_lookup. Empty clears it."
 
-	requestEditNote = " Allowed to whoever may edit the request type's Manage section by the project's live version, on any " +
-		"version, published ones included."
+	requestEditNote = " Allowed to whoever may edit the request type's Manage section by the project's live version. Publishing " +
+		"a version carries the open requests of the outgoing live one over to it; a request no longer tagged with the " +
+		"Current version is archived and refuses changes."
 )
 
 // requestFieldsDoc lists the canonical fields each request type takes, with
@@ -84,8 +87,8 @@ func (h *projectHandler) registerRequestTools() {
 		mcp.NewTool("system_project_request_lookup",
 			mcp.WithDescription(
 				"Look up the requests worked in a project's Manage stage: incidents, feature requests, privacy requests, "+
-					"tasks, reviews and backlog items. They belong to the whole project, every version alike, and each "+
-					"names the version it was raised on. Provide 'requestID' to fetch one in full; omit it to list them in "+
+					"tasks, reviews and backlog items. They belong to the whole project; each names the version it was "+
+					"raised on (revisionID) and the last one a publish carried it over to (lastRevisionID). Provide 'requestID' to fetch one in full; omit it to list them in "+
 					"a compact form, newest first, narrowed by the filters.",
 			),
 			mcp.WithString("projectID", mcp.Required(), mcp.Description(requestProjectArgDoc)),
@@ -93,6 +96,7 @@ func (h *projectHandler) registerRequestTools() {
 			mcp.WithString("type", mcp.Description("List filter: "+requestTypeDoc)),
 			mcp.WithString("status", mcp.Description("List filter: open (every status before resolved), or one status: "+requestStatusDoc)),
 			mcp.WithString("revisionID", mcp.Description("List filter: only those raised on this version, as a string.")),
+			mcp.WithString("versionID", mcp.Description("List filter: only those tagged with this version, raised on it or carried over to it when it was published, as a string.")),
 			mcp.WithString("assigneeID", mcp.Description("List filter: only those this user works, as a string.")),
 			mcp.WithString("query", mcp.Description("List filter: matches the title.")),
 			mcp.WithString("limit", mcp.Description("Maximum results, default 50, capped at 200.")),

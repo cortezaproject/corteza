@@ -6512,6 +6512,7 @@ endpoints:
             - { type: string, name: query, title: Search query (matches the title) }
             - { type: string, name: type, title: 'Request type (incident|feature_request|privacy_request|task|review|issue_backlog)' }
             - { type: uint64, name: revisionID, title: Only those raised on this version }
+            - { type: uint64, name: versionID, title: 'Only those tagged with this version: raised on it, or carried over to it by a publish' }
             - { type: '[]string', name: status, title: Status filter }
             - { type: uint64, name: assigneeID, title: Filter by assignee (user ID) }
             - { type: uint64, name: ruleID, title: Only those a monitoring rule opened }

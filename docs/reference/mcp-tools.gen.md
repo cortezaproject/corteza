@@ -2562,11 +2562,11 @@ Update an existing record. Scoped to a project: resolves the project's namespace
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
 
-Raise a request in a project's Manage stage, on the version projectID names: an incident, feature request, privacy request, task, review or backlog item. It is numbered within the project and its type, and starts new unless a status is sent. Allowed to whoever may edit the request type's Manage section by the project's live version, on any version, published ones included.
+Raise a request in a project's Manage stage, on the version projectID names: an incident, feature request, privacy request, task, review or backlog item. It is numbered within the project and its type, and starts new unless a status is sent. Allowed to whoever may edit the request type's Manage section by the project's live version. Publishing a version carries the open requests of the outgoing live one over to it; a request no longer tagged with the Current version is archived and refuses changes.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `projectID` | string | Yes | ID of a version of the project, as a string, as system_project_lookup returns it. Requests belong to every version of the project alike; a new one is raised on the version named here. |
+| `projectID` | string | Yes | ID of a version of the project, as a string, as system_project_lookup returns it. Requests belong to the whole project; a new one is raised on the version named here, which must be its Current version: the live one, or its draft while nothing is published. |
 | `title` | string | Yes | What happened or is asked for, in a line. |
 | `type` | string | Yes | incident, feature_request, privacy_request, task, review or issue_backlog; each is numbered on its own (INC-0001, FR-0001, PRV-0001, TSK-0001, REV-0001, BLG-0001) and shown in its own Manage section. |
 | `aiSystemID` | string |  | The AI system it concerns, as a string; one of the version's own, from system_project_ai_system_lookup. Empty clears it. |
@@ -2585,11 +2585,11 @@ Raise a request in a project's Manage stage, on the version projectID names: an 
 
 <Badge type="tip" text="Reads" /> Listed under `/api/mcp/project`.
 
-Look up the requests worked in a project's Manage stage: incidents, feature requests, privacy requests, tasks, reviews and backlog items. They belong to the whole project, every version alike, and each names the version it was raised on. Provide 'requestID' to fetch one in full; omit it to list them in a compact form, newest first, narrowed by the filters.
+Look up the requests worked in a project's Manage stage: incidents, feature requests, privacy requests, tasks, reviews and backlog items. They belong to the whole project; each names the version it was raised on (revisionID) and the last one a publish carried it over to (lastRevisionID). Provide 'requestID' to fetch one in full; omit it to list them in a compact form, newest first, narrowed by the filters.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `projectID` | string | Yes | ID of a version of the project, as a string, as system_project_lookup returns it. Requests belong to every version of the project alike; a new one is raised on the version named here. |
+| `projectID` | string | Yes | ID of a version of the project, as a string, as system_project_lookup returns it. Requests belong to the whole project; a new one is raised on the version named here, which must be its Current version: the live one, or its draft while nothing is published. |
 | `assigneeID` | string |  | List filter: only those this user works, as a string. |
 | `limit` | string |  | Maximum results, default 50, capped at 200. |
 | `pageCursor` | string |  | Cursor from a previous response, to fetch the next page. |
@@ -2598,16 +2598,17 @@ Look up the requests worked in a project's Manage stage: incidents, feature requ
 | `revisionID` | string |  | List filter: only those raised on this version, as a string. |
 | `status` | string |  | List filter: open (every status before resolved), or one status: new, assigned, in_progress, waiting_customer, waiting_third_party, resolved or closed. Resolved and closed need a resolution. |
 | `type` | string |  | List filter: incident, feature_request, privacy_request, task, review or issue_backlog; each is numbered on its own (INC-0001, FR-0001, PRV-0001, TSK-0001, REV-0001, BLG-0001) and shown in its own Manage section. |
+| `versionID` | string |  | List filter: only those tagged with this version, raised on it or carried over to it when it was published, as a string. |
 
 ### `system_project_request_update` {#system_project_request_update}
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
 
-Work a request of a project's Manage stage: move its status, assign it, reprioritise it, fill its fields or resolve it with a resolution. Its type, the version it was raised on and its number stay as raised. Only the arguments you send change; every other field, list included, keeps its stored value. A field sent empty in 'fields' is removed; fields not sent keep their value. Allowed to whoever may edit the request type's Manage section by the project's live version, on any version, published ones included.
+Work a request of a project's Manage stage: move its status, assign it, reprioritise it, fill its fields or resolve it with a resolution. Its type, the version it was raised on and its number stay as raised. Only the arguments you send change; every other field, list included, keeps its stored value. A field sent empty in 'fields' is removed; fields not sent keep their value. Allowed to whoever may edit the request type's Manage section by the project's live version. Publishing a version carries the open requests of the outgoing live one over to it; a request no longer tagged with the Current version is archived and refuses changes.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `projectID` | string | Yes | ID of a version of the project, as a string, as system_project_lookup returns it. Requests belong to every version of the project alike; a new one is raised on the version named here. |
+| `projectID` | string | Yes | ID of a version of the project, as a string, as system_project_lookup returns it. Requests belong to the whole project; a new one is raised on the version named here, which must be its Current version: the live one, or its draft while nothing is published. |
 | `requestID` | string | Yes | Request ID as a string. |
 | `aiSystemID` | string |  | The AI system it concerns, as a string; one of the version's own, from system_project_ai_system_lookup. Empty clears it. |
 | `assigneeID` | string |  | User ID of whoever works it, as a string. Must be a member of the project — take it from system_project_member_lookup. Empty clears it. |

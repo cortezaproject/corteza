@@ -27,6 +27,7 @@ type (
 		new            *types.ProjectRequest
 		update         *types.ProjectRequest
 		search         *types.ProjectRequestFilter
+		version        *types.Project
 		diff           []*revisions.Change
 		old            json.RawMessage
 		before         any
@@ -94,6 +95,14 @@ func (p *projectRequestActionProps) setSearch(search *types.ProjectRequestFilter
 	return p
 }
 
+// setVersion updates projectRequestActionProps's version
+//
+// This function is auto-generated.
+func (p *projectRequestActionProps) setVersion(version *types.Project) *projectRequestActionProps {
+	p.version = version
+	return p
+}
+
 // setDiff stores the field-level delta of the changed resource for the action log.
 //
 // This function is auto-generated.
@@ -152,6 +161,10 @@ func (p projectRequestActionProps) Serialize() actionlog.Meta {
 		m.Set("update.ID", p.update.ID, true)
 	}
 	if p.search != nil {
+	}
+	if p.version != nil {
+		m.Set("version.handle", p.version.Handle, true)
+		m.Set("version.ID", p.version.ID, true)
 	}
 
 	return m
@@ -230,6 +243,20 @@ func (p projectRequestActionProps) Format(in string, err error) string {
 			"{{search}}",
 			fns(),
 		)
+	}
+
+	if p.version != nil {
+		// replacement for "{{version}}" (in order how fields are defined)
+		pairs = append(
+			pairs,
+			"{{version}}",
+			fns(
+				p.version.Handle,
+				p.version.ID,
+			),
+		)
+		pairs = append(pairs, "{{version.handle}}", fns(p.version.Handle))
+		pairs = append(pairs, "{{version.ID}}", fns(p.version.ID))
 	}
 	return strings.NewReplacer(pairs...).Replace(in)
 }
@@ -391,6 +418,25 @@ func ProjectRequestActionDelete(props ...*projectRequestActionProps) *projectReq
 		resource:  "system:project-request",
 		action:    "delete",
 		log:       "deleted {{projectRequest}}",
+		severity:  actionlog.Notice,
+	}
+
+	if len(props) > 0 {
+		a.props = props[0]
+	}
+
+	return a
+}
+
+// ProjectRequestActionCarryOver returns "system:project-request.carryOver" action
+//
+// This function is auto-generated.
+func ProjectRequestActionCarryOver(props ...*projectRequestActionProps) *projectRequestAction {
+	a := &projectRequestAction{
+		timestamp: time.Now(),
+		resource:  "system:project-request",
+		action:    "carryOver",
+		log:       "carried {{projectRequest}} over to {{version}}",
 		severity:  actionlog.Notice,
 	}
 
@@ -661,6 +707,72 @@ func ProjectRequestErrRevisionNotInProject(mm ...*projectRequestActionProps) *er
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
 		errors.Meta(locale.ErrorMetaKey{}, "project-request.errors.revisionNotInProject"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectRequestErrNotCurrentVersion returns "system:project-request.notCurrentVersion" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectRequestErrNotCurrentVersion(mm ...*projectRequestActionProps) *errors.Error {
+	var p = &projectRequestActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("requests are raised on the project's current version only", nil),
+
+		errors.Meta("type", "notCurrentVersion"),
+		errors.Meta("resource", "system:project-request"),
+
+		errors.Meta(projectRequestPropsMetaKey{}, p),
+		errors.Meta(projectRequestSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project-request.errors.notCurrentVersion"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectRequestErrArchived returns "system:project-request.archived" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectRequestErrArchived(mm ...*projectRequestActionProps) *errors.Error {
+	var p = &projectRequestActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("this request belongs to an archived version and can no longer be changed", nil),
+
+		errors.Meta("type", "archived"),
+		errors.Meta("resource", "system:project-request"),
+
+		errors.Meta(projectRequestPropsMetaKey{}, p),
+		errors.Meta(projectRequestSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project-request.errors.archived"),
 
 		errors.StackSkip(1),
 	)

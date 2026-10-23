@@ -113,6 +113,7 @@ var (
 		fix_2026_10_19_addKeepSessionsOnNgAutomations,
 		fix_2026_10_22_addEntryPointOnNgExecutions,
 		fix_2026_10_22_addSnapshotOnProjectMonitoringRuleMatches,
+		fix_2026_10_23_addLastRevisionOnProjectRequests,
 	}, actionlogFixes...)
 
 	// actionlog-only additive column fixes. Shared here so both the main Upgrade
@@ -658,6 +659,20 @@ func fix_2026_10_12_addPublicKeyOnApplications(ctx context.Context, s *Store) er
 
 func fix_2026_10_13_addEmailDueAtOnNotifications(ctx context.Context, s *Store) error {
 	return addColumn(ctx, s, systemModel.Notification.Ident, systemModel.Notification.Attributes.FindByIdent("EmailDueAt"))
+}
+
+// A request is tagged up to the version it was raised on until a publish
+// carries it over.
+func fix_2026_10_23_addLastRevisionOnProjectRequests(ctx context.Context, s *Store) error {
+	err, existed := addColumnExists(ctx, s, systemModel.ProjectRequest.Ident, systemModel.ProjectRequest.Attributes.FindByIdent("LastRevisionID"))
+	if err != nil || existed {
+		return err
+	}
+	if _, err = s.DataDefiner.TableLookup(ctx, systemModel.ProjectRequest.Ident); errors.IsNotFound(err) {
+		return nil
+	}
+	_, err = s.DB.ExecContext(ctx, "UPDATE "+systemModel.ProjectRequest.Ident+" SET rel_last_revision = rel_revision WHERE rel_last_revision = 0")
+	return err
 }
 
 // A held match keeps the action it matched as it was logged; rows held before

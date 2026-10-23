@@ -15,12 +15,17 @@ type (
 		TenantID         uint64   `json:"tenantID,string,omitempty"`
 		ProjectID        uint64   `json:"projectID,string,omitempty"`
 		RevisionID       uint64   `json:"revisionID,string,omitempty"`
-		Type             string   `json:"type,omitempty"`
-		Status           []string `json:"status,omitempty"`
-		AssigneeID       uint64   `json:"assigneeID,string,omitempty"`
-		RuleID           uint64   `json:"ruleID,string,omitempty"`
-		FiringID         uint64   `json:"firingID,string,omitempty"`
-		Query            string   `json:"query,omitempty"`
+		// Only those tagged with this version: raised on it, or carried over
+		// to it. The service turns it into RevisionIDs and LastRevisionIDs.
+		VersionID       uint64   `json:"versionID,string,omitempty"`
+		RevisionIDs     []uint64 `json:"-"`
+		LastRevisionIDs []uint64 `json:"-"`
+		Type            string   `json:"type,omitempty"`
+		Status          []string `json:"status,omitempty"`
+		AssigneeID      uint64   `json:"assigneeID,string,omitempty"`
+		RuleID          uint64   `json:"ruleID,string,omitempty"`
+		FiringID        uint64   `json:"firingID,string,omitempty"`
+		Query           string   `json:"query,omitempty"`
 
 		Deleted filter.State `json:"deleted"`
 
@@ -94,6 +99,14 @@ var (
 // RevisionRef is the version the request was raised on; it implements
 // actionlog.RevisionResourcer.
 func (r ProjectRequest) RevisionRef() uint64 {
+	return r.RevisionID
+}
+
+// LastVersion is the newest version the request is tagged with.
+func (r ProjectRequest) LastVersion() uint64 {
+	if r.LastRevisionID != 0 {
+		return r.LastRevisionID
+	}
 	return r.RevisionID
 }
 

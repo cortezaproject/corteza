@@ -24,6 +24,9 @@ props:
   - name: search
     type: "*types.ProjectRequestFilter"
     fields: [ ]
+  - name: version
+    type: "*types.Project"
+    fields: [ handle, ID ]
 
 actions:
   - action: search
@@ -47,6 +50,11 @@ actions:
   - action: delete
     title: "Delete Request"
     log: "deleted {{projectRequest}}"
+
+  # A publish moved the open request on to the version going live.
+  - action: carryOver
+    title: "Carry Request Over"
+    log: "carried {{projectRequest}} over to {{version}}"
 
 errors:
   - error: notFound
@@ -75,6 +83,14 @@ errors:
 
   - error: revisionNotInProject
     message: "the version must be one of this project's own"
+    severity: warning
+
+  - error: notCurrentVersion
+    message: "requests are raised on the project's current version only"
+    severity: warning
+
+  - error: archived
+    message: "this request belongs to an archived version and can no longer be changed"
     severity: warning
 
   - error: assigneeNotMember

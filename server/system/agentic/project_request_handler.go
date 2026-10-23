@@ -32,6 +32,7 @@ type requestDetail struct {
 	Ref            string            `json:"ref"`
 	ProjectID      string            `json:"projectID"`
 	RevisionID     string            `json:"revisionID"`
+	LastRevisionID string            `json:"lastRevisionID"`
 	Type           string            `json:"type"`
 	Title          string            `json:"title"`
 	Description    string            `json:"description,omitempty"`
@@ -74,6 +75,7 @@ func newRequestDetail(r *sysTypes.ProjectRequest) requestDetail {
 		Ref:            r.Ref(),
 		ProjectID:      idStr(r.ProjectID),
 		RevisionID:     idStr(r.RevisionID),
+		LastRevisionID: idStr(r.LastVersion()),
 		Type:           r.Type,
 		Title:          r.Title,
 		Description:    r.Description,
@@ -135,6 +137,9 @@ func (h *projectHandler) requestLookup(ctx context.Context, req mcp.CallToolRequ
 		f.Status = []string{status}
 	}
 	if f.RevisionID, err = toolkit.ID(args, "revisionID"); err != nil {
+		return nil, err
+	}
+	if f.VersionID, err = toolkit.ID(args, "versionID"); err != nil {
 		return nil, err
 	}
 	if f.AssigneeID, err = toolkit.ID(args, "assigneeID"); err != nil {

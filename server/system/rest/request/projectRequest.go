@@ -56,6 +56,11 @@ type (
 		// Only those raised on this version
 		RevisionID uint64 `json:",string"`
 
+		// VersionID GET parameter
+		//
+		// Only those tagged with this version: raised on it, or carried over to it by a publish
+		VersionID uint64 `json:",string"`
+
 		// Status GET parameter
 		//
 		// Status filter
@@ -293,6 +298,7 @@ func (r ProjectRequestList) Auditable() map[string]interface{} {
 		"query":      r.Query,
 		"type":       r.Type,
 		"revisionID": r.RevisionID,
+		"versionID":  r.VersionID,
 		"status":     r.Status,
 		"assigneeID": r.AssigneeID,
 		"ruleID":     r.RuleID,
@@ -323,6 +329,11 @@ func (r ProjectRequestList) GetType() string {
 // Auditable returns all auditable/loggable parameters
 func (r ProjectRequestList) GetRevisionID() uint64 {
 	return r.RevisionID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestList) GetVersionID() uint64 {
+	return r.VersionID
 }
 
 // Auditable returns all auditable/loggable parameters
@@ -391,6 +402,12 @@ func (r *ProjectRequestList) Fill(req *http.Request) (err error) {
 		}
 		if val, ok := tmp["revisionID"]; ok && len(val) > 0 {
 			r.RevisionID, err = payload.ParseUint64(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["versionID"]; ok && len(val) > 0 {
+			r.VersionID, err = payload.ParseUint64(val[0]), nil
 			if err != nil {
 				return err
 			}

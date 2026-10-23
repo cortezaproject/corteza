@@ -1403,6 +1403,7 @@
   "tenantID": "uint64",
   "projectID": "uint64",
   "revisionID": "uint64",
+  "lastRevisionID": "uint64",
   "type": "string",
   "refNo": "int",
   "title": "string",

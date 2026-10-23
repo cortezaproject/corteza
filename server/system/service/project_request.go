@@ -102,6 +102,16 @@ func (svc *projectRequest) Search(ctx context.Context, f types.ProjectRequestFil
 		}
 
 		f.ProjectID = rootProjectID(ctx, svc.store, f.ProjectID)
+		if f.VersionID != 0 {
+			vv, err := loadRequestVersions(ctx, svc.store, f.ProjectID)
+			if err != nil {
+				return err
+			}
+			if !vv.filterTagged(&f, f.VersionID) {
+				set = types.ProjectRequestSet{}
+				return nil
+			}
+		}
 		set, f, err = store.SearchProjectRequests(ctx, svc.store, f)
 		return err
 	}()
@@ -111,6 +121,7 @@ func (svc *projectRequest) Search(ctx context.Context, f types.ProjectRequestFil
 
 // Create raises a request on the version new.ProjectID names, or on
 // new.RevisionID when it is set, and numbers it within its chain and type.
+// Requests are raised on the chain's Current version only.
 func (svc *projectRequest) Create(ctx context.Context, new *types.ProjectRequest) (res *types.ProjectRequest, err error) {
 	aProps := &projectRequestActionProps{projectRequest: new, new: new}
 
@@ -138,6 +149,14 @@ func (svc *projectRequest) Create(ctx context.Context, new *types.ProjectRequest
 			return ProjectRequestErrRevisionNotInProject()
 		}
 		new.ProjectID = root
+
+		vv, err := loadRequestVersions(ctx, svc.store, root)
+		if err != nil {
+			return err
+		}
+		if !vv.isCurrent(new.RevisionID) {
+			return ProjectRequestErrNotCurrentVersion()
+		}
 
 		if !svc.ac.CanCreateProjectRequest(ctx) && !svc.ac.CanEditChainSection(ctx, root, new.Section()) {
 			return ProjectRequestErrNotAllowedToCreate()
@@ -172,6 +191,7 @@ func (svc *projectRequest) Create(ctx context.Context, new *types.ProjectRequest
 func (svc *projectRequest) insert(ctx context.Context, p *types.Project, new *types.ProjectRequest) error {
 	new.ID = nextID()
 	new.TenantID = p.TenantID
+	new.LastRevisionID = new.RevisionID
 	new.CreatedAt = *now()
 	if new.Resolved() {
 		new.ResolvedAt = now()
@@ -208,6 +228,14 @@ func (svc *projectRequest) Update(ctx context.Context, upd *types.ProjectRequest
 		}
 		if isStale(upd.UpdatedAt, res.UpdatedAt, res.CreatedAt) {
 			return ProjectRequestErrStaleData()
+		}
+
+		vv, err := loadRequestVersions(ctx, svc.store, res.ProjectID)
+		if err != nil {
+			return err
+		}
+		if vv.archived(res) {
+			return ProjectRequestErrArchived()
 		}
 
 		p, err := loadProject(ctx, svc.store, res.RevisionID)

@@ -17,9 +17,17 @@ import (
 )
 
 // fileMonitoringActions files what a fired rule's actions describe; a failed
-// action does not keep the others from being filed.
+// action does not keep the others from being filed. A rule of a version that
+// is not Current files nothing: its firing stays on the rule as evidence.
 var fileMonitoringActions = func(ctx context.Context, r *types.ProjectMonitoringRule, firingID uint64) {
-	if DefaultProjectRequest == nil {
+	if DefaultProjectRequest == nil || len(r.Meta.Actions) == 0 {
+		return
+	}
+	if current, err := DefaultProjectRequest.onCurrentVersion(ctx, r.ProjectID); err != nil || !current {
+		if err != nil && DefaultLogger != nil {
+			DefaultLogger.Error("could not tell whether a monitoring rule's version is current",
+				zap.Uint64("ruleID", r.ID), zap.Error(err))
+		}
 		return
 	}
 	for _, act := range r.Meta.Actions {
@@ -60,8 +68,8 @@ func (svc *projectRequest) FileRuleAction(ctx context.Context, projectID, ruleID
 	return svc.FileFromRule(ctx, r, act, 0)
 }
 
-// FileFromRule files the request act describes on r's version, for the
-// firing firingID names, or by hand when it is 0. The scenario is the rule's
+// FileFromRule files the request act describes on r's version, which must be
+// Current, for the firing firingID names, or by hand when it is 0. The scenario is the rule's
 // and the AI system the scenario's; the assignee is kept while they are a
 // member, and the request filed assigned to them. A firing's request was
 // raised by nobody; one filed by hand, by whoever filed it. The people act
@@ -90,6 +98,11 @@ func (svc *projectRequest) FileFromRule(ctx context.Context, r *types.ProjectMon
 		}
 		new.ProjectID = p.RootProjectID()
 		new.RevisionID = p.ID
+		if current, err := svc.onCurrentVersion(ctx, p.ID); err != nil {
+			return err
+		} else if !current {
+			return ProjectRequestErrNotCurrentVersion()
+		}
 
 		if new.Priority == "" {
 			new.Priority = "medium"
@@ -142,6 +155,20 @@ func (svc *projectRequest) FileFromRule(ctx context.Context, r *types.ProjectMon
 			zap.Uint64("requestID", res.ID), zap.Error(err))
 	}
 	return res, nil
+}
+
+// onCurrentVersion reports whether versionID names its chain's Current
+// version.
+func (svc *projectRequest) onCurrentVersion(ctx context.Context, versionID uint64) (bool, error) {
+	p, err := loadProject(ctx, svc.store, versionID)
+	if err != nil {
+		return false, err
+	}
+	vv, err := loadRequestVersions(ctx, svc.store, p.RootProjectID())
+	if err != nil {
+		return false, err
+	}
+	return vv.isCurrent(p.ID), nil
 }
 
 // ruleScenario is the rule's scenario and the AI system it names, each while

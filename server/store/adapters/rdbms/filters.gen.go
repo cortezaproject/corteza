@@ -2288,6 +2288,14 @@ func ProjectRequestFilter(d drivers.Dialect, f systemType.ProjectRequestFilter) 
 		ee = append(ee, goqu.C("rel_revision").Eq(f.RevisionID))
 	}
 
+	if len(f.RevisionIDs) > 0 {
+		ee = append(ee, goqu.C("rel_revision").In(f.RevisionIDs))
+	}
+
+	if len(f.LastRevisionIDs) > 0 {
+		ee = append(ee, goqu.C("rel_last_revision").In(f.LastRevisionIDs))
+	}
+
 	if val := strings.TrimSpace(f.Type); len(val) > 0 {
 		ee = append(ee, goqu.C("type").Eq(f.Type))
 	}

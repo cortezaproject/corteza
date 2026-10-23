@@ -18,8 +18,9 @@ _project_requestDefs: {
 }
 
 // A Manage request: an incident, feature request, privacy request, task,
-// review or backlog item. Requests belong to the whole revision chain and
-// name the version they were raised on.
+// review or backlog item. Requests belong to the whole revision chain and are
+// tagged with every version from the one they were raised on to the last one
+// they were carried over to.
 project_request: {
 	features: {
 		labels: false
@@ -47,6 +48,16 @@ project_request: {
 				dal: {type: "ID", default: 0}
 				json: {field: "revisionID", string: true}
 				sortable: true
+			}
+			// The newest version it is tagged with: the one it was raised on,
+			// or the live version a publish last carried it over to.
+			last_revision_id: {
+				ident:      "lastRevisionID"
+				expIdent:   "LastRevisionID"
+				goType:     "uint64"
+				storeIdent: "rel_last_revision"
+				dal: {type: "ID", default: 0}
+				json: {field: "lastRevisionID", string: true}
 			}
 			// incident | feature_request | privacy_request | task | review | issue_backlog
 			type: {
@@ -160,6 +171,8 @@ project_request: {
 			tenant_id:          schema.TenantFilterField
 			project_id:         schema.ProjectFilterField
 			revision_id: {goType: "uint64", ident: "revisionID", storeIdent: "rel_revision"}
+			revision_ids: {goType: "[]uint64", ident: "revisionIDs", storeIdent: "rel_revision"}
+			last_revision_ids: {goType: "[]uint64", ident: "lastRevisionIDs", storeIdent: "rel_last_revision"}
 			type: {goType: "string"}
 			status: {goType: "[]string"}
 			assignee_id: {goType: "uint64", ident: "assigneeID", storeIdent: "rel_assignee"}
@@ -169,7 +182,7 @@ project_request: {
 		}
 
 		query: ["title"]
-		byValue: ["project_request_id", "project_id", "revision_id", "type", "status", "assignee_id", "rule_id", "firing_id"]
+		byValue: ["project_request_id", "project_id", "revision_id", "revision_ids", "last_revision_ids", "type", "status", "assignee_id", "rule_id", "firing_id"]
 		byNilState: ["deleted"]
 	}
 

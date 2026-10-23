@@ -2,6 +2,7 @@ package rest
 
 import (
 	"context"
+	"strconv"
 
 	"github.com/crusttech/human/server/pkg/api"
 	"github.com/crusttech/human/server/pkg/filter"
@@ -22,6 +23,11 @@ type (
 		// Ref is how the request is referred to, e.g. "INC-0001".
 		Ref string `json:"ref"`
 
+		// Versions it is tagged with, oldest first; Archived when the
+		// Current version is not one of them, which leaves it read-only.
+		Versions []string `json:"versions"`
+		Archived bool     `json:"archived"`
+
 		CanUpdate bool `json:"canUpdate"`
 		CanDelete bool `json:"canDelete"`
 	}
@@ -38,6 +44,7 @@ type (
 		Update(ctx context.Context, r *types.ProjectRequest) (*types.ProjectRequest, error)
 		DeleteByID(ctx context.Context, id uint64) error
 		RootOf(ctx context.Context, projectID uint64) uint64
+		VersionTagger(ctx context.Context, rootID uint64) func(*types.ProjectRequest) ([]uint64, bool)
 	}
 
 	projectRequestAccessController interface {
@@ -61,6 +68,7 @@ func (ctrl *ProjectRequest) List(ctx context.Context, r *request.ProjectRequestL
 			Query:      r.Query,
 			Type:       r.Type,
 			RevisionID: r.RevisionID,
+			VersionID:  r.VersionID,
 			Status:     r.Status,
 			AssigneeID: r.AssigneeID,
 			RuleID:     r.RuleID,
@@ -83,8 +91,9 @@ func (ctrl *ProjectRequest) List(ctx context.Context, r *request.ProjectRequestL
 	}
 
 	out := &projectRequestSetPayload{Filter: f, Set: make([]*projectRequestPayload, len(set))}
+	tag := ctrl.projectRequest.VersionTagger(ctx, f.ProjectID)
 	for i, res := range set {
-		out.Set[i] = ctrl.payload(ctx, res)
+		out.Set[i] = ctrl.payloadWith(ctx, res, tag)
 	}
 	return out, nil
 }
@@ -164,10 +173,21 @@ func (ctrl *ProjectRequest) load(ctx context.Context, projectID, requestID uint6
 }
 
 func (ctrl *ProjectRequest) payload(ctx context.Context, res *types.ProjectRequest) *projectRequestPayload {
+	return ctrl.payloadWith(ctx, res, ctrl.projectRequest.VersionTagger(ctx, res.ProjectID))
+}
+
+func (ctrl *ProjectRequest) payloadWith(ctx context.Context, res *types.ProjectRequest, tag func(*types.ProjectRequest) ([]uint64, bool)) *projectRequestPayload {
+	tags, archived := tag(res)
+	versions := make([]string, len(tags))
+	for i, id := range tags {
+		versions[i] = strconv.FormatUint(id, 10)
+	}
 	return &projectRequestPayload{
 		ProjectRequest: res,
 		Ref:            res.Ref(),
-		CanUpdate:      ctrl.ac.CanUpdateProjectRequest(ctx, res),
+		Versions:       versions,
+		Archived:       archived,
+		CanUpdate:      !archived && ctrl.ac.CanUpdateProjectRequest(ctx, res),
 		CanDelete:      ctrl.ac.CanDeleteProjectRequest(ctx, res),
 	}
 }
