@@ -235,7 +235,7 @@ const topbarSettings = computed(() => ({
 
 // Agent context carries the active section so the agent sees where the user is;
 // a section may enrich it (e.g. compose resolves namespace/page/record).
-const baseAgentContext = useAgentRouteContextProvider(APP_KIND)
+const baseAgentContext = useAgentRouteContextProvider()
 const agentContextProvider = () => {
   const ctx = { ...baseAgentContext(), section: route.meta.section || '' }
   // What the person is looking at: the screen's title, and whatever the open

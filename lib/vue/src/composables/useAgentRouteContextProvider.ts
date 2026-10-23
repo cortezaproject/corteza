@@ -4,12 +4,11 @@ import { useRoute } from 'vue-router'
 // Returns a function that, at agentExec time, snapshots what the router knows
 // about the user's current location. Apps that want richer context (e.g.
 // resolved namespace/page/record entities) build their own provider on top.
-export function useAgentRouteContextProvider(appKind: string) {
+export function useAgentRouteContextProvider() {
   const route = useRoute()
 
   return function contextProvider(): Record<string, unknown> {
     const ctx: Record<string, unknown> = {
-      app: appKind,
       routeName: route.name ? String(route.name) : '',
       routePath: route.path,
     }

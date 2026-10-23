@@ -106,7 +106,7 @@ useNotificationsStore()
 // inline block picks up the same labels.
 const { t } = useI18n()
 const agentTranslations = computed(() => makeAgentChatTranslations(t, 'agent.sidebar.'))
-const agentContextProvider = useAgentRouteContextProvider('home')
+const agentContextProvider = useAgentRouteContextProvider()
 
 // ── Column resize ────────────────────────────────────────────
 const { menuWidth, notificationsWidth, startMenuResize, startNotificationsResize } =
