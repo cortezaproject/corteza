@@ -28,6 +28,10 @@ Traps in the `dev/agent` scripts, the dev MCP tools, worktrees and git, tests an
 
 The unify vite server resolves `human-js`/`human-vue` to their TypeScript sources; the `human:watch-lib-sources` plugin in `client/web/unify/vite.config.js` keeps file edits live. What can still freeze is a barrel `index.ts` already transformed: a new export missing from it blanks the app with `does not provide an export named …`. A `/@fs` curl shows the served file; a `.vue` that will not compile answers HTTP 500 there. Restart vite only in your own task's worktree (`worktree.sh down/up <name>`); verify lib behaviour with the package's own suite meanwhile.
 
+### A teeth mutation vite has not picked up passes
+
+Under WSL the primary's vite can keep serving the previous version of a file a script rewrote in place, so an e2e teeth run passes against code without the mutation. Before trusting the run, curl the module (`curl -s localhost:5173/src/<path>.vue | grep <mutated text>`); `touch` the file if it is not there yet.
+
 ### A `claude -p` user run reads its working directory
 
 A Claude-as-user eval started beside the other test users' tokens noticed `tok_manager` there; a less careful model could have used it, and the run is meant to hold one user's rights. Start every `claude -p` eval from an empty directory, with the `--mcp-config` file and any tokens outside it.
