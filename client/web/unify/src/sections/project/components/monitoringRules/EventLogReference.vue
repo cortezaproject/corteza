@@ -2,10 +2,10 @@
   <Dialog
     :visible="visible"
     modal
-    :style="{ width: '55rem' }"
+    :style="{ width: '55rem', height: '90vh' }"
     :breakpoints="{ '960px': '95vw' }"
     :draggable="false"
-    :content-class="'flex flex-col gap-4'"
+    :content-class="'flex-1 flex flex-col gap-4'"
     data-test-id="mr-evr"
     @update:visible="$event || $emit('close')"
   >
@@ -26,8 +26,37 @@
       </div>
     </template>
 
-    <div class="flex flex-wrap items-center gap-3">
-      <IconField class="flex-1 min-w-56">
+    <div class="flex flex-wrap items-center gap-2" data-test-id="mr-evr-tools">
+      <MultiSelect
+        v-model="resources"
+        :options="resourceOptions"
+        option-label="label"
+        option-value="value"
+        :placeholder="$t(`${R}.filter.resource`)"
+        :aria-label="$t(`${R}.filter.resource`)"
+        :max-selected-labels="1"
+        :selected-items-label="
+          $t(`${R}.filter.resources`, { count: resources?.length || 0 }, resources?.length || 0)
+        "
+        filter
+        show-clear
+        class="w-full sm:w-56"
+        data-test-id="mr-evr-filter-resource"
+      >
+        <template #option="{ option }">
+          <IconLabel :icon="option.icon" :label="option.label" :count="option.count" />
+        </template>
+      </MultiSelect>
+      <IconSelect
+        v-model="kind"
+        :options="kindOptions"
+        :placeholder="$t(`${R}.filter.kind`)"
+        :aria-label="$t(`${R}.filter.kind`)"
+        show-clear
+        class="w-full sm:w-44"
+        data-test-id="mr-evr-filter-kind"
+      />
+      <IconField class="w-full sm:w-auto sm:flex-1 sm:min-w-64">
         <InputIcon class="pi pi-search" />
         <InputText
           v-model="query"
@@ -37,13 +66,6 @@
           data-test-id="mr-evr-search"
         />
       </IconField>
-      <span class="text-xs text-muted-color whitespace-nowrap" data-test-id="mr-evr-count">
-        {{
-          query.trim()
-            ? $t(`${R}.matching`, { shown, count: total })
-            : $t(`${R}.count`, { count: total }, total)
-        }}
-      </span>
     </div>
 
     <CEmptyState v-if="!shownGroups.length" data-test-id="mr-evr-none">
@@ -57,11 +79,11 @@
       :data-test-id="`mr-evr-group-${g.key}`"
     >
       <div class="flex items-center gap-2.5 px-3.5 py-2.5 bg-emphasis border-b border-surface">
-        <span
-          class="shrink-0 grid place-items-center w-7 h-7 rounded-md border border-surface bg-surface text-muted-color"
-        >
-          <i :class="COMPONENT_ICON[g.component] || 'pi pi-list'" class="text-xs" />
-        </span>
+        <i
+          :class="g.icon"
+          class="shrink-0 text-sm text-muted-color"
+          data-test-id="mr-evr-group-icon"
+        />
         <span class="flex-1 min-w-0 text-sm font-semibold text-color whitespace-normal break-words">
           {{ g.label }}
         </span>
@@ -105,6 +127,13 @@
     </section>
 
     <template #footer>
+      <span class="flex-1 self-center text-xs text-muted-color" data-test-id="mr-evr-count">
+        {{
+          narrowed
+            ? $t(`${R}.matching`, { shown, count: total })
+            : $t(`${R}.count`, { count: total }, total)
+        }}
+      </span>
       <Button
         :label="$t(`${R}.close`)"
         severity="secondary"
@@ -118,10 +147,14 @@
 <script setup>
 import { components, hue } from '@planetcrust/human-vue'
 import { computed, ref, watch } from 'vue'
-import { eventGroups, eventMatches, logLine } from '../../config/monitoringRules'
+import { useI18n } from 'vue-i18n'
+import { ACTION_KINDS, eventGroups, eventMatches, logLine } from '../../config/monitoringRules'
+import IconLabel from '../shared/IconLabel.vue'
+import IconSelect from '../shared/IconSelect.vue'
 
 // Every event a monitoring rule step may watch, by category, searchable by
-// title, log message, category or key; each one can start a new rule.
+// title, log message, category or key and narrowed by resource and kind of
+// action; each one can start a new rule.
 const props = defineProps({
   visible: { type: Boolean, default: false },
   catalogue: { type: Array, default: () => [] },
@@ -131,31 +164,64 @@ const props = defineProps({
 defineEmits(['close', 'create'])
 
 const { CEmptyState, CPill } = components
+const { t } = useI18n()
 
 const R = 'project.console.monitoringRules.reference'
 const BLUE = hue('blue')
 
-const COMPONENT_ICON = {
-  compose: 'pi pi-database',
-  system: 'pi pi-cog',
-  automation: 'pi pi-bolt',
-  federation: 'pi pi-share-alt',
+const KIND_ICON = {
+  create: 'pi pi-plus',
+  update: 'pi pi-pencil',
+  delete: 'pi pi-trash',
+  restore: 'pi pi-undo',
+  read: 'pi pi-eye',
+  other: 'pi pi-ellipsis-h',
 }
 
 const SEVERITY_TONE = { debug: 'neutral', info: 'blue', notice: 'amber', warning: 'rose' }
 
 const query = ref('')
+const resources = ref([])
+const kind = ref('')
 watch(
   () => props.visible,
-  v => v && (query.value = ''),
+  v => {
+    if (!v) return
+    query.value = ''
+    resources.value = []
+    kind.value = ''
+  },
 )
 
 const groups = computed(() => eventGroups(props.catalogue))
 const total = computed(() => groups.value.reduce((n, g) => n + g.items.length, 0))
 
+const resourceOptions = computed(() =>
+  groups.value.map(g => ({ value: g.key, label: g.label, icon: g.icon, count: g.items.length })),
+)
+
+const kindOptions = computed(() => {
+  const counts = {}
+  for (const g of groups.value) for (const e of g.items) counts[e.kind] = (counts[e.kind] || 0) + 1
+  return ACTION_KINDS.filter(k => counts[k]).map(k => ({
+    value: k,
+    label: t(`${R}.kinds.${k}`),
+    icon: KIND_ICON[k],
+    count: counts[k],
+  }))
+})
+
+const narrowed = computed(() => !!(query.value.trim() || resources.value?.length || kind.value))
+
 const shownGroups = computed(() =>
   groups.value
-    .map(g => ({ ...g, items: g.items.filter(e => eventMatches(e, query.value)) }))
+    .filter(g => !resources.value?.length || resources.value.includes(g.key))
+    .map(g => ({
+      ...g,
+      items: g.items.filter(
+        e => (!kind.value || e.kind === kind.value) && eventMatches(e, query.value),
+      ),
+    }))
     .filter(g => g.items.length),
 )
 const shown = computed(() => shownGroups.value.reduce((n, g) => n + g.items.length, 0))

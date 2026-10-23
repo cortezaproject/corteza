@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  actionKind,
   addStep,
   blankRule,
   duplicateOf,
@@ -8,6 +9,7 @@ import {
   eventMatches,
   eventTitles,
   logLine,
+  resourceIcon,
   evidenceFromApi,
   firingFromApi,
   offsetWords,
@@ -206,6 +208,35 @@ describe('event catalogue', () => {
       expect(eventMatches(update, q)).toBe(true)
     }
     expect(eventMatches(update, 'attachment')).toBe(false)
+  })
+
+  it('gives each category its resource icon and each event its kind of action', () => {
+    const groups = eventGroups(catalogue)
+    expect(groups.map(g => g.icon)).toEqual([
+      'pi pi-paperclip',
+      'pi pi-database',
+      'pi pi-paperclip',
+    ])
+    expect(groups[1].items.map(i => i.kind)).toEqual(['create', 'update'])
+  })
+
+  it('names one icon for a resource whichever component logs it', () => {
+    expect(resourceIcon('compose:access_control')).toBe('pi pi-lock')
+    expect(resourceIcon('automation:access_control')).toBe('pi pi-lock')
+    expect(resourceIcon('system:chatbot-session')).toBe(resourceIcon('system:chatbot'))
+    expect(resourceIcon('automation:unheard-of')).toBe('pi pi-bolt')
+    expect(resourceIcon('')).toBe('pi pi-list')
+  })
+
+  it('sorts actions into kinds', () => {
+    const kinds = ['create', 'update', 'delete', 'undelete', 'lookup', 'searchSensitive']
+    expect(kinds.map(actionKind)).toEqual(['create', 'update', 'delete', 'restore', 'read', 'read'])
+    for (const a of ['getExecutions', 'findByIDs', 'listRoles', 'describe']) {
+      expect(actionKind(a)).toBe('read')
+    }
+    for (const a of ['memberAdd', 'publish', 'toolCall', 'patch', '']) {
+      expect(actionKind(a)).toBe('other')
+    }
   })
 
   it('marks the placeholders of a log message', () => {

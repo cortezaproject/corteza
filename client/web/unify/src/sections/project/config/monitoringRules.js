@@ -206,12 +206,87 @@ export const logLine = log =>
     .replace(/\{\{\s*([^}]+?)\s*\}\}/g, (_, k) => `‹${words(k).toLowerCase()}›`)
     .trim()
 
+const COMPONENT_ICON = {
+  compose: 'pi pi-database',
+  system: 'pi pi-cog',
+  automation: 'pi pi-bolt',
+  federation: 'pi pi-share-alt',
+}
+
+// By resource name, whichever component logs it; the console's section icon
+// where a section holds that resource.
+const RESOURCE_ICON = {
+  access_control: 'pi-lock',
+  agent: 'pi-sparkles',
+  'ai-conversation': 'pi-sparkles',
+  'apigw-route': 'pi-directions',
+  filter: 'pi-directions',
+  application: 'pi-window-maximize',
+  attachment: 'pi-paperclip',
+  'auth-client': 'pi-briefcase',
+  chart: 'pi-chart-bar',
+  chatbot: 'pi-comments',
+  'chatbot-session': 'pi-comments',
+  'configured-connection': 'pi-link',
+  'dal-sensitivity-level': 'pi-eye-slash',
+  'project-sensitive-data': 'pi-eye-slash',
+  'data-privacy-request': 'pi-user-minus',
+  'knowledge-base': 'pi-book',
+  'project-knowledge-register': 'pi-book',
+  module: 'pi-table',
+  record: 'pi-database',
+  namespace: 'pi-box',
+  'ng-automation': 'pi-bolt',
+  trigger: 'pi-bolt',
+  session: 'pi-play',
+  workflow: 'pi-sitemap',
+  notification: 'pi-bell',
+  page: 'pi-th-large',
+  'page-layout': 'pi-th-large',
+  project: 'pi-folder',
+  'project-ai-system': 'pi-microchip',
+  'project-dpia': 'pi-clipboard',
+  'project-fria-scenario': 'pi-exclamation-triangle',
+  'project-risk-framework': 'pi-list-check',
+  'project-policy': 'pi-file',
+  'project-request': 'pi-inbox',
+  'project-runtime-enforcement': 'pi-ban',
+  queue: 'pi-server',
+  reminder: 'pi-clock',
+  report: 'pi-chart-line',
+  'resource-translation': 'pi-language',
+  role: 'pi-id-card',
+  template: 'pi-file-edit',
+  user: 'pi-user',
+  'user-group': 'pi-users',
+}
+
+// The icon of a resource, "compose:record"; else its component's.
+export const resourceIcon = resource => {
+  const [component, name] = String(resource || '').split(':')
+  const icon = RESOURCE_ICON[name]
+  return icon ? `pi ${icon}` : COMPONENT_ICON[component] || 'pi pi-list'
+}
+
+// The kinds of action an event is, in the order they are offered.
+export const ACTION_KINDS = ['create', 'update', 'delete', 'restore', 'read', 'other']
+
+// What kind of action "lookup", "searchSensitive" or "memberAdd" is.
+export const actionKind = action => {
+  const a = String(action || '')
+  if (['create', 'update', 'delete'].includes(a)) return a
+  if (a === 'undelete') return 'restore'
+  if (/^(lookup|search|get|find|list|describe)/.test(a)) return 'read'
+  return 'other'
+}
+
 // Whether an event matches a search: its title, key, log message or category.
 export const eventMatches = (item, query) =>
   textMatches(query, item.label, item.value, item.log, item.category)
 
-// The catalogue by category, categories and events in name order. Each event
-// carries its title, log message, severity and category; its key is the value.
+// The catalogue by category, categories and events in name order; a category
+// carries its resource's icon. Each event carries its title, log message,
+// severity, kind of action and category; its key is the value.
 export const eventGroups = catalogue => {
   const label = categoryLabel(catalogue)
   const byCategory = new Map()
@@ -219,20 +294,21 @@ export const eventGroups = catalogue => {
     const key = e.category
       ? label(e)
       : `${words(String(e.resource).split(':')[1] || e.resource)} actions`
-    if (!byCategory.has(key)) byCategory.set(key, { component: e.component, events: [] })
+    if (!byCategory.has(key)) byCategory.set(key, { resource: e.resource, events: [] })
     byCategory.get(key).events.push(e)
   }
   return [...byCategory.entries()]
-    .map(([key, { component, events }]) => ({
+    .map(([key, { resource, events }]) => ({
       key,
       label: key,
-      component,
+      icon: resourceIcon(resource),
       items: events
         .map(e => ({
           value: e.event,
           label: e.title || spelledLabel(e.event),
           log: e.log || '',
           severity: e.severity || '',
+          kind: actionKind(e.action || e.event.slice(e.event.lastIndexOf('.') + 1)),
           category: key,
         }))
         .sort((a, b) => a.label.localeCompare(b.label)),

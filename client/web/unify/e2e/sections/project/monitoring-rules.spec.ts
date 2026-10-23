@@ -373,6 +373,23 @@ test.describe.serial('a rule written in Govern › Monitoring Rules', () => {
     const row = group.locator('[data-test-id^="mr-evr-event-"]').first()
     const [g, r] = [await group.boundingBox(), await row.boundingBox()]
     expect(g!.y + g!.height).toBeGreaterThanOrEqual(r!.y + r!.height)
+    await expect(byTestId(page, 'mr-evr-group-Record Actions')).toBeVisible()
+    await expect(
+      byTestId(page, 'mr-evr-group-Record Actions').locator('[data-test-id="mr-evr-group-icon"]'),
+    ).toHaveClass(/pi-database/)
+
+    // Resource and kind of action narrow the list; reopening clears them.
+    await byTestId(page, 'mr-evr-filter-resource').click()
+    await page.getByRole('option', { name: /Record Actions/ }).click()
+    await byTestId(page, 'mr-evr-count').click()
+    await byTestId(page, 'mr-evr-filter-kind').click()
+    await page.getByRole('option', { name: /Delete/ }).click()
+    await expect(byTestId(page, 'mr-evr-count')).toHaveText(/^\s*1 of /)
+    await expect(byTestId(page, 'mr-evr-event-compose:record.delete')).toBeVisible()
+    await expect(byTestId(page, `mr-evr-event-${UPDATE}`)).toHaveCount(0)
+    await byTestId(page, 'mr-evr-close').click()
+    await byTestId(page, 'mr-evr-open').click()
+    await expect(byTestId(page, 'mr-evr-count')).not.toContainText('of')
 
     // Titles and log messages are shown; the key only finds the event.
     await byTestId(page, 'mr-evr-search').fill(UPDATE)

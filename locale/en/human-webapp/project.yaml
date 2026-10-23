@@ -1325,7 +1325,18 @@ console:
       events: 'No events | 1 event | {count} events'
       matching: '{shown} of {count} events match'
       search: Search events, log messages or categories…
-      none: No events match that search.
+      none: No events match that search and those filters.
+      filter:
+        resource: All resources
+        resources: 'No resources | 1 resource | {count} resources'
+        kind: All actions
+      kinds:
+        create: Create
+        update: Update
+        delete: Delete
+        restore: Restore
+        read: Look up and search
+        other: Other actions
       noLog: No log message — the event is recorded without one.
       createRule: Create a rule from this event
       ruleName: 'Rule from “{title}”'
