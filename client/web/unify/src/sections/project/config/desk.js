@@ -29,6 +29,9 @@ export const deskQuery = ({ projectID, version, type, assigneeID }) => ({
   ...(assigneeID ? { assigneeID } : {}),
 })
 
+// The version a list's rows are kept to: the one picked, or none for all.
+export const versionFilter = version => (version === ALL_VERSIONS ? '' : String(version || ''))
+
 // The list's tabs, in order, each with what it shows; a work view is one
 // person's, so it has nobody unassigned.
 const TABS = {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ALL_VERSIONS, deskQuery, deskTabs, inTab, versionOptions } from './desk'
+import { ALL_VERSIONS, deskQuery, deskTabs, inTab, versionFilter, versionOptions } from './desk'
 
 const v = (id, label, state) => ({ id, label, state })
 
@@ -48,5 +48,12 @@ describe('desk tabs', () => {
     expect([open, taken, done].filter(r => inTab('open', r))).toEqual([open, taken])
     expect([open, taken, done].filter(r => inTab('unassigned', r))).toEqual([open])
     expect([open, taken, done].filter(r => inTab('resolved', r))).toEqual([done])
+  })
+})
+
+describe('versionFilter', () => {
+  it('keeps rows to the version picked, or to none for all of them', () => {
+    expect(versionFilter('2')).toBe('2')
+    expect(versionFilter(ALL_VERSIONS)).toBe('')
   })
 })

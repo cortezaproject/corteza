@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { inScope, passes, rolesHeldBy, scopeCounts, waitsOn } from './approvals'
+import { approverRolesOf, inScope, passes, rolesHeldBy, scopeCounts, waitsOn } from './approvals'
 
 const roles = [
   { role: 'organisation-owner', userIDs: ['9'] },
@@ -57,5 +57,27 @@ describe('approvals filters', () => {
         window: 'month',
       }),
     ).toBe(false)
+  })
+})
+
+describe('approverRolesOf', () => {
+  const held = [
+    { role: 'organisation-owner', userIDs: ['9'] },
+    {
+      role: 'governance-owner',
+      userIDs: ['1'],
+      capabilities: { 'govern.dpia': ['read', 'grant'] },
+    },
+    { role: 'builder', userIDs: ['1'], capabilities: { 'build.dataLayer': ['read', 'edit'] } },
+    { role: 'executive-authority', userIDs: ['3'], capabilities: { 'setup.gates': ['grant'] } },
+  ]
+
+  it('names the roles a person holds that grant approval somewhere', () => {
+    expect(approverRolesOf(held, 1)).toEqual(['governance-owner'])
+    expect(approverRolesOf(held, '9')).toEqual(['organisation-owner'])
+  })
+
+  it('names none for a person who holds no approving role', () => {
+    expect(approverRolesOf(held, '4')).toEqual([])
   })
 })

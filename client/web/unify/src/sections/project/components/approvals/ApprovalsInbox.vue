@@ -22,8 +22,27 @@
     >
       <template #actions>
         <ScopeSegment v-model="scope" :options="scopeOptions" test-id="approvals-scope" />
+        <DeskScope v-if="inDesk" :project="project" />
       </template>
     </RegisterToolbar>
+
+    <div
+      class="flex flex-wrap items-center gap-2 px-3 py-2 rounded-xl border border-surface bg-surface-50 dark:bg-surface-900"
+      data-test-id="approvals-roles"
+    >
+      <span class="text-xs font-semibold uppercase tracking-wider text-muted-color">
+        {{ $t(`${INBOX}.yourRoles`) }}
+      </span>
+      <CTypeChip v-for="role in approverRoles" :key="role" :data-test-id="`approvals-role-${role}`">
+        {{ roleName(role) }}
+      </CTypeChip>
+      <span
+        v-if="!approverRoles.length"
+        class="text-sm text-muted-color whitespace-normal break-words"
+      >
+        {{ $t(`${INBOX}.noRoles`) }}
+      </span>
+    </div>
 
     <CCardGrid v-if="loading" :min-width="CARD_MIN_WIDTH" :max-columns="2" loading :skeletons="2" />
 
@@ -126,7 +145,9 @@ import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { useOpenPanel } from '../../composables/useOpenPanel'
 import { useRoleText } from '../../composables/useRoleText'
+import { versionFilter } from '../../config/desk'
 import {
+  approverRolesOf,
   inScope,
   passes,
   rolesHeldBy,
@@ -145,12 +166,13 @@ import ScopeSegment from '../ScopeSegment.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import StatusPill from '../StatusPill.vue'
 import ApprovalPanel from './ApprovalPanel.vue'
+import DeskScope from '../desk/DeskScope.vue'
 import MarkdownText from '@/components/MarkdownText.vue'
 
 // Manage › Approvals: the gate requests this person may see — those they
 // raised and those addressed to a role they hold — scoped to what waits on
-// them, and opened to sign or send back. Within a version it lists that
-// version's requests; under Operations, every version's.
+// them, and opened to sign or send back. In the desk it lists the requests of
+// the desk's version filter; under Operations, every version's.
 const props = defineProps({
   project: { type: Object, required: true },
   view: { type: String, default: 'cards' },
@@ -183,22 +205,28 @@ const store = useConsoleStore()
 const { roleName, stageName } = useRoleText()
 const { openId, open, close } = useOpenPanel()
 
-const allVersions = computed(() => route.params.stage === 'operations')
+const inDesk = computed(() => route.params.stage !== 'operations')
+const deskVersion = computed(() =>
+  inDesk.value ? versionFilter(store.deskVersion(props.project)) : '',
+)
+const allVersions = computed(() => !deskVersion.value)
 
 const loading = ref(true)
 const failed = ref(false)
 
-const items = computed(() => store.approvalsFor(props.project, allVersions.value) || [])
+const items = computed(() =>
+  (store.approvalsFor(props.project, true) || []).filter(
+    r => !deskVersion.value || String(r.versionID) === deskVersion.value,
+  ),
+)
 const roles = computed(() => store.rolesFor(props.project))
 const me = computed(() => rolesHeldBy(roles.value, store.currentUserID))
+const approverRoles = computed(() => approverRolesOf(roles.value, store.currentUserID))
 
 const load = async () => {
   failed.value = false
   try {
-    await Promise.all([
-      store.loadApprovals(props.project, allVersions.value),
-      store.loadRoles(props.project),
-    ])
+    await Promise.all([store.loadApprovals(props.project, true), store.loadRoles(props.project)])
   } catch {
     failed.value = true
   } finally {
@@ -207,7 +235,6 @@ const load = async () => {
 }
 
 onMounted(load)
-watch(allVersions, load)
 
 const rowKey = r => `${r.versionID}-${r.id}`
 
@@ -252,7 +279,7 @@ const filterSpecs = computed(() =>
         label: stageName(value),
       })),
     },
-    allVersions.value && {
+    !inDesk.value && {
       key: 'version',
       label: t(`${INBOX}.columns.version`),
       all: t(`${INBOX}.any.version`),

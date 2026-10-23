@@ -26,26 +26,7 @@
           data-test-id="requests-new"
           @click="open('new')"
         />
-        <Select
-          :model-value="projectID"
-          :options="projectOptions"
-          option-label="label"
-          option-value="value"
-          size="small"
-          disabled
-          :aria-label="$t(`${D}.project`)"
-          data-test-id="desk-project"
-        />
-        <Select
-          :model-value="version"
-          :options="versionChoices"
-          option-label="label"
-          option-value="value"
-          size="small"
-          :aria-label="$t(`${D}.version`)"
-          data-test-id="desk-version"
-          @update:model-value="store.setDeskVersion(project, $event)"
-        />
+        <DeskScope :project="project" />
       </template>
     </RegisterToolbar>
     <PanelTabs v-model="tab" :tabs="tabs" test-id="requests" />
@@ -164,7 +145,7 @@
 import { components, hue } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { deskQuery, deskTabs, inTab, versionOptions } from '../../config/desk'
+import { deskQuery, deskTabs, inTab } from '../../config/desk'
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
 import {
   byNewest,
@@ -183,6 +164,7 @@ import PanelTabs from '../shared/PanelTabs.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import RequestPanel from '../requests/RequestPanel.vue'
+import DeskScope from './DeskScope.vue'
 
 // A service desk view of one project's chain: a work view's requests across
 // categories, or a category's of its type, under the desk's version filter
@@ -233,16 +215,7 @@ const notCurrentNote = computed(() => {
   })
 })
 
-const projectOptions = computed(() => [
-  { value: projectID.value, label: props.project?.name || props.project?.handle || '' },
-])
 const version = computed(() => store.deskVersion(props.project))
-const versionChoices = computed(() =>
-  versionOptions(versions.value, current.value).map(o => ({
-    value: o.value,
-    label: t(`${D}.versions.${o.kind}`, { version: o.version }),
-  })),
-)
 
 const kindLabel = type => t(`${T}.kinds.${type}`)
 const MANAGE = stageByKey('manage').sections

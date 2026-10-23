@@ -1,0 +1,137 @@
+import {
+  byTestId,
+  clientsOn,
+  expect,
+  signIn,
+  SIGNED_OUT,
+  shot,
+  test,
+  type Api,
+} from '../../fixtures'
+import { addOwnerAndBuilder, removeProject } from './_members'
+
+// The service desk's categories and its Approvals (sections/project/
+// components/desk). A governance owner of a project, who is no administrator,
+// raises a feature request under Features and a task under Tasks; each is
+// numbered by its type and counted on its own category. Under Approvals they
+// see the approver role they hold, and the gate requests of the version the
+// desk's version filter names: the draft's on the draft, the Current
+// version's once picked, and both under All versions. A builder holds no
+// approver role and is told so.
+//
+// The project and both members are made and removed here, through the API as
+// the e2e administrator, who also raises the gate requests the owner signs.
+
+const STAMP = Date.now()
+const OWNER = `e2e-desk-owner-${STAMP}@local.dev`
+const BUILDER = `e2e-desk-builder-${STAMP}@local.dev`
+const PASSWORD = `Members-${STAMP}!a1`
+
+test.describe.serial('the service desk', () => {
+  test.use({ storageState: SIGNED_OUT })
+
+  let projectID = ''
+  const userIDs: string[] = []
+
+  const raise = async (api: Api, id: string, note: string) => {
+    await api.system('projectUpdateGates', { projectID: id, keys: ['comply'], quorum: 'one' })
+    const raised = await api.system('projectRaiseGateRequest', {
+      projectID: id,
+      gate: 'comply',
+      note,
+    })
+    return String(raised.gates.find((g: any) => g.key === 'comply').request.id)
+  }
+
+  test.beforeAll(async ({ api }) => {
+    const project = await api.system('projectCreate', {
+      handle: `e2e_desk_${STAMP}`,
+      meta: { name: `e2e Service Desk ${STAMP}` },
+    })
+    projectID = project.projectID
+    await addOwnerAndBuilder(
+      api,
+      projectID,
+      { owner: OWNER, builder: BUILDER, password: PASSWORD },
+      userIDs,
+    )
+  })
+
+  test.afterAll(async ({ api }) => {
+    await removeProject(api, projectID, userIDs)
+  })
+
+  test('features and tasks are raised and counted in their own category', async ({ page, api }) => {
+    await signIn(page.context(), OWNER, PASSWORD)
+
+    for (const [section, type, ref, hint] of [
+      ['features', 'feature_request', 'FR-0001', 'What should the system do'],
+      ['tasks', 'task', 'TSK-0001', 'What has to be done'],
+    ]) {
+      await page.goto(`/projects/${projectID}/manage/${section}`)
+      await expect(byTestId(page, 'requests-empty')).toBeVisible()
+      await expect(byTestId(page, `section-count-${section}`)).toHaveText('0')
+
+      await byTestId(page, 'requests-new').click()
+      await expect(byTestId(page, 'request-description-input')).toHaveAttribute(
+        'placeholder',
+        new RegExp(hint),
+      )
+      await byTestId(page, 'request-title').fill(`${section} ${STAMP}`)
+      await byTestId(page, 'panel-save').click()
+      await expect(page).toHaveURL(/[?&]panel=\d+/)
+      const requestID = new URL(page.url()).searchParams.get('panel') || ''
+      await expect(byTestId(page, `section-count-${section}`)).toHaveText('1')
+      expect(await api.system('projectRequestRead', { projectID, requestID })).toMatchObject({
+        ref,
+        type,
+        status: 'new',
+      })
+    }
+    await expect(byTestId(page, 'section-count-incidents')).toHaveText('0')
+    await expect(byTestId(page, 'section-count-my')).toHaveText('0')
+  })
+
+  test('approvals follow the desk version filter', async ({ page, api }) => {
+    await signIn(page.context(), OWNER, PASSWORD)
+    const v1Request = await raise(api, projectID, `v1 sign-off ${STAMP}`)
+
+    await page.goto(`/projects/${projectID}/manage/approvals`)
+    await expect(byTestId(page, 'approvals-role-governance-owner')).toBeVisible()
+    await expect(byTestId(page, 'desk-project')).toContainText(`e2e_desk_${STAMP}`)
+    await expect(byTestId(page, `approval-card-${v1Request}`)).toBeVisible()
+
+    await clientsOn(page).system('projectSignGateRequest', {
+      projectID,
+      requestID: v1Request,
+      note: 'Reviewed',
+    })
+    await api.system('projectPublish', { projectID, confirm: true })
+    const v2 = (await api.system('projectCreateRevision', { projectID })).projectID
+    const v2Request = await raise(api, v2, `v2 sign-off ${STAMP}`)
+
+    await page.goto(`/projects/${v2}/manage/approvals`)
+    await expect(byTestId(page, 'desk-version')).toContainText('Draft v2')
+    await expect(byTestId(page, `approval-card-${v2Request}`)).toBeVisible()
+    await expect(byTestId(page, `approval-card-${v1Request}`)).toHaveCount(0)
+    await expect(byTestId(page, 'section-count-approvals')).toHaveText('1')
+
+    await byTestId(page, 'approvals-scope-all').click()
+    await byTestId(page, 'desk-version').click()
+    await page.locator('.p-select-option', { hasText: 'Current · v1' }).click()
+    await expect(byTestId(page, `approval-card-${v1Request}`)).toBeVisible()
+    await expect(byTestId(page, `approval-card-${v2Request}`)).toHaveCount(0)
+
+    await byTestId(page, 'desk-version').click()
+    await page.locator('.p-select-option', { hasText: 'All versions' }).click()
+    await expect(byTestId(page, `approval-card-${v1Request}`)).toBeVisible()
+    await expect(byTestId(page, `approval-card-${v2Request}`)).toBeVisible()
+    await shot(page, 'manage-desk-approvals')
+  })
+
+  test('a builder holds no approver role', async ({ page }) => {
+    await signIn(page.context(), BUILDER, PASSWORD)
+    await page.goto(`/projects/${projectID}/manage/approvals`)
+    await expect(byTestId(page, 'approvals-roles')).toContainText('None')
+  })
+})

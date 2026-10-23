@@ -195,6 +195,7 @@ import {
   sectionIsChainWide,
 } from '../config/sectionBodies'
 import { rolesHeldBy, waitsOn } from '../config/approvals'
+import { versionFilter } from '../config/desk'
 import { stageSignoff } from '../config/gates'
 import { projectIcon, projectTile } from '../config/projects'
 import { userReads } from '../config/projectRoles'
@@ -305,7 +306,7 @@ watch(
     if (!id) return
     store.loadRoles(project.value).catch(() => {})
     if (['manage', 'operations'].includes(stageKey.value))
-      store.loadApprovals(project.value, stageKey.value === 'operations').catch(() => {})
+      store.loadApprovals(project.value, true).catch(() => {})
     if (stageKey.value !== 'operations') store.loadGates(project.value).catch(() => {})
   },
   { immediate: true },
@@ -391,13 +392,16 @@ const viewOptions = computed(() => [
 const hasManageNav = key => key === 'manage' || key === 'operations'
 
 // Manage's badges: what My work and each category hold under the desk's
-// version filter, and how many gate requests wait on this person — in this
-// version, or under Operations in every version.
+// version filter, and how many gate requests wait on this person — under the
+// same filter, or under Operations in every version.
 const approvalsWaiting = computed(() => {
-  const items = store.approvalsFor(project.value, isOperations.value)
+  const items = store.approvalsFor(project.value, true)
   if (!items) return 0
+  const version = isOperations.value ? '' : versionFilter(store.deskVersion(project.value))
   const me = rolesHeldBy(store.rolesFor(project.value), store.currentUserID)
-  return items.filter(r => waitsOn(r, store.currentUserID, me)).length
+  return items.filter(
+    r => (!version || String(r.versionID) === version) && waitsOn(r, store.currentUserID, me),
+  ).length
 })
 
 const counts = computed(() =>

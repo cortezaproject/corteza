@@ -23,7 +23,13 @@ const requests = section => {
   return body
 }
 
-const DESK = { my: requests('my'), incidents: requests('incidents'), approvals }
+const DESK = {
+  my: requests('my'),
+  approvals,
+  incidents: requests('incidents'),
+  features: requests('features'),
+  tasks: requests('tasks'),
+}
 
 // Built section bodies, by stage and section key. A section missing here
 // renders its placeholder. Govern's Risk Scenarios and Sensitive Data
@@ -120,8 +126,8 @@ const VIEWS = {
     'runtimeEnforcement',
     'monitoringRules',
   ],
-  manage: ['my', 'approvals', 'incidents'],
-  operations: ['my', 'approvals', 'incidents'],
+  manage: ['my', 'approvals', 'incidents', 'features', 'tasks'],
+  operations: ['my', 'approvals', 'incidents', 'features', 'tasks'],
 }
 
 export const sectionHasViews = (stage, section) => !!VIEWS[stage]?.includes(section)
@@ -168,8 +174,8 @@ const BARE = {
     'runtimeEnforcement',
     'monitoringRules',
   ],
-  manage: ['my', 'approvals', 'incidents'],
-  operations: ['my', 'approvals', 'incidents'],
+  manage: ['my', 'approvals', 'incidents', 'features', 'tasks'],
+  operations: ['my', 'approvals', 'incidents', 'features', 'tasks'],
   publish: ['publish'],
   changelog: ['changelog'],
 }
@@ -182,7 +188,7 @@ export const sectionIsBare = (stage, section) => !!BARE[stage]?.includes(section
 const CHAIN_WIDE = {
   setup: ['members'],
   build: ['users'],
-  manage: ['my', 'incidents'],
+  manage: ['my', 'incidents', 'features', 'tasks'],
 }
 
 export const sectionIsChainWide = (stage, section) => !!CHAIN_WIDE[stage]?.includes(section)

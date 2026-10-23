@@ -240,6 +240,8 @@ console:
     you: you
     or: ' or '
     waitsOnYou: Waiting on you
+    yourRoles: Your approver roles
+    noRoles: None. You see the requests you sent.
     lapsedNote: The version changed after this request was raised, so it can no longer be signed. Request approval again from the gate.
     scopes:
       all: Everything I can see
@@ -1635,7 +1637,13 @@ console:
       title: Description
       edit: Edit
       none: No description yet.
-      placeholder: What happened, who is affected, and what evidence there is
+      placeholders:
+        incident: What happened, who is affected, and what evidence there is
+        feature_request: What should the system do, for whom, and why it matters
+        privacy_request: Who is asking, what they ask for, and which data it concerns
+        task: What has to be done, and what done looks like
+        review: What is to be reviewed, and against what
+        issue_backlog: What the problem or idea is, and where it was found
       from: 'From {source} · {when}'
     inherited:
       title: Inherited from the rule action

@@ -171,7 +171,7 @@
             v-model="draft.description"
             rows="4"
             auto-resize
-            :placeholder="$t(`${T}.description.placeholder`)"
+            :placeholder="$t(`${T}.description.placeholders.${draft.type}`)"
             data-test-id="request-description-input"
           />
           <p

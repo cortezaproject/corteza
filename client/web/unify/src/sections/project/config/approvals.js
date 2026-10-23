@@ -1,3 +1,5 @@
+import { roleCan } from './projectRoles'
+
 // Manage › Approvals: which gate requests a person is shown under each scope,
 // and the filters over them. Items are the server's approval items: a request
 // with its `state`, version and the roles that sign its gate.
@@ -17,6 +19,16 @@ export const rolesHeldBy = (roles, userID) => {
     owner: held.some(r => r.role === 'organisation-owner'),
     roles: held.map(r => r.role),
   }
+}
+
+// The roles `userID` holds that approve: those with Grant approval on any
+// stage, and Organisation Owner.
+export const approverRolesOf = (roles, userID) => {
+  const id = String(userID)
+  return (roles || [])
+    .filter(r => (r.userIDs || []).map(String).includes(id))
+    .filter(r => r.role === 'organisation-owner' || roleCan(r, 'grant', ''))
+    .map(r => r.role)
 }
 
 const signedRoles = item => (item.signatures || []).map(s => s.role)
