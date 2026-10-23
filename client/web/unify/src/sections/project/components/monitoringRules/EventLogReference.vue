@@ -96,9 +96,11 @@
         >
           {{ e.log ? logLine(e.log) : $t(`${R}.noLog`) }}
         </span>
-        <CPill :tone="SEVERITY_TONE[e.severity] || 'neutral'" class="shrink-0">
-          {{ $t(`${R}.severities.${SEVERITY_TONE[e.severity] ? e.severity : 'other'}`) }}
-        </CPill>
+        <span class="shrink-0 w-20 flex">
+          <CPill :tone="SEVERITY_TONE[e.severity] || 'neutral'">
+            {{ $t(`${R}.severities.${SEVERITY_TONE[e.severity] ? e.severity : 'other'}`) }}
+          </CPill>
+        </span>
       </div>
     </section>
 
