@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/crusttech/human/server/pkg/auth"
 	"github.com/crusttech/human/server/pkg/errors"
 	"github.com/crusttech/human/server/pkg/id"
 	"github.com/crusttech/human/server/store"
@@ -37,46 +38,57 @@ func New(s store.Storer, ac llmProviderAccessController, anthropicAPIVersion str
 	return &Service{store: s, ac: ac, anthropicAPIVersion: anthropicAPIVersion}, nil
 }
 
-func (svc *Service) Create(ctx context.Context, p *sysTypes.LlmProvider, apiKey string) (*sysTypes.LlmProvider, error) {
+// Create stores a new provider and the credential holding its key, both or
+// neither. The reason is why its first check did not make it active.
+func (svc *Service) Create(ctx context.Context, p *sysTypes.LlmProvider, apiKey string) (_ *sysTypes.LlmProvider, reason string, err error) {
 	if !svc.ac.CanCreateLlmProvider(ctx) {
-		return nil, errors.Unauthorized("not allowed to create LLM providers")
+		return nil, "", errors.Unauthorized("not allowed to create LLM providers")
 	}
 
-	if err := checkDefault(p); err != nil {
-		return nil, err
+	if err = normalise(p); err != nil {
+		return nil, "", err
+	}
+
+	if err = checkDefault(p); err != nil {
+		return nil, "", err
 	}
 
 	p.ID = id.Next()
 	p.CreatedAt = time.Now().Round(time.Second)
+	p.CreatedBy = auth.GetIdentityFromContext(ctx).Identity()
 
+	var checkErr error
+	p.Status, checkErr = svc.check(ctx, p, apiKey)
+
+	// The provider is written first: it carries the checks that can refuse
+	// it, and a store without transactions must not keep a key for nothing.
 	var cred *sysTypes.Credential
 	if apiKey != "" {
-		cred = &sysTypes.Credential{
-			ID:          id.Next(),
-			Kind:        "api-key",
-			Label:       p.Handle + " API Key",
-			Credentials: apiKey,
-			CreatedAt:   p.CreatedAt,
-		}
-
-		if err := store.CreateCredential(ctx, svc.store, cred); err != nil {
-			return nil, fmt.Errorf("could not create credential: %w", err)
-		}
-
+		cred = newKey(p, apiKey)
 		p.CredentialID = cred.ID
 	}
 
-	p.Status, _ = svc.check(ctx, p, keyOf(cred))
+	err = store.Tx(ctx, svc.store, func(ctx context.Context, s store.Storer) error {
+		if err := store.CreateLlmProvider(ctx, s, p); err != nil {
+			return fmt.Errorf("could not create LLM provider: %w", err)
+		}
 
-	if err := store.CreateLlmProvider(ctx, svc.store, p); err != nil {
-		return nil, fmt.Errorf("could not create LLM provider: %w", err)
+		if cred != nil {
+			if err := store.CreateCredential(ctx, s, cred); err != nil {
+				return fmt.Errorf("could not create credential: %w", err)
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, "", err
 	}
 
-	if err := svc.settleDefault(ctx, p); err != nil {
-		return nil, err
+	if err = svc.settleDefault(ctx, p); err != nil {
+		return nil, "", err
 	}
 
-	return p, nil
+	return p, reasonOf(checkErr), nil
 }
 
 func (svc *Service) FindByID(ctx context.Context, providerID uint64) (*sysTypes.LlmProvider, error) {
@@ -95,14 +107,16 @@ func (svc *Service) LookupByHandle(ctx context.Context, handle string) (*sysType
 	return store.LookupLlmProviderByHandle(ctx, svc.store, handle)
 }
 
-func (svc *Service) Update(ctx context.Context, upd *sysTypes.LlmProvider, apiKey string) (*sysTypes.LlmProvider, error) {
+// Update stores a provider's changes and, with a key given, its credential,
+// both or neither. The reason is why its check did not make it active.
+func (svc *Service) Update(ctx context.Context, upd *sysTypes.LlmProvider, apiKey string) (_ *sysTypes.LlmProvider, reason string, err error) {
 	existing, err := store.LookupLlmProviderByID(ctx, svc.store, upd.ID)
 	if err != nil {
-		return nil, err
+		return nil, "", err
 	}
 
 	if !svc.ac.CanUpdateLlmProvider(ctx, existing) {
-		return nil, errors.Unauthorized("not allowed to update LLM provider")
+		return nil, "", errors.Unauthorized("not allowed to update LLM provider")
 	}
 
 	existing.Handle = upd.Handle
@@ -110,58 +124,115 @@ func (svc *Service) Update(ctx context.Context, upd *sysTypes.LlmProvider, apiKe
 	existing.Meta = upd.Meta
 	existing.Config = upd.Config
 
-	if err := checkDefault(existing); err != nil {
-		return nil, err
+	if err = normalise(existing); err != nil {
+		return nil, "", err
+	}
+
+	if err = checkDefault(existing); err != nil {
+		return nil, "", err
 	}
 
 	var cred *sysTypes.Credential
-	if apiKey != "" {
-		if existing.CredentialID == 0 {
-			cred = &sysTypes.Credential{
-				ID:          id.Next(),
-				Kind:        "api-key",
-				Label:       existing.Handle + " API Key",
-				Credentials: apiKey,
-				CreatedAt:   existing.CreatedAt,
-			}
-			if err := store.CreateCredential(ctx, svc.store, cred); err != nil {
-				return nil, fmt.Errorf("could not create credential: %w", err)
-			}
-			existing.CredentialID = cred.ID
-		} else {
-			var err error
-			cred, err = store.LookupCredentialByID(ctx, svc.store, existing.CredentialID)
-			if err != nil {
-				return nil, fmt.Errorf("could not load credential: %w", err)
-			}
-			cred.Credentials = apiKey
-			if err := store.UpdateCredential(ctx, svc.store, cred); err != nil {
-				return nil, fmt.Errorf("could not update credential: %w", err)
-			}
-		}
-	} else if existing.CredentialID != 0 {
-		var err error
-		cred, err = store.LookupCredentialByID(ctx, svc.store, existing.CredentialID)
-		if err != nil {
-			return nil, fmt.Errorf("could not load credential: %w", err)
+	if existing.CredentialID != 0 {
+		if cred, err = store.LookupCredentialByID(ctx, svc.store, existing.CredentialID); err != nil {
+			return nil, "", fmt.Errorf("could not load credential: %w", err)
 		}
 	}
 
-	existing.Status, _ = svc.check(ctx, existing, keyOf(cred))
+	key := keyOf(cred)
+	if apiKey != "" {
+		key = apiKey
+	}
+
+	var checkErr error
+	existing.Status, checkErr = svc.check(ctx, existing, key)
 
 	now := time.Now().Round(time.Second)
 	existing.UpdatedAt = &now
-	existing.UpdatedBy = upd.UpdatedBy
+	existing.UpdatedBy = auth.GetIdentityFromContext(ctx).Identity()
 
-	if err := store.UpdateLlmProvider(ctx, svc.store, existing); err != nil {
-		return nil, fmt.Errorf("could not update LLM provider: %w", err)
+	// As on create, the provider is written before its key.
+	fresh := apiKey != "" && cred == nil
+	if fresh {
+		cred = newKey(existing, apiKey)
+		existing.CredentialID = cred.ID
 	}
 
-	if err := svc.settleDefault(ctx, existing); err != nil {
-		return nil, err
+	err = store.Tx(ctx, svc.store, func(ctx context.Context, s store.Storer) error {
+		if err := store.UpdateLlmProvider(ctx, s, existing); err != nil {
+			return fmt.Errorf("could not update LLM provider: %w", err)
+		}
+
+		switch {
+		case fresh:
+			if err := store.CreateCredential(ctx, s, cred); err != nil {
+				return fmt.Errorf("could not create credential: %w", err)
+			}
+		case apiKey != "":
+			cred.Credentials = apiKey
+			if err := store.UpdateCredential(ctx, s, cred); err != nil {
+				return fmt.Errorf("could not update credential: %w", err)
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, "", err
 	}
 
-	return existing, nil
+	if err = svc.settleDefault(ctx, existing); err != nil {
+		return nil, "", err
+	}
+
+	return existing, reasonOf(checkErr), nil
+}
+
+// newKey is the credential holding a provider's API key.
+func newKey(p *sysTypes.LlmProvider, apiKey string) *sysTypes.Credential {
+	name := p.Handle
+	if name == "" {
+		name = p.Meta.Short
+	}
+	return &sysTypes.Credential{
+		ID:          id.Next(),
+		Kind:        "api-key",
+		Label:       strings.TrimSpace(name + " API Key"),
+		Credentials: apiKey,
+		CreatedAt:   time.Now().Round(time.Second),
+	}
+}
+
+// kinds are the provider kinds the adapters speak; "other" is any
+// OpenAI-compatible server.
+var kinds = map[string]bool{"anthropic": true, "openai": true, "azure": true, "mistral": true, "other": true}
+
+// normalise refuses a kind no adapter speaks and stores the prompt URL as the
+// base the adapters append their paths to: no trailing slash, and for
+// Anthropic no "/v1", which the adapter adds itself.
+func normalise(p *sysTypes.LlmProvider) error {
+	if !kinds[p.Provider] {
+		return errors.InvalidData("unknown LLM provider kind %q; use anthropic, openai, azure, mistral or other", p.Provider)
+	}
+
+	u := strings.TrimRight(strings.TrimSpace(p.Config.PromptURL), "/")
+	if p.Provider == "anthropic" {
+		u = strings.TrimRight(strings.TrimSuffix(u, "/v1"), "/")
+	}
+	p.Config.PromptURL = u
+	return nil
+}
+
+// reasonOf is a failed check as the admin reads it, cut to a length a status
+// line holds: a vendor's error body can run long.
+func reasonOf(err error) string {
+	if err == nil {
+		return ""
+	}
+	r := err.Error()
+	if len(r) > 300 {
+		r = r[:300] + "…"
+	}
+	return r
 }
 
 // checkDefault refuses a dedicated guard as the default: it is no chat model.
@@ -260,15 +331,21 @@ func (svc *Service) Search(ctx context.Context, f sysTypes.LlmProviderFilter) (s
 	return store.SearchLlmProviders(ctx, svc.store, f)
 }
 
-func (svc *Service) Validate(ctx context.Context, providerID uint64) error {
+// Validate checks the provider again and stores the status that gives it. The
+// reason is why it is not active.
+func (svc *Service) Validate(ctx context.Context, providerID uint64) (_ *sysTypes.LlmProvider, reason string, err error) {
 	provider, err := store.LookupLlmProviderByID(ctx, svc.store, providerID)
 	if err != nil {
-		return fmt.Errorf("could not resolve LLM provider: %w", err)
+		return nil, "", fmt.Errorf("could not resolve LLM provider: %w", err)
+	}
+
+	if !svc.ac.CanUpdateLlmProvider(ctx, provider) {
+		return nil, "", errors.Unauthorized("not allowed to update LLM provider")
 	}
 
 	apiKey, err := svc.apiKey(ctx, provider)
 	if err != nil {
-		return fmt.Errorf("could not resolve credential: %w", err)
+		return nil, "", fmt.Errorf("could not resolve credential: %w", err)
 	}
 
 	var checkErr error
@@ -276,17 +353,24 @@ func (svc *Service) Validate(ctx context.Context, providerID uint64) error {
 
 	now := time.Now().Round(time.Second)
 	provider.UpdatedAt = &now
-	if storeErr := store.UpdateLlmProvider(ctx, svc.store, provider); storeErr != nil {
-		return fmt.Errorf("could not update provider status: %w", storeErr)
+	if err = store.UpdateLlmProvider(ctx, svc.store, provider); err != nil {
+		return nil, "", fmt.Errorf("could not update provider status: %w", err)
 	}
 
-	return checkErr
+	return provider, reasonOf(checkErr), nil
 }
 
+// ListModels asks the provider for its models with the stored key. Whoever
+// reads the provider, or builds in a project and so picks agents' models,
+// may ask.
 func (svc *Service) ListModels(ctx context.Context, providerID uint64) ([]string, error) {
 	provider, err := store.LookupLlmProviderByID(ctx, svc.store, providerID)
 	if err != nil {
 		return nil, fmt.Errorf("could not resolve LLM provider: %w", err)
+	}
+
+	if !svc.ac.CanReadLlmProvider(ctx, provider) && !svc.ac.CanBuildInSomeProject(ctx) {
+		return nil, errors.Unauthorized("not allowed to read LLM provider")
 	}
 
 	apiKey, err := svc.apiKey(ctx, provider)

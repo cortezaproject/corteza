@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strings"
 	"time"
 
 	pkgHttp "github.com/crusttech/human/server/pkg/http"
@@ -13,7 +14,7 @@ import (
 )
 
 func fetchAnthropicModels(ctx context.Context, provider *sysTypes.LlmProvider, apiKey string, anthropicAPIVersion string) ([]string, error) {
-	url := provider.Config.PromptURL + "/v1/models"
+	url := strings.TrimRight(provider.Config.PromptURL, "/") + "/v1/models"
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create request: %w", err)
@@ -54,7 +55,7 @@ func fetchAnthropicModels(ctx context.Context, provider *sysTypes.LlmProvider, a
 }
 
 func fetchOpenAIModels(ctx context.Context, provider *sysTypes.LlmProvider, apiKey string) ([]string, error) {
-	url := provider.Config.PromptURL + "/models"
+	url := strings.TrimRight(provider.Config.PromptURL, "/") + "/models"
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create request: %w", err)

@@ -34,6 +34,7 @@ func memStore(t *testing.T) store.Storer {
 	empty := func() {
 		require.NoError(t, store.TruncateLlmProviders(ctx, s))
 		require.NoError(t, store.TruncateAgents(ctx, s))
+		require.NoError(t, store.TruncateCredentials(ctx, s))
 	}
 	empty()
 	t.Cleanup(empty)
@@ -104,9 +105,9 @@ func TestDefaultProvider(t *testing.T) {
 
 	// Nothing listens there, so the status check fails fast.
 	cfg := sysTypes.LLMProviderConfig{PromptURL: closedURL(t), Default: true}
-	a, err := svc.Create(ctx, &sysTypes.LlmProvider{Provider: "other", Config: cfg}, "")
+	a, _, err := svc.Create(ctx, &sysTypes.LlmProvider{Provider: "other", Config: cfg}, "")
 	require.NoError(t, err)
-	b, err := svc.Create(ctx, &sysTypes.LlmProvider{Provider: "other", Config: cfg}, "")
+	b, _, err := svc.Create(ctx, &sysTypes.LlmProvider{Provider: "other", Config: cfg}, "")
 	require.NoError(t, err)
 
 	def, err := DefaultProvider(ctx, s)
@@ -126,7 +127,7 @@ func TestDefaultProvider(t *testing.T) {
 	require.Zero(t, agentProvider(own.ID), "an agent of someone's own is never touched")
 
 	guard := &sysTypes.LLMProviderGuardConfig{Enabled: true, Provider: "llama-guard", Model: "llama-guard3:8b"}
-	_, err = svc.Create(ctx, &sysTypes.LlmProvider{Provider: "other", Config: sysTypes.LLMProviderConfig{
+	_, _, err = svc.Create(ctx, &sysTypes.LlmProvider{Provider: "other", Config: sysTypes.LLMProviderConfig{
 		PromptURL: closedURL(t), Model: "llama-guard3:8b", Guard: guard, Default: true,
 	}}, "")
 	require.True(t, errors.IsInvalidData(err), "a guard is no chat model, so it cannot be the default")

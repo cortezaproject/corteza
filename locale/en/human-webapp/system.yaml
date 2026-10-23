@@ -997,6 +997,7 @@ llmProviders:
     info:
       apiKey: API Key
       apiKeyOptional: Leave empty for a self-hosted server that needs no key, such as Ollama.
+      checkAgain: Check again
       default: Default for new agents
       defaultHelp: A new agent that names no provider is given this one when it is created. Existing agents keep the provider they have; an agent with none does not run. Only one provider can be the default.
       delete: Delete
@@ -1007,6 +1008,7 @@ llmProviders:
       providerOther: Other (Custom URL)
       short: Name
       status: Status
+      statusReason: "The last check of this provider failed: {reason}"
       statusOptions:
         active: Active
         inactive: Inactive

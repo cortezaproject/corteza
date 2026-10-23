@@ -31,7 +31,13 @@ and the API key — the credential AI features depend on.
   clean afterwards.
 - The header tag shows the status the server's last check gave: active,
   unauthorized (no key, or the provider answered 401/403), unreachable (any
-  other failure).
+  other failure). "Check again" re-runs the check (needs update permission).
+  A check made by this page — create, save, key update, check again — returns
+  why it left the provider inactive (`statusReason`, never stored): a warning
+  toast on create, a message above the form otherwise.
+- The server stores the prompt URL without a trailing slash, and an Anthropic
+  URL without `/v1` (the adapter adds it); it refuses a kind other than
+  anthropic, openai, azure, mistral or other.
 - Provider and prompt URL sync both ways: picking a provider prefills its
   default URL, but only over an empty field or another provider's default —
   a hand-edited URL survives a provider switch. Typing a known default URL

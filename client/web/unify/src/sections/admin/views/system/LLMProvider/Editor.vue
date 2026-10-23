@@ -26,6 +26,16 @@
               :severity="statusTag.severity"
               :icon="statusTag.icon"
             />
+            <Button
+              v-if="canEdit"
+              :label="$t('system.llmProviders.editor.info.checkAgain')"
+              icon="pi pi-refresh"
+              severity="secondary"
+              size="small"
+              text
+              :loading="checking"
+              @click="handleCheck"
+            />
             <Divider layout="vertical" />
             <Button
               :label="$t('system.llmProviders.editor.info.updateKey')"
@@ -37,6 +47,15 @@
             />
           </CEditorToolbar>
         </template>
+
+        <Message
+          v-if="isEdit && statusReason && llmProvider.status !== 'active'"
+          severity="warn"
+          :closable="false"
+          class="whitespace-normal break-words"
+        >
+          {{ $t('system.llmProviders.editor.info.statusReason', { reason: statusReason }) }}
+        </Message>
 
         <CEditorSection
           id="basic"
@@ -214,6 +233,9 @@ const llmProvider = ref(null)
 // The provider as the server last returned it; the key dialog saves against
 // this, never the form's unsaved edits.
 const stored = ref(null)
+// Why the last check made here left the provider inactive; it is not stored.
+const statusReason = ref('')
+const checking = ref(false)
 const { capture, markSaved, isDirty } = useDraftGuard({
   draft: llmProvider,
   busy: () => saving.value || deleting.value,
@@ -339,11 +361,17 @@ async function handleSubmit({ valid }) {
       stored.value = new system.LlmProvider(raw)
       llmProvider.value = new system.LlmProvider(raw)
       capture()
+      statusReason.value = raw.statusReason || ''
       $toast.toastSuccess(t('notification.llmProvider.update.success'))
     } else {
       payload.apiKey = apiKey.value
       const created = await $SystemAPI.llmProviderCreate(payload)
       $toast.toastSuccess(t('notification.llmProvider.create.success'))
+      if (created.statusReason) {
+        $toast.toastWarning(
+          t('system.llmProviders.editor.info.statusReason', { reason: created.statusReason }),
+        )
+      }
       markSaved()
       router.push({
         name: 'system.llmProviders.edit',
@@ -382,6 +410,37 @@ function closeApiKeyDialog() {
   apiKeyDialog.value = false
 }
 
+// takeChecked takes a provider the server has just checked. Unsaved edits
+// stay in the form, which then takes only the new status.
+function takeChecked(raw) {
+  const edited = isDirty()
+  stored.value = new system.LlmProvider(raw)
+  if (edited) {
+    llmProvider.value.status = raw.status
+  } else {
+    llmProvider.value = new system.LlmProvider(raw)
+    capture()
+  }
+  statusReason.value = raw.statusReason || ''
+}
+
+async function handleCheck() {
+  checking.value = true
+  try {
+    const raw = await $SystemAPI.llmProviderValidate({
+      llmProviderID: stored.value.llmProviderID,
+    })
+    takeChecked(raw)
+    if (raw.status === 'active') {
+      $toast.toastSuccess(t('notification.llmProvider.validate.success'))
+    }
+  } catch (e) {
+    $toast.toastErrorHandler(t('notification.llmProvider.validate.error'))(e)
+  } finally {
+    checking.value = false
+  }
+}
+
 async function handleUpdateApiKey() {
   savingApiKey.value = true
   try {
@@ -394,16 +453,8 @@ async function handleUpdateApiKey() {
       config: stored.value.config,
       apiKey: apiKey.value,
     }
-    const edited = isDirty()
     const raw = await $SystemAPI.llmProviderUpdate(payload)
-    stored.value = new system.LlmProvider(raw)
-    // Unsaved edits stay in the form and only the new status is taken.
-    if (edited) {
-      llmProvider.value.status = raw.status
-    } else {
-      llmProvider.value = new system.LlmProvider(raw)
-      capture()
-    }
+    takeChecked(raw)
     apiKey.value = ''
     apiKeyDialog.value = false
     $toast.toastSuccess(t('notification.llmProvider.apiKeyUpdate.success'))

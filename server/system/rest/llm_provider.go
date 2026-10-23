@@ -26,6 +26,10 @@ type (
 
 		// IsGuard marks a dedicated guard provider, which is no chat model.
 		IsGuard bool `json:"isGuard"`
+
+		// StatusReason is why the check made by this call left the provider
+		// inactive; it is not stored.
+		StatusReason string `json:"statusReason,omitempty"`
 	}
 
 	llmProviderSetPayload struct {
@@ -34,13 +38,13 @@ type (
 	}
 
 	llmProviderService interface {
-		Create(ctx context.Context, p *types.LlmProvider, apiKey string) (*types.LlmProvider, error)
+		Create(ctx context.Context, p *types.LlmProvider, apiKey string) (*types.LlmProvider, string, error)
 		FindByID(ctx context.Context, id uint64) (*types.LlmProvider, error)
-		Update(ctx context.Context, p *types.LlmProvider, apiKey string) (*types.LlmProvider, error)
+		Update(ctx context.Context, p *types.LlmProvider, apiKey string) (*types.LlmProvider, string, error)
 		Delete(ctx context.Context, id uint64, deletedBy uint64) error
 		Search(ctx context.Context, f types.LlmProviderFilter) (types.LlmProviderSet, types.LlmProviderFilter, error)
 		ListModels(ctx context.Context, providerID uint64) ([]string, error)
-		Validate(ctx context.Context, providerID uint64) error
+		Validate(ctx context.Context, providerID uint64) (*types.LlmProvider, string, error)
 	}
 
 	llmProviderAccessController interface {
@@ -93,8 +97,8 @@ func (ctrl LlmProvider) Create(ctx context.Context, r *request.LlmProviderCreate
 		Meta:     r.Meta,
 		Config:   r.Config,
 	}
-	res, err := ctrl.svc.Create(ctx, p, r.ApiKey)
-	return ctrl.makePayload(ctx, res, err)
+	res, reason, err := ctrl.svc.Create(ctx, p, r.ApiKey)
+	return ctrl.checkedPayload(ctx, res, reason, err)
 }
 
 func (ctrl LlmProvider) Read(ctx context.Context, r *request.LlmProviderRead) (interface{}, error) {
@@ -117,8 +121,8 @@ func (ctrl LlmProvider) Update(ctx context.Context, r *request.LlmProviderUpdate
 		Meta:     r.Meta,
 		Config:   r.Config,
 	}
-	res, err := ctrl.svc.Update(ctx, p, r.ApiKey)
-	return ctrl.makePayload(ctx, res, err)
+	res, reason, err := ctrl.svc.Update(ctx, p, r.ApiKey)
+	return ctrl.checkedPayload(ctx, res, reason, err)
 }
 
 func (ctrl LlmProvider) Delete(ctx context.Context, r *request.LlmProviderDelete) (interface{}, error) {
@@ -130,10 +134,18 @@ func (ctrl LlmProvider) Models(ctx context.Context, r *request.LlmProviderModels
 }
 
 func (ctrl LlmProvider) Validate(ctx context.Context, r *request.LlmProviderValidate) (interface{}, error) {
-	if err := ctrl.svc.Validate(ctx, r.LlmProviderID); err != nil {
-		return nil, err
+	res, reason, err := ctrl.svc.Validate(ctx, r.LlmProviderID)
+	return ctrl.checkedPayload(ctx, res, reason, err)
+}
+
+// checkedPayload is a provider just checked, with why the check left it
+// inactive.
+func (ctrl LlmProvider) checkedPayload(ctx context.Context, p *types.LlmProvider, reason string, err error) (*llmProviderPayload, error) {
+	pp, err := ctrl.makePayload(ctx, p, err)
+	if pp != nil {
+		pp.StatusReason = reason
 	}
-	return true, nil
+	return pp, err
 }
 
 func (ctrl LlmProvider) makePayload(ctx context.Context, p *types.LlmProvider, err error) (*llmProviderPayload, error) {
