@@ -106,8 +106,8 @@ describe('SectionNav', () => {
     expect(rails).toHaveLength(14 - 3)
   })
 
-  // A role that reads one category keeps My work beside it.
-  it('keeps the work view beside the one category the roles leave', () => {
+  // A role that reads one category keeps the work views beside it.
+  it('keeps the work views beside the one category the roles leave', () => {
     const stage = readableStage(
       OPERATIONS,
       area => !area.startsWith('manage.') || area === 'manage.tasks',
@@ -115,7 +115,16 @@ describe('SectionNav', () => {
     const wrapper = mountNav({ stage, current: 'tasks' })
     expect(
       wrapper.findAll('button[data-test-id^="section-"]').map(r => r.attributes('data-test-id')),
-    ).toEqual(['section-my', 'section-tasks'])
+    ).toEqual([
+      'section-my',
+      'section-watching',
+      'section-triage',
+      'section-nearBreach',
+      'section-major',
+      'section-board',
+      'section-overview',
+      'section-tasks',
+    ])
     expect(wrapper.text()).toContain('project.console.groups.work')
     expect(wrapper.text()).toContain('project.console.groups.categories')
   })

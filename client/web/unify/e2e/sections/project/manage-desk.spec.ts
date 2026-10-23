@@ -23,7 +23,8 @@ type Page = import('@playwright/test').Page
 // decision and its role line awaits them; a signed one names the signer, and
 // a sent-from day past every request leaves nothing. From a request's page
 // they send one back with a reason and sign the next with a note. A builder
-// holds no approver role and is told so.
+// holds no approver role and is told so. The views and categories not built
+// yet are listed without a count and open their placeholder.
 //
 // The project and both members are made and removed here, through the API as
 // the e2e administrator, who also raises the gate requests the owner signs.
@@ -76,6 +77,22 @@ test.describe.serial('the service desk', () => {
 
   test.afterAll(async ({ api }) => {
     await removeProject(api, projectID, userIDs)
+  })
+
+  test('unbuilt views and categories are listed and open their placeholder', async ({ page }) => {
+    await signIn(page.context(), OWNER, PASSWORD)
+    await open(page, `/projects/${projectID}/manage/watching`, 'section-placeholder')
+    await expect(byTestId(page, 'section-placeholder')).toContainText('Watching')
+
+    for (const key of ['triage', 'nearBreach', 'major', 'board', 'overview', 'privacy']) {
+      await expect(byTestId(page, `section-${key}`)).toBeVisible()
+    }
+    await expect(byTestId(page, 'section-count-incidents')).toHaveText('0')
+    await expect(byTestId(page, 'section-count-privacy')).toHaveCount(0)
+
+    await byTestId(page, 'section-privacy').click()
+    await expect(byTestId(page, 'section-placeholder')).toContainText('Privacy')
+    await shot(page, 'manage-desk-placeholder')
   })
 
   test('features and tasks are raised and counted in their own category', async ({ page, api }) => {

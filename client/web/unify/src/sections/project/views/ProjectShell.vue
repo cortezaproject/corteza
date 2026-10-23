@@ -147,6 +147,7 @@
                 :title="$t(section.labelKey)"
                 :text="lead"
                 :note="$t('project.console.placeholder')"
+                data-test-id="section-placeholder"
               />
             </div>
           </div>
@@ -186,7 +187,6 @@ import CompanionModal from '../companion/CompanionModal.vue'
 import { useViewMode } from '../composables/useViewMode'
 import {
   itemIsOpen,
-  menuStage,
   prefetchSectionBodies,
   sectionBody,
   sectionHasGraph,
@@ -259,9 +259,9 @@ const subKey = computed(() => subOf(section.value, String(route.query.sub || '')
 const roles = computed(() => store.rolesFor(project.value))
 const reads = area => userReads(roles.value, store.currentUserID, area)
 const navStages = computed(() =>
-  STAGES.map(s => menuStage(readableStage(s, reads))).filter(s => s.sections.length),
+  STAGES.map(s => readableStage(s, reads)).filter(s => s.sections.length),
 )
-const navStage = computed(() => menuStage(readableStage(stage.value, reads)))
+const navStage = computed(() => readableStage(stage.value, reads))
 // A section, or a whole stage, the roles hide: the pane says so in its place.
 const restricted = computed(() =>
   section.value
@@ -403,12 +403,15 @@ const approvalsWaiting = computed(() => {
   ).length
 })
 
+// The desk's count badges, on the sections built so far.
 const counts = computed(() =>
   hasManageNav(stageKey.value)
-    ? {
-        ...store.manageCounts(project.value),
-        ...(approvalsWaiting.value ? { approvals: approvalsWaiting.value } : {}),
-      }
+    ? Object.fromEntries(
+        Object.entries({
+          ...store.manageCounts(project.value),
+          ...(approvalsWaiting.value ? { approvals: approvalsWaiting.value } : {}),
+        }).filter(([key]) => sectionBody(stageKey.value, key)),
+      )
     : {},
 )
 

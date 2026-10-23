@@ -98,13 +98,6 @@ const BODIES = {
 
 export const sectionBody = (stage, section) => BODIES[stage]?.[section] || null
 
-// `stage` as its menu lists it: the desk names only the categories it has a
-// body for.
-export const menuStage = stage =>
-  stage?.nav === 'groups'
-    ? { ...stage, sections: stage.sections.filter(s => sectionBody(stage.key, s.key)) }
-    : stage
-
 // Loads every section body's code ahead of use; a body whose code is in
 // renders in the same frame its section is picked.
 export const prefetchSectionBodies = () =>

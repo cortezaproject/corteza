@@ -5395,6 +5395,12 @@ console:
     monitoringRules: Monitoring Rules
     residualRisk: Residual Risk
     my: My work
+    watching: Watching
+    triage: Triage
+    nearBreach: About to breach
+    major: Major incidents
+    board: Team board
+    overview: Service overview
     incidents: Incidents
     features: Features
     privacy: Privacy
@@ -5444,6 +5450,12 @@ console:
     monitoringRules: A monitoring rule watches the log for the pattern of events that would tell you a risk scenario is materialising. Every rule belongs to one risk scenario; a scenario may have as many rules as it needs.
     residualRisk: What remains after the controls in this project are applied and their limits are taken into account, calculated per harm scenario and for the system as a whole.
     my: Everything assigned to you, across the categories you can see, newest first.
+    watching: Requests you follow but do not work on, so you see every update.
+    triage: New requests waiting to be classified. Each arrives with a recommendation from the triage advisor, which you accept or override by classifying it yourself.
+    nearBreach: Open requests in your queues at 75% or more of their service level. The team leader is warned at 75%; the service manager is told at 100%.
+    major: P1 incidents, each run by a named incident manager with an update every 30 minutes.
+    board: Open work in your team, by person. A team leader moves a request to rebalance the load, and the move is logged on the request.
+    overview: Every queue on the desk, how it is holding against its service level, and what has been escalated to the service manager.
     incidents: Something went wrong in production and somebody has to respond.
     features: Requested changes to what the system does.
     privacy: Requests and obligations about personal data.

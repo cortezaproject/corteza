@@ -45,7 +45,7 @@ const BUILD_GROUPS = [
 ]
 
 // Manage is the service desk: its work views, then the categories requests
-// are filed under. A work view (`view`) lists across categories, so it is no
+// are filed under; one without a body shows its placeholder. A work view (`view`) lists across categories, so it is no
 // area of the role matrix and is read whenever a category is. Operations shows
 // the same list.
 const MANAGE_GROUPS = [
@@ -57,9 +57,15 @@ const deskView = (key, icon, hue) => ({ ...section(key, icon, hue, 'work'), view
 
 const MANAGE_SECTIONS = [
   deskView('my', 'pi-inbox', 'slate'),
+  deskView('watching', 'pi-eye', 'teal'),
+  deskView('triage', 'pi-sparkles', 'purple'),
+  deskView('nearBreach', 'pi-stopwatch', 'amber'),
+  deskView('major', 'pi-megaphone', 'red'),
+  deskView('board', 'pi-objects-column', 'blue'),
+  deskView('overview', 'pi-gauge', 'teal'),
   section('approvals', 'pi-check-circle', 'green', 'categories'),
   section('incidents', 'pi-exclamation-triangle', 'red', 'categories'),
-  section('features', 'pi-sparkles', 'blue', 'categories'),
+  section('features', 'pi-lightbulb', 'blue', 'categories'),
   section('privacy', 'pi-shield', 'purple', 'categories'),
   section('tasks', 'pi-check-square', 'green', 'categories'),
   section('reviews', 'pi-refresh', 'orange', 'categories'),
