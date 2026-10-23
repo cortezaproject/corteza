@@ -10,17 +10,20 @@ import {
 } from '../../fixtures'
 import { addOwnerAndBuilder, removeProject } from './_members'
 
-// Manage › Incidents (sections/project/components/requests): a governance
-// owner of a project, who is no administrator, raises an incident by hand on
-// the draft, associates it with a harm scenario and fills its impact; the
-// section's badge counts it while it is open. They start work on it, cannot
-// resolve it without a note, resolve it with one, and find it under Resolved.
+// Manage is the service desk (sections/project/components/desk), locked to
+// the project: it opens on My work, with the project filter fixed. A
+// governance owner of a project, who is no administrator, raises an incident
+// by hand on the draft under Incidents, associates it with a harm scenario and
+// fills its impact; the category's badge counts it while it is open, and My
+// work once they take it. They start work on it, cannot resolve it without a
+// note, resolve it with one, and find it under Resolved in My work.
 // A builder of the same project, whose role only reads Manage, opens it and
 // cannot change it or raise another. Once the version is published, the
 // owner still raises and works incidents on it: the section is not read-only.
 // On the next version's draft nothing is raised; once that version is
 // published, the open incident is carried over to it and worked there, while
-// the resolved one stays on the archived version, read-only.
+// the resolved one stays on the archived version, read-only, and shows on
+// the Current version only when the desk's version filter takes in all.
 //
 // The project, its AI system, scenario and both members are made and removed
 // here, through the API as the e2e administrator; the members sign in through
@@ -79,7 +82,15 @@ test.describe.serial('an incident raised in Manage › Incidents', () => {
 
   test('a governance owner raises an incident and resolves it', async ({ page, api }) => {
     await signIn(page.context(), OWNER, PASSWORD)
-    await page.goto(`/projects/${projectID}/manage/incidents`)
+    await page.goto(`/projects/${projectID}/manage`)
+    await expect(page).toHaveURL(new RegExp(`/projects/${projectID}/manage/my`))
+    await expect(byTestId(page, 'requests-empty')).toContainText('Nothing open is assigned to you')
+    await expect(byTestId(page, 'desk-project')).toContainText(`e2e_inc_${STAMP}`)
+    await expect(byTestId(page, 'desk-project')).toHaveClass(/p-disabled/)
+    await expect(byTestId(page, 'desk-version')).toContainText('Current · v1')
+    await expect(byTestId(page, 'section-count-my')).toHaveText('0')
+
+    await byTestId(page, 'section-incidents').click()
     await expect(byTestId(page, 'requests-empty')).toContainText(
       'No open incidents on this version',
     )
@@ -110,8 +121,10 @@ test.describe.serial('an incident raised in Manage › Incidents', () => {
       meta: { fields: { impact: 'multiple_users' } },
     })
 
+    await byTestId(page, 'request-take').click()
     await byTestId(page, 'request-action-start').click()
     await expect(byTestId(page, 'request-status-pill')).toHaveText('In progress')
+    await expect(byTestId(page, 'section-count-my')).toHaveText('1')
     await byTestId(page, 'request-resolution').fill('Retrained')
     await expect(byTestId(page, 'request-action-resolve')).toBeEnabled()
     await byTestId(page, 'request-resolution').fill('')
@@ -121,6 +134,8 @@ test.describe.serial('an incident raised in Manage › Incidents', () => {
     await expect(byTestId(page, 'request-status-pill')).toHaveText('Resolved')
     await expect(byTestId(page, 'request-action-close')).toBeVisible()
     await expect(byTestId(page, 'section-count-incidents')).toHaveText('0')
+    await expect(byTestId(page, 'section-count-my')).toHaveText('0')
+    await expect.poll(async () => (await stored(api)).status).toBe('resolved')
     const resolved = await stored(api)
     expect(resolved).toMatchObject({
       status: 'resolved',
@@ -134,6 +149,11 @@ test.describe.serial('an incident raised in Manage › Incidents', () => {
     await byTestId(page, 'requests-tab-resolved').click()
     await expect(byTestId(page, `requests-card-${requestID}`)).toContainText(TITLE)
     await expect(byTestId(page, `requests-status-${requestID}`)).toHaveText('Resolved')
+
+    await byTestId(page, 'section-my').click()
+    await expect(byTestId(page, 'requests-tab-unassigned')).toHaveCount(0)
+    await byTestId(page, 'requests-tab-resolved').click()
+    await expect(byTestId(page, `requests-card-${requestID}`)).toContainText(TITLE)
   })
 
   test('a builder reads the incident and cannot change it', async ({ page }) => {
@@ -180,7 +200,7 @@ test.describe.serial('an incident raised in Manage › Incidents', () => {
 
     await byTestId(page, 'request-action-start').click()
     await expect(byTestId(page, 'request-status-pill')).toHaveText('In progress')
-    expect((await stored(api, liveID)).status).toBe('in_progress')
+    await expect.poll(async () => (await stored(api, liveID)).status).toBe('in_progress')
   })
 
   test('the next version takes the open incident over and archives the resolved one', async ({
@@ -219,6 +239,9 @@ test.describe.serial('an incident raised in Manage › Incidents', () => {
     await expect(byTestId(page, 'section-count-incidents')).toHaveText('1')
     await byTestId(page, 'requests-tab-resolved').click()
     await expect(byTestId(page, 'requests-empty')).toBeVisible()
+    await byTestId(page, 'desk-version').click()
+    await page.locator('.p-select-option', { hasText: 'All versions' }).click()
+    await expect(byTestId(page, `requests-card-${requestID}`)).toContainText(TITLE)
 
     await page.goto(`/projects/${v2}/manage/incidents?panel=${liveID}`)
     await expect(byTestId(page, 'request-facts')).toContainText('v1 · Archived + v2 · Current')
@@ -226,15 +249,14 @@ test.describe.serial('an incident raised in Manage › Incidents', () => {
     await byTestId(page, 'request-resolution').fill('Restored the tickets from the backup.')
     await byTestId(page, 'request-action-resolve').click()
     await expect(byTestId(page, 'request-status-pill')).toHaveText('Resolved')
-    expect(await stored(api, liveID)).toMatchObject({
-      status: 'resolved',
-      revisionID: projectID,
-      lastRevisionID: v2,
-    })
+    await expect
+      .poll(() => stored(api, liveID))
+      .toMatchObject({ status: 'resolved', revisionID: projectID, lastRevisionID: v2 })
     await shot(page, 'manage-incident-carried-over')
 
     await page.goto(`/projects/${projectID}/manage/incidents`)
     await expect(byTestId(page, 'requests-not-current')).toContainText('This version is archived')
+    await expect(byTestId(page, 'desk-version')).toContainText('v1 · Archived')
     await expect(byTestId(page, 'requests-new')).toHaveCount(0)
     await byTestId(page, 'requests-tab-resolved').click()
     await expect(byTestId(page, `requests-card-${requestID}`)).toContainText(TITLE)

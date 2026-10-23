@@ -81,19 +81,7 @@ describe('STAGES', () => {
     ],
     [
       'manage',
-      [
-        'overview',
-        'board',
-        'activity',
-        'incidents',
-        'features',
-        'privacy',
-        'tasks',
-        'reviews',
-        'approvals',
-        'reports',
-        'backlog',
-      ],
+      ['my', 'incidents', 'features', 'privacy', 'tasks', 'reviews', 'approvals', 'backlog'],
     ],
     ['comply', ['euAiAct', 'iso42001', 'uk', 'gdpr']],
   ])('%s lists its sections in order', (key, sections) => {
@@ -139,10 +127,19 @@ describe('STAGES', () => {
     expect(OPERATIONS.nav).toBe('groups')
     expect(OPERATIONS.sections).toBe(manage.sections)
     expect(OPERATIONS.groups.map(g => g.labelKey)).toEqual([
-      undefined,
+      'project.console.groups.work',
       'project.console.groups.categories',
-      'project.console.groups.insights',
     ])
+  })
+
+  // My work lists across categories: no matrix area, read with any category.
+  it('reads the work view whenever a category is read', () => {
+    const manage = stageByKey('manage')
+    const my = manage.sections.find(s => s.key === 'my')
+    expect(my.view).toBe(true)
+    expect(readsSectionOf(manage, my, area => area === 'manage.incidents')).toBe(true)
+    expect(readsSectionOf(manage, my, () => false)).toBe(false)
+    expect(readsSectionOf(manage, my, area => area === 'manage.my')).toBe(false)
   })
 
   // Pages opens one page from its tree, and Automations lists TAQs and

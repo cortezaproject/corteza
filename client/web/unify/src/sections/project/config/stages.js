@@ -37,26 +37,26 @@ const BUILD_GROUPS = [
   { key: 'guides', labelKey: 'project.console.groups.guides' },
 ]
 
-// Manage's sections, grouped: the monitors, the work categories and the
-// insights drawn from them. Operations shows the same list.
+// Manage is the service desk: its work views, then the categories requests
+// are filed under. A work view (`view`) lists across categories, so it is no
+// area of the role matrix and is read whenever a category is. Operations shows
+// the same list.
 const MANAGE_GROUPS = [
-  { key: 'monitor' },
+  { key: 'work', labelKey: 'project.console.groups.work' },
   { key: 'categories', labelKey: 'project.console.groups.categories' },
-  { key: 'reporting', labelKey: 'project.console.groups.insights' },
 ]
 
+const deskView = (key, icon, hue) => ({ ...section(key, icon, hue, 'work'), view: true })
+
 const MANAGE_SECTIONS = [
-  section('overview', 'pi-cloud', 'green', 'monitor'),
-  section('board', 'pi-th-large', 'indigo', 'monitor'),
-  section('activity', 'pi-history', 'purple', 'monitor'),
+  deskView('my', 'pi-inbox', 'slate'),
   section('incidents', 'pi-exclamation-triangle', 'red', 'categories'),
   section('features', 'pi-sparkles', 'blue', 'categories'),
   section('privacy', 'pi-shield', 'purple', 'categories'),
   section('tasks', 'pi-check-square', 'green', 'categories'),
   section('reviews', 'pi-refresh', 'orange', 'categories'),
   section('approvals', 'pi-check-circle', 'green', 'categories'),
-  section('reports', 'pi-chart-bar', 'blue', 'reporting'),
-  section('backlog', 'pi-th-large', 'amber', 'reporting'),
+  section('backlog', 'pi-th-large', 'amber', 'categories'),
 ]
 
 export const STAGES = [
@@ -204,9 +204,14 @@ export const sectionAreaOf = (stage, section) =>
   `${stage?.key === OPERATIONS.key ? 'manage' : stage?.key}.${section?.key}`
 
 // Whether `reads`, asked by area, allows `section` of `stage`; Publish and the
-// change log are not in the matrix and are always read.
+// change log are not in the matrix and are always read, a work view whenever
+// one of its stage's sections is.
 export const readsSectionOf = (stage, section, reads) =>
-  stage === PUBLISH || stage === CHANGELOG || reads(sectionAreaOf(stage, section))
+  stage === PUBLISH ||
+  stage === CHANGELOG ||
+  (section?.view
+    ? stage.sections.some(s => !s.view && reads(sectionAreaOf(stage, s)))
+    : reads(sectionAreaOf(stage, section)))
 
 // `stage` with only the sections `reads` allows; Publish and the change log
 // keep theirs.

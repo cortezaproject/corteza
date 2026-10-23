@@ -11,19 +11,19 @@ const sensitiveData = defineAsyncComponent(
   () => import('../components/sensitiveData/SensitiveDataRegister.vue'),
 )
 
-const RequestRegister = defineAsyncComponent(
-  () => import('../components/requests/RequestRegister.vue'),
-)
+const DeskRequests = defineAsyncComponent(() => import('../components/desk/DeskRequests.vue'))
 
-// A Manage section's requests, of the type the section lists. Who works them
-// is the register's to say, on any version, so the pane's draft-only
-// `editable` stays out.
+// A desk view's requests: a work view's across categories, a category's of
+// its type. Who works them is the desk's to say, on any version, so the
+// pane's draft-only `editable` stays out.
 const requests = section => {
   const body = (_, { attrs: { editable: _editable, ...attrs } }) =>
-    h(RequestRegister, { ...attrs, section, type: SECTION_TYPES[section] })
-  body.__asyncLoader = RequestRegister.__asyncLoader
+    h(DeskRequests, { ...attrs, section, type: SECTION_TYPES[section] || '' })
+  body.__asyncLoader = DeskRequests.__asyncLoader
   return body
 }
+
+const DESK = { my: requests('my'), incidents: requests('incidents'), approvals }
 
 // Built section bodies, by stage and section key. A section missing here
 // renders its placeholder. Govern's Risk Scenarios and Sensitive Data
@@ -80,17 +80,24 @@ const BODIES = {
       () => import('../components/monitoringRules/MonitoringRuleRegister.vue'),
     ),
   },
-  manage: { approvals, incidents: requests('incidents') },
+  manage: DESK,
   publish: {
     publish: defineAsyncComponent(() => import('../components/publish/PublishPage.vue')),
   },
   changelog: {
     changelog: defineAsyncComponent(() => import('../components/changelog/ChangelogPage.vue')),
   },
-  operations: { approvals },
+  operations: DESK,
 }
 
 export const sectionBody = (stage, section) => BODIES[stage]?.[section] || null
+
+// `stage` as its menu lists it: the desk names only the categories it has a
+// body for.
+export const menuStage = stage =>
+  stage?.nav === 'groups'
+    ? { ...stage, sections: stage.sections.filter(s => sectionBody(stage.key, s.key)) }
+    : stage
 
 // Loads every section body's code ahead of use; a body whose code is in
 // renders in the same frame its section is picked.
@@ -113,8 +120,8 @@ const VIEWS = {
     'runtimeEnforcement',
     'monitoringRules',
   ],
-  manage: ['approvals', 'incidents'],
-  operations: ['approvals'],
+  manage: ['my', 'approvals', 'incidents'],
+  operations: ['my', 'approvals', 'incidents'],
 }
 
 export const sectionHasViews = (stage, section) => !!VIEWS[stage]?.includes(section)
@@ -161,8 +168,8 @@ const BARE = {
     'runtimeEnforcement',
     'monitoringRules',
   ],
-  manage: ['approvals', 'incidents'],
-  operations: ['approvals'],
+  manage: ['my', 'approvals', 'incidents'],
+  operations: ['my', 'approvals', 'incidents'],
   publish: ['publish'],
   changelog: ['changelog'],
 }
@@ -175,7 +182,7 @@ export const sectionIsBare = (stage, section) => !!BARE[stage]?.includes(section
 const CHAIN_WIDE = {
   setup: ['members'],
   build: ['users'],
-  manage: ['incidents'],
+  manage: ['my', 'incidents'],
 }
 
 export const sectionIsChainWide = (stage, section) => !!CHAIN_WIDE[stage]?.includes(section)

@@ -186,6 +186,7 @@ import CompanionModal from '../companion/CompanionModal.vue'
 import { useViewMode } from '../composables/useViewMode'
 import {
   itemIsOpen,
+  menuStage,
   prefetchSectionBodies,
   sectionBody,
   sectionHasGraph,
@@ -258,9 +259,9 @@ const subKey = computed(() => subOf(section.value, String(route.query.sub || '')
 const roles = computed(() => store.rolesFor(project.value))
 const reads = area => userReads(roles.value, store.currentUserID, area)
 const navStages = computed(() =>
-  STAGES.map(s => readableStage(s, reads)).filter(s => s.sections.length),
+  STAGES.map(s => menuStage(readableStage(s, reads))).filter(s => s.sections.length),
 )
-const navStage = computed(() => readableStage(stage.value, reads))
+const navStage = computed(() => menuStage(readableStage(stage.value, reads)))
 // A section, or a whole stage, the roles hide: the pane says so in its place.
 const restricted = computed(() =>
   section.value
@@ -389,8 +390,9 @@ const viewOptions = computed(() => [
 
 const hasManageNav = key => key === 'manage' || key === 'operations'
 
-// Manage's badges: what each category holds, and how many gate requests wait
-// on this person — in this version, or under Operations in every version.
+// Manage's badges: what My work and each category hold under the desk's
+// version filter, and how many gate requests wait on this person — in this
+// version, or under Operations in every version.
 const approvalsWaiting = computed(() => {
   const items = store.approvalsFor(project.value, isOperations.value)
   if (!items) return 0
@@ -470,7 +472,7 @@ watch(
 )
 
 watch(
-  [stageKey, project],
+  [stageKey, project, () => store.deskVersion(project.value)],
   ([key, p]) => {
     if (hasManageNav(key) && p) store.loadManageCounts(p)
   },

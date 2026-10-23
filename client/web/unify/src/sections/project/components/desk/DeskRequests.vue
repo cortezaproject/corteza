@@ -5,7 +5,6 @@
         {{ $t(`${T}.count`, { count: items.length }, items.length) }}
       </span>
     </SectionLead>
-
     <p
       v-if="notCurrentNote"
       class="text-sm text-muted-color whitespace-normal break-words"
@@ -13,7 +12,6 @@
     >
       {{ notCurrentNote }}
     </p>
-
     <RegisterToolbar
       v-model:query="query"
       :search-placeholder="$t(`${T}.search`)"
@@ -28,17 +26,33 @@
           data-test-id="requests-new"
           @click="open('new')"
         />
+        <Select
+          :model-value="projectID"
+          :options="projectOptions"
+          option-label="label"
+          option-value="value"
+          size="small"
+          disabled
+          :aria-label="$t(`${D}.project`)"
+          data-test-id="desk-project"
+        />
+        <Select
+          :model-value="version"
+          :options="versionChoices"
+          option-label="label"
+          option-value="value"
+          size="small"
+          :aria-label="$t(`${D}.version`)"
+          data-test-id="desk-version"
+          @update:model-value="store.setDeskVersion(project, $event)"
+        />
       </template>
     </RegisterToolbar>
-
     <PanelTabs v-model="tab" :tabs="tabs" test-id="requests" />
-
     <CCardGrid :min-width="CARD_MIN_WIDTH" :max-columns="CARD_COLUMNS" v-if="loading" loading />
-
     <CEmptyState v-else-if="!shown.length" data-test-id="requests-empty">
       {{ emptyText }}
     </CEmptyState>
-
     <div
       v-else-if="view === 'list'"
       class="bg-surface border border-surface rounded-xl overflow-hidden shadow-sm"
@@ -59,13 +73,21 @@
         </Column>
         <Column :header="$t(`${T}.columns.ticket`)">
           <template #body="{ data: r }">
-            <div class="flex flex-col gap-1 min-w-0" :data-test-id="`requests-row-${r.id}`">
-              <span class="text-sm text-color whitespace-normal break-words">
-                <span class="font-mono text-xs text-muted-color mr-2">{{ r.ref }}</span>
-                <span class="font-semibold">{{ r.title }}</span>
+            <div class="flex items-center gap-3 min-w-0" :data-test-id="`requests-row-${r.id}`">
+              <span
+                class="w-8 h-8 rounded-lg grid place-items-center shrink-0"
+                :class="hue(categoryOf(r).hue).solid"
+              >
+                <i :class="categoryOf(r).icon" />
               </span>
-              <span class="text-xs text-muted-color whitespace-normal break-words">
-                {{ originLine(r) }}
+              <span class="flex flex-col gap-1 min-w-0">
+                <span class="text-sm text-color whitespace-normal break-words">
+                  <span class="font-mono text-xs text-muted-color mr-2">{{ r.ref }}</span>
+                  <span class="font-semibold">{{ r.title }}</span>
+                </span>
+                <span class="text-xs text-muted-color whitespace-normal break-words">
+                  {{ originLine(r) }}
+                </span>
               </span>
             </div>
           </template>
@@ -93,7 +115,6 @@
         </Column>
       </DataTable>
     </div>
-
     <CCardGrid
       :min-width="CARD_MIN_WIDTH"
       :max-columns="CARD_COLUMNS"
@@ -104,9 +125,9 @@
         v-for="r in shown"
         :key="r.id"
         :title="r.title"
-        :subtitle="`${r.ref} · ${kindLabel}`"
-        :icon="sectionIcon"
-        :hue="sectionHue"
+        :subtitle="`${r.ref} · ${kindLabel(r.type)}`"
+        :icon="categoryOf(r).icon"
+        :hue="categoryOf(r).hue"
         :meta="openedLine(r)"
         clickable
         :data-test-id="`requests-card-${r.id}`"
@@ -125,35 +146,35 @@
       </CCard>
     </CCardGrid>
   </div>
-
   <RequestPanel
     v-else
     :project="project"
-    :type="type"
-    :request="openId === 'new' ? null : byId(openId)"
+    :type="openRequest?.type || raiseType"
+    :request="openRequest"
     :loaded="loaded"
     :may-raise="mayRaise"
     :members="members"
-    :kind-label="kindLabel"
+    :kind-label="kindLabel(openRequest?.type || raiseType)"
     :version-line="versionLine"
     @saved="onSaved"
     @back="close"
   />
 </template>
-
 <script setup>
-import { components } from '@planetcrust/human-vue'
+import { components, hue } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { deskQuery, deskTabs, inTab, versionOptions } from '../../config/desk'
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
 import {
   byNewest,
-  isOpen,
   PRIORITY_TONE,
   requestFromApi,
   requestMatches,
   STATUS_TONE,
+  typeSection,
 } from '../../config/requests'
+import { stageByKey } from '../../config/stages'
 import { useAreaCapability } from '../../composables/useAreaCapability'
 import { useOpenPanel } from '../../composables/useOpenPanel'
 import { currentVersion, liveVersion, useConsoleStore } from '../../stores/console'
@@ -161,25 +182,26 @@ import { relativeTime } from '../../utils/time'
 import PanelTabs from '../shared/PanelTabs.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
-import RequestPanel from './RequestPanel.vue'
+import RequestPanel from '../requests/RequestPanel.vue'
 
-// A Manage section's requests of one type tagged with the selected version:
-// raised on it, or carried over to it when it went live. Open and resolved
-// ones apart, as cards or a list; one opens as its ticket. Whoever may edit
-// the section by the live version's matrix raises them, on the Current
-// version only.
+// A service desk view of one project's chain: a work view's requests across
+// categories, or a category's of its type, under the desk's version filter
+// (the version the console shows until another is picked). Open, unassigned
+// and resolved ones apart, as cards or a list; one opens as its ticket.
+// Whoever may edit the category by the live version's matrix raises its
+// requests, on the Current version only; a work view raises incidents.
 const props = defineProps({
   project: { type: Object, required: true },
-  type: { type: String, required: true },
   section: { type: String, required: true },
+  type: { type: String, default: '' },
   members: { type: Array, default: () => [] },
   lead: { type: String, default: '' },
   view: { type: String, default: 'cards' },
 })
 
 const { CCard, CCardGrid, CEmptyState, CPill, CUserAvatar } = components
-
 const T = 'project.console.requests'
+const D = 'project.console.desk'
 const { t, locale } = useI18n()
 const $SystemAPI = inject('$SystemAPI')
 const $toast = inject('$toast', null)
@@ -188,7 +210,9 @@ const { openId, open, replace, close } = useOpenPanel()
 
 const project = toRef(props, 'project')
 const projectID = computed(() => String(props.project?.projectID || ''))
-const area = computed(() => `manage.${props.section}`)
+const isWorkView = computed(() => !props.type)
+const raiseType = computed(() => props.type || 'incident')
+const area = computed(() => `manage.${typeSection(raiseType.value)}`)
 
 // The matrix a chain's requests are worked by: the live version's, else the
 // root's while nothing is published.
@@ -201,7 +225,6 @@ const mayEdit = useAreaCapability(chainProject, area, 'edit')
 const current = computed(() => currentVersion(versions.value))
 const onCurrent = computed(() => !current.value || current.value.id === projectID.value)
 const mayRaise = computed(() => mayEdit.value && onCurrent.value)
-
 const notCurrentNote = computed(() => {
   if (onCurrent.value) return ''
   const here = versions.value.find(v => v.id === projectID.value)
@@ -210,10 +233,21 @@ const notCurrentNote = computed(() => {
   })
 })
 
-const kindLabel = computed(() => t(`${T}.kinds.${props.type}`))
-const paneSection = inject('projectPaneSection', null)
-const sectionIcon = computed(() => paneSection?.value?.icon || 'pi pi-inbox')
-const sectionHue = computed(() => paneSection?.value?.hue || 'gray')
+const projectOptions = computed(() => [
+  { value: projectID.value, label: props.project?.name || props.project?.handle || '' },
+])
+const version = computed(() => store.deskVersion(props.project))
+const versionChoices = computed(() =>
+  versionOptions(versions.value, current.value).map(o => ({
+    value: o.value,
+    label: t(`${D}.versions.${o.kind}`, { version: o.version }),
+  })),
+)
+
+const kindLabel = type => t(`${T}.kinds.${type}`)
+const MANAGE = stageByKey('manage').sections
+const categoryOf = r =>
+  MANAGE.find(s => s.key === typeSection(r.type)) || { icon: 'pi pi-inbox', hue: 'gray' }
 
 const items = ref([])
 const loading = ref(false)
@@ -222,10 +256,13 @@ const loaded = ref(false)
 async function load() {
   loading.value = true
   try {
-    const { set = [] } = await $SystemAPI.projectRequestList({
-      projectID: projectID.value,
-      versionID: projectID.value,
-      type: props.type,
+    const { set = [] } = await $SystemAPI.projectRequestDeskList({
+      ...deskQuery({
+        projectID: projectID.value,
+        version: version.value,
+        type: props.type,
+        assigneeID: isWorkView.value ? store.currentUserID : '',
+      }),
       limit: 500,
     })
     items.value = (set || []).map(requestFromApi)
@@ -238,9 +275,10 @@ async function load() {
 }
 
 onMounted(load)
-watch(projectID, load)
+watch([projectID, version], load)
 
 const byId = id => items.value.find(r => r.id === String(id)) || null
+const openRequest = computed(() => (openId.value === 'new' ? null : byId(openId.value)))
 
 const onSaved = (saved, created) => {
   const at = items.value.findIndex(r => r.id === saved.id)
@@ -254,31 +292,30 @@ const onSaved = (saved, created) => {
 
 const query = ref('')
 const tab = ref('open')
-
-const open_ = computed(() => items.value.filter(isOpen))
-const resolved = computed(() => items.value.filter(r => !isOpen(r)))
-
-const tabs = computed(() => [
-  { key: 'open', label: t(`${T}.tabs.open`), count: open_.value.length },
-  { key: 'resolved', label: t(`${T}.tabs.resolved`), count: resolved.value.length },
-])
-
+const tabs = computed(() =>
+  deskTabs(isWorkView.value).map(key => ({
+    key,
+    label: t(`${T}.tabs.${key}`),
+    count: items.value.filter(r => inTab(key, r)).length,
+  })),
+)
 const shown = computed(() =>
-  (tab.value === 'open' ? open_.value : resolved.value)
+  items.value
+    .filter(r => inTab(tab.value, r))
     .filter(r => requestMatches(r, query.value))
     .sort(byNewest),
 )
-
 const emptyText = computed(() => {
   if (query.value.trim()) return t('project.console.register.none')
   if (tab.value === 'resolved') return t(`${T}.emptyResolved`)
+  if (tab.value === 'unassigned') return t(`${D}.emptyUnassigned`)
+  if (isWorkView.value) return t(`${D}.emptyMine`)
   return t(`${T}.empty`, { kinds: t(`project.console.sections.${props.section}`).toLowerCase() })
 })
 
 const priorityLabel = p => t(`${T}.priorities.${p}`)
 const statusLabel = s => t(`${T}.statuses.${s}`)
 const memberName = id => props.members.find(m => m.id === id)?.name || id
-
 const versionLabel = id => versions.value.find(v => v.id === String(id))?.label || ''
 
 // The versions a request is tagged with, each as Current or Archived.
@@ -297,9 +334,7 @@ const originLine = r =>
     version: versionLabel(r.revisionID),
     source: t(r.ruleID ? `${T}.fromRule` : `${T}.sources.${r.source}`),
   })
-
 const whoLine = r =>
   r.assigneeID ? t(`${T}.assignedTo`, { name: memberName(r.assigneeID) }) : t(`${T}.unassigned`)
-
 const openedLine = r => t(`${T}.opened`, { when: relativeTime(r.createdAt, locale.value) })
 </script>

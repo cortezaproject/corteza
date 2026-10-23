@@ -202,14 +202,14 @@ test.describe.serial('presence levels', () => {
       role: 'governance-owner',
     })
 
-    const overview = `${BASE_URL}/projects/${ids.project}/manage/overview`
+    const myWork = `${BASE_URL}/projects/${ids.project}/manage/my`
     await bo.goto(
       `${BASE_URL}/projects/${ids.project}/context/policies?panel=${policy.projectPolicyID}`,
     )
     await expect(byTestId(bo, 'policy-title')).toHaveValue('Acceptable use')
 
     // Ana may read the policy: she is told which one.
-    await page.goto(overview)
+    await page.goto(myWork)
     await expect(avatarOf(page, BO.name)).toHaveCSS('opacity', '0.6', { timeout: 10000 })
     expect(await tooltipOf(page, BO.name)).toMatch(new RegExp(`^${BO.name} is viewing policy `))
 
@@ -218,7 +218,7 @@ test.describe.serial('presence levels', () => {
     const cy = await (await contextAs(browser, CY.email, PASSWORD)).newPage()
     const frames: string[] = []
     cy.on('websocket', ws => ws.on('framereceived', f => frames.push(String(f.payload))))
-    await cy.goto(`${BASE_URL}/projects/${ids.other}/manage/overview`)
+    await cy.goto(`${BASE_URL}/projects/${ids.other}/manage/my`)
     await cy.waitForLoadState('networkidle')
     await expect(
       clientsOn(cy).system('projectPolicyRead', {

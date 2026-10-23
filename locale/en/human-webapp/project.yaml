@@ -508,8 +508,8 @@ console:
     manage: Manage
     comply: Comply
   groups:
+    work: Work
     categories: Categories
-    insights: Insights
     backend: Backend
     interface: User interface
     guides: Guides
@@ -1535,6 +1535,16 @@ console:
       openCreated: Open it
       createFailed: The request could not be filed
       notCurrent: "Requests are filed on the current version, {version}, only. This version's rule records its firings as evidence and files nothing until the version is current."
+  desk:
+    project: Project
+    version: Version
+    versions:
+      current: 'Current · {version}'
+      draft: 'Draft {version}'
+      archived: '{version} · Archived'
+      all: All versions
+    emptyMine: Nothing open is assigned to you here.
+    emptyUnassigned: Everything open here has somebody working it.
   requests:
     new: New request
     search: Search tickets…
@@ -1572,6 +1582,7 @@ console:
       issue_backlog: Backlog item
     tabs:
       open: Open
+      unassigned: Unassigned
       resolved: Resolved
     columns:
       priority: Priority
@@ -5295,16 +5306,13 @@ console:
     runtimeEnforcement: Runtime Enforcement
     monitoringRules: Monitoring Rules
     residualRisk: Residual Risk
-    overview: Overview
-    board: Board
-    activity: Activity
+    my: My work
     incidents: Incidents
     features: Features
     privacy: Privacy
     tasks: Tasks
     reviews: Reviews
     approvals: Approvals
-    reports: Reports
     backlog: Backlog
     euAiAct: EU AI Act
     iso42001: ISO 42001
@@ -5347,16 +5355,13 @@ console:
     runtimeEnforcement: Every agentic turn is inspected before it reaches the screen. A term on an enforcement’s blacklist means the output is blocked, or the agent is asked to rethink it — and either way the enforcement is logged under its own title, with the flagged terms as metadata.
     monitoringRules: A monitoring rule watches the log for the pattern of events that would tell you a risk scenario is materialising. Every rule belongs to one risk scenario; a scenario may have as many rules as it needs.
     residualRisk: What remains after the controls in this project are applied and their limits are taken into account, calculated per harm scenario and for the system as a whole.
-    overview: What this system is doing in production right now — open items by category, event volume, and the running record of every change.
-    board: Every open item across the categories, moved between statuses.
-    activity: The running record of what changed, who changed it and when.
+    my: Everything assigned to you, across the categories you can see, newest first.
     incidents: Something went wrong in production and somebody has to respond.
     features: Requested changes to what the system does.
     privacy: Requests and obligations about personal data.
     tasks: Work that has to happen, assigned and dated.
     reviews: Periodic checks that what was promised is still true.
     approvals: Gate requests raised on this project, and where each one stands.
-    reports: Reports generated from what this project records.
     backlog: Everything filed but not yet scheduled.
     euAiAct: Every report this project owes under the EU AI Act, generated from what is already recorded in Policies, Build, Govern and Manage.
     iso42001: The documented information ISO/IEC 42001 asks an AI management system to hold, drafted from what this project already records.

@@ -106,8 +106,8 @@ describe('SectionNav', () => {
     expect(rails).toHaveLength(14 - 3)
   })
 
-  // A role that reads none of a group's sections sees no heading for it.
-  it('drops a group whose sections the roles hide', () => {
+  // A role that reads one category keeps My work beside it.
+  it('keeps the work view beside the one category the roles leave', () => {
     const stage = readableStage(
       OPERATIONS,
       area => !area.startsWith('manage.') || area === 'manage.tasks',
@@ -115,9 +115,15 @@ describe('SectionNav', () => {
     const wrapper = mountNav({ stage, current: 'tasks' })
     expect(
       wrapper.findAll('button[data-test-id^="section-"]').map(r => r.attributes('data-test-id')),
-    ).toEqual(['section-tasks'])
+    ).toEqual(['section-my', 'section-tasks'])
+    expect(wrapper.text()).toContain('project.console.groups.work')
     expect(wrapper.text()).toContain('project.console.groups.categories')
-    expect(wrapper.text()).not.toContain('project.console.groups.insights')
+  })
+
+  // A role that reads no category sees no Manage at all, My work included.
+  it('drops the work view with the last category', () => {
+    const stage = readableStage(OPERATIONS, area => !area.startsWith('manage.'))
+    expect(stage.sections).toEqual([])
   })
 
   it('names the pages section by its menu label', () => {

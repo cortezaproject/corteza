@@ -111,8 +111,7 @@ var (
 			"monitoringRules", "residualRisk",
 		},
 		ProjectStageManage: {
-			"overview", "board", "activity", "incidents", "features", "privacy", "tasks", "reviews", "approvals",
-			"reports", "backlog",
+			"incidents", "features", "privacy", "tasks", "reviews", "approvals", "backlog",
 		},
 		ProjectStageComply: {"euAiAct", "iso42001", "uk", "gdpr"},
 	}
@@ -220,6 +219,10 @@ func ValidProjectArea(area string) bool {
 var retiredProjectAreas = map[string]string{
 	"govern.dataGovernance": "govern.knowledgeBases",
 	"govern.foundation":     "",
+	"manage.overview":       "",
+	"manage.board":          "",
+	"manage.activity":       "",
+	"manage.reports":        "",
 }
 
 // UnmarshalJSON reads a matrix with each retired area under the area that

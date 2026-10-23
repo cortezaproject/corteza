@@ -44,7 +44,10 @@ export const STAGE_KEYS = STAGES.map(s => s.key)
 
 export const sectionArea = (stage, section) => `${stage}.${section}`
 
-export const sectionsOf = stage => STAGES.find(s => s.key === stage)?.sections.map(s => s.key) || []
+export const sectionsOf = stage =>
+  STAGES.find(s => s.key === stage)
+    ?.sections.filter(s => !s.view)
+    .map(s => s.key) || []
 
 export const isSectionArea = area => String(area).includes('.')
 
