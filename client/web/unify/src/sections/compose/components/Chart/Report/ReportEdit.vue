@@ -2,7 +2,7 @@
   <div class="flex flex-col gap-4">
     <CEditorSection
       id="module"
-      icon="pi pi-database"
+      resource="compose:module"
       :title="$t('chart.edit.module.title')"
       :description="$t('chart.edit.module.description')"
     >

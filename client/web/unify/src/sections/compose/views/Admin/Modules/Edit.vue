@@ -8,7 +8,7 @@
       <CRouterLinkButton
         :to="{ name: 'admin.modules.record.list', params: { moduleID: module?.moduleID } }"
         :label="$t('module.allRecords.label')"
-        icon="pi pi-table"
+        :icon="resourceKind('compose:record').icon"
         size="small"
       />
       <ModuleTranslator
@@ -424,6 +424,7 @@
 
 <script setup>
 import { useModuleStore } from '@planetcrust/human-vue'
+import { resourceKind } from '@planetcrust/human-vue'
 import { usePageStore } from '@planetcrust/human-vue'
 import { compose } from '@planetcrust/human-js'
 import {

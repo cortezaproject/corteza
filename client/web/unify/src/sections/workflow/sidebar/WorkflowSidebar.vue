@@ -7,6 +7,7 @@
       parent-key="_parentId"
       label-key="_label"
       icon-key="_icon"
+      hue-key="_hue"
       divider-key="_divider"
       route-key="_route"
       match-type="exact"
@@ -18,13 +19,15 @@
 </template>
 
 <script setup>
-import { useWorkflowStore } from '@planetcrust/human-vue'
+import { resourceKind, useWorkflowStore } from '@planetcrust/human-vue'
 import { components } from '@planetcrust/human-vue'
 import { computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 const { CSidebarSearchNav } = components
 const { t } = useI18n()
+
+const kind = resourceKind('automation:workflow')
 
 const workflowStore = useWorkflowStore()
 
@@ -40,7 +43,8 @@ const navItems = computed(() => [
     _id: 'workflows',
     _parentId: '0',
     _label: t('navigation.workflows'),
-    _icon: 'pi pi-sitemap',
+    _icon: kind.icon,
+    _hue: kind.hue,
     _route: { name: 'workflow.list' },
   },
   ...[...workflowStore.list]
@@ -52,7 +56,8 @@ const navItems = computed(() => [
     .map(w => ({
       _id: w.workflowID,
       _parentId: 'workflows',
-      _icon: 'pi pi-sitemap',
+      _icon: kind.icon,
+      _hue: kind.hue,
       _label: w.meta?.name || w.handle || t('workflow.untitled'),
       _search: w.handle || '',
       _route: { name: 'workflow.edit', params: { workflowID: w.workflowID } },

@@ -77,7 +77,7 @@
             >
               <span
                 class="w-8 h-8 rounded-lg grid place-items-center shrink-0"
-                :class="hue(roleLook(row.role).hue).solid"
+                :class="tile(roleLook(row.role).hue)"
               >
                 <i :class="roleLook(row.role).icon" />
               </span>
@@ -110,7 +110,7 @@
 </template>
 
 <script setup>
-import { hue } from '@planetcrust/human-vue'
+import { hue, tile } from '@planetcrust/human-vue'
 import { computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useGates } from '../../composables/useGates'

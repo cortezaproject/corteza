@@ -5,7 +5,7 @@
 
   <CViewContainer>
     <CResourceList
-      icon="pi pi-sitemap"
+      resource="corteza::system:user-group"
       :title="$t('system.user-groups.list.title')"
       :description="$t('system.user-groups.list.description')"
       ref="resourceListRef"

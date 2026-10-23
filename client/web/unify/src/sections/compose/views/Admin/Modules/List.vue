@@ -5,7 +5,7 @@
 
   <CViewContainer>
     <CResourceList
-      icon="pi pi-database"
+      resource="corteza::compose:module"
       :title="$t('module.navigation.module')"
       :description="$t('module.list.description')"
       ref="resourceListRef"

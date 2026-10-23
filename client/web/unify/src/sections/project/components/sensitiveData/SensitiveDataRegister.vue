@@ -560,7 +560,14 @@
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
 import MarkdownText from '@/components/MarkdownText.vue'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
-import { components, hue, useConfirmDelete, usePresence } from '@planetcrust/human-vue'
+import {
+  components,
+  hue,
+  resourceKind,
+  tile,
+  useConfirmDelete,
+  usePresence,
+} from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAreaCapability } from '../../composables/useAreaCapability'
@@ -635,7 +642,7 @@ const explainer = computed(() =>
   })),
 )
 
-const rowTile = hue('teal').solid
+const rowTile = tile(resourceKind('system:project-sensitive-data').hue)
 const locationTile = `${hue('blue').bg} ${hue('blue').text}`
 const TAG_GROUPS = ['roles', 'controls', 'recipients', 'countries']
 const LOCATION_KIND_KEYS = LOCATION_KINDS.map(k => k.key)

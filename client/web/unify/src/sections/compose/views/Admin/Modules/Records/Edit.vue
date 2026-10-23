@@ -19,7 +19,7 @@
       <CRouterLinkButton
         :to="{ name: 'admin.modules.record.list', params: { moduleID: recordModule.moduleID } }"
         v-tooltip.bottom="$t('module.allRecords.label')"
-        icon="pi pi-table"
+        :icon="resourceKind('compose:record').icon"
         size="small"
       />
     </ButtonGroup>
@@ -139,6 +139,7 @@
 <script setup>
 import Grid from '@/sections/compose/components/PageBlocks/Grid.vue'
 import { useModuleStore } from '@planetcrust/human-vue'
+import { resourceKind } from '@planetcrust/human-vue'
 import { useRecordStore } from '@planetcrust/human-vue'
 import { compose, validator } from '@planetcrust/human-js'
 import { components, useHistoryBack, usePresence, useSaveConflict } from '@planetcrust/human-vue'

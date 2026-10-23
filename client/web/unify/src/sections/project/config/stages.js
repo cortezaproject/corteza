@@ -4,6 +4,7 @@
 // `groups` headings when it has them) or `groups` (grouped, with counts). `hue` names a palette entry; label keys resolve under
 // `project.console`. A section with `subs` lists them under itself while it
 // is the current one; the first is shown when none is picked.
+import { resourceKind } from '@planetcrust/human-vue'
 
 const section = (key, icon, hue, group) => ({
   key,
@@ -13,6 +14,12 @@ const section = (key, icon, hue, group) => ({
   hue,
   ...(group ? { group } : {}),
 })
+
+// A section holding one kind of resource, in that kind's icon and hue.
+const kindSection = (key, type, group) => {
+  const { icon, hue } = resourceKind(type)
+  return section(key, icon.replace(/^pi /, ''), hue, group)
+}
 
 const sub = (section, key, icon) => ({
   key,
@@ -71,11 +78,11 @@ export const STAGES = [
       section('gates', 'pi-check-circle', 'green'),
       section('auth', 'pi-key', 'blue'),
       section('encryption', 'pi-lock', 'teal'),
-      section('aiProviders', 'pi-sparkles', 'indigo'),
+      kindSection('aiProviders', 'system:llm-provider'),
       section('infraProviders', 'pi-server', 'orange'),
-      section('clients', 'pi-briefcase', 'blue'),
+      kindSection('clients', 'system:auth-client'),
       section('cdn', 'pi-globe', 'teal'),
-      section('connections', 'pi-link', 'emerald'),
+      kindSection('connections', 'system:connection'),
       section('history', 'pi-history', 'gray'),
     ],
   },
@@ -86,9 +93,9 @@ export const STAGES = [
     hue: 'blue',
     nav: 'steps',
     sections: [
-      section('policies', 'pi-file', 'blue'),
-      section('sensitiveData', 'pi-eye-slash', 'teal'),
-      section('riskScenarios', 'pi-exclamation-triangle', 'red'),
+      kindSection('policies', 'system:project-policy'),
+      kindSection('sensitiveData', 'system:project-sensitive-data'),
+      kindSection('riskScenarios', 'system:project-fria-scenario'),
     ],
   },
   {
@@ -99,16 +106,16 @@ export const STAGES = [
     nav: 'steps',
     groups: BUILD_GROUPS,
     sections: [
-      section('dataLayer', 'pi-database', 'indigo', 'backend'),
-      section('connections', 'pi-link', 'teal', 'backend'),
-      section('automations', 'pi-bolt', 'orange', 'backend'),
-      section('agents', 'pi-sparkles', 'violet', 'backend'),
-      section('roles', 'pi-id-card', 'purple', 'backend'),
+      kindSection('dataLayer', 'compose:module', 'backend'),
+      kindSection('connections', 'system:connection', 'backend'),
+      kindSection('automations', 'automation:ng-automation', 'backend'),
+      kindSection('agents', 'system:agent', 'backend'),
+      kindSection('roles', 'system:role', 'backend'),
       section('permissions', 'pi-lock', 'slate', 'backend'),
-      section('users', 'pi-user', 'emerald', 'backend'),
-      navLabel(section('pages', 'pi-th-large', 'blue', 'interface')),
-      section('customApp', 'pi-window-maximize', 'teal', 'interface'),
-      section('chatbots', 'pi-comments', 'red', 'interface'),
+      kindSection('users', 'system:user', 'backend'),
+      navLabel(kindSection('pages', 'compose:page', 'interface')),
+      kindSection('customApp', 'system:application', 'interface'),
+      kindSection('chatbots', 'system:chatbot', 'interface'),
       section('externalForms', 'pi-list', 'orange', 'interface'),
       section('pwa', 'pi-mobile', 'blue', 'interface'),
       section('other', 'pi-ellipsis-h', 'gray', 'interface'),
@@ -122,13 +129,13 @@ export const STAGES = [
     hue: 'indigo',
     nav: 'steps',
     sections: [
-      section('sensitiveData', 'pi-eye-slash', 'teal'),
-      section('dpia', 'pi-clipboard', 'teal'),
-      section('knowledgeBases', 'pi-book', 'violet'),
-      section('aiSystems', 'pi-microchip', 'violet'),
-      section('riskScenarios', 'pi-exclamation-triangle', 'red'),
-      section('runtimeEnforcement', 'pi-ban', 'rose'),
-      section('monitoringRules', 'pi-wave-pulse', 'blue'),
+      kindSection('sensitiveData', 'system:project-sensitive-data'),
+      kindSection('dpia', 'system:project-dpia'),
+      kindSection('knowledgeBases', 'system:knowledge-base'),
+      kindSection('aiSystems', 'system:project-ai-system'),
+      kindSection('riskScenarios', 'system:project-fria-scenario'),
+      kindSection('runtimeEnforcement', 'system:project-runtime-enforcement'),
+      kindSection('monitoringRules', 'system:project-monitoring-rule'),
       section('residualRisk', 'pi-calculator', 'amber'),
     ],
   },

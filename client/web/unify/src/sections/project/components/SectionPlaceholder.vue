@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col items-center justify-center text-center gap-3 py-16 px-6">
-    <span class="w-14 h-14 rounded-xl grid place-items-center text-2xl" :class="tile">
+    <span class="w-14 h-14 rounded-xl grid place-items-center text-2xl" :class="tileClass">
       <i :class="icon" />
     </span>
     <div class="text-lg font-semibold text-color">{{ title }}</div>
@@ -10,7 +10,7 @@
 </template>
 
 <script setup>
-import { hue } from '@planetcrust/human-vue'
+import { tile } from '@planetcrust/human-vue'
 import { computed } from 'vue'
 
 // Stands in for a section body that is not built yet: the section's icon,
@@ -23,5 +23,5 @@ const props = defineProps({
   note: { type: String, default: '' },
 })
 
-const tile = computed(() => hue(props.tint).solid)
+const tileClass = computed(() => tile(props.tint))
 </script>

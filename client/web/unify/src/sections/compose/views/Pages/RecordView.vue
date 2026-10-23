@@ -10,7 +10,7 @@
       <Button
         v-if="canEditModule"
         :label="$t('page.moduleEdit')"
-        icon="pi pi-database"
+        :icon="resourceKind('compose:module').icon"
         size="small"
         @click="goToModuleEdit"
       />
@@ -217,6 +217,7 @@ import {
   usePageVisibility,
 } from '@/sections/compose/composables/usePageVisibility'
 import { useDeferredBusy } from '@planetcrust/human-vue'
+import { resourceKind } from '@planetcrust/human-vue'
 import { useModuleStore } from '@planetcrust/human-vue'
 import { usePageLayoutStore } from '@planetcrust/human-vue'
 import { usePageStore } from '@planetcrust/human-vue'

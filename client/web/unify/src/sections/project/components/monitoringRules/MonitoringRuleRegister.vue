@@ -139,8 +139,8 @@
         :key="r.id"
         :title="r.name || $t(`${T}.untitled`)"
         :subtitle="scenarioName(r.riskScenarioID)"
-        icon="pi pi-wave-pulse"
-        hue="blue"
+        :icon="RULE.icon"
+        :hue="RULE.hue"
         clickable
         :data-test-id="`mr-card-${r.id}`"
         @click="open(r.id)"
@@ -205,8 +205,8 @@
     <PanelHeader
       :title="draft.name || $t(`${T}.untitled`)"
       :subtitle="headLine"
-      icon="pi pi-wave-pulse"
-      tint="blue"
+      :icon="RULE.icon"
+      :tint="RULE.hue"
       :back-label="$t(`${T}.back`)"
       :delete-label="$t(`${T}.delete`)"
       :deletable="!!draft.id"
@@ -590,7 +590,13 @@
 </template>
 
 <script setup>
-import { components, hue, useConfirmDelete, usePresence } from '@planetcrust/human-vue'
+import {
+  components,
+  hue,
+  resourceKind,
+  useConfirmDelete,
+  usePresence,
+} from '@planetcrust/human-vue'
 import { computed, inject, onMounted, provide, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
@@ -663,6 +669,8 @@ const mayEdit = useAreaCapability(() => props.project, 'govern.monitoringRules',
 const editable = computed(() => props.editable && mayEdit.value)
 
 const { CCard, CCardGrid, CEmptyState, CSaveConflictDialog, CTypeChip } = components
+
+const RULE = resourceKind('system:project-monitoring-rule')
 
 const T = 'project.console.monitoringRules'
 const BLUE = hue('blue')

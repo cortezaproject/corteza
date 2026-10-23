@@ -82,7 +82,7 @@
         v-for="c in rows"
         :key="c.applicationID"
         :icon="ICON"
-        :hue="c.facts.enabled ? CUSTOM_APP_IDENTITY.hue : 'gray'"
+        :hue="c.facts.enabled ? APP.hue : 'gray'"
         clickable
         :data-test-id="`ca-card-${c.applicationID}`"
         @click="open(c.applicationID)"
@@ -146,12 +146,11 @@
 
 <script setup>
 import { CARD_COLUMNS, CARD_MIN_WIDTH } from '../../config/projects'
-import { components } from '@planetcrust/human-vue'
+import { components, resourceKind } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import {
-  CUSTOM_APP_IDENTITY,
   appRoute,
   customAppFacts,
   customAppUpdatePayload,
@@ -180,7 +179,8 @@ const props = defineProps({
 
 defineOptions({ inheritAttrs: false })
 
-const ICON = CUSTOM_APP_IDENTITY.icon
+const APP = resourceKind('system:application')
+const ICON = APP.icon
 const BASE = 'project.console.customApps'
 
 const { CCard, CCardGrid, CEmptyState, CPill } = components

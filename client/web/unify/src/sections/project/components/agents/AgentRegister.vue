@@ -124,7 +124,7 @@
         v-for="a in rows"
         :key="a.agentID"
         :icon="ICON"
-        :hue="a.facts.active ? AGENT_IDENTITY.hue : 'gray'"
+        :hue="a.facts.active ? AGENT.hue : 'gray'"
         :subtitle="$t('project.console.agents.agent')"
         clickable
         :data-test-id="`ag-card-${a.agentID}`"
@@ -185,12 +185,11 @@
 <script setup>
 import { openInNewTab } from '../../utils/newTab'
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
-import { components, hue } from '@planetcrust/human-vue'
+import { components, resourceKind, tile } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import {
-  AGENT_IDENTITY,
   agentFacts,
   agentState,
   newAgentPayload,
@@ -221,7 +220,8 @@ const props = defineProps({
 defineOptions({ inheritAttrs: false })
 
 const FLOW = '3.4'
-const ICON = AGENT_IDENTITY.icon
+const AGENT = resourceKind('system:agent')
+const ICON = AGENT.icon
 
 const { CCard, CCardGrid, CEmptyState, CPill } = components
 const { t } = useI18n()
@@ -277,7 +277,7 @@ const countsLabel = computed(() => {
   ].join(' · ')
 })
 
-const tileOf = facts => hue(facts.active ? AGENT_IDENTITY.hue : 'gray').solid
+const tileOf = facts => tile(facts.active ? AGENT.hue : 'gray')
 
 // One state: inactive, active, or active but not yet invocable and why.
 const statusOf = facts => {

@@ -5,7 +5,7 @@
 
   <CViewContainer>
     <CResourceList
-      icon="pi pi-sparkles"
+      resource="corteza::system:llm-provider"
       :title="$t('system.llmProviders.list.title')"
       :description="$t('system.llmProviders.list.description')"
       ref="resourceListRef"
@@ -65,7 +65,7 @@
       <template #body-provider="{ data }">
         <CTypeChip
           v-if="data.provider"
-          icon="pi pi-sparkles"
+          resource="corteza::system:llm-provider"
           :label="
             providerLabels[data.provider] || $t('system.llmProviders.editor.info.providerOther')
           "

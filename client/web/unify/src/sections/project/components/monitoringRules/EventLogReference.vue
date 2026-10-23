@@ -48,8 +48,8 @@
         <div class="sticky top-0 z-10 bg-surface" data-test-id="mr-evr-group-head">
           <div class="flex items-center gap-2.5 px-3.5 py-2.5 bg-emphasis border-b border-surface">
             <i
-              :class="g.icon"
-              class="shrink-0 text-sm text-muted-color"
+              :class="[g.icon, g.hue ? hue(g.hue).text : 'text-muted-color']"
+              class="shrink-0 text-sm"
               data-test-id="mr-evr-group-icon"
             />
             <span

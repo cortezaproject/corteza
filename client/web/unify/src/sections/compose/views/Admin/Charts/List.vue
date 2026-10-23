@@ -5,7 +5,7 @@
 
   <CViewContainer>
     <CResourceList
-      icon="pi pi-chart-bar"
+      resource="corteza::compose:chart"
       :title="$t('chart.navigation.chart')"
       :description="$t('chart.list.description')"
       ref="resourceListRef"

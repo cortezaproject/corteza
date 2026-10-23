@@ -5,7 +5,7 @@
   >
     <span
       class="w-10 h-10 rounded-lg hidden lg:grid place-items-center shrink-0 text-lg"
-      :class="hue(tint).solid"
+      :class="tile(tint)"
     >
       <i :class="icon" />
     </span>
@@ -26,11 +26,11 @@
 </template>
 
 <script setup>
-import { hue } from '@planetcrust/human-vue'
+import { tile } from '@planetcrust/human-vue'
 import ReadOnlyPill from './shared/ReadOnlyPill.vue'
 
 // Main-pane header band, the first band of the pane's header card (the bands
-// under it draw their own top border): the section's solid hue tile, its title with its
+// under it draw their own top border): the section's hue tile, its title with its
 // description under it, then its count, a read-only pill on a version that
 // cannot be edited, and its actions on the right. The shell passes the
 // description; the section body fills the count (see SectionLead). The row is

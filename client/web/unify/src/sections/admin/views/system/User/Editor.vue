@@ -163,7 +163,7 @@
         <CEditorSection
           v-if="isEdit"
           id="roles"
-          icon="pi pi-users"
+          resource="system:role"
           :title="$t('system.users.editor.roles.title')"
           :description="$t('system.users.editor.roles.description')"
         >

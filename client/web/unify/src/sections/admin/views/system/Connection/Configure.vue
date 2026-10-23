@@ -133,7 +133,7 @@
         <CEditorSection
           v-if="connection && installed"
           id="connections"
-          icon="pi pi-link"
+          resource="system:connection"
           :title="$t('system.connections.sections.connections.title')"
           :description="
             $t('system.connections.sections.connections.description', { name: connectorName })

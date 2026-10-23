@@ -9,6 +9,7 @@ import {
   eventMatches,
   eventTitles,
   logLine,
+  resourceHue,
   resourceIcon,
   evidenceFromApi,
   firingFromApi,
@@ -212,11 +213,8 @@ describe('event catalogue', () => {
 
   it('gives each category its resource icon and each event its kind of action', () => {
     const groups = eventGroups(catalogue)
-    expect(groups.map(g => g.icon)).toEqual([
-      'pi pi-paperclip',
-      'pi pi-database',
-      'pi pi-paperclip',
-    ])
+    expect(groups.map(g => g.icon)).toEqual(['pi pi-paperclip', 'pi pi-table', 'pi pi-paperclip'])
+    expect(groups.map(g => g.hue)).toEqual(['gray', 'indigo', 'gray'])
     expect(groups[1].items.map(i => i.kind)).toEqual(['create', 'update'])
   })
 
@@ -226,6 +224,10 @@ describe('event catalogue', () => {
     expect(resourceIcon('system:chatbot-session')).toBe(resourceIcon('system:chatbot'))
     expect(resourceIcon('automation:unheard-of')).toBe('pi pi-bolt')
     expect(resourceIcon('')).toBe('pi pi-list')
+    expect(resourceIcon('system:agent')).toBe('pi pi-sparkles')
+    expect(resourceIcon('compose:ng-automation')).toBe('pi pi-bolt')
+    expect(resourceHue('compose:record')).toBe('indigo')
+    expect(resourceHue('compose:access_control')).toBe('')
   })
 
   it('sorts actions into kinds', () => {

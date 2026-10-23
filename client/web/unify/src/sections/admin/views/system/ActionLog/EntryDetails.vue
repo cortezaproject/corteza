@@ -26,7 +26,7 @@
     <section class="flex-1 min-w-64">
       <p class="font-semibold mb-2">{{ $t('system.actionlog.list.details.what') }}</p>
       <div class="flex flex-wrap items-center gap-2 mb-2">
-        <CTypeChip :label="resourceTypeLabel(entry.resource)" />
+        <CTypeChip :resource="entry.resource" :label="resourceTypeLabel(entry.resource)" />
         <span class="font-medium">{{ actionLabel(entry.action) }}</span>
         <CPill :tone="pillTone(severity.severity)" variant="outline">
           {{ $t('system.actionlog.list.severity.' + severity.label) }}

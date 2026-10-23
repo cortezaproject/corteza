@@ -144,8 +144,8 @@
         :key="e.id"
         :title="e.title || $t(`${T}.untitled`)"
         :subtitle="targetLine(e)"
-        icon="pi pi-ban"
-        hue="rose"
+        :icon="ENFORCEMENT.icon"
+        :hue="ENFORCEMENT.hue"
         clickable
         :data-test-id="`rte-card-${e.id}`"
         @click="open(e.id)"
@@ -229,8 +229,8 @@
     <PanelHeader
       :title="draft.title || $t(`${T}.untitled`)"
       :subtitle="headLine"
-      icon="pi pi-ban"
-      tint="rose"
+      :icon="ENFORCEMENT.icon"
+      :tint="ENFORCEMENT.hue"
       :back-label="$t(`${T}.back`)"
       :delete-label="$t(`${T}.delete`)"
       :deletable="!!draft.id"
@@ -631,7 +631,7 @@
         <Button
           v-if="draft.id && mayWriteRules"
           :label="$t(`${T}.${watching(draft).length ? 'addRule' : 'makeRule'}`)"
-          icon="pi pi-wave-pulse"
+          :icon="RULE.icon"
           size="small"
           severity="secondary"
           outlined
@@ -648,7 +648,13 @@
 </template>
 
 <script setup>
-import { components, hue, useConfirmDelete, usePresence } from '@planetcrust/human-vue'
+import {
+  components,
+  hue,
+  resourceKind,
+  useConfirmDelete,
+  usePresence,
+} from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -712,6 +718,10 @@ const mayEditRules = useAreaCapability(() => props.project, 'govern.monitoringRu
 const mayWriteRules = computed(() => props.editable && mayEditRules.value)
 
 const { CCard, CCardGrid, CEmptyState, CSaveConflictDialog, CTypeChip } = components
+
+const RULE = resourceKind('system:project-monitoring-rule')
+
+const ENFORCEMENT = resourceKind('system:project-runtime-enforcement')
 
 const T = 'project.console.runtimeEnforcement'
 const RESOURCE_TYPE = 'corteza::system:project-runtime-enforcement'

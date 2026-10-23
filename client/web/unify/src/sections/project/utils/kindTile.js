@@ -11,6 +11,7 @@ import idCard from 'primeicons/raw-svg/id-card.svg?raw'
 import link from 'primeicons/raw-svg/link.svg?raw'
 import sitemap from 'primeicons/raw-svg/sitemap.svg?raw'
 import sparkles from 'primeicons/raw-svg/sparkles.svg?raw'
+import thLarge from 'primeicons/raw-svg/th-large.svg?raw'
 import user from 'primeicons/raw-svg/user.svg?raw'
 import windowMaximize from 'primeicons/raw-svg/window-maximize.svg?raw'
 
@@ -25,6 +26,7 @@ const GLYPHS = {
   'pi-link': link,
   'pi-sitemap': sitemap,
   'pi-sparkles': sparkles,
+  'pi-th-large': thLarge,
   'pi-user': user,
   'pi-window-maximize': windowMaximize,
 }

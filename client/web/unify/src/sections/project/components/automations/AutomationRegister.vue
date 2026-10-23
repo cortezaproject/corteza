@@ -221,13 +221,11 @@
 import { openInNewTab } from '../../utils/newTab'
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
 import { NoID } from '@planetcrust/human-js'
-import { components, hue, useApplicationsStore } from '@planetcrust/human-vue'
+import { components, resourceKind, tile, useApplicationsStore } from '@planetcrust/human-vue'
 import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import {
-  TAQ_IDENTITY,
-  WORKFLOW_IDENTITY,
   automationFacts,
   newTaqPayload,
   newWorkflowPayload,
@@ -272,13 +270,12 @@ const $toast = inject('$toast', null)
 
 const KINDS = ['taq', 'workflow']
 
-// Per type: where its own wording lives, its icon and colour (set apart from
-// the section's own bolt and orange), how its rows are read,
-// worded and opened.
+// Per type: where its own wording lives, its kind's icon and colour, how its
+// rows are read, worded and opened.
 const ADAPTERS = {
   taq: {
     keys: BASE,
-    ...TAQ_IDENTITY,
+    ...resourceKind('automation:ng-automation'),
     idKey: 'automationID',
     async list(projectID) {
       const res = await $AutomationAPI.ngAutomationList({ projectID, disabled: 1, limit: 1000 })
@@ -292,7 +289,7 @@ const ADAPTERS = {
   },
   workflow: {
     keys: `${BASE}.workflows`,
-    ...WORKFLOW_IDENTITY,
+    ...resourceKind('automation:workflow'),
     idKey: 'workflowID',
     async list(projectID) {
       const [wfs, trs] = await Promise.all([
@@ -386,7 +383,7 @@ const countsLabel = computed(() => {
   )
 })
 
-const tileOf = r => hue(r.facts.enabled ? ADAPTERS[r.kind].hue : 'gray').solid
+const tileOf = r => tile(r.facts.enabled ? ADAPTERS[r.kind].hue : 'gray')
 
 const nameOf = r => r.facts.name || t(own(r.kind, 'untitled'))
 

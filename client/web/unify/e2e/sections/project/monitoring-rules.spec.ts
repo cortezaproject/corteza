@@ -389,7 +389,7 @@ test.describe.serial('a rule written in Govern › Monitoring Rules', () => {
     await expect(byTestId(page, 'mr-evr-group-Record Actions')).toBeVisible()
     await expect(
       byTestId(page, 'mr-evr-group-Record Actions').locator('[data-test-id="mr-evr-group-icon"]'),
-    ).toHaveClass(/pi-database/)
+    ).toHaveClass(/pi-table/)
 
     // Scrolling keeps the toolbar in place and the category's header over its rows.
     const covered = await byTestId(page, `mr-evr-event-${UPDATE}`).evaluate(row => {

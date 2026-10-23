@@ -52,7 +52,9 @@ const pageLayoutStore = {
   delete: vi.fn(),
 }
 
-vi.mock('@planetcrust/human-vue', () => ({
+vi.mock('@planetcrust/human-vue', async () => ({
+  resourceKind: (await vi.importActual('@planetcrust/human-vue/src/utils/resourceKinds'))
+    .resourceKind,
   usePageStore: () => pageStore,
   usePageLayoutStore: () => pageLayoutStore,
   useModuleStore: () => ({ getByID: () => null }),

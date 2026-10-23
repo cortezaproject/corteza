@@ -217,7 +217,7 @@
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
 import MarkdownText from '@/components/MarkdownText.vue'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
-import { components, hue, useConfirmDelete } from '@planetcrust/human-vue'
+import { components, resourceKind, tile, useConfirmDelete } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { heldBy, holderCount, nextEndUserRoleNumber } from '../../config/endUserRoles'
@@ -247,8 +247,8 @@ const props = defineProps({
 defineOptions({ inheritAttrs: false })
 
 const BASE = 'project.console.endUserRoles'
-const ICON = 'pi pi-id-card'
-const TILE = hue('purple').solid
+const ICON = resourceKind('system:role').icon
+const TILE = tile(resourceKind('system:role').hue)
 
 const { CCard, CCardGrid, CEmptyState, CPill } = components
 const { t } = useI18n()

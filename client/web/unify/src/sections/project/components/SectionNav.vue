@@ -14,7 +14,7 @@
     >
       <span
         class="w-8 h-8 rounded-lg grid place-items-center shrink-0"
-        :class="hue(currentSection.hue).solid"
+        :class="tile(currentSection.hue, true)"
       >
         <i :class="currentSection.icon" />
       </span>
@@ -61,7 +61,7 @@
           >
             <span
               class="w-8 h-8 rounded-lg grid place-items-center shrink-0"
-              :class="hue(section.hue).solid"
+              :class="tile(section.hue, isCurrent(section))"
             >
               <i :class="section.icon" />
             </span>
@@ -122,7 +122,7 @@
             >
               <span
                 class="w-8 h-8 rounded-lg grid place-items-center shrink-0"
-                :class="hue(section.hue).solid"
+                :class="tile(section.hue, isCurrent(section))"
               >
                 <i :class="section.icon" />
               </span>
@@ -152,14 +152,14 @@
 </template>
 
 <script setup>
-import { hue } from '@planetcrust/human-vue'
+import { tile } from '@planetcrust/human-vue'
 import { computed, ref } from 'vue'
 
 // Left section menu for one stage. Two shapes, chosen by `stage.nav`: the
 // steps most stages use, where the rail above the current one reads as
 // passed, under headings when the stage has groups (Build), or
 // grouped rows with count badges (Manage, Operations). Each row
-// carries its section's solid hue tile. The current step lists its
+// carries its section's hue tile, filled on the current one. The current step lists its
 // sub-items, if it has any, under itself. Below lg the list folds behind a
 // row naming the current section and closes again once a row is picked;
 // there it joins the pane below it as the pane's header.

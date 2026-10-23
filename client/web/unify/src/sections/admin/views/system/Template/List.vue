@@ -5,7 +5,7 @@
 
   <CViewContainer>
     <CResourceList
-      icon="pi pi-file"
+      resource="corteza::system:template"
       :title="$t('system.templates.list.title')"
       :description="$t('system.templates.list.description')"
       ref="resourceListRef"

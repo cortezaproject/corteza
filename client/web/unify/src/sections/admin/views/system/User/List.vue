@@ -7,7 +7,7 @@
     <CResourceList
       ref="resourceListRef"
       primary-key="userID"
-      icon="pi pi-users"
+      resource="corteza::system:user"
       :title="$t('system.users.list.title')"
       :description="$t('system.users.list.description')"
       :fields="userListFields"

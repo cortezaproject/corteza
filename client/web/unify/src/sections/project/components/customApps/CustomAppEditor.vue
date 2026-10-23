@@ -10,7 +10,7 @@
       :title="app.name || $t(`${BASE}.untitled`)"
       :subtitle="app.meta.description?.trim() || $t(`${BASE}.kind`)"
       :icon="ICON"
-      :tint="app.enabled ? CUSTOM_APP_IDENTITY.hue : 'gray'"
+      :tint="app.enabled ? APP.hue : 'gray'"
       :back-label="$t(`${BASE}.back`)"
       :delete-label="$t(`${BASE}.delete`)"
       :deletable="canDelete"
@@ -79,12 +79,12 @@
 <script setup>
 import { cloneDeep, isEqual } from 'lodash-es'
 import { system } from '@planetcrust/human-js'
-import { components, useConfirmDelete } from '@planetcrust/human-vue'
+import { components, resourceKind, useConfirmDelete } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CustomAppBuilder from '@/sections/app/components/CustomAppBuilder.vue'
 import { useCustomAppSource } from '@/sections/app/customAppSource'
-import { CUSTOM_APP_IDENTITY, customAppUpdatePayload } from '../../config/customApps'
+import { customAppUpdatePayload } from '../../config/customApps'
 import { useUnsavedGuard } from '../../composables/useUnsavedGuard'
 import PanelBody from '../shared/PanelBody.vue'
 import PanelHeader from '../shared/PanelHeader.vue'
@@ -104,7 +104,8 @@ const props = defineProps({
 
 const emit = defineEmits(['close', 'saved', 'deleted'])
 
-const ICON = CUSTOM_APP_IDENTITY.icon
+const APP = resourceKind('system:application')
+const ICON = APP.icon
 const BASE = 'project.console.customApps.editor'
 
 const { CInputToggleCard } = components

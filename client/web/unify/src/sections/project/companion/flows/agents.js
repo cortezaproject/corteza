@@ -1,3 +1,4 @@
+import { resourceKind } from '@planetcrust/human-vue'
 import { NoID } from '@planetcrust/human-js'
 import {
   agentName,
@@ -915,7 +916,7 @@ export default {
   key: '3.4',
   stage: 'build',
   section: 'agents',
-  icon: 'pi pi-sparkles',
+  icon: resourceKind('system:agent').icon,
   steps: STEPS.map(key => ({
     label: `${BASE}.steps.${key}.label`,
     subtitle: `${BASE}.steps.${key}.subtitle`,

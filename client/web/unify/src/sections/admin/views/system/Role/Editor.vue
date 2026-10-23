@@ -156,7 +156,7 @@
         <CEditorSection
           v-if="isEdit && !isContextual && !role.isClosed"
           id="members"
-          icon="pi pi-users"
+          resource="system:user"
           :title="$t('system.roles.editor.members.title')"
           :description="$t('system.roles.editor.members.description')"
         >

@@ -11,7 +11,7 @@
       <div class="flex items-start gap-3 min-w-0">
         <span
           class="w-9 h-9 rounded-lg grid place-items-center shrink-0"
-          :class="hue('teal').solid"
+          :class="tile(resourceKind('system:project-sensitive-data').hue)"
         >
           <i class="pi pi-eye-slash" />
         </span>
@@ -127,7 +127,7 @@
 </template>
 
 <script setup>
-import { components, hue } from '@planetcrust/human-vue'
+import { components, resourceKind, tile } from '@planetcrust/human-vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'

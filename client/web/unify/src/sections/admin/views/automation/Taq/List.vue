@@ -5,7 +5,7 @@
 
   <CViewContainer>
     <CResourceList
-      icon="pi pi-microchip-ai"
+      resource="corteza::automation:ng-automation"
       :title="$t('automation.taq.list.title')"
       :description="$t('automation.taq.list.description')"
       ref="resourceListRef"

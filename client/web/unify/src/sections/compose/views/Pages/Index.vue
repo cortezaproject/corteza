@@ -8,13 +8,13 @@
         <Button
           v-if="canAdmin && namespace?.canCreateModule"
           :label="$t('onboarding.step.module.create')"
-          icon="pi pi-database"
+          :icon="resourceKind('compose:module').icon"
           @click="goToModuleAdmin"
         />
         <Button
           v-if="canAdmin && namespace?.canCreatePage"
           :label="$t('onboarding.step.page.create')"
-          icon="pi pi-objects-column"
+          :icon="resourceKind('compose:page').icon"
           severity="secondary"
           @click="goToPageAdmin"
         />
@@ -25,6 +25,7 @@
 
 <script setup>
 import { usePageStore } from '@planetcrust/human-vue'
+import { resourceKind } from '@planetcrust/human-vue'
 import { NoID } from '@planetcrust/human-js'
 import { computed, watchEffect } from 'vue'
 import { useRoute, useRouter } from 'vue-router'

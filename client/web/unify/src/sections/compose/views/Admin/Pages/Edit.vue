@@ -8,7 +8,7 @@
       <Button
         v-if="page?.isRecordPage"
         :label="$t('page.moduleEdit')"
-        icon="pi pi-database"
+        :icon="resourceKind('compose:module').icon"
         size="small"
         @click="goToModuleEdit"
       />
@@ -138,7 +138,7 @@
         <CEditorSection
           v-if="isEdit"
           id="layouts"
-          icon="pi pi-objects-column"
+          resource="compose:page-layout"
           :title="$t('page.page-layout.layouts')"
           :description="$t('page.page-layout.layoutsDescription')"
         >
@@ -810,6 +810,7 @@
 
 <script setup>
 import { usePageStore } from '@planetcrust/human-vue'
+import { resourceKind } from '@planetcrust/human-vue'
 import { usePageLayoutStore } from '@planetcrust/human-vue'
 import { compose, NoID } from '@planetcrust/human-js'
 import {

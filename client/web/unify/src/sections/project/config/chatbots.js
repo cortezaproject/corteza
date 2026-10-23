@@ -4,9 +4,6 @@ import { slugOf, uniqueHandle } from './agents'
 // Build › Chatbots: what a chatbot card states about a chatbot, and the
 // chatbot New chatbot creates.
 
-// A chatbot's icon and hue, wherever it is shown.
-export const CHATBOT_IDENTITY = { icon: 'pi pi-comments', hue: 'red' }
-
 const hasID = id => !!id && String(id) !== NoID
 
 const folded = text =>

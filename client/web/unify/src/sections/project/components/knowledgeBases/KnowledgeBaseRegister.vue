@@ -56,7 +56,7 @@
           <template #body="{ data: e }">
             <div class="flex items-center gap-3 min-w-0" :data-test-id="`kr-row-${e.id}`">
               <span class="w-8 h-8 rounded-lg grid place-items-center shrink-0" :class="rowTile">
-                <i class="pi pi-book" />
+                <i :class="KB.icon" />
               </span>
               <div class="min-w-0">
                 <div class="text-sm font-semibold text-color whitespace-normal break-words">
@@ -118,8 +118,8 @@
         :key="e.id"
         :title="e.name || $t(`${T}.untitled`)"
         :subtitle="cardSubtitle(e)"
-        icon="pi pi-book"
-        hue="violet"
+        :icon="KB.icon"
+        :hue="KB.hue"
         :meta="dateLine(e)"
         clickable
         :data-test-id="`kr-card-${e.id}`"
@@ -137,8 +137,8 @@
           </CPill>
           <CPill
             variant="outline"
-            :tone="systemsOf(e).length ? 'violet' : 'plain'"
-            icon="pi pi-microchip"
+            :tone="systemsOf(e).length ? AI_SYSTEM.hue : 'plain'"
+            :icon="AI_SYSTEM.icon"
             :data-test-id="`kr-card-used-${e.id}`"
           >
             {{ usedByLabel(e) }}
@@ -171,8 +171,8 @@
     <PanelHeader
       :title="draft.name || $t(`${T}.untitled`)"
       :subtitle="recordSubtitle"
-      icon="pi pi-book"
-      tint="violet"
+      :icon="KB.icon"
+      :tint="KB.hue"
       :back-label="$t(`${T}.back`)"
       :delete-label="$t(`${T}.delete`)"
       :editable="editable"
@@ -466,9 +466,9 @@
             >
               <span
                 class="w-8 h-8 rounded-lg grid place-items-center shrink-0"
-                :class="hue('violet').solid"
+                :class="aiSystemTile"
               >
-                <i class="pi pi-microchip" />
+                <i :class="AI_SYSTEM.icon" />
               </span>
               <span class="flex-1 min-w-0 text-sm font-semibold whitespace-normal break-words">
                 {{ sys.name || $t('project.console.aiSystems.untitled') }}
@@ -577,7 +577,13 @@
 
 <script setup>
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
-import { components, hue, useConfirmDelete, usePresence } from '@planetcrust/human-vue'
+import {
+  components,
+  resourceKind,
+  tile,
+  useConfirmDelete,
+  usePresence,
+} from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
@@ -647,7 +653,10 @@ const { openId, open, replace, close } = useOpenPanel()
 
 const T = 'project.console.knowledgeRegister'
 
-const rowTile = hue('violet').solid
+const KB = resourceKind('system:knowledge-base')
+const AI_SYSTEM = resourceKind('system:project-ai-system')
+const rowTile = tile(KB.hue)
+const aiSystemTile = tile(AI_SYSTEM.hue)
 
 const project = toRef(props, 'project')
 const records = useRecords(project, {

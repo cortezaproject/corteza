@@ -3,9 +3,6 @@
 
 const CUSTOM = 'custom'
 
-// A custom app's icon and hue, wherever it is shown.
-export const CUSTOM_APP_IDENTITY = { icon: 'pi pi-window-maximize', hue: 'teal' }
-
 export const isCustomApp = app => app?.unify?.kind === CUSTOM
 
 export const customAppName = app => String(app?.unify?.name || app?.name || '').trim()

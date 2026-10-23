@@ -23,7 +23,7 @@
       </Message>
 
       <CResourceList
-        icon="pi pi-file-edit"
+        resource="corteza::corredor:script"
         :title="$t('automation.scripts.list.title')"
         :description="$t('automation.scripts.list.description')"
         primary-key="name"

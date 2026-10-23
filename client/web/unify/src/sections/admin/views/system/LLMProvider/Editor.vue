@@ -40,7 +40,7 @@
 
         <CEditorSection
           id="basic"
-          icon="pi pi-sparkles"
+          resource="system:llm-provider"
           :title="$t('system.llmProviders.editor.tabs.basic')"
           :description="$t('system.llmProviders.editor.tabs.basicDescription')"
         >

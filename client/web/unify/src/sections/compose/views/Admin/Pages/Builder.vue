@@ -20,7 +20,7 @@
         <Button
           v-if="page.isRecordPage"
           :label="$t('page.moduleEdit')"
-          icon="pi pi-database"
+          :icon="resourceKind('compose:module').icon"
           size="small"
           @click="goToModuleEdit"
         />
@@ -59,7 +59,7 @@
       v-if="!pageLayout"
       class="flex-1 flex flex-col items-center justify-center gap-4 p-6 text-center"
     >
-      <i class="pi pi-table text-4xl text-muted-color" />
+      <i :class="resourceKind('compose:page-layout').icon" class="text-4xl text-muted-color" />
       <p class="text-muted-color">{{ $t('page.build.noLayout') }}</p>
       <Button
         :label="$t('page.build.addLayout')"
@@ -525,6 +525,7 @@ import { useConfirm } from 'primevue/useconfirm'
 import { useRoute, useRouter } from 'vue-router'
 import { compose } from '@planetcrust/human-js'
 import { usePageStore } from '@planetcrust/human-vue'
+import { resourceKind } from '@planetcrust/human-vue'
 import { usePageLayoutStore } from '@planetcrust/human-vue'
 import { useModuleStore } from '@planetcrust/human-vue'
 import { useHistoryBack } from '@planetcrust/human-vue'

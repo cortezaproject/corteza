@@ -139,7 +139,7 @@
 
           <CEditorSection
             id="execution"
-            icon="pi pi-microchip-ai"
+            resource="system:llm-provider"
             :title="$t('agent.editor.panels.execution')"
             :description="$t('agent.editor.panels.executionDescription')"
           >
@@ -336,7 +336,7 @@
 
           <CEditorSection
             id="knowledgeBase"
-            icon="pi pi-book"
+            resource="system:knowledge-base"
             :title="$t('agent.editor.panels.knowledgeBase')"
             :description="$t('agent.editor.panels.knowledgeBaseDescription')"
           >

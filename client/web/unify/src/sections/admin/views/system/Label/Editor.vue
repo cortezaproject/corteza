@@ -9,7 +9,7 @@
         <!-- Namespaces with this label -->
         <CEditorSection
           id="namespaces"
-          icon="pi pi-box"
+          resource="compose:namespace"
           :title="$t('system.labels.editor.namespaces.title')"
           :description="$t('system.labels.editor.namespaces.description')"
         >
@@ -53,7 +53,7 @@
         <!-- Agents with this label -->
         <CEditorSection
           id="agents"
-          icon="pi pi-microchip-ai"
+          resource="system:agent"
           :title="$t('system.labels.editor.agents.title')"
           :description="$t('system.labels.editor.agents.description')"
         >
@@ -92,7 +92,7 @@
         <!-- TAQ Automations with this label -->
         <CEditorSection
           id="automations"
-          icon="pi pi-bolt"
+          resource="automation:ng-automation"
           :title="$t('system.labels.editor.automations.title')"
           :description="$t('system.labels.editor.automations.description')"
         >

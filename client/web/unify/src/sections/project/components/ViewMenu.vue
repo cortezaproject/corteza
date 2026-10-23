@@ -29,6 +29,7 @@
 </template>
 
 <script setup>
+import { resourceKind } from '@planetcrust/human-vue'
 import { computed, inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -63,14 +64,14 @@ const open = event => {
 const items = computed(() => [
   {
     label: t('project.console.topbar.namespace'),
-    icon: 'pi pi-server',
+    icon: resourceKind('compose:namespace').icon,
     url: props.namespaceHref || undefined,
     disabled: !props.namespaceHref,
     testId: 'topbar-view-namespace',
   },
   ...apps.value.map(a => ({
     label: customAppName(a) || t('project.console.topbar.customApp'),
-    icon: 'pi pi-window-maximize',
+    icon: resourceKind('system:application').icon,
     url: router.resolve(`/app/${a.applicationID}`).href,
     testId: `topbar-view-app-${a.applicationID}`,
   })),

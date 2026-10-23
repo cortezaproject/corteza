@@ -5,7 +5,7 @@
 
   <CViewContainer>
     <CResourceList
-      icon="pi pi-bolt"
+      resource="corteza::automation:ng-automation"
       :title="$t('list.title')"
       :description="$t('list.description')"
       ref="resourceListRef"

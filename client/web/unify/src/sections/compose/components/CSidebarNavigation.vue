@@ -53,6 +53,7 @@
               parent-key="_parentId"
               label-key="_label"
               icon-key="_icon"
+              hue-key="_hue"
               route-key="_route"
               :expand-all="hasSearch"
             />
@@ -67,7 +68,7 @@
 import { useModuleStore } from '@planetcrust/human-vue'
 import { useNamespaceStore } from '@planetcrust/human-vue'
 import { usePageStore } from '@planetcrust/human-vue'
-import { components } from '@planetcrust/human-vue'
+import { components, resourceKind } from '@planetcrust/human-vue'
 import { computed, inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
@@ -173,7 +174,8 @@ const adminNavItems = computed(() => {
       _id: 'modules',
       _parentId: '0',
       _label: t('sidebar.modules'),
-      _icon: 'pi pi-database',
+      _icon: resourceKind('compose:module').icon,
+      _hue: resourceKind('compose:module').hue,
       _route: { name: 'admin.modules', params: { slug: route.params.slug } },
     },
     ...moduleStore.set.map(m => ({
@@ -189,7 +191,8 @@ const adminNavItems = computed(() => {
       _id: 'pages',
       _parentId: '0',
       _label: t('sidebar.pages'),
-      _icon: 'pi pi-objects-column',
+      _icon: resourceKind('compose:page').icon,
+      _hue: resourceKind('compose:page').hue,
       _route: { name: 'admin.pages', params: { slug: route.params.slug } },
     },
     ...pageStore.set.map(p => ({
@@ -203,7 +206,8 @@ const adminNavItems = computed(() => {
       _id: 'charts',
       _parentId: '0',
       _label: t('sidebar.charts'),
-      _icon: 'pi pi-chart-bar',
+      _icon: resourceKind('compose:chart').icon,
+      _hue: resourceKind('compose:chart').hue,
       _route: { name: 'admin.charts', params: { slug: route.params.slug } },
     },
   ]

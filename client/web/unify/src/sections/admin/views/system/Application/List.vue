@@ -5,7 +5,7 @@
 
   <CViewContainer>
     <CResourceList
-      icon="pi pi-th-large"
+      resource="corteza::system:application"
       :title="$t('system.applications.list.title')"
       :description="$t('system.applications.list.description')"
       ref="resourceListRef"

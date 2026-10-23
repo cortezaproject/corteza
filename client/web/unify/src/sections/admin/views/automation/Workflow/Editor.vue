@@ -70,7 +70,7 @@
         <CEditorSection
           v-if="isEdit"
           id="triggers"
-          icon="pi pi-bolt"
+          resource="automation:trigger"
           :title="$t('automation.workflows.editor.triggers.title')"
           :description="$t('automation.workflows.editor.triggers.description')"
         >

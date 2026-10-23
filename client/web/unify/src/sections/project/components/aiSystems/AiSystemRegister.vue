@@ -85,8 +85,8 @@
         :key="s.id"
         :title="s.name || $t('project.console.aiSystems.untitled')"
         :subtitle="componentsLine(s)"
-        icon="pi pi-microchip"
-        hue="violet"
+        :icon="AI_SYSTEM.icon"
+        :hue="AI_SYSTEM.hue"
         :meta="governanceLine(s)"
         clickable
         :data-test-id="`ais-card-${s.id}`"
@@ -105,7 +105,7 @@
               !readsRegister
                 ? 'pi pi-lock'
                 : knowledgeBasesOf(s.entries, registerEntries).length
-                  ? 'pi pi-book'
+                  ? KB.icon
                   : 'pi pi-minus'
             "
             :data-test-id="`ais-kb-${s.id}`"
@@ -161,8 +161,8 @@
     <PanelHeader
       :title="draft.name || $t('project.console.aiSystems.untitled')"
       :subtitle="$t('project.console.aiSystems.subtitle')"
-      icon="pi pi-microchip"
-      tint="violet"
+      :icon="AI_SYSTEM.icon"
+      :tint="AI_SYSTEM.hue"
       :back-label="$t('project.console.aiSystems.back')"
       :delete-label="$t('project.console.aiSystems.delete')"
       :deletable="!!draft.id"
@@ -248,8 +248,8 @@
                   )
                 : $t('project.console.restricted.inline')
             "
-            icon="pi pi-book"
-            hue="violet"
+            :icon="KB.icon"
+            :hue="KB.hue"
             :items="usedKnowledgeBases"
             test-id="ais-governance-knowledgeBases"
           />
@@ -411,7 +411,13 @@
 </template>
 
 <script setup>
-import { components, hue, useConfirmDelete, usePresence } from '@planetcrust/human-vue'
+import {
+  components,
+  hue,
+  resourceKind,
+  useConfirmDelete,
+  usePresence,
+} from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { entriesInSystem, LEVEL_TONE, sensitiveDataFromApi } from '../../config/sensitiveData'
@@ -481,6 +487,9 @@ const readsRegister = useSectionRead(() => props.project, REGISTER_SECTIONS.know
 const readsData = useSectionRead(() => props.project, REGISTER_SECTIONS.sensitiveData)
 
 const { CCard, CCardGrid, CEmptyState, CPill, CSaveConflictDialog } = components
+
+const AI_SYSTEM = resourceKind('system:project-ai-system')
+const KB = resourceKind('system:knowledge-base')
 
 // The scenario card's red, as the Risk Registry's own.
 const RED = hue('red')

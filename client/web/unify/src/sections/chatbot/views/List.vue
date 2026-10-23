@@ -5,7 +5,7 @@
 
   <CViewContainer>
     <CResourceList
-      icon="pi pi-comments"
+      resource="corteza::system:chatbot"
       :title="$t('chatbot.list.title')"
       :description="$t('chatbot.list.description')"
       ref="resourceListRef"

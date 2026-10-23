@@ -79,7 +79,7 @@
               <div class="flex items-start gap-3 min-w-0" :data-test-id="`role-row-${r.role}`">
                 <span
                   class="w-8 h-8 rounded-lg grid place-items-center shrink-0"
-                  :class="hue(roleLook(r.role).hue).solid"
+                  :class="tile(roleLook(r.role).hue)"
                 >
                   <i :class="roleLook(r.role).icon" />
                 </span>
@@ -284,7 +284,7 @@
 
 <script setup>
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
-import { components, hue, userAvatarPerson } from '@planetcrust/human-vue'
+import { components, hue, tile, userAvatarPerson } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useOpenPanel } from '../../composables/useOpenPanel'

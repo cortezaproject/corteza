@@ -41,7 +41,7 @@
       </div>
     </CEditorSection>
     <CResourceList
-      icon="pi pi-sliders-h"
+      resource="corteza::system:apigw-route"
       :title="$t('system.apigw.list.title')"
       :description="$t('system.apigw.list.description')"
       ref="resourceListRef"

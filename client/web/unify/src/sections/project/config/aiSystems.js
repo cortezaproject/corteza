@@ -1,39 +1,29 @@
 // Govern › AI Systems: mapping between an API row and the record the register
 // edits, and between an AI system's entries and the project's resource graph.
 // Labels resolve under `project.console.aiSystems`.
+import { resourceKind } from '@planetcrust/human-vue'
 import { hasRecorded } from './aiDocumentation'
 
 // The resource kinds an AI system can be built from, in the order the picker
-// groups them: the graph's node kind, the resource type an entry names and
-// the hue its group and nodes take. A knowledge base is an entry kind the
-// server accepts, but it is never picked: the card derives the knowledge
-// bases from the modules the system includes.
+// groups them: the graph's node kind, the resource type an entry names, and
+// its kind's hue and glyph (a PrimeIcons class without the "pi" base). A
+// knowledge base is an entry kind the server accepts, but it is never picked:
+// the card derives the knowledge bases from the modules the system includes.
+const entryKind = (kind, type, extra = {}) => {
+  const { icon, hue } = resourceKind(type)
+  return { kind, type, hue, icon: icon.replace(/^pi /, ''), ...extra }
+}
+
 export const ENTRY_KINDS = [
-  { kind: 'module', type: 'corteza::compose:module', hue: 'indigo', icon: 'pi-database' },
-  { kind: 'page', type: 'corteza::compose:page', hue: 'blue', icon: 'pi-window-maximize' },
-  { kind: 'chart', type: 'corteza::compose:chart', hue: 'teal', icon: 'pi-chart-bar' },
-  {
-    kind: 'automation',
-    type: 'corteza::automation:ng-automation',
-    hue: 'orange',
-    icon: 'pi-bolt',
-  },
-  { kind: 'workflow', type: 'corteza::automation:workflow', hue: 'amber', icon: 'pi-sitemap' },
-  { kind: 'agent', type: 'corteza::system:agent', hue: 'violet', icon: 'pi-sparkles' },
-  { kind: 'chatbot', type: 'corteza::system:chatbot', hue: 'red', icon: 'pi-comments' },
-  {
-    kind: 'connection',
-    type: 'corteza::system:configured-connection',
-    hue: 'emerald',
-    icon: 'pi-link',
-  },
-  {
-    kind: 'knowledge-base',
-    type: 'corteza::system:knowledge-base',
-    hue: 'slate',
-    icon: 'pi-book',
-    listed: true,
-  },
+  entryKind('module', 'corteza::compose:module'),
+  entryKind('page', 'corteza::compose:page'),
+  entryKind('chart', 'corteza::compose:chart'),
+  entryKind('automation', 'corteza::automation:ng-automation'),
+  entryKind('workflow', 'corteza::automation:workflow'),
+  entryKind('agent', 'corteza::system:agent'),
+  entryKind('chatbot', 'corteza::system:chatbot'),
+  entryKind('connection', 'corteza::system:configured-connection'),
+  entryKind('knowledge-base', 'corteza::system:knowledge-base', { listed: true }),
 ]
 
 // The register each kind of component is kept in, by REGISTER_SECTIONS key;

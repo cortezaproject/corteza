@@ -74,7 +74,7 @@
             <div class="flex items-start gap-3 min-w-0" :data-test-id="`dl-row-${m.moduleID}`">
               <span
                 class="w-8 h-8 rounded-lg grid place-items-center shrink-0"
-                :class="hue(identityOf(m).hue).solid"
+                :class="tile(identityOf(m).hue)"
                 data-test-id="dl-row-tile"
               >
                 <i :class="identityOf(m).icon" />
@@ -224,7 +224,7 @@
 import PanelMissing from '../shared/PanelMissing.vue'
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
 import { compose, NoID } from '@planetcrust/human-js'
-import { components, hue, isHue } from '@planetcrust/human-vue'
+import { components, isHue, tile } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useOpenPanel } from '../../composables/useOpenPanel'

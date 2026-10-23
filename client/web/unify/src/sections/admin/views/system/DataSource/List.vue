@@ -6,7 +6,7 @@
   <CViewContainer class="flex flex-col gap-4">
     <CEditorSection
       id="primary"
-      icon="pi pi-database"
+      resource="system:dal-connection"
       :title="$t('system.data-sources.primary.title')"
       :description="$t('system.data-sources.primary.description')"
       class="shrink-0"
@@ -66,7 +66,7 @@
 
     <div class="flex-1 min-h-0">
       <CResourceList
-        icon="pi pi-database"
+        resource="corteza::system:dal-connection"
         :title="$t('system.data-sources.list.title')"
         :description="$t('system.data-sources.list.description')"
         ref="resourceListRef"

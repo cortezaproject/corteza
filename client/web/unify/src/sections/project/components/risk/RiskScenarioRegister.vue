@@ -78,7 +78,7 @@
             <span
               v-if="frameworkHue(f)"
               class="w-5 h-5 rounded-full grid place-items-center"
-              :class="hue(frameworkHue(f)).solid"
+              :class="tile(frameworkHue(f))"
               data-test-id="framework-tab-icon"
             >
               <i :class="frameworkIcon(f)" class="text-xs" />
@@ -152,7 +152,7 @@
             <div class="flex items-center gap-3 min-w-0" :data-test-id="`risk-row-${s.id}`">
               <span
                 class="w-8 h-8 rounded-lg grid place-items-center shrink-0"
-                :class="hue(scenarioKindHue(s.kind)).solid"
+                :class="tile(scenarioKindHue(s.kind))"
               >
                 <i :class="scenarioKindIcon(s.kind)" />
               </span>
@@ -490,7 +490,7 @@
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
 import MarkdownText from '@/components/MarkdownText.vue'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
-import { components, hue, useConfirmDelete, usePresence } from '@planetcrust/human-vue'
+import { components, tile, useConfirmDelete, usePresence } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { relativeTime } from '../../utils/time'

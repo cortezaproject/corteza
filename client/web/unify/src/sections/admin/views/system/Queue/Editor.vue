@@ -32,7 +32,7 @@
         </template>
         <CEditorSection
           id="info"
-          icon="pi pi-inbox"
+          resource="system:queue"
           :title="$t('system.queues.editor.info.title')"
           :description="$t('system.queues.editor.info.description')"
         >

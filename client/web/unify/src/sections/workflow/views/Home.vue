@@ -5,7 +5,7 @@
 
   <CViewContainer>
     <CResourceList
-      icon="pi pi-sitemap"
+      resource="corteza::automation:workflow"
       :title="$t('general.workflow-list')"
       :description="$t('general.workflow.description')"
       ref="resourceListRef"

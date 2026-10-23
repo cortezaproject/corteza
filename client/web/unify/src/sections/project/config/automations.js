@@ -5,10 +5,6 @@ import { slugOf, uniqueHandle } from './agents'
 // workflow. Wording comes back as keys under `project.console.automations`
 // with their params; the register translates them.
 
-// A TAQ's and a workflow's icon and hue, wherever they are shown.
-export const TAQ_IDENTITY = { icon: 'pi pi-share-alt', hue: 'indigo' }
-export const WORKFLOW_IDENTITY = { icon: 'pi pi-sitemap', hue: 'teal' }
-
 const hasID = id => !!id && String(id) !== NoID
 
 export const taqName = taq => String(taq?.meta?.short || taq?.handle || '').trim()

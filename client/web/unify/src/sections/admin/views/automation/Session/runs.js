@@ -1,16 +1,29 @@
+import { hue, resourceKind } from '@planetcrust/human-vue'
+
 // The runs log speaks one vocabulary for both engines: a TAQ execution and a
 // workflow session are both a run, in one of these statuses.
 export const RUN_STATUSES = ['running', 'waiting', 'completed', 'failed', 'cancelled']
 
 export const RUN_KINDS = ['taq', 'workflow']
 
-const KIND_ICON = {
-  taq: 'pi pi-bolt',
-  workflow: 'pi pi-sitemap',
+// The RBAC type of each engine's automation
+const KIND_TYPE = {
+  taq: 'automation:ng-automation',
+  workflow: 'automation:workflow',
+}
+
+export function runKindType(kind) {
+  return KIND_TYPE[kind] || ''
 }
 
 export function runKindIcon(kind) {
-  return KIND_ICON[kind] || ''
+  return resourceKind(KIND_TYPE[kind])?.icon || ''
+}
+
+// The text colour of the engine's icon
+export function runKindTint(kind) {
+  const k = resourceKind(KIND_TYPE[kind])
+  return k ? hue(k.hue).text : 'text-muted-color'
 }
 
 const STATUS_SEVERITY = {

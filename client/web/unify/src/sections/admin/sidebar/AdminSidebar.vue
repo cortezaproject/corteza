@@ -6,6 +6,7 @@
       parent-key="_parentId"
       label-key="_label"
       icon-key="_icon"
+      hue-key="_hue"
       divider-key="_divider"
       route-key="_route"
       expand-all
@@ -14,7 +15,7 @@
 </template>
 
 <script setup>
-import { components, useRBACStore } from '@planetcrust/human-vue'
+import { components, resourceKind, useRBACStore } from '@planetcrust/human-vue'
 import { computed, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
 
@@ -26,6 +27,12 @@ const rbac = useRBACStore()
 const federationEnabled = computed(() => $Settings?.get('federation.enabled', false))
 
 const can = (component, operation) => rbac.can(component, operation)
+
+// The icon and hue of an entry that lists one kind of resource.
+const kind = type => {
+  const { icon, hue } = resourceKind(type)
+  return { _icon: icon, _hue: hue }
+}
 
 // Every entry that leads somewhere states the permission that reveals it in
 // `_can`; a group header states none and survives only while it still has a
@@ -63,7 +70,7 @@ const navItems = computed(() =>
       _id: 'users',
       _parentId: 'system',
       _label: t('navigation.system.items.users'),
-      _icon: 'pi pi-users',
+      ...kind('system:user'),
       _route: { name: 'system.users' },
       _can: can('system/', 'users.search'),
     },
@@ -71,7 +78,7 @@ const navItems = computed(() =>
       _id: 'roles',
       _parentId: 'system',
       _label: t('navigation.system.items.roles'),
-      _icon: 'pi pi-id-card',
+      ...kind('system:role'),
       _route: { name: 'system.roles' },
       _can: can('system/', 'roles.search'),
     },
@@ -79,7 +86,7 @@ const navItems = computed(() =>
       _id: 'user-groups',
       _parentId: 'system',
       _label: t('navigation.system.items.usergroups'),
-      _icon: 'pi pi-sitemap',
+      ...kind('system:user-group'),
       _route: { name: 'system.userGroups' },
       _can: can('system/', 'user-groups.search'),
     },
@@ -95,7 +102,7 @@ const navItems = computed(() =>
       _id: 'llm-providers',
       _parentId: 'system',
       _label: t('navigation.system.items.llm-providers'),
-      _icon: 'pi pi-sparkles',
+      ...kind('system:llm-provider'),
       _route: { name: 'system.llmProviders' },
       _can: can('system/', 'llm-providers.search'),
     },
@@ -105,7 +112,7 @@ const navItems = computed(() =>
       _id: 'connections',
       _parentId: 'system',
       _label: t('navigation.system.items.connections'),
-      _icon: 'pi pi-link',
+      ...kind('system:connection'),
       _route: { name: 'system.connections' },
       _can: can('system/', 'connections.search'),
     },
@@ -113,7 +120,7 @@ const navItems = computed(() =>
       _id: 'data-sources',
       _parentId: 'system',
       _label: t('navigation.system.items.data-sources'),
-      _icon: 'pi pi-database',
+      ...kind('system:dal-connection'),
       _route: { name: 'system.dataSources' },
       _can: can('system/', 'dal-connections.search'),
     },
@@ -123,7 +130,7 @@ const navItems = computed(() =>
       _id: 'applications',
       _parentId: 'system',
       _label: t('navigation.system.items.applications'),
-      _icon: 'pi pi-th-large',
+      ...kind('system:application'),
       _route: { name: 'system.applications' },
       _can: can('system/', 'applications.search'),
     },
@@ -131,7 +138,7 @@ const navItems = computed(() =>
       _id: 'auth-clients',
       _parentId: 'system',
       _label: t('navigation.system.items.authclients'),
-      _icon: 'pi pi-key',
+      ...kind('system:auth-client'),
       _route: { name: 'system.authClients' },
       _can: can('system/', 'auth-clients.search'),
     },
@@ -139,7 +146,7 @@ const navItems = computed(() =>
       _id: 'templates',
       _parentId: 'system',
       _label: t('navigation.system.items.templates'),
-      _icon: 'pi pi-file',
+      ...kind('system:template'),
       _route: { name: 'system.templates' },
       _can: can('system/', 'templates.search'),
     },
@@ -155,7 +162,7 @@ const navItems = computed(() =>
       _id: 'queues',
       _parentId: 'system',
       _label: t('navigation.system.items.queues'),
-      _icon: 'pi pi-inbox',
+      ...kind('system:queue'),
       _route: { name: 'system.queues' },
       _can: can('system/', 'queues.search'),
     },
@@ -163,7 +170,7 @@ const navItems = computed(() =>
       _id: 'api-gateway',
       _parentId: 'system',
       _label: t('navigation.system.items.apigw'),
-      _icon: 'pi pi-sliders-h',
+      ...kind('system:apigw-route'),
       _route: { name: 'system.apiGateway' },
       _can: can('system/', 'apigw-routes.search'),
     },
@@ -239,7 +246,7 @@ const navItems = computed(() =>
       _id: 'automation-taq',
       _parentId: 'automation',
       _label: t('navigation.automation.items.taq'),
-      _icon: 'pi pi-microchip-ai',
+      ...kind('automation:ng-automation'),
       _route: { name: 'automation.taq' },
       _can: can('automation/', 'ng-automations.search'),
     },
@@ -247,7 +254,7 @@ const navItems = computed(() =>
       _id: 'automation-workflows',
       _parentId: 'automation',
       _label: t('navigation.automation.items.workflows'),
-      _icon: 'pi pi-share-alt',
+      ...kind('automation:workflow'),
       _route: { name: 'automation.workflows' },
       _can: can('automation/', 'workflows.search'),
     },
@@ -255,7 +262,7 @@ const navItems = computed(() =>
       _id: 'automation-sessions',
       _parentId: 'automation',
       _label: t('navigation.automation.items.sessions'),
-      _icon: 'pi pi-play',
+      ...kind('automation:session'),
       _route: { name: 'automation.sessions' },
       _can: can('automation/', 'sessions.search'),
     },
@@ -263,7 +270,7 @@ const navItems = computed(() =>
       _id: 'automation-scripts',
       _parentId: 'automation',
       _label: t('navigation.automation.items.scripts'),
-      _icon: 'pi pi-file-edit',
+      ...kind('corredor:script'),
       _route: { name: 'automation.scripts' },
       _can: can('system/', 'corredor-scripts.search'),
     },
@@ -289,7 +296,7 @@ const navItems = computed(() =>
             _id: 'federation-nodes',
             _parentId: 'federation',
             _label: t('navigation.federation.items.nodes'),
-            _icon: 'pi pi-sitemap',
+            ...kind('federation:node'),
             _route: { name: 'federation.nodes' },
             _can: can('federation/', 'nodes.search'),
           },

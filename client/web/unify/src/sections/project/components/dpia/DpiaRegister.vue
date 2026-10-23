@@ -99,8 +99,8 @@
         :key="d.id"
         :title="d.name || $t('project.console.dpia.untitled')"
         :subtitle="componentsLine(d)"
-        icon="pi pi-clipboard"
-        hue="teal"
+        :icon="DPIA.icon"
+        :hue="DPIA.hue"
         :meta="subjectsLine(d)"
         clickable
         :data-test-id="`dpia-card-${d.id}`"
@@ -116,8 +116,8 @@
             {{ resultLabel(d) }}
           </StatusPill>
           <CPill
-            :tone="hasAgent(d.resources) ? 'violet' : 'neutral'"
-            :icon="hasAgent(d.resources) ? 'pi pi-sparkles' : 'pi pi-minus'"
+            :tone="hasAgent(d.resources) ? AGENT.hue : 'neutral'"
+            :icon="hasAgent(d.resources) ? AGENT.icon : 'pi pi-minus'"
             :data-test-id="`dpia-agent-${d.id}`"
           >
             {{ agentLine(d) }}
@@ -154,8 +154,8 @@
     <PanelHeader
       :title="draft.name || $t('project.console.dpia.untitled')"
       :subtitle="$t('project.console.dpia.subtitle')"
-      icon="pi pi-clipboard"
-      tint="teal"
+      :icon="DPIA.icon"
+      :tint="DPIA.hue"
       :back-label="$t('project.console.dpia.back')"
       :delete-label="$t('project.console.dpia.delete')"
       :deletable="!!draft.id"
@@ -239,7 +239,7 @@
                 class="w-7 h-7 shrink-0 grid place-items-center rounded-md ring-1"
                 :class="[VIOLET.bg, VIOLET.text, VIOLET.ring]"
               >
-                <i class="pi pi-sparkles text-sm" />
+                <i :class="AGENT.icon" class="text-sm" />
               </span>
               <span class="flex-1 min-w-0 text-base font-semibold text-color">
                 {{ $t('project.console.dpia.agent.title') }}
@@ -279,7 +279,13 @@
 </template>
 
 <script setup>
-import { components, hue, useConfirmDelete, usePresence } from '@planetcrust/human-vue'
+import {
+  components,
+  hue,
+  resourceKind,
+  useConfirmDelete,
+  usePresence,
+} from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { componentCount, pickableNodes } from '../../config/aiSystems'
@@ -329,6 +335,10 @@ const mayEdit = useAreaCapability(() => props.project, 'govern.dpia', 'edit')
 const editable = computed(() => props.editable && mayEdit.value)
 
 const { CCard, CCardGrid, CEmptyState, CPill, CSaveConflictDialog } = components
+
+const AGENT = resourceKind('system:agent')
+
+const DPIA = resourceKind('system:project-dpia')
 
 const VIOLET = hue('violet')
 const T = 'project.console.dpia'

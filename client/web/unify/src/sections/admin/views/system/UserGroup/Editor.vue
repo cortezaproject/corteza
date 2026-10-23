@@ -143,7 +143,7 @@
         <CEditorSection
           v-if="isEdit"
           id="members"
-          icon="pi pi-users"
+          resource="system:user"
           :title="$t('system.user-groups.editor.members.title')"
           :description="$t('system.user-groups.editor.members.description')"
         >
@@ -153,7 +153,7 @@
         <CEditorSection
           v-if="isEdit"
           id="roles"
-          icon="pi pi-sitemap"
+          resource="system:role"
           :title="$t('system.user-groups.editor.roles.title')"
           :description="$t('system.user-groups.editor.roles.description')"
         >

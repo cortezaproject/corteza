@@ -1,13 +1,19 @@
+import { resourceKind } from '@planetcrust/human-vue'
 import { ENTRY_KINDS } from './aiSystems'
 
 // The project's resource graph as the dependency diagram draws it: every
 // node of a kind it knows, with its kind's tile, and the links between them.
 
+const graphKind = type => {
+  const { icon, hue } = resourceKind(type)
+  return { hue, icon: icon.replace(/^pi /, '') }
+}
+
 const KINDS = Object.fromEntries([
   ...ENTRY_KINDS.map(k => [k.kind, k]),
-  ['app', { hue: 'teal', icon: 'pi-window-maximize' }],
-  ['role', { hue: 'purple', icon: 'pi-id-card' }],
-  ['user', { hue: 'emerald', icon: 'pi-user' }],
+  ['app', graphKind('system:application')],
+  ['role', graphKind('system:role')],
+  ['user', graphKind('system:user')],
 ])
 
 export const GRAPH_KINDS = Object.keys(KINDS)

@@ -47,7 +47,7 @@
         <CTypeChip
           v-if="node.data.isRecordPage"
           :label="tree.recordPageLabel(node.data)"
-          icon="pi pi-database"
+          resource="corteza::compose:module"
           class="shrink-0"
           data-test-id="page-tree-record-chip"
         />

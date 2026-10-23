@@ -84,7 +84,7 @@
               :data-test-id="`perm-role-${r.roleID}`"
             >
               <span class="w-5 h-5 rounded-md grid place-items-center shrink-0" :class="ROLE_TILE">
-                <i class="pi pi-id-card text-xs" />
+                <i :class="ROLE.icon" class="text-xs" />
               </span>
               <span class="text-sm font-bold text-color whitespace-nowrap">
                 {{ r.name }}
@@ -110,10 +110,7 @@
             :data-test-id="`perm-group-${g.key}`"
             @click="toggleGroup(g)"
           >
-            <span
-              class="w-8 h-8 rounded-lg grid place-items-center shrink-0"
-              :class="hue(g.hue).solid"
-            >
+            <span class="w-8 h-8 rounded-lg grid place-items-center shrink-0" :class="tile(g.hue)">
               <i :class="g.icon" class="text-sm" />
             </span>
             <span class="text-sm font-semibold text-color">{{ groupLabel(g) }}</span>
@@ -146,7 +143,7 @@
                   <span
                     v-if="row.icon"
                     class="w-5 h-5 rounded-md grid place-items-center shrink-0"
-                    :class="hue(row.hue).solid"
+                    :class="tile(row.hue)"
                     data-test-id="perm-row-tile"
                   >
                     <i :class="row.icon" class="text-xs" />
@@ -246,7 +243,7 @@
 </template>
 
 <script setup>
-import { components, hue, isHue } from '@planetcrust/human-vue'
+import { components, hue, isHue, resourceKind, tile } from '@planetcrust/human-vue'
 import { computed, inject, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -285,7 +282,8 @@ defineOptions({ inheritAttrs: false })
 const BASE = 'project.console.permissions'
 // Milliseconds a pointer rests on a cell before its tooltip shows.
 const TIP_DELAY = 500
-const ROLE_TILE = hue('purple').solid
+const ROLE = resourceKind('system:role')
+const ROLE_TILE = tile(ROLE.hue)
 const STATES = ['allow', 'deny', 'partial', 'hidden', 'unknown']
 const SCOPES = ['all', 'own']
 const STATE_ICON = {

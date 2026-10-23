@@ -308,7 +308,7 @@
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
 import MarkdownText from '@/components/MarkdownText.vue'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
-import { components, hue, useConfirmDelete, usePresence } from '@planetcrust/human-vue'
+import { components, tile, useConfirmDelete, usePresence } from '@planetcrust/human-vue'
 import { computed, inject, nextTick, onMounted, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAreaCapability } from '../../composables/useAreaCapability'
@@ -404,7 +404,7 @@ const versionName = label => {
 }
 
 const kindHue = p => (p.kind === 'pdf' ? 'red' : 'blue')
-const kindTile = p => hue(kindHue(p)).solid
+const kindTile = p => tile(kindHue(p))
 
 const categoryLine = p =>
   [

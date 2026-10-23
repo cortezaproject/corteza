@@ -5,7 +5,7 @@
 
   <CViewContainer>
     <CResourceList
-      icon="pi pi-sitemap"
+      resource="corteza::federation:node"
       :title="$t('federation.nodes.list.title')"
       :description="$t('federation.nodes.list.description')"
       ref="resourceListRef"

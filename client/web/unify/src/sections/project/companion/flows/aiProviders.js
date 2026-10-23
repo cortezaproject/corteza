@@ -1,3 +1,4 @@
+import { resourceKind } from '@planetcrust/human-vue'
 import {
   aiProviderID,
   defaultAfter,
@@ -180,7 +181,7 @@ export default {
   key: '1.5',
   stage: 'setup',
   section: 'aiProviders',
-  icon: 'pi pi-sparkles',
+  icon: resourceKind('system:llm-provider').icon,
   steps: STEPS.map(key => ({
     label: `${BASE}.steps.${key}.label`,
     subtitle: `${BASE}.steps.${key}.subtitle`,

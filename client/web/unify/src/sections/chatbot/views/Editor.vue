@@ -113,6 +113,7 @@ import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useChatbotStore } from '@planetcrust/human-vue'
+import { resourceKind } from '@planetcrust/human-vue'
 
 import General from './Editor/General.vue'
 import Styling from './Editor/Styling.vue'
@@ -136,7 +137,13 @@ const activeView = ref(null)
 const views = computed(() =>
   isCreate.value
     ? []
-    : [{ id: 'sessions', title: t('chatbot.editor.tabs.sessions'), icon: 'pi pi-comments' }],
+    : [
+        {
+          id: 'sessions',
+          title: t('chatbot.editor.tabs.sessions'),
+          icon: resourceKind('system:chatbot-session').icon,
+        },
+      ],
 )
 
 // Inbox strings come from the chatbot admin's own locale tree; the lib

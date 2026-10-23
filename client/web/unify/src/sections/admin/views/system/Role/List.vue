@@ -5,7 +5,7 @@
 
   <CViewContainer>
     <CResourceList
-      icon="pi pi-id-card"
+      resource="corteza::system:role"
       :title="$t('system.roles.list.title')"
       :description="$t('system.roles.list.description')"
       ref="resourceListRef"

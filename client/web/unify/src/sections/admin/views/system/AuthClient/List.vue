@@ -5,7 +5,7 @@
 
   <CViewContainer>
     <CResourceList
-      icon="pi pi-key"
+      resource="corteza::system:auth-client"
       :title="$t('system.authclients.list.title')"
       :description="$t('system.authclients.list.description')"
       ref="resourceListRef"

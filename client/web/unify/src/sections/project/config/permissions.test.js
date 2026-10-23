@@ -97,7 +97,7 @@ describe('what each row shows besides its cells', () => {
       customApps: [{ applicationID: '80', enabled: true, unify: { kind: 'custom' } }],
     })
     expect(find(rows, 'agent:40')).toMatchObject({
-      icon: 'pi pi-microchip-ai',
+      icon: 'pi pi-sparkles',
       hue: 'violet',
       state: '',
     })
@@ -107,8 +107,8 @@ describe('what each row shows besides its cells', () => {
       state: '',
     })
     expect(find(rows, 'taq:60')).toMatchObject({
-      icon: 'pi pi-share-alt',
-      hue: 'indigo',
+      icon: 'pi pi-bolt',
+      hue: 'orange',
       state: '',
     })
     expect(find(rows, 'workflow:70')).toMatchObject({

@@ -11,7 +11,7 @@
       <Card :pt="{ body: { class: 'p-0' } }" class="shrink-0 overflow-hidden">
         <template #content>
           <CResourceListHeading
-            icon="pi pi-th-large"
+            resource="corteza::compose:namespace"
             :title="$t('namespace.title')"
             :description="$t('namespace.manage.description')"
           />
@@ -104,7 +104,7 @@
                 <CPill
                   v-if="projectOf(namespace)"
                   variant="outline"
-                  icon="pi pi-folder"
+                  :icon="projectKind.icon"
                   data-test-id="namespace-card-project"
                 >
                   {{ projectOf(namespace) }}
@@ -154,7 +154,7 @@
     </div>
 
     <CResourceList
-      icon="pi pi-th-large"
+      resource="corteza::compose:namespace"
       :title="$t('namespace.title')"
       :description="$t('namespace.manage.description')"
       v-else
@@ -307,6 +307,7 @@ import {
   changedAtText,
   changedAtField,
   components,
+  resourceKind,
   useConfirmDelete,
   usePermissions,
   useRBACStore,
@@ -337,6 +338,7 @@ const $SystemAPI = inject('$SystemAPI')
 const $toast = inject('$toast')
 
 const mainLogo = useBrandLogo('main')
+const projectKind = resourceKind('system:project')
 const { confirmDelete } = useConfirmDelete()
 const { open: openPermissions } = usePermissions()
 const namespaceStore = useNamespaceStore()

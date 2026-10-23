@@ -20,17 +20,11 @@
 // `hides`: off is a deny on that one field, on is no rule, so the field
 // follows its module.
 
-import { AGENT_IDENTITY, agentName, sortAgents } from './agents'
-import {
-  TAQ_IDENTITY,
-  WORKFLOW_IDENTITY,
-  sortAutomations,
-  sortWorkflows,
-  taqName,
-  workflowName,
-} from './automations'
-import { CHATBOT_IDENTITY, chatbotName, sortChatbots } from './chatbots'
-import { CUSTOM_APP_IDENTITY, customAppName, sortCustomApps } from './customApps'
+import { resourceKind } from '@planetcrust/human-vue'
+import { agentName, sortAgents } from './agents'
+import { sortAutomations, sortWorkflows, taqName, workflowName } from './automations'
+import { chatbotName, sortChatbots } from './chatbots'
+import { customAppName, sortCustomApps } from './customApps'
 import { moduleIdentity, sortModules } from './dataLayer'
 import { buildTree, flattenTree, isRecordPage } from './pages'
 
@@ -173,15 +167,15 @@ export const workflowVerbs = id => ({
 })
 
 // The groups, in the order they are listed, with the icon and hue each
-// carries in the Build menu.
+// carries in the Build menu: its resource kind's.
 export const PERMISSION_GROUPS = [
   { key: 'app', icon: 'pi pi-sign-in', hue: 'emerald' },
-  { key: 'records', icon: 'pi pi-database', hue: 'indigo' },
-  { key: 'pages', icon: 'pi pi-th-large', hue: 'blue' },
-  { key: 'agents', icon: 'pi pi-sparkles', hue: 'violet' },
-  { key: 'chatbots', icon: 'pi pi-comments', hue: 'red' },
-  { key: 'automations', icon: 'pi pi-bolt', hue: 'orange' },
-  { key: 'customApps', icon: 'pi pi-window-maximize', hue: 'teal' },
+  { key: 'records', ...resourceKind('compose:module') },
+  { key: 'pages', ...resourceKind('compose:page') },
+  { key: 'agents', ...resourceKind('system:agent') },
+  { key: 'chatbots', ...resourceKind('system:chatbot') },
+  { key: 'automations', ...resourceKind('automation:ng-automation') },
+  { key: 'customApps', ...resourceKind('system:application') },
 ]
 
 // Every group with its rows, from what the version holds. A row is
@@ -232,7 +226,7 @@ export const buildPermissionGroups = ({
       key: `agent:${a.agentID}`,
       kind: 'agent',
       name: agentName(a) || String(a.agentID),
-      ...AGENT_IDENTITY,
+      ...resourceKind('system:agent'),
       state: a.status === 'active' ? '' : 'inactive',
       depth: 0,
       verbs: agentVerbs(String(a.agentID)),
@@ -241,7 +235,7 @@ export const buildPermissionGroups = ({
       key: `chatbot:${c.chatbotID}`,
       kind: 'chatbot',
       name: chatbotName(c) || String(c.chatbotID),
-      ...CHATBOT_IDENTITY,
+      ...resourceKind('system:chatbot'),
       state: c.enabled ? '' : 'disabled',
       depth: 0,
       verbs: chatbotVerbs(String(c.chatbotID)),
@@ -251,7 +245,7 @@ export const buildPermissionGroups = ({
         key: `taq:${a.automationID}`,
         kind: 'taq',
         name: taqName(a) || String(a.automationID),
-        ...TAQ_IDENTITY,
+        ...resourceKind('automation:ng-automation'),
         state: a.enabled === false ? 'disabled' : '',
         depth: 0,
         verbs: taqVerbs(String(a.automationID)),
@@ -260,7 +254,7 @@ export const buildPermissionGroups = ({
         key: `workflow:${w.workflowID}`,
         kind: 'workflow',
         name: workflowName(w) || String(w.workflowID),
-        ...WORKFLOW_IDENTITY,
+        ...resourceKind('automation:workflow'),
         state: w.enabled ? '' : 'disabled',
         depth: 0,
         verbs: workflowVerbs(String(w.workflowID)),
@@ -270,7 +264,7 @@ export const buildPermissionGroups = ({
       key: `customApp:${a.applicationID}`,
       kind: 'customApp',
       name: customAppName(a) || String(a.applicationID),
-      ...CUSTOM_APP_IDENTITY,
+      ...resourceKind('system:application'),
       state: a.enabled ? '' : 'disabled',
       depth: 0,
       verbs: customAppVerbs(String(a.applicationID)),

@@ -28,7 +28,7 @@
           <slot name="tile">
             <span
               class="w-10 h-10 rounded-lg grid place-items-center shrink-0 text-lg"
-              :class="hue(tileTint).solid"
+              :class="tile(tileTint)"
             >
               <i :class="tileIcon" />
             </span>
@@ -122,13 +122,13 @@
 </template>
 
 <script setup>
-import { hue } from '@planetcrust/human-vue'
+import { tile } from '@planetcrust/human-vue'
 import { computed, inject } from 'vue'
 import ReadOnlyPill from './ReadOnlyPill.vue'
 import { useI18n } from 'vue-i18n'
 
 // Header band of an item open in a project section pane, standing in for the
-// section's own: an arrow back to the section's overview, the item's solid hue
+// section's own: an arrow back to the section's overview, the item's hue
 // tile (the section's when it names none), what is open with its description
 // or what it holds under it, its tags, and while the version is editable the
 // save status (saving, saved at, or failed with a retry), extra actions, Save

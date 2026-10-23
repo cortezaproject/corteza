@@ -1,100 +1,102 @@
+import { resourceKind } from '@planetcrust/human-vue'
+
 // The inventory the dashboard shows: one row per resource the stats endpoint
-// counts, in display order, with the admin sidebar's icon, where a click
+// counts, in display order, with its kind's icon and hue, where a click
 // lands and how its statuses stack. Status keys not listed here are still shown, after the listed ones.
 export const RESOURCES = [
   {
     key: 'users',
-    icon: 'pi pi-users',
+    ...resourceKind('system:user'),
     route: { name: 'system.users' },
     statuses: ['active', 'suspended', 'deleted'],
   },
   {
     key: 'roles',
-    icon: 'pi pi-id-card',
+    ...resourceKind('system:role'),
     route: { name: 'system.roles' },
     statuses: ['active', 'archived', 'deleted'],
   },
   {
     key: 'userGroups',
-    icon: 'pi pi-sitemap',
+    ...resourceKind('system:user-group'),
     route: { name: 'system.userGroups' },
     statuses: ['active', 'archived', 'deleted'],
   },
   {
     key: 'projects',
-    icon: 'pi pi-folder',
+    ...resourceKind('system:project'),
     route: { name: 'project.list' },
     statuses: ['active', 'published', 'draft', 'suspended', 'archived', 'deprecated', 'deleted'],
   },
   {
     key: 'namespaces',
-    icon: 'pi pi-box',
+    ...resourceKind('compose:namespace'),
     route: { name: 'namespace.list' },
     statuses: ['active', 'disabled', 'deleted'],
   },
   {
     key: 'modules',
-    icon: 'pi pi-table',
+    ...resourceKind('compose:module'),
     route: { name: 'namespace.list' },
     statuses: ['active', 'deleted'],
   },
   {
     key: 'workflows',
-    icon: 'pi pi-share-alt',
+    ...resourceKind('automation:workflow'),
     route: { name: 'automation.workflows' },
     statuses: ['enabled', 'disabled', 'deleted'],
   },
   {
     key: 'taqs',
-    icon: 'pi pi-microchip-ai',
+    ...resourceKind('automation:ng-automation'),
     route: { name: 'automation.taq' },
     statuses: ['enabled', 'disabled', 'deleted'],
   },
   {
     key: 'agents',
-    icon: 'pi pi-android',
+    ...resourceKind('system:agent'),
     route: { name: 'agentic' },
     statuses: ['active', 'deleted'],
   },
   {
     key: 'chatbots',
-    icon: 'pi pi-comments',
+    ...resourceKind('system:chatbot'),
     route: { name: 'chatbot' },
     statuses: ['enabled', 'disabled', 'deleted'],
   },
   {
     key: 'llmProviders',
-    icon: 'pi pi-sparkles',
+    ...resourceKind('system:llm-provider'),
     route: { name: 'system.llmProviders' },
     statuses: ['active', 'deleted'],
   },
   {
     key: 'connections',
-    icon: 'pi pi-link',
+    ...resourceKind('system:connection'),
     route: { name: 'system.connections' },
     statuses: ['active', 'draft', 'deleted'],
   },
   {
     key: 'dataSources',
-    icon: 'pi pi-database',
+    ...resourceKind('system:dal-connection'),
     route: { name: 'system.dataSources' },
     statuses: ['active', 'deleted'],
   },
   {
     key: 'templates',
-    icon: 'pi pi-file',
+    ...resourceKind('system:template'),
     route: { name: 'system.templates' },
     statuses: ['active', 'deleted'],
   },
   {
     key: 'applications',
-    icon: 'pi pi-th-large',
+    ...resourceKind('system:application'),
     route: { name: 'system.applications' },
     statuses: ['enabled', 'disabled', 'deleted'],
   },
   {
     key: 'authClients',
-    icon: 'pi pi-key',
+    ...resourceKind('system:auth-client'),
     route: { name: 'system.authClients' },
     statuses: ['enabled', 'disabled', 'deleted'],
   },

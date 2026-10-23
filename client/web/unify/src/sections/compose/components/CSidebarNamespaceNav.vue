@@ -15,6 +15,7 @@
         parent-key="_parentId"
         label-key="_label"
         icon-key="_icon"
+        hue-key="_hue"
         divider-key="_divider"
         route-key="_route"
         badge-key="_badge"
@@ -33,7 +34,7 @@
 </template>
 
 <script setup>
-import { useNamespaceStore } from '@planetcrust/human-vue'
+import { resourceKind, useNamespaceStore } from '@planetcrust/human-vue'
 import { components } from '@planetcrust/human-vue'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -71,7 +72,8 @@ const navItems = computed(() => [
     _id: 'namespaces',
     _parentId: '0',
     _label: t('general.label.namespace.plural'),
-    _icon: 'pi pi-th-large',
+    _icon: resourceKind('compose:namespace').icon,
+    _hue: resourceKind('compose:namespace').hue,
     _route: { name: 'namespace.list' },
   },
   ...filteredNamespaces.value.map(ns => ({

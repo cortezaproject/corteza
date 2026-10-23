@@ -33,7 +33,7 @@
 
         <CEditorSection
           id="basic"
-          icon="pi pi-database"
+          resource="system:dal-connection"
           :title="$t('system.data-sources.editor.basic.title')"
           :description="$t('system.data-sources.editor.basic.description')"
         >

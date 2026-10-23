@@ -167,7 +167,7 @@
   />
 </template>
 <script setup>
-import { components, hue } from '@planetcrust/human-vue'
+import { components, hue, resourceKind } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { deskQuery, deskTabs, inTab } from '../../config/desk'
@@ -269,7 +269,10 @@ const version = computed(() => store.deskVersion(props.project))
 const kindLabel = type => t(`${T}.kinds.${type}`)
 const MANAGE = stageByKey('manage').sections
 const categoryOf = r =>
-  MANAGE.find(s => s.key === typeSection(r.type)) || { icon: 'pi pi-inbox', hue: 'gray' }
+  MANAGE.find(s => s.key === typeSection(r.type)) || {
+    icon: resourceKind('system:project-request').icon,
+    hue: 'gray',
+  }
 
 const items = ref([])
 const loading = ref(false)

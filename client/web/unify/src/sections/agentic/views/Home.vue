@@ -5,7 +5,7 @@
 
   <CViewContainer>
     <CResourceList
-      icon="pi pi-android"
+      resource="corteza::system:agent"
       :title="$t('agent.list.title')"
       :description="$t('agent.list.description')"
       ref="resourceListRef"

@@ -10,7 +10,7 @@
         <div class="flex items-center gap-2 flex-wrap">
           <span
             class="w-7 h-7 rounded-md grid place-items-center shrink-0 text-white"
-            :class="hue(roleLook(r.role).hue).solid"
+            :class="tile(roleLook(r.role).hue)"
           >
             <i :class="roleLook(r.role).icon" class="text-xs" />
           </span>
@@ -72,7 +72,7 @@
 </template>
 
 <script setup>
-import { components, hue } from '@planetcrust/human-vue'
+import { components, hue, tile } from '@planetcrust/human-vue'
 import { roleLook } from '../../config/projectRoles'
 import { useConsoleStore } from '../../stores/console'
 import HolderPill from '../../components/roles/HolderPill.vue'

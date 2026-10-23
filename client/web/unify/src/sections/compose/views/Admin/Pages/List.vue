@@ -7,7 +7,7 @@
     <Card class="min-w-0 w-full" :pt="{ body: { class: 'p-0' } }">
       <template #header>
         <CResourceListHeading
-          icon="pi pi-objects-column"
+          resource="corteza::compose:page"
           :title="$t('page.navigation.page')"
           :description="$t('page.list.description')"
         />

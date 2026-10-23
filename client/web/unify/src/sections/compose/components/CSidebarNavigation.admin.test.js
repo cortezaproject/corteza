@@ -25,7 +25,9 @@ const pageStore = {
   set: [{ pageID: 'P1', selfID: '0', title: 'Home', visible: true, weight: 1 }],
 }
 
-vi.mock('@planetcrust/human-vue', () => ({
+vi.mock('@planetcrust/human-vue', async () => ({
+  resourceKind: (await vi.importActual('@planetcrust/human-vue/src/utils/resourceKinds'))
+    .resourceKind,
   useModuleStore: () => moduleStore,
   useNamespaceStore: () => namespaceStore,
   usePageStore: () => pageStore,

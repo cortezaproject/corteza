@@ -2,6 +2,7 @@
 // the flat entry the register edits. Keys are persisted; labels resolve under
 // `project.console.sensitiveData`. A stored value outside these lists is kept
 // and shown as written.
+import { resourceKind } from '@planetcrust/human-vue'
 
 export const SD_CATEGORIES = [
   'personal',
@@ -50,10 +51,10 @@ export const LOCATION_KINDS = [
   { key: 'uploaded-file', icon: 'pi pi-file' },
   { key: 'form', icon: 'pi pi-list' },
   { key: 'log', icon: 'pi pi-book' },
-  { key: 'agent-memory', icon: 'pi pi-microchip-ai' },
+  { key: 'agent-memory', icon: resourceKind('system:agent').icon },
   { key: 'prompt', icon: 'pi pi-comment' },
   { key: 'output', icon: 'pi pi-reply' },
-  { key: 'external-connection', icon: 'pi pi-link' },
+  { key: 'external-connection', icon: resourceKind('system:connection').icon },
 ]
 
 // A location kind's icon, matched by key or, for a kind stored as written,

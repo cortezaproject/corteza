@@ -1,6 +1,7 @@
 // Govern › Monitoring Rules: mapping between an API row and the rule the
 // register edits, and the event catalogue a step picks from. Labels resolve
 // under `project.console.monitoringRules`.
+import { RESOURCE_KINDS, resourceKind } from '@planetcrust/human-vue'
 import { textMatches } from './registerFilters'
 import { actionFromApi, actionPayload, duplicateAction } from './ruleActions'
 
@@ -213,60 +214,26 @@ const COMPONENT_ICON = {
   federation: 'pi pi-share-alt',
 }
 
-// By resource name, whichever component logs it; the console's section icon
-// where a section holds that resource.
-const RESOURCE_ICON = {
-  access_control: 'pi-lock',
-  agent: 'pi-sparkles',
-  'ai-conversation': 'pi-sparkles',
-  'apigw-route': 'pi-directions',
-  filter: 'pi-directions',
-  application: 'pi-window-maximize',
-  attachment: 'pi-paperclip',
-  'auth-client': 'pi-briefcase',
-  chart: 'pi-chart-bar',
-  chatbot: 'pi-comments',
-  'chatbot-session': 'pi-comments',
-  'configured-connection': 'pi-link',
-  'dal-sensitivity-level': 'pi-eye-slash',
-  'project-sensitive-data': 'pi-eye-slash',
-  'data-privacy-request': 'pi-user-minus',
-  'knowledge-base': 'pi-book',
-  'project-knowledge-register': 'pi-book',
-  module: 'pi-table',
-  record: 'pi-database',
-  namespace: 'pi-box',
-  'ng-automation': 'pi-bolt',
-  trigger: 'pi-bolt',
-  session: 'pi-play',
-  workflow: 'pi-sitemap',
-  notification: 'pi-bell',
-  page: 'pi-th-large',
-  'page-layout': 'pi-th-large',
-  project: 'pi-folder',
-  'project-ai-system': 'pi-microchip',
-  'project-dpia': 'pi-clipboard',
-  'project-fria-scenario': 'pi-exclamation-triangle',
-  'project-risk-framework': 'pi-list-check',
-  'project-policy': 'pi-file',
-  'project-request': 'pi-inbox',
-  'project-runtime-enforcement': 'pi-ban',
-  queue: 'pi-server',
-  reminder: 'pi-clock',
-  report: 'pi-chart-line',
-  'resource-translation': 'pi-language',
-  role: 'pi-id-card',
-  template: 'pi-file-edit',
-  user: 'pi-user',
-  'user-group': 'pi-users',
+// A resource's kind, "compose:record"; else the kind of that name another
+// component holds, since a component logs resources it does not own.
+const BY_NAME = Object.fromEntries(
+  Object.entries(RESOURCE_KINDS).map(([type, kind]) => [type.split(':')[1], kind]),
+)
+
+const kindOf = resource => {
+  const name = String(resource || '').split(':')[1] || ''
+  return resourceKind(resource) || (Object.hasOwn(BY_NAME, name) ? BY_NAME[name] : undefined)
 }
 
-// The icon of a resource, "compose:record"; else its component's.
+// The icon of a resource, "compose:record": its kind's, else its component's.
 export const resourceIcon = resource => {
   const [component, name] = String(resource || '').split(':')
-  const icon = RESOURCE_ICON[name]
-  return icon ? `pi ${icon}` : COMPONENT_ICON[component] || 'pi pi-list'
+  if (name === 'access_control') return 'pi pi-lock'
+  return kindOf(resource)?.icon || COMPONENT_ICON[component] || 'pi pi-list'
 }
+
+// The hue of a resource's kind, or '' for one the console has no kind for.
+export const resourceHue = resource => kindOf(resource)?.hue || ''
 
 // The kinds of action an event is, in the order they are offered.
 export const ACTION_KINDS = ['create', 'update', 'delete', 'restore', 'read', 'other']
@@ -285,7 +252,7 @@ export const eventMatches = (item, query) =>
   textMatches(query, item.label, item.value, item.log, item.category)
 
 // The catalogue by category, categories and events in name order; a category
-// carries its resource's icon. Each event carries its title, log message,
+// carries its resource's icon and hue. Each event carries its title, log message,
 // severity, kind of action and category; its key is the value.
 export const eventGroups = catalogue => {
   const label = categoryLabel(catalogue)
@@ -302,6 +269,7 @@ export const eventGroups = catalogue => {
       key,
       label: key,
       icon: resourceIcon(resource),
+      hue: resourceHue(resource),
       items: events
         .map(e => ({
           value: e.event,
