@@ -1,7 +1,8 @@
 import { BASE_URL, byTestId, clientsOn, contextAs, expect, test } from '../../fixtures'
 
-// The topbar avatars show everyone near: full on the same resource, fainter
-// in the same namespace or project, fainter still in the same section. The
+// The topbar avatars show everyone near: full with a primary border on the
+// same resource, fainter in the same namespace or project, fainter still in
+// the same section and only when the viewer may read what they have open. The
 // tooltip says what the person has open only when the viewer may read it;
 // a record in edit mode reads "is editing".
 const STAMP = Date.now().toString(36)
@@ -117,11 +118,13 @@ test.describe.serial('presence levels', () => {
     await bo.goto(moduleEditor(SLUG_A, ids.m1))
     await expect(bo.locator('#name')).toHaveValue('Ticket')
     await expect(avatarOf(page, BO.name)).toHaveCSS('opacity', '1', { timeout: 10000 })
-    expect(await tooltipOf(page, BO.name)).toBe(`${BO.name} is also here`)
+    await expect(avatarOf(page, BO.name)).toHaveClass(/!border-primary/)
+    expect(await tooltipOf(page, BO.name)).toBe(`${BO.name} is on this page`)
 
     await bo.goto(moduleEditor(SLUG_A, ids.m2))
     await expect(bo.locator('#name')).toHaveValue('Invoice')
     await expect(avatarOf(page, BO.name)).toHaveCSS('opacity', '0.6', { timeout: 10000 })
+    await expect(avatarOf(page, BO.name)).not.toHaveClass(/!border-primary/)
     expect(await tooltipOf(page, BO.name)).toMatch(
       new RegExp(`^${BO.name} is viewing module .*Invoice`),
     )
@@ -150,14 +153,14 @@ test.describe.serial('presence levels', () => {
       .poll(() => tooltipOf(page, BO.name), { timeout: 20000 })
       .toBe(`${BO.name} is editing this record`)
 
-    // Back to viewing: the same record, "also here". Bo's reload takes him
+    // Back to viewing: the same record, "on this page". Bo's reload takes him
     // away and back, so his avatar is awaited at full strength first.
     await bo.goto(recordPath)
     await expect(bo.getByText('Fix login bug').first()).toBeVisible()
     await expect(avatarOf(page, BO.name)).toHaveCSS('opacity', '1', { timeout: 10000 })
     await expect
       .poll(() => tooltipOf(page, BO.name), { timeout: 20000 })
-      .toBe(`${BO.name} is also here`)
+      .toBe(`${BO.name} is on this page`)
   })
 
   test('what somebody has open reaches only a viewer who may read it', async ({
@@ -210,7 +213,8 @@ test.describe.serial('presence levels', () => {
     await expect(avatarOf(page, BO.name)).toHaveCSS('opacity', '0.6', { timeout: 10000 })
     expect(await tooltipOf(page, BO.name)).toMatch(new RegExp(`^${BO.name} is viewing policy `))
 
-    // Cy may not read it: she hears only that Bo is in the same section.
+    // Cy may not read it: she hears only that Bo is in the same section, which
+    // the pill does not show.
     const cy = await (await contextAs(browser, CY.email, PASSWORD)).newPage()
     const frames: string[] = []
     cy.on('websocket', ws => ws.on('framereceived', f => frames.push(String(f.payload))))
@@ -222,12 +226,11 @@ test.describe.serial('presence levels', () => {
         projectPolicyID: policy.projectPolicyID,
       }),
     ).rejects.toThrow()
-    await expect(avatarOf(cy, BO.name)).toHaveCSS('opacity', '0.35', { timeout: 10000 })
-    expect(await tooltipOf(cy, BO.name)).toMatch(new RegExp(`^${BO.name} is elsewhere in `))
-    const told = frames.filter(f => f.includes('"presence"')).join('\n')
-    expect(told).toContain(BO.name)
-    expect(told).not.toContain(policy.projectPolicyID)
-    expect(told).not.toContain('Acceptable use')
+    const told = () => frames.filter(f => f.includes('"presence"')).join('\n')
+    await expect.poll(told, { timeout: 10000 }).toContain(BO.name)
+    await expect(avatarOf(cy, BO.name)).toHaveCount(0)
+    expect(told()).not.toContain(policy.projectPolicyID)
+    expect(told()).not.toContain('Acceptable use')
     await cy.context().close()
   })
 })

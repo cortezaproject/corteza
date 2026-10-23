@@ -33,6 +33,13 @@ describe('CAvatarStack', () => {
     expect(w.find('[data-avatar-part="more"]').exists()).toBe(false)
     expect(mountStack({ people: [] }).findAll('[data-avatar-part="person"]')).toHaveLength(0)
   })
+
+  it('draws a highlighted person with the primary border', () => {
+    const w = mountStack({ people: [{ ...people[0], highlight: true }, people[1]] })
+    const shown = w.findAll('[data-avatar-part="person"]')
+    expect(shown[0].classes()).toContain('!border-primary')
+    expect(shown[1].classes()).not.toContain('!border-primary')
+  })
 })
 
 describe('CAvatar', () => {

@@ -73,7 +73,7 @@ test.describe.serial('module editor presence', () => {
 
     // Hovering an avatar says the person is here, after the tooltip delay.
     await byTestId(page, 'presence-pill').locator('[data-avatar-part="person"]').hover()
-    await expect(page.locator('.p-tooltip')).toHaveText(`${BO.name} is also here`, {
+    await expect(page.locator('.p-tooltip')).toHaveText(`${BO.name} is on this page`, {
       timeout: 5000,
     })
 

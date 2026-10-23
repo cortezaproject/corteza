@@ -359,7 +359,7 @@ liveChange:
   keep: Keep editing
   reload: Reload
 presence:
-  alsoHere: "{name} is also here"
+  alsoHere: "{name} is on this page"
   editingHere: "{name} is editing this {subject}"
   viewing: "{name} is viewing {subject} {label}"
   editing: "{name} is editing {subject} {label}"

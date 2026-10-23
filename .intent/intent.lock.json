@@ -3757,14 +3757,14 @@
       "t": "2026-10-20"
     },
     "lib/vue/src/components/avatar/CAvatarStack.test.ts": {
-      "h": "634ec7fc9e7c",
+      "h": "830584c48142",
       "doc": "lib/vue/src/components/avatar/avatar.intent.md",
-      "t": "2026-10-20"
+      "t": "2026-10-23"
     },
     "lib/vue/src/components/avatar/CAvatarStack.vue": {
-      "h": "daef7e2cd3b0",
+      "h": "e714db983c72",
       "doc": "lib/vue/src/components/avatar/avatar.intent.md",
-      "t": "2026-10-20"
+      "t": "2026-10-23"
     },
     "lib/vue/src/components/avatar/CUserAvatar.test.ts": {
       "h": "ef78c8a9f037",
@@ -4472,14 +4472,14 @@
       "t": "2026-10-20"
     },
     "lib/vue/src/components/navigation/CPresencePill.test.ts": {
-      "h": "3ecbe00b619f",
+      "h": "0f0e9844571d",
       "doc": "lib/vue/src/components/navigation/navigation.intent.md",
-      "t": "2026-10-20"
+      "t": "2026-10-23"
     },
     "lib/vue/src/components/navigation/CPresencePill.vue": {
-      "h": "ef2366504335",
+      "h": "4d6ae5d357cf",
       "doc": "lib/vue/src/components/navigation/navigation.intent.md",
-      "t": "2026-10-20"
+      "t": "2026-10-23"
     },
     "lib/vue/src/components/navigation/CRouterLinkButton.vue": {
       "h": "bea7df21f522",
@@ -5242,9 +5242,9 @@
       "t": "2026-10-20"
     },
     "lib/vue/src/utils/avatars.ts": {
-      "h": "eb2ce2d5e188",
+      "h": "76cc07198cb4",
       "doc": "lib/vue/src/utils/utils.intent.md",
-      "t": "2026-10-20"
+      "t": "2026-10-23"
     },
     "lib/vue/src/utils/internalNav.ts": {
       "h": "2e6bc8db8ce7",

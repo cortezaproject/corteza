@@ -19,8 +19,9 @@ import { userAvatarPerson, type AvatarPerson } from '../../utils/avatars'
 
 // Who else is near, in the topbar: the people the presence store reports,
 // closest first, as avatars the height of the other topbar controls. Someone
-// on the same resource shows fully, someone elsewhere in the same namespace
-// or project fainter, someone only in the same section fainter still; each
+// on the same resource shows fully with a primary border, someone elsewhere
+// in the same namespace or project fainter, someone in the same section
+// fainter still and only when the server says what they have open; each
 // avatar's delayed tooltip says where they are and what they are doing, as
 // far as this user may know. Three, then "+N" naming the rest; nothing when
 // the user is alone. The shell mounts it once.
@@ -72,12 +73,19 @@ function tooltip(p: PresencePerson, name: string): string {
 }
 
 const shown = computed<AvatarPerson[]>(() =>
-  store.people.map(p => {
-    const u = findCached(p.id)
-    const base: AvatarPerson = u
-      ? userAvatarPerson($SystemAPI?.baseURL || '', u)
-      : { id: p.id, name: p.name || store.nameOf(p.id) || p.id }
-    return { ...base, tooltip: tooltip(p, base.name), opacity: OPACITY[p.level] }
-  }),
+  store.people
+    .filter(p => p.level !== 'section' || p.label)
+    .map(p => {
+      const u = findCached(p.id)
+      const base: AvatarPerson = u
+        ? userAvatarPerson($SystemAPI?.baseURL || '', u)
+        : { id: p.id, name: p.name || store.nameOf(p.id) || p.id }
+      return {
+        ...base,
+        tooltip: tooltip(p, base.name),
+        opacity: OPACITY[p.level],
+        highlight: p.level === 'resource',
+      }
+    }),
 )
 </script>

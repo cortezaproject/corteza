@@ -19,7 +19,7 @@ const i18n = createI18n({
         },
         liveChange: { resource: 'resource' },
         presence: {
-          alsoHere: '{name} is also here',
+          alsoHere: '{name} is on this page',
           editingHere: '{name} is editing this {subject}',
           viewing: '{name} is viewing {subject} {label}',
           editing: '{name} is editing {subject} {label}',
@@ -55,7 +55,7 @@ const shown = (w: ReturnType<typeof mountPill>['w']) =>
   w
     .findComponent(CAvatarStack)
     .props('people')
-    .map((p: any) => [p.name, p.opacity, p.tooltip])
+    .map((p: any) => [p.name, p.opacity, !!p.highlight, p.tooltip])
 
 describe('CPresencePill', () => {
   it('shows nothing while the user is alone', () => {
@@ -63,7 +63,7 @@ describe('CPresencePill', () => {
     expect(w.find('[data-test-id="presence-pill"]').exists()).toBe(false)
   })
 
-  it('shows each person by how close they are and says where they are', async () => {
+  it('shows each person by how close they are, borders those on this page, and says where they are', async () => {
     const { w, store } = mountPill()
     store.setPlace({ section: 'compose', container: 'corteza::compose:namespace/1' })
     store.handleRealtime({
@@ -116,13 +116,12 @@ describe('CPresencePill', () => {
     await nextTick()
 
     expect(shown(w)).toEqual([
-      ['Ana', 1, 'Ana is also here'],
-      ['Bo', 1, 'Bo is editing this record'],
-      ['Cy', 0.6, 'Cy is viewing module Ticket'],
-      ['Di', 0.6, 'Di is editing record Fix login bug'],
-      ['Ed', 0.6, 'Ed is elsewhere in this namespace'],
-      ['Fa', 0.35, 'Fa is elsewhere in Compose'],
-      ['Gu', 0.35, 'Gu is viewing Somewhere'],
+      ['Ana', 1, true, 'Ana is on this page'],
+      ['Bo', 1, true, 'Bo is editing this record'],
+      ['Cy', 0.6, false, 'Cy is viewing module Ticket'],
+      ['Di', 0.6, false, 'Di is editing record Fix login bug'],
+      ['Ed', 0.6, false, 'Ed is elsewhere in this namespace'],
+      ['Gu', 0.35, false, 'Gu is viewing Somewhere'],
     ])
   })
 
@@ -130,16 +129,26 @@ describe('CPresencePill', () => {
     const { w, store } = mountPill('')
     store.handleRealtime({
       '@type': 'presence',
-      '@value': { people: [{ id: '9', level: 'section' }] },
+      '@value': { people: [{ id: '9', level: 'container' }] },
     })
     await nextTick()
-    expect(shown(w)).toEqual([['9', 0.35, '9 is elsewhere in this part of the console']])
+    expect(shown(w)).toEqual([['9', 0.6, false, '9 is elsewhere in this part of the console']])
 
     store.handleRealtime({
       '@type': 'presence',
-      '@value': { people: [{ id: '9', name: 'Ina', level: 'section' }] },
+      '@value': { people: [{ id: '9', name: 'Ina', level: 'container' }] },
     })
     await nextTick()
     expect(shown(w)[0][0]).toBe('Ina')
+  })
+
+  it('leaves out someone only in the same section who has nothing named open', async () => {
+    const { w, store } = mountPill()
+    store.handleRealtime({
+      '@type': 'presence',
+      '@value': { people: [{ id: '6', name: 'Fa', level: 'section' }] },
+    })
+    await nextTick()
+    expect(w.find('[data-test-id="presence-pill"]').exists()).toBe(false)
   })
 })

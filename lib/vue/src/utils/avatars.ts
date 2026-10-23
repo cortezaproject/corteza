@@ -10,6 +10,8 @@ export interface AvatarPerson {
   bgColor?: string
   // How strongly the avatar shows, 0 to 1; fully when empty.
   opacity?: number
+  // Drawn with a primary border instead of the surface one.
+  highlight?: boolean
 }
 
 export interface AvatarStack<P extends AvatarPerson> {

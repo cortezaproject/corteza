@@ -12,6 +12,7 @@
         :color="p.color"
         :bg-color="p.bgColor"
         :style="p.opacity == null ? undefined : { opacity: p.opacity }"
+        :class="p.highlight && '!border-primary'"
       />
       <CAvatar
         v-if="stack.more"
