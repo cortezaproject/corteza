@@ -105,6 +105,8 @@ export { isAppUrlLocal, resolveAppUrl } from './utils/appUrl'
 export { HUES, HUE_NAMES, hue, isHue, tile } from './utils/hues'
 export { RESOURCE_KINDS, resourceKind } from './utils/resourceKinds'
 export type { ResourceKind, ResourceKindType } from './utils/resourceKinds'
+export { PAGE_BLOCKS, pageBlock } from './utils/pageBlocks'
+export type { PageBlock, PageBlockKind } from './utils/pageBlocks'
 export {
   avatarStack,
   initialsOf,
