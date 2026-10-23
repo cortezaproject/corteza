@@ -19,7 +19,7 @@
           <span
             v-if="itemIcon"
             class="w-7 h-7 rounded-md grid place-items-center shrink-0 text-xs transition-colors"
-            :class="itemIsActive ? 'bg-primary text-primary-contrast' : 'bg-emphasis'"
+            :class="tileClass"
             data-nav-part="icon"
           >
             <img
@@ -72,6 +72,7 @@
           :id-key="idKey"
           :label-key="labelKey"
           :icon-key="iconKey"
+          :hue-key="hueKey"
           :icon="icon"
           :divider-key="dividerKey"
           :route-key="routeKey"
@@ -98,6 +99,7 @@
 
 <script setup>
 import { computed } from 'vue'
+import { isHue, tile } from '../../utils/hues'
 import { useRoute, useRouter } from 'vue-router'
 
 const props = defineProps({
@@ -114,6 +116,12 @@ const props = defineProps({
     required: true,
   },
   iconKey: {
+    type: String,
+    default: undefined,
+  },
+  // node[hueKey] names a palette hue: the icon tile is tinted in it, and
+  // filled when the entry is the current one
+  hueKey: {
     type: String,
     default: undefined,
   },
@@ -273,6 +281,12 @@ const itemIcon = computed(() => {
     return props.node[props.iconKey]
   }
   return props.icon
+})
+
+const tileClass = computed(() => {
+  const name = props.hueKey && props.node[props.hueKey]
+  if (isHue(name)) return tile(name, itemIsActive.value)
+  return itemIsActive.value ? 'bg-primary text-primary-contrast' : 'bg-emphasis'
 })
 
 const itemIconIsImage = computed(() => {

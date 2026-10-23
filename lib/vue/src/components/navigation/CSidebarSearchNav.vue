@@ -16,6 +16,7 @@
         :parent-key="parentKey"
         :label-key="labelKey"
         :icon-key="iconKey"
+        :hue-key="hueKey"
         :icon="icon"
         :weight-key="weightKey"
         :active-id="activeId"
@@ -80,6 +81,12 @@ const props = defineProps({
     default: '_search',
   },
   iconKey: {
+    type: String,
+    default: undefined,
+  },
+  // node[hueKey] names a palette hue: the icon tile is tinted in it, and
+  // filled when the entry is the current one
+  hueKey: {
     type: String,
     default: undefined,
   },

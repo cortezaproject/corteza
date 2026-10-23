@@ -45,7 +45,7 @@
             <span
               v-if="section.icon"
               class="w-7 h-7 rounded-md grid place-items-center shrink-0 text-xs"
-              :class="isCurrent(section.id) ? 'bg-primary text-primary-contrast' : 'bg-emphasis'"
+              :class="railTile(section)"
             >
               <i :class="section.icon" />
             </span>
@@ -146,6 +146,7 @@ import {
   useSlots,
   type PropType,
 } from 'vue'
+import { isHue, tile } from '../../utils/hues'
 import { editorSectionsKey, type EditorSectionEntry, type EditorSectionsView } from './context'
 
 // An editor's stack of CEditorSection cards with a rail that names each
@@ -196,6 +197,13 @@ const showRail = computed(() => hasViews.value || sections.value.length >= props
 
 // A section is marked current only while the sections, not a view, are open.
 const isCurrent = (id: string) => !props.view && id === activeID.value
+
+// A rail entry's icon tile: its section's hue, or neutral and primary while
+// current.
+const railTile = (section: EditorSectionEntry) => {
+  if (isHue(section.hue)) return tile(section.hue, isCurrent(section.id))
+  return isCurrent(section.id) ? 'bg-primary text-primary-contrast' : 'bg-emphasis'
+}
 
 let scroller: HTMLElement | null = null
 // A section picked in the rail stays current until the reader scrolls by hand,

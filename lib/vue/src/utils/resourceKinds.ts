@@ -1,0 +1,88 @@
+import type { HueName } from './hues'
+
+// The icon and hue of each kind of resource, wherever the console shows one —
+// a nav entry, a list heading, a register card, a type chip, an event log
+// group. Keyed by RBAC type without its "corteza::" prefix. One glyph names
+// one kind; hues repeat across kinds. An instance's own icon or colour (a
+// module's, a project's, an application's logo) takes precedence over these.
+
+export interface ResourceKind {
+  icon: string
+  hue: HueName
+}
+
+const kind = (icon: string, hue: HueName): ResourceKind => ({ icon: `pi ${icon}`, hue })
+
+export const RESOURCE_KINDS = {
+  'compose:namespace': kind('pi-box', 'indigo'),
+  'compose:module': kind('pi-database', 'indigo'),
+  'compose:record': kind('pi-table', 'indigo'),
+  'compose:page': kind('pi-th-large', 'blue'),
+  'compose:page-layout': kind('pi-objects-column', 'blue'),
+  'compose:chart': kind('pi-chart-bar', 'teal'),
+  'system:report': kind('pi-chart-line', 'teal'),
+
+  'automation:ng-automation': kind('pi-bolt', 'orange'),
+  'automation:workflow': kind('pi-sitemap', 'teal'),
+  'automation:session': kind('pi-play', 'orange'),
+  'automation:trigger': kind('pi-flag', 'orange'),
+  'corredor:script': kind('pi-file-edit', 'slate'),
+
+  'system:agent': kind('pi-sparkles', 'violet'),
+  'system:llm-provider': kind('pi-microchip-ai', 'violet'),
+  'system:project-ai-system': kind('pi-microchip', 'violet'),
+  'system:knowledge-base': kind('pi-book', 'violet'),
+  'system:project-knowledge-register': kind('pi-bookmark', 'violet'),
+  'system:ai-conversation': kind('pi-comment', 'violet'),
+  'system:chatbot': kind('pi-comments', 'red'),
+  'system:application': kind('pi-window-maximize', 'teal'),
+
+  'system:user': kind('pi-user', 'emerald'),
+  'system:user-group': kind('pi-users', 'emerald'),
+  'system:role': kind('pi-id-card', 'purple'),
+  'system:auth-client': kind('pi-key', 'blue'),
+  'system:connection': kind('pi-link', 'emerald'),
+  'system:dal-connection': kind('pi-server', 'indigo'),
+  'system:template': kind('pi-file', 'slate'),
+
+  'system:project': kind('pi-folder', 'blue'),
+  'system:project-policy': kind('pi-file-check', 'blue'),
+  'system:project-sensitive-data': kind('pi-eye-slash', 'teal'),
+  'system:project-dpia': kind('pi-clipboard', 'teal'),
+  'system:project-fria-scenario': kind('pi-exclamation-triangle', 'red'),
+  'system:project-risk-framework': kind('pi-list-check', 'rose'),
+  'system:project-runtime-enforcement': kind('pi-ban', 'rose'),
+  'system:project-monitoring-rule': kind('pi-wave-pulse', 'blue'),
+  'system:project-request': kind('pi-ticket', 'amber'),
+  'system:project-privacy-notice': kind('pi-megaphone', 'teal'),
+
+  'system:queue': kind('pi-inbox', 'slate'),
+  'system:notification': kind('pi-bell', 'amber'),
+  'system:reminder': kind('pi-clock', 'amber'),
+  'system:attachment': kind('pi-paperclip', 'gray'),
+  'system:resource-translation': kind('pi-language', 'gray'),
+  'system:apigw-route': kind('pi-directions', 'slate'),
+  'federation:node': kind('pi-share-alt', 'slate'),
+} satisfies Record<string, ResourceKind>
+
+export type ResourceKindType = keyof typeof RESOURCE_KINDS
+
+// Types shown as the kind they belong to.
+const ALIASES: Record<string, ResourceKindType> = {
+  'system:configured-connection': 'system:connection',
+  'system:chatbot-session': 'system:chatbot',
+  'system:apigw-filter': 'system:apigw-route',
+  'system:project-ai-system-entry': 'system:project-ai-system',
+}
+
+const own = (o: object, k: string) => Object.prototype.hasOwnProperty.call(o, k)
+
+// The kind of "corteza::compose:module/1/2", "corteza::compose:module" or
+// "compose:module"; undefined for a type the table does not hold.
+export function resourceKind(type?: string | null): ResourceKind | undefined {
+  const key = String(type || '')
+    .split('/')[0]
+    .replace(/^corteza::/, '')
+  if (own(ALIASES, key)) return RESOURCE_KINDS[ALIASES[key]]
+  return own(RESOURCE_KINDS, key) ? RESOURCE_KINDS[key as ResourceKindType] : undefined
+}

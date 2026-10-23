@@ -102,7 +102,9 @@ export { useHistoryBack } from './composables/useHistoryBack'
 export { resolveAppLogoUrl } from './utils/appIcons'
 export { renderIcon } from './utils/iconImage'
 export { isAppUrlLocal, resolveAppUrl } from './utils/appUrl'
-export { HUES, HUE_NAMES, hue, isHue } from './utils/hues'
+export { HUES, HUE_NAMES, hue, isHue, tile } from './utils/hues'
+export { RESOURCE_KINDS, resourceKind } from './utils/resourceKinds'
+export type { ResourceKind, ResourceKindType } from './utils/resourceKinds'
 export {
   avatarStack,
   initialsOf,

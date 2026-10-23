@@ -150,3 +150,9 @@ export const isHue = (name: unknown): name is HueName =>
 
 // The named hue, or gray for a name the palette does not hold.
 export const hue = (name?: string | null): Hue => (isHue(name) ? HUES[name] : HUES.gray)
+
+// An icon tile in a hue: a soft tint, filled solid when it is the current one.
+export const tile = (name?: string | null, current = false): string => {
+  const h = hue(name)
+  return current ? h.solid : `${h.bg} ${h.text}`
+}

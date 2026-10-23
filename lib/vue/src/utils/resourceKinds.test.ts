@@ -1,0 +1,40 @@
+import { describe, it, expect } from 'vitest'
+import { RESOURCE_KINDS, resourceKind } from './resourceKinds'
+import { isHue } from './hues'
+
+describe('resourceKind', () => {
+  it('reads a kind from any form of its RBAC type', () => {
+    const module = { icon: 'pi pi-database', hue: 'indigo' }
+    expect(resourceKind('compose:module')).toEqual(module)
+    expect(resourceKind('corteza::compose:module')).toEqual(module)
+    expect(resourceKind('corteza::compose:module/1/2')).toEqual(module)
+    expect(resourceKind('corteza::compose:module/*/*')).toEqual(module)
+  })
+
+  it('names agents and LLM providers apart', () => {
+    expect(resourceKind('system:agent')?.icon).toBe('pi pi-sparkles')
+    expect(resourceKind('system:llm-provider')?.icon).toBe('pi pi-microchip-ai')
+  })
+
+  it('shows an alias as the kind it belongs to', () => {
+    expect(resourceKind('system:configured-connection')).toBe(RESOURCE_KINDS['system:connection'])
+    expect(resourceKind('corteza::system:chatbot-session/5')).toBe(RESOURCE_KINDS['system:chatbot'])
+  })
+
+  it('knows nothing of an unknown, empty or inherited type', () => {
+    expect(resourceKind('compose:widget')).toBeUndefined()
+    expect(resourceKind('module')).toBeUndefined()
+    expect(resourceKind('')).toBeUndefined()
+    expect(resourceKind(undefined)).toBeUndefined()
+    expect(resourceKind('toString')).toBeUndefined()
+  })
+
+  it('gives every kind its own glyph and a palette hue', () => {
+    const icons = Object.values(RESOURCE_KINDS).map(k => k.icon)
+    expect(new Set(icons).size).toBe(icons.length)
+    for (const [type, k] of Object.entries(RESOURCE_KINDS)) {
+      expect(k.icon, type).toMatch(/^pi pi-[a-z-]+$/)
+      expect(isHue(k.hue), type).toBe(true)
+    }
+  })
+})

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { HUES, HUE_NAMES, hue, isHue } from './hues'
+import { HUES, HUE_NAMES, hue, isHue, tile } from './hues'
 
 describe('hues', () => {
   it('maps a hue name to its class set', () => {
@@ -15,6 +15,12 @@ describe('hues', () => {
     expect(hue(undefined)).toBe(HUES.gray)
     expect(hue('toString')).toBe(HUES.gray)
     expect(isHue('toString')).toBe(false)
+  })
+
+  it('tints a tile softly, and fills the current one', () => {
+    expect(tile('teal')).toBe('bg-teal-50 dark:bg-teal-950/40 text-teal-600 dark:text-teal-400')
+    expect(tile('teal', true)).toBe('bg-teal-600 text-white')
+    expect(tile('nope', true)).toBe(HUES.gray.solid)
   })
 
   it('lists every hue, each with every part', () => {

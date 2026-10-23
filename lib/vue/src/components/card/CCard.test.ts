@@ -76,19 +76,24 @@ describe('CCard', () => {
     expect(w.html()).not.toContain('truncate')
   })
 
-  it('tints the tile with the named hue, solid or soft', () => {
-    const solid = mount(CCard, { props: { icon: 'pi pi-database', hue: 'indigo' } })
-    expect(part(solid, 'tile').classes()).toEqual(
+  it('tints the tile softly, solid while active, or as its tile prop says', () => {
+    const soft = mount(CCard, { props: { icon: 'pi pi-database', hue: 'indigo' } })
+    expect(part(soft, 'tile').classes()).toEqual(
+      expect.arrayContaining(['bg-indigo-50', 'text-indigo-600']),
+    )
+
+    const active = mount(CCard, { props: { icon: 'pi pi-database', hue: 'indigo', active: true } })
+    expect(part(active, 'tile').classes()).toEqual(
       expect.arrayContaining(['bg-indigo-600', 'text-white']),
     )
 
-    const soft = mount(CCard, { props: { icon: 'pi pi-lock', hue: 'teal', tile: 'soft' } })
-    expect(part(soft, 'tile').classes()).toEqual(
-      expect.arrayContaining(['bg-teal-50', 'text-teal-600']),
+    const solid = mount(CCard, { props: { icon: 'pi pi-lock', hue: 'teal', tile: 'solid' } })
+    expect(part(solid, 'tile').classes()).toEqual(
+      expect.arrayContaining(['bg-teal-600', 'text-white']),
     )
 
     const unknown = mount(CCard, { props: { icon: 'pi pi-lock', hue: 'chartreuse' } })
-    expect(part(unknown, 'tile').classes()).toContain('bg-gray-500')
+    expect(part(unknown, 'tile').classes()).toContain('bg-gray-100')
   })
 
   it('passes attributes such as data-test-id to the root', () => {

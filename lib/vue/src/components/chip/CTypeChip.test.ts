@@ -18,4 +18,20 @@ describe('CTypeChip', () => {
     expect(w.find('i').exists()).toBe(false)
     expect(w.text()).toBe('Text')
   })
+
+  it('draws a resource kind with its icon in its hue', () => {
+    const w = mount(CTypeChip, { props: { resource: 'corteza::system:agent/1', label: 'Helper' } })
+    const i = w.find('i')
+    expect(i.classes()).toEqual(expect.arrayContaining(['pi-sparkles', 'text-violet-600']))
+    expect(i.classes()).not.toContain('text-muted-color')
+  })
+
+  it('lets an icon and hue override the kind, and stays muted without a hue', () => {
+    const w = mount(CTypeChip, {
+      props: { resource: 'compose:module', icon: 'pi pi-users', hue: 'rose' },
+    })
+    expect(w.find('i').classes()).toEqual(expect.arrayContaining(['pi-users', 'text-rose-700']))
+    const plain = mount(CTypeChip, { props: { icon: 'pi pi-code' } })
+    expect(plain.find('i').classes()).toContain('text-muted-color')
+  })
 })

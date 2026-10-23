@@ -19,11 +19,12 @@ const items = [
   { id: 'logo', parentId: '0', label: 'Logo', icon: '/logo.png' },
 ]
 
-async function mountNav() {
+async function mountNav(navItems = items, extra = {}) {
   await router.push({ name: 'users' })
   const wrapper = mount(CSidebarNav, {
     props: {
-      items,
+      items: navItems,
+      ...extra,
       idKey: 'id',
       parentKey: 'parentId',
       labelKey: 'label',
@@ -49,5 +50,15 @@ describe('CSidebarNav icons', () => {
     const tiles = await mountNav()
     expect(tiles).toHaveLength(3)
     expect(tiles[2].find('img').attributes('src')).toBe('/logo.png')
+  })
+
+  it('tints a hued tile softly and fills it when current', async () => {
+    const hued = items.map(i => ({ ...i, hue: i.id === 'logo' ? '' : 'emerald' }))
+    const [home, users, logo] = await mountNav(hued, { hueKey: 'hue' })
+    expect(home.classes()).toEqual(expect.arrayContaining(['bg-emerald-50', 'text-emerald-600']))
+    expect(home.classes()).not.toContain('bg-emphasis')
+    expect(users.classes()).toEqual(expect.arrayContaining(['bg-emerald-600', 'text-white']))
+    expect(users.classes()).not.toContain('bg-primary')
+    expect(logo.classes()).toContain('bg-emphasis')
   })
 })

@@ -8,13 +8,13 @@
   >
     <header class="flex items-start gap-3 px-4 py-3 border-b border-surface">
       <span
-        v-if="icon"
+        v-if="entry.icon"
         class="w-10 h-10 rounded-lg grid place-items-center shrink-0 text-lg transition-colors"
-        :class="current ? 'bg-primary text-primary-contrast' : 'bg-emphasis text-muted-color'"
+        :class="tileClass"
         :data-current="current || undefined"
         data-section-part="icon"
       >
-        <i :class="icon" />
+        <i :class="entry.icon" />
       </span>
       <div class="flex-1 min-w-0 self-center">
         <h2
@@ -50,13 +50,16 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, reactive, ref, toRef } from 'vue'
+import { tile } from '../../utils/hues'
+import { resourceKind } from '../../utils/resourceKinds'
 import { useEditorSection } from './context'
 
 // One titled card of an editor: icon, title, one-line description, then the
 // body. Inside a CEditorSections it also lists itself in the section rail,
 // and its icon and title take the rail's current colours while it is the
-// section in view.
+// section in view. A `resource` (RBAC type) gives the icon tile its kind's
+// icon and hue; `icon` overrides the glyph.
 // `flush` drops the body padding, for a body that opens with tabs or a table
 // running edge to edge.
 const props = defineProps({
@@ -64,11 +67,25 @@ const props = defineProps({
   title: { type: String, default: '' },
   description: { type: String, default: '' },
   icon: { type: String, default: '' },
+  resource: { type: String, default: '' },
   flush: { type: Boolean, default: false },
 })
 
 const el = ref<HTMLElement | null>(null)
 const domId = computed(() => `section-${props.id}`)
 
-const current = useEditorSection(props, el)
+const kind = computed(() => resourceKind(props.resource))
+const entry = reactive({
+  id: toRef(props, 'id'),
+  title: toRef(props, 'title'),
+  icon: computed(() => props.icon || kind.value?.icon || ''),
+  hue: computed(() => kind.value?.hue || ''),
+})
+
+const current = useEditorSection(entry, el)
+
+const tileClass = computed(() => {
+  if (entry.hue) return tile(entry.hue, current.value)
+  return current.value ? 'bg-primary text-primary-contrast' : 'bg-emphasis text-muted-color'
+})
 </script>

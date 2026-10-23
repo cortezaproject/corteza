@@ -14,7 +14,13 @@
     }"
   >
     <template v-if="title || $slots.header || $slots.filter || !hideSearch" #header>
-      <CResourceListHeading v-if="title" :icon="icon" :title="title" :description="description" />
+      <CResourceListHeading
+        v-if="title"
+        :icon="icon"
+        :resource="resource"
+        :title="title"
+        :description="description"
+      />
       <div
         v-if="$slots.header || $slots.filter || !hideSearch"
         class="flex flex-wrap items-center justify-between gap-3 p-3 w-full"
@@ -279,8 +285,13 @@ const props = defineProps({
     required: true,
   },
   // The list's own heading above the toolbar: icon, title and a one-line
-  // description, shown when `title` is set
+  // description, shown when `title` is set; `resource` (an RBAC type) gives
+  // the icon tile its kind's icon and hue
   icon: {
+    type: String,
+    default: '',
+  },
+  resource: {
     type: String,
     default: '',
   },

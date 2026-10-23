@@ -52,6 +52,27 @@ const scroll = async (w: ReturnType<typeof mount>) => {
 }
 
 describe('CEditorSection', () => {
+  it("tints a resource section's tile, and its rail entry, in its kind's hue", async () => {
+    const Stack = defineComponent({
+      setup: () => () =>
+        h(CEditorSections, null, () => [
+          h(CEditorSection, { id: 'roles', title: 'Roles', resource: 'system:role' }),
+          h(CEditorSection, { id: 'info', title: 'Info', icon: 'pi pi-info' }),
+        ]),
+    })
+    const w = mount(Stack, { attachTo: document.body })
+    await nextTick()
+    await nextTick()
+    const tile = w.find('[data-editor-section="roles"] [data-section-part="icon"]')
+    expect(tile.find('i').classes()).toContain('pi-id-card')
+    expect(tile.classes().join(' ')).toMatch(/bg-purple-(50|600)/)
+    const railTile = w.find('[data-editor-sections-item="roles"] span')
+    expect(railTile.classes().join(' ')).toMatch(/bg-purple-(50|600)/)
+    const plain = w.find('[data-editor-sections-item="info"] span')
+    expect(plain.classes().join(' ')).not.toMatch(/purple/)
+    w.unmount()
+  })
+
   it('renders the header parts and the body', () => {
     const w = mount(CEditorSection, {
       props: { id: 'info', title: 'Info', description: 'Name and email', icon: 'pi pi-user' },

@@ -7,6 +7,7 @@
       :id-key="idKey"
       :label-key="labelKey"
       :icon-key="iconKey"
+      :hue-key="hueKey"
       :icon="icon"
       :divider-key="dividerKey"
       :route-key="routeKey"
@@ -51,6 +52,12 @@ const props = defineProps({
     default: 'title',
   },
   iconKey: {
+    type: String,
+    default: undefined,
+  },
+  // node[hueKey] names a palette hue: the icon tile is tinted in it, and
+  // filled when the entry is the current one
+  hueKey: {
     type: String,
     default: undefined,
   },

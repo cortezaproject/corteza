@@ -90,7 +90,7 @@
 
 <script setup lang="ts">
 import { computed, h, useSlots, type FunctionalComponent } from 'vue'
-import { hue as hueOf } from '../../utils/hues'
+import { hue as hueOf, tile as tileOf } from '../../utils/hues'
 
 // A register card: icon tile, title and subtitle with pills top-right, a body
 // excerpt, a row of chips and a footer line. A clickable card is a button that
@@ -111,7 +111,8 @@ const props = withDefaults(
     icon?: string
     // Hue of the icon tile, from utils/hues.
     hue?: string
-    // `solid` is a filled tile with a white icon, `soft` a light tint.
+    // `solid` is a filled tile with a white icon, `soft` a light tint; by
+    // default soft, and solid while the card is the active one.
     tile?: CardTile
     meta?: string
     clickable?: boolean
@@ -122,7 +123,7 @@ const props = withDefaults(
     subtitle: '',
     icon: '',
     hue: 'gray',
-    tile: 'solid',
+    tile: undefined,
     meta: '',
     clickable: false,
     active: false,
@@ -134,6 +135,7 @@ const emit = defineEmits<{ click: [event: MouseEvent | KeyboardEvent] }>()
 const slots = useSlots()
 
 const tileClass = computed(() => {
+  if (!props.tile) return tileOf(props.hue, props.active)
   const h = hueOf(props.hue)
   return props.tile === 'soft' ? `${h.bg} ${h.text}` : h.solid
 })
