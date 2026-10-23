@@ -938,7 +938,7 @@ export default {
       systemAPI.agentList({ projectID, limit: 1000 }).then(r => r?.set || []),
       systemAPI
         .llmProviderList({ status: 'active' })
-        .then(r => r?.set || [])
+        .then(r => (r?.set || []).filter(p => !p.isGuard))
         .catch(failed),
       systemAPI
         .projectListAiProviders({ projectID })

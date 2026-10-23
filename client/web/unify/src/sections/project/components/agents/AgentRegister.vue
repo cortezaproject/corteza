@@ -322,7 +322,9 @@ const load = async () => {
       $SystemAPI.projectListAiProviders({ projectID: projectID.value }).catch(() => ({ set: [] })),
     ])
     agents.value = sortAgents(list?.set || [])
-    providers.value = (active?.set || []).filter(p => !p.deletedAt && p.status === 'active')
+    providers.value = (active?.set || []).filter(
+      p => !p.deletedAt && p.status === 'active' && !p.isGuard,
+    )
     defaultProviderID.value = defaultAiProviderID(permits?.set)
   } catch (err) {
     failed.value = true

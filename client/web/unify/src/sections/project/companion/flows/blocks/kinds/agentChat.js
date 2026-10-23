@@ -37,7 +37,7 @@ export default {
       systemAPI.agentList({ projectID, limit: 1000 }).then(res => res?.set || []),
       systemAPI
         .llmProviderList({ status: 'active' })
-        .then(res => res?.set || [])
+        .then(res => (res?.set || []).filter(p => !p.isGuard))
         .catch(() => []),
     ])
     return { agents: agentChoices(list, providers) }

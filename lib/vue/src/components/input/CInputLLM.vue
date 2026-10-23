@@ -95,7 +95,7 @@ async function fetchProviders() {
     const result = await response()
     const all = Array.isArray(result) ? result : result.set || []
     options.value = all
-      .filter(p => !p.deletedAt && p.status === 'active')
+      .filter(p => !p.deletedAt && p.status === 'active' && !p.isGuard)
       .sort((a, b) => (getOptionLabel(a) || '').localeCompare(getOptionLabel(b) || ''))
 
     if (props.resolveSole && !selectedProvider.value && options.value.length === 1) {

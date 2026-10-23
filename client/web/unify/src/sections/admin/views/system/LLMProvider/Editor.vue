@@ -23,20 +23,8 @@
           >
             <Tag
               :value="$t(`system.llmProviders.editor.info.statusOptions.${llmProvider.status}`)"
-              :severity="
-                llmProvider.status === 'active'
-                  ? 'success'
-                  : llmProvider.status === 'unauthorized'
-                    ? 'danger'
-                    : 'warn'
-              "
-              :icon="
-                llmProvider.status === 'active'
-                  ? 'pi pi-check-circle'
-                  : llmProvider.status === 'unauthorized'
-                    ? 'pi pi-times-circle'
-                    : 'pi pi-pause-circle'
-              "
+              :severity="statusTag.severity"
+              :icon="statusTag.icon"
             />
             <Divider layout="vertical" />
             <Button
@@ -123,7 +111,8 @@
               v-if="!isEdit"
               name="apiKey"
               :label="$t('system.llmProviders.editor.info.apiKey')"
-              required
+              :description="keyOptional ? $t('system.llmProviders.editor.info.apiKeyOptional') : ''"
+              :required="!keyOptional"
             >
               <InputText id="apiKey" name="apiKey" v-model="apiKey" :disabled="!canEdit" />
             </CFormGroup>
@@ -240,6 +229,18 @@ const providerOptions = computed(() => [
   { label: t('system.llmProviders.editor.info.providerOther'), value: 'other' },
 ])
 
+// Only an OpenAI-compatible server of your own may need no key.
+const keyOptional = computed(() => llmProvider.value?.provider === 'other')
+
+const statusTags = {
+  active: { severity: 'success', icon: 'pi pi-check-circle' },
+  unauthorized: { severity: 'danger', icon: 'pi pi-times-circle' },
+  unreachable: { severity: 'warn', icon: 'pi pi-exclamation-triangle' },
+}
+const statusTag = computed(
+  () => statusTags[llmProvider.value?.status] || { severity: 'warn', icon: 'pi pi-pause-circle' },
+)
+
 const initialValues = computed(() => ({
   short: llmProvider.value?.meta?.short || '',
   handle: llmProvider.value?.handle || '',
@@ -254,7 +255,11 @@ const resolver = ref(({ values }) => {
     errors.provider = [{ message: t('general.label.required') }]
   }
 
-  if (!isEdit.value && (!values.apiKey || values.apiKey.trim().length === 0)) {
+  if (
+    !isEdit.value &&
+    values.provider !== 'other' &&
+    (!values.apiKey || values.apiKey.trim().length === 0)
+  ) {
     errors.apiKey = [{ message: t('general.label.required') }]
   }
 

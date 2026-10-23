@@ -554,7 +554,7 @@ describe('the flow', () => {
     ])
   })
 
-  it('offers only the providers the project permits, its Project AI picked', async () => {
+  it('offers only the chat providers the project permits, its Project AI picked', async () => {
     const systemAPI = {
       agentList: vi.fn().mockResolvedValue({ set: [] }),
       llmProviderList: vi.fn().mockResolvedValue({
@@ -562,6 +562,7 @@ describe('the flow', () => {
           { llmProviderID: '50', status: 'active', meta: { short: 'Mistral' } },
           { llmProviderID: '51', status: 'active', meta: { short: 'Claude' } },
           { llmProviderID: '52', status: 'active', meta: { short: 'Gemini' } },
+          { llmProviderID: '53', status: 'active', isGuard: true, meta: { short: 'Llama Guard' } },
         ],
       }),
       projectListAiProviders: vi.fn().mockResolvedValue({
@@ -569,6 +570,7 @@ describe('the flow', () => {
           { llmProviderID: '50', permitted: true },
           { llmProviderID: '51', permitted: true, default: true },
           { llmProviderID: '52', permitted: false },
+          { llmProviderID: '53', permitted: true },
         ],
       }),
     }

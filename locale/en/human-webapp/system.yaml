@@ -996,6 +996,7 @@ llmProviders:
       timeoutHelp: Maximum time to wait for a response (e.g. 30s, 1m)
     info:
       apiKey: API Key
+      apiKeyOptional: Leave empty for a self-hosted server that needs no key, such as Ollama.
       delete: Delete
       description: Description
       handle: Handle
@@ -1008,6 +1009,7 @@ llmProviders:
         active: Active
         inactive: Inactive
         unauthorized: Unauthorized
+        unreachable: Unreachable
       updateKey: Update API Key
     tabs:
       basic: Basic Information

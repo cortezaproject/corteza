@@ -817,14 +817,14 @@
       "t": "2026-08-13"
     },
     "client/web/unify/src/sections/admin/views/system/LLMProvider/Editor.vue": {
-      "h": "7ba7340fd772",
+      "h": "31d786e022ef",
       "doc": "client/web/unify/src/sections/admin/views/system/LLMProvider/Editor.intent.md",
-      "t": "2026-10-17"
+      "t": "2026-10-23"
     },
     "client/web/unify/src/sections/admin/views/system/LLMProvider/List.vue": {
-      "h": "7892e79de664",
+      "h": "6f7f4039325b",
       "doc": "client/web/unify/src/sections/admin/views/system/LLMProvider/List.intent.md",
-      "t": "2026-08-24"
+      "t": "2026-10-23"
     },
     "client/web/unify/src/sections/admin/views/system/Permissions/Index.vue": {
       "h": "9adbc19ed8c2",
@@ -4277,9 +4277,9 @@
       "t": "2026-08-13"
     },
     "lib/vue/src/components/input/CInputLLM.vue": {
-      "h": "cdd44cd4831b",
+      "h": "0cfc60b0377b",
       "doc": "lib/vue/src/components/input/input.intent.md",
-      "t": "2026-08-24"
+      "t": "2026-10-23"
     },
     "lib/vue/src/components/input/CInputLocation.vue": {
       "h": "945e0f011980",

@@ -162,6 +162,7 @@ const statusLook = {
   active: { tone: 'green', icon: 'pi pi-check-circle' },
   inactive: { tone: 'amber', icon: 'pi pi-pause-circle' },
   unauthorized: { tone: 'red', icon: 'pi pi-times-circle' },
+  unreachable: { tone: 'amber', icon: 'pi pi-exclamation-triangle' },
 }
 
 async function fetchList() {

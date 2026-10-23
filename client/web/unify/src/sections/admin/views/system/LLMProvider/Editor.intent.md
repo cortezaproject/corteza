@@ -23,8 +23,13 @@ and the API key — the credential AI features depend on.
 - Provider kinds offered: Mistral, Anthropic, OpenAI, and "other" (any
   OpenAI-compatible server); the kind picks the server's model profile and so
   the API it speaks.
-- Create mode requires provider + API key inline; edit mode moves the key to
-  a dedicated "update key" dialog (write-only — entered fresh, never shown).
+- Create mode requires provider + API key inline, except for "other", whose
+  key is optional (a self-hosted server such as Ollama may need none); edit
+  mode moves the key to a dedicated "update key" dialog (write-only — entered
+  fresh, never shown).
+- The header tag shows the status the server's last check gave: active,
+  unauthorized (no key, or the provider answered 401/403), unreachable (any
+  other failure).
 - Provider and prompt URL sync both ways: picking a provider prefills its
   default URL, but only over an empty field or another provider's default —
   a hand-edited URL survives a provider switch. Typing a known default URL

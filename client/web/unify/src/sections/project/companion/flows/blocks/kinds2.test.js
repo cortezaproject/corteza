@@ -161,6 +161,14 @@ describe('AgentChat', () => {
     expect(systemAPI.llmProviderList).toHaveBeenCalledWith({ status: 'active' })
     expect(live2.agents[0].missing).toEqual([])
   })
+  it('does not count a guard provider as one an agent can run on', async () => {
+    const systemAPI = {
+      agentList: vi.fn(async () => ({ set: [{ agentID: '1', status: 'active' }] })),
+      llmProviderList: vi.fn(async () => ({ set: [{ ...provider, isGuard: true }] })),
+    }
+    const live2 = await agentChat.load({ project, systemAPI })
+    expect(live2.agents[0].missing).not.toEqual([])
+  })
 })
 
 describe('Automation', () => {
