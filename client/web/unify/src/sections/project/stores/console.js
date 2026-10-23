@@ -43,7 +43,7 @@ export const toVersion = project => ({
 
 // A version state's StatusPill tone and icon.
 export const VERSION_TONE = { active: 'live', draft: 'draft', archive: 'archive' }
-export const VERSION_ICON = { active: 'pi pi-bolt', draft: 'pi pi-pencil', archive: 'pi pi-inbox' }
+export const VERSION_ICON = { active: 'pi pi-bolt', draft: 'pi pi-pencil', archive: 'pi pi-save' }
 
 // Of a chain's versions (newest first): the live one, if any.
 export const liveVersion = versions => versions.find(v => v.state === 'active') || null
