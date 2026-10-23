@@ -22,6 +22,16 @@
           data-test-id="mr-new"
           @click="open('new')"
         />
+        <Button
+          v-tooltip.bottom="referenceHint"
+          :label="$t(`${T}.reference.title`)"
+          icon="pi pi-book"
+          severity="secondary"
+          outlined
+          size="small"
+          data-test-id="mr-evr-open"
+          @click="referenceOpen = true"
+        />
         <span
           v-if="!loading && scenarios.length"
           class="self-center text-xs whitespace-normal break-words"
@@ -36,30 +46,6 @@
         </span>
       </template>
     </RegisterToolbar>
-
-    <button
-      v-tooltip.bottom="$t(`${T}.reference.card`)"
-      type="button"
-      class="self-start flex flex-wrap items-center gap-x-2.5 gap-y-1 max-w-full rounded-lg border border-surface bg-surface px-2.5 py-1.5 text-left shadow-sm transition-colors hover:border-surface-hover hover:bg-emphasis"
-      data-test-id="mr-evr-open"
-      @click="referenceOpen = true"
-    >
-      <span
-        class="shrink-0 grid place-items-center w-6 h-6 rounded-md ring-1"
-        :class="[BLUE.bg, BLUE.ring, BLUE.text]"
-      >
-        <i class="pi pi-book text-xs" />
-      </span>
-      <span class="text-sm font-semibold text-color">{{ $t(`${T}.reference.title`) }}</span>
-      <span
-        v-if="catalogue.length"
-        class="text-xs text-muted-color whitespace-normal break-words"
-        data-test-id="mr-evr-total"
-      >
-        {{ referenceTotal }}
-      </span>
-      <i class="pi pi-chevron-right shrink-0 text-xs text-muted-color" />
-    </button>
 
     <EventLogReference
       :visible="referenceOpen"
@@ -838,13 +824,18 @@ const updatedLine = r => {
 const referenceOpen = ref(false)
 const startEvent = ref(null)
 
-const referenceTotal = computed(() => {
+// The reference button's hint, with how many events and categories it holds
+// once the catalogue is in.
+const referenceHint = computed(() => {
+  const card = t(`${T}.reference.card`)
+  if (!catalogue.value.length) return card
   const groups = eventGroups(catalogue.value)
   const events = groups.reduce((n, g) => n + g.items.length, 0)
-  return t(`${T}.reference.total`, {
+  const total = t(`${T}.reference.total`, {
     events: t(`${T}.reference.count`, { count: events }, events),
     categories: t(`${T}.reference.categories`, { count: groups.length }, groups.length),
   })
+  return `${card} ${total}.`
 })
 
 const createFrom = event => {

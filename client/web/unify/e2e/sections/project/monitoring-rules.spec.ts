@@ -364,9 +364,9 @@ test.describe.serial('a rule written in Govern › Monitoring Rules', () => {
   test('the event log reference lists the events and starts a rule from one', async ({ page }) => {
     await signIn(page.context(), OWNER, PASSWORD)
     await page.goto(`/projects/${projectID}/govern/monitoringRules`)
-    await expect(byTestId(page, 'mr-evr-total')).toContainText('categories')
     await byTestId(page, 'mr-evr-open').click()
     await expect(byTestId(page, 'mr-evr')).toBeVisible()
+    await expect(byTestId(page, 'mr-evr-count')).toHaveText(/^\s*[1-9]\d* events/)
 
     // The full list scrolls; a category card is never squeezed below its rows.
     const group = page.locator('[data-test-id^="mr-evr-group-"]').first()
