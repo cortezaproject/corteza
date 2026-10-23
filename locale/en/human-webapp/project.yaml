@@ -1539,7 +1539,6 @@ console:
       createFailed: The request could not be filed
       notCurrent: "Requests are filed on the current version, {version}, only. This version's rule records its firings as evidence and files nothing until the version is current."
   desk:
-    project: Project
     version: Version
     versions:
       current: 'Current · {version}'

@@ -134,7 +134,6 @@ test.describe.serial('the service desk', () => {
     const v1Request = await raise(api, projectID, `v1 sign-off ${STAMP}`)
 
     await open(page, `/projects/${projectID}/manage/approvals`, 'approvals-role-governance-owner')
-    await expect(byTestId(page, 'desk-project')).toContainText(`e2e_desk_${STAMP}`)
     await expect(byTestId(page, `approval-card-${v1Request}`)).toBeVisible()
 
     await clientsOn(page).system('projectSignGateRequest', {

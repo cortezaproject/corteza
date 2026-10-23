@@ -11,7 +11,7 @@ import {
 import { addOwnerAndBuilder, removeProject } from './_members'
 
 // Manage is the service desk (sections/project/components/desk), locked to
-// the project: it opens on My work, with the project filter fixed. A
+// the project: it opens on My work. A
 // governance owner of a project, who is no administrator, raises an incident
 // by hand on the draft under Incidents, associates it with a harm scenario and
 // fills its impact; the category's badge counts it while it is open, and My
@@ -85,8 +85,6 @@ test.describe.serial('an incident raised in Manage › Incidents', () => {
     await page.goto(`/projects/${projectID}/manage`)
     await expect(page).toHaveURL(new RegExp(`/projects/${projectID}/manage/my`))
     await expect(byTestId(page, 'requests-empty')).toContainText('Nothing open is assigned to you')
-    await expect(byTestId(page, 'desk-project')).toContainText(`e2e_inc_${STAMP}`)
-    await expect(byTestId(page, 'desk-project')).toHaveClass(/p-disabled/)
     await expect(byTestId(page, 'desk-version')).toContainText('Current · v1')
     await expect(byTestId(page, 'section-count-my')).toHaveText('0')
 
