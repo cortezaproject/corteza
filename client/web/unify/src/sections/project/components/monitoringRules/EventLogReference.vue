@@ -5,7 +5,7 @@
     :style="{ width: '55rem', height: '90vh' }"
     :breakpoints="{ '960px': '95vw' }"
     :draggable="false"
-    :content-class="'flex-1 flex flex-col gap-4'"
+    :content-class="'flex-1 min-h-0 flex flex-col gap-4 !overflow-hidden'"
     data-test-id="mr-evr"
     @update:visible="$event || $emit('close')"
   >
@@ -34,63 +34,69 @@
       test-id="mr-evr"
     />
 
-    <CEmptyState v-if="!shownGroups.length" data-test-id="mr-evr-none">
-      {{ $t(`${R}.none`) }}
-    </CEmptyState>
+    <div class="flex-1 min-h-0 overflow-y-auto flex flex-col gap-4" data-test-id="mr-evr-list">
+      <CEmptyState v-if="!shownGroups.length" data-test-id="mr-evr-none">
+        {{ $t(`${R}.none`) }}
+      </CEmptyState>
 
-    <section
-      v-for="g in shownGroups"
-      :key="g.key"
-      class="shrink-0 rounded-xl border border-surface overflow-hidden"
-      :data-test-id="`mr-evr-group-${g.key}`"
-    >
-      <div class="flex items-center gap-2.5 px-3.5 py-2.5 bg-emphasis border-b border-surface">
-        <i
-          :class="g.icon"
-          class="shrink-0 text-sm text-muted-color"
-          data-test-id="mr-evr-group-icon"
-        />
-        <span class="flex-1 min-w-0 text-sm font-semibold text-color whitespace-normal break-words">
-          {{ g.label }}
-        </span>
-        <span class="shrink-0 text-xs font-semibold text-muted-color">
-          {{ $t(`${R}.events`, { count: g.items.length }, g.items.length) }}
-        </span>
-      </div>
-      <div
-        v-for="e in g.items"
-        :key="e.value"
-        class="flex flex-wrap items-start gap-3 px-3.5 py-2.5 border-t border-surface first:border-t-0"
-        :data-test-id="`mr-evr-event-${e.value}`"
+      <section
+        v-for="g in shownGroups"
+        :key="g.key"
+        class="shrink-0 rounded-xl border border-surface overflow-clip"
+        :data-test-id="`mr-evr-group-${g.key}`"
       >
-        <div class="flex-1 basis-56 min-w-0 flex flex-col items-start gap-1.5">
-          <span class="text-sm font-semibold text-color whitespace-normal break-words">
-            {{ e.label }}
-          </span>
-          <Button
-            v-if="editable"
-            :label="$t(`${R}.createRule`)"
-            icon="pi pi-plus"
-            size="small"
-            severity="secondary"
-            outlined
-            :data-test-id="`mr-evr-create-${e.value}`"
-            @click="$emit('create', e)"
-          />
+        <div class="sticky top-0 z-10 bg-surface" data-test-id="mr-evr-group-head">
+          <div class="flex items-center gap-2.5 px-3.5 py-2.5 bg-emphasis border-b border-surface">
+            <i
+              :class="g.icon"
+              class="shrink-0 text-sm text-muted-color"
+              data-test-id="mr-evr-group-icon"
+            />
+            <span
+              class="flex-1 min-w-0 text-sm font-semibold text-color whitespace-normal break-words"
+            >
+              {{ g.label }}
+            </span>
+            <span class="shrink-0 text-xs font-semibold text-muted-color">
+              {{ $t(`${R}.events`, { count: g.items.length }, g.items.length) }}
+            </span>
+          </div>
         </div>
-        <span
-          class="flex-1 basis-64 min-w-0 text-xs whitespace-normal break-words"
-          :class="e.log ? 'text-color' : 'text-muted-color'"
+        <div
+          v-for="e in g.items"
+          :key="e.value"
+          class="flex flex-wrap items-start gap-3 px-3.5 py-2.5 border-t border-surface first:border-t-0"
+          :data-test-id="`mr-evr-event-${e.value}`"
         >
-          {{ e.log ? logLine(e.log) : $t(`${R}.noLog`) }}
-        </span>
-        <span class="shrink-0 w-20 flex">
-          <CPill :tone="SEVERITY_TONE[e.severity] || 'neutral'">
-            {{ $t(`${R}.severities.${SEVERITY_TONE[e.severity] ? e.severity : 'other'}`) }}
-          </CPill>
-        </span>
-      </div>
-    </section>
+          <div class="flex-1 basis-56 min-w-0 flex flex-col items-start gap-1.5">
+            <span class="text-sm font-semibold text-color whitespace-normal break-words">
+              {{ e.label }}
+            </span>
+            <Button
+              v-if="editable"
+              :label="$t(`${R}.createRule`)"
+              icon="pi pi-plus"
+              size="small"
+              severity="secondary"
+              outlined
+              :data-test-id="`mr-evr-create-${e.value}`"
+              @click="$emit('create', e)"
+            />
+          </div>
+          <span
+            class="flex-1 basis-64 min-w-0 text-xs whitespace-normal break-words"
+            :class="e.log ? 'text-color' : 'text-muted-color'"
+          >
+            {{ e.log ? logLine(e.log) : $t(`${R}.noLog`) }}
+          </span>
+          <span class="shrink-0 w-20 flex">
+            <CPill :tone="SEVERITY_TONE[e.severity] || 'neutral'">
+              {{ $t(`${R}.severities.${SEVERITY_TONE[e.severity] ? e.severity : 'other'}`) }}
+            </CPill>
+          </span>
+        </div>
+      </section>
+    </div>
 
     <template #footer>
       <span class="flex-1 self-center text-xs text-muted-color" data-test-id="mr-evr-count">

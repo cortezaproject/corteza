@@ -391,6 +391,19 @@ test.describe.serial('a rule written in Govern › Monitoring Rules', () => {
       byTestId(page, 'mr-evr-group-Record Actions').locator('[data-test-id="mr-evr-group-icon"]'),
     ).toHaveClass(/pi-database/)
 
+    // Scrolling keeps the toolbar in place and the category's header over its rows.
+    const covered = await byTestId(page, `mr-evr-event-${UPDATE}`).evaluate(row => {
+      row.scrollIntoView({ block: 'start' })
+      const list = row.closest('[data-test-id="mr-evr-list"]')!.getBoundingClientRect()
+      const head = row.closest('section')!.querySelector('[data-test-id="mr-evr-group-head"]')!
+      const h = head.getBoundingClientRect().height
+      return [2, h - 2].map(y =>
+        head.contains(document.elementFromPoint(list.left + 60, list.top + y)),
+      )
+    })
+    expect(covered).toEqual([true, true])
+    await expect(byTestId(page, 'mr-evr-filter')).toBeInViewport()
+
     // Resource and kinds of action narrow the list as chips; reopening clears them.
     await byTestId(page, 'mr-evr-filter').click()
     await byTestId(page, 'mr-evr-filter-resource').click()
