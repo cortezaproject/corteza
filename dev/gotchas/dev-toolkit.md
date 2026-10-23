@@ -136,6 +136,10 @@ Time in the suite is app boots: every `page.goto`, `reload` or fresh context loa
 
 `browser.newContext({ baseURL })` comes back signed in as the e2e user, so `waitForURL(/\/auth\//)` matches the webapp's own `/auth/callback` and the login form never appears. Pass `storageState: { cookies: [], origins: [] }` and wait for `input[name="email"]`. A user created moments earlier lands on `/` behind the splash screen; `goto` a section URL before looking for the topbar. `comment-mentions.spec.ts` does both.
 
+### A deep link's first load can end on the home page
+
+A context's first `page.goto(deepLink)` detours through `/auth/callback` and sometimes lands on `/` instead of the link, the default `page` fixture included; anything the home page also has (the assistant's ProseMirror composer, the topbar) still matches. Wait for something only the target screen has, and go again until it is there (`open()` in `e2e/sections/compose/comment-typing.spec.ts`).
+
 ## Browser checks
 
 ### `drive.mjs` checks
