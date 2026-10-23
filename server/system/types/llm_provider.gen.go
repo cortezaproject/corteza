@@ -46,6 +46,7 @@ type (
 		Timeout     string                  `json:"timeout"`
 		Guard       *LLMProviderGuardConfig `json:"guard,omitempty"`
 		Profile     map[string]any          `json:"profile,omitempty"`
+		Default     bool                    `json:"default,omitempty"`
 	}
 
 	LLMProviderGuardConfig struct {
@@ -222,6 +223,10 @@ func (r LLMProviderConfig) Diff(cmp *LLMProviderConfig) []*revisions.Change {
 
 	if !reflect.DeepEqual(r.Profile, cmp.Profile) {
 		out = append(out, &revisions.Change{Key: "profile", Old: []any{cmp.Profile}, New: []any{r.Profile}})
+	}
+
+	if r.Default != cmp.Default {
+		out = append(out, &revisions.Change{Key: "default", Old: []any{cmp.Default}, New: []any{r.Default}})
 	}
 
 	return out

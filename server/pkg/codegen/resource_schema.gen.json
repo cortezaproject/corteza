@@ -682,7 +682,8 @@
   "model": "string",
   "thresholds": "map[string]float64"
 },
-  "profile": "map[string]any"
+  "profile": "map[string]any",
+  "default": "bool"
 },
   "createdAt": "time.Time",
   "updatedAt": "time.Time",

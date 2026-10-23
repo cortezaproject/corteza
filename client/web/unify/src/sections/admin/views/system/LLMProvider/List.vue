@@ -92,6 +92,9 @@
           {{ $t(`system.llmProviders.editor.info.statusOptions.${data.status}`) }}
         </CPill>
         <span v-else class="text-muted-color">-</span>
+        <CPill v-if="data.config?.default" tone="blue" variant="outline" class="ml-2">
+          {{ $t('system.llmProviders.list.default') }}
+        </CPill>
       </template>
 
       <template #body-changedAt="{ data }">

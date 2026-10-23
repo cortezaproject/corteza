@@ -31,6 +31,7 @@ type llmProviderItem struct {
 	Provider      string `json:"provider"`
 	Status        string `json:"status"`
 	DefaultModel  string `json:"defaultModel"`
+	Default       bool   `json:"default"`
 }
 
 // lookup lists providers, or fetches one and optionally its model catalogue.
@@ -104,6 +105,7 @@ func (h *llmProviderHandler) list(ctx context.Context, args map[string]any) (*mc
 			Provider:      p.Provider,
 			Status:        p.Status,
 			DefaultModel:  p.Config.Model,
+			Default:       p.Config.Default,
 		})
 	}
 

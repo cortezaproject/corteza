@@ -42,6 +42,10 @@ func (svc *Service) Create(ctx context.Context, p *sysTypes.LlmProvider, apiKey 
 		return nil, errors.Unauthorized("not allowed to create LLM providers")
 	}
 
+	if err := checkDefault(p); err != nil {
+		return nil, err
+	}
+
 	p.ID = id.Next()
 	p.CreatedAt = time.Now().Round(time.Second)
 
@@ -66,6 +70,10 @@ func (svc *Service) Create(ctx context.Context, p *sysTypes.LlmProvider, apiKey 
 
 	if err := store.CreateLlmProvider(ctx, svc.store, p); err != nil {
 		return nil, fmt.Errorf("could not create LLM provider: %w", err)
+	}
+
+	if err := svc.settleDefault(ctx, p); err != nil {
+		return nil, err
 	}
 
 	return p, nil
@@ -101,6 +109,10 @@ func (svc *Service) Update(ctx context.Context, upd *sysTypes.LlmProvider, apiKe
 	existing.Provider = upd.Provider
 	existing.Meta = upd.Meta
 	existing.Config = upd.Config
+
+	if err := checkDefault(existing); err != nil {
+		return nil, err
+	}
 
 	var cred *sysTypes.Credential
 	if apiKey != "" {
@@ -145,7 +157,77 @@ func (svc *Service) Update(ctx context.Context, upd *sysTypes.LlmProvider, apiKe
 		return nil, fmt.Errorf("could not update LLM provider: %w", err)
 	}
 
+	if err := svc.settleDefault(ctx, existing); err != nil {
+		return nil, err
+	}
+
 	return existing, nil
+}
+
+// checkDefault refuses a dedicated guard as the default: it is no chat model.
+func checkDefault(p *sysTypes.LlmProvider) error {
+	if p.Config.Default && p.IsDedicatedGuard() {
+		return errors.InvalidData("a guard provider cannot be the default for new agents")
+	}
+	return nil
+}
+
+// settleDefault keeps p the only default once it is one, and gives it to every
+// shipped agent still naming no provider: those are created at first boot,
+// before any provider exists.
+func (svc *Service) settleDefault(ctx context.Context, p *sysTypes.LlmProvider) error {
+	if !p.Config.Default {
+		return nil
+	}
+
+	others, _, err := store.SearchLlmProviders(ctx, svc.store, sysTypes.LlmProviderFilter{
+		Check: func(o *sysTypes.LlmProvider) (bool, error) {
+			return o.Config.Default && o.ID != p.ID, nil
+		},
+	})
+	if err != nil {
+		return fmt.Errorf("could not list LLM providers: %w", err)
+	}
+	now := time.Now().Round(time.Second)
+	for _, o := range others {
+		o.Config.Default = false
+		o.UpdatedAt = &now
+		if err := store.UpdateLlmProvider(ctx, svc.store, o); err != nil {
+			return fmt.Errorf("could not update LLM provider: %w", err)
+		}
+	}
+
+	shipped, _, err := store.SearchAgents(ctx, svc.store, sysTypes.AgentFilter{
+		Check: func(a *sysTypes.Agent) (bool, error) {
+			return a.Meta.System != "" && a.Execution.Model.LLMProviderID == 0, nil
+		},
+	})
+	if err != nil {
+		return fmt.Errorf("could not list agents: %w", err)
+	}
+	for _, a := range shipped {
+		a.Execution.Model.LLMProviderID = p.ID
+		a.UpdatedAt = &now
+		if err := store.UpdateAgent(ctx, svc.store, a); err != nil {
+			return fmt.Errorf("could not update agent: %w", err)
+		}
+	}
+
+	return nil
+}
+
+// DefaultProvider is the provider marked default, which a new agent naming
+// none is given; nil when none is.
+func DefaultProvider(ctx context.Context, s store.LlmProviders) (*sysTypes.LlmProvider, error) {
+	set, _, err := store.SearchLlmProviders(ctx, s, sysTypes.LlmProviderFilter{
+		Check: func(p *sysTypes.LlmProvider) (bool, error) {
+			return p.Config.Default, nil
+		},
+	})
+	if err != nil || len(set) == 0 {
+		return nil, err
+	}
+	return set[0], nil
 }
 
 func (svc *Service) Delete(ctx context.Context, providerID uint64, deletedBy uint64) error {
@@ -283,22 +365,21 @@ func fetchModels(ctx context.Context, provider *sysTypes.LlmProvider, apiKey str
 	}
 }
 
-// resolveProvider finds the provider a request should go to, standing in for
-// the caller when it named none.
-//
-// An agent with no llmProviderID is the normal shape of one created through the
-// API — the field is not required and nothing asks for it — and it used to fail
-// at run time with "not found", which reads as a broken ID rather than a
-// missing one. With a single configured provider there is no choice to make, so
-// it is made here; with several there is, and the error names them.
+// resolveProvider finds the provider a request names. Naming none is an
+// error, never a guess: the default provider is given to an agent when it is
+// created, not when it runs.
 func (svc *Service) resolveProvider(ctx context.Context, providerID uint64) (*sysTypes.LlmProvider, error) {
 	if providerID == 0 {
-		return svc.soleActiveProvider(ctx)
+		return nil, svc.noProvider(ctx)
 	}
 
 	provider, err := store.LookupLlmProviderByID(ctx, svc.store, providerID)
 	if err != nil {
 		return nil, fmt.Errorf("could not resolve LLM provider %d: %w", providerID, err)
+	}
+
+	if provider.DeletedAt != nil {
+		return nil, fmt.Errorf("LLM provider %d (%s) was deleted", provider.ID, provider.Meta.Short)
 	}
 
 	if provider.Status != StatusActive {
@@ -309,10 +390,11 @@ func (svc *Service) resolveProvider(ctx context.Context, providerID uint64) (*sy
 }
 
 // ErrNoProvider and ErrProviderNotChosen are why a run that names no provider
-// found none to use: none is active, or several are.
+// cannot start: the instance has no active one to choose, or it has, and the
+// agent names none of them.
 var (
 	ErrNoProvider        = fmt.Errorf("no LLM provider is configured; add one before running an agent")
-	ErrProviderNotChosen = fmt.Errorf("no LLM provider was named and there are several to choose from")
+	ErrProviderNotChosen = fmt.Errorf("this agent names no LLM provider")
 )
 
 // ChatProviders lists the active providers agents can run on: every active
@@ -327,24 +409,23 @@ func ChatProviders(ctx context.Context, s store.Storer) (sysTypes.LlmProviderSet
 	return set, err
 }
 
-func (svc *Service) soleActiveProvider(ctx context.Context) (*sysTypes.LlmProvider, error) {
+// noProvider is the error for a run naming no provider, listing the ones it
+// could name.
+func (svc *Service) noProvider(ctx context.Context) error {
 	set, err := ChatProviders(ctx, svc.store)
 	if err != nil {
-		return nil, fmt.Errorf("could not list LLM providers: %w", err)
+		return fmt.Errorf("could not list LLM providers: %w", err)
 	}
 
-	switch len(set) {
-	case 0:
-		return nil, ErrNoProvider
-	case 1:
-		return set[0], nil
+	if len(set) == 0 {
+		return ErrNoProvider
 	}
 
 	names := make([]string, 0, len(set))
 	for _, p := range set {
 		names = append(names, fmt.Sprintf("%d (%s)", p.ID, p.Meta.Short))
 	}
-	return nil, fmt.Errorf("%w: %s — set execution.model.llmProviderID", ErrProviderNotChosen, strings.Join(names, ", "))
+	return fmt.Errorf("%w; set execution.model.llmProviderID to one of: %s", ErrProviderNotChosen, strings.Join(names, ", "))
 }
 
 // defaultTimeout bounds one model turn when the provider sets no timeout of

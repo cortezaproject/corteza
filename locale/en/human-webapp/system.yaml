@@ -997,6 +997,8 @@ llmProviders:
     info:
       apiKey: API Key
       apiKeyOptional: Leave empty for a self-hosted server that needs no key, such as Ollama.
+      default: Default for new agents
+      defaultHelp: A new agent that names no provider is given this one when it is created. Existing agents keep the provider they have; an agent with none does not run. Only one provider can be the default.
       delete: Delete
       description: Description
       handle: Handle
@@ -1038,6 +1040,7 @@ llmProviders:
         label: Including
       query:
         placeholder: Filter LLM providers
+    default: Default for new agents
     modelDefault: Set per agent
     new: New LLM Provider
     title: LLM Providers

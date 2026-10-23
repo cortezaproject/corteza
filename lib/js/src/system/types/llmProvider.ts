@@ -20,6 +20,7 @@ interface LlmProviderConfig {
   temperature: number
   maxTokens: number
   timeout: string
+  default?: boolean
 }
 
 export class LlmProvider {

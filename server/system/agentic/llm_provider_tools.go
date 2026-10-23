@@ -27,9 +27,9 @@ func (h *llmProviderHandler) register() {
 					"names. "+
 					"Read this before system_agent_create or system_agent_update. The ID is not guessable "+
 					"and there is no other way to discover one, so an agent gets its provider from here. "+
-					"An agent that names none runs on the instance's sole active provider; where there is "+
-					"more than one, an unnamed provider is an agent that fails when it is first run rather "+
-					"than when it is written — this is where you find out which case you are in. "+
+					"The provider marked 'default' is given to a new agent that names none, once, when it "+
+					"is created; an agent naming no provider fails when it runs, however many providers "+
+					"there are. "+
 					"Set 'models' to fetch the model names the provider itself advertises, which is where "+
 					"'execution.model.model' comes from. That calls the vendor over the network with the "+
 					"stored credential, so it is slower than the rest of this tool and fails when the "+

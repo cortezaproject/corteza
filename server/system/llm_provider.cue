@@ -16,6 +16,7 @@ _llm_providerDefs: {
 				{ name: "Timeout", type: "string", json: "timeout" },
 				{ name: "Guard", type: _llm_providerDefs.LLMProviderGuardConfig, ptr: true, json: "guard,omitempty" },
 				{ name: "Profile", goType: "map[string]any", json: "profile,omitempty" },
+				{ name: "Default", type: "bool", json: "default,omitempty" },
 			]}
 			LLMProviderGuardConfig: { name: "LLMProviderGuardConfig", fields: [
 				{ name: "Enabled", type: "bool", json: "enabled" },

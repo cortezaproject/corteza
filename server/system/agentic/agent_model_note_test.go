@@ -12,8 +12,9 @@ import (
 	"go.uber.org/zap"
 )
 
-// An agent that names no model, on a provider with no default one, is said to
-// be unable to run where it is written; a model on either side settles it.
+// An agent that names no provider, or no model on a provider with no default
+// one, is said to be unable to run where it is written; a model on either side
+// settles the second.
 func TestAgentModelNote(t *testing.T) {
 	ctx := context.Background()
 	s, err := sqlite.ConnectInMemory(ctx)
@@ -27,8 +28,12 @@ func TestAgentModelNote(t *testing.T) {
 	bare := &sysTypes.LlmProvider{ID: 61, Provider: "mistral", Status: "active"}
 	require.NoError(t, store.CreateLlmProvider(ctx, s, bare))
 
-	// A kind Human recommends a model for runs on it, and the note says which.
+	// Naming no provider cannot run, even with one provider on the instance.
 	agent := &sysTypes.Agent{}
+	require.Contains(t, agentModelNote(ctx, agent), "names no LLM provider")
+
+	// A kind Human recommends a model for runs on it, and the note says which.
+	agent.Execution.Model.LLMProviderID = 61
 	require.Contains(t, agentModelNote(ctx, agent), "runs on zai-glm-5-3")
 	require.NotContains(t, agentModelNote(ctx, agent), "cannot run")
 

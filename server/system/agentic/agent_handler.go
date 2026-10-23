@@ -382,27 +382,25 @@ func (h *agentHandler) exec(ctx context.Context, req mcp.CallToolRequest) (*mcp.
 	return toolkit.JSONResult(res)
 }
 
-// agentModelNote says when the agent cannot run as stored: it names no model
-// and the provider it would run on names no default either. The run fails then,
-// and only then, so it is said where the agent is written.
+// agentModelNote says when the agent cannot run as stored: it names no
+// provider, or it names no model and its provider names no default either. The
+// run fails then, and only then, so it is said where the agent is written.
 func agentModelNote(ctx context.Context, a *sysTypes.Agent) string {
-	if a == nil || a.Execution.Model.Model != "" || sysService.DefaultStore == nil {
+	if a == nil || sysService.DefaultStore == nil {
 		return ""
 	}
 
-	var provider *sysTypes.LlmProvider
-	if id := a.Execution.Model.LLMProviderID; id != 0 {
-		p, err := store.LookupLlmProviderByID(ctx, sysService.DefaultStore, id)
-		if err != nil {
-			return ""
-		}
-		provider = p
-	} else {
-		set, err := llm.ChatProviders(ctx, sysService.DefaultStore)
-		if err != nil || len(set) != 1 {
-			return ""
-		}
-		provider = set[0]
+	id := a.Execution.Model.LLMProviderID
+	if id == 0 {
+		return "This agent cannot run yet: it names no LLM provider, and none was given to it because no provider is the default for new agents (or its project does not permit that one). Set execution.model.llmProviderID; system_llm_provider_lookup lists the providers."
+	}
+	if a.Execution.Model.Model != "" {
+		return ""
+	}
+
+	provider, err := store.LookupLlmProviderByID(ctx, sysService.DefaultStore, id)
+	if err != nil {
+		return ""
 	}
 
 	if provider.Config.Model != "" {

@@ -10,6 +10,7 @@ import (
 	"github.com/crusttech/human/server/pkg/label"
 
 	"github.com/crusttech/human/server/store"
+	"github.com/crusttech/human/server/system/llm"
 	"github.com/crusttech/human/server/system/types"
 )
 
@@ -79,6 +80,30 @@ func validateAgentProvider(ctx context.Context, s store.Projects, ag *types.Agen
 	return nil
 }
 
+// giveDefaultProvider names the default LLM provider on a new agent that names
+// none, where its project permits that provider. An agent is given it once,
+// here; one left without a provider fails when it runs.
+func giveDefaultProvider(ctx context.Context, s store.Storer, ag *types.Agent) error {
+	if ag.Execution.Model.LLMProviderID != 0 {
+		return nil
+	}
+
+	p, err := llm.DefaultProvider(ctx, s)
+	if err != nil || p == nil {
+		return err
+	}
+
+	if ag.ProjectID != 0 {
+		ok, err := aiProviderPermitted(ctx, s, ag.ProjectID, p.ID)
+		if err != nil || !ok {
+			return err
+		}
+	}
+
+	ag.Execution.Model.LLMProviderID = p.ID
+	return nil
+}
+
 // onCreate is the custom body for the generated Create. The generated method
 // owns the action-log scaffold + recordAction + the CanCreateAgent check; the
 // project guard, handle / name / access checks, Revision / Status defaults and
@@ -113,6 +138,10 @@ func (svc *agent) onCreate(ctx context.Context, new *types.Agent) (err error) {
 
 	if err = ValidateAgentModules(ctx, svc.store, new); err != nil {
 		return agentAccessErr(err)
+	}
+
+	if err = giveDefaultProvider(ctx, svc.store, new); err != nil {
+		return
 	}
 
 	if err = validateAgentProvider(ctx, svc.store, new); err != nil {

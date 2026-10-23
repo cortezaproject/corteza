@@ -116,6 +116,19 @@
             >
               <InputText id="apiKey" name="apiKey" v-model="apiKey" :disabled="!canEdit" />
             </CFormGroup>
+
+            <CFormGroup
+              :label="$t('system.llmProviders.editor.info.default')"
+              :description="$t('system.llmProviders.editor.info.defaultHelp')"
+              input-id="default"
+              class="md:col-span-2"
+            >
+              <ToggleSwitch
+                input-id="default"
+                v-model="llmProvider.config.default"
+                :disabled="!canEdit"
+              />
+            </CFormGroup>
           </div>
         </CEditorSection>
         <Message v-if="!canEdit" severity="warn" :closable="false">

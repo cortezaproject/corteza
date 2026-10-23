@@ -115,10 +115,8 @@ func TestChat_AuthorizationHeader(t *testing.T) {
 	}
 }
 
-// TL;DR: a dedicated guard provider is not a chat provider, so it neither
-// counts toward "the sole active provider" nor stands in for one.
-// Example: once Llama Guard read active, every agent naming no provider failed
-// with "several to choose from".
+// TL;DR: a dedicated guard provider is not a chat provider, so it is not
+// offered to an agent naming none.
 func TestChatProviders_SkipDedicatedGuard(t *testing.T) {
 	ctx := context.Background()
 	s, err := sqlite.ConnectInMemory(ctx)
@@ -139,8 +137,4 @@ func TestChatProviders_SkipDedicatedGuard(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, set, 1)
 	require.Equal(t, "mistral", set[0].Handle)
-
-	got, err := (&Service{store: s}).soleActiveProvider(ctx)
-	require.NoError(t, err)
-	require.Equal(t, "mistral", got.Handle)
 }
