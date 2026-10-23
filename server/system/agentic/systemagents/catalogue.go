@@ -35,6 +35,7 @@ var Catalogue = []Definition{
 		Tools: []types.AgentAccessTool{
 			{Group: "usage", MaxRisk: "destructive"},
 			{Group: "configuring", MaxRisk: "destructive"},
+			{Group: "project", MaxRisk: "destructive"},
 		},
 	},
 }

@@ -32,12 +32,12 @@ func (g *recordingGranter) FindRulesByRoleID(roleID uint64) (rr rbac.RuleSet) {
 	return rr
 }
 
-// withGroupedTools installs a registry where the usage and configuring groups
-// hold a tool at each risk, as a shipped agent's group grants expect.
+// withGroupedTools installs a registry where the usage, configuring and project
+// groups hold a tool at each risk, as a shipped agent's group grants expect.
 func withGroupedTools(t *testing.T) {
 	t.Helper()
 	reg := agenticMcp.NewRegistry()
-	for _, g := range []mcpkit.Group{mcpkit.GroupUsage, mcpkit.GroupConfiguring} {
+	for _, g := range []mcpkit.Group{mcpkit.GroupUsage, mcpkit.GroupConfiguring, mcpkit.GroupProject} {
 		for _, r := range []mcpkit.Risk{mcpkit.RiskRead, mcpkit.RiskWrite, mcpkit.RiskDestructive} {
 			name := string(g) + "_" + string(r) + "_tool"
 			reg.RegisterTool(mcp.NewTool(name, mcpkit.InGroup(g), mcpkit.WithRisk(r)), name, nil)

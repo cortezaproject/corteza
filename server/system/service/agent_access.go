@@ -33,7 +33,7 @@ type (
 // What a grant may name. Mirrors mcpkit's Group and Risk without importing the
 // vocabulary; "development" is the developer MCP's surface, not grantable.
 var (
-	agentGrantGroups = []string{"configuring", "usage"}
+	agentGrantGroups = []string{"configuring", "usage", "project"}
 	agentGrantRisks  = []string{"read", "write", "destructive"}
 )
 
