@@ -242,7 +242,25 @@ console:
     back: All requests
     openGate: Open the gate
     request: Request
-    facts: Details
+    noNote: The request was sent without a note.
+    kind: Approval request
+    approvers: Approvers
+    youNamed: You ({name})
+    steps:
+      raised: Raised
+      open: Awaiting sign-off
+      decided: Decided
+    decide:
+      lead: Your decision counts for every role on this gate that you hold. It records that you reviewed the version as it stands now.
+      sign: Sign off as {roles}
+      back: Send back
+      note:
+        sign: Your note, kept with the signature
+        back: What has to change before this can be signed. The sender sees this on the request.
+      confirm:
+        sign: Sign off with this note
+        back: Send back with this reason
+      cancel: Cancel
     you: you
     or: ' or '
     decisionNeeded: Your decision needed
@@ -293,6 +311,8 @@ console:
       nobody: Nobody holds this role, so it cannot be signed
       sentBack: Sent back by {name}
       unsigned: Not signed
+      yours: You sent this request, so you cannot decide it for this role. {names} must decide.
+      yoursAlone: You sent this request, so you cannot decide it for this role, and nobody else holds it. Name another holder in "Project roles and members".
       shared: Any one holder can decide
   gates:
     lead: Nothing on {project} reaches production until every gate below is signed for the version as it stands. Who may ask for a sign-off and who may give one is set on each role in "Project roles and members".

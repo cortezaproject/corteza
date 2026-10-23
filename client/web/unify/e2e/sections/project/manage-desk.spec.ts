@@ -38,6 +38,8 @@ test.describe.serial('the service desk', () => {
   test.use({ storageState: SIGNED_OUT })
 
   let projectID = ''
+  let v2 = ''
+  let v2Request = ''
   const userIDs: string[] = []
 
   const raise = async (api: Api, id: string, note: string) => {
@@ -150,8 +152,8 @@ test.describe.serial('the service desk', () => {
       note: 'Reviewed',
     })
     await api.system('projectPublish', { projectID, confirm: true })
-    const v2 = (await api.system('projectCreateRevision', { projectID })).projectID
-    const v2Request = await raise(api, v2, `v2 sign-off ${STAMP}`)
+    v2 = (await api.system('projectCreateRevision', { projectID })).projectID
+    v2Request = await raise(api, v2, `v2 sign-off ${STAMP}`)
 
     await page.goto(`/projects/${v2}/manage/approvals`)
     await expect(byTestId(page, 'desk-version')).toContainText('Draft v2')
@@ -194,6 +196,55 @@ test.describe.serial('the service desk', () => {
     await expect(byTestId(page, `approval-row-${v1Request}`)).toBeVisible()
     await expect(byTestId(page, `approval-row-${v2Request}`)).toBeVisible()
     await shot(page, 'manage-desk-approvals')
+  })
+
+  test('an approver sends a request back and signs the next from its page', async ({
+    page,
+    api,
+  }) => {
+    test.setTimeout(120000)
+    await signIn(page.context(), OWNER, PASSWORD)
+    const approvals = `/projects/${v2}/manage/approvals`
+    const openRequest = async (id: string) => {
+      await open(page, approvals, 'approvals-inbox')
+      await page
+        .locator(`[data-test-id="approval-row-${id}"], [data-test-id="approval-card-${id}"]`)
+        .click()
+      await expect(byTestId(page, `approval-panel-${id}`)).toBeVisible()
+    }
+    await openRequest(v2Request)
+    await expect(byTestId(page, 'approval-step-open')).toBeVisible()
+    await expect(byTestId(page, 'approval-fact-gate')).toHaveText('Comply')
+    await expect(byTestId(page, 'approval-request')).toContainText(`v2 sign-off ${STAMP}`)
+
+    await byTestId(page, 'approval-back').click()
+    await expect(byTestId(page, 'approval-confirm')).toBeDisabled()
+    await byTestId(page, 'approval-note').fill(`Needs the DPIA ${STAMP}`)
+    await byTestId(page, 'approval-confirm').click()
+    await expect(byTestId(page, 'approval-role-governance-owner')).toContainText('Sent back by')
+    await expect(byTestId(page, 'approval-role-governance-owner-note')).toContainText(
+      `Needs the DPIA ${STAMP}`,
+    )
+    await expect(byTestId(page, 'approval-step-decided')).toHaveText('Sent back')
+    await expect(byTestId(page, 'approval-decide')).toHaveCount(0)
+
+    const next = await raise(api, v2, `v2 again ${STAMP}`)
+    await page.goto(approvals)
+    await openRequest(next)
+    await expect(byTestId(page, 'approval-sign')).toContainText('Governance owner')
+    await byTestId(page, 'approval-sign').click()
+    await byTestId(page, 'approval-note').fill(`Reviewed ${STAMP}`)
+    await byTestId(page, 'approval-confirm').click()
+    await expect(byTestId(page, 'approval-role-governance-owner')).toContainText('Signed by')
+    await expect(byTestId(page, 'approval-role-governance-owner-note')).toContainText(
+      `Reviewed ${STAMP}`,
+    )
+    expect(
+      (await api.system('projectGates', { projectID: v2 })).gates.find(
+        (g: any) => g.key === 'comply',
+      ).state,
+    ).toBe('signed')
+    await shot(page, 'manage-desk-approval-signed')
   })
 
   test('a builder holds no approver role', async ({ page }) => {
