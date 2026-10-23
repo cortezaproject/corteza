@@ -61,3 +61,7 @@ In a project session every description, `human_tool_load`/`human_tool_search` re
 ## A tool call's args carry the IDs the policy check resolved
 
 In `executeTools`, `policy.MapValues(call.Args)` is the same map, not a copy, so the `namespaceID`/`moduleID` the compose check resolves land in `call.Args` — and in `ToolCallInfo.Args`, the pending approval's args and the exec response's `toolCalls`. Something that needs what the model itself sent reads the `sent` clone taken before the check.
+
+## The provider guard is picked once at boot and fails open
+
+`findGuardProvider` (`system/service/service.go`) reads the LLM providers with an enabled `config.guard` of kind `llama-guard` at startup; changing one needs a restart. The guard posts to the chosen provider's own `promptURL`, so a guard block on a chat provider (Mistral, Anthropic) points it at an API that does not serve `llama-guard3:8b`; a provider whose `config.model` is the guard model wins, others are logged as ignored. A failed guard call lets the input through with a warning in the server log, never a 503. A provider's `unauthorized` status only means its model listing failed or it has no credential, which a keyless self-hosted Ollama always shows.
