@@ -50,3 +50,7 @@ Giving a project-scoped kind to the editors of a console section (`DictOfSection
 ## A stage's section list lives in four places
 
 `config/stages.js` is mirrored by `ProjectStageSections` (`system/types/project_member.go`), held to the same keys in the same order by `TestProjectStageSectionsMatchTheConsole`. The member tool's description quotes that list, so `docs/reference/mcp-tools.gen.md` (`HUMAN_UPDATE_DOCS=1 go test ./tests/mcp/ -run TestToolReferenceIsCurrent` in `server/`) and `docs/llms-full.txt` (`make docs-llms`) move with it, and `dev/agent/checks/console/console-shell.mjs` pins each stage's order.
+
+## A project's display name is `meta.short`
+
+`Project.name` (lib/js) is `meta.short`, else the handle; `meta.name` is stored but never shown. A spec that creates a project with `meta: { name }` sees the handle in the top bar and the desk's project filter.
