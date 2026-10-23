@@ -4,7 +4,6 @@ import {
   automationRoute,
   runDuration,
   runKindIcon,
-  runKindTint,
   runKindType,
   runRoute,
   runStatusSeverity,
@@ -57,12 +56,9 @@ describe('runs log', () => {
     expect(runKindIcon('other')).toBe('')
   })
 
-  it('names each engine by its RBAC type and tints it in the kind hue', () => {
+  it('names each engine by its RBAC type', () => {
     expect(runKindType('taq')).toBe('automation:ng-automation')
     expect(runKindType('workflow')).toBe('automation:workflow')
     expect(runKindType('other')).toBe('')
-    expect(runKindTint('taq')).toContain('text-orange-600')
-    expect(runKindTint('workflow')).toContain('text-teal-600')
-    expect(runKindTint('other')).toBe('text-muted-color')
   })
 })

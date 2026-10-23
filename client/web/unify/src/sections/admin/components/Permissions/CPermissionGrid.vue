@@ -10,7 +10,7 @@
   </div>
 
   <div v-else class="flex flex-col h-full">
-    <CEditorSections resource="console:permissions" class="flex-1 min-h-0 w-full p-4 md:p-6">
+    <CEditorSections class="flex-1 min-h-0 w-full p-4 md:p-6">
       <!-- Permission grid: the role bar stays put, the resource type cards scroll
            below it. The label column has a fixed width so the role columns line
            up across the bar and the cards whether or not a scrollbar shows. -->

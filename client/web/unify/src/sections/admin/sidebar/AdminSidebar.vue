@@ -6,7 +6,6 @@
       parent-key="_parentId"
       label-key="_label"
       icon-key="_icon"
-      hue-key="_hue"
       divider-key="_divider"
       route-key="_route"
       expand-all
@@ -28,11 +27,8 @@ const federationEnabled = computed(() => $Settings?.get('federation.enabled', fa
 
 const can = (component, operation) => rbac.can(component, operation)
 
-// The icon and hue of an entry, from the kind it lists or the destination it is.
-const kind = type => {
-  const { icon, hue } = resourceKind(type)
-  return { _icon: icon, _hue: hue }
-}
+// The icon of an entry, from the kind it lists or the destination it is.
+const kind = type => ({ _icon: resourceKind(type).icon })
 
 // Every entry that leads somewhere states the permission that reveals it in
 // `_can`; a group header states none and survives only while it still has a

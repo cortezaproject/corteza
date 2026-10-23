@@ -5,7 +5,7 @@
 
   <div class="flex flex-col h-full">
     <CViewContainer scroll width="sections">
-      <CEditorSections resource="console:labels">
+      <CEditorSections>
         <!-- Namespaces with this label -->
         <CEditorSection
           id="namespaces"

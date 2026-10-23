@@ -71,11 +71,7 @@
             <span class="inline-flex items-center gap-1">
               <i
                 v-if="automationKind(value)"
-                :class="[
-                  runKindIcon(automationKind(value)),
-                  runKindTint(automationKind(value)),
-                  'text-xs',
-                ]"
+                :class="[runKindIcon(automationKind(value)), 'text-xs text-muted-color']"
               />
               {{ text }}
             </span>
@@ -171,11 +167,7 @@
                   <span v-if="value" class="inline-flex items-center gap-2">
                     <i
                       v-if="automationKind(value)"
-                      :class="[
-                        runKindIcon(automationKind(value)),
-                        runKindTint(automationKind(value)),
-                        'text-xs',
-                      ]"
+                      :class="[runKindIcon(automationKind(value)), 'text-xs text-muted-color']"
                     />
                     {{ automationOptions.find(o => o.value === value)?.label || value }}
                   </span>
@@ -183,7 +175,7 @@
                 </template>
                 <template #option="{ option }">
                   <span class="inline-flex items-center gap-2 whitespace-normal break-words">
-                    <i :class="[runKindIcon(option.kind), runKindTint(option.kind), 'text-xs']" />
+                    <i :class="[runKindIcon(option.kind), 'text-xs text-muted-color']" />
                     {{ option.label }}
                   </span>
                 </template>
@@ -209,7 +201,6 @@ import {
   runDuration,
   runRoute,
   runKindIcon,
-  runKindTint,
 } from './runs'
 import RunKindChip from './RunKindChip.vue'
 import RunStatusPill from './RunStatusPill.vue'

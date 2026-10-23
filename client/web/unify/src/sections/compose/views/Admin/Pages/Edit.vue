@@ -50,7 +50,7 @@
     class="flex flex-col h-full"
   >
     <CViewContainer width="sections" class="flex-1 min-h-0">
-      <CEditorSections resource="compose:page" fill>
+      <CEditorSections fill>
         <template v-if="isEdit && (namespace?.canCreatePage || page?.canGrant)" #toolbar>
           <CEditorToolbar
             :create-to="namespace?.canCreatePage ? { name: 'admin.pages.create' } : null"

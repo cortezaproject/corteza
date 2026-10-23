@@ -15,7 +15,7 @@
     class="flex flex-col h-full"
   >
     <CViewContainer class="flex-1 min-h-0" width="sections">
-      <CEditorSections resource="system:auth-client" fill>
+      <CEditorSections fill>
         <template v-if="isEdit && (canCreate || authClient.canGrant)" #toolbar>
           <CEditorToolbar
             :create-to="canCreate ? { name: 'system.authClients.create' } : null"

@@ -35,13 +35,11 @@
       <template #body-name="{ data }">
         <div class="flex items-center gap-3">
           <ConnectorLogo v-if="isCatalog(data)" :icon="data.meta?.icon" :name="nameOf(data)" />
-          <span
+          <Avatar
             v-else
-            class="w-10 h-10 rounded-md grid place-items-center shrink-0"
-            :class="tile(connectionKind.hue)"
-          >
-            <i :class="connectionKind.icon" />
-          </span>
+            :icon="connectionKind.icon"
+            class="!w-10 !h-10 shrink-0 text-muted-color"
+          />
           <div class="flex flex-col min-w-0">
             <span class="text-sm whitespace-normal break-words">{{ nameOf(data) }}</span>
             <span
@@ -183,7 +181,7 @@
               <CCard
                 v-for="c in visibleCustom"
                 :key="c.connectionID"
-                :hue="connectionKind.hue"
+                hue="gray"
                 :icon="connectionKind.icon"
                 :clickable="!!(c.canUpdateConnection || c.canDeleteConnection)"
                 :data-test-id="`connection-custom-${c.connectionID}`"
@@ -278,7 +276,6 @@ import {
   changedAtText,
   components,
   resourceKind,
-  tile,
   useConfirmDelete,
   useResourceList,
   useRBACStore,

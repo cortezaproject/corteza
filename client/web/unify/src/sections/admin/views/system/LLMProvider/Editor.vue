@@ -15,7 +15,7 @@
     class="flex flex-col h-full"
   >
     <CViewContainer width="sections" class="flex-1 min-h-0">
-      <CEditorSections resource="system:llm-provider" fill>
+      <CEditorSections fill>
         <template v-if="isEdit" #toolbar>
           <CEditorToolbar
             :create-to="canCreate ? { name: 'system.llmProviders.create' } : null"

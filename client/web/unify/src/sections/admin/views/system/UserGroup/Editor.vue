@@ -17,7 +17,7 @@
     class="flex flex-col h-full"
   >
     <CViewContainer class="flex-1 min-h-0" width="sections">
-      <CEditorSections resource="system:user-group" fill>
+      <CEditorSections fill>
         <template v-if="isEdit && (canCreate || userGroup.canGrant)" #toolbar>
           <CEditorToolbar
             :create-to="canCreate ? { name: 'system.userGroups.create' } : null"

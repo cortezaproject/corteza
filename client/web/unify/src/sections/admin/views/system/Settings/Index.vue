@@ -9,7 +9,7 @@
 
   <div v-else class="flex flex-col h-full">
     <CViewContainer scroll width="sections">
-      <CEditorSections resource="console:settings">
+      <CEditorSections>
         <!-- Internal Authentication -->
         <CEditorSection
           id="internal"

@@ -7,7 +7,6 @@
       parent-key="_parentId"
       label-key="_label"
       icon-key="_icon"
-      hue-key="_hue"
       divider-key="_divider"
       route-key="_route"
       match-type="exact"
@@ -46,7 +45,6 @@ const navItems = computed(() => [
     _parentId: '0',
     _label: t('navigation.chatbots'),
     _icon: kind.icon,
-    _hue: kind.hue,
     _route: { name: 'chatbot' },
   },
   {
@@ -54,7 +52,6 @@ const navItems = computed(() => [
     _parentId: '0',
     _label: t('navigation.sessions'),
     _icon: sessionKind.icon,
-    _hue: sessionKind.hue,
     _route: { name: 'chatbot.sessions' },
   },
   ...[...chatbotStore.list]
@@ -67,7 +64,6 @@ const navItems = computed(() => [
       _id: c.chatbotID,
       _parentId: 'chatbots',
       _icon: kind.icon,
-      _hue: kind.hue,
       _label: c.name || c.handle || t('chatbot.list.unnamed') || c.chatbotID,
       _search: c.handle || '',
       _route: { name: 'chatbot.edit', params: { chatbotID: c.chatbotID } },

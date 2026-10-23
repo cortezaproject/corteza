@@ -7,7 +7,6 @@
       parent-key="_parentId"
       label-key="_label"
       icon-key="_icon"
-      hue-key="_hue"
       divider-key="_divider"
       route-key="_route"
       match-type="exact"
@@ -45,7 +44,6 @@ const navItems = computed(() => [
     _parentId: '0',
     _label: t('navigation.agents'),
     _icon: kind.icon,
-    _hue: kind.hue,
     _route: { name: 'agentic' },
   },
   ...[...agentStore.list]
@@ -58,7 +56,6 @@ const navItems = computed(() => [
       _id: a.agentID,
       _parentId: 'agents',
       _icon: kind.icon,
-      _hue: kind.hue,
       _label: a.meta?.short || a.handle || t('agent.list.untitled'),
       _search: a.handle || '',
       _route: { name: 'agentic.edit', params: { agentID: a.agentID } },

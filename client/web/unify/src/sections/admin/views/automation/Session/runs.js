@@ -1,4 +1,4 @@
-import { hue, resourceKind } from '@planetcrust/human-vue'
+import { resourceKind } from '@planetcrust/human-vue'
 
 // The runs log speaks one vocabulary for both engines: a TAQ execution and a
 // workflow session are both a run, in one of these statuses.
@@ -18,12 +18,6 @@ export function runKindType(kind) {
 
 export function runKindIcon(kind) {
   return resourceKind(KIND_TYPE[kind])?.icon || ''
-}
-
-// The text colour of the engine's icon
-export function runKindTint(kind) {
-  const k = resourceKind(KIND_TYPE[kind])
-  return k ? hue(k.hue).text : 'text-muted-color'
 }
 
 const STATUS_SEVERITY = {

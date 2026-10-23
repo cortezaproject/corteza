@@ -15,7 +15,7 @@
     class="flex flex-col h-full"
   >
     <CViewContainer width="sections" class="flex-1 min-h-0">
-      <CEditorSections resource="system:queue" fill>
+      <CEditorSections fill>
         <template v-if="isEdit && (canCreate || queue.canGrant)" #toolbar>
           <CEditorToolbar
             :create-to="canCreate ? { name: 'system.queues.create' } : null"

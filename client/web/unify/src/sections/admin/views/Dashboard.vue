@@ -50,13 +50,7 @@
         >
           <div class="flex items-baseline justify-between gap-2">
             <span class="flex items-center gap-2 min-w-0">
-              <span
-                class="w-7 h-7 rounded-md grid place-items-center shrink-0 text-xs"
-                :class="tileClass(tile.hue)"
-                aria-hidden="true"
-              >
-                <i :class="tile.icon" />
-              </span>
+              <i :class="tile.icon" class="text-muted-color" aria-hidden="true" />
               <span class="text-base font-medium text-color truncate">{{ tile.label }}</span>
             </span>
             <span v-if="tile.created" class="text-sm text-muted-color whitespace-nowrap">
@@ -195,7 +189,7 @@
 import { computed, inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { system } from '@planetcrust/human-js'
-import { components, tile as tileClass } from '@planetcrust/human-vue'
+import { components } from '@planetcrust/human-vue'
 import AttentionList from '../components/Dashboard/AttentionList.vue'
 import BucketDialog from '../components/Dashboard/BucketDialog.vue'
 import EventDialog from '../components/Dashboard/EventDialog.vue'

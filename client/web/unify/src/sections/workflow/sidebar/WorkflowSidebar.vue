@@ -7,7 +7,6 @@
       parent-key="_parentId"
       label-key="_label"
       icon-key="_icon"
-      hue-key="_hue"
       divider-key="_divider"
       route-key="_route"
       match-type="exact"
@@ -44,7 +43,6 @@ const navItems = computed(() => [
     _parentId: '0',
     _label: t('navigation.workflows'),
     _icon: kind.icon,
-    _hue: kind.hue,
     _route: { name: 'workflow.list' },
   },
   ...[...workflowStore.list]
@@ -57,7 +55,6 @@ const navItems = computed(() => [
       _id: w.workflowID,
       _parentId: 'workflows',
       _icon: kind.icon,
-      _hue: kind.hue,
       _label: w.meta?.name || w.handle || t('workflow.untitled'),
       _search: w.handle || '',
       _route: { name: 'workflow.edit', params: { workflowID: w.workflowID } },

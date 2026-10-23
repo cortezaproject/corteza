@@ -9,15 +9,10 @@ import {
 } from './resources'
 
 describe('dashboard resources', () => {
-  it('shows each resource with its kind icon and hue', () => {
-    const users = RESOURCES.find(r => r.key === 'users')
-    expect(users).toMatchObject({ icon: 'pi pi-user', hue: 'emerald' })
-    const taqs = RESOURCES.find(r => r.key === 'taqs')
-    expect(taqs).toMatchObject({ icon: 'pi pi-bolt', hue: 'orange' })
-    for (const r of RESOURCES) {
-      expect(r.icon, r.key).toMatch(/^pi pi-/)
-      expect(r.hue, r.key).toBeTruthy()
-    }
+  it('shows each resource with its kind icon', () => {
+    expect(RESOURCES.find(r => r.key === 'users').icon).toBe('pi pi-user')
+    expect(RESOURCES.find(r => r.key === 'taqs').icon).toBe('pi pi-bolt')
+    for (const r of RESOURCES) expect(r.icon, r.key).toMatch(/^pi pi-/)
   })
 
   it('orders listed statuses first and appends unknown ones sorted', () => {

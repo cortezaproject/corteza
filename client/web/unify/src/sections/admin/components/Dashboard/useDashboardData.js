@@ -26,7 +26,6 @@ export function useDashboardData(stats, isDark, bucketLabels, rangeLabels) {
         key: r.key,
         label: t(`dashboard.resources.${r.key}`),
         icon: r.icon,
-        hue: r.hue,
         route: r.route,
         total: s.total,
         live: liveCount(s.status),

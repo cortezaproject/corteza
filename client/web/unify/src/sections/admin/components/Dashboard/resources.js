@@ -1,102 +1,102 @@
 import { resourceKind } from '@planetcrust/human-vue'
 
 // The inventory the dashboard shows: one row per resource the stats endpoint
-// counts, in display order, with its kind's icon and hue, where a click
+// counts, in display order, with its kind's icon, where a click
 // lands and how its statuses stack. Status keys not listed here are still shown, after the listed ones.
 export const RESOURCES = [
   {
     key: 'users',
-    ...resourceKind('system:user'),
+    icon: resourceKind('system:user').icon,
     route: { name: 'system.users' },
     statuses: ['active', 'suspended', 'deleted'],
   },
   {
     key: 'roles',
-    ...resourceKind('system:role'),
+    icon: resourceKind('system:role').icon,
     route: { name: 'system.roles' },
     statuses: ['active', 'archived', 'deleted'],
   },
   {
     key: 'userGroups',
-    ...resourceKind('system:user-group'),
+    icon: resourceKind('system:user-group').icon,
     route: { name: 'system.userGroups' },
     statuses: ['active', 'archived', 'deleted'],
   },
   {
     key: 'projects',
-    ...resourceKind('system:project'),
+    icon: resourceKind('system:project').icon,
     route: { name: 'project.list' },
     statuses: ['active', 'published', 'draft', 'suspended', 'archived', 'deprecated', 'deleted'],
   },
   {
     key: 'namespaces',
-    ...resourceKind('compose:namespace'),
+    icon: resourceKind('compose:namespace').icon,
     route: { name: 'namespace.list' },
     statuses: ['active', 'disabled', 'deleted'],
   },
   {
     key: 'modules',
-    ...resourceKind('compose:module'),
+    icon: resourceKind('compose:module').icon,
     route: { name: 'namespace.list' },
     statuses: ['active', 'deleted'],
   },
   {
     key: 'workflows',
-    ...resourceKind('automation:workflow'),
+    icon: resourceKind('automation:workflow').icon,
     route: { name: 'automation.workflows' },
     statuses: ['enabled', 'disabled', 'deleted'],
   },
   {
     key: 'taqs',
-    ...resourceKind('automation:ng-automation'),
+    icon: resourceKind('automation:ng-automation').icon,
     route: { name: 'automation.taq' },
     statuses: ['enabled', 'disabled', 'deleted'],
   },
   {
     key: 'agents',
-    ...resourceKind('system:agent'),
+    icon: resourceKind('system:agent').icon,
     route: { name: 'agentic' },
     statuses: ['active', 'deleted'],
   },
   {
     key: 'chatbots',
-    ...resourceKind('system:chatbot'),
+    icon: resourceKind('system:chatbot').icon,
     route: { name: 'chatbot' },
     statuses: ['enabled', 'disabled', 'deleted'],
   },
   {
     key: 'llmProviders',
-    ...resourceKind('system:llm-provider'),
+    icon: resourceKind('system:llm-provider').icon,
     route: { name: 'system.llmProviders' },
     statuses: ['active', 'deleted'],
   },
   {
     key: 'connections',
-    ...resourceKind('system:connection'),
+    icon: resourceKind('system:connection').icon,
     route: { name: 'system.connections' },
     statuses: ['active', 'draft', 'deleted'],
   },
   {
     key: 'dataSources',
-    ...resourceKind('system:dal-connection'),
+    icon: resourceKind('system:dal-connection').icon,
     route: { name: 'system.dataSources' },
     statuses: ['active', 'deleted'],
   },
   {
     key: 'templates',
-    ...resourceKind('system:template'),
+    icon: resourceKind('system:template').icon,
     route: { name: 'system.templates' },
     statuses: ['active', 'deleted'],
   },
   {
     key: 'applications',
-    ...resourceKind('system:application'),
+    icon: resourceKind('system:application').icon,
     route: { name: 'system.applications' },
     statuses: ['enabled', 'disabled', 'deleted'],
   },
   {
     key: 'authClients',
-    ...resourceKind('system:auth-client'),
+    icon: resourceKind('system:auth-client').icon,
     route: { name: 'system.authClients' },
     statuses: ['enabled', 'disabled', 'deleted'],
   },

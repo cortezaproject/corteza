@@ -9,7 +9,7 @@
 
   <div v-else class="flex flex-col h-full">
     <CViewContainer scroll width="sections" gap="5">
-      <CEditorSections resource="console:theming">
+      <CEditorSections>
         <CEditorSection
           id="theming"
           icon="pi pi-palette"

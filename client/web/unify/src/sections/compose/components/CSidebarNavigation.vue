@@ -53,7 +53,6 @@
               parent-key="_parentId"
               label-key="_label"
               icon-key="_icon"
-              hue-key="_hue"
               route-key="_route"
               :expand-all="hasSearch"
             />
@@ -175,7 +174,6 @@ const adminNavItems = computed(() => {
       _parentId: '0',
       _label: t('sidebar.modules'),
       _icon: resourceKind('compose:module').icon,
-      _hue: resourceKind('compose:module').hue,
       _route: { name: 'admin.modules', params: { slug: route.params.slug } },
     },
     ...moduleStore.set.map(m => ({
@@ -192,7 +190,6 @@ const adminNavItems = computed(() => {
       _parentId: '0',
       _label: t('sidebar.pages'),
       _icon: resourceKind('compose:page').icon,
-      _hue: resourceKind('compose:page').hue,
       _route: { name: 'admin.pages', params: { slug: route.params.slug } },
     },
     ...pageStore.set.map(p => ({
@@ -207,7 +204,6 @@ const adminNavItems = computed(() => {
       _parentId: '0',
       _label: t('sidebar.charts'),
       _icon: resourceKind('compose:chart').icon,
-      _hue: resourceKind('compose:chart').hue,
       _route: { name: 'admin.charts', params: { slug: route.params.slug } },
     },
   ]

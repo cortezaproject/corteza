@@ -17,7 +17,7 @@
     class="flex flex-col h-full"
   >
     <CViewContainer width="sections" class="flex-1 min-h-0">
-      <CEditorSections resource="automation:workflow" fill>
+      <CEditorSections fill>
         <template v-if="isEdit && (canCreate || workflow.canGrant)" #toolbar>
           <CEditorToolbar
             :create-to="canCreate ? { name: 'automation.workflows.create' } : null"

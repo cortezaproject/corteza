@@ -21,7 +21,6 @@
     <div class="flex-1 flex flex-row min-h-0 overflow-hidden">
       <CViewContainer width="sections" class="flex-1 flex flex-col min-h-0">
         <CEditorSections
-          resource="system:agent"
           v-model:view="activeView"
           fill
           :aside="showChat ? chatWidth + 8 : 0"
