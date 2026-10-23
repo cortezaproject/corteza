@@ -16,7 +16,7 @@ A grant's empty `permission` resolves from risk (read → `always`, writes → `
 
 ## Model and limit defaults
 
-With no `llmProviderID` an agent uses the sole active provider and fails naming them when there are several; With no `execution.model.model` and no provider `config.model`, `llm.RecommendedModel` picks one for known kinds. `limits.contextWindow` is a cumulative, cost-weighted budget for the conversation (cache reads ×0.1, writes ×1.25), not the model's window.
+An agent with no `llmProviderID` fails when it runs, however many providers there are: the provider with `config.default` is written onto a new agent at create (where its project permits it), never resolved at run time, and marking one default also pins shipped agents (`meta.system`) still naming none. A deleted provider is refused at run time, since `LookupLlmProviderByID` returns deleted rows. With no `execution.model.model` and no provider `config.model`, `llm.RecommendedModel` picks one for known kinds. `limits.contextWindow` is a cumulative, cost-weighted budget for the conversation (cache reads ×0.1, writes ×1.25), not the model's window.
 
 ## Each turn stores a context message, and requests only grow at the end
 
