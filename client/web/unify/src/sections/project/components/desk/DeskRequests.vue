@@ -19,13 +19,38 @@
     >
       <template #actions>
         <Button
-          v-if="mayRaise"
+          v-if="mayRaise && !isWorkView"
           :label="$t(`${T}.new`)"
           icon="pi pi-plus"
           size="small"
           data-test-id="requests-new"
           @click="open('new')"
         />
+        <template v-else-if="raiseItems.length">
+          <Button
+            size="small"
+            aria-haspopup="true"
+            aria-controls="requests-new-menu"
+            data-test-id="requests-new"
+            @click="newMenu.toggle($event)"
+          >
+            <i class="pi pi-plus" />
+            <span>{{ $t(`${T}.new`) }}</span>
+            <i class="pi pi-chevron-down text-xs" />
+          </Button>
+          <Menu id="requests-new-menu" ref="newMenu" :model="raiseItems" popup>
+            <template #item="{ item, props: itemProps }">
+              <a
+                v-bind="itemProps.action"
+                class="flex items-center gap-2"
+                :data-test-id="`requests-new-${item.type}`"
+              >
+                <i :class="item.icon" />
+                <span>{{ item.label }}</span>
+              </a>
+            </template>
+          </Menu>
+        </template>
         <DeskScope :project="project" />
       </template>
     </RegisterToolbar>
@@ -152,9 +177,12 @@ import {
   PRIORITY_TONE,
   requestFromApi,
   requestMatches,
+  SECTION_TYPES,
   STATUS_TONE,
   typeSection,
 } from '../../config/requests'
+import { userCan } from '../../config/projectRoles'
+import { sectionHasViews } from '../../config/sectionBodies'
 import { stageByKey } from '../../config/stages'
 import { useAreaCapability } from '../../composables/useAreaCapability'
 import { useOpenPanel } from '../../composables/useOpenPanel'
@@ -171,7 +199,7 @@ import DeskScope from './DeskScope.vue'
 // (the version the console shows until another is picked). Open, unassigned
 // and resolved ones apart, as cards or a list; one opens as its ticket.
 // Whoever may edit the category by the live version's matrix raises its
-// requests, on the Current version only; a work view raises incidents.
+// requests, on the Current version only; a work view raises any category's.
 const props = defineProps({
   project: { type: Object, required: true },
   section: { type: String, required: true },
@@ -193,7 +221,8 @@ const { openId, open, replace, close } = useOpenPanel()
 const project = toRef(props, 'project')
 const projectID = computed(() => String(props.project?.projectID || ''))
 const isWorkView = computed(() => !props.type)
-const raiseType = computed(() => props.type || 'incident')
+const pickedType = ref('')
+const raiseType = computed(() => props.type || pickedType.value || 'incident')
 const area = computed(() => `manage.${typeSection(raiseType.value)}`)
 
 // The matrix a chain's requests are worked by: the live version's, else the
@@ -207,6 +236,26 @@ const mayEdit = useAreaCapability(chainProject, area, 'edit')
 const current = computed(() => currentVersion(versions.value))
 const onCurrent = computed(() => !current.value || current.value.id === projectID.value)
 const mayRaise = computed(() => mayEdit.value && onCurrent.value)
+
+// What a work view raises: each desk category's type its matrix lets this
+// person edit, on the Current version only.
+const newMenu = ref(null)
+const raiseItems = computed(() => {
+  if (!isWorkView.value || !onCurrent.value) return []
+  const roles = store.rolesFor(chainProject.value)
+  return Object.entries(SECTION_TYPES)
+    .filter(([section]) => sectionHasViews('manage', section))
+    .filter(([section]) => userCan(roles, store.currentUserID, `manage.${section}`, 'edit'))
+    .map(([section, type]) => ({
+      type,
+      label: kindLabel(type),
+      icon: MANAGE.find(s => s.key === section)?.icon || 'pi pi-inbox',
+      command: () => {
+        pickedType.value = type
+        open('new')
+      },
+    }))
+})
 const notCurrentNote = computed(() => {
   if (onCurrent.value) return ''
   const here = versions.value.find(v => v.id === projectID.value)

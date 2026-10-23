@@ -10,14 +10,16 @@ import {
 } from '../../fixtures'
 import { addOwnerAndBuilder, removeProject } from './_members'
 
+type Page = import('@playwright/test').Page
+
 // The service desk's categories and its Approvals (sections/project/
 // components/desk). A governance owner of a project, who is no administrator,
-// raises a feature request under Features and a task under Tasks; each is
-// numbered by its type and counted on its own category. Under Approvals they
-// see the approver role they hold, and the gate requests of the version the
-// desk's version filter names: the draft's on the draft, the Current
-// version's once picked, and both under All versions. A builder holds no
-// approver role and is told so.
+// raises a feature request under Features and a task under Tasks, then
+// another task from My work by picking its type; each is numbered by its type
+// and counted on its own category. Under Approvals they see the approver role
+// they hold, and the gate requests of the version the desk's version filter
+// names: the draft's on the draft, the Current version's once picked, and
+// both under All versions. A builder holds no approver role and is told so.
 //
 // The project and both members are made and removed here, through the API as
 // the e2e administrator, who also raises the gate requests the owner signs.
@@ -41,6 +43,14 @@ test.describe.serial('the service desk', () => {
       note,
     })
     return String(raised.gates.find((g: any) => g.key === 'comply').request.id)
+  }
+
+  // A first load can end on the home page; go again until `marker` shows.
+  const open = async (page: Page, path: string, marker: string) => {
+    await expect(async () => {
+      if (!page.url().includes(path)) await page.goto(path)
+      await expect(byTestId(page, marker)).toBeVisible({ timeout: 10000 })
+    }).toPass({ timeout: 60000 })
   }
 
   test.beforeAll(async ({ api }) => {
@@ -68,8 +78,7 @@ test.describe.serial('the service desk', () => {
       ['features', 'feature_request', 'FR-0001', 'What should the system do'],
       ['tasks', 'task', 'TSK-0001', 'What has to be done'],
     ]) {
-      await page.goto(`/projects/${projectID}/manage/${section}`)
-      await expect(byTestId(page, 'requests-empty')).toBeVisible()
+      await open(page, `/projects/${projectID}/manage/${section}`, 'requests-empty')
       await expect(byTestId(page, `section-count-${section}`)).toHaveText('0')
 
       await byTestId(page, 'requests-new').click()
@@ -90,14 +99,31 @@ test.describe.serial('the service desk', () => {
     }
     await expect(byTestId(page, 'section-count-incidents')).toHaveText('0')
     await expect(byTestId(page, 'section-count-my')).toHaveText('0')
+
+    await page.goto(`/projects/${projectID}/manage/my`)
+    await byTestId(page, 'requests-new').click()
+    await expect(byTestId(page, 'requests-new-incident')).toBeVisible()
+    await expect(byTestId(page, 'requests-new-feature_request')).toBeVisible()
+    await byTestId(page, 'requests-new-task').click()
+    await expect(byTestId(page, 'request-description-input')).toHaveAttribute(
+      'placeholder',
+      /What has to be done/,
+    )
+    await byTestId(page, 'request-title').fill(`from my work ${STAMP}`)
+    await byTestId(page, 'panel-save').click()
+    await expect(page).toHaveURL(/[?&]panel=\d+/)
+    const fromMyWork = new URL(page.url()).searchParams.get('panel') || ''
+    await expect(byTestId(page, 'section-count-tasks')).toHaveText('2')
+    expect(
+      await api.system('projectRequestRead', { projectID, requestID: fromMyWork }),
+    ).toMatchObject({ ref: 'TSK-0002', type: 'task' })
   })
 
   test('approvals follow the desk version filter', async ({ page, api }) => {
     await signIn(page.context(), OWNER, PASSWORD)
     const v1Request = await raise(api, projectID, `v1 sign-off ${STAMP}`)
 
-    await page.goto(`/projects/${projectID}/manage/approvals`)
-    await expect(byTestId(page, 'approvals-role-governance-owner')).toBeVisible()
+    await open(page, `/projects/${projectID}/manage/approvals`, 'approvals-role-governance-owner')
     await expect(byTestId(page, 'desk-project')).toContainText(`e2e_desk_${STAMP}`)
     await expect(byTestId(page, `approval-card-${v1Request}`)).toBeVisible()
 
@@ -131,7 +157,7 @@ test.describe.serial('the service desk', () => {
 
   test('a builder holds no approver role', async ({ page }) => {
     await signIn(page.context(), BUILDER, PASSWORD)
-    await page.goto(`/projects/${projectID}/manage/approvals`)
+    await open(page, `/projects/${projectID}/manage/approvals`, 'approvals-roles')
     await expect(byTestId(page, 'approvals-roles')).toContainText('None')
   })
 })
