@@ -31,9 +31,8 @@ func TestProviderCallsHonourNetworkRestriction(t *testing.T) {
 	}
 
 	p := &sysTypes.LlmProvider{Provider: "anthropic", Config: sysTypes.LLMProviderConfig{PromptURL: srv.URL}}
-	cred := &sysTypes.Credential{Credentials: "k"}
-	_, err := fetchAnthropicModels(ctx, p, cred, "2023-06-01")
+	_, err := fetchAnthropicModels(ctx, p, "k", "2023-06-01")
 	require.ErrorIs(t, err, pkgHttp.ErrRestrictedNetwork)
-	_, err = fetchOpenAIModels(ctx, p, cred)
+	_, err = fetchOpenAIModels(ctx, p, "k")
 	require.ErrorIs(t, err, pkgHttp.ErrRestrictedNetwork)
 }

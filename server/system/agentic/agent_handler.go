@@ -398,7 +398,7 @@ func agentModelNote(ctx context.Context, a *sysTypes.Agent) string {
 		}
 		provider = p
 	} else {
-		set, _, err := store.SearchLlmProviders(ctx, sysService.DefaultStore, sysTypes.LlmProviderFilter{Status: "active"})
+		set, err := llm.ChatProviders(ctx, sysService.DefaultStore)
 		if err != nil || len(set) != 1 {
 			return ""
 		}

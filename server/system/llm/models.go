@@ -12,14 +12,14 @@ import (
 	sysTypes "github.com/crusttech/human/server/system/types"
 )
 
-func fetchAnthropicModels(ctx context.Context, provider *sysTypes.LlmProvider, cred *sysTypes.Credential, anthropicAPIVersion string) ([]string, error) {
+func fetchAnthropicModels(ctx context.Context, provider *sysTypes.LlmProvider, apiKey string, anthropicAPIVersion string) ([]string, error) {
 	url := provider.Config.PromptURL + "/v1/models"
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create request: %w", err)
 	}
 
-	req.Header.Set("x-api-key", cred.Credentials)
+	req.Header.Set("x-api-key", apiKey)
 	req.Header.Set("anthropic-version", anthropicAPIVersion)
 
 	resp, err := pkgHttp.RestrictedClientWithTimeout(10 * time.Second).Do(req)
@@ -34,7 +34,7 @@ func fetchAnthropicModels(ctx context.Context, provider *sysTypes.LlmProvider, c
 	}
 
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("provider returned status %d: %s", resp.StatusCode, string(body))
+		return nil, &statusError{code: resp.StatusCode, body: string(body)}
 	}
 
 	var result struct {
@@ -53,18 +53,19 @@ func fetchAnthropicModels(ctx context.Context, provider *sysTypes.LlmProvider, c
 	return models, nil
 }
 
-func fetchOpenAIModels(ctx context.Context, provider *sysTypes.LlmProvider, cred *sysTypes.Credential) ([]string, error) {
+func fetchOpenAIModels(ctx context.Context, provider *sysTypes.LlmProvider, apiKey string) ([]string, error) {
 	url := provider.Config.PromptURL + "/models"
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create request: %w", err)
 	}
 
-	switch provider.Provider {
-	case "azure":
-		req.Header.Set("api-key", cred.Credentials)
+	switch {
+	case apiKey == "":
+	case provider.Provider == "azure":
+		req.Header.Set("api-key", apiKey)
 	default:
-		req.Header.Set("Authorization", "Bearer "+cred.Credentials)
+		req.Header.Set("Authorization", "Bearer "+apiKey)
 	}
 
 	resp, err := pkgHttp.RestrictedClientWithTimeout(10 * time.Second).Do(req)
@@ -79,7 +80,7 @@ func fetchOpenAIModels(ctx context.Context, provider *sysTypes.LlmProvider, cred
 	}
 
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("provider returned status %d: %s", resp.StatusCode, string(body))
+		return nil, &statusError{code: resp.StatusCode, body: string(body)}
 	}
 
 	var result struct {
@@ -96,4 +97,14 @@ func fetchOpenAIModels(ctx context.Context, provider *sysTypes.LlmProvider, cred
 		models[i] = m.ID
 	}
 	return models, nil
+}
+
+// statusError is a models listing the provider answered with a non-200 status.
+type statusError struct {
+	code int
+	body string
+}
+
+func (e *statusError) Error() string {
+	return fmt.Sprintf("provider returned status %d: %s", e.code, e.body)
 }

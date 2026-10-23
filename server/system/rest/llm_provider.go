@@ -23,6 +23,9 @@ type (
 		CanGrant             bool `json:"canGrant"`
 		CanUpdateLlmProvider bool `json:"canUpdateLlmProvider"`
 		CanDeleteLlmProvider bool `json:"canDeleteLlmProvider"`
+
+		// IsGuard marks a dedicated guard provider, which is no chat model.
+		IsGuard bool `json:"isGuard"`
 	}
 
 	llmProviderSetPayload struct {
@@ -144,6 +147,8 @@ func (ctrl LlmProvider) makePayload(ctx context.Context, p *types.LlmProvider, e
 		CanGrant:             ctrl.ac.CanGrant(ctx),
 		CanUpdateLlmProvider: ctrl.ac.CanUpdateLlmProvider(ctx, p),
 		CanDeleteLlmProvider: ctrl.ac.CanDeleteLlmProvider(ctx, p),
+
+		IsGuard: p.IsDedicatedGuard(),
 	}, nil
 }
 

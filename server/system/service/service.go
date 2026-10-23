@@ -694,7 +694,7 @@ func pickGuardProvider(set types.LlmProviderSet) (*types.LlmProvider, types.LlmP
 
 	chosen := 0
 	for i, p := range candidates {
-		if p.Config.Model != "" && p.Config.Model == p.Config.Guard.Model {
+		if p.IsDedicatedGuard() {
 			chosen = i
 			break
 		}

@@ -2,8 +2,10 @@ package llm
 
 import (
 	"context"
+	stdErrors "errors"
 	"fmt"
 	"math"
+	"net/http"
 	"strings"
 	"time"
 
@@ -60,15 +62,7 @@ func (svc *Service) Create(ctx context.Context, p *sysTypes.LlmProvider, apiKey 
 		p.CredentialID = cred.ID
 	}
 
-	if cred != nil {
-		if _, err := fetchModels(ctx, p, cred, svc.anthropicAPIVersion); err != nil {
-			p.Status = "unauthorized"
-		} else {
-			p.Status = "active"
-		}
-	} else {
-		p.Status = "unauthorized"
-	}
+	p.Status, _ = svc.check(ctx, p, keyOf(cred))
 
 	if err := store.CreateLlmProvider(ctx, svc.store, p); err != nil {
 		return nil, fmt.Errorf("could not create LLM provider: %w", err)
@@ -141,15 +135,7 @@ func (svc *Service) Update(ctx context.Context, upd *sysTypes.LlmProvider, apiKe
 		}
 	}
 
-	if cred != nil {
-		if _, err := fetchModels(ctx, existing, cred, svc.anthropicAPIVersion); err != nil {
-			existing.Status = "unauthorized"
-		} else {
-			existing.Status = "active"
-		}
-	} else {
-		existing.Status = "unauthorized"
-	}
+	existing.Status, _ = svc.check(ctx, existing, keyOf(cred))
 
 	now := time.Now().Round(time.Second)
 	existing.UpdatedAt = &now
@@ -198,26 +184,13 @@ func (svc *Service) Validate(ctx context.Context, providerID uint64) error {
 		return fmt.Errorf("could not resolve LLM provider: %w", err)
 	}
 
-	if provider.CredentialID == 0 {
-		provider.Status = "unauthorized"
-		now := time.Now().Round(time.Second)
-		provider.UpdatedAt = &now
-		_ = store.UpdateLlmProvider(ctx, svc.store, provider)
-		return fmt.Errorf("no credential configured for this provider")
-	}
-
-	cred, err := store.LookupCredentialByID(ctx, svc.store, provider.CredentialID)
+	apiKey, err := svc.apiKey(ctx, provider)
 	if err != nil {
 		return fmt.Errorf("could not resolve credential: %w", err)
 	}
 
-	_, checkErr := fetchModels(ctx, provider, cred, svc.anthropicAPIVersion)
-
-	if checkErr != nil {
-		provider.Status = "unauthorized"
-	} else {
-		provider.Status = "active"
-	}
+	var checkErr error
+	provider.Status, checkErr = svc.check(ctx, provider, apiKey)
 
 	now := time.Now().Round(time.Second)
 	provider.UpdatedAt = &now
@@ -234,24 +207,79 @@ func (svc *Service) ListModels(ctx context.Context, providerID uint64) ([]string
 		return nil, fmt.Errorf("could not resolve LLM provider: %w", err)
 	}
 
-	if provider.CredentialID == 0 {
-		return nil, fmt.Errorf("no credential configured for this provider")
-	}
-
-	cred, err := store.LookupCredentialByID(ctx, svc.store, provider.CredentialID)
+	apiKey, err := svc.apiKey(ctx, provider)
 	if err != nil {
 		return nil, fmt.Errorf("could not resolve credential for LLM provider: %w", err)
 	}
+	if apiKey == "" && !keyless(provider) {
+		return nil, fmt.Errorf("no credential configured for this provider")
+	}
 
-	return fetchModels(ctx, provider, cred, svc.anthropicAPIVersion)
+	return fetchModels(ctx, provider, apiKey, svc.anthropicAPIVersion)
 }
 
-func fetchModels(ctx context.Context, provider *sysTypes.LlmProvider, cred *sysTypes.Credential, anthropicAPIVersion string) ([]string, error) {
+// Provider statuses: a check that lists the models makes a provider active; a
+// 401 or 403 makes it unauthorized, and any other failure unreachable.
+const (
+	StatusActive       = "active"
+	StatusUnauthorized = "unauthorized"
+	StatusUnreachable  = "unreachable"
+)
+
+// keyless reports whether a provider may be called without an API key: only
+// "other", an OpenAI-compatible server such as a self-hosted Ollama.
+func keyless(p *sysTypes.LlmProvider) bool {
+	return p.Provider == "other"
+}
+
+// check lists the provider's models and returns the status that outcome
+// gives it, with the error behind anything but active.
+func (svc *Service) check(ctx context.Context, p *sysTypes.LlmProvider, apiKey string) (string, error) {
+	if apiKey == "" && !keyless(p) {
+		return StatusUnauthorized, fmt.Errorf("no credential configured for this provider")
+	}
+
+	_, err := fetchModels(ctx, p, apiKey, svc.anthropicAPIVersion)
+	return statusOf(err), err
+}
+
+func statusOf(err error) string {
+	var se *statusError
+	switch {
+	case err == nil:
+		return StatusActive
+	case stdErrors.As(err, &se) && (se.code == http.StatusUnauthorized || se.code == http.StatusForbidden):
+		return StatusUnauthorized
+	default:
+		return StatusUnreachable
+	}
+}
+
+// apiKey returns the provider's API key, or "" when it has no credential.
+func (svc *Service) apiKey(ctx context.Context, p *sysTypes.LlmProvider) (string, error) {
+	if p.CredentialID == 0 {
+		return "", nil
+	}
+	cred, err := store.LookupCredentialByID(ctx, svc.store, p.CredentialID)
+	if err != nil {
+		return "", err
+	}
+	return cred.Credentials, nil
+}
+
+func keyOf(cred *sysTypes.Credential) string {
+	if cred == nil {
+		return ""
+	}
+	return cred.Credentials
+}
+
+func fetchModels(ctx context.Context, provider *sysTypes.LlmProvider, apiKey string, anthropicAPIVersion string) ([]string, error) {
 	switch provider.Provider {
 	case "anthropic":
-		return fetchAnthropicModels(ctx, provider, cred, anthropicAPIVersion)
+		return fetchAnthropicModels(ctx, provider, apiKey, anthropicAPIVersion)
 	default:
-		return fetchOpenAIModels(ctx, provider, cred)
+		return fetchOpenAIModels(ctx, provider, apiKey)
 	}
 }
 
@@ -273,7 +301,7 @@ func (svc *Service) resolveProvider(ctx context.Context, providerID uint64) (*sy
 		return nil, fmt.Errorf("could not resolve LLM provider %d: %w", providerID, err)
 	}
 
-	if provider.Status != "active" {
+	if provider.Status != StatusActive {
 		return nil, fmt.Errorf("LLM provider %q is not active", provider.Handle)
 	}
 
@@ -287,8 +315,20 @@ var (
 	ErrProviderNotChosen = fmt.Errorf("no LLM provider was named and there are several to choose from")
 )
 
+// ChatProviders lists the active providers agents can run on: every active
+// one except a dedicated guard.
+func ChatProviders(ctx context.Context, s store.Storer) (sysTypes.LlmProviderSet, error) {
+	set, _, err := store.SearchLlmProviders(ctx, s, sysTypes.LlmProviderFilter{
+		Status: StatusActive,
+		Check: func(p *sysTypes.LlmProvider) (bool, error) {
+			return !p.IsDedicatedGuard(), nil
+		},
+	})
+	return set, err
+}
+
 func (svc *Service) soleActiveProvider(ctx context.Context) (*sysTypes.LlmProvider, error) {
-	set, _, err := store.SearchLlmProviders(ctx, svc.store, sysTypes.LlmProviderFilter{Status: "active"})
+	set, err := ChatProviders(ctx, svc.store)
 	if err != nil {
 		return nil, fmt.Errorf("could not list LLM providers: %w", err)
 	}
@@ -398,7 +438,7 @@ func (svc *Service) prepare(ctx context.Context, config rt.LLMConfig) (call, err
 		return call{}, err
 	}
 
-	cred, err := store.LookupCredentialByID(ctx, svc.store, provider.CredentialID)
+	apiKey, err := svc.apiKey(ctx, provider)
 	if err != nil {
 		return call{}, fmt.Errorf("could not resolve credential for LLM provider: %w", err)
 	}
@@ -430,7 +470,7 @@ func (svc *Service) prepare(ctx context.Context, config rt.LLMConfig) (call, err
 	return call{
 		providerID:       provider.ID,
 		baseURL:          provider.Config.PromptURL,
-		apiKey:           cred.Credentials,
+		apiKey:           apiKey,
 		providerKind:     provider.Provider,
 		anthropicVersion: svc.anthropicAPIVersion,
 		timeout:          timeout,

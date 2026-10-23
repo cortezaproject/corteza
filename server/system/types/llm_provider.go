@@ -20,3 +20,12 @@ type (
 		filter.Sorting
 	}
 )
+
+// IsDedicatedGuard reports whether the provider exists to serve the input
+// guard: its llama-guard config is enabled and its own model is the guard
+// model. Such a provider is not a chat model for agents.
+func (p *LlmProvider) IsDedicatedGuard() bool {
+	g := p.Config.Guard
+	return g != nil && g.Enabled && g.Provider == "llama-guard" &&
+		p.Config.Model != "" && p.Config.Model == g.Model
+}

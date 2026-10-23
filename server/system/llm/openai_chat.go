@@ -123,9 +123,11 @@ func chatMessages(c call) []any {
 
 func streamChatCompletions(ctx context.Context, c call) (*turn, error) {
 	headers := map[string]string{}
-	if c.providerKind == "azure" {
+	switch {
+	case c.apiKey == "":
+	case c.providerKind == "azure":
 		headers["api-key"] = c.apiKey
-	} else {
+	default:
 		headers["Authorization"] = "Bearer " + c.apiKey
 	}
 
