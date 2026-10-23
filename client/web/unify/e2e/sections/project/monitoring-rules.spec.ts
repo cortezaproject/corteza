@@ -368,6 +368,12 @@ test.describe.serial('a rule written in Govern › Monitoring Rules', () => {
     await byTestId(page, 'mr-evr-open').click()
     await expect(byTestId(page, 'mr-evr')).toBeVisible()
 
+    // The full list scrolls; a category card is never squeezed below its rows.
+    const group = page.locator('[data-test-id^="mr-evr-group-"]').first()
+    const row = group.locator('[data-test-id^="mr-evr-event-"]').first()
+    const [g, r] = [await group.boundingBox(), await row.boundingBox()]
+    expect(g!.y + g!.height).toBeGreaterThanOrEqual(r!.y + r!.height)
+
     // Titles and log messages are shown; the key only finds the event.
     await byTestId(page, 'mr-evr-search').fill(UPDATE)
     await expect(byTestId(page, 'mr-evr-count')).toContainText('1 of')

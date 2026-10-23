@@ -53,7 +53,7 @@
     <section
       v-for="g in shownGroups"
       :key="g.key"
-      class="rounded-xl border border-surface overflow-hidden"
+      class="shrink-0 rounded-xl border border-surface overflow-hidden"
       :data-test-id="`mr-evr-group-${g.key}`"
     >
       <div class="flex items-center gap-2.5 px-3.5 py-2.5 bg-emphasis border-b border-surface">
