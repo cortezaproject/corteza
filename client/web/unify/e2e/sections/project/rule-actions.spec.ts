@@ -252,6 +252,8 @@ test.describe.serial("a rule's Related Actions file incidents in Manage", () => 
     await byTestId(page, 'mr-panel-tab-actions').click()
     await byTestId(page, 'mr-action-add-task').click()
     await byTestId(page, 'mr-action-1-title').fill(TASK)
+    await byTestId(page, 'mr-action-1-field-task_type').click()
+    await page.locator('.p-select-option', { hasText: 'Investigation' }).click()
     await byTestId(page, 'panel-save').click()
     await expect(byTestId(page, 'panel-save')).toBeDisabled()
     await expect(byTestId(page, 'mr-panel-tab-actions-count')).toHaveText('2')
@@ -263,6 +265,7 @@ test.describe.serial("a rule's Related Actions file incidents in Manage", () => 
     expect((await filed(api)).find((r: any) => r.ref === 'TSK-0001')).toMatchObject({
       type: 'task',
       title: TASK,
+      meta: { fields: { task_type: 'investigation' } },
       source: 'monitoring',
     })
   })

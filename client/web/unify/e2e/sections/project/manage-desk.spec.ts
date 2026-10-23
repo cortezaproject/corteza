@@ -14,9 +14,10 @@ type Page = import('@playwright/test').Page
 
 // The service desk's categories and its Approvals (sections/project/
 // components/desk). A governance owner of a project, who is no administrator,
-// raises a feature request under Features and a task under Tasks, then
-// another task from My work by picking its type; each is numbered by its type
-// and counted on its own category. Under Approvals they see the approver role
+// raises a feature request under Features and a task under Tasks, each with
+// its own type's category and a long field, then another task from My work by
+// picking its type; each is numbered by its type and counted on its own
+// category. Under Approvals they see the approver role
 // they hold, and the gate requests of the version the desk's version filter
 // names: the draft's on the draft, the Current version's once picked, and
 // both under All versions. A builder holds no approver role and is told so.
@@ -74,9 +75,9 @@ test.describe.serial('the service desk', () => {
   test('features and tasks are raised and counted in their own category', async ({ page, api }) => {
     await signIn(page.context(), OWNER, PASSWORD)
 
-    for (const [section, type, ref, hint] of [
-      ['features', 'feature_request', 'FR-0001', 'What should the system do'],
-      ['tasks', 'task', 'TSK-0001', 'What has to be done'],
+    for (const [section, type, ref, hint, category] of [
+      ['features', 'feature_request', 'FR-0001', 'What should the system do', 'Safeguard'],
+      ['tasks', 'task', 'TSK-0001', 'What has to be done', 'Remediation'],
     ]) {
       await open(page, `/projects/${projectID}/manage/${section}`, 'requests-empty')
       await expect(byTestId(page, `section-count-${section}`)).toHaveText('0')
@@ -87,14 +88,23 @@ test.describe.serial('the service desk', () => {
         new RegExp(hint),
       )
       await byTestId(page, 'request-title').fill(`${section} ${STAMP}`)
+      const [field, longField] =
+        type === 'task' ? ['task_type', 'instructions'] : ['category', 'problem_statement']
+      await byTestId(page, `request-field-${field}`).click()
+      await page.locator('.p-select-option', { hasText: category }).click()
+      await byTestId(page, `request-field-${longField}`).fill(`Why ${section} ${STAMP}`)
       await byTestId(page, 'panel-save').click()
       await expect(page).toHaveURL(/[?&]panel=\d+/)
       const requestID = new URL(page.url()).searchParams.get('panel') || ''
       await expect(byTestId(page, `section-count-${section}`)).toHaveText('1')
+      await expect(byTestId(page, 'panel-subtitle')).toHaveText(`${ref} · ${category}`)
       expect(await api.system('projectRequestRead', { projectID, requestID })).toMatchObject({
         ref,
         type,
         status: 'new',
+        meta: {
+          fields: { [field]: category.toLowerCase(), [longField]: `Why ${section} ${STAMP}` },
+        },
       })
     }
     await expect(byTestId(page, 'section-count-incidents')).toHaveText('0')

@@ -1674,6 +1674,13 @@ console:
       prioritisation: Prioritisation
       detection: Detection
       scope: Affected scope
+      productContext: Product context
+      discovery: Discovery
+      demand: Demand and value
+      delivery: Delivery
+      governance: Governance
+      work: Work definition
+      planning: Planning
     fields:
       title: Title
       titlePlaceholder: One line a service desk could read at a glance
@@ -1695,6 +1702,22 @@ console:
       detected_at: Detected at
       affected_users: Affected users
       affected_data_categories: Affected data categories
+      category: Category
+      product_area: Product area
+      component: Component
+      problem_statement: Problem statement
+      desired_outcome: Desired outcome
+      affected_user_roles: Affected user roles
+      business_value: Business value
+      acceptance_criteria: Acceptance criteria
+      target_release: Target release
+      ai_governance_implications: AI governance implications
+      task_type: Task type
+      objective: Objective
+      instructions: Instructions
+      start_at: Start at
+      estimated_effort: Estimated effort
+      approval_required: Approval required
     values:
       incident_category:
         availability: Availability
@@ -1729,6 +1752,37 @@ console:
         agent: Agent
         manual_review: Manual review
         third_party: Third party
+      category:
+        safeguard: Safeguard
+        oversight_control: Oversight control
+        logging_and_audit: Logging & audit
+        reporting: Reporting
+        data_quality: Data quality
+        user_experience: User experience
+        other: Other
+      product_area:
+        pages: Pages
+        modules: Modules
+        agents: Agents
+        chatbots: Chatbots
+        automations: Automations
+        reporting: Reporting
+        platform: Platform
+      business_value:
+        risk_reduction: Risk reduction
+        compliance_obligation: Compliance obligation
+        user_experience: User experience
+        revenue_or_retention: Revenue or retention
+        efficiency: Efficiency
+      task_type:
+        investigation: Investigation
+        remediation: Remediation
+        verification: Verification
+        documentation: Documentation
+        communication: Communication
+      approval_required:
+        not_required: Not required
+        required: Required
   graph:
     title: Dependency graph
     wide: Fill this section

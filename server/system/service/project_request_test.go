@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"slices"
 	"strconv"
 	"testing"
 	"time"
@@ -17,7 +18,11 @@ import (
 
 // requestAC lets a caller edit Manage sections of the chain, or not; the
 // component-wide create is never held, so a raise rests on the section.
-type requestAC struct{ edit bool }
+// Incidents are editable, and so are the `areas` named.
+type requestAC struct {
+	edit  bool
+	areas []string
+}
 
 func (requestAC) CanCreateProjectRequest(context.Context) bool  { return false }
 func (requestAC) CanSearchProjectRequests(context.Context) bool { return true }
@@ -31,7 +36,7 @@ func (ac requestAC) CanDeleteProjectRequest(context.Context, *types.ProjectReque
 	return ac.edit
 }
 func (ac requestAC) CanEditChainSection(_ context.Context, _ uint64, areas ...string) bool {
-	return ac.edit && len(areas) == 1 && areas[0] == "manage.incidents"
+	return ac.edit && len(areas) == 1 && (areas[0] == "manage.incidents" || slices.Contains(ac.areas, areas[0]))
 }
 
 // A request raised on a published version belongs to the chain, names that
@@ -93,6 +98,47 @@ func TestProjectRequest_RaisedOnAVersion(t *testing.T) {
 	requireErrMessage(t, err, "not allowed to raise this request")
 	_, err = svc.Update(ctx, &types.ProjectRequest{ID: first.ID, Title: "x", Status: "new", Priority: "low", Source: "portal"})
 	requireErrMessage(t, err, "not allowed to update this request")
+}
+
+// A feature request and a task are held to their own type's fields: each
+// takes its own, with the values a restricted one allows, and no other's.
+func TestProjectRequest_TypeFields(t *testing.T) {
+	ctx := context.Background()
+	s := newTestWorkItemStore(t)
+	_, rev := seedRevisionChain(t, s)
+	svc := &projectRequest{store: s, ac: &requestAC{edit: true, areas: []string{"manage.features", "manage.tasks"}}}
+
+	raise := func(typ string, fields map[string]string) (*types.ProjectRequest, error) {
+		return svc.Create(ctx, &types.ProjectRequest{
+			ProjectID: rev.ID, Type: typ, Title: "x",
+			Meta: types.ProjectRequestMeta{Fields: fields},
+		})
+	}
+
+	fr, err := raise(types.ProjectRequestFeature, map[string]string{
+		"category": "safeguard", "problem_statement": "Reviewers cannot see why a reply was refused",
+	})
+	require.NoError(t, err)
+	require.Equal(t, "FR-0001", fr.Ref())
+	require.Equal(t, "safeguard", fr.Meta.Fields["category"])
+
+	tsk, err := raise(types.ProjectRequestTask, map[string]string{"task_type": "remediation", "approval_required": "required"})
+	require.NoError(t, err)
+	require.Equal(t, "TSK-0001", tsk.Ref())
+
+	for _, c := range []struct {
+		name   string
+		typ    string
+		fields map[string]string
+	}{
+		{"a category it does not allow", types.ProjectRequestFeature, map[string]string{"category": "banana"}},
+		{"an incident's field on a feature", types.ProjectRequestFeature, map[string]string{"impact": "widespread"}},
+		{"a feature's field on a task", types.ProjectRequestTask, map[string]string{"product_area": "pages"}},
+		{"a task type it does not allow", types.ProjectRequestTask, map[string]string{"task_type": "nap"}},
+	} {
+		_, err = raise(c.typ, c.fields)
+		requireErrMessage(t, err, "a field is not part of this request type, or its value is not one of the allowed values")
+	}
 }
 
 // Resolving takes a note and stamps the time; reopening clears it. The type,

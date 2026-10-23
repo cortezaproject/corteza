@@ -93,6 +93,37 @@ var (
 			"affected_users":           nil,
 			"affected_data_categories": nil,
 		},
+		ProjectRequestFeature: {
+			"category": {
+				"safeguard", "oversight_control", "logging_and_audit", "reporting",
+				"data_quality", "user_experience", "other",
+			},
+			"product_area": {
+				"pages", "modules", "agents", "chatbots", "automations", "reporting", "platform",
+			},
+			"component":           nil,
+			"problem_statement":   nil,
+			"desired_outcome":     nil,
+			"affected_user_roles": nil,
+			"business_value": {
+				"risk_reduction", "compliance_obligation", "user_experience",
+				"revenue_or_retention", "efficiency",
+			},
+			"acceptance_criteria":        nil,
+			"target_release":             nil,
+			"ai_governance_implications": nil,
+		},
+		ProjectRequestTask: {
+			"task_type": {
+				"investigation", "remediation", "verification", "documentation", "communication",
+			},
+			"objective":           nil,
+			"instructions":        nil,
+			"start_at":            nil,
+			"estimated_effort":    nil,
+			"acceptance_criteria": nil,
+			"approval_required":   {"not_required", "required"},
+		},
 	}
 )
 

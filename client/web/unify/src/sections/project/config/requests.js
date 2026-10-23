@@ -45,7 +45,8 @@ export const STATUS_TONE = {
 
 // By type, the canonical fields it adds to the envelope, in the groups the
 // ticket shows them; `options` restrict a field, `kind` says how a free one
-// is typed, and `advanced` groups are folded until opened.
+// is typed (`text`, `longtext`, `datetime`), and `advanced` groups are folded
+// until opened.
 export const FIELD_GROUPS = {
   incident: [
     {
@@ -99,6 +100,113 @@ export const FIELD_GROUPS = {
       ],
     },
   ],
+  feature_request: [
+    {
+      key: 'productContext',
+      fields: [
+        {
+          key: 'category',
+          options: [
+            'safeguard',
+            'oversight_control',
+            'logging_and_audit',
+            'reporting',
+            'data_quality',
+            'user_experience',
+            'other',
+          ],
+        },
+        {
+          key: 'product_area',
+          options: [
+            'pages',
+            'modules',
+            'agents',
+            'chatbots',
+            'automations',
+            'reporting',
+            'platform',
+          ],
+        },
+        { key: 'component', kind: 'text' },
+      ],
+    },
+    {
+      key: 'discovery',
+      fields: [
+        { key: 'problem_statement', kind: 'longtext' },
+        { key: 'desired_outcome', kind: 'longtext' },
+      ],
+    },
+    {
+      key: 'demand',
+      advanced: true,
+      fields: [
+        { key: 'affected_user_roles', kind: 'text' },
+        {
+          key: 'business_value',
+          options: [
+            'risk_reduction',
+            'compliance_obligation',
+            'user_experience',
+            'revenue_or_retention',
+            'efficiency',
+          ],
+        },
+      ],
+    },
+    {
+      key: 'delivery',
+      advanced: true,
+      fields: [
+        { key: 'acceptance_criteria', kind: 'longtext' },
+        { key: 'target_release', kind: 'text' },
+      ],
+    },
+    {
+      key: 'governance',
+      fields: [{ key: 'ai_governance_implications', kind: 'text' }],
+    },
+  ],
+  task: [
+    {
+      key: 'work',
+      fields: [
+        {
+          key: 'task_type',
+          options: [
+            'investigation',
+            'remediation',
+            'verification',
+            'documentation',
+            'communication',
+          ],
+        },
+        { key: 'objective', kind: 'text' },
+        { key: 'instructions', kind: 'longtext' },
+      ],
+    },
+    {
+      key: 'planning',
+      advanced: true,
+      fields: [
+        { key: 'start_at', kind: 'datetime' },
+        { key: 'estimated_effort', kind: 'text' },
+        { key: 'acceptance_criteria', kind: 'longtext' },
+      ],
+    },
+    {
+      key: 'governance',
+      fields: [{ key: 'approval_required', options: ['not_required', 'required'] }],
+    },
+  ],
+}
+
+// The field that names what kind of request of its type one is.
+export const CATEGORY_FIELD = {
+  incident: 'incident_category',
+  feature_request: 'category',
+  task: 'task_type',
 }
 
 // A type's field groups; for a template, without the fields only a filed

@@ -421,6 +421,7 @@ import {
 import {
   advancedFieldCount,
   blankRequest,
+  CATEGORY_FIELD,
   PRIORITIES,
   requestFromApi,
   requestPayload,
@@ -744,8 +745,9 @@ const sourceOptions = computed(() =>
 const headerLine = computed(() => {
   const d = draft.value
   if (!d.id) return t(`${T}.newSubtitle`, { kind: props.kindLabel.toLowerCase() })
-  const category = d.fields.incident_category
-  return [d.ref, category ? valueLabel('incident_category', category) : props.kindLabel].join(' · ')
+  const key = CATEGORY_FIELD[d.type]
+  const category = key && d.fields[key]
+  return [d.ref, category ? valueLabel(key, category) : props.kindLabel].join(' · ')
 })
 
 const fromLine = computed(() =>

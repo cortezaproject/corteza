@@ -8,6 +8,7 @@
       :key="f.key"
       :input-id="`${idPrefix}-field-${f.key}`"
       :label="$t(`${T}.fields.${f.key}`)"
+      :class="{ 'col-span-full': f.kind === 'longtext' }"
     >
       <Select
         v-if="f.options"
@@ -18,6 +19,16 @@
         option-value="value"
         :placeholder="$t(`${T}.record.notSet`)"
         show-clear
+        :disabled="!editable"
+        :data-test-id="`${idPrefix}-field-${f.key}`"
+        @update:model-value="set(f.key, $event)"
+      />
+      <Textarea
+        v-else-if="f.kind === 'longtext'"
+        :id="`${idPrefix}-field-${f.key}`"
+        :model-value="modelValue[f.key] || ''"
+        rows="3"
+        auto-resize
         :disabled="!editable"
         :data-test-id="`${idPrefix}-field-${f.key}`"
         @update:model-value="set(f.key, $event)"

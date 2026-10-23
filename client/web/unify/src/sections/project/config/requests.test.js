@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   blankRequest,
   byNewest,
+  CATEGORY_FIELD,
   fieldGroups,
   isOpen,
   OPEN_STATUSES,
@@ -123,7 +124,24 @@ describe('the vocabularies', () => {
       'scope',
     ])
     expect(groups.filter(g => g.advanced).map(g => g.key)).toEqual(['detection', 'scope'])
-    expect(fieldGroups('task')).toEqual([])
+    expect(fieldGroups('review')).toEqual([])
+  })
+
+  it('gives a feature request and a task their own groups', () => {
+    expect(fieldGroups('feature_request').map(g => g.key)).toEqual([
+      'productContext',
+      'discovery',
+      'demand',
+      'delivery',
+      'governance',
+    ])
+    expect(fieldGroups('task').map(g => g.key)).toEqual(['work', 'planning', 'governance'])
+    expect(CATEGORY_FIELD.task).toBe('task_type')
+  })
+
+  it('leaves out of a task template when work should start', () => {
+    const planning = fieldGroups('task', true).find(g => g.key === 'planning')
+    expect(planning.fields.map(f => f.key)).toEqual(['estimated_effort', 'acceptance_criteria'])
   })
 })
 
