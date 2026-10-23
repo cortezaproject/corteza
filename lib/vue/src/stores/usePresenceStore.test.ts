@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
-import { usePresenceStore } from './usePresenceStore'
+import { TYPING_HOLD, usePresenceStore } from './usePresenceStore'
 
 describe('usePresenceStore', () => {
   beforeEach(() => setActivePinia(createPinia()))
@@ -171,5 +171,47 @@ describe('usePresenceStore', () => {
     change('p/2', '2026-10-20T10:20:00Z')
     store.unregister('b')
     expect(store.latestChange).toBeNull()
+  })
+
+  it('keeps who is typing in a thread, in the order they started, until they stop or go quiet', () => {
+    vi.useFakeTimers()
+    const store = usePresenceStore()
+    const ping = (userID: string, extra: Record<string, unknown> = {}) =>
+      store.handleRealtime({
+        '@type': 'typing',
+        '@value': { resource: 'r/7', thread: 'm/5', userID, ...extra },
+      })
+
+    expect(ping('200', { name: 'Bo' })).toBe(true)
+    vi.advanceTimersByTime(500)
+    ping('300')
+    vi.advanceTimersByTime(500)
+    ping('200')
+    expect(store.typingOn('r/7', 'm/5')).toEqual([
+      { id: '200', name: 'Bo' },
+      { id: '300', name: undefined },
+    ])
+    expect(store.typingOn('r/7', 'm/6')).toEqual([])
+
+    ping('300', { stop: true })
+    expect(store.typingOn('r/7', 'm/5').map(p => p.id)).toEqual(['200'])
+
+    // Bo's last ping was at 1s; nothing follows it.
+    vi.advanceTimersByTime(TYPING_HOLD - 1000)
+    expect(store.typingOn('r/7', 'm/5').map(p => p.id)).toEqual(['200'])
+    vi.advanceTimersByTime(1000)
+    expect(store.typingOn('r/7', 'm/5')).toEqual([])
+    vi.useRealTimers()
+  })
+
+  it('sends a typing ping or a stop over the socket', () => {
+    const store = usePresenceStore()
+    expect(store.sendTyping('r/7', 'm/5')).toBe(false)
+    const send = vi.fn().mockReturnValue(true)
+    store.connect(send)
+    expect(store.sendTyping('r/7', 'm/5')).toBe(true)
+    expect(send).toHaveBeenLastCalledWith('typing', { resource: 'r/7', thread: 'm/5' })
+    store.sendTyping('r/7', 'm/5', true)
+    expect(send).toHaveBeenLastCalledWith('typing', { resource: 'r/7', thread: 'm/5', stop: true })
   })
 })

@@ -37,6 +37,7 @@ type (
 		SendToWatchers(resource, kind string, payload interface{}, exceptUserID uint64) error
 		SetUserNamer(websocket.UserNamer)
 		SetPresenceGate(websocket.PresenceGate)
+		SetThreadGate(websocket.ThreadGate)
 		Names(ids []uint64) map[string]string
 	}
 

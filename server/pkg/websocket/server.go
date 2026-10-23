@@ -42,6 +42,11 @@ type (
 		// whether a viewer may be told what somebody else has open
 		gate PresenceGate
 
+		// whether a viewer may be told that somebody is writing into a
+		// thread, and when each session's last ping went on
+		threadGate ThreadGate
+		typing     typingClock
+
 		// session id => the people message it was last sent
 		told map[uint64]string
 		tl   sync.Mutex
@@ -73,6 +78,7 @@ func Server(logger *zap.Logger, config options.WebsocketOpt, tv tokenValidator) 
 		presence:       newPresence(),
 		names:          make(map[uint64]cachedName),
 		told:           make(map[uint64]string),
+		typing:         typingClock{allowed: make(map[uint64]typingAllowance)},
 		namesTTL:       time.Minute,
 		tokenValidator: tv,
 	}
@@ -161,6 +167,7 @@ func (ws *server) RemoveSession(s *session) {
 	ws.tl.Lock()
 	delete(ws.told, s.id)
 	ws.tl.Unlock()
+	ws.typing.forget(s.id)
 
 	// After the lock: the others are told through the session map.
 	ws.tellPresence(ws.presence.clear(s.id))

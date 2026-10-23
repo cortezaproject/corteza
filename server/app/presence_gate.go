@@ -167,6 +167,29 @@ func (p *presenceResources) get(path string) rbac.Resource {
 	return res
 }
 
+// threadOps is the operation that reads a thread's messages, by the kind of
+// the thread's path: a module's comments are its records.
+var threadOps = map[string]string{
+	composeTypes.ModuleResourceType: "records.search",
+}
+
+// threadGate answers whether a viewer may read a thread's messages, as the
+// viewer; a kind with no reading operation here is refused.
+func threadGate(ctx context.Context, can func(rbac.Session, string, rbac.Resource) bool, resolve func(string) rbac.Resource) websocket.ThreadGate {
+	return func(viewer auth.Identifiable, path string) bool {
+		kind, _ := rbac.ParseResourceID(path)
+		op := threadOps[kind]
+		if op == "" {
+			return false
+		}
+		res := resolve(path)
+		if res == nil {
+			return false
+		}
+		return can(rbac.NewSession(ctx, viewer), op, res)
+	}
+}
+
 // presenceGate answers whether a viewer may read a resource, as the viewer,
 // with the resource's own fields where its rules read them.
 func presenceGate(ctx context.Context, can func(rbac.Session, string, rbac.Resource) bool, resolve func(string) rbac.Resource) websocket.PresenceGate {

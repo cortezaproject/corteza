@@ -11,6 +11,7 @@ touched-by:
   - lib/vue/src/components/navigation/CTopbar.vue
 tests:
   - lib/vue/src/components/avatar/CAvatarStack.test.ts
+  - lib/vue/src/components/avatar/CTypingLine.test.ts
   - lib/vue/src/components/avatar/CUserAvatar.test.ts
   - lib/vue/src/utils/avatars.test.ts
 ---
@@ -41,6 +42,10 @@ pills, comments, the topbar — draws it from here, never its own initials.
   `with-name` writes the name beside the picture and shows `fallback` when
   there is no user. It puts no white-space rule on the name: the cell around
   it decides whether the name wraps or stays on one line.
+- `CTypingLine` — who else is writing here (`people`, as `useTyping` gives
+  them): small avatars, "Ana is typing", "Ana and Bo are typing" or "Ana, Bo
+  and 2 others are typing", and three pulsing dots (still under reduced
+  motion). It keeps its height when nobody is, so nothing around it moves.
 
 ## When changing this
 

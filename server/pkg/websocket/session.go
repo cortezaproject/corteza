@@ -274,6 +274,15 @@ func (s *session) procRawMessage(raw []byte) (err error) {
 		return
 	}
 
+	if pw.Type == payloadTypeTyping {
+		p := &payloadTyping{}
+		if err = pw.UnmarshalValue(p); err != nil {
+			return fmt.Errorf("could not unmarshal typing payload: %w", err)
+		}
+		s.server.relayTyping(s.id, s.Identity().Identity(), s.Identity(), *p)
+		return
+	}
+
 	return fmt.Errorf("unknown message type '%s'", pw.Type)
 }
 

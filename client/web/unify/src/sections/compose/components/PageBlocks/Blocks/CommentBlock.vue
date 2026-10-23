@@ -172,35 +172,38 @@
             </div>
           </div>
 
-          <!-- Submit row -->
-          <div class="flex items-center justify-end m-2 gap-1">
-            <Button
-              v-if="attachmentField"
-              v-tooltip.top="{ value: $t('block.comment.tooltip.attach'), showDelay: 300 }"
-              icon="pi pi-paperclip"
-              text
-              severity="secondary"
-              @click="openFileUpload"
-            />
+          <!-- Submit row, with who else is writing -->
+          <div class="flex items-center justify-between m-2 gap-2">
+            <CTypingLine :people="typingPeople" class="ml-1" />
+            <div class="flex items-center gap-1 shrink-0">
+              <Button
+                v-if="attachmentField"
+                v-tooltip.top="{ value: $t('block.comment.tooltip.attach'), showDelay: 300 }"
+                icon="pi pi-paperclip"
+                text
+                severity="secondary"
+                @click="openFileUpload"
+              />
 
-            <input
-              v-if="attachmentField"
-              ref="fileInput"
-              type="file"
-              :multiple="attachmentField.isMulti"
-              class="hidden"
-              @change="onFileSelected"
-            />
+              <input
+                v-if="attachmentField"
+                ref="fileInput"
+                type="file"
+                :multiple="attachmentField.isMulti"
+                class="hidden"
+                @change="onFileSelected"
+              />
 
-            <Button
-              :label="$t('block.comment.submit')"
-              icon="pi pi-send"
-              icon-pos="right"
-              :disabled="!isValid || submitting"
-              :loading="submitting"
-              size="small"
-              @click="submitComment"
-            />
+              <Button
+                :label="$t('block.comment.submit')"
+                icon="pi pi-send"
+                icon-pos="right"
+                :disabled="!isValid || submitting"
+                :loading="submitting"
+                size="small"
+                @click="submitComment"
+              />
+            </div>
           </div>
         </section>
 
@@ -249,12 +252,12 @@ import { useRecordStore } from '@planetcrust/human-vue'
 import PageBlock from './PageBlock.vue'
 import CommentItem from './Comment/CommentItem.vue'
 import CommentReply from './Comment/CommentReply.vue'
-import { components } from '@planetcrust/human-vue'
+import { components, usePresence, useTyping } from '@planetcrust/human-vue'
 import { useI18n } from 'vue-i18n'
 import { evaluatePrefilter, getFieldFilter } from '../../../lib/record-filter'
 import { apiError, fieldLabeller, partitionSaveErrors } from '../../../lib/record-errors'
 
-const { CRichTextInput } = components
+const { CRichTextInput, CTypingLine } = components
 
 const props = defineProps({
   block: { type: Object, required: true },
@@ -362,6 +365,44 @@ const reference = computed(() => {
   }
   return '0'
 })
+
+// ---- Typing ----
+
+// What the comments hang off: the record on a record page, else the page.
+// The block declares it, so the server passes typing on to the others on it.
+const threadAnchor = computed(() => {
+  const nsID = props.namespace?.namespaceID
+  if (!nsID) return ''
+  if (reference.value !== '0') {
+    const moduleID = props.record?.moduleID
+    return moduleID ? `corteza::compose:record/${nsID}/${moduleID}/${reference.value}` : ''
+  }
+  return props.page?.pageID ? `corteza::compose:page/${nsID}/${props.page.pageID}` : ''
+})
+
+// The thread: this block's comment module, read by whoever may search it.
+const thread = computed(() =>
+  props.namespace?.namespaceID && options.value.moduleID
+    ? `corteza::compose:module/${props.namespace.namespaceID}/${options.value.moduleID}`
+    : '',
+)
+
+usePresence(() => (threadAnchor.value && canAddRecord.value ? [threadAnchor.value] : []))
+
+const { people: typingPeople, typed, stopped: stoppedTyping } = useTyping(threadAnchor, thread)
+
+watch(
+  () => newComment.value.content,
+  content => {
+    if (
+      String(content || '')
+        .replace(/<[^>]*>/g, '')
+        .trim()
+    )
+      typed()
+    else stoppedTyping()
+  },
+)
 
 // ---- Mentions ----
 

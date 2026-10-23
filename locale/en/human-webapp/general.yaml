@@ -368,6 +368,10 @@ presence:
   inContainer: "{name} is elsewhere in this {container}"
   inSection: "{name} is elsewhere in {section}"
   inConsole: "{name} is elsewhere in this part of the console"
+typing:
+  one: "{name} is typing"
+  two: "{first} and {second} are typing"
+  more: "{first}, {second} and one other are typing | {first}, {second} and {count} others are typing"
 placeholder:
   handle: handle (a - z, 0 - 9, underscore, dash)
   sample: Sample

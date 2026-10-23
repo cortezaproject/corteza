@@ -161,6 +161,11 @@
       "doc": "client/web/unify/e2e/e2e.intent.md",
       "t": "2026-10-19"
     },
+    "client/web/unify/e2e/sections/compose/comment-typing.spec.ts": {
+      "h": "3526bf5c3775",
+      "doc": "client/web/unify/e2e/e2e.intent.md",
+      "t": "2026-10-23"
+    },
     "client/web/unify/e2e/sections/compose/corredor-record-scripts.spec.ts": {
       "h": "98fb372aa35d",
       "doc": "client/web/unify/e2e/e2e.intent.md",
@@ -1437,14 +1442,14 @@
       "t": "2026-10-20"
     },
     "client/web/unify/src/sections/compose/components/PageBlocks/Blocks/CommentBlock.mentions.test.js": {
-      "h": "3a4af00ed165",
+      "h": "198c8c8f091e",
       "doc": "client/web/unify/src/sections/compose/components/PageBlocks/PageBlocks.intent.md",
-      "t": "2026-10-13"
+      "t": "2026-10-23"
     },
     "client/web/unify/src/sections/compose/components/PageBlocks/Blocks/CommentBlock.vue": {
-      "h": "a4f08c181b29",
+      "h": "ccd279bbc0be",
       "doc": "client/web/unify/src/sections/compose/components/PageBlocks/PageBlocks.intent.md",
-      "t": "2026-10-20"
+      "t": "2026-10-23"
     },
     "client/web/unify/src/sections/compose/components/PageBlocks/Blocks/ContentBlock.vue": {
       "h": "90015ae5bace",
@@ -3766,6 +3771,16 @@
       "doc": "lib/vue/src/components/avatar/avatar.intent.md",
       "t": "2026-10-23"
     },
+    "lib/vue/src/components/avatar/CTypingLine.test.ts": {
+      "h": "9733e00713ae",
+      "doc": "lib/vue/src/components/avatar/avatar.intent.md",
+      "t": "2026-10-23"
+    },
+    "lib/vue/src/components/avatar/CTypingLine.vue": {
+      "h": "c6d810d1f4b4",
+      "doc": "lib/vue/src/components/avatar/avatar.intent.md",
+      "t": "2026-10-23"
+    },
     "lib/vue/src/components/avatar/CUserAvatar.test.ts": {
       "h": "ef78c8a9f037",
       "doc": "lib/vue/src/components/avatar/avatar.intent.md",
@@ -3777,9 +3792,9 @@
       "t": "2026-10-20"
     },
     "lib/vue/src/components/avatar/index.ts": {
-      "h": "c3eb315cdfb7",
+      "h": "88b07eba4c4a",
       "doc": "lib/vue/src/components/avatar/avatar.intent.md",
-      "t": "2026-10-20"
+      "t": "2026-10-23"
     },
     "lib/vue/src/components/CEmojiPicker.vue": {
       "h": "680779ee2153",
@@ -4936,6 +4951,16 @@
       "doc": "lib/vue/src/composables/composables.intent.md",
       "t": "2026-10-20"
     },
+    "lib/vue/src/composables/useTyping.test.ts": {
+      "h": "dfa19d6da525",
+      "doc": "lib/vue/src/composables/composables.intent.md",
+      "t": "2026-10-23"
+    },
+    "lib/vue/src/composables/useTyping.ts": {
+      "h": "c58f82c92594",
+      "doc": "lib/vue/src/composables/composables.intent.md",
+      "t": "2026-10-23"
+    },
     "lib/vue/src/composables/useUnsavedGuard.test.ts": {
       "h": "c0ad8da139bc",
       "doc": "lib/vue/src/composables/composables.intent.md",
@@ -5042,9 +5067,9 @@
       "t": "2026-10-19"
     },
     "lib/vue/src/index.ts": {
-      "h": "16bfcf8924f1",
+      "h": "5526471e25e3",
       "doc": "lib/vue/vue.intent.md",
-      "t": "2026-10-20"
+      "t": "2026-10-23"
     },
     "lib/vue/src/libs/url.ts": {
       "h": "2ce73c48a4fa",
@@ -5172,14 +5197,14 @@
       "t": "2026-07-23"
     },
     "lib/vue/src/stores/usePresenceStore.test.ts": {
-      "h": "85fba744d88f",
+      "h": "bbbb13b029fb",
       "doc": "lib/vue/src/stores/stores.intent.md",
-      "t": "2026-10-20"
+      "t": "2026-10-23"
     },
     "lib/vue/src/stores/usePresenceStore.ts": {
-      "h": "fed0a3e51b5e",
+      "h": "93d6a417fee3",
       "doc": "lib/vue/src/stores/stores.intent.md",
-      "t": "2026-10-20"
+      "t": "2026-10-23"
     },
     "lib/vue/src/stores/useRecordStore.js": {
       "h": "0ab34b42eb47",

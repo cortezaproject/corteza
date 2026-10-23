@@ -29,6 +29,15 @@ export interface LiveChange {
   at: string
 }
 
+/** Somebody else writing into a thread on a resource open here. */
+export interface TypingPerson {
+  id: string
+  name?: string
+}
+
+/** How long a typing ping holds when no other follows it. */
+export const TYPING_HOLD = 6000
+
 /** Where this tab is, beyond the resources its screens edit: the console
  *  section, the container (a namespace or project, by RBAC path) and the
  *  heading the topbar shows. The shell keeps it current. */
@@ -72,6 +81,11 @@ export const usePresenceStore = defineStore('presence', () => {
   const names = reactive(new Map<string, string>())
 
   const place = reactive<PresencePlace>({})
+
+  // "resource thread" => user id => since when they write, and when their
+  // last ping came
+  const typing = reactive(new Map<string, Map<string, { since: number; at: number }>>())
+  let typingSweep: ReturnType<typeof setTimeout> | undefined
 
   const declared = ref('')
   let send: PresenceSender | null = null
@@ -162,6 +176,33 @@ export const usePresenceStore = defineStore('presence', () => {
     declare()
   }
 
+  const typingKey = (resource: string, thread: string) => `${resource} ${thread}`
+
+  // Forgets the pings no other followed in time; looks again while any are left.
+  function sweepTyping(): void {
+    typingSweep = undefined
+    const now = Date.now()
+    for (const [key, users] of typing) {
+      for (const [id, t] of users) if (now - t.at >= TYPING_HOLD) users.delete(id)
+      if (!users.size) typing.delete(key)
+    }
+    if (typing.size) typingSweep = setTimeout(sweepTyping, 1000)
+  }
+
+  // The people writing into a thread on a resource open here, longest first.
+  function typingOn(resource: string, thread: string): TypingPerson[] {
+    const users = typing.get(typingKey(resource, thread))
+    if (!users) return []
+    return [...users.entries()]
+      .sort((a, b) => a[1].since - b[1].since)
+      .map(([id]) => ({ id, name: names.get(id) }))
+  }
+
+  // Tells the server this person is writing into the thread, or stopped.
+  function sendTyping(resource: string, thread: string, stop = false): boolean {
+    return !!send?.('typing', { resource, thread, ...(stop ? { stop: true } : {}) })
+  }
+
   // The most recent write by somebody else to anything open here, for the
   // shell's strip; null when there is nothing to tell.
   const latestChange = computed<LiveChange | null>(() => {
@@ -219,6 +260,25 @@ export const usePresenceStore = defineStore('presence', () => {
         if (JSON.stringify(next) !== JSON.stringify(people.value)) people.value = next
         return true
       }
+      case 'typing': {
+        if (typeof v.resource !== 'string' || typeof v.thread !== 'string' || !v.userID) {
+          return true
+        }
+        const id = String(v.userID)
+        const key = typingKey(v.resource, v.thread)
+        if (v.name) names.set(id, String(v.name))
+        if (v.stop) {
+          typing.get(key)?.delete(id)
+          if (!typing.get(key)?.size) typing.delete(key)
+          return true
+        }
+        if (!typing.has(key)) typing.set(key, new Map())
+        const users = typing.get(key)!
+        const now = Date.now()
+        users.set(id, { since: users.get(id)?.since ?? now, at: now })
+        if (!typingSweep) typingSweep = setTimeout(sweepTyping, 1000)
+        return true
+      }
       case 'resource.changed':
         if (typeof v.resource === 'string' && resources.value.includes(v.resource)) {
           changes.set(v.resource, {
@@ -254,5 +314,7 @@ export const usePresenceStore = defineStore('presence', () => {
     dismiss,
     reload,
     handleRealtime,
+    typingOn,
+    sendTyping,
   }
 })

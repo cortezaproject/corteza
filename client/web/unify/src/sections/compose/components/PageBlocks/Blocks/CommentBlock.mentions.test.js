@@ -18,8 +18,17 @@ const mod = new compose.Module({
   ],
 })
 
+const typing = vi.hoisted(() => ({ on: [], typed: () => {}, stopped: () => {} }))
+
 vi.mock('@planetcrust/human-vue', () => ({
+  usePresence: () => {},
+  useTyping: (anchor, thread) => ({
+    people: [],
+    typed: () => typing.on.push(['typed', anchor.value, thread.value]),
+    stopped: () => typing.on.push(['stopped', anchor.value, thread.value]),
+  }),
   components: {
+    CTypingLine: { template: '<span />' },
     CRichTextInput: {
       name: 'CRichTextInput',
       props: ['modelValue', 'mentionSource'],
@@ -74,7 +83,7 @@ function mountBlock({ mentions = true } = {}) {
       },
       namespace: { namespaceID: '1', slug: 'crm' },
       page: { pageID: '200' },
-      record: { recordID: '100' },
+      record: { recordID: '100', moduleID: '7' },
     },
     attachTo: document.body,
     global: {
@@ -103,6 +112,7 @@ async function settle() {
 }
 
 beforeEach(() => {
+  typing.on = []
   route.query = {}
   Element.prototype.scrollIntoView = vi.fn()
   toast = { toastWarning: vi.fn(), toastDanger: vi.fn(), toastErrorHandler: vi.fn(() => () => {}) }
@@ -225,5 +235,23 @@ describe('CommentBlock mentions', () => {
     expect(el.exists()).toBe(true)
     expect(el.element.scrollIntoView).toHaveBeenCalled()
     expect(el.classes()).toContain('comment-flash')
+  })
+
+  it("says the person is typing in this record's comments, and stops when the box empties", async () => {
+    const w = mountBlock()
+    await settle()
+    const composer = w.findComponent({ name: 'CRichTextInput' })
+
+    composer.vm.$emit('update:modelValue', '<p>Looking</p>')
+    await flushPromises()
+    composer.vm.$emit('update:modelValue', '<p></p>')
+    await flushPromises()
+
+    const anchor = 'corteza::compose:record/1/7/100'
+    const thread = 'corteza::compose:module/1/5'
+    expect(typing.on).toEqual([
+      ['typed', anchor, thread],
+      ['stopped', anchor, thread],
+    ])
   })
 })
