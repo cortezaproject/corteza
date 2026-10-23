@@ -44,7 +44,7 @@ A Claude-as-user eval started beside the other test users' tokens noticed `tok_m
 
 ### Which checkout a tool acts on
 
-The checkout tools (`dev_format_run`, `dev_test_run`, `dev_e2e_run`, `dev_commit_create`, `dev_branch_status`, the intent tools) take `worktree`; omitted, they act on the launch checkout and report success against files you never edited. `dev_ui_verify`, `dev_server_status`, `dev_server_logs` and `dev_fixture_cleanup` always answer for the launch checkout. For the UI of a worktree run `node dev/mcp/uiverify.mjs '{"root":"<worktree abs path>","baseURL":"http://localhost:<vite>","path":…}'` (`root` is required).
+The checkout tools (`dev_format_run`, `dev_test_run`, `dev_e2e_run`, `dev_commit_create`, `dev_branch_status`, the intent tools) take `worktree`; omitted, they act on the launch checkout and report success against files you never edited. `dev_ui_verify`, `dev_server_status`, `dev_server_logs` and `dev_fixture_cleanup` always answer for the launch checkout. For the UI of a worktree run `node dev/mcp/uiverify.mjs '{"root":"<worktree abs path>","baseURL":"http://localhost:<vite>","path":…}'` (`root` is required). Its `steps` is a JSON array, where the MCP tool takes a string; a string there is read character by character and fails as `locator('undefined')`.
 
 ### Deletions and unformatted docs through the commit tools
 
