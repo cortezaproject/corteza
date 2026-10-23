@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/crusttech/human/server/pkg/filter"
+	"github.com/crusttech/human/server/pkg/scope"
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/store/adapters/rdbms/drivers/sqlite"
 	"github.com/crusttech/human/server/system/types"
@@ -152,6 +153,46 @@ func TestProjectRequest_GoesWithTheProject(t *testing.T) {
 	set, _, err := svc.Search(ctx, types.ProjectRequestFilter{ProjectID: root.ID, Deleted: filter.StateExcluded})
 	require.NoError(t, err)
 	require.Empty(t, set)
+}
+
+// With no project named, the desk lists every chain's requests in the
+// caller's tenant; a version is only ever one project's.
+func TestProjectRequest_AcrossProjects(t *testing.T) {
+	ctx := context.Background()
+	s := newTestWorkItemStore(t)
+	_, revA := seedRevisionChain(t, s)
+	_, revB := seedRevisionChain(t, s)
+	svc := &projectRequest{store: s, ac: &requestAC{edit: true}}
+
+	a, err := svc.Create(ctx, &types.ProjectRequest{ProjectID: revA.ID, Type: types.ProjectRequestIncident, Title: "in A"})
+	require.NoError(t, err)
+	b, err := svc.Create(ctx, &types.ProjectRequest{ProjectID: revB.ID, Type: types.ProjectRequestIncident, Title: "in B"})
+	require.NoError(t, err)
+
+	ids := func(set types.ProjectRequestSet) (out []uint64) {
+		for _, r := range set {
+			out = append(out, r.ID)
+		}
+		return
+	}
+
+	set, _, err := svc.Search(ctx, types.ProjectRequestFilter{})
+	require.NoError(t, err)
+	require.Subset(t, ids(set), []uint64{a.ID, b.ID}, "both chains")
+
+	set, _, err = svc.Search(ctx, types.ProjectRequestFilter{ProjectID: revB.ID})
+	require.NoError(t, err)
+	require.Equal(t, []uint64{b.ID}, ids(set), "one chain, by any of its versions")
+
+	tenant := nextID()
+	b.TenantID = tenant
+	require.NoError(t, store.UpdateProjectRequest(ctx, s, b))
+	set, _, err = svc.Search(scope.SetScopeToContext(ctx, scope.Scope{TenantID: tenant}), types.ProjectRequestFilter{})
+	require.NoError(t, err)
+	require.Equal(t, []uint64{b.ID}, ids(set), "only the caller's tenant")
+
+	_, _, err = svc.Search(ctx, types.ProjectRequestFilter{VersionID: revA.ID})
+	requireErrMessage(t, err, "project is required")
 }
 
 // newTestWorkItemStore is an upgraded in-memory sqlite store: the request

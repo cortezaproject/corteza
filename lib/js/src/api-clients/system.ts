@@ -15893,6 +15893,62 @@ export default class System {
     return `/projects/${projectID}/requests/${requestID}`
   }
 
+  // List requests across projects
+  async projectRequestDeskList(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const {
+      projectID,
+      versionID,
+      query,
+      type,
+      status,
+      assigneeID,
+      limit,
+      incTotal,
+      pageCursor,
+      sort,
+    } = (a as KV) || {}
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.projectRequestDeskListEndpoint(),
+    }
+    cfg.params = {
+      projectID,
+      versionID,
+      query,
+      type,
+      status,
+      assigneeID,
+      limit,
+      incTotal,
+      pageCursor,
+      sort,
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectRequestDeskListCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectRequestDeskList(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectRequestDeskListEndpoint(): string {
+    return '/project-requests/'
+  }
+
   // List risk frameworks
   async projectRiskFrameworkList(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
     const {

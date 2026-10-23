@@ -78,6 +78,7 @@ func MountRoutes() func(r chi.Router) {
 			handlers.NewProjectMonitoringRule(ProjectMonitoringRule{}.New()).MountRoutes(r, attributeToProject)
 			handlers.NewProjectRiskFramework(ProjectRiskFramework{}.New()).MountRoutes(r, attributeToProject)
 			handlers.NewProjectRequest(ProjectRequest{}.New()).MountRoutes(r, attributeToProject)
+			handlers.NewProjectRequestDesk(ProjectRequestDesk{}.New()).MountRoutes(r)
 
 			handlers.NewTenant(Tenant{}.New()).MountRoutes(r)
 

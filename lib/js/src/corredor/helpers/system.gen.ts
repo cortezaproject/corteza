@@ -2777,6 +2777,13 @@ export default class GeneratedSystemHelper {
     return this.SystemAPI.projectRequestDelete(args, extra)
   }
 
+  // List requests across projects
+  // Mirrors SystemAPI.projectRequestDeskList.
+  findProjectRequestDesks(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    return this.SystemAPI.projectRequestDeskList(args, extra)
+  }
+
   // List risk frameworks
   // Mirrors SystemAPI.projectRiskFrameworkList.
   async findProjectRiskFrameworks(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {

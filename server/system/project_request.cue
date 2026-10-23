@@ -182,7 +182,7 @@ project_request: {
 		}
 
 		query: ["title"]
-		byValue: ["project_request_id", "project_id", "revision_id", "revision_ids", "last_revision_ids", "type", "status", "assignee_id", "rule_id", "firing_id"]
+		byValue: ["project_request_id", "tenant_id", "project_id", "revision_id", "revision_ids", "last_revision_ids", "type", "status", "assignee_id", "rule_id", "firing_id"]
 		byNilState: ["deleted"]
 	}
 

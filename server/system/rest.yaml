@@ -6597,6 +6597,32 @@ endpoints:
             - { type: uint64, name: projectID, required: true, title: Project ID }
             - { type: uint64, name: requestID, required: true, title: Request ID }
 
+  # The service desk: Manage requests across every project the caller reads,
+  # or one project's chain when projectID names any of its versions.
+  - title: Service desk
+    path: '/project-requests'
+    entrypoint: projectRequestDesk
+    authentication:
+      - Client ID
+      - Session ID
+    apis:
+      - name: list
+        method: GET
+        title: List requests across projects
+        path: '/'
+        parameters:
+          get:
+            - { type: uint64, name: projectID, title: 'Only this project''s chain (any of its versions)' }
+            - { type: uint64, name: versionID, title: 'Only those tagged with this version of projectID: raised on it, or carried over to it' }
+            - { type: string, name: query, title: Search query (matches the title) }
+            - { type: string, name: type, title: 'Request type (incident|feature_request|privacy_request|task|review|issue_backlog)' }
+            - { type: '[]string', name: status, title: Status filter }
+            - { type: uint64, name: assigneeID, title: Filter by assignee (user ID) }
+            - { type: uint, name: limit, title: Limit }
+            - { type: bool, name: incTotal, title: Include total count }
+            - { type: string, name: pageCursor, title: Page cursor }
+            - { type: string, name: sort, title: Sort }
+
   # Custom risk frameworks of a project row. The built-in fundamental-rights
   # framework is implicit (handle "rights") and has no row. Only the scope id
   # is ever required.

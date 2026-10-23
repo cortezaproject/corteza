@@ -393,7 +393,8 @@
       "projectRequest read": "findProjectRequestByID",
       "projectRequest update": "updateProjectRequest",
       "projectRequest delete": "deleteProjectRequest",
-      "projectMonitoringRule fileAction": "projectMonitoringRuleFileAction"
+      "projectMonitoringRule fileAction": "projectMonitoringRuleFileAction",
+      "projectRequestDesk list": "findProjectRequestDesks"
     },
     "compose": {
       "namespace list": "findNamespaces",

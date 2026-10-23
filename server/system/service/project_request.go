@@ -85,7 +85,8 @@ func (svc *projectRequest) FindByID(ctx context.Context, ID uint64) (res *types.
 }
 
 // Search lists the requests of the chain f.ProjectID belongs to, whichever of
-// its versions it names.
+// its versions it names, or of every project in the caller's tenant when it
+// names none. A version is one of a chain's, so it needs the project.
 func (svc *projectRequest) Search(ctx context.Context, f types.ProjectRequestFilter) (set types.ProjectRequestSet, _ types.ProjectRequestFilter, err error) {
 	aProps := &projectRequestActionProps{search: &f}
 
@@ -99,6 +100,13 @@ func (svc *projectRequest) Search(ctx context.Context, f types.ProjectRequestFil
 		}
 		if !svc.ac.CanSearchProjectRequests(ctx) {
 			return ProjectRequestErrNotAllowedToSearch()
+		}
+
+		if f.VersionID != 0 && f.ProjectID == 0 {
+			return ProjectRequestErrMissingProject()
+		}
+		if t := scope.GetScopeFromContext(ctx).TenantID; t != 0 {
+			f.TenantID = t
 		}
 
 		f.ProjectID = rootProjectID(ctx, svc.store, f.ProjectID)

@@ -60,6 +60,7 @@ tags:
     - name: Project runtime enforcements
     - name: Project monitoring rules
     - name: Project requests
+    - name: Service desk
     - name: Project risk frameworks
     - name: Tenants
     - name: Data migration layer
@@ -6432,6 +6433,88 @@ paths:
                         type: string
                         format: uint64
                         description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/project-requests/:
+        get:
+            operationId: projectRequestDesk.list
+            summary: List requests across projects
+            tags:
+                - Service desk
+            parameters:
+                - name: projectID
+                  in: query
+                  required: false
+                  description: Only this project's chain (any of its versions)
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: versionID
+                  in: query
+                  required: false
+                  description: 'Only those tagged with this version of projectID: raised on it, or carried over to it'
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: query
+                  in: query
+                  required: false
+                  description: Search query (matches the title)
+                  schema:
+                    type: string
+                - name: type
+                  in: query
+                  required: false
+                  description: Request type (incident|feature_request|privacy_request|task|review|issue_backlog)
+                  schema:
+                    type: string
+                - name: status
+                  in: query
+                  required: false
+                  description: Status filter
+                  schema:
+                    type: array
+                    items:
+                        type: string
+                - name: assigneeID
+                  in: query
+                  required: false
+                  description: Filter by assignee (user ID)
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: limit
+                  in: query
+                  required: false
+                  description: Limit
+                  schema:
+                    type: integer
+                - name: incTotal
+                  in: query
+                  required: false
+                  description: Include total count
+                  schema:
+                    type: boolean
+                - name: pageCursor
+                  in: query
+                  required: false
+                  description: Page cursor
+                  schema:
+                    type: string
+                - name: sort
+                  in: query
+                  required: false
+                  description: Sort
+                  schema:
+                    type: string
             responses:
                 "200":
                     description: The result under "response", or the failure under "error".
