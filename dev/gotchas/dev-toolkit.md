@@ -74,7 +74,7 @@ is the one place that reads it.
 
 ### The shared primary moves under you
 
-A peer that names a file in its commit takes your uncommitted edits in it; a peer's `--amend` or `reset` can swallow your commit; the index is shared, so a bare `git commit` or `git revert --no-edit` commits whatever a peer staged. On the primary: commit with `git commit -- <paths>` (or `dev_commit_create` with `files`), re-check `git diff --quiet -- "$f"` just before, guard a rewrite with `[ "$(git rev-parse HEAD)" = "$EXPECT" ]`, and read `git reflog` if a commit goes missing. Report a swept change rather than rewriting the peer's commit. A worktree avoids the whole class.
+A peer that names a file in its commit takes your uncommitted edits in it; a peer's `--amend` or `reset` can swallow your commit; the index is shared, so a bare `git commit` or `git revert --no-edit` commits whatever a peer staged. On the primary: commit with `git commit -- <paths>` (or `dev_commit_create` with `files`), re-check `git diff --quiet -- "$f"` just before, guard a rewrite with `[ "$(git rev-parse HEAD)" = "$EXPECT" ]`, and read `git reflog` if a commit goes missing. Report a swept change rather than rewriting the peer's commit. A peer can edit the primary without a board entry, so `git diff` there holds its files too: to set your change aside for a spec, copy your files by name, never `git apply -R` the whole diff. A worktree avoids the whole class.
 
 ### Main rewritten under a kept worktree
 
