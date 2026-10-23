@@ -1511,12 +1511,20 @@ console:
       created: '{ref} created in Manage › {section}'
       openCreated: Open it
       createFailed: The request could not be filed
+      notCurrent: "Requests are filed on the current version, {version}, only. This version's rule records its firings as evidence and files nothing until the version is current."
   requests:
     new: New request
     search: Search tickets…
     count: 'No requests | 1 request | {count} requests'
     empty: 'No open {kinds} on this version. Raise one here, or let a monitoring rule open one.'
     emptyResolved: Nothing on this version has been resolved yet.
+    notCurrentArchived: "This version is archived. New requests are raised on the current version, {version}; the ones still open when it went live were carried over to it and are worked there."
+    notCurrentDraft: "New requests are raised on the current version, {version}. When this draft is published, the requests still open are carried over to it."
+    archivedNote: This request was completed on an archived version, so it is read-only.
+    versionTag: '{version} · {state}'
+    versionStates:
+      current: Current
+      archived: Archived
     back: 'All {section}'
     create: Create request
     newTitle: 'New {kind}'

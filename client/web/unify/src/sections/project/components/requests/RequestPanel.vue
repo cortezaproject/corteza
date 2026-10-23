@@ -100,6 +100,14 @@
             />
           </section>
 
+          <p
+            v-if="draft.archived"
+            class="text-sm text-muted-color whitespace-normal break-words"
+            data-test-id="request-archived"
+          >
+            {{ $t(`${T}.archivedNote`) }}
+          </p>
+
           <section v-if="draft.id" :class="CARD" data-test-id="request-facts">
             <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
               <template v-for="f in facts" :key="f.key">
@@ -447,7 +455,7 @@ const props = defineProps({
   mayRaise: { type: Boolean, default: false },
   members: { type: Array, default: () => [] },
   kindLabel: { type: String, required: true },
-  versionLabel: { type: Function, required: true },
+  versionLine: { type: Function, required: true },
 })
 
 const emit = defineEmits(['saved', 'back'])
@@ -542,7 +550,17 @@ const saving = usePanelSave({
   editable,
   snapshot: requestSnapshot,
   write,
-  meta: ['id', 'ref', 'resolvedAt', 'canUpdate', 'createdAt', 'updatedAt', 'createdBy'],
+  meta: [
+    'id',
+    'ref',
+    'resolvedAt',
+    'versions',
+    'archived',
+    'canUpdate',
+    'createdAt',
+    'updatedAt',
+    'createdBy',
+  ],
   onError: err => $toast?.toastErrorHandler(t('project.console.panel.saveFailed'))(err),
   reload: reloadOpen,
 })
@@ -743,7 +761,7 @@ const facts = computed(() => {
   const d = draft.value
   return [
     { key: 'reference', value: d.ref },
-    { key: 'version', value: props.versionLabel(d.revisionID) || d.revisionID },
+    { key: 'version', value: props.versionLine(d) },
     { key: 'opened', value: formatStamp(d.createdAt, locale.value) },
     ...(d.createdBy ? [{ key: 'raisedBy', value: memberName(d.createdBy) }] : []),
     ...(d.resolvedAt ? [{ key: 'resolved', value: formatStamp(d.resolvedAt, locale.value) }] : []),

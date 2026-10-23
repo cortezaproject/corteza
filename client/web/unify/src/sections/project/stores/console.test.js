@@ -2,6 +2,7 @@ import { createMockSystemAPI, createTestPinia } from '@planetcrust/human-test-ut
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ownerRoleExpr } from '../config/permissions'
 import {
+  currentVersion,
   landingFor,
   liveVersion,
   operationsVersion,
@@ -78,6 +79,12 @@ describe('landing', () => {
     expect(workingVersion(chain).id).toBe('3')
     expect(liveVersion([v('1', 'draft')])).toBeNull()
     expect(workingVersion([v('2', 'active'), v('1', 'archive')]).id).toBe('2')
+  })
+
+  it('raises Manage requests on the live version, else on the draft', () => {
+    expect(currentVersion([v('3', 'draft'), v('2', 'active'), v('1', 'archive')]).id).toBe('2')
+    expect(currentVersion([v('1', 'draft')]).id).toBe('1')
+    expect(currentVersion([v('1', 'archive')])).toBeNull()
   })
 })
 
@@ -266,7 +273,7 @@ describe('useConsoleStore', () => {
     expect(api.projectResetRole).toHaveBeenCalledWith({ projectID: '11', role: 'builder' })
   })
 
-  it("counts each Manage section's open requests raised on the version", async () => {
+  it("counts each Manage section's open requests tagged with the version", async () => {
     api.projectRequestList = vi.fn(({ type }) =>
       type === 'task'
         ? Promise.reject(new Error('nope'))
@@ -278,7 +285,7 @@ describe('useConsoleStore', () => {
 
     expect(api.projectRequestList).toHaveBeenCalledWith({
       projectID: '11',
-      revisionID: '11',
+      versionID: '11',
       type: 'incident',
       status: ['new', 'assigned', 'in_progress', 'waiting_customer', 'waiting_third_party'],
       limit: 1,

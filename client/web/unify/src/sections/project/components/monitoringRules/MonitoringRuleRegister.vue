@@ -207,6 +207,7 @@
         :dirty="dirty"
         :editable="editable"
         :may-file="mayFile"
+        :not-current-note="notCurrentNote"
         :members="members"
         :scenario-label="draft.riskScenarioID ? scenarioName(draft.riskScenarioID) : ''"
         :system-label="systemLabel"
@@ -584,7 +585,7 @@ import { useAreaCapability } from '../../composables/useAreaCapability'
 import { useOpenPanel } from '../../composables/useOpenPanel'
 import { usePanelSave } from '../../composables/usePanelSave'
 import { useRecords } from '../../composables/useRecords'
-import { liveVersion, useConsoleStore } from '../../stores/console'
+import { currentVersion, liveVersion, useConsoleStore } from '../../stores/console'
 import { relativeTime } from '../../utils/time'
 import ScopeSegment from '../ScopeSegment.vue'
 import PanelBody from '../shared/PanelBody.vue'
@@ -938,13 +939,22 @@ const tabs = computed(() => [
 ])
 
 // Who may file an action by hand: whoever may raise an incident on the
-// chain, by the live version's matrix, else the root's.
+// chain, by the live version's matrix, else the root's, on the Current
+// version only.
 const store = useConsoleStore()
 const chainProject = computed(() => {
   const live = liveVersion(store.versionsFor(props.project))
   return { projectID: live?.id || String(props.project?.rootProjectID || projectID.value) }
 })
-const mayFile = useAreaCapability(chainProject, 'manage.incidents', 'edit')
+const mayRaise = useAreaCapability(chainProject, 'manage.incidents', 'edit')
+const current = computed(() => currentVersion(store.versionsFor(props.project)))
+const onCurrent = computed(() => !current.value || current.value.id === projectID.value)
+const mayFile = computed(() => mayRaise.value && onCurrent.value)
+const notCurrentNote = computed(() =>
+  onCurrent.value
+    ? ''
+    : t('project.console.monitoringRules.actions.notCurrent', { version: current.value.label }),
+)
 
 const systemLabel = computed(() => {
   const id = scenarioSystem(draft.value?.riskScenarioID)

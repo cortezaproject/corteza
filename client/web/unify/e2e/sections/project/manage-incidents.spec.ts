@@ -18,6 +18,9 @@ import { addOwnerAndBuilder, removeProject } from './_members'
 // A builder of the same project, whose role only reads Manage, opens it and
 // cannot change it or raise another. Once the version is published, the
 // owner still raises and works incidents on it: the section is not read-only.
+// On the next version's draft nothing is raised; once that version is
+// published, the open incident is carried over to it and worked there, while
+// the resolved one stays on the archived version, read-only.
 //
 // The project, its AI system, scenario and both members are made and removed
 // here, through the API as the e2e administrator; the members sign in through
@@ -37,6 +40,7 @@ test.describe.serial('an incident raised in Manage › Incidents', () => {
   let projectID = ''
   let scenarioID = ''
   let requestID = ''
+  let liveID = ''
   const userIDs: string[] = []
 
   const stored = (api: Api, id = requestID) =>
@@ -171,11 +175,75 @@ test.describe.serial('an incident raised in Manage › Incidents', () => {
     await byTestId(page, 'request-title').fill(LIVE_TITLE)
     await byTestId(page, 'panel-save').click()
     await expect(page).toHaveURL(/[?&]panel=\d+/)
-    const liveID = new URL(page.url()).searchParams.get('panel') || ''
+    liveID = new URL(page.url()).searchParams.get('panel') || ''
     expect(await stored(api, liveID)).toMatchObject({ ref: 'INC-0002', status: 'new' })
 
     await byTestId(page, 'request-action-start').click()
     await expect(byTestId(page, 'request-status-pill')).toHaveText('In progress')
     expect((await stored(api, liveID)).status).toBe('in_progress')
+  })
+
+  test('the next version takes the open incident over and archives the resolved one', async ({
+    page,
+    api,
+  }) => {
+    test.skip(!liveID, 'the incident on the published version was not raised')
+    await signIn(page.context(), OWNER, PASSWORD)
+    const v2 = (await api.system('projectCreateRevision', { projectID })).projectID
+
+    await page.goto(`/projects/${v2}/manage/incidents`)
+    await expect(byTestId(page, 'requests-not-current')).toContainText(
+      'When this draft is published',
+    )
+    await expect(byTestId(page, 'requests-new')).toHaveCount(0)
+    await expect(byTestId(page, 'requests-empty')).toBeVisible()
+
+    await api.system('projectUpdateGates', { projectID: v2, keys: ['comply'], quorum: 'one' })
+    const raised = await clientsOn(page).system('projectRaiseGateRequest', {
+      projectID: v2,
+      gate: 'comply',
+      note: 'Ready to go live',
+    })
+    const gate = raised.gates.find((g: any) => g.key === 'comply').request
+    await api.system('projectSignGateRequest', {
+      projectID: v2,
+      requestID: gate.id,
+      note: 'Reviewed',
+    })
+    await api.system('projectPublish', { projectID: v2, confirm: true })
+
+    await page.reload()
+    await expect(byTestId(page, 'requests-not-current')).toHaveCount(0)
+    await expect(byTestId(page, 'requests-new')).toBeVisible()
+    await expect(byTestId(page, `requests-card-${liveID}`)).toContainText(LIVE_TITLE)
+    await expect(byTestId(page, 'section-count-incidents')).toHaveText('1')
+    await byTestId(page, 'requests-tab-resolved').click()
+    await expect(byTestId(page, 'requests-empty')).toBeVisible()
+
+    await page.goto(`/projects/${v2}/manage/incidents?panel=${liveID}`)
+    await expect(byTestId(page, 'request-facts')).toContainText('v1 · Archived + v2 · Current')
+    await expect(byTestId(page, 'request-archived')).toHaveCount(0)
+    await byTestId(page, 'request-resolution').fill('Restored the tickets from the backup.')
+    await byTestId(page, 'request-action-resolve').click()
+    await expect(byTestId(page, 'request-status-pill')).toHaveText('Resolved')
+    expect(await stored(api, liveID)).toMatchObject({
+      status: 'resolved',
+      revisionID: projectID,
+      lastRevisionID: v2,
+    })
+    await shot(page, 'manage-incident-carried-over')
+
+    await page.goto(`/projects/${projectID}/manage/incidents`)
+    await expect(byTestId(page, 'requests-not-current')).toContainText('This version is archived')
+    await expect(byTestId(page, 'requests-new')).toHaveCount(0)
+    await byTestId(page, 'requests-tab-resolved').click()
+    await expect(byTestId(page, `requests-card-${requestID}`)).toContainText(TITLE)
+
+    await page.goto(`/projects/${projectID}/manage/incidents?panel=${requestID}`)
+    await expect(byTestId(page, 'request-archived')).toContainText('read-only')
+    await expect(byTestId(page, 'request-facts')).toContainText('v1 · Archived')
+    await expect(byTestId(page, 'request-title')).toBeDisabled()
+    await expect(byTestId(page, 'request-action-reopen')).toHaveCount(0)
+    await shot(page, 'manage-incident-archived')
   })
 })

@@ -6,6 +6,14 @@
       </span>
     </SectionLead>
 
+    <p
+      v-if="notCurrentNote"
+      class="text-sm text-muted-color whitespace-normal break-words"
+      data-test-id="requests-not-current"
+    >
+      {{ notCurrentNote }}
+    </p>
+
     <RegisterToolbar
       v-model:query="query"
       :search-placeholder="$t(`${T}.search`)"
@@ -127,7 +135,7 @@
     :may-raise="mayRaise"
     :members="members"
     :kind-label="kindLabel"
-    :version-label="versionLabel"
+    :version-line="versionLine"
     @saved="onSaved"
     @back="close"
   />
@@ -148,17 +156,18 @@ import {
 } from '../../config/requests'
 import { useAreaCapability } from '../../composables/useAreaCapability'
 import { useOpenPanel } from '../../composables/useOpenPanel'
-import { liveVersion, useConsoleStore } from '../../stores/console'
+import { currentVersion, liveVersion, useConsoleStore } from '../../stores/console'
 import { relativeTime } from '../../utils/time'
 import PanelTabs from '../shared/PanelTabs.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import RequestPanel from './RequestPanel.vue'
 
-// A Manage section's requests of one type, raised on the selected version:
-// open and resolved ones apart, as cards or a list. One opens as its ticket.
-// Whoever may edit the section by the live version's matrix raises them, on
-// any version.
+// A Manage section's requests of one type tagged with the selected version:
+// raised on it, or carried over to it when it went live. Open and resolved
+// ones apart, as cards or a list; one opens as its ticket. Whoever may edit
+// the section by the live version's matrix raises them, on the Current
+// version only.
 const props = defineProps({
   project: { type: Object, required: true },
   type: { type: String, required: true },
@@ -188,7 +197,18 @@ const chainProject = computed(() => {
   const live = liveVersion(versions.value)
   return { projectID: live?.id || String(props.project?.rootProjectID || projectID.value) }
 })
-const mayRaise = useAreaCapability(chainProject, area, 'edit')
+const mayEdit = useAreaCapability(chainProject, area, 'edit')
+const current = computed(() => currentVersion(versions.value))
+const onCurrent = computed(() => !current.value || current.value.id === projectID.value)
+const mayRaise = computed(() => mayEdit.value && onCurrent.value)
+
+const notCurrentNote = computed(() => {
+  if (onCurrent.value) return ''
+  const here = versions.value.find(v => v.id === projectID.value)
+  return t(`${T}.${here?.state === 'draft' ? 'notCurrentDraft' : 'notCurrentArchived'}`, {
+    version: current.value.label,
+  })
+})
 
 const kindLabel = computed(() => t(`${T}.kinds.${props.type}`))
 const paneSection = inject('projectPaneSection', null)
@@ -204,7 +224,7 @@ async function load() {
   try {
     const { set = [] } = await $SystemAPI.projectRequestList({
       projectID: projectID.value,
-      revisionID: projectID.value,
+      versionID: projectID.value,
       type: props.type,
       limit: 500,
     })
@@ -260,6 +280,17 @@ const statusLabel = s => t(`${T}.statuses.${s}`)
 const memberName = id => props.members.find(m => m.id === id)?.name || id
 
 const versionLabel = id => versions.value.find(v => v.id === String(id))?.label || ''
+
+// The versions a request is tagged with, each as Current or Archived.
+const versionLine = r =>
+  (r.versions.length ? r.versions : [r.revisionID])
+    .map(id =>
+      t(`${T}.versionTag`, {
+        version: versionLabel(id) || id,
+        state: t(`${T}.versionStates.${id === current.value?.id ? 'current' : 'archived'}`),
+      }),
+    )
+    .join(' + ')
 
 const originLine = r =>
   t(`${T}.origin`, {

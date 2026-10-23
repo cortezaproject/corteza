@@ -5,6 +5,14 @@
       :text="$t(`${A}.${actions.length ? 'lead' : 'leadNone'}`)"
     />
 
+    <p
+      v-if="notCurrentNote"
+      class="text-sm text-muted-color whitespace-normal break-words"
+      data-test-id="mr-actions-not-current"
+    >
+      {{ notCurrentNote }}
+    </p>
+
     <div v-if="editable" class="flex flex-wrap gap-2">
       <Button
         v-for="type in ACTION_TYPES"
@@ -307,7 +315,7 @@ import RequestFieldGroups from '../requests/RequestFieldGroups.vue'
 // it fires, each a collapsible template — what it is called, the canonical
 // fields of its type, who it is assigned to and who is told. The scenario and
 // AI system come from the rule. Whoever may raise one in Manage files a saved
-// action at once, without a firing.
+// action at once, without a firing, on the Current version only.
 const props = defineProps({
   modelValue: { type: Array, default: () => [] },
   project: { type: Object, required: true },
@@ -317,6 +325,8 @@ const props = defineProps({
   dirty: { type: Boolean, default: false },
   editable: { type: Boolean, default: false },
   mayFile: { type: Boolean, default: false },
+  // Set off the Current version, where the rule files nothing.
+  notCurrentNote: { type: String, default: '' },
   members: { type: Array, default: () => [] },
   scenarioLabel: { type: String, default: '' },
   systemLabel: { type: String, default: '' },

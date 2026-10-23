@@ -47,6 +47,11 @@ export const VERSION_ICON = { active: 'pi pi-bolt', draft: 'pi pi-pencil', archi
 // Of a chain's versions (newest first): the live one, if any.
 export const liveVersion = versions => versions.find(v => v.state === 'active') || null
 
+// The version Manage requests are raised on: the live one, else, while
+// nothing is published, the draft.
+export const currentVersion = versions =>
+  liveVersion(versions) || versions.find(v => v.state === 'draft') || null
+
 // The version edited in the stage bar: the draft, else the newest.
 export const workingVersion = versions =>
   versions.find(v => v.state === 'draft') || versions[0] || null
@@ -615,8 +620,7 @@ export const useConsoleStore = defineStore('project-console', () => {
     return absorb(raw)
   }
 
-  // Items filed in each Manage category, across the whole chain.
-  // The open requests of each Manage section raised on the version, as its
+  // The open requests of each Manage section tagged with the version, as its
   // list shows them; of overlapping loads, the last one asked for stands.
   const manageCountsAsked = {}
   async function loadManageCounts(project) {
@@ -628,7 +632,7 @@ export const useConsoleStore = defineStore('project-console', () => {
           .then(() =>
             $SystemAPI.projectRequestList({
               projectID: id,
-              revisionID: id,
+              versionID: id,
               type,
               status: OPEN_STATUSES,
               limit: 1,

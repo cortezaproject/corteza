@@ -30,6 +30,8 @@ const row = {
   ruleID: '81',
   firingID: '85',
   meta: { tags: ['tickets'], fields: { impact: 'multiple_users' }, resolution: '' },
+  versions: ['9', '10'],
+  archived: false,
   canUpdate: true,
   createdAt: '2026-10-22T09:00:00Z',
   createdBy: '12',
@@ -42,6 +44,8 @@ describe('requestFromApi', () => {
       id: '41',
       ref: 'INC-0003',
       revisionID: '9',
+      versions: ['9', '10'],
+      archived: false,
       assigneeID: '12',
       riskScenarioID: '',
       aiSystemID: '33',
@@ -58,6 +62,8 @@ describe('requestFromApi', () => {
     expect(r.tags).toEqual([])
     expect(r.fields).toEqual({})
     expect(r.status).toBe('new')
+    expect(r.versions).toEqual([])
+    expect(r.archived).toBe(false)
     expect(r.canUpdate).toBe(false)
   })
 })
