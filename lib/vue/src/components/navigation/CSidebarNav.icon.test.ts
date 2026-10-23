@@ -52,10 +52,10 @@ describe('CSidebarNav icons', () => {
     expect(tiles[2].find('img').attributes('src')).toBe('/logo.png')
   })
 
-  it('tints a hued tile softly and fills it when current', async () => {
+  it('fills a hued tile with its hue, current or not', async () => {
     const hued = items.map(i => ({ ...i, hue: i.id === 'logo' ? '' : 'emerald' }))
     const [home, users, logo] = await mountNav(hued, { hueKey: 'hue' })
-    expect(home.classes()).toEqual(expect.arrayContaining(['bg-emerald-50', 'text-emerald-600']))
+    expect(home.classes()).toEqual(expect.arrayContaining(['bg-emerald-600', 'text-white']))
     expect(home.classes()).not.toContain('bg-emphasis')
     expect(users.classes()).toEqual(expect.arrayContaining(['bg-emerald-600', 'text-white']))
     expect(users.classes()).not.toContain('bg-primary')

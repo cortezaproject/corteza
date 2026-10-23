@@ -2,9 +2,11 @@ import type { HueName } from './hues'
 
 // The icon and hue of each kind of resource, wherever the console shows one —
 // a nav entry, a list heading, a register card, a type chip, an event log
-// group. Keyed by RBAC type without its "corteza::" prefix. One glyph names
-// one kind; hues repeat across kinds. An instance's own icon or colour (a
-// module's, a project's, an application's logo) takes precedence over these.
+// group. Keyed by RBAC type without its "corteza::" prefix; a console
+// destination that lists no resource (settings, permissions, a component's
+// group) is keyed "console:<name>". One glyph names one thing; hues repeat.
+// An instance's own icon or colour (a module's, a project's, an
+// application's logo) takes precedence over these.
 
 export interface ResourceKind {
   icon: string
@@ -26,7 +28,7 @@ export const RESOURCE_KINDS = {
   'automation:workflow': kind('pi-sitemap', 'teal'),
   'automation:session': kind('pi-play', 'orange'),
   'automation:trigger': kind('pi-flag', 'orange'),
-  'corredor:script': kind('pi-file-edit', 'slate'),
+  'corredor:script': kind('pi-file-edit', 'amber'),
 
   'system:agent': kind('pi-sparkles', 'violet'),
   'system:llm-provider': kind('pi-microchip-ai', 'violet'),
@@ -35,6 +37,7 @@ export const RESOURCE_KINDS = {
   'system:project-knowledge-register': kind('pi-bookmark', 'violet'),
   'system:ai-conversation': kind('pi-comment', 'violet'),
   'system:chatbot': kind('pi-comments', 'red'),
+  'system:chatbot-session': kind('pi-history', 'red'),
   'system:application': kind('pi-window-maximize', 'teal'),
 
   'system:user': kind('pi-user', 'emerald'),
@@ -43,7 +46,7 @@ export const RESOURCE_KINDS = {
   'system:auth-client': kind('pi-key', 'blue'),
   'system:connection': kind('pi-link', 'emerald'),
   'system:dal-connection': kind('pi-server', 'indigo'),
-  'system:template': kind('pi-file', 'slate'),
+  'system:template': kind('pi-file', 'amber'),
 
   'system:project': kind('pi-folder', 'blue'),
   'system:project-policy': kind('pi-file-check', 'blue'),
@@ -56,13 +59,30 @@ export const RESOURCE_KINDS = {
   'system:project-request': kind('pi-ticket', 'amber'),
   'system:project-privacy-notice': kind('pi-megaphone', 'teal'),
 
-  'system:queue': kind('pi-inbox', 'slate'),
+  'system:queue': kind('pi-inbox', 'orange'),
   'system:notification': kind('pi-bell', 'amber'),
   'system:reminder': kind('pi-clock', 'amber'),
   'system:attachment': kind('pi-paperclip', 'gray'),
   'system:resource-translation': kind('pi-language', 'gray'),
-  'system:apigw-route': kind('pi-directions', 'slate'),
-  'federation:node': kind('pi-share-alt', 'slate'),
+  'system:apigw-route': kind('pi-directions', 'indigo'),
+  'federation:node': kind('pi-share-alt', 'teal'),
+
+  'console:dashboard': kind('pi-home', 'blue'),
+  'console:system': kind('pi-cog', 'rose'),
+  'console:compose': kind('pi-pen-to-square', 'indigo'),
+  'console:automation': kind('pi-sync', 'orange'),
+  'console:federation': kind('pi-globe', 'teal'),
+  'console:ui': kind('pi-desktop', 'green'),
+  'console:theming': kind('pi-palette', 'green'),
+  'console:navigation': kind('pi-bars', 'green'),
+  'console:location': kind('pi-map-marker', 'green'),
+  'console:settings': kind('pi-wrench', 'rose'),
+  'console:permissions': kind('pi-lock', 'purple'),
+  'console:action-log': kind('pi-list', 'blue'),
+  'console:email': kind('pi-envelope', 'amber'),
+  'console:labels': kind('pi-tags', 'blue'),
+  'console:code-snippets': kind('pi-code', 'teal'),
+  'console:profiler': kind('pi-gauge', 'indigo'),
 } satisfies Record<string, ResourceKind>
 
 export type ResourceKindType = keyof typeof RESOURCE_KINDS
@@ -70,7 +90,6 @@ export type ResourceKindType = keyof typeof RESOURCE_KINDS
 // Types shown as the kind they belong to.
 const ALIASES: Record<string, ResourceKindType> = {
   'system:configured-connection': 'system:connection',
-  'system:chatbot-session': 'system:chatbot',
   'system:apigw-filter': 'system:apigw-route',
   'system:project-ai-system-entry': 'system:project-ai-system',
 }

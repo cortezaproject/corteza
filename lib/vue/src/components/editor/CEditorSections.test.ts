@@ -52,7 +52,7 @@ const scroll = async (w: ReturnType<typeof mount>) => {
 }
 
 describe('CEditorSection', () => {
-  it("tints a resource section's tile, and its rail entry, in its kind's hue", async () => {
+  it("fills a resource section's tile, and its rail entry, with its kind's hue", async () => {
     const Stack = defineComponent({
       setup: () => () =>
         h(CEditorSections, null, () => [
@@ -65,11 +65,30 @@ describe('CEditorSection', () => {
     await nextTick()
     const tile = w.find('[data-editor-section="roles"] [data-section-part="icon"]')
     expect(tile.find('i').classes()).toContain('pi-id-card')
-    expect(tile.classes().join(' ')).toMatch(/bg-purple-(50|600)/)
+    expect(tile.classes()).toContain('bg-purple-600')
     const railTile = w.find('[data-editor-sections-item="roles"] span')
-    expect(railTile.classes().join(' ')).toMatch(/bg-purple-(50|600)/)
+    expect(railTile.classes()).toContain('bg-purple-600')
     const plain = w.find('[data-editor-sections-item="info"] span')
     expect(plain.classes().join(' ')).not.toMatch(/purple/)
+    w.unmount()
+  })
+
+  it("fills a section naming no kind with the edited kind's hue", async () => {
+    const Stack = defineComponent({
+      setup: () => () =>
+        h(CEditorSections, { resource: 'system:user' }, () => [
+          h(CEditorSection, { id: 'info', title: 'Info', icon: 'pi pi-info' }),
+          h(CEditorSection, { id: 'roles', title: 'Roles', resource: 'system:role' }),
+        ]),
+    })
+    const w = mount(Stack, { attachTo: document.body })
+    await nextTick()
+    await nextTick()
+    const tile = w.find('[data-editor-section="info"] [data-section-part="icon"]')
+    expect(tile.find('i').classes()).toContain('pi-info')
+    expect(tile.classes()).toContain('bg-emerald-600')
+    expect(w.find('[data-editor-sections-item="info"] span').classes()).toContain('bg-emerald-600')
+    expect(w.find('[data-editor-sections-item="roles"] span').classes()).toContain('bg-purple-600')
     w.unmount()
   })
 

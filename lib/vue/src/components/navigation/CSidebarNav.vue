@@ -55,8 +55,7 @@ const props = defineProps({
     type: String,
     default: undefined,
   },
-  // node[hueKey] names a palette hue: the icon tile is tinted in it, and
-  // filled when the entry is the current one
+  // node[hueKey] names a palette hue the icon tile is filled with
   hueKey: {
     type: String,
     default: undefined,

@@ -18,7 +18,13 @@ describe('resourceKind', () => {
 
   it('shows an alias as the kind it belongs to', () => {
     expect(resourceKind('system:configured-connection')).toBe(RESOURCE_KINDS['system:connection'])
-    expect(resourceKind('corteza::system:chatbot-session/5')).toBe(RESOURCE_KINDS['system:chatbot'])
+    expect(resourceKind('corteza::system:apigw-filter/5')).toBe(
+      RESOURCE_KINDS['system:apigw-route'],
+    )
+  })
+
+  it('holds console destinations that list no resource', () => {
+    expect(resourceKind('console:permissions')).toEqual({ icon: 'pi pi-lock', hue: 'purple' })
   })
 
   it('knows nothing of an unknown, empty or inherited type', () => {
@@ -29,7 +35,7 @@ describe('resourceKind', () => {
     expect(resourceKind('toString')).toBeUndefined()
   })
 
-  it('gives every kind its own glyph and a palette hue', () => {
+  it('gives every kind and destination its own glyph and a palette hue', () => {
     const icons = Object.values(RESOURCE_KINDS).map(k => k.icon)
     expect(new Set(icons).size).toBe(icons.length)
     for (const [type, k] of Object.entries(RESOURCE_KINDS)) {

@@ -12,7 +12,7 @@ export interface EditorSectionEntry {
   id: string
   title: string
   icon?: string
-  // A palette hue tinting the icon tile, filled while the section is current.
+  // A palette hue the icon tile is filled with.
   hue?: string
   el: Ref<HTMLElement | null>
 }
@@ -29,6 +29,8 @@ export interface EditorSectionsContext {
   unregister: (id: string) => void
   // The section marked current in the rail; null while no rail shows.
   currentID: Readonly<Ref<string | null>>
+  // The hue of a section that names none of its own: the edited kind's.
+  hue: Readonly<Ref<string>>
 }
 
 export const editorSectionsKey: InjectionKey<EditorSectionsContext> = Symbol('editorSections')

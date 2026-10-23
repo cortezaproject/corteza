@@ -17,10 +17,9 @@ describe('hues', () => {
     expect(isHue('toString')).toBe(false)
   })
 
-  it('tints a tile softly, and fills the current one', () => {
-    expect(tile('teal')).toBe('bg-teal-50 dark:bg-teal-950/40 text-teal-600 dark:text-teal-400')
-    expect(tile('teal', true)).toBe('bg-teal-600 text-white')
-    expect(tile('nope', true)).toBe(HUES.gray.solid)
+  it('fills a tile with its hue, gray for an unknown one', () => {
+    expect(tile('teal')).toBe('bg-teal-600 text-white')
+    expect(tile('nope')).toBe(HUES.gray.solid)
   })
 
   it('lists every hue, each with every part', () => {

@@ -50,16 +50,17 @@
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, ref, toRef } from 'vue'
+import { computed, inject, reactive, ref, toRef } from 'vue'
 import { tile } from '../../utils/hues'
 import { resourceKind } from '../../utils/resourceKinds'
-import { useEditorSection } from './context'
+import { editorSectionsKey, useEditorSection } from './context'
 
 // One titled card of an editor: icon, title, one-line description, then the
 // body. Inside a CEditorSections it also lists itself in the section rail,
 // and its icon and title take the rail's current colours while it is the
 // section in view. A `resource` (RBAC type) gives the icon tile its kind's
-// icon and hue; `icon` overrides the glyph.
+// icon and hue; `icon` overrides the glyph. A section naming no kind takes
+// the hue of the enclosing CEditorSections' resource.
 // `flush` drops the body padding, for a body that opens with tabs or a table
 // running edge to edge.
 const props = defineProps({
@@ -74,18 +75,19 @@ const props = defineProps({
 const el = ref<HTMLElement | null>(null)
 const domId = computed(() => `section-${props.id}`)
 
+const stack = inject(editorSectionsKey, null)
 const kind = computed(() => resourceKind(props.resource))
 const entry = reactive({
   id: toRef(props, 'id'),
   title: toRef(props, 'title'),
   icon: computed(() => props.icon || kind.value?.icon || ''),
-  hue: computed(() => kind.value?.hue || ''),
+  hue: computed(() => kind.value?.hue || stack?.hue.value || ''),
 })
 
 const current = useEditorSection(entry, el)
 
 const tileClass = computed(() => {
-  if (entry.hue) return tile(entry.hue, current.value)
+  if (entry.hue) return tile(entry.hue)
   return current.value ? 'bg-primary text-primary-contrast' : 'bg-emphasis text-muted-color'
 })
 </script>
