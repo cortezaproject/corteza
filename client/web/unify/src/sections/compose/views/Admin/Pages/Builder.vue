@@ -525,7 +525,7 @@ import { useConfirm } from 'primevue/useconfirm'
 import { useRoute, useRouter } from 'vue-router'
 import { compose } from '@planetcrust/human-js'
 import { usePageStore } from '@planetcrust/human-vue'
-import { resourceKind } from '@planetcrust/human-vue'
+import { pageBlock, resourceKind } from '@planetcrust/human-vue'
 import { usePageLayoutStore } from '@planetcrust/human-vue'
 import { useModuleStore } from '@planetcrust/human-vue'
 import { useHistoryBack } from '@planetcrust/human-vue'
@@ -764,36 +764,44 @@ const availableBlockTypes = computed(() => {
   const isRecordPage = page.value?.isRecordPage
 
   const recordBlocks = [
-    { kind: 'RecordList', label: t('block.recordList.label'), icon: 'pi pi-list' },
-    { kind: 'RecordOrganizer', label: t('block.recordOrganizer.label'), icon: 'pi pi-th-large' },
+    { kind: 'RecordList', label: t('block.recordList.label'), icon: pageBlock('RecordList').icon },
+    {
+      kind: 'RecordOrganizer',
+      label: t('block.recordOrganizer.label'),
+      icon: pageBlock('RecordOrganizer').icon,
+    },
     ...(isRecordPage
       ? [
-          { kind: 'Record', label: t('block.record.label'), icon: 'pi pi-objects-column' },
+          { kind: 'Record', label: t('block.record.label'), icon: pageBlock('Record').icon },
           {
             kind: 'RecordRevisions',
             label: t('block.recordRevisions.label'),
-            icon: 'pi pi-history',
+            icon: pageBlock('RecordRevisions').icon,
           },
         ]
       : []),
   ].sort((a, b) => a.label.localeCompare(b.label))
 
   const otherBlocks = [
-    { kind: 'Automation', label: t('block.automation.label'), icon: 'pi pi-bolt' },
-    { kind: 'Calendar', label: t('block.calendar.label'), icon: 'pi pi-calendar' },
-    { kind: 'Chart', label: t('block.chart.label'), icon: 'pi pi-chart-bar' },
-    { kind: 'Comment', label: t('block.comment.label'), icon: 'pi pi-comments' },
-    { kind: 'Content', label: t('block.content.label'), icon: 'pi pi-align-left' },
-    { kind: 'File', label: t('block.file.label'), icon: 'pi pi-paperclip' },
-    { kind: 'Geometry', label: t('block.geometry.label'), icon: 'pi pi-map' },
-    { kind: 'IFrame', label: t('block.iframe.label'), icon: 'pi pi-globe' },
-    { kind: 'Custom', label: t('block.custom.label'), icon: 'pi pi-code' },
-    { kind: 'Metric', label: t('block.metric.label'), icon: 'pi pi-hashtag' },
-    { kind: 'Navigation', label: t('block.navigation.label'), icon: 'pi pi-link' },
-    { kind: 'Progress', label: t('block.progress.label'), icon: 'pi pi-percentage' },
-    { kind: 'Tabs', label: t('block.tabs.label'), icon: 'pi pi-credit-card' },
-    { kind: 'ChatbotInbox', label: t('block.chatbotInbox.label'), icon: 'pi pi-headphones' },
-    { kind: 'AgentChat', label: t('block.agentChat.label'), icon: 'pi pi-sparkles' },
+    { kind: 'Automation', label: t('block.automation.label'), icon: pageBlock('Automation').icon },
+    { kind: 'Calendar', label: t('block.calendar.label'), icon: pageBlock('Calendar').icon },
+    { kind: 'Chart', label: t('block.chart.label'), icon: pageBlock('Chart').icon },
+    { kind: 'Comment', label: t('block.comment.label'), icon: pageBlock('Comment').icon },
+    { kind: 'Content', label: t('block.content.label'), icon: pageBlock('Content').icon },
+    { kind: 'File', label: t('block.file.label'), icon: pageBlock('File').icon },
+    { kind: 'Geometry', label: t('block.geometry.label'), icon: pageBlock('Geometry').icon },
+    { kind: 'IFrame', label: t('block.iframe.label'), icon: pageBlock('IFrame').icon },
+    { kind: 'Custom', label: t('block.custom.label'), icon: pageBlock('Custom').icon },
+    { kind: 'Metric', label: t('block.metric.label'), icon: pageBlock('Metric').icon },
+    { kind: 'Navigation', label: t('block.navigation.label'), icon: pageBlock('Navigation').icon },
+    { kind: 'Progress', label: t('block.progress.label'), icon: pageBlock('Progress').icon },
+    { kind: 'Tabs', label: t('block.tabs.label'), icon: pageBlock('Tabs').icon },
+    {
+      kind: 'ChatbotInbox',
+      label: t('block.chatbotInbox.label'),
+      icon: pageBlock('ChatbotInbox').icon,
+    },
+    { kind: 'AgentChat', label: t('block.agentChat.label'), icon: pageBlock('AgentChat').icon },
   ].sort((a, b) => a.label.localeCompare(b.label))
 
   return [...recordBlocks, { kind: 'divider' }, ...otherBlocks]

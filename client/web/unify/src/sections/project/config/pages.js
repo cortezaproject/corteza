@@ -1,31 +1,32 @@
 import { NoID } from '@planetcrust/human-js'
+import { pageBlock } from '@planetcrust/human-vue'
 
 // Build › Pages: the pages of a project revision's namespace as a tree, what
 // each page is for, and where its primary layout places its blocks.
 
 export const isID = id => !!id && String(id) !== NoID
 
-// The page blocks Human renders, in palette order, each with its icon, hue
-// and default size on the 48-column grid.
+// The page blocks Human renders, in palette order, each with its kind's icon
+// and hue and its default size on the 48-column grid.
 export const BLOCKS = [
-  { kind: 'AgentChat', icon: 'pi pi-sparkles', hue: 'violet', w: 24, h: 30 },
-  { kind: 'Automation', icon: 'pi pi-bolt', hue: 'orange', w: 24, h: 20 },
-  { kind: 'Calendar', icon: 'pi pi-calendar', hue: 'teal', w: 24, h: 30 },
-  { kind: 'Chart', icon: 'pi pi-chart-bar', hue: 'amber', w: 24, h: 30 },
-  { kind: 'ChatbotInbox', icon: 'pi pi-headphones', hue: 'red', w: 48, h: 30 },
-  { kind: 'Comment', icon: 'pi pi-comment', hue: 'indigo', w: 24, h: 30 },
-  { kind: 'Content', icon: 'pi pi-align-left', hue: 'gray', w: 24, h: 20 },
-  { kind: 'File', icon: 'pi pi-paperclip', hue: 'emerald', w: 24, h: 20 },
-  { kind: 'Geometry', icon: 'pi pi-map', hue: 'teal', w: 24, h: 30 },
-  { kind: 'IFrame', icon: 'pi pi-globe', hue: 'blue', w: 24, h: 30 },
-  { kind: 'Metric', icon: 'pi pi-hashtag', hue: 'blue', w: 12, h: 20 },
-  { kind: 'Navigation', icon: 'pi pi-link', hue: 'slate', w: 48, h: 20 },
-  { kind: 'Progress', icon: 'pi pi-percentage', hue: 'red', w: 12, h: 20 },
-  { kind: 'Record', icon: 'pi pi-th-large', hue: 'indigo', w: 48, h: 30 },
-  { kind: 'RecordList', icon: 'pi pi-list', hue: 'blue', w: 48, h: 30 },
-  { kind: 'RecordOrganizer', icon: 'pi pi-objects-column', hue: 'purple', w: 48, h: 30 },
-  { kind: 'RecordRevisions', icon: 'pi pi-history', hue: 'violet', w: 24, h: 30 },
-  { kind: 'Tabs', icon: 'pi pi-clone', hue: 'rose', w: 48, h: 30 },
+  { kind: 'AgentChat', ...pageBlock('AgentChat'), w: 24, h: 30 },
+  { kind: 'Automation', ...pageBlock('Automation'), w: 24, h: 20 },
+  { kind: 'Calendar', ...pageBlock('Calendar'), w: 24, h: 30 },
+  { kind: 'Chart', ...pageBlock('Chart'), w: 24, h: 30 },
+  { kind: 'ChatbotInbox', ...pageBlock('ChatbotInbox'), w: 48, h: 30 },
+  { kind: 'Comment', ...pageBlock('Comment'), w: 24, h: 30 },
+  { kind: 'Content', ...pageBlock('Content'), w: 24, h: 20 },
+  { kind: 'File', ...pageBlock('File'), w: 24, h: 20 },
+  { kind: 'Geometry', ...pageBlock('Geometry'), w: 24, h: 30 },
+  { kind: 'IFrame', ...pageBlock('IFrame'), w: 24, h: 30 },
+  { kind: 'Metric', ...pageBlock('Metric'), w: 12, h: 20 },
+  { kind: 'Navigation', ...pageBlock('Navigation'), w: 48, h: 20 },
+  { kind: 'Progress', ...pageBlock('Progress'), w: 12, h: 20 },
+  { kind: 'Record', ...pageBlock('Record'), w: 48, h: 30 },
+  { kind: 'RecordList', ...pageBlock('RecordList'), w: 48, h: 30 },
+  { kind: 'RecordOrganizer', ...pageBlock('RecordOrganizer'), w: 48, h: 30 },
+  { kind: 'RecordRevisions', ...pageBlock('RecordRevisions'), w: 24, h: 30 },
+  { kind: 'Tabs', ...pageBlock('Tabs'), w: 48, h: 30 },
 ]
 
 const UNKNOWN_BLOCK = { icon: 'pi pi-question-circle', hue: 'gray', w: 24, h: 20 }
