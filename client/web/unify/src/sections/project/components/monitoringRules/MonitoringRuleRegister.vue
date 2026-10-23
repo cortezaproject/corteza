@@ -38,26 +38,22 @@
     </RegisterToolbar>
 
     <button
+      v-tooltip.bottom="$t(`${T}.reference.card`)"
       type="button"
-      class="flex items-center gap-3 w-full rounded-xl border border-surface bg-surface px-4 py-3 text-left shadow-sm transition-colors hover:border-surface-hover"
+      class="self-start flex flex-wrap items-center gap-x-2.5 gap-y-1 max-w-full rounded-lg border border-surface bg-surface px-2.5 py-1.5 text-left shadow-sm transition-colors hover:border-surface-hover hover:bg-emphasis"
       data-test-id="mr-evr-open"
       @click="referenceOpen = true"
     >
       <span
-        class="shrink-0 grid place-items-center w-9 h-9 rounded-lg ring-1"
+        class="shrink-0 grid place-items-center w-6 h-6 rounded-md ring-1"
         :class="[BLUE.bg, BLUE.ring, BLUE.text]"
       >
-        <i class="pi pi-book" />
+        <i class="pi pi-book text-xs" />
       </span>
-      <span class="flex-1 min-w-0 flex flex-col">
-        <span class="text-sm font-semibold text-color">{{ $t(`${T}.reference.title`) }}</span>
-        <span class="text-xs text-muted-color whitespace-normal break-words">
-          {{ $t(`${T}.reference.card`) }}
-        </span>
-      </span>
+      <span class="text-sm font-semibold text-color">{{ $t(`${T}.reference.title`) }}</span>
       <span
         v-if="catalogue.length"
-        class="shrink-0 text-xs text-muted-color whitespace-normal break-words"
+        class="text-xs text-muted-color whitespace-normal break-words"
         data-test-id="mr-evr-total"
       >
         {{ referenceTotal }}
