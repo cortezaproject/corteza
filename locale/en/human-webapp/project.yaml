@@ -1491,6 +1491,7 @@ console:
       leadNone: Nothing happens when this rule fires yet. Add the requests it should file in Manage.
       add:
         incident: Create an incident
+        task: Create a task
       none: No actions on this rule yet. Pick one above — a rule may file as many requests as it needs.
       noneReadOnly: This rule files nothing in Manage when it fires.
       index: 'Action {n} · Manage › {section}'

@@ -18,7 +18,8 @@ import { addOwnerAndBuilder, removeProject } from './_members'
 // events behind the firing and leads back to the rule. The builder, who only
 // reads Govern and Manage, is told in-app and lands on the ticket from the
 // notification, and cannot change the actions or file one. The owner files
-// the action by hand: INC-0002, with no firing behind it.
+// the action by hand: INC-0002, with no firing behind it. A task action
+// added beside it files TSK-0001, in Manage › Tasks.
 //
 // The project, its AI system, scenario and both members are made and removed
 // here, through the API as the e2e administrator; the members sign in through
@@ -31,6 +32,7 @@ const PASSWORD = `Members-${STAMP}!a1`
 const RULE = `Repeated reads ${STAMP}`
 const TITLE = `Support assistant read twice ${STAMP}`
 const SCENARIO = `Unfair refusals ${STAMP}`
+const TASK = `Review the repeated reads ${STAMP}`
 const LOOKUP = 'system:project-ai-system.lookup'
 
 test.describe.serial("a rule's Related Actions file incidents in Manage", () => {
@@ -236,5 +238,32 @@ test.describe.serial("a rule's Related Actions file incidents in Manage", () => 
       'Filed by hand from an action of this rule',
     )
     await expect(byTestId(page, 'request-evidence')).toHaveCount(0)
+  })
+
+  test('the owner gives the rule a task to file as well', async ({ page, api }) => {
+    test.skip(!requestID, 'the incident was not filed')
+    await signIn(page.context(), OWNER, PASSWORD)
+    const rulePath = `/projects/${projectID}/govern/monitoringRules?panel=${ruleID}`
+    // A first load can end on the home page; go again until the rule shows.
+    await expect(async () => {
+      if (!page.url().includes(rulePath)) await page.goto(rulePath)
+      await expect(byTestId(page, 'mr-panel')).toBeVisible({ timeout: 10000 })
+    }).toPass({ timeout: 60000 })
+    await byTestId(page, 'mr-panel-tab-actions').click()
+    await byTestId(page, 'mr-action-add-task').click()
+    await byTestId(page, 'mr-action-1-title').fill(TASK)
+    await byTestId(page, 'panel-save').click()
+    await expect(byTestId(page, 'panel-save')).toBeDisabled()
+    await expect(byTestId(page, 'mr-panel-tab-actions-count')).toHaveText('2')
+
+    await byTestId(page, 'mr-action-1-create').click()
+    await expect(byTestId(page, 'mr-action-1-created')).toContainText(
+      'TSK-0001 created in Manage › Tasks',
+    )
+    expect((await filed(api)).find((r: any) => r.ref === 'TSK-0001')).toMatchObject({
+      type: 'task',
+      title: TASK,
+      source: 'monitoring',
+    })
   })
 })
