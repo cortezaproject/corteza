@@ -211,7 +211,10 @@ const deleting = ref(false)
 const savingApiKey = ref(false)
 const apiKeyDialog = ref(false)
 const llmProvider = ref(null)
-const { capture, markSaved } = useDraftGuard({
+// The provider as the server last returned it; the key dialog saves against
+// this, never the form's unsaved edits.
+const stored = ref(null)
+const { capture, markSaved, isDirty } = useDraftGuard({
   draft: llmProvider,
   busy: () => saving.value || deleting.value,
 })
@@ -261,18 +264,17 @@ const initialValues = computed(() => ({
   ...(!isEdit.value ? { apiKey: apiKey.value || '' } : {}),
 }))
 
+// The kind is read from the record, not the form's values: the URL watcher
+// changes it without the form hearing of it.
 const resolver = ref(({ values }) => {
   const errors = {}
+  const kind = llmProvider.value?.provider || ''
 
-  if (!values.provider || values.provider.trim().length === 0) {
+  if (kind.trim().length === 0) {
     errors.provider = [{ message: t('general.label.required') }]
   }
 
-  if (
-    !isEdit.value &&
-    values.provider !== 'other' &&
-    (!values.apiKey || values.apiKey.trim().length === 0)
-  ) {
+  if (!isEdit.value && kind !== 'other' && (!values.apiKey || values.apiKey.trim().length === 0)) {
     errors.apiKey = [{ message: t('general.label.required') }]
   }
 
@@ -299,6 +301,7 @@ async function loadLlmProvider() {
   loading.value = true
   try {
     const raw = await $SystemAPI.llmProviderRead({ llmProviderID })
+    stored.value = new system.LlmProvider(raw)
     llmProvider.value = new system.LlmProvider(raw)
     capture()
   } catch (e) {
@@ -333,6 +336,7 @@ async function handleSubmit({ valid }) {
     if (isEdit.value) {
       payload.llmProviderID = llmProvider.value.llmProviderID
       const raw = await $SystemAPI.llmProviderUpdate(payload)
+      stored.value = new system.LlmProvider(raw)
       llmProvider.value = new system.LlmProvider(raw)
       capture()
       $toast.toastSuccess(t('notification.llmProvider.update.success'))
@@ -382,16 +386,24 @@ async function handleUpdateApiKey() {
   savingApiKey.value = true
   try {
     const payload = {
-      llmProviderID: llmProvider.value.llmProviderID,
-      handle: llmProvider.value.handle,
-      provider: llmProvider.value.provider,
-      status: llmProvider.value.status,
-      meta: llmProvider.value.meta,
-      config: llmProvider.value.config,
+      llmProviderID: stored.value.llmProviderID,
+      handle: stored.value.handle,
+      provider: stored.value.provider,
+      status: stored.value.status,
+      meta: stored.value.meta,
+      config: stored.value.config,
       apiKey: apiKey.value,
     }
+    const edited = isDirty()
     const raw = await $SystemAPI.llmProviderUpdate(payload)
-    llmProvider.value = new system.LlmProvider(raw)
+    stored.value = new system.LlmProvider(raw)
+    // Unsaved edits stay in the form and only the new status is taken.
+    if (edited) {
+      llmProvider.value.status = raw.status
+    } else {
+      llmProvider.value = new system.LlmProvider(raw)
+      capture()
+    }
     apiKey.value = ''
     apiKeyDialog.value = false
     $toast.toastSuccess(t('notification.llmProvider.apiKeyUpdate.success'))
@@ -420,17 +432,15 @@ watch(
   },
 )
 
-// Switch provider when URL is manually changed
+// Switch provider when a known provider's default URL is typed; any other URL
+// leaves the kind as chosen, since a proxy or regional endpoint speaks its API
 watch(
   () => [llmProvider.value, llmProvider.value?.config?.promptURL],
   ([record, newURL], [prevRecord] = []) => {
     if (!record || record !== prevRecord || !newURL) return
-    // Find if URL matches a known provider
     const matchedProvider = Object.entries(providerDefaultURLs).find(([, url]) => url === newURL)
     if (matchedProvider) {
       llmProvider.value.provider = matchedProvider[0]
-    } else if (llmProvider.value.provider !== 'other') {
-      llmProvider.value.provider = 'other'
     }
   },
 )
