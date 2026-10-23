@@ -1327,8 +1327,9 @@ console:
       search: Search events, log messages or categories…
       none: No events match that search and those filters.
       filter:
+        resourceLabel: Resource
         resource: All resources
-        resources: 'No resources | 1 resource | {count} resources'
+        kindLabel: Action
         kind: All actions
       kinds:
         create: Create

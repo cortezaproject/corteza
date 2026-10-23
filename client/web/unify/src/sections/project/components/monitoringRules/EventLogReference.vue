@@ -26,47 +26,13 @@
       </div>
     </template>
 
-    <div class="flex flex-wrap items-center gap-2" data-test-id="mr-evr-tools">
-      <MultiSelect
-        v-model="resources"
-        :options="resourceOptions"
-        option-label="label"
-        option-value="value"
-        :placeholder="$t(`${R}.filter.resource`)"
-        :aria-label="$t(`${R}.filter.resource`)"
-        :max-selected-labels="1"
-        :selected-items-label="
-          $t(`${R}.filter.resources`, { count: resources?.length || 0 }, resources?.length || 0)
-        "
-        filter
-        show-clear
-        class="w-full sm:w-56"
-        data-test-id="mr-evr-filter-resource"
-      >
-        <template #option="{ option }">
-          <IconLabel :icon="option.icon" :label="option.label" :count="option.count" />
-        </template>
-      </MultiSelect>
-      <IconSelect
-        v-model="kind"
-        :options="kindOptions"
-        :placeholder="$t(`${R}.filter.kind`)"
-        :aria-label="$t(`${R}.filter.kind`)"
-        show-clear
-        class="w-full sm:w-44"
-        data-test-id="mr-evr-filter-kind"
-      />
-      <IconField class="w-full sm:w-auto sm:flex-1 sm:min-w-64">
-        <InputIcon class="pi pi-search" />
-        <InputText
-          v-model="query"
-          :placeholder="$t(`${R}.search`)"
-          fluid
-          :aria-label="$t(`${R}.search`)"
-          data-test-id="mr-evr-search"
-        />
-      </IconField>
-    </div>
+    <RegisterToolbar
+      v-model:filter="filter"
+      v-model:query="query"
+      :filters="filterSpecs"
+      :search-placeholder="$t(`${R}.search`)"
+      test-id="mr-evr"
+    />
 
     <CEmptyState v-if="!shownGroups.length" data-test-id="mr-evr-none">
       {{ $t(`${R}.none`) }}
@@ -146,11 +112,10 @@
 
 <script setup>
 import { components, hue } from '@planetcrust/human-vue'
-import { computed, ref, watch } from 'vue'
+import { computed, provide, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ACTION_KINDS, eventGroups, eventMatches, logLine } from '../../config/monitoringRules'
-import IconLabel from '../shared/IconLabel.vue'
-import IconSelect from '../shared/IconSelect.vue'
+import RegisterToolbar from '../shared/RegisterToolbar.vue'
 
 // Every event a monitoring rule step may watch, by category, searchable by
 // title, log message, category or key and narrowed by resource and kind of
@@ -180,49 +145,71 @@ const KIND_ICON = {
 
 const SEVERITY_TONE = { debug: 'neutral', info: 'blue', notice: 'amber', warning: 'rose' }
 
+// The toolbar stays in the dialog, not the pane's header.
+provide('projectPaneToolbar', null)
+
 const query = ref('')
-const resources = ref([])
-const kind = ref('')
+const filter = ref({ resource: [], kind: [] })
 watch(
   () => props.visible,
   v => {
     if (!v) return
     query.value = ''
-    resources.value = []
-    kind.value = ''
+    filter.value = { resource: [], kind: [] }
   },
 )
 
 const groups = computed(() => eventGroups(props.catalogue))
 const total = computed(() => groups.value.reduce((n, g) => n + g.items.length, 0))
 
-const resourceOptions = computed(() =>
-  groups.value.map(g => ({ value: g.key, label: g.label, icon: g.icon, count: g.items.length })),
-)
-
-const kindOptions = computed(() => {
+const filterSpecs = computed(() => {
   const counts = {}
   for (const g of groups.value) for (const e of g.items) counts[e.kind] = (counts[e.kind] || 0) + 1
-  return ACTION_KINDS.filter(k => counts[k]).map(k => ({
-    value: k,
-    label: t(`${R}.kinds.${k}`),
-    icon: KIND_ICON[k],
-    count: counts[k],
-  }))
+  return [
+    {
+      key: 'resource',
+      label: t(`${R}.filter.resourceLabel`),
+      all: t(`${R}.filter.resource`),
+      multiple: true,
+      filter: true,
+      options: groups.value.map(g => ({
+        value: g.key,
+        label: g.label,
+        icon: g.icon,
+        count: g.items.length,
+      })),
+    },
+    {
+      key: 'kind',
+      label: t(`${R}.filter.kindLabel`),
+      all: t(`${R}.filter.kind`),
+      multiple: true,
+      checkbox: true,
+      options: ACTION_KINDS.filter(k => counts[k]).map(k => ({
+        value: k,
+        label: t(`${R}.kinds.${k}`),
+        icon: KIND_ICON[k],
+        count: counts[k],
+      })),
+    },
+  ]
 })
 
-const narrowed = computed(() => !!(query.value.trim() || resources.value?.length || kind.value))
+const narrowed = computed(
+  () => !!(query.value.trim() || filter.value.resource?.length || filter.value.kind?.length),
+)
 
-const shownGroups = computed(() =>
-  groups.value
-    .filter(g => !resources.value?.length || resources.value.includes(g.key))
+const shownGroups = computed(() => {
+  const { resource = [], kind = [] } = filter.value
+  return groups.value
+    .filter(g => !resource?.length || resource.includes(g.key))
     .map(g => ({
       ...g,
       items: g.items.filter(
-        e => (!kind.value || e.kind === kind.value) && eventMatches(e, query.value),
+        e => (!kind?.length || kind.includes(e.kind)) && eventMatches(e, query.value),
       ),
     }))
-    .filter(g => g.items.length),
-)
+    .filter(g => g.items.length)
+})
 const shown = computed(() => shownGroups.value.reduce((n, g) => n + g.items.length, 0))
 </script>

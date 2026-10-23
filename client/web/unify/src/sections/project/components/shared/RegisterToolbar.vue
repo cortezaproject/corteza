@@ -77,14 +77,37 @@
             :label="f.label"
             :input-id="`${testId}-filter-${f.key}`"
           >
+            <div
+              v-if="f.multiple && f.checkbox"
+              class="flex flex-col gap-2"
+              role="group"
+              :aria-label="f.label"
+              :data-test-id="`${testId}-filter-${f.key}`"
+            >
+              <label
+                v-for="o in f.options"
+                :key="o.value"
+                class="flex items-center gap-2 text-sm cursor-pointer"
+                :data-test-id="`${testId}-filter-${f.key}-${o.value}`"
+              >
+                <Checkbox
+                  :model-value="filter[f.key] || []"
+                  :value="o.value"
+                  :name="`${testId}-filter-${f.key}`"
+                  @update:model-value="set(f.key, $event)"
+                />
+                <IconLabel :icon="o.icon" :label="o.label" :count="o.count" />
+              </label>
+            </div>
             <MultiSelect
-              v-if="f.multiple"
+              v-else-if="f.multiple"
               :model-value="filter[f.key]"
               :input-id="`${testId}-filter-${f.key}`"
               :options="f.options"
               option-label="label"
               option-value="value"
               :placeholder="f.all"
+              :filter="!!f.filter"
               size="small"
               class="w-full"
               :data-test-id="`${testId}-filter-${f.key}`"
@@ -148,7 +171,8 @@ import IconSelect from './IconSelect.vue'
 // only while a filter is set. `filters` are specs as
 // config/registerFilters.js describes; an option shows its `icon` and
 // `count` when it has them. A radio spec lists its `all` choice, then its
-// options. Below sm the actions and the tools take a row
+// options; a multiple `checkbox` spec lists its options as checkboxes, and a
+// multiple `filter` spec searches its list. Below sm the actions and the tools take a row
 // each. Inside the project shell it renders into the pane's header card, so it
 // stays put while the register scrolls.
 const paneToolbar = inject('projectPaneToolbar', null)

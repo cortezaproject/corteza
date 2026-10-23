@@ -1,8 +1,9 @@
 // A register toolbar's filters. Each spec is
-// `{ key, label, all, options: [{ value, label, icon?, count? }], multiple?, radio? }`;
+// `{ key, label, all, options: [{ value, label, icon?, count? }], multiple?, radio?, checkbox?, filter? }`;
 // the filter value holds '' (single) or [] (multiple) for a key that is not
 // set. A `radio` spec shows its choices as radio buttons, `all` last, with the
-// spec's `allIcon` and `allCount`.
+// spec's `allIcon` and `allCount`; a multiple `checkbox` spec shows its options
+// as checkboxes, and a multiple `filter` spec searches its list.
 
 export const unset = spec => (spec.multiple ? [] : '')
 

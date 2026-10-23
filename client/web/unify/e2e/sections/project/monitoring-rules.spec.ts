@@ -378,21 +378,27 @@ test.describe.serial('a rule written in Govern › Monitoring Rules', () => {
       byTestId(page, 'mr-evr-group-Record Actions').locator('[data-test-id="mr-evr-group-icon"]'),
     ).toHaveClass(/pi-database/)
 
-    // Resource and kind of action narrow the list; reopening clears them.
+    // Resource and kinds of action narrow the list as chips; reopening clears them.
+    await byTestId(page, 'mr-evr-filter').click()
     await byTestId(page, 'mr-evr-filter-resource').click()
     await page.getByRole('option', { name: /Record Actions/ }).click()
-    await byTestId(page, 'mr-evr-count').click()
-    await byTestId(page, 'mr-evr-filter-kind').click()
-    await page.getByRole('option', { name: /Delete/ }).click()
-    await expect(byTestId(page, 'mr-evr-count')).toHaveText(/^\s*1 of /)
+    await byTestId(page, 'mr-evr-filter-panel').click({ position: { x: 4, y: 4 } })
+    await byTestId(page, 'mr-evr-filter-kind-delete').click()
+    await byTestId(page, 'mr-evr-filter-kind-restore').click()
+    await expect(byTestId(page, 'mr-evr-count')).toHaveText(/^\s*2 of /)
     await expect(byTestId(page, 'mr-evr-event-compose:record.delete')).toBeVisible()
+    await expect(byTestId(page, 'mr-evr-event-compose:record.undelete')).toBeVisible()
     await expect(byTestId(page, `mr-evr-event-${UPDATE}`)).toHaveCount(0)
+    await expect(byTestId(page, 'mr-evr-chip-kind')).toContainText('Delete, Restore')
+    await byTestId(page, 'mr-evr-count').click()
+    await byTestId(page, 'mr-evr-chip-kind').locator('[data-pc-section="removeicon"]').click()
+    await expect(byTestId(page, `mr-evr-event-${UPDATE}`)).toBeVisible()
     await byTestId(page, 'mr-evr-close').click()
     await byTestId(page, 'mr-evr-open').click()
     await expect(byTestId(page, 'mr-evr-count')).not.toContainText('of')
 
     // Titles and log messages are shown; the key only finds the event.
-    await byTestId(page, 'mr-evr-search').fill(UPDATE)
+    await byTestId(page, 'mr-evr-search').locator('input').fill(UPDATE)
     await expect(byTestId(page, 'mr-evr-count')).toContainText('1 of')
     const event = byTestId(page, `mr-evr-event-${UPDATE}`)
     await expect(event).toContainText('Update Record')

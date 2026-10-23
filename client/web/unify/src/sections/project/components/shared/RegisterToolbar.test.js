@@ -177,4 +177,78 @@ describe('RegisterToolbar', () => {
     expect(wrapper.get('[data-test-id="reg-filter-scope-all"] input').element.checked).toBe(true)
     expect(wrapper.get('[data-test-id="reg-filter-scope-mine"] input').element.checked).toBe(false)
   })
+
+  it('shows a checkbox spec as one box per option and ticks several', async () => {
+    const Checkbox = {
+      props: ['modelValue', 'value'],
+      emits: ['update:modelValue'],
+      template:
+        '<input type="checkbox" :checked="modelValue.includes(value)" @change="$emit(\'update:modelValue\', modelValue.includes(value) ? modelValue.filter(v => v !== value) : [...modelValue, value])" />',
+    }
+    const wrapper = mount(RegisterToolbar, {
+      props: {
+        filters: [
+          {
+            key: 'kind',
+            label: 'Action',
+            all: 'All actions',
+            multiple: true,
+            checkbox: true,
+            options: [
+              { value: 'create', label: 'Create', count: 4 },
+              { value: 'delete', label: 'Delete', count: 2 },
+            ],
+          },
+        ],
+        filter: { kind: ['create'] },
+        testId: 'reg',
+      },
+      global: {
+        mocks: { $t: k => k },
+        stubs: {
+          Button,
+          Chip,
+          CInputSearch,
+          Popover: passthrough,
+          CFormGroup: passthrough,
+          IconSelect: true,
+          MultiSelect: true,
+          Checkbox,
+        },
+      },
+    })
+
+    const group = wrapper.get('[data-test-id="reg-filter-kind"]')
+    expect(group.findAll('label').map(l => l.text())).toEqual(['Create4', 'Delete2'])
+    expect(wrapper.find('multi-select-stub').exists()).toBe(false)
+    expect(wrapper.get('[data-test-id="reg-filter-kind-create"] input').element.checked).toBe(true)
+
+    await wrapper.get('[data-test-id="reg-filter-kind-delete"] input').trigger('change')
+    expect(wrapper.emitted('update:filter').at(-1)[0]).toEqual({ kind: ['create', 'delete'] })
+    expect(wrapper.get('[data-test-id="reg-chip-kind"]').text()).toContain('Create')
+  })
+
+  it("searches a multiple spec's list only when it asks to", () => {
+    const specs = filter => [
+      { key: 'resource', label: 'Resource', all: 'All', multiple: true, filter, options: [] },
+    ]
+    const mountWith = filter =>
+      mount(RegisterToolbar, {
+        props: { filters: specs(filter), filter: { resource: [] }, testId: 'reg' },
+        global: {
+          mocks: { $t: k => k },
+          stubs: {
+            Button,
+            Chip,
+            CInputSearch,
+            Popover: passthrough,
+            CFormGroup: passthrough,
+            IconSelect: true,
+            MultiSelect: true,
+          },
+        },
+      })
+    expect(mountWith(true).get('multi-select-stub').attributes('filter')).toBe('true')
+    expect(mountWith(undefined).get('multi-select-stub').attributes('filter')).toBe('false')
+  })
 })
