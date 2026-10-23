@@ -333,6 +333,7 @@
     <template #footer>
       <CInputDelete
         v-if="colorSchemeModal.edit"
+        size="small"
         :label="$t('general.label.delete')"
         :message="$t('chart.colorScheme.custom.modal.delete')"
         :header="colorSchemeModal.colorscheme.name"
@@ -342,6 +343,7 @@
         @confirm="deleteColorScheme"
       />
       <Button
+        size="small"
         :label="$t('general.label.cancel')"
         severity="secondary"
         text
@@ -349,6 +351,7 @@
         @click="colorSchemeModal.show = false"
       />
       <Button
+        size="small"
         :label="$t('general.label.save')"
         icon="pi pi-save"
         :disabled="!colorSchemeIsSaveable"

@@ -37,6 +37,7 @@
 
     <template v-if="current" #footer>
       <Button
+        size="small"
         severity="secondary"
         variant="text"
         :label="tF('general.label.back', 'Back to list')"

@@ -172,6 +172,7 @@
           </div>
           <div class="flex items-center gap-2">
             <Button
+              size="small"
               :label="$t('block.recordList.export.csv')"
               severity="secondary"
               :disabled="!canExport"
@@ -179,6 +180,7 @@
               @click="doExport('csv')"
             />
             <Button
+              size="small"
               :label="$t('block.recordList.export.json')"
               :disabled="!canExport"
               :loading="exporting === 'json'"

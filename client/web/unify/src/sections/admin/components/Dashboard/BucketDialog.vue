@@ -58,7 +58,11 @@
     </div>
 
     <template #footer>
-      <Button :label="$t('general.label.close')" @click="$emit('update:visible', false)" />
+      <Button
+        size="small"
+        :label="$t('general.label.close')"
+        @click="$emit('update:visible', false)"
+      />
     </template>
   </Dialog>
 </template>

@@ -280,7 +280,6 @@
     :breakpoints="{ '1199px': '75vw', '575px': '90vw' }"
     :pt="{
       content: { class: 'p-0 flex flex-col !overflow-hidden' },
-      footer: { class: 'border-t border-surface p-3' },
     }"
   >
     <Tabs v-if="editingBlock" v-model:value="configuratorTab" class="flex flex-col flex-1 min-h-0">

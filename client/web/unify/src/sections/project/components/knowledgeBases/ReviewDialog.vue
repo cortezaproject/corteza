@@ -105,6 +105,7 @@
     </div>
     <template #footer>
       <Button
+        size="small"
         :label="$t('general.label.cancel')"
         severity="secondary"
         variant="text"
@@ -112,6 +113,7 @@
         @click="$emit('close')"
       />
       <Button
+        size="small"
         :label="$t(`${T}.${isNew ? 'create' : 'save'}`)"
         :disabled="!draft || !draft.title.trim()"
         :data-test-id="`${testId}-save`"

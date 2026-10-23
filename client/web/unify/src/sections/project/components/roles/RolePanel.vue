@@ -261,9 +261,11 @@ const bulk = cap => {
       label: t('project.console.roles.matrix.bulkConfirm.cancel'),
       severity: 'secondary',
       variant: 'text',
+      size: 'small',
     },
     acceptProps: {
       label: t(`project.console.roles.matrix.bulkConfirm.${key}.accept`, names),
+      size: 'small',
       'data-test-id': 'role-bulk-confirm',
     },
     accept: () => (capabilities.value = setCapEverywhere(capabilities.value, cap, on)),

@@ -135,23 +135,19 @@
             :disabled="!canEdit"
           />
         </div>
-        <div class="flex justify-end gap-2">
-          <Button
-            :label="$t('general.label.cancel')"
-            severity="secondary"
-            text
-            size="small"
-            @click="uriDialogVisible = false"
-          />
-          <Button
-            :label="$t('general.label.copy')"
-            icon="pi pi-copy"
-            size="small"
-            @click="copyURI"
-          />
-        </div>
       </template>
     </div>
+
+    <template v-if="!generatingURI" #footer>
+      <Button
+        :label="$t('general.label.cancel')"
+        severity="secondary"
+        text
+        size="small"
+        @click="uriDialogVisible = false"
+      />
+      <Button :label="$t('general.label.copy')" icon="pi pi-copy" size="small" @click="copyURI" />
+    </template>
   </Dialog>
 </template>
 

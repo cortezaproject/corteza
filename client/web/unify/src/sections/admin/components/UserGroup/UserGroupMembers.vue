@@ -85,12 +85,14 @@
 
       <template #footer>
         <Button
+          size="small"
           :label="$t('general.label.cancel')"
           severity="secondary"
           text
           @click="moving.visible = false"
         />
         <Button
+          size="small"
           :label="$t('system.user-groups.editor.members.move.submit')"
           :disabled="!moving.targetID"
           :loading="moving.saving"

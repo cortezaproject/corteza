@@ -28,6 +28,7 @@
     />
     <template #footer>
       <Button
+        size="small"
         :label="asking.reject || $t('general.label.cancel')"
         severity="secondary"
         text
@@ -35,6 +36,7 @@
         @click="answer(null)"
       />
       <Button
+        size="small"
         :label="asking.accept || $t('general.label.ok')"
         data-test-id="custom-app-ask-accept"
         @click="answer(asking.kind === 'prompt' ? asking.value : true)"
@@ -190,7 +192,13 @@ function confirmed(options) {
       new Promise(resolve => {
         confirm.require({
           ...options,
-          rejectProps: { label: t('app.consent.reject'), severity: 'secondary', text: true },
+          acceptProps: { ...options.acceptProps, size: 'small' },
+          rejectProps: {
+            label: t('app.consent.reject'),
+            severity: 'secondary',
+            text: true,
+            size: 'small',
+          },
           accept: () => resolve(true),
           reject: () => resolve(false),
           onHide: () => resolve(false),

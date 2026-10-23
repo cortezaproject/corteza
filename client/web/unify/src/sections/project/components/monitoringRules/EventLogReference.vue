@@ -101,6 +101,7 @@
         }}
       </span>
       <Button
+        size="small"
         :label="$t(`${R}.close`)"
         severity="secondary"
         data-test-id="mr-evr-close"

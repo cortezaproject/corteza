@@ -174,6 +174,12 @@ export function getTheme(theme: Theme) {
         padding-bottom: 0.5rem !important;
       }
 
+      /* Every dialog footer: a divider, then its actions inset alike on all sides */
+      .p-dialog-footer {
+        border-top: 1px solid var(--p-content-border-color);
+        padding: 0.75rem !important;
+      }
+
       /* A resizable header clips its content rather than itself, so the grip
          can straddle the column boundary and be caught from either side */
       .p-datatable-resizable-table > .p-datatable-thead > tr > th.p-datatable-resizable-column {

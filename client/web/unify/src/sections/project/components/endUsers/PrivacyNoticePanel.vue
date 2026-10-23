@@ -251,8 +251,17 @@ const confirmPublish = () =>
     header: t(`${BASE}.publishHeader`, { number: notice.value.draft.number }),
     message: t(`${BASE}.publishConfirm`, { number: notice.value.draft.number }),
     icon: 'pi pi-send',
-    rejectProps: { label: t(`${BASE}.cancel`), severity: 'secondary', variant: 'text' },
-    acceptProps: { label: t(`${BASE}.publish`), 'data-test-id': 'pn-publish-confirm' },
+    rejectProps: {
+      label: t(`${BASE}.cancel`),
+      severity: 'secondary',
+      variant: 'text',
+      size: 'small',
+    },
+    acceptProps: {
+      label: t(`${BASE}.publish`),
+      size: 'small',
+      'data-test-id': 'pn-publish-confirm',
+    },
     accept: publish,
   })
 </script>

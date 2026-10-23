@@ -9,6 +9,7 @@
     @after-hide="reset"
   >
     <Form
+      id="user-password-form"
       :key="formKey"
       :resolver="resolver"
       :initialValues="{ password: '', confirmPassword: '' }"
@@ -55,25 +56,26 @@
           class="w-full"
         />
       </CFormGroup>
-
-      <div class="flex justify-end gap-2 pt-2">
-        <Button
-          :label="$t('general.label.cancel')"
-          severity="secondary"
-          text
-          size="small"
-          :disabled="saving"
-          @click="close(false)"
-        />
-        <Button
-          type="submit"
-          :label="$t('system.users.editor.password.set')"
-          icon="pi pi-key"
-          size="small"
-          :loading="saving"
-        />
-      </div>
     </Form>
+
+    <template #footer>
+      <Button
+        :label="$t('general.label.cancel')"
+        severity="secondary"
+        text
+        size="small"
+        :disabled="saving"
+        @click="close(false)"
+      />
+      <Button
+        type="submit"
+        form="user-password-form"
+        :label="$t('system.users.editor.password.set')"
+        icon="pi pi-key"
+        size="small"
+        :loading="saving"
+      />
+    </template>
   </Dialog>
 </template>
 

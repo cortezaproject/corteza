@@ -27,6 +27,7 @@
     <template #footer>
       <div class="flex flex-wrap justify-end gap-2 w-full">
         <Button
+          size="small"
           :label="t('general.editor.conflict.keep')"
           severity="secondary"
           text
@@ -35,6 +36,7 @@
           @click="emit('keep')"
         />
         <Button
+          size="small"
           :label="t('general.editor.conflict.overwrite')"
           severity="warn"
           outlined
@@ -43,6 +45,7 @@
           @click="emit('overwrite')"
         />
         <Button
+          size="small"
           :label="t('general.editor.conflict.reload')"
           severity="warn"
           :loading="busy"

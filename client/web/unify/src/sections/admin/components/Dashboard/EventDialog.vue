@@ -41,8 +41,18 @@
     </div>
 
     <template #footer>
-      <Button v-if="item && item.to" :label="openLabel" severity="secondary" @click="open" />
-      <Button :label="$t('general.label.close')" @click="$emit('update:visible', false)" />
+      <Button
+        v-if="item && item.to"
+        size="small"
+        :label="openLabel"
+        severity="secondary"
+        @click="open"
+      />
+      <Button
+        size="small"
+        :label="$t('general.label.close')"
+        @click="$emit('update:visible', false)"
+      />
     </template>
   </Dialog>
 </template>

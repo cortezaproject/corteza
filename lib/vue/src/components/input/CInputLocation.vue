@@ -65,7 +65,6 @@
       :pt="{
         root: 'flex flex-col',
         content: 'flex flex-col flex-1 min-h-0 p-0',
-        footer: 'p-3',
       }"
       @after-show="mapComponentRef?.invalidateSize()"
       @hide="cancelMap"

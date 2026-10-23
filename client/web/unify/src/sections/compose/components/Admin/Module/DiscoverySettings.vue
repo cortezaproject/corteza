@@ -4,9 +4,6 @@
     :header="discoveryModalTitle"
     :style="{ width: '50vw', maxWidth: '600px' }"
     :breakpoints="{ '1199px': '75vw', '575px': '95vw' }"
-    :pt="{
-      footer: { class: 'border-t border-surface p-3' },
-    }"
     modal
   >
     <div class="flex flex-col gap-4 py-4">

@@ -23,10 +23,12 @@ export function useUnsavedGuard(dirty) {
           label: t('project.console.panel.discard'),
           severity: 'danger',
           variant: 'outlined',
+          size: 'small',
           'data-test-id': 'panel-discard-confirm',
         },
         acceptProps: {
           label: t('project.console.panel.keepEditing'),
+          size: 'small',
           'data-test-id': 'panel-keep-editing',
         },
         defaultFocus: 'accept',

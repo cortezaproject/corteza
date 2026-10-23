@@ -142,7 +142,12 @@
     </div>
 
     <template #footer>
-      <Button :label="$t(`${E}.close`)" data-test-id="mr-evidence-close" @click="$emit('close')" />
+      <Button
+        size="small"
+        :label="$t(`${E}.close`)"
+        data-test-id="mr-evidence-close"
+        @click="$emit('close')"
+      />
     </template>
   </Dialog>
 </template>

@@ -104,12 +104,14 @@
 
     <template #footer>
       <Button
+        size="small"
         :label="t('general.label.close')"
         severity="secondary"
         outlined
         @click="$emit('close')"
       />
       <Button
+        size="small"
         :label="
           entry
             ? t('project.console.dataLayer.sensitivity.openEntry')

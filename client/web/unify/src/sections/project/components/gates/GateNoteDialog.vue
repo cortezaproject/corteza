@@ -25,6 +25,7 @@
     </form>
     <template #footer>
       <Button
+        size="small"
         :label="$t('project.console.gates.dialog.cancel')"
         severity="secondary"
         variant="text"
@@ -32,6 +33,7 @@
         @click="$emit('update:visible', false)"
       />
       <Button
+        size="small"
         :label="confirmLabel"
         :icon="icon"
         :severity="danger ? 'danger' : undefined"

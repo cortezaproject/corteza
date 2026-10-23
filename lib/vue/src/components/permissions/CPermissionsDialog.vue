@@ -8,7 +8,6 @@
     :pt="{
       header: { class: 'p-3 pr-2' },
       content: { class: 'flex flex-col min-h-0 p-0' },
-      footer: { class: 'border-t border-surface p-3' },
     }"
     @hide="onHide"
   >

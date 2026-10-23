@@ -38,6 +38,7 @@
     </form>
     <template #footer>
       <Button
+        size="small"
         :label="$t('project.console.newItem.cancel')"
         severity="secondary"
         variant="text"
@@ -45,6 +46,7 @@
         @click="$emit('update:visible', false)"
       />
       <Button
+        size="small"
         :label="$t('project.console.newItem.create')"
         icon="pi pi-external-link"
         icon-pos="right"

@@ -274,12 +274,14 @@
     </div>
     <template #footer>
       <Button
+        size="small"
         :label="$t('project.console.newProject.cancel')"
         severity="secondary"
         variant="text"
         @click="dialog.visible = false"
       />
       <Button
+        size="small"
         :label="
           dialog.id
             ? $t('project.console.newProject.save')

@@ -8,7 +8,6 @@
     :breakpoints="{ '1199px': '75vw', '575px': '90vw' }"
     :pt="{
       content: { class: 'p-0 flex flex-col !overflow-hidden' },
-      footer: { class: 'border-t border-surface p-3' },
     }"
     @update:visible="emit('update:visible', $event)"
   >

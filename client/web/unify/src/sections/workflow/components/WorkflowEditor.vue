@@ -376,7 +376,6 @@
       modal
       :pt="{
         content: { class: 'p-0' },
-        footer: { class: 'border-t border-surface p-3' },
       }"
       class="w-full max-w-5xl"
     >

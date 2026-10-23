@@ -7,7 +7,6 @@
     :style="{ width: '80vw', maxWidth: '1200px' }"
     :pt="{
       content: { class: 'p-0 flex flex-col overflow-hidden', style: 'height: 70vh' },
-      footer: { class: 'border-t border-surface p-3' },
     }"
     @hide="translatorStore.close()"
   >
