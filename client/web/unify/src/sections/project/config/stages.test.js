@@ -81,7 +81,7 @@ describe('STAGES', () => {
     ],
     [
       'manage',
-      ['my', 'incidents', 'features', 'privacy', 'tasks', 'reviews', 'approvals', 'backlog'],
+      ['my', 'approvals', 'incidents', 'features', 'privacy', 'tasks', 'reviews', 'backlog'],
     ],
     ['comply', ['euAiAct', 'iso42001', 'uk', 'gdpr']],
   ])('%s lists its sections in order', (key, sections) => {

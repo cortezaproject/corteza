@@ -50,12 +50,12 @@ const deskView = (key, icon, hue) => ({ ...section(key, icon, hue, 'work'), view
 
 const MANAGE_SECTIONS = [
   deskView('my', 'pi-inbox', 'slate'),
+  section('approvals', 'pi-check-circle', 'green', 'categories'),
   section('incidents', 'pi-exclamation-triangle', 'red', 'categories'),
   section('features', 'pi-sparkles', 'blue', 'categories'),
   section('privacy', 'pi-shield', 'purple', 'categories'),
   section('tasks', 'pi-check-square', 'green', 'categories'),
   section('reviews', 'pi-refresh', 'orange', 'categories'),
-  section('approvals', 'pi-check-circle', 'green', 'categories'),
   section('backlog', 'pi-th-large', 'amber', 'categories'),
 ]
 
