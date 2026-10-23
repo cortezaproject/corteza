@@ -111,10 +111,19 @@ function navigateToRecord(rec) {
 
   const recordID = getRecordID(rec)
   const moduleID = props.field.options?.moduleID
+  const isEditMode = !!props.extraOptions?.openRecordInEditMode && !!rec.canUpdateRecord
 
   // Use injected routes if available (admin context)
   if ($recordRoutes && moduleID) {
-    router.push($recordRoutes.view(moduleID, recordID))
+    if (isEditMode && $recordRoutes.edit) {
+      router.push($recordRoutes.edit(moduleID, recordID))
+    } else {
+      const recordRoute = $recordRoutes.view(moduleID, recordID)
+      if (isEditMode) {
+        recordRoute.query = { ...(recordRoute.query || {}), edit: '1' }
+      }
+      router.push(recordRoute)
+    }
     return
   }
 
@@ -126,17 +135,22 @@ function navigateToRecord(rec) {
       const displayOption = props.extraOptions?.recordSelectorDisplayOption || 'sameTab'
 
       if (displayOption === 'modal') {
-        router.push({
-          query: {
-            ...route.query,
-            recordPageID: page.pageID,
-            recordID: recordID,
-          },
-        })
+        const query = {
+          ...route.query,
+          recordPageID: page.pageID,
+          recordID: recordID,
+        }
+        if (isEditMode) {
+          query.edit = '1'
+        }
+        router.push({ query })
         return
       }
 
       const routeObj = { name: 'page.record', params: { pageID: page.pageID, recordID } }
+      if (isEditMode) {
+        routeObj.query = { edit: '1' }
+      }
 
       if (displayOption === 'newTab') {
         window.open(router.resolve(routeObj).href)

@@ -33,16 +33,25 @@
           />
         </CFormGroup>
 
-        <CFormGroup :label="$t('block.calendar.view.onEventClick')">
-          <Select
-            :model-value="localOptions.eventDisplayOption || 'sameTab'"
-            :options="eventDisplayOptions"
-            option-label="label"
-            option-value="value"
-            class="w-full"
-            @update:model-value="updateOption('eventDisplayOption', $event)"
+        <div class="flex flex-col gap-3">
+          <CFormGroup :label="$t('block.calendar.view.onEventClick')">
+            <Select
+              :model-value="localOptions.eventDisplayOption || 'sameTab'"
+              :options="eventDisplayOptions"
+              option-label="label"
+              option-value="value"
+              class="w-full"
+              @update:model-value="updateOption('eventDisplayOption', $event)"
+            />
+          </CFormGroup>
+
+          <CInputToggleCard
+            :model-value="!!localOptions.openRecordInEditMode"
+            :label="$t('block.calendar.view.openRecordInEditMode')"
+            :description="$t('block.calendar.view.openRecordInEditModeDescription')"
+            @update:model-value="updateOption('openRecordInEditMode', $event)"
           />
-        </CFormGroup>
+        </div>
 
         <CFormGroup :label="$t('block.calendar.calendarHeader')">
           <div class="flex flex-col gap-2">
@@ -219,7 +228,7 @@ import { useModuleStore } from '@planetcrust/human-vue'
 import { useI18n } from 'vue-i18n'
 import { useExpressionScope } from '@/sections/compose/composables/useExpressionScope'
 
-const { CInputColorPicker } = components
+const { CInputColorPicker, CInputToggleCard } = components
 
 const { t } = useI18n()
 const moduleStore = useModuleStore()

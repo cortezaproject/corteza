@@ -49,7 +49,8 @@
       "hideTitle": false
     },
     "locale": "",
-    "eventDisplayOption": ""
+    "eventDisplayOption": "",
+    "openRecordInEditMode": false
   },
   "Chart": {
     "refreshRate": 0,
@@ -158,6 +159,7 @@
     "bounds": null,
     "lockBounds": false,
     "displayOption": "",
+    "openRecordInEditMode": false,
     "hideGeoSearch": false
   },
   "IFrame": {
@@ -304,6 +306,7 @@
     "recordSelectorShowAddRecordButton": false,
     "recordSelectorDisplayOption": "",
     "recordSelectorAddRecordDisplayOption": "",
+    "openRecordInEditMode": false,
     "referenceField": "",
     "referenceModuleID": "",
     "inlineRecordEditEnabled": false,

@@ -268,7 +268,7 @@ async function loadEvents(start, end) {
  * Handles click on a calendar event — navigates to the record page.
  */
 function handleEventClick({ event }) {
-  const { recordID, moduleID } = event.extendedProps || {}
+  const { recordID, moduleID, canUpdateRecord } = event.extendedProps || {}
   if (!moduleID || !recordID) return
 
   // Find the page for this module
@@ -277,19 +277,25 @@ function handleEventClick({ event }) {
   if (!recordPage) return
 
   const displayOption = options.value.eventDisplayOption || 'sameTab'
+  const isEditMode = options.value.openRecordInEditMode && canUpdateRecord
 
   if (displayOption === 'modal') {
-    router.push({
-      query: {
-        ...route.query,
-        recordPageID: recordPage.pageID,
-        recordID: recordID,
-      },
-    })
+    const query = {
+      ...route.query,
+      recordPageID: recordPage.pageID,
+      recordID: recordID,
+    }
+    if (isEditMode) {
+      query.edit = '1'
+    }
+    router.push({ query })
     return
   }
 
   const routeObj = { name: 'page.record', params: { recordID, pageID: recordPage.pageID } }
+  if (isEditMode) {
+    routeObj.query = { edit: '1' }
+  }
 
   if (displayOption === 'newTab') {
     window.open(router.resolve(routeObj).href)

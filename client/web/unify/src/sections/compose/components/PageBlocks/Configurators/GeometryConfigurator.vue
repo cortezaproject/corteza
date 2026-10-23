@@ -85,6 +85,13 @@
             class="w-full"
           />
         </CFormGroup>
+
+        <CInputToggleCard
+          v-model="openRecordInEditMode"
+          :label="$t('block.geometry.openRecordInEditMode')"
+          :description="$t('block.geometry.openRecordInEditModeDescription')"
+          class="col-span-6 col-start-1"
+        />
       </div>
 
       <CFormGroup :label="$t('block.geometry.feeds')">
@@ -254,6 +261,11 @@ const hideGeoSearch = computed({
 const displayOption = computed({
   get: () => block.value.options?.displayOption || 'sameTab',
   set: v => updateOptions({ displayOption: v }),
+})
+
+const openRecordInEditMode = computed({
+  get: () => !!block.value.options?.openRecordInEditMode,
+  set: v => updateOptions({ openRecordInEditMode: v }),
 })
 
 // center: [lat, lng]

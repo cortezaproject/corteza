@@ -71,20 +71,29 @@
 
       <CFormSection :title="$t('block.record.recordDisplay.label')">
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <CFormGroup :label="$t('block.record.recordSelectorDisplayOptions')">
-            <Select
-              v-model="recordSelectorDisplayOption"
-              :options="displayOptions"
-              option-label="text"
-              option-value="value"
-              class="w-full"
+          <div class="flex flex-col gap-3">
+            <CFormGroup :label="$t('block.record.recordSelectorDisplayOptions')">
+              <Select
+                v-model="recordSelectorDisplayOption"
+                :options="displayOptions"
+                option-label="text"
+                option-value="value"
+                class="w-full"
+              />
+            </CFormGroup>
+
+            <CInputToggleCard
+              v-model="openRecordInEditMode"
+              :label="$t('block.record.openRecordInEditMode')"
+              :description="$t('block.record.openRecordInEditModeDescription')"
             />
-          </CFormGroup>
+          </div>
 
           <CInputToggleCard
             v-model="recordSelectorShowAddRecordButton"
             :label="$t('block.record.recordSelectorCanAddRecord')"
             :description="$t('block.record.recordSelectorCanAddRecordDescription')"
+            class="self-start"
           />
 
           <CFormGroup :label="$t('block.record.recordSelectorAddRecordDisplayOption')">
@@ -437,6 +446,11 @@ const clearConditionalFieldsOnHide = computed({
 const recordSelectorDisplayOption = computed({
   get: () => block.value.options?.recordSelectorDisplayOption || 'sameTab',
   set: v => updateOptions('recordSelectorDisplayOption', v),
+})
+
+const openRecordInEditMode = computed({
+  get: () => !!block.value.options?.openRecordInEditMode,
+  set: v => updateOptions('openRecordInEditMode', v),
 })
 
 const recordSelectorAddRecordDisplayOption = computed({

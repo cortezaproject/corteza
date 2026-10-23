@@ -213,6 +213,9 @@
         },
         "eventDisplayOption": {
           "type": "string"
+        },
+        "openRecordInEditMode": {
+          "type": "boolean"
         }
       },
       "additionalProperties": false,
@@ -471,6 +474,12 @@
         "askAutomations": {
           "type": "string"
         },
+        "askLinks": {
+          "type": "string"
+        },
+        "links": {
+          "type": "boolean"
+        },
         "params": {
           "type": "object"
         },
@@ -647,6 +656,9 @@
         },
         "displayOption": {
           "type": "string"
+        },
+        "openRecordInEditMode": {
+          "type": "boolean"
         },
         "hideGeoSearch": {
           "type": "boolean"
@@ -1218,6 +1230,9 @@
         },
         "recordSelectorAddRecordDisplayOption": {
           "type": "string"
+        },
+        "openRecordInEditMode": {
+          "type": "boolean"
         },
         "referenceField": {
           "type": "string"

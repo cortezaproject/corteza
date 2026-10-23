@@ -135,6 +135,8 @@ calendar:
     openInModal: Open record in a modal
     openInNewTab: Open record in a new tab
     openInSameTab: Open record in the same tab
+    openRecordInEditMode: Open in edit mode
+    openRecordInEditModeDescription: Clicking an event opens its record directly in edit mode instead of view mode.
     timeGridDay: Day
     timeGridWeek: Week
   viewLabel: Calendar
@@ -515,6 +517,8 @@ geometry:
   openInModal: Open in a modal
   openInNewTab: Open in a new tab
   openInSameTab: Open in the same tab
+  openRecordInEditMode: Open in edit mode
+  openRecordInEditModeDescription: Clicking a marker opens its record directly in edit mode instead of view mode.
   recordFeed:
     colorLabel: Marker color
     colorPicker: Choose a color
@@ -849,6 +853,8 @@ record:
   openInModal: Open record in a modal
   openInNewTab: Open record in a new tab
   openInSameTab: Open record in the same tab
+  openRecordInEditMode: Open in edit mode
+  openRecordInEditModeDescription: Clicking a related record opens it directly in edit mode instead of view mode.
   preview:
     blockNoRecord: Cannot render this block without a record
     fieldsFromModule: Single record block, displaying fields ({0}) from module {1}

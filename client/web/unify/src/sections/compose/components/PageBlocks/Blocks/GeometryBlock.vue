@@ -173,6 +173,7 @@ async function loadFeeds() {
               title: feed.titleField ? r.values?.[feed.titleField] : undefined,
               recordID: r.recordID,
               moduleID: module.moduleID,
+              canUpdateRecord: r.canUpdateRecord,
             })
           }
         }
@@ -194,26 +195,32 @@ async function loadFeeds() {
  * Marker click → navigate to the record page (same pattern as CalendarBlock).
  */
 function onMarkerClick({ marker }) {
-  const { recordID, moduleID } = marker || {}
+  const { recordID, moduleID, canUpdateRecord } = marker || {}
   if (!recordID || !moduleID) return
 
   const recordPage = (pageStore.set || []).find(p => p.moduleID === moduleID)
   if (!recordPage) return
 
   const displayOption = options.value.displayOption || 'sameTab'
+  const isEditMode = options.value.openRecordInEditMode && canUpdateRecord
 
   if (displayOption === 'modal') {
-    router.push({
-      query: {
-        ...route.query,
-        recordPageID: recordPage.pageID,
-        recordID,
-      },
-    })
+    const query = {
+      ...route.query,
+      recordPageID: recordPage.pageID,
+      recordID,
+    }
+    if (isEditMode) {
+      query.edit = '1'
+    }
+    router.push({ query })
     return
   }
 
   const routeObj = { name: 'page.record', params: { recordID, pageID: recordPage.pageID } }
+  if (isEditMode) {
+    routeObj.query = { edit: '1' }
+  }
   if (displayOption === 'newTab') {
     window.open(router.resolve(routeObj).href)
   } else {

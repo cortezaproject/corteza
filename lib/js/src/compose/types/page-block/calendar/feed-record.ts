@@ -84,6 +84,7 @@ function expandRecord(record: Readonly<Record>, feed: Feed): Event[] {
       extendedProps: {
         moduleID: record.module.moduleID,
         recordID: record.recordID,
+        canUpdateRecord: record.canUpdateRecord,
       },
     })
   })

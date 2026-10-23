@@ -20,6 +20,7 @@ interface Options {
   showRefresh: boolean
   magnifyOption: string
   displayOption: string
+  openRecordInEditMode: boolean
   hideGeoSearch: boolean
 }
 
@@ -36,6 +37,7 @@ const defaults: Readonly<Options> = Object.freeze({
   showRefresh: false,
   magnifyOption: '',
   displayOption: 'sameTab',
+  openRecordInEditMode: false,
   hideGeoSearch: true,
 })
 
@@ -61,7 +63,15 @@ export class PageBlockGeometry extends PageBlock {
 
     Apply(this.options, o, String, 'magnifyOption', 'displayOption')
     Apply(this.options, o, Number, 'zoomStarting', 'zoomMin', 'zoomMax', 'refreshRate')
-    Apply(this.options, o, Boolean, 'lockBounds', 'showRefresh', 'hideGeoSearch')
+    Apply(
+      this.options,
+      o,
+      Boolean,
+      'lockBounds',
+      'showRefresh',
+      'openRecordInEditMode',
+      'hideGeoSearch',
+    )
   }
 
   static makeFeed(f?: FeedInput): Feed {

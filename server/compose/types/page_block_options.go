@@ -124,6 +124,7 @@ type (
 		RecordSelectorShowAddRecordButton    bool             `json:"recordSelectorShowAddRecordButton"`
 		RecordSelectorDisplayOption          string           `json:"recordSelectorDisplayOption"`
 		RecordSelectorAddRecordDisplayOption string           `json:"recordSelectorAddRecordDisplayOption"`
+		OpenRecordInEditMode                 bool             `json:"openRecordInEditMode"`
 		ReferenceField                       string           `json:"referenceField"`
 		ReferenceModuleID                    string           `json:"referenceModuleID"`
 		InlineRecordEditEnabled              bool             `json:"inlineRecordEditEnabled"`
@@ -319,16 +320,17 @@ type (
 
 	GeometryBlockOptions struct {
 		RefreshOptions
-		DefaultView   string         `json:"defaultView"`
-		Center        []float64      `json:"center"`
-		Feeds         []GeometryFeed `json:"feeds"`
-		ZoomStarting  int            `json:"zoomStarting"`
-		ZoomMin       int            `json:"zoomMin"`
-		ZoomMax       int            `json:"zoomMax"`
-		Bounds        [][]float64    `json:"bounds"`
-		LockBounds    bool           `json:"lockBounds"`
-		DisplayOption string         `json:"displayOption"`
-		HideGeoSearch bool           `json:"hideGeoSearch"`
+		DefaultView          string         `json:"defaultView"`
+		Center               []float64      `json:"center"`
+		Feeds                []GeometryFeed `json:"feeds"`
+		ZoomStarting         int            `json:"zoomStarting"`
+		ZoomMin              int            `json:"zoomMin"`
+		ZoomMax              int            `json:"zoomMax"`
+		Bounds               [][]float64    `json:"bounds"`
+		LockBounds           bool           `json:"lockBounds"`
+		DisplayOption        string         `json:"displayOption"`
+		OpenRecordInEditMode bool           `json:"openRecordInEditMode"`
+		HideGeoSearch        bool           `json:"hideGeoSearch"`
 	}
 
 	GeometryFeed struct {
@@ -442,11 +444,12 @@ type (
 
 	CalendarBlockOptions struct {
 		RefreshOptions
-		DefaultView        string         `json:"defaultView"`
-		Feeds              []CalendarFeed `json:"feeds"`
-		Header             CalendarHeader `json:"header"`
-		Locale             string         `json:"locale"`
-		EventDisplayOption string         `json:"eventDisplayOption"`
+		DefaultView          string         `json:"defaultView"`
+		Feeds                []CalendarFeed `json:"feeds"`
+		Header               CalendarHeader `json:"header"`
+		Locale               string         `json:"locale"`
+		EventDisplayOption   string         `json:"eventDisplayOption"`
+		OpenRecordInEditMode bool           `json:"openRecordInEditMode"`
 	}
 
 	CalendarHeader struct {

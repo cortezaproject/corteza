@@ -17,6 +17,7 @@ interface Options {
   magnifyOption: string
   recordSelectorDisplayOption: string
   recordSelectorAddRecordDisplayOption: string
+  openRecordInEditMode: boolean
   referenceField?: string
   referenceModuleID?: string
   inlineRecordEditEnabled: boolean
@@ -33,6 +34,7 @@ const defaults: Readonly<Options> = Object.freeze({
   magnifyOption: '',
   recordSelectorDisplayOption: 'sameTab',
   recordSelectorAddRecordDisplayOption: 'sameTab',
+  openRecordInEditMode: false,
   referenceField: '',
   referenceModuleID: undefined,
   inlineRecordEditEnabled: false,
@@ -70,6 +72,7 @@ export class PageBlockRecord extends PageBlock {
       o,
       Boolean,
       'recordSelectorShowAddRecordButton',
+      'openRecordInEditMode',
       'inlineRecordEditEnabled',
       'inlineRecordCopyEnabled',
       'horizontalFieldLayoutEnabled',

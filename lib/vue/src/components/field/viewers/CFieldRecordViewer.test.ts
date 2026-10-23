@@ -15,8 +15,19 @@ vi.mock('../../../stores/useRecordStore', () => ({
 vi.mock('../../../stores/useModuleStore', () => ({
   useModuleStore: () => ({ getByID: moduleGetByID }),
 }))
+const { push, pages } = vi.hoisted(() => ({
+  push: vi.fn(),
+  pages: [] as Array<{ pageID: string; moduleID: string }>,
+}))
+
 vi.mock('../../../stores/usePageStore', () => ({
-  usePageStore: () => ({ set: [] }),
+  usePageStore: () => ({ set: pages }),
+}))
+
+vi.mock('vue-router', async importOriginal => ({
+  ...(await importOriginal<typeof import('vue-router')>()),
+  useRouter: () => ({ push, resolve: () => ({ href: '' }) }),
+  useRoute: () => ({ query: {}, params: {} }),
 }))
 
 import CFieldRecordViewer from './CFieldRecordViewer.vue'
@@ -35,10 +46,10 @@ function record(values: Record<string, unknown> = {}) {
   return { values }
 }
 
-function mountViewer(props: Record<string, unknown>) {
+function mountViewer(props: Record<string, unknown>, ctx: Record<string, unknown> = {}) {
   return mountWithContext(
     CFieldRecordViewer,
-    { namespace: { namespaceID: 'ns1' } },
+    { namespace: { namespaceID: 'ns1' }, ...ctx },
     {
       props: { namespace: { namespaceID: 'ns1' }, ...props },
       global: { stubs: { CFieldViewer: CFieldViewerStub } },
@@ -166,6 +177,81 @@ describe('CFieldRecordViewer', () => {
         namespaceID: 'ns1',
         moduleID: 'm1',
         recordIDs: ['r9'],
+      })
+    })
+  })
+
+  describe('opening the related record', () => {
+    const related = (canUpdateRecord: boolean) => ({
+      recordID: 'r1',
+      values: { title: 'T' },
+      canUpdateRecord,
+    })
+
+    function clickWith(extraOptions: Record<string, unknown>, canUpdateRecord = true, ctx = {}) {
+      getByID.mockReturnValue(related(canUpdateRecord))
+      const wrapper = mountViewer(
+        { field: field(), record: record({ ref: 'r1' }), extraOptions },
+        ctx,
+      )
+      wrapper.find('span').trigger('click')
+    }
+
+    beforeEach(() => {
+      push.mockClear()
+      pages.splice(0, pages.length, { pageID: 'p1', moduleID: 'm1' })
+    })
+
+    it('opens the record in view mode by default', () => {
+      clickWith({})
+      expect(push).toHaveBeenCalledWith({
+        name: 'page.record',
+        params: { pageID: 'p1', recordID: 'r1' },
+      })
+    })
+
+    it('opens the record in edit mode when the block asks for it', () => {
+      clickWith({ openRecordInEditMode: true })
+      expect(push).toHaveBeenCalledWith({
+        name: 'page.record',
+        params: { pageID: 'p1', recordID: 'r1' },
+        query: { edit: '1' },
+      })
+    })
+
+    it('opens in view mode a record the user may not update', () => {
+      clickWith({ openRecordInEditMode: true }, false)
+      expect(push.mock.calls[0][0].query).toBeUndefined()
+    })
+
+    it('marks the modal for editing', () => {
+      clickWith({ openRecordInEditMode: true, recordSelectorDisplayOption: 'modal' })
+      expect(push.mock.calls[0][0].query).toEqual({ recordPageID: 'p1', recordID: 'r1', edit: '1' })
+    })
+
+    it('opens the record in a new tab when the block asks for it', () => {
+      const open = vi.spyOn(window, 'open').mockImplementation(() => null)
+      clickWith({ recordSelectorDisplayOption: 'newTab' })
+      expect(open).toHaveBeenCalledTimes(1)
+      expect(push).not.toHaveBeenCalled()
+      open.mockRestore()
+    })
+
+    it('uses the edit route where record routes are injected', () => {
+      const recordRoutes = {
+        view: (moduleID: string, recordID: string) => ({
+          name: 'view',
+          params: { moduleID, recordID },
+        }),
+        edit: (moduleID: string, recordID: string) => ({
+          name: 'edit',
+          params: { moduleID, recordID },
+        }),
+      }
+      clickWith({ openRecordInEditMode: true }, true, { recordRoutes })
+      expect(push).toHaveBeenCalledWith({
+        name: 'edit',
+        params: { moduleID: 'm1', recordID: 'r1' },
       })
     })
   })

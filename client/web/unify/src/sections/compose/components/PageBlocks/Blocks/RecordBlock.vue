@@ -125,6 +125,7 @@
                   :field="field"
                   :record="activeRecord"
                   :namespace="namespace"
+                  :extra-options="recordLinkOptions"
                 />
 
                 <span v-else class="text-muted-color italic text-sm">
@@ -207,6 +208,7 @@
                 :field="field"
                 :record="activeRecord"
                 :namespace="namespace"
+                :extra-options="recordLinkOptions"
               />
 
               <span v-else class="text-muted-color italic text-sm">
@@ -325,6 +327,12 @@ const resizeObserver = ref(null)
 const columnWrapClass = ref('')
 
 const options = computed(() => props.block.options || {})
+
+// How a related record opens when its value is clicked.
+const recordLinkOptions = computed(() => ({
+  recordSelectorDisplayOption: options.value.recordSelectorDisplayOption || 'sameTab',
+  openRecordInEditMode: !!options.value.openRecordInEditMode,
+}))
 
 // Builder mode detection
 const isBuilder = computed(() => route.name === 'admin.pages.builder')
