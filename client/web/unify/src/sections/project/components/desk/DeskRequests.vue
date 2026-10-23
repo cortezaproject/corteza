@@ -249,7 +249,8 @@ const raiseItems = computed(() => {
     .map(([section, type]) => ({
       type,
       label: kindLabel(type),
-      icon: MANAGE.find(s => s.key === section)?.icon || 'pi pi-inbox',
+      icon:
+        MANAGE.find(s => s.key === section)?.icon || resourceKind('system:project-request').icon,
       command: () => {
         pickedType.value = type
         open('new')
