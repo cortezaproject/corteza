@@ -23,7 +23,8 @@ status — and reach the editor or remove providers.
 - The short-name column carries `meta.description` beneath it: `meta.short`
   names the provider, the description says what it is for.
 - Status column renders a severity tag: active / unauthorized / unreachable /
-  other.
+  other — and, beside it, a "Default for new agents" pill on the one provider
+  with `config.default`.
 - Provider column maps raw kind to display name (OpenAI/Anthropic/Mistral/Other).
 - Delete via row action menu, gated by `canDeleteLlmProvider`.
 - The last column is the shared "Last change" column (`changedAtField`), but

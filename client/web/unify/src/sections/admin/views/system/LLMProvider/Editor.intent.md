@@ -26,15 +26,23 @@ and the API key — the credential AI features depend on.
 - Create mode requires provider + API key inline, except for "other", whose
   key is optional (a self-hosted server such as Ollama may need none); edit
   mode moves the key to a dedicated "update key" dialog (write-only — entered
-  fresh, never shown).
+  fresh, never shown). The dialog saves the provider as last stored plus the
+  key, never the form's unsaved edits; with none pending the editor stays
+  clean afterwards.
 - The header tag shows the status the server's last check gave: active,
   unauthorized (no key, or the provider answered 401/403), unreachable (any
   other failure).
 - Provider and prompt URL sync both ways: picking a provider prefills its
   default URL, but only over an empty field or another provider's default —
   a hand-edited URL survives a provider switch. Typing a known default URL
-  switches the provider, anything else flips to "other". Both react to edits
+  switches the provider; any other URL leaves the kind as chosen, since a
+  proxy or regional endpoint speaks its vendor's API. Both react to edits
   only, never to loading a record: a stored provider opens as stored and clean.
+  Validation reads the kind from the record, since the watcher changes it
+  without the form hearing of it.
+- "Default for new agents" (`config.default`): the provider a new agent naming
+  none is given when it is created. At most one is the default; the server
+  clears the others and refuses it on a guard provider.
 - Delete (gated by `canDeleteLlmProvider`); unsaved-changes guard on leave.
 
 ## Routes

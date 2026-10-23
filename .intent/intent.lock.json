@@ -822,12 +822,12 @@
       "t": "2026-08-13"
     },
     "client/web/unify/src/sections/admin/views/system/LLMProvider/Editor.vue": {
-      "h": "31d786e022ef",
+      "h": "825bf83b21c1",
       "doc": "client/web/unify/src/sections/admin/views/system/LLMProvider/Editor.intent.md",
       "t": "2026-10-23"
     },
     "client/web/unify/src/sections/admin/views/system/LLMProvider/List.vue": {
-      "h": "6f7f4039325b",
+      "h": "11cc10734056",
       "doc": "client/web/unify/src/sections/admin/views/system/LLMProvider/List.intent.md",
       "t": "2026-10-23"
     },
