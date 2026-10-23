@@ -26,121 +26,59 @@
     />
 
     <PanelBody>
-      <template #aside>
-        <div class="flex flex-col gap-4 min-w-0">
-          <section :class="CARD" data-test-id="request-status">
-            <div class="flex items-center gap-2">
-              <span :class="LABEL" class="flex-1">{{ $t(`${T}.status.title`) }}</span>
-              <CPill :tone="STATUS_TONE[draft.status]" data-test-id="request-status-pill">
-                {{ statusLabel(draft.status) }}
-              </CPill>
-            </div>
-            <CFormGroup input-id="request-priority" :label="$t(`${T}.fields.priority`)">
-              <Select
-                v-model="draft.priority"
-                input-id="request-priority"
-                :options="priorityOptions"
-                option-label="label"
-                option-value="value"
-                :disabled="!editable"
-                data-test-id="request-priority"
-              />
-            </CFormGroup>
-            <template v-if="draft.id && editable">
-              <Textarea
-                v-if="resolving"
-                v-model="draft.resolution"
-                rows="3"
-                auto-resize
-                :placeholder="$t(`${T}.status.resolutionPlaceholder`)"
-                data-test-id="request-resolution"
-              />
-              <p v-else-if="draft.resolution" class="text-sm text-color whitespace-pre-wrap">
-                {{ draft.resolution }}
-              </p>
-              <div class="flex flex-wrap gap-2">
-                <Button
-                  v-for="a in actions"
-                  :key="a.to"
-                  :label="$t(`${T}.status.actions.${a.key}`)"
-                  :severity="a.primary ? undefined : 'secondary'"
-                  :outlined="!a.primary"
-                  size="small"
-                  :disabled="saveStatus === 'saving' || (a.needsNote && !draft.resolution.trim())"
-                  :data-test-id="`request-action-${a.key}`"
-                  @click="move(a.to)"
-                />
-              </div>
-            </template>
-            <p v-else-if="draft.resolution" class="text-sm text-color whitespace-pre-wrap">
-              {{ draft.resolution }}
-            </p>
-          </section>
-
-          <section :class="CARD" data-test-id="request-assignee">
-            <span :class="LABEL">{{ $t(`${T}.assignee.title`) }}</span>
-            <OwnerSelect
-              v-model="draft.assigneeID"
-              input-id="request-assignee"
-              :members="members"
-              :placeholder="$t(`${T}.unassigned`)"
-              :disabled="!editable"
-              test-id="request-assignee-select"
-            />
-            <Button
-              v-if="editable && isMember && draft.assigneeID !== me"
-              :label="$t(`${T}.assignee.take`)"
-              icon="pi pi-user"
-              severity="secondary"
-              outlined
-              size="small"
-              class="self-start"
-              data-test-id="request-take"
-              @click="draft.assigneeID = me"
-            />
-          </section>
-
-          <p
-            v-if="draft.archived"
-            class="text-sm text-muted-color whitespace-normal break-words"
-            data-test-id="request-archived"
-          >
-            {{ $t(`${T}.archivedNote`) }}
-          </p>
-
-          <section v-if="draft.id" :class="CARD" data-test-id="request-facts">
-            <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
-              <template v-for="f in facts" :key="f.key">
-                <dt class="text-muted-color">{{ $t(`${T}.facts.${f.key}`) }}</dt>
-                <dd class="text-color whitespace-normal break-words">{{ f.value }}</dd>
-              </template>
-            </dl>
-          </section>
-        </div>
-      </template>
-
       <div class="flex flex-col gap-4 min-w-0">
-        <div
-          v-if="draft.id"
-          class="flex rounded-lg overflow-hidden border border-surface"
-          data-test-id="request-steps"
+        <p
+          v-if="draft.archived"
+          class="text-sm text-muted-color whitespace-normal break-words"
+          data-test-id="request-archived"
         >
-          <span
-            v-for="(s, i) in STEPS"
-            :key="s"
-            class="flex-1 px-2 py-1.5 text-xs font-semibold text-center whitespace-normal break-words"
-            :class="
-              i < stepAt
-                ? 'bg-emphasis text-color'
-                : i === stepAt
-                  ? `${CURRENT.solid}`
-                  : 'text-muted-color'
-            "
-            :data-test-id="`request-step-${s}`"
+          {{ $t(`${T}.archivedNote`) }}
+        </p>
+
+        <section v-if="draft.id" :class="CARD" data-test-id="request-context">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-mono text-sm text-muted-color" data-test-id="request-context-ref">
+              {{ draft.ref }}
+            </span>
+            <CTypeChip :icon="categoryIcon" data-test-id="request-context-type">
+              {{ kindLabel }}
+            </CTypeChip>
+            <CPill :tone="PRIORITY_TONE[draft.priority]" data-test-id="request-context-priority">
+              {{ $t(`${T}.priorities.${draft.priority}`) }}
+            </CPill>
+          </div>
+          <dl
+            class="grid gap-x-4 gap-y-2 [grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))]"
+            data-test-id="request-facts"
           >
-            {{ i === stepAt ? statusLabel(draft.status) : statusLabel(s) }}
-          </span>
-        </div>
+            <div v-for="f in facts" :key="f.key" class="flex flex-col gap-0.5 min-w-0">
+              <dt :class="LABEL">{{ $t(`${T}.facts.${f.key}`) }}</dt>
+              <dd class="text-sm font-semibold text-color whitespace-normal break-words">
+                {{ f.value }}
+              </dd>
+            </div>
+          </dl>
+          <div
+            class="flex rounded-lg overflow-hidden border border-surface"
+            data-test-id="request-steps"
+          >
+            <span
+              v-for="(s, i) in STEPS"
+              :key="s"
+              class="flex-1 px-2 py-1.5 text-xs font-semibold text-center whitespace-normal break-words"
+              :class="
+                i < stepAt
+                  ? 'bg-emphasis text-color'
+                  : i === stepAt
+                    ? `${CURRENT.solid}`
+                    : 'text-muted-color'
+              "
+              :data-test-id="`request-step-${s}`"
+            >
+              {{ i === stepAt ? statusLabel(draft.status) : statusLabel(s) }}
+            </span>
+          </div>
+        </section>
 
         <section :class="CARD" data-test-id="request-description">
           <div class="flex items-center gap-2">
@@ -346,6 +284,17 @@
             class="grid gap-x-4 gap-y-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))]"
           >
             <span :class="[LABEL, GROUP]">{{ $t(`${T}.groups.envelope`) }}</span>
+            <CFormGroup input-id="request-priority" :label="$t(`${T}.fields.priority`)">
+              <Select
+                v-model="draft.priority"
+                input-id="request-priority"
+                :options="priorityOptions"
+                option-label="label"
+                option-value="value"
+                :disabled="!editable"
+                data-test-id="request-priority"
+              />
+            </CFormGroup>
             <CFormGroup v-if="draft.id" input-id="request-title" :label="$t(`${T}.fields.title`)">
               <InputText
                 id="request-title"
@@ -395,6 +344,67 @@
             />
           </div>
         </section>
+
+        <section :class="CARD" data-test-id="request-assignee">
+          <span :class="LABEL">{{ $t(`${T}.assignee.title`) }}</span>
+          <OwnerSelect
+            v-model="draft.assigneeID"
+            input-id="request-assignee"
+            :members="members"
+            :placeholder="$t(`${T}.unassigned`)"
+            :disabled="!editable"
+            test-id="request-assignee-select"
+          />
+          <Button
+            v-if="editable && isMember && draft.assigneeID !== me"
+            :label="$t(`${T}.assignee.take`)"
+            icon="pi pi-user"
+            severity="secondary"
+            outlined
+            size="small"
+            class="self-start"
+            data-test-id="request-take"
+            @click="draft.assigneeID = me"
+          />
+        </section>
+
+        <section v-if="draft.id" :class="CARD" data-test-id="request-status">
+          <div class="flex items-center gap-2">
+            <span :class="LABEL" class="flex-1">{{ $t(`${T}.status.title`) }}</span>
+            <CPill :tone="STATUS_TONE[draft.status]" data-test-id="request-status-pill">
+              {{ statusLabel(draft.status) }}
+            </CPill>
+          </div>
+          <template v-if="editable">
+            <Textarea
+              v-if="resolving"
+              v-model="draft.resolution"
+              rows="3"
+              auto-resize
+              :placeholder="$t(`${T}.status.resolutionPlaceholder`)"
+              data-test-id="request-resolution"
+            />
+            <p v-else-if="draft.resolution" class="text-sm text-color whitespace-pre-wrap">
+              {{ draft.resolution }}
+            </p>
+            <div class="flex flex-wrap gap-2">
+              <Button
+                v-for="a in actions"
+                :key="a.to"
+                :label="$t(`${T}.status.actions.${a.key}`)"
+                :severity="a.primary ? undefined : 'secondary'"
+                :outlined="!a.primary"
+                size="small"
+                :disabled="saveStatus === 'saving' || (a.needsNote && !draft.resolution.trim())"
+                :data-test-id="`request-action-${a.key}`"
+                @click="move(a.to)"
+              />
+            </div>
+          </template>
+          <p v-else-if="draft.resolution" class="text-sm text-color whitespace-pre-wrap">
+            {{ draft.resolution }}
+          </p>
+        </section>
       </div>
     </PanelBody>
   </div>
@@ -423,6 +433,7 @@ import {
   blankRequest,
   CATEGORY_FIELD,
   PRIORITIES,
+  PRIORITY_TONE,
   requestFromApi,
   requestPayload,
   requestSnapshot,
@@ -430,6 +441,7 @@ import {
   STATUS_TONE,
   typeSection,
 } from '../../config/requests'
+import { stageByKey } from '../../config/stages'
 import { scenarioFromApi } from '../../config/riskFrameworks'
 import { usePanelSave } from '../../composables/usePanelSave'
 import { useConsoleStore } from '../../stores/console'
@@ -461,7 +473,7 @@ const props = defineProps({
 
 const emit = defineEmits(['saved', 'back'])
 
-const { CPill, CSaveConflictDialog } = components
+const { CPill, CSaveConflictDialog, CTypeChip } = components
 
 const T = 'project.console.requests'
 const CARD = 'bg-surface border border-surface rounded-xl p-4 flex flex-col gap-3 shadow-sm'
@@ -759,10 +771,13 @@ const fromLine = computed(() =>
 
 const memberName = id => props.members.find(m => m.id === id)?.name || id
 
+const categoryIcon = computed(
+  () => stageByKey('manage').sections.find(s => s.key === typeSection(draft.value.type))?.icon,
+)
+
 const facts = computed(() => {
   const d = draft.value
   return [
-    { key: 'reference', value: d.ref },
     { key: 'version', value: props.versionLine(d) },
     { key: 'opened', value: formatStamp(d.createdAt, locale.value) },
     ...(d.createdBy ? [{ key: 'raisedBy', value: memberName(d.createdBy) }] : []),
