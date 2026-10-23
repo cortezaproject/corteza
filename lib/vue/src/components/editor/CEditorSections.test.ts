@@ -52,46 +52,6 @@ const scroll = async (w: ReturnType<typeof mount>) => {
 }
 
 describe('CEditorSection', () => {
-  it("fills a resource section's tile, and its rail entry, with its kind's hue", async () => {
-    const Stack = defineComponent({
-      setup: () => () =>
-        h(CEditorSections, null, () => [
-          h(CEditorSection, { id: 'roles', title: 'Roles', resource: 'system:role' }),
-          h(CEditorSection, { id: 'info', title: 'Info', icon: 'pi pi-info' }),
-        ]),
-    })
-    const w = mount(Stack, { attachTo: document.body })
-    await nextTick()
-    await nextTick()
-    const tile = w.find('[data-editor-section="roles"] [data-section-part="icon"]')
-    expect(tile.find('i').classes()).toContain('pi-id-card')
-    expect(tile.classes()).toContain('bg-purple-600')
-    const railTile = w.find('[data-editor-sections-item="roles"] span')
-    expect(railTile.classes()).toContain('bg-purple-600')
-    const plain = w.find('[data-editor-sections-item="info"] span')
-    expect(plain.classes().join(' ')).not.toMatch(/purple/)
-    w.unmount()
-  })
-
-  it("fills a section naming no kind with the edited kind's hue", async () => {
-    const Stack = defineComponent({
-      setup: () => () =>
-        h(CEditorSections, { resource: 'system:user' }, () => [
-          h(CEditorSection, { id: 'info', title: 'Info', icon: 'pi pi-info' }),
-          h(CEditorSection, { id: 'roles', title: 'Roles', resource: 'system:role' }),
-        ]),
-    })
-    const w = mount(Stack, { attachTo: document.body })
-    await nextTick()
-    await nextTick()
-    const tile = w.find('[data-editor-section="info"] [data-section-part="icon"]')
-    expect(tile.find('i').classes()).toContain('pi-info')
-    expect(tile.classes()).toContain('bg-emerald-600')
-    expect(w.find('[data-editor-sections-item="info"] span').classes()).toContain('bg-emerald-600')
-    expect(w.find('[data-editor-sections-item="roles"] span').classes()).toContain('bg-purple-600')
-    w.unmount()
-  })
-
   it('renders the header parts and the body', () => {
     const w = mount(CEditorSection, {
       props: { id: 'info', title: 'Info', description: 'Name and email', icon: 'pi pi-user' },
@@ -120,6 +80,13 @@ describe('CEditorSection', () => {
     expect(padded.find('[data-section-part="body"]').classes()).toContain('p-4')
     const flush = mount(CEditorSection, { props: { id: 'b', title: 'B', flush: true } })
     expect(flush.find('[data-section-part="body"]').classes()).not.toContain('p-4')
+  })
+
+  it("takes its icon from a resource's kind, on a neutral tile", () => {
+    const w = mount(CEditorSection, { props: { id: 'r', title: 'Roles', resource: 'system:role' } })
+    const tile = w.find('[data-section-part="icon"]')
+    expect(tile.find('i').classes()).toContain('pi-id-card')
+    expect(tile.classes()).toEqual(expect.arrayContaining(['bg-emphasis', 'text-muted-color']))
   })
 
   it('leaves out the parts it is given nothing for', () => {

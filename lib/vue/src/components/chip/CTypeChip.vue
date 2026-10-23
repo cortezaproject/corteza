@@ -15,7 +15,7 @@ import { resourceKind } from '../../utils/resourceKinds'
 // A square chip naming what kind of thing something is: a field type, a
 // record page's module. A state (Hidden, Draft, Active) is a rounded pill
 // instead — CPill or a rounded Tag. `resource` (an RBAC type) supplies the
-// kind's icon in its hue; `icon` and `hue` override it.
+// kind's glyph, `icon` overrides it; `hue` tints the glyph.
 defineOptions({ name: 'CTypeChip' })
 
 const props = withDefaults(
@@ -25,8 +25,5 @@ const props = withDefaults(
 
 const kind = computed(() => resourceKind(props.resource))
 const glyph = computed(() => props.icon || kind.value?.icon || '')
-const tint = computed(() => {
-  const name = props.hue || kind.value?.hue
-  return isHue(name) ? hueOf(name).text : 'text-muted-color'
-})
+const tint = computed(() => (isHue(props.hue) ? hueOf(props.hue).text : 'text-muted-color'))
 </script>

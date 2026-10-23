@@ -8,9 +8,9 @@ const tileOf = (props: Record<string, string>) =>
   )
 
 describe('CResourceListHeading', () => {
-  it("fills a resource's tile with its kind's hue, with its kind's icon", () => {
+  it("draws a resource's kind glyph on a neutral tile", () => {
     const t = tileOf({ resource: 'corteza::automation:workflow' })
-    expect(t.classes()).toEqual(expect.arrayContaining(['bg-teal-600', 'text-white']))
+    expect(t.classes()).toEqual(expect.arrayContaining(['bg-emphasis', 'text-muted-color']))
     expect(t.find('i').classes()).toContain('pi-sitemap')
   })
 

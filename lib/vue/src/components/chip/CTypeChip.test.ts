@@ -19,11 +19,11 @@ describe('CTypeChip', () => {
     expect(w.text()).toBe('Text')
   })
 
-  it('draws a resource kind with its icon in its hue', () => {
+  it("draws a resource kind with its kind's glyph, muted", () => {
     const w = mount(CTypeChip, { props: { resource: 'corteza::system:agent/1', label: 'Helper' } })
-    const i = w.find('i')
-    expect(i.classes()).toEqual(expect.arrayContaining(['pi-sparkles', 'text-violet-600']))
-    expect(i.classes()).not.toContain('text-muted-color')
+    expect(w.find('i').classes()).toEqual(
+      expect.arrayContaining(['pi-sparkles', 'text-muted-color']),
+    )
   })
 
   it('lets an icon and hue override the kind, and stays muted without a hue', () => {

@@ -286,7 +286,7 @@ const props = defineProps({
   },
   // The list's own heading above the toolbar: icon, title and a one-line
   // description, shown when `title` is set; `resource` (an RBAC type) gives
-  // the icon tile its kind's icon and hue
+  // the icon its kind's glyph
   icon: {
     type: String,
     default: '',

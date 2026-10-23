@@ -45,7 +45,7 @@
             <span
               v-if="section.icon"
               class="w-7 h-7 rounded-md grid place-items-center shrink-0 text-xs"
-              :class="railTile(section)"
+              :class="isCurrent(section.id) ? 'bg-primary text-primary-contrast' : 'bg-emphasis'"
             >
               <i :class="section.icon" />
             </span>
@@ -146,8 +146,6 @@ import {
   useSlots,
   type PropType,
 } from 'vue'
-import { isHue, tile } from '../../utils/hues'
-import { resourceKind } from '../../utils/resourceKinds'
 import { editorSectionsKey, type EditorSectionEntry, type EditorSectionsView } from './context'
 
 // An editor's stack of CEditorSection cards with a rail that names each
@@ -177,9 +175,6 @@ const props = defineProps({
   aside: { type: Number, default: 0 },
   // The open view's id; null shows the sections
   view: { type: String as PropType<string | null>, default: null },
-  // The edited kind (an RBAC type or console destination), whose hue fills
-  // the tile of every section that names no kind of its own
-  resource: { type: String, default: '' },
 })
 
 const emit = defineEmits<{ 'update:view': [id: string | null] }>()
@@ -201,13 +196,6 @@ const showRail = computed(() => hasViews.value || sections.value.length >= props
 
 // A section is marked current only while the sections, not a view, are open.
 const isCurrent = (id: string) => !props.view && id === activeID.value
-
-// A rail entry's icon tile: filled in its section's hue, else neutral and
-// primary while current.
-const railTile = (section: EditorSectionEntry) => {
-  if (isHue(section.hue)) return tile(section.hue)
-  return isCurrent(section.id) ? 'bg-primary text-primary-contrast' : 'bg-emphasis'
-}
 
 let scroller: HTMLElement | null = null
 // A section picked in the rail stays current until the reader scrolls by hand,
@@ -234,7 +222,6 @@ provide(editorSectionsKey, {
     nextTick(update)
   },
   currentID: computed(() => (showRail.value && !props.view ? activeID.value : null)),
-  hue: computed(() => resourceKind(props.resource)?.hue || ''),
 })
 
 const findScroller = (el: HTMLElement | null): HTMLElement | null => {
