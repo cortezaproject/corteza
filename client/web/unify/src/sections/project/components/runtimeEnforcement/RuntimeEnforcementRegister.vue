@@ -45,6 +45,94 @@
       }}
     </CEmptyState>
 
+    <div
+      v-else-if="view === 'list'"
+      class="bg-surface border border-surface rounded-xl overflow-hidden shadow-sm"
+    >
+      <DataTable
+        :pt="LIST_PT"
+        :value="shown"
+        data-key="id"
+        row-hover
+        :row-class="() => 'cursor-pointer'"
+        data-test-id="rte-table"
+        @row-click="open($event.data.id)"
+      >
+        <Column :header="$t(`${T}.columns.enforcement`)">
+          <template #body="{ data: e }">
+            <div class="flex flex-col gap-1 min-w-0" :data-test-id="`rte-row-${e.id}`">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-sm font-semibold text-color whitespace-normal break-words">
+                  {{ e.title || $t(`${T}.untitled`) }}
+                </span>
+                <StatusPill :tone="STATUS_TONE[e.status]">
+                  {{ $t(`${T}.statuses.${e.status}`) }}
+                </StatusPill>
+              </div>
+              <span class="text-xs text-muted-color whitespace-normal break-words">
+                {{ targetLine(e) }}
+              </span>
+            </div>
+          </template>
+        </Column>
+        <Column :header="$t(`${T}.columns.terms`)">
+          <template #body="{ data: e }">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span
+                v-for="term in e.terms.slice(0, LIST_TERMS)"
+                :key="term"
+                class="inline-flex items-center rounded-md border border-surface bg-emphasis px-2 py-0.5 font-mono text-xs text-color whitespace-normal break-words"
+              >
+                {{ term }}
+              </span>
+              <span
+                v-if="e.terms.length > LIST_TERMS"
+                class="text-xs font-semibold text-muted-color"
+              >
+                {{ $t(`${T}.moreTerms`, { count: e.terms.length - LIST_TERMS }) }}
+              </span>
+              <span v-if="!e.terms.length" class="text-xs text-muted-color">
+                {{ $t(`${T}.termCount`, { count: 0 }, 0) }}
+              </span>
+            </div>
+          </template>
+        </Column>
+        <Column :header="$t(`${T}.columns.action`)">
+          <template #body="{ data: e }">
+            <div class="flex flex-col items-start gap-1">
+              <CTypeChip :icon="ACTION_ICON[e.action]">
+                {{ $t(`${T}.actions.${e.action}.short`) }}
+              </CTypeChip>
+              <span class="text-xs text-muted-color whitespace-normal break-words">
+                {{ sourceLine(e) }}
+              </span>
+            </div>
+          </template>
+        </Column>
+        <Column :header="$t(`${T}.columns.fired`)">
+          <template #body="{ data: e }">
+            <span class="text-xs font-semibold text-color whitespace-normal break-words">
+              {{ firesLine(e) }}
+            </span>
+          </template>
+        </Column>
+        <Column :header="$t(`${T}.columns.watching`)">
+          <template #body="{ data: e }">
+            <span
+              class="text-xs whitespace-normal break-words"
+              :class="
+                watching(e).length
+                  ? 'text-muted-color'
+                  : 'font-semibold text-amber-600 dark:text-amber-400'
+              "
+            >
+              {{ $t(`${T}.ruleWatching`, { count: watching(e).length }, watching(e).length) }}
+            </span>
+          </template>
+        </Column>
+      </DataTable>
+    </div>
+
     <CCardGrid
       v-else
       :min-width="CARD_MIN_WIDTH"
@@ -573,12 +661,13 @@ import {
   rulePayload,
   rulesWatching,
 } from '../../config/monitoringRules'
-import { CARD_COLUMNS, CARD_MIN_WIDTH } from '../../config/projects'
+import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
 import { scenarioFromApi } from '../../config/riskFrameworks'
 import {
   ACTIONS,
   blankEnforcement,
   CARD_TERMS,
+  LIST_TERMS,
   checkedEntries,
   duplicateOf,
   enforcementFromApi,
@@ -614,6 +703,7 @@ const props = defineProps({
   editable: { type: Boolean, default: false },
   members: { type: Array, default: () => [] },
   lead: { type: String, default: '' },
+  view: { type: String, default: 'cards' },
 })
 
 const mayEdit = useAreaCapability(() => props.project, 'govern.runtimeEnforcement', 'edit')

@@ -271,6 +271,19 @@ test.describe.serial('a rule written in Govern › Monitoring Rules', () => {
     await expect(byTestId(page, 'rte-make-rule')).toHaveCount(0)
   })
 
+  test('the register lists rules as rows that open', async ({ page }) => {
+    await signIn(page.context(), BUILDER, PASSWORD)
+    await page.goto(`/projects/${projectID}/govern/monitoringRules`)
+    await byTestId(page, 'view-list').click()
+    await expect(byTestId(page, 'mr-grid')).toHaveCount(0)
+    const row = page.locator('[data-test-id^="mr-row-"]').first()
+    await expect(row).toContainText(NAME)
+    await expect(byTestId(page, 'mr-table')).toContainText('Not yet fired')
+
+    await row.click()
+    await expect(byTestId(page, 'mr-panel')).toBeVisible()
+  })
+
   test('a rule whose enforcement was deleted is flagged and still saves', async ({ page, api }) => {
     await api.system('projectRuntimeEnforcementDelete', {
       projectID,

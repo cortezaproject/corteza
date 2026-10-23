@@ -1121,6 +1121,12 @@ console:
         considerDpia: Consider a DPIA as good practice
         reassess: Reassess if the processing changes
   runtimeEnforcement:
+    columns:
+      enforcement: Enforcement
+      terms: Terms
+      action: On a hit
+      fired: Fired
+      watching: Watched by
     new: New enforcement
     search: Search enforcements or terms…
     count: 'No enforcements | 1 enforcement | {count} enforcements'
@@ -1250,6 +1256,11 @@ console:
       noRule: No active monitoring rule watches this event yet.
       watchedBy: 'Watched by {names}'
   monitoringRules:
+    columns:
+      rule: Rule
+      watches: Watches for
+      pattern: Pattern
+      fired: Fired
     new: New rule
     search: Search rules…
     count: 'No rules | 1 rule | {count} rules'

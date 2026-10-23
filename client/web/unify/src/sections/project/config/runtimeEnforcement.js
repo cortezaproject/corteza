@@ -16,6 +16,9 @@ export const CHECKED_KINDS = ['agent', 'chatbot']
 // How many terms a card shows before "+n more".
 export const CARD_TERMS = 4
 
+// How many terms a list row shows before "+n more".
+export const LIST_TERMS = 3
+
 const id = v => (v && v !== '0' ? String(v) : '')
 
 export const blankEnforcement = () => ({

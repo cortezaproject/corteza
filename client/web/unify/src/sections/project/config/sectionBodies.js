@@ -104,7 +104,15 @@ const VIEWS = {
   setup: ['members', 'gates', 'connections'],
   context: ['policies', 'sensitiveData', 'riskScenarios'],
   build: ['dataLayer', 'automations', 'agents', 'chatbots', 'roles', 'users'],
-  govern: ['sensitiveData', 'knowledgeBases', 'dpia', 'aiSystems', 'riskScenarios'],
+  govern: [
+    'sensitiveData',
+    'knowledgeBases',
+    'dpia',
+    'aiSystems',
+    'riskScenarios',
+    'runtimeEnforcement',
+    'monitoringRules',
+  ],
   manage: ['approvals', 'incidents'],
   operations: ['approvals'],
 }

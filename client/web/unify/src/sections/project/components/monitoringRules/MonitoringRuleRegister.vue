@@ -65,6 +65,69 @@
       }}
     </CEmptyState>
 
+    <div
+      v-else-if="view === 'list'"
+      class="bg-surface border border-surface rounded-xl overflow-hidden shadow-sm"
+    >
+      <DataTable
+        :pt="LIST_PT"
+        :value="shown"
+        data-key="id"
+        row-hover
+        :row-class="() => 'cursor-pointer'"
+        data-test-id="mr-table"
+        @row-click="open($event.data.id)"
+      >
+        <Column :header="$t(`${T}.columns.rule`)">
+          <template #body="{ data: r }">
+            <div class="flex flex-col gap-1 min-w-0" :data-test-id="`mr-row-${r.id}`">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-sm font-semibold text-color whitespace-normal break-words">
+                  {{ r.name || $t(`${T}.untitled`) }}
+                </span>
+                <StatusPill :tone="STATUS_TONE[r.status]">
+                  {{ $t(`${T}.statuses.${r.status}`) }}
+                </StatusPill>
+              </div>
+              <span class="text-xs text-muted-color whitespace-normal break-words">
+                {{ scenarioName(r.riskScenarioID) }}
+              </span>
+              <span
+                v-if="goneSteps(r, held).length"
+                class="text-xs font-semibold text-amber-600 dark:text-amber-400 whitespace-normal break-words"
+              >
+                {{ goneLine(r) }}
+              </span>
+            </div>
+          </template>
+        </Column>
+        <Column :header="$t(`${T}.columns.watches`)">
+          <template #body="{ data: r }">
+            <span class="text-sm text-color whitespace-normal break-words">{{ summary(r) }}</span>
+          </template>
+        </Column>
+        <Column :header="$t(`${T}.columns.pattern`)">
+          <template #body="{ data: r }">
+            <div class="flex flex-col items-start gap-1">
+              <CTypeChip icon="pi pi-sitemap">
+                {{ $t(`${T}.patterns.${r.pattern}.label`) }}
+              </CTypeChip>
+              <span class="text-xs text-muted-color">
+                {{ $t(`${T}.stepCount`, { count: r.steps.length }, r.steps.length) }}
+              </span>
+            </div>
+          </template>
+        </Column>
+        <Column :header="$t(`${T}.columns.fired`)">
+          <template #body="{ data: r }">
+            <span class="text-xs font-semibold text-color whitespace-normal break-words">
+              {{ firesLine(r) }}
+            </span>
+          </template>
+        </Column>
+      </DataTable>
+    </div>
+
     <CCardGrid
       v-else
       :min-width="CARD_MIN_WIDTH"
@@ -559,7 +622,7 @@ import {
   targetKind,
   UNITS,
 } from '../../config/monitoringRules'
-import { CARD_COLUMNS, CARD_MIN_WIDTH } from '../../config/projects'
+import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
 import { scenarioFromApi } from '../../config/riskFrameworks'
 import { enforcementFromApi } from '../../config/runtimeEnforcement'
 import { aiSystemFromApi } from '../../config/aiSystems'
@@ -593,6 +656,7 @@ const props = defineProps({
   editable: { type: Boolean, default: false },
   members: { type: Array, default: () => [] },
   lead: { type: String, default: '' },
+  view: { type: String, default: 'cards' },
 })
 
 const mayEdit = useAreaCapability(() => props.project, 'govern.monitoringRules', 'edit')
