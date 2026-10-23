@@ -621,26 +621,14 @@ export const useConsoleStore = defineStore('project-console', () => {
     return absorb(raw)
   }
 
-  // The desk's version filter, by the version the console shows: that version
-  // until another, or ALL_VERSIONS, is picked; moving the picker starts over.
-  const deskVersionByVersion = ref({})
-  const deskVersion = computed(
-    () => project =>
-      deskVersionByVersion.value[String(project?.projectID || '')] ||
-      String(project?.projectID || ''),
-  )
-  const setDeskVersion = (project, version) => {
-    deskVersionByVersion.value[String(project?.projectID || '')] = version
-  }
-
-  // The open requests of My work and of each Manage category under the desk's
-  // version filter, as the desk lists them; of overlapping loads, the last
-  // one asked for stands.
+  // The open requests of My work and of each Manage category on the version
+  // shown, as the desk lists them; of overlapping loads, the last one asked
+  // for stands.
   const manageCountsAsked = {}
   async function loadManageCounts(project) {
     const id = String(project?.projectID || '')
     const asked = (manageCountsAsked[id] = (manageCountsAsked[id] || 0) + 1)
-    const base = deskQuery({ projectID: id, version: deskVersion.value(project) })
+    const base = deskQuery({ projectID: id })
     const views = [
       ['my', { assigneeID: currentUserID.value }],
       ...Object.entries(SECTION_TYPES).map(([key, type]) => [key, { type }]),
@@ -694,8 +682,6 @@ export const useConsoleStore = defineStore('project-console', () => {
     orgMembers,
     versionsFor,
     manageCounts,
-    deskVersion,
-    setDeskVersion,
     rootOf,
     load,
     fetchProject,

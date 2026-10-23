@@ -1572,12 +1572,6 @@ console:
       createFailed: The request could not be filed
       notCurrent: "Requests are filed on the current version, {version}, only. This version's rule records its firings as evidence and files nothing until the version is current."
   desk:
-    version: Version
-    versions:
-      current: 'Current · {version}'
-      draft: 'Draft {version}'
-      archived: '{version} · Archived'
-      all: All versions
     emptyMine: Nothing open is assigned to you here.
     emptyUnassigned: Everything open here has somebody working it.
   requests:

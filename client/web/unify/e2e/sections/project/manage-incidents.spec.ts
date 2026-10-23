@@ -22,8 +22,8 @@ import { addOwnerAndBuilder, removeProject } from './_members'
 // owner still raises and works incidents on it: the section is not read-only.
 // On the next version's draft nothing is raised; once that version is
 // published, the open incident is carried over to it and worked there, while
-// the resolved one stays on the archived version, read-only, and shows on
-// the Current version only when the desk's version filter takes in all.
+// the resolved one stays on the archived version, read-only, and shows only
+// there: the desk lists the version the console shows.
 //
 // The project, its AI system, scenario and both members are made and removed
 // here, through the API as the e2e administrator; the members sign in through
@@ -85,7 +85,6 @@ test.describe.serial('an incident raised in Manage › Incidents', () => {
     await page.goto(`/projects/${projectID}/manage`)
     await expect(page).toHaveURL(new RegExp(`/projects/${projectID}/manage/my`))
     await expect(byTestId(page, 'requests-empty')).toContainText('Nothing open is assigned to you')
-    await expect(byTestId(page, 'desk-version')).toContainText('Current · v1')
     await expect(byTestId(page, 'section-count-my')).toHaveText('0')
 
     await byTestId(page, 'section-incidents').click()
@@ -247,9 +246,6 @@ test.describe.serial('an incident raised in Manage › Incidents', () => {
     await expect(byTestId(page, 'section-count-incidents')).toHaveText('1')
     await byTestId(page, 'requests-tab-resolved').click()
     await expect(byTestId(page, 'requests-empty')).toBeVisible()
-    await byTestId(page, 'desk-version').click()
-    await page.locator('.p-select-option', { hasText: 'All versions' }).click()
-    await expect(byTestId(page, `requests-card-${requestID}`)).toContainText(TITLE)
 
     await page.goto(`/projects/${v2}/manage/incidents?panel=${liveID}`)
     await expect(byTestId(page, 'request-facts')).toContainText('v1 · Archived + v2 · Current')
@@ -264,7 +260,6 @@ test.describe.serial('an incident raised in Manage › Incidents', () => {
 
     await page.goto(`/projects/${projectID}/manage/incidents`)
     await expect(byTestId(page, 'requests-not-current')).toContainText('This version is archived')
-    await expect(byTestId(page, 'desk-version')).toContainText('v1 · Archived')
     await expect(byTestId(page, 'requests-new')).toHaveCount(0)
     await byTestId(page, 'requests-tab-resolved').click()
     await expect(byTestId(page, `requests-card-${requestID}`)).toContainText(TITLE)

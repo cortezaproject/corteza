@@ -17,13 +17,13 @@ type Page = import('@playwright/test').Page
 // raises a feature request under Features and a task under Tasks, each with
 // its own type's category and a long field, then another task from My work by
 // picking its type; each is numbered by its type and counted on its own
-// category. Under Approvals they see the approver role
-// they hold, and the gate requests of the version the desk's version filter
-// names: the draft's on the draft, the Current version's once picked, and
-// both under All versions. A request waiting on them is marked as their
+// category. Under Approvals they see the approver role they hold, and the
+// gate requests of the version the console shows: the draft's on the draft,
+// the Current version's on it. A request waiting on them is marked as their
 // decision and its role line awaits them; a signed one names the signer, and
-// a sent-from day past every request leaves nothing. A builder holds no
-// approver role and is told so.
+// a sent-from day past every request leaves nothing. From a request's page
+// they send one back with a reason and sign the next with a note. A builder
+// holds no approver role and is told so.
 //
 // The project and both members are made and removed here, through the API as
 // the e2e administrator, who also raises the gate requests the owner signs.
@@ -135,7 +135,7 @@ test.describe.serial('the service desk', () => {
     ).toMatchObject({ ref: 'TSK-0002', type: 'task' })
   })
 
-  test('approvals follow the desk version filter', async ({ page, api }) => {
+  test("approvals follow the console's version", async ({ page, api }) => {
     await signIn(page.context(), OWNER, PASSWORD)
     const v1Request = await raise(api, projectID, `v1 sign-off ${STAMP}`)
 
@@ -156,8 +156,9 @@ test.describe.serial('the service desk', () => {
     v2Request = await raise(api, v2, `v2 sign-off ${STAMP}`)
 
     await page.goto(`/projects/${v2}/manage/approvals`)
-    await expect(byTestId(page, 'desk-version')).toContainText('Draft v2')
     await expect(byTestId(page, `approval-card-${v2Request}`)).toBeVisible()
+    await byTestId(page, 'approvals-scope-all').click()
+    await expect(byTestId(page, 'approvals-scope-all')).toHaveAttribute('aria-selected', 'true')
     await expect(byTestId(page, `approval-card-${v1Request}`)).toHaveCount(0)
     await expect(byTestId(page, 'section-count-approvals')).toHaveText('1')
 
@@ -168,9 +169,8 @@ test.describe.serial('the service desk', () => {
       AWAITING_ME,
     )
 
+    await page.goto(`/projects/${projectID}/manage/approvals`)
     await byTestId(page, 'approvals-scope-all').click()
-    await byTestId(page, 'desk-version').click()
-    await page.locator('.p-select-option', { hasText: 'Current · v1' }).click()
     await expect(byTestId(page, `approval-row-${v1Request}`)).toBeVisible()
     await expect(byTestId(page, `approval-row-${v2Request}`)).toHaveCount(0)
     await expect(byTestId(page, `approval-row-${v1Request}-role-governance-owner`)).toContainText(
@@ -190,11 +190,7 @@ test.describe.serial('the service desk', () => {
     await expect(byTestId(page, 'approvals-filter-panel')).toBeHidden()
     await expect(byTestId(page, 'approvals-empty')).toContainText('No approval requests match')
     await byTestId(page, 'approvals-reset').click()
-
-    await byTestId(page, 'desk-version').click()
-    await page.locator('.p-select-option', { hasText: 'All versions' }).click()
     await expect(byTestId(page, `approval-row-${v1Request}`)).toBeVisible()
-    await expect(byTestId(page, `approval-row-${v2Request}`)).toBeVisible()
     await shot(page, 'manage-desk-approvals')
   })
 

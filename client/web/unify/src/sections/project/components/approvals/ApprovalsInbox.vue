@@ -22,7 +22,6 @@
     >
       <template #actions>
         <ScopeSegment v-model="scope" :options="scopeOptions" test-id="approvals-scope" />
-        <DeskScope v-if="inDesk" :project="project" />
       </template>
     </RegisterToolbar>
 
@@ -176,7 +175,6 @@ import { useRoute } from 'vue-router'
 import { useApprovalLines } from '../../composables/useApprovalLines'
 import { useOpenPanel } from '../../composables/useOpenPanel'
 import { useRoleText } from '../../composables/useRoleText'
-import { versionFilter } from '../../config/desk'
 import {
   approverRolesOf,
   inScope,
@@ -198,12 +196,11 @@ import ScopeSegment from '../ScopeSegment.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import StatusPill from '../StatusPill.vue'
 import ApprovalPanel from './ApprovalPanel.vue'
-import DeskScope from '../desk/DeskScope.vue'
 
 // Manage › Approvals: the gate requests this person may see — those they
 // raised and those addressed to a role they hold — scoped to what waits on
 // them, and opened to sign or send back. In the desk it lists the requests of
-// the desk's version filter; under Operations, every version's.
+// the version the console shows; under Operations, every version's.
 const props = defineProps({
   project: { type: Object, required: true },
   view: { type: String, default: 'cards' },
@@ -237,9 +234,7 @@ const { roleName, stageName } = useRoleText()
 const { openId, open, close } = useOpenPanel()
 
 const inDesk = computed(() => route.params.stage !== 'operations')
-const deskVersion = computed(() =>
-  inDesk.value ? versionFilter(store.deskVersion(props.project)) : '',
-)
+const deskVersion = computed(() => (inDesk.value ? String(props.project.projectID) : ''))
 const allVersions = computed(() => !deskVersion.value)
 
 const loading = ref(true)

@@ -273,7 +273,7 @@ describe('useConsoleStore', () => {
     expect(api.projectResetRole).toHaveBeenCalledWith({ projectID: '11', role: 'builder' })
   })
 
-  it("counts My work and each Manage category's open requests under the desk's version", async () => {
+  it("counts My work and each Manage category's open requests on the version shown", async () => {
     api.projectRequestDeskList = vi.fn(({ type, assigneeID }) =>
       type === 'task'
         ? Promise.reject(new Error('nope'))
@@ -312,20 +312,6 @@ describe('useConsoleStore', () => {
       backlog: 0,
     })
     expect(store.manageCounts({ projectID: '10' }), 'another version counts its own').toEqual({})
-
-    store.setDeskVersion(project, 'all')
-    await store.loadManageCounts(project)
-    expect(api.projectRequestDeskList).toHaveBeenLastCalledWith(
-      expect.not.objectContaining({ versionID: expect.anything() }),
-    )
-  })
-
-  it("starts the desk's version filter at the version the console shows", () => {
-    const store = useConsoleStore()
-    expect(store.deskVersion({ projectID: '11' })).toBe('11')
-    store.setDeskVersion({ projectID: '11' }, '10')
-    expect(store.deskVersion({ projectID: '11' })).toBe('10')
-    expect(store.deskVersion({ projectID: '12' }), 'another version starts over').toBe('12')
   })
 
   it('keeps the counts of the last load asked for when loads overlap', async () => {

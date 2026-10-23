@@ -195,7 +195,6 @@ import {
   sectionIsChainWide,
 } from '../config/sectionBodies'
 import { rolesHeldBy, waitsOn } from '../config/approvals'
-import { versionFilter } from '../config/desk'
 import { stageSignoff } from '../config/gates'
 import { projectIcon, projectTile } from '../config/projects'
 import { userReads } from '../config/projectRoles'
@@ -391,13 +390,13 @@ const viewOptions = computed(() => [
 
 const hasManageNav = key => key === 'manage' || key === 'operations'
 
-// Manage's badges: what My work and each category hold under the desk's
-// version filter, and how many gate requests wait on this person — under the
-// same filter, or under Operations in every version.
+// Manage's badges: what My work and each category hold on the version shown,
+// and how many gate requests wait on this person — on that version, or under
+// Operations in every version.
 const approvalsWaiting = computed(() => {
   const items = store.approvalsFor(project.value, true)
   if (!items) return 0
-  const version = isOperations.value ? '' : versionFilter(store.deskVersion(project.value))
+  const version = isOperations.value ? '' : String(project.value?.projectID || '')
   const me = rolesHeldBy(store.rolesFor(project.value), store.currentUserID)
   return items.filter(
     r => (!version || String(r.versionID) === version) && waitsOn(r, store.currentUserID, me),
@@ -476,7 +475,7 @@ watch(
 )
 
 watch(
-  [stageKey, project, () => store.deskVersion(project.value)],
+  [stageKey, project],
   ([key, p]) => {
     if (hasManageNav(key) && p) store.loadManageCounts(p)
   },

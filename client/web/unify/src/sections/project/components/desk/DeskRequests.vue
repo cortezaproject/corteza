@@ -52,7 +52,6 @@
           </Menu>
         </template>
         <ScopeSegment v-model="tab" :options="tabs" test-id="requests-tab" />
-        <DeskScope :project="project" />
       </template>
     </RegisterToolbar>
     <CCardGrid :min-width="CARD_MIN_WIDTH" :max-columns="CARD_COLUMNS" v-if="loading" loading />
@@ -201,12 +200,11 @@ import ScopeSegment from '../ScopeSegment.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import RequestPanel from '../requests/RequestPanel.vue'
-import DeskScope from './DeskScope.vue'
 
 // A service desk view of one project's chain: a work view's requests across
-// categories, or a category's of its type, under the desk's version filter
-// (the version the console shows until another is picked). Open, unassigned
-// and resolved ones apart, as cards or a list; one opens as its ticket.
+// categories, or a category's of its type, on the version the console
+// shows. Open, unassigned and resolved ones apart, as cards or a list; one
+// opens as its ticket.
 // Whoever may edit the category by the live version's matrix raises its
 // requests, on the Current version only; a work view raises any category's.
 const props = defineProps({
@@ -274,8 +272,6 @@ const notCurrentNote = computed(() => {
   })
 })
 
-const version = computed(() => store.deskVersion(props.project))
-
 const kindLabel = type => t(`${T}.kinds.${type}`)
 const MANAGE = stageByKey('manage').sections
 const categoryOf = r =>
@@ -294,7 +290,6 @@ async function load() {
     const { set = [] } = await $SystemAPI.projectRequestDeskList({
       ...deskQuery({
         projectID: projectID.value,
-        version: version.value,
         type: props.type,
         assigneeID: isWorkView.value ? store.currentUserID : '',
       }),
@@ -310,7 +305,7 @@ async function load() {
 }
 
 onMounted(load)
-watch([projectID, version], load)
+watch(projectID, load)
 
 const byId = id => items.value.find(r => r.id === String(id)) || null
 const openRequest = computed(() => (openId.value === 'new' ? null : byId(openId.value)))
