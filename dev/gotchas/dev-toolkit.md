@@ -219,3 +219,7 @@ No docker here, so `github.com/oauth2-proxy/mockoidc` in a throwaway Go module s
 ## `pnpm add` rewrites the whole lockfile
 
 `pnpm-lock.yaml` is committed prettier-formatted, and pnpm writes its own layout, so `pnpm add` turns a three-line change into thousands. Add the dependency to `package.json` by hand (pnpm also re-sorts its keys), run `pnpm install`, then `npx prettier --write pnpm-lock.yaml`.
+
+## List arguments to the dev MCP tools go as one space-separated string
+
+`dev_commit_create` `files` and `dev_intent_governing` `files` take one string. A JSON array reaches them stringified: the commit fails with `pathspec '["…"' did not match`, and the intent tool reports "no intent doc governs" for mangled paths, which looks like a real answer. `dev_commit_create` takes `a.go b.go`; for the intent tool, read the paths it echoes back before trusting a "none".
