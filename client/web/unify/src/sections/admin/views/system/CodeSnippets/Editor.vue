@@ -15,7 +15,7 @@
     @submit="handleSubmit"
   >
     <CViewContainer width="sections" class="flex-1 min-h-0">
-      <CEditorSections fill>
+      <CEditorSections resource="console:code-snippets" fill>
         <CEditorSection
           id="info"
           icon="pi pi-code"

@@ -9,7 +9,7 @@
 
   <div v-else class="flex flex-col h-full">
     <CViewContainer scroll width="sections" gap="5">
-      <CEditorSections>
+      <CEditorSections resource="console:location">
         <CEditorSection
           id="geosearch"
           icon="pi pi-map-marker"

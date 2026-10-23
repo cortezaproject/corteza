@@ -28,6 +28,7 @@ const { CSidebarSearchNav } = components
 const { t } = useI18n()
 
 const kind = resourceKind('system:chatbot')
+const sessionKind = resourceKind('system:chatbot-session')
 
 const $SystemAPI = inject('$SystemAPI')
 const chatbotStore = useChatbotStore()
@@ -52,7 +53,8 @@ const navItems = computed(() => [
     _id: 'sessions',
     _parentId: '0',
     _label: t('navigation.sessions'),
-    _icon: 'pi pi-list',
+    _icon: sessionKind.icon,
+    _hue: sessionKind.hue,
     _route: { name: 'chatbot.sessions' },
   },
   ...[...chatbotStore.list]

@@ -5,7 +5,7 @@
 
   <div class="flex flex-col h-full">
     <CViewContainer class="flex-1 min-h-0" width="sections">
-      <CEditorSections>
+      <CEditorSections resource="system:connection">
         <template #toolbar>
           <CEditorToolbar>
             <div class="flex items-center gap-3 min-w-72 flex-1 mr-auto">

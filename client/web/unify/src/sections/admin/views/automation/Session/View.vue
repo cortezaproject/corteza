@@ -9,7 +9,7 @@
 
   <div v-else-if="session" class="flex flex-col h-full">
     <CViewContainer scroll width="sections">
-      <CEditorSections>
+      <CEditorSections resource="automation:session">
         <CEditorSection
           id="info"
           icon="pi pi-info-circle"

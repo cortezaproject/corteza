@@ -13,7 +13,13 @@
   <div v-else-if="chatbot" class="flex flex-col h-full overflow-hidden">
     <div class="flex-1 flex flex-row min-h-0 overflow-hidden">
       <CViewContainer width="sections" class="flex-1 flex flex-col min-h-0">
-        <CEditorSections v-model:view="activeView" fill :aside="390" :views="views">
+        <CEditorSections
+          resource="system:chatbot"
+          v-model:view="activeView"
+          fill
+          :aside="390"
+          :views="views"
+        >
           <template v-if="!isCreate" #toolbar>
             <CEditorToolbar
               :create-to="canCreate ? { name: 'chatbot.create' } : null"

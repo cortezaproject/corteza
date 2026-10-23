@@ -207,32 +207,30 @@ export const logLine = log =>
     .replace(/\{\{\s*([^}]+?)\s*\}\}/g, (_, k) => `‹${words(k).toLowerCase()}›`)
     .trim()
 
-const COMPONENT_ICON = {
-  compose: 'pi pi-database',
-  system: 'pi pi-cog',
-  automation: 'pi pi-bolt',
-  federation: 'pi pi-share-alt',
-}
-
-// A resource's kind, "compose:record"; else the kind of that name another
-// component holds, since a component logs resources it does not own.
+// Each kind by its name alone, for a resource logged by a component that
+// does not own it.
 const BY_NAME = Object.fromEntries(
-  Object.entries(RESOURCE_KINDS).map(([type, kind]) => [type.split(':')[1], kind]),
+  Object.entries(RESOURCE_KINDS)
+    .filter(([type]) => !type.startsWith('console:'))
+    .map(([type, kind]) => [type.split(':')[1], kind]),
 )
 
+// A resource's kind, else its component's; access control is permissions
+// whichever component logs it.
 const kindOf = resource => {
-  const name = String(resource || '').split(':')[1] || ''
-  return resourceKind(resource) || (Object.hasOwn(BY_NAME, name) ? BY_NAME[name] : undefined)
+  const [component = '', name = ''] = String(resource || '').split(':')
+  if (name === 'access_control') return resourceKind('console:permissions')
+  return (
+    resourceKind(resource) ||
+    (Object.hasOwn(BY_NAME, name) ? BY_NAME[name] : undefined) ||
+    resourceKind(`console:${component}`)
+  )
 }
 
 // The icon of a resource, "compose:record": its kind's, else its component's.
-export const resourceIcon = resource => {
-  const [component, name] = String(resource || '').split(':')
-  if (name === 'access_control') return 'pi pi-lock'
-  return kindOf(resource)?.icon || COMPONENT_ICON[component] || 'pi pi-list'
-}
+export const resourceIcon = resource => kindOf(resource)?.icon || 'pi pi-list'
 
-// The hue of a resource's kind, or '' for one the console has no kind for.
+// The hue of a resource's kind or component, or '' for neither.
 export const resourceHue = resource => kindOf(resource)?.hue || ''
 
 // The kinds of action an event is, in the order they are offered.

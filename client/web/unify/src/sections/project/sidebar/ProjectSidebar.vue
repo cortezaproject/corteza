@@ -8,6 +8,7 @@
       parent-key="_parentId"
       label-key="_label"
       icon-key="_icon"
+      hue-key="_hue"
       route-key="_route"
       match-type="exact"
       :placeholder="t('project.list.searchPlaceholder')"
@@ -19,11 +20,11 @@
 </template>
 
 <script setup>
-import { components } from '@planetcrust/human-vue'
+import { components, resourceKind } from '@planetcrust/human-vue'
 import { computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { projectIcon } from '../config/projects'
+import { projectColor, projectIcon } from '../config/projects'
 import { useConsoleStore } from '../stores/console'
 
 // The section's project switcher: every project, searchable, the open one
@@ -52,7 +53,8 @@ const navItems = computed(() => [
     _id: 'projects',
     _parentId: '0',
     _label: t('project.console.landing.title'),
-    _icon: 'pi pi-th-large',
+    _icon: resourceKind('system:project').icon,
+    _hue: resourceKind('system:project').hue,
     _route: { name: 'project.list' },
   },
   ...[...store.heads]
@@ -62,6 +64,7 @@ const navItems = computed(() => [
       _parentId: 'projects',
       _label: p.name || t('project.list.untitled'),
       _icon: projectIcon(p),
+      _hue: projectColor(p),
       _projectId: String(p.projectID),
     })),
 ])

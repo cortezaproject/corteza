@@ -5,7 +5,7 @@
 
   <CViewContainer>
     <CResourceList
-      icon="pi pi-tags"
+      resource="console:labels"
       :title="$t('system.labels.list.title')"
       :description="$t('system.labels.list.description')"
       ref="resourceListRef"

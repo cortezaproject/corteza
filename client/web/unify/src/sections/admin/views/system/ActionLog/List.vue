@@ -5,7 +5,7 @@
 
   <CViewContainer class="flex flex-col gap-3">
     <CResourceList
-      icon="pi pi-list"
+      resource="console:action-log"
       :title="$t('system.actionlog.list.title')"
       :description="$t('system.actionlog.list.description')"
       ref="list"

@@ -221,13 +221,13 @@ describe('event catalogue', () => {
   it('names one icon for a resource whichever component logs it', () => {
     expect(resourceIcon('compose:access_control')).toBe('pi pi-lock')
     expect(resourceIcon('automation:access_control')).toBe('pi pi-lock')
-    expect(resourceIcon('system:chatbot-session')).toBe(resourceIcon('system:chatbot'))
-    expect(resourceIcon('automation:unheard-of')).toBe('pi pi-bolt')
+    expect(resourceIcon('system:chatbot-session')).toBe('pi pi-history')
+    expect(resourceIcon('automation:unheard-of')).toBe('pi pi-sync')
     expect(resourceIcon('')).toBe('pi pi-list')
     expect(resourceIcon('system:agent')).toBe('pi pi-sparkles')
     expect(resourceIcon('compose:ng-automation')).toBe('pi pi-bolt')
     expect(resourceHue('compose:record')).toBe('indigo')
-    expect(resourceHue('compose:access_control')).toBe('')
+    expect(resourceHue('compose:access_control')).toBe('purple')
   })
 
   it('sorts actions into kinds', () => {

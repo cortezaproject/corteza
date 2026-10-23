@@ -21,7 +21,7 @@
     @submit="handleSubmit"
   >
     <CViewContainer class="flex-1 min-h-0" width="sections">
-      <CEditorSections fill>
+      <CEditorSections resource="compose:chart" fill>
         <template v-if="isEdit" #toolbar>
           <CEditorToolbar
             :create-to="namespace?.canCreateChart ? { name: 'admin.charts.create' } : null"

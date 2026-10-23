@@ -15,8 +15,8 @@
           data-test-id="landing-top"
         >
           <PaneHeader
-            icon="pi pi-th-large"
-            tint="red"
+            :icon="projectKind.icon"
+            :tint="projectKind.hue"
             :title="$t('project.console.landing.title')"
             :lead="$t(`project.console.landing.blurb.${tab}`)"
           >
@@ -297,7 +297,7 @@
 </template>
 
 <script setup>
-import { components } from '@planetcrust/human-vue'
+import { components, resourceKind } from '@planetcrust/human-vue'
 import { computed, inject, onBeforeUnmount, onMounted, provide, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -328,6 +328,8 @@ import {
 import { textMatches } from '../config/registerFilters'
 import { useConsoleStore } from '../stores/console'
 import { relativeTime } from '../utils/time'
+
+const projectKind = resourceKind('system:project')
 
 // The landing: every project chain the user can reach, as cards or a list,
 // filtered to mine or all, under a header card in the project sections' idiom.

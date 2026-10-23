@@ -7,6 +7,7 @@
     <!-- Profiler & Proxy Settings -->
     <CEditorSection
       id="settings"
+      resource="system:apigw-route"
       icon="pi pi-sliders-h"
       :title="$t('system.apigw.settings.title')"
       :description="$t('system.apigw.settings.description')"
