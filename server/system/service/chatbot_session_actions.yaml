@@ -49,6 +49,10 @@ errors:
     message: "chatbot has no scenarios"
     severity: warning
 
+  - error: hookWithoutRunAs
+    message: "the hook's TAQ has no run-as user and neither has its scenario"
+    severity: warning
+
   - error: sessionNotActive
     message: "session not active"
     severity: warning

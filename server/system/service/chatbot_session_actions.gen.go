@@ -429,6 +429,39 @@ func ChatbotSessionErrChatbotNoScenarios(mm ...*chatbotSessionActionProps) *erro
 	return e
 }
 
+// ChatbotSessionErrHookWithoutRunAs returns "system:chatbot-session.hookWithoutRunAs" as *errors.Error
+//
+// This function is auto-generated.
+func ChatbotSessionErrHookWithoutRunAs(mm ...*chatbotSessionActionProps) *errors.Error {
+	var p = &chatbotSessionActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("the hook's TAQ has no run-as user and neither has its scenario", nil),
+
+		errors.Meta("type", "hookWithoutRunAs"),
+		errors.Meta("resource", "system:chatbot-session"),
+
+		errors.Meta(chatbotSessionPropsMetaKey{}, p),
+		errors.Meta(chatbotSessionSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "chatbot-session.errors.hookWithoutRunAs"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
 // ChatbotSessionErrSessionNotActive returns "system:chatbot-session.sessionNotActive" as *errors.Error
 //
 // This function is auto-generated.

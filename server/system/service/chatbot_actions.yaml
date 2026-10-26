@@ -93,6 +93,14 @@ errors:
     message: "not allowed to make a scenario run as the selected user"
     log: "failed to set run-as user on {{chatbot.handle}}; insufficient permissions"
 
+  - error: notAllowedToHookAutomation
+    message: "not allowed to run the TAQ a hook names"
+    log: "failed to hook a TAQ on {{chatbot.handle}}; insufficient permissions"
+
+  - error: hookWithoutRunAs
+    message: "a hook's TAQ has no run-as user and neither has its scenario"
+    severity: warning
+
   - error: conversationScenarioMissingAgent
     message: "conversation scenario is missing an agent"
     severity: warning

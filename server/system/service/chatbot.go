@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 
+	automationService "github.com/crusttech/human/server/automation/service"
 	automationTypes "github.com/crusttech/human/server/automation/types"
 	a "github.com/crusttech/human/server/pkg/auth"
 	"github.com/crusttech/human/server/pkg/handle"
@@ -68,6 +69,10 @@ func (svc *chatbot) onCreate(ctx context.Context, new *types.Chatbot) (err error
 		return
 	}
 
+	if err = svc.checkHooks(ctx, new, nil); err != nil {
+		return
+	}
+
 	new.ID = nextID()
 	new.CreatedAt = *now()
 	new.CreatedBy = a.GetIdentityFromContext(ctx).Identity()
@@ -95,6 +100,10 @@ func (svc *chatbot) onUpdate(ctx context.Context, s store.Storer, upd, c *types.
 	aProps.setChatbot(c)
 
 	if err := svc.checkScenarioRunAs(ctx, upd.Scenarios, c.Scenarios); err != nil {
+		return err
+	}
+
+	if err := svc.checkHooks(ctx, upd, c); err != nil {
 		return err
 	}
 
@@ -150,6 +159,86 @@ func (svc *chatbot) checkScenarioRunAs(ctx context.Context, scenarios, existing 
 		}
 		if ac == nil || !ac.CanImpersonateUser(ctx, &types.User{ID: s.RunAs}) {
 			return ChatbotErrNotAllowedToSetRunAs()
+		}
+	}
+	return nil
+}
+
+type (
+	chatbotHookAccessController interface {
+		CanReadNgAutomation(context.Context, *automationTypes.NgAutomation) bool
+		CanExecuteNgAutomation(context.Context, *automationTypes.NgAutomation) bool
+	}
+
+	// chatbotHookRef is a hook and the run-as users of the scenarios it may run in
+	chatbotHookRef struct {
+		hook  types.ChatbotAutomationHook
+		runAs []uint64
+	}
+)
+
+// chatbotHookAccess answers who may hook a TAQ; nil means automationService.DefaultAccessControl
+var chatbotHookAccess chatbotHookAccessController
+
+// chatbotHookRefs are c's hooks by where they sit; a handoff hook may run in
+// any scenario
+func chatbotHookRefs(c *types.Chatbot) map[string]chatbotHookRef {
+	all := make([]uint64, 0, len(c.Scenarios))
+	for _, sc := range c.Scenarios {
+		all = append(all, sc.RunAs)
+	}
+	if len(all) == 0 {
+		all = []uint64{0}
+	}
+
+	refs := map[string]chatbotHookRef{
+		"handoff.automation.onRequested": {c.Handoff.Automation.OnRequested, all},
+		"handoff.automation.onAccepted":  {c.Handoff.Automation.OnAccepted, all},
+	}
+	for _, sc := range c.Scenarios {
+		refs[fmt.Sprintf("scenarios[%q].automation.before", sc.ID)] = chatbotHookRef{sc.Automation.Before, []uint64{sc.RunAs}}
+		refs[fmt.Sprintf("scenarios[%q].automation.after", sc.ID)] = chatbotHookRef{sc.Automation.After, []uint64{sc.RunAs}}
+	}
+	return refs
+}
+
+// checkHooks refuses a hook that has no user to run as, neither the TAQ's
+// run-as user nor its scenario's, and a new or changed hook on a TAQ the
+// caller may not read and execute
+func (svc *chatbot) checkHooks(ctx context.Context, c, existing *types.Chatbot) error {
+	ac := chatbotHookAccess
+	if ac == nil && automationService.DefaultAccessControl != nil {
+		ac = automationService.DefaultAccessControl
+	}
+
+	var before map[string]chatbotHookRef
+	if existing != nil {
+		before = chatbotHookRefs(existing)
+	}
+
+	for where, ref := range chatbotHookRefs(c) {
+		if ref.hook.Automation == "" {
+			continue
+		}
+		changed := before[where].hook.Automation != ref.hook.Automation
+
+		id, err := chatbotHookAutomationID(ref.hook.Automation)
+		if err != nil {
+			return fmt.Errorf("%s: %w", where, err)
+		}
+		atm, err := store.LookupAutomationNgAutomationByID(ctx, svc.store, id)
+		if err != nil || atm == nil {
+			if changed {
+				return ChatbotErrNotAllowedToHookAutomation()
+			}
+			continue
+		}
+
+		if changed && (ac == nil || !ac.CanReadNgAutomation(ctx, atm) || !ac.CanExecuteNgAutomation(ctx, atm)) {
+			return ChatbotErrNotAllowedToHookAutomation()
+		}
+		if atm.RunAs == 0 && slices.Contains(ref.runAs, 0) {
+			return ChatbotErrHookWithoutRunAs()
 		}
 	}
 	return nil

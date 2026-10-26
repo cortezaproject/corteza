@@ -37,7 +37,6 @@ type (
 	}
 
 	chatbotHookRunner interface {
-		ExecTriggered(ctx context.Context, automationID uint64, p automationTypes.NgAutomationExecParams) (*execTypes.ExecutionResult, error)
 		ExecAndWait(ctx context.Context, automationID uint64, p automationTypes.NgAutomationExecParams) (*execTypes.ExecutionResult, error)
 	}
 
@@ -275,18 +274,34 @@ func (svc *chatbotSession) FinalizeStep(
 	return nil
 }
 
-// runHook dispatches a single automation hook. Sync hooks block and surface
-// errors to the caller; async hooks fire-and-forget and always return nil.
-// An empty hook (no automation resource) is a no-op.
-func (svc *chatbotSession) runHook(ctx context.Context, projectID uint64, hook types.ChatbotAutomationHook, vars *expr.Vars, phase string) error {
+// runHook dispatches a single automation hook as runAs, the user of the
+// scenario it belongs to. Sync hooks block and surface errors to the caller;
+// async hooks fire-and-forget and always return nil. An empty hook (no
+// automation resource) is a no-op.
+func (svc *chatbotSession) runHook(ctx context.Context, projectID, runAs uint64, hook types.ChatbotAutomationHook, vars *expr.Vars, phase string) error {
 	if hook.Automation == "" {
 		return nil
 	}
 	if hook.Async {
-		svc.invokeAutomationAsync(ctx, projectID, 0, hook.Automation, vars, phase)
+		svc.invokeAutomationAsync(ctx, projectID, runAs, hook.Automation, vars, phase)
 		return nil
 	}
-	return svc.invokeAutomation(ctx, projectID, 0, hook.Automation, vars, "", "")
+	return svc.invokeAutomation(ctx, projectID, runAs, hook.Automation, vars, "", "")
+}
+
+// handoffRunAs is the run-as user of the scenario a handoff was raised in
+func (svc *chatbotSession) handoffRunAs(ctx context.Context, cb *types.Chatbot, sessionID uint64, h *types.ChatbotSessionHandoff) uint64 {
+	var step *types.ChatbotSessionStep
+	if h != nil && h.StepID != 0 {
+		step, _ = store.LookupChatbotSessionStepByID(ctx, svc.store, h.StepID)
+	}
+	if step == nil {
+		step, _ = svc.FindStepBySession(ctx, sessionID)
+	}
+	if step == nil || step.ScenarioIndex < 0 || step.ScenarioIndex >= len(cb.Scenarios) {
+		return 0
+	}
+	return cb.Scenarios[step.ScenarioIndex].RunAs
 }
 
 // RequestHandoff request handoff from AI to human
@@ -376,7 +391,7 @@ func (svc *chatbotSession) runHandoffHook(
 		_ = vars.Set("stepID", strconv.FormatUint(h.StepID, 10))
 	}
 
-	if err := svc.runHook(ctx, cb.ProjectID, hook, vars, phase); err != nil {
+	if err := svc.runHook(ctx, cb.ProjectID, svc.handoffRunAs(ctx, cb, sessionID, h), hook, vars, phase); err != nil {
 		svc.actionlog.Record(ctx, &actionlog.Action{
 			Resource: "chatbot-session-handoff",
 			Action:   "automation-error",
@@ -532,8 +547,10 @@ func (svc *chatbotSession) invokeAutomationAsync(_ context.Context, projectID, r
 }
 
 // invokeAutomation executes an automation by resource identifier synchronously, refusing one
-// that belongs to a project other than projectID. With runAs set it runs as that user and
-// only when they may execute the TAQ; without it, as the service user.
+// that belongs to a project other than projectID. It is invoked as runAs, the scenario's
+// user, or without one as the TAQ's own run-as user, and only when that user may execute
+// the TAQ; the TAQ's run-as user, when it has one, is who it runs as. A hook with neither
+// does not run.
 // Resource format: corteza::automation:ng-automation/{ID}
 // eventType and resourceType are passed to the TAQ for trigger InputSchema validation;
 // pass empty strings to fall back to first-trigger behaviour (used by handoff hooks).
@@ -564,12 +581,18 @@ func (svc *chatbotSession) invokeAutomation(ctx context.Context, projectID, runA
 		ResourceType: resourceType,
 		Input:        vars,
 	}
-	var out *execTypes.ExecutionResult
-	if runAs != 0 {
-		out, err = runner.ExecAndWait(ImpersonateServiceAccount(ctx, svc.store, runAs), automationID, p)
-	} else {
-		out, err = runner.ExecTriggered(svcCtx, automationID, p)
+	if runAs == 0 {
+		atm, err := store.LookupAutomationNgAutomationByID(svcCtx, svc.store, automationID)
+		if err != nil {
+			return err
+		}
+		runAs = atm.RunAs
 	}
+	if runAs == 0 {
+		return ChatbotSessionErrHookWithoutRunAs()
+	}
+
+	out, err := runner.ExecAndWait(ImpersonateServiceAccount(ctx, svc.store, runAs), automationID, p)
 	if err != nil {
 		return err
 	}

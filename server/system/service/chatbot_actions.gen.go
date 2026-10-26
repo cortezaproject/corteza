@@ -787,6 +787,74 @@ func ChatbotErrNotAllowedToSetRunAs(mm ...*chatbotActionProps) *errors.Error {
 	return e
 }
 
+// ChatbotErrNotAllowedToHookAutomation returns "system:chatbot.notAllowedToHookAutomation" as *errors.Error
+//
+// This function is auto-generated.
+func ChatbotErrNotAllowedToHookAutomation(mm ...*chatbotActionProps) *errors.Error {
+	var p = &chatbotActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("not allowed to run the TAQ a hook names", nil),
+
+		errors.Meta("type", "notAllowedToHookAutomation"),
+		errors.Meta("resource", "system:chatbot"),
+
+		// action log entry; no formatting, it will be applied inside recordAction fn.
+		errors.Meta(chatbotLogMetaKey{}, "failed to hook a TAQ on {{chatbot.handle}}; insufficient permissions"),
+		errors.Meta(chatbotPropsMetaKey{}, p),
+		errors.Meta(chatbotSeverityMetaKey{}, actionlog.Error),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "chatbot.errors.notAllowedToHookAutomation"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ChatbotErrHookWithoutRunAs returns "system:chatbot.hookWithoutRunAs" as *errors.Error
+//
+// This function is auto-generated.
+func ChatbotErrHookWithoutRunAs(mm ...*chatbotActionProps) *errors.Error {
+	var p = &chatbotActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("a hook's TAQ has no run-as user and neither has its scenario", nil),
+
+		errors.Meta("type", "hookWithoutRunAs"),
+		errors.Meta("resource", "system:chatbot"),
+
+		errors.Meta(chatbotPropsMetaKey{}, p),
+		errors.Meta(chatbotSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "chatbot.errors.hookWithoutRunAs"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
 // ChatbotErrConversationScenarioMissingAgent returns "system:chatbot.conversationScenarioMissingAgent" as *errors.Error
 //
 // This function is auto-generated.

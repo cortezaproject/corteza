@@ -7,6 +7,7 @@ errors:
   handoffNotActive: This handoff isn't active.
   handoffNotFound: This handoff doesn't exist.
   handoffNotRequested: This handoff hasn't been requested, so it can't be taken over.
+  hookWithoutRunAs: The hook's TAQ has no run-as user, and neither has its scenario, so the hook did not run.
   noActiveStep: This conversation has no active step.
   scenarioNotConsent: The current step isn't a consent step.
   scenarioNotForm: The current step isn't a form.

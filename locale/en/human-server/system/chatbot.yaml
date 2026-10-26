@@ -1,10 +1,12 @@
 errors:
   conversationScenarioMissingAgent: A conversation scenario needs an agent. Pick one for every conversation scenario.
   generic: Something went wrong on the server, so the request couldn't be completed. Try again, and contact your administrator if it keeps happening.
+  hookWithoutRunAs: A hook's TAQ has no run-as user, and neither has its scenario, so the hook would run as nobody. Set a run-as user on the TAQ, or on every scenario for a handoff hook.
   invalidHandle: This handle isn't valid. A handle has at least 2 characters, starts with a letter, ends with a letter or number, and uses only letters, numbers, underscores, dashes and dots.
   invalidID: The chatbot ID is missing or isn't valid.
   notAllowedToCreate: You don't have permission to create chatbots.
   notAllowedToDelete: You don't have permission to delete this chatbot.
+  notAllowedToHookAutomation: You don't have permission to run the TAQ this hook names, so you can't attach it to a chatbot.
   notAllowedToRead: You don't have permission to view this chatbot.
   notAllowedToSearch: You don't have permission to search or list chatbots.
   notAllowedToSetRunAs: You don't have permission to make a scenario run as the selected user, or to change a scenario that runs as someone else.

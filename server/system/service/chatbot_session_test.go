@@ -184,48 +184,74 @@ type hookRunnerStub struct {
 	result *execTypes.ExecutionResult
 }
 
-func (h *hookRunnerStub) ExecTriggered(ctx context.Context, id uint64, _ automationTypes.NgAutomationExecParams) (*execTypes.ExecutionResult, error) {
-	h.calls = append(h.calls, fmt.Sprintf("triggered as %d", pkgAuth.GetIdentityFromContext(ctx).Identity()))
-	return h.result, nil
-}
-
 func (h *hookRunnerStub) ExecAndWait(ctx context.Context, id uint64, _ automationTypes.NgAutomationExecParams) (*execTypes.ExecutionResult, error) {
 	h.calls = append(h.calls, fmt.Sprintf("checked as %d", pkgAuth.GetIdentityFromContext(ctx).Identity()))
 	return h.result, nil
 }
 
+func storeHookTaq(t *testing.T, s store.Storer, runAs uint64) types.ChatbotAutomationHook {
+	t.Helper()
+	id := nextID()
+	require.NoError(t, store.CreateAutomationNgAutomation(context.Background(), s, &automationTypes.NgAutomation{ID: id, Handle: fmt.Sprintf("hook_%d", id), RunAs: runAs}))
+	return types.ChatbotAutomationHook{Automation: fmt.Sprintf("%s/%d", automationTypes.NgAutomationResourceType, id)}
+}
+
 // A hook TAQ that fails is recorded, and the chat step it belongs to goes on.
 func TestStepHookFailedRunIsRecorded(t *testing.T) {
 	ctx := context.Background()
-	svc, _, sessionID := newTestChatbotSession(t)
+	svc, s, sessionID := newTestChatbotSession(t)
 	pkgAuth.SetSystemUsers(types.UserSet{{ID: nextID(), Handle: pkgAuth.ServiceUserHandle}}, types.RoleSet{{ID: nextID(), Handle: pkgAuth.BypassRoleHandle}})
 	log := &recordingActionlog{}
 	svc.actionlog = log
 	svc.hooks = &hookRunnerStub{result: &execTypes.ExecutionResult{Status: execTypes.StatusFailed, Error: "crm is down"}}
 
-	hook := types.ChatbotAutomationHook{Automation: fmt.Sprintf("%s/%d", automationTypes.NgAutomationResourceType, nextID())}
-	require.NoError(t, svc.runStepHook(ctx, hook, &types.ChatbotScenario{ID: "s"}, sessionID, nextID(), "before"))
+	hook := storeHookTaq(t, s, 0)
+	require.NoError(t, svc.runStepHook(ctx, hook, &types.ChatbotScenario{ID: "s", RunAs: 4242}, sessionID, nextID(), "before"))
 
 	require.Len(t, log.recorded, 1)
 	assert.Equal(t, "automation-error", log.recorded[0].Action)
 	assert.Contains(t, log.recorded[0].Error, "crm is down")
 }
 
-func TestStepHooksRunAsTheScenarioRunAs(t *testing.T) {
+func TestStepHooksRunAs(t *testing.T) {
+	ctx := context.Background()
+	svc, s, sessionID := newTestChatbotSession(t)
+	pkgAuth.SetSystemUsers(types.UserSet{{ID: nextID(), Handle: pkgAuth.ServiceUserHandle}}, types.RoleSet{{ID: nextID(), Handle: pkgAuth.BypassRoleHandle}})
+	const scenarioRunAs, taqRunAs = 4242, 4343
+
+	t.Run("a scenario with a run-as user invokes the hook as that user", func(t *testing.T) {
+		runner := &hookRunnerStub{}
+		svc.hooks = runner
+		require.NoError(t, svc.runStepHook(ctx, storeHookTaq(t, s, taqRunAs), &types.ChatbotScenario{ID: "s", RunAs: scenarioRunAs}, sessionID, nextID(), "before"))
+		assert.Equal(t, []string{fmt.Sprintf("checked as %d", scenarioRunAs)}, runner.calls)
+	})
+
+	t.Run("a scenario without one invokes it as the TAQ's run-as user", func(t *testing.T) {
+		runner := &hookRunnerStub{}
+		svc.hooks = runner
+		require.NoError(t, svc.runStepHook(ctx, storeHookTaq(t, s, taqRunAs), &types.ChatbotScenario{ID: "s"}, sessionID, nextID(), "before"))
+		assert.Equal(t, []string{fmt.Sprintf("checked as %d", taqRunAs)}, runner.calls)
+	})
+
+	t.Run("a hook with neither does not run", func(t *testing.T) {
+		runner := &hookRunnerStub{}
+		svc.hooks = runner
+		err := svc.runStepHook(ctx, storeHookTaq(t, s, 0), &types.ChatbotScenario{ID: "s"}, sessionID, nextID(), "before")
+		assert.ErrorIs(t, err, ChatbotSessionErrHookWithoutRunAs())
+		assert.Empty(t, runner.calls, "a hook without a run-as user is never invoked as the service user")
+	})
+}
+
+func TestHandoffRunAsIsTheHandoffScenarios(t *testing.T) {
 	ctx := context.Background()
 	svc, _, sessionID := newTestChatbotSession(t)
-	pkgAuth.SetSystemUsers(types.UserSet{{ID: nextID(), Handle: pkgAuth.ServiceUserHandle}}, types.RoleSet{{ID: nextID(), Handle: pkgAuth.BypassRoleHandle}})
-	runner := &hookRunnerStub{}
-	svc.hooks = runner
+	cb := &types.Chatbot{Scenarios: []types.ChatbotScenario{{ID: "intro", RunAs: 11}, {ID: "conv", Type: "conversation", RunAs: 22}}}
 
-	hook := types.ChatbotAutomationHook{Automation: fmt.Sprintf("%s/%d", automationTypes.NgAutomationResourceType, nextID())}
-	const runAs = 4242
+	step, err := svc.StartStep(ctx, sessionID, &cb.Scenarios[1], nextID(), 1)
+	require.NoError(t, err)
+	h, err := svc.RequestHandoff(ctx, sessionID, step.ID)
+	require.NoError(t, err)
 
-	require.NoError(t, svc.runStepHook(ctx, hook, &types.ChatbotScenario{ID: "s", RunAs: runAs}, sessionID, nextID(), "before"))
-	require.NoError(t, svc.runStepHook(ctx, hook, &types.ChatbotScenario{ID: "s"}, sessionID, nextID(), "before"))
-
-	assert.Equal(t, []string{
-		fmt.Sprintf("checked as %d", runAs),
-		fmt.Sprintf("triggered as %d", pkgAuth.ServiceUser().Identity()),
-	}, runner.calls, "a scenario with RunAs runs its hook as that user with the execute check; one without keeps the service user")
+	assert.Equal(t, uint64(22), svc.handoffRunAs(ctx, cb, sessionID, h))
+	assert.Equal(t, uint64(22), svc.handoffRunAs(ctx, cb, sessionID, nil), "without the handoff, the session's current step decides")
 }
