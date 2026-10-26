@@ -1013,15 +1013,15 @@ func TestSetRecordOwner(t *testing.T) {
 		req.Equal(upd.OwnedBy, alternativeOwner.ID)
 	})
 
-	t.Run("allow setting to new owner to zerp", func(t *testing.T) {
-		ctx = auth.SetIdentityToContext(ctx, auth.Authenticated(invoker.ID, role.ID))
+	t.Run("an update that leaves the owner out keeps it", func(t *testing.T) {
+		ctx := auth.SetIdentityToContext(context.Background(), auth.Authenticated(invoker.ID))
 		old = &types.Record{ID: 1, NamespaceID: 2, ModuleID: 3, OwnedBy: originalOwner.ID}
 		old.SetModule(mod)
 		upd = &types.Record{ID: 1, NamespaceID: 2, ModuleID: 3, OwnedBy: 0}
 		upd.SetModule(mod)
 
 		verifyRecErrSet(t, SetRecordOwner(ctx, ac, s, old, upd, invoker.ID))
-		req.Equal(upd.OwnedBy, invoker.ID)
+		req.Equal(originalOwner.ID, upd.OwnedBy)
 	})
 }
 

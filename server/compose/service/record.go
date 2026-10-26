@@ -1196,20 +1196,17 @@ func SetRecordOwner(ctx context.Context, ac recordManageOwnerAccessController, s
 	return nil
 }
 
+// CalcRecordOwner is the owner a save leaves a record with: the one it names,
+// else the current owner, else the invoker
 func CalcRecordOwner(current, new, invoker uint64) uint64 {
-	if invoker == 0 {
-		// invoker is, for some reason 0,
-		// use current owner as invoker
-		invoker = current
-	}
-
-	if new == 0 {
-		// if new owner is not set, use invoker
+	switch {
+	case new != 0:
+		return new
+	case current != 0:
+		return current
+	default:
 		return invoker
 	}
-
-	// keep owner unchanged
-	return new
 }
 
 // @todo: ?? this might be a good place for detection too
