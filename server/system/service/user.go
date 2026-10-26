@@ -611,6 +611,9 @@ func (svc *user) onUpdate(ctx context.Context, s store.Storer, upd, res *types.U
 		upd.UserGroupID = res.UserGroupID
 		upd.Kind = res.Kind
 		upd.Labels = res.Labels
+		if upd.Meta != nil {
+			keepSecurityPolicy(upd.Meta, res.Meta)
+		}
 	}
 
 	if _, err := mail.ParseAddress(upd.Email); err != nil {
@@ -665,6 +668,17 @@ func keepAvatar(upd, stored *types.UserMeta) {
 	upd.AvatarID, upd.AvatarKind = stored.AvatarID, stored.AvatarKind
 }
 
+// keepSecurityPolicy carries the stored multi-factor settings into a
+// self-update's meta; the auth pages change them, each with its own checks
+func keepSecurityPolicy(upd, stored *types.UserMeta) {
+	if stored == nil {
+		upd.SecurityPolicy = types.UserMeta{}.SecurityPolicy
+		return
+	}
+
+	upd.SecurityPolicy = stored.SecurityPolicy
+}
+
 func (svc *user) keepHomeApplication(ctx context.Context, upd, res *types.User) {
 	var was uint64
 	if res.Meta != nil {
@@ -708,6 +722,17 @@ func ignoredOnSelfUpdate(u, upd *types.User) (ff []string) {
 
 	if len(upd.Labels) > 0 && label.Changed(u.Labels, upd.Labels) {
 		ff = append(ff, "labels")
+	}
+
+	if upd.Meta != nil {
+		stored := types.UserMeta{}.SecurityPolicy
+		if u.Meta != nil {
+			stored = u.Meta.SecurityPolicy
+		}
+
+		if upd.Meta.SecurityPolicy != stored {
+			ff = append(ff, "meta.securityPolicy")
+		}
 	}
 
 	return

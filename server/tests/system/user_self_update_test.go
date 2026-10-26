@@ -150,3 +150,60 @@ func TestUserSelfUpdateWithPermissions(t *testing.T) {
 	h.a.Equal(newEmail, u.Email)
 	h.a.Equal("finance", helpers.LoadLabelsFromStore(t, service.DefaultStore, u.LabelResourceKind(), u.ID)["team"].Val)
 }
+
+// Users without permissions to update users keep the multi-factor settings an
+// admin gave them, whichever way they save their profile
+func TestUserSelfUpdateKeepsSecurityPolicy(t *testing.T) {
+	h := newHelper(t)
+	h.clearUsers()
+	h.cUser.Meta = &types.UserMeta{}
+	h.cUser.Meta.SecurityPolicy.MFA.EnforcedTOTP = true
+	h.cUser.Meta.SecurityPolicy.MFA.EnforcedEmailOTP = true
+	h.storeCurrentUser()
+
+	stored := func() *types.User {
+		u, err := store.LookupUserByID(context.Background(), service.DefaultStore, h.cUser.ID)
+		h.noError(err)
+		return u
+	}
+
+	meta := &types.UserMeta{PreferredLanguage: "de"}
+	h.apiInit().
+		Put(fmt.Sprintf("/users/%d", h.cUser.ID)).
+		Header("Accept", "application/json").
+		JSON(helpers.JSON(&types.User{Email: h.cUser.Email, Handle: h.cUser.Handle, Name: "Self", Meta: meta})).
+		Expect(t).
+		Status(http.StatusOK).
+		Assert(helpers.AssertNoErrors).
+		End()
+
+	u := stored()
+	h.a.Equal("de", u.Meta.PreferredLanguage)
+	h.a.True(u.Meta.SecurityPolicy.MFA.EnforcedTOTP)
+	h.a.True(u.Meta.SecurityPolicy.MFA.EnforcedEmailOTP)
+
+	for _, path := range []string{"/meta/securityPolicy/mfa/enforcedTOTP", "/meta/securityPolicy/mfa/enforcedEmailOTP"} {
+		h.apiInit().
+			Patch(fmt.Sprintf("/users/%d", h.cUser.ID)).
+			Header("Accept", "application/json").
+			JSON(fmt.Sprintf(`[{"op":"replace","path":%q,"value":false}]`, path)).
+			Expect(t).
+			Status(http.StatusOK).
+			End()
+	}
+
+	u = stored()
+	h.a.True(u.Meta.SecurityPolicy.MFA.EnforcedTOTP)
+	h.a.True(u.Meta.SecurityPolicy.MFA.EnforcedEmailOTP)
+
+	helpers.AllowMe(h, types.UserRbacResource(0), "update")
+	h.apiInit().
+		Patch(fmt.Sprintf("/users/%d", h.cUser.ID)).
+		Header("Accept", "application/json").
+		JSON(`[{"op":"replace","path":"/meta/securityPolicy/mfa/enforcedEmailOTP","value":false}]`).
+		Expect(t).
+		Status(http.StatusOK).
+		End()
+
+	h.a.False(stored().Meta.SecurityPolicy.MFA.EnforcedEmailOTP)
+}
