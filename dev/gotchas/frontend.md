@@ -166,3 +166,7 @@ The root font is 15px (`styles.css`), so every rem-based utility is 15/16 of its
 ### Rich-text record values are sanitised on the server before they are stored
 
 A String field with the rich-text editor goes through `server/pkg/xss/rich_text.go` (bluemonday UGC, plus `color`/`background-color` as hex or rgb and `text-align`) on write, so `<style>`, forms and a named colour like `color: red` never reach the database. A record field cannot reproduce a webapp sanitiser bug; use a value stored as written, such as a project policy `body` (rendered by `MarkdownText.vue`) or a notification description.
+
+### Presence: the shell re-declares the tab's place
+
+`App.vue` keeps the presence place (`screen` = `route.path`, `container`) in a `watchEffect`, which re-runs on store loads as well as navigation. A spec that forges a place through the store (`$pinia._s.get('presence').setPlace(...)`, to prove the server's read check) has it overwritten within a beat; replace `setPlace` with a no-op after the forged call (`e2e/sections/collab/same-page.spec.ts`).

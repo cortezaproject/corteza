@@ -54,3 +54,7 @@ Giving a project-scoped kind to the editors of a console section (`DictOfSection
 ## A project's display name is `meta.short`
 
 `Project.name` (lib/js) is `meta.short`, else the handle; `meta.name` is stored but never shown. A spec that creates a project with `meta: { name }` sees the handle in the top bar and the desk's project filter.
+
+## A project's handle is also a namespace slug
+
+Creating a project creates its namespace with the handle as slug, and refuses with "Another project already uses this handle" when any namespace has that slug (`system/service/project.go`). A spec that names its namespace and its project from the same stamp (`e2e_x_${STAMP}` for both) fails on the project; give them different prefixes.
