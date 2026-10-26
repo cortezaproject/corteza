@@ -128,15 +128,25 @@
       ref="chatMessagesRef"
       :messages="filteredMessages"
       :executing="executing"
-      :disabled="!agentStore.activeAgentID"
-      :placeholder="translations.placeholder"
+      :disabled="!agentStore.activeAgentID || !!setupNotice"
+      :placeholder="setupNotice ? translations.setup.waiting : translations.placeholder"
       :thinking-label="translations.thinking"
       :labels="translations.run"
       stoppable
       @send="onSend"
       @stop="turn.stop()"
     >
-      <template #empty>{{ translations.empty }}</template>
+      <template #empty>
+        <!-- An agent that cannot run yet says what it lacks before anything is sent. -->
+        <div
+          v-if="setupNotice"
+          class="rt-content chat-md text-color"
+          data-testid="agent-setup"
+          v-html="renderMarkdown(setupNotice)"
+          @click="onNoticeClick"
+        />
+        <template v-else>{{ translations.empty }}</template>
+      </template>
 
       <!-- What the agent stopped to ask about. It sits above the composer
            rather than in the message list: it is a decision to make, not a
@@ -190,7 +200,9 @@
 
 <script setup lang="ts">
 import { computed, inject, nextTick, onMounted, ref, watch } from 'vue'
-import { postEventStream } from '@planetcrust/human-js'
+import { postEventStream, renderMarkdown } from '@planetcrust/human-js'
+import { routerKey } from 'vue-router'
+import { handleInternalAnchorClick } from '../../utils/internalNav'
 import { useAgentChatStore } from '../../stores/useAgentChatStore'
 import { useAgentTurn } from '../../composables/useAgentTurn'
 import CChatMessages from './CChatMessages.vue'
@@ -358,6 +370,22 @@ function setupMessage(err: any, agentID: string): string {
       return err.canFix ? s.chooseProviderAdmin(`/agentic/${agentID}/edit`) : s.chooseProvider
   }
   return ''
+}
+
+// setupNotice is what the active agent lacks before it can run, as the server
+// reports it on the agent; '' when it can run.
+const setupNotice = computed(() => {
+  const agent = visibleAgents.value.find(
+    (a: any) => String(a.agentID) === String(agentStore.activeAgentID),
+  )
+  return agent?.setup ? setupMessage(agent.setup, agent.agentID) : ''
+})
+
+const router = inject(routerKey, undefined)
+
+function onNoticeClick(event: MouseEvent) {
+  const href = (event.target as HTMLElement)?.closest?.('a')?.getAttribute('href')
+  if (href) handleInternalAnchorClick(router, event, href)
 }
 
 // addToRun puts a whole reply into the run's conversation.

@@ -3701,15 +3701,20 @@
       "doc": "lib/vue/vue.intent.md",
       "t": "2026-07-23"
     },
+    "lib/vue/src/components/agent/CAgentChat.setup.test.ts": {
+      "h": "d16148e727c8",
+      "doc": "lib/vue/src/components/agent/agent.intent.md",
+      "t": "2026-10-26"
+    },
     "lib/vue/src/components/agent/CAgentChat.stream.test.ts": {
       "h": "09180e2412a6",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
       "t": "2026-10-17"
     },
     "lib/vue/src/components/agent/CAgentChat.vue": {
-      "h": "f976ece4dbf3",
+      "h": "23a8ce97d4f1",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
-      "t": "2026-10-17"
+      "t": "2026-10-26"
     },
     "lib/vue/src/components/agent/CAgentSidebar.vue": {
       "h": "f1a7a1902838",
@@ -3752,9 +3757,9 @@
       "t": "2026-10-17"
     },
     "lib/vue/src/components/agent/translations.ts": {
-      "h": "44ad1a6c5afe",
+      "h": "6a695062d5b2",
       "doc": "lib/vue/src/components/agent/agent.intent.md",
-      "t": "2026-10-17"
+      "t": "2026-10-26"
     },
     "lib/vue/src/components/app/CAppDisabled.vue": {
       "h": "57720ad9855e",

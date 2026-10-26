@@ -5,6 +5,7 @@ import (
 
 	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/system/agentic/runtime"
+	"github.com/crusttech/human/server/system/llm"
 	"github.com/crusttech/human/server/system/rest/request"
 	"github.com/crusttech/human/server/system/service"
 	"github.com/crusttech/human/server/system/types"
@@ -14,6 +15,10 @@ type (
 	Agent struct {
 		agent agentService
 		ac    agentAccessController
+
+		// chatProviders counts the providers an agent naming none could be
+		// given.
+		chatProviders func(context.Context) (int, error)
 	}
 
 	agentPayload struct {
@@ -22,6 +27,15 @@ type (
 		CanGrant       bool `json:"canGrant"`
 		CanUpdateAgent bool `json:"canUpdateAgent"`
 		CanDeleteAgent bool `json:"canDeleteAgent"`
+
+		Setup *agentSetup `json:"setup,omitempty"`
+	}
+
+	// agentSetup is what an agent naming no provider lacks before it can run,
+	// coded as a run that fails for it is (streamError).
+	agentSetup struct {
+		Code   string `json:"code"`
+		CanFix bool   `json:"canFix"`
 	}
 
 	agentSetPayload struct {
@@ -52,6 +66,10 @@ func (Agent) New() *Agent {
 	return &Agent{
 		agent: service.DefaultAgent,
 		ac:    service.DefaultAccessControl,
+		chatProviders: func(ctx context.Context) (int, error) {
+			set, err := llm.ChatProviders(ctx, service.DefaultStore)
+			return len(set), err
+		},
 	}
 }
 
@@ -124,6 +142,12 @@ func (ctrl *Agent) Exec(ctx context.Context, r *request.AgentExec) (interface{},
 }
 
 func (ctrl *Agent) makePayload(ctx context.Context, a *types.Agent, err error) (*agentPayload, error) {
+	return ctrl.payloadOf(ctx, a, ctrl.chatProviders, err)
+}
+
+// payloadOf is a's payload; providers counts the chat providers, asked only
+// when a names none.
+func (ctrl *Agent) payloadOf(ctx context.Context, a *types.Agent, providers func(context.Context) (int, error), err error) (*agentPayload, error) {
 	if err != nil || a == nil {
 		return nil, err
 	}
@@ -137,7 +161,38 @@ func (ctrl *Agent) makePayload(ctx context.Context, a *types.Agent, err error) (
 		CanDeleteAgent: ctrl.ac.CanDeleteAgent(ctx, a),
 	}
 
+	if a.Execution.Model.LLMProviderID == 0 && providers != nil {
+		n, err := providers(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if n == 0 {
+			p.Setup = &agentSetup{Code: "no_provider", CanFix: ctrl.ac.CanCreateLlmProvider(ctx)}
+		} else {
+			p.Setup = &agentSetup{Code: "provider_not_chosen", CanFix: p.CanUpdateAgent}
+		}
+	}
+
 	return p, nil
+}
+
+// onceCount is count, asked at most once.
+func onceCount(count func(context.Context) (int, error)) func(context.Context) (int, error) {
+	if count == nil {
+		return nil
+	}
+	var (
+		asked bool
+		n     int
+		err   error
+	)
+	return func(ctx context.Context) (int, error) {
+		if !asked {
+			n, err = count(ctx)
+			asked = true
+		}
+		return n, err
+	}
 }
 
 func (ctrl *Agent) makeFilterPayload(ctx context.Context, nn types.AgentSet, f types.AgentFilter, err error) (*agentSetPayload, error) {
@@ -147,8 +202,11 @@ func (ctrl *Agent) makeFilterPayload(ctx context.Context, nn types.AgentSet, f t
 
 	msp := &agentSetPayload{Filter: f, Set: make([]*agentPayload, len(nn))}
 
+	providers := onceCount(ctrl.chatProviders)
 	for i := range nn {
-		msp.Set[i], _ = ctrl.makePayload(ctx, nn[i], nil)
+		if msp.Set[i], err = ctrl.payloadOf(ctx, nn[i], providers, nil); err != nil {
+			return nil, err
+		}
 	}
 
 	return msp, nil

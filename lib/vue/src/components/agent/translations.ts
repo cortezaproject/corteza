@@ -40,6 +40,7 @@ export interface AgentChatTranslations {
     noProviderAdmin: string
     chooseProvider: string
     chooseProviderAdmin: (link: string) => string
+    waiting: string
   }
 }
 
@@ -82,6 +83,7 @@ export function makeAgentChatTranslations(t: TFn, prefix: string): AgentChatTran
       noProviderAdmin: k('setup.noProviderAdmin'),
       chooseProvider: k('setup.chooseProvider'),
       chooseProviderAdmin: (link: string) => k('setup.chooseProviderAdmin', { link }),
+      waiting: k('setup.waiting'),
     },
   }
 }

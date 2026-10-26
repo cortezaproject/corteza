@@ -50,7 +50,11 @@ lives in `useAgentChatStore`; these components are the shared view over it.
   The `run` translations (reasoning, stop, stopped) label this. A run that
   found no AI provider to use (none set up, or several and none chosen) shows
   a `setup` message instead of its error: a step and a link for someone the
-  server says can fix it, "ask an administrator" for everyone else.
+  server says can fix it, "ask an administrator" for everyone else. The same
+  message shows before anything is sent when the server reports the active
+  agent's `setup` (an agent naming no provider carries one): it replaces the
+  empty-chat text, and the composer is off with `setup.waiting` as its
+  placeholder until the agent list is read again.
 
 ## When changing this
 
