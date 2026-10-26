@@ -90,7 +90,8 @@ in CI; `check --changed` is the scoped form.
   design has no choice to draw.
 - **A visible demo opens its screenshot**: when a report demos something that
   can be seen, `dev/agent/open-shot.sh <png>...` puts the screenshot on the
-  human's screen; the path alone is not the demo.
+  human's screen; the path alone is not the demo. Only screenshots are opened:
+  the webapp stays a link in the report, never a tab opened for the human.
 - **Never truncate text, wrap it**: `whitespace-normal break-words` inside a
   bounded width, not Tailwind's `truncate`. An ellipsis hides exactly what
   distinguishes two similar options; dense ID or filename chips are the one
