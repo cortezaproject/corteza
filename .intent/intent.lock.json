@@ -1927,9 +1927,9 @@
       "t": "2026-10-07"
     },
     "client/web/unify/src/sections/compose/views/Admin/Modules/Edit.field-lock.test.js": {
-      "h": "e2a5d7ae8c9d",
+      "h": "4383ef30521f",
       "doc": "client/web/unify/src/sections/compose/views/Admin/Modules/Modules.intent.md",
-      "t": "2026-10-20"
+      "t": "2026-10-26"
     },
     "client/web/unify/src/sections/compose/views/Admin/Modules/Edit.field-translation.test.js": {
       "h": "55ab90f0ca59",
@@ -1947,7 +1947,7 @@
       "t": "2026-10-20"
     },
     "client/web/unify/src/sections/compose/views/Admin/Modules/Edit.vue": {
-      "h": "a1afdb2bb979",
+      "h": "065e572577ea",
       "doc": "client/web/unify/src/sections/compose/views/Admin/Modules/Edit.intent.md",
       "t": "2026-10-26"
     },
@@ -4216,15 +4216,20 @@
       "doc": "lib/vue/src/components/input/input.intent.md",
       "t": "2026-08-21"
     },
+    "lib/vue/src/components/input/CFormList.confirmRemove.test.ts": {
+      "h": "17cb1653c957",
+      "doc": "lib/vue/src/components/input/input.intent.md",
+      "t": "2026-10-26"
+    },
     "lib/vue/src/components/input/CFormList.fitWidth.test.ts": {
       "h": "a3f4a72612d2",
       "doc": "lib/vue/src/components/input/input.intent.md",
       "t": "2026-08-25"
     },
     "lib/vue/src/components/input/CFormList.vue": {
-      "h": "b238cd83689a",
+      "h": "7682841705af",
       "doc": "lib/vue/src/components/input/input.intent.md",
-      "t": "2026-10-20"
+      "t": "2026-10-26"
     },
     "lib/vue/src/components/input/CFormLists.disabled.test.ts": {
       "h": "098da2091505",

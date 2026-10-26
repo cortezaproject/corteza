@@ -59,11 +59,11 @@
           <slot name="row" :item="item" :index="index" />
           <div v-if="!hideRemove && !disabled" class="w-10 flex justify-end">
             <CInputDelete
-              v-if="items.length > minItems && confirmRemove"
+              v-if="items.length > minItems && removeMessage(item)"
               icon="pi pi-trash"
               text
               size="small"
-              :message="confirmRemove"
+              :message="removeMessage(item)"
               @confirm="remove(index)"
             />
             <Button
@@ -106,8 +106,9 @@ const props = defineProps({
   // Read-only: no reordering, no remove. Rows still render, and the `row`
   // slot's own inputs are the caller's to disable.
   disabled: { type: Boolean, default: false },
-  // When set, removing a row asks for confirmation with this message
-  confirmRemove: { type: String, default: '' },
+  // When set, removing a row asks for confirmation with this message; a
+  // function of the row asks only for the rows it returns a message for
+  confirmRemove: { type: [String, Function], default: '' },
   // The plain remove button's accessible name, which an icon-only button otherwise lacks
   removeLabel: { type: String, default: '' },
   // Makes the list its own scroll region with the column headers pinned to its
@@ -121,6 +122,9 @@ const props = defineProps({
   // Column `width` minimums still hold, and the list still scrolls under them.
   fitWidth: { type: Boolean, default: false },
 })
+
+const removeMessage = item =>
+  typeof props.confirmRemove === 'function' ? props.confirmRemove(item) : props.confirmRemove
 
 const emit = defineEmits(['change', 'reorder'])
 

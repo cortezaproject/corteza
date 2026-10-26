@@ -98,7 +98,7 @@ const field = (fieldID, name) => ({ fieldID, name, label: name, kind: 'String', 
 
 const FormListStub = {
   name: 'CFormList',
-  props: { modelValue: Array, columns: Array },
+  props: { modelValue: Array, columns: Array, confirmRemove: [String, Function] },
   template: `<div>
     <div v-for="(item, index) in modelValue" :key="index" class="field-row">
       <slot name="row" :item="item" :index="index" />
@@ -229,5 +229,14 @@ describe('module field lock', () => {
       { name: false, kind: false, nameTip: '', kindTip: '' },
       { name: false, kind: false, nameTip: '', kindTip: '' },
     ])
+  })
+})
+
+describe('module field removal', () => {
+  it('asks before removing a saved field, not a field added in this draft', async () => {
+    const ask = (await mountEdit()).findComponent({ name: 'CFormList' }).props('confirmRemove')
+
+    expect(ask(field('F1', 'amount'))).toBe('module.edit.fields.deleteConfirm')
+    expect(ask(field('0', 'draft'))).toBe('')
   })
 })

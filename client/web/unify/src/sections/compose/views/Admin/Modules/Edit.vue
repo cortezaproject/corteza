@@ -206,6 +206,7 @@
                     draggable
                     :empty-message="$t('module.edit.fields.empty')"
                     :columns="fieldFormListColumns"
+                    :confirm-remove="fieldRemoveConfirm"
                   >
                     <template #row="{ item: field, index }">
                       <div class="flex flex-col gap-1" v-tooltip.top="fieldLockedReason(field)">
@@ -676,6 +677,13 @@ function requiredTooltip(field) {
 function multiDisabledReason(field) {
   return capsOf(field).multi ? '' : t('field.disabled.multiUnsupported')
 }
+
+// Removing a saved field asks first; a field added in this draft goes at once.
+function fieldRemoveConfirm(field) {
+  return isSavedField(field) ? t('module.edit.fields.deleteConfirm') : ''
+}
+
+const isSavedField = field => !!field.fieldID && field.fieldID !== '0'
 
 // A saved field's name and kind are fixed once the module has records; the
 // server refuses the change too.

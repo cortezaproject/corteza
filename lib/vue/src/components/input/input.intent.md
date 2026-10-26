@@ -77,6 +77,8 @@ path.
   fields. Both take `disabled`: rows still render, reordering and remove go.
   `CFormList`'s remove button is icon-only; `removeLabel` gives it its
   accessible name.
+  `confirmRemove` asks before removing: a string asks on every row, a
+  function of the row asks only where it returns a message.
 - `CFormList` sizes its grid to its content and scrolls sideways under it. That
   is wrong for a row of inputs, whose content width is the browser's default
   `<input>` size rather than anything a caller chose: such a list is wider than

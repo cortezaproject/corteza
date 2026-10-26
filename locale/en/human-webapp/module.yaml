@@ -184,7 +184,7 @@ edit:
         label: Title
       type:
         label: Type
-    deleteConfirm: Are you sure you want to remove this field?
+    deleteConfirm: Delete this field? It is taken out of the module when you save.
     duplicateName: Duplicate field name
     empty: No fields yet. Click "Add new field" to add one.
     label: Fields
