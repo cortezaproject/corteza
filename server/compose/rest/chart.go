@@ -123,6 +123,10 @@ func (ctrl Chart) beforeUpdate(ctx context.Context, res *types.Chart, r *request
 }
 
 func (ctrl Chart) ListTranslations(ctx context.Context, r *request.ChartListTranslations) (interface{}, error) {
+	if _, err := ctrl.chart.FindByID(ctx, r.NamespaceID, r.ChartID); err != nil {
+		return nil, err
+	}
+
 	return ctrl.locale.Chart(ctx, r.NamespaceID, r.ChartID)
 }
 

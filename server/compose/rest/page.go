@@ -124,6 +124,10 @@ func (ctrl *Page) beforeCreate(_ context.Context, res *types.Page, r *request.Pa
 }
 
 func (ctrl *Page) ListTranslations(ctx context.Context, r *request.PageListTranslations) (interface{}, error) {
+	if _, err := ctrl.page.FindByID(ctx, r.NamespaceID, r.PageID); err != nil {
+		return nil, err
+	}
+
 	return ctrl.locale.Page(ctx, r.NamespaceID, r.PageID)
 }
 
@@ -229,8 +233,8 @@ func (ctrl *Page) UpdateIcon(ctx context.Context, r *request.PageUpdateIcon) (in
 	var (
 		err  error
 		icon = &types.PageConfigIcon{
-			Type:  r.Type,
-			Src:   r.Source,
+			Type: r.Type,
+			Src:  r.Source,
 			Style: func() map[string]string {
 				style := make(map[string]string, len(r.Style))
 				for k, v := range r.Style {
@@ -242,7 +246,6 @@ func (ctrl *Page) UpdateIcon(ctx context.Context, r *request.PageUpdateIcon) (in
 				}
 				return style
 			}(),
-
 		}
 	)
 

@@ -83,6 +83,10 @@ func (ctrl *PageLayout) ListNamespace(ctx context.Context, r *request.PageLayout
 }
 
 func (ctrl *PageLayout) ListTranslations(ctx context.Context, r *request.PageLayoutListTranslations) (interface{}, error) {
+	if _, err := ctrl.pageLayout.FindByID(ctx, r.NamespaceID, r.PageLayoutID); err != nil {
+		return nil, err
+	}
+
 	return ctrl.locale.PageLayout(ctx, r.NamespaceID, r.PageID, r.PageLayoutID)
 }
 

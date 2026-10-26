@@ -125,6 +125,10 @@ func (ctrl Module) beforeUpdate(ctx context.Context, res *types.Module, r *reque
 }
 
 func (ctrl *Module) ListTranslations(ctx context.Context, r *request.ModuleListTranslations) (interface{}, error) {
+	if _, err := ctrl.module.FindByID(ctx, r.NamespaceID, r.ModuleID); err != nil {
+		return nil, err
+	}
+
 	return ctrl.locale.Module(ctx, r.NamespaceID, r.ModuleID)
 }
 
