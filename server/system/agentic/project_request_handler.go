@@ -51,6 +51,9 @@ type requestDetail struct {
 	Resolution     string            `json:"resolution,omitempty"`
 	CreatedAt      time.Time         `json:"createdAt"`
 	UpdatedAt      *time.Time        `json:"updatedAt,omitempty"`
+
+	// Timeline is what was logged about it, newest first.
+	Timeline *sysService.RequestTimeline `json:"timeline,omitempty"`
 }
 
 type requestItem struct {
@@ -118,7 +121,11 @@ func (h *projectHandler) requestLookup(ctx context.Context, req mcp.CallToolRequ
 		if err != nil {
 			return nil, err
 		}
-		return toolkit.JSONResultWith(newRequestDetail(r), requestLinks(projectID, r))
+		out := newRequestDetail(r)
+		if out.Timeline, err = requestService().Timeline(ctx, r.ID); err != nil {
+			return nil, toolkit.Errf("request timeline", err)
+		}
+		return toolkit.JSONResultWith(out, requestLinks(projectID, r))
 	}
 
 	f := sysTypes.ProjectRequestFilter{ProjectID: projectID, Query: toolkit.Str(args, "query")}

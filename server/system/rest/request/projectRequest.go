@@ -284,6 +284,18 @@ type (
 		// Request ID
 		RequestID uint64 `json:",string"`
 	}
+
+	ProjectRequestTimeline struct {
+		// ProjectID PATH parameter
+		//
+		// Project ID
+		ProjectID uint64 `json:",string"`
+
+		// RequestID PATH parameter
+		//
+		// Request ID
+		RequestID uint64 `json:",string"`
+	}
 )
 
 // NewProjectRequestList request
@@ -1244,6 +1256,53 @@ func (r ProjectRequestDelete) GetRequestID() uint64 {
 
 // Fill processes request and fills internal variables
 func (r *ProjectRequestDelete) Fill(req *http.Request) (err error) {
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "projectID")
+		r.ProjectID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+		val = chi.URLParam(req, "requestID")
+		r.RequestID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewProjectRequestTimeline request
+func NewProjectRequestTimeline() *ProjectRequestTimeline {
+	return &ProjectRequestTimeline{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestTimeline) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"projectID": r.ProjectID,
+		"requestID": r.RequestID,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestTimeline) GetProjectID() uint64 {
+	return r.ProjectID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestTimeline) GetRequestID() uint64 {
+	return r.RequestID
+}
+
+// Fill processes request and fills internal variables
+func (r *ProjectRequestTimeline) Fill(req *http.Request) (err error) {
 
 	{
 		var val string

@@ -139,6 +139,14 @@ test.describe.serial('an incident raised in Manage › Incidents', () => {
       meta: { resolution: 'Retrained the reviewers on the policy.' },
     })
     expect(resolved.resolvedAt).toBeTruthy()
+
+    const owner = OWNER.split('@')[0]
+    await expect(byTestId(page, 'request-timeline-what')).toHaveText([
+      'Resolved — Retrained the reviewers on the policy.',
+      `Work started · Assigned to ${owner}`,
+      'Raised in the console',
+    ])
+    await expect(byTestId(page, 'request-timeline-who').first()).toContainText(`${owner} · `)
     await shot(page, 'manage-incident-resolved')
 
     await byTestId(page, 'panel-back').click()
@@ -171,6 +179,10 @@ test.describe.serial('an incident raised in Manage › Incidents', () => {
     await expect(byTestId(page, 'request-title')).toBeDisabled()
     await expect(byTestId(page, 'request-action-close')).toHaveCount(0)
     await expect(byTestId(page, 'request-description-edit')).toHaveCount(0)
+    await expect(byTestId(page, 'request-timeline-what')).toHaveCount(3)
+    await expect(byTestId(page, 'request-timeline-what').first()).toHaveText(
+      'Resolved — Retrained the reviewers on the policy.',
+    )
 
     await page.goto(`/projects/${projectID}/manage/incidents`)
     await expect(byTestId(page, 'requests-register')).toBeVisible()
@@ -250,6 +262,9 @@ test.describe.serial('an incident raised in Manage › Incidents', () => {
     await page.goto(`/projects/${v2}/manage/incidents?panel=${liveID}`)
     await expect(byTestId(page, 'request-facts')).toContainText('v1 · Archived + v2 · Current')
     await expect(byTestId(page, 'request-archived')).toHaveCount(0)
+    await expect(byTestId(page, 'request-timeline-what').first()).toHaveText(
+      'v1 archived — carried over to v2',
+    )
     await byTestId(page, 'request-resolution').fill('Restored the tickets from the backup.')
     await byTestId(page, 'request-action-resolve').click()
     await expect(byTestId(page, 'request-status-pill')).toHaveText('Resolved')

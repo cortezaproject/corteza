@@ -1,0 +1,113 @@
+// A Manage request's timeline: the entries the server read off the request's
+// action log, as lines of the ticket's Timeline card. A line is who did it
+// and its parts, each a key under `project.console.requests.timeline` with
+// the values it names; the card words them.
+
+const OPEN = ['new', 'assigned', 'in_progress', 'waiting_customer', 'waiting_third_party']
+const WAITING = { waiting_customer: 'waitingCustomer', waiting_third_party: 'waitingThirdParty' }
+
+// Changes a line never names: stamps, and what another part already says.
+const SILENT = ['resolvedAt', 'lastRevisionID']
+
+// The label of a changed field, as a key under `project.console.requests`.
+export const changeLabel = key => {
+  if (key.startsWith('meta.fields.')) return `fields.${key.slice('meta.fields.'.length)}`
+  if (key.startsWith('meta.tags')) return 'fields.tags'
+  if (key === 'meta.resolution') return 'timeline.fields.resolution'
+  if (key === 'description') return 'timeline.fields.description'
+  if (key === 'riskScenarioID') return 'fields.riskScenario'
+  if (key === 'aiSystemID') return 'fields.aiSystem'
+  return `fields.${key}`
+}
+
+const first = v => (Array.isArray(v) && v.length ? String(v[0]) : '')
+
+// The parts of a save, from what it changed.
+const updateParts = changes => {
+  const by = {}
+  for (const c of changes || []) by[c.key] = { old: first(c.old), new: first(c.new) }
+  const parts = []
+  const told = new Set(SILENT)
+
+  const status = by.status
+  const assignee = by.assigneeID
+  if (status) {
+    told.add('status')
+    const to = status.new
+    const from = status.old
+    if (to === 'resolved') {
+      const note = by['meta.resolution']?.new || ''
+      if (note) told.add('meta.resolution')
+      parts.push(note ? { key: 'resolved', note } : { key: 'resolvedPlain' })
+    } else if (to === 'closed') {
+      parts.push({ key: 'closed' })
+    } else if (OPEN.includes(to) && (from === 'resolved' || from === 'closed')) {
+      parts.push({ key: 'reopened' })
+    } else if (WAITING[to]) {
+      parts.push({ key: WAITING[to] })
+    } else if (to === 'in_progress') {
+      parts.push({ key: WAITING[from] ? 'resumed' : 'started' })
+    } else if (!(to === 'assigned' && assignee)) {
+      parts.push({ key: 'status', status: to })
+    }
+  }
+
+  if (assignee) {
+    told.add('assigneeID')
+    const id = assignee.new && assignee.new !== '0' ? assignee.new : ''
+    parts.push(id ? { key: 'assigned', userID: id } : { key: 'unassigned' })
+  }
+
+  if (by.priority) {
+    told.add('priority')
+    parts.push({ key: 'priority', priority: by.priority.new })
+  }
+
+  const edited = [
+    ...new Set(
+      Object.keys(by)
+        .filter(k => !told.has(k))
+        .map(changeLabel),
+    ),
+  ]
+  if (edited.length) parts.push({ key: 'edited', labels: edited })
+  return parts
+}
+
+// The version a carry-over left: the one before `to` among those the request
+// is tagged with.
+const carriedFrom = (versions, to) => {
+  const at = (versions || []).indexOf(to)
+  return at > 0 ? versions[at - 1] : ''
+}
+
+// The lines of a request's timeline, newest first. A raise a rule's firing
+// filed is the rule's; every other line is its actor's. A save that changed
+// nothing a line names is left out.
+export const timelineLines = (timeline, request) =>
+  (timeline?.entries || []).flatMap(e => {
+    const line = { id: e.actionID, at: e.at, actorID: e.actorID || '' }
+    if (e.event === 'created') {
+      if (request.firingID) return [{ ...line, byRule: true, parts: [{ key: 'openedByRule' }] }]
+      const key = request.ruleID ? 'raisedFromRule' : `raised.${request.source || 'portal'}`
+      return [{ ...line, parts: [{ key }] }]
+    }
+    if (e.event === 'carriedOver') {
+      const from = carriedFrom(request.versions, e.versionID)
+      return [
+        {
+          ...line,
+          parts: [
+            from
+              ? { key: 'carriedOver', from, to: e.versionID }
+              : { key: 'carriedOverTo', to: e.versionID },
+          ],
+        },
+      ]
+    }
+    if (e.event === 'updated') {
+      const parts = updateParts(e.changes)
+      return parts.length ? [{ ...line, parts }] : []
+    }
+    return []
+  })

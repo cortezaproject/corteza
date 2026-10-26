@@ -45,6 +45,7 @@ type (
 		DeleteByID(ctx context.Context, id uint64) error
 		RootOf(ctx context.Context, projectID uint64) uint64
 		VersionTagger(ctx context.Context, rootID uint64) func(*types.ProjectRequest) ([]uint64, bool)
+		Timeline(ctx context.Context, id uint64) (*service.RequestTimeline, error)
 	}
 
 	projectRequestAccessController interface {
@@ -158,6 +159,13 @@ func (ctrl *ProjectRequest) Delete(ctx context.Context, r *request.ProjectReques
 		return nil, err
 	}
 	return api.OK(), ctrl.projectRequest.DeleteByID(ctx, r.RequestID)
+}
+
+func (ctrl *ProjectRequest) Timeline(ctx context.Context, r *request.ProjectRequestTimeline) (interface{}, error) {
+	if _, err := ctrl.load(ctx, r.ProjectID, r.RequestID); err != nil {
+		return nil, err
+	}
+	return ctrl.projectRequest.Timeline(ctx, r.RequestID)
 }
 
 // load reads a request of the chain projectID belongs to.

@@ -6605,6 +6605,15 @@ endpoints:
             - { type: uint64, name: projectID, required: true, title: Project ID }
             - { type: uint64, name: requestID, required: true, title: Request ID }
 
+      - name: timeline
+        method: GET
+        title: 'What happened to the request, newest first: raised, saved (with what changed), carried over'
+        path: '/{requestID}/timeline'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+            - { type: uint64, name: requestID, required: true, title: Request ID }
+
   # The service desk: Manage requests across every project the caller reads,
   # or one project's chain when projectID names any of its versions.
   - title: Service desk

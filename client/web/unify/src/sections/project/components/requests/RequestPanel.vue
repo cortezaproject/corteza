@@ -405,6 +405,14 @@
             {{ draft.resolution }}
           </p>
         </section>
+
+        <RequestTimeline
+          v-if="draft.id"
+          :project="project"
+          :request="draft"
+          :rule-name="rule?.name || ''"
+          :members="members"
+        />
       </div>
     </PanelBody>
   </div>
@@ -453,13 +461,15 @@ import PanelMissing from '../shared/PanelMissing.vue'
 import TagInput from '../shared/TagInput.vue'
 import EvidenceModal from '../monitoringRules/EvidenceModal.vue'
 import RequestFieldGroups from './RequestFieldGroups.vue'
+import RequestTimeline from './RequestTimeline.vue'
 
 // One Manage request as its ticket: where it stands on the steps bar, what
 // happened, the scenario and AI system it concerns, how it came to be raised,
 // and the fields of its type; beside it its status and the moves out of it,
-// who works it, and the facts it was raised with. One a rule filed names the
-// rule, opens the logged events behind the firing, and lists what else the
-// firing filed. A new one is raised on the selected version.
+// who works it, and the facts it was raised with; last, what happened to it.
+// One a rule filed names the rule, opens the logged events behind the firing,
+// and lists what else the firing filed. A new one is raised on the selected
+// version.
 const props = defineProps({
   project: { type: Object, required: true },
   type: { type: String, required: true },

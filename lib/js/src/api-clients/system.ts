@@ -15897,6 +15897,49 @@ export default class System {
     return `/projects/${projectID}/requests/${requestID}`
   }
 
+  // What happened to the request, newest first: raised, saved (with what changed), carried over
+  async projectRequestTimeline(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID, requestID } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    if (!requestID) {
+      throw Error('field requestID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.projectRequestTimelineEndpoint({
+        projectID,
+        requestID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectRequestTimelineCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectRequestTimeline(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectRequestTimelineEndpoint(a: KV): string {
+    const { projectID, requestID } = a || {}
+    return `/projects/${projectID}/requests/${requestID}/timeline`
+  }
+
   // List requests across projects
   async projectRequestDeskList(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
     const {

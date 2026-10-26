@@ -2589,7 +2589,7 @@ Raise a request in a project's Manage stage, on the version projectID names: an 
 
 <Badge type="tip" text="Reads" /> Listed under `/api/mcp/project`.
 
-Look up the requests worked in a project's Manage stage: incidents, feature requests, privacy requests, tasks, reviews and backlog items. They belong to the whole project; each names the version it was raised on (revisionID) and the last one a publish carried it over to (lastRevisionID). Provide 'requestID' to fetch one in full; omit it to list them in a compact form, newest first, narrowed by the filters.
+Look up the requests worked in a project's Manage stage: incidents, feature requests, privacy requests, tasks, reviews and backlog items. They belong to the whole project; each names the version it was raised on (revisionID) and the last one a publish carried it over to (lastRevisionID). Provide 'requestID' to fetch one in full, with its timeline: when it was raised, each save with the fields it changed (old to new), and each carry-over to a new version, newest first, with the people named in 'users'. Omit it to list them in a compact form, newest first, narrowed by the filters.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |

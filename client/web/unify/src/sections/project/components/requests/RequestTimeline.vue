@@ -1,0 +1,138 @@
+<template>
+  <section :class="CARD" data-test-id="request-timeline">
+    <span :class="LABEL">{{ $t(`${T}.title`) }}</span>
+    <p v-if="failed" class="text-sm text-muted-color" data-test-id="request-timeline-failed">
+      {{ $t(`${T}.failed`) }}
+    </p>
+    <p
+      v-else-if="loaded && !lines.length"
+      class="text-sm text-muted-color"
+      data-test-id="request-timeline-empty"
+    >
+      {{ $t(`${T}.empty`) }}
+    </p>
+    <ol v-else class="flex flex-col">
+      <li
+        v-for="l in lines"
+        :key="l.id"
+        class="grid grid-cols-[12px_minmax(0,1fr)] gap-2.5"
+        data-test-id="request-timeline-entry"
+      >
+        <div class="flex flex-col items-center">
+          <span class="mt-[5px] size-[9px] shrink-0 rounded-full border-2 border-surface-400" />
+          <span class="flex-1 w-px bg-surface-200 dark:bg-surface-700" />
+        </div>
+        <div class="flex flex-col gap-0.5 pb-3 min-w-0">
+          <span
+            class="text-sm text-color whitespace-normal break-words"
+            data-test-id="request-timeline-what"
+          >
+            {{ l.what }}
+          </span>
+          <span class="text-xs text-muted-color" data-test-id="request-timeline-who">
+            {{ l.who }} · {{ l.when }}
+          </span>
+        </div>
+      </li>
+    </ol>
+    <p v-if="truncated" class="text-xs text-muted-color" data-test-id="request-timeline-truncated">
+      {{ $t(`${T}.truncated`) }}
+    </p>
+  </section>
+</template>
+
+<script setup>
+import { computed, inject, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { timelineLines } from '../../config/requestTimeline'
+import { useConsoleStore } from '../../stores/console'
+import { formatStamp } from '../../utils/time'
+
+// The ticket's timeline: what was logged about the request, newest first —
+// when it was raised, each save in the words of what it changed, each
+// carry-over to a new version. Read again whenever the request is saved.
+const props = defineProps({
+  project: { type: Object, required: true },
+  request: { type: Object, required: true },
+  ruleName: { type: String, default: '' },
+  members: { type: Array, default: () => [] },
+})
+
+const R = 'project.console.requests'
+const T = `${R}.timeline`
+const CARD = 'bg-surface border border-surface rounded-xl p-4 flex flex-col gap-3 shadow-sm'
+const LABEL = 'text-xs font-bold uppercase tracking-wide text-muted-color'
+
+const { t, locale } = useI18n()
+const $SystemAPI = inject('$SystemAPI')
+const store = useConsoleStore()
+
+const timeline = ref(null)
+const loaded = ref(false)
+const failed = ref(false)
+
+const load = async () => {
+  failed.value = false
+  try {
+    timeline.value = await $SystemAPI.projectRequestTimeline({
+      projectID: String(props.project.projectID),
+      requestID: props.request.id,
+    })
+  } catch {
+    failed.value = true
+  }
+  loaded.value = true
+}
+
+watch(
+  () => props.request.id && `${props.request.id}:${props.request.updatedAt}`,
+  key => key && load(),
+  { immediate: true },
+)
+
+const truncated = computed(() => !!timeline.value?.truncated)
+
+const versions = computed(() => store.versionsFor(props.project))
+const versionLabel = id => versions.value.find(v => v.id === String(id))?.label || id
+
+const userName = id =>
+  timeline.value?.users?.[id] || props.members.find(m => m.id === id)?.name || t(`${T}.someone`)
+
+const part = p => {
+  switch (p.key) {
+    case 'openedByRule':
+      return t(`${T}.openedByRule`, {
+        rule: props.ruleName || t('project.console.monitoringRules.untitled'),
+      })
+    case 'raisedFromRule':
+      return t(`${T}.raisedFromRule`, {
+        rule: props.ruleName || t('project.console.monitoringRules.untitled'),
+      })
+    case 'resolved':
+      return t(`${T}.resolved`, { note: p.note })
+    case 'status':
+      return t(`${T}.status`, { status: t(`${R}.statuses.${p.status}`) })
+    case 'assigned':
+      return t(`${T}.assigned`, { name: userName(p.userID) })
+    case 'priority':
+      return t(`${T}.priority`, { priority: t(`${R}.priorities.${p.priority}`) })
+    case 'edited':
+      return t(`${T}.edited`, { fields: p.labels.map(l => t(`${R}.${l}`)).join(', ') })
+    case 'carriedOver':
+      return t(`${T}.carriedOver`, { from: versionLabel(p.from), to: versionLabel(p.to) })
+    case 'carriedOverTo':
+      return t(`${T}.carriedOverTo`, { to: versionLabel(p.to) })
+    default:
+      return t(`${T}.${p.key}`)
+  }
+}
+
+const lines = computed(() =>
+  timelineLines(timeline.value, props.request).map(l => ({
+    id: l.id,
+    what: l.parts.map(part).join(' · '),
+    who: l.byRule ? t(`${T}.rule`) : userName(l.actorID),
+    when: formatStamp(l.at, locale.value),
+  })),
+)
+</script>

@@ -2777,6 +2777,14 @@ export default class GeneratedSystemHelper {
     return this.SystemAPI.projectRequestDelete(args, extra)
   }
 
+  // What happened to the request, newest first: raised, saved (with what changed), carried over
+  async projectRequestTimeline(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    args.requestID = await this.resolveRef('projectRequest', args.requestID, args)
+    return this.SystemAPI.projectRequestTimeline(args, extra)
+  }
+
   // List requests across projects
   // Mirrors SystemAPI.projectRequestDeskList.
   findProjectRequestDesks(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {

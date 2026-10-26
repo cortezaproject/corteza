@@ -30,6 +30,13 @@ func (fakeRequests) RootOf(_ context.Context, projectID uint64) uint64 {
 	return draftProjectID
 }
 
+func (fakeRequests) Timeline(_ context.Context, id uint64) (*sysService.RequestTimeline, error) {
+	return &sysService.RequestTimeline{
+		Entries: []sysService.RequestTimelineEntry{{ActionID: "9", Event: "created", ActorID: "7", At: time.Date(2026, 10, 22, 9, 0, 0, 0, time.UTC)}},
+		Users:   map[string]string{"7": "Ana Novak"},
+	}, nil
+}
+
 func withRequestFakes(t *testing.T) fakeRequests {
 	t.Helper()
 	f := fakeRequests{
@@ -151,6 +158,10 @@ func TestProjectRequestLookup(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "Bulk deletion", out["title"])
 	assert.Equal(t, pid(activeProjectID), out["revisionID"])
+	assert.Equal(t, map[string]any{
+		"entries": []any{map[string]any{"actionID": "9", "at": "2026-10-22T09:00:00Z", "event": "created", "actorID": "7"}},
+		"users":   map[string]any{"7": "Ana Novak"},
+	}, out["timeline"], "one request comes with its timeline")
 
 	_, err = reg.call(t, "system_project_request_lookup", map[string]any{"projectID": pid(draftProjectID), "requestID": pid(501)})
 	require.Error(t, err, "a request of another project is not read")

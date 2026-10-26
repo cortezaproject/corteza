@@ -1587,6 +1587,41 @@ console:
     versionStates:
       current: Current
       archived: Archived
+    timeline:
+      title: Timeline
+      empty: Nothing has been logged about this request yet.
+      failed: The timeline of this request could not be loaded.
+      truncated: Only the 200 newest entries are shown.
+      someone: Someone
+      rule: Monitoring rule
+      openedByRule: 'Opened by the rule “{rule}”'
+      raisedFromRule: 'Raised by hand from the rule “{rule}”'
+      raised:
+        portal: Raised in the console
+        api: Raised through the API
+        email: Logged from an email
+        monitoring: Raised from monitoring
+        automation: Raised by an automation
+        agent: Raised by an agent
+        import: Imported
+      started: Work started
+      resumed: Work resumed
+      waitingCustomer: Waiting on the customer
+      waitingThirdParty: Waiting on a third party
+      resolved: 'Resolved — {note}'
+      resolvedPlain: Resolved
+      closed: Closed
+      reopened: Reopened
+      status: 'Status set to {status}'
+      assigned: 'Assigned to {name}'
+      unassigned: Unassigned
+      priority: 'Priority set to {priority}'
+      edited: 'Edited {fields}'
+      carriedOver: '{from} archived — carried over to {to}'
+      carriedOverTo: 'Carried over to {to}'
+      fields:
+        description: Description
+        resolution: Resolution
     back: 'All {section}'
     create: Create request
     newTitle: 'New {kind}'

@@ -34,6 +34,7 @@ type (
 		Update(ctx context.Context, r *types.ProjectRequest) (*types.ProjectRequest, error)
 		DeleteByID(ctx context.Context, id uint64) error
 		RootOf(ctx context.Context, projectID uint64) uint64
+		Timeline(ctx context.Context, id uint64) (*RequestTimeline, error)
 	}
 
 	// projectRequestNotifier tells people in-app.

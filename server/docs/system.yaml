@@ -9936,6 +9936,36 @@ paths:
                         application/json:
                             schema:
                                 type: object
+    /system/projects/{projectID}/requests/{requestID}/timeline:
+        get:
+            operationId: projectRequest.timeline
+            summary: 'What happened to the request, newest first: raised, saved (with what changed), carried over'
+            tags:
+                - Project requests
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: requestID
+                  in: path
+                  required: true
+                  description: Request ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
     /system/projects/{projectID}/revision:
         post:
             operationId: project.createRevision

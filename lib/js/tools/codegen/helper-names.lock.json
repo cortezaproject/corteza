@@ -394,7 +394,8 @@
       "projectRequest update": "updateProjectRequest",
       "projectRequest delete": "deleteProjectRequest",
       "projectMonitoringRule fileAction": "projectMonitoringRuleFileAction",
-      "projectRequestDesk list": "findProjectRequestDesks"
+      "projectRequestDesk list": "findProjectRequestDesks",
+      "projectRequest timeline": "projectRequestTimeline"
     },
     "compose": {
       "namespace list": "findNamespaces",
