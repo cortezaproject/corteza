@@ -125,8 +125,7 @@ editor:
     help: The LLM provider to use for this agent
     label: LLM Provider
     none:
-      ask: An agent needs one to answer. Ask an administrator to add one.
-      needs: An agent needs one to answer.
+      ask: Ask an administrator to add one.
       title: No AI provider is available yet.
     required: LLM provider is required
   sidebarRoles:

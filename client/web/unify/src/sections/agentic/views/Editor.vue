@@ -183,15 +183,19 @@
                   class="!my-0"
                   data-testid="provider-none"
                 >
-                  <span class="font-semibold">{{ $t('agent.editor.provider.none.title') }}</span>
-                  {{ ' ' }}
-                  <template v-if="canCreateProvider">
-                    {{ $t('agent.editor.provider.none.needs') }}
-                    <a :href="newProviderHref" target="_blank" rel="noopener" class="underline">
-                      {{ $t('agent.editor.provider.add') }}
-                    </a>
-                  </template>
-                  <template v-else>{{ $t('agent.editor.provider.none.ask') }}</template>
+                  <span class="block font-semibold">
+                    {{ $t('agent.editor.provider.none.title') }}
+                  </span>
+                  <a
+                    v-if="canCreateProvider"
+                    :href="newProviderHref"
+                    target="_blank"
+                    rel="noopener"
+                    class="underline"
+                  >
+                    {{ $t('agent.editor.provider.add') }}
+                  </a>
+                  <span v-else class="block">{{ $t('agent.editor.provider.none.ask') }}</span>
                 </Message>
               </CFormGroup>
               <CFormGroup
