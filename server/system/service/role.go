@@ -56,6 +56,7 @@ type (
 	}
 
 	RoleService interface {
+		CheckMemberAdd(ctx context.Context, roleID uint64) error
 		FindByID(ctx context.Context, roleID uint64) (*types.Role, error)
 		FindByName(ctx context.Context, name string) (*types.Role, error)
 		FindByHandle(ctx context.Context, handle string) (*types.Role, error)
@@ -899,6 +900,33 @@ func (svc *role) MemberCounts(ctx context.Context, rr types.RoleSet) (map[uint64
 	}
 
 	return store.CountRoleMembers(ctx, svc.store, ids)
+}
+
+// CheckMemberAdd answers whether the caller may add members to the role
+// with roleID, by the checks adding one by hand takes
+func (svc *role) CheckMemberAdd(ctx context.Context, roleID uint64) error {
+	r, err := svc.findByID(ctx, roleID)
+	if err != nil {
+		return err
+	}
+
+	if err = svc.guardMembers(ctx, r); err != nil {
+		return err
+	}
+
+	if svc.IsClosed(r) || svc.IsContextual(r) {
+		return RoleErrNotAllowedToManageMembers()
+	}
+
+	rr, err := svc.memberMirrors(ctx, r)
+	if err != nil {
+		return err
+	}
+
+	if !svc.canManageMembersOnAll(ctx, rr) {
+		return RoleErrNotAllowedToManageMembers()
+	}
+	return nil
 }
 
 func (svc *role) onMemberAdd(ctx context.Context, aProps *roleActionProps, roleID, memberID uint64) error {

@@ -5,10 +5,12 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"io/ioutil"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -21,6 +23,7 @@ import (
 	"github.com/crusttech/human/server/pkg/envoy/yaml"
 	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/pkg/payload"
+	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/system/rest/request"
 	"github.com/crusttech/human/server/system/service"
 	"github.com/crusttech/human/server/system/service/event"
@@ -559,6 +562,10 @@ func (ctrl *User) Import(ctx context.Context, r *request.UserImport) (rsp interf
 		}
 	}
 
+	if err = ctrl.checkImportedMemberships(ctx, nn); err != nil {
+		return
+	}
+
 	se := envoyStore.NewStoreEncoder(service.DefaultStore, dal.Service(), &envoyStore.EncoderConfig{
 		OnExisting: resource.Skip,
 	})
@@ -571,6 +578,85 @@ func (ctrl *User) Import(ctx context.Context, r *request.UserImport) (rsp interf
 
 	err = envoy.Encode(ctx, g, se)
 	return api.OK(), err
+}
+
+// checkImportedMemberships refuses an import that places a user in an existing
+// role the caller could not add them to by hand. A membership names a role by
+// ID, handle or name, and so does any role in the import it matches, since an
+// imported role that already exists is not created but used.
+func (ctrl *User) checkImportedMemberships(ctx context.Context, nn []resource.Interface) error {
+	var roles []resource.Interface
+	for _, n := range nn {
+		if n.ResourceType() == types.RoleResourceType {
+			roles = append(roles, n)
+		}
+	}
+
+	for _, n := range nn {
+		u, ok := n.(*resource.User)
+		if !ok {
+			continue
+		}
+
+		for _, m := range u.RoleMembership {
+			ii := m.Clone()
+			for _, r := range roles {
+				if r.Identifiers().HasAny(m) {
+					ii = ii.Add(r.Identifiers()...)
+				}
+			}
+
+			for _, i := range ii {
+				rl, err := existingRole(ctx, i)
+				if err != nil {
+					return err
+				}
+				if rl == nil {
+					continue
+				}
+				if err = ctrl.role.CheckMemberAdd(ctx, rl.ID); err != nil {
+					return fmt.Errorf("cannot import users: not allowed to add members to role %q: %w", firstNonEmpty(rl.Handle, rl.Name), err)
+				}
+			}
+		}
+	}
+
+	return nil
+}
+
+// existingRole is the stored role an import identifier names, by ID, handle
+// or name; nil when there is none
+func existingRole(ctx context.Context, i string) (*types.Role, error) {
+	s := service.DefaultStore
+
+	if id, err := strconv.ParseUint(i, 10, 64); err == nil && id > 0 {
+		if rl, err := store.LookupRoleByID(ctx, s, id); err == nil {
+			return rl, nil
+		} else if !errors.Is(err, store.ErrNotFound) {
+			return nil, err
+		}
+	}
+
+	if rl, err := store.LookupRoleByHandle(ctx, s, i); err == nil {
+		return rl, nil
+	} else if !errors.Is(err, store.ErrNotFound) {
+		return nil, err
+	}
+
+	rr, _, err := store.SearchRoles(ctx, s, types.RoleFilter{Name: i})
+	if err != nil || len(rr) == 0 {
+		return nil, err
+	}
+	return rr[0], nil
+}
+
+func firstNonEmpty(ss ...string) string {
+	for _, s := range ss {
+		if s != "" {
+			return s
+		}
+	}
+	return ""
 }
 
 func (ctrl User) makePayload(ctx context.Context, res *types.User, err error) (*userPayload, error) {
