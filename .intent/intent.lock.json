@@ -987,7 +987,7 @@
       "t": "2026-08-28"
     },
     "client/web/unify/src/sections/agentic/views/Editor.vue": {
-      "h": "f655623d5947",
+      "h": "b54c59289890",
       "doc": "client/web/unify/src/sections/agentic/views/Editor.intent.md",
       "t": "2026-10-26"
     },
@@ -4306,10 +4306,15 @@
       "doc": "lib/vue/src/components/input/input.intent.md",
       "t": "2026-08-13"
     },
-    "lib/vue/src/components/input/CInputLLM.vue": {
-      "h": "0cfc60b0377b",
+    "lib/vue/src/components/input/CInputLLM.loaded.test.ts": {
+      "h": "90b7056d8b9d",
       "doc": "lib/vue/src/components/input/input.intent.md",
-      "t": "2026-10-23"
+      "t": "2026-10-26"
+    },
+    "lib/vue/src/components/input/CInputLLM.vue": {
+      "h": "31e5d6b36421",
+      "doc": "lib/vue/src/components/input/input.intent.md",
+      "t": "2026-10-26"
     },
     "lib/vue/src/components/input/CInputLocation.vue": {
       "h": "945e0f011980",

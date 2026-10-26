@@ -62,8 +62,9 @@ const props = defineProps({
 
 // 'resolved' reports the provider being stood in for. It is deliberately not
 // 'update:modelValue': nothing was chosen, so nothing should be written to the
-// resource or mark the form edited.
-const emit = defineEmits(['update:modelValue', 'resolved'])
+// resource or mark the form edited. 'loaded' reports how many providers can
+// be chosen, once the list has come back; a failed list reports nothing.
+const emit = defineEmits(['update:modelValue', 'resolved', 'loaded'])
 
 const $SystemAPI = inject('$SystemAPI')
 
@@ -97,6 +98,7 @@ async function fetchProviders() {
     options.value = all
       .filter(p => !p.deletedAt && p.status === 'active' && !p.isGuard)
       .sort((a, b) => (getOptionLabel(a) || '').localeCompare(getOptionLabel(b) || ''))
+    emit('loaded', options.value.length)
 
     if (props.resolveSole && !selectedProvider.value && options.value.length === 1) {
       selectedProvider.value = options.value[0]

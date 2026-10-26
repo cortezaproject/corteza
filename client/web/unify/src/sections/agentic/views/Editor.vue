@@ -157,8 +157,42 @@
                   resolve-sole
                   @update:model-value="revalidateField('llmProvider')"
                   @resolved="onProviderResolved"
+                  @loaded="count => (providerCount = count)"
                   :disabled="!canEdit"
-                />
+                >
+                  <template v-if="canCreateProvider" #footer>
+                    <a
+                      :href="newProviderHref"
+                      target="_blank"
+                      rel="noopener"
+                      class="block px-3 py-2 text-sm text-primary"
+                      data-testid="provider-add"
+                    >
+                      <i class="pi pi-plus text-xs mr-1" />
+                      {{ $t('agent.editor.provider.add') }}
+                    </a>
+                  </template>
+                </CInputLLM>
+                <!-- With no provider to choose, the field says so and where one
+                     is added, rather than leaving an empty list to find out. -->
+                <Message
+                  v-if="providerCount === 0"
+                  severity="warn"
+                  size="small"
+                  :closable="false"
+                  class="!my-0"
+                  data-testid="provider-none"
+                >
+                  <span class="font-semibold">{{ $t('agent.editor.provider.none.title') }}</span>
+                  {{ ' ' }}
+                  <template v-if="canCreateProvider">
+                    {{ $t('agent.editor.provider.none.needs') }}
+                    <a :href="newProviderHref" target="_blank" rel="noopener" class="underline">
+                      {{ $t('agent.editor.provider.add') }}
+                    </a>
+                  </template>
+                  <template v-else>{{ $t('agent.editor.provider.none.ask') }}</template>
+                </Message>
               </CFormGroup>
               <CFormGroup
                 name="llmModel"
@@ -857,6 +891,10 @@ const route = useRoute()
 const rbac = useRBACStore()
 const canCreate = computed(() => rbac.can('system/', 'agent.create'))
 const router = useRouter()
+const canCreateProvider = computed(() => rbac.can('system/', 'llm-provider.create'))
+const newProviderHref = computed(() => router.resolve({ name: 'system.llmProviders.create' }).href)
+// How many providers the provider field can offer; null until it has asked.
+const providerCount = ref(null)
 const goBack = useHistoryBack()
 const { t } = useI18n()
 

@@ -64,7 +64,10 @@ The **LLM Provider**, **Model** and **Effort**, and the limits of a run: **Tempe
 for the whole conversation, **Agent Response Limit** for one reply, and a
 **Timeout**.
 
-Left empty, the model is the provider's default model, or else the one Human
+An agent you create needs a provider and a model; with no AI provider added
+yet, the provider field says so and links to adding one. A shipped agent may
+leave both empty: it is given the provider marked as the default once there is
+one, and an empty model is the provider's default model, or else the one Human
 recommends for that kind of provider. Models that do not take a temperature
 are sent none. The Token Limit counts what the conversation spends: tokens the
 provider serves from its prompt cache count at a tenth, since they cost about
