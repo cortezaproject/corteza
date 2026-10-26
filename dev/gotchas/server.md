@@ -82,6 +82,10 @@ REST handler errors are HTTP 200 (`pkg/errors/http.go`), and production strips `
 
 A resource needs one segment per ID in its `RbacResource()`, wildcards included (`corteza::compose:record/<ns>/*/*`); a short one is refused and `CPermissionsDialog` shows it as an empty dialog. A rule naming a nonexistent operation imports cleanly and never matches (`TestProvisionedRulesAreEvaluable`). `Can` and `/permissions/effective` refuse any resource containing `*` and report everything denied; `Trace` evaluates wildcards (same or broader rules match), skips the user-group branch, and answers `unknown-context` for context roles on a wildcard — trace a specific resource. `GET …/permissions/{roleID}/rules` matches the resource string exactly and, without `resource`, returns only component and type-wildcard rules. Rule `PATCH` is per component (`corteza::compose/` with the slash). `GET /<component>/permissions/trace?roleID[]=<id>` audits a role without logging in; `accessControl.List()` is every evaluable pair.
 
+### Every rule write passes the guard and the ceiling
+
+Rule `PATCH`, clone-rules (`role.guardClonedRules`), workflow `rbacAllow`/`rbacDeny`/`rbacInherit` and the MCP permission tools run `rbac.EnforceRuleGuard` and `rbac.EnforceGrantCeiling`: the caller, or a workflow's runner, must hold every operation a rule grants or removes (an inherit removes, so dropping a deny counts), and `grant` on the component alone is not enough. A clone also removes the target's own rules. A test that writes rules through these paths gives its caller the operations first; with no `rbac.Global()` the ceiling is skipped.
+
 ### The RBAC role registry refreshes only on role events
 
 `getSessionRoles` skips a role missing from `rbac.service.roles`, which `UpdateRbacRoles` writes only at boot and on `system:role` events; `rbac.Watch` reloads rules, not roles. Anything writing roles straight to the store announces them after commit (`announceCopiedRoles`).
