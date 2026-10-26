@@ -380,8 +380,11 @@ func (svc namespace) clone(ctx context.Context, namespaceID uint64, dup *types.N
 				}
 			}
 
-			// Access control
+			// Access control: reading everything copied, and creating the copy
 			if err = svc.canExport(ctx, targetNs); err != nil {
+				return err
+			}
+			if err = svc.canImport(ctx); err != nil {
 				return err
 			}
 
