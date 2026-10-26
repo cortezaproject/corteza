@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { itemIsOpen, leavesItem } from './sectionBodies'
+import { SECTION_TYPES } from './requests'
+import { itemIsOpen, leavesItem, sectionIsChainWide } from './sectionBodies'
 
 describe('itemIsOpen', () => {
   it('is true for a record, a page, a framework or a notice view in the query', () => {
@@ -33,5 +34,20 @@ describe('leavesItem', () => {
     expect(
       leavesItem(at('/a', { frameworkPanel: 'gdpr' }), at('/a', { frameworkPanel: 'new' })),
     ).toBe(false)
+  })
+})
+
+describe('sectionIsChainWide', () => {
+  it('holds for My work and every Manage request category', () => {
+    for (const section of ['my', ...Object.keys(SECTION_TYPES)])
+      expect(sectionIsChainWide('manage', section), section).toBe(true)
+    expect(Object.keys(SECTION_TYPES)).toEqual(
+      expect.arrayContaining(['privacy', 'reviews', 'backlog']),
+    )
+  })
+
+  it('does not hold for a section of the version', () => {
+    expect(sectionIsChainWide('manage', 'approvals')).toBe(false)
+    expect(sectionIsChainWide('govern', 'monitoringRules')).toBe(false)
   })
 })

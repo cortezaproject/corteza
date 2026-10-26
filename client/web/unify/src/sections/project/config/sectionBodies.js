@@ -202,7 +202,7 @@ export const sectionIsBare = (stage, section) => !!BARE[stage]?.includes(section
 const CHAIN_WIDE = {
   setup: ['members'],
   build: ['users'],
-  manage: ['my', 'incidents', 'features', 'tasks'],
+  manage: ['my', ...Object.keys(SECTION_TYPES)],
 }
 
 export const sectionIsChainWide = (stage, section) => !!CHAIN_WIDE[stage]?.includes(section)
