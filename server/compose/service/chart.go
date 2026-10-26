@@ -106,6 +106,9 @@ func (svc *chart) onCreate(ctx context.Context, new *types.Chart) error {
 }
 
 func (svc *chart) onUpdate(ctx context.Context, s store.Storer, upd, res *types.Chart, aProps *chartActionProps, before, after func() error) error {
+	if upd.NamespaceID != res.NamespaceID {
+		return ChartErrNotFound()
+	}
 	if !svc.ac.CanUpdateChart(ctx, res) {
 		return ChartErrNotAllowedToUpdate()
 	}

@@ -491,6 +491,9 @@ func (svc *pageLayout) onCreate(ctx context.Context, new *types.PageLayout) erro
 }
 
 func (svc *pageLayout) onUpdate(ctx context.Context, s store.Storer, upd *types.PageLayout, res *types.PageLayout, _ *pageLayoutActionProps, before func() error, after func() error) error {
+	if upd.NamespaceID != res.NamespaceID || upd.PageID != res.PageID {
+		return PageLayoutErrNotFound()
+	}
 	if err := before(); err != nil {
 		return err
 	}

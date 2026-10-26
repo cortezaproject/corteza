@@ -178,6 +178,9 @@ func (svc *module) onCreate(ctx context.Context, new *types.Module) error {
 }
 
 func (svc *module) onUpdate(ctx context.Context, s store.Storer, upd *types.Module, res *types.Module, aProps *moduleActionProps, before, after func() error) error {
+	if upd.NamespaceID != res.NamespaceID {
+		return ModuleErrNotFound()
+	}
 	if !svc.ac.CanUpdateModule(ctx, res) {
 		return ModuleErrNotAllowedToUpdate()
 	}

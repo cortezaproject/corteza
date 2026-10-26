@@ -598,6 +598,9 @@ func (svc *page) defaultLayoutButtons() types.PageLayoutButtonConfig {
 }
 
 func (svc *page) onUpdate(ctx context.Context, s store.Storer, upd *types.Page, res *types.Page, _ *pageActionProps, before func() error, after func() error) error {
+	if upd.NamespaceID != res.NamespaceID {
+		return PageErrNotFound()
+	}
 	if err := before(); err != nil {
 		return err
 	}
