@@ -260,17 +260,16 @@
           data-test-id="project-description"
         />
       </CFormGroup>
-      <CFormGroup :label="$t('project.console.newProject.icon')">
-        <IconPicker
-          v-model="dialog.icon"
-          :icons="PROJECT_ICONS"
-          :color="dialog.color"
-          test-id="project-icon"
-        />
-      </CFormGroup>
-      <CFormGroup :label="$t('project.console.newProject.color')">
-        <ColorPicker v-model="dialog.color" :allow-none="false" test-id="project-color" />
-      </CFormGroup>
+      <CInputIconColor
+        v-model:icon="dialog.icon"
+        v-model:color="dialog.color"
+        :icons="PROJECT_ICONS"
+        :icon-label="$t('project.console.newProject.icon')"
+        :color-label="$t('project.console.newProject.color')"
+        :allow-none-color="false"
+        icon-test-id="project-icon"
+        color-test-id="project-color"
+      />
     </div>
     <template #footer>
       <Button
@@ -303,8 +302,6 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import PaneHeader from '../components/PaneHeader.vue'
 import ProjectCard from '../components/ProjectCard.vue'
-import ColorPicker from '../components/shared/ColorPicker.vue'
-import IconPicker from '../components/shared/IconPicker.vue'
 import RegisterToolbar from '../components/shared/RegisterToolbar.vue'
 import SectionLead from '../components/shared/SectionLead.vue'
 import ScopeSegment from '../components/ScopeSegment.vue'
@@ -335,7 +332,8 @@ const projectKind = resourceKind('system:project')
 // filtered to mine or all, under a header card in the project sections' idiom.
 // Opening one enters the shell on that chain's head; a new project starts
 // empty on Setup. The All members table is kept but has no way in.
-const { CAvatarStack, CUserAvatar, CViewContainer, CCardGrid, CEmptyState } = components
+const { CAvatarStack, CUserAvatar, CViewContainer, CCardGrid, CEmptyState, CInputIconColor } =
+  components
 
 const router = useRouter()
 const { t, locale } = useI18n()

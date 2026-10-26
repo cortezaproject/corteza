@@ -74,25 +74,19 @@
           />
         </CFormGroup>
         <div class="md:col-span-2 grid gap-4 md:grid-cols-2" data-test-id="dl-module-identity">
-          <CFormGroup input-id="dl-module-icon" :label="$t('project.console.dataLayer.moduleIcon')">
-            <IconPicker
-              :model-value="identity.icon"
-              :icons="MODULE_ICONS"
-              :color="identity.hue"
-              :disabled="!canEdit"
-              test-id="dl-module-icon"
-              @update:model-value="setUi({ icon: $event })"
-            />
-          </CFormGroup>
-          <CFormGroup input-id="dl-module-hue" :label="$t('project.console.dataLayer.moduleColor')">
-            <ColorPicker
-              :model-value="identity.hue"
-              :allow-none="false"
-              :disabled="!canEdit"
-              test-id="dl-module-hue"
-              @update:model-value="setUi({ hue: $event })"
-            />
-          </CFormGroup>
+          <CInputIconColor
+            :icon="identity.icon"
+            :color="identity.hue"
+            :icons="MODULE_ICONS"
+            :icon-label="$t('project.console.dataLayer.moduleIcon')"
+            :color-label="$t('project.console.dataLayer.moduleColor')"
+            :allow-none-color="false"
+            :disabled="!canEdit"
+            icon-test-id="dl-module-icon"
+            color-test-id="dl-module-hue"
+            @update:icon="setUi({ icon: $event })"
+            @update:color="setUi({ hue: $event })"
+          />
           <div v-if="canEdit && hasStoredUi" class="md:col-span-2">
             <Button
               v-if="canEdit && hasStoredUi"
@@ -228,8 +222,6 @@ import {
 import { fieldSensitivity } from '../../config/sensitiveData'
 import { toVersion, VERSION_ICON, VERSION_TONE } from '../../stores/console'
 import CompanionBanner from '../../companion/CompanionBanner.vue'
-import ColorPicker from '../shared/ColorPicker.vue'
-import IconPicker from '../shared/IconPicker.vue'
 import PanelBody from '../shared/PanelBody.vue'
 import PanelHeader from '../shared/PanelHeader.vue'
 import PanelTabs from '../shared/PanelTabs.vue'
@@ -254,7 +246,7 @@ const props = defineProps({
   sensitiveData: { type: Array, default: () => [] },
 })
 
-const { CPill } = components
+const { CInputIconColor, CPill } = components
 
 // Whether the viewer's project roles read the Sensitive Data Registry; a
 // field's level shows as restricted when they do not.

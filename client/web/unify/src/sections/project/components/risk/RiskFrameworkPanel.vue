@@ -73,24 +73,18 @@
               data-test-id="fw-subtitle"
             />
           </CFormGroup>
-          <CFormGroup :label="$t('project.console.risk.framework.fields.icon')">
-            <IconPicker
-              :model-value="chosenIcon"
-              :icons="FRAMEWORK_ICONS"
-              :color="form.color"
-              :disabled="!editable"
-              test-id="fw-icon"
-              @update:model-value="form.icon = $event"
-            />
-          </CFormGroup>
-          <CFormGroup :label="$t('project.console.risk.framework.fields.color')">
-            <ColorPicker
-              v-model="form.color"
-              :none-label="$t('project.console.risk.framework.noColor')"
-              :disabled="!editable"
-              test-id="fw-color"
-            />
-          </CFormGroup>
+          <CInputIconColor
+            v-model:color="form.color"
+            :icon="chosenIcon"
+            :icons="FRAMEWORK_ICONS"
+            :icon-label="$t('project.console.risk.framework.fields.icon')"
+            :color-label="$t('project.console.risk.framework.fields.color')"
+            :none-color-label="$t('project.console.risk.framework.noColor')"
+            :disabled="!editable"
+            icon-test-id="fw-icon"
+            color-test-id="fw-color"
+            @update:icon="form.icon = $event"
+          />
         </div>
       </section>
 
@@ -127,6 +121,7 @@
 </template>
 
 <script setup>
+import { components } from '@planetcrust/human-vue'
 import { computed, ref, watch } from 'vue'
 import {
   blankFramework,
@@ -138,11 +133,11 @@ import {
   handleFrom,
   RIGHTS,
 } from '../../config/riskFrameworks'
-import ColorPicker from '../shared/ColorPicker.vue'
-import IconPicker from '../shared/IconPicker.vue'
 import PanelBody from '../shared/PanelBody.vue'
 import PanelHeader from '../shared/PanelHeader.vue'
 import { useUnsavedGuard } from '../../composables/useUnsavedGuard'
+
+const { CInputIconColor } = components
 
 // A custom risk framework open in the Risk Scenarios pane, or one being made:
 // its identity, the icon and colour its tab carries, and every list its
