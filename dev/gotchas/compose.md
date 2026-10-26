@@ -20,6 +20,10 @@ Failures come in the body of a 200: validation as `{error:{message:"2 issue(s) f
 
 `isStale` (`compose/service/service.go`, same copy in system and automation) runs only when the update carries `updatedAt`; a never-updated resource is matched against its `createdAt`, so a client that wants the check sends `updatedAt ?? createdAt`. Values of fields the caller may not update are silently kept from the stored record — check by reading back.
 
+### What a save, a bulk patch and an import leave alone
+
+An update is the whole record: a value it leaves out is cleared, unless the caller cannot both read and update that field, and then it keeps its stored value (`procUpdate`'s `Merge`). An update without `ownedBy` keeps the owner; a create without one is the caller's. A bulk `PATCH` naming `recordID`s fails, changing none, when one is unreadable (not found) or not updatable. A CSV import (`record/import`) takes create on the module; each row is checked like a save, and an updated row (an `id` column mapped) changes only the columns the import maps. `onError` is `SKIP` or `FAIL`, upper case: anything else fails the run on the first refused row. Envoy imports that pass no `RecordDatasource.Access` (package import, fixtures) write unchecked.
+
 ### Record queries are checked against field read access
 
 `Search`, `FindN`, the automation iterator and export refuse a filter or sort naming a field the caller cannot read (`record_field_access.go`), matching case-insensitively because the DAL resolves identifiers that way; test a restriction with the upper-case spelling too. A block prefilter on such a field errors for those users. Export leaves unreadable values out.
