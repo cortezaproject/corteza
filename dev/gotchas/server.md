@@ -66,6 +66,10 @@ A service that writes while it walks a DAL iterator (the Corredor record iterato
 
 The auth server gob-serialises the whole `types.User` into `auth_sessions.data` at login, so flag and role changes apply only after re-login (`delete from auth_sessions where rel_user = <id>`). `$Auth.user` (`lib/vue/src/plugins/auth.ts`) comes from the OAuth token response, and a user update replaces meta wholesale, so a meta field not in the token is wiped by an FE save; add it in `auth/handlers/handle_oauth2.go` and both mappings in `auth.ts`. `/auth/oauth2/info` returns the JWT's claims only (no name, email, language). Tokens from `TokenIssuer.Issue` (impersonation, tests) cannot be refreshed. Tokens need `scope=profile api`.
 
+### What signs a user out
+
+Suspending or deleting a user removes their OAuth tokens and their auth-server sessions, and the token endpoint refuses a suspended or deleted user on every grant. A password change removes the tokens only, so the session that changed it stays signed in. A user saving their own profile without `update` on themselves keeps the stored email, username, group, kind, labels and multi-factor settings (`ignoredOnSelfUpdate` logs what was dropped); the auth pages are the user's own way to change their second factor.
+
 ### A permission refusal is invisible to clients
 
 REST handler errors are HTTP 200 (`pkg/errors/http.go`), and production strips `meta` and `stack`, so `notAllowedTo*` exists only in dev. Gate controls on `can*` flags in the payload, never on a caught error. Without `Accept: application/json` an error is plain text (`helpers.AssertError` then fails to decode it).
