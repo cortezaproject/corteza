@@ -173,7 +173,14 @@ func (e StoreEncoder) encodeRecordDatasource(ctx context.Context, p envoyx.Encod
 		creates types.RecordSet
 		updates types.RecordSet
 		rve     *types.RecordValueErrorSet
+
+		mapped = make(map[string]bool)
 	)
+	for _, m := range ds.Mapping.Mapping.Map {
+		if !m.Skip {
+			mapped[m.Field] = true
+		}
+	}
 	for {
 		ident, more, err = ds.Next(ctx, auxRec)
 		if err != nil {
@@ -193,6 +200,7 @@ func (e StoreEncoder) encodeRecordDatasource(ctx context.Context, p envoyx.Encod
 			rec.NamespaceID = ns.ID
 			rec.ModuleID = mod.ID
 			rec.CreatedAt = time.Now()
+			named := rec.OwnedBy
 			rec.OwnedBy = service.CalcRecordOwner(0, rec.OwnedBy, p.Encoder.DefaultUserID)
 			rec.CreatedBy = e.getCreatedBy(ctx, rec)
 			rec.ID, err = ds.ResolveRefS(ident...)
@@ -203,9 +211,16 @@ func (e StoreEncoder) encodeRecordDatasource(ctx context.Context, p envoyx.Encod
 			// Standard record processing
 			rec.Values.SetUpdatedFlag(true)
 			//
-			rve = service.RecordValueUpdateOpCheck(ctx, nil, mod, rec.Values)
+			rve = service.RecordValueUpdateOpCheck(ctx, ds.Access, mod, rec.Values)
 			if !rve.IsValid() {
 				return rve
+			}
+
+			if ds.Access != nil {
+				find := func(id uint64) (*types.Record, error) { return dalutils.ComposeRecordsFind(ctx, dl, mod, id) }
+				if err = checkRecordImport(ctx, ds.Access, s, find, mod, mapped, &rec, named, ds.existingIDs[rec.ID]); err != nil {
+					return err
+				}
 			}
 			//
 			rve = service.RecordPreparer(ctx, s, rvSanitizer, rvValidator, rvFormatter, mod, &rec, nil)
@@ -264,6 +279,47 @@ func (e StoreEncoder) encodeRecordDatasource(ctx context.Context, p envoyx.Encod
 		err = dalutils.ComposeRecordUpdate(ctx, dl, mod, updates...)
 	}
 	return
+}
+
+// checkRecordImport checks one imported row as a save by hand: an existing
+// record takes update on it and keeps its creator, its owner unless the row
+// names one, and every value the row leaves out except those of mapped fields
+// the caller may read and update; a new one is created by the caller
+func checkRecordImport(ctx context.Context, ac RecordImportAccess, s store.Storer, find func(uint64) (*types.Record, error), mod *types.Module, mapped map[string]bool, rec *types.Record, named uint64, existing bool) error {
+	var (
+		invoker = auth.GetIdentityFromContext(ctx).Identity()
+		old     *types.Record
+		err     error
+	)
+
+	if existing {
+		if old, err = find(rec.ID); err != nil {
+			return err
+		}
+		if !ac.CanUpdateRecord(ctx, old) {
+			return service.RecordErrNotAllowedToUpdate()
+		}
+
+		rec.CreatedAt, rec.CreatedBy = old.CreatedAt, old.CreatedBy
+		now := time.Now()
+		rec.UpdatedAt, rec.UpdatedBy = &now, invoker
+
+		for _, f := range mod.Fields {
+			if len(rec.Values.FilterByName(f.Name)) > 0 || (mapped[f.Name] && ac.CanReadRecordValueOnModuleField(ctx, f) && ac.CanUpdateRecordValueOnModuleField(ctx, f)) {
+				continue
+			}
+			rec.Values = append(rec.Values, old.Values.FilterByName(f.Name).GetClean()...)
+		}
+	} else {
+		rec.CreatedBy = invoker
+	}
+
+	rec.OwnedBy = named
+	rec.SetModule(mod)
+	if rve := service.SetRecordOwner(ctx, ac, s, old, rec, invoker); rve != nil && !rve.IsValid() {
+		return rve
+	}
+	return nil
 }
 
 func (e StoreEncoder) getCreatedBy(ctx context.Context, rec types.Record) uint64 {

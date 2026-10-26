@@ -24,6 +24,14 @@ import (
 type (
 	// RecordDatasource provides a mechanism for you to access large
 	// record datasets optimally
+	RecordImportAccess interface {
+		CanUpdateRecord(context.Context, *types.Record) bool
+		CanManageOwnerOnRecord(context.Context, *types.Record) bool
+		CanCreateOwnedRecordOnModule(context.Context, *types.Module) bool
+		CanReadRecordValueOnModuleField(context.Context, *types.ModuleField) bool
+		CanUpdateRecordValueOnModuleField(context.Context, *types.ModuleField) bool
+	}
+
 	RecordDatasource struct {
 		Mapping  envoyx.DatasourceMapping
 		Provider envoyx.Provider
@@ -31,6 +39,10 @@ type (
 		multivalues map[string]bool
 
 		CheckExisting func(ctx context.Context, ref ...[]string) ([]uint64, error)
+
+		// Access is what each row is checked against, as a save by hand would
+		// be; without it rows are written unchecked
+		Access RecordImportAccess
 
 		currentIndex int
 

@@ -84,6 +84,11 @@ type (
 		CanUndeleteRecord(context.Context, *types.Record) bool
 		CanManageOwnerOnRecord(context.Context, *types.Record) bool
 		CanSearchRevisionsOnRecord(context.Context, *types.Record) bool
+
+		CanCreateRecordOnModule(context.Context, *types.Module) bool
+		CanCreateOwnedRecordOnModule(context.Context, *types.Module) bool
+		CanReadRecordValueOnModuleField(context.Context, *types.ModuleField) bool
+		CanUpdateRecordValueOnModuleField(context.Context, *types.ModuleField) bool
 	}
 )
 
@@ -415,9 +420,15 @@ func (ctrl *Record) Upload(ctx context.Context, r *request.RecordUpload) (interf
 	return makeAttachmentPayload(ctx, a, err)
 }
 
+// ImportInit and ImportRun take create on the module; each imported row is
+// checked like a save by hand
 func (ctrl *Record) ImportInit(ctx context.Context, r *request.RecordImportInit) (interface{}, error) {
-	if _, err := ctrl.module.FindByID(ctx, r.NamespaceID, r.ModuleID); err != nil {
+	mod, err := ctrl.module.FindByID(ctx, r.NamespaceID, r.ModuleID)
+	if err != nil {
 		return nil, err
+	}
+	if !ctrl.ac.CanCreateRecordOnModule(ctx, mod) {
+		return nil, service.RecordErrNotAllowedToCreate()
 	}
 
 	f, err := r.Upload.Open()
@@ -440,6 +451,9 @@ func (ctrl *Record) ImportRun(ctx context.Context, r *request.RecordImportRun) (
 	)
 	if mod, err = ctrl.module.FindByID(ctx, r.NamespaceID, r.ModuleID); err != nil {
 		return nil, err
+	}
+	if !ctrl.ac.CanCreateRecordOnModule(ctx, mod) {
+		return nil, service.RecordErrNotAllowedToCreate()
 	}
 	if ns, err = ctrl.namespace.FindByID(ctx, r.NamespaceID); err != nil {
 		return nil, err
@@ -592,6 +606,7 @@ func (ctrl *Record) ImportRun(ctx context.Context, r *request.RecordImportRun) (
 
 			node = &envoyx.Node{
 				Datasource: &composeEnvoy.RecordDatasource{
+					Access: ctrl.ac,
 					Mapping: envoyx.DatasourceMapping{
 						SourceIdent: importSession.Name,
 						References:  map[string]string{},
