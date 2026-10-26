@@ -6,6 +6,7 @@ import {
   builderEntry,
   canViewPage,
   composeTreeNodes,
+  detailsPayload,
   flattenTree,
   nextPageNumber,
   newPagePayload,
@@ -256,6 +257,39 @@ describe('the block palette', () => {
 })
 
 describe('writes', () => {
+  it('gives a page its details and icon preset, keeping the rest of its config', () => {
+    const p = page('7', 'Old', { config: { navItem: { expanded: true } } })
+    const payload = detailsPayload(p, {
+      title: ' Students ',
+      description: '',
+      icon: 'pi pi-table',
+      hue: 'teal',
+    })
+    expect(payload).toMatchObject({ title: 'Students', description: '' })
+    expect(payload.config).toEqual({
+      navItem: {
+        expanded: true,
+        icon: { type: 'library', src: 'pi pi-table', style: { hue: 'teal' } },
+      },
+    })
+  })
+
+  it('leaves an image icon alone when no preset is picked, and clears a preset', () => {
+    const image = { navItem: { icon: { type: 'link', src: 'https://x/y.png' } } }
+    const withImage = page('7', 'P', { config: image })
+    expect(detailsPayload(withImage, { title: 'P', description: '', icon: '' }).config).toBe(image)
+
+    const withPreset = page('7', 'P', {
+      config: { navItem: { icon: { type: 'library', src: 'pi pi-file' } } },
+    })
+    expect(
+      detailsPayload(withPreset, { title: 'P', description: '', icon: '' }).config.navItem.icon,
+    ).toEqual({})
+    expect(detailsPayload(withPreset, { title: 'P', description: '' }).config).toBe(
+      withPreset.config,
+    )
+  })
+
   it('names a new page after the first free number', () => {
     const nameOf = n => `Page ${n}`
     expect(nextPageNumber([page('1', 'Page 1'), page('2', 'Page 3')], nameOf)).toBe(2)

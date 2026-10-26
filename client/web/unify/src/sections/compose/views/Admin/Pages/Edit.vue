@@ -88,10 +88,28 @@
             <Textarea id="description" v-model="page.description" rows="4" auto-resize />
           </CFormGroup>
 
-          <!-- Page Icon + Other Options (side by side like Human) -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6" data-test-id="page-icon-preset">
+            <CInputIconColor
+              :icon="preset.icon"
+              :color="preset.hue"
+              :icons="PAGE_ICONS"
+              :icon-label="$t('page.icon.preset')"
+              :color-label="$t('page.icon.color')"
+              allow-none-icon
+              :none-icon-label="$t('page.icon.noIcon')"
+              :none-color-label="$t('page.icon.noColor')"
+              :color-disabled="!preset.icon"
+              :color-disabled-hint="$t('page.icon.colorNeedsPreset')"
+              icon-test-id="page-icon"
+              color-test-id="page-icon-color"
+              @update:icon="setPreset({ icon: $event })"
+              @update:color="setPreset({ hue: $event })"
+            />
+          </div>
+
+          <!-- Custom image + Other Options -->
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
-            <!-- Page Icon -->
-            <CFormGroup :label="$t('page.icon.page')">
+            <CFormGroup :label="$t('page.icon.custom')">
               <template #actions>
                 <Button
                   v-tooltip.top="$t('page.icon.configure')"
@@ -99,6 +117,8 @@
                   text
                   severity="secondary"
                   size="small"
+                  :aria-label="$t('page.icon.configure')"
+                  data-test-id="page-icon-custom"
                   @click="openIconModal"
                 />
               </template>
@@ -106,7 +126,7 @@
               <div class="inline-flex">
                 <img v-if="pageIconSrc" :src="pageIconSrc" class="h-10 w-auto" />
                 <span v-else class="text-muted-color">
-                  {{ $t('page.icon.noIcon') }}
+                  {{ $t('page.icon.noImage') }}
                 </span>
               </div>
             </CFormGroup>
@@ -814,11 +834,15 @@ import { resourceKind } from '@planetcrust/human-vue'
 import { usePageLayoutStore } from '@planetcrust/human-vue'
 import { compose, NoID } from '@planetcrust/human-js'
 import {
+  PAGE_ICONS,
   components,
+  pageIconImage,
+  pagePreset,
   useFileUpload,
   useUnsavedGuard,
   useSaveConflict,
   usePresence,
+  withPagePreset,
 } from '@planetcrust/human-vue'
 import { cloneDeep, isEqual } from 'lodash-es'
 import { computed, inject, nextTick, onMounted, ref, watch } from 'vue'
@@ -828,6 +852,7 @@ const {
   CEditorSections,
   CEditorToolbar,
   CInputDelete,
+  CInputIconColor,
   CInputToggleCard,
   CFileDropZone,
   CViewContainer,
@@ -1027,16 +1052,19 @@ function makeAttachmentUrl(src) {
   return `${$ComposeAPI.baseURL}${src}`
 }
 
-// Page icon source. Only 'link' (a URL already) and 'attachment' (a path on this
-// instance) resolve to something an <img> can load; a 'library' or inline-svg
-// icon has no URL and would preview as a broken image, same as it does in the
-// navigation, so it previews as nothing.
-const pageIconSrc = computed(() => {
-  const icon = pageIcon.value
-  if (!icon?.src) return ''
-  if (icon.type === 'library' || icon.type === 'inline-svg' || icon.type === 'svg') return ''
-  return icon.type === 'link' ? icon.src : makeAttachmentUrl(icon.src)
-})
+// The page icon's image, previewed as the navigation draws it; a preset or
+// any other icon has none.
+const pageIconSrc = computed(() => pageIconImage(page.value, $ComposeAPI.baseURL))
+
+// The preset the page's icon is; picking one replaces an image. "No icon"
+// clears a preset and leaves an image alone, and a hue is kept only beside an
+// icon.
+const preset = computed(() => pagePreset(page.value) || { icon: '', hue: '' })
+
+function setPreset(changes) {
+  if (!page.value) return
+  page.value.config = withPagePreset(page.value.config || {}, { ...preset.value, ...changes })
+}
 
 const isIconSet = computed(() => !!selectedAttachmentID.value)
 
@@ -1551,7 +1579,7 @@ async function fetchAttachments() {
     const baseURL = $ComposeAPI.baseURL
     if (set.length === 0) {
       attachments.value = []
-      if (page.value && pageIcon.value?.src && pageIcon.value.type !== 'link') {
+      if (page.value && pageIconSrc.value && pageIcon.value.type !== 'link') {
         pageIcon.value = {}
       }
       if (initialPage.value?.config?.navItem) {
@@ -1574,7 +1602,7 @@ async function fetchAttachments() {
 function setCurrentIcon() {
   const match = attachments.value.find(a => a.url === pageIcon.value?.src)
   selectedAttachmentID.value = match?.attachmentID || ''
-  if (!selectedAttachmentID.value && pageIcon.value?.type !== 'link') {
+  if (!selectedAttachmentID.value && pageIconSrc.value && pageIcon.value.type !== 'link') {
     pageIcon.value = {}
   }
 }
@@ -1607,7 +1635,8 @@ function saveIconModal() {
     src = att?.url || ''
   }
 
-  pageIcon.value = type === 'link' && !src ? {} : { type, src }
+  if (src) pageIcon.value = { type, src }
+  else if (!preset.value.icon) pageIcon.value = {}
   showIconModal.value = false
 }
 
@@ -1655,6 +1684,7 @@ async function saveIcon() {
     pageID: page.value.pageID,
     type: icon.type || 'link',
     source: icon.src || '',
+    style: icon.style || {},
   })
 }
 

@@ -3,6 +3,8 @@
     <PanelHeader
       :title="loading ? '' : draft.title || page.handle || $t(`${BASE}.untitled`)"
       :subtitle="loading ? '' : draft.description.trim() || note"
+      :icon="draft.icon"
+      :tint="draft.hue || 'gray'"
       :back-label="$t(`${BASE}.allPages`)"
       back-test-id="pgb-back"
       :editable="canEdit"
@@ -14,7 +16,16 @@
       :error="saveError"
       @back="$emit('back')"
       @save="saving.save"
-    />
+    >
+      <template v-if="!draft.icon && imageIcon" #tile>
+        <span
+          class="w-10 h-10 rounded-lg grid place-items-center shrink-0 bg-emphasis"
+          data-test-id="pgb-icon-image"
+        >
+          <img :src="imageIcon" class="h-6 w-6 object-contain" alt="" />
+        </span>
+      </template>
+    </PanelHeader>
 
     <div v-if="loading" class="flex justify-center py-10"><ProgressSpinner /></div>
 
@@ -169,6 +180,21 @@
               data-test-id="pgb-page-description"
             />
           </CFormGroup>
+          <CInputIconColor
+            v-model:icon="draft.icon"
+            v-model:color="draft.hue"
+            :icons="PAGE_ICONS"
+            :icon-label="$t('page.icon.preset')"
+            :color-label="$t('page.icon.color')"
+            allow-none-icon
+            :none-icon-label="$t('page.icon.noIcon')"
+            :none-color-label="$t('page.icon.noColor')"
+            :color-disabled="!draft.icon"
+            :color-disabled-hint="$t('page.icon.colorNeedsPreset')"
+            :disabled="!canEdit"
+            icon-test-id="pgb-page-icon"
+            color-test-id="pgb-page-color"
+          />
         </div>
 
         <div class="flex-1 min-h-0 px-5 pb-5 flex flex-col gap-2">
@@ -208,7 +234,7 @@
 </template>
 
 <script setup>
-import { components, hue } from '@planetcrust/human-vue'
+import { PAGE_ICONS, components, hue, pageIconImage, pagePreset } from '@planetcrust/human-vue'
 import { computed, inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { BLOCKS, isRecordPage, rowsDeep } from '../../config/pages'
@@ -241,7 +267,8 @@ const props = defineProps({
   composeHref: { type: String, default: '' },
   // Whether the page's title and description can be changed here.
   editable: { type: Boolean, default: false },
-  // Stores `{ title, description }` for the page shown; resolves to the page.
+  // Stores `{ title, description, icon, hue }` for the page shown; resolves
+  // to the page.
   saveDetails: { type: Function, default: null },
 })
 
@@ -258,9 +285,10 @@ const COMPANION_BUTTON = [hue('purple').bg, hue('purple').text, hue('purple').ri
 // block companions.
 const PAGE_FLOWS = ['6.2', ...BLOCK_FLOWS.map(f => f.key)]
 
-const { CEmptyState } = components
+const { CEmptyState, CInputIconColor } = components
 const { t, te } = useI18n()
 const $toast = inject('$toast', null)
+const $ComposeAPI = inject('$ComposeAPI', null)
 
 // A block kind as people call it; the kind itself when it has no name.
 const kindName = kind => {
@@ -270,20 +298,24 @@ const kindName = kind => {
 
 const page = computed(() => props.entry?.page || {})
 
-// The page's title and description as edited, kept until Save.
+// The page's title, description and icon preset as edited, kept until Save.
 const detailsOf = p => ({
   id: String(p.pageID || ''),
   title: p.title || '',
   description: p.description || '',
+  ...(pagePreset(p) || { icon: '', hue: '' }),
 })
 const draft = ref(detailsOf(page.value))
 
 const canEdit = computed(() => props.editable && !!page.value.canUpdatePage && !!props.saveDetails)
 
+// The page's image icon, shown on the header tile while no preset is picked.
+const imageIcon = computed(() => pageIconImage(page.value, $ComposeAPI?.baseURL || ''))
+
 const saving = usePanelSave({
   draft,
   editable: canEdit,
-  snapshot: d => JSON.stringify([d.title, d.description]),
+  snapshot: d => JSON.stringify([d.title, d.description, d.icon, d.icon ? d.hue : '']),
   write: d => props.saveDetails(d),
   onError: err => $toast?.toastErrorHandler(t('project.console.panel.saveFailed'))(err),
 })

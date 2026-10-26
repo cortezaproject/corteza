@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -1218,28 +1219,53 @@ func parsePageConfig(raw any) (cmpTypes.PageConfig, error) {
 	return cfg, nil
 }
 
-// checkNavIcon rejects the icon types the webapp cannot draw.
+// pageIcons and pageHues are the preset icons a page's navigation entry can
+// carry and the palette hues its tile can take, as the page editors offer
+// them (lib/vue PAGE_ICONS and HUE_NAMES).
+var (
+	pageIcons = []string{
+		"pi pi-file", "pi pi-home", "pi pi-th-large", "pi pi-table", "pi pi-list", "pi pi-chart-bar",
+		"pi pi-chart-line", "pi pi-calendar", "pi pi-users", "pi pi-user", "pi pi-inbox", "pi pi-envelope",
+		"pi pi-briefcase", "pi pi-book", "pi pi-shopping-cart", "pi pi-cog",
+	}
+	pageHues = []string{
+		"violet", "indigo", "teal", "orange", "red", "rose", "blue", "purple", "emerald", "green", "amber",
+		"slate", "gray",
+	}
+)
+
+// checkNavIcon rejects the icons the webapp cannot draw.
 //
-// The navigation renders a page icon as an <img>: a "link" icon is a URL in its
-// own right and an "attachment" is a path on this instance, so both resolve. A
-// "library" icon ("font-awesome://home") and an inline SVG have no URL to point
-// at — the webapp still builds an <img> src out of them and the page ends up
-// with a broken image next to its name. The failure is silent server-side, so it
-// is refused here rather than stored. Nothing else can set an icon through these
-// tools; an icon is a human's choice made in the page editor, which uploads the
-// image it then references.
+// The navigation draws a "link" icon (a URL) and an "attachment" (a path on
+// this instance) as an image, and a "library" icon as a preset: one of
+// pageIcons, on a tile of the hue in style.hue, or a plain one without it. Any
+// other library source and an inline SVG would show as no icon, silently, so
+// they are refused here rather than stored.
 func checkNavIcon(icon *cmpTypes.PageConfigIcon) error {
 	if icon == nil {
 		return nil
 	}
 
 	switch icon.Type {
-	case cmpTypes.IconTypeLibrary, cmpTypes.IconTypeInlineSvg, "svg":
+	case cmpTypes.IconTypeLibrary:
+		if !slices.Contains(pageIcons, icon.Src) {
+			return fmt.Errorf(
+				"config.navItem.icon: library icon %q is not a page preset; use one of %s",
+				icon.Src, strings.Join(pageIcons, ", "),
+			)
+		}
+		if hue := icon.Style["hue"]; hue != "" && !slices.Contains(pageHues, hue) {
+			return fmt.Errorf(
+				"config.navItem.icon.style.hue: %q is not a palette hue; use one of %s, or leave it out",
+				hue, strings.Join(pageHues, ", "),
+			)
+		}
+	case cmpTypes.IconTypeInlineSvg, "svg":
 		return fmt.Errorf(
-			"config.navItem.icon: type %q is not rendered by the webapp and shows as a broken image; "+
-				"only %q (an absolute image URL) and %q (an image uploaded in the page editor) resolve, "+
+			"config.navItem.icon: type %q is not rendered by the webapp; use a %q preset, "+
+				"a %q (an absolute image URL) or an %q (an image uploaded in the page editor), "+
 				"and a page needs no icon at all",
-			icon.Type, cmpTypes.IconTypeLink, cmpTypes.IconTypeAttachment,
+			icon.Type, cmpTypes.IconTypeLibrary, cmpTypes.IconTypeLink, cmpTypes.IconTypeAttachment,
 		)
 	}
 

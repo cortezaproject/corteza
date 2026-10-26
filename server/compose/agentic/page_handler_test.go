@@ -184,21 +184,29 @@ func TestFoldBlockOptionAliases(t *testing.T) {
 	}
 }
 
-func TestParsePageConfigRejectsUnrenderableIcons(t *testing.T) {
-	// The shape the tool description used to hand out, which renders as a
-	// broken image in the navigation.
-	_, err := parsePageConfig(`{"navItem":{"icon":{"type":"library","src":"font-awesome://home"}}}`)
-	if err == nil {
-		t.Fatal("expected a library icon to be rejected, got no error")
-	}
-
+func TestParsePageConfigChecksNavIcons(t *testing.T) {
 	for _, cfg := range []string{
 		`{"navItem":{"expanded":true}}`,
 		`{"navItem":{"icon":{"type":"link","src":"https://example.test/i.png"}}}`,
 		`{"navItem":{"icon":{"type":"attachment","src":"/compose/namespace/1/page/2/attachment/3/original/i.png"}}}`,
+		`{"navItem":{"icon":{"type":"library","src":"pi pi-table","style":{"hue":"teal"}}}}`,
+		`{"navItem":{"icon":{"type":"library","src":"pi pi-file"}}}`,
 	} {
 		if _, err := parsePageConfig(cfg); err != nil {
 			t.Errorf("config %s: unexpected error %v", cfg, err)
+		}
+	}
+
+	for _, cfg := range []string{
+		// The shape the tool description used to hand out, which the webapp
+		// cannot draw.
+		`{"navItem":{"icon":{"type":"library","src":"font-awesome://home"}}}`,
+		`{"navItem":{"icon":{"type":"library","src":"pi pi-rocket"}}}`,
+		`{"navItem":{"icon":{"type":"library","src":"pi pi-table","style":{"hue":"navy"}}}}`,
+		`{"navItem":{"icon":{"type":"inline-svg","src":"<svg/>"}}}`,
+	} {
+		if _, err := parsePageConfig(cfg); err == nil {
+			t.Errorf("config %s: expected it to be rejected, got no error", cfg)
 		}
 	}
 }

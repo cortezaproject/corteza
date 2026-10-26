@@ -60,11 +60,17 @@ edit:
   visible: Is page visible
   visibleDescription: Show this page in the namespace navigation.
 icon:
+  color: Icon colour
+  colorNeedsPreset: The colour applies to an icon picked above, not to an uploaded or linked image.
   configure: Configure page icon
+  custom: Custom image
   delete: Delete selected icon
   list: Uploaded icons
+  noColor: No colour
   noIcon: No icon
+  noImage: No image
   page: Page icon
+  preset: Navigation icon
   upload: Upload icon
 import: 'Import page(s):'
 instructions: Drag and drop pages to adjust the order and hierarchy

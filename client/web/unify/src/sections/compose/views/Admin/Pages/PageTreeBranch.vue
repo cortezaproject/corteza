@@ -29,6 +29,20 @@
           @click.stop
         />
         <span
+          v-if="iconOf(node.data)"
+          class="w-6 h-6 rounded-md grid place-items-center shrink-0 text-xs"
+          :class="iconOf(node.data).tile"
+          data-test-id="page-tree-icon"
+        >
+          <img
+            v-if="iconOf(node.data).image"
+            :src="iconOf(node.data).image"
+            class="h-4 w-4 object-contain"
+            alt=""
+          />
+          <i v-else :class="iconOf(node.data).icon" />
+        </span>
+        <span
           class="whitespace-normal break-words"
           :class="{ 'text-muted-color': !node.data.visible }"
           data-test-id="page-tree-title"
@@ -76,7 +90,7 @@
 </template>
 
 <script setup>
-import { components } from '@planetcrust/human-vue'
+import { components, pageIconImage, pagePreset, tile } from '@planetcrust/human-vue'
 import { inject } from 'vue'
 
 defineOptions({ name: 'PageTreeBranch' })
@@ -95,6 +109,17 @@ defineProps({
 // Everything a level needs that is the same at every level — the drag, the
 // row actions, the carried page — comes from the list view
 const tree = inject('pageTree')
+
+const $ComposeAPI = inject('$ComposeAPI', null)
+
+// A page's icon tile: a preset on its hue (a plain tile without one), or its
+// image; null when it has neither.
+const iconOf = page => {
+  const preset = pagePreset(page)
+  if (preset) return { icon: preset.icon, tile: preset.hue ? tile(preset.hue) : 'bg-emphasis' }
+  const image = pageIconImage(page, $ComposeAPI?.baseURL || '')
+  return image ? { image, tile: 'bg-emphasis' } : null
+}
 
 const { CTypeChip } = components
 </script>

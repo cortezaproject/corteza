@@ -248,11 +248,13 @@ const createPage = async () => {
   }
 }
 
-// Gives the page shown a new title and description, read fresh first so the
-// update carries what is stored now.
-const saveDetails = async ({ id, title, description }) => {
+// Gives the page shown a new title, description and icon preset, read fresh
+// first so the update carries what is stored now.
+const saveDetails = async ({ id, title, description, icon, hue }) => {
   const fresh = await $ComposeAPI.pageRead({ namespaceID: namespaceID.value, pageID: id })
-  const saved = await $ComposeAPI.pageUpdate(detailsPayload(fresh, { title, description }))
+  const saved = await $ComposeAPI.pageUpdate(
+    detailsPayload(fresh, { title, description, icon, hue }),
+  )
   replacePage(saved)
   return saved
 }

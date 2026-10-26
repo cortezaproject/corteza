@@ -1,5 +1,5 @@
 import { NoID } from '@planetcrust/human-js'
-import { pageBlock } from '@planetcrust/human-vue'
+import { pageBlock, withPagePreset } from '@planetcrust/human-vue'
 
 // Build › Pages: the pages of a project revision's namespace as a tree, what
 // each page is for, and where its primary layout places its blocks.
@@ -222,9 +222,14 @@ export const pagePayload = (page, changes = {}) => ({
 // The update request that shows or hides `page`.
 export const visibilityPayload = (page, visible) => pagePayload(page, { visible: !!visible })
 
-// The update request that gives `page` a new title and description.
-export const detailsPayload = (page, { title, description }) =>
-  pagePayload(page, { title: String(title).trim(), description: String(description).trim() })
+// The update request that gives `page` a new title, description and, when
+// `icon` is given, nav icon preset (see withPagePreset).
+export const detailsPayload = (page, { title, description, icon, hue }) =>
+  pagePayload(page, {
+    title: String(title).trim(),
+    description: String(description).trim(),
+    ...(icon === undefined ? {} : { config: withPagePreset(page.config || {}, { icon, hue }) }),
+  })
 
 // The update request that puts `page` under `selfID` ('0': the top level).
 export const parentPayload = (page, selfID) => pagePayload(page, { selfID: String(selfID) })

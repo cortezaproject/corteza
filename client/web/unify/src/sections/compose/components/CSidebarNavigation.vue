@@ -25,6 +25,7 @@
             parent-key="selfID"
             label-key="title"
             icon-key="_icon"
+            hue-key="_hue"
             weight-key="weight"
             route-key="_route"
             :filter-fn="p => p.visible"
@@ -67,7 +68,7 @@
 import { useModuleStore } from '@planetcrust/human-vue'
 import { useNamespaceStore } from '@planetcrust/human-vue'
 import { usePageStore } from '@planetcrust/human-vue'
-import { components, resourceKind } from '@planetcrust/human-vue'
+import { components, pageIconImage, pagePreset, resourceKind } from '@planetcrust/human-vue'
 import { computed, inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
@@ -97,17 +98,12 @@ const searchPlaceholder = computed(() => {
     : t('sidebar.searchPlaceholder.public')
 })
 
-// The nav draws a page icon as an <img>, so only the types that carry a URL can
-// resolve: 'link' is one already, 'attachment' is a path on this instance. A
-// 'library' ("font-awesome://home") or inline-svg icon has nothing to point at —
-// left to fall through it becomes an <img> src that 404s and the page shows a
-// broken image next to its name, so it renders as no icon instead.
+// A page's nav icon: a preset's class on its hue's tile, or the URL of its
+// image; any other icon draws as none.
 function resolvePageIcon(p) {
-  const icon = p?.config?.navItem?.icon
-  if (!icon?.src) return undefined
-  if (icon.type === 'library' || icon.type === 'inline-svg' || icon.type === 'svg') return undefined
-  if (icon.type === 'link') return icon.src
-  return `${$ComposeAPI?.baseURL || ''}${icon.src}`
+  const preset = pagePreset(p)
+  if (preset) return { _icon: preset.icon, _hue: preset.hue }
+  return { _icon: pageIconImage(p, $ComposeAPI?.baseURL || '') || undefined }
 }
 
 // Page tree items with routes to public page view.
@@ -116,7 +112,7 @@ function resolvePageIcon(p) {
 const pageNavItems = computed(() => {
   return pageStore.set.map(p => ({
     ...p,
-    _icon: resolvePageIcon(p),
+    ...resolvePageIcon(p),
     _route: p.isRecordPage
       ? {
           name: 'page.record',

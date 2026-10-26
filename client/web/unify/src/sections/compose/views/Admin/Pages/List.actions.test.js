@@ -27,7 +27,9 @@ vi.mock('vue-i18n', () => ({
 
 let tree = []
 
-vi.mock('@planetcrust/human-vue', () => ({
+vi.mock('@planetcrust/human-vue', async () => ({
+  ...(await vi.importActual('@planetcrust/human-vue/src/utils/pageIcons')),
+  tile: (await vi.importActual('@planetcrust/human-vue/src/utils/hues')).tile,
   useConfirmDelete: () => ({ confirmDelete }),
   usePermissions: () => ({ open: openPermissions }),
   useModuleStore: () => ({ getByID: id => (id === '301' ? { name: 'Leads' } : undefined) }),

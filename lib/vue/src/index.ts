@@ -108,6 +108,14 @@ export type { ResourceKind, ResourceKindType } from './utils/resourceKinds'
 export { PAGE_BLOCKS, pageBlock } from './utils/pageBlocks'
 export type { PageBlock, PageBlockKind } from './utils/pageBlocks'
 export {
+  PAGE_ICONS,
+  pageIconImage,
+  pagePreset,
+  presetNavIcon,
+  withPagePreset,
+} from './utils/pageIcons'
+export type { PageNavIcon, PagePreset } from './utils/pageIcons'
+export {
   avatarStack,
   initialsOf,
   userAvatarColors,
