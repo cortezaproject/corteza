@@ -457,6 +457,11 @@ func (h *AuthHandlers) handleTokenRequest(req *request.AuthReq, client *types.Au
 		return fmt.Errorf("unsupported oauth2 grant type: %v", gt)
 	}
 
+	// a suspended or deleted user gets no token, whatever grant asks for it
+	if user == nil || user.SuspendedAt != nil || user.DeletedAt != nil {
+		return h.tokenError(w, oauth2errors.ErrInvalidGrant)
+	}
+
 	var (
 		signed []byte
 		scope  = strings.Split(ti.GetScope(), " ")

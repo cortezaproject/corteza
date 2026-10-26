@@ -811,6 +811,10 @@ func (svc *user) onDelete(ctx context.Context, s store.Storer, res *types.User, 
 		return err
 	}
 
+	if err := store.DeleteAuthSessionsByUserID(ctx, s, res.ID); err != nil {
+		return err
+	}
+
 	_ = svc.services.eventbus.WaitForEach(ctx, event.UserAfterDelete(nil, res))
 	return nil
 }
@@ -920,6 +924,10 @@ func (svc *user) onSuspend(ctx context.Context, aProps *userActionProps, userID 
 	}
 
 	if err = svc.services.auth.RemoveAccessTokens(ctx, u); err != nil {
+		return err
+	}
+
+	if err = store.DeleteAuthSessionsByUserID(ctx, svc.store, u.ID); err != nil {
 		return err
 	}
 

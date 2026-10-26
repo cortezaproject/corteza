@@ -450,12 +450,30 @@ func TestUserSetPassword(t *testing.T) {
 		End()
 }
 
+// signIn gives the user an auth server session
+func (h helper) signIn(u *types.User) {
+	h.noError(store.CreateAuthSession(context.Background(), service.DefaultStore, &types.AuthSession{
+		ID:        fmt.Sprintf("session-%d", id.Next()),
+		Data:      []byte{},
+		UserID:    u.ID,
+		CreatedAt: time.Now(),
+		ExpiresAt: time.Now().Add(time.Hour),
+	}))
+}
+
+func (h helper) authSessionsOf(u *types.User) types.AuthSessionSet {
+	set, _, err := store.SearchAuthSessions(context.Background(), service.DefaultStore, types.AuthSessionFilter{UserID: u.ID})
+	h.noError(err)
+	return set
+}
+
 func TestUserSuspend(t *testing.T) {
 	h := newHelper(t)
 	h.clearUsers()
 
 	u := h.createUserWithEmail(h.randEmail())
 	helpers.AllowMe(h, types.UserRbacResource(0), "suspend")
+	h.signIn(u)
 
 	h.apiInit().
 		Post(fmt.Sprintf("/users/%d/suspend", u.ID)).
@@ -467,6 +485,7 @@ func TestUserSuspend(t *testing.T) {
 	u = h.lookupUserByEmail(u.Email)
 	h.a.NotNil(u)
 	h.a.NotNil(u.SuspendedAt)
+	h.a.Empty(h.authSessionsOf(u), "a suspended user is signed out")
 }
 
 func TestUserUnsuspend(t *testing.T) {
@@ -510,6 +529,7 @@ func TestUserDelete(t *testing.T) {
 	helpers.AllowMe(h, types.UserRbacResource(0), "delete")
 
 	u := h.createUserWithEmail(h.randEmail())
+	h.signIn(u)
 
 	h.apiInit().
 		Delete(fmt.Sprintf("/users/%d", u.ID)).
@@ -518,6 +538,8 @@ func TestUserDelete(t *testing.T) {
 		Status(http.StatusOK).
 		Assert(helpers.AssertNoErrors).
 		End()
+
+	h.a.Empty(h.authSessionsOf(u), "a deleted user is signed out")
 }
 
 func TestUserUndelete(t *testing.T) {
