@@ -14,6 +14,7 @@ errors:
   invalidAskLinks: Whether the viewer is warned before a link opens another site must be always or never.
   notAllowedToRead: not allowed to read this application
   notAllowedToSearch: not allowed to search or list applications
+  notAllowedToChangePublicSource: This application is public and its visitors run as another user. Only that user, or someone allowed to impersonate them, can change its page.
   notAllowedToSetPublicRunAs: A public application may only run as yourself or as a user you are allowed to impersonate.
   notAllowedToUndelete: not allowed to undelete this application
   notAllowedToUpdate: not allowed to update this application

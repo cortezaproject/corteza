@@ -130,6 +130,22 @@ func (svc *application) checkPublicRunAs(ctx context.Context, userID uint64) err
 	return nil
 }
 
+// mayActAs tells whether the caller is the user or may impersonate them; a
+// public page's code acts as its run-as user for every visitor.
+func (svc *application) mayActAs(ctx context.Context, userID uint64) bool {
+	if userID == a.GetIdentityFromContext(ctx).Identity() {
+		return true
+	}
+
+	u, err := store.LookupUserByID(ctx, svc.store, userID)
+	if err != nil || u == nil {
+		return false
+	}
+
+	ac, ok := svc.ac.(publicAccessController)
+	return ok && ac.CanImpersonateUser(ctx, u)
+}
+
 func newApplicationPublicKey() (string, error) {
 	b := make([]byte, 24)
 	if _, err := rand.Read(b); err != nil {

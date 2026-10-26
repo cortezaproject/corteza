@@ -167,6 +167,10 @@ errors:
     message: 'a public application may only run as yourself or a user you may impersonate'
     log: 'failed to change the public settings of {{application.name}}; may not impersonate the run-as user'
 
+  - error: notAllowedToChangePublicSource
+    message: 'the page of a public application may only be changed by its run-as user or someone who may impersonate them'
+    log: 'failed to change the page of public application {{application.name}}; may not impersonate the run-as user'
+
   - error: publicLimitsInvalid
     message: 'callsPerMinute must be between 1 and 600, and writesPerMinute between 0 and callsPerMinute'
     severity: warning

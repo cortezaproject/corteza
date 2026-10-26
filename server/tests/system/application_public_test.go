@@ -311,3 +311,39 @@ func TestApplicationPublicCheck(t *testing.T) {
 		Assert(helpers.AssertError("application.errors.notAllowedToSetPublicRunAs")).
 		End()
 }
+
+// A public page's code acts as its run-as user for every visitor, so only
+// that user or someone who may impersonate them changes it
+func TestApplicationSourceSet_publicRunAs(t *testing.T) {
+	h := newHelper(t)
+	other := h.createUserWithEmail(h.randEmail())
+	helpers.AllowMe(h, types.ApplicationRbacResource(0), "read", "source.manage")
+
+	public := func(runAs uint64, enabled bool) *types.Application {
+		app := h.repoMakeCustomApplication()
+		app.Public = &types.ApplicationPublic{Enabled: enabled, RunAs: runAs}
+		h.a.NoError(store.UpdateApplication(context.Background(), service.DefaultStore, app))
+		return app
+	}
+
+	setSource := func(app *types.Application) *apitest.Response {
+		return h.apiInit().
+			Put(fmt.Sprintf("/application/%d/source", app.ID)).
+			Header("Accept", "application/json").
+			FormData("source", "<b>hi</b>").
+			Expect(t).
+			Status(http.StatusOK)
+	}
+
+	app := public(other.ID, true)
+	setSource(app).Assert(helpers.AssertError("application.errors.notAllowedToChangePublicSource")).End()
+	stored, err := store.LookupApplicationByID(context.Background(), service.DefaultStore, app.ID)
+	h.a.NoError(err)
+	h.a.Empty(stored.Source)
+
+	setSource(public(other.ID, false)).Assert(helpers.AssertNoErrors).End()
+	setSource(public(h.cUser.ID, true)).Assert(helpers.AssertNoErrors).End()
+
+	helpers.AllowMe(h, types.UserRbacResource(0), "impersonate")
+	setSource(app).Assert(helpers.AssertNoErrors).End()
+}

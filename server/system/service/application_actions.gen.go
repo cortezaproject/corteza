@@ -1282,6 +1282,41 @@ func ApplicationErrNotAllowedToSetPublicRunAs(mm ...*applicationActionProps) *er
 	return e
 }
 
+// ApplicationErrNotAllowedToChangePublicSource returns "system:application.notAllowedToChangePublicSource" as *errors.Error
+//
+// This function is auto-generated.
+func ApplicationErrNotAllowedToChangePublicSource(mm ...*applicationActionProps) *errors.Error {
+	var p = &applicationActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("the page of a public application may only be changed by its run-as user or someone who may impersonate them", nil),
+
+		errors.Meta("type", "notAllowedToChangePublicSource"),
+		errors.Meta("resource", "system:application"),
+
+		// action log entry; no formatting, it will be applied inside recordAction fn.
+		errors.Meta(applicationLogMetaKey{}, "failed to change the page of public application {{application.name}}; may not impersonate the run-as user"),
+		errors.Meta(applicationPropsMetaKey{}, p),
+		errors.Meta(applicationSeverityMetaKey{}, actionlog.Error),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "application.errors.notAllowedToChangePublicSource"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
 // ApplicationErrPublicLimitsInvalid returns "system:application.publicLimitsInvalid" as *errors.Error
 //
 // This function is auto-generated.

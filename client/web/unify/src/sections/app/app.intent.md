@@ -94,7 +94,9 @@ a survey, a contact form, a small portal.
 - `runAs` is a user whoever sets it may impersonate — the rule a chatbot
   scenario's run-as follows, because every visitor gets exactly that user's
   rights within what the page declares. It is checked again whenever the
-  settings change, the user setting them included.
+  settings change, the user setting them included, and whenever the page of an
+  app whose link is on is saved: only `runAs` or someone who may impersonate
+  them changes what every visitor runs as that user.
 - A visitor's every data call runs on the server, in the bridge
   (`server/system/customapp/bridge.go`), as `runAs`, held to what the page
   declares. A visitor who is logged in runs as `runAs` too: the page behaves

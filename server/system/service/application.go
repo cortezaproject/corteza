@@ -249,6 +249,10 @@ func (svc *application) onSetSource(ctx context.Context, aProps *applicationActi
 		return ApplicationErrNotAllowedToManageSource()
 	}
 
+	if app.Public != nil && app.Public.Enabled && !svc.mayActAs(ctx, app.Public.RunAs) {
+		return ApplicationErrNotAllowedToChangePublicSource()
+	}
+
 	if err = svc.guard(ctx, app); err != nil {
 		return err
 	}
