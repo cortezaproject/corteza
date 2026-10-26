@@ -285,6 +285,23 @@ type (
 		RequestID uint64 `json:",string"`
 	}
 
+	ProjectRequestAssign struct {
+		// ProjectID PATH parameter
+		//
+		// Project ID
+		ProjectID uint64 `json:",string"`
+
+		// RequestID POST parameter
+		//
+		// Requests to assign
+		RequestID []string
+
+		// AssigneeID POST parameter
+		//
+		// The project member to assign (default: the caller)
+		AssigneeID uint64 `json:",string"`
+	}
+
 	ProjectRequestTimeline struct {
 		// ProjectID PATH parameter
 		//
@@ -1269,6 +1286,102 @@ func (r *ProjectRequestDelete) Fill(req *http.Request) (err error) {
 
 		val = chi.URLParam(req, "requestID")
 		r.RequestID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewProjectRequestAssign request
+func NewProjectRequestAssign() *ProjectRequestAssign {
+	return &ProjectRequestAssign{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestAssign) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"projectID":  r.ProjectID,
+		"requestID":  r.RequestID,
+		"assigneeID": r.AssigneeID,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestAssign) GetProjectID() uint64 {
+	return r.ProjectID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestAssign) GetRequestID() []string {
+	return r.RequestID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestAssign) GetAssigneeID() uint64 {
+	return r.AssigneeID
+}
+
+// Fill processes request and fills internal variables
+func (r *ProjectRequestAssign) Fill(req *http.Request) (err error) {
+
+	if strings.HasPrefix(strings.ToLower(req.Header.Get("content-type")), "application/json") {
+		err = json.NewDecoder(req.Body).Decode(r)
+
+		switch {
+		case err == io.EOF:
+			err = nil
+		case err != nil:
+			return fmt.Errorf("error parsing http request body: %w", err)
+		}
+	}
+
+	{
+		// Caching 32MB to memory, the rest to disk
+		if err = req.ParseMultipartForm(32 << 20); err != nil && err != http.ErrNotMultipart {
+			return err
+		} else if err == nil {
+			// Multipart params
+
+			if val, ok := req.MultipartForm.Value["assigneeID"]; ok && len(val) > 0 {
+				r.AssigneeID, err = payload.ParseUint64(val[0]), nil
+				if err != nil {
+					return err
+				}
+			}
+		}
+	}
+
+	{
+		if err = req.ParseForm(); err != nil {
+			return err
+		}
+
+		// POST params
+
+		//if val, ok := req.Form["requestID[]"]; ok && len(val) > 0  {
+		//    r.RequestID, err = val, nil
+		//    if err != nil {
+		//        return err
+		//    }
+		//}
+
+		if val, ok := req.Form["assigneeID"]; ok && len(val) > 0 {
+			r.AssigneeID, err = payload.ParseUint64(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+	}
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "projectID")
+		r.ProjectID, err = payload.ParseUint64(val), nil
 		if err != nil {
 			return err
 		}

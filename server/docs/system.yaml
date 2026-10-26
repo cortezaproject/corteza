@@ -9966,6 +9966,46 @@ paths:
                         application/json:
                             schema:
                                 type: object
+    /system/projects/{projectID}/requests/assign:
+        post:
+            operationId: projectRequest.assign
+            summary: Assign several requests at once, all or none; a new one becomes assigned
+            tags:
+                - Project requests
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                assigneeID:
+                                    type: string
+                                    format: uint64
+                                    description: 'The project member to assign (default: the caller)'
+                                requestID:
+                                    type: array
+                                    items:
+                                        type: string
+                                    description: Requests to assign
+                            required:
+                                - requestID
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
     /system/projects/{projectID}/revision:
         post:
             operationId: project.createRevision

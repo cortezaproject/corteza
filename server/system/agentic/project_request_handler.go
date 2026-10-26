@@ -100,6 +100,20 @@ func newRequestDetail(r *sysTypes.ProjectRequest) requestDetail {
 	}
 }
 
+func newRequestItem(r *sysTypes.ProjectRequest) requestItem {
+	return requestItem{
+		RequestID:  idStr(r.ID),
+		Ref:        r.Ref(),
+		Type:       r.Type,
+		Title:      r.Title,
+		Status:     r.Status,
+		Priority:   r.Priority,
+		AssigneeID: optIDStr(r.AssigneeID),
+		RevisionID: idStr(r.RevisionID),
+		CreatedAt:  r.CreatedAt,
+	}
+}
+
 // requestLinks opens the request in the section of its type, on the version
 // the caller named.
 func requestLinks(projectID uint64, r *sysTypes.ProjectRequest) map[string]string {
@@ -164,17 +178,7 @@ func (h *projectHandler) requestLookup(ctx context.Context, req mcp.CallToolRequ
 
 	items := make([]requestItem, 0, len(set))
 	for _, r := range set {
-		items = append(items, requestItem{
-			RequestID:  idStr(r.ID),
-			Ref:        r.Ref(),
-			Type:       r.Type,
-			Title:      r.Title,
-			Status:     r.Status,
-			Priority:   r.Priority,
-			AssigneeID: optIDStr(r.AssigneeID),
-			RevisionID: idStr(r.RevisionID),
-			CreatedAt:  r.CreatedAt,
-		})
+		items = append(items, newRequestItem(r))
 	}
 	return toolkit.JSONResult(map[string]any{"requests": items, "nextPageCursor": out.NextPage})
 }
@@ -232,6 +236,39 @@ func (h *projectHandler) requestUpdate(ctx context.Context, req mcp.CallToolRequ
 		return nil, toolkit.Errf("request update", err)
 	}
 	return toolkit.JSONResultWith(newRequestDetail(r), requestLinks(projectID, r))
+}
+
+func (h *projectHandler) requestAssign(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	args, projectID, err := recordArgs(req)
+	if err != nil {
+		return nil, err
+	}
+	var raw []string
+	if err = setList(args, "requestIDs", &raw); err != nil {
+		return nil, err
+	}
+	ids := make([]uint64, 0, len(raw))
+	for _, s := range raw {
+		id, err := toolkit.ID(map[string]any{"requestID": s}, "requestID")
+		if err != nil {
+			return nil, err
+		}
+		ids = append(ids, id)
+	}
+	assignee, err := toolkit.ID(args, "assigneeID")
+	if err != nil {
+		return nil, err
+	}
+
+	set, err := requestService().Assign(ctx, projectID, ids, assignee)
+	if err != nil {
+		return nil, toolkit.Errf("request assign", err)
+	}
+	items := make([]requestItem, 0, len(set))
+	for _, r := range set {
+		items = append(items, newRequestItem(r))
+	}
+	return toolkit.JSONResult(map[string]any{"requests": items})
 }
 
 // requestInProject reads a live request of the chain projectID belongs to.

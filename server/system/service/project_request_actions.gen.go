@@ -948,6 +948,72 @@ func ProjectRequestErrStaleData(mm ...*projectRequestActionProps) *errors.Error 
 	return e
 }
 
+// ProjectRequestErrNoneToAssign returns "system:project-request.noneToAssign" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectRequestErrNoneToAssign(mm ...*projectRequestActionProps) *errors.Error {
+	var p = &projectRequestActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("pick at least one request to assign", nil),
+
+		errors.Meta("type", "noneToAssign"),
+		errors.Meta("resource", "system:project-request"),
+
+		errors.Meta(projectRequestPropsMetaKey{}, p),
+		errors.Meta(projectRequestSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project-request.errors.noneToAssign"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ProjectRequestErrTooManyToAssign returns "system:project-request.tooManyToAssign" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectRequestErrTooManyToAssign(mm ...*projectRequestActionProps) *errors.Error {
+	var p = &projectRequestActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("assign at most 100 requests at once", nil),
+
+		errors.Meta("type", "tooManyToAssign"),
+		errors.Meta("resource", "system:project-request"),
+
+		errors.Meta(projectRequestPropsMetaKey{}, p),
+		errors.Meta(projectRequestSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project-request.errors.tooManyToAssign"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
 // ProjectRequestErrNotAllowedToCreate returns "system:project-request.notAllowedToCreate" as *errors.Error
 //
 // This function is auto-generated.

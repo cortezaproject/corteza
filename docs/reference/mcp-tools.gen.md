@@ -2562,6 +2562,18 @@ Update an existing record. Scoped to a project: resolves the project's namespace
 | `replace` | boolean |  | Write the value set whole, clearing every field not named in 'values'. Off by default — leave it off unless you have read the record and are sending all of it. |
 | `updatedAt` | string |  | The updatedAt the lookup returned (its createdAt when it was never updated). When given, the update is refused with a staleData error if someone saved in between, so a decision made on an older view is not written over theirs. Omit to write regardless. |
 
+### `system_project_request_assign` {#system_project_request_assign}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
+
+Assign several requests of a project's Manage stage to one member at once — the caller unless 'assigneeID' names another. A new one becomes assigned; any other keeps its status. All or none: when any request is another project's, archived, or not yours to change, or the assignee is no member, nothing changes. Returns the requests in their compact form.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | ID of a version of the project, as a string, as system_project_lookup returns it. Requests belong to the whole project; a new one is raised on the version named here, which must be its Current version: the live one, or its draft while nothing is published. |
+| `requestIDs` | string | Yes | The requests to assign, as ID strings, up to 100. Send a JSON array or the JSON text of one. |
+| `assigneeID` | string |  | User ID of the member to assign, as a string; omit to assign the caller. Take it from system_project_member_lookup. |
+
 ### `system_project_request_create` {#system_project_request_create}
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.

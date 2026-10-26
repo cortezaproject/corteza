@@ -24,8 +24,9 @@ type Page = import('@playwright/test').Page
 // decision and its role line awaits them; a signed one names the signer, and
 // a sent-from day past every request leaves nothing. From a request's page
 // they send one back with a reason and sign the next with a note. A builder
-// holds no approver role and is told so. The work views not built yet are
-// listed and open their placeholder.
+// holds no approver role and is told so, and cannot tick tasks to assign. The
+// owner ticks both tasks in the list and assigns them to themselves at once.
+// The work views not built yet are listed and open their placeholder.
 //
 // The project and both members are made and removed here, through the API as
 // the e2e administrator, who also raises the gate requests the owner signs.
@@ -196,6 +197,44 @@ test.describe.serial('the service desk', () => {
     ).toMatchObject({ ref: 'TSK-0002', type: 'task' })
   })
 
+  test('tasks ticked in the list are assigned to the owner at once', async ({ page, api }) => {
+    await signIn(page.context(), OWNER, PASSWORD)
+    const tasks = (await api.system('projectRequestList', { projectID, type: 'task' })).set
+    const ids: string[] = tasks.map((r: any) => String(r.requestID))
+    expect(ids).toHaveLength(2)
+
+    await open(page, `/projects/${projectID}/manage/tasks`, 'requests-register')
+    await byTestId(page, 'view-list').click()
+    await expect(byTestId(page, 'requests-bulk')).toHaveCount(0)
+
+    await byTestId(page, `requests-select-${ids[0]}`).click()
+    await expect(page).not.toHaveURL(/[?&]panel=/)
+    await expect(byTestId(page, 'requests-bulk-count')).toHaveText('1 request selected')
+    await byTestId(page, 'requests-bulk-clear').click()
+    await expect(byTestId(page, 'requests-bulk')).toHaveCount(0)
+
+    await byTestId(page, 'requests-select-all').click()
+    await expect(byTestId(page, 'requests-bulk-count')).toHaveText('2 requests selected')
+    await byTestId(page, 'requests-bulk-assign').click()
+    await expect(byTestId(page, 'requests-bulk')).toHaveCount(0)
+    for (const id of ids)
+      await expect(byTestId(page, `requests-assignee-${id}`)).toHaveAttribute(
+        'aria-label',
+        OWNER.split('@')[0],
+      )
+    for (const id of ids)
+      expect(await api.system('projectRequestRead', { projectID, requestID: id })).toMatchObject({
+        status: 'assigned',
+        assigneeID: userIDs[0],
+      })
+
+    await byTestId(page, 'requests-tab-unassigned').click()
+    await expect(byTestId(page, 'requests-empty')).toContainText(
+      'Everything open here has somebody',
+    )
+    await shot(page, 'manage-desk-bulk-assigned')
+  })
+
   test("approvals follow the console's version", async ({ page, api }) => {
     await signIn(page.context(), OWNER, PASSWORD)
     const v1Request = await raise(api, projectID, `v1 sign-off ${STAMP}`)
@@ -308,5 +347,10 @@ test.describe.serial('the service desk', () => {
     await signIn(page.context(), BUILDER, PASSWORD)
     await open(page, `/projects/${projectID}/manage/approvals`, 'approvals-roles')
     await expect(byTestId(page, 'approvals-roles')).toContainText('None')
+
+    await open(page, `/projects/${projectID}/manage/tasks`, 'requests-register')
+    await byTestId(page, 'view-list').click()
+    await expect(byTestId(page, 'requests-table')).toBeVisible()
+    await expect(byTestId(page, 'requests-select-all')).toHaveCount(0)
   })
 })

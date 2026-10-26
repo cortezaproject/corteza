@@ -46,6 +46,7 @@ type (
 		RootOf(ctx context.Context, projectID uint64) uint64
 		VersionTagger(ctx context.Context, rootID uint64) func(*types.ProjectRequest) ([]uint64, bool)
 		Timeline(ctx context.Context, id uint64) (*service.RequestTimeline, error)
+		Assign(ctx context.Context, projectID uint64, ids []uint64, assigneeID uint64) (types.ProjectRequestSet, error)
 	}
 
 	projectRequestAccessController interface {
@@ -166,6 +167,28 @@ func (ctrl *ProjectRequest) Timeline(ctx context.Context, r *request.ProjectRequ
 		return nil, err
 	}
 	return ctrl.projectRequest.Timeline(ctx, r.RequestID)
+}
+
+func (ctrl *ProjectRequest) Assign(ctx context.Context, r *request.ProjectRequestAssign) (interface{}, error) {
+	ids := make([]uint64, 0, len(r.RequestID))
+	for _, s := range r.RequestID {
+		id, err := strconv.ParseUint(s, 10, 64)
+		if err != nil {
+			return nil, service.ProjectRequestErrInvalidID()
+		}
+		ids = append(ids, id)
+	}
+
+	set, err := ctrl.projectRequest.Assign(ctx, r.ProjectID, ids, r.AssigneeID)
+	if err != nil {
+		return nil, err
+	}
+	out := &projectRequestSetPayload{Set: make([]*projectRequestPayload, len(set))}
+	tag := ctrl.projectRequest.VersionTagger(ctx, ctrl.projectRequest.RootOf(ctx, r.ProjectID))
+	for i, res := range set {
+		out.Set[i] = ctrl.payloadWith(ctx, res, tag)
+	}
+	return out, nil
 }
 
 // load reads a request of the chain projectID belongs to.

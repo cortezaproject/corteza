@@ -16,6 +16,7 @@ import (
 type fakeRequests struct {
 	*fakeRecords[sysTypes.ProjectRequest, sysTypes.ProjectRequestSet, sysTypes.ProjectRequestFilter]
 	searched *sysTypes.ProjectRequestFilter
+	assigned *[]uint64
 }
 
 func (f fakeRequests) Search(ctx context.Context, flt sysTypes.ProjectRequestFilter) (sysTypes.ProjectRequestSet, sysTypes.ProjectRequestFilter, error) {
@@ -37,6 +38,13 @@ func (fakeRequests) Timeline(_ context.Context, id uint64) (*sysService.RequestT
 	}, nil
 }
 
+func (f fakeRequests) Assign(_ context.Context, projectID uint64, ids []uint64, assigneeID uint64) (sysTypes.ProjectRequestSet, error) {
+	*f.assigned = append(*f.assigned, projectID, assigneeID)
+	*f.assigned = append(*f.assigned, ids...)
+	r, err := f.FindByID(context.Background(), 500)
+	return sysTypes.ProjectRequestSet{r}, err
+}
+
 func withRequestFakes(t *testing.T) fakeRequests {
 	t.Helper()
 	f := fakeRequests{
@@ -51,6 +59,7 @@ func withRequestFakes(t *testing.T) fakeRequests {
 			&sysTypes.ProjectRequest{ID: 501, ProjectID: otherProjectID, RevisionID: otherProjectID, Type: sysTypes.ProjectRequestTask, RefNo: 1, Title: "Elsewhere"},
 		),
 		searched: &sysTypes.ProjectRequestFilter{},
+		assigned: &[]uint64{},
 	}
 
 	orig := requestService
@@ -65,6 +74,7 @@ func TestProjectRequestToolContracts(t *testing.T) {
 		"system_project_request_lookup": {"projectID"},
 		"system_project_request_create": {"projectID", "type", "title"},
 		"system_project_request_update": {"projectID", "requestID"},
+		"system_project_request_assign": {"projectID", "requestIDs"},
 	} {
 		tool, ok := reg.tools[name]
 		require.True(t, ok, name)
@@ -165,4 +175,28 @@ func TestProjectRequestLookup(t *testing.T) {
 
 	_, err = reg.call(t, "system_project_request_lookup", map[string]any{"projectID": pid(draftProjectID), "requestID": pid(501)})
 	require.Error(t, err, "a request of another project is not read")
+}
+
+// Several requests are assigned in one call, to the caller unless a member
+// is named.
+func TestProjectRequestAssign(t *testing.T) {
+	fakes := withRequestFakes(t)
+	reg := projectTools(t)
+
+	out, err := reg.call(t, "system_project_request_assign", map[string]any{
+		"projectID": pid(activeProjectID), "requestIDs": []any{pid(500), pid(502)},
+	})
+	require.NoError(t, err)
+	assert.Equal(t, []uint64{activeProjectID, 0, 500, 502}, *fakes.assigned, "the version named, the caller, the requests")
+	assert.Equal(t, "INC-0003", out["requests"].([]any)[0].(map[string]any)["ref"])
+
+	*fakes.assigned = nil
+	_, err = reg.call(t, "system_project_request_assign", map[string]any{
+		"projectID": pid(activeProjectID), "requestIDs": `["500"]`, "assigneeID": pid(77),
+	})
+	require.NoError(t, err)
+	assert.Equal(t, []uint64{activeProjectID, 77, 500}, *fakes.assigned)
+
+	_, err = reg.call(t, "system_project_request_assign", map[string]any{"projectID": pid(activeProjectID), "requestIDs": []any{"x"}})
+	require.Error(t, err, "an ID that is no number")
 }

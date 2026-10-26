@@ -1,6 +1,6 @@
 errors:
-  archived: This request was completed on an archived version, so it can no longer be changed.
   aiSystemNotInProject: The AI system must be one of this version's own.
+  archived: This request was completed on an archived version, so it can no longer be changed.
   assigneeNotMember: The assignee must be a member of this project.
   generic: Something went wrong on the server, so the request couldn't be completed. Try again, and contact your administrator if it keeps happening.
   invalidField: A field isn't part of this request type, or its value isn't one of the allowed values.
@@ -9,6 +9,7 @@ errors:
   missingProject: A request needs a project.
   missingResolution: Resolving or closing a request needs a resolution note.
   missingTitle: A request needs a title.
+  noneToAssign: Pick at least one request to assign.
   notAllowedToCreate: You don't have permission to raise requests in this section.
   notAllowedToDelete: You don't have permission to delete this request.
   notAllowedToRead: You don't have permission to view this request.
@@ -19,3 +20,4 @@ errors:
   revisionNotInProject: The version must be one of this project's own.
   riskScenarioNotInProject: The risk scenario must be one of this version's own.
   staleData: Someone else changed this request after you opened it. Refresh to see the latest version.
+  tooManyToAssign: Assign at most 100 requests at once.

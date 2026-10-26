@@ -62,6 +62,32 @@
       v-else-if="view === 'list'"
       class="bg-surface border border-surface rounded-xl overflow-hidden shadow-sm"
     >
+      <div
+        v-if="selected.length"
+        class="flex flex-wrap items-center gap-2 px-3 py-2 bg-highlight border-b border-surface"
+        data-test-id="requests-bulk"
+      >
+        <span class="text-sm font-medium" data-test-id="requests-bulk-count">
+          {{ $t(`${D}.bulk.selected`, { count: selected.length }, selected.length) }}
+        </span>
+        <span class="flex-1" />
+        <Button
+          :label="$t(`${D}.bulk.assignToMe`)"
+          icon="pi pi-user"
+          size="small"
+          :loading="assigning"
+          data-test-id="requests-bulk-assign"
+          @click="assignToMe"
+        />
+        <Button
+          :label="$t(`${D}.bulk.clear`)"
+          severity="secondary"
+          text
+          size="small"
+          data-test-id="requests-bulk-clear"
+          @click="selected = []"
+        />
+      </div>
       <DataTable
         :pt="LIST_PT"
         :value="shown"
@@ -71,6 +97,30 @@
         data-test-id="requests-table"
         @row-click="open($event.data.id)"
       >
+        <Column v-if="mayBulk" header-style="width: 3rem">
+          <template #header>
+            <Checkbox
+              :model-value="allSelected"
+              :indeterminate="!allSelected && selected.length > 0"
+              :disabled="!selectable.length"
+              binary
+              :aria-label="$t(`${D}.bulk.selectAll`)"
+              data-test-id="requests-select-all"
+              @update:model-value="selectAll"
+            />
+          </template>
+          <template #body="{ data: r }">
+            <span class="inline-flex" @click.stop>
+              <Checkbox
+                v-model="selected"
+                :value="r.id"
+                :disabled="!isSelectable(r)"
+                :aria-label="$t(`${D}.bulk.select`, { ref: r.ref })"
+                :data-test-id="`requests-select-${r.id}`"
+              />
+            </span>
+          </template>
+        </Column>
         <Column :header="$t(`${T}.columns.priority`)">
           <template #body="{ data: r }">
             <CPill :tone="PRIORITY_TONE[r.priority]">{{ priorityLabel(r.priority) }}</CPill>
@@ -342,6 +392,39 @@ const emptyText = computed(() => {
   if (isWorkView.value) return t(`${D}.emptyMine`)
   return t(`${T}.empty`, { kinds: t(`project.console.sections.${props.section}`).toLowerCase() })
 })
+
+// --- bulk ---------------------------------------------------------------------
+
+// A member who may edit the section ticks the rows they may change, and
+// assigns them all to themselves at once.
+const me = computed(() => String(store.currentUserID || ''))
+const mayBulk = computed(() => mayEdit.value && props.members.some(m => m.id === me.value))
+const isSelectable = r => r.canUpdate && !r.archived
+const selectable = computed(() => shown.value.filter(isSelectable).map(r => r.id))
+const selected = ref([])
+const allSelected = computed(
+  () => !!selectable.value.length && selectable.value.every(id => selected.value.includes(id)),
+)
+const selectAll = on => (selected.value = on ? [...selectable.value] : [])
+
+watch([tab, query, projectID, () => props.section, () => props.view], () => (selected.value = []))
+
+const assigning = ref(false)
+async function assignToMe() {
+  assigning.value = true
+  try {
+    const { set = [] } = await $SystemAPI.projectRequestAssign({
+      projectID: projectID.value,
+      requestID: [...selected.value],
+    })
+    for (const raw of set || []) onSaved(requestFromApi(raw), false)
+    selected.value = []
+  } catch (err) {
+    $toast?.toastErrorHandler(t(`${D}.bulk.assignFailed`))(err)
+  } finally {
+    assigning.value = false
+  }
+}
 
 const priorityLabel = p => t(`${T}.priorities.${p}`)
 const statusLabel = s => t(`${T}.statuses.${s}`)

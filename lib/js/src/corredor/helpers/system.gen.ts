@@ -2777,6 +2777,13 @@ export default class GeneratedSystemHelper {
     return this.SystemAPI.projectRequestDelete(args, extra)
   }
 
+  // Assign several requests at once, all or none; a new one becomes assigned
+  async projectRequestAssign(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'projectID')
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    return this.SystemAPI.projectRequestAssign(args, extra)
+  }
+
   // What happened to the request, newest first: raised, saved (with what changed), carried over
   async projectRequestTimeline(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
     const args = argsOf(a)

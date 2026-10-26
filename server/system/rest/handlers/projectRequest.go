@@ -24,6 +24,7 @@ type (
 		Read(context.Context, *request.ProjectRequestRead) (interface{}, error)
 		Update(context.Context, *request.ProjectRequestUpdate) (interface{}, error)
 		Delete(context.Context, *request.ProjectRequestDelete) (interface{}, error)
+		Assign(context.Context, *request.ProjectRequestAssign) (interface{}, error)
 		Timeline(context.Context, *request.ProjectRequestTimeline) (interface{}, error)
 	}
 
@@ -34,6 +35,7 @@ type (
 		Read     func(http.ResponseWriter, *http.Request)
 		Update   func(http.ResponseWriter, *http.Request)
 		Delete   func(http.ResponseWriter, *http.Request)
+		Assign   func(http.ResponseWriter, *http.Request)
 		Timeline func(http.ResponseWriter, *http.Request)
 	}
 )
@@ -120,6 +122,22 @@ func NewProjectRequest(h ProjectRequestAPI) *ProjectRequest {
 
 			api.Send(w, r, value)
 		},
+		Assign: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewProjectRequestAssign()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.Assign(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
 		Timeline: func(w http.ResponseWriter, r *http.Request) {
 			defer r.Body.Close()
 			params := request.NewProjectRequestTimeline()
@@ -147,6 +165,7 @@ func (h ProjectRequest) MountRoutes(r chi.Router, middlewares ...func(http.Handl
 		r.Get("/projects/{projectID}/requests/{requestID}", h.Read)
 		r.Put("/projects/{projectID}/requests/{requestID}", h.Update)
 		r.Delete("/projects/{projectID}/requests/{requestID}", h.Delete)
+		r.Post("/projects/{projectID}/requests/assign", h.Assign)
 		r.Get("/projects/{projectID}/requests/{requestID}/timeline", h.Timeline)
 	})
 }

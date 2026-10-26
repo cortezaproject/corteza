@@ -15897,6 +15897,51 @@ export default class System {
     return `/projects/${projectID}/requests/${requestID}`
   }
 
+  // Assign several requests at once, all or none; a new one becomes assigned
+  async projectRequestAssign(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID, requestID, assigneeID } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    if (!requestID) {
+      throw Error('field requestID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: this.projectRequestAssignEndpoint({
+        projectID,
+      }),
+    }
+    cfg.data = {
+      requestID,
+      assigneeID,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectRequestAssignCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectRequestAssign(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectRequestAssignEndpoint(a: KV): string {
+    const { projectID } = a || {}
+    return `/projects/${projectID}/requests/assign`
+  }
+
   // What happened to the request, newest first: raised, saved (with what changed), carried over
   async projectRequestTimeline(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
     const { projectID, requestID } = (a as KV) || {}

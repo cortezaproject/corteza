@@ -168,4 +168,22 @@ func (h *projectHandler) registerRequestTools() {
 		"Update project request",
 		h.requestUpdate,
 	)
+
+	h.reg.RegisterTool(
+		mcp.NewTool("system_project_request_assign",
+			mcp.WithDescription(
+				"Assign several requests of a project's Manage stage to one member at once — the caller unless "+
+					"'assigneeID' names another. A new one becomes assigned; any other keeps its status. All or none: "+
+					"when any request is another project's, archived, or not yours to change, or the assignee is no "+
+					"member, nothing changes. Returns the requests in their compact form.",
+			),
+			mcp.WithString("projectID", mcp.Required(), mcp.Description(requestProjectArgDoc)),
+			mcp.WithString("requestIDs", mcp.Required(), mcp.Description("The requests to assign, as ID strings, up to 100. Send a JSON array or the JSON text of one.")),
+			mcp.WithString("assigneeID", mcp.Description("User ID of the member to assign, as a string; omit to assign the caller. Take it from system_project_member_lookup.")),
+			hmcp.InGroup(hmcp.GroupProject),
+			hmcp.WithRisk(hmcp.RiskWrite),
+		),
+		"Assign project requests",
+		h.requestAssign,
+	)
 }

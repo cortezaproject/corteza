@@ -49,6 +49,7 @@ triggers:
   - system_project_request_lookup
   - system_project_request_create
   - system_project_request_update
+  - system_project_request_assign
   - system_project_risk_scenario_lookup
   - system_project_risk_scenario_create
   - system_project_risk_scenario_update
@@ -174,7 +175,7 @@ A runtime enforcement (Govern › Runtime Enforcement) is a blacklist of **terms
 
 A monitoring rule (Govern › Monitoring Rules) is a pattern of logged events that tells the project a **risk scenario** is happening: **pattern** `single` (every time), `single-window` (at most once per period), `count` (**count** times in the period), `any-seq` (every step, any order) or `strict-seq` (the steps in order), a period of **windowN** **windowUnit**, and **steps**, each an **event** from `system_project_monitoring_rule_event_lookup` with an optional **target** narrowing it to one of the project's resources. Only an `active` one is evaluated, and it needs its scenario; it starts as `draft`. Each firing is logged under the rule. Tools: `system_project_monitoring_rule_lookup`, `system_project_monitoring_rule_event_lookup`, `system_project_monitoring_rule_create`, `system_project_monitoring_rule_update`, `system_project_monitoring_rule_delete`.
 
-A Manage request is an incident, feature request, privacy request, task, review or backlog item (**type**), numbered per type across the project (`INC-0001`, `FR-0001`, …) and naming the version it was raised on. It has a **title**, **description**, **status** (`new`, `assigned`, `in_progress`, `waiting_customer`, `waiting_third_party`, `resolved`, `closed`; resolving or closing needs a **resolution**), **priority**, **source**, an **assigneeID** who is a member, the **riskScenarioID** and **aiSystemID** it concerns, and the type's own **fields** (an incident's category, impact, urgency, severity and the like). Tools: `system_project_request_lookup`, `system_project_request_create`, `system_project_request_update`.
+A Manage request is an incident, feature request, privacy request, task, review or backlog item (**type**), numbered per type across the project (`INC-0001`, `FR-0001`, …) and naming the version it was raised on. It has a **title**, **description**, **status** (`new`, `assigned`, `in_progress`, `waiting_customer`, `waiting_third_party`, `resolved`, `closed`; resolving or closing needs a **resolution**), **priority**, **source**, an **assigneeID** who is a member, the **riskScenarioID** and **aiSystemID** it concerns, and the type's own **fields** (an incident's category, impact, urgency, severity and the like). Tools: `system_project_request_lookup`, `system_project_request_create`, `system_project_request_update`, and `system_project_request_assign` to give several requests one assignee at once (the caller unless another member is named; a new one becomes assigned).
 
 ### 4. Risk scenarios
 

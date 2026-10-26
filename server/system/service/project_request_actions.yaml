@@ -113,6 +113,14 @@ errors:
     message: "request was modified by someone else after you've opened it. Please refresh to see the latest updated version"
     severity: warning
 
+  - error: noneToAssign
+    message: "pick at least one request to assign"
+    severity: warning
+
+  - error: tooManyToAssign
+    message: "assign at most 100 requests at once"
+    severity: warning
+
   - error: notAllowedToCreate
     message: "not allowed to raise this request"
     log: "failed to raise a request; insufficient permissions"

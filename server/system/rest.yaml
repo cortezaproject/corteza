@@ -6605,6 +6605,17 @@ endpoints:
             - { type: uint64, name: projectID, required: true, title: Project ID }
             - { type: uint64, name: requestID, required: true, title: Request ID }
 
+      - name: assign
+        method: POST
+        title: 'Assign several requests at once, all or none; a new one becomes assigned'
+        path: '/assign'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+          post:
+            - { type: '[]string', name: requestID, required: true, title: Requests to assign }
+            - { type: uint64, name: assigneeID, title: 'The project member to assign (default: the caller)' }
+
       - name: timeline
         method: GET
         title: 'What happened to the request, newest first: raised, saved (with what changed), carried over'

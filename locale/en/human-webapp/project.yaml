@@ -1574,6 +1574,13 @@ console:
   desk:
     emptyMine: Nothing open is assigned to you here.
     emptyUnassigned: Everything open here has somebody working it.
+    bulk:
+      selected: 'No requests selected | 1 request selected | {count} requests selected'
+      assignToMe: Assign to me
+      clear: Clear
+      selectAll: Select every request you can change on this page
+      select: 'Select {ref}'
+      assignFailed: The selected requests could not be assigned
   requests:
     new: New request
     search: Search tickets…
