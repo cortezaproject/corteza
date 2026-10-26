@@ -1639,8 +1639,11 @@ func (svc record) procUpdate(ctx context.Context, invokerID uint64, m *types.Mod
 		return
 	}
 
+	// a value the caller can not both read and update keeps its stored value
+	// unless the save names it
 	upd.Values = old.Values.Merge(m.Fields, upd.Values, func(f *types.ModuleField) bool {
-		return svc.ac.CanUpdateRecordValueOnModuleField(ctx, m.Fields.FindByName(f.Name))
+		mf := m.Fields.FindByName(f.Name)
+		return svc.ac.CanReadRecordValueOnModuleField(ctx, mf) && svc.ac.CanUpdateRecordValueOnModuleField(ctx, mf)
 	})
 
 	if rve = RecordValueUpdateOpCheck(ctx, svc.ac, m, checkedValues(upd.Values, checkFields)); !rve.IsValid() {
