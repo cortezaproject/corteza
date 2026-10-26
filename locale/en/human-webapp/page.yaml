@@ -61,14 +61,14 @@ edit:
   visibleDescription: Show this page in the namespace navigation.
 icon:
   color: Icon colour
-  colorNeedsPreset: The colour applies to an icon picked above, not to an uploaded or linked image.
+  colorNeedsPreset: The colour applies to an icon picked above, not to a custom icon.
   configure: Configure page icon
-  custom: Custom image
+  custom: Custom icon
   delete: Delete selected icon
   list: Uploaded icons
   noColor: No colour
   noIcon: No icon
-  noImage: No image
+  noImage: No custom icon
   page: Page icon
   preset: Navigation icon
   upload: Upload icon
