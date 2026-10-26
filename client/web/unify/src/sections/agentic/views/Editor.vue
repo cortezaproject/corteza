@@ -1231,7 +1231,7 @@ usePresence(
     agent.value?.agentID && agent.value.agentID !== '0'
       ? [`corteza::system:agent/${agent.value.agentID}`]
       : [],
-  { reload: loadAgent, label: () => agent.value?.name },
+  { reload: loadAgent },
 )
 
 // A save carries the stamp the agent was loaded with; another person's save in

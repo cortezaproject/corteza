@@ -273,7 +273,7 @@ usePresence(
     isEdit.value && workflow.value?.workflowID
       ? [`corteza::automation:workflow/${workflow.value.workflowID}`]
       : [],
-  { reload: loadWorkflow, label: () => workflow.value?.meta?.name || workflow.value?.handle },
+  { reload: loadWorkflow },
 )
 
 // The payload handleSubmit built, kept for the conflict's overwrite.

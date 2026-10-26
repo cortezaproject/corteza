@@ -464,7 +464,7 @@ async function applySavedRole(raw) {
 // Who else has this role open, for the topbar pill.
 usePresence(
   () => (isEdit.value && role.value?.roleID ? [`corteza::system:role/${role.value.roleID}`] : []),
-  { reload: loadRole, label: () => role.value?.name },
+  { reload: loadRole },
 )
 
 // The payload handleSubmit built, kept for the conflict's overwrite.

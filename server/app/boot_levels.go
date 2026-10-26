@@ -469,8 +469,9 @@ func (app *HumanApp) InitServices(ctx context.Context) (err error) {
 		return out
 	})
 
-	// What a presence declaration may name, and who may be told what
-	// somebody else has open: whatever the person may read. Who may be told
+	// What a presence declaration may name, and who may be told that
+	// somebody is on their screen: whatever the person may read, of what
+	// that somebody has open there. Who may be told
 	// that somebody is writing a comment: whoever may read the comments.
 	presenceRes := newPresenceResources(ctx, presenceLoaders(app.Store))
 	app.WsServer.SetPresenceGate(presenceGate(ctx, rbac.Global().Can, presenceRes.get))

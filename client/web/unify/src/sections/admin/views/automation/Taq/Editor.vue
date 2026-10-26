@@ -317,7 +317,7 @@ usePresence(
     isEdit.value && taq.value?.automationID
       ? [`corteza::automation:ng-automation/${taq.value.automationID}`]
       : [],
-  { reload: loadTaq, label: () => taq.value?.meta?.short || taq.value?.handle },
+  { reload: loadTaq },
 )
 
 // The payload handleSubmit built, kept for the conflict's overwrite.

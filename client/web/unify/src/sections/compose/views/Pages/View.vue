@@ -66,7 +66,7 @@
 <script setup>
 import Grid from '@/sections/compose/components/PageBlocks/Grid.vue'
 import PageTranslator from '@/sections/compose/components/Admin/Page/PageTranslator.vue'
-import { usePageLayoutStore } from '@planetcrust/human-vue'
+import { usePageLayoutStore, usePresence } from '@planetcrust/human-vue'
 import { usePageStore } from '@planetcrust/human-vue'
 import { computed, inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -295,6 +295,26 @@ watch(
   () => loadPage(),
   { immediate: true },
 )
+
+// The page's RBAC path, for presence: the others on this page see this person
+// only when they may read it, and a save of it in the builder offers a reload.
+usePresence(
+  () =>
+    page.value?.pageID && page.value.pageID !== NoID
+      ? [`corteza::compose:page/${page.value.namespaceID}/${page.value.pageID}`]
+      : [],
+  { reload: reloadPage },
+)
+
+async function reloadPage() {
+  if (!page.value) return
+  await pageStore.findByID({
+    namespaceID: page.value.namespaceID,
+    pageID: page.value.pageID,
+    force: true,
+  })
+  await loadPage()
+}
 
 // A navigation block linking to the layout of the page already open changes
 // only this parameter. Acting on a truthy value alone keeps the strip that

@@ -492,7 +492,7 @@ usePresence(
     isEdit.value && application.value?.applicationID
       ? [`corteza::system:application/${application.value.applicationID}`]
       : [],
-  { reload: loadApplication, label: () => application.value?.name },
+  { reload: loadApplication },
 )
 
 // The payload handleSubmit built, kept for the conflict's overwrite.

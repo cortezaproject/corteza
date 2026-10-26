@@ -1537,7 +1537,7 @@ usePresence(
     page.value?.pageID
       ? [`corteza::compose:page/${page.value.namespaceID}/${page.value.pageID}`]
       : [],
-  { reload: reloadPage, label: () => page.value?.title },
+  { reload: reloadPage },
 )
 
 // The page payload handleSave built and the block sets it was built from,

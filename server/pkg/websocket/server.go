@@ -39,7 +39,8 @@ type (
 		namesTTL time.Duration
 		nl       sync.Mutex
 
-		// whether a viewer may be told what somebody else has open
+		// whether a viewer may read what somebody else has open, so may be
+		// told they are on the same screen
 		gate PresenceGate
 
 		// whether a viewer may be told that somebody is writing into a
@@ -173,10 +174,10 @@ func (ws *server) RemoveSession(s *session) {
 	ws.tellPresence(ws.presence.clear(s.id))
 }
 
-// setPresence replaces a session's place and tells every session near the
-// old or the new place who is now near it, the declaring one included. A
-// resource or container the declarer may not read is left out, so nobody
-// learns who is on it, or what it is called, by naming it.
+// setPresence replaces a session's place and tells every session on the old
+// or the new screen who is now there, the declaring one included. A resource
+// or container the declarer may not read is left out, so nobody watches it
+// by naming it.
 func (ws *server) setPresence(sid, uid uint64, viewer auth.Identifiable, d payloadPresence) {
 	if ws.gate != nil && viewer != nil {
 		readable := make([]string, 0, len(d.Resources))
@@ -199,7 +200,7 @@ func (ws *server) SetUserNamer(n UserNamer) {
 }
 
 // SetPresenceGate gives the server a way to tell whether a viewer may read
-// what somebody else has open; without one nobody is told.
+// what somebody else has open; without one every declaration is taken as is.
 func (ws *server) SetPresenceGate(g PresenceGate) {
 	ws.gate = g
 }
@@ -249,7 +250,7 @@ func (ws *server) Names(ids []uint64) map[string]string {
 	return out
 }
 
-// tellPresence sends each of the sessions the people near it now.
+// tellPresence sends each of the sessions the people on its screen now.
 func (ws *server) tellPresence(sids []uint64) {
 	for _, sid := range sids {
 		me, people := ws.presence.view(sid, ws.gate)

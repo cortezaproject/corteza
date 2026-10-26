@@ -8,15 +8,11 @@ import { usePresenceStore } from '../stores/usePresenceStore'
 function mountWith(
   resources: ReturnType<typeof ref<string[]>>,
   editing?: ReturnType<typeof ref<boolean>>,
-  label?: ReturnType<typeof ref<string>>,
 ) {
   const pinia = createPinia()
   const Host = defineComponent({
     setup() {
-      usePresence(() => resources.value ?? [], {
-        ...(editing ? { editing } : {}),
-        ...(label ? { label } : {}),
-      })
+      usePresence(() => resources.value ?? [], editing ? { editing } : {})
       return () => null
     },
   })
@@ -49,30 +45,5 @@ describe('usePresence', () => {
 
     w.unmount()
     expect(store.activity).toBe('viewing')
-  })
-
-  it("declares the screen's name for what it has open, the heading standing in", async () => {
-    const label = ref('Invoice')
-    const { w, store } = mountWith(ref(['m/2']), undefined, label)
-    const send = vi.fn().mockReturnValue(true)
-    store.connect(send)
-    store.setPlace({ label: 'Edit module' })
-    expect(send.mock.lastCall?.[1]).toMatchObject({ label: 'Invoice' })
-
-    // A changed name waits for the typing to pause.
-    vi.useFakeTimers()
-    label.value = ''
-    await nextTick()
-    expect(send.mock.lastCall?.[1]).toMatchObject({ label: 'Invoice' })
-    vi.advanceTimersByTime(800)
-    expect(send.mock.lastCall?.[1]).toMatchObject({ label: 'Edit module' })
-
-    // A name arriving where there was none goes at once.
-    label.value = 'Invoices'
-    await nextTick()
-    expect(send.mock.lastCall?.[1]).toMatchObject({ label: 'Invoices' })
-    vi.useRealTimers()
-    w.unmount()
-    expect(send.mock.lastCall?.[1]).toMatchObject({ label: 'Edit module' })
   })
 })

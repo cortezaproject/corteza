@@ -1389,7 +1389,7 @@ usePresence(
     isEdit.value && page.value?.pageID
       ? [`corteza::compose:page/${page.value.namespaceID}/${page.value.pageID}`]
       : [],
-  { reload: loadPage, label: () => page.value?.title },
+  { reload: loadPage },
 )
 
 // The payload handleSubmit built, kept for the conflict's overwrite.

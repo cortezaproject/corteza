@@ -3,12 +3,10 @@ import { usePresenceStore } from '../stores/usePresenceStore'
 
 let seq = 0
 
-const LABEL_PAUSE = 800
-
 /**
- * Declares the resources a screen edits while it is mounted, so the people on
- * them, and on the screen's container and section, show in the shell's
- * presence avatars, and so the shell's live-change strip can reload it.
+ * Declares the resources a screen edits while it is mounted, so the others on
+ * the same page see this person in the shell's presence avatars only when
+ * they may read them, and so the shell's live-change strip can reload it.
  *
  *   usePresence(() => [`corteza::compose:module/${nsID}/${moduleID}`], {
  *     reload: loadModule,
@@ -16,16 +14,13 @@ const LABEL_PAUSE = 800
  *
  * `reload` is how the screen takes the stored version when someone else saved
  * it meanwhile. `editing` is true while the person is changing what they have
- * open; the others see "is editing" instead of "is viewing". `label` is what
- * the screen calls the thing it has open (a module's name, a record's title);
- * the topbar heading stands in when it gives none.
+ * open; the others see "is editing" instead of "is on this page".
  */
 export function usePresence(
   resources: MaybeRefOrGetter<string[]>,
   options: {
     reload?: () => unknown
     editing?: MaybeRefOrGetter<boolean>
-    label?: MaybeRefOrGetter<string | undefined>
   } = {},
 ) {
   const store = usePresenceStore()
@@ -41,27 +36,5 @@ export function usePresence(
       { immediate: true },
     )
   }
-  // A name arriving goes at once; a name being changed goes once the typing
-  // pauses, not on every key.
-  let timer: ReturnType<typeof setTimeout> | undefined
-  if (options.label !== undefined) {
-    let sent = ''
-    watch(
-      () => String(toValue(options.label) ?? '').trim(),
-      l => {
-        clearTimeout(timer)
-        const set = () => {
-          sent = l
-          store.setLabel(key, l)
-        }
-        if (!sent) set()
-        else timer = setTimeout(set, LABEL_PAUSE)
-      },
-      { immediate: true },
-    )
-  }
-  onBeforeUnmount(() => {
-    clearTimeout(timer)
-    store.unregister(key)
-  })
+  onBeforeUnmount(() => store.unregister(key))
 }

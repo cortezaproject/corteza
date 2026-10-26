@@ -535,7 +535,7 @@ async function applySavedUser(raw) {
 // Who else has this user open, for the topbar pill.
 usePresence(
   () => (isEdit.value && user.value?.userID ? [`corteza::system:user/${user.value.userID}`] : []),
-  { reload: loadUser, label: () => user.value?.name || user.value?.handle },
+  { reload: loadUser },
 )
 
 // The payload handleSubmit built, kept for the conflict's overwrite.

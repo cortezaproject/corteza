@@ -7,9 +7,8 @@ describe('usePresenceStore', () => {
 
   const place = (resources: string[], extra: Record<string, string> = {}) => ({
     resources,
-    section: '',
+    screen: '',
     container: '',
-    label: '',
     activity: 'viewing',
     ...extra,
   })
@@ -41,15 +40,15 @@ describe('usePresenceStore', () => {
     const send = vi.fn().mockReturnValue(true)
     store.connect(send)
 
-    store.setPlace({ section: 'compose', container: 'ns/1', label: 'Tickets' })
+    store.setPlace({ screen: '/compose/ns/a/pages/1', container: 'ns/1' })
     expect(send).toHaveBeenLastCalledWith(
       'presence',
-      place([], { section: 'compose', container: 'ns/1', label: 'Tickets' }),
+      place([], { screen: '/compose/ns/a/pages/1', container: 'ns/1' }),
     )
 
     // What is not given stays.
-    store.setPlace({ label: 'Ticket 7' })
-    expect(store.place).toEqual({ section: 'compose', container: 'ns/1', label: 'Ticket 7' })
+    store.setPlace({ screen: '/compose/ns/a/pages/2' })
+    expect(store.place).toEqual({ screen: '/compose/ns/a/pages/2', container: 'ns/1' })
 
     store.register('a', ['r/7'])
     store.setEditing('a', true)
@@ -87,24 +86,16 @@ describe('usePresenceStore', () => {
         '@type': 'presence',
         '@value': {
           people: [
-            {
-              id: '200',
-              name: 'Bo Kranjc',
-              level: 'resource',
-              resource: 'm/1',
-              activity: 'editing',
-            },
-            { id: '300', level: 'container', label: 'Ticket', resource: 'm/2' },
-            { id: '400', level: 'nonsense' },
-            { level: 'section' },
+            { id: '200', name: 'Bo Kranjc', activity: 'editing' },
+            { id: '300', activity: 'nonsense' },
+            { name: 'nobody' },
           ],
         },
       }),
     ).toBe(true)
     expect(store.people).toEqual([
-      { id: '200', name: 'Bo Kranjc', level: 'resource', resource: 'm/1', activity: 'editing' },
-      { id: '300', level: 'container', label: 'Ticket', resource: 'm/2' },
-      { id: '400', level: 'section' },
+      { id: '200', name: 'Bo Kranjc', activity: 'editing' },
+      { id: '300' },
     ])
     expect(store.nameOf('200')).toBe('Bo Kranjc')
     expect(store.nameOf('300')).toBeUndefined()
@@ -115,9 +106,8 @@ describe('usePresenceStore', () => {
       '@type': 'presence',
       '@value': {
         people: [
-          { id: '200', name: 'Bo Kranjc', level: 'resource', resource: 'm/1', activity: 'editing' },
-          { id: '300', level: 'container', label: 'Ticket', resource: 'm/2' },
-          { id: '400', level: 'section' },
+          { id: '200', name: 'Bo Kranjc', activity: 'editing' },
+          { id: '300', activity: 'nonsense' },
         ],
       },
     })

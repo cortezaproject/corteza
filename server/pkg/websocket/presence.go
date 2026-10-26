@@ -13,15 +13,6 @@ import (
 const (
 	presenceMaxResources      = 32
 	presenceMaxResourceLength = 512
-	presenceMaxLabelLength    = 200
-)
-
-// How close two people are: on the same resource, in the same container (a
-// namespace, a project) or only in the same section of the console.
-const (
-	presenceLevelSection   = "section"
-	presenceLevelContainer = "container"
-	presenceLevelResource  = "resource"
 )
 
 const (
@@ -31,17 +22,17 @@ const (
 
 type (
 	// presence is who is where: every identified session declares its place
-	// (a section, a container, the resources on its screen, and how to name
-	// what it shows) and each session is told who shares any of it. It lives
-	// in the process with the sessions; nothing is stored.
+	// (the screen it shows, the container that screen is in, the resources
+	// on it, and whether the person is changing them) and each session is
+	// told who else is on the same screen. It lives in the process with the
+	// sessions; nothing is stored.
 	presence struct {
 		l sync.RWMutex
 
 		// session id => what it declared
 		sessions map[uint64]*presencePlace
 
-		// path => the sessions on it; a path is a resource, a container or
-		// a section key
+		// path => the sessions on it; a path is a resource or a screen key
 		byPath map[string]map[uint64]struct{}
 	}
 
@@ -50,46 +41,34 @@ type (
 		uid    uint64
 		viewer auth.Identifiable
 
-		section   string
+		screen    string
 		container string
 		resources map[string]struct{}
-
-		// the resource the screen is about, its heading, and whether the
-		// person is changing it
-		primary  string
-		label    string
-		activity string
+		activity  string
 	}
 
 	// payloadPresence is what a client declares, replacing what it declared
-	// before. Resources and the container are RBAC resource paths, the same
-	// strings the action log records; the section is the console section's
-	// key. The label is the screen's heading, the activity viewing or editing.
+	// before. The screen is the route path the tab shows; the container and
+	// resources are RBAC resource paths, the same strings the action log
+	// records; the activity is viewing or editing.
 	payloadPresence struct {
 		Resources []string `json:"resources"`
-		Section   string   `json:"section,omitempty"`
+		Screen    string   `json:"screen,omitempty"`
 		Container string   `json:"container,omitempty"`
-		Label     string   `json:"label,omitempty"`
 		Activity  string   `json:"activity,omitempty"`
 	}
 
-	// presencePeople is what each session is told whenever the people near
-	// it change: everyone sharing its section, container or a resource, the
-	// session's own user left out, closest first.
+	// presencePeople is what each session is told whenever the people on its
+	// screen change: everyone else there, the session's own user left out.
 	presencePeople struct {
 		People []presencePerson `json:"people"`
 	}
 
-	// presencePerson is one person near the viewer. ID is a string: a uint64
-	// does not survive JSON in the browser. Resource and Label say what the
-	// person has open and come only when the viewer is on it too or may read
-	// it; Activity comes with them.
+	// presencePerson is one person on the viewer's screen. ID is a string: a
+	// uint64 does not survive JSON in the browser.
 	presencePerson struct {
 		ID       string `json:"id"`
 		Name     string `json:"name,omitempty"`
-		Level    string `json:"level"`
-		Resource string `json:"resource,omitempty"`
-		Label    string `json:"label,omitempty"`
 		Activity string `json:"activity,omitempty"`
 	}
 
@@ -110,8 +89,8 @@ func newPresence() *presence {
 	}
 }
 
-func sectionKey(s string) string {
-	return "section:" + s
+func screenKey(s string) string {
+	return "screen:" + s
 }
 
 // place turns a declaration into what is kept: empty and over-long values
@@ -123,8 +102,8 @@ func place(uid uint64, viewer auth.Identifiable, d payloadPresence) *presencePla
 		resources: make(map[string]struct{}),
 		activity:  presenceActivityViewing,
 	}
-	if len(d.Section) <= presenceMaxResourceLength {
-		p.section = d.Section
+	if len(d.Screen) <= presenceMaxResourceLength {
+		p.screen = d.Screen
 	}
 	if len(d.Container) <= presenceMaxResourceLength {
 		p.container = d.Container
@@ -133,16 +112,10 @@ func place(uid uint64, viewer auth.Identifiable, d payloadPresence) *presencePla
 		if r == "" || len(r) > presenceMaxResourceLength {
 			continue
 		}
-		if p.primary == "" {
-			p.primary = r
-		}
 		p.resources[r] = struct{}{}
 		if len(p.resources) == presenceMaxResources {
 			break
 		}
-	}
-	if len(d.Label) <= presenceMaxLabelLength {
-		p.label = d.Label
 	}
 	if d.Activity == presenceActivityEditing {
 		p.activity = presenceActivityEditing
@@ -152,12 +125,9 @@ func place(uid uint64, viewer auth.Identifiable, d payloadPresence) *presencePla
 
 // paths is every key a place is found under.
 func (p *presencePlace) paths() []string {
-	out := make([]string, 0, len(p.resources)+2)
-	if p.section != "" {
-		out = append(out, sectionKey(p.section))
-	}
-	if p.container != "" {
-		out = append(out, p.container)
+	out := make([]string, 0, len(p.resources)+1)
+	if p.screen != "" {
+		out = append(out, screenKey(p.screen))
 	}
 	for r := range p.resources {
 		out = append(out, r)
@@ -166,9 +136,8 @@ func (p *presencePlace) paths() []string {
 }
 
 func (p *presencePlace) same(o *presencePlace) bool {
-	if o == nil || p.uid != o.uid || p.section != o.section || p.container != o.container ||
-		p.primary != o.primary || p.label != o.label || p.activity != o.activity ||
-		len(p.resources) != len(o.resources) {
+	if o == nil || p.uid != o.uid || p.screen != o.screen || p.container != o.container ||
+		p.activity != o.activity || len(p.resources) != len(o.resources) {
 		return false
 	}
 	for r := range p.resources {
@@ -241,41 +210,37 @@ func (p *presence) unindex(sid uint64, pl *presencePlace) {
 	}
 }
 
-// neighbours adds every session found under any of the place's paths.
+// neighbours adds every session on the place's screen.
 func (p *presence) neighbours(pl *presencePlace, into map[uint64]struct{}) {
-	for _, path := range pl.paths() {
-		for sid := range p.byPath[path] {
-			into[sid] = struct{}{}
+	if pl.screen == "" {
+		return
+	}
+	for sid := range p.byPath[screenKey(pl.screen)] {
+		into[sid] = struct{}{}
+	}
+}
+
+// readable says whether the viewer may read everything the place has open:
+// its container and every resource on it.
+func (pl *presencePlace) readable(viewer auth.Identifiable, gate PresenceGate) bool {
+	if gate == nil || viewer == nil {
+		return true
+	}
+	if pl.container != "" && !gate(viewer, pl.container) {
+		return false
+	}
+	for r := range pl.resources {
+		if !gate(viewer, r) {
+			return false
 		}
 	}
+	return true
 }
 
-// level is how close two places are, "" when they share nothing.
-func level(a, b *presencePlace) string {
-	for r := range a.resources {
-		if _, ok := b.resources[r]; ok {
-			return presenceLevelResource
-		}
-	}
-	if a.container != "" && a.container == b.container {
-		return presenceLevelContainer
-	}
-	if a.section != "" && a.section == b.section {
-		return presenceLevelSection
-	}
-	return ""
-}
-
-var levelRank = map[string]int{
-	presenceLevelSection:   1,
-	presenceLevelContainer: 2,
-	presenceLevelResource:  3,
-}
-
-// view is the people near a session as it is told them: one entry per
-// person at the closest level any of their sessions shares, what they have
-// open only when the viewer is on it too or the gate lets the viewer read
-// it. Closest first, then by ID.
+// view is the people on a session's screen as it is told them: one entry per
+// person, editing when any of their sessions there is, and only those whose
+// container and resources the viewer may read, so nobody learns who is on a
+// screen by declaring its path. Ordered by ID.
 func (p *presence) view(sid uint64, gate PresenceGate) (viewer *presencePlace, people []presencePerson) {
 	p.l.RLock()
 	me := p.sessions[sid]
@@ -287,56 +252,34 @@ func (p *presence) view(sid uint64, gate PresenceGate) (viewer *presencePlace, p
 	near := map[uint64]struct{}{}
 	p.neighbours(me, near)
 
-	type best struct {
-		level string
-		place *presencePlace
-	}
-	byUser := map[uint64]best{}
+	others := make([]*presencePlace, 0, len(near))
 	for other := range near {
-		o := p.sessions[other]
-		if o == nil || o.uid == me.uid {
-			continue
-		}
-		l := level(me, o)
-		if l == "" {
-			continue
-		}
-		if b, ok := byUser[o.uid]; !ok || levelRank[l] > levelRank[b.level] ||
-			(l == b.level && o.activity == presenceActivityEditing && b.place.activity != presenceActivityEditing) {
-			byUser[o.uid] = best{level: l, place: o}
+		if o := p.sessions[other]; o != nil && o.uid != me.uid && o.screen == me.screen {
+			others = append(others, o)
 		}
 	}
 	p.l.RUnlock()
 
-	people = make([]presencePerson, 0, len(byUser))
-	for uid, b := range byUser {
-		person := presencePerson{ID: strconv.FormatUint(uid, 10), Level: b.level}
-		o := b.place
-		if o.primary != "" {
-			shared := false
-			if _, ok := me.resources[o.primary]; ok {
-				shared = true
-			}
-			if shared || (gate != nil && me.viewer != nil && gate(me.viewer, o.primary)) {
-				person.Resource = o.primary
-				person.Label = o.label
-				person.Activity = o.activity
-			}
+	byUser := map[uint64]string{}
+	for _, o := range others {
+		if !o.readable(me.viewer, gate) {
+			continue
 		}
-		people = append(people, person)
+		if a, ok := byUser[o.uid]; !ok || a != presenceActivityEditing {
+			byUser[o.uid] = o.activity
+		}
 	}
-	sort.Slice(people, func(i, j int) bool {
-		ri, rj := levelRank[people[i].Level], levelRank[people[j].Level]
-		if ri != rj {
-			return ri > rj
-		}
-		return people[i].ID < people[j].ID
-	})
+
+	people = make([]presencePerson, 0, len(byUser))
+	for uid, activity := range byUser {
+		people = append(people, presencePerson{ID: strconv.FormatUint(uid, 10), Activity: activity})
+	}
+	sort.Slice(people, func(i, j int) bool { return people[i].ID < people[j].ID })
 	return me, people
 }
 
 // watchers is every session with the resource itself open, with its user,
-// for addressing a change notice. A container or section is not a watch.
+// for addressing a change notice. A screen is not a watch.
 func (p *presence) watchers(r string) map[uint64]uint64 {
 	p.l.RLock()
 	defer p.l.RUnlock()

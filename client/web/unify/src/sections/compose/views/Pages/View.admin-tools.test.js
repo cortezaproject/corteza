@@ -28,6 +28,7 @@ vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: k => k }) }))
 vi.mock('@planetcrust/human-vue', () => ({
   usePageStore: () => pageStore,
   usePageLayoutStore: () => pageLayoutStore,
+  usePresence: () => {},
   useHistoryBack: () => vi.fn(),
 }))
 

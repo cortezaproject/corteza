@@ -115,9 +115,9 @@ func TestSession_procRawMessage(t *testing.T) {
 	req.EqualError(s.procRawMessage(mockResponse(token)), "unauthorized: identity does not match")
 
 	// An identified session may declare what it has open; a broken payload is refused.
-	req.NoError(s.procRawMessage([]byte(`{"@type":"presence","@value":{"resources":["module/1"],"section":"compose","label":"Ticket"}}`)))
+	req.NoError(s.procRawMessage([]byte(`{"@type":"presence","@value":{"resources":["module/1"],"screen":"/compose/ns/1"}}`)))
 	req.Equal(map[uint64]uint64{s.id: 123}, s.server.presence.watchers("module/1"))
-	req.Equal("Ticket", s.server.presence.sessions[s.id].label)
+	req.Equal("/compose/ns/1", s.server.presence.sessions[s.id].screen)
 	req.EqualError(s.procRawMessage([]byte(`{"@type":"presence","@value":"nope"}`)), "could not unmarshal presence payload: json: cannot unmarshal string into Go value of type websocket.payloadPresence")
 	req.NoError(s.procRawMessage([]byte(`{"@type":"presence","@value":{"resources":[]}}`)))
 	req.Empty(s.server.presence.watchers("module/1"))

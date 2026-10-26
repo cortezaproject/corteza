@@ -3,19 +3,11 @@ import { computed, reactive, ref } from 'vue'
 
 export type PresenceSender = (type: string, value: unknown) => boolean
 
-/** How close somebody is: on the same resource, in the same container, or
- *  only in the same section of the console. */
-export type PresenceLevel = 'resource' | 'container' | 'section'
-
-/** One person near this tab, as the server reports them. `resource`, `label`
- *  and `activity` say what they have open and come only when this user is on
- *  it too or may read it. */
+/** One person on this tab's screen, as the server reports them, and whether
+ *  they are changing what it shows. */
 export interface PresencePerson {
   id: string
   name?: string
-  level: PresenceLevel
-  resource?: string
-  label?: string
   activity?: 'viewing' | 'editing'
 }
 
@@ -38,27 +30,26 @@ export interface TypingPerson {
 /** How long a typing ping holds when no other follows it. */
 export const TYPING_HOLD = 6000
 
-/** Where this tab is, beyond the resources its screens edit: the console
- *  section, the container (a namespace or project, by RBAC path) and the
- *  heading the topbar shows. The shell keeps it current. */
+/** Where this tab is, beyond the resources its screens edit: the screen (the
+ *  route path) and the container it is in (a namespace or project, by RBAC
+ *  path). The shell keeps it current. */
 export interface PresencePlace {
-  section?: string
+  screen?: string
   container?: string
-  label?: string
 }
 
-const LEVELS: PresenceLevel[] = ['resource', 'container', 'section']
-
 /**
- * Who is near, as the server tells it. The shell gives the store the socket
- * and keeps the tab's place (section, container, heading); the screens on
- * this tab register the resources they edit and whether the person is
- * editing one; all of it is declared to the server as one place whenever it
- * changes, and every `presence` message replaces the people near it. A
- * resource is its RBAC path, the same string the action log records.
+ * Who else is on this tab's screen, as the server tells it. The shell gives
+ * the store the socket and keeps the tab's place (screen, container); the
+ * screens on this tab register the resources they edit and whether the
+ * person is editing one; all of it is declared to the server as one place
+ * whenever it changes, and every `presence` message replaces the people on
+ * the screen. A resource is its RBAC path, the same string the action log
+ * records; the server tells somebody about a person only when they may read
+ * the container and everything that person has open.
  */
 export const usePresenceStore = defineStore('presence', () => {
-  // the people near this tab, closest first, this user left out
+  // the people on this tab's screen, this user left out
   const people = ref<PresencePerson[]>([])
 
   // component key => the resources that component has open
@@ -66,9 +57,6 @@ export const usePresenceStore = defineStore('presence', () => {
 
   // component keys whose person is editing what they have open
   const editing = reactive(new Set<string>())
-
-  // component key => what the screen calls the thing it has open
-  const labels = reactive(new Map<string, string>())
 
   // component key => how that screen reloads what it shows
   const reloaders = new Map<string, () => unknown>()
@@ -98,22 +86,11 @@ export const usePresenceStore = defineStore('presence', () => {
 
   const activity = computed(() => (editing.size ? 'editing' : 'viewing'))
 
-  // The name the first screen with one gives what it has open; the shell's
-  // heading stands in for a screen that gives none.
-  const screenLabel = computed(() => {
-    for (const key of open.keys()) {
-      const l = labels.get(key)
-      if (l) return l
-    }
-    return ''
-  })
-
   // The one statement of this tab's place the server keeps.
   const declaration = computed(() => ({
     resources: resources.value,
-    section: place.section || '',
+    screen: place.screen || '',
     container: place.container || '',
-    label: screenLabel.value || place.label || '',
     activity: activity.value,
   }))
 
@@ -138,7 +115,7 @@ export const usePresenceStore = defineStore('presence', () => {
 
   // The shell's part of the place; what is not given stays as it was.
   function setPlace(next: PresencePlace): void {
-    for (const k of ['section', 'container', 'label'] as const) {
+    for (const k of ['screen', 'container'] as const) {
       if (k in next) place[k] = next[k] || ''
     }
     declare()
@@ -158,17 +135,10 @@ export const usePresenceStore = defineStore('presence', () => {
     declare()
   }
 
-  function setLabel(key: string, label: string): void {
-    if (label) labels.set(key, label)
-    else labels.delete(key)
-    declare()
-  }
-
   function unregister(key: string): void {
     const list = open.get(key) ?? []
     open.delete(key)
     editing.delete(key)
-    labels.delete(key)
     reloaders.delete(key)
     for (const r of list) {
       if (!resources.value.includes(r)) changes.delete(r)
@@ -231,11 +201,8 @@ export const usePresenceStore = defineStore('presence', () => {
 
   function person(raw: any): PresencePerson | null {
     if (!raw || typeof raw.id !== 'string' || !raw.id) return null
-    const level = LEVELS.includes(raw.level) ? (raw.level as PresenceLevel) : 'section'
-    const out: PresencePerson = { id: raw.id, level }
+    const out: PresencePerson = { id: raw.id }
     if (raw.name) out.name = String(raw.name)
-    if (typeof raw.resource === 'string' && raw.resource) out.resource = raw.resource
-    if (typeof raw.label === 'string' && raw.label) out.label = raw.label
     if (raw.activity === 'editing' || raw.activity === 'viewing') out.activity = raw.activity
     return out
   }
@@ -308,7 +275,6 @@ export const usePresenceStore = defineStore('presence', () => {
     setPlace,
     register,
     setEditing,
-    setLabel,
     unregister,
     nameOf,
     dismiss,

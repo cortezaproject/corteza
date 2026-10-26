@@ -923,7 +923,6 @@ async function reloadOpen() {
 
 usePresence(() => (draft.value?.id ? [`${RESOURCE_TYPE}/${draft.value.id}`] : []), {
   reload: reloadOpen,
-  label: () => original.value?.title,
 })
 
 const saving = usePanelSave({

@@ -361,13 +361,6 @@ liveChange:
 presence:
   alsoHere: "{name} is on this page"
   editingHere: "{name} is editing this {subject}"
-  viewing: "{name} is viewing {subject} {label}"
-  editing: "{name} is editing {subject} {label}"
-  viewingUntyped: "{name} is viewing {label}"
-  editingUntyped: "{name} is editing {label}"
-  inContainer: "{name} is elsewhere in this {container}"
-  inSection: "{name} is elsewhere in {section}"
-  inConsole: "{name} is elsewhere in this part of the console"
 typing:
   one: "{name} is typing"
   two: "{first} and {second} are typing"

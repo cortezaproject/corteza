@@ -43,7 +43,7 @@
         >
           <!-- Who else is near: the same resource, namespace or project, or section. -->
           <template #tools>
-            <CPresencePill :section="presenceApp?.name || ''" />
+            <CPresencePill />
           </template>
           <template
             v-if="
@@ -337,22 +337,16 @@ const logoUrl = useBrandLogo('main')
 
 // Tab title = the heading the active view teleports into the topbar, with the
 // unread count kept in front of it unless notifications are muted.
-const heading = useDocumentTitle(() => notificationsStore.badgeCount)
+useDocumentTitle(() => notificationsStore.badgeCount)
 
-// Where this tab is, for presence: the console section (a custom app by its
-// ID), the namespace or project the section names, and the topbar heading;
-// screens add the resources they edit. All of it comes from the route, so
-// two people in one place declare the same place whatever else they may see.
-// The registry application's name, where the user may see it, names the
-// section in the avatars' tooltips.
-const presenceApp = computed(() => applicationsStore.appForPath(route.path) || null)
+// Where this tab is, for presence: the screen (the route path) and the
+// namespace or project the section names; screens add the resources they
+// edit. Two people on the same path see each other when each may read what
+// the other has open there.
 watchEffect(() =>
   presenceStore.setPlace({
-    section: route.meta.section
-      ? [route.meta.section, route.params.applicationID].filter(Boolean).join('/')
-      : '',
+    screen: route.path,
     container: activeSection.value?.presenceContainer?.(route) || '',
-    label: heading.value,
   }),
 )
 useFavicon(iconUrl, () => notificationsStore.badgeCount > 0)

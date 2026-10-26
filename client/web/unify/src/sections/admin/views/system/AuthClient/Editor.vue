@@ -809,7 +809,7 @@ usePresence(
     isEdit.value && authClient.value?.authClientID
       ? [`corteza::system:auth-client/${authClient.value.authClientID}`]
       : [],
-  { reload: loadAuthClient, label: () => authClient.value?.meta?.name || authClient.value?.handle },
+  { reload: loadAuthClient },
 )
 
 // The payload handleSubmit built, kept for the conflict's overwrite.

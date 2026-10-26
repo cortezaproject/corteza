@@ -28,6 +28,7 @@ the page's blocks accordingly, and hide blocks whose visibility rules fail.
 - Blocks render through the shared `Grid`; layout selection honours an explicit `?layoutID=` (e.g. from a navigation block) when that layout's own condition/roles pass, else falls back to normal order; with no matching layout the page's own block positions are used as fallback.
 - Topbar shortcuts to the page builder and page editor need the namespace's `manage` as well as the page's `canUpdatePage` — they are admin-panel screens (see `compose.intent.md`). The same pair gates the empty-state "add a layout" button. A translator button appears per resource-translation settings, independently of either.
 - Distinct empty states for "page has no blocks" and "page not found".
+- The page declares its RBAC path through `usePresence`, so the shell's presence avatars show the others on the same page to people who may read it, and when somebody saves the page meanwhile the strip beneath the topbar reloads it on request (the page refetched into the store, then laid out again).
 - The topbar shows the page title, unless the chosen layout sets `config.useTitle` and its own `meta.title` — that title is interpolated against the signed-in user (`${user.name}`, `${userID}`). There is no record here, so a title reading one, an empty one, or one that will not evaluate leaves the page title standing.
 
 ## Routes

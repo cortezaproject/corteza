@@ -852,7 +852,7 @@ usePresence(
     isEdit.value
       ? [`corteza::compose:chart/${chart.value.namespaceID}/${chart.value.chartID}`]
       : [],
-  { reload: fetchChart, label: () => chart.value?.name },
+  { reload: fetchChart },
 )
 
 // The chart handleSubmit sent, kept for the conflict's overwrite.

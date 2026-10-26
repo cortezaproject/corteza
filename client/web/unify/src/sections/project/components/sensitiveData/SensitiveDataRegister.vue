@@ -772,7 +772,7 @@ async function reloadOpen() {
 // Who else has the open item open, for the topbar pill.
 usePresence(
   () => (draft.value?.id ? [`corteza::system:project-sensitive-data/${draft.value.id}`] : []),
-  { reload: reloadOpen, label: () => original.value?.name },
+  { reload: reloadOpen },
 )
 
 const saving = usePanelSave({

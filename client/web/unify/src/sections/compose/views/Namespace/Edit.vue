@@ -402,7 +402,7 @@ usePresence(
     isEdit.value && namespace.value?.namespaceID
       ? [`corteza::compose:namespace/${namespace.value.namespaceID}`]
       : [],
-  { reload: loadNamespace, label: () => namespace.value?.name },
+  { reload: loadNamespace },
 )
 
 // The payload handleSubmit built, kept for the conflict's overwrite.

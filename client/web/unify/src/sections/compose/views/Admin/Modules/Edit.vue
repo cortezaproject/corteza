@@ -926,7 +926,7 @@ usePresence(
     isEdit.value && module.value?.moduleID
       ? [`corteza::compose:module/${module.value.namespaceID}/${module.value.moduleID}`]
       : [],
-  { reload: loadModule, label: () => module.value?.name },
+  { reload: loadModule },
 )
 
 // The payload handleSubmit built, kept for the conflict's overwrite.
