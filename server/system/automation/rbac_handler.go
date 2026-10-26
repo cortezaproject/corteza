@@ -103,6 +103,13 @@ func (h rbacHandler) grant(ctx context.Context, r *rbac.Rule) (err error) {
 		return fmt.Errorf("not allowed to grant %s", r.String())
 	}
 
+	if err = rbac.EnforceRuleGuard(ctx, r); err != nil {
+		return err
+	}
+	if err = rbac.EnforceGrantCeiling(ctx, r); err != nil {
+		return err
+	}
+
 	return h.rbac.Grant(ctx, r)
 }
 
