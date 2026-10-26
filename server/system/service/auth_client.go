@@ -99,6 +99,11 @@ func (svc *authClient) onRegenerateSecret(ctx context.Context, aProps *authClien
 		return "", AuthClientErrNotAllowedToUpdate()
 	}
 
+	// a new secret is a way in as the client's user, with its forced roles
+	if err = svc.checkSecurity(ctx, nil, client.Security); err != nil {
+		return "", err
+	}
+
 	aProps.setAuthClient(client)
 
 	secret = string(rand.Bytes(64))
