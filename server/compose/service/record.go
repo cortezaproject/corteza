@@ -888,6 +888,12 @@ func (svc record) BulkModifyByFilter(ctx context.Context, f types.RecordFilter, 
 
 		f.Limit = 500
 
+		if operation == types.OperationTypePatch {
+			if err = svc.patchable(ctx, f); err != nil {
+				return err
+			}
+		}
+
 		// performing a batched search for IDs, processing them in batches of 500 for update.
 		for {
 			records, recordFilter, err = svc.Search(ctx, f)
@@ -932,6 +938,41 @@ func (svc record) BulkModifyByFilter(ctx context.Context, f types.RecordFilter, 
 
 		return nil
 	})
+}
+
+// patchable refuses a patch that names a record the caller can not read or
+// update, before any record is changed
+func (svc record) patchable(ctx context.Context, f types.RecordFilter) error {
+	if len(f.RecordID) == 0 {
+		return nil
+	}
+
+	unseen := make(map[uint64]bool, len(f.RecordID))
+	for _, id := range f.RecordID {
+		unseen[id] = true
+	}
+
+	for {
+		records, next, err := svc.Search(ctx, f)
+		if err != nil {
+			return err
+		}
+		for _, r := range records {
+			if !svc.ac.CanUpdateRecord(ctx, r) {
+				return RecordErrNotAllowedToUpdate()
+			}
+			delete(unseen, r.ID)
+		}
+		if next.NextPage == nil {
+			break
+		}
+		f.PageCursor = next.NextPage
+	}
+
+	if len(unseen) > 0 {
+		return RecordErrNotFound()
+	}
+	return nil
 }
 
 // Raw create function that is responsible for value validation, event dispatching

@@ -123,3 +123,32 @@ func TestRecordSaveKeepsValuesTheCallerCannotRead(t *testing.T) {
 	verifyRecErrSet(t, err)
 	req.Empty(value(x.stored(t, r.ID), "secret"), "a caller who reads it clears it by leaving it out")
 }
+
+// A patch naming records changes every one of them or none.
+func TestRecordBulkPatchByIDChangesAllOrNone(t *testing.T) {
+	var (
+		req = require.New(t)
+		x   = newIntegrityFixture(t)
+
+		open     = x.create(t, "open", "")
+		hidden   = x.create(t, "hidden", "")
+		readOnly = x.create(t, "read-only", "")
+		ctx      = context.Background()
+	)
+	req.NoError(x.grant(ctx, rbac.DenyRule(x.limitedRole, hidden.RbacResource(), "read")))
+	req.NoError(x.grant(ctx, rbac.DenyRule(x.limitedRole, readOnly.RbacResource(), "update")))
+
+	patch := func(ids ...uint64) error {
+		return x.svc.BulkModifyByFilter(x.limited, types.RecordFilter{NamespaceID: x.ns.ID, ModuleID: x.mod.ID, RecordID: ids},
+			types.RecordValueSet{{Name: "name", Value: "patched"}}, types.OperationTypePatch)
+	}
+
+	req.ErrorIs(patch(open.ID, hidden.ID), RecordErrNotFound(), "a record the caller can not read")
+	req.Equal("open", value(x.stored(t, open.ID), "name"))
+
+	req.ErrorIs(patch(open.ID, readOnly.ID), RecordErrNotAllowedToUpdate(), "a record the caller can not update")
+	req.Equal("open", value(x.stored(t, open.ID), "name"))
+
+	req.NoError(patch(open.ID))
+	req.Equal("patched", value(x.stored(t, open.ID), "name"))
+}
