@@ -228,6 +228,7 @@ func Initialize(ctx context.Context, log *zap.Logger, s store.Storer, c Config) 
 		automationService.Registry(),
 		DefaultAttachment,
 		automationAttachmentCreator{compose: DefaultAttachment, system: systemService.DefaultAttachment},
+		DefaultRecord,
 	)
 
 	// Teach the email steps to read compose attachments (what Create Attachment

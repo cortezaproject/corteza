@@ -31,7 +31,7 @@ func TestNgAttachmentHandler_RegistersFunctions(t *testing.T) {
 	req := require.New(t)
 
 	reg := &fakeAttachmentConstructReg{}
-	NgAttachmentHandler(reg, nil, nil, nil)
+	NgAttachmentHandler(reg, nil, nil, nil, nil)
 
 	refs := attachmentConstructRefs(reg.funcs)
 	req.ElementsMatch([]string{"attachmentLookup", "attachmentCreate", "attachmentCreateFromStep"}, refs)

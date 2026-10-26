@@ -19,6 +19,7 @@ type (
 		tReg    typeRegistry
 		h       *attachmentHandler
 		creator attachmentCreator
+		rec     recordService
 	}
 
 	// attachmentCreator makes a standalone (not record-bound) compose attachment
@@ -30,11 +31,12 @@ type (
 	}
 )
 
-func NgAttachmentHandler(reg constructSvc, tReg typeRegistry, svc attachmentService, creator attachmentCreator) *ngAttachmentHandler {
+func NgAttachmentHandler(reg constructSvc, tReg typeRegistry, svc attachmentService, creator attachmentCreator, rec recordService) *ngAttachmentHandler {
 	ngh := &ngAttachmentHandler{
 		reg:     reg,
 		tReg:    tReg,
 		creator: creator,
+		rec:     rec,
 		h:       &attachmentHandler{svc: svc}, // note: we don't pass registry so it doesn't have it, but internal methods only use svc
 	}
 
@@ -133,22 +135,35 @@ func (h ngAttachmentHandler) Lookup() atypes.ConstructFunction {
 			if in.Has("field") {
 				field, _ = expr.CastToString(expr.Must(expr.Select(in, "field")).Get())
 			}
-
-			set, _, serr := h.h.svc.Search(ctx, types.AttachmentFilter{
-				NamespaceID: nsID,
-				ModuleID:    modID,
-				RecordID:    recID,
-				FieldName:   field,
-				Kind:        types.RecordAttachment,
-			})
-			if serr != nil {
-				return nil, serr
+			if modID == 0 || recID == 0 || field == "" {
+				return nil, fmt.Errorf("module, record and field are required")
 			}
-			if len(set) == 0 {
+
+			// A record's file field stores its attachment IDs in the value's Ref,
+			// so read the record and resolve the attachment by that ID — the
+			// attachment store has no record-scoped search.
+			rec, _, rerr := h.rec.FindByID(ctx, nsID, modID, recID)
+			if rerr != nil {
+				return nil, rerr
+			}
+
+			var attID uint64
+			for _, rv := range rec.Values {
+				if rv.Name == field && rv.Ref > 0 {
+					attID = rv.Ref
+					break
+				}
+			}
+			if attID == 0 {
 				return &expr.Vars{}, nil
 			}
 
-			return h.outputAttachment(set[0])
+			att, aerr := h.h.svc.FindByID(ctx, rec.NamespaceID, attID)
+			if aerr != nil {
+				return nil, aerr
+			}
+
+			return h.outputAttachment(att)
 		},
 	}
 }
