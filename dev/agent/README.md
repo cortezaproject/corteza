@@ -144,6 +144,10 @@ const ns = await page.evaluate(() => window.__human.stores().namespace.set.lengt
 Shell landmarks carry test ids: `app-sidebar`, `app-topbar`, `editor-actions`,
 `editor-back`.
 
+`open-shot.sh <png>...` opens screenshots on the human's screen (the Windows
+viewer on WSL, `open` on macOS, `xdg-open` elsewhere) — the demo of a report
+opens what `dev_ui_verify` captured rather than only naming its path.
+
 Read a container's text with `textContent`, not `innerText`. `innerText` is
 layout-dependent and returns only part of the subtree for panels inside a
 dialog — a check asking "does this form have a Page Layout field" answers no
