@@ -36,7 +36,7 @@ func (h ngTemplatesHandler) SendFromTemplate() atypes.ConstructFunction {
 		Parameters: []*atypes.Param{
 			{ArgumentName: "rendered", Types: []string{"RenderedDocument", "String"}, Meta: &atypes.ParamMeta{Label: "Rendered Template"}},
 			{ArgumentName: "template", Types: []string{"ID", "Handle", "Template"}, Meta: &atypes.ParamMeta{Label: "Template"}},
-			{ArgumentName: "variables", Types: []string{"Vars"}, Meta: &atypes.ParamMeta{Label: "Variables"}},
+			{ArgumentName: "variables", Types: []string{"Vars", "Any"}, Aggregate: true, Meta: &atypes.ParamMeta{Label: "Variables"}},
 			{ArgumentName: "to", Types: []string{"String"}, Meta: &atypes.ParamMeta{Label: "To Address"}},
 			{ArgumentName: "cc", Types: []string{"String"}, Meta: &atypes.ParamMeta{Label: "CC Address"}},
 			{ArgumentName: "bcc", Types: []string{"String"}, Meta: &atypes.ParamMeta{Label: "BCC Address"}},
@@ -66,6 +66,28 @@ func (h ngTemplatesHandler) SendFromTemplate() atypes.ConstructFunction {
 				},
 			}},
 		}},
+
+		// Fold the per-variable rows (each targeting a variable name) into a
+		// single nested Vars, so `order.total` reaches the template nested.
+		ArgsMerger: func(ctx context.Context, args atypes.ExprSet, raw []expr.TypedValue) (*expr.Vars, error) {
+			aux := map[string]any{}
+			vars := map[string]any{}
+			for i, e := range args {
+				if e.ArgumentName == "variables" {
+					if e.Target != "" {
+						assignVarPath(vars, e.Target, raw[i])
+					}
+					continue
+				}
+				aux[e.ArgumentName] = raw[i]
+			}
+
+			if len(vars) > 0 {
+				aux["variables"] = vars
+			}
+
+			return expr.NewVars(aux)
+		},
 
 		Handler: func(ctx context.Context, in *expr.Vars) (out *expr.Vars, err error) {
 			headers := map[string]string{}
@@ -163,7 +185,7 @@ func (h ngTemplatesHandler) SendFromTemplate() atypes.ConstructFunction {
 
 			var vars map[string]interface{}
 			if in.Has("variables") {
-				if vv, ok := expr.Must(expr.Select(in, "variables")).Get().(*expr.Vars); ok && vv != nil {
+				if vv, ok := expr.Must(expr.Select(in, "variables")).(*expr.Vars); ok && vv != nil {
 					vars = vv.Dict()
 				}
 			}

@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 
+	atypes "github.com/crusttech/human/server/automation/types"
+	"github.com/crusttech/human/server/pkg/expr"
 	"github.com/crusttech/human/server/system/types"
 	"github.com/stretchr/testify/require"
 )
@@ -69,6 +71,50 @@ func TestNgTemplatesHandler_RenderTemplateEmail(t *testing.T) {
 
 	req.Equal([]string{"a@b.co"}, msg.GetHeader("To"))
 	req.Equal([]string{"Hi"}, msg.GetHeader("Subject"))
+}
+
+// The variables field saves one Expr per row (targeted), so the merger must fold
+// those rows back into a single nested Vars the handler reads as *expr.Vars.
+// Without the fold the rows are dropped and the field reads back empty.
+func TestNgTemplatesHandler_SendFromTemplateMergesVariables(t *testing.T) {
+	req := require.New(t)
+
+	merger := ngTemplatesHandler{}.SendFromTemplate().ArgsMerger
+	req.NotNil(merger, "SendFromTemplate must fold variable rows")
+
+	args := atypes.ExprSet{
+		{ArgumentName: "subject", Value: "Hi"},
+		{ArgumentName: "variables", Target: "name"},
+		{ArgumentName: "variables", Target: "order.total"},
+	}
+	raw := []expr.TypedValue{
+		expr.Must(expr.NewString("Hi")),
+		expr.Must(expr.NewString("Ada")),
+		expr.Must(expr.NewString("42")),
+	}
+
+	merged, err := merger(context.Background(), args, raw)
+	req.NoError(err)
+
+	// subject passes through untouched
+	s, err := expr.CastToString(expr.Must(expr.Select(merged, "subject")).Get())
+	req.NoError(err)
+	req.Equal("Hi", s)
+
+	// variables round-trips as the nested Vars the handler reads via Dict()
+	vv, ok := expr.Must(expr.Select(merged, "variables")).(*expr.Vars)
+	req.True(ok, "variables must fold into a *expr.Vars")
+	dict := vv.Dict()
+
+	name, err := expr.CastToString(dict["name"])
+	req.NoError(err)
+	req.Equal("Ada", name)
+
+	order, ok := dict["order"].(map[string]interface{})
+	req.True(ok, "dotted targets must nest")
+	total, err := expr.CastToString(order["total"])
+	req.NoError(err)
+	req.Equal("42", total)
 }
 
 // The send-from-template function must register under the Email group so it sits
