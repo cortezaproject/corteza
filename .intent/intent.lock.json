@@ -1012,7 +1012,7 @@
       "t": "2026-10-12"
     },
     "client/web/unify/src/sections/app/components/CustomAppDeclaration.vue": {
-      "h": "7a7fbf02305c",
+      "h": "593904ea1d5b",
       "doc": "client/web/unify/src/sections/app/app.intent.md",
       "t": "2026-10-26"
     },
@@ -1057,7 +1057,7 @@
       "t": "2026-10-06"
     },
     "client/web/unify/src/sections/app/host.js": {
-      "h": "d0c158a212b1",
+      "h": "0d59e319105b",
       "doc": "client/web/unify/src/sections/app/host.intent.md",
       "t": "2026-10-26"
     },

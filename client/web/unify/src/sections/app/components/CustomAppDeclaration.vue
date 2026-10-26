@@ -139,8 +139,8 @@
     />
   </CFormGroup>
 
-  <CFormGroup :label="$t('app.declaration.links')">
-    <div class="flex flex-col gap-2">
+  <CFormGroup :label="$t('app.declaration.links')" class="md:col-span-2">
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
       <CInputToggleCard
         v-model="links"
         :label="$t('app.declaration.allowLinks')"

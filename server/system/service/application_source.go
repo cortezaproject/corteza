@@ -191,7 +191,7 @@ var (
 // one always, since the app is one document, and any that leaves the page
 // unless the page allows links, since Human then opens none.
 func CheckApplicationLinks(source string, allowed bool) error {
-	const turnOn = "; turn on \"Links can be clicked\" for the app (links: true), or link only to #anchors within the page and show an email address or phone number as text"
+	const turnOn = "; turn on \"Allow clickable links\" for the app (links: true), or link only to #anchors within the page and show an email address or phone number as text"
 
 	for _, m := range linkHref.FindAllStringSubmatch(source, -1) {
 		href := strings.TrimSpace(m[1] + m[2] + m[3])

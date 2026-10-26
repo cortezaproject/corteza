@@ -103,7 +103,7 @@ func TestSetSourceStoresWhetherLinksWarn(t *testing.T) {
 	}
 
 	link := `<a href="https://example.com">x</a>`
-	require.ErrorContains(t, svc.onSetSource(ctx, &applicationActionProps{}, app, link, &types.ApplicationSourceMeta{}), "Links can be clicked")
+	require.ErrorContains(t, svc.onSetSource(ctx, &applicationActionProps{}, app, link, &types.ApplicationSourceMeta{}), "Allow clickable links")
 
 	require.NoError(t, svc.onSetSource(ctx, &applicationActionProps{}, app, link, &types.ApplicationSourceMeta{Links: true, AskLinks: "never"}))
 	stored, err := store.LookupApplicationByID(ctx, svc.store, app.ID)

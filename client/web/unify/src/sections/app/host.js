@@ -509,7 +509,7 @@ async function runOperation(op, args = {}, ctx) {
     case 'open': {
       const target = linkTarget(args.url, ctx.origin)
       if (!ctx.meta?.links) {
-        throw new Error('this app does not allow links; turn on "Links can be clicked" for it')
+        throw new Error('this app does not allow links; turn on "Allow clickable links" for it')
       }
       return !!(await ctx.openLink(target))
     }

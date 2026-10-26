@@ -105,7 +105,7 @@ func TestApplicationLinks(t *testing.T) {
 	}
 	for _, source := range leaving {
 		require.NoError(t, CheckApplicationLinks(source, true), source)
-		require.ErrorContains(t, CheckApplicationLinks(source, false), "Links can be clicked", source)
+		require.ErrorContains(t, CheckApplicationLinks(source, false), "Allow clickable links", source)
 	}
 
 	for _, source := range []string{`<a href="#detail">Details</a>`, `<a href="javascript:void(0)">x</a>`, `<a href="">x</a>`, `<a name="top"></a>`} {

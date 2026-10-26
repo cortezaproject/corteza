@@ -71,7 +71,7 @@ func TestCheckCustomBlocks(t *testing.T) {
 
 	// A link that leaves the page is refused unless the block allows links.
 	link := `<a href="https://example.com">x</a>`
-	require.ErrorContains(t, check(custom(map[string]any{"source": link})), "Links can be clicked")
+	require.ErrorContains(t, check(custom(map[string]any{"source": link})), "Allow clickable links")
 	require.NoError(t, check(custom(map[string]any{"source": link, "links": true})))
 }
 

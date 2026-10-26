@@ -81,10 +81,10 @@ declaration:
   noChatbots: None — this page opens no chatbot
   noAutomations: None — this page runs nothing
   links: Links
-  allowLinks: Links can be clicked
-  allowLinksDescription: 'Off, every link in the page does nothing, and a page with a link to another site, a mail address or a phone number is not saved. On, such a link opens: another site in a new tab, a mail or phone link in the viewer''s own app, a page of Human in Human.'
-  warnLinks: Warn before a link opens another site
-  warnLinksDescription: The viewer sees the address and agrees before it opens. Mail and phone links, and links to pages of Human, never ask.
+  allowLinks: Allow clickable links
+  allowLinksDescription: Links open in a new tab. When off, clicking a link does nothing.
+  warnLinks: Warn before leaving
+  warnLinksDescription: Shows the address and asks before another site opens.
   origins: Other places it may load from
   originsDescription: 'Exact https origins, such as https://cdn.jsdelivr.net, to load scripts, styles, fonts and images from besides cdnjs. Google Fonts also needs https://fonts.gstatic.com. List only places you trust; outside APIs stay blocked.'
 state:
