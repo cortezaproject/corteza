@@ -90,3 +90,9 @@ The record report puts records with no dimension value in their own row with `di
 The server numbers blocks 1, 2, 3… per page (`server/compose/service/page.go`, create and update), so block `2` exists on every page. Anything keyed by block ID alone — browser storage, a DOM id, a cache — collides across pages.
 
 **How to apply:** key by page ID and block ID together; an unsaved block is `0`/NoID and has neither.
+
+## Namespaces and builder resources
+
+### A generated Update loads by ID alone
+
+The generated module, page, chart and page-layout `Update` (`compose/service/*.gen.go`) loads the row by ID and copies `NamespaceID` (and a layout's `PageID`) from the request path. The lookup's namespace check does not run on it, so each hand-written `onUpdate` refuses a path that names another namespace or page; a new resource on that template needs the same line. Translation lists (`…/translation`) load through the locale service, which checks nothing, so the REST handler looks the item up first. A namespace export carries role rules only for a holder of compose `grant`, the right that reading rules takes everywhere else.
