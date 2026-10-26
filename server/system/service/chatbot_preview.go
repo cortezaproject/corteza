@@ -36,6 +36,9 @@ type (
 		CreatedAt      time.Time
 		LastSeen       time.Time
 
+		// OpenedBy is the user who opened the session
+		OpenedBy uint64
+
 		mu sync.Mutex
 	}
 
@@ -63,6 +66,17 @@ type (
 		agent   previewAgentLookup
 		conv    previewConvService
 		store   store.Storer
+		guard   previewGuard
+		ac      previewAccessController
+	}
+
+	// previewGuard answers whether the caller may run a chatbot draft
+	previewGuard interface {
+		CanPreview(ctx context.Context, cb *types.Chatbot) error
+	}
+
+	previewAccessController interface {
+		CanViewSessionsOnChatbot(context.Context, *types.Chatbot) bool
 	}
 
 	previewAgenticRunner interface {
@@ -84,11 +98,18 @@ type (
 // The REST controller owns AiConversation creation separately and passes the
 // resulting conversationID to Open().
 func ChatbotPreview() *chatbotPreview {
-	return &chatbotPreview{
+	s := &chatbotPreview{
 		byID: make(map[string]*ChatbotPreviewSession),
 		cap:  previewCap,
 		bus:  DefaultObsBus,
 	}
+	if DefaultChatbot != nil {
+		s.guard = DefaultChatbot
+	}
+	if DefaultAccessControl != nil {
+		s.ac = DefaultAccessControl
+	}
+	return s
 }
 
 // WithDeps wires the agentic runtime, agent svc, conv svc and store. Called
@@ -102,18 +123,42 @@ func (s *chatbotPreview) WithDeps(rt previewAgenticRunner, ag previewAgentLookup
 }
 
 // OpenWithConversation creates a fresh AiConversation under service identity
-// and opens a preview session bound to it.
+// and opens a preview session bound to it, for a caller who may save the
+// draft as it stands: its scenarios run as the users it names.
 func (s *chatbotPreview) OpenWithConversation(ctx context.Context, cb types.Chatbot) (*ChatbotPreviewSession, *types.AiConversation, error) {
 	if len(cb.Scenarios) == 0 {
 		return nil, nil, ChatbotSessionErrChatbotNoScenarios()
+	}
+	if s.guard == nil {
+		return nil, nil, ChatbotErrNotAllowedToUpdate()
+	}
+	if err := s.guard.CanPreview(ctx, &cb); err != nil {
+		return nil, nil, err
 	}
 	svcCtx := pkgAuth.SetIdentityToContext(ctx, pkgAuth.ServiceUser())
 	conv, err := s.conv.Create(svcCtx, &types.AiConversation{})
 	if err != nil {
 		return nil, nil, err
 	}
-	ps := s.Open(cb, conv.ID)
+	ps := s.open(cb, conv.ID, pkgAuth.GetIdentityFromContext(ctx).Identity())
 	return ps, conv, nil
+}
+
+// Accessible answers whether the caller may see or drive ps: whoever opened
+// it, or whoever views the sessions of the saved chatbot it previews
+func (s *chatbotPreview) Accessible(ctx context.Context, ps *ChatbotPreviewSession) bool {
+	id := pkgAuth.GetIdentityFromContext(ctx)
+	if ps == nil || id == nil || !id.Valid() {
+		return false
+	}
+	if ps.OpenedBy != 0 && ps.OpenedBy == id.Identity() {
+		return true
+	}
+	if ps.Chatbot.ID == 0 || s.ac == nil || s.store == nil {
+		return false
+	}
+	cb, err := loadChatbot(ctx, s.store, ps.Chatbot.ID)
+	return err == nil && s.ac.CanViewSessionsOnChatbot(ctx, cb)
 }
 
 // Start is idempotent: starts step 0 only if no step has been started yet.
@@ -343,6 +388,10 @@ func (s *chatbotPreview) appendUserMessage(ps *ChatbotPreviewSession, content st
 // after the SSE stream has been registered so the first step_start event
 // isn't dropped before the listener attaches.
 func (s *chatbotPreview) Open(cb types.Chatbot, convID uint64) *ChatbotPreviewSession {
+	return s.open(cb, convID, 0)
+}
+
+func (s *chatbotPreview) open(cb types.Chatbot, convID, openedBy uint64) *ChatbotPreviewSession {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -353,6 +402,7 @@ func (s *chatbotPreview) Open(cb types.Chatbot, convID uint64) *ChatbotPreviewSe
 		Status:         "active",
 		CreatedAt:      time.Now(),
 		LastSeen:       time.Now(),
+		OpenedBy:       openedBy,
 	}
 	s.order = append(s.order, ps)
 	s.byID[ps.ID] = ps

@@ -4,12 +4,15 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/go-chi/chi/v5"
 
 	"github.com/crusttech/human/server/pkg/auth"
+	herrors "github.com/crusttech/human/server/pkg/errors"
 	"github.com/crusttech/human/server/system/agentic/observability"
 	"github.com/crusttech/human/server/system/service"
 	"github.com/crusttech/human/server/system/types"
@@ -32,6 +35,7 @@ type ChatbotPreviewController struct {
 type previewService interface {
 	OpenWithConversation(ctx context.Context, cb types.Chatbot) (*service.ChatbotPreviewSession, *types.AiConversation, error)
 	Find(id string) *service.ChatbotPreviewSession
+	Accessible(ctx context.Context, ps *service.ChatbotPreviewSession) bool
 	Start(ps *service.ChatbotPreviewSession)
 	SubmitMessage(ctx context.Context, ps *service.ChatbotPreviewSession, input string) error
 	SubmitForm(ctx context.Context, ps *service.ChatbotPreviewSession, fields map[string]string) (map[string]string, error)
@@ -240,7 +244,7 @@ func (c *ChatbotPreviewController) sessionFromURL(w http.ResponseWriter, r *http
 		return nil
 	}
 	ps := c.preview.Find(id)
-	if ps == nil {
+	if ps == nil || !c.preview.Accessible(r.Context(), ps) {
 		http.Error(w, "preview: session not found", http.StatusNotFound)
 		return nil
 	}
@@ -259,6 +263,8 @@ func (c *ChatbotPreviewController) adminGate(w http.ResponseWriter, r *http.Requ
 // writePreviewError maps service-layer sentinel errors to HTTP status codes.
 func (c *ChatbotPreviewController) writePreviewError(w http.ResponseWriter, err error) {
 	switch {
+	case notAllowed(err):
+		http.Error(w, "preview: "+err.Error(), http.StatusForbidden)
 	case errors.Is(err, service.ChatbotSessionErrChatbotNoScenarios()),
 		errors.Is(err, service.ChatbotSessionErrScenarioOutOfRange()),
 		errors.Is(err, service.ChatbotSessionErrBadHandoffID()),
@@ -279,6 +285,17 @@ func (c *ChatbotPreviewController) writePreviewError(w http.ResponseWriter, err 
 	default:
 		http.Error(w, "preview: "+err.Error(), http.StatusInternalServerError)
 	}
+}
+
+// notAllowed reports a refusal by an access check; generated action errors
+// carry their kind in the "type" meta
+func notAllowed(err error) bool {
+	var e *herrors.Error
+	if !errors.As(err, &e) {
+		return false
+	}
+	t, _ := e.MetaValue("type")
+	return strings.HasPrefix(fmt.Sprint(t), "notAllowedTo")
 }
 
 func previewJSON(w http.ResponseWriter, status int, v any) {

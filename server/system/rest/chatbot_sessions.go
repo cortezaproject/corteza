@@ -111,6 +111,7 @@ type (
 	previewSessionsService interface {
 		List(chatbotID uint64, status []string) []*service.ChatbotPreviewSession
 		Find(id string) *service.ChatbotPreviewSession
+		Accessible(ctx context.Context, ps *service.ChatbotPreviewSession) bool
 		AdvanceStep(ps *service.ChatbotPreviewSession) error
 		CloseSession(ps *service.ChatbotPreviewSession) error
 		AcceptHandoff(ps *service.ChatbotPreviewSession, operator string) error
@@ -177,9 +178,9 @@ func (ctrl *ChatbotSession) List(ctx context.Context, r *request.ChatbotSessionL
 
 	if source == "" || source == "preview" {
 		for _, ps := range ctrl.previewSvc.List(r.ChatbotID, r.Status) {
-			// Preview is admin-gated at the route level and operates on
-			// unsaved drafts (cb.ID may be 0), so RBAC on the chatbot
-			// resource is skipped here.
+			if !ctrl.previewSvc.Accessible(ctx, ps) {
+				continue
+			}
 			out = append(out, ctrl.toUnifiedFromPreview(ctx, ps))
 		}
 	}
@@ -443,7 +444,7 @@ func (ctrl *ChatbotSession) resolve(ctx context.Context, id string) (*sessionRef
 		return &sessionRef{source: "widget", widgetSession: s, chatbot: cb}, nil
 	}
 	ps := ctrl.previewSvc.Find(id)
-	if ps == nil {
+	if ps == nil || !ctrl.previewSvc.Accessible(ctx, ps) {
 		return nil, service.ChatbotSessionErrSessionNotFound()
 	}
 	return &sessionRef{source: "preview", previewPS: ps, chatbot: &ps.Chatbot}, nil

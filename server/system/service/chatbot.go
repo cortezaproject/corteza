@@ -164,6 +164,36 @@ func (svc *chatbot) checkScenarioRunAs(ctx context.Context, scenarios, existing 
 	return nil
 }
 
+// CanPreview answers whether the caller may run draft cb in the preview: the
+// rights saving it would take, scenarios that run as someone else included
+func (svc *chatbot) CanPreview(ctx context.Context, cb *types.Chatbot) error {
+	var existing *types.Chatbot
+
+	if cb.ID == 0 {
+		if !svc.ac.CanCreateChatbot(ctx) && !svc.ac.CanBuildInProject(ctx, cb.ProjectID) {
+			return ChatbotErrNotAllowedToCreate()
+		}
+	} else {
+		c, err := loadChatbot(ctx, svc.store, cb.ID)
+		if err != nil {
+			return err
+		}
+		if !svc.ac.CanUpdateChatbot(ctx, c) {
+			return ChatbotErrNotAllowedToUpdate()
+		}
+		existing = c
+	}
+
+	var scenarios types.ChatbotScenarios
+	if existing != nil {
+		scenarios = existing.Scenarios
+	}
+	if err := svc.checkScenarioRunAs(ctx, cb.Scenarios, scenarios); err != nil {
+		return err
+	}
+	return svc.checkHooks(ctx, cb, existing)
+}
+
 type (
 	chatbotHookAccessController interface {
 		CanReadNgAutomation(context.Context, *automationTypes.NgAutomation) bool
