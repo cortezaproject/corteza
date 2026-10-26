@@ -80,7 +80,19 @@
           />
 
           <CEmptyState v-else-if="!projects.length" data-test-id="landing-empty">
-            {{ $t('project.console.landing.empty') }}
+            <div v-if="!store.scopeCounts.all" class="flex flex-col items-center gap-3">
+              <span class="max-w-md whitespace-normal break-words">
+                {{ $t('project.console.landing.none') }}
+              </span>
+              <Button
+                :label="$t('project.console.landing.add')"
+                icon="pi pi-plus"
+                size="small"
+                data-test-id="landing-empty-add"
+                @click="openCreate"
+              />
+            </div>
+            <template v-else>{{ $t('project.console.landing.empty') }}</template>
           </CEmptyState>
 
           <div

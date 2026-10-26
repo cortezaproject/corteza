@@ -567,7 +567,7 @@ console:
     title: Projects
     globalAdmin: Global Admin
     add: Add a new project
-    addHint: Start from a blank project with a name and a short description; it opens on Setup as its first draft.
+    none: No projects yet. A project holds one product or application — its data, pages, automations and agents — from its first draft to publication. Start one with a name and a short description.
     blurb:
       projects: Every project is one product or application, walked through six stages from Setup to Comply. Open one to continue where it stands, or start a new one.
       members: Everyone who holds a role on at least one project, the roles they hold, and whether their account is active.

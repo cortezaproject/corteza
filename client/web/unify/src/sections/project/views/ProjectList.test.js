@@ -95,4 +95,22 @@ describe('ProjectList', () => {
     await flushPromises()
     expect(shownIDs(w, 'project-row-')).toEqual(['project-row-2'])
   })
+
+  it('offers to start a project when there is none at all', async () => {
+    api.projectList = vi.fn().mockResolvedValue({ set: [] })
+    const w = mountList(api)
+    await flushPromises()
+
+    expect(w.find('[data-test-id="landing-empty-add"]').exists()).toBe(true)
+  })
+
+  it('says the search matched nothing when projects exist', async () => {
+    const w = mountList(api)
+    await flushPromises()
+
+    w.findComponent(RegisterToolbar).vm.$emit('update:query', 'nothing like this')
+    await flushPromises()
+    expect(w.find('[data-test-id="landing-empty"]').exists()).toBe(true)
+    expect(w.find('[data-test-id="landing-empty-add"]').exists()).toBe(false)
+  })
 })
