@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"encoding/json"
 	"strings"
 
 	a "github.com/crusttech/human/server/pkg/auth"
@@ -235,6 +236,10 @@ func (svc *agent) onUpdate(ctx context.Context, s store.Storer, upd, res *types.
 		return err
 	}
 
+	if err := svc.checkChatbotRunAs(ctx, s, upd, res); err != nil {
+		return err
+	}
+
 	// ProjectID is set at create and isn't part of the update payload; the
 	// existing owning project is kept so an update never unlinks the agent
 	// from it, and the access references are checked against it.
@@ -275,6 +280,45 @@ func (svc *agent) onUpdate(ctx context.Context, s store.Storer, upd, res *types.
 	*res = *upd
 
 	return label.Update(ctx, s, upd)
+}
+
+// checkChatbotRunAs refuses a change to what agent res does, its behaviour,
+// execution or access, when a chatbot scenario runs it as a user other than
+// the caller whom the caller may not impersonate
+func (svc *agent) checkChatbotRunAs(ctx context.Context, s store.Storer, upd, res *types.Agent) error {
+	same := func(x, y any) bool {
+		bx, errX := json.Marshal(x)
+		by, errY := json.Marshal(y)
+		return errX == nil && errY == nil && string(bx) == string(by)
+	}
+	if same(upd.Behavior, res.Behavior) && same(upd.Execution, res.Execution) && same(upd.Access, res.Access) {
+		return nil
+	}
+
+	caller := a.GetIdentityFromContext(ctx).Identity()
+	ac, _ := svc.ac.(interface {
+		CanImpersonateUser(context.Context, *types.User) bool
+	})
+
+	cc, _, err := store.SearchChatbots(ctx, s, types.ChatbotFilter{})
+	if err != nil {
+		return err
+	}
+	for _, c := range cc {
+		for _, sc := range c.Scenarios {
+			if sc.AgentID != res.ID || sc.RunAs == 0 || sc.RunAs == caller {
+				continue
+			}
+			u, err := store.LookupUserByID(ctx, s, sc.RunAs)
+			if err != nil || u == nil {
+				u = &types.User{ID: sc.RunAs}
+			}
+			if ac == nil || !ac.CanImpersonateUser(ctx, u) {
+				return AgentErrNotAllowedToChangeRunAsAgent()
+			}
+		}
+	}
+	return nil
 }
 
 func (svc *agent) UndeleteByID(ctx context.Context, ID uint64) (err error) {

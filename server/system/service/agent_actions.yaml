@@ -131,6 +131,10 @@ errors:
     message: "not allowed to delete this agent"
     log: "failed to delete {{agent.handle}}; insufficient permissions"
 
+  - error: notAllowedToChangeRunAsAgent
+    message: "not allowed to change an agent a chatbot runs as another user"
+    log: "failed to update {{agent.handle}}; a chatbot runs it as a user the caller may not impersonate"
+
   - error: invalidHandle
     message: "invalid handle"
     severity: warning

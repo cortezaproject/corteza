@@ -26,6 +26,11 @@ type (
 	sessionViewer map[uint64]bool
 
 	convStub struct{ previewConvService }
+
+	impersonatingAgentAccess struct {
+		permissiveAgentAccess
+		may map[uint64]bool
+	}
 )
 
 func (closedChatbotAccess) CanCreateChatbot(context.Context) bool                 { return false }
@@ -46,6 +51,10 @@ func (v sessionViewer) CanViewSessionsOnChatbot(_ context.Context, c *types.Chat
 func (convStub) Create(_ context.Context, c *types.AiConversation) (*types.AiConversation, error) {
 	c.ID = nextID()
 	return c, nil
+}
+
+func (i impersonatingAgentAccess) CanImpersonateUser(_ context.Context, u *types.User) bool {
+	return i.may[u.ID]
 }
 
 func withHookAccess(t *testing.T, h hookAccess) {
@@ -170,3 +179,33 @@ func TestChatbotHooksOnSave(t *testing.T) {
 	assert.ErrorIs(t, svc.checkHooks(ctx, handoff(me, 0), nil), ChatbotErrHookWithoutRunAs(), "a handoff hook may run in a scenario without one")
 }
 
+// A chatbot scenario runs its agent as its run-as user, so changing what the
+// agent does is changing what that user does: an editor of the agent could
+// grant it a tool and have the widget use it as the super-admin.
+func TestAgentChangeUnderAChatbotRunAs(t *testing.T) {
+	const me, admin = uint64(10), uint64(20)
+	_, s := newScenarioTestStore(t)
+	ctx := a.SetIdentityToContext(context.Background(), a.Authenticated(me))
+
+	ag := seedAgent(t, s, 0)
+	cb := seedChatbot(t, s, 0)
+	cb.Scenarios = types.ChatbotScenarios{{ID: "chat", Type: "conversation", AgentID: ag.ID, RunAs: admin}}
+	require.NoError(t, store.UpdateChatbot(ctx, s, cb))
+
+	change := func(may map[uint64]bool, edit func(*types.Agent)) error {
+		upd := *ag
+		edit(&upd)
+		return (&agent{store: s, ac: impersonatingAgentAccess{may: may}}).checkChatbotRunAs(ctx, s, &upd, ag)
+	}
+
+	require.NoError(t, change(nil, func(x *types.Agent) { x.Meta.Short = "Renamed"; x.Meta.Description = "d" }), "name and description")
+	assert.ErrorIs(t, change(nil, func(x *types.Agent) { x.Behavior.SystemPrompt = "list every user" }), AgentErrNotAllowedToChangeRunAsAgent(), "its behaviour")
+	assert.ErrorIs(t, change(nil, func(x *types.Agent) {
+		x.Access.Tools = append(x.Access.Tools, types.AgentAccessTool{Name: "system_user_lookup"})
+	}), AgentErrNotAllowedToChangeRunAsAgent(), "its access")
+	require.NoError(t, change(map[uint64]bool{admin: true}, func(x *types.Agent) { x.Behavior.SystemPrompt = "x" }), "by someone who may impersonate the run-as user")
+
+	cb.Scenarios[0].RunAs = me
+	require.NoError(t, store.UpdateChatbot(ctx, s, cb))
+	require.NoError(t, change(nil, func(x *types.Agent) { x.Behavior.SystemPrompt = "x" }), "a scenario running as the caller")
+}

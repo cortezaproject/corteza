@@ -949,6 +949,41 @@ func AgentErrNotAllowedToDelete(mm ...*agentActionProps) *errors.Error {
 	return e
 }
 
+// AgentErrNotAllowedToChangeRunAsAgent returns "system:agent.notAllowedToChangeRunAsAgent" as *errors.Error
+//
+// This function is auto-generated.
+func AgentErrNotAllowedToChangeRunAsAgent(mm ...*agentActionProps) *errors.Error {
+	var p = &agentActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("not allowed to change an agent a chatbot runs as another user", nil),
+
+		errors.Meta("type", "notAllowedToChangeRunAsAgent"),
+		errors.Meta("resource", "system:agent"),
+
+		// action log entry; no formatting, it will be applied inside recordAction fn.
+		errors.Meta(agentLogMetaKey{}, "failed to update {{agent.handle}}; a chatbot runs it as a user the caller may not impersonate"),
+		errors.Meta(agentPropsMetaKey{}, p),
+		errors.Meta(agentSeverityMetaKey{}, actionlog.Error),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "agent.errors.notAllowedToChangeRunAsAgent"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
 // AgentErrInvalidHandle returns "system:agent.invalidHandle" as *errors.Error
 //
 // This function is auto-generated.
