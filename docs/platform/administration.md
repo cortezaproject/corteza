@@ -133,7 +133,7 @@ Anthropic, Mistral or OpenAI-compatible endpoint and its API key. See
 
 ## Labels
 
-**Projects (Labels)** shows every resource that carries a given label, across
+**Labels** shows every resource that carries a given label, across
 namespaces, agents and TAQs, so resources that belong together can be found and
 managed in one place.
 

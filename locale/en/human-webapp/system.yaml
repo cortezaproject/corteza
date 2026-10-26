@@ -976,7 +976,7 @@ labels:
       name: Name
       resources: Resources
     createLabel: New Label
-    description: Group namespaces, agents and TAQs into one project so related resources are found together; counts show what each carries.
+    description: A label tags namespaces, agents and TAQs that belong together, so related resources are found in one place; the count shows how many carry each label.
     filterForm:
       query:
         placeholder: Search for labels

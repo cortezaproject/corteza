@@ -89,7 +89,7 @@ const navItems = computed(() =>
     {
       _id: 'labels',
       _parentId: 'system',
-      _label: 'Projects (Labels)',
+      _label: t('navigation.system.items.labels'),
       ...kind('console:labels'),
       _route: { name: 'system.labels' },
       _can: can('system/', 'labels.search'),
