@@ -161,6 +161,7 @@ test.describe.serial('public custom apps', () => {
         namespace: SLUG,
         modules: ['e2e_contacts', 'e2e_companies'],
         writes: ['e2e_contacts'],
+        links: kind === 'links',
       })
       const settings = await api.system('applicationPublicSet', {
         applicationID: created.applicationID,

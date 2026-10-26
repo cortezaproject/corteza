@@ -148,17 +148,6 @@ func CheckApplicationSource(source string, origins []string, maxSize int) error 
 		return fmt.Errorf("the source offers a file through a download link, which the sandbox blocks; hand the file to human.download(name, text) instead and Human saves it")
 	}
 
-	for _, m := range linkHref.FindAllStringSubmatch(source, -1) {
-		href := strings.TrimSpace(m[1] + m[2] + m[3])
-		if href == "" || strings.HasPrefix(href, "#") || linkOpens(href) {
-			continue
-		}
-		return fmt.Errorf(
-			"the source links to %s; Human opens only a full address — https://, http://, mailto: or tel: — in a new tab, and the app is one document, so a link within it is a #anchor",
-			href,
-		)
-	}
-
 	const listIt = "add its origin to the page's allowed origins, or "
 
 	for _, m := range externalScript.FindAllStringSubmatch(source, -1) {
@@ -197,6 +186,35 @@ var (
 	externalCSSURL   = regexp.MustCompile(`(?i)(?:@import\s+(?:url\()?|url\()\s*["']?((?:https?:)?//[^"')\s]+)`)
 	externalImage    = regexp.MustCompile(`(?i)<img\b[^>]*\ssrc\s*=\s*["']?((?:https?:)?//[^"'\s>]+)`)
 )
+
+// CheckApplicationLinks refuses a link the page could not follow: a relative
+// one always, since the app is one document, and any that leaves the page
+// unless the page allows links, since Human then opens none.
+func CheckApplicationLinks(source string, allowed bool) error {
+	const turnOn = "; turn on \"Links can be clicked\" for the app (links: true), or link only to #anchors within the page and show an email address or phone number as text"
+
+	for _, m := range linkHref.FindAllStringSubmatch(source, -1) {
+		href := strings.TrimSpace(m[1] + m[2] + m[3])
+		if href == "" || strings.HasPrefix(href, "#") || strings.HasPrefix(strings.ToLower(href), "javascript:") {
+			continue
+		}
+		if !linkOpens(href) {
+			return fmt.Errorf(
+				"the source links to %s; Human opens only a full address — https://, http://, mailto: or tel: — in a new tab, and the app is one document, so a link within it is a #anchor",
+				href,
+			)
+		}
+		if !allowed {
+			return fmt.Errorf("the source links to %s, and this app's links cannot be clicked, so in Human it does nothing%s", href, turnOn)
+		}
+	}
+
+	if !allowed && strings.Contains(source, "human.open(") {
+		return fmt.Errorf("the source calls human.open(), and this app's links cannot be clicked, so Human refuses it%s", turnOn)
+	}
+
+	return nil
+}
 
 // linkSchemes are the links Human opens for a page: a site, in a new tab, and
 // a mail or phone number, in the viewer's own app; `javascript:` is the page's

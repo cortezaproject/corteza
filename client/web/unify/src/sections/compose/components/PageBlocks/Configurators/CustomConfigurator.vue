@@ -206,12 +206,14 @@ const declaration = computed({
     askDeletes: block.value.options?.askDeletes || '',
     askAutomations: block.value.options?.askAutomations || '',
     askLinks: block.value.options?.askLinks || '',
+    links: !!block.value.options?.links,
   }),
   set: d => {
     updateOptions('askWrites', d.askWrites || '')
     updateOptions('askDeletes', d.askDeletes || '')
     updateOptions('askAutomations', d.askAutomations || '')
     updateOptions('askLinks', d.askLinks || '')
+    updateOptions('links', !!d.links)
     updateOptions('chatbots', d.chatbots || [])
     updateOptions('automations', d.automations || [])
     updateOptions('origins', d.origins || [])

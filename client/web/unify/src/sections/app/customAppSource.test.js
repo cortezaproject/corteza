@@ -31,6 +31,7 @@ describe('a custom app page as an editor holds it', () => {
       askDeletes: '',
       askAutomations: '',
       askLinks: '',
+      links: false,
     })
   })
 

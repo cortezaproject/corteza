@@ -185,14 +185,16 @@ createdAt, updatedAt}` — `values` is a plain object keyed by field name,
   page of that namespace; on its own record page otherwise.
 - `users.search` looks users up as the viewer, two characters at least, at
   most 50.
-- `open` takes a full `https`, `http`, `mailto` or `tel` address, at most
-  2048 characters, and refuses anything else — a relative address included.
+- `open` is refused unless the page declares `links`. It takes a full `https`,
+  `http`, `mailto` or `tel` address, at most 2048 characters, and refuses
+  anything else — a relative address included.
   The shell opens a page of this Human the way `navigate` does, without a
   warning; another site in a new tab with no opener and no referrer, after the
   viewer agreed in a Human dialog that shows the address, unless `askLinks` is
   `never`; a mail or phone address in the viewer's own app, without a warning.
   A link the viewer clicks reaches the shell the same way (`app.intent.md`,
-  Sandbox), with nobody waiting on the answer, so a refusal is said over the
+  Sandbox), with nobody waiting on the answer: in a page that does not allow
+  links it is dropped without a word, and any other refusal is said over the
   page.
 - `toast`, `confirm`, `prompt` and `title` put plain text, at most 500
   characters, in Human's own chrome. A confirm or prompt is one at a time and

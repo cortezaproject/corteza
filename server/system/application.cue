@@ -51,6 +51,8 @@ _applicationDefs: {
 				{ name: "AskWrites", type: "string", json: "askWrites,omitempty" },
 				{ name: "AskDeletes", type: "string", json: "askDeletes,omitempty" },
 				{ name: "AskAutomations", type: "string", json: "askAutomations,omitempty" },
+				// Whether a link in the page opens when clicked; off, links do nothing.
+				{ name: "Links", type: "bool", json: "links,omitempty" },
 				// Whether the viewer is warned before a link opens another site:
 				// always (empty) or never.
 				{ name: "AskLinks", type: "string", json: "askLinks,omitempty" },

@@ -91,8 +91,8 @@ func TestSetSourceStoresWhenTheViewerIsAsked(t *testing.T) {
 	require.Equal(t, "once", stored.SourceMeta.AskAutomations)
 }
 
-// Whether the viewer is warned before a link opens another site is always or
-// never; nothing is always.
+// Whether a link opens is the app's to allow, off unless it says so; whether
+// the viewer is warned first is always or never, and nothing is always.
 func TestSetSourceStoresWhetherLinksWarn(t *testing.T) {
 	svc, app := newTestApplication(t)
 	ctx := context.Background()
@@ -102,9 +102,13 @@ func TestSetSourceStoresWhetherLinksWarn(t *testing.T) {
 		require.ErrorIs(t, err, ApplicationErrInvalidAskLinks(), bad)
 	}
 
-	require.NoError(t, svc.onSetSource(ctx, &applicationActionProps{}, app, `<a href="https://example.com">x</a>`, &types.ApplicationSourceMeta{AskLinks: "never"}))
+	link := `<a href="https://example.com">x</a>`
+	require.ErrorContains(t, svc.onSetSource(ctx, &applicationActionProps{}, app, link, &types.ApplicationSourceMeta{}), "Links can be clicked")
+
+	require.NoError(t, svc.onSetSource(ctx, &applicationActionProps{}, app, link, &types.ApplicationSourceMeta{Links: true, AskLinks: "never"}))
 	stored, err := store.LookupApplicationByID(ctx, svc.store, app.ID)
 	require.NoError(t, err)
+	require.True(t, stored.SourceMeta.Links)
 	require.Equal(t, "never", stored.SourceMeta.AskLinks)
 }
 

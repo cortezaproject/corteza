@@ -204,6 +204,7 @@ async function start() {
       deletes: app.deletes,
       chatbots: app.chatbots,
       automations: app.automations,
+      links: !!app.links,
     },
     call,
     toast,
@@ -240,6 +241,7 @@ async function start() {
       return
     }
     if (data.type === 'human:link') {
+      if (!app.links) return
       dispatchRemote('open', { url: data.url }, ctx).catch(error =>
         toast('error', error?.message || String(error)),
       )

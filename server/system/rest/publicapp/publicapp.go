@@ -60,6 +60,7 @@ type sourcePayload struct {
 	Deletes    []string `json:"deletes,omitempty"`
 	Automation []string `json:"automations,omitempty"`
 	AskLinks   string   `json:"askLinks,omitempty"`
+	Links      bool     `json:"links,omitempty"`
 
 	// The instance's saved palettes, as the webapp reads them from
 	// ui.studio.themes: a visitor cannot read settings.
@@ -83,7 +84,7 @@ func (c *Controller) source(w http.ResponseWriter, r *http.Request) {
 	if m := app.SourceMeta; m != nil {
 		out.Namespace, out.Origins, out.Chatbots = m.Namespace, m.Origins, m.Chatbots
 		out.Modules, out.Writes, out.Deletes, out.Automation = m.Modules, m.Writes, m.Deletes, m.Automations
-		out.AskLinks = m.AskLinks
+		out.AskLinks, out.Links = m.AskLinks, m.Links
 	}
 
 	w.Header().Set("Cache-Control", "no-store")

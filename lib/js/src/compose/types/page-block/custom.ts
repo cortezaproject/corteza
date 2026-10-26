@@ -25,6 +25,8 @@ interface Options {
   // Whether the viewer is warned before a link opens another site: 'always'
   // (empty) or 'never'.
   askLinks: string
+  // Whether a link in the page opens when clicked; off, links do nothing.
+  links: boolean
   params: Record<string, unknown>
   magnifyOption: string
 }
@@ -43,6 +45,7 @@ const defaults: Readonly<Options> = Object.freeze({
   askDeletes: '',
   askAutomations: '',
   askLinks: '',
+  links: false,
   params: {},
   magnifyOption: '',
 })
@@ -86,6 +89,7 @@ export class PageBlockCustom extends PageBlock {
       'askAutomations',
       'askLinks',
     )
+    Apply(this.options, o, Boolean, 'links')
     if (o.modules !== undefined) this.options.modules = strings(o.modules)
     if (o.moduleIDs !== undefined) {
       this.options.moduleIDs =

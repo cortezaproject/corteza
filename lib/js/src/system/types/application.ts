@@ -46,6 +46,8 @@ interface SourceMeta {
   // Whether the viewer is warned before a link opens another site: 'always'
   // (empty) or 'never'.
   askLinks?: string
+  // Whether a link in the page opens when clicked; absent is off.
+  links?: boolean
   updatedAt?: string
   updatedBy?: string
 }

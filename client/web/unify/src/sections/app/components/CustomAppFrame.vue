@@ -479,9 +479,10 @@ async function onMessage(event) {
     return
   }
 
-  // A link the app's viewer clicked; nobody is waiting on the answer, so a
-  // refusal is said over the page.
+  // A link the app's viewer clicked: nothing, unless the app allows links;
+  // nobody is waiting on the answer, so a refusal is said over the page.
   if (data.type === 'human:link') {
+    if (!sourceMeta.value.links) return
     dispatchRemote('open', { url: data.url }, ctx).catch(error =>
       TOASTS.warn(error?.message || String(error)),
     )

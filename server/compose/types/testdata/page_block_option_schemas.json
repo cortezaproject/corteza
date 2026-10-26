@@ -111,6 +111,7 @@
     "askDeletes": "",
     "askAutomations": "",
     "askLinks": "",
+    "links": false,
     "params": {},
     "magnifyOption": ""
   },

@@ -274,6 +274,10 @@ func (svc *application) onSetSource(ctx context.Context, aProps *applicationActi
 		return err
 	}
 
+	if err = CheckApplicationLinks(source, meta.Links); err != nil {
+		return err
+	}
+
 	for _, ask := range []string{meta.AskWrites, meta.AskDeletes, meta.AskAutomations} {
 		if !slices.Contains(ApplicationAskModes, ask) {
 			return ApplicationErrInvalidAsk()

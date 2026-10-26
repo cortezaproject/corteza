@@ -57,7 +57,7 @@
       "t": "2026-10-19"
     },
     "client/web/unify/e2e/sections/admin/application-custom.spec.ts": {
-      "h": "6cd78796d0f5",
+      "h": "4dbde82ff5ac",
       "doc": "client/web/unify/e2e/e2e.intent.md",
       "t": "2026-10-26"
     },
@@ -112,12 +112,12 @@
       "t": "2026-10-19"
     },
     "client/web/unify/e2e/sections/app/gotchas.spec.ts": {
-      "h": "a59931d1eccb",
+      "h": "df966a5ebf77",
       "doc": "client/web/unify/e2e/e2e.intent.md",
       "t": "2026-10-26"
     },
     "client/web/unify/e2e/sections/app/public.spec.ts": {
-      "h": "60875da25dda",
+      "h": "158b2468ff7f",
       "doc": "client/web/unify/e2e/e2e.intent.md",
       "t": "2026-10-26"
     },
@@ -327,7 +327,7 @@
       "t": "2026-08-13"
     },
     "client/web/unify/src/public/main.js": {
-      "h": "b8d8a70d0604",
+      "h": "e49acffef781",
       "doc": "client/web/unify/src/public/public.intent.md",
       "t": "2026-10-26"
     },
@@ -1002,7 +1002,7 @@
       "t": "2026-10-26"
     },
     "client/web/unify/src/sections/app/bridge.test.js": {
-      "h": "3bae48ddc1fb",
+      "h": "799b215ddef4",
       "doc": "client/web/unify/src/sections/app/app.intent.md",
       "t": "2026-10-26"
     },
@@ -1012,12 +1012,12 @@
       "t": "2026-10-12"
     },
     "client/web/unify/src/sections/app/components/CustomAppDeclaration.vue": {
-      "h": "3cfeb4b4c58c",
+      "h": "7a7fbf02305c",
       "doc": "client/web/unify/src/sections/app/app.intent.md",
       "t": "2026-10-26"
     },
     "client/web/unify/src/sections/app/components/CustomAppFrame.vue": {
-      "h": "3af11431c94f",
+      "h": "ac26d0bf7c73",
       "doc": "client/web/unify/src/sections/app/app.intent.md",
       "t": "2026-10-26"
     },
@@ -1037,12 +1037,12 @@
       "t": "2026-10-06"
     },
     "client/web/unify/src/sections/app/customAppSource.js": {
-      "h": "520c0f40ebee",
+      "h": "98a60b499f70",
       "doc": "client/web/unify/src/sections/app/app.intent.md",
       "t": "2026-10-26"
     },
     "client/web/unify/src/sections/app/customAppSource.test.js": {
-      "h": "b475bf287210",
+      "h": "546939453c83",
       "doc": "client/web/unify/src/sections/app/app.intent.md",
       "t": "2026-10-26"
     },
@@ -1057,7 +1057,7 @@
       "t": "2026-10-06"
     },
     "client/web/unify/src/sections/app/host.js": {
-      "h": "21717dd8a898",
+      "h": "d0c158a212b1",
       "doc": "client/web/unify/src/sections/app/host.intent.md",
       "t": "2026-10-26"
     },
@@ -1467,7 +1467,7 @@
       "t": "2026-08-18"
     },
     "client/web/unify/src/sections/compose/components/PageBlocks/Blocks/CustomBlock.vue": {
-      "h": "3885ac7572d9",
+      "h": "cbfd65fb2292",
       "doc": "client/web/unify/src/sections/compose/components/PageBlocks/PageBlocks.intent.md",
       "t": "2026-10-26"
     },
@@ -1612,7 +1612,7 @@
       "t": "2026-07-27"
     },
     "client/web/unify/src/sections/compose/components/PageBlocks/Configurators/CustomConfigurator.vue": {
-      "h": "80b33ba808d9",
+      "h": "ddf057844b84",
       "doc": "client/web/unify/src/sections/compose/components/PageBlocks/PageBlocks.intent.md",
       "t": "2026-10-26"
     },
@@ -3127,7 +3127,7 @@
       "t": "2026-07-23"
     },
     "lib/js/src/compose/types/page-block/custom.ts": {
-      "h": "5378635601ce",
+      "h": "c674cd30783c",
       "doc": "lib/js/src/compose/compose.intent.md",
       "t": "2026-10-26"
     },
@@ -3532,7 +3532,7 @@
       "t": "2026-10-12"
     },
     "lib/js/src/system/types/application.ts": {
-      "h": "7cd19bcf5794",
+      "h": "f754a13442c5",
       "doc": "lib/js/src/system/system.intent.md",
       "t": "2026-10-26"
     },

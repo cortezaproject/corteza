@@ -151,8 +151,10 @@ application in `sourceMeta`, a Custom block in its options, both set with
   update the page — accepted knowing a listed origin sees every URL requested
   from it. `connect-src` stays `'none'` whatever is listed.
 - `automations`, `chatbots` — handles of what it may run and open.
-- `askLinks` — whether the viewer is warned before a link opens another site:
-  `always` (stored as nothing, the default) or `never`.
+- `links` — whether a link in the page opens when clicked; off (stored as
+  nothing) is the default, and every link then does nothing.
+- `askLinks` — with links on, whether the viewer is warned before a link opens
+  another site: `always` (stored as nothing, the default) or `never`.
 - A Custom block's `params` — the author's settings, read as
   `human.context().params`, so one page serves several blocks.
 
@@ -196,16 +198,19 @@ links against the shell's URL, so `#section` would load the shell again inside
 the frame; without the script a stray link would end the app. The page's own
 click handlers still run — only the navigation is cancelled.
 
-A link is not dropped, though: once the click is over, and unless the page's
-own handler cancelled it, the script hands its address to the outer frame,
-which passes it to the shell as `{type: 'human:link'}`, and the shell opens it
-as `open` does (`host.intent.md`). A `javascript:` link is only the page's
-handler and goes nowhere. Ruling: a link is a way out of the sandbox that the
-viewer takes — whatever its address carries goes with it — so the shell opens
-only full `https`, `http`, `mailto` and `tel` addresses, another site in a new
-tab with no opener, after a Human warning that shows the address unless the
-page declares `askLinks: never`; the frame itself still never navigates and
-`connect-src` stays `'none'`.
+Once the click is over, and unless the page's own handler cancelled it, the
+script hands the link's address to the outer frame, which passes it to the
+shell as `{type: 'human:link'}`. The shell drops it unless the page declares
+`links`, and otherwise opens it as `open` does (`host.intent.md`). A
+`javascript:` link is only the page's handler and goes nowhere. Ruling: a link
+is a way out of the sandbox that the viewer takes — whatever its address
+carries goes with it — so it is opt-in per page (`links`, off by default), and
+the shell opens only full `https`, `http`, `mailto` and `tel` addresses,
+another site in a new tab with no opener, after a Human warning that shows the
+address unless the page declares `askLinks: never`; the frame itself still
+never navigates and `connect-src` stays `'none'`. The deploy guard refuses a
+link that leaves the page, and `human.open`, in a page that does not allow
+links, and a relative link in any page.
 
 The host destroys the inner frame if it fires `load` a second time: that is
 now only a page navigating itself by script.

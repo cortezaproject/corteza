@@ -209,6 +209,8 @@ type (
 		// Whether the viewer is warned before a link opens another site:
 		// "always" (the default) or "never".
 		AskLinks string `json:"askLinks"`
+		// Whether a link in the page opens when clicked; off, links do nothing.
+		Links bool `json:"links"`
 		// Settings of the author's own, handed to the page as
 		// human.context().params, so one page serves several blocks.
 		Params        map[string]any `json:"params"`

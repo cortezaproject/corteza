@@ -135,11 +135,14 @@ namespace builds outside it.
   in-page detail panes, `human.open(url)` for an address a script opens, and
   `human.download(name, text)` for an export — up to 5 MB of text, which Human
   saves for the person.
-- A link is a full address — `https://`, `http://`, `mailto:` or `tel:` — or
-  a `#anchor` within the page; never a relative file, which does not exist
-  in Human. Human opens another site in a new tab, after the person agreed
-  unless the page is set never to ask (`ask_links`); mail and phone links open
-  the person's own app. Open a Human page or record with `human.navigate`.
+- Links do nothing unless the app allows them (`links: true`); without it a
+  page with a link to another site, a mail address or a phone number, or a
+  `human.open` call, is refused. Link only to `#anchors` then, and show an
+  address or number as text. With `links: true` a link is a full address —
+  `https://`, `http://`, `mailto:` or `tel:` — never a relative file, which
+  does not exist in Human: another site opens in a new tab, after the person
+  agreed unless `ask_links` is `never`; mail and phone links open the person's
+  own app. Open a Human page or record with `human.navigate`.
 
 `system_application_source_set` (and saving a page with a Custom block) refuses a document that breaks any rule above
 and says which; writing to them from the start saves the round trip.
@@ -319,9 +322,9 @@ recordID, params}`. On a record page `recordID` is the record shown — read it
 - `human.navigate` opens a page of the namespace the page reads, by handle or
   ID, or the record page of a module: `{module: 'task', recordID}`. The page it
   opens asks its own permissions.
-- `human.open(url)` opens a full address as a clicked link would: another site
-  in a new tab, once the person agreed, unless `ask_links` is `never`. It
-  answers `false` when they chose to stay.
+- `human.open(url)` opens a full address as a clicked link would, in an app
+  with `links: true`: another site in a new tab, once the person agreed,
+  unless `ask_links` is `never`. It answers `false` when they chose to stay.
 - `human.files.read({module, recordID, field})` hands over a file a record's
   File field holds, as `dataURL` — set it as an `<img>` `src` or offer it with
   `human.download`. At most 5 MB; without `attachmentID` it is the field's

@@ -8,7 +8,8 @@ const ASKS = ['askWrites', 'askDeletes', 'askAutomations', 'askLinks']
 export const declarationDiffers = (d = {}, meta = {}, { bound = false } = {}) =>
   (!bound && (d.namespace || '') !== (meta.namespace || '')) ||
   LISTS.some(k => (d[k] || []).join() !== (meta[k] || []).join()) ||
-  ASKS.some(k => (d[k] || '') !== (meta[k] || ''))
+  ASKS.some(k => (d[k] || '') !== (meta[k] || '')) ||
+  !!d.links !== !!meta.links
 
 // What `applicationSourceSet` takes for a page and its declaration. The
 // declaration is sent whole: leaving it out would empty what the app may read.
@@ -18,6 +19,7 @@ export const sourcePayload = (applicationID, source, d = {}) => ({
   namespace: d.namespace || '',
   ...Object.fromEntries(LISTS.map(k => [k, d[k] || []])),
   ...Object.fromEntries(ASKS.map(k => [k, d[k] || ''])),
+  links: !!d.links,
 })
 
 // A custom application's page and declaration as an editor holds them: what

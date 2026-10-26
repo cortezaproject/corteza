@@ -408,6 +408,7 @@ func (h *applicationHandler) sourceSet(ctx context.Context, req mcp.CallToolRequ
 		meta.AskDeletes = app.SourceMeta.AskDeletes
 		meta.AskAutomations = app.SourceMeta.AskAutomations
 		meta.AskLinks = app.SourceMeta.AskLinks
+		meta.Links = app.SourceMeta.Links
 	}
 	if v, ok := toolkit.OptStr(args, "namespace"); ok {
 		meta.Namespace = v
@@ -450,6 +451,10 @@ func (h *applicationHandler) sourceSet(ctx context.Context, req mcp.CallToolRequ
 		if v, ok := toolkit.OptStr(args, key); ok {
 			*ask = v
 		}
+	}
+
+	if v, ok := toolkit.OptBool(args, "links"); ok {
+		meta.Links = v
 	}
 
 	if err = customapp.Resolve(ctx, meta); err != nil {

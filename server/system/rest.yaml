@@ -1747,6 +1747,10 @@ endpoints:
               type: string
               required: false
               title: When the viewer is asked before the app runs automations — once, always or never
+            - name: links
+              type: bool
+              required: false
+              title: Whether links in the app can be clicked — off (the default) leaves every link doing nothing
             - name: askLinks
               type: string
               required: false

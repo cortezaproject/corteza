@@ -41,6 +41,9 @@ func checkCustomBlocks(ctx context.Context, s store.ComposeModules, namespaceID 
 		if err = systemService.CheckApplicationSource(source, origins, systemService.ApplicationSourceMaxSize); err != nil {
 			return fail(err)
 		}
+		if err = systemService.CheckApplicationLinks(source, cast.ToBool(b.Options["links"])); err != nil {
+			return fail(err)
+		}
 
 		modules := cast.ToStringSlice(b.Options["modules"])
 		for _, w := range cast.ToStringSlice(b.Options["writes"]) {

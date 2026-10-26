@@ -140,13 +140,22 @@
   </CFormGroup>
 
   <CFormGroup :label="$t('app.declaration.links')">
-    <CInputToggleCard
-      v-model="warnLinks"
-      :label="$t('app.declaration.warnLinks')"
-      :description="$t('app.declaration.warnLinksDescription')"
-      :disabled="disabled"
-      data-test-id="custom-links-warn"
-    />
+    <div class="flex flex-col gap-2">
+      <CInputToggleCard
+        v-model="links"
+        :label="$t('app.declaration.allowLinks')"
+        :description="$t('app.declaration.allowLinksDescription')"
+        :disabled="disabled"
+        data-test-id="custom-links-allow"
+      />
+      <CInputToggleCard
+        v-model="warnLinks"
+        :label="$t('app.declaration.warnLinks')"
+        :description="$t('app.declaration.warnLinksDescription')"
+        :disabled="disabled || !links"
+        data-test-id="custom-links-warn"
+      />
+    </div>
   </CFormGroup>
 
   <CFormGroup
@@ -322,8 +331,10 @@ const askOptions = computed(() =>
 )
 const stored = value => (value === 'once' ? '' : value || '')
 
-// Whether the viewer is warned before a link opens another site; warning is
-// stored as nothing.
+// Whether a link in the page opens at all, off unless switched on; and whether
+// the viewer is then warned before it opens another site, which is stored as
+// nothing.
+const links = ref(false)
 const warnLinks = ref(true)
 const storedLinks = value => (value === 'never' ? 'never' : '')
 
@@ -351,6 +362,7 @@ function current() {
     origins: origins.value.map(o => o.trim()).filter(Boolean),
     ...Object.fromEntries(ASK_KEYS.map(k => [k, stored(ask.value[k])])),
     askLinks: warnLinks.value ? '' : 'never',
+    links: links.value,
   }
 }
 
@@ -363,7 +375,8 @@ const same = (a = {}, b = {}) =>
   (a.automations || []).join() === (b.automations || []).join() &&
   (a.chatbots || []).join() === (b.chatbots || []).join() &&
   ASK_KEYS.every(k => stored(a[k]) === stored(b[k])) &&
-  storedLinks(a.askLinks) === storedLinks(b.askLinks)
+  storedLinks(a.askLinks) === storedLinks(b.askLinks) &&
+  !!a.links === !!b.links
 
 // Filling the pickers from the value moves them too; nothing is emitted until
 // that is done, so an editor opens clean.
@@ -402,6 +415,7 @@ watch(automations, publish)
 watch(chatbots, publish)
 watch(ask, publish, { deep: true })
 watch(warnLinks, publish)
+watch(links, publish)
 
 async function onNamespaceChange(id) {
   moduleIDs.value = []
@@ -433,6 +447,7 @@ async function fill(meta = {}) {
     chatbots.value = [...(meta.chatbots || [])]
     ask.value = Object.fromEntries(ASK_KEYS.map(k => [k, meta[k] || 'once']))
     warnLinks.value = meta.askLinks !== 'never'
+    links.value = !!meta.links
 
     if (!props.namespace && !meta.namespace) return
 

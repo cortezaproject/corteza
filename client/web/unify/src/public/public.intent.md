@@ -45,7 +45,8 @@ folder is only the document that shows it.
   `theme` it would get in Human.
 - Confirm, prompt and toast are drawn by the shell, one question at a time; a
   download is saved by the shell, and a link the page opens is opened by it
-  (warning first as the page declares `askLinks`, in the same dialog). A
+  when the page declares `links` (warning first as it declares `askLinks`, in
+  the same dialog). A
   chatbot cannot be opened yet.
 - The footer names the application the visitor's data goes to.
 

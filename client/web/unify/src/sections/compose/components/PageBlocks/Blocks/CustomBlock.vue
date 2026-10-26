@@ -138,6 +138,7 @@ function fromBlock() {
     askDeletes: o.askDeletes || '',
     askAutomations: o.askAutomations || '',
     askLinks: o.askLinks || '',
+    links: !!o.links,
   }
   source.value = o.source
 }

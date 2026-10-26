@@ -251,6 +251,11 @@ type (
 		// When the viewer is asked before the app runs automations — once, always or never
 		AskAutomations string
 
+		// Links POST parameter
+		//
+		// Whether links in the app can be clicked — off (the default) leaves every link doing nothing
+		Links bool
+
 		// AskLinks POST parameter
 		//
 		// Whether the viewer is warned before a link in the app opens another site — always (the default) or never
@@ -1109,6 +1114,7 @@ func (r ApplicationSourceSet) Auditable() map[string]interface{} {
 		"askWrites":      r.AskWrites,
 		"askDeletes":     r.AskDeletes,
 		"askAutomations": r.AskAutomations,
+		"links":          r.Links,
 		"askLinks":       r.AskLinks,
 	}
 }
@@ -1174,6 +1180,11 @@ func (r ApplicationSourceSet) GetAskAutomations() string {
 }
 
 // Auditable returns all auditable/loggable parameters
+func (r ApplicationSourceSet) GetLinks() bool {
+	return r.Links
+}
+
+// Auditable returns all auditable/loggable parameters
 func (r ApplicationSourceSet) GetAskLinks() string {
 	return r.AskLinks
 }
@@ -1229,6 +1240,13 @@ func (r *ApplicationSourceSet) Fill(req *http.Request) (err error) {
 
 			if val, ok := req.MultipartForm.Value["askAutomations"]; ok && len(val) > 0 {
 				r.AskAutomations, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["links"]; ok && len(val) > 0 {
+				r.Links, err = payload.ParseBool(val[0]), nil
 				if err != nil {
 					return err
 				}
@@ -1322,6 +1340,13 @@ func (r *ApplicationSourceSet) Fill(req *http.Request) (err error) {
 
 		if val, ok := req.Form["askAutomations"]; ok && len(val) > 0 {
 			r.AskAutomations, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["links"]; ok && len(val) > 0 {
+			r.Links, err = payload.ParseBool(val[0]), nil
 			if err != nil {
 				return err
 			}

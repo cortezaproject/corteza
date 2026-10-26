@@ -37,8 +37,9 @@ export const CSP_INNER = cspInner()
 
 // A link or form in the app never loads another document in the frame: a
 // navigating frame is one the outer host has to remove. A link is handed to the
-// shell instead, which opens it (see `open`), unless the page's own handler
-// cancels the click; a `javascript:` link is only the page's handler.
+// shell instead, which opens it (see `open`) when the app allows links, unless
+// the page's own handler cancels the click; a `javascript:` link is only the
+// page's handler.
 export const INERT_NAVIGATION = `(function () {
   document.addEventListener('click', function (e) {
     var a = e.target && e.target.closest && e.target.closest('a[href]')
@@ -505,8 +506,13 @@ async function runOperation(op, args = {}, ctx) {
     case 'refresh':
       return true
 
-    case 'open':
-      return !!(await ctx.openLink(linkTarget(args.url, ctx.origin)))
+    case 'open': {
+      const target = linkTarget(args.url, ctx.origin)
+      if (!ctx.meta?.links) {
+        throw new Error('this app does not allow links; turn on "Links can be clicked" for it')
+      }
+      return !!(await ctx.openLink(target))
+    }
 
     case 'toast': {
       const severity = TOAST_SEVERITIES.includes(args.severity) ? args.severity : 'info'

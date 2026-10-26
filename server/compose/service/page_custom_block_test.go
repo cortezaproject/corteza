@@ -68,6 +68,11 @@ func TestCheckCustomBlocks(t *testing.T) {
 	// Whether a link warns first is always or never, or nothing.
 	require.NoError(t, check(custom(map[string]any{"source": "<p>hi</p>", "askLinks": "never"})))
 	require.ErrorContains(t, check(custom(map[string]any{"source": "<p>hi</p>", "askLinks": "once"})), "askLinks must be always or never")
+
+	// A link that leaves the page is refused unless the block allows links.
+	link := `<a href="https://example.com">x</a>`
+	require.ErrorContains(t, check(custom(map[string]any{"source": link})), "Links can be clicked")
+	require.NoError(t, check(custom(map[string]any{"source": link, "links": true})))
 }
 
 func TestCheckCustomBlocksResolvesWhatItDeclares(t *testing.T) {

@@ -645,9 +645,18 @@ describe('links', () => {
     )
   })
 
+  it('opens nothing unless the app allows links', async () => {
+    const openLink = vi.fn()
+    const ctx = { ...context(), origin: ORIGIN, openLink }
+    await expect(dispatch('open', { url: 'https://example.com' }, ctx)).rejects.toThrow(
+      'does not allow links',
+    )
+    expect(openLink).not.toHaveBeenCalled()
+  })
+
   it('hands the shell what to open and answers whether it opened', async () => {
     const openLink = vi.fn().mockResolvedValueOnce(true).mockResolvedValueOnce(false)
-    const ctx = { ...context(), origin: ORIGIN, openLink }
+    const ctx = { ...context({ ...META, links: true }), origin: ORIGIN, openLink }
     expect(await dispatch('open', { url: 'https://example.com' }, ctx)).toBe(true)
     expect(await dispatch('open', { url: 'https://example.com' }, ctx)).toBe(false)
     expect(openLink).toHaveBeenCalledWith({ url: 'https://example.com/', kind: 'site' })

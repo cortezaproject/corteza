@@ -54,10 +54,6 @@ func TestApplicationSourceRefusesWhatTheSandboxCannotRun(t *testing.T) {
 		{"css import", `<style>@import url('https://fonts.googleapis.com/css2?family=Inter');</style>`, "inline it"},
 		{"css url", `<style>.hero { background: url(https://example.com/a.png) }</style>`, "data: URL"},
 		{"remote image", `<img src="https://example.com/logo.png" alt="">`, "allowed origins"},
-		{"file link", `<a href="details.html">more</a>`, "details.html"},
-		{"protocol-relative link", `<a href="//example.com/a">a</a>`, "a full address"},
-		{"data link", `<a href='data:text/html,hi'>hi</a>`, "a full address"},
-		{"ftp link", `<a href=ftp://example.com/x>x</a>`, "ftp://example.com/x"},
 	}
 
 	for _, c := range cases {
@@ -92,12 +88,37 @@ func TestApplicationSourceAllowsWhatOnlyResemblesARefusal(t *testing.T) {
 		`<a href="" onclick="open()">Open</a>`,
 		`<a href="javascript:void(0)">Toggle</a>`,
 		`<a name="top"></a>`,
+	} {
+		require.NoError(t, CheckApplicationSource(source, nil, ApplicationSourceMaxSize), source)
+	}
+}
+
+// A link opens only when the app allows links: off, one that leaves the page
+// does nothing in Human, and so does human.open; a relative link never opens.
+func TestApplicationLinks(t *testing.T) {
+	leaving := []string{
 		`<a href="https://example.com/docs?a=1" target="_blank">Docs</a>`,
 		`<a class="x" href=http://example.com>site</a>`,
 		`<a href="mailto:ana@example.com">Ana</a>`,
 		`<a href='TEL:+38612345'>call</a>`,
+		`<script>human.open('https://example.com')</script>`,
+	}
+	for _, source := range leaving {
+		require.NoError(t, CheckApplicationLinks(source, true), source)
+		require.ErrorContains(t, CheckApplicationLinks(source, false), "Links can be clicked", source)
+	}
+
+	for _, source := range []string{`<a href="#detail">Details</a>`, `<a href="javascript:void(0)">x</a>`, `<a href="">x</a>`, `<a name="top"></a>`} {
+		require.NoError(t, CheckApplicationLinks(source, false), source)
+	}
+
+	for source, message := range map[string]string{
+		`<a href="details.html">more</a>`:    "details.html",
+		`<a href="//example.com/a">a</a>`:    "a full address",
+		`<a href='data:text/html,hi'>hi</a>`: "a full address",
+		`<a href=ftp://example.com/x>x</a>`:  "ftp://example.com/x",
 	} {
-		require.NoError(t, CheckApplicationSource(source, nil, ApplicationSourceMaxSize), source)
+		require.ErrorContains(t, CheckApplicationLinks(source, true), message, source)
 	}
 }
 

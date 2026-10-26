@@ -64,6 +64,22 @@ document.getElementById('opener').onclick = () => {
 <div style="height: 3000px"></div>
 <p id="below">below</p>`
 
+// An app that does not allow links: storing one is refused, so the link and the
+// call are put together at run time, which is what the shell then has to stop.
+const NO_LINKS = `
+<script>__BRIDGE__</script>
+<a id="site">site</a>
+<button id="opener">opener</button>
+<p id="log"></p>
+<script>
+document.getElementById('site').setAttribute('href', 'htt' + 'ps://example.com/e2e-custom-app-link')
+document.getElementById('opener').onclick = () => {
+  human['op' + 'en']('${ELSEWHERE}').then(opened => {
+    document.getElementById('log').textContent = 'opened ' + opened
+  }, e => { document.getElementById('log').textContent = e.message })
+}
+</script>`
+
 // A page that throws where a real one did: an object literal, then a line
 // beginning with a bracket, which JavaScript reads as calling the object.
 const THROWS = `
@@ -230,6 +246,7 @@ test.describe.serial('custom app gotchas', () => {
       v2: probeSource(2),
       links: LINKS.replace('__BRIDGE__', BRIDGE_SCRIPT).replace('__HUMAN__', BASE_URL),
       quietLinks: LINKS.replace('__BRIDGE__', BRIDGE_SCRIPT).replace('__HUMAN__', BASE_URL),
+      noLinks: NO_LINKS.replace('__BRIDGE__', BRIDGE_SCRIPT),
       writes: WRITES.replace('__BRIDGE__', BRIDGE_SCRIPT),
       throws: THROWS.replace('__BRIDGE__', BRIDGE_SCRIPT),
       form: FORM.replace('__BRIDGE__', BRIDGE_SCRIPT),
@@ -248,6 +265,7 @@ test.describe.serial('custom app gotchas', () => {
         // need one they cannot touch.
         modules: version === 'writes' ? ['e2e_probes', 'e2e_companies'] : ['e2e_probes'],
         writes: version === 'writes' || version === 'form' ? ['e2e_probes'] : [],
+        links: version === 'links' || version === 'quietLinks',
         askLinks: version === 'quietLinks' ? 'never' : '',
       })
       apps[version] = created.applicationID
@@ -454,6 +472,21 @@ test.describe.serial('custom app gotchas', () => {
       await tab.close()
     }
     await expect(viewer.getByRole('alertdialog')).toHaveCount(0)
+  })
+
+  test('an app that does not allow links opens none, and refuses human.open', async () => {
+    test.skip(!apps.noLinks, 'the no-links app was not created')
+    const app = await open(`/app/${apps.noLinks}`)
+    const tabs = viewer.context().pages().length
+
+    await app.locator('#site').click()
+    await viewer.waitForTimeout(1000)
+    await expect(viewer.getByRole('alertdialog')).toHaveCount(0)
+    await expect(viewer.locator('iframe[srcdoc]')).toHaveCount(1)
+
+    await app.locator('#opener').click()
+    await expect(app.locator('#log')).toHaveText(/does not allow links/)
+    expect(viewer.context().pages()).toHaveLength(tabs)
   })
 
   test('a link to a page of Human opens it in Human, without asking', async () => {

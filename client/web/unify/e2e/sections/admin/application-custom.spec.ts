@@ -219,6 +219,7 @@ test.describe.serial('custom application in the editor', () => {
 
     await test.step('when the viewer is asked before a change or a link is set in the editor', async () => {
       const ask = byTestId(page, 'custom-writes-ask')
+      const allowLinks = byTestId(page, 'custom-links-allow')
       const warnLinks = byTestId(page, 'custom-links-warn')
       // Nothing may be changed yet, so there is nothing to ask about.
       await byTestId(page, 'custom-writes').click()
@@ -231,23 +232,26 @@ test.describe.serial('custom application in the editor', () => {
 
       await ask.click()
       await page.getByRole('option', { name: /Never ask the viewer/ }).click()
-      // A link warns first until it is switched off.
+      // Links do nothing until allowed, and then warn first until that is off.
+      await expect(allowLinks.locator('input')).not.toBeChecked()
       await expect(warnLinks.locator('input')).toBeChecked()
+      await allowLinks.click()
       await warnLinks.click()
       await saveSettled(page, applicationID)
 
       await expect
         .poll(async () => {
           const meta = (await api.system('applicationSourceRead', { applicationID })).sourceMeta
-          return [meta?.askWrites, meta?.askLinks]
+          return [meta?.askWrites, meta?.links, meta?.askLinks]
         })
-        .toEqual(['never', 'never'])
+        .toEqual(['never', true, 'never'])
 
       // Opened again, the editor shows the setting and opens clean: leaving it
       // raises no unsaved-changes prompt.
       await page.reload()
       await editor.waitFor({ timeout: 20000 })
       await expect(ask).toContainText('Never ask the viewer')
+      await expect(allowLinks.locator('input')).toBeChecked()
       await expect(warnLinks.locator('input')).not.toBeChecked()
       const prompts: string[] = []
       page.on('dialog', d => {

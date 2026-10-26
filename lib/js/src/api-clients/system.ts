@@ -3893,6 +3893,7 @@ export default class System {
       askWrites,
       askDeletes,
       askAutomations,
+      links,
       askLinks,
     } = (a as KV) || {}
     if (!applicationID) {
@@ -3920,6 +3921,7 @@ export default class System {
       askWrites,
       askDeletes,
       askAutomations,
+      links,
       askLinks,
     }
     return this.api()
