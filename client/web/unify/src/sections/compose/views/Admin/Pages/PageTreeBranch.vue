@@ -42,9 +42,10 @@
           />
           <i v-else :class="iconOf(node.data).icon" />
         </span>
+        <!-- The title as the sidebar draws a page; a hidden page's, faded -->
         <span
-          class="whitespace-normal break-words"
-          :class="{ 'text-muted-color': !node.data.visible }"
+          class="text-sm text-muted-color whitespace-normal break-words"
+          :class="{ 'opacity-60': !node.data.visible }"
           data-test-id="page-tree-title"
         >
           {{ node.label }}

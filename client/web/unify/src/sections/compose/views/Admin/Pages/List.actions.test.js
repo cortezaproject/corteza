@@ -208,13 +208,15 @@ describe('page tree actions', () => {
     )
   })
 
-  it('lists a hidden page in the section, muted, with no tag of its own', async () => {
-    tree = [page('101', { visible: false })]
+  it('lists a hidden page in the section, faded, with no tag of its own', async () => {
+    tree = [page('101', { visible: false }), page('102')]
     await mountList()
 
     const row = wrapper.get('[data-test-id="page-tree-node"][data-key="101"]')
     expect(row.attributes('data-parent')).toBe('hidden')
-    expect(row.get('[data-test-id="page-tree-title"]').classes()).toContain('text-muted-color')
+    expect(row.get('[data-test-id="page-tree-title"]').classes()).toContain('opacity-60')
+    const shown = wrapper.get('[data-test-id="page-tree-node"][data-key="102"]')
+    expect(shown.get('[data-test-id="page-tree-title"]').classes()).not.toContain('opacity-60')
     expect(wrapper.findComponent(Tag).exists()).toBe(false)
   })
 
