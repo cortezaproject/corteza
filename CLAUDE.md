@@ -12,8 +12,9 @@ The shared rules above apply in full. What follows is only what Claude Code adds
   confidence grade, demo, summary, open things asked as an interview. The
   format is `.claude/reporting.md`. Questions go through `AskUserQuestion`, priced.
 - **UX options are an Artifact** (AGENTS.md § Conventions): a private page
-  published with the Artifact tool, one wireframe per option with its
-  trade-off and cost, linked in `🔍 FOUND`. The `AskUserQuestion` that asks for
+  published with the Artifact tool, `dev_ui_verify`'s screenshot of today's
+  screen embedded on top, one mockup per option with its trade-off and cost,
+  linked in `🔍 FOUND`. The `AskUserQuestion` that asks for
   the pick offers the same options, in the same order and under the same names.
 - **MCP servers**: `human-dev` (`.mcp.json`) is the repo toolkit —
   `dev_test_run`, `dev_format_run`, `dev_commit_create` (enforces the commit

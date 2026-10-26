@@ -84,9 +84,11 @@ in CI; `check --changed` is the scoped form.
   write them into the draft on load; only create forms may start dirty.
 - **UX choices are shown, not described**: an FE/UX change with more than one
   plausible layout or interaction, and no design or prototype deciding it, gets
-  its options drawn as wireframes side by side — each with its trade-off and
-  cost, the recommended one marked — and the human picks from the drawing
-  before the plan is approved. A trivial fix or a screen following a given
+  its options drawn side by side — today's screen as a screenshot, then each
+  option as a mockup in that screen's own look (its fonts, colours and
+  controls, not grey boxes), with its trade-off and cost and the recommended
+  one marked — and the human picks from the drawing before the plan is
+  approved. A trivial fix or a screen following a given
   design has no choice to draw.
 - **A visible demo opens its screenshot**: when a report demos something that
   can be seen, `dev/agent/open-shot.sh <png>...` puts the screenshot on the
