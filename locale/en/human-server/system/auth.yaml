@@ -1,5 +1,5 @@
 errors:
-  credentialsLinkedToInvalidUser: credentials {credentials.kind} linked to disabled or deleted user {user}
+  credentialsLinkedToInvalidUser: credentials {{credentials.kind}} linked to disabled or deleted user {{user}}
   disabledMFAWithEmailOTP: multi factor authentication with email OTP is disabled
   disabledMFAWithTOTP: multi factor authentication with TOTP is disabled
   disabledSendUserInviteEmail: Sending invitation emails is turned off on this server.
