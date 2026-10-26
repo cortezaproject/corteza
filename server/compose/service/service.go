@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"time"
 
+	baseAutomation "github.com/crusttech/human/server/automation/automation"
 	automationService "github.com/crusttech/human/server/automation/service"
 	"github.com/crusttech/human/server/compose/automation"
 	"github.com/crusttech/human/server/compose/types"
@@ -24,6 +25,7 @@ import (
 	"github.com/crusttech/human/server/pkg/objstore/plain"
 	"github.com/crusttech/human/server/pkg/options"
 	"github.com/crusttech/human/server/store"
+	systemAutomation "github.com/crusttech/human/server/system/automation"
 	systemService "github.com/crusttech/human/server/system/service"
 	systemTypes "github.com/crusttech/human/server/system/types"
 	"go.uber.org/zap"
@@ -218,13 +220,22 @@ func Initialize(ctx context.Context, log *zap.Logger, s store.Storer, c Config) 
 		DefaultNamespace,
 		DefaultModule,
 		DefaultRecord,
+		DefaultAttachment,
 	)
 
 	automation.NgAttachmentHandler(
 		automationService.ConstructLibrary(),
 		automationService.Registry(),
 		DefaultAttachment,
+		automationAttachmentCreator{compose: DefaultAttachment, system: systemService.DefaultAttachment},
 	)
+
+	// Teach the email steps to read compose attachments (what Create Attachment
+	// outputs), falling back to system attachments for files uploaded straight
+	// into Send Email. Overrides the system-only opener wired at system boot.
+	emailOpener := composeEmailAttachmentOpener{compose: DefaultAttachment, system: systemService.DefaultAttachment}
+	baseAutomation.SetAttachmentOpener(emailOpener)
+	systemAutomation.SetAttachmentOpener(emailOpener)
 
 	automation.RecordsHandler(
 		automationService.Registry(),
@@ -239,6 +250,7 @@ func Initialize(ctx context.Context, log *zap.Logger, s store.Storer, c Config) 
 		DefaultNamespace,
 		DefaultModule,
 		DefaultRecord,
+		DefaultAttachment,
 	)
 
 	automation.ModulesHandler(

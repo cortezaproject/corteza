@@ -17,6 +17,8 @@ import {
   CInputKeyValueMap,
   CInputTemplateVariables,
   CInputAttachmentUpload,
+  CInputAttachmentUploadSingle,
+  CInputFileField,
   CRichTextInput,
   CInputCorredorScript,
 } from '@planetcrust/human-vue/src/components/input'
@@ -80,6 +82,12 @@ export const INPUT_REGISTRY: Record<string, Component> = {
 
   // Browse/upload a file from the device — e.g. a Send Email attachment
   AttachmentUpload: CInputAttachmentUpload,
+
+  // Single-file variant — e.g. Create Attachment, which outputs one attachment
+  AttachmentUploadSingle: CInputAttachmentUploadSingle,
+
+  // Pick one of a module's file fields by name
+  FileFieldSelector: CInputFileField,
 
   // Corredor script selectors (value is the script name)
   CorredorScriptSelector: CInputCorredorScript,

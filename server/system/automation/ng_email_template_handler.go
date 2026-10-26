@@ -45,7 +45,7 @@ func (h ngTemplatesHandler) SendFromTemplate() atypes.ConstructFunction {
 			{ArgumentName: "subject", Types: []string{"String"}, Meta: &atypes.ParamMeta{Label: "Subject"}},
 			{ArgumentName: "attach", Types: []string{"Reader", "String"}, Meta: &atypes.ParamMeta{Label: "Attachment Content"}},
 			{ArgumentName: "attachName", Types: []string{"String"}, Meta: &atypes.ParamMeta{Label: "Attachment Name"}},
-			{ArgumentName: "attachment", Types: []string{"String"}, Meta: &atypes.ParamMeta{Label: "Attachment Files"}},
+			{ArgumentName: "attachment", Types: []string{"String", "Attachment"}, Meta: &atypes.ParamMeta{Label: "Attachment Files"}},
 		},
 
 		Segments: []atypes.ConstructSegment{{
@@ -95,12 +95,16 @@ func (h ngTemplatesHandler) SendFromTemplate() atypes.ConstructFunction {
 
 			// Uploaded files are referenced by a comma-separated list of
 			// attachment IDs; the opener resolves each to content and a filename.
+			opener := attachmentOpenerOverride
+			if opener == nil {
+				opener = h.opener
+			}
 			var uploads []emailUpload
-			if h.opener != nil && in.Has("attachment") {
-				raw, _ := expr.CastToString(expr.Must(expr.Select(in, "attachment")).Get())
+			if opener != nil && in.Has("attachment") {
+				raw := attachmentIDString(expr.Must(expr.Select(in, "attachment")))
 				for _, part := range strings.Split(raw, ",") {
 					if id := cast.ToUint64(strings.TrimSpace(part)); id > 0 {
-						if r, name, oerr := h.opener.OpenAttachment(ctx, id); oerr == nil && r != nil {
+						if r, name, oerr := opener.OpenAttachment(ctx, id); oerr == nil && r != nil {
 							uploads = append(uploads, emailUpload{name: name, r: r})
 						}
 					}
@@ -266,4 +270,15 @@ func (h ngTemplatesHandler) renderTemplateEmail(ctx context.Context, tplID uint6
 	}
 
 	return buildEmail(string(body), headers, attachName, attach), nil
+}
+
+// attachmentIDString turns the attachment argument into a comma-separated list
+// of IDs: a plain string passes through; an Attachment object (e.g. from Create
+// Attachment) becomes its ID.
+func attachmentIDString(tv expr.TypedValue) string {
+	if a, ok := tv.(interface{ GetID() uint64 }); ok {
+		return cast.ToString(a.GetID())
+	}
+	s, _ := expr.CastToString(tv.Get())
+	return s
 }

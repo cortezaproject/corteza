@@ -16,6 +16,7 @@ import (
 type (
 	attachmentService interface {
 		FindByID(ctx context.Context, namespaceID, attachmentID uint64) (*types.Attachment, error)
+		Search(ctx context.Context, filter types.AttachmentFilter) (types.AttachmentSet, types.AttachmentFilter, error)
 		CreateRecordAttachment(ctx context.Context, namespaceID uint64, name string, size int64, fh io.ReadSeeker, moduleID, recordID uint64, fieldName string) (att *types.Attachment, err error)
 		DeleteByID(ctx context.Context, namespaceID uint64, attachmentID uint64) error
 		OpenOriginal(att *types.Attachment) (io.ReadSeekCloser, error)

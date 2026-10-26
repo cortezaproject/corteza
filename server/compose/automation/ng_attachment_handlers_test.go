@@ -25,20 +25,17 @@ func attachmentConstructRefs(ff []atypes.ConstructFunction) []string {
 	return out
 }
 
-// Constructing the handler must register every attachment construct function so
-// they reach the TAQ catalogue; an empty register() leaves them invisible.
+// Only Find Attachment and Create Attachment are exposed in the TAQ picker; the
+// delete and open/preview functions stay defined but out of the catalogue.
 func TestNgAttachmentHandler_RegistersFunctions(t *testing.T) {
 	req := require.New(t)
 
 	reg := &fakeAttachmentConstructReg{}
-	NgAttachmentHandler(reg, nil, nil)
+	NgAttachmentHandler(reg, nil, nil, nil)
 
 	refs := attachmentConstructRefs(reg.funcs)
-	req.Subset(refs, []string{
-		"attachmentLookup",
-		"attachmentCreate",
-		"attachmentDelete",
-		"attachmentOpenOriginal",
-		"attachmentOpenPreview",
-	})
+	req.ElementsMatch([]string{"attachmentLookup", "attachmentCreate", "attachmentCreateFromStep"}, refs)
+	req.NotContains(refs, "attachmentDelete")
+	req.NotContains(refs, "attachmentOpenOriginal")
+	req.NotContains(refs, "attachmentOpenPreview")
 }

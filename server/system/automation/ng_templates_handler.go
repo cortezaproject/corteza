@@ -27,6 +27,14 @@ type (
 	}
 )
 
+// attachmentOpenerOverride lets a higher layer (compose) swap the opener used by
+// the template email step for one that also reads compose attachments.
+var attachmentOpenerOverride attachmentOpener
+
+// SetAttachmentOpener overrides the attachment opener the template email step
+// uses, so it can resolve attachments from stores this package cannot import.
+func SetAttachmentOpener(o attachmentOpener) { attachmentOpenerOverride = o }
+
 func NgTemplatesHandler(reg constructSvc, tReg typeRegistry, tSvc templateService, opener attachmentOpener) *ngTemplatesHandler {
 	ngh := &ngTemplatesHandler{
 		reg:    reg,

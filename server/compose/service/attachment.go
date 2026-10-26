@@ -65,6 +65,7 @@ type (
 		CreateIconAttachment(ctx context.Context, name string, size int64, fh io.ReadSeeker) (*types.Attachment, error)
 		CreateRecordAttachment(ctx context.Context, namespaceID uint64, name string, size int64, fh io.ReadSeeker, moduleID, recordID uint64, fieldName string) (*types.Attachment, error)
 		CreateNamespaceAttachment(ctx context.Context, name string, size int64, fh io.ReadSeeker) (*types.Attachment, error)
+		CreateAutomationAttachment(ctx context.Context, name string, size int64, fh io.ReadSeeker) (*types.Attachment, error)
 		OpenOriginal(att *types.Attachment) (io.ReadSeekCloser, error)
 		OpenPreview(att *types.Attachment) (io.ReadSeekCloser, error)
 		DeleteByID(ctx context.Context, namespaceID, attachmentID uint64) error
@@ -498,6 +499,31 @@ func (svc attachment) CreateNamespaceAttachment(ctx context.Context, name string
 		}
 
 		// @todo limit upload on image/* only!
+
+		return svc.create(ctx, s, name, size, fh, att)
+	})
+
+	return att, svc.recordAction(ctx, aProps, AttachmentActionCreate, err)
+}
+
+// CreateAutomationAttachment stores a standalone attachment from raw content
+// for the Create Attachment automation step. It is not bound to a record,
+// page or namespace, so a later step can attach it to an email or re-materialise
+// it onto a record. Any content type is accepted.
+func (svc attachment) CreateAutomationAttachment(ctx context.Context, name string, size int64, fh io.ReadSeeker) (att *types.Attachment, err error) {
+	var (
+		aProps = &attachmentActionProps{}
+	)
+
+	err = store.Tx(ctx, svc.store, func(ctx context.Context, s store.Storer) (err error) {
+		if size == 0 {
+			return AttachmentErrNotAllowedToCreateEmptyAttachment()
+		}
+
+		att = &types.Attachment{
+			Name: strings.TrimSpace(name),
+			Kind: types.NamespaceAttachment,
+		}
 
 		return svc.create(ctx, s, name, size, fh, att)
 	})

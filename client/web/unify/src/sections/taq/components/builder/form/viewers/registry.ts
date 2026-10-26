@@ -38,6 +38,9 @@ export const VIEWER_REGISTRY: Record<string, Component> = {
   CorredorScriptSelector: CViewCorredorScript,
   CorredorScript: CViewCorredorScript,
 
+  // File field picker — shows the stored field name
+  FileFieldSelector: CViewText,
+
   // Text viewers (default)
   Text: CViewText,
   String: CViewText,

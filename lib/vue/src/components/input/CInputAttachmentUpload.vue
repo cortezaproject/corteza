@@ -2,16 +2,20 @@
   <div class="flex flex-col gap-2">
     <div
       class="flex flex-col items-center justify-center gap-2 p-4 border-2 border-dashed rounded-border transition-colors"
-      :class="disabled
-        ? 'opacity-50 cursor-not-allowed border-surface-300'
-        : 'cursor-pointer border-surface-300 hover:border-primary'"
+      :class="
+        disabled
+          ? 'opacity-50 cursor-not-allowed border-surface-300'
+          : 'cursor-pointer border-surface-300 hover:border-primary'
+      "
       @click="!disabled && !uploading && $refs.fileInput.click()"
       @dragover.prevent
       @drop.prevent="onDrop"
     >
       <i class="pi pi-cloud-upload text-2xl text-muted-color" />
       <span class="text-muted-color text-sm text-center">
-        {{ uploading ? t('builder.attachmentUpload.uploading') : t('builder.attachmentUpload.browse') }}
+        {{
+          uploading ? t('builder.attachmentUpload.uploading') : t('builder.attachmentUpload.browse')
+        }}
       </span>
     </div>
 
@@ -34,7 +38,7 @@
 
     <p v-if="error" class="text-xs text-red-500 m-0">{{ error }}</p>
 
-    <input ref="fileInput" type="file" multiple class="hidden" @change="onPick" />
+    <input ref="fileInput" type="file" :multiple="multiple" class="hidden" @change="onPick" />
   </div>
 </template>
 
@@ -49,6 +53,11 @@ const props = defineProps({
   modelValue: {
     type: [String, Number],
     default: null,
+  },
+  // Allow more than one file; a single-file field keeps only the last upload.
+  multiple: {
+    type: Boolean,
+    default: true,
   },
   disabled: {
     type: Boolean,
@@ -94,11 +103,11 @@ async function uploadOne(file) {
   // The generated upload method sends JSON; a real file needs multipart, so
   // post the FormData to the typed endpoint and clear the client's default
   // application/json so axios sets the multipart boundary.
-  const { data } = await $SystemAPI.api().post(
-    $SystemAPI.automationAttachmentUploadEndpoint(),
-    fd,
-    { headers: { 'Content-Type': undefined } },
-  )
+  const { data } = await $SystemAPI
+    .api()
+    .post($SystemAPI.automationAttachmentUploadEndpoint(), fd, {
+      headers: { 'Content-Type': undefined },
+    })
   const att = data?.response || data
   if (att && att.attachmentID) {
     items.value.push({ id: String(att.attachmentID), name: att.name || file.name })
@@ -109,10 +118,13 @@ async function uploadOne(file) {
 
 async function upload(files) {
   if (!files.length || !$SystemAPI) return
+  // A single-file field replaces whatever was there with the new upload.
+  const list = props.multiple ? files : files.slice(0, 1)
+  if (!props.multiple) items.value = []
   uploading.value = true
   error.value = ''
   try {
-    for (const f of files) {
+    for (const f of list) {
       await uploadOne(f)
     }
     emitValue()

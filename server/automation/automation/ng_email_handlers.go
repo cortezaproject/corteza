@@ -58,7 +58,7 @@ func (h ngEmailHandler) SendEmail() atypes.ConstructFunction {
 			{ArgumentName: "headers", Types: []string{"KVV"}, Meta: &atypes.ParamMeta{Label: "Custom Headers (KVV)"}},
 			{ArgumentName: "attach", Types: []string{"Reader", "String"}, Meta: &atypes.ParamMeta{Label: "Attachment Content"}},
 			{ArgumentName: "attachName", Types: []string{"String"}, Meta: &atypes.ParamMeta{Label: "Attachment Name"}},
-			{ArgumentName: "attachment", Types: []string{"String"}, Meta: &atypes.ParamMeta{Label: "Attachment Files"}},
+			{ArgumentName: "attachment", Types: []string{"String", "Attachment"}, Meta: &atypes.ParamMeta{Label: "Attachment Files"}},
 			{ArgumentName: "embed", Types: []string{"Reader"}, Meta: &atypes.ParamMeta{Label: "Embed Content"}},
 			{ArgumentName: "embedName", Types: []string{"String"}, Meta: &atypes.ParamMeta{Label: "Embed Name"}},
 			{ArgumentName: "message", Types: []string{"EmailMessage"}, Meta: &atypes.ParamMeta{Label: "Base Email Message (Optional)"}},
@@ -202,7 +202,7 @@ func (h ngEmailHandler) SendEmail() atypes.ConstructFunction {
 				// attachment IDs; a higher layer injects the reader that resolves
 				// each to content.
 				if in.Has("attachment") && attachmentOpener != nil {
-					raw, _ := expr.CastToString(expr.Must(expr.Select(in, "attachment")).Get())
+					raw := attachmentIDString(expr.Must(expr.Select(in, "attachment")))
 					for _, part := range strings.Split(raw, ",") {
 						if id := cast.ToUint64(strings.TrimSpace(part)); id > 0 {
 							if r, name, oerr := attachmentOpener.OpenAttachment(ctx, id); oerr == nil && r != nil {
@@ -228,4 +228,15 @@ func (h ngEmailHandler) SendEmail() atypes.ConstructFunction {
 			return out, mail.Send(msg)
 		},
 	}
+}
+
+// attachmentIDString turns the attachment argument into a comma-separated list
+// of IDs: a plain string passes through; an Attachment object (e.g. from Create
+// Attachment) becomes its ID.
+func attachmentIDString(tv expr.TypedValue) string {
+	if a, ok := tv.(interface{ GetID() uint64 }); ok {
+		return cast.ToString(a.GetID())
+	}
+	s, _ := expr.CastToString(tv.Get())
+	return s
 }

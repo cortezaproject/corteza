@@ -3,6 +3,7 @@ package automation
 import (
 	"context"
 	"fmt"
+	"strconv"
 	"time"
 
 	atypes "github.com/crusttech/human/server/automation/types"
@@ -10,6 +11,7 @@ import (
 
 	"github.com/crusttech/human/server/pkg/expr"
 	"github.com/crusttech/human/server/pkg/wfexec"
+	"github.com/spf13/cast"
 )
 
 type (
@@ -28,16 +30,18 @@ type (
 		ns   namespaceService
 		mod  moduleService
 		rec  recordService
+		att  attachmentService
 	}
 )
 
-func NgRecordsHandler(reg constructSvc, tReg typeRegistry, ns namespaceService, mod moduleService, rec recordService) *ngRecordsHandler {
+func NgRecordsHandler(reg constructSvc, tReg typeRegistry, ns namespaceService, mod moduleService, rec recordService, att attachmentService) *ngRecordsHandler {
 	h := &ngRecordsHandler{
 		reg:  reg,
 		tReg: tReg,
 		ns:   ns,
 		mod:  mod,
 		rec:  rec,
+		att:  att,
 	}
 
 	h.register()
@@ -54,6 +58,7 @@ func (h ngRecordsHandler) register() {
 		h.Last(),
 		h.Update(),
 		h.Clone(),
+		h.AttachFile(),
 	)
 }
 
@@ -1187,6 +1192,174 @@ func (h ngRecordsHandler) Update() atypes.ConstructFunction {
 				}
 			}
 
+			return
+		},
+	}
+}
+
+// AttachFile puts an attachment onto a record's file field. It re-materialises
+// the attachment as a record attachment bound to the target record, then sets
+// the field to the new attachment's ID, so the file serves like any uploaded
+// record file.
+func (h ngRecordsHandler) AttachFile() atypes.ConstructFunction {
+	return atypes.ConstructFunction{
+		Ref:    "composeRecordsAttachFile",
+		Kind:   "function",
+		Groups: []string{"Records"},
+		Labels: map[string]string{"compose": "step,workflow", "record": "step,workflow"},
+		Meta: &atypes.ConstructFunctionMeta{
+			Short:       "Attach File to Record",
+			Description: "Put an attachment onto a record's file field",
+			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "paperclip"},
+		},
+
+		Parameters: []*atypes.Param{
+			{ArgumentName: "namespace", Types: []string{"ID", "Handle", "ComposeNamespace"}, Required: true},
+			{ArgumentName: "module", Types: []string{"ID", "Handle", "ComposeModule"}, Required: true},
+			{ArgumentName: "record", Types: []string{"ID", "ComposeRecord"}, Required: true},
+			{ArgumentName: "field", Types: []string{"String"}, Required: true},
+			{ArgumentName: "attachment", Types: []string{"ID", "Attachment"}, Required: true},
+		},
+
+		Results: []*atypes.Param{
+			{ArgumentName: "record", Types: []string{"ComposeRecord"}},
+		},
+
+		Segments: []atypes.ConstructSegment{{
+			Meta: atypes.ConstructSegmentMeta{},
+			Sections: []atypes.ConstructSection{{
+				Meta: atypes.ConstructSectionMeta{},
+				Elements: []atypes.SectionElement{{
+					Input: atypes.SectionElementInput{Type: "NamespaceSelector", Label: "Namespace", Argument: "namespace"},
+				}, {
+					Input: atypes.SectionElementInput{Type: "ModuleSelector", Label: "Module", Argument: "module", Context: atypes.SectionElementInputContext{DependsOn: map[string]string{"namespaceID": "namespace"}}},
+				}, {
+					Input: atypes.SectionElementInput{Type: "RecordSelector", Label: "Record", Argument: "record", Context: atypes.SectionElementInputContext{DependsOn: map[string]string{"namespaceID": "namespace", "moduleID": "module"}}},
+				}, {
+					Input: atypes.SectionElementInput{Type: "FileFieldSelector", Label: "Field", Argument: "field", Context: atypes.SectionElementInputContext{DependsOn: map[string]string{"moduleID": "module"}}},
+				}, {
+					Input: atypes.SectionElementInput{Type: "Expression", Label: "Attachment", Argument: "attachment"},
+				}},
+			}},
+		}},
+
+		Handler: func(ctx context.Context, in *expr.Vars) (out *expr.Vars, err error) {
+			args := &ngRecordsUpdateArgs{
+				hasNamespace: in.Has("namespace"),
+				hasModule:    in.Has("module"),
+				hasRecord:    in.Has("record"),
+				hasValues:    true,
+			}
+
+			if args.hasNamespace {
+				aux := expr.Must(expr.Select(in, "namespace"))
+				switch aux.Type() {
+				case h.tReg.Type("ID").Type():
+					args.namespaceID = aux.Get().(uint64)
+				case h.tReg.Type("Handle").Type():
+					args.namespaceHandle = aux.Get().(string)
+				case h.tReg.Type("ComposeNamespace").Type():
+					args.namespaceRes = aux.Get().(*types.Namespace)
+				}
+			}
+
+			if args.hasModule {
+				aux := expr.Must(expr.Select(in, "module"))
+				switch aux.Type() {
+				case h.tReg.Type("ID").Type():
+					args.moduleID = aux.Get().(uint64)
+				case h.tReg.Type("Handle").Type():
+					args.moduleHandle = aux.Get().(string)
+				case h.tReg.Type("ComposeModule").Type():
+					args.moduleRes = aux.Get().(*types.Module)
+				}
+			}
+
+			if args.hasRecord {
+				aux := expr.Must(expr.Select(in, "record"))
+				switch aux.Type() {
+				case h.tReg.Type("ID").Type():
+					args.recordID = aux.Get().(uint64)
+				case h.tReg.Type("ComposeRecord").Type():
+					args.recordRes = aux.Get().(*types.Record)
+				}
+			}
+
+			var field string
+			if in.Has("field") {
+				if field, err = expr.CastToString(expr.Must(expr.Select(in, "field")).Get()); err != nil {
+					return
+				}
+			}
+			if field == "" {
+				return nil, fmt.Errorf("field is required")
+			}
+
+			// The attachment comes as an ID or as an Attachment handed down from an
+			// earlier step.
+			var attachmentID uint64
+			if in.Has("attachment") {
+				switch v := expr.Must(expr.Select(in, "attachment")).Get().(type) {
+				case *types.Attachment:
+					attachmentID = v.ID
+				default:
+					if s, cerr := expr.CastToString(v); cerr == nil {
+						attachmentID = cast.ToUint64(s)
+					}
+				}
+			}
+			if attachmentID == 0 {
+				return nil, fmt.Errorf("attachment is required")
+			}
+			if h.att == nil {
+				return nil, fmt.Errorf("attachment service is not configured")
+			}
+
+			// Resolve the target record so the new attachment is bound to it.
+			rec, rerr := h.lookupRecord(ctx, args)
+			if rerr != nil {
+				return nil, rerr
+			}
+			args.recordRes = rec
+			args.hasRecord = true
+
+			// Re-materialise the attachment as a record attachment on the field, so
+			// it serves like any uploaded record file.
+			src, serr := h.att.FindByID(ctx, 0, attachmentID)
+			if serr != nil {
+				return nil, serr
+			}
+			rc, oerr := h.att.OpenOriginal(src)
+			if oerr != nil {
+				return nil, oerr
+			}
+			defer rc.Close()
+
+			newAtt, cerr := h.att.CreateRecordAttachment(
+				ctx,
+				rec.NamespaceID,
+				src.Name,
+				src.Meta.Original.Size,
+				rc,
+				rec.ModuleID,
+				rec.ID,
+				field,
+			)
+			if cerr != nil {
+				return nil, cerr
+			}
+
+			args.ValuesKV = map[string]string{field: strconv.FormatUint(newAtt.ID, 10)}
+
+			var results *recordsUpdateResults
+			if results, err = h.update(ctx, args); err != nil {
+				return
+			}
+
+			out = &expr.Vars{}
+			if tval, cerr := h.tReg.Type("ComposeRecord").Cast(results.Record); cerr == nil {
+				_ = expr.Assign(out, "record", tval)
+			}
 			return
 		},
 	}
