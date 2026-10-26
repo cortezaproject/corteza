@@ -171,8 +171,8 @@ func TestPermissionsCloneToSingleRole(t *testing.T) {
 	h := newHelper(t)
 	p := rbac.Global()
 
-	// Make sure our user can grant
-	helpers.AllowMe(h, types.ComponentRbacResource(), "grant")
+	// Make sure our user can grant, and holds what the clone passes on and removes
+	helpers.AllowMe(h, types.ComponentRbacResource(), "grant", "user.create", "user.update", "user.delete")
 
 	// New role.
 	roleS := h.roleID + 1
@@ -209,8 +209,8 @@ func TestPermissionsCloneToMultipleRole(t *testing.T) {
 	h := newHelper(t)
 	p := rbac.Global()
 
-	// Make sure our user can grant
-	helpers.AllowMe(h, types.ComponentRbacResource(), "grant")
+	// Make sure our user can grant, and holds what the clone passes on and removes
+	helpers.AllowMe(h, types.ComponentRbacResource(), "grant", "user.create", "user.update", "user.delete")
 
 	// New role.
 	roleS := h.roleID + 1

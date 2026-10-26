@@ -791,8 +791,9 @@ func (svc *role) onCloneRules(ctx context.Context, _ *roleActionProps, roleID ui
 	return svc.services.rbac.CloneRulesByRoleID(ctx, roleID, cloneToRoleID...)
 }
 
-// guardClonedRules runs the rule guard over the rules a clone gives each
-// target role.
+// guardClonedRules runs the rule guard and the grant ceiling over what a
+// clone writes: the source's rules on each target role, and an inherit for
+// every rule the target loses.
 func (svc *role) guardClonedRules(ctx context.Context, fromRoleID uint64, toRoleIDs ...uint64) error {
 	rr, _, err := store.SearchRbacRules(ctx, svc.store, rbac.RuleFilter{})
 	if err != nil {
@@ -802,16 +803,23 @@ func (svc *role) guardClonedRules(ctx context.Context, fromRoleID uint64, toRole
 	var out []*rbac.Rule
 	for _, to := range toRoleIDs {
 		for _, r := range rr {
-			if r.RoleID != fromRoleID {
+			cp := *r
+			switch r.RoleID {
+			case fromRoleID:
+				cp.RoleID = to
+			case to:
+				cp.Access = rbac.Inherit
+			default:
 				continue
 			}
-			cp := *r
-			cp.RoleID = to
 			out = append(out, &cp)
 		}
 	}
 
-	return rbac.EnforceRuleGuard(ctx, out...)
+	if err = rbac.EnforceRuleGuard(ctx, out...); err != nil {
+		return err
+	}
+	return rbac.EnforceGrantCeiling(ctx, out...)
 }
 
 // onMembership returns every role a user holds.
