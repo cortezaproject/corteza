@@ -1,6 +1,10 @@
 <template>
   <span class="inline-flex items-center gap-2 min-w-0" data-avatar-stack>
-    <span v-if="stack.shown.length" class="flex shrink-0 -space-x-1">
+    <span
+      v-if="stack.shown.length"
+      class="flex shrink-0"
+      :class="size === 'sm' ? '-space-x-1' : '-space-x-2'"
+    >
       <CAvatar
         v-for="p in stack.shown"
         :key="p.id"
@@ -11,8 +15,6 @@
         :src="p.src"
         :color="p.color"
         :bg-color="p.bgColor"
-        :style="p.opacity == null ? undefined : { opacity: p.opacity }"
-        :class="p.highlight && '!border-primary'"
       />
       <CAvatar
         v-if="stack.more"
@@ -33,7 +35,8 @@ import { computed } from 'vue'
 import { avatarStack, type AvatarPerson } from '../../utils/avatars'
 import CAvatar from './CAvatar.vue'
 
-// People as a row of small overlapping avatars: picture or initials, the name on hover,
+// People as a row of overlapping avatars, a larger one overlapping its
+// neighbour further: picture or initials, the name on hover,
 // the first `max` of them and a count of the rest, then an optional `label`.
 // An avatar rises above its neighbours on hover.
 defineOptions({ name: 'CAvatarStack' })

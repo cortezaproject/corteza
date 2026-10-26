@@ -137,7 +137,7 @@
       "t": "2026-10-20"
     },
     "client/web/unify/e2e/sections/collab/same-page.spec.ts": {
-      "h": "1749ffbad2d7",
+      "h": "25d155fa532d",
       "doc": "client/web/unify/e2e/e2e.intent.md",
       "t": "2026-10-26"
     },
@@ -3762,14 +3762,14 @@
       "t": "2026-10-20"
     },
     "lib/vue/src/components/avatar/CAvatarStack.test.ts": {
-      "h": "830584c48142",
+      "h": "5fcc6c378600",
       "doc": "lib/vue/src/components/avatar/avatar.intent.md",
-      "t": "2026-10-23"
+      "t": "2026-10-26"
     },
     "lib/vue/src/components/avatar/CAvatarStack.vue": {
-      "h": "e714db983c72",
+      "h": "152996d43b98",
       "doc": "lib/vue/src/components/avatar/avatar.intent.md",
-      "t": "2026-10-23"
+      "t": "2026-10-26"
     },
     "lib/vue/src/components/avatar/CTypingLine.test.ts": {
       "h": "9733e00713ae",
@@ -4487,12 +4487,12 @@
       "t": "2026-10-20"
     },
     "lib/vue/src/components/navigation/CPresencePill.test.ts": {
-      "h": "a5f627606a63",
+      "h": "71643e17c4de",
       "doc": "lib/vue/src/components/navigation/navigation.intent.md",
       "t": "2026-10-26"
     },
     "lib/vue/src/components/navigation/CPresencePill.vue": {
-      "h": "7285e150d273",
+      "h": "41f425719160",
       "doc": "lib/vue/src/components/navigation/navigation.intent.md",
       "t": "2026-10-26"
     },
@@ -5267,9 +5267,9 @@
       "t": "2026-10-20"
     },
     "lib/vue/src/utils/avatars.ts": {
-      "h": "76cc07198cb4",
+      "h": "e3d64f536235",
       "doc": "lib/vue/src/utils/utils.intent.md",
-      "t": "2026-10-23"
+      "t": "2026-10-26"
     },
     "lib/vue/src/utils/internalNav.ts": {
       "h": "2e6bc8db8ce7",

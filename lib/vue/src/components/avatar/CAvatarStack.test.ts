@@ -34,11 +34,11 @@ describe('CAvatarStack', () => {
     expect(mountStack({ people: [] }).findAll('[data-avatar-part="person"]')).toHaveLength(0)
   })
 
-  it('draws a highlighted person with the primary border', () => {
-    const w = mountStack({ people: [{ ...people[0], highlight: true }, people[1]] })
-    const shown = w.findAll('[data-avatar-part="person"]')
-    expect(shown[0].classes()).toContain('!border-primary')
-    expect(shown[1].classes()).not.toContain('!border-primary')
+  it('overlaps larger avatars further', () => {
+    const row = (size?: string) =>
+      mountStack({ people, ...(size ? { size } : {}) }).find('[data-avatar-stack] > span')
+    expect(row().classes()).toContain('-space-x-1')
+    expect(row('md').classes()).toContain('-space-x-2')
   })
 })
 

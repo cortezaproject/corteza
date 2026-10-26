@@ -47,7 +47,7 @@ const shown = (w: ReturnType<typeof mountPill>['w']) =>
   w
     .findComponent(CAvatarStack)
     .props('people')
-    .map((p: any) => [p.name, p.opacity, !!p.highlight, p.tooltip])
+    .map((p: any) => [p.name, p.tooltip])
 
 describe('CPresencePill', () => {
   it('shows nothing while the user is alone', () => {
@@ -55,7 +55,7 @@ describe('CPresencePill', () => {
     expect(w.find('[data-test-id="presence-pill"]').exists()).toBe(false)
   })
 
-  it('shows everyone on this page in full with a border, and says who is editing what it has open', async () => {
+  it('shows everyone on this page, and says who is editing what it has open', async () => {
     const { w, store } = mountPill()
     store.register('a', ['corteza::compose:record/1/2/3'])
     store.handleRealtime({
@@ -70,8 +70,8 @@ describe('CPresencePill', () => {
     await nextTick()
 
     expect(shown(w)).toEqual([
-      ['Ana', undefined, true, 'Ana is on this page'],
-      ['Bo', undefined, true, 'Bo is editing this record'],
+      ['Ana', 'Ana is on this page'],
+      ['Bo', 'Bo is editing this record'],
     ])
   })
 
@@ -82,7 +82,7 @@ describe('CPresencePill', () => {
       '@value': { people: [{ id: '2', name: 'Bo', activity: 'editing' }] },
     })
     await nextTick()
-    expect(shown(w)[0][3]).toBe('Bo is editing this resource')
+    expect(shown(w)[0][1]).toBe('Bo is editing this resource')
   })
 
   it('names a person the server named when the user cannot look them up', async () => {
@@ -92,7 +92,7 @@ describe('CPresencePill', () => {
       '@value': { people: [{ id: '9' }] },
     })
     await nextTick()
-    expect(shown(w)).toEqual([['9', undefined, true, '9 is on this page']])
+    expect(shown(w)).toEqual([['9', '9 is on this page']])
 
     store.handleRealtime({
       '@type': 'presence',

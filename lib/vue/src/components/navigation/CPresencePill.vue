@@ -18,9 +18,9 @@ import { resourceSubjectKey } from '../../utils/resourceSubject'
 import { userAvatarPerson, type AvatarPerson } from '../../utils/avatars'
 
 // Who else is on this page, in the topbar: the people the presence store
-// reports, as avatars the height of the other topbar controls, each with a
-// primary border and a delayed tooltip saying they are here or editing what
-// the page has open. Three, then "+N" naming the rest; nothing when the user
+// reports, as overlapping avatars the height of the other topbar controls,
+// each with a delayed tooltip saying they are here or editing what the page
+// has open. Three, then "+N" naming the rest; nothing when the user
 // is alone. The shell mounts it once.
 const { t, te } = useI18n()
 const store = usePresenceStore()
@@ -51,7 +51,7 @@ const shown = computed<AvatarPerson[]>(() =>
     const base: AvatarPerson = u
       ? userAvatarPerson($SystemAPI?.baseURL || '', u)
       : { id: p.id, name: p.name || store.nameOf(p.id) || p.id }
-    return { ...base, tooltip: tooltip(p, base.name), highlight: true }
+    return { ...base, tooltip: tooltip(p, base.name) }
   }),
 )
 </script>

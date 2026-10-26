@@ -1,11 +1,11 @@
 import { BASE_URL, byTestId, clientsOn, contextAs, expect, test } from '../../fixtures'
 
 // The topbar avatars show only the people on the same page: two people on one
-// compose page, module editor or record see each other at full strength with
-// a primary border; somebody on another page of the same namespace, or with
-// the same record open on another screen, is not shown. A record in edit mode
-// reads "is editing". Somebody is shown only to a viewer who may read what
-// they have open there, so declaring a page's path tells nothing.
+// compose page, module editor or record see each other; somebody on another
+// page of the same namespace, or with the same record open on another screen,
+// is not shown. A record in edit mode reads "is editing". Somebody is shown
+// only to a viewer who may read what they have open there, so declaring a
+// page's path tells nothing.
 const STAMP = Date.now().toString(36)
 const SLUG = `e2e_same_${STAMP}`
 const PASSWORD = 'E2e-Strong-Passw0rd!'
@@ -32,10 +32,9 @@ async function tooltipOf(p: Page, name: string) {
   return text
 }
 
-// Bo shows on the page in full, with the primary border.
+// Bo shows on the page, saying what he is doing.
 async function expectHere(p: Page, tooltip: string) {
-  await expect(avatarOf(p, BO.name)).toHaveCSS('opacity', '1', { timeout: 10000 })
-  await expect(avatarOf(p, BO.name)).toHaveClass(/!border-primary/)
+  await expect(avatarOf(p, BO.name)).toBeVisible({ timeout: 10000 })
   await expect.poll(() => tooltipOf(p, BO.name), { timeout: 20000 }).toBe(tooltip)
 }
 
