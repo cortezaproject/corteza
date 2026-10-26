@@ -1,3 +1,4 @@
+import { handleFrom as handleOf } from '@planetcrust/human-js'
 import { HUES } from '@planetcrust/human-vue'
 import {
   AI_HARM_VECTORS,
@@ -273,14 +274,10 @@ export const frameworkFromForm = form => {
   }
 }
 
-// A handle suggested from a framework name: lower case, dashes, starting
-// with a letter.
+// A handle suggested from a framework name (lower snake case), at most 48
+// characters; empty while the name is.
 export const handleFrom = name =>
-  String(name || '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^[^a-z]+|-+$/g, '')
-    .slice(0, 48)
+  handleOf(name) && handleOf(name, 'framework').slice(0, 48).replace(/_+$/, '')
 
 // --- scenarios ----------------------------------------------------------------
 

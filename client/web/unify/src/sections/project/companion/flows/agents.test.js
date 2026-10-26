@@ -110,7 +110,7 @@ describe('presets', () => {
     const r = resolve(draftOf(), t)
     expect([r.name, r.handle, r.iterations, r.temperature, r.timeout, r.tools]).toEqual([
       'Question Agent',
-      'question-agent',
+      'question_agent',
       1,
       0.2,
       '30s',
@@ -163,7 +163,7 @@ describe('presets', () => {
 describe('identity', () => {
   it('derives the handle from the name, numbered past other agents', () => {
     const d = draftOf({ name: 'Helper' }, { agents: [{ agentID: '1', handle: 'helper' }] })
-    expect(resolve(d, t).handle).toBe('helper-2')
+    expect(resolve(d, t).handle).toBe('helper_2')
     expect(handleProblem(resolve(d, t), d.agents)).toBe('')
   })
 
@@ -188,11 +188,11 @@ describe('identity', () => {
   })
 
   it('appends " 2" to a name that is taken, and moves a derived handle with it', () => {
-    const agents = [{ handle: 'question-agent', meta: { short: 'Question Agent' } }]
+    const agents = [{ handle: 'question_agent', meta: { short: 'Question Agent' } }]
     const r = resolve(draftOf({}, { agents }), t)
     expect(finalIdentity(r, agents)).toEqual({
       name: 'Question Agent 2',
-      handle: 'question-agent-2',
+      handle: 'question_agent_2',
     })
     const typed = resolve(draftOf({ handle: 'qa' }, { agents }), t)
     expect(finalIdentity(typed, agents)).toEqual({ name: 'Question Agent 2', handle: 'qa' })
@@ -331,12 +331,12 @@ describe('the create payload', () => {
     const p = agentPayload(t, r, {
       projectID: 9,
       name: 'Question Agent',
-      handle: 'question-agent',
+      handle: 'question_agent',
       kbID: '555',
     })
     expect(p).toEqual({
       projectID: '9',
-      handle: 'question-agent',
+      handle: 'question_agent',
       status: 'active',
       labels: { support: '' },
       meta: { short: 'Question Agent', description: 'Answer from what it knows.' },
@@ -389,13 +389,13 @@ describe('the create payload', () => {
       knowledgeBasePayload(t, {
         projectID: 9,
         namespaceID: '900',
-        handle: 'question-agent',
+        handle: 'question_agent',
         name: 'Question Agent',
         moduleIDs: ['101', '102'],
       }),
     ).toEqual({
       projectID: '9',
-      handle: 'question-agent-topics',
+      handle: 'question_agent_topics',
       title: 'Question Agent topics',
       context: { namespaces: [{ namespaceID: '900', moduleIDs: ['101', '102'] }] },
     })
@@ -408,7 +408,7 @@ describe('applying', () => {
     knowledgeBaseCreate: vi.fn().mockResolvedValue({ knowledgeBaseID: '555', handle: 'x' }),
     knowledgeBaseRead: vi
       .fn()
-      .mockResolvedValue({ knowledgeBaseID: '555', handle: 'question-agent-topics' }),
+      .mockResolvedValue({ knowledgeBaseID: '555', handle: 'question_agent_topics' }),
     knowledgeBaseUpdate: vi.fn().mockResolvedValue({ knowledgeBaseID: '555' }),
     agentCreate: vi.fn().mockResolvedValue({ agentID: '1' }),
   })
@@ -423,7 +423,7 @@ describe('applying', () => {
     expect(result.ok).toBe(true)
     expect(systemAPI.knowledgeBaseCreate.mock.calls[0][0]).toMatchObject({
       projectID: '9',
-      handle: 'question-agent-topics',
+      handle: 'question_agent_topics',
       context: { namespaces: [{ namespaceID: '900', moduleIDs: ['102'] }] },
     })
     expect(systemAPI.agentCreate.mock.calls[0][0].behavior.knowledgeBases).toEqual(['555'])
@@ -432,10 +432,10 @@ describe('applying', () => {
   it('numbers a knowledge-base handle another one holds', async () => {
     const systemAPI = api()
     systemAPI.knowledgeBaseList.mockImplementation(async ({ handle }) => ({
-      set: handle === 'question-agent-topics' ? [{ handle }] : [],
+      set: handle === 'question_agent_topics' ? [{ handle }] : [],
     }))
     await runSteps(applySteps(draftOf({ model: 'm', topics: ['101'] }), { project, systemAPI, t }))
-    expect(systemAPI.knowledgeBaseCreate.mock.calls[0][0].handle).toBe('question-agent-topics-2')
+    expect(systemAPI.knowledgeBaseCreate.mock.calls[0][0].handle).toBe('question_agent_topics_2')
   })
 
   it('makes no knowledge base with no module ticked', async () => {
@@ -460,7 +460,7 @@ describe('applying', () => {
     expect(second.ok).toBe(true)
     expect(systemAPI.knowledgeBaseCreate).toHaveBeenCalledTimes(1)
     expect(systemAPI.knowledgeBaseUpdate).toHaveBeenCalledWith(
-      expect.objectContaining({ knowledgeBaseID: '555', handle: 'question-agent-topics' }),
+      expect.objectContaining({ knowledgeBaseID: '555', handle: 'question_agent_topics' }),
     )
     expect(systemAPI.agentCreate.mock.calls[1][0].behavior.knowledgeBases).toEqual(['555'])
   })
@@ -476,7 +476,7 @@ describe('the banner', () => {
     expect(resultNote(t, draftOf({ model: 'mistral-medium' }))).toBe(
       'Question Agent created · Mistral mistral-medium · 3 guardrails · active · no tools.',
     )
-    const agents = [{ handle: 'case-agent', meta: { short: 'Case Agent' } }]
+    const agents = [{ handle: 'case_agent', meta: { short: 'Case Agent' } }]
     const d = draftOf(
       { ...pickPreset('act'), model: 'm', guards: ['decided'], status: 'inactive' },
       { agents },
@@ -503,7 +503,7 @@ describe('review', () => {
       ['access', 6],
     ])
     const value = key => step.props.rows.find(r => r.key === key).value
-    expect(value('identity')).toBe('Question Agent · question-agent · active')
+    expect(value('identity')).toBe('Question Agent · question_agent · active')
     expect(value('ceilings')).toBe('1 iteration · 1,000,000 tokens · 500 per reply · 30s')
     expect(value('access')).toBe(
       'None — answers from what it knows · every namespace the invoker can reach · TAQ: None',

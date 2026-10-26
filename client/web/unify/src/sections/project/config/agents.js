@@ -1,10 +1,7 @@
-import { NoID } from '@planetcrust/human-js'
+import { HANDLE_PATTERN, handleFrom, NoID, uniqueHandle as uniqueOf } from '@planetcrust/human-js'
 
 // Build › Agents: what an agent card states about an agent, the handles an
 // agent may have, and the agent New agent creates.
-
-// What the server accepts as an agent handle.
-export const HANDLE_PATTERN = /^[A-Za-z][0-9A-Za-z_\-.]*[A-Za-z0-9]$/
 
 const hasID = id => !!id && String(id) !== NoID
 
@@ -83,27 +80,20 @@ export const sortAgents = agents =>
 
 export const isValidHandle = handle => HANDLE_PATTERN.test(String(handle || ''))
 
-// A handle made from a name: lower case, dashes between words, starting with
-// a letter; `fallback` when the name gives nothing.
-export const slugOf = (text, fallback = 'agent') => {
-  const s = folded(text)
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-  if (!s) return fallback
-  return isValidHandle(s) ? s : `${fallback}-${s}`
-}
+// A handle made from a name (lower snake case); `fallback` when the name
+// gives nothing.
+export const slugOf = (text, fallback = 'agent') => handleFrom(text, fallback)
 
 const handlesOf = agents => new Set(agents.map(a => folded(a.handle)).filter(Boolean))
 
 export const handleTaken = (handle, agents = []) => handlesOf(agents).has(folded(handle))
 
-// `base`, or `base-2`, `base-3`… — the first that no agent holds.
-export const uniqueHandle = (base, agents = []) => {
-  const taken = handlesOf(agents)
-  let handle = base
-  for (let n = 2; taken.has(folded(handle)); n++) handle = `${base}-${n}`
-  return handle
-}
+// `base`, or `base_2`, `base_3`… — the first that no agent holds.
+export const uniqueHandle = (base, agents = []) =>
+  uniqueOf(
+    base,
+    agents.map(a => a.handle),
+  )
 
 export const nameTaken = (name, agents = []) =>
   agents.some(a => folded(agentName(a)) === folded(name))

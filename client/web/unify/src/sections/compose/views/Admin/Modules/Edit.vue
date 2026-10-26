@@ -233,6 +233,7 @@
                             v-model="field.label"
                             class="w-full"
                             size="small"
+                            @update:model-value="label => nameFromLabel(field, label)"
                             :invalid="validationTriggered && (!field.label || !field.label.trim())"
                           />
                           <InputGroupAddon
@@ -427,7 +428,7 @@
 import { useModuleStore } from '@planetcrust/human-vue'
 import { resourceKind } from '@planetcrust/human-vue'
 import { usePageStore } from '@planetcrust/human-vue'
-import { compose } from '@planetcrust/human-js'
+import { compose, handleFrom, uniqueHandle } from '@planetcrust/human-js'
 import {
   components,
   useConfirmDelete,
@@ -442,6 +443,7 @@ import CFieldConfigurator from '@/sections/compose/components/ModuleFields/Confi
 import DalSettings from '@/sections/compose/components/Admin/Module/DalSettings.vue'
 import UniqueValues from '@/sections/compose/components/Admin/Module/UniqueValues.vue'
 import RecordRevisionsSettings from '@/sections/compose/components/Admin/Module/RecordRevisionsSettings.vue'
+import { isReservedFieldName } from '@/sections/project/config/dataLayer'
 import FederationSettings from '@/sections/compose/components/Admin/Module/FederationSettings.vue'
 import DiscoverySettings from '@/sections/compose/components/Admin/Module/DiscoverySettings.vue'
 import DalSchemaAlterations from '@/sections/compose/components/Admin/Module/DalSchemaAlterations.vue'
@@ -676,6 +678,19 @@ function requiredTooltip(field) {
 
 function multiDisabledReason(field) {
   return capsOf(field).multi ? '' : t('field.disabled.multiUnsupported')
+}
+
+// A field takes its name from its label while the name is empty or was filled
+// that way; a name typed by hand, or a saved one, stays.
+const autoNames = new WeakMap()
+
+function nameFromLabel(field, label) {
+  if (field.name && field.name !== autoNames.get(field)) return
+  const others = module.value.fields.filter(f => f !== field).map(f => f.name)
+  field.name = String(label || '').trim()
+    ? uniqueHandle(handleFrom(label, 'field'), others, isReservedFieldName)
+    : ''
+  autoNames.set(field, field.name)
 }
 
 // Removing a saved field asks first; a field added in this draft goes at once.

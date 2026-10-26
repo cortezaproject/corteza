@@ -322,11 +322,11 @@ describe('new automation payloads', () => {
         projectID: 4,
         name: 'Notify owner',
         description: 'On every new order',
-        taqs: [{ handle: 'notify-owner' }],
+        taqs: [{ handle: 'notify_owner' }],
       }),
     ).toEqual({
       projectID: '4',
-      handle: 'notify-owner-2',
+      handle: 'notify_owner_2',
       enabled: false,
       meta: { short: 'Notify owner', description: 'On every new order' },
     })

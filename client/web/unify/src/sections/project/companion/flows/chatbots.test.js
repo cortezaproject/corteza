@@ -91,7 +91,7 @@ describe('seeding', () => {
     const r = resolve(d, t)
     expect(r.preset).toBe('answer')
     expect(r.name).toBe('Support assistant')
-    expect(r.handle).toBe('support-assistant')
+    expect(r.handle).toBe('support_assistant')
     expect(r.agent).toEqual({ id: '70', name: 'Question Agent' })
     expect(r.runAs).toBe('')
     expect(r.runAsName).toBe('')
@@ -159,11 +159,11 @@ describe('presets', () => {
 })
 
 describe('identity', () => {
-  const taken = [{ chatbotID: '1', handle: 'front-desk', name: 'Front desk' }]
+  const taken = [{ chatbotID: '1', handle: 'front_desk', name: 'Front desk' }]
 
   it('derives the handle from the name, numbered past other chatbots', () => {
     const r = resolve(draftOf({ preset: 'qualify' }, { chatbots: taken }), t)
-    expect(r.handle).toBe('front-desk-2')
+    expect(r.handle).toBe('front_desk_2')
   })
 
   it('validates a typed handle', () => {
@@ -171,13 +171,13 @@ describe('identity', () => {
     expect(handleProblem(resolve({ ...d, handle: '' }, t), d.chatbots)).toBe('required')
     expect(handleProblem(resolve({ ...d, handle: '1bad' }, t), d.chatbots)).toBe('invalid')
     expect(handleProblem(resolve({ ...d, handle: 'a' }, t), d.chatbots)).toBe('invalid')
-    expect(handleProblem(resolve({ ...d, handle: 'Front-Desk' }, t), d.chatbots)).toBe('taken')
+    expect(handleProblem(resolve({ ...d, handle: 'Front_Desk' }, t), d.chatbots)).toBe('taken')
     expect(handleProblem(resolve({ ...d, handle: 'front.desk_2' }, t), d.chatbots)).toBe('')
   })
 
   it('appends " 2" to a name that is taken, and moves a derived handle with it', () => {
     const r = resolve(draftOf({ name: 'front desk' }, { chatbots: taken }), t)
-    expect(finalIdentity(r, taken)).toEqual({ name: 'front desk 2', handle: 'front-desk-2' })
+    expect(finalIdentity(r, taken)).toEqual({ name: 'front desk 2', handle: 'front_desk_2' })
     const typed = resolve(draftOf({ name: 'Front desk', handle: 'desk' }, { chatbots: taken }), t)
     expect(finalIdentity(typed, taken)).toEqual({ name: 'Front desk 2', handle: 'desk' })
   })
@@ -635,7 +635,7 @@ describe('applying', () => {
     expect(result.ok).toBe(true)
     expect(systemAPI.chatbotCreate).toHaveBeenCalledTimes(1)
     expect(systemAPI.chatbotList).not.toHaveBeenCalled()
-    expect(systemAPI.chatbotCreate.mock.calls[0][0].handle).toBe('front-desk')
+    expect(systemAPI.chatbotCreate.mock.calls[0][0].handle).toBe('front_desk')
   })
 
   it('remembers the handle a failed create tried, and updates what it made on the retry', async () => {
@@ -649,15 +649,15 @@ describe('applying', () => {
     )
     expect(failed.ok).toBe(false)
     const rebased = rebaseDraft(d, t, failed)
-    expect(rebased.tried).toEqual(['front-desk'])
-    expect(flow.rebase(d, { t }, failed).tried).toEqual(['front-desk'])
+    expect(rebased.tried).toEqual(['front_desk'])
+    expect(flow.rebase(d, { t }, failed).tried).toEqual(['front_desk'])
 
-    const systemAPI = api([{ chatbotID: '300', handle: 'front-desk' }])
+    const systemAPI = api([{ chatbotID: '300', handle: 'front_desk' }])
     const retried = await runSteps(applySteps(rebased, { project, systemAPI, t }))
     expect(retried.ok).toBe(true)
     expect(systemAPI.chatbotList).toHaveBeenCalledWith({
       projectID: '5',
-      handle: 'front-desk',
+      handle: 'front_desk',
       limit: 5,
     })
     expect(systemAPI.chatbotCreate).not.toHaveBeenCalled()
@@ -665,12 +665,12 @@ describe('applying', () => {
     expect(systemAPI.chatbotUpdate.mock.calls[0][0]).toMatchObject({
       chatbotID: '300',
       name: 'Front desk',
-      handle: 'front-desk',
+      handle: 'front_desk',
     })
   })
 
   it('creates on the retry when the failed attempt made nothing', async () => {
-    const d = { ...filled(), tried: ['front-desk'] }
+    const d = { ...filled(), tried: ['front_desk'] }
     const systemAPI = api([])
     await runSteps(applySteps(d, { project, systemAPI, t }))
     expect(systemAPI.chatbotCreate).toHaveBeenCalledTimes(1)
@@ -678,14 +678,14 @@ describe('applying', () => {
   })
 
   it('never takes over a chatbot the draft already knew', async () => {
-    const known = [{ chatbotID: '1', handle: 'front-desk', name: 'Front desk' }]
-    const d = { ...filled({}, { chatbots: known }), tried: ['front-desk'] }
+    const known = [{ chatbotID: '1', handle: 'front_desk', name: 'Front desk' }]
+    const d = { ...filled({}, { chatbots: known }), tried: ['front_desk'] }
     const systemAPI = api(known)
     await runSteps(applySteps(d, { project, systemAPI, t }))
     expect(systemAPI.chatbotUpdate).not.toHaveBeenCalled()
     expect(systemAPI.chatbotCreate.mock.calls[0][0]).toMatchObject({
       name: 'Front desk 2',
-      handle: 'front-desk-2',
+      handle: 'front_desk_2',
     })
   })
 
@@ -729,7 +729,7 @@ describe('review', () => {
     const rows = Object.fromEntries(s.props.rows.map(r => [r.key, [r.value, r.step]]))
     expect(rows).toEqual({
       purpose: ['Qualify, then hand to a human · Help shoppers', 1],
-      identity: ['Front desk · front-desk · enabled', 2],
+      identity: ['Front desk · front_desk · enabled', 2],
       widget: ['Session 2h · origins: https://shop.example.com', 2],
       journey: [
         '1. Welcome (Message: “Hello there. We answer within a day. Read on.”) → 2. Your details (Form: Email address, Case reference · Continue) → 3. Conversation (Conversation)',
@@ -776,7 +776,7 @@ describe('the flow', () => {
 
   it('seeds from the project’s chatbots, agents, TAQs, the administrators and its colour', async () => {
     const systemAPI = {
-      chatbotList: vi.fn(async () => ({ set: [{ chatbotID: '1', handle: 'support-assistant' }] })),
+      chatbotList: vi.fn(async () => ({ set: [{ chatbotID: '1', handle: 'support_assistant' }] })),
       agentList: vi.fn(async () => ({ set: [{ agentID: '70', handle: 'qa' }] })),
       roleList: vi.fn(async () => ({
         set: [{ roleID: '1', handle: 'super-admin', isBypass: true }],
@@ -809,6 +809,6 @@ describe('the flow', () => {
     expect(resolve(d, t).runAs).toBe('')
     expect(systemAPI.userRead).not.toHaveBeenCalled()
     expect(d.ink).toBe('#e6413a')
-    expect(resolve(d, t).handle).toBe('support-assistant-2')
+    expect(resolve(d, t).handle).toBe('support_assistant_2')
   })
 })

@@ -169,21 +169,21 @@ describe('flow 3.1 — plan and apply', () => {
     d = apply(d, addRow(d, 'new-1', 'Created at'))
     const plan = createPlan(d, { namespaceID: NS, firstField: 'Name' })
     expect(plan.map(c => [c.name, c.payload.handle])).toEqual([
-      ['Counselor', 'Counselor'],
-      ['Counselor-2', 'Counselor22'],
-      ['Empty', 'Empty'],
-      ['Empty!', 'Empty2'],
+      ['Counselor', 'counselor'],
+      ['Counselor-2', 'counselor_2'],
+      ['Empty', 'empty'],
+      ['Empty!', 'empty_2'],
     ])
     const [counselor, , empty] = plan
     expect(
       counselor.payload.fields.map(f => [f.name, f.label, f.kind, f.options.moduleID || '']),
     ).toEqual([
-      ['Name', 'Name', 'String', ''],
-      ['Student', 'Student', 'Record', '101'],
-      ['Peer', 'Peer', 'Record', NoID],
-      ['CreatedAt', 'Created at', 'DateTime', ''],
+      ['name', 'Name', 'String', ''],
+      ['student', 'Student', 'Record', '101'],
+      ['peer', 'Peer', 'Record', NoID],
+      ['created_at', 'Created at', 'DateTime', ''],
     ])
-    expect(counselor.links).toEqual([{ fieldName: 'Peer', target: 'new-2' }])
+    expect(counselor.links).toEqual([{ fieldName: 'peer', target: 'new-2' }])
     expect(empty.payload.fields.map(f => [f.label, f.kind])).toEqual([['Name', 'String']])
   })
 
@@ -194,10 +194,10 @@ describe('flow 3.1 — plan and apply', () => {
     d = apply(d, addRow(d, 'new-2', 'Room title'))
     const [counselor, room] = createPlan(d, { namespaceID: NS, firstField: 'Name' })
     expect(counselor.payload.fields.map(f => [f.name, f.kind])).toEqual([
-      ['Name', 'String'],
-      ['Notes', 'String'],
+      ['name', 'String'],
+      ['notes', 'String'],
     ])
-    expect(room.payload.fields.map(f => f.name)).toEqual(['Notes', 'RoomTitle'])
+    expect(room.payload.fields.map(f => f.name)).toEqual(['notes', 'room_title'])
     const rows = buildStep(4, { draft: d, set: () => {}, t }).props.rows
     expect(rows.find(r => r.key === 'fields').value).toBe('Counselor (2) · Room (2)')
   })
@@ -210,8 +210,8 @@ describe('flow 3.1 — plan and apply', () => {
     d = apply(d, editRow(d, 'new-2', 1, { kind: 'Record', target: '101' }))
     const [, session] = createPlan(d, { namespaceID: NS, firstField: 'Name' })
     const label = name => session.payload.fields.find(f => f.name === name).options.labelField
-    expect(label('Counselor')).toBe('Name')
-    expect(label('Student')).toBe('FullName')
+    expect(label('counselor')).toBe('name')
+    expect(label('student')).toBe('FullName')
   })
 
   it('keeps the options a choice field is given, and gates the fields step until it has one', async () => {
@@ -228,7 +228,7 @@ describe('flow 3.1 — plan and apply', () => {
     expect(d.modules[1].rows[0].options).toEqual(['Low', 'High'])
     expect(buildStep(3, { draft: d, set: () => {}, t }).gate).toBe(false)
     const [ticket] = createPlan(d, { namespaceID: NS, firstField: 'Name' })
-    const priority = ticket.payload.fields.find(f => f.name === 'Priority')
+    const priority = ticket.payload.fields.find(f => f.name === 'priority')
     expect(priority.options.options.map(o => [o.value, o.text])).toEqual([
       ['Low', 'Low'],
       ['High', 'High'],
@@ -266,18 +266,18 @@ describe('flow 3.1 — plan and apply', () => {
     const target = (m, field) => m.fields.find(f => f.name === field).options.moduleID
     const counselor = byName('Counselor')
     const session = byName('Session')
-    expect(target(counselor, 'Sessions')).toBe(session.moduleID)
-    expect(counselor.fields.find(f => f.name === 'Sessions').isMulti).toBe(true)
-    expect(target(session, 'Counselor')).toBe(counselor.moduleID)
-    expect(target(session, 'Student')).toBe('101')
+    expect(target(counselor, 'sessions')).toBe(session.moduleID)
+    expect(counselor.fields.find(f => f.name === 'sessions').isMulti).toBe(true)
+    expect(target(session, 'counselor')).toBe(counselor.moduleID)
+    expect(target(session, 'student')).toBe('101')
 
     const updated = api.store.get('101')
     expect(updated.fields.map(f => [f.name, f.kind])).toEqual([
       ['FullName', 'String'],
       ['Born', 'DateTime'],
-      ['Counselor', 'Record'],
+      ['counselor', 'Record'],
     ])
-    expect(target(updated, 'Counselor')).toBe(counselor.moduleID)
+    expect(target(updated, 'counselor')).toBe(counselor.moduleID)
     expect(updated.fields[1].fieldID).toBe('2')
     expect(api.moduleRead).toHaveBeenCalledWith({ namespaceID: NS, moduleID: '101' })
     expect(landingOf(result)).toBe(counselor.moduleID)
@@ -299,7 +299,7 @@ describe('flow 3.1 — plan and apply', () => {
       'FullName',
       'Born',
       'Notes',
-      'Phone',
+      'phone',
     ])
     expect(landingOf(result)).toBe('101')
   })
@@ -331,8 +331,8 @@ describe('flow 3.1 — plan and apply', () => {
     expect(counselor).toMatchObject({ key: counselorID, moduleID: counselorID, on: true })
     expect(counselor.rows.map(r => [r.label, r.fieldName, r.target])).toEqual([
       // the first field is labelled by the bundle; this t echoes its key
-      ['project.console.dataLayer.firstField', 'ProjectConsoleDataLayerFirstField', ''],
-      ['Sessions', 'Sessions', 'new-2'],
+      ['project.console.dataLayer.firstField', 'project_console_datalayer_firstfield', ''],
+      ['Sessions', 'sessions', 'new-2'],
     ])
     // Relations that pointed at the old key follow it.
     const sessionRows = rebased.modules.find(e => e.name === 'Session').rows
@@ -350,7 +350,7 @@ describe('flow 3.1 — plan and apply', () => {
     expect([...api.store.values()].filter(m => m.name === 'Counselor')).toHaveLength(1)
     const session = [...api.store.values()].find(m => m.name === 'Session')
     expect(
-      api.store.get(counselorID).fields.find(f => f.name === 'Sessions').options.moduleID,
+      api.store.get(counselorID).fields.find(f => f.name === 'sessions').options.moduleID,
     ).toBe(session.moduleID)
 
     // A second failure after the existing module was updated: its new field
@@ -361,7 +361,7 @@ describe('flow 3.1 — plan and apply', () => {
     expect(again.modules.find(e => e.key === '101').rows.map(r => r.fieldName)).toEqual([
       'FullName',
       'Born',
-      'Counselor',
+      'counselor',
     ])
   })
 

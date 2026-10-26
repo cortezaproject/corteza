@@ -97,8 +97,8 @@ describe('framework editor', () => {
   })
 
   it('suggests a handle from the name', () => {
-    expect(handleFrom('UK GDPR (2021)!')).toBe('uk-gdpr-2021')
-    expect(handleFrom('2030 Targets')).toBe('targets')
+    expect(handleFrom('UK GDPR (2021)!')).toBe('uk_gdpr_2021')
+    expect(handleFrom('2030 Targets')).toBe('framework_2030_targets')
   })
 })
 

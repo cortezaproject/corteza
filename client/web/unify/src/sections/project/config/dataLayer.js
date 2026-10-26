@@ -1,4 +1,4 @@
-import { compose, NoID } from '@planetcrust/human-js'
+import { compose, handleFrom, NoID, uniqueHandle } from '@planetcrust/human-js'
 import { dedupSnapshot, rulesSnapshot } from './dataLayerRules'
 
 // Build › Data Layer: the compose modules of a project revision's namespace
@@ -197,23 +197,6 @@ const QL_KEYWORDS = [
 export const isReservedFieldName = name =>
   RESERVED_FIELD_NAMES.includes(name) || QL_KEYWORDS.includes(name.toUpperCase())
 
-export const HANDLE_PATTERN = /^[A-Za-z][0-9A-Za-z_\-.]*[A-Za-z0-9]$/
-
-// A handle-safe identifier from free text: accents dropped, each word
-// capitalised and joined, anything else removed. Empty when nothing usable
-// is left.
-export const toIdentifier = text => {
-  const words = String(text || '')
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .split(/[^0-9A-Za-z]+/)
-    .filter(Boolean)
-  const joined = words.map(w => w[0].toUpperCase() + w.slice(1)).join('')
-  const trimmed = joined.replace(/^[^A-Za-z]+/, '')
-  const id = trimmed.charAt(0).toUpperCase() + trimmed.slice(1)
-  return HANDLE_PATTERN.test(id) ? id : ''
-}
-
 // `base`, or `base2`, `base3`, … — the first one not `taken` (compared
 // without case) and not refused by `reserved`.
 export const uniqueIdentifier = (base, taken = [], reserved = () => false) => {
@@ -226,15 +209,18 @@ export const uniqueIdentifier = (base, taken = [], reserved = () => false) => {
 // A new field's record key from its label, unique within the module. Set
 // once at creation; the label is what changes afterwards.
 export const fieldNameFor = (label, module) =>
-  uniqueIdentifier(
-    toIdentifier(label) || 'Field',
+  uniqueHandle(
+    handleFrom(label, 'field'),
     userFields(module).map(f => f.name),
     isReservedFieldName,
   )
 
 // A new module's handle from its name, unique within the namespace.
 export const moduleHandleFor = (name, modules) =>
-  uniqueIdentifier(toIdentifier(name) || 'Module', modules.map(m => m.handle).filter(Boolean))
+  uniqueHandle(
+    handleFrom(name, 'module'),
+    modules.map(m => m.handle),
+  )
 
 // The smallest n ≥ 1 for which `nameOf(n)` is not a module's name yet.
 export const nextModuleNumber = (modules, nameOf) => {
@@ -406,10 +392,9 @@ export const nameFieldOf = module => {
 // the label it was created with takes its key from the new label while the
 // module holds no records; every other field keeps its key.
 export const relabelledFieldName = (field, label, module, { hasRecords, defaultLabel }) => {
-  const auto = toIdentifier(defaultLabel)
-  if (hasRecords || !auto || !new RegExp(`^${auto}\\d*$`).test(field.name)) return field.name
-  const base = toIdentifier(label)
-  if (!base) return field.name
+  const auto = handleFrom(defaultLabel)
+  if (hasRecords || !auto || !new RegExp(`^${auto}(_\\d+)?$`).test(field.name)) return field.name
+  if (!handleFrom(label)) return field.name
   const others = { fields: userFields(module).filter(f => f !== field) }
   return fieldNameFor(label, others)
 }

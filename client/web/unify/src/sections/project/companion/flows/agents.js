@@ -305,7 +305,7 @@ export const guardrailLines = (t, guards) => guards.map(g => t(`${BASE}.guards.$
 // The knowledge base of the ticked modules.
 export const knowledgeBasePayload = (t, { projectID, namespaceID, handle, name, moduleIDs }) => ({
   projectID: String(projectID),
-  handle: `${handle}-topics`,
+  handle: `${handle}_topics`,
   title: t(`${BASE}.kb.title`, { name }),
   context: { namespaces: [{ namespaceID: String(namespaceID), moduleIDs: [...moduleIDs] }] },
 })
@@ -853,15 +853,15 @@ const namespaceOf = project => {
 }
 
 // A knowledge-base handle no other knowledge base in the project holds:
-// `base`, `base-2`…
+// `base`, `base_2`…
 const freeKnowledgeBaseHandle = async (systemAPI, projectID, base) => {
   for (let n = 1; n < 50; n++) {
-    const handle = n === 1 ? base : `${base}-${n}`
+    const handle = n === 1 ? base : `${base}_${n}`
     const { set = [] } = await systemAPI.knowledgeBaseList({ projectID, handle, limit: 1 })
     if (!(set || []).some(kb => String(kb.handle).toLowerCase() === handle.toLowerCase()))
       return handle
   }
-  return `${base}-${Date.now().toString(36)}`
+  return `${base}_${Date.now().toString(36)}`
 }
 
 // Apply steps for the shell to run in order: the knowledge base of the

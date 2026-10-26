@@ -1927,7 +1927,7 @@
       "t": "2026-10-07"
     },
     "client/web/unify/src/sections/compose/views/Admin/Modules/Edit.field-lock.test.js": {
-      "h": "4383ef30521f",
+      "h": "02ea3ead3deb",
       "doc": "client/web/unify/src/sections/compose/views/Admin/Modules/Modules.intent.md",
       "t": "2026-10-26"
     },
@@ -1947,7 +1947,7 @@
       "t": "2026-10-20"
     },
     "client/web/unify/src/sections/compose/views/Admin/Modules/Edit.vue": {
-      "h": "065e572577ea",
+      "h": "3c8800f08fa6",
       "doc": "client/web/unify/src/sections/compose/views/Admin/Modules/Edit.intent.md",
       "t": "2026-10-26"
     },
@@ -3421,10 +3421,20 @@
       "doc": "lib/js/js.intent.md",
       "t": "2026-07-23"
     },
-    "lib/js/src/index.ts": {
-      "h": "a7f75cd2f48a",
+    "lib/js/src/handle.test.ts": {
+      "h": "966ac7a058c1",
       "doc": "lib/js/js.intent.md",
-      "t": "2026-10-17"
+      "t": "2026-10-26"
+    },
+    "lib/js/src/handle.ts": {
+      "h": "497da3b6b240",
+      "doc": "lib/js/js.intent.md",
+      "t": "2026-10-26"
+    },
+    "lib/js/src/index.ts": {
+      "h": "36477e1e09e0",
+      "doc": "lib/js/js.intent.md",
+      "t": "2026-10-26"
     },
     "lib/js/src/markdown.test.ts": {
       "h": "1faaa485bba4",

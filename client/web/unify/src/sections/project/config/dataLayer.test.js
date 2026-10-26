@@ -1,4 +1,4 @@
-import { compose } from '@planetcrust/human-js'
+import { compose, handleFrom } from '@planetcrust/human-js'
 import yaml from 'js-yaml'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -35,14 +35,13 @@ import {
   relationCount,
   relationTargets,
   sortModules,
-  toIdentifier,
   userFields,
   withKind,
   withSelectValues,
 } from './dataLayer'
 
 const field = (label, kind = 'String', extra = {}) => ({
-  name: toIdentifier(label),
+  name: handleFrom(label),
   label,
   kind,
   ...extra,
@@ -135,34 +134,26 @@ describe('module facts', () => {
 })
 
 describe('identifiers', () => {
-  it('turns a label into a handle-safe key', () => {
-    expect(toIdentifier('New field')).toBe('NewField')
-    expect(toIdentifier('date of birth')).toBe('DateOfBirth')
-    expect(toIdentifier('Čas prihoda')).toBe('CasPrihoda')
-    expect(toIdentifier('1st contact')).toBe('StContact')
-    expect(toIdentifier('e-mail')).toBe('EMail')
-    expect(toIdentifier('X')).toBe('')
-    expect(toIdentifier('!!')).toBe('')
-  })
-
   it('keys a new field uniquely within its module', () => {
-    const m = { fields: [{ name: 'NewField' }, { name: 'newfield2' }] }
-    expect(fieldNameFor('New field', m)).toBe('NewField3')
-    expect(fieldNameFor('Name', m)).toBe('Name')
-    expect(fieldNameFor('?', m)).toBe('Field')
+    const m = { fields: [{ name: 'new_field' }, { name: 'New_Field_2' }] }
+    expect(fieldNameFor('New field', m)).toBe('new_field_3')
+    expect(fieldNameFor('Date of birth', m)).toBe('date_of_birth')
+    expect(fieldNameFor('Čas prihoda', m)).toBe('cas_prihoda')
+    expect(fieldNameFor('1st contact', m)).toBe('field_1st_contact')
+    expect(fieldNameFor('?', m)).toBe('field')
   })
 
   it('never keys a field with a reserved name', () => {
-    expect(fieldNameFor('ID', { fields: [] })).toBe('ID2')
-    expect(fieldNameFor('in', { fields: [] })).toBe('In2')
-    expect(fieldNameFor('Created at', { fields: [] })).toBe('CreatedAt')
-    expect(fieldNameFor('meta', { fields: [] })).toBe('Meta')
+    expect(fieldNameFor('ID', { fields: [] })).toBe('id_2')
+    expect(fieldNameFor('in', { fields: [] })).toBe('in_2')
+    expect(fieldNameFor('Meta', { fields: [] })).toBe('meta_2')
+    expect(fieldNameFor('Created at', { fields: [] })).toBe('created_at')
   })
 
   it('derives a module handle unique within the namespace', () => {
-    expect(moduleHandleFor('Module 1', [{ handle: 'Module1' }])).toBe('Module12')
-    expect(moduleHandleFor('Student', [{ handle: 'Module1' }, { handle: '' }])).toBe('Student')
-    expect(moduleHandleFor('—', [])).toBe('Module')
+    expect(moduleHandleFor('Module 1', [{ handle: 'module_1' }])).toBe('module_1_2')
+    expect(moduleHandleFor('Student', [{ handle: 'module_1' }, { handle: '' }])).toBe('student')
+    expect(moduleHandleFor('—', [])).toBe('module')
   })
 
   it('picks the smallest unused module number', () => {
@@ -179,10 +170,10 @@ describe('edits', () => {
       namespaceID: '7',
       name: 'Module 2',
       fieldLabel: 'Name',
-      modules: [{ handle: 'Module2' }],
+      modules: [{ handle: 'module_2' }],
     })
-    expect(m.handle).toBe('Module22')
-    expect(m.fields.map(f => [f.name, f.label, f.kind])).toEqual([['Name', 'Name', 'String']])
+    expect(m.handle).toBe('module_2_2')
+    expect(m.fields.map(f => [f.name, f.label, f.kind])).toEqual([['name', 'Name', 'String']])
     expect(m.meta).toBeTruthy()
   })
 
@@ -277,29 +268,29 @@ describe('field key on relabel', () => {
   const newField = (name, label = 'New field') => ({ name, label, kind: 'String' })
 
   it('takes its key from the first label a new field is given while the module has no records', () => {
-    const a = newField('NewField')
-    const m = mod(a, newField('NewField2'), field('Score'))
+    const a = newField('new_field')
+    const m = mod(a, newField('new_field_2'), field('Score'))
     const opts = { hasRecords: false, defaultLabel: 'New field' }
-    expect(relabelledFieldName(a, 'Points', m, opts)).toBe('Points')
-    expect(relabelledFieldName(a, 'Score', m, opts)).toBe('Score2')
-    expect(relabelledFieldName(m.fields[1], 'Annual leave days', m, opts)).toBe('AnnualLeaveDays')
-    expect(relabelledFieldName(a, 'New field', m, opts)).toBe('NewField')
+    expect(relabelledFieldName(a, 'Points', m, opts)).toBe('points')
+    expect(relabelledFieldName(a, 'Score', m, opts)).toBe('score_2')
+    expect(relabelledFieldName(m.fields[1], 'Annual leave days', m, opts)).toBe('annual_leave_days')
+    expect(relabelledFieldName(a, 'New field', m, opts)).toBe('new_field')
   })
 
   it('keeps the key once records hold the field, or once it was named', () => {
-    const a = newField('NewField')
+    const a = newField('new_field')
     const m = mod(a, field('Score'))
     expect(
       relabelledFieldName(a, 'Points', m, { hasRecords: true, defaultLabel: 'New field' }),
-    ).toBe('NewField')
+    ).toBe('new_field')
     expect(
       relabelledFieldName(m.fields[1], 'Points', m, {
         hasRecords: false,
         defaultLabel: 'New field',
       }),
-    ).toBe('Score')
+    ).toBe('score')
     expect(relabelledFieldName(a, '!!!', m, { hasRecords: false, defaultLabel: 'New field' })).toBe(
-      'NewField',
+      'new_field',
     )
   })
 })

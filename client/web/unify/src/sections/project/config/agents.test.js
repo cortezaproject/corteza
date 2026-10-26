@@ -107,19 +107,19 @@ describe('handles', () => {
   })
 
   it('makes a handle from a name', () => {
-    expect(slugOf('Question Agent')).toBe('question-agent')
-    expect(slugOf('  Case — Agent!  ')).toBe('case-agent')
-    expect(slugOf('42 things')).toBe('agent-42-things')
-    expect(slugOf('Q')).toBe('agent-q')
+    expect(slugOf('Question Agent')).toBe('question_agent')
+    expect(slugOf('  Case — Agent!  ')).toBe('case_agent')
+    expect(slugOf('42 things')).toBe('agent_42_things')
+    expect(slugOf('Q')).toBe('agent_q')
     expect(slugOf('!!')).toBe('agent')
     expect(isValidHandle(slugOf('Agent 7'))).toBe(true)
   })
 
   it('numbers a handle another agent holds, ignoring case', () => {
-    const agents = [{ handle: 'Agent-1' }, { handle: 'agent-1-2' }]
-    expect(handleTaken('agent-1', agents)).toBe(true)
-    expect(uniqueHandle('agent-1', agents)).toBe('agent-1-3')
-    expect(uniqueHandle('agent-2', agents)).toBe('agent-2')
+    const agents = [{ handle: 'Agent_1' }, { handle: 'agent_1_2' }]
+    expect(handleTaken('agent_1', agents)).toBe(true)
+    expect(uniqueHandle('agent_1', agents)).toBe('agent_1_3')
+    expect(uniqueHandle('agent_2', agents)).toBe('agent_2')
   })
 })
 
@@ -134,10 +134,10 @@ describe('New agent', () => {
 
   it('creates an inactive agent with no description', () => {
     expect(
-      newAgentPayload({ projectID: 9, name: 'Agent 2', agents: [{ handle: 'agent-2' }] }),
+      newAgentPayload({ projectID: 9, name: 'Agent 2', agents: [{ handle: 'agent_2' }] }),
     ).toEqual({
       projectID: '9',
-      handle: 'agent-2-2',
+      handle: 'agent_2_2',
       status: 'inactive',
       meta: { short: 'Agent 2' },
     })

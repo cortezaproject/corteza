@@ -114,12 +114,12 @@ describe('New chatbot', () => {
   })
 
   it('is disabled, its handle unique in the project, its launcher icon shown', () => {
-    const taken = [{ handle: 'chatbot-1' }]
+    const taken = [{ handle: 'chatbot_1' }]
     expect(newChatbotPayload({ projectID: 5, name: 'Chatbot 1', chatbots: taken })).toEqual({
       projectID: '5',
       name: 'Chatbot 1',
       description: '',
-      handle: 'chatbot-1-2',
+      handle: 'chatbot_1_2',
       enabled: false,
       styling: { launcher: { iconVisible: true } },
     })
@@ -134,7 +134,7 @@ describe('New chatbot', () => {
 
   it('makes a handle from a name that gives none', () => {
     expect(newChatbotPayload({ projectID: '5', name: '???' }).handle).toBe('chatbot')
-    expect(newChatbotPayload({ projectID: '5', name: '1st bot' }).handle).toBe('chatbot-1st-bot')
+    expect(newChatbotPayload({ projectID: '5', name: '1st bot' }).handle).toBe('chatbot_1st_bot')
   })
 })
 

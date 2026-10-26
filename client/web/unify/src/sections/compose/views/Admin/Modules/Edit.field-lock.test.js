@@ -65,32 +65,37 @@ vi.mock('@planetcrust/human-vue', () => ({
   },
 }))
 
-vi.mock('@planetcrust/human-js', () => ({
-  NoID: '0',
-  compose: {
-    Module: class {
-      constructor(m = {}) {
-        this.fields = []
-        this.issues = []
-        this.config = {}
-        Object.assign(this, m)
-      }
-      systemFields() {
-        return []
-      }
+vi.mock('@planetcrust/human-js', async () => {
+  const { handleFrom, uniqueHandle } = await vi.importActual('@planetcrust/human-js')
+  return {
+    handleFrom,
+    uniqueHandle,
+    NoID: '0',
+    compose: {
+      Module: class {
+        constructor(m = {}) {
+          this.fields = []
+          this.issues = []
+          this.config = {}
+          Object.assign(this, m)
+        }
+        systemFields() {
+          return []
+        }
+      },
+      ModuleFieldMaker: ({ kind }) => ({ kind, cap: { multi: true, required: true } }),
+      ModuleFieldString: class {
+        constructor() {
+          this.fieldID = '0'
+          this.kind = 'String'
+          this.name = ''
+          this.label = ''
+          this.options = {}
+        }
+      },
     },
-    ModuleFieldMaker: ({ kind }) => ({ kind, cap: { multi: true, required: true } }),
-    ModuleFieldString: class {
-      constructor() {
-        this.fieldID = '0'
-        this.kind = 'String'
-        this.name = ''
-        this.label = ''
-        this.options = {}
-      }
-    },
-  },
-}))
+  }
+})
 
 import Edit from './Edit.vue'
 
@@ -154,6 +159,7 @@ async function mountEdit() {
         ]),
         InputGroup: { name: 'InputGroup', template: '<div class="input-group"><slot /></div>' },
         InputText: {
+          name: 'InputText',
           props: ['modelValue', 'size', 'disabled'],
           template: '<input class="name-input" :disabled="disabled" />',
         },
@@ -238,5 +244,39 @@ describe('module field removal', () => {
 
     expect(ask(field('F1', 'amount'))).toBe('module.edit.fields.deleteConfirm')
     expect(ask(field('0', 'draft'))).toBe('')
+  })
+})
+
+describe('new field name', () => {
+  // Types `label` into a row's label input the way v-model does.
+  const typeLabel = async (w, index, label) => {
+    const input = w.findAll('.field-row')[index].findAllComponents({ name: 'InputText' })[1]
+    module_.fields[index].label = label
+    input.vm.$emit('update:modelValue', label)
+    await flushPromises()
+  }
+
+  it("takes a new field's name from its label until the name is typed", async () => {
+    module_.fields = [field('F1', 'due_date'), field('0', '')]
+    const w = await mountEdit()
+    const draft = () => w.vm.$.setupState.module.fields[1]
+
+    await typeLabel(w, 1, 'Due date')
+    expect(draft().name).toBe('due_date_2')
+
+    await typeLabel(w, 1, 'Größe')
+    expect(draft().name).toBe('grosse')
+
+    draft().name = 'size'
+    await typeLabel(w, 1, 'Something else')
+    expect(draft().name).toBe('size')
+  })
+
+  it('never renames a saved field', async () => {
+    module_.fields = [field('F1', 'amount')]
+    const w = await mountEdit()
+
+    await typeLabel(w, 0, 'Total')
+    expect(w.vm.$.setupState.module.fields[0].name).toBe('amount')
   })
 })

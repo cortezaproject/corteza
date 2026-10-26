@@ -8,6 +8,9 @@
 // Core utilities
 export { NoID } from './cast'
 
+// Handles made from names: lower snake case, unique among the taken ones
+export { HANDLE_PATTERN, handleFrom, uniqueHandle } from './handle'
+
 // Markdown renderer (shared by chat surfaces — agent chat, chatbot inbox, embeddable widget)
 export { renderMarkdown, sanitizeHtml } from './markdown'
 
