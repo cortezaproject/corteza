@@ -186,12 +186,14 @@ func (e YamlEncoder) encodeRbacRulesByRole(p envoyx.EncodeParams, rules []rbacRu
 			}
 		}
 
-		// If not, create a new entry and resolve the role
+		// If not, create a new entry and resolve the role; a rule whose role
+		// is not among the encoded nodes has nothing to be filed under
 		if !ok {
 			aux.roleNode = tt.ParentForRef(r.node, role)
-			if aux.roleNode != nil {
-				aux.role = aux.roleNode.Resource.(*types.Role)
+			if aux.roleNode == nil {
+				continue
 			}
+			aux.role = aux.roleNode.Resource.(*types.Role)
 		}
 
 		// Add the rule to the batch and update potentially missing identifiers

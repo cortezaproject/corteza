@@ -398,19 +398,20 @@ func (ctrl Namespace) gatherNodes(ctx context.Context, namespaceID uint64) (reso
 	// Tweak exported resources
 	resources = ctrl.tweakExport(ctx, resources, nsII)
 
-	// Role placeholders for RBAC
-	aux, err = ctrl.preparePlaceholders(ctx)
-	if err != nil {
-		return
-	}
-	resources = append(resources, aux...)
+	// Role placeholders and RBAC rules, only for a caller who may read rules
+	if ctrl.ac.CanGrant(ctx) {
+		aux, err = ctrl.preparePlaceholders(ctx)
+		if err != nil {
+			return
+		}
+		resources = append(resources, aux...)
 
-	// RBAC
-	aux, err = ctrl.exportRBAC(ctx, resources)
-	if err != nil {
-		return
+		aux, err = ctrl.exportRBAC(ctx, resources)
+		if err != nil {
+			return
+		}
+		resources = append(resources, aux...)
 	}
-	resources = append(resources, aux...)
 
 	// Translations
 	aux, err = ctrl.exportResourceTranslations(ctx, resources)
