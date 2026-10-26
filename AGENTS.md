@@ -82,6 +82,15 @@ in CI; `check --changed` is the scoped form.
 - **Editors open clean**: an editor for an existing resource must not start
   dirty. Resolve defaults for display (a computed with a fallback getter), never
   write them into the draft on load; only create forms may start dirty.
+- **UX choices are shown, not described**: an FE/UX change with more than one
+  plausible layout or interaction, and no design or prototype deciding it, gets
+  its options drawn as wireframes side by side — each with its trade-off and
+  cost, the recommended one marked — and the human picks from the drawing
+  before the plan is approved. A trivial fix or a screen following a given
+  design has no choice to draw.
+- **A visible demo opens its screenshot**: when a report demos something that
+  can be seen, `dev/agent/open-shot.sh <png>...` puts the screenshot on the
+  human's screen; the path alone is not the demo.
 - **Never truncate text, wrap it**: `whitespace-normal break-words` inside a
   bounded width, not Tailwind's `truncate`. An ellipsis hides exactly what
   distinguishes two similar options; dense ID or filename chips are the one
