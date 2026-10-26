@@ -151,6 +151,8 @@ application in `sourceMeta`, a Custom block in its options, both set with
   update the page — accepted knowing a listed origin sees every URL requested
   from it. `connect-src` stays `'none'` whatever is listed.
 - `automations`, `chatbots` — handles of what it may run and open.
+- `askLinks` — whether the viewer is warned before a link opens another site:
+  `always` (stored as nothing, the default) or `never`.
 - A Custom block's `params` — the author's settings, read as
   `human.context().params`, so one page serves several blocks.
 
@@ -193,6 +195,17 @@ bridge and before any app script. Without the base a srcdoc document resolves
 links against the shell's URL, so `#section` would load the shell again inside
 the frame; without the script a stray link would end the app. The page's own
 click handlers still run — only the navigation is cancelled.
+
+A link is not dropped, though: once the click is over, and unless the page's
+own handler cancelled it, the script hands its address to the outer frame,
+which passes it to the shell as `{type: 'human:link'}`, and the shell opens it
+as `open` does (`host.intent.md`). A `javascript:` link is only the page's
+handler and goes nowhere. Ruling: a link is a way out of the sandbox that the
+viewer takes — whatever its address carries goes with it — so the shell opens
+only full `https`, `http`, `mailto` and `tel` addresses, another site in a new
+tab with no opener, after a Human warning that shows the address unless the
+page declares `askLinks: never`; the frame itself still never navigates and
+`connect-src` stays `'none'`.
 
 The host destroys the inner frame if it fires `load` a second time: that is
 now only a page navigating itself by script.
@@ -261,7 +274,8 @@ first.
   `frame-src 'none'` each reopen a way for app code to reach the viewer's
   session or ship data out, and so does leaving a peer connection on the
   inner window; do it only with a ruling in this doc. Declared
-  origins are the one such ruling so far (see What a page declares).
+  origins and links the shell opens are the two such rulings so far (see What
+  a page declares, and Sandbox).
 - What must reach Human over the network for the page (a chatbot, a file) is
   done by the shell, never by opening the sandbox to it.
 
@@ -270,11 +284,11 @@ first.
 A custom app that breaks in Human is sorted by what broke, and each kind has
 one home. A gotcha with no test in that home is not written down anywhere else.
 
-| Kind                                                                     | Fixed in                                                                                                                 | Pinned by                                                                                                                                                                   |
-| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| API shape — what the store returns (a false Bool as nothing, `"12.5"`)   | the bridge (shape in `host.js`, rules in `customapp/bridge.go`); a change to an existing shape is a new contract version | a probe in `e2e/sections/app/gotchas.spec.ts`                                                                                                                               |
-| Sandbox — what the frame blocks (network, storage, dialogs, new windows) | the deploy guard (`checkApplicationSource`), refusing with what to write instead                                         | a case in `application_handler_test.go`                                                                                                                                     |
-| Data — what a namespace holds (empty modules, invented Select values)    | a rule in the `custom_app` skill, read before the page is written                                                        | the skill shape test (`server/system/agentic/skills`) and `server/tests/mcp/skills_test.go`, plus a hand review of the skill against the tools it names — never a model run |
+| Kind                                                                                     | Fixed in                                                                                                                 | Pinned by                                                                                                                                                                   |
+| ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| API shape — what the store returns (a false Bool as nothing, `"12.5"`)                   | the bridge (shape in `host.js`, rules in `customapp/bridge.go`); a change to an existing shape is a new contract version | a probe in `e2e/sections/app/gotchas.spec.ts`                                                                                                                               |
+| Sandbox — what the frame blocks (network, storage, dialogs, new windows, relative links) | the deploy guard (`checkApplicationSource`), refusing with what to write instead                                         | a case in `application_handler_test.go`                                                                                                                                     |
+| Data — what a namespace holds (empty modules, invented Select values)                    | a rule in the `custom_app` skill, read before the page is written                                                        | the skill shape test (`server/system/agentic/skills`) and `server/tests/mcp/skills_test.go`, plus a hand review of the skill against the tools it names — never a model run |
 
 The skill carries only what neither the bridge nor the guard can absorb; when
 one of them takes a gotcha over, its line leaves the skill.

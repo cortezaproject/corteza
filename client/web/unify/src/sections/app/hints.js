@@ -144,6 +144,12 @@ export const BRIDGE_CALLS = [
     result: 'true',
     snippet: "navigate({ page: '${}' })",
   },
+  {
+    name: 'open',
+    args: 'url',
+    result: 'true, or false when the person stays',
+    snippet: "open('${https://}')",
+  },
   { name: 'refresh', args: '', result: 'true', snippet: 'refresh()' },
   { name: 'resize', args: 'height', result: 'true', snippet: 'resize(${height})' },
   {

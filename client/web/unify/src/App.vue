@@ -81,8 +81,11 @@
         }"
       />
 
-      <!-- Sized to its message up to max-w-xl, where a long one wraps -->
-      <ConfirmDialog class="max-w-xl mx-4" />
+      <!-- Sized to its message up to max-w-xl, where a long one wraps, an address included -->
+      <ConfirmDialog
+        class="max-w-xl mx-4"
+        :pt="{ message: { class: 'min-w-0 [overflow-wrap:anywhere]' } }"
+      />
     </div>
 
     <CAppListSidebar

@@ -30,6 +30,7 @@ describe('a custom app page as an editor holds it', () => {
       askWrites: '',
       askDeletes: '',
       askAutomations: '',
+      askLinks: '',
     })
   })
 

@@ -43,6 +43,9 @@ interface SourceMeta {
   askWrites?: string
   askDeletes?: string
   askAutomations?: string
+  // Whether the viewer is warned before a link opens another site: 'always'
+  // (empty) or 'never'.
+  askLinks?: string
   updatedAt?: string
   updatedBy?: string
 }

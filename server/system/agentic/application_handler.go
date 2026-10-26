@@ -407,6 +407,7 @@ func (h *applicationHandler) sourceSet(ctx context.Context, req mcp.CallToolRequ
 		meta.AskWrites = app.SourceMeta.AskWrites
 		meta.AskDeletes = app.SourceMeta.AskDeletes
 		meta.AskAutomations = app.SourceMeta.AskAutomations
+		meta.AskLinks = app.SourceMeta.AskLinks
 	}
 	if v, ok := toolkit.OptStr(args, "namespace"); ok {
 		meta.Namespace = v
@@ -445,7 +446,7 @@ func (h *applicationHandler) sourceSet(ctx context.Context, req mcp.CallToolRequ
 		}
 	}
 
-	for key, ask := range map[string]*string{"ask_writes": &meta.AskWrites, "ask_deletes": &meta.AskDeletes, "ask_automations": &meta.AskAutomations} {
+	for key, ask := range map[string]*string{"ask_writes": &meta.AskWrites, "ask_deletes": &meta.AskDeletes, "ask_automations": &meta.AskAutomations, "ask_links": &meta.AskLinks} {
 		if v, ok := toolkit.OptStr(args, key); ok {
 			*ask = v
 		}

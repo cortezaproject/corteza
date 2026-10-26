@@ -35,28 +35,31 @@ const PROBE = `
 })()
 </script>`
 
-// Every way a page can try to load another document. The addresses are put
-// together at run time: storing them is refused, which is the guard's job,
-// while what they do once rendered is what these tests are about.
+// Every way a page can try to load another document. A link is Human's to
+// open; anything else that would navigate the frame is stopped. __HUMAN__ is
+// this Human's own address.
+const ELSEWHERE = 'https://example.com/e2e-custom-app-link'
 const LINKS = `
 <script>__BRIDGE__</script>
 <p>
   <a id="anchor" href="#below">anchor</a>
-  <span id="away"></span>
+  <a id="site" href="${ELSEWHERE}">site</a>
+  <a id="mail" href="mailto:ana@example.com">mail</a>
+  <a id="handled" href="${ELSEWHERE}">handled</a>
+  <a id="human" href="__HUMAN__/">human</a>
 </p>
 <form><button id="submit">submit</button></form>
 <button id="scripted">scripted</button>
+<button id="opener">opener</button>
 <button id="download" onclick="human.download('probe.csv', 'a,b')">download</button>
 <p id="log"></p>
 <script>
-var elsewhere = 'htt' + 'ps://example.com/'
-document.getElementById('away').innerHTML =
-  '<a id="site">site</a> <a id="mail">mail</a> <a id="handled">handled</a>'
-document.getElementById('site').setAttribute('href', elsewhere)
-document.getElementById('mail').setAttribute('href', 'mail' + 'to:ana@example.com')
-document.getElementById('handled').setAttribute('href', elsewhere)
-document.getElementById('handled').onclick = () => { document.getElementById('log').textContent = 'handled' }
-document.getElementById('scripted').onclick = () => { location.href = elsewhere }
+var log = text => { document.getElementById('log').textContent = text }
+document.getElementById('handled').onclick = e => { e.preventDefault(); log('handled') }
+document.getElementById('scripted').onclick = () => { location.href = '${ELSEWHERE}' }
+document.getElementById('opener').onclick = () => {
+  human.open('${ELSEWHERE}').then(opened => log('opened ' + opened), e => log(e.message))
+}
 </script>
 <div style="height: 3000px"></div>
 <p id="below">below</p>`
@@ -225,7 +228,8 @@ test.describe.serial('custom app gotchas', () => {
     const sources = {
       v1: probeSource(1),
       v2: probeSource(2),
-      links: LINKS.replace('__BRIDGE__', BRIDGE_SCRIPT),
+      links: LINKS.replace('__BRIDGE__', BRIDGE_SCRIPT).replace('__HUMAN__', BASE_URL),
+      quietLinks: LINKS.replace('__BRIDGE__', BRIDGE_SCRIPT).replace('__HUMAN__', BASE_URL),
       writes: WRITES.replace('__BRIDGE__', BRIDGE_SCRIPT),
       throws: THROWS.replace('__BRIDGE__', BRIDGE_SCRIPT),
       form: FORM.replace('__BRIDGE__', BRIDGE_SCRIPT),
@@ -244,11 +248,16 @@ test.describe.serial('custom app gotchas', () => {
         // need one they cannot touch.
         modules: version === 'writes' ? ['e2e_probes', 'e2e_companies'] : ['e2e_probes'],
         writes: version === 'writes' || version === 'form' ? ['e2e_probes'] : [],
+        askLinks: version === 'quietLinks' ? 'never' : '',
       })
       apps[version] = created.applicationID
     }
 
     const context = await browser.newContext({ baseURL: BASE_URL, storageState: STORAGE_STATE })
+    // The site a link opens answers here, so a new tab has somewhere to land.
+    await context.route(`${ELSEWHERE}**`, route =>
+      route.fulfill({ contentType: 'text/html', body: '<p>elsewhere</p>' }),
+    )
     viewer = await context.newPage()
   })
 
@@ -372,15 +381,88 @@ test.describe.serial('custom app gotchas', () => {
 
   // Each way out gets a second to take effect: what is checked is that nothing
   // happens, which no element on the page announces.
-  test('a link or form that leaves the page does nothing, and the app keeps running', async () => {
+  test('a form, a link the page cancels and a mail link open nothing, and the app keeps running', async () => {
     test.skip(!apps.links, 'the links app was not created')
     const app = await open(`/app/${apps.links}`)
-    for (const id of ['site', 'mail', 'handled', 'submit']) {
+    const tabs = viewer.context().pages().length
+    for (const id of ['mail', 'handled', 'submit']) {
       await app.locator(`#${id}`).click()
       await viewer.waitForTimeout(1000)
       await expect(viewer.locator('iframe[srcdoc]'), id).toHaveCount(1)
+      await expect(viewer.getByRole('alertdialog'), id).toHaveCount(0)
       if (id === 'handled') await expect(app.locator('#log')).toHaveText('handled')
     }
+    expect(viewer.context().pages()).toHaveLength(tabs)
+  })
+
+  // Clicks a way out and answers Human's warning, which names where the link
+  // goes: 'stay', 'open', or nothing when the app never asks. The new tab, if
+  // one opened.
+  async function leaveBy(app: ReturnType<typeof appFrame>, id: string, answer?: 'stay' | 'open') {
+    const newTab = () => viewer.context().waitForEvent('page')
+    if (!answer) return (await Promise.all([newTab(), app.locator(`#${id}`).click()]))[0]
+
+    const dialog = viewer.getByRole('alertdialog')
+    await app.locator(`#${id}`).click()
+    await expect(dialog).toContainText(ELSEWHERE)
+    await expect(dialog).toContainText(`${NAME}-links`)
+    if (answer === 'stay') {
+      await dialog.getByRole('button', { name: 'Stay here' }).click()
+      return null
+    }
+    const accept = dialog.getByRole('button', { name: 'Open the link' })
+    return (await Promise.all([newTab(), accept.click()]))[0]
+  }
+
+  test('a link to another site asks first, and opens in a new tab once agreed', async () => {
+    test.skip(!apps.links, 'the links app was not created')
+    const app = await open(`/app/${apps.links}`)
+    const tabs = viewer.context().pages().length
+
+    expect(await leaveBy(app, 'site', 'stay')).toBeNull()
+    await viewer.waitForTimeout(1000)
+    expect(viewer.context().pages()).toHaveLength(tabs)
+
+    const tab = await leaveBy(app, 'site', 'open')
+    await tab!.waitForURL(ELSEWHERE)
+    // The new tab cannot reach back to Human.
+    expect(await tab!.evaluate(() => window.opener)).toBeNull()
+    await tab!.close()
+    await expect(viewer.locator('iframe[srcdoc]')).toHaveCount(1)
+  })
+
+  test('human.open asks the same way, and answers whether the link opened', async () => {
+    test.skip(!apps.links, 'the links app was not created')
+    const app = await open(`/app/${apps.links}`)
+    await app.locator('#opener').waitFor({ timeout: 20000 })
+
+    await leaveBy(app, 'opener', 'stay')
+    await expect(app.locator('#log')).toHaveText('opened false')
+
+    const tab = await leaveBy(app, 'opener', 'open')
+    await tab!.waitForURL(ELSEWHERE)
+    await tab!.close()
+    await expect(app.locator('#log')).toHaveText('opened true')
+  })
+
+  test('an app that never asks opens a link straight away', async () => {
+    test.skip(!apps.quietLinks, 'the quiet links app was not created')
+    const app = await open(`/app/${apps.quietLinks}`)
+    for (const id of ['site', 'opener']) {
+      const tab = await leaveBy(app, id)
+      await tab.waitForURL(ELSEWHERE)
+      await tab.close()
+    }
+    await expect(viewer.getByRole('alertdialog')).toHaveCount(0)
+  })
+
+  test('a link to a page of Human opens it in Human, without asking', async () => {
+    test.skip(!apps.links, 'the links app was not created')
+    const app = await open(`/app/${apps.links}`)
+    await app.locator('#human').click()
+    await expect(viewer).not.toHaveURL(new RegExp(`/app/${apps.links}`))
+    await expect(viewer.getByRole('alertdialog')).toHaveCount(0)
+    expect(new URL(viewer.url()).origin).toBe(new URL(BASE_URL).origin)
   })
 
   // The sandbox saves no file of its own; Human does it for the app.

@@ -104,6 +104,7 @@ window.human = window.human || (function () {
     theme: function () { return call('theme', {}) },
     context: function () { return call('context', {}) },
     navigate: function (a) { return call('navigate', a) },
+    open: function (url) { return call('open', { url: url }) },
     refresh: function () { return call('refresh', {}) },
     chatbot: {
       open: function (a) { return call('chatbot.open', a) },

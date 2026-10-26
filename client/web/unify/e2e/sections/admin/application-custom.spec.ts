@@ -217,8 +217,9 @@ test.describe.serial('custom application in the editor', () => {
       expect(meta.modules).toEqual(['e2e_items'])
     })
 
-    await test.step('when the viewer is asked before a change is set in the editor', async () => {
+    await test.step('when the viewer is asked before a change or a link is set in the editor', async () => {
       const ask = byTestId(page, 'custom-writes-ask')
+      const warnLinks = byTestId(page, 'custom-links-warn')
       // Nothing may be changed yet, so there is nothing to ask about.
       await byTestId(page, 'custom-writes').click()
       const module = page.getByRole('option').first()
@@ -230,20 +231,24 @@ test.describe.serial('custom application in the editor', () => {
 
       await ask.click()
       await page.getByRole('option', { name: /Never ask the viewer/ }).click()
+      // A link warns first until it is switched off.
+      await expect(warnLinks.locator('input')).toBeChecked()
+      await warnLinks.click()
       await saveSettled(page, applicationID)
 
       await expect
-        .poll(
-          async () =>
-            (await api.system('applicationSourceRead', { applicationID })).sourceMeta?.askWrites,
-        )
-        .toBe('never')
+        .poll(async () => {
+          const meta = (await api.system('applicationSourceRead', { applicationID })).sourceMeta
+          return [meta?.askWrites, meta?.askLinks]
+        })
+        .toEqual(['never', 'never'])
 
       // Opened again, the editor shows the setting and opens clean: leaving it
       // raises no unsaved-changes prompt.
       await page.reload()
       await editor.waitFor({ timeout: 20000 })
       await expect(ask).toContainText('Never ask the viewer')
+      await expect(warnLinks.locator('input')).not.toBeChecked()
       const prompts: string[] = []
       page.on('dialog', d => {
         prompts.push(d.message())
@@ -306,12 +311,12 @@ test.describe.serial('custom application in the editor', () => {
     await test.step('the editor refuses a page the sandbox could not run', async () => {
       await editor.click()
       await page.keyboard.press('Control+End')
-      await page.keyboard.type('<a href="https://example.com/">leave</a>')
+      await page.keyboard.type('<a href="details.html">more</a>')
       await saveButton(page).click()
 
-      await expect(page.getByText(/could not be saved|leaves the page/)).toBeVisible()
+      await expect(page.getByText(/could not be saved|a full address/)).toBeVisible()
       const after = await api.system('applicationSourceRead', { applicationID })
-      expect(after.source).not.toContain('example.com')
+      expect(after.source).not.toContain('details.html')
     })
   })
 

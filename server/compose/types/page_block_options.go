@@ -206,6 +206,9 @@ type (
 		AskWrites      string `json:"askWrites"`
 		AskDeletes     string `json:"askDeletes"`
 		AskAutomations string `json:"askAutomations"`
+		// Whether the viewer is warned before a link opens another site:
+		// "always" (the default) or "never".
+		AskLinks string `json:"askLinks"`
 		// Settings of the author's own, handed to the page as
 		// human.context().params, so one page serves several blocks.
 		Params        map[string]any `json:"params"`

@@ -130,14 +130,16 @@ namespace builds outside it.
 - No `localStorage`, `sessionStorage`, cookies or IndexedDB — not even inside a
   `try` — the frame's origin is opaque and they throw. Keep state in variables.
 - No `alert`, `confirm`, `prompt` (the sandbox suppresses them; `confirm` always
-  answers false), no `window.open` or `target="_blank"`, no `<a download>`.
+  answers false), no `window.open`, no `<a download>`.
   Use `human.toast`, `human.confirm` and `human.prompt` (Human draws them),
-  in-page detail panes, and `human.download(name, text)` for an export — up to
-  5 MB of text, which Human saves for the person.
-- No links that leave the page — `mailto:`, `tel:`, another site or another
-  file. They work in a preview and do nothing in Human. Link only to `#anchors`
-  within the page, show an email address or phone number as text, and open a
-  Human page or record with `human.navigate`.
+  in-page detail panes, `human.open(url)` for an address a script opens, and
+  `human.download(name, text)` for an export — up to 5 MB of text, which Human
+  saves for the person.
+- A link is a full address — `https://`, `http://`, `mailto:` or `tel:` — or
+  a `#anchor` within the page; never a relative file, which does not exist
+  in Human. Human opens another site in a new tab, after the person agreed
+  unless the page is set never to ask (`ask_links`); mail and phone links open
+  the person's own app. Open a Human page or record with `human.navigate`.
 
 `system_application_source_set` (and saving a page with a Custom block) refuses a document that breaks any rule above
 and says which; writing to them from the start saves the round trip.
@@ -195,6 +197,7 @@ written to be idempotent, so include it and the second copy is a no-op:
         chatbot: { open: a => call('chatbot.open', a), close: a => call('chatbot.close', a) },
         modules: () => call('modules'), user: () => call('user'), theme: () => call('theme'),
         context: () => call('context'), navigate: a => call('navigate', a),
+        open: url => call('open', { url }),
         refresh: () => call('refresh'), download: (name, text) => call('download', { name, text }),
         resize: height => call('resize', { height }) }
     })()
@@ -230,6 +233,7 @@ Operations:
 | `human.resize`         | `height`                                             | `true` — the shell resizes the frame         |
 | `human.context`        | —                                                    | where the page is shown — see below          |
 | `human.navigate`       | `{page}`, `{page, recordID}` or `{module, recordID}` | `true` — Human opens it                      |
+| `human.open`           | `url`                                                | `true`, or `false` when the person stays     |
 | `human.files.list`     | `{module, recordID, field}`                          | `[{attachmentID, name, mimetype, size}]`     |
 | `human.files.read`     | `{module, recordID, field, attachmentID?}`           | the file, with `dataURL`                     |
 | `human.automation.run` | `{automation, input?}`                               | `{ok: true}`                                 |
@@ -315,6 +319,9 @@ recordID, params}`. On a record page `recordID` is the record shown — read it
 - `human.navigate` opens a page of the namespace the page reads, by handle or
   ID, or the record page of a module: `{module: 'task', recordID}`. The page it
   opens asks its own permissions.
+- `human.open(url)` opens a full address as a clicked link would: another site
+  in a new tab, once the person agreed, unless `ask_links` is `never`. It
+  answers `false` when they chose to stay.
 - `human.files.read({module, recordID, field})` hands over a file a record's
   File field holds, as `dataURL` — set it as an `<img>` `src` or offer it with
   `human.download`. At most 5 MB; without `attachmentID` it is the field's

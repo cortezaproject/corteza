@@ -71,6 +71,10 @@ const BURST = `
 })()
 </script>`
 
+// A link to another site, which the visitor is asked about first.
+const ELSEWHERE = 'https://example.com/e2e-public-app-link'
+const LINKS = `<a id="site" href="${ELSEWHERE}">elsewhere</a>`
+
 type Made = { namespaceID: string; me: string; apps: Record<string, { id: string; key: string }> }
 
 const made: Made = { namespaceID: '', me: '', apps: {} }
@@ -140,7 +144,12 @@ test.describe.serial('public custom apps', () => {
       ],
     })
 
-    for (const [kind, source] of Object.entries({ form: FORM, probe: PROBE, burst: BURST })) {
+    for (const [kind, source] of Object.entries({
+      form: FORM,
+      probe: PROBE,
+      burst: BURST,
+      links: LINKS,
+    })) {
       const created = await api.system('applicationCreate', {
         name: `${NAME}-${kind}`,
         enabled: true,
@@ -213,6 +222,29 @@ test.describe.serial('public custom apps', () => {
     const out = await signedIn(browser, page => probe(page, made.apps.probe.key))
     expect(out.fetch.error).toBeTruthy()
     expect(out.storage).toBe('SecurityError')
+  })
+
+  test('a link asks the visitor in the page, then opens in a new tab', async ({ page }) => {
+    await page
+      .context()
+      .route(`${ELSEWHERE}**`, route =>
+        route.fulfill({ contentType: 'text/html', body: '<p>elsewhere</p>' }),
+      )
+    await page.goto(`/p/${made.apps.links.key}`)
+    const dialog = byTestId(page, 'public-ask')
+
+    await appFrame(page).locator('#site').click()
+    await expect(dialog).toContainText(ELSEWHERE)
+    await dialog.getByRole('button', { name: 'Stay here' }).click()
+    await expect(dialog).toHaveCount(0)
+
+    await appFrame(page).locator('#site').click()
+    const [tab] = await Promise.all([
+      page.context().waitForEvent('page'),
+      dialog.getByRole('button', { name: 'Open the link' }).click(),
+    ])
+    await tab.waitForURL(ELSEWHERE)
+    expect(page.context().pages()).toHaveLength(2)
   })
 
   test('over the limit a call is refused until the minute is over', async ({ page }) => {

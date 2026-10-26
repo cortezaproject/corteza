@@ -59,6 +59,9 @@ func checkCustomBlocks(ctx context.Context, s store.ComposeModules, namespaceID 
 				return fail(fmt.Errorf("%s must be once, always or never", key))
 			}
 		}
+		if !slices.Contains(systemService.ApplicationLinkAskModes, cast.ToString(b.Options["askLinks"])) {
+			return fail(fmt.Errorf("askLinks must be always or never"))
+		}
 
 		moduleIDs := make(map[string]string, len(modules))
 		for _, handle := range modules {

@@ -250,6 +250,11 @@ type (
 		//
 		// When the viewer is asked before the app runs automations — once, always or never
 		AskAutomations string
+
+		// AskLinks POST parameter
+		//
+		// Whether the viewer is warned before a link in the app opens another site — always (the default) or never
+		AskLinks string
 	}
 
 	ApplicationBridge struct {
@@ -1104,6 +1109,7 @@ func (r ApplicationSourceSet) Auditable() map[string]interface{} {
 		"askWrites":      r.AskWrites,
 		"askDeletes":     r.AskDeletes,
 		"askAutomations": r.AskAutomations,
+		"askLinks":       r.AskLinks,
 	}
 }
 
@@ -1167,6 +1173,11 @@ func (r ApplicationSourceSet) GetAskAutomations() string {
 	return r.AskAutomations
 }
 
+// Auditable returns all auditable/loggable parameters
+func (r ApplicationSourceSet) GetAskLinks() string {
+	return r.AskLinks
+}
+
 // Fill processes request and fills internal variables
 func (r *ApplicationSourceSet) Fill(req *http.Request) (err error) {
 
@@ -1218,6 +1229,13 @@ func (r *ApplicationSourceSet) Fill(req *http.Request) (err error) {
 
 			if val, ok := req.MultipartForm.Value["askAutomations"]; ok && len(val) > 0 {
 				r.AskAutomations, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["askLinks"]; ok && len(val) > 0 {
+				r.AskLinks, err = val[0], nil
 				if err != nil {
 					return err
 				}
@@ -1304,6 +1322,13 @@ func (r *ApplicationSourceSet) Fill(req *http.Request) (err error) {
 
 		if val, ok := req.Form["askAutomations"]; ok && len(val) > 0 {
 			r.AskAutomations, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["askLinks"]; ok && len(val) > 0 {
+			r.AskLinks, err = val[0], nil
 			if err != nil {
 				return err
 			}

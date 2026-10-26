@@ -1113,6 +1113,39 @@ func ApplicationErrInvalidAsk(mm ...*applicationActionProps) *errors.Error {
 	return e
 }
 
+// ApplicationErrInvalidAskLinks returns "system:application.invalidAskLinks" as *errors.Error
+//
+// This function is auto-generated.
+func ApplicationErrInvalidAskLinks(mm ...*applicationActionProps) *errors.Error {
+	var p = &applicationActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("whether the viewer is warned before a link opens must be always or never", nil),
+
+		errors.Meta("type", "invalidAskLinks"),
+		errors.Meta("resource", "system:application"),
+
+		errors.Meta(applicationPropsMetaKey{}, p),
+		errors.Meta(applicationSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "application.errors.invalidAskLinks"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
 // ApplicationErrNotAllowedToManagePublic returns "system:application.notAllowedToManagePublic" as *errors.Error
 //
 // This function is auto-generated.

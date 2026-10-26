@@ -1888,6 +1888,9 @@ paths:
                                 askDeletes:
                                     type: string
                                     description: When the viewer is asked before the app deletes records — once, always or never
+                                askLinks:
+                                    type: string
+                                    description: Whether the viewer is warned before a link in the app opens another site — always (the default) or never
                                 askWrites:
                                     type: string
                                     description: When the viewer is asked before the app changes records — once (per open page, the default), always (every call) or never

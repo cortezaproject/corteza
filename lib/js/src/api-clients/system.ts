@@ -3893,6 +3893,7 @@ export default class System {
       askWrites,
       askDeletes,
       askAutomations,
+      askLinks,
     } = (a as KV) || {}
     if (!applicationID) {
       throw Error('field applicationID is empty')
@@ -3919,6 +3920,7 @@ export default class System {
       askWrites,
       askDeletes,
       askAutomations,
+      askLinks,
     }
     return this.api()
       .request(cfg)

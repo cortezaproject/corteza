@@ -147,6 +147,10 @@ errors:
     message: 'when the viewer is asked must be once, always or never'
     severity: warning
 
+  - error: invalidAskLinks
+    message: 'whether the viewer is warned before a link opens must be always or never'
+    severity: warning
+
   - error: notAllowedToManagePublic
     message: 'not allowed to change who may open this application by its public link'
     log: 'failed to change the public settings of {{application.name}}; insufficient permissions'

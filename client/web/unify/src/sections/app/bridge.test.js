@@ -1,4 +1,5 @@
 import { createContext, runInContext } from 'node:vm'
+import { JSDOM } from 'jsdom'
 import { describe, expect, it, vi } from 'vitest'
 import { BRIDGE_SCRIPT } from './bridge'
 import {
@@ -16,6 +17,8 @@ import {
   dispatch,
   hostScriptSource,
   INERT_NAVIGATION,
+  linkTarget,
+  MAX_LINK,
   NO_PEER_CONNECTIONS,
   REPORT_FAILURE,
   reshapeRecord,
@@ -608,6 +611,81 @@ describe('shell calls', () => {
     await expect(dispatch('records.open', { module: 'agent-contact' }, ctx)).rejects.toThrow(
       'needs the recordID',
     )
+  })
+})
+
+describe('links', () => {
+  const ORIGIN = 'https://human.test'
+
+  it('opens a full address, and says whether it is Human, a site or an app', () => {
+    expect(linkTarget(' https://example.com/a?b=1 ', ORIGIN)).toEqual({
+      url: 'https://example.com/a?b=1',
+      kind: 'site',
+    })
+    expect(linkTarget('http://example.com', ORIGIN).kind).toBe('site')
+    expect(linkTarget('https://human.test/compose/ns', ORIGIN).kind).toBe('human')
+    expect(linkTarget('mailto:ana@example.com', ORIGIN).kind).toBe('app')
+    expect(linkTarget('TEL:+38612345', ORIGIN)).toEqual({ url: 'tel:+38612345', kind: 'app' })
+  })
+
+  it('refuses anything that is not a full web, mail or phone address', () => {
+    for (const bad of [
+      'details.html',
+      '//example.com',
+      'javascript:alert(1)',
+      'data:text/html,x',
+      'ftp://example.com',
+      '',
+      undefined,
+    ]) {
+      expect(() => linkTarget(bad, ORIGIN), String(bad)).toThrow('not a link Human opens')
+    }
+    expect(() => linkTarget(`https://example.com/${'a'.repeat(MAX_LINK)}`, ORIGIN)).toThrow(
+      `at most ${MAX_LINK}`,
+    )
+  })
+
+  it('hands the shell what to open and answers whether it opened', async () => {
+    const openLink = vi.fn().mockResolvedValueOnce(true).mockResolvedValueOnce(false)
+    const ctx = { ...context(), origin: ORIGIN, openLink }
+    expect(await dispatch('open', { url: 'https://example.com' }, ctx)).toBe(true)
+    expect(await dispatch('open', { url: 'https://example.com' }, ctx)).toBe(false)
+    expect(openLink).toHaveBeenCalledWith({ url: 'https://example.com/', kind: 'site' })
+    await expect(dispatch('open', { url: 'x.html' }, ctx)).rejects.toThrow('not a link')
+    expect(openLink).toHaveBeenCalledTimes(2)
+  })
+
+  // The page's own document, with the script that keeps it from navigating.
+  function page(body) {
+    const dom = new JSDOM(`<!doctype html><body>${body}</body>`, { runScripts: 'outside-only' })
+    dom.window.postMessage = vi.fn()
+    dom.window.eval(INERT_NAVIGATION)
+    const click = async id => {
+      const event = new dom.window.MouseEvent('click', { bubbles: true, cancelable: true })
+      dom.window.document.getElementById(id).dispatchEvent(event)
+      await new Promise(resolve => dom.window.setTimeout(resolve, 5))
+      return event
+    }
+    return { posted: dom.window.postMessage, click, window: dom.window }
+  }
+
+  it('hands a clicked link to the shell instead of following it', async () => {
+    const { posted, click } = page('<a id="site" href="https://example.com/x">x</a>')
+    expect((await click('site')).defaultPrevented).toBe(true)
+    expect(posted).toHaveBeenCalledWith({ type: 'human:link', url: 'https://example.com/x' }, '*')
+  })
+
+  it('leaves a link alone that the page cancels, and anchors and handlers to the page', async () => {
+    const { posted, click, window } = page(`
+      <a id="handled" href="https://example.com">h</a>
+      <a id="anchor" href="#below">a</a>
+      <a id="script" href="javascript:void(0)">s</a>`)
+    window.document.getElementById('handled').addEventListener('click', e => e.preventDefault())
+
+    await click('handled')
+    expect((await click('anchor')).defaultPrevented).toBe(false)
+    expect((await click('script')).defaultPrevented).toBe(true)
+    expect(posted).not.toHaveBeenCalled()
   })
 })
 

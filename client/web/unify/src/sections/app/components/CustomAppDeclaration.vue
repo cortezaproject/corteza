@@ -139,6 +139,16 @@
     />
   </CFormGroup>
 
+  <CFormGroup :label="$t('app.declaration.links')">
+    <CInputToggleCard
+      v-model="warnLinks"
+      :label="$t('app.declaration.warnLinks')"
+      :description="$t('app.declaration.warnLinksDescription')"
+      :disabled="disabled"
+      data-test-id="custom-links-warn"
+    />
+  </CFormGroup>
+
   <CFormGroup
     :label="$t('app.declaration.origins')"
     :description="$t('app.declaration.originsDescription')"
@@ -177,7 +187,8 @@
 
 <script setup>
 // What a custom page may reach — a namespace, the modules it reads and those it
-// may change, and when the viewer is asked before it does — set with the namespace and module pickers. The pickers hold
+// may change, and when the viewer is asked before it does or before a link
+// leaves the page — set with the namespace and module pickers. The pickers hold
 // IDs; the value is names (the namespace's slug, module handles), because a
 // page carried to another instance is read back by what it declared.
 //
@@ -188,7 +199,7 @@ import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { components } from '@planetcrust/human-vue'
 
-const { CInputModule, CInputNamespace } = components
+const { CInputModule, CInputNamespace, CInputToggleCard } = components
 
 // Chips wrap onto further lines rather than cutting a long name short.
 const CHIPS_WRAP = {
@@ -311,6 +322,11 @@ const askOptions = computed(() =>
 )
 const stored = value => (value === 'once' ? '' : value || '')
 
+// Whether the viewer is warned before a link opens another site; warning is
+// stored as nothing.
+const warnLinks = ref(true)
+const storedLinks = value => (value === 'never' ? 'never' : '')
+
 const moduleOf = id => modules.value.find(m => m.moduleID === id)
 const handleOf = id => moduleOf(id)?.handle || ''
 
@@ -334,6 +350,7 @@ function current() {
     chatbots: chatbots.value,
     origins: origins.value.map(o => o.trim()).filter(Boolean),
     ...Object.fromEntries(ASK_KEYS.map(k => [k, stored(ask.value[k])])),
+    askLinks: warnLinks.value ? '' : 'never',
   }
 }
 
@@ -345,7 +362,8 @@ const same = (a = {}, b = {}) =>
   (a.origins || []).join() === (b.origins || []).join() &&
   (a.automations || []).join() === (b.automations || []).join() &&
   (a.chatbots || []).join() === (b.chatbots || []).join() &&
-  ASK_KEYS.every(k => stored(a[k]) === stored(b[k]))
+  ASK_KEYS.every(k => stored(a[k]) === stored(b[k])) &&
+  storedLinks(a.askLinks) === storedLinks(b.askLinks)
 
 // Filling the pickers from the value moves them too; nothing is emitted until
 // that is done, so an editor opens clean.
@@ -383,6 +401,7 @@ watch(origins, publish, { deep: true })
 watch(automations, publish)
 watch(chatbots, publish)
 watch(ask, publish, { deep: true })
+watch(warnLinks, publish)
 
 async function onNamespaceChange(id) {
   moduleIDs.value = []
@@ -413,6 +432,7 @@ async function fill(meta = {}) {
     automations.value = [...(meta.automations || [])]
     chatbots.value = [...(meta.chatbots || [])]
     ask.value = Object.fromEntries(ASK_KEYS.map(k => [k, meta[k] || 'once']))
+    warnLinks.value = meta.askLinks !== 'never'
 
     if (!props.namespace && !meta.namespace) return
 

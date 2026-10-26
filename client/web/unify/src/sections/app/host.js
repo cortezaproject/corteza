@@ -35,16 +35,24 @@ export function cspInner(origins = []) {
 
 export const CSP_INNER = cspInner()
 
-// A link or form in the app that would load another document does nothing
-// instead. The page's own handlers still run; only the navigation is cancelled,
-// because a navigating frame is one the outer host has to remove.
+// A link or form in the app never loads another document in the frame: a
+// navigating frame is one the outer host has to remove. A link is handed to the
+// shell instead, which opens it (see `open`), unless the page's own handler
+// cancels the click; a `javascript:` link is only the page's handler.
 export const INERT_NAVIGATION = `(function () {
   document.addEventListener('click', function (e) {
     var a = e.target && e.target.closest && e.target.closest('a[href]')
     if (!a) return
-    var href = a.getAttribute('href') || ''
+    var href = (a.getAttribute('href') || '').trim()
     if (href.charAt(0) === '#') return
     e.preventDefault()
+    if (/^javascript:/i.test(href)) return
+    var cancelled = false
+    e.preventDefault = function () { cancelled = true }
+    setTimeout(function () {
+      if (cancelled) return
+      try { parent.postMessage({ type: 'human:link', url: a.href }, '*') } catch (err) {}
+    })
   }, true)
   document.addEventListener('submit', function (e) { e.preventDefault() }, true)
 })()`
@@ -72,6 +80,52 @@ export const NO_PEER_CONNECTIONS = `(function () {
     try { delete window[name] } catch (e) {}
   })
 })()`
+
+// The schemes a link opens with: a site in a new tab, a mail or phone number in
+// the viewer's own app.
+const SITE_SCHEMES = ['https:', 'http:']
+const APP_SCHEMES = ['mailto:', 'tel:']
+
+// The longest address an app may ask Human to open.
+export const MAX_LINK = 2048
+
+// What a link the app opens is: its full address, and whether it is a page of
+// this Human (`human`), another site (`site`) or a mail or phone number
+// (`app`). A relative address or another scheme is refused.
+export function linkTarget(raw, origin) {
+  const text = String(raw ?? '').trim()
+  if (text.length > MAX_LINK) throw new Error(`a link is at most ${MAX_LINK} characters`)
+
+  let url = null
+  try {
+    url = new URL(text)
+  } catch {
+    // Not a full address; refused below.
+  }
+  const shown = text.slice(0, 200)
+  if (!url || ![...SITE_SCHEMES, ...APP_SCHEMES].includes(url.protocol)) {
+    throw new Error(
+      `"${shown}" is not a link Human opens; give a full https://, http://, mailto: or tel: address`,
+    )
+  }
+
+  if (APP_SCHEMES.includes(url.protocol)) return { url: url.href, kind: 'app' }
+  return { url: url.href, kind: url.origin === origin ? 'human' : 'site' }
+}
+
+// Opens an address outside the sandbox, from the shell: a site in a new tab
+// that cannot reach back to Human, a mail or phone number where it is.
+export function openOutside(url, newTab) {
+  const link = document.createElement('a')
+  link.href = url
+  if (newTab) {
+    link.target = '_blank'
+    link.rel = 'noopener noreferrer'
+  }
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+}
 
 // The bridge contract a page gets when it names none. See app.intent.md, Bridge.
 export const BRIDGE_VERSION = 2
@@ -158,6 +212,11 @@ export function hostScriptSource({ origin }) {
 
     if (data.type === 'human:failed') {
       parent.postMessage({ type: 'human:failed', message: data.message }, SHELL)
+      return
+    }
+
+    if (data.type === 'human:link') {
+      parent.postMessage({ type: 'human:link', url: String(data.url || '') }, SHELL)
       return
     }
 
@@ -445,6 +504,9 @@ async function runOperation(op, args = {}, ctx) {
 
     case 'refresh':
       return true
+
+    case 'open':
+      return !!(await ctx.openLink(linkTarget(args.url, ctx.origin)))
 
     case 'toast': {
       const severity = TOAST_SEVERITIES.includes(args.severity) ? args.severity : 'info'

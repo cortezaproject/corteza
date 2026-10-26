@@ -1,7 +1,7 @@
 import { computed, ref, toValue } from 'vue'
 
 const LISTS = ['modules', 'writes', 'deletes', 'origins', 'automations', 'chatbots']
-const ASKS = ['askWrites', 'askDeletes', 'askAutomations']
+const ASKS = ['askWrites', 'askDeletes', 'askAutomations', 'askLinks']
 
 // Whether a declaration differs from the one stored; a page bound to a
 // namespace has none of its own to differ in.

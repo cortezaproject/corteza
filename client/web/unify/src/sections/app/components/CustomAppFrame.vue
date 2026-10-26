@@ -72,6 +72,7 @@ import {
   cspInner,
   hostScriptSource,
   inOwnProject,
+  openOutside,
 } from '../host'
 import { dispatchRemote } from '../remote'
 
@@ -198,6 +199,7 @@ function confirmed(options) {
             severity: 'secondary',
             text: true,
             size: 'small',
+            ...options.rejectProps,
           },
           accept: () => resolve(true),
           reject: () => resolve(false),
@@ -353,6 +355,34 @@ async function openRecord({ module, recordID, edit }) {
   await router.push(edit ? { path, query: { edit: '1' } } : path)
 }
 
+// A link the app opens: a page of this Human in the shell, as `navigate`
+// would; another site in a new tab, after the viewer agreed unless the app
+// says never to ask; a mail or phone number in the viewer's own app. Whether
+// it opened: the viewer may decline.
+async function openLink({ url, kind }) {
+  if (kind === 'human') {
+    const { pathname, search, hash } = new URL(url)
+    const base = router.options.history.base || ''
+    const path = base && pathname.startsWith(base) ? pathname.slice(base.length) || '/' : pathname
+    await router.push(path + search + hash)
+    return true
+  }
+
+  if (kind === 'site' && sourceMeta.value.askLinks !== 'never') {
+    const agreed = await confirmed({
+      header: t('app.link.header'),
+      message: t('app.link.message', { name: props.name || t('app.title'), url }),
+      icon: 'pi pi-external-link',
+      acceptProps: { label: t('app.link.accept') },
+      rejectProps: { label: t('app.link.reject') },
+    })
+    if (!agreed) return false
+  }
+
+  openOutside(url, kind === 'site')
+  return true
+}
+
 // Tells the app something happened in Human, through its outer frame.
 function notify(event, payload) {
   frameRef.value?.contentWindow?.postMessage(
@@ -403,6 +433,8 @@ const ctx = {
   ask,
   setTitle: text => emit('title', text),
   openRecord,
+  openLink,
+  origin: window.location.origin,
   openChatbot,
   closeChatbot,
   changed: () => emit('changed'),
@@ -444,6 +476,15 @@ async function onMessage(event) {
 
   if (data.type === 'human:failed') {
     failure.value = t('app.state.failed', { message: data.message || '' })
+    return
+  }
+
+  // A link the app's viewer clicked; nobody is waiting on the answer, so a
+  // refusal is said over the page.
+  if (data.type === 'human:link') {
+    dispatchRemote('open', { url: data.url }, ctx).catch(error =>
+      TOASTS.warn(error?.message || String(error)),
+    )
     return
   }
 

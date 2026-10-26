@@ -82,6 +82,7 @@ call with it.
 | `confirm`        | `{message, title?, accept?, reject?}`                  | `true` or `false`                                              |
 | `prompt`         | `{message, title?, value?}`                            | the text, or `null` when dismissed                             |
 | `title`          | `{text}`                                               | `true` — the block or top bar shows it                         |
+| `open`           | `{url}`                                                | `true` once opened, `false` when the viewer stays              |
 
 Rules the bridge enforces, whatever the app asks — on the server for data
 calls, in the shell for its own:
@@ -184,6 +185,15 @@ createdAt, updatedAt}` — `values` is a plain object keyed by field name,
   page of that namespace; on its own record page otherwise.
 - `users.search` looks users up as the viewer, two characters at least, at
   most 50.
+- `open` takes a full `https`, `http`, `mailto` or `tel` address, at most
+  2048 characters, and refuses anything else — a relative address included.
+  The shell opens a page of this Human the way `navigate` does, without a
+  warning; another site in a new tab with no opener and no referrer, after the
+  viewer agreed in a Human dialog that shows the address, unless `askLinks` is
+  `never`; a mail or phone address in the viewer's own app, without a warning.
+  A link the viewer clicks reaches the shell the same way (`app.intent.md`,
+  Sandbox), with nobody waiting on the answer, so a refusal is said over the
+  page.
 - `toast`, `confirm`, `prompt` and `title` put plain text, at most 500
   characters, in Human's own chrome. A confirm or prompt is one at a time and
   drawn by Human, since the sandbox suppresses the browser's.
@@ -209,7 +219,9 @@ as and what is around it.
   user's permissions, with nobody to ask. `records.open` and `navigate` are
   refused by name (there is no Human around it), `user` answers `null`,
   `context` answers `{public: true}`; `download`, `resize`, `title`, `toast`,
-  `confirm`, `prompt` and `theme` are the public shell's own. Each visitor
+  `confirm`, `prompt`, `theme` and `open` are the public shell's own — `open`
+  asks in its own dialog, and opens a page of this Human in a new tab, as there
+  is none around the page. Each visitor
   address gets a number of calls a minute, and of writes among them, from the
   app's public settings; over it the call is refused with `too many requests`
   and HTTP 429.

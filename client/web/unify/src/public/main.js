@@ -3,7 +3,13 @@
 // the server bridge, which runs them as the application's run-as user.
 import { getThemeVariables, setThemes } from '@planetcrust/human-vue/src/composables/themeVariables'
 import { BRIDGE_SCRIPT } from '../sections/app/bridge'
-import { bridgeVersion, buildOuterDocument, cspInner, hostScriptSource } from '../sections/app/host'
+import {
+  bridgeVersion,
+  buildOuterDocument,
+  cspInner,
+  hostScriptSource,
+  openOutside,
+} from '../sections/app/host'
 import { dispatchRemote } from '../sections/app/remote'
 import { keyFromPath, refusal, translate } from './shell'
 import './public.css'
@@ -131,6 +137,23 @@ function download(name, text) {
   URL.revokeObjectURL(url)
 }
 
+// A link the page opens: another site in a new tab, after the visitor agreed
+// unless the app says never to ask; a page of this Human in a new tab too,
+// since none is around the page; a mail or phone number where it is.
+async function openLink({ url, kind }, askLinks) {
+  if (kind === 'site' && askLinks !== 'never') {
+    const agreed = await ask('confirm', {
+      title: t('app.link.header'),
+      message: t('app.link.message', { name: document.title, url }),
+      accept: t('app.link.accept'),
+      reject: t('app.link.reject'),
+    })
+    if (agreed !== true) return false
+  }
+  openOutside(url, kind !== 'app')
+  return true
+}
+
 async function call(op, args) {
   const res = await fetch(`${base}/bridge`, {
     method: 'POST',
@@ -186,6 +209,8 @@ async function start() {
     toast,
     ask,
     download,
+    origin: window.location.origin,
+    openLink: target => openLink(target, app.askLinks),
     setTitle: text => {
       document.title = text || app.name || document.title
     },
@@ -212,6 +237,12 @@ async function start() {
     }
     if (data.type === 'human:failed') {
       toast('error', t('app.public.failed', { message: data.message || '' }))
+      return
+    }
+    if (data.type === 'human:link') {
+      dispatchRemote('open', { url: data.url }, ctx).catch(error =>
+        toast('error', error?.message || String(error)),
+      )
       return
     }
     if (data.type !== 'human:call') return

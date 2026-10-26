@@ -141,11 +141,7 @@ func CheckApplicationSource(source string, origins []string, maxSize int) error 
 	}
 
 	if strings.Contains(source, "window.open(") {
-		return fmt.Errorf("the source calls window.open(), and the sandbox allows no new windows; show the content in the page, for example in a detail pane")
-	}
-
-	if newTab.MatchString(source) {
-		return fmt.Errorf(`the source has target="_blank", and the sandbox allows no new windows, so the link does nothing; show the content in the page instead`)
+		return fmt.Errorf("the source calls window.open(), and the sandbox allows no new windows; open the address with human.open(url) instead and Human opens it in a new tab")
 	}
 
 	if downloadLink.MatchString(source) || downloadProperty.MatchString(source) {
@@ -154,11 +150,11 @@ func CheckApplicationSource(source string, origins []string, maxSize int) error 
 
 	for _, m := range linkHref.FindAllStringSubmatch(source, -1) {
 		href := strings.TrimSpace(m[1] + m[2] + m[3])
-		if href == "" || strings.HasPrefix(href, "#") || strings.HasPrefix(strings.ToLower(href), "javascript:") {
+		if href == "" || strings.HasPrefix(href, "#") || linkOpens(href) {
 			continue
 		}
 		return fmt.Errorf(
-			"the source links to %s; in Human a link that leaves the page does nothing, though it works in a preview — the app is one document, so link only to #anchors within it, and show an email address or phone number as text",
+			"the source links to %s; Human opens only a full address — https://, http://, mailto: or tel: — in a new tab, and the app is one document, so a link within it is a #anchor",
 			href,
 		)
 	}
@@ -193,7 +189,6 @@ func CheckApplicationSource(source string, origins []string, maxSize int) error 
 }
 
 var (
-	newTab           = regexp.MustCompile(`(?i)target\s*=\s*["']?_blank`)
 	linkHref         = regexp.MustCompile(`(?i)<a\b[^>]*\shref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]*))`)
 	downloadLink     = regexp.MustCompile(`(?i)<a\b[^>]*\sdownload\b`)
 	downloadProperty = regexp.MustCompile(`\.download\s*=[^=]`)
@@ -202,6 +197,22 @@ var (
 	externalCSSURL   = regexp.MustCompile(`(?i)(?:@import\s+(?:url\()?|url\()\s*["']?((?:https?:)?//[^"')\s]+)`)
 	externalImage    = regexp.MustCompile(`(?i)<img\b[^>]*\ssrc\s*=\s*["']?((?:https?:)?//[^"'\s>]+)`)
 )
+
+// linkSchemes are the links Human opens for a page: a site, in a new tab, and
+// a mail or phone number, in the viewer's own app; `javascript:` is the page's
+// own handler.
+var linkSchemes = []string{"https:", "http:", "mailto:", "tel:", "javascript:"}
+
+// linkOpens reports whether a link's address is one Human opens for the page.
+func linkOpens(href string) bool {
+	lower := strings.ToLower(href)
+	for _, scheme := range linkSchemes {
+		if strings.HasPrefix(lower, scheme) {
+			return true
+		}
+	}
+	return false
+}
 
 // callsGlobal reports whether the source calls the global name — `name(` or
 // `window.name(` — rather than a method of that name on some object of its own.

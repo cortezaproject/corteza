@@ -22,6 +22,9 @@ interface Options {
   askWrites: string
   askDeletes: string
   askAutomations: string
+  // Whether the viewer is warned before a link opens another site: 'always'
+  // (empty) or 'never'.
+  askLinks: string
   params: Record<string, unknown>
   magnifyOption: string
 }
@@ -39,6 +42,7 @@ const defaults: Readonly<Options> = Object.freeze({
   askWrites: '',
   askDeletes: '',
   askAutomations: '',
+  askLinks: '',
   params: {},
   magnifyOption: '',
 })
@@ -80,6 +84,7 @@ export class PageBlockCustom extends PageBlock {
       'askWrites',
       'askDeletes',
       'askAutomations',
+      'askLinks',
     )
     if (o.modules !== undefined) this.options.modules = strings(o.modules)
     if (o.moduleIDs !== undefined) {

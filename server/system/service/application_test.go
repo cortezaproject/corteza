@@ -91,4 +91,21 @@ func TestSetSourceStoresWhenTheViewerIsAsked(t *testing.T) {
 	require.Equal(t, "once", stored.SourceMeta.AskAutomations)
 }
 
+// Whether the viewer is warned before a link opens another site is always or
+// never; nothing is always.
+func TestSetSourceStoresWhetherLinksWarn(t *testing.T) {
+	svc, app := newTestApplication(t)
+	ctx := context.Background()
+
+	for _, bad := range []string{"once", "sometimes", "Never"} {
+		err := svc.onSetSource(ctx, &applicationActionProps{}, app, "<p>x</p>", &types.ApplicationSourceMeta{AskLinks: bad})
+		require.ErrorIs(t, err, ApplicationErrInvalidAskLinks(), bad)
+	}
+
+	require.NoError(t, svc.onSetSource(ctx, &applicationActionProps{}, app, `<a href="https://example.com">x</a>`, &types.ApplicationSourceMeta{AskLinks: "never"}))
+	stored, err := store.LookupApplicationByID(ctx, svc.store, app.ID)
+	require.NoError(t, err)
+	require.Equal(t, "never", stored.SourceMeta.AskLinks)
+}
+
 func (allowAll) CanBuildInProject(context.Context, uint64) bool { return true }

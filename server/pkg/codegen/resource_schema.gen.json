@@ -78,6 +78,7 @@
   "askWrites": "string",
   "askDeletes": "string",
   "askAutomations": "string",
+  "askLinks": "string",
   "namespaceID": "uint64",
   "moduleIDs": "map[string]string",
   "updatedAt": "time.Time",

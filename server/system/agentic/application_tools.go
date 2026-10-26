@@ -166,6 +166,7 @@ func (h *applicationHandler) register() {
 			mcp.WithString("ask_writes", mcp.Enum("once", "always", "never"), mcp.Description(`When the viewer is asked before the app creates or changes records: "once" per open page (the default), "always" before every change, or "never". Omit in patch mode to keep the stored setting.`)),
 			mcp.WithString("ask_deletes", mcp.Enum("once", "always", "never"), mcp.Description(`When the viewer is asked before the app deletes records: "once" per open page (the default), "always" before every delete, or "never". Omit in patch mode to keep the stored setting.`)),
 			mcp.WithString("ask_automations", mcp.Enum("once", "always", "never"), mcp.Description(`When the viewer is asked before the app runs a workflow or TAQ: "once" per open page (the default), "always" before every run, or "never". Omit in patch mode to keep the stored setting.`)),
+			mcp.WithString("ask_links", mcp.Enum("always", "never"), mcp.Description(`Whether the viewer is warned before a link in the app, or human.open(url), opens another site in a new tab: "always" (the default) or "never". Mail and phone links and links to Human itself never warn. Omit in patch mode to keep the stored setting.`)),
 			hmcp.InGroup(hmcp.GroupConfiguring),
 			hmcp.WithRisk(hmcp.RiskWrite),
 			hmcp.NeedsFullDocs(),

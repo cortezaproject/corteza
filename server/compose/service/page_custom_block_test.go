@@ -64,6 +64,10 @@ func TestCheckCustomBlocks(t *testing.T) {
 	// When the viewer is asked takes the three modes, or nothing.
 	require.NoError(t, check(custom(map[string]any{"source": "<p>hi</p>", "askWrites": "never", "askDeletes": "always", "askAutomations": ""})))
 	require.ErrorContains(t, check(custom(map[string]any{"source": "<p>hi</p>", "askDeletes": "rarely"})), "askDeletes must be once, always or never")
+
+	// Whether a link warns first is always or never, or nothing.
+	require.NoError(t, check(custom(map[string]any{"source": "<p>hi</p>", "askLinks": "never"})))
+	require.ErrorContains(t, check(custom(map[string]any{"source": "<p>hi</p>", "askLinks": "once"})), "askLinks must be always or never")
 }
 
 func TestCheckCustomBlocksResolvesWhatItDeclares(t *testing.T) {

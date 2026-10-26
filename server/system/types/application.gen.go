@@ -69,6 +69,7 @@ type (
 		AskWrites      string            `json:"askWrites,omitempty"`
 		AskDeletes     string            `json:"askDeletes,omitempty"`
 		AskAutomations string            `json:"askAutomations,omitempty"`
+		AskLinks       string            `json:"askLinks,omitempty"`
 		NamespaceID    uint64            `json:"namespaceID,string,omitempty"`
 		ModuleIDs      map[string]string `json:"moduleIDs,omitempty"`
 		UpdatedAt      *time.Time        `json:"updatedAt,omitempty"`
@@ -385,6 +386,10 @@ func (r ApplicationSourceMeta) Diff(cmp *ApplicationSourceMeta) []*revisions.Cha
 
 	if r.AskAutomations != cmp.AskAutomations {
 		out = append(out, &revisions.Change{Key: "askAutomations", Old: []any{cmp.AskAutomations}, New: []any{r.AskAutomations}})
+	}
+
+	if r.AskLinks != cmp.AskLinks {
+		out = append(out, &revisions.Change{Key: "askLinks", Old: []any{cmp.AskLinks}, New: []any{r.AskLinks}})
 	}
 
 	if r.NamespaceID != cmp.NamespaceID {

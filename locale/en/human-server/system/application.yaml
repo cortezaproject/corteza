@@ -11,6 +11,7 @@ errors:
   notAllowedToManagePublic: You are not allowed to change who may open this application by its public link.
   notAllowedToManageSource: You are not allowed to change this application's page.
   invalidAsk: When the viewer is asked must be once (per open page), always (before every call) or never.
+  invalidAskLinks: Whether the viewer is warned before a link opens another site must be always or never.
   notAllowedToRead: not allowed to read this application
   notAllowedToSearch: not allowed to search or list applications
   notAllowedToSetPublicRunAs: A public application may only run as yourself or as a user you are allowed to impersonate.

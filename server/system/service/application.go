@@ -58,6 +58,10 @@ func ApplicationSourceLimit(app *types.Application) int {
 // or "once"), before every call ("always"), or never.
 var ApplicationAskModes = []string{"", "once", "always", "never"}
 
+// ApplicationLinkAskModes are whether a custom page's viewer is warned before
+// a link opens another site: always (empty or "always"), or never.
+var ApplicationLinkAskModes = []string{"", "always", "never"}
+
 // Application is a default application service initializer
 func Application(s store.Storer, ac applicationAccessController, al actionlog.Recorder, eb eventDispatcher) *application {
 	return &application{
@@ -274,6 +278,10 @@ func (svc *application) onSetSource(ctx context.Context, aProps *applicationActi
 		if !slices.Contains(ApplicationAskModes, ask) {
 			return ApplicationErrInvalidAsk()
 		}
+	}
+
+	if !slices.Contains(ApplicationLinkAskModes, meta.AskLinks) {
+		return ApplicationErrInvalidAskLinks()
 	}
 
 	for _, w := range append(slices.Clone(meta.Writes), meta.Deletes...) {

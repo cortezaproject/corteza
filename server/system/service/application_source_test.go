@@ -45,8 +45,7 @@ func TestApplicationSourceRefusesWhatTheSandboxCannotRun(t *testing.T) {
 		{"alert", `<script>alert('saved')</script>`, "in-page dialog"},
 		{"window confirm", `<script>if (window.confirm('Sure?')) go()</script>`, "always answers false"},
 		{"prompt", `<script>const n = prompt('Name?')</script>`, "in-page dialog"},
-		{"window open", `<script>window.open('https://example.com')</script>`, "no new windows"},
-		{"new tab link", `<a href="https://example.com" target="_blank">x</a>`, "no new windows"},
+		{"window open", `<script>window.open('https://example.com')</script>`, "human.open(url)"},
 		{"download link", `<a href="data:text/csv,a" download="x.csv">Export</a>`, "download"},
 		{"download property", `<script>a.download = 'x.csv'; a.click()</script>`, "download"},
 		{"script elsewhere", `<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>`, "cdn.jsdelivr.net"},
@@ -55,10 +54,10 @@ func TestApplicationSourceRefusesWhatTheSandboxCannotRun(t *testing.T) {
 		{"css import", `<style>@import url('https://fonts.googleapis.com/css2?family=Inter');</style>`, "inline it"},
 		{"css url", `<style>.hero { background: url(https://example.com/a.png) }</style>`, "data: URL"},
 		{"remote image", `<img src="https://example.com/logo.png" alt="">`, "allowed origins"},
-		{"mailto link", `<a href="mailto:ana@example.com">Ana</a>`, "leaves the page does nothing"},
-		{"tel link", `<a href='tel:+38612345'>call</a>`, "tel:+38612345"},
-		{"site link", `<a class="x" href=https://example.com>site</a>`, "leaves the page"},
 		{"file link", `<a href="details.html">more</a>`, "details.html"},
+		{"protocol-relative link", `<a href="//example.com/a">a</a>`, "a full address"},
+		{"data link", `<a href='data:text/html,hi'>hi</a>`, "a full address"},
+		{"ftp link", `<a href=ftp://example.com/x>x</a>`, "ftp://example.com/x"},
 	}
 
 	for _, c := range cases {
@@ -93,6 +92,10 @@ func TestApplicationSourceAllowsWhatOnlyResemblesARefusal(t *testing.T) {
 		`<a href="" onclick="open()">Open</a>`,
 		`<a href="javascript:void(0)">Toggle</a>`,
 		`<a name="top"></a>`,
+		`<a href="https://example.com/docs?a=1" target="_blank">Docs</a>`,
+		`<a class="x" href=http://example.com>site</a>`,
+		`<a href="mailto:ana@example.com">Ana</a>`,
+		`<a href='TEL:+38612345'>call</a>`,
 	} {
 		require.NoError(t, CheckApplicationSource(source, nil, ApplicationSourceMaxSize), source)
 	}
