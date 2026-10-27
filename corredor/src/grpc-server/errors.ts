@@ -46,6 +46,7 @@ export function HandleException(
   err: unknown,
   done: grpc.sendUnaryData<null>,
   code: grpc.status = grpc.status.ABORTED,
+  logs: string[] = [],
 ): void {
   const { name, message, stack } = err as APIError
   const grpcErr: grpc.ServiceError = {
@@ -57,6 +58,10 @@ export function HandleException(
     metadata: new grpc.Metadata(),
   }
 
+  // what the script logged before it ended goes back with the error, as it
+  // does with a result
+  logs.forEach(l => grpcErr.metadata.add('log', l))
+
   if (code !== grpc.status.ABORTED) {
     // Capture exception with sentry
     // but only for non-aborted codes
@@ -66,14 +71,11 @@ export function HandleException(
     log.debug({ stack, code }, message)
 
     if (stack) {
-      const metadata = new grpc.Metadata()
       if (typeof stack === 'string') {
-        ParseStackStr(stack).forEach(f => metadata.add('stack', f))
+        ParseStackStr(stack).forEach(f => grpcErr.metadata.add('stack', f))
       } else if (Array.isArray(stack)) {
-        ParseStackArr(stack as Array<APIStackTrace>).forEach(f => metadata.add('stack', f))
+        ParseStackArr(stack as Array<APIStackTrace>).forEach(f => grpcErr.metadata.add('stack', f))
       }
-
-      grpcErr.metadata = metadata
     }
   }
 

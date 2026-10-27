@@ -162,10 +162,11 @@ export default function Handler(h: Service, logger: Logger): object {
             )
           })
           .catch(e => {
+            const logs = logBuffer.serialize()
             if (e instanceof Error && e.message === 'Aborted') {
-              HandleException(log, e, done, grpc.status.ABORTED)
+              HandleException(log, e, done, grpc.status.ABORTED, logs)
             } else {
-              HandleException(log, e, done, grpc.status.UNKNOWN)
+              HandleException(log, e, done, grpc.status.UNKNOWN, logs)
             }
           })
       } catch (e) {

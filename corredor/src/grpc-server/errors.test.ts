@@ -22,11 +22,15 @@ const service: grpc.ServiceDefinition = {
 }
 
 // Throws the given value from a gRPC handler and returns the status the client receives
-async function statusOf(thrown: unknown): Promise<grpc.ServiceError> {
+async function statusOf(
+  thrown: unknown,
+  code: grpc.status = grpc.status.UNKNOWN,
+  logs: string[] = [],
+): Promise<grpc.ServiceError> {
   const server = new grpc.Server()
   server.addService(service, {
     Fail: (_: unknown, done: grpc.sendUnaryData<null>) => {
-      HandleException(pino({ level: 'silent' }), thrown, done, grpc.status.UNKNOWN)
+      HandleException(pino({ level: 'silent' }), thrown, done, code, logs)
     },
   })
 
@@ -64,5 +68,21 @@ describe('grpc exception handling', () => {
   it('sends a thrown string as the status details', async () => {
     const err = await statusOf('bad input')
     expect(err.details).to.equal('bad input')
+  })
+
+  it('sends what the script logged before it threw', async () => {
+    const err = await statusOf(new Error('forced failure'), grpc.status.UNKNOWN, [
+      'INFO started',
+      'INFO half way',
+    ])
+    // the JS client folds repeated metadata into one value; the Go server keeps each
+    expect(err.metadata.get('log').join(', ')).to.equal('INFO started, INFO half way')
+    expect(err.metadata.get('stack')).to.not.be.empty
+  })
+
+  it('sends what an aborting script logged', async () => {
+    const err = await statusOf(new Error('Aborted'), grpc.status.ABORTED, ['INFO refusing'])
+    expect(err.code).to.equal(grpc.status.ABORTED)
+    expect(err.metadata.get('log').join(', ')).to.equal('INFO refusing')
   })
 })
