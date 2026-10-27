@@ -94,9 +94,16 @@ watch(
   { immediate: true },
 )
 
+// Regular fields and the record's system fields, under their translated labels
 const allModuleFields = computed(() => {
   if (!selectedModule.value) return []
-  return selectedModule.value.fields || []
+  const regular = selectedModule.value.fields || []
+  const system = (selectedModule.value.systemFields?.() || []).map(f => ({
+    ...f,
+    label: t(`field.system.${f.name}`, f.label || f.name),
+    isSystem: true,
+  }))
+  return [...regular, ...system]
 })
 
 function onFieldPickerUpdate(names) {

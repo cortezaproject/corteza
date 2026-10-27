@@ -118,7 +118,11 @@
         <!-- Expanded row changes -->
         <Dialog
           v-model:visible="showChangesDialog"
-          :header="`Revision #${selectedRevision?.revision || ''}`"
+          :header="
+            $t('block.recordRevisions.viewer.changes.title', {
+              revision: selectedRevision?.revision || '',
+            })
+          "
           modal
           :style="{ width: '600px' }"
         >
@@ -320,18 +324,18 @@ onMounted(() => {
   }
 })
 
+// Revisions on screen follow the record: preloaded ones always, and ones the
+// user asked for once they are shown.
+function reloadShown() {
+  if (preloadRevisions.value || loadedRevisions.value) loadRevisions()
+}
+
 watch(
   () => props.record?.recordID,
-  () => {
-    if (preloadRevisions.value) loadRevisions()
-  },
+  () => reloadShown(),
 )
 
-const offRefetch = $eventBus?.on('refetch-records', () => {
-  if (preloadRevisions.value) {
-    loadRevisions()
-  }
-})
+const offRefetch = $eventBus?.on('refetch-records', () => reloadShown())
 
 onBeforeUnmount(() => {
   offRefetch?.()
