@@ -199,3 +199,14 @@ func TestArgsNamespaceID(t *testing.T) {
 	req.Equal(uint64(9), argsNamespaceID(map[string][]byte{"namespace": []byte(`{"namespaceID":"9"}`), "record": []byte(`{"namespaceID":"42"}`)}))
 	req.Zero(argsNamespaceID(map[string][]byte{"user": []byte(`{"userID":"1"}`)}))
 }
+
+func TestScriptStackDropsRuntimeFrames(t *testing.T) {
+	require.Equal(t,
+		"Object.exec (/ext/server-scripts/probe.js:8:18)\nObject.Exec (/lib/js/src/corredor/exec.ts:26:35)",
+		scriptStack([]string{
+			"Object.exec (/ext/server-scripts/probe.js:8:18)\nObject.Exec (/lib/js/src/corredor/exec.ts:26:35)\n" +
+				"Object.onReceiveHalfClose (/r/node_modules/.pnpm/@grpc+grpc-js@1.14.5/node_modules/@grpc/grpc-js/src/server.ts:2054:17)\n" +
+				"ServerHttp2Stream.emit (node:events:530:35)\nendReadableNT (node:internal/streams/readable:1698:12)",
+		}),
+	)
+}

@@ -3,6 +3,7 @@ package corredor
 import (
 	"context"
 	"encoding/json"
+	"strings"
 	"time"
 
 	"github.com/crusttech/human/server/pkg/errors"
@@ -176,6 +177,23 @@ func capLogs(lines []string) []string {
 	}
 
 	return out
+}
+
+// scriptStack is the stack a failed script threw, without the frames of gRPC,
+// its dependencies and Node itself
+func scriptStack(frames []string) string {
+	var out []string
+	for _, f := range frames {
+		for _, l := range strings.Split(f, "\n") {
+			if l == "" || strings.Contains(l, "/node_modules/") || strings.Contains(l, "(node:") || strings.HasPrefix(strings.TrimSpace(l), "node:") {
+				continue
+			}
+
+			out = append(out, l)
+		}
+	}
+
+	return strings.Join(out, "\n")
 }
 
 // encodeResult is the script's result as JSON, cut when it is too large to keep

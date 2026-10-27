@@ -942,7 +942,7 @@ func (svc service) exec(ctx context.Context, script string, runAs string, args S
 	run.Logs = capLogs(trailer.Get("log"))
 
 	if err != nil {
-		run.Stack = strings.Join(trailer.Get("stack"), "\n")
+		run.Stack = scriptStack(trailer.Get("stack"))
 
 		// See if this was a "soft abort"
 		//
