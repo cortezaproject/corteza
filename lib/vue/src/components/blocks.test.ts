@@ -5,6 +5,10 @@ import CEntityLabel from './card/CEntityLabel.vue'
 import CCount from './chip/CCount.vue'
 import CStepNumber from './chip/CStepNumber.vue'
 import CFormSection from './input/CFormSection.vue'
+import CValueUnset from './CValueUnset.vue'
+import CFieldMessage from './input/CFieldMessage.vue'
+import CIconTile from './card/CIconTile.vue'
+import CTypeChip from './chip/CTypeChip.vue'
 
 describe('CNotice', () => {
   it('draws a meaning in its pill hue with the meaning icon', () => {
@@ -86,5 +90,48 @@ describe('CFormSection columns', () => {
       )
     expect(body(2).classes()).toEqual(expect.arrayContaining(['grid', 'md:grid-cols-2', 'gap-4']))
     expect(body().classes()).toEqual(expect.arrayContaining(['flex', 'flex-col']))
+  })
+})
+
+describe('CValueUnset, CFieldMessage and CIconTile', () => {
+  it('draws a missing value muted and upright', () => {
+    const w = mount(CValueUnset, { slots: { default: () => 'Not set' } })
+    expect(w.classes()).toContain('text-muted-color')
+    expect(w.classes()).not.toContain('italic')
+    expect(w.text()).toBe('Not set')
+  })
+
+  it('draws a field message in its meaning hue, alerting only when refused', () => {
+    const bad = mount(CFieldMessage, { slots: { default: () => 'Required' } })
+    expect(bad.attributes('role')).toBe('alert')
+    expect(bad.classes()).toContain('text-rose-700')
+    expect(bad.find('i').classes()).toContain('pi-times-circle')
+    const hint = mount(CFieldMessage, { props: { tone: 'info' }, slots: { default: () => 'x' } })
+    expect(hint.attributes('role')).toBeUndefined()
+    expect(hint.attributes('data-tone')).toBe('info')
+  })
+
+  it('draws a tile solid or soft at two sizes', () => {
+    expect(mount(CIconTile, { props: { icon: 'pi pi-bolt', hue: 'blue' } }).classes()).toEqual(
+      expect.arrayContaining(['w-10', 'bg-blue-600']),
+    )
+    expect(
+      mount(CIconTile, { props: { hue: 'orange', tile: 'soft', size: 'sm' } }).classes(),
+    ).toEqual(expect.arrayContaining(['w-8', 'bg-orange-50']))
+  })
+})
+
+describe('CStepNumber care and CTypeChip filled', () => {
+  it('draws a step that needs care in amber with its number', () => {
+    const w = mount(CStepNumber, { props: { n: 2, state: 'care' } })
+    expect(w.classes()).toContain('bg-amber-700')
+    expect(w.text()).toBe('2')
+  })
+
+  it('tints a filled chip in its hue and leaves a plain one bordered', () => {
+    const filled = mount(CTypeChip, { props: { label: 'Account', hue: 'blue', filled: true } })
+    expect(filled.classes()).toEqual(expect.arrayContaining(['bg-blue-50', 'text-blue-600']))
+    const plain = mount(CTypeChip, { props: { label: 'Name', hue: 'blue' } })
+    expect(plain.classes()).toContain('border-surface')
   })
 })

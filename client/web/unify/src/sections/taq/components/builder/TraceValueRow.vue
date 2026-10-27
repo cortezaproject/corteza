@@ -27,12 +27,7 @@
           <Badge :value="String(row.count)" severity="secondary" />
         </template>
         <template v-else>
-          <span
-            v-if="row.value === null || row.value === undefined"
-            class="text-muted-color italic"
-          >
-            null
-          </span>
+          <CValueUnset v-if="row.value === null || row.value === undefined">null</CValueUnset>
           <span v-else-if="typeof row.value === 'string'" class="trace-value text-color">
             "{{ row.value }}"
           </span>
@@ -49,7 +44,10 @@
 
 <script setup>
 import { computed, ref, watch } from 'vue'
+import { components } from '@planetcrust/human-vue'
 import TraceValueTree from './TraceValueTree.vue'
+
+const { CValueUnset } = components
 
 const props = defineProps({
   row: { type: Object, required: true },

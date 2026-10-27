@@ -25,9 +25,7 @@
             :key="path.edgeId"
             class="text-xs"
           >
-            <span v-if="!path.segments.length" class="italic text-muted-color">
-              {{ path.defaultLabel }}
-            </span>
+            <CValueUnset v-if="!path.segments.length">{{ path.defaultLabel }}</CValueUnset>
             <span v-else class="flex flex-wrap items-center gap-1 text-color-emphasis">
               <template v-for="(seg, si) in path.segments" :key="si">
                 <CViewReference
@@ -79,10 +77,13 @@
 <script setup>
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { components } from '@planetcrust/human-vue'
 import CViewReference from '@/sections/taq/components/builder/form/viewers/CViewReference.vue'
 import { resolveViewerComponent } from '@/sections/taq/components/builder/form/viewers/registry'
 import { NODE_DIMENSIONS } from '@/sections/taq/utils/flow-constants'
 import { conditionToShort, conditionToSegments, opLabels } from '@/sections/taq/utils/taq-parser'
+
+const { CValueUnset } = components
 
 const { t } = useI18n()
 

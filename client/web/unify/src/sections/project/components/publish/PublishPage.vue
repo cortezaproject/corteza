@@ -61,21 +61,12 @@
             :data-test-id="`publish-step-${step.key}-toggle`"
             @click="openStep = openStep === step.key ? '' : step.key"
           >
-            <span
-              class="w-7 h-7 rounded-lg grid place-items-center shrink-0 text-xs font-bold"
-              :class="
-                step.done
-                  ? DONE
-                  : step.care
-                    ? CARE
-                    : openStep === step.key
-                      ? 'bg-primary text-primary-contrast'
-                      : 'bg-emphasis text-muted-color'
+            <CStepNumber
+              :n="step.n"
+              :state="
+                step.done ? 'done' : step.care ? 'care' : openStep === step.key ? 'current' : 'todo'
               "
-            >
-              <i v-if="step.done" class="pi pi-check text-xs" />
-              <template v-else>{{ step.n }}</template>
-            </span>
+            />
             <span class="flex-1 min-w-0 flex flex-col">
               <span class="text-base font-semibold text-color">{{ step.title }}</span>
               <span class="text-sm text-muted-color">{{ step.sub }}</span>
@@ -338,11 +329,9 @@ const OP_ICON = { added: 'pi pi-plus', removed: 'pi pi-minus', changed: 'pi pi-s
 const OP_TONE = { added: hue('green').text, removed: hue('red').text, changed: hue('amber').text }
 const AUTO_ICON = { copy: 'pi pi-copy', cast: 'pi pi-sync', default: 'pi pi-circle' }
 const LIVE = [hue('teal').bg, hue('teal').text].join(' ')
-const DONE = [hue('teal').bg, hue('teal').text].join(' ')
-const CARE = [hue('amber').bg, hue('amber').text].join(' ')
 const WARN = hue('red').text
 
-const { CEmptyState, CTypeChip, CLoadingState } = components
+const { CEmptyState, CStepNumber, CTypeChip, CLoadingState } = components
 const { t } = useI18n()
 const $toast = inject('$toast', null)
 const store = useConsoleStore()

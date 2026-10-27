@@ -6,9 +6,7 @@
     :class="LINE"
     data-testid="impersonation-banner"
   >
-    <span class="w-8 h-8 rounded-lg grid place-items-center shrink-0" :class="TILE">
-      <i class="pi pi-user-edit text-sm" aria-hidden="true" />
-    </span>
+    <CIconTile icon="pi pi-user-edit" hue="amber" tile="soft" size="sm" />
     <div class="flex-1 min-w-0 flex flex-col gap-0.5">
       <div class="flex items-center gap-2 flex-wrap">
         <span class="text-xs font-bold uppercase tracking-wider" :class="ACCENT">
@@ -46,10 +44,9 @@ import { computed, inject } from 'vue'
 // session ends, and a way out.
 const $Auth = inject('$Auth')
 
-const { CUserAvatar } = components
+const { CIconTile, CUserAvatar } = components
 
 const LINE = 'border-t-amber-500 dark:border-t-amber-400 border-b-surface'
-const TILE = hue('amber').pill
 const ACCENT = hue('amber').text
 
 const impersonation = computed(() => $Auth?.impersonation)

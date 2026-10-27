@@ -24,10 +24,7 @@
         </p>
 
         <template v-if="skipReason(step.id, answers)">
-          <p
-            class="mt-2 text-[0.8rem] italic text-muted-color"
-            :data-test-id="`dpia-cls-skip-${step.id}`"
-          >
+          <p class="mt-2 text-[0.8rem] text-muted-color" :data-test-id="`dpia-cls-skip-${step.id}`">
             {{ $t(`${T}.skip.${skipReason(step.id, answers)}`) }}
           </p>
           <div

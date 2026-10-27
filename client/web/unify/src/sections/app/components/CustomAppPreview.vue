@@ -20,13 +20,14 @@
     <CNotice tone="info">
       {{ $t('app.preview.live') }}
     </CNotice>
-    <div
+    <CEmptyState
       v-if="problem"
-      class="flex flex-1 items-center justify-center text-muted-color italic"
+      bare
+      class="flex-1 justify-center"
       data-test-id="custom-app-preview-problem"
     >
       {{ problem }}
-    </div>
+    </CEmptyState>
     <CustomAppFrame
       v-else
       class="flex-1 min-h-0"
@@ -48,7 +49,7 @@ import { components } from '@planetcrust/human-vue'
 import { ref, watch } from 'vue'
 import CustomAppFrame from './CustomAppFrame.vue'
 
-const { CNotice } = components
+const { CEmptyState, CNotice } = components
 
 defineProps({
   source: { type: String, default: '' },

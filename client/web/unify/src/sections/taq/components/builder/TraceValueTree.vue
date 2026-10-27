@@ -1,5 +1,5 @@
 <template>
-  <div v-if="!rows.length" class="text-sm text-muted-color italic">—</div>
+  <CValueUnset v-if="!rows.length" class="text-sm">—</CValueUnset>
   <div v-else class="flex flex-col gap-0.5 w-max min-w-full">
     <TraceValueRow
       v-for="row in visibleRows"
@@ -13,7 +13,10 @@
 
 <script setup>
 import { computed } from 'vue'
+import { components } from '@planetcrust/human-vue'
 import TraceValueRow from './TraceValueRow.vue'
+
+const { CValueUnset } = components
 
 const props = defineProps({
   value: { type: null, default: null },

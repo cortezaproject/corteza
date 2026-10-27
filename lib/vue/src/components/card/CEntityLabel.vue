@@ -4,14 +4,16 @@
     :class="size === 'sm' ? 'gap-2' : 'gap-3'"
     data-entity-label
   >
-    <span
+    <CIconTile
       v-if="icon || $slots.icon"
-      class="rounded-lg grid place-items-center shrink-0"
-      :class="[SIZE[size].tile, tileClass]"
+      :icon="icon"
+      :hue="hue"
+      :tile="tile"
+      :size="size"
       data-entity-part="tile"
     >
       <slot name="icon"><i :class="icon" aria-hidden="true" /></slot>
-    </span>
+    </CIconTile>
     <div class="flex-1 min-w-0" :class="{ 'self-center': !hasSubtitle }">
       <div
         class="font-semibold leading-tight text-color whitespace-normal break-words"
@@ -33,7 +35,7 @@
 
 <script setup lang="ts">
 import { computed, useSlots } from 'vue'
-import { hue as hueOf } from '../../utils/hues'
+import CIconTile, { type IconTile } from './CIconTile.vue'
 
 // How a thing is named in a row, card, banner or menu: an icon tile in its hue,
 // the title and an optional caption beneath. `solid` is a filled tile with a
@@ -41,7 +43,7 @@ import { hue as hueOf } from '../../utils/hues'
 // or a list row.
 defineOptions({ name: 'CEntityLabel' })
 
-export type EntityTile = 'solid' | 'soft'
+export type EntityTile = IconTile
 
 const props = withDefaults(
   defineProps<{
@@ -58,14 +60,9 @@ const props = withDefaults(
 const slots = useSlots()
 
 const SIZE = {
-  md: { tile: 'w-10 h-10 text-lg', title: 'text-base' },
-  sm: { tile: 'w-8 h-8 text-sm', title: 'text-sm' },
+  md: { title: 'text-base' },
+  sm: { title: 'text-sm' },
 }
 
 const hasSubtitle = computed(() => !!(props.subtitle || slots.subtitle))
-
-const tileClass = computed(() => {
-  const h = hueOf(props.hue)
-  return props.tile === 'soft' ? `${h.bg} ${h.text}` : h.solid
-})
 </script>

@@ -194,9 +194,9 @@
                 </span>
                 <!-- "is empty" already says what it tests; appending NULL to it
                    would read "Text is empty NULL". -->
-                <span v-else-if="!isValuelessOperator(f.operator)" class="text-muted-color italic">
+                <CValueUnset v-else-if="!isValuelessOperator(f.operator)">
                   {{ $t('block.recordList.filter.nil') }}
-                </span>
+                </CValueUnset>
               </Chip>
             </template>
             <span
@@ -872,8 +872,15 @@ import {
   usePresence,
   isStaleError,
 } from '@planetcrust/human-vue'
-const { CEmptyState, CFieldViewer, CInputSearch, CFieldPicker, CPager, CSaveConflictDialog } =
-  components
+const {
+  CEmptyState,
+  CFieldViewer,
+  CInputSearch,
+  CFieldPicker,
+  CPager,
+  CSaveConflictDialog,
+  CValueUnset,
+} = components
 import { useModuleStore } from '@planetcrust/human-vue'
 import { useRecordStore } from '@planetcrust/human-vue'
 import { useReminderStore } from '@/sections/compose/stores/reminder'

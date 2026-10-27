@@ -239,14 +239,11 @@
                       />
                     </InputGroupAddon>
                   </InputGroup>
-                  <Message
+                  <CFieldMessage
                     v-if="validationTriggered && (!item.meta?.title || !item.meta.title.trim())"
-                    severity="error"
-                    size="small"
-                    variant="simple"
                   >
                     {{ $t('general.label.required') }}
-                  </Message>
+                  </CFieldMessage>
                 </div>
 
                 <!-- Layouts are matched in weight order and the first whose
@@ -846,6 +843,7 @@ const {
   CEditorSection,
   CEditorSections,
   CEditorToolbar,
+  CFieldMessage,
   CInputDelete,
   CInputIconColor,
   CInputToggleCard,

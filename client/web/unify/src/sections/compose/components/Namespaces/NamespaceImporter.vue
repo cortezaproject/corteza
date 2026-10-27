@@ -51,14 +51,9 @@
             :placeholder="$t('namespace.slug.placeholder')"
             :invalid="slug.length > 0 && !slugValid"
           />
-          <Message
-            v-if="slug.length > 0 && !slugValid"
-            severity="error"
-            size="small"
-            variant="simple"
-          >
+          <CFieldMessage v-if="slug.length > 0 && !slugValid">
             {{ $t('namespace.slug.invalid-handle-characters') }}
-          </Message>
+          </CFieldMessage>
         </CFormGroup>
       </div>
 
@@ -90,7 +85,7 @@ import { computed, inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { components, useFileUpload } from '@planetcrust/human-vue'
 
-const { CFileDropZone, CLoadingState } = components
+const { CFieldMessage, CFileDropZone, CLoadingState } = components
 
 const $ComposeAPI = inject('$ComposeAPI')
 const { t } = useI18n()

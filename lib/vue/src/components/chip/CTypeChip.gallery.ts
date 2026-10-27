@@ -16,5 +16,14 @@ export default {
           h(CTypeChip, { icon: 'pi pi-box', label: 'Built in' }),
         ]),
     },
+    {
+      name: 'Filled, for a link beside plain chips',
+      render: () =>
+        h('div', { class: 'flex flex-wrap items-center gap-2' }, [
+          h(CTypeChip, { icon: 'pi pi-align-left', label: 'Name' }),
+          h(CTypeChip, { icon: 'pi pi-link', label: 'Account' }),
+          h(CTypeChip, { icon: 'pi pi-link', label: 'Account', hue: 'blue', filled: true }),
+        ]),
+    },
   ],
 } satisfies GalleryEntry

@@ -100,14 +100,14 @@
             {{ g.picked }} / {{ g.total }}
           </span>
         </div>
-        <p
+        <CValueUnset
           v-if="g.restricted"
-          class="flex items-center gap-1.5 text-xs italic text-muted-color"
+          class="flex items-center gap-1.5 text-xs"
           :data-test-id="`${testId}-group-${g.kind}-restricted`"
         >
           <i class="pi pi-lock text-[0.65rem]" aria-hidden="true" />
           {{ $t('project.console.restricted.inline') }}
-        </p>
+        </CValueUnset>
         <CEmptyState v-else-if="!g.items.length" bare size="sm">
           {{
             $t(
@@ -185,7 +185,7 @@ import { REGISTER_SECTIONS } from '../../config/projectRoles'
 import { useSectionReader } from '../../composables/useAreaCapability'
 import ResourceGraph from '../shared/ResourceGraph.vue'
 
-const { CEmptyState } = components
+const { CEmptyState, CValueUnset } = components
 
 // The components an AI system is built from, picked from the project's own:
 // checkable rows grouped by kind, or the project's resource diagram, over one

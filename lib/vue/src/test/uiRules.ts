@@ -54,24 +54,22 @@ export const UI_RULES: Rule[] = [
   {
     id: 'italic-muted',
     what: 'italic muted text',
-    use: 'CEmptyState for an empty list or block',
+    use: 'CEmptyState for an empty list or block, CValueUnset for a missing value',
     find: classToken('italic', 'text-muted-color'),
   },
   {
     id: 'message',
     what: 'PrimeVue Message',
-    use: 'CNotice, toned by meaning',
+    use: 'CNotice, toned by meaning, or CFieldMessage under a control',
     find: tag('Message'),
-    // A field's validation error, under its control.
-    wrappers: ['input/CFormGroup.vue'],
   },
   {
     id: 'icon-tile',
     what: 'hand-built icon tile',
-    use: 'CEntityLabel, or CCard for a card',
+    use: 'CIconTile, CEntityLabel with a title, or CCard for a card',
     find: classToken('grid', 'place-items-center', 'rounded-lg'),
     // The icon picker's swatches are buttons, not a name.
-    wrappers: ['card/CEntityLabel.vue', 'input/CInputIconColor.vue'],
+    wrappers: ['card/CIconTile.vue', 'input/CInputIconColor.vue'],
   },
   {
     id: 'step-number',

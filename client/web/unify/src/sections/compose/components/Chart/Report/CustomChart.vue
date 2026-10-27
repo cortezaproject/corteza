@@ -97,22 +97,16 @@
         </CFormGroup>
 
         <div v-if="issues.length" class="flex flex-col gap-1" data-testid="custom-chart-issues">
-          <Message
-            v-for="(issue, i) in issues"
-            :key="i"
-            severity="error"
-            size="small"
-            variant="simple"
-          >
+          <CFieldMessage v-for="(issue, i) in issues" :key="i">
             <span class="whitespace-normal break-words">{{ issueText(issue) }}</span>
             <span v-if="issue.path" class="ml-1 font-mono whitespace-normal break-words">
               ({{ issue.path }})
             </span>
-          </Message>
+          </CFieldMessage>
         </div>
-        <Message v-else severity="success" size="small" variant="simple">
+        <CFieldMessage v-else tone="positive">
           {{ $t('chart.edit.custom.option.valid') }}
-        </Message>
+        </CFieldMessage>
 
         <div class="flex flex-col gap-2" data-testid="custom-chart-help">
           <button
@@ -184,7 +178,7 @@ import {
   parseCustomOption,
 } from '../../../lib/custom-chart'
 
-const { CCodeEditor, CEditorSection } = components
+const { CCodeEditor, CEditorSection, CFieldMessage } = components
 
 const { t } = useI18n()
 const confirm = useConfirm()

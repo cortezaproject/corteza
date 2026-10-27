@@ -1,7 +1,7 @@
 <template>
   <div v-if="['incl', 'excl'].includes(gatewayKind)">
     <div class="configurator-section">
-      <div v-if="outEdges < 2" class="text-muted-color italic">
+      <div v-if="outEdges < 2" class="text-muted-color">
         {{ $t('steps.gateway.configurator.two-paths') }}
       </div>
 

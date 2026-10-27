@@ -38,8 +38,10 @@ governs only `index.ts` and the loose root components.
 - `CNotice.vue` — the one inline notice in a form, panel or dialog: a compact
   tinted box at the text's own size with the tone's icon; `tone` takes the
   pill meanings (info, attention, negative, positive) in the same hues, or
-  `neutral`; an `#action` slot holds a control. A field's own validation
-  error stays CFormGroup's.
+  `neutral`; an `#action` slot holds a control. A line about one control's
+  value is a `CFieldMessage`.
+- `CValueUnset.vue` — what stands where a value would be when there is none
+  to show (not set, not permitted): muted, upright, the caller's words.
 - `CResizeHandle.vue` — vertical drag handle emitting `mousedown`; pairs with
   useRightSidebarResize's drag-start handler.
 - `CViewContainer.vue` — the one page wrapper for section views: a

@@ -197,7 +197,7 @@
               @update:model-value="onBranchConditionChange(data.edgeId, $event)"
               @toggle-reference="onConditionToggleReference"
             />
-            <span v-else class="text-sm text-muted-color italic">
+            <span v-else class="text-sm text-muted-color">
               {{ $t('builder.branch.defaultPath') }}
             </span>
           </Panel>

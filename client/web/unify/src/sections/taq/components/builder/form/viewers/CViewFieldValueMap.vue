@@ -17,23 +17,25 @@
         <CViewReference :source="row.refLabel" />
       </div>
       <span
-        v-else
-        class="px-2 py-1 min-w-0 whitespace-normal break-words flex-1"
-        :class="row.value ? 'text-color-emphasis' : 'italic text-muted-color'"
-        :title="String(row.value || '')"
+        v-else-if="row.value"
+        class="px-2 py-1 min-w-0 whitespace-normal break-words flex-1 text-color-emphasis"
+        :title="String(row.value)"
       >
-        {{ row.value || notSet }}
+        {{ row.value }}
       </span>
+      <CValueUnset v-else class="px-2 py-1 min-w-0 flex-1">{{ notSet }}</CValueUnset>
     </div>
   </div>
-  <span v-else class="italic text-muted-color">{{ notSet }}</span>
+  <CValueUnset v-else>{{ notSet }}</CValueUnset>
 </template>
 
 <script setup>
 import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useModuleStore } from '@planetcrust/human-vue'
+import { components, useModuleStore } from '@planetcrust/human-vue'
 import CViewReference from './CViewReference.vue'
+
+const { CValueUnset } = components
 
 const { t } = useI18n()
 const notSet = t('builder.preview.notSet')

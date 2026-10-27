@@ -26,12 +26,7 @@
             @click="$emit('back')"
           />
           <slot name="tile">
-            <span
-              class="w-10 h-10 rounded-lg grid place-items-center shrink-0 text-lg"
-              :class="tile(tileTint)"
-            >
-              <i :class="tileIcon" />
-            </span>
+            <CIconTile :icon="tileIcon" :hue="tileTint" />
           </slot>
         </div>
         <div class="flex-1 min-w-48 min-h-10 flex flex-col justify-center">
@@ -122,10 +117,12 @@
 </template>
 
 <script setup>
-import { tile } from '@planetcrust/human-vue'
+import { components } from '@planetcrust/human-vue'
 import { computed, inject } from 'vue'
 import ReadOnlyPill from './ReadOnlyPill.vue'
 import { useI18n } from 'vue-i18n'
+
+const { CIconTile } = components
 
 // Header band of an item open in a project section pane, standing in for the
 // section's own: an arrow back to the section's overview, the item's hue

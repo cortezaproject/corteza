@@ -215,14 +215,9 @@
                           :disabled="!!fieldLockedReason(field)"
                           :invalid="validationTriggered && fieldNameError(field) !== ''"
                         />
-                        <Message
-                          v-if="validationTriggered && fieldNameError(field)"
-                          severity="error"
-                          size="small"
-                          variant="simple"
-                        >
+                        <CFieldMessage v-if="validationTriggered && fieldNameError(field)">
                           {{ fieldNameError(field) }}
-                        </Message>
+                        </CFieldMessage>
                       </div>
 
                       <div class="flex flex-col gap-1">
@@ -252,14 +247,11 @@
                             />
                           </InputGroupAddon>
                         </InputGroup>
-                        <Message
+                        <CFieldMessage
                           v-if="validationTriggered && (!field.label || !field.label.trim())"
-                          severity="error"
-                          size="small"
-                          variant="simple"
                         >
                           {{ $t('general.label.required') }}
-                        </Message>
+                        </CFieldMessage>
                       </div>
 
                       <InputGroup v-tooltip.top="fieldLockedReason(field)">
@@ -456,8 +448,14 @@ import {
   moduleFieldKeyLabel,
 } from '@/sections/compose/lib/resource-translations'
 
-const { CInputDelete, CLoadingState, CRouterLinkButton, CViewContainer, CSaveConflictDialog } =
-  components
+const {
+  CFieldMessage,
+  CInputDelete,
+  CLoadingState,
+  CRouterLinkButton,
+  CViewContainer,
+  CSaveConflictDialog,
+} = components
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 

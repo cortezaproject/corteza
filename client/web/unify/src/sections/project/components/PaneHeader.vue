@@ -3,11 +3,8 @@
     class="flex flex-wrap items-start gap-3 px-3 py-3 lg:px-5 lg:py-4"
     data-test-id="pane-header"
   >
-    <span
-      class="w-10 h-10 rounded-lg hidden lg:grid place-items-center shrink-0 text-lg"
-      :class="tile(tint)"
-    >
-      <i :class="icon" />
+    <span class="hidden lg:block shrink-0">
+      <CIconTile :icon="icon" :hue="tint" />
     </span>
     <div class="flex-1 basis-full lg:basis-48 min-w-0 flex flex-col gap-0.5">
       <h2
@@ -26,8 +23,10 @@
 </template>
 
 <script setup>
-import { tile } from '@planetcrust/human-vue'
+import { components } from '@planetcrust/human-vue'
 import ReadOnlyPill from './shared/ReadOnlyPill.vue'
+
+const { CIconTile } = components
 
 // Main-pane header band, the first band of the pane's header card (the bands
 // under it draw their own top border): the section's hue tile, its title with its

@@ -16,9 +16,7 @@
     <small v-if="description || $slots.description" class="text-muted-color">
       <slot name="description">{{ description }}</slot>
     </small>
-    <Message v-if="$field?.invalid" severity="error" size="small" variant="simple">
-      {{ $field.error?.message }}
-    </Message>
+    <CFieldMessage v-if="$field?.invalid">{{ $field.error?.message }}</CFieldMessage>
   </FormField>
 
   <div v-else class="flex flex-col gap-2">
@@ -43,6 +41,7 @@
 
 <script setup>
 import { computed } from 'vue'
+import CFieldMessage from './CFieldMessage.vue'
 
 const props = defineProps({
   name: { type: String, default: '' },

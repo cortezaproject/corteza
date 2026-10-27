@@ -23,7 +23,7 @@
 
         <p
           v-if="skipReason(step.id, answers)"
-          class="mt-2 text-[0.8rem] italic text-muted-color"
+          class="mt-2 text-[0.8rem] text-muted-color"
           :data-test-id="`ais-cls-skip-${step.id}`"
         >
           {{ $t(`${T}.skip.${skipReason(step.id, answers)}`) }}

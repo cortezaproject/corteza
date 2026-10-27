@@ -65,9 +65,9 @@
             <span v-if="data.label" class="font-medium whitespace-normal break-words">
               {{ data.label }}
             </span>
-            <span v-else class="text-muted-color italic">
+            <CValueUnset v-else>
               {{ $t('automation.scripts.list.labelMissing') }}
-            </span>
+            </CValueUnset>
 
             <span
               v-if="data.description"
@@ -224,7 +224,7 @@ import {
   triggerRows,
 } from './script-inventory'
 
-const { CNotice, CPill, CResourceList, CTypeChip, CViewContainer } = components
+const { CNotice, CPill, CResourceList, CTypeChip, CValueUnset, CViewContainer } = components
 const { t, locale } = useI18n()
 
 const $toast = inject('$toast')

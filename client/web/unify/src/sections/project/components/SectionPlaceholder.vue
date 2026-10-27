@@ -5,7 +5,7 @@
     </span>
     <div class="text-lg font-semibold text-color">{{ title }}</div>
     <p class="max-w-lg text-sm text-muted-color">{{ text }}</p>
-    <p v-if="note" class="max-w-lg text-xs text-muted-color italic">{{ note }}</p>
+    <p v-if="note" class="max-w-lg text-xs text-muted-color">{{ note }}</p>
   </div>
 </template>
 

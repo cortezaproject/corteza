@@ -103,17 +103,12 @@
                       rich-text-min-height="min(8rem, 25vh)"
                       @update:model-value="setFieldValue(field, $event)"
                     />
-                    <Message v-if="invalid" severity="error" size="small" variant="simple">
+                    <CFieldMessage v-if="invalid">
                       {{ error?.message }}
-                    </Message>
-                    <Message
-                      v-else-if="inlineErrors[field.name]"
-                      severity="error"
-                      size="small"
-                      variant="simple"
-                    >
+                    </CFieldMessage>
+                    <CFieldMessage v-else-if="inlineErrors[field.name]">
                       {{ inlineErrors[field.name] }}
-                    </Message>
+                    </CFieldMessage>
                   </FormField>
                 </template>
 
@@ -125,9 +120,9 @@
                   :extra-options="recordLinkOptions"
                 />
 
-                <span v-else class="text-muted-color italic text-sm">
+                <CValueUnset v-else class="text-sm">
                   {{ $t('block.field.noPermission') }}
-                </span>
+                </CValueUnset>
               </div>
             </div>
           </template>
@@ -185,17 +180,12 @@
                     rich-text-min-height="min(8rem, 25vh)"
                     @update:model-value="setFieldValue(field, $event)"
                   />
-                  <Message v-if="invalid" severity="error" size="small" variant="simple">
+                  <CFieldMessage v-if="invalid">
                     {{ error?.message }}
-                  </Message>
-                  <Message
-                    v-else-if="inlineErrors[field.name]"
-                    severity="error"
-                    size="small"
-                    variant="simple"
-                  >
+                  </CFieldMessage>
+                  <CFieldMessage v-else-if="inlineErrors[field.name]">
                     {{ inlineErrors[field.name] }}
-                  </Message>
+                  </CFieldMessage>
                 </FormField>
               </template>
 
@@ -208,9 +198,9 @@
                 :extra-options="recordLinkOptions"
               />
 
-              <span v-else class="text-muted-color italic text-sm">
+              <CValueUnset v-else class="text-sm">
                 {{ $t('block.field.noPermission') }}
-              </span>
+              </CValueUnset>
             </div>
           </template>
         </div>
@@ -242,7 +232,15 @@ import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { components, usePresence, useSaveConflict, useUserResolver } from '@planetcrust/human-vue'
 import { compose } from '@planetcrust/human-js'
-const { CEmptyState, CFieldViewer, CFieldEditor, CLoadingState, CSaveConflictDialog } = components
+const {
+  CEmptyState,
+  CFieldMessage,
+  CFieldViewer,
+  CFieldEditor,
+  CLoadingState,
+  CSaveConflictDialog,
+  CValueUnset,
+} = components
 import { useDeferredBusy } from '@planetcrust/human-vue'
 import { useModuleStore } from '@planetcrust/human-vue'
 import { useRecordStore } from '@planetcrust/human-vue'

@@ -6,7 +6,7 @@
     class="text-color-emphasis"
     with-name
   />
-  <span v-else class="italic text-muted-color">{{ notSet }}</span>
+  <CValueUnset v-else>{{ notSet }}</CValueUnset>
 </template>
 
 <script setup>
@@ -15,7 +15,7 @@ import { useI18n } from 'vue-i18n'
 import { components } from '@planetcrust/human-vue'
 import { useUserResolver } from '@planetcrust/human-vue/src/composables/useUserResolver'
 
-const { CUserAvatar } = components
+const { CUserAvatar, CValueUnset } = components
 
 const { t } = useI18n()
 

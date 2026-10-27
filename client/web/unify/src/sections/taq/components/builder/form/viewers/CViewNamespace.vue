@@ -1,7 +1,10 @@
 <template>
+  <CValueUnset v-if="displayLabel === notSet" class="min-w-0" :title="displayLabel">
+    {{ displayLabel }}
+  </CValueUnset>
   <span
-    class="min-w-0 whitespace-normal break-words"
-    :class="displayLabel !== notSet ? 'text-color-emphasis' : 'italic text-muted-color'"
+    v-else
+    class="min-w-0 whitespace-normal break-words text-color-emphasis"
     :title="displayLabel"
   >
     {{ displayLabel }}
@@ -11,7 +14,9 @@
 <script setup>
 import { inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useNamespaceStore } from '@planetcrust/human-vue'
+import { components, useNamespaceStore } from '@planetcrust/human-vue'
+
+const { CValueUnset } = components
 
 const { t } = useI18n()
 

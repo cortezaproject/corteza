@@ -1,11 +1,9 @@
 <template>
   <span class="flex flex-col min-w-0" :title="scriptName">
-    <span
-      class="whitespace-normal break-words"
-      :class="scriptName ? 'text-color-emphasis' : 'italic text-muted-color'"
-    >
-      {{ scriptName ? label : notSet }}
+    <span v-if="scriptName" class="whitespace-normal break-words text-color-emphasis">
+      {{ label }}
     </span>
+    <CValueUnset v-else>{{ notSet }}</CValueUnset>
     <!-- The stored value: the script's path inside the extension -->
     <small
       v-if="scriptName && label !== scriptName"
@@ -19,7 +17,10 @@
 <script setup>
 import { inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { components } from '@planetcrust/human-vue'
 import { resolveCorredorScriptLabel } from './corredor-scripts'
+
+const { CValueUnset } = components
 
 const { t } = useI18n()
 

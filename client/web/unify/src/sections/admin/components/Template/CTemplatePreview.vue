@@ -86,15 +86,9 @@
 
         <div v-else class="flex flex-col gap-2 p-3">
           <CCodeEditor v-model="jsonText" language="json" min-height="200px" />
-          <Message
-            v-if="jsonError"
-            severity="error"
-            size="small"
-            variant="simple"
-            data-test-id="template-preview-json-error"
-          >
+          <CFieldMessage v-if="jsonError" data-test-id="template-preview-json-error">
             {{ $t('system.templates.editor.content.preview.invalidJSON') }}
-          </Message>
+          </CFieldMessage>
         </div>
       </section>
 
@@ -294,7 +288,7 @@ import { useI18n } from 'vue-i18n'
 import { components } from '@planetcrust/human-vue'
 import { fillMissing, getPath, setPath, templateVariables } from './previewVariables'
 
-const { CCodeEditor, CNotice, CTypeChip } = components
+const { CCodeEditor, CFieldMessage, CNotice, CTypeChip } = components
 
 const { t } = useI18n()
 const $SystemAPI = inject('$SystemAPI')

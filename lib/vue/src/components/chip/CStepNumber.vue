@@ -13,10 +13,11 @@
 import { hue } from '../../utils/hues'
 
 // The number of a step in a sequence. `current` is the step being worked on,
-// `done` one finished, shown as a tick; `todo` the rest.
+// `done` one finished, shown as a tick; `care` one finished that still has
+// something to look at; `todo` the rest.
 defineOptions({ name: 'CStepNumber' })
 
-export type StepState = 'todo' | 'current' | 'done'
+export type StepState = 'todo' | 'current' | 'done' | 'care'
 
 withDefaults(defineProps<{ n: number | string; state?: StepState }>(), { state: 'todo' })
 
@@ -24,5 +25,6 @@ const STATE: Record<StepState, string> = {
   todo: 'bg-emphasis text-color',
   current: 'bg-primary text-primary-contrast',
   done: hue('green').solid,
+  care: hue('amber').solid,
 }
 </script>

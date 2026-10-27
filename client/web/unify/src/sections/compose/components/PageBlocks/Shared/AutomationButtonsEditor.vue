@@ -28,9 +28,9 @@
           </template>
 
           <template #detail="{ item, index }">
-            <Message v-if="!runsSomething(item)" severity="warn" size="small" variant="simple">
+            <CFieldMessage v-if="!runsSomething(item)" tone="attention">
               {{ $t('block.automation.unconfiguredButton') }}
-            </Message>
+            </CFieldMessage>
 
             <div v-if="item.script" class="flex items-center gap-2 min-w-0">
               <CTypeChip :label="$t('block.automation.badge.script')" class="shrink-0" />
@@ -119,9 +119,9 @@
             class="w-full"
           />
 
-          <Message v-if="unconfiguredIndex >= 0" severity="info" size="small" variant="simple">
+          <CFieldMessage v-if="unconfiguredIndex >= 0" tone="info">
             {{ $t('block.automation.pickAssignsSelectedButton') }}
-          </Message>
+          </CFieldMessage>
 
           <Tabs
             v-model:value="activeTab"
@@ -209,7 +209,7 @@ import { useI18n } from 'vue-i18n'
 import { components, constraintChips } from '@planetcrust/human-vue'
 import { pageFitsResourceType, triggerCanApply } from '@/sections/compose/lib/script-events'
 
-const { CLoadingState, CPill, CTypeChip } = components
+const { CFieldMessage, CLoadingState, CPill, CTypeChip } = components
 
 const { t } = useI18n()
 
