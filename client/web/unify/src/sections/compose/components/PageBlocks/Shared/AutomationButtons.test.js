@@ -90,6 +90,22 @@ describe('AutomationButtons input', () => {
     expect(wfExec.mock.calls[0][0].input.filter).toEqual({ '@type': 'String', '@value': 'q' })
   })
 
+  it('starts the TAQ from the trigger the button was made for', async () => {
+    const wrapper = mountButtons({
+      buttons: [{ label: 'Go', automationID: 'A1', triggerHandle: 'approve' }],
+    })
+    await press(wrapper)
+
+    expect(ngExec.mock.calls[0][0]).toMatchObject({ automationID: 'A1', entryPoint: 'approve' })
+  })
+
+  it('names no entry point for a TAQ button carrying no trigger', async () => {
+    const wrapper = mountButtons({ buttons: [{ label: 'Go', automationID: 'A1' }] })
+    await press(wrapper)
+
+    expect(ngExec.mock.calls[0][0]).not.toHaveProperty('entryPoint')
+  })
+
   it('omits what the page has not got', async () => {
     const wrapper = mountButtons({ buttons: [{ label: 'Go', automationID: 'A1' }] })
     await press(wrapper)

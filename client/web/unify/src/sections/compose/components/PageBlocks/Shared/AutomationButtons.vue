@@ -253,7 +253,12 @@ async function handleButton(btn, index) {
     const input = buildInput()
 
     if (btn.automationID) {
-      await $AutomationAPI.ngAutomationExec({ automationID: btn.automationID, input })
+      // A TAQ run with no entry point starts from its first trigger.
+      await $AutomationAPI.ngAutomationExec({
+        automationID: btn.automationID,
+        input,
+        ...(btn.triggerHandle ? { entryPoint: btn.triggerHandle } : {}),
+      })
     } else if (btn.workflowID) {
       await $AutomationAPI.workflowExec({
         workflowID: btn.workflowID,
