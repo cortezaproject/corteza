@@ -165,6 +165,9 @@ func TestProjectMemberRolesAsProvisioned(t *testing.T) {
 	customApp := &types.Application{ID: 4, ProjectID: projectID, Unify: &types.ApplicationUnify{Kind: "custom"}}
 	otherApp := &types.Application{ID: 5, Unify: &types.ApplicationUnify{Url: "agentic/"}}
 	require.True(t, can(approver, "access", projectsApp), "the project section opens to a member of some project")
+	deskApp := &types.Application{ID: 9, Unify: &types.ApplicationUnify{Url: types.DeskApplicationURL}}
+	require.True(t, can(approver, "access", deskApp), "so does the Service Desk")
+	require.False(t, can(stranger, "access", deskApp))
 	require.True(t, can(approver, "access", customApp), "a project's custom app to its members")
 	require.False(t, can(approver, "access", otherApp), "no other application")
 	require.False(t, can(stranger, "access", projectsApp), "and the project section not to anybody else")

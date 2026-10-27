@@ -57,23 +57,31 @@ func (a Application) Dict() map[string]interface{} {
 		dict["kind"] = a.Unify.Kind
 	}
 
-	// The project section's own application opens to whoever works on some
-	// project; a project's custom app to that project's members.
+	// The project section's and the Service Desk's applications open to
+	// whoever works on some project; a project's custom app to that project's
+	// members.
 	if a.IsProjectsApplication() {
 		return projectaccess.DictOfAll(dict)
 	}
 	return projectaccess.Dict(a.ProjectID, dict)
 }
 
-// ProjectsApplicationURL is the unify URL of the registry application that
-// governs the webapp's project section.
-const ProjectsApplicationURL = "project/"
+// The unify URLs of the registry applications that govern the webapp's
+// project section and its Service Desk.
+const (
+	ProjectsApplicationURL = "project/"
+	DeskApplicationURL     = "desk/"
+)
 
-// IsProjectsApplication tells the project section's registry application by
-// its unify URL, read as the webapp reads it: case and surrounding slashes
-// aside.
+// IsProjectsApplication tells the registry application of the project section
+// or of the Service Desk by its unify URL, read as the webapp reads it: case
+// and surrounding slashes aside.
 func (a *Application) IsProjectsApplication() bool {
-	return a.Unify != nil && bareAppURL(a.Unify.Url) == bareAppURL(ProjectsApplicationURL)
+	if a.Unify == nil {
+		return false
+	}
+	url := bareAppURL(a.Unify.Url)
+	return url == bareAppURL(ProjectsApplicationURL) || url == bareAppURL(DeskApplicationURL)
 }
 
 func bareAppURL(url string) string {

@@ -19,6 +19,16 @@ applications:
       logo: applications/projects.png
       url: project/
 
+  - name: Service Desk
+    (envoy): { skipIf: '!missing' }
+    enabled: true
+    weight: 2
+    unify:
+      listed: true
+      icon: applications/projects.png
+      logo: applications/projects.png
+      url: desk/
+
   - name: Agentic
     (envoy): { skipIf: '!missing' }
     enabled: true
