@@ -94,11 +94,12 @@ export const UI_RULES: Rule[] = [
   {
     id: 'checkbox',
     what: 'raw PrimeVue Checkbox',
-    use: 'CCheckbox for one option, CInputChoices for several of one thing, CInputToggleCard for a setting that changes behaviour; a table row selection stays allowlisted',
+    use: 'CCheckbox for one option, CInputChoices for several of one thing, CInputToggleCard for a setting that changes behaviour, CChoiceCard for a choice drawn as a card; a table row selection stays allowlisted',
     find: tag('Checkbox'),
     // A record's bool and select fields, drawn the way their field is configured.
     wrappers: [
       'input/CCheckbox.vue',
+      'input/CChoiceCard.vue',
       'field/editors/CFieldBoolEditor.vue',
       'field/editors/CFieldSelectEditor.vue',
     ],
@@ -106,10 +107,14 @@ export const UI_RULES: Rule[] = [
   {
     id: 'radio-button',
     what: 'raw PrimeVue RadioButton',
-    use: 'CInputChoices',
+    use: 'CInputChoices (cards for choices drawn as cards), CChoiceCard for a single card',
     find: tag('RadioButton'),
     // A record's select field drawn as radios, the way the field is configured.
-    wrappers: ['input/CInputChoices.vue', 'field/editors/CFieldSelectEditor.vue'],
+    wrappers: [
+      'input/CInputChoices.vue',
+      'input/CChoiceCard.vue',
+      'field/editors/CFieldSelectEditor.vue',
+    ],
   },
   {
     id: 'toggle-switch',

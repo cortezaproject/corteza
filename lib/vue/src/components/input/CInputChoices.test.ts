@@ -76,4 +76,27 @@ describe('CInputChoices', () => {
     const w = mount(CInputChoices, { props: { options: ['month', 'week'] } })
     expect(w.findAll('label').map(l => l.text())).toEqual(['month', 'week'])
   })
+
+  it('draws each option as a choice card when cards, radio by default', async () => {
+    const w = mount(CInputChoices, {
+      props: { modelValue: 'user', options: OPTIONS, cards: true, inputId: 'g' },
+    })
+    const cards = w.findAll('[data-choice-card]')
+    expect(cards).toHaveLength(2)
+    expect(cards[0].attributes('data-state')).toBe('on')
+    expect(cards[0].find('label').attributes('for')).toBe('g-user')
+    expect(cards[0].text()).toContain('People who sign in')
+    await cards[1].find('input[type="radio"]').setValue(true)
+    expect(w.emitted('update:modelValue')?.[0]).toEqual(['machine'])
+  })
+
+  it('ticks flags in place through cards', async () => {
+    const model = { user: false, machine: true }
+    const w = mount(CInputChoices, {
+      props: { modelValue: model, options: OPTIONS, cards: true, flags: true },
+    })
+    expect(w.findAll('[data-choice-card]')[1].attributes('data-state')).toBe('on')
+    await w.findAll('input[type="checkbox"]')[0].setValue(true)
+    expect(model.user).toBe(true)
+  })
 })

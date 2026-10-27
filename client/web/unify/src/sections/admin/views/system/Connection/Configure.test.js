@@ -4,6 +4,7 @@ import {
   mountWithContext,
 } from '@planetcrust/human-test-utils'
 import { flushPromises } from '@vue/test-utils'
+import CInputChoices from '@planetcrust/human-vue/src/components/input/CInputChoices.vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import Configure from './Configure.vue'
 
@@ -52,6 +53,7 @@ const mountConfigure = api =>
     },
     {
       global: {
+        components: { CInputChoices },
         stubs: {
           Button: ButtonStub,
           Card: { template: '<div><slot name="content" /></div>' },

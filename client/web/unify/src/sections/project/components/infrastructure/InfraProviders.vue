@@ -56,32 +56,32 @@
             {{ $t(`${BASE}.none`) }}
           </p>
           <div v-else class="flex flex-col gap-2">
-            <OptionCard
+            <CChoiceCard
               v-for="e in infra.entries"
               :key="e.id"
-              :on="e.production"
+              :model-value="e.production"
               :disabled="!canEdit || saving"
               :input-id="`ip-check-${e.id}`"
-              :label="e.name"
-              :meta="$t(`${BASE}.${e.production ? 'runsProduction' : 'notProduction'}`)"
-              label-test-id="ip-name"
+              :hint="$t(`${BASE}.${e.production ? 'runsProduction' : 'notProduction'}`)"
               :data-test-id="`ip-row-${e.id}`"
-              @change="save(setProduction(infra, e.id, $event))"
+              @update:model-value="save(setProduction(infra, e.id, $event))"
             >
-              <Button
-                v-if="canEdit"
-                icon="pi pi-trash"
-                size="small"
-                severity="danger"
-                variant="outlined"
-                :aria-label="$t(`${BASE}.remove`, { name: e.name })"
-                v-tooltip.top="$t(`${BASE}.remove`, { name: e.name })"
-                :disabled="saving"
-                class="shrink-0 whitespace-nowrap"
-                :data-test-id="`ip-remove-${e.id}`"
-                @click="save(removeEntry(infra, e.id))"
-              />
-            </OptionCard>
+              <span data-test-id="ip-name">{{ e.name }}</span>
+              <template v-if="canEdit" #end>
+                <Button
+                  icon="pi pi-trash"
+                  size="small"
+                  severity="danger"
+                  variant="outlined"
+                  :aria-label="$t(`${BASE}.remove`, { name: e.name })"
+                  v-tooltip.top="$t(`${BASE}.remove`, { name: e.name })"
+                  :disabled="saving"
+                  class="shrink-0 whitespace-nowrap"
+                  :data-test-id="`ip-remove-${e.id}`"
+                  @click="save(removeEntry(infra, e.id))"
+                />
+              </template>
+            </CChoiceCard>
           </div>
 
           <AddRow
@@ -119,20 +119,20 @@
           </p>
 
           <div v-else class="flex flex-col gap-2">
-            <OptionCard
+            <CChoiceCard
               v-for="e in infra.entries"
               :key="e.id"
-              :on="infra.backupAt.includes(e.id)"
+              :model-value="infra.backupAt.includes(e.id)"
               :disabled="!canEdit || saving"
               :input-id="`ip-backup-at-check-${e.id}`"
               :label="e.name"
               :data-test-id="`ip-backup-at-${e.id}`"
-              @change="save(toggleBackupAt(infra, e.id, $event))"
+              @update:model-value="save(toggleBackupAt(infra, e.id, $event))"
             >
-              <CPill v-if="e.production" tone="neutral" class="shrink-0">
-                {{ $t(`${BASE}.runsProductionTag`) }}
-              </CPill>
-            </OptionCard>
+              <template v-if="e.production" #end>
+                <CPill tone="neutral">{{ $t(`${BASE}.runsProductionTag`) }}</CPill>
+              </template>
+            </CChoiceCard>
           </div>
 
           <p
@@ -169,7 +169,6 @@ import CompanionBanner from '../../companion/CompanionBanner.vue'
 import CompanionLauncher from '../../companion/CompanionLauncher.vue'
 import AddRow from '../../companion/kinds/AddRow.vue'
 import { useCompanionStore } from '../../stores/companion'
-import OptionCard from '../shared/OptionCard.vue'
 import PanelBody from '../shared/PanelBody.vue'
 import SectionLead from '../shared/SectionLead.vue'
 

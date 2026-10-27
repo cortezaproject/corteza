@@ -156,36 +156,14 @@
           </div>
         </CFormGroup>
 
-        <CFormGroup
+        <CInputChoices
           v-if="hasMethodChoice"
+          v-model="selectedAuthMethod"
+          :options="authMethodOptions"
           :label="$t('system.configuredConnections.editor.authMethod.label')"
-        >
-          <div class="flex flex-col gap-2">
-            <div
-              v-for="opt in orderedAuthOptions"
-              :key="opt.method"
-              class="flex items-start gap-3 rounded-md border p-3 cursor-pointer"
-              :class="
-                selectedAuthMethod === opt.method
-                  ? 'border-primary bg-primary-50'
-                  : 'border-surface-200 dark:border-surface-700'
-              "
-              @click="selectedAuthMethod = opt.method"
-            >
-              <RadioButton
-                v-model="selectedAuthMethod"
-                :value="opt.method"
-                :input-id="`am-${opt.method}`"
-              />
-              <div class="flex flex-col">
-                <label :for="`am-${opt.method}`" class="font-medium cursor-pointer">
-                  {{ authMethodLabel(opt) }}
-                </label>
-                <span class="text-xs text-muted-color">{{ authMethodDescription(opt) }}</span>
-              </div>
-            </div>
-          </div>
-        </CFormGroup>
+          input-id="am"
+          cards
+        />
 
         <template v-if="!isOAuthMethod(selectedAuthMethod)">
           <CFormGroup
@@ -492,6 +470,14 @@ const oauthProvider = computed(() => {
   const opt = authOptions.value.find(o => isOAuthMethod(o.method))
   return opt?.oauthApp || props.connection?.meta?.short || 'provider'
 })
+
+const authMethodOptions = computed(() =>
+  orderedAuthOptions.value.map(opt => ({
+    value: opt.method,
+    label: authMethodLabel(opt),
+    hint: authMethodDescription(opt),
+  })),
+)
 
 function authMethodLabel(opt) {
   return isOAuthMethod(opt.method)

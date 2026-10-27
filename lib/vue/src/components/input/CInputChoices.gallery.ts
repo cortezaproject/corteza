@@ -26,6 +26,18 @@ const Radio = defineComponent(() => {
     })
 })
 
+const Cards = defineComponent(() => {
+  const v = ref('authorization_code')
+  return () =>
+    h(CInputChoices, {
+      label: 'Sign in with',
+      cards: true,
+      options: GRANT,
+      modelValue: v.value,
+      'onUpdate:modelValue': (x: unknown) => (v.value = String(x)),
+    })
+})
+
 const Multiple = defineComponent(() => {
   const v = ref<unknown>(['month', 'week'])
   return () =>
@@ -61,6 +73,7 @@ export default {
     'Several options of one thing under one label: a radio list to pick one, a checkbox group to pick many, or flags of one object.',
   variants: [
     { name: 'Pick one', render: () => h(Radio) },
+    { name: 'Pick one, as cards', render: () => h(Cards) },
     { name: 'Pick many, in a row', render: () => h(Multiple) },
     { name: 'Flags of one object', render: () => h(Flags) },
   ],

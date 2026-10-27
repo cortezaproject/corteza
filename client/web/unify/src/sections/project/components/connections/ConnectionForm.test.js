@@ -4,6 +4,7 @@ import {
   mountWithContext,
 } from '@planetcrust/human-test-utils'
 import { flushPromises } from '@vue/test-utils'
+import CInputChoices from '@planetcrust/human-vue/src/components/input/CInputChoices.vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import ConnectionForm from './ConnectionForm.vue'
 import { auth } from './fixtures'
@@ -62,6 +63,7 @@ describe('ConnectionForm', () => {
           ...props,
         },
         global: {
+          components: { CInputChoices },
           stubs: {
             Button: ButtonStub,
             InputText: InputStub,

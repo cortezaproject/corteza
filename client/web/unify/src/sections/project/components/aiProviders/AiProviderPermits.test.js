@@ -4,6 +4,8 @@ import {
   mountWithContext,
 } from '@planetcrust/human-test-utils'
 import { flushPromises } from '@vue/test-utils'
+import CChoiceCard from '@planetcrust/human-vue/src/components/input/CChoiceCard.vue'
+import CInputChoices from '@planetcrust/human-vue/src/components/input/CInputChoices.vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import AiProviderPermits from './AiProviderPermits.vue'
 import { auth, rolesWith } from '../connections/fixtures'
@@ -50,6 +52,7 @@ describe('AiProviderPermits', () => {
           ...props,
         },
         global: {
+          components: { CChoiceCard, CInputChoices },
           stubs: { Checkbox: CheckboxStub, RadioButton: RadioStub, ProgressSpinner: true },
         },
       },

@@ -18,33 +18,16 @@
       />
     </CFormGroup>
 
-    <CFormGroup v-if="methods.length > 1" :label="$t(`${BASE}.signInWith`)">
-      <div class="flex flex-col gap-2" data-test-id="cs-methods">
-        <label
-          v-for="m in methods"
-          :key="m.method"
-          class="flex items-start gap-3 rounded-lg border p-3"
-          :class="[
-            method === m.method ? 'border-primary bg-highlight' : 'border-surface',
-            methodUsable(m) && canEdit ? 'cursor-pointer' : 'opacity-60',
-          ]"
-          :data-test-id="`cs-method-${m.method}`"
-        >
-          <RadioButton
-            v-model="method"
-            :value="m.method"
-            :disabled="!methodUsable(m) || !canEdit"
-            class="mt-0.5"
-          />
-          <span class="flex flex-col gap-0.5 min-w-0">
-            <span class="text-sm font-medium text-color">{{ methodLabel(m) }}</span>
-            <span class="text-xs text-muted-color whitespace-normal break-words">
-              {{ methodUsable(m) ? methodHint(m) : $t(`${BASE}.signInUnavailable`, { provider }) }}
-            </span>
-          </span>
-        </label>
-      </div>
-    </CFormGroup>
+    <CInputChoices
+      v-if="methods.length > 1"
+      v-model="method"
+      :options="methodOptions"
+      :label="$t(`${BASE}.signInWith`)"
+      :disabled="!canEdit"
+      input-id="cs-method"
+      cards
+      data-test-id="cs-methods"
+    />
 
     <template v-if="!oauth">
       <CFormGroup
@@ -203,6 +186,19 @@ const methodLabel = m =>
   isOAuthMethod(m.method)
     ? t(`${BASE}.methods.oauth`, { provider: props.provider })
     : t(`${BASE}.methods.serviceAccount`)
+
+// Each sign-in method as a choice, saying why when it cannot be used
+const methodOptions = computed(() =>
+  methods.value.map(m => ({
+    value: m.method,
+    label: methodLabel(m),
+    hint: methodUsable(m)
+      ? methodHint(m)
+      : t(`${BASE}.signInUnavailable`, { provider: props.provider }),
+    disabled: !methodUsable(m),
+    testId: `cs-method-${m.method}`,
+  })),
+)
 
 const methodHint = m =>
   isOAuthMethod(m.method) ? t(`${BASE}.methods.oauthHint`) : t(`${BASE}.methods.serviceAccountHint`)

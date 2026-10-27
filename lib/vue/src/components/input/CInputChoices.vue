@@ -8,8 +8,28 @@
       data-choices
     >
       <template v-for="(item, i) in items" :key="String(item.value)">
+        <CChoiceCard
+          v-if="cards"
+          :type="multiple || flags ? 'checkbox' : 'radio'"
+          :name="groupId"
+          :model-value="
+            flags ? Boolean(flagsModel[item.value as string]) : multiple ? listModel : modelValue
+          "
+          :value="flags ? undefined : item.value"
+          :label="item.label"
+          :hint="item.hint"
+          :disabled="disabled || item.disabled"
+          :input-id="optionId(item.value, i)"
+          :data-choice="String(item.value)"
+          :data-test-id="item.testId"
+          @update:model-value="
+            flags ? setFlag(item.value as string, $event) : emit('update:modelValue', $event)
+          "
+        >
+          <slot name="option" :option="item.option">{{ item.label }}</slot>
+        </CChoiceCard>
         <CCheckbox
-          v-if="flags"
+          v-else-if="flags"
           :model-value="Boolean(flagsModel[item.value as string])"
           :label="item.label"
           :hint="item.hint"
@@ -72,10 +92,12 @@
 import { computed, useId } from 'vue'
 import CFormGroup from './CFormGroup.vue'
 import CCheckbox from './CCheckbox.vue'
+import CChoiceCard from './CChoiceCard.vue'
 
 // Several options of one thing under one label. A radio list picks one value;
 // `multiple` ticks any number into an array; `flags` ticks the boolean keys of
-// one object, each option naming a key, written in place. Options are objects
+// one object, each option naming a key, written in place. `cards` draws each
+// option as a CChoiceCard instead of a plain row. Options are objects
 // (read through optionLabel / optionValue / optionHint / optionDisabled /
 // optionTestId) or plain values that are their own label.
 defineOptions({ name: 'CInputChoices' })
@@ -93,6 +115,7 @@ const props = withDefaults(
     optionTestId?: string
     multiple?: boolean
     flags?: boolean
+    cards?: boolean
     label?: string
     description?: string
     required?: boolean

@@ -52,18 +52,17 @@
     <PanelBody v-else class="flex flex-col gap-3 lg:gap-4">
       <CCard :title="$t(`${BASE}.title`)" :subtitle="$t(`${BASE}.lead`)" data-test-id="ap-list">
         <div class="flex flex-col gap-2">
-          <OptionCard
+          <CChoiceCard
             v-for="p in entries"
             :key="aiProviderID(p)"
-            :on="!!p.permitted"
+            :model-value="!!p.permitted"
             :disabled="checkDisabled(p)"
             :input-id="`ap-check-${aiProviderID(p)}`"
-            :label="p.missing ? $t(`${BASE}.missingName`) : p.name"
-            :meta="p.missing ? '' : metaOf(p)"
-            label-test-id="ap-name"
+            :hint="p.missing ? '' : metaOf(p)"
             :data-test-id="`ap-row-${aiProviderID(p)}`"
-            @change="toggle(p, $event)"
+            @update:model-value="toggle(p, $event)"
           >
+            <span data-test-id="ap-name">{{ p.missing ? $t(`${BASE}.missingName`) : p.name }}</span>
             <template v-if="noteOf(p)" #note>
               <span
                 class="text-xs whitespace-normal break-words"
@@ -73,15 +72,12 @@
                 {{ noteOf(p).text }}
               </span>
             </template>
-            <CPill
-              v-if="p.default"
-              tone="purple"
-              class="shrink-0"
-              :data-test-id="`ap-default-tag-${aiProviderID(p)}`"
-            >
-              {{ $t(`${BASE}.defaultTag`) }}
-            </CPill>
-          </OptionCard>
+            <template v-if="p.default" #end>
+              <CPill tone="purple" :data-test-id="`ap-default-tag-${aiProviderID(p)}`">
+                {{ $t(`${BASE}.defaultTag`) }}
+              </CPill>
+            </template>
+          </CChoiceCard>
         </div>
       </CCard>
 
@@ -99,21 +95,15 @@
             {{ $t(`${BASE}.defaultNoneToPick`) }}
           </p>
 
-          <div v-else class="flex flex-col gap-2">
-            <OptionCard
-              v-for="p in permitted"
-              :key="aiProviderID(p)"
-              type="radio"
-              name="ap-default"
-              :on="aiProviderID(p) === defaultID"
-              :disabled="!canEdit || saving || !!p.missing"
-              :input-id="`ap-default-${aiProviderID(p)}`"
-              :label="p.missing ? $t(`${BASE}.missingName`) : p.name"
-              :meta="p.missing ? '' : metaOf(p)"
-              :data-test-id="`ap-default-option-${aiProviderID(p)}`"
-              @change="chooseDefault(aiProviderID(p))"
-            />
-          </div>
+          <CInputChoices
+            v-else
+            :model-value="defaultID"
+            :options="defaultOptions"
+            :disabled="!canEdit || saving"
+            input-id="ap-default"
+            cards
+            @update:model-value="chooseDefault"
+          />
 
           <p class="text-xs whitespace-normal break-words" data-test-id="ap-default-note">
             {{ defaultNote }}
@@ -141,7 +131,6 @@ import {
 import CompanionBanner from '../../companion/CompanionBanner.vue'
 import CompanionLauncher from '../../companion/CompanionLauncher.vue'
 import { useCompanionStore } from '../../stores/companion'
-import OptionCard from '../shared/OptionCard.vue'
 import PanelBody from '../shared/PanelBody.vue'
 import SectionLead from '../shared/SectionLead.vue'
 
@@ -188,6 +177,17 @@ const checkDisabled = p =>
   !canEdit.value || saving.value || (p.missing && !p.permitted) || lockedOn(p)
 
 const metaOf = p => p.description || ''
+
+// The permitted providers as the choices for the Project AI
+const defaultOptions = computed(() =>
+  permitted.value.map(p => ({
+    value: aiProviderID(p),
+    label: p.missing ? t(`${BASE}.missingName`) : p.name,
+    hint: p.missing ? '' : metaOf(p),
+    disabled: !!p.missing,
+    testId: `ap-default-option-${aiProviderID(p)}`,
+  })),
+)
 
 const noteOf = p => {
   if (p.missing) return { id: 'missing', text: t(`${BASE}.missing`) }

@@ -4,6 +4,7 @@ import {
   mountWithContext,
 } from '@planetcrust/human-test-utils'
 import { flushPromises } from '@vue/test-utils'
+import CChoiceCard from '@planetcrust/human-vue/src/components/input/CChoiceCard.vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import InfraProviders from './InfraProviders.vue'
 import { auth, rolesWith } from '../connections/fixtures'
@@ -45,6 +46,7 @@ describe('InfraProviders', () => {
           ...props,
         },
         global: {
+          components: { CChoiceCard },
           stubs: {
             Checkbox: CheckboxStub,
             ToggleSwitch: ToggleStub,

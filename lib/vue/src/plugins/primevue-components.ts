@@ -10,6 +10,7 @@ import CInputSwitch from '../components/input/CInputSwitch.vue'
 import CInputRole from '../components/input/CInputRole.vue'
 import CInputToggleCard from '../components/input/CInputToggleCard.vue'
 import CCheckbox from '../components/input/CCheckbox.vue'
+import CChoiceCard from '../components/input/CChoiceCard.vue'
 import CInputChoices from '../components/input/CInputChoices.vue'
 import CDialog from '../components/dialog/CDialog.vue'
 import CFieldPicker from '../components/input/CFieldPicker.vue'
@@ -161,6 +162,7 @@ export const PrimeVueComponentsPlugin: Plugin = {
     app.component('CInputRole', CInputRole)
     app.component('CInputToggleCard', CInputToggleCard)
     app.component('CCheckbox', CCheckbox)
+    app.component('CChoiceCard', CChoiceCard)
     app.component('CInputChoices', CInputChoices)
     app.component('CDialog', CDialog)
     app.component('CFieldPicker', CFieldPicker)
