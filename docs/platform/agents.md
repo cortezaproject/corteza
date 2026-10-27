@@ -90,11 +90,14 @@ What the agent can reach and do.
   whatever the person invoking the agent can reach.
 - **Tools** are the operations the agent may call. See
   [Tools and their modes](#tools-and-their-modes).
-- **TAQs** lists the TAQs the agent may start, each with an optional
-  description that tells the model when to use it. A listed TAQ is started
-  through its **Agent Invoked** trigger, and the parameters that trigger
-  declares are what the agent passes in. See [Automation](./automation).
-- **Workflows** does the same for workflows.
+- **TAQs and workflows** are granted in the tool dialog under **Actions**,
+  which lists every TAQ and workflow you can read (an agent in a project is
+  offered that project's). Each one the agent is given becomes a tool of its
+  own that the agent calls by name, with a **Note for the model** saying when to
+  use it. A TAQ is started through its **Agent Invoked** trigger, and the
+  parameters that trigger declares are what the agent passes in; **Pin** fixes
+  one of them to a value set here, which every run uses whatever the agent
+  sends. See [Automation](./automation).
 
 ### Model & limits
 
@@ -145,6 +148,7 @@ managing users and roles, and more. They are grouped by subject:
 | **Data model**          | The namespaces and modules that decide what a record is.            |
 | **Pages and charts**    | The pages, layouts and charts a namespace is read through.          |
 | **Automation**          | TAQs and workflows, the triggers that start them, and their runs.   |
+| **Actions**             | Run a specific TAQ or workflow, each one its own tool.              |
 | **People and access**   | Users, groups and roles, and the auth clients that connect as them. |
 | **Agents and chatbots** | Other agents, and the chatbots that put them in front of visitors.  |
 | **Reminders**           | Reminders, which are only ever the invoking person's own.           |
@@ -159,7 +163,10 @@ whole subject, or for a single tool, you choose a mode:
 | **Needs approval** | The chat asks the person before the tool runs, every time or once per chat. |
 | **Blocked**        | The agent cannot use the tool.                                              |
 
-Access is deny by default: a tool the agent has not been given is blocked. A
+Access is deny by default: a tool the agent has not been given is blocked. An
+action runs an automation, so it writes and needs approval unless you choose
+otherwise, and only granting that TAQ or workflow by name gives it to the
+agent. A
 record or module tool can be narrowed further with **Limit to modules**, and any tool can carry a **Note for the model** saying when to use
 it. An agent with no tools answers only from what it knows.
 
