@@ -26,7 +26,6 @@
     "sections/admin/views/Dashboard.vue": 1,
     "sections/agentic/components/AiTrace.vue": 1,
     "sections/agentic/views/Editor.vue": 3,
-    "sections/compose/components/Admin/Module/FederationSettings.vue": 5,
     "sections/compose/components/PageBlocks/Blocks/Comment/CommentItem.vue": 1,
     "sections/compose/components/PageBlocks/Blocks/Comment/CommentReply.vue": 2,
     "sections/compose/components/PageBlocks/Blocks/FileBlock.vue": 1,
