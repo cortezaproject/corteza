@@ -138,7 +138,7 @@ function inlineCustomStyles(att) {
     maxWidth,
     maxHeight,
     borderRadius,
-    backgroundColor: backgroundColor ? `#${backgroundColor}` : undefined,
+    backgroundColor: backgroundColor || undefined,
     margin,
   }
 }
