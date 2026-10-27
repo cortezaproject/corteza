@@ -364,12 +364,22 @@ const fieldModule = computed(() => {
   return pageModule.value
 })
 
+// An empty record of the block's module, shown by a reference block with no
+// referenced record: the viewers read system fields straight off the record.
+const blankRecord = computed(() => {
+  const mod = fieldModule.value
+  return mod?.fields?.length ? new compose.Record(mod, {}) : null
+})
+
+// A reference block showing the blank record; nothing is edited, copied or saved from it.
+const showsBlankReference = computed(() => !!options.value.referenceField && !referenceRecord.value)
+
 // The active record: use reference record (if reference field), context record (if ctx available), builder record, or local record
 const activeRecord = computed(() => {
   // When a reference field is configured, only show the referenced record — never fall back
   // to the page's own record (which would show unrelated data when the selector is empty).
   if (options.value.referenceField) {
-    return referenceRecord.value
+    return referenceRecord.value || blankRecord.value
   }
   if (isBuilder.value) {
     return builderRecord.value
@@ -508,6 +518,7 @@ function isAnyEditing(field) {
 function showInlineEditButton(field) {
   if (!options.value.inlineRecordEditEnabled) return false
   if (isOnEditPage.value || isBuilder.value) return false
+  if (showsBlankReference.value) return false
   if (activeEditFieldNames.value.includes(field.name)) return false
   if (activeRecord.value?.deletedAt) return false
   return canFieldBeEdited(field)
@@ -523,6 +534,7 @@ function startFieldEdit(field) {
 function showCopyFieldButton(field) {
   if (!options.value.inlineRecordCopyEnabled) return false
   if (isBuilder.value) return false
+  if (showsBlankReference.value) return false
   if (activeEditFieldNames.value.includes(field.name)) return false
   if (!activeRecord.value) return false
   if (field.canReadRecordValue === false) return false
@@ -569,7 +581,7 @@ async function copyFieldValue(field) {
 
 async function saveInlineEdits() {
   const record = activeRecord.value
-  if (!record) return
+  if (!record || showsBlankReference.value) return
 
   localSaving.value = true
   try {
@@ -581,8 +593,10 @@ async function saveInlineEdits() {
     if (!saved) return
     // The response carries what the server computed (value expressions,
     // formatters); handing it to the record view keeps conditions and layout
-    // reading the saved record rather than the one we sent.
-    if (ctx?.adoptSaved) ctx.adoptSaved(saved)
+    // reading the saved record rather than the one we sent. A referenced record
+    // belongs to another module and replaces only this block's copy.
+    if (options.value.referenceField) referenceRecord.value = saved
+    else if (ctx?.adoptSaved) ctx.adoptSaved(saved)
     else if (!ctx) localRecord.value = saved
     activeEditFieldNames.value = []
     Object.keys(localDirtyValues).forEach(k => delete localDirtyValues[k])
@@ -625,7 +639,10 @@ const conflict = useSaveConflict({
   stamp: () => activeRecord.value?.updatedAt ?? activeRecord.value?.createdAt,
   save: updatedAt =>
     recordStore.update(activeRecord.value, { updatedAt: overwriting ? undefined : updatedAt }),
-  reload: () => (ctx?.reload ? ctx.reload() : loadRecord()),
+  reload: () => {
+    if (options.value.referenceField) return loadReferenceRecord({ force: true })
+    return ctx?.reload ? ctx.reload() : loadRecord()
+  },
   inspect: async () => {
     const rec = activeRecord.value
     const r = await recordStore.findByID({
@@ -913,7 +930,7 @@ async function fetchReferenceModule(moduleID) {
   }
 }
 
-async function loadReferenceRecord() {
+async function loadReferenceRecord({ force = false } = {}) {
   const mod = referenceModule.value
   if (!mod) return
 
@@ -944,6 +961,7 @@ async function loadReferenceRecord() {
       namespaceID: props.namespace.namespaceID,
       moduleID: mod.moduleID,
       recordID,
+      force,
     })
     referenceRecord.value = rec
   } catch (e) {
