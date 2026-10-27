@@ -227,3 +227,7 @@ The generated `ToAction` takes `Resource` and `ResourceProjectID` from the props
 ### A suspended workflow session dies with the server
 
 Sessions waiting on a `delay` step or a prompt live in memory (`session.resumeAll` is a `@todo`), so a devwatch rebuild in the middle of a delay drops the run without a `run` entry and leaves its row at status 2. To test a delayed workflow on a dev stack, make no Go edits until it has ended.
+
+### `.env` does not set the log level
+
+`cmd/human/main.go` calls `logger.Init()` before `--env-file` is loaded, so `LOG_LEVEL` and `HTTP_SERVER_WEB_CONSOLE_ENABLED` from `server/.env` never reach the logger: `build/dev.log` holds only warn and above, and `/console/server-log-feed.json` stays `[]`. To see an info or debug line, export the variable in the shell that starts the server, or assert it in a Go test with `zaptest/observer`.
