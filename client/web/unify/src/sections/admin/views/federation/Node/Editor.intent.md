@@ -19,9 +19,11 @@ pairing URI that the other instance needs to complete the handshake.
 
 ## UX capabilities
 
+- Sectioned editor (`CEditorSections`): a toolbar with New (gated by `node.create`) and the per-node permissions button, a "Basic information" section (server name and contact side by side, base URL full width), and in edit mode a "Pairing" section.
 - Validated form: name and baseURL required, baseURL must parse as a URL.
-- Edit mode adds: generate-URI dialog (`nodeGenerateUri`, with copy-to-clipboard), per-node permissions button, and delete (hidden once deleted).
-- Unsaved-changes guard (deep diff vs loaded copy); create redirects into edit mode; fetch failure redirects back to the list.
+- Pairing section: the status pill (look from `status.js`), one sentence on the next step for that status, and only the action due now — pending or failed: "Generate pairing link" (opens the generate-URI dialog, `nodeGenerateUri`, with copy-to-clipboard); pair_requested: "Confirm pair" (`nodeHandshakeConfirm`, then the node is re-read in place, keeping unsaved field edits); paired: no action. Actions require the node's `canManageNode`.
+- Footer: delete (hidden once deleted) and Save. Presence avatars for `corteza::federation:node/<id>`; no save-conflict dialog, since the server has no stale-save check for nodes.
+- Unsaved-changes guard (deep diff vs loaded copy); the editor opens clean; create redirects into edit mode; fetch failure redirects back to the list.
 
 ## Routes
 
@@ -31,4 +33,4 @@ pairing URI that the other instance needs to complete the handshake.
 
 - The generated URI is the input to the pair dialog on the other instance — keep it consistent with the server's pairing protocol.
 - Payload sends only name/baseURL/contact; pairing state is server-owned.
-- Unlike sibling editors, actions are not gated by per-item `can*` flags — only the permissions resource `corteza::federation:node/<id>` applies.
+- Field editing, delete and the pairing actions are gated by the node's `canManageNode`; the permissions button by `canGrant` on the node or the `federation/` component.

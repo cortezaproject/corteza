@@ -62,15 +62,27 @@
       </template>
 
       <template #body-status="{ data }">
-        <CPill
-          v-if="statusLook[data.status]"
-          :tone="statusLook[data.status].tone"
-          variant="outline"
-          :icon="statusLook[data.status].icon"
-        >
-          {{ $t(`federation.nodes.list.status.${data.status}`) }}
-        </CPill>
-        <span v-else class="text-muted-color">{{ data.status || '-' }}</span>
+        <div class="flex flex-wrap items-center gap-2">
+          <CPill
+            v-if="statusLook[data.status]"
+            :tone="statusLook[data.status].tone"
+            variant="outline"
+            :icon="statusLook[data.status].icon"
+          >
+            {{ $t(`federation.nodes.list.status.${data.status}`) }}
+          </CPill>
+          <span v-else class="text-muted-color">{{ data.status || '-' }}</span>
+          <Button
+            v-if="data.status === 'pair_requested' && data.canManageNode"
+            :label="$t('federation.nodes.editor.pairing.confirm')"
+            icon="pi pi-check"
+            size="small"
+            outlined
+            :loading="confirmingID === data.nodeID"
+            data-test-id="node-row-confirm"
+            @click.stop="handleConfirmPending(data)"
+          />
+        </div>
       </template>
       <template #body-changedAt="{ data }">
         {{ changedAtText(data) }}
@@ -122,15 +134,9 @@ import {
 import { computed, inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-const { CPill, CResourceList, CViewContainer } = components
+import { statusLook } from './status'
 
-// How each pairing state looks.
-const statusLook = {
-  pending: { tone: 'slate', icon: 'pi pi-clock' },
-  pair_requested: { tone: 'amber', icon: 'pi pi-arrow-right-arrow-left' },
-  paired: { tone: 'green', icon: 'pi pi-check-circle' },
-  failed: { tone: 'red', icon: 'pi pi-times-circle' },
-}
+const { CPill, CResourceList, CViewContainer } = components
 
 const { t } = useI18n()
 const $toast = inject('$toast')
@@ -145,6 +151,7 @@ const resourceListRef = ref()
 const pairDialogVisible = ref(false)
 const pairURL = ref('')
 const pairing = ref(false)
+const confirmingID = ref(null)
 
 const fields = [
   { key: 'name', sortable: true, header: t('federation.nodes.list.columns.name') },
@@ -180,7 +187,6 @@ function getActionsMenuItems(node) {
     actions.push({
       label: t('federation.nodes.pair.confirm'),
       icon: 'pi pi-check',
-      class: 'text-orange-500',
       command: () => handleConfirmPending(node),
     })
   }
@@ -207,12 +213,15 @@ async function handlePair() {
 }
 
 async function handleConfirmPending(node) {
+  confirmingID.value = node.nodeID
   try {
     await $FederationAPI.nodeHandshakeConfirm({ nodeID: node.nodeID })
     $toast.toastSuccess(t('federation.nodes.pair.confirmSuccess'))
     filterList()
   } catch (e) {
     $toast.toastErrorHandler(t('federation.nodes.pair.confirmError'))(e)
+  } finally {
+    confirmingID.value = null
   }
 }
 </script>

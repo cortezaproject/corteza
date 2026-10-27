@@ -33,6 +33,7 @@ nodes:
       createdBy: Created by
       delete: Delete
       deletedAt: Deleted at
+      description: The other server's name, its address, and who to contact about it.
       email: Admin Email
       enabled: Enabled
       name: Server name
@@ -43,6 +44,16 @@ nodes:
       title: Basic information
       updatedAt: Updated at
       url: Server URL
+    pairing:
+      confirm: Confirm pair
+      description: Connect this node with the other server so the two can exchange records.
+      generate: Generate pairing link
+      next:
+        failed: Pairing with the other server failed. Generate a new pairing link and send it to the other server's administrator to try again.
+        pair_requested: The other server used your pairing link and is asking to pair. Confirm the pair to start exchanging records.
+        paired: This node is paired. Records from the modules you expose are synchronised with the other server on every sync interval.
+        pending: This node is not paired yet. Generate a pairing link and send it to the other server's administrator, who pastes it under Pair Node in their list of federated nodes.
+      title: Pairing
     title:
       create: Create Federated Node
       edit: Edit Federated Node

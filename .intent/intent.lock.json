@@ -612,14 +612,19 @@
       "t": "2026-10-02"
     },
     "client/web/unify/src/sections/admin/views/federation/Node/Editor.vue": {
-      "h": "2887397820f4",
+      "h": "4925fb6f15f0",
       "doc": "client/web/unify/src/sections/admin/views/federation/Node/Editor.intent.md",
-      "t": "2026-08-21"
+      "t": "2026-10-27"
     },
     "client/web/unify/src/sections/admin/views/federation/Node/List.vue": {
-      "h": "88bfcec5fa6a",
+      "h": "3d0051f967e7",
       "doc": "client/web/unify/src/sections/admin/views/federation/Node/List.intent.md",
-      "t": "2026-10-01"
+      "t": "2026-10-27"
+    },
+    "client/web/unify/src/sections/admin/views/federation/Node/status.js": {
+      "h": "80cd1cabd2aa",
+      "doc": "client/web/unify/src/sections/admin/views/federation/federation.intent.md",
+      "t": "2026-10-27"
     },
     "client/web/unify/src/sections/admin/views/federation/Permissions/Index.vue": {
       "h": "0ff2390a152d",

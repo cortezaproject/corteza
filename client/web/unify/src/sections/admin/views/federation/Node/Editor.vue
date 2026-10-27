@@ -20,29 +20,46 @@
     @submit="handleSubmit"
     class="flex flex-col h-full"
   >
-    <CViewContainer scroll>
-      <div v-if="isEdit && canGrant" class="flex justify-end gap-2 shrink-0">
-        <CPermissionsButton
-          v-tooltip.bottom="$t('general.label.permissions')"
-          :resource="`corteza::federation:node/${node.nodeID}`"
-          :title="node.name || node.nodeID"
-          :target="node.name || node.nodeID"
-        />
-      </div>
-      <Card class="shadow">
-        <template #content>
+    <CViewContainer class="flex-1 min-h-0" width="sections">
+      <CEditorSections fill>
+        <template v-if="isEdit && (canCreate || canGrantNode)" #toolbar>
+          <CEditorToolbar
+            :create-to="canCreate ? { name: 'federation.nodes.create' } : null"
+            :create-label="$t('federation.nodes.list.new')"
+          >
+            <CPermissionsButton
+              v-if="canGrantNode"
+              v-tooltip.bottom="$t('general.label.permissions')"
+              :resource="`corteza::federation:node/${node.nodeID}`"
+              :title="node.name || node.nodeID"
+              :target="node.name || node.nodeID"
+            />
+          </CEditorToolbar>
+        </template>
+
+        <CEditorSection
+          id="info"
+          icon="pi pi-id-card"
+          :title="$t('federation.nodes.editor.info.title')"
+          :description="$t('federation.nodes.editor.info.description')"
+        >
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <CFormGroup
-              name="name"
-              :label="$t('federation.nodes.editor.info.name')"
-              required
-              class="md:col-span-2"
-            >
+            <CFormGroup name="name" :label="$t('federation.nodes.editor.info.name')" required>
               <InputText
                 id="name"
                 name="name"
                 v-model="node.name"
                 :placeholder="$t('federation.nodes.editor.info.name')"
+                :disabled="!canEdit"
+              />
+            </CFormGroup>
+
+            <CFormGroup :label="$t('federation.nodes.editor.info.contact')" input-id="contact">
+              <InputText
+                id="contact"
+                v-model="node.contact"
+                type="email"
+                placeholder="contact@example.com"
                 :disabled="!canEdit"
               />
             </CFormGroup>
@@ -61,27 +78,55 @@
                 :disabled="!canEdit"
               />
             </CFormGroup>
-
-            <CFormGroup
-              :label="$t('federation.nodes.editor.info.contact')"
-              input-id="contact"
-              class="md:col-span-2"
-            >
-              <InputText
-                id="contact"
-                v-model="node.contact"
-                type="email"
-                placeholder="contact@example.com"
-                :disabled="!canEdit"
-              />
-            </CFormGroup>
           </div>
-        </template>
-      </Card>
+        </CEditorSection>
 
-      <Message v-if="!canEdit" severity="warn" :closable="false">
-        {{ $t('general.editor.readOnly') }}
-      </Message>
+        <CEditorSection
+          v-if="isEdit"
+          id="pairing"
+          icon="pi pi-link"
+          :title="$t('federation.nodes.editor.pairing.title')"
+          :description="$t('federation.nodes.editor.pairing.description')"
+        >
+          <div class="flex flex-col items-start gap-3" data-test-id="node-pairing">
+            <CPill
+              v-if="statusLook[node.status]"
+              :tone="statusLook[node.status].tone"
+              variant="outline"
+              :icon="statusLook[node.status].icon"
+            >
+              {{ $t(`federation.nodes.list.status.${node.status}`) }}
+            </CPill>
+            <p
+              v-if="statusLook[node.status]"
+              class="text-sm text-muted-color m-0 whitespace-normal break-words"
+            >
+              {{ $t(`federation.nodes.editor.pairing.next.${node.status}`) }}
+            </p>
+            <Button
+              v-if="node.canManageNode && pairingDue === 'generate'"
+              :label="$t('federation.nodes.editor.pairing.generate')"
+              icon="pi pi-qrcode"
+              size="small"
+              data-test-id="node-pairing-generate"
+              @click="handleGenerateURI"
+            />
+            <Button
+              v-if="node.canManageNode && pairingDue === 'confirm'"
+              :label="$t('federation.nodes.editor.pairing.confirm')"
+              icon="pi pi-check"
+              size="small"
+              :loading="confirming"
+              data-test-id="node-pairing-confirm"
+              @click="handleConfirmPair"
+            />
+          </div>
+        </CEditorSection>
+
+        <Message v-if="!canEdit" severity="warn" :closable="false">
+          {{ $t('general.editor.readOnly') }}
+        </Message>
+      </CEditorSections>
     </CViewContainer>
 
     <CEditorActions :back-to="{ name: 'federation.nodes' }">
@@ -92,14 +137,6 @@
         :header="node.name || node.nodeID"
         :disabled="deleting"
         @confirm="handleDelete"
-      />
-      <Button
-        v-if="isEdit && node.canManageNode"
-        :label="$t('federation.nodes.editor.generateURI.label')"
-        icon="pi pi-qrcode"
-        severity="secondary"
-        outlined
-        @click="handleGenerateURI"
       />
       <Button
         v-if="canEdit"
@@ -155,13 +192,16 @@
 import { computed, inject, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { components, useDraftGuard, useRBACStore } from '@planetcrust/human-vue'
+import { components, useDraftGuard, usePresence, useRBACStore } from '@planetcrust/human-vue'
+import { pairingAction, statusLook } from './status'
 
-const { CInputDelete, CViewContainer } = components
+const { CEditorSection, CEditorSections, CEditorToolbar, CInputDelete, CPill, CViewContainer } =
+  components
 
 const vueRoute = useRoute()
 const rbac = useRBACStore()
 const canGrant = computed(() => rbac.can('federation/', 'grant'))
+const canCreate = computed(() => rbac.can('federation/', 'node.create'))
 const router = useRouter()
 const { t } = useI18n()
 const $toast = inject('$toast')
@@ -170,8 +210,9 @@ const $FederationAPI = inject('$FederationAPI')
 const loading = ref(false)
 const saving = ref(false)
 const deleting = ref(false)
+const confirming = ref(false)
 const node = ref(null)
-const { capture, markSaved } = useDraftGuard({
+const { capture, isDirty, markSaved } = useDraftGuard({
   draft: node,
   busy: () => saving.value || deleting.value,
 })
@@ -181,6 +222,11 @@ const generatingURI = ref(false)
 const generatedURI = ref('')
 
 const isEdit = computed(() => !!vueRoute.params.nodeID)
+
+const canGrantNode = computed(() => !!node.value?.canGrant || canGrant.value)
+
+// The pairing action due now for this node's status.
+const pairingDue = computed(() => pairingAction(node.value?.status))
 
 // Read-only is one condition, used by the fields, the banner and Save alike —
 // a form the user cannot save must not invite them to fill it in.
@@ -287,6 +333,29 @@ async function handleGenerateURI() {
   }
 }
 
+async function handleConfirmPair() {
+  confirming.value = true
+  try {
+    await $FederationAPI.nodeHandshakeConfirm({ nodeID: node.value.nodeID })
+    $toast.toastSuccess(t('federation.nodes.pair.confirmSuccess'))
+    await refreshNode()
+  } catch (e) {
+    $toast.toastErrorHandler(t('federation.nodes.pair.confirmError'))(e)
+  } finally {
+    confirming.value = false
+  }
+}
+
+// Re-reads the node in place, keeping unsaved edits to its fields.
+async function refreshNode() {
+  const edits = isDirty()
+    ? { name: node.value.name, baseURL: node.value.baseURL, contact: node.value.contact }
+    : {}
+  node.value = await $FederationAPI.nodeRead({ nodeID: node.value.nodeID })
+  capture()
+  Object.assign(node.value, edits)
+}
+
 async function handleDelete() {
   deleting.value = true
   try {
@@ -304,6 +373,13 @@ function copyURI() {
   navigator.clipboard.writeText(generatedURI.value).catch(() => {})
   $toast.toastSuccess(t('general.label.copied'))
 }
+
+// Who else has this node open, for the topbar pill.
+usePresence(
+  () =>
+    isEdit.value && node.value?.nodeID ? [`corteza::federation:node/${node.value.nodeID}`] : [],
+  { reload: loadNode },
+)
 
 onMounted(() => loadNode())
 watch(

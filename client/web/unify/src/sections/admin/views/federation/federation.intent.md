@@ -22,7 +22,8 @@ federation permission matrix.
 ## Map
 
 - `Node/List.vue` — node list + pair dialog (see `Node/List.intent.md`).
-- `Node/Editor.vue` — node create/edit + generate-URI dialog (see `Node/Editor.intent.md`).
+- `Node/Editor.vue` — node create/edit with a Pairing section and the generate-URI dialog (see `Node/Editor.intent.md`).
+- `Node/status.js` — each pairing status's pill look and the pairing action due in it; shared by the list and the editor.
 - `Permissions/Index.vue` — `CPermissionGrid` wrapper (see `Permissions/Index.intent.md`).
 
 ## Data touched
