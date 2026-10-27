@@ -25,37 +25,42 @@
           :aria-label="$t('general.editor.sections')"
           data-editor-sections-rail
         >
-          <div v-if="hasViews" class="c-editor-sections__group" data-editor-sections-group>
-            {{ $t('general.editor.configure') }}
-          </div>
-          <button
-            v-for="section in sections"
-            :key="section.id"
-            type="button"
-            class="w-full flex items-center gap-3 min-h-10 py-1.5 px-2 rounded-lg border text-left text-sm transition-colors"
-            :class="
-              isCurrent(section.id)
-                ? 'bg-emphasis border-surface font-semibold'
-                : 'border-transparent text-muted-color hover:bg-emphasis'
-            "
-            :aria-current="isCurrent(section.id) ? 'true' : undefined"
-            :data-editor-sections-item="section.id"
-            @click="pick(section.id)"
-          >
-            <span
-              v-if="section.icon"
-              class="w-7 h-7 rounded-md grid place-items-center shrink-0 text-xs"
-              :class="isCurrent(section.id) ? 'bg-primary text-primary-contrast' : 'bg-emphasis'"
+          <template v-for="(section, index) in sections" :key="section.id">
+            <div
+              v-if="showGroups && (index === 0 || section.group !== sections[index - 1].group)"
+              class="c-editor-sections__group"
+              :class="{ 'c-editor-sections__group--ruled border-t border-surface': index > 0 }"
+              data-editor-sections-group
             >
-              <i :class="section.icon" />
-            </span>
-            <span
-              class="min-w-0 whitespace-normal break-words leading-tight"
-              :class="isCurrent(section.id) ? 'text-primary' : undefined"
+              {{ section.group || $t('general.editor.configure') }}
+            </div>
+            <button
+              type="button"
+              class="w-full flex items-center gap-3 min-h-10 py-1.5 px-2 rounded-lg border text-left text-sm transition-colors"
+              :class="
+                isCurrent(section.id)
+                  ? 'bg-emphasis border-surface font-semibold'
+                  : 'border-transparent text-muted-color hover:bg-emphasis'
+              "
+              :aria-current="isCurrent(section.id) ? 'true' : undefined"
+              :data-editor-sections-item="section.id"
+              @click="pick(section.id)"
             >
-              {{ section.title }}
-            </span>
-          </button>
+              <span
+                v-if="section.icon"
+                class="w-7 h-7 rounded-md grid place-items-center shrink-0 text-xs"
+                :class="isCurrent(section.id) ? 'bg-primary text-primary-contrast' : 'bg-emphasis'"
+              >
+                <i :class="section.icon" />
+              </span>
+              <span
+                class="min-w-0 whitespace-normal break-words leading-tight"
+                :class="isCurrent(section.id) ? 'text-primary' : undefined"
+              >
+                {{ section.title }}
+              </span>
+            </button>
+          </template>
 
           <template v-if="hasViews">
             <div
@@ -166,8 +171,9 @@ const props = defineProps({
   // without a toolbar; a toolbar slot implies it
   fill: { type: Boolean, default: false },
   // Rail entries under the sections that each swap the cards and the toolbar
-  // for the `view-<id>` slot; the rail then always shows, with Configure and Operate
-  // groups, beside the cards from 720px and above them below that
+  // for the `view-<id>` slot; the rail then always shows, with the sections'
+  // groups (Configure where a section names none) and Operate, beside the
+  // cards from 720px and above them below that
   views: { type: Array as PropType<EditorSectionsView[]>, default: () => [] },
   // Width in px of the page's own column right of the stack (a preview, a
   // chat): with views the rail and cards sit where they would on a page that
@@ -182,6 +188,8 @@ const emit = defineEmits<{ 'update:view': [id: string | null] }>()
 const slots = useSlots()
 const filled = computed(() => props.fill || !!slots.toolbar)
 const hasViews = computed(() => props.views.length > 0)
+// Rail headings show with views or once a section names its group.
+const showGroups = computed(() => hasViews.value || sections.value.some(s => s.group))
 
 // How far a section's top may scroll above the scroller's top edge, or sit
 // above its bottom edge, and still count as a header in view.

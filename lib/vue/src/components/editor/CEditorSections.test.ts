@@ -427,6 +427,42 @@ describe('CEditorSections views', () => {
     expect(root.style.getPropertyValue('--editor-sections-aside')).toBe('390px')
   })
 
+  it('heads each run of sections with its group, then Operate', async () => {
+    const Grouped = defineComponent({
+      setup() {
+        const sections = [
+          ['a', 'Build'],
+          ['b', 'Build'],
+          ['c', 'Run'],
+        ]
+        return () =>
+          h('div', { style: 'overflow-y: auto' }, [
+            h(
+              CEditorSections,
+              { views: [{ id: 'inbox', title: 'Inbox' }] },
+              {
+                default: () =>
+                  sections.map(([id, group]) =>
+                    h(CEditorSection, { key: id, id, title: id, group }, () => id),
+                  ),
+              },
+            ),
+          ])
+      },
+    })
+    const w = mount(Grouped, { attachTo: document.body })
+    await nextTick()
+    await nextTick()
+    const groups = w.findAll('[data-editor-sections-group]')
+    expect(groups.map(g => g.text())).toEqual(['Build', 'Run', 'general.editor.operate'])
+    expect(groups[0].classes()).not.toContain('c-editor-sections__group--ruled')
+    expect(groups[1].classes()).toContain('c-editor-sections__group--ruled')
+    // Each heading sits right before the first section of its run.
+    expect(groups[1].element.nextElementSibling?.getAttribute('data-editor-sections-item')).toBe(
+      'c',
+    )
+  })
+
   it('swaps the cards for the view picked in the rail and marks it', async () => {
     const w = await mountViewed()
     expect(w.find('[data-test-id="inbox"]').exists()).toBe(false)

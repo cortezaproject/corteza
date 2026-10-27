@@ -60,7 +60,7 @@ import { useEditorSection } from './context'
 // section in view. A `resource` (RBAC type) gives the icon its kind's
 // glyph; `icon` overrides it.
 // `flush` drops the body padding, for a body that opens with tabs or a table
-// running edge to edge.
+// running edge to edge. `group` names the rail heading the section sits under.
 const props = defineProps({
   id: { type: String, required: true },
   title: { type: String, default: '' },
@@ -68,6 +68,7 @@ const props = defineProps({
   icon: { type: String, default: '' },
   resource: { type: String, default: '' },
   flush: { type: Boolean, default: false },
+  group: { type: String, default: '' },
 })
 
 const el = ref<HTMLElement | null>(null)
@@ -78,6 +79,7 @@ const entry = reactive({
   id: toRef(props, 'id'),
   title: toRef(props, 'title'),
   icon: computed(() => props.icon || kind.value?.icon || ''),
+  group: toRef(props, 'group'),
 })
 
 const current = useEditorSection(entry, el)
