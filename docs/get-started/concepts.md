@@ -57,7 +57,7 @@ schedule, or an explicit call.
 or any service with an OpenAI-compatible API. Administrators add them once, and
 agents pick one.
 
-**Agent.** A model with instructions (the _system prompt_), guardrails, the
+**Agent.** A model with instructions (the _system prompt_), rules, the
 tools it may call and the topics it knows about. People chat with agents, and
 automations and chatbots can run them.
 

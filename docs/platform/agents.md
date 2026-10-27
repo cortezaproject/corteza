@@ -46,55 +46,43 @@ there is more than one provider. To change what it does, create your own agent.
 
 ## The agent editor
 
-The editor has three tabs, **Configuration**, **Inspect** and **History**, with
-a live chat beside them so you can test the agent as you change it.
-**Configuration** is split into panels.
+The editor lists its sections down the left in three groups: **Build**
+(Instructions, Knowledge, Tools & access), **Run** (Model & limits, Safety,
+Deployment) and **Operate** (Inspect, History), with a live chat beside them so
+you can test the agent as you change it. The agent's **Name** and **Status**
+sit above the sections; only active agents can be invoked.
 
-<Screenshot name="agent-editor" alt="The agent editor with its configuration panels and the test chat" />
+<Screenshot name="agent-editor" alt="The agent editor with its sections and the test chat" />
 
-### General
+### Instructions
 
-The agent's **Name**, **Handle**, **Description** (shown to the people who use
-it), **Labels** and **Status**. Only active agents can be invoked.
-
-### Execution
-
-The **LLM Provider**, **Model** and **Effort**, and the limits of a run: **Temperature**,
-**Max Iterations** (how many think-and-act cycles it may take), **Token Limit**
-for the whole conversation, **Agent Response Limit** for one reply, and a
-**Timeout**.
-
-An agent you create needs a provider and a model; with no AI provider added
-yet, the provider field says so and links to adding one. A shipped agent may
-leave both empty: it is given the provider marked as the default once there is
-one, and an empty model is the provider's default model, or else the one Human
-recommends for that kind of provider. Models that do not take a temperature
-are sent none. The Token Limit counts what the conversation spends: tokens the
-provider serves from its prompt cache count at a tenth, since they cost about
-a tenth.
-
-**Effort** says how hard a reasoning model works on each answer: Quick is
-fastest and cheapest, Thorough takes longer and costs more, and left unset the
-model's own default applies. Models that do not reason ignore it.
-
-A conversation that grows close to what the model can take in is summarised,
-and continues from the summary. Some providers do this themselves; for the
-rest Human writes the summary.
-
-### Behavior
-
+- **Description**: shown to the people who use the agent.
 - **System Prompt**: the instructions sent to the model at the start of every
   conversation. Who the agent is for, what it should do and what it must not.
-- **Guardrails**: short rules the agent must follow, such as "Stay on topic".
+- **Rules**: short lines added to the prompt that the agent is told to follow,
+  such as "Stay on topic". They are instructions to the model, not
+  enforcement: what must never happen also needs a check in Govern › Runtime
+  enforcement.
+- **Platform rules**: instructions Human adds to every agent's prompt —
+  ground answers in what tools returned, cite the record an answer came from,
+  and confirm deletes in the chat. Each is on unless you turn it off.
+- **Handle** and **Labels**.
 
-### Knowledge Base
+**Inspect › Prompt** shows exactly what the model was given on the latest
+turn: your prompt and rules together with everything Human adds. It is stored
+with the conversation, so a conversation reopened from **History** shows the
+prompt it ran with.
 
-**Topics** give an agent domain knowledge. A topic has a **Title**, a free-text
+### Knowledge
+
+**Topics** give an agent domain context. A topic has a **Title**, a free-text
 **Description** (policies, context, instructions) and a **Compose Context**:
-namespaces and modules whose structure the agent should understand. Topics are
-shared, so several agents can use the same one.
+namespaces and modules whose fields the agent should know. A topic's
+description and module fields are added to the agent's context on every turn;
+the agent does not search them. Topics are shared, so several agents can use
+the same one.
 
-### Access
+### Tools & access
 
 What the agent can reach and do.
 
@@ -108,16 +96,42 @@ What the agent can reach and do.
   declares are what the agent passes in. See [Automation](./automation).
 - **Workflows** does the same for workflows.
 
-### Invocation
+### Model & limits
 
-Who and what may start the agent.
+The **LLM Provider**, **Model** and **Effort**, and the limits of a run:
+**Temperature**, **Max Iterations** (how many think-and-act cycles it may take),
+**Conversation budget** for the whole conversation, **Agent Response Limit**
+for one reply, and a **Timeout**.
 
-- **Enable User Chat Invocation** lets people chat with it.
-- **Agent Sidebar Roles** decides which roles see it in the Assistant. This is
-  about visibility only; it grants no access.
-- **Enable System Invocation** lets the system run it without a person in the
-  conversation, as a chatbot does. It then needs a **Service Account**: the
-  user it acts as.
+An agent you create needs a provider and a model; with no AI provider added
+yet, the provider field says so and links to adding one. A shipped agent may
+leave both empty: it is given the provider marked as the default once there is
+one, and an empty model is the provider's default model, or else the one Human
+recommends for that kind of provider. Models that do not take a temperature
+are sent none. The conversation budget counts what the conversation spends:
+tokens the provider serves from its prompt cache count at a tenth, since they
+cost about a tenth.
+
+**Effort** says how hard a reasoning model works on each answer: Quick is
+fastest and cheapest, Thorough takes longer and costs more, and left unset the
+model's own default applies. Models that do not reason ignore it.
+
+A conversation that grows close to what the model can take in is summarised,
+and continues from the summary. Some providers do this themselves; for the
+rest Human writes the summary.
+
+### Safety
+
+Where the runtime checks that apply to the agent will be listed. They are set
+up in Govern › Runtime enforcement.
+
+### Deployment
+
+- **Agent Sidebar Roles** decides which roles see the agent in the Assistant.
+  This is about visibility only; it grants no access.
+- A list of everything that uses the agent: sidebar roles, chatbots and their
+  scenarios, workflows, TAQs and pages with a chat block, each linked to its
+  editor. A change you save reaches all of them at once.
 
 ## Tools and their modes
 
@@ -153,8 +167,9 @@ it. An agent with no tools answers only from what it knows.
 
 Once saved, an agent can be tested in the chat beside the editor.
 
-- **Inspect** shows each run step by step: every tool call with its arguments
-  and result, what was sent to the model, and the tokens used.
+- **Inspect** shows each run step by step under **Exchanges** — every tool
+  call with its arguments and result, and the tokens used — and the full
+  prompt the model was given under **Prompt**.
 - **History** lists past conversations; opening one continues it.
 
 ## Where agents run
