@@ -310,7 +310,8 @@ function renderMarkers() {
       ? L.marker(latLng, { icon: teardropIcon(marker.color) })
       : L.marker(latLng)
     if (marker.title) {
-      layer.bindTooltip(marker.title)
+      // A text node: leaflet sets a string tooltip as innerHTML, and titles are record values.
+      layer.bindTooltip(document.createTextNode(String(marker.title)))
     }
     layer.on('click', e => {
       // Prevent the click from also triggering map-click underneath.
