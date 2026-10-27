@@ -69,3 +69,33 @@ describe('ProgressBlock label', () => {
     expect(label(w)).toBe('43% / 100%')
   })
 })
+
+describe('ProgressBlock thresholds', () => {
+  // The configurator takes a threshold as a percentage of the range.
+  const thresholdBlock = v => ({
+    value: staticValue(v),
+    minValue: staticValue(0),
+    maxValue: staticValue(1000),
+    display: {
+      showValue: true,
+      showRelative: true,
+      variant: 'success',
+      thresholds: [{ value: 50, variant: 'danger' }],
+    },
+  })
+
+  it('keeps the default variant below the threshold percentage', async () => {
+    const w = mountBlock(thresholdBlock(100))
+    await flushPromises()
+
+    expect(w.html()).toContain('--p-button-success-background')
+    expect(w.html()).not.toContain('danger')
+  })
+
+  it('switches variant once the percentage reaches the threshold', async () => {
+    const w = mountBlock(thresholdBlock(600))
+    await flushPromises()
+
+    expect(w.html()).toContain('--p-button-danger-background')
+  })
+})

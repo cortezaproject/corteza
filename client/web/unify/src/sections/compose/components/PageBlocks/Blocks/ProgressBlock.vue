@@ -100,8 +100,9 @@ function getActiveVariant() {
   const sorted = [...thresholds].sort((a, b) => (a.value || 0) - (b.value || 0))
 
   let variant = defaultVariant
+  // Threshold values are percentages of the min–max range.
   for (const th of sorted) {
-    if (value.value >= (th.value || 0)) {
+    if (percentage.value >= (th.value || 0)) {
       variant = th.variant || defaultVariant
     }
   }
