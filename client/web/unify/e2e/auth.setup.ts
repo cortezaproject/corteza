@@ -18,7 +18,7 @@ setup('authenticate', async ({ page }) => {
 
   // Back in the app: the topbar renders for authenticated users
   await page.waitForURL(url => !url.pathname.includes('/auth/'))
-  await expect(page.locator('header')).toBeVisible()
+  await expect(page.getByRole('banner')).toBeVisible()
 
   await page.context().storageState({ path: 'e2e/.auth/state.json' })
 })
