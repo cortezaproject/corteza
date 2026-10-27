@@ -245,6 +245,63 @@ func TestMonitoringTargetMatches(t *testing.T) {
 	}
 }
 
+// A step narrowed to a field matches a record create or update that wrote
+// it, and one narrowed to a record matches that record only.
+func TestMonitoringConditionMatches(t *testing.T) {
+	const mod = "corteza::compose:module/2"
+	update := func(record, changed string) *actionlog.Action {
+		return &actionlog.Action{
+			Resource: "corteza::compose:record/1/2/" + record,
+			Meta:     actionlog.Meta{"changedFields": changed},
+		}
+	}
+	for _, c := range []struct {
+		name string
+		step types.ProjectMonitoringRuleStep
+		a    *actionlog.Action
+		want bool
+	}{
+		{"no condition", types.ProjectMonitoringRuleStep{Target: mod}, update("3", ""), true},
+		{"the field written", types.ProjectMonitoringRuleStep{Target: mod, Field: "status"}, update("3", "owner,status"), true},
+		{"another field written", types.ProjectMonitoringRuleStep{Target: mod, Field: "status"}, update("3", "owner"), false},
+		{"a field's name inside another", types.ProjectMonitoringRuleStep{Target: mod, Field: "stat"}, update("3", "status"), false},
+		{"nothing logged", types.ProjectMonitoringRuleStep{Target: mod, Field: "status"}, &actionlog.Action{Resource: "corteza::compose:record/1/2/3"}, false},
+		{"the record", types.ProjectMonitoringRuleStep{Target: mod, RecordID: "3"}, update("3", ""), true},
+		{"another record", types.ProjectMonitoringRuleStep{Target: mod, RecordID: "3"}, update("33", ""), false},
+		{"the record and field", types.ProjectMonitoringRuleStep{Target: mod, Field: "status", RecordID: "3"}, update("3", "status"), true},
+		{"the record, another field", types.ProjectMonitoringRuleStep{Target: mod, Field: "status", RecordID: "3"}, update("3", "owner"), false},
+	} {
+		require.Equal(t, c.want, monitoringConditionMatches(c.step, c.a), c.name)
+	}
+}
+
+// A field narrows only a record create or update, a record only a record
+// view, update, delete or undelete, and both only a step on a module.
+func TestCheckMonitoringCondition(t *testing.T) {
+	const mod = "corteza::compose:module/2"
+	for _, c := range []struct {
+		name string
+		step types.ProjectMonitoringRuleStep
+		ok   bool
+	}{
+		{"none", types.ProjectMonitoringRuleStep{Event: "compose:record.search"}, true},
+		{"field on update", types.ProjectMonitoringRuleStep{Event: mrUpdate, Target: mod, Field: "status"}, true},
+		{"field on create", types.ProjectMonitoringRuleStep{Event: "compose:record.create", Target: mod, Field: "status"}, true},
+		{"field on a view", types.ProjectMonitoringRuleStep{Event: "compose:record.lookup", Target: mod, Field: "status"}, false},
+		{"field on any module", types.ProjectMonitoringRuleStep{Event: mrUpdate, Field: "status"}, false},
+		{"record on a view", types.ProjectMonitoringRuleStep{Event: "compose:record.lookup", Target: mod, RecordID: "3"}, true},
+		{"record on a create", types.ProjectMonitoringRuleStep{Event: "compose:record.create", Target: mod, RecordID: "3"}, false},
+		{"record not an ID", types.ProjectMonitoringRuleStep{Event: mrUpdate, Target: mod, RecordID: "three"}, false},
+	} {
+		err := checkMonitoringCondition(c.step)
+		if c.ok {
+			require.NoError(t, err, c.name)
+		} else {
+			requireErrMessage(t, err, "a field or record ID narrows only a record event on a chosen module")
+		}
+	}
+}
+
 // The evaluator fires a rule on its version's events only, never on its own
 // firing, and holds what it needs in the store between actions.
 func TestMonitoringEvaluator_FiresOnTheVersionsEvents(t *testing.T) {
@@ -382,8 +439,8 @@ func TestProjectMonitoringRule_Bounds(t *testing.T) {
 	}
 }
 
-// Only the pattern, the period, the count and a step's event or target change
-// what a rule matches; a scope note does not.
+// Only the pattern, the period, the count and a step's event, target, field
+// or record change what a rule matches; a scope note does not.
 func TestMonitoringShapeChanged(t *testing.T) {
 	base := func() *types.ProjectMonitoringRule {
 		return &types.ProjectMonitoringRule{Pattern: "strict-seq", Meta: types.ProjectMonitoringRuleMeta{
@@ -405,6 +462,8 @@ func TestMonitoringShapeChanged(t *testing.T) {
 			r.Meta.Steps[0], r.Meta.Steps[1] = r.Meta.Steps[1], r.Meta.Steps[0]
 		},
 		"target":   func(r *types.ProjectMonitoringRule) { r.Meta.Steps[1].Target = "corteza::compose:module/7" },
+		"field":    func(r *types.ProjectMonitoringRule) { r.Meta.Steps[1].Field = "status" },
+		"record":   func(r *types.ProjectMonitoringRule) { r.Meta.Steps[1].RecordID = "3" },
 		"one more": func(r *types.ProjectMonitoringRule) { r.Meta.Steps = append(r.Meta.Steps, mrSteps(mrRead)...) },
 	} {
 		b := base()

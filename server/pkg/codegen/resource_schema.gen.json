@@ -1297,6 +1297,8 @@
   "steps": {
   "event": "string",
   "target": "string",
+  "field": "string",
+  "recordID": "string",
   "scope": "string"
 },
   "notes": "string",

@@ -40,7 +40,13 @@ export const DEFAULT_EVENT = 'compose:record.update'
 
 const id = v => (v && v !== '0' ? String(v) : '')
 
-const blankStep = (event = DEFAULT_EVENT) => ({ event, target: '', scope: '' })
+const blankStep = (event = DEFAULT_EVENT) => ({
+  event,
+  target: '',
+  field: '',
+  recordID: '',
+  scope: '',
+})
 
 export const blankRule = () => ({
   id: '',
@@ -75,6 +81,8 @@ export const ruleFromApi = raw => {
     steps: (Array.isArray(m.steps) ? m.steps : []).map(s => ({
       event: s.event || '',
       target: s.target || '',
+      field: s.field || '',
+      recordID: s.recordID || '',
       scope: s.scope || '',
     })),
     notes: m.notes || '',
@@ -98,7 +106,12 @@ export const rulePayload = r => {
     windowN: p.window ? Number(r.windowN) || 0 : 0,
     windowUnit: p.window ? r.windowUnit : '',
     count: p.count ? Number(r.count) || 0 : 0,
-    steps: r.steps.map(s => ({ event: s.event, target: s.target, scope: s.scope.trim() })),
+    steps: r.steps.map(s => ({
+      event: s.event,
+      target: s.target,
+      ...conditionOf(s),
+      scope: s.scope.trim(),
+    })),
     notes: r.notes,
     actions: r.actions.map(actionPayload),
   }
@@ -149,12 +162,43 @@ export const targetKind = event => {
   return ''
 }
 
-// A new event keeps the target only when it takes the same kind.
-export const pickEvent = (step, event) => ({
-  ...step,
-  event,
-  target: targetKind(event) && step.target.startsWith(`${targetKind(event)}/`) ? step.target : '',
+// The record events a step narrows to a field they write, and those it
+// narrows to one record; both only once a module is chosen.
+const FIELD_EVENTS = ['compose:record.create', 'compose:record.update']
+const RECORD_EVENTS = [
+  'compose:record.lookup',
+  'compose:record.update',
+  'compose:record.delete',
+  'compose:record.undelete',
+]
+
+export const takesField = step =>
+  FIELD_EVENTS.includes(step.event) && step.target.startsWith(`${MODULE_RESOURCE}/`)
+export const takesRecord = step =>
+  RECORD_EVENTS.includes(step.event) && step.target.startsWith(`${MODULE_RESOURCE}/`)
+
+// The field and record a step keeps, given its event and target.
+const conditionOf = s => ({
+  field: takesField(s) ? (s.field || '').trim() : '',
+  recordID: takesRecord(s) ? (s.recordID || '').trim() : '',
 })
+
+// A new event keeps the target only when it takes the same kind, and the
+// field and record only when it takes them.
+export const pickEvent = (step, event) => {
+  const next = {
+    ...step,
+    event,
+    target: targetKind(event) && step.target.startsWith(`${targetKind(event)}/`) ? step.target : '',
+  }
+  return { ...next, ...conditionOf(next) }
+}
+
+// Another module drops the field, which was the old module's.
+export const pickTarget = (step, target) => {
+  const next = { ...step, target, field: '' }
+  return { ...next, ...conditionOf(next) }
+}
 
 export const targetID = target => String(target || '').split('/')[1] || ''
 

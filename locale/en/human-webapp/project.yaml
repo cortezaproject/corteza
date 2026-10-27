@@ -1483,11 +1483,16 @@ console:
       down: Move later
       remove: Remove event
       target: Narrow to
+      field: Field
+      anyField: Any field
+      record: Record ID
+      recordPlaceholder: Record ID — optional
       any:
         module: Any module
         enforcement: Any runtime enforcement
       anyNote:
         module: Watching records of every module in this version. Pick a module to make this targeted.
+        moduleNarrowed: Watching records of every module in this version. Pick a module to make this targeted — then a field or one record to narrow it further.
         enforcement: Watching every runtime enforcement of this version. Pick one to watch it alone.
       gone:
         module: Deleted module
@@ -1497,7 +1502,12 @@ console:
         enforcement: The runtime enforcement this step watched was deleted, so the step matches nothing. Pick another, or any runtime enforcement.
       targetNote:
         module: Fires on any record of {target}.
+        moduleNarrowable: Fires on any record of {target}. Pick a field or a record ID to narrow it.
         enforcement: Fires only when {target} is triggered.
+      conditionNote:
+        field: Fires when {field} is written on any record of {target}.
+        record: Fires only on record {record} of {target}.
+        recordField: Fires only on record {record} of {target}, and only when {field} is written.
       note: Note
       notePlaceholder: Note for people reading the rule — not used when matching events
     summary:
@@ -1506,6 +1516,8 @@ console:
         inactive: When active, this rule watches for
       none: No events chosen yet.
       on: '{event} on {target}'
+      field: '{field}'
+      record: 'record {record}'
       or: ' or '
       single: 'Every time: {event}'
       singleWindow: '{event} — once within {window}'

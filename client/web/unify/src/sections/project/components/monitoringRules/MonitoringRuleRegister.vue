@@ -517,17 +517,42 @@
               </div>
 
               <div v-if="targetKind(st.event)" class="flex flex-col gap-1">
-                <Select
-                  :model-value="st.target || NONE"
-                  :options="targetOptions(st)"
-                  option-label="label"
-                  option-value="value"
-                  :pt="WRAP"
-                  :disabled="!editable"
-                  :aria-label="$t(`${T}.steps.target`)"
-                  :data-test-id="`mr-step-target-${i}`"
-                  @update:model-value="st.target = unNone($event)"
-                />
+                <div class="flex flex-wrap gap-2">
+                  <Select
+                    :model-value="st.target || NONE"
+                    :options="targetOptions(st)"
+                    option-label="label"
+                    option-value="value"
+                    :pt="WRAP"
+                    class="flex-1 min-w-48"
+                    :disabled="!editable"
+                    :aria-label="$t(`${T}.steps.target`)"
+                    :data-test-id="`mr-step-target-${i}`"
+                    @update:model-value="draft.steps[i] = pickTarget(st, unNone($event))"
+                  />
+                  <Select
+                    v-if="fieldEvent(st)"
+                    :model-value="st.field || NONE"
+                    :options="fieldOptions(st)"
+                    option-label="label"
+                    option-value="value"
+                    :pt="WRAP"
+                    class="flex-1 min-w-40"
+                    :disabled="!editable || !takesField(st)"
+                    :aria-label="$t(`${T}.steps.field`)"
+                    :data-test-id="`mr-step-field-${i}`"
+                    @update:model-value="st.field = unNone($event)"
+                  />
+                  <InputText
+                    v-if="recordEvent(st)"
+                    v-model="st.recordID"
+                    class="flex-1 min-w-40"
+                    :placeholder="$t(`${T}.steps.recordPlaceholder`)"
+                    :disabled="!editable || !takesRecord(st)"
+                    :aria-label="$t(`${T}.steps.record`)"
+                    :data-test-id="`mr-step-record-${i}`"
+                  />
+                </div>
                 <span
                   class="text-xs whitespace-normal break-words"
                   :class="
@@ -611,6 +636,7 @@ import {
   PATTERN_KEYS,
   PATTERNS,
   pickEvent,
+  pickTarget,
   RULE_RESOURCE,
   ruleFromApi,
   ruleLive,
@@ -620,6 +646,8 @@ import {
   STATUS_TONE,
   STATUSES,
   stepsForPattern,
+  takesField,
+  takesRecord,
   targetID,
   targetKind,
   UNITS,
@@ -683,6 +711,7 @@ const WRAP = {
 
 const { t, locale } = useI18n()
 const $SystemAPI = inject('$SystemAPI')
+const $ComposeAPI = inject('$ComposeAPI')
 const $toast = inject('$toast', null)
 const { confirmDelete } = useConfirmDelete()
 const { openId, open, replace, close } = useOpenPanel()
@@ -732,6 +761,21 @@ const loadRefs = async () => {
     .filter(n => n.kind === 'module')
     .map(n => ({ id: String(n.id), name: n.name || '' }))
   graphIDs.value = (g?.nodes || []).map(n => String(n.id))
+  loadFields()
+}
+
+// The fields of the version's modules, by module ID, for a step's field.
+const fields = ref({})
+const loadFields = async () => {
+  const namespaceID = String(props.project?.config?.namespaceID || '')
+  if (!namespaceID || namespaceID === '0') return
+  const { set = [] } = await $ComposeAPI.moduleList({ namespaceID, limit: 1000 })
+  fields.value = Object.fromEntries(
+    (set || []).map(m => [
+      String(m.moduleID),
+      (m.fields || []).map(f => ({ name: f.name, label: f.label || f.name })),
+    ]),
+  )
 }
 
 // The catalogue's event titles, for this panel and the Evidence modal.
@@ -764,9 +808,18 @@ const targetName = target => {
   return target
 }
 
+const fieldLabel = st =>
+  (fields.value[targetID(st.target)] || []).find(f => f.name === st.field)?.label || st.field
+
 const stepName = st => {
   const base = eventLabel(st.event, titles.value)
-  return st.target ? t(`${T}.summary.on`, { event: base, target: targetName(st.target) }) : base
+  if (!st.target) return base
+  const on = t(`${T}.summary.on`, { event: base, target: targetName(st.target) })
+  const conditions = [
+    st.field ? t(`${T}.summary.field`, { field: fieldLabel(st) }) : '',
+    st.recordID ? t(`${T}.summary.record`, { record: st.recordID }) : '',
+  ].filter(Boolean)
+  return conditions.length ? `${on} (${conditions.join(', ')})` : on
 }
 
 const windowLabel = r => t(`${T}.units.${r.windowUnit}`, { count: r.windowN || 0 }, r.windowN || 0)
@@ -1099,12 +1152,34 @@ const targetOptions = st => {
   ]
 }
 
+// Which of a record event's conditions it shows: a field for one that writes
+// values, a record for one about a single record.
+const fieldEvent = st => takesField({ ...st, target: `${MODULE_RESOURCE}/` })
+const recordEvent = st => takesRecord({ ...st, target: `${MODULE_RESOURCE}/` })
+
+const fieldOptions = st => {
+  const list = fields.value[targetID(st.target)] || []
+  const gone =
+    st.field && !list.some(f => f.name === st.field) ? [{ name: st.field, label: st.field }] : []
+  return [
+    { value: NONE, label: t(`${T}.steps.anyField`) },
+    ...[...gone, ...list].map(f => ({ value: f.name, label: f.label })),
+  ]
+}
+
 const targetNote = st => {
   const kind = targetKind(st.event) === MODULE_RESOURCE ? 'module' : 'enforcement'
   if (targetGone(st)) return t(`${T}.steps.goneNote.${kind}`)
-  return st.target
-    ? t(`${T}.steps.targetNote.${kind}`, { target: targetName(st.target) })
-    : t(`${T}.steps.anyNote.${kind}`)
+  const narrows = kind === 'module' && (fieldEvent(st) || recordEvent(st))
+  if (!st.target) return t(`${T}.steps.anyNote.${narrows ? 'moduleNarrowed' : kind}`)
+  if (narrows && (st.field || st.recordID)) {
+    const vars = { target: targetName(st.target), field: fieldLabel(st), record: st.recordID }
+    const which = st.field && st.recordID ? 'recordField' : st.field ? 'field' : 'record'
+    return t(`${T}.steps.conditionNote.${which}`, vars)
+  }
+  return t(`${T}.steps.targetNote.${narrows ? 'moduleNarrowable' : kind}`, {
+    target: targetName(st.target),
+  })
 }
 
 const pickPattern = p => {

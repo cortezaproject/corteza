@@ -57,9 +57,11 @@ type (
 	}
 
 	ProjectMonitoringRuleStep struct {
-		Event  string `json:"event"`
-		Target string `json:"target,omitempty"`
-		Scope  string `json:"scope,omitempty"`
+		Event    string `json:"event"`
+		Target   string `json:"target,omitempty"`
+		Field    string `json:"field,omitempty"`
+		RecordID string `json:"recordID,omitempty"`
+		Scope    string `json:"scope,omitempty"`
 	}
 )
 
@@ -292,6 +294,14 @@ func (r ProjectMonitoringRuleStep) Diff(cmp *ProjectMonitoringRuleStep) []*revis
 
 	if r.Target != cmp.Target {
 		out = append(out, &revisions.Change{Key: "target", Old: []any{cmp.Target}, New: []any{r.Target}})
+	}
+
+	if r.Field != cmp.Field {
+		out = append(out, &revisions.Change{Key: "field", Old: []any{cmp.Field}, New: []any{r.Field}})
+	}
+
+	if r.RecordID != cmp.RecordID {
+		out = append(out, &revisions.Change{Key: "recordID", Old: []any{cmp.RecordID}, New: []any{r.RecordID}})
 	}
 
 	if r.Scope != cmp.Scope {

@@ -29,6 +29,7 @@ type (
 		namespace     *types.Namespace
 		module        *types.Module
 		bulkOperation string
+		changedFields string
 		field         string
 		positionField *types.ModuleField
 		groupField    *types.ModuleField
@@ -114,6 +115,14 @@ func (p *recordActionProps) setModule(module *types.Module) *recordActionProps {
 // This function is auto-generated.
 func (p *recordActionProps) setBulkOperation(bulkOperation string) *recordActionProps {
 	p.bulkOperation = bulkOperation
+	return p
+}
+
+// setChangedFields updates recordActionProps's changedFields
+//
+// This function is auto-generated.
+func (p *recordActionProps) setChangedFields(changedFields string) *recordActionProps {
+	p.changedFields = changedFields
 	return p
 }
 
@@ -234,6 +243,7 @@ func (p recordActionProps) Serialize() actionlog.Meta {
 		m.Set("module.namespaceID", p.module.NamespaceID, true)
 	}
 	m.Set("bulkOperation", p.bulkOperation, true)
+	m.Set("changedFields", p.changedFields, true)
 	m.Set("field", p.field, true)
 	if p.positionField != nil {
 		m.Set("positionField.name", p.positionField.Name, true)
@@ -367,6 +377,7 @@ func (p recordActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "{{module.namespaceID}}", fns(p.module.NamespaceID))
 	}
 	pairs = append(pairs, "{{bulkOperation}}", fns(p.bulkOperation))
+	pairs = append(pairs, "{{changedFields}}", fns(p.changedFields))
 	pairs = append(pairs, "{{field}}", fns(p.field))
 
 	if p.positionField != nil {

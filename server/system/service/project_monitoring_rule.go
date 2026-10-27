@@ -45,6 +45,15 @@ type (
 
 // The kinds a step may name as its target besides the event's own resource:
 // what holds it.
+// monitoringFieldEvents are the record events a step may narrow to a field
+// they write, and monitoringRecordEvents those it may narrow to one record.
+var (
+	monitoringFieldEvents  = []string{"compose:record.create", "compose:record.update"}
+	monitoringRecordEvents = []string{
+		"compose:record.lookup", "compose:record.update", "compose:record.delete", "compose:record.undelete",
+	}
+)
+
 var projectMonitoringRuleParentKinds = map[string][]string{
 	"corteza::compose:module": {"corteza::compose:namespace"},
 	"corteza::compose:record": {"corteza::compose:namespace", "corteza::compose:module"},
@@ -171,15 +180,16 @@ func (svc *projectMonitoringRule) beforeDelete(ctx context.Context, res *types.P
 }
 
 // monitoringShapeChanged reports whether what a rule matches differs between
-// two of its states: the pattern, the period, or a step's event or target. A
-// step's scope note is a description and changes nothing.
+// two of its states: the pattern, the period, or a step's event, target,
+// field or record. A step's scope note is a description and changes nothing.
 func monitoringShapeChanged(a, b *types.ProjectMonitoringRule) bool {
 	if a.Pattern != b.Pattern || a.Meta.WindowN != b.Meta.WindowN || a.Meta.WindowUnit != b.Meta.WindowUnit ||
 		a.Meta.Count != b.Meta.Count || len(a.Meta.Steps) != len(b.Meta.Steps) {
 		return true
 	}
 	for i, s := range a.Meta.Steps {
-		if s.Event != b.Meta.Steps[i].Event || s.Target != b.Meta.Steps[i].Target {
+		o := b.Meta.Steps[i]
+		if s.Event != o.Event || s.Target != o.Target || s.Field != o.Field || s.RecordID != o.RecordID {
 			return true
 		}
 	}
@@ -200,6 +210,8 @@ func normalizeMonitoringRule(r *types.ProjectMonitoringRule) {
 		s := &r.Meta.Steps[i]
 		s.Event = strings.TrimSpace(s.Event)
 		s.Target = strings.TrimSpace(s.Target)
+		s.Field = strings.TrimSpace(s.Field)
+		s.RecordID = strings.TrimSpace(s.RecordID)
 		s.Scope = strings.TrimSpace(s.Scope)
 	}
 
@@ -317,6 +329,9 @@ func (svc *projectMonitoringRule) check(ctx context.Context, p *types.Project, r
 			if err := svc.checkTarget(ctx, p, s); err != nil {
 				return err
 			}
+		}
+		if err := checkMonitoringCondition(s); err != nil {
+			return err
 		}
 	}
 
@@ -444,6 +459,28 @@ func checkMonitoringPattern(r *types.ProjectMonitoringRule) error {
 	default:
 		if n < 2 {
 			return ProjectMonitoringRuleErrInvalidSteps()
+		}
+	}
+	return nil
+}
+
+// checkMonitoringCondition accepts a field only on a record create or update,
+// and a record ID only on a record view, update, delete or undelete; both
+// narrow a step whose target is a module.
+func checkMonitoringCondition(s types.ProjectMonitoringRuleStep) error {
+	if s.Field == "" && s.RecordID == "" {
+		return nil
+	}
+	if !strings.HasPrefix(s.Target, "corteza::compose:module/") {
+		return ProjectMonitoringRuleErrInvalidStepCondition()
+	}
+	if s.Field != "" && !slices.Contains(monitoringFieldEvents, s.Event) {
+		return ProjectMonitoringRuleErrInvalidStepCondition()
+	}
+	if s.RecordID != "" {
+		if id, err := strconv.ParseUint(s.RecordID, 10, 64); err != nil || id == 0 ||
+			!slices.Contains(monitoringRecordEvents, s.Event) {
+			return ProjectMonitoringRuleErrInvalidStepCondition()
 		}
 	}
 	return nil

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -757,14 +758,20 @@ func (svc record) Bulk(ctx context.Context, skipFailed bool, oo ...*types.Record
 			}
 
 			opCtx := aProp.begin(ctx)
+			aProp.setChangedFields("")
 			switch p.Operation {
 			case types.OperationTypeCreate:
 				action = RecordActionCreate
 				r, dupErrors, err = svc.create(opCtx, r)
+				if r != nil {
+					aProp.setChangedFields(filledFieldNames(r.Values))
+				}
 
 			case types.OperationTypeUpdate:
+				var diff []*revisions.Change
 				action = RecordActionUpdate
-				r, _, _, dupErrors, err = svc.update(opCtx, r)
+				r, _, diff, dupErrors, err = svc.update(opCtx, r)
+				aProp.setChangedFields(changedFieldNames(diff))
 
 			case types.OperationTypeDelete:
 				action = RecordActionDelete
@@ -1533,6 +1540,9 @@ func (svc record) Create(ctx context.Context, new *types.Record) (rec *types.Rec
 	err = func() error {
 		rec, dd, err = svc.create(aProps.begin(ctx), new)
 		aProps.setRecord(rec)
+		if rec != nil {
+			aProps.setChangedFields(filledFieldNames(rec.Values))
+		}
 		return err
 	}()
 
@@ -1604,8 +1614,10 @@ func (svc record) Update(ctx context.Context, upd *types.Record) (rec *types.Rec
 	)
 
 	err = func() error {
-		rec, oldRec, _, dd, err = svc.update(aProps.begin(ctx), upd)
+		var diff []*revisions.Change
+		rec, oldRec, diff, dd, err = svc.update(aProps.begin(ctx), upd)
 		aProps.setRecord(rec)
+		aProps.setChangedFields(changedFieldNames(diff))
 		return err
 	}()
 
@@ -1619,6 +1631,32 @@ func (svc record) Update(ctx context.Context, upd *types.Record) (rec *types.Rec
 // of the update procedure and after results are back from the automation scripts
 //
 // Both these points introduce external data that need to be checked fully in the same manner
+// changedFieldNames lists, comma-separated and sorted, the fields a change
+// set touches; the action log keeps it for monitoring rules to match on.
+func changedFieldNames(diff []*revisions.Change) string {
+	names := make([]string, 0, len(diff))
+	for _, c := range diff {
+		if c != nil && c.Key != "" && !slices.Contains(names, c.Key) {
+			names = append(names, c.Key)
+		}
+	}
+	slices.Sort(names)
+	return strings.Join(names, ",")
+}
+
+// filledFieldNames lists, comma-separated and sorted, the fields a new
+// record holds a value in.
+func filledFieldNames(vv types.RecordValueSet) string {
+	names := make([]string, 0, len(vv))
+	for _, v := range vv {
+		if v.Value != "" && !slices.Contains(names, v.Name) {
+			names = append(names, v.Name)
+		}
+	}
+	slices.Sort(names)
+	return strings.Join(names, ",")
+}
+
 // updatedFieldNames collects names of the fields with updated values
 func updatedFieldNames(vv types.RecordValueSet) map[string]bool {
 	out := make(map[string]bool)

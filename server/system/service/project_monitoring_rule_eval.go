@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -200,7 +201,7 @@ func (e *monitoringEvaluator) handle(ctx context.Context, a *actionlog.Action) {
 
 		var steps []int
 		for i, s := range r.Meta.Steps {
-			if s.Event == ev && monitoringTargetMatches(s.Target, a.Resource) {
+			if s.Event == ev && monitoringTargetMatches(s.Target, a.Resource) && monitoringConditionMatches(s, a) {
 				steps = append(steps, i)
 			}
 		}
@@ -509,6 +510,21 @@ func monitoringTargetMatches(target, resource string) bool {
 		}
 	}
 	return false
+}
+
+// monitoringConditionMatches reports whether an action is about the one
+// record a step names, and writes the field it names; an empty condition
+// matches any. A record's ID ends its resource path, and a record create or
+// update logs the fields it wrote, comma-separated, as changedFields.
+func monitoringConditionMatches(s types.ProjectMonitoringRuleStep, a *actionlog.Action) bool {
+	if s.RecordID != "" && !strings.HasSuffix(a.Resource, "/"+s.RecordID) {
+		return false
+	}
+	if s.Field == "" {
+		return true
+	}
+	changed, _ := a.Meta["changedFields"].(string)
+	return slices.Contains(strings.Split(changed, ","), s.Field)
 }
 
 // fired stores one firing of a rule with the events that completed it, logs

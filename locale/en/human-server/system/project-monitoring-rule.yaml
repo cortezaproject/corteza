@@ -21,6 +21,7 @@ errors:
   ownerNotMember: The owner must be a member of this project.
   riskScenarioNotInProject: The risk scenario must be one of this project's own.
   staleData: Someone else changed this monitoring rule after you opened it. Refresh to see the latest version.
+  invalidStepCondition: A field narrows only a record being created or updated, and a record ID only a record being viewed, updated, deleted or restored — both on a chosen module.
   targetNotInProject: A step can only narrow to one of this project's own resources, of the kind the event is about or one that holds it.
   tooManyActions: A monitoring rule can file at most 20 requests each time it fires.
   unknownEvent: A step names an event a monitoring rule can't watch. Pick one from the list.

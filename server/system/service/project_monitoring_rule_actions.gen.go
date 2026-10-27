@@ -921,6 +921,39 @@ func ProjectMonitoringRuleErrTargetNotInProject(mm ...*projectMonitoringRuleActi
 	return e
 }
 
+// ProjectMonitoringRuleErrInvalidStepCondition returns "system:project-monitoring-rule.invalidStepCondition" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectMonitoringRuleErrInvalidStepCondition(mm ...*projectMonitoringRuleActionProps) *errors.Error {
+	var p = &projectMonitoringRuleActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("a field or record ID narrows only a record event on a chosen module", nil),
+
+		errors.Meta("type", "invalidStepCondition"),
+		errors.Meta("resource", "system:project-monitoring-rule"),
+
+		errors.Meta(projectMonitoringRulePropsMetaKey{}, p),
+		errors.Meta(projectMonitoringRuleSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project-monitoring-rule.errors.invalidStepCondition"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
 // ProjectMonitoringRuleErrOwnerNotMember returns "system:project-monitoring-rule.ownerNotMember" as *errors.Error
 //
 // This function is auto-generated.

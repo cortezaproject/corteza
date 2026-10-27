@@ -30,6 +30,7 @@ props:
     type: '*types.Module'
     fields: [name, handle, ID, namespaceID]
   - name: bulkOperation
+  - name: changedFields
   - name: field
   - name: positionField
     type: '*types.ModuleField'

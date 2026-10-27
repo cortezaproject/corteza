@@ -19,6 +19,7 @@ import {
   PATTERN_KEYS,
   PATTERNS,
   pickEvent,
+  pickTarget,
   ruleFromApi,
   ruleMatches,
   rulePayload,
@@ -28,6 +29,8 @@ import {
   rulesWatching,
   stepsForPattern,
   targetKind,
+  takesField,
+  takesRecord,
 } from './monitoringRules'
 
 const raw = {
@@ -48,6 +51,8 @@ const raw = {
       {
         event: 'compose:record.update',
         target: 'corteza::compose:module/7',
+        field: 'status',
+        recordID: '9',
         scope: 'claims edited',
       },
     ],
@@ -74,11 +79,15 @@ describe('monitoring rule records', () => {
         {
           event: 'system:project-runtime-enforcement.trigger',
           target: 'corteza::system:project-runtime-enforcement/71',
+          field: '',
+          recordID: '',
           scope: '',
         },
         {
           event: 'compose:record.update',
           target: 'corteza::compose:module/7',
+          field: 'status',
+          recordID: '9',
           scope: 'claims edited',
         },
       ],
@@ -144,6 +153,27 @@ describe('steps', () => {
     expect(targetKind('system:user.create')).toBe('')
     expect(pickEvent(two[1], 'compose:record.delete').target).toBe('corteza::compose:module/7')
     expect(pickEvent(two[1], ' system:project-runtime-enforcement.trigger'.trim()).target).toBe('')
+  })
+
+  it('narrows a record step to a field it writes or one record, on a module only', () => {
+    const mod = 'corteza::compose:module/7'
+    const step = {
+      event: 'compose:record.update',
+      target: mod,
+      field: 'status',
+      recordID: '3',
+      scope: '',
+    }
+    expect(takesField(step) && takesRecord(step)).toBe(true)
+    expect(takesField({ ...step, target: '' })).toBe(false)
+
+    const viewed = pickEvent(step, 'compose:record.lookup')
+    expect([viewed.field, viewed.recordID]).toEqual(['', '3'])
+    const created = pickEvent(step, 'compose:record.create')
+    expect([created.field, created.recordID]).toEqual(['status', ''])
+    const other = pickTarget(step, 'corteza::compose:module/8')
+    expect([other.field, other.recordID]).toEqual(['', '3'])
+    expect(pickTarget(step, '')).toMatchObject({ field: '', recordID: '' })
   })
 })
 

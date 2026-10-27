@@ -160,6 +160,13 @@ test.describe.serial('a rule written in Govern › Monitoring Rules', () => {
     await byTestId(page, 'mr-pattern-strict-seq').click()
     await expect(byTestId(page, 'mr-step-1')).toBeVisible()
     await pickEvent(page, 1, UPDATE)
+    // A record update narrows to a field and a record once a module is chosen.
+    await expect(byTestId(page, 'mr-step-field-1')).toBeVisible()
+    await expect(byTestId(page, 'mr-step-record-1')).toBeDisabled()
+    await expect(byTestId(page, 'mr-step-target-note-1')).toHaveText(
+      'Watching records of every module in this version. Pick a module to make this targeted — then a field or one record to narrow it further.',
+    )
+    await expect(byTestId(page, 'mr-step-field-0')).toHaveCount(0)
     await byTestId(page, 'mr-step-up-1').click()
     await expect(byTestId(page, 'mr-summary-text')).toHaveText(
       `In order: Update Record → Reply Withheld by Runtime Enforcement on ${ENFORCEMENT} — within 2 hours`,

@@ -48,6 +48,12 @@ _project_monitoring_ruleDefs: {
 		// A resource of the version the event must be about, as
 		// "<resource type>/<id>"; empty matches any.
 		{name: "Target", type: "string", json: "target,omitempty"},
+		// A field of the target module whose value the event must write; a
+		// record create or update only. Empty matches any.
+		{name: "Field", type: "string", json: "field,omitempty"},
+		// The one record of the target module the event must be about; a
+		// record view, update, delete or undelete only. Empty matches any.
+		{name: "RecordID", type: "string", json: "recordID,omitempty"},
 		// What the step is meant to catch, in words.
 		{name: "Scope", type: "string", json: "scope,omitempty"},
 	]}
