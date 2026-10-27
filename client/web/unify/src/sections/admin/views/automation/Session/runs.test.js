@@ -19,6 +19,27 @@ describe('runs log', () => {
     expect(automationRoute(wf).params).toEqual({ workflowID: '8' })
   })
 
+  it('opens a script run on its script page, the run selected', () => {
+    const script = {
+      kind: 'script',
+      runID: '3',
+      automationID: '0',
+      automationHandle: '/server-scripts/ext/Ping.js:default',
+    }
+    expect(runRoute(script)).toEqual({
+      name: 'automation.scripts.detail',
+      params: { script: '/server-scripts/ext/Ping.js:default' },
+      query: { run: '3' },
+    })
+    expect(automationRoute(script)).toEqual({
+      name: 'automation.scripts.detail',
+      params: { script: '/server-scripts/ext/Ping.js:default' },
+      query: {},
+    })
+    expect(runKindType('script')).toBe('corredor:script')
+    expect(runKindIcon('script')).toBe('pi pi-file-edit')
+  })
+
   it('names a run by its automation, falling back to the handle and then the ID', () => {
     expect(
       automationLabel({ automationName: 'Sync', automationHandle: 'sync', automationID: '1' }),

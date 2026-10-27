@@ -45,6 +45,8 @@
           resourcePlural: $t('general.label.script.plural'),
         }"
         class="flex-1 min-h-0"
+        clickable
+        @row-click="({ data }) => $router.push(scriptRoute(data.name))"
         @update:filter="Object.assign(filter, $event)"
         @sort="handleSort"
         @page-change="handlePageChange"
@@ -62,9 +64,14 @@
 
         <template #body-name="{ data }">
           <div class="flex flex-col gap-1">
-            <span v-if="data.label" class="font-medium whitespace-normal break-words">
+            <router-link
+              v-if="data.label"
+              :to="scriptRoute(data.name)"
+              class="font-medium text-color hover:underline whitespace-normal break-words"
+              @click.stop
+            >
               {{ data.label }}
-            </span>
+            </router-link>
             <CValueUnset v-else>
               {{ $t('automation.scripts.list.labelMissing') }}
             </CValueUnset>
@@ -103,47 +110,32 @@
         </template>
 
         <template #body-triggers="{ data }">
-          <div class="flex flex-col gap-1">
-            <div
-              v-for="(trigger, i) in triggerRows(data)"
-              :key="`trigger-${i}`"
-              class="flex items-center gap-1 flex-wrap"
+          <ScriptTriggers :script="data" />
+        </template>
+
+        <template #body-lastRun="{ data }">
+          <div
+            v-if="lastRuns.get(data.name)"
+            class="flex flex-col items-start gap-1"
+            data-test-id="script-last-run"
+          >
+            <ScriptRunStatusPill :status="lastRuns.get(data.name).status" />
+            <span
+              class="text-xs text-muted-color"
+              :title="locFullDateTime(lastRuns.get(data.name).createdAt)"
             >
-              <CTypeChip icon="pi pi-bolt" :label="trigger.label" />
-              <CPill
-                v-for="(constraint, j) in trigger.constraints"
-                :key="`constraint-${j}`"
-                variant="outline"
-                tone="plain"
-              >
-                {{ constraint }}
-              </CPill>
-            </div>
-
-            <div v-if="data.iterator" class="flex items-center gap-1 flex-wrap">
-              <CTypeChip icon="pi pi-replay" :label="iteratorChip(data.iterator)" />
-              <CPill
-                v-for="(constraint, j) in iteratorFilterChips(data.iterator)"
-                :key="`iterator-filter-${j}`"
-                variant="outline"
-                tone="plain"
-              >
-                {{ constraint }}
-              </CPill>
-            </div>
-
-            <div v-if="data.security" class="flex items-center gap-1 flex-wrap">
-              <CPill
-                v-for="(chip, i) in securityChips(data.security)"
-                :key="`security-${i}`"
-                variant="outline"
-                tone="indigo"
-                icon="pi pi-shield"
-              >
-                {{ chip }}
-              </CPill>
-            </div>
+              {{ relativeTime(lastRuns.get(data.name).createdAt, locale) }}
+            </span>
           </div>
+          <span v-else class="block text-xs">
+            <CValueUnset>
+              {{
+                scriptKind(data) === 'client'
+                  ? $t('automation.scripts.list.lastRun.client')
+                  : $t('automation.scripts.list.lastRun.none')
+              }}
+            </CValueUnset>
+          </span>
         </template>
 
         <template #body-changedAt="{ data }">
@@ -209,7 +201,7 @@
 <script setup>
 import { computed, inject, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { changedAtField, changedAtText, components, constraintChips } from '@planetcrust/human-vue'
+import { changedAtField, changedAtText, components, filters } from '@planetcrust/human-vue'
 import {
   ANY_EXTENSION,
   corredorBanner,
@@ -221,10 +213,13 @@ import {
   scriptExtension,
   scriptKind,
   sortScripts,
-  triggerRows,
 } from './script-inventory'
+import { lastRunsByScript, scriptRoute } from './script-runs'
+import ScriptRunStatusPill from './ScriptRunStatusPill.vue'
+import ScriptTriggers from './ScriptTriggers.vue'
 
-const { CNotice, CPill, CResourceList, CTypeChip, CValueUnset, CViewContainer } = components
+const { CNotice, CResourceList, CTypeChip, CValueUnset, CViewContainer } = components
+const { locFullDateTime } = filters
 const { t, locale } = useI18n()
 
 const $toast = inject('$toast')
@@ -234,6 +229,7 @@ const loading = ref(false)
 const refreshing = ref(false)
 const items = ref([])
 const status = ref({})
+const lastRuns = ref(new Map())
 
 const filterMenu = ref()
 
@@ -284,6 +280,13 @@ const fields = [
     sortable: false,
     style: 'min-width: 16rem',
     wrap: true,
+    pt: topAligned,
+  },
+  {
+    key: 'lastRun',
+    header: t('automation.scripts.list.columns.lastRun'),
+    sortable: false,
+    style: 'width: 9rem',
     pt: topAligned,
   },
   changedAtField(t('general.columns.changedAt'), {
@@ -463,48 +466,22 @@ function kindLabel(script) {
     : t('automation.scripts.list.kind.clientWithoutBundle')
 }
 
-function iteratorChip(iterator) {
-  const schedule = (iterator?.deferred || []).join(', ')
-  const params = {
-    eventType: iterator?.eventType || '',
-    resourceType: iterator?.resourceType || '',
-    action: iterator?.action || '',
-    schedule,
+// One page of the most recent runs of every script, read for the last run of
+// each; a script whose last run is older than the page shows none
+const LAST_RUNS_LIMIT = 500
+
+async function fetchLastRuns() {
+  try {
+    const { set } = await $SystemAPI.automationRuns({ limit: LAST_RUNS_LIMIT })
+    lastRuns.value = lastRunsByScript(set)
+  } catch {
+    lastRuns.value = new Map()
   }
-
-  return schedule
-    ? t('automation.scripts.list.iterator.chipWithSchedule', params)
-    : t('automation.scripts.list.iterator.chip', params)
-}
-
-// An iterator's filter names the records it walks, in the same shape a trigger
-// constraint does.
-function iteratorFilterChips(iterator) {
-  const iteratorFilter = iterator?.filter || {}
-
-  return constraintChips(
-    Object.keys(iteratorFilter).map(name => ({ name, value: [String(iteratorFilter[name])] })),
-  )
-}
-
-function securityChips(security) {
-  const chips = []
-
-  if (security?.runAs) {
-    chips.push(t('automation.scripts.list.security.runAs', { runAs: security.runAs }))
-  }
-  if (security?.allow?.length) {
-    chips.push(t('automation.scripts.list.security.allow', { roles: security.allow.join(', ') }))
-  }
-  if (security?.deny?.length) {
-    chips.push(t('automation.scripts.list.security.deny', { roles: security.deny.join(', ') }))
-  }
-
-  return chips
 }
 
 async function fetchScripts(indicator) {
   indicator.value = true
+  fetchLastRuns()
   try {
     const result = await $SystemAPI.automationList({})
     const set = Array.isArray(result) ? result : result?.set || []

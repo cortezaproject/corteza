@@ -126,8 +126,14 @@
               <span class="font-medium text-sm text-primary">
                 {{ $t('automation.sessions.list.columns.kind') }}
               </span>
+              <div class="flex items-center gap-2">
+                <RadioButton v-model="kindChoice" input-id="kind-any" value="" />
+                <label for="kind-any" class="text-sm cursor-pointer">
+                  {{ $t('automation.sessions.list.filter.anyKind') }}
+                </label>
+              </div>
               <div v-for="kind in RUN_KINDS" :key="kind" class="flex items-center gap-2">
-                <Checkbox v-model="filter.kind" :inputId="`kind-${kind}`" :value="kind" />
+                <RadioButton v-model="kindChoice" :input-id="`kind-${kind}`" :value="kind" />
                 <label :for="`kind-${kind}`" class="cursor-pointer">
                   <RunKindChip :kind="kind" />
                 </label>
@@ -244,7 +250,7 @@ const {
   handlePageChange,
   filterList,
 } = useResourceList(
-  // The server takes one kind; both ticked is the same as none
+  // The server takes one kind, so the filter holds at most one
   ({ kind, ...params }) =>
     $AutomationAPI.runListCancellable({
       ...params,
@@ -257,6 +263,12 @@ const {
     pagination: { limit: 50 },
   },
 )
+
+// The one kind picked, empty for any
+const kindChoice = computed({
+  get: () => (filter.kind?.length === 1 ? filter.kind[0] : ''),
+  set: kind => (filter.kind = kind ? [kind] : []),
+})
 
 watch(items, rr => actors.resolve((rr || []).map(r => r.startedBy)))
 

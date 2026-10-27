@@ -353,6 +353,13 @@ export const adminRoutes = [
     name: 'automation.scripts',
     component: () => import('./views/automation/Script/Index.vue'),
   },
+  {
+    // A script is named by its path in Corredor, slashes and all, so the name
+    // is one encoded segment
+    path: '/automation/scripts/:script',
+    name: 'automation.scripts.detail',
+    component: () => import('./views/automation/Script/View.vue'),
+  },
 
   // ── Federation ────────────────────────────────────────────────
   {

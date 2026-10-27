@@ -1,15 +1,17 @@
 import { resourceKind } from '@planetcrust/human-vue'
 
-// The runs log speaks one vocabulary for both engines: a TAQ execution and a
-// workflow session are both a run, in one of these statuses.
+// The runs log speaks one vocabulary for every engine: a TAQ execution, a
+// workflow session and a Corredor script run are each a run, in one of these
+// statuses.
 export const RUN_STATUSES = ['running', 'waiting', 'completed', 'failed', 'cancelled']
 
-export const RUN_KINDS = ['taq', 'workflow']
+export const RUN_KINDS = ['taq', 'workflow', 'script']
 
 // The RBAC type of each engine's automation
 const KIND_TYPE = {
   taq: 'automation:ng-automation',
   workflow: 'automation:workflow',
+  script: 'corredor:script',
 }
 
 export function runKindType(kind) {
@@ -52,15 +54,22 @@ export function runDuration(run, now) {
   return min % 60 ? `${h} h ${min % 60} min` : `${h} h`
 }
 
-// The automation's own editor
+// A script run's script page; a script is named by its handle and has no ID
+function scriptPage(run, query = {}) {
+  return { name: 'automation.scripts.detail', params: { script: run.automationHandle }, query }
+}
+
+// The automation's own editor, or a script's page
 export function automationRoute(run) {
+  if (run.kind === 'script') return scriptPage(run)
   return run.kind === 'taq'
     ? { name: 'automation.taq.edit', params: { automationID: run.automationID } }
     : { name: 'automation.workflows.edit', params: { workflowID: run.automationID } }
 }
 
-// The run's detail page
+// The run's detail page; a script run opens on its script's page
 export function runRoute(run) {
+  if (run.kind === 'script') return scriptPage(run, { run: run.runID })
   return run.kind === 'taq'
     ? { name: 'automation.sessions.taq', params: { runID: run.runID } }
     : { name: 'automation.sessions.view', params: { sessionID: run.runID } }

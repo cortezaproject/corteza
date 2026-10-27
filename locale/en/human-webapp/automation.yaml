@@ -3,6 +3,7 @@ scripts:
     columns:
       extension: Extension
       kind: Where it runs
+      lastRun: Last run
       name: Script
       triggers: Triggers and security
     description: Automations deployed to this server, with the events that fire them and who may run them. Deployed from outside, so read-only here.
@@ -34,6 +35,9 @@ scripts:
       clientWithoutBundle: Client
       server: Server
     labelMissing: <label missing>
+    lastRun:
+      client: Runs in the browser, so its runs are not recorded
+      none: No run among the latest 500
     security:
       allow: 'allow: {roles}'
       deny: 'deny: {roles}'
@@ -47,6 +51,94 @@ scripts:
       refreshTooltip: Fetch the script list from the server again
       unreachable: Corredor is enabled but the server cannot reach it
     title: Corredor Scripts
+  console:
+    error: Error the run ended with
+    logs: Log lines
+    noLogs: The script wrote no log lines in this run.
+    result: What the script returned
+    runID: Run ID
+    stack: Stack trace
+    startedAt: Started at
+    took: took {duration}
+    traceID: Trace ID
+  panel:
+    args:
+      description: Optional JSON object handed to the script as its arguments, next to the event's own.
+      invalid: 'The arguments are not valid JSON: {error}'
+      label: Arguments
+      notAnObject: The arguments must be a JSON object of names and values, not a list or a single value.
+    eventType:
+      label: Event the script receives
+    failed: The script could not be run.
+    mode:
+      label: Mode
+      run: Run
+      runDescription: Runs the script through its manual trigger, exactly as a button would; whatever the script saves itself is saved.
+      test: Test
+      testDescription: Runs the script once with the event you pick, outside its triggers; what it returns is shown and never applied.
+    none:
+      client: A client script runs in the browser, so it can be neither run nor tested from here.
+      server: This script has no manual trigger on the system or on a record, and you are not allowed to test Corredor scripts.
+    record:
+      module: Module
+      modulePlaceholder: Pick the module of the record
+      namespace: Namespace
+      namespaceFirst: Pick a namespace first
+      namespacePlaceholder: Pick the namespace of the record
+      pickFirst: Pick the record the script runs on.
+      record: Record
+      recordPlaceholder: Pick the record the script runs on
+    returned:
+      empty: empty
+      runNotSaved: The record as the script returned it. This screen does not save it; only what the script saved itself was stored.
+      testNotSaved: The record as the script left it in this test. Nothing was saved.
+    submit:
+      run: Run script
+      test: Test script
+    target:
+      label: Runs against
+      record: A record
+      system: The system
+  runs:
+    kind:
+      event: Event
+      iterator: Iterator
+      manual: Manual
+      scheduled: Scheduled
+      test: Test
+    status:
+      aborted: Aborted
+      completed: Completed
+      failed: Failed
+  view:
+    backToList: Back to all Corredor scripts
+    log:
+      close: Close
+      description: What the selected run wrote, the error and stack it ended with, and what it returned.
+      title: Run log
+    noTriggers: The script declares no trigger, iterator or security rule.
+    notAllowed: You are not allowed to list Corredor scripts or read their runs.
+    notFound: 'No script named {name} is deployed on this server.'
+    panel:
+      description: Run the script through its manual trigger, or test it once with an event of your choice, on the system or on a record.
+      title: Run or test the script
+    runs:
+      anyKind: Any kind of run
+      anyStatus: Any status
+      columns:
+        duration: Duration
+        eventType: Event
+        invokedBy: Invoked by
+        kind: Kind
+        startedAt: Started at
+        status: Status
+        traceID: Trace ID
+      description: Every recorded run of this script, newest first; pick one to read its log. By default a completed or aborted run is kept two weeks and a failed one ninety days.
+      empty: This script has no recorded runs.
+      loadFailed: The runs of this script could not be loaded.
+      refresh: Load the runs again
+      title: Runs
+    title: Corredor script
 sessions:
   editor:
     info:
@@ -78,10 +170,12 @@ sessions:
       startedBy: Started by
       status: Status
       trigger: Trigger
-    description: A record of every automation run, TAQs and workflows alike, with what started it, who ran it, how it ended and how long it took.
+    description: A record of every automation run, TAQs, workflows and Corredor scripts alike, with what started it, who ran it, how it ended and how long it took.
     filter:
       anyAutomation: Any TAQ or workflow
+      anyKind: Any type
     kind:
+      script: Script
       taq: TAQ
       workflow: Workflow
     status:
