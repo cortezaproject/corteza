@@ -175,3 +175,7 @@ A String field with the rich-text editor goes through `server/pkg/xss/rich_text.
 ### lib/vue's console spies keep their calls from earlier tests
 
 `lib/vue/src/test/setup.ts` re-spies `console.warn` and `console.error` before each test, and a second `vi.spyOn` on a spied method returns the same spy with its calls intact. A test asserting `not.toHaveBeenCalled()` then fails on a warning some earlier test in the file logged, and passes when run alone. Call `vi.mocked(console.warn).mockClear()` (and `error`) right before the code under test (`components/gallery.test.ts`).
+
+### A lib block missing from `components` renders nothing when destructured
+
+Some lib/vue blocks (`CFormSection`, `CFormGroup`) are registered globally in `plugins/primevue-components.ts` and are not in the `components` export. Adding one to `const { … } = components` in a `<script setup>` binds it to `undefined`, which shadows the global component and renders nothing, with no error; unit tests that stub or globally register it still pass. Use a global block by its tag alone. `client/web/unify/src/lib-components.test.js` fails on a destructured name `components` does not export.
