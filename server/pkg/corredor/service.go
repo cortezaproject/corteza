@@ -48,6 +48,10 @@ type (
 		sScriptsTS time.Time
 		cScriptsTS time.Time
 
+		// start of the current c/s list outage, zero while lists load
+		sScriptsDownSince time.Time
+		cScriptsDownSince time.Time
+
 		// locking for c/s loading
 		sScriptsL *sync.Mutex
 		cScriptsL *sync.Mutex
@@ -486,10 +490,11 @@ func (svc *service) loadServerScripts(ctx context.Context) {
 
 	rsp, err = svc.ssClient.List(ctx, &ServerScriptListRequest{}, grpc.WaitForReady(true))
 	if err != nil {
-		svc.log.Error("could not load corredor server scripts", zap.Error(err))
+		svc.logListFailure(&svc.sScriptsDownSince, "could not load corredor server scripts", err)
 		return
 	}
 
+	svc.logListRecovery(&svc.sScriptsDownSince, "corredor server scripts loaded again")
 	svc.sScriptsTS = time.Now()
 
 	if len(rsp.Scripts) > 0 {
@@ -966,16 +971,39 @@ func (svc *service) loadClientScripts(ctx context.Context) {
 
 	rsp, err = svc.csClient.List(ctx, &ClientScriptListRequest{}, grpc.WaitForReady(true))
 	if err != nil {
-		svc.log.Error("could not load corredor client scripts", zap.Error(err))
+		svc.logListFailure(&svc.cScriptsDownSince, "could not load corredor client scripts", err)
 		return
 	}
 
+	svc.logListRecovery(&svc.cScriptsDownSince, "corredor client scripts loaded again")
 	svc.cScriptsTS = time.Now()
 
 	if len(rsp.Scripts) > 0 {
 		svc.log.Debug("reloading client scripts")
 		svc.registerClientScripts(rsp.Scripts...)
 	}
+}
+
+// logListFailure logs the first failed list of an outage as an error and the
+// repeats, one per refresh, as debug
+func (svc *service) logListFailure(downSince *time.Time, msg string, err error) {
+	if !downSince.IsZero() {
+		svc.log.Debug(msg, zap.Error(err))
+		return
+	}
+
+	*downSince = time.Now()
+	svc.log.Error(msg, zap.Error(err), zap.Duration("retryEvery", svc.opt.ListRefresh))
+}
+
+// logListRecovery logs the end of an outage
+func (svc *service) logListRecovery(downSince *time.Time, msg string) {
+	if downSince.IsZero() {
+		return
+	}
+
+	svc.log.Info(msg, zap.Duration("downFor", time.Since(*downSince).Round(time.Second)))
+	*downSince = time.Time{}
 }
 
 func (svc *service) registerClientScripts(ss ...*ClientScript) {
