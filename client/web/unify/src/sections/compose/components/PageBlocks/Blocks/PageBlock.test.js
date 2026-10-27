@@ -287,3 +287,45 @@ describe('PageBlock magnify button', () => {
     })
   }
 })
+
+describe('PageBlock magnified size', () => {
+  const dialogStyle = w => w.get('.dialog').element.style
+
+  it('opens fullscreen edge to edge', () => {
+    const w = mountBlock({ title: 'T', options: { magnifyOption: 'fullscreen' } })
+
+    expect(dialogStyle(w).width).toBe('100vw')
+    expect(dialogStyle(w).height).toBe('100vh')
+    expect(dialogStyle(w).borderRadius).toMatch(/^0(px)?$/)
+  })
+
+  it('opens modal inside the viewport', () => {
+    const w = mountBlock({ title: 'T', options: { magnifyOption: 'modal' } })
+
+    expect(dialogStyle(w).width).toBe('90vw')
+    expect(dialogStyle(w).height).toBe('90vh')
+  })
+})
+
+// A long title wraps rather than ending in an ellipsis.
+describe('PageBlock long title', () => {
+  const LONG = 'Quarterly revenue by region and product line for the current fiscal year'
+
+  it('wraps the card title', () => {
+    const w = mountBlock({ title: LONG })
+    const holder = w.get('.card-title').element.querySelector(':scope > div > div:first-child')
+
+    expect(holder.textContent.trim()).toBe(LONG)
+    expect(holder.className).toContain('whitespace-normal')
+    expect(holder.className).not.toContain('truncate')
+  })
+
+  it('wraps the magnify dialog title', () => {
+    const w = mountBlock({ title: LONG, options: { magnifyOption: 'modal' } })
+    const holder = w.get('.dialog span')
+
+    expect(holder.text()).toBe(LONG)
+    expect(holder.classes()).toContain('whitespace-normal')
+    expect(holder.classes()).not.toContain('truncate')
+  })
+})

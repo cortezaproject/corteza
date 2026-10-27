@@ -8,7 +8,7 @@
   >
     <template v-if="showHeader" #title>
       <div class="flex items-center gap-2">
-        <div class="flex-1 truncate">
+        <div class="flex-1 min-w-0 whitespace-normal break-words">
           <slot name="title">
             {{ blockTitle }}
           </slot>
@@ -74,7 +74,7 @@
     v-model:visible="magnified"
     :modal="true"
     class="magnify-dialog"
-    :style="{ width: '90vw', height: '90vh' }"
+    :style="magnifyStyle"
     :pt="{
       content: { class: 'flex-1 flex flex-col overflow-hidden p-0' },
       header: { class: 'pl-3 py-2 pr-2 border-b border-surface gap-1' },
@@ -87,7 +87,9 @@
   >
     <template #header>
       <div class="flex items-center flex-1 min-w-0 pr-2">
-        <span class="font-semibold text-lg truncate">{{ blockTitle }}</span>
+        <span class="font-semibold text-lg whitespace-normal break-words min-w-0">
+          {{ blockTitle }}
+        </span>
         <Button
           v-if="block.options?.showRefresh"
           v-tooltip.bottom="$t('block.general.label.refresh')"
@@ -187,6 +189,13 @@ const showHeader = computed(() => {
 // stored by the builder and 'disabled' as its select spells it.
 const magnifyOption = computed(() => props.block.options?.magnifyOption || '')
 const showMagnifyButton = computed(() => ['modal', 'fullscreen'].includes(magnifyOption.value))
+
+// Fullscreen takes the whole viewport, edge to edge; modal floats inside it.
+const magnifyStyle = computed(() =>
+  magnifyOption.value === 'fullscreen'
+    ? { width: '100vw', height: '100vh', maxHeight: '100vh', margin: 0, borderRadius: 0 }
+    : { width: '90vw', height: '90vh' },
+)
 
 // The page grid this block sits on, when it does; it moves the blocks below
 // out of the way. The builder edits the authored layout and never folds.
