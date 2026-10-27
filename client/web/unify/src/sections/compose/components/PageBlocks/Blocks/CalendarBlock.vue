@@ -68,7 +68,7 @@
 import { ref, computed, watch, onMounted, onBeforeUnmount, inject, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { compose } from '@planetcrust/human-js'
-import { useModuleStore } from '@planetcrust/human-vue'
+import { localeFirstDayOfWeek, useModuleStore } from '@planetcrust/human-vue'
 import { usePageStore } from '@planetcrust/human-vue'
 import { useReminderStore } from '@/sections/compose/stores/reminder'
 import PageBlock from './PageBlock.vue'
@@ -121,9 +121,18 @@ const calendarApi = computed(() => {
   return calendarRef.value?.getApi?.()
 })
 
+// The user's language setting, else the browser's locale, as date inputs use
+const dateLocale = computed(
+  () => $Auth?.user?.meta?.preferredLanguage || globalThis.navigator?.language || undefined,
+)
+
+const firstDay = computed(() => localeFirstDayOfWeek(dateLocale.value))
+
 const calendarOptions = computed(() => ({
   plugins: [dayGridPlugin, timeGridPlugin, listPlugin],
   initialView: options.value.defaultView || 'dayGridMonth',
+  locale: dateLocale.value,
+  ...(firstDay.value === undefined ? {} : { firstDay: firstDay.value }),
   headerToolbar: false,
   editable: false,
   dayMaxEvents: true,
