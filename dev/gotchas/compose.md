@@ -46,6 +46,10 @@ Values are JSON arrays even for single fields, so `isMulti: true` reads old rows
 
 `["title", "qty"]` (what the unify pickers write) or `[{ "name": "title" }]` (`pagebuild.py`, envoy fixtures, Corteza). Touching a picker rewrites to names; the server never normalises. Read `options.fields`, `editFields`, `inlineEditFields`, `searchableFields` with `f.name ?? f`.
 
+### A block keeps only the option keys its class declares
+
+The builder commits a block through `compose.PageBlockMaker`, and a subclass's `options = cloneDefaults()` field initializer runs after the base constructor's merge, so any key the kind's class does not declare is dropped on save — a shared control (Magnify on AgentChat/ChatbotInbox) or a server-schema key (`Automation.sealed`) included. An empty array guarded by `.length` in `applyOptions` reverts to the default. Probe a class with `npx tsx` in `lib/js` before trusting a saved option.
+
 ### Page layouts never adopt blocks
 
 `createPrimaryLayout` gives a new page a layout from its blocks; a block added later renders nowhere until its `{blockID, xywh}` is appended to the layout (`pagebuild.py` `sync_layout` does on every run, appending new blocks; a plain REST page POST does not). A one-block page hides the gap. Layout and page POSTs are full replaces — GET, mutate, POST the whole object. One record page per module.
