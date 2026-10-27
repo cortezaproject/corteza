@@ -1053,39 +1053,6 @@ func ProjectMonitoringRuleErrTooManyActions(mm ...*projectMonitoringRuleActionPr
 	return e
 }
 
-// ProjectMonitoringRuleErrActionNotFound returns "system:project-monitoring-rule.actionNotFound" as *errors.Error
-//
-// This function is auto-generated.
-func ProjectMonitoringRuleErrActionNotFound(mm ...*projectMonitoringRuleActionProps) *errors.Error {
-	var p = &projectMonitoringRuleActionProps{}
-	if len(mm) > 0 {
-		p = mm[0]
-	}
-
-	var e = errors.New(
-		errors.KindInternal,
-
-		p.Format("monitoring rule action not found", nil),
-
-		errors.Meta("type", "actionNotFound"),
-		errors.Meta("resource", "system:project-monitoring-rule"),
-
-		errors.Meta(projectMonitoringRulePropsMetaKey{}, p),
-		errors.Meta(projectMonitoringRuleSeverityMetaKey{}, actionlog.Warning),
-
-		// translation namespace & key
-		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
-		errors.Meta(locale.ErrorMetaKey{}, "project-monitoring-rule.errors.actionNotFound"),
-
-		errors.StackSkip(1),
-	)
-
-	if len(mm) > 0 {
-	}
-
-	return e
-}
-
 // ProjectMonitoringRuleErrActionMemberNotInProject returns "system:project-monitoring-rule.actionMemberNotInProject" as *errors.Error
 //
 // This function is auto-generated.

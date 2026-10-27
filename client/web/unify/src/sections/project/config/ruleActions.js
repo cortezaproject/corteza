@@ -4,7 +4,7 @@
 import { filledFields } from './requests'
 
 // The request types an action can file.
-export const ACTION_TYPES = ['incident', 'task']
+export const ACTION_TYPES = ['incident', 'feature_request', 'privacy_request', 'task', 'review']
 
 // The project roles whose holders an action can tell.
 export const NOTIFY_ROLES = [

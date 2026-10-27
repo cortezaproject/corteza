@@ -75,9 +75,6 @@ func TestProjectRequest_RaisedOnTheCurrentVersion(t *testing.T) {
 	}
 	require.NoError(t, store.CreateProjectMonitoringRule(ctx, s, rule))
 
-	_, err = svc.FileRuleAction(ctx, draft.ID, rule.ID, "a1")
-	requireErrMessage(t, err, "requests are raised on the project's current version only")
-
 	was := DefaultProjectRequest
 	DefaultProjectRequest = svc
 	t.Cleanup(func() { DefaultProjectRequest = was })

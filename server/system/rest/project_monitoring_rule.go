@@ -134,15 +134,6 @@ func (ctrl *ProjectMonitoringRule) Evidence(ctx context.Context, r *request.Proj
 	return ctrl.projectMonitoringRule.Evidence(ctx, r.ProjectMonitoringRuleID, r.FiringID, r.Around)
 }
 
-// FileAction files the request one of the rule's actions describes, by hand.
-func (ctrl *ProjectMonitoringRule) FileAction(ctx context.Context, r *request.ProjectMonitoringRuleFileAction) (interface{}, error) {
-	res, err := service.DefaultProjectRequest.FileRuleAction(ctx, r.ProjectID, r.ProjectMonitoringRuleID, r.ActionID)
-	if err != nil {
-		return nil, err
-	}
-	return ProjectRequest{}.New().payload(ctx, res), nil
-}
-
 func (ctrl *ProjectMonitoringRule) makePayload(ctx context.Context, s *types.ProjectMonitoringRule, err error) (*projectMonitoringRulePayload, error) {
 	if err != nil || s == nil {
 		return nil, err

@@ -300,23 +300,6 @@ type (
 		// Also list everything the project logged within this many minutes of the firing (1-30; 0 for none)
 		Around uint
 	}
-
-	ProjectMonitoringRuleFileAction struct {
-		// ProjectID PATH parameter
-		//
-		// Project ID
-		ProjectID uint64 `json:",string"`
-
-		// ProjectMonitoringRuleID PATH parameter
-		//
-		// Monitoring rule ID
-		ProjectMonitoringRuleID uint64 `json:",string"`
-
-		// ActionID PATH parameter
-		//
-		// Action ID
-		ActionID string
-	}
 )
 
 // NewProjectMonitoringRuleList request
@@ -1330,65 +1313,6 @@ func (r *ProjectMonitoringRuleEvidence) Fill(req *http.Request) (err error) {
 
 		val = chi.URLParam(req, "firingID")
 		r.FiringID, err = payload.ParseUint64(val), nil
-		if err != nil {
-			return err
-		}
-
-	}
-
-	return err
-}
-
-// NewProjectMonitoringRuleFileAction request
-func NewProjectMonitoringRuleFileAction() *ProjectMonitoringRuleFileAction {
-	return &ProjectMonitoringRuleFileAction{}
-}
-
-// Auditable returns all auditable/loggable parameters
-func (r ProjectMonitoringRuleFileAction) Auditable() map[string]interface{} {
-	return map[string]interface{}{
-		"projectID":               r.ProjectID,
-		"projectMonitoringRuleID": r.ProjectMonitoringRuleID,
-		"actionID":                r.ActionID,
-	}
-}
-
-// Auditable returns all auditable/loggable parameters
-func (r ProjectMonitoringRuleFileAction) GetProjectID() uint64 {
-	return r.ProjectID
-}
-
-// Auditable returns all auditable/loggable parameters
-func (r ProjectMonitoringRuleFileAction) GetProjectMonitoringRuleID() uint64 {
-	return r.ProjectMonitoringRuleID
-}
-
-// Auditable returns all auditable/loggable parameters
-func (r ProjectMonitoringRuleFileAction) GetActionID() string {
-	return r.ActionID
-}
-
-// Fill processes request and fills internal variables
-func (r *ProjectMonitoringRuleFileAction) Fill(req *http.Request) (err error) {
-
-	{
-		var val string
-		// path params
-
-		val = chi.URLParam(req, "projectID")
-		r.ProjectID, err = payload.ParseUint64(val), nil
-		if err != nil {
-			return err
-		}
-
-		val = chi.URLParam(req, "projectMonitoringRuleID")
-		r.ProjectMonitoringRuleID, err = payload.ParseUint64(val), nil
-		if err != nil {
-			return err
-		}
-
-		val = chi.URLParam(req, "actionID")
-		r.ActionID, err = val, nil
 		if err != nil {
 			return err
 		}

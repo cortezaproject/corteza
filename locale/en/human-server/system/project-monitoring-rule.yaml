@@ -1,6 +1,5 @@
 errors:
   actionMemberNotInProject: An action's assignee and everyone it notifies must be members of this project.
-  actionNotFound: This action of the monitoring rule doesn't exist. Refresh to see the rule's current actions.
   actionRoleNotInProject: "An action can only notify the holders of a project role: project owner, builder, governance owner, executive authority or data protection officer."
   countTooHigh: An event count can wait for at most 1000 occurrences.
   firingNotFound: This firing of the monitoring rule doesn't exist.

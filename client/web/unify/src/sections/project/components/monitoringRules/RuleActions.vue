@@ -253,40 +253,6 @@
             <template #description>{{ $t(`${A}.notifyNote`) }}</template>
           </CFormGroup>
         </div>
-
-        <div
-          v-if="mayFile"
-          class="flex flex-wrap items-center gap-3 border-t border-surface pt-3"
-          :data-test-id="`mr-action-${i}-file`"
-        >
-          <Button
-            :label="$t(`${A}.create`)"
-            icon="pi pi-send"
-            size="small"
-            :disabled="!fileable(a) || filing === a.id"
-            :loading="filing === a.id"
-            :data-test-id="`mr-action-${i}-create`"
-            @click="file(a)"
-          />
-          <span
-            v-if="filed[a.id]"
-            class="flex flex-wrap items-center gap-2 text-sm font-semibold text-color"
-            :data-test-id="`mr-action-${i}-created`"
-          >
-            <i class="pi pi-check-circle text-green-600 dark:text-green-400" />
-            {{ createdLine(a) }}
-            <RouterLink
-              :to="ticketRoute(a, filed[a.id].id)"
-              class="font-semibold text-primary hover:underline"
-              :data-test-id="`mr-action-${i}-created-open`"
-            >
-              {{ $t(`${A}.openCreated`) }}
-            </RouterLink>
-          </span>
-          <span v-else class="text-xs text-muted-color whitespace-normal break-words">
-            {{ $t(`${A}.${fileable(a) ? 'createHint' : 'createSaveFirst'}`) }}
-          </span>
-        </div>
       </div>
     </div>
   </section>
@@ -294,10 +260,9 @@
 
 <script setup>
 import { hue } from '@planetcrust/human-vue'
-import { computed, inject, reactive, ref } from 'vue'
+import { computed, reactive } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRoute } from 'vue-router'
-import { advancedFieldCount, PRIORITIES, requestFromApi, typeSection } from '../../config/requests'
+import { advancedFieldCount, PRIORITIES, typeSection } from '../../config/requests'
 import {
   ACTION_TYPES,
   blankAction,
@@ -306,7 +271,6 @@ import {
   recipientCount,
 } from '../../config/ruleActions'
 import { stageByKey } from '../../config/stages'
-import { useConsoleStore } from '../../stores/console'
 import OwnerSelect from '../shared/OwnerSelect.vue'
 import PartHeading from '../shared/PartHeading.vue'
 import RequestFieldGroups from '../requests/RequestFieldGroups.vue'
@@ -314,17 +278,11 @@ import RequestFieldGroups from '../requests/RequestFieldGroups.vue'
 // A monitoring rule's Related Actions: the Manage requests it files each time
 // it fires, each a collapsible template — what it is called, the canonical
 // fields of its type, who it is assigned to and who is told. The scenario and
-// AI system come from the rule. Whoever may raise one in Manage files a saved
-// action at once, without a firing, on the Current version only.
+// AI system come from the rule.
 const props = defineProps({
   modelValue: { type: Array, default: () => [] },
-  project: { type: Object, required: true },
-  // The rule as saved: an action is filed from it, so only a saved one is.
-  rule: { type: Object, default: null },
   ruleName: { type: String, default: '' },
-  dirty: { type: Boolean, default: false },
   editable: { type: Boolean, default: false },
-  mayFile: { type: Boolean, default: false },
   // Set off the Current version, where the rule files nothing.
   notCurrentNote: { type: String, default: '' },
   members: { type: Array, default: () => [] },
@@ -342,17 +300,11 @@ const GRID =
 const WRAP = { option: { class: 'whitespace-normal break-words' } }
 
 const { t } = useI18n()
-const $SystemAPI = inject('$SystemAPI')
-const $toast = inject('$toast', null)
-const route = useRoute()
-const store = useConsoleStore()
 
 const actions = computed(() => props.modelValue || [])
 
 const opened = reactive({})
 const allFields = reactive({})
-const filed = reactive({})
-const filing = ref('')
 
 // The Manage section an action's type files into, with its icon and hue.
 const MANAGE = stageByKey('manage').sections
@@ -403,35 +355,4 @@ const duplicate = i => {
 }
 
 const remove = i => update(actions.value.filter((_, n) => n !== i))
-
-// --- filing by hand ----------------------------------------------------------
-
-const fileable = a =>
-  !props.dirty && !!props.rule?.id && (props.rule.actions || []).some(s => s.id === a.id)
-
-async function file(a) {
-  filing.value = a.id
-  try {
-    const raw = await $SystemAPI.projectMonitoringRuleFileAction({
-      projectID: String(props.project.projectID),
-      projectMonitoringRuleID: props.rule.id,
-      actionID: a.id,
-    })
-    const req = requestFromApi(raw)
-    filed[a.id] = { id: req.id, ref: req.ref }
-    store.loadManageCounts(props.project)
-  } catch (err) {
-    $toast?.toastErrorHandler(t(`${A}.createFailed`))(err)
-  } finally {
-    filing.value = ''
-  }
-}
-
-const createdLine = a => t(`${A}.created`, { ref: filed[a.id].ref, section: sectionLabel(a.type) })
-
-const ticketRoute = (a, id) => ({
-  name: 'project.stage',
-  params: { ...route.params, stage: 'manage', section: typeSection(a.type) },
-  query: { panel: id },
-})
 </script>

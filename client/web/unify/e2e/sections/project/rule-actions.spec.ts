@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test'
 import {
   byTestId,
   clientsOn,
@@ -17,9 +18,10 @@ import { addOwnerAndBuilder, removeProject } from './_members'
 // with the rule's scenario and AI system; its ticket names the rule, opens the
 // events behind the firing and leads back to the rule. The builder, who only
 // reads Govern and Manage, is told in-app and lands on the ticket from the
-// notification, and cannot change the actions or file one. The owner files
-// the action by hand: INC-0002, with no firing behind it. A task action
-// added beside it files TSK-0001, in Manage › Tasks.
+// notification, and cannot change the actions. Nobody files an action by
+// hand: the editor offers the five request types to add and no way to file
+// one. A privacy request action added beside the incident is filed, with the
+// next incident, by the next firing: PRV-0001, in Manage › Privacy.
 //
 // The project, its AI system, scenario and both members are made and removed
 // here, through the API as the e2e administrator; the members sign in through
@@ -32,7 +34,7 @@ const PASSWORD = `Members-${STAMP}!A1`
 const RULE = `Repeated reads ${STAMP}`
 const TITLE = `Support assistant read twice ${STAMP}`
 const SCENARIO = `Unfair refusals ${STAMP}`
-const TASK = `Review the repeated reads ${STAMP}`
+const PRIVACY = `Check the repeated reads ${STAMP}`
 const LOOKUP = 'system:project-ai-system.lookup'
 
 test.describe.serial("a rule's Related Actions file incidents in Manage", () => {
@@ -47,6 +49,16 @@ test.describe.serial("a rule's Related Actions file incidents in Manage", () => 
 
   const filed = async (api: Api) =>
     (await api.system('projectRequestList', { projectID, ruleID, limit: 10 })).set || []
+
+  // A first load can end on the home page; go again until the panel shows.
+  const open = async (page: Page, path: string, panel: string) => {
+    await expect(async () => {
+      if (!page.url().includes(path)) await page.goto(path)
+      await expect(byTestId(page, panel)).toBeVisible({ timeout: 10000 })
+    }).toPass({ timeout: 60000 })
+  }
+  const openRule = (page: Page) =>
+    open(page, `/projects/${projectID}/govern/monitoringRules?panel=${ruleID}`, 'mr-panel')
 
   test.beforeAll(async ({ api }) => {
     const project = await api.system('projectCreate', {
@@ -95,7 +107,7 @@ test.describe.serial("a rule's Related Actions file incidents in Manage", () => 
 
   test('the owner gives the rule an incident to file', async ({ page, api }) => {
     await signIn(page.context(), OWNER, PASSWORD)
-    await page.goto(`/projects/${projectID}/govern/monitoringRules?panel=${ruleID}`)
+    await openRule(page)
     await expect(byTestId(page, 'mr-panel-tab-actions-count')).toHaveText('0')
     await byTestId(page, 'mr-panel-tab-actions').click()
     await expect(byTestId(page, 'mr-actions-none')).toBeVisible()
@@ -114,7 +126,9 @@ test.describe.serial("a rule's Related Actions file incidents in Manage", () => 
     await byTestId(page, 'mr-action-0-users').click()
     await page.locator('.p-multiselect-option', { hasText: BUILDER.split('@')[0] }).click()
     await page.keyboard.press('Escape')
-    await expect(byTestId(page, 'mr-action-0-create')).toBeDisabled()
+    for (const type of ['incident', 'feature_request', 'privacy_request', 'task', 'review'])
+      await expect(byTestId(page, `mr-action-add-${type}`)).toBeVisible()
+    await expect(byTestId(page, 'mr-action-0-create')).toHaveCount(0)
 
     await byTestId(page, 'mr-panel-tab-rule').click()
     await byTestId(page, 'mr-state-active').click()
@@ -173,7 +187,7 @@ test.describe.serial("a rule's Related Actions file incidents in Manage", () => 
     expect(request.firingID).not.toBe('0')
 
     await signIn(page.context(), OWNER, PASSWORD)
-    await page.goto(`/projects/${projectID}/manage/incidents?panel=${requestID}`)
+    await open(page, `/projects/${projectID}/manage/incidents?panel=${requestID}`, 'request-panel')
     await expect(byTestId(page, 'request-provenance-rule')).toHaveText(`Created by rule · ${RULE}`)
     await expect(byTestId(page, 'request-provenance-note')).toContainText(
       'everything else the same firing filed',
@@ -195,8 +209,7 @@ test.describe.serial("a rule's Related Actions file incidents in Manage", () => 
   test("the builder's notification opens the ticket", async ({ page }) => {
     test.skip(!requestID, 'the incident was not filed')
     await signIn(page.context(), BUILDER, PASSWORD)
-    await page.goto(`/projects/${projectID}/govern/monitoringRules?panel=${ruleID}`)
-    await expect(byTestId(page, 'mr-panel')).toBeVisible()
+    await openRule(page)
 
     const { set = [] } = await clientsOn(page).system('notificationList', { limit: 20 })
     const told = set.filter((n: any) => n.config?.simple?.title === `INC-0001 · ${TITLE}`)
@@ -218,55 +231,35 @@ test.describe.serial("a rule's Related Actions file incidents in Manage", () => 
     await expect(byTestId(page, 'request-provenance-rule')).toHaveText(`Created by rule · ${RULE}`)
   })
 
-  test('the owner files the action by hand', async ({ page, api }) => {
+  test('the next firing files a privacy request added beside the incident', async ({
+    page,
+    api,
+  }) => {
     test.skip(!requestID, 'the incident was not filed')
     await signIn(page.context(), OWNER, PASSWORD)
-    await page.goto(`/projects/${projectID}/govern/monitoringRules?panel=${ruleID}`)
+    await openRule(page)
     await byTestId(page, 'mr-panel-tab-actions').click()
-    await byTestId(page, 'mr-action-toggle-0').click()
-    await byTestId(page, 'mr-action-0-create').click()
-    await expect(byTestId(page, 'mr-action-0-created')).toContainText(
-      'INC-0002 created in Manage › Incidents',
-    )
-
-    const byHand = (await filed(api)).find((r: any) => r.ref === 'INC-0002')
-    expect(byHand).toMatchObject({ title: TITLE, firingID: '0', assigneeID: userIDs[0] })
-
-    await byTestId(page, 'mr-action-0-created-open').click()
-    await expect(page).toHaveURL(new RegExp(`/manage/incidents\\?panel=${byHand.requestID}`))
-    await expect(byTestId(page, 'request-provenance-note')).toContainText(
-      'Filed by hand from an action of this rule',
-    )
-    await expect(byTestId(page, 'request-evidence')).toHaveCount(0)
-  })
-
-  test('the owner gives the rule a task to file as well', async ({ page, api }) => {
-    test.skip(!requestID, 'the incident was not filed')
-    await signIn(page.context(), OWNER, PASSWORD)
-    const rulePath = `/projects/${projectID}/govern/monitoringRules?panel=${ruleID}`
-    // A first load can end on the home page; go again until the rule shows.
-    await expect(async () => {
-      if (!page.url().includes(rulePath)) await page.goto(rulePath)
-      await expect(byTestId(page, 'mr-panel')).toBeVisible({ timeout: 10000 })
-    }).toPass({ timeout: 60000 })
-    await byTestId(page, 'mr-panel-tab-actions').click()
-    await byTestId(page, 'mr-action-add-task').click()
-    await byTestId(page, 'mr-action-1-title').fill(TASK)
-    await byTestId(page, 'mr-action-1-field-task_type').click()
-    await page.locator('.p-select-option', { hasText: 'Investigation' }).click()
+    await byTestId(page, 'mr-action-add-privacy_request').click()
+    await byTestId(page, 'mr-action-1-title').fill(PRIVACY)
+    await byTestId(page, 'mr-action-1-field-privacy_request_type').click()
+    await page.locator('.p-select-option', { hasText: 'Access' }).click()
     await byTestId(page, 'panel-save').click()
     await expect(byTestId(page, 'panel-save')).toBeDisabled()
     await expect(byTestId(page, 'mr-panel-tab-actions-count')).toHaveText('2')
 
-    await byTestId(page, 'mr-action-1-create').click()
-    await expect(byTestId(page, 'mr-action-1-created')).toContainText(
-      'TSK-0001 created in Manage › Tasks',
-    )
-    expect((await filed(api)).find((r: any) => r.ref === 'TSK-0001')).toMatchObject({
-      type: 'task',
-      title: TASK,
-      meta: { fields: { task_type: 'investigation' } },
+    await expect
+      .poll(async () => {
+        await api.system('projectAiSystemRead', { projectID, projectAiSystemID: aiSystemID })
+        return (await filed(api)).map((r: any) => r.ref).sort()
+      })
+      .toEqual(['INC-0001', 'INC-0002', 'PRV-0001'])
+    const privacy = (await filed(api)).find((r: any) => r.ref === 'PRV-0001')
+    expect(privacy).toMatchObject({
+      type: 'privacy_request',
+      title: PRIVACY,
+      meta: { fields: { privacy_request_type: 'access' } },
       source: 'monitoring',
     })
+    expect(privacy.firingID).not.toBe('0')
   })
 })

@@ -119,25 +119,6 @@ func TestProjectRequest_FiledByARule(t *testing.T) {
 	require.Zero(t, second.AssigneeID, "an assignee who left")
 	require.Equal(t, types.ProjectRequestStatusNew, second.Status)
 	require.Equal(t, []uint64{cid}, notes.to(), "those who left are not told")
-
-	// Filed by hand: no firing, and only by whoever may raise one.
-	filer := nextID()
-	ctx = a.SetIdentityToContext(ctx, a.Authenticated(filer))
-	_, err = svc.FileRuleAction(ctx, rev.ID, rule.ID, "a1")
-	requireErrMessage(t, err, "monitoring rule not found")
-	require.NoError(t, store.CreateProjectMonitoringRule(ctx, s, rule))
-	_, err = svc.FileRuleAction(ctx, rev.ID, rule.ID, "a1")
-	requireErrMessage(t, err, "not allowed to raise this request")
-	svc.ac = &requestAC{edit: true}
-	_, err = svc.FileRuleAction(ctx, rev.ID, rule.ID, "nope")
-	requireErrMessage(t, err, "monitoring rule action not found")
-	_, err = svc.FileRuleAction(ctx, root.ID, rule.ID, "a1")
-	requireErrMessage(t, err, "monitoring rule not found")
-	byHand, err := svc.FileRuleAction(ctx, rev.ID, rule.ID, "a1")
-	require.NoError(t, err)
-	require.Equal(t, "INC-0003", byHand.Ref())
-	require.Zero(t, byHand.FiringID)
-	require.Equal(t, filer, byHand.CreatedBy, "raised by whoever filed it")
 }
 
 // A rule that fires files what its actions describe each time; one that

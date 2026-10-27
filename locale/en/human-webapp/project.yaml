@@ -1521,7 +1521,10 @@ console:
       leadNone: Nothing happens when this rule fires yet. Add the requests it should file in Manage.
       add:
         incident: Create an incident
+        feature_request: Create a feature request
+        privacy_request: Create a privacy request
         task: Create a task
+        review: Create a review
       none: No actions on this rule yet. Pick one above — a rule may file as many requests as it needs.
       noneReadOnly: This rule files nothing in Manage when it fires.
       index: 'Action {n} · Manage › {section}'
@@ -1561,12 +1564,6 @@ console:
       notifyNote: Told in-app, once each, with a link to the request.
       message: Message
       messagePlaceholder: What the people told read; left empty, it names the rule that filed the request
-      create: Create in Manage
-      createHint: Files this action now, from the saved rule, without a firing behind it.
-      createSaveFirst: Save the rule first; the request is filed from what is saved.
-      created: '{ref} created in Manage › {section}'
-      openCreated: Open it
-      createFailed: The request could not be filed
       notCurrent: "Requests are filed on the current version, {version}, only. This version's rule records its firings as evidence and files nothing until the version is current."
   desk:
     emptyMine: Nothing open is assigned to you here.

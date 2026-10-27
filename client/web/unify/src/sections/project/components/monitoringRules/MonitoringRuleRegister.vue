@@ -246,12 +246,8 @@
     <PanelBody v-if="tab === 'actions'" role="tabpanel" class="flex flex-col gap-4">
       <RuleActions
         v-model="draft.actions"
-        :project="project"
-        :rule="original"
         :rule-name="draft.name"
-        :dirty="dirty"
         :editable="editable"
-        :may-file="mayFile"
         :not-current-note="notCurrentNote"
         :members="members"
         :scenario-label="draft.riskScenarioID ? scenarioName(draft.riskScenarioID) : ''"
@@ -636,7 +632,7 @@ import { useAreaCapability } from '../../composables/useAreaCapability'
 import { useOpenPanel } from '../../composables/useOpenPanel'
 import { usePanelSave } from '../../composables/usePanelSave'
 import { useRecords } from '../../composables/useRecords'
-import { currentVersion, liveVersion, useConsoleStore } from '../../stores/console'
+import { currentVersion, useConsoleStore } from '../../stores/console'
 import { relativeTime } from '../../utils/time'
 import ScopeSegment from '../ScopeSegment.vue'
 import PanelBody from '../shared/PanelBody.vue'
@@ -996,18 +992,10 @@ const tabs = computed(() => [
   { key: 'actions', label: t(`${T}.tabs.actions`), count: draft.value?.actions.length || 0 },
 ])
 
-// Who may file an action by hand: whoever may raise an incident on the
-// chain, by the live version's matrix, else the root's, on the Current
-// version only.
+// A rule off the Current version files nothing when it fires.
 const store = useConsoleStore()
-const chainProject = computed(() => {
-  const live = liveVersion(store.versionsFor(props.project))
-  return { projectID: live?.id || String(props.project?.rootProjectID || projectID.value) }
-})
-const mayRaise = useAreaCapability(chainProject, 'manage.incidents', 'edit')
 const current = computed(() => currentVersion(store.versionsFor(props.project)))
 const onCurrent = computed(() => !current.value || current.value.id === projectID.value)
-const mayFile = computed(() => mayRaise.value && onCurrent.value)
 const notCurrentNote = computed(() =>
   onCurrent.value
     ? ''

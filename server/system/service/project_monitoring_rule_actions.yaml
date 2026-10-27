@@ -129,10 +129,6 @@ errors:
     message: "a monitoring rule can file at most 20 requests"
     severity: warning
 
-  - error: actionNotFound
-    message: "monitoring rule action not found"
-    severity: warning
-
   - error: actionMemberNotInProject
     message: "an action's assignee and the people it notifies must be members of this project"
     severity: warning

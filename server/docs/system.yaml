@@ -8898,42 +8898,6 @@ paths:
                         application/json:
                             schema:
                                 type: object
-    /system/projects/{projectID}/monitoring-rules/{projectMonitoringRuleID}/actions/{actionID}/file:
-        post:
-            operationId: projectMonitoringRule.fileAction
-            summary: File the request one of the rule's actions describes, now, with no firing behind it
-            tags:
-                - Project monitoring rules
-            parameters:
-                - name: projectID
-                  in: path
-                  required: true
-                  description: Project ID
-                  schema:
-                    type: string
-                    format: uint64
-                    description: 64-bit integer as a string
-                - name: projectMonitoringRuleID
-                  in: path
-                  required: true
-                  description: Monitoring rule ID
-                  schema:
-                    type: string
-                    format: uint64
-                    description: 64-bit integer as a string
-                - name: actionID
-                  in: path
-                  required: true
-                  description: Action ID
-                  schema:
-                    type: string
-            responses:
-                "200":
-                    description: The result under "response", or the failure under "error".
-                    content:
-                        application/json:
-                            schema:
-                                type: object
     /system/projects/{projectID}/monitoring-rules/{projectMonitoringRuleID}/firings:
         get:
             operationId: projectMonitoringRule.firings

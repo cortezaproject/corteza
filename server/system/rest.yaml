@@ -6486,16 +6486,6 @@ endpoints:
                 title: 'Also list everything the project logged within this many minutes of the firing (1-30; 0 for none)',
               }
 
-      - name: fileAction
-        method: POST
-        title: File the request one of the rule's actions describes, now, with no firing behind it
-        path: '/{projectMonitoringRuleID}/actions/{actionID}/file'
-        parameters:
-          path:
-            - { type: uint64, name: projectID, required: true, title: Project ID }
-            - { type: uint64, name: projectMonitoringRuleID, required: true, title: Monitoring rule ID }
-            - { type: string, name: actionID, required: true, title: Action ID }
-
   # Manage requests (incidents, feature requests, privacy requests, tasks,
   # reviews, backlog items). They belong to the whole revision chain; each
   # names the version it was raised on.

@@ -6,7 +6,6 @@ import (
 	"slices"
 	"strconv"
 
-	a "github.com/crusttech/human/server/pkg/auth"
 	"github.com/crusttech/human/server/pkg/errors"
 	"github.com/crusttech/human/server/pkg/projectrun"
 	"github.com/crusttech/human/server/pkg/scope"
@@ -38,41 +37,10 @@ var fileMonitoringActions = func(ctx context.Context, r *types.ProjectMonitoring
 	}
 }
 
-// FileRuleAction files one action of a rule of the version projectID names,
-// by hand: no firing is behind it. Whoever may raise a request of the
-// action's type files it.
-func (svc *projectRequest) FileRuleAction(ctx context.Context, projectID, ruleID uint64, actionID string) (*types.ProjectRequest, error) {
-	if err := svc.checkScope(ctx, scope.CapWrite); err != nil {
-		return nil, err
-	}
-
-	r, err := store.LookupProjectMonitoringRuleByID(ctx, svc.store, ruleID)
-	if err != nil && !errors.IsNotFound(err) {
-		return nil, err
-	}
-	if r == nil || r.DeletedAt != nil || r.ProjectID != projectID {
-		return nil, ProjectMonitoringRuleErrNotFound()
-	}
-
-	i := slices.IndexFunc(r.Meta.Actions, func(a types.ProjectMonitoringRuleAction) bool { return a.ID == actionID })
-	if i < 0 {
-		return nil, ProjectMonitoringRuleErrActionNotFound()
-	}
-	act := r.Meta.Actions[i]
-
-	section := types.ProjectRequestTypes[act.Type].Section
-	if !svc.ac.CanCreateProjectRequest(ctx) && !svc.ac.CanEditChainSection(ctx, svc.RootOf(ctx, projectID), section) {
-		return nil, ProjectRequestErrNotAllowedToCreate()
-	}
-
-	return svc.FileFromRule(ctx, r, act, 0)
-}
-
 // FileFromRule files the request act describes on r's version, which must be
-// Current, for the firing firingID names, or by hand when it is 0. The scenario is the rule's
-// and the AI system the scenario's; the assignee is kept while they are a
-// member, and the request filed assigned to them. A firing's request was
-// raised by nobody; one filed by hand, by whoever filed it. The people act
+// Current, for the firing firingID names. The scenario is the rule's and the
+// AI system the scenario's; the assignee is kept while they are a member, and
+// the request filed assigned to them. It was raised by nobody. The people act
 // names are told in-app. It answers to no caller's access: a rule files on its
 // own authority.
 func (svc *projectRequest) FileFromRule(ctx context.Context, r *types.ProjectMonitoringRule, act types.ProjectMonitoringRuleAction, firingID uint64) (res *types.ProjectRequest, err error) {
@@ -135,9 +103,6 @@ func (svc *projectRequest) FileFromRule(ctx context.Context, r *types.ProjectMon
 		}
 		if err = svc.check(ctx, p, new); err != nil {
 			return err
-		}
-		if firingID == 0 {
-			new.CreatedBy = a.GetIdentityFromContext(ctx).Identity()
 		}
 		if err = svc.insert(ctx, p, new); err != nil {
 			return err

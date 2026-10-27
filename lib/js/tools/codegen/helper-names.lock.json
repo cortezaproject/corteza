@@ -393,7 +393,6 @@
       "projectRequest read": "findProjectRequestByID",
       "projectRequest update": "updateProjectRequest",
       "projectRequest delete": "deleteProjectRequest",
-      "projectMonitoringRule fileAction": "projectMonitoringRuleFileAction",
       "projectRequestDesk list": "findProjectRequestDesks",
       "projectRequest timeline": "projectRequestTimeline",
       "projectRequest assign": "projectRequestAssign"
