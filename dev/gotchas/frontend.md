@@ -171,3 +171,7 @@ A String field with the rich-text editor goes through `server/pkg/xss/rich_text.
 ### Presence: the shell re-declares the tab's place
 
 `App.vue` keeps the presence place (`screen` = `route.path`, `container`) in a `watchEffect`, which re-runs on store loads as well as navigation. A spec that forges a place through the store (`$pinia._s.get('presence').setPlace(...)`, to prove the server's read check) has it overwritten within a beat; replace `setPlace` with a no-op after the forged call (`e2e/sections/collab/same-page.spec.ts`).
+
+### lib/vue's console spies keep their calls from earlier tests
+
+`lib/vue/src/test/setup.ts` re-spies `console.warn` and `console.error` before each test, and a second `vi.spyOn` on a spied method returns the same spy with its calls intact. A test asserting `not.toHaveBeenCalled()` then fails on a warning some earlier test in the file logged, and passes when run alone. Call `vi.mocked(console.warn).mockClear()` (and `error`) right before the code under test (`components/gallery.test.ts`).
