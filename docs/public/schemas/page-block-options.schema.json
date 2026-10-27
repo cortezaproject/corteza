@@ -15,6 +15,15 @@
         },
         "autoResume": {
           "type": "boolean"
+        },
+        "refreshRate": {
+          "type": "integer"
+        },
+        "showRefresh": {
+          "type": "boolean"
+        },
+        "magnifyOption": {
+          "type": "string"
         }
       },
       "additionalProperties": false,
@@ -325,6 +334,9 @@
         },
         "showRefresh": {
           "type": "boolean"
+        },
+        "magnifyOption": {
+          "type": "string"
         },
         "autoOpenFirst": {
           "type": "boolean"

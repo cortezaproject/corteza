@@ -7,12 +7,18 @@ interface Options {
   allowedAgentIDs: string[]
   defaultAgentID: string
   autoResume: boolean
+  refreshRate: number
+  showRefresh: boolean
+  magnifyOption: string
 }
 
 const defaults: Readonly<Options> = Object.freeze({
   allowedAgentIDs: [],
   defaultAgentID: '',
   autoResume: true,
+  refreshRate: 0,
+  showRefresh: false,
+  magnifyOption: '',
 })
 
 export class PageBlockAgentChat extends PageBlock {
@@ -32,8 +38,9 @@ export class PageBlockAgentChat extends PageBlock {
       this.options.allowedAgentIDs = o.allowedAgentIDs.map(String)
     }
 
-    Apply(this.options, o, String, 'defaultAgentID')
-    Apply(this.options, o, Boolean, 'autoResume')
+    Apply(this.options, o, String, 'defaultAgentID', 'magnifyOption')
+    Apply(this.options, o, Boolean, 'autoResume', 'showRefresh')
+    Apply(this.options, o, Number, 'refreshRate')
   }
 
   validate(): Array<BlockIssue> {
@@ -50,6 +57,9 @@ function cloneDefaults(): Options {
     allowedAgentIDs: [...defaults.allowedAgentIDs],
     defaultAgentID: defaults.defaultAgentID,
     autoResume: defaults.autoResume,
+    refreshRate: defaults.refreshRate,
+    showRefresh: defaults.showRefresh,
+    magnifyOption: defaults.magnifyOption,
   }
 }
 

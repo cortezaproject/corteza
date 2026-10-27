@@ -2,7 +2,10 @@
   "AgentChat": {
     "allowedAgentIDs": [],
     "defaultAgentID": "",
-    "autoResume": false
+    "autoResume": false,
+    "refreshRate": 0,
+    "showRefresh": false,
+    "magnifyOption": ""
   },
   "Automation": {
     "buttons": [
@@ -75,6 +78,7 @@
     "statusFilter": [],
     "refreshRate": 0,
     "showRefresh": false,
+    "magnifyOption": "",
     "autoOpenFirst": false,
     "showFilter": false
   },

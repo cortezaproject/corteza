@@ -10,6 +10,7 @@ interface Options {
   showRefresh: boolean
   autoOpenFirst: boolean
   showFilter: boolean
+  magnifyOption: string
 }
 
 const defaults: Readonly<Options> = Object.freeze({
@@ -19,6 +20,7 @@ const defaults: Readonly<Options> = Object.freeze({
   showRefresh: false,
   autoOpenFirst: false,
   showFilter: false,
+  magnifyOption: '',
 })
 
 export class PageBlockChatbotInbox extends PageBlock {
@@ -37,10 +39,12 @@ export class PageBlockChatbotInbox extends PageBlock {
     if (Array.isArray(o.chatbotIDs)) {
       this.options.chatbotIDs = o.chatbotIDs.map(String)
     }
-    if (Array.isArray(o.statusFilter) && o.statusFilter.length) {
+    // An empty list is a choice: every status.
+    if (Array.isArray(o.statusFilter)) {
       this.options.statusFilter = o.statusFilter.map(String)
     }
 
+    Apply(this.options, o, String, 'magnifyOption')
     Apply(this.options, o, Number, 'refreshRate')
     Apply(this.options, o, Boolean, 'showRefresh')
     Apply(this.options, o, Boolean, 'autoOpenFirst')
@@ -67,6 +71,7 @@ function cloneDefaults(): Options {
     showRefresh: defaults.showRefresh,
     autoOpenFirst: defaults.autoOpenFirst,
     showFilter: defaults.showFilter,
+    magnifyOption: defaults.magnifyOption,
   }
 }
 

@@ -354,6 +354,7 @@ type (
 		AllowedAgentIDs []string `json:"allowedAgentIDs"`
 		DefaultAgentID  string   `json:"defaultAgentID"`
 		AutoResume      bool     `json:"autoResume"`
+		RefreshOptions
 	}
 
 	SocialFeedBlockOptions struct {
@@ -497,12 +498,11 @@ type (
 	}
 
 	ChatbotInboxBlockOptions struct {
-		ChatbotIDs    []string `json:"chatbotIDs"`
-		StatusFilter  []string `json:"statusFilter"`
-		RefreshRate   int      `json:"refreshRate"`
-		ShowRefresh   bool     `json:"showRefresh"`
-		AutoOpenFirst bool     `json:"autoOpenFirst"`
-		ShowFilter    bool     `json:"showFilter"`
+		ChatbotIDs   []string `json:"chatbotIDs"`
+		StatusFilter []string `json:"statusFilter"`
+		RefreshOptions
+		AutoOpenFirst bool `json:"autoOpenFirst"`
+		ShowFilter    bool `json:"showFilter"`
 	}
 )
 
