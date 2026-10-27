@@ -86,7 +86,10 @@ vi.mock('@planetcrust/human-vue', () => {
 })
 
 // The router pulls in every section; none of it is under test here.
-vi.mock('../router', () => ({ default: { pluginName: 'router', install: () => {} } }))
+vi.mock('../router', () => ({
+  default: { pluginName: 'router', install: () => {}, beforeEach: g => routerGuards.push(g) },
+}))
+const routerGuards = []
 vi.mock('pinia', () => ({ createPinia: () => ({ pluginName: 'pinia', install: () => {} }) }))
 vi.mock('primevue/config', () => ({ default: { pluginName: 'PrimeVue', install: () => {} } }))
 vi.mock('primevue/toastservice', () => ({
@@ -100,7 +103,7 @@ vi.mock('primevue/dialogservice', () => ({
 }))
 vi.mock('primevue/ripple', () => ({ default: {} }))
 
-const { setupAndAuthenticate } = await import('./index')
+const { setupAndAuthenticate, leaveFederationRoutes } = await import('./index')
 
 // A stand-in for the Vue app that records which plugins were installed, which
 // is the thing that decides whether mounting is safe.
@@ -131,6 +134,7 @@ function fakeApp() {
 describe('setupAndAuthenticate', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    routerGuards.length = 0
     stubs.settingsInit.mockResolvedValue()
     stubs.localeGet.mockResolvedValue({})
     Object.keys(stubs.userMeta).forEach(k => delete stubs.userMeta[k])
@@ -144,6 +148,14 @@ describe('setupAndAuthenticate', () => {
     await setupAndAuthenticate(app)
 
     expect(app.installed).not.toContain('FederationAPIPlugin')
+    expect(routerGuards).toContain(leaveFederationRoutes)
+  })
+
+  it('sends federation screens to the admin dashboard', () => {
+    expect(leaveFederationRoutes({ name: 'federation.nodes.edit' })).toEqual({ name: 'dashboard' })
+    expect(leaveFederationRoutes({ name: 'federation.permissions' })).toEqual({ name: 'dashboard' })
+    expect(leaveFederationRoutes({ name: 'system.users' })).toBe(true)
+    expect(leaveFederationRoutes({})).toBe(true)
   })
 
   it('installs the federation client when federation is on', async () => {
@@ -154,6 +166,7 @@ describe('setupAndAuthenticate', () => {
     await setupAndAuthenticate(app)
 
     expect(app.installed).toContain('FederationAPIPlugin')
+    expect(routerGuards).not.toContain(leaveFederationRoutes)
   })
 
   it("configures PrimeVue with the user's own date format", async () => {

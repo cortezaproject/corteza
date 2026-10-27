@@ -139,6 +139,8 @@ export function setupAndAuthenticate(app) {
         // The federation client exists only on a server with federation on.
         if ($Settings.get('federation.enabled', false)) {
           app.use(FederationAPIPlugin)
+        } else {
+          router.beforeEach(leaveFederationRoutes)
         }
 
         setThemes($Settings.get('ui.studio.themes'))
@@ -157,6 +159,12 @@ export function setupAndAuthenticate(app) {
       }
       throw err
     })
+}
+
+// Sends a federation admin screen to the admin dashboard; installed only
+// when federation is off, so the screens never open without their client.
+export function leaveFederationRoutes(to) {
+  return String(to.name || '').startsWith('federation.') ? { name: 'dashboard' } : true
 }
 
 // Hands a dev build's router, stores and global properties to whatever is
