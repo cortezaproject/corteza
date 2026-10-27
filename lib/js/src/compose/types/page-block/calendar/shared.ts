@@ -2,6 +2,8 @@ import hr from 'hex-rgb'
 
 const isLightThreshold = 100
 
+export const defaultFeedColor = '#E56B5B'
+
 export const rgbaRegex = /^rgba\((\d+),.*?(\d+),.*?(\d+),.*?(\d*\.?\d*)\)$/
 
 const ln = (n: number): number => Math.round(n < 0 ? 255 + n : n > 255 ? n - 255 : n)
@@ -15,11 +17,16 @@ interface Colors {
 
 /**
  * Helper to determine event's colors
- * @param {String} hex Base color in HEX format
+ * @param {String} hex Base color in HEX format; anything else gets the default feed colour
  * @returns {Object} { backgroundColor: String, borderColor: String, isLight: Boolean }
  */
 export function makeColors(hex: string): Colors {
-  const bg = hr(hex, { format: 'array' })
+  let bg: number[]
+  try {
+    bg = hr(hex, { format: 'array' })
+  } catch {
+    bg = hr(defaultFeedColor, { format: 'array' })
+  }
   const br = [...bg]
   const isLight =
     bg.slice(0, 3).reduce((acc, cur) => acc + cur, 0) / (bg.length - 1) > isLightThreshold

@@ -1,6 +1,7 @@
 import { feedResources } from './resources'
 import { Apply, NoID } from '../../../../cast'
 import { IsOf } from '../../../../guards'
+import { defaultFeedColor } from './shared'
 
 interface FeedOptions {
   moduleID: string
@@ -20,7 +21,7 @@ export type FeedInput = Partial<Feed> | Feed | LegacyFeed
 
 const defOptions = {
   moduleID: NoID,
-  color: '#E56B5B',
+  color: defaultFeedColor,
   prefilter: '',
 }
 
