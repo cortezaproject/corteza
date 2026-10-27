@@ -304,22 +304,15 @@
                                         {{ param.type }}
                                       </span>
                                     </span>
-                                    <span class="flex shrink-0 items-center gap-1.5">
-                                      <Checkbox
-                                        binary
-                                        :model-value="isPinned(tool, param.name)"
-                                        :input-id="`pin-${tool.name}-${param.name}`"
-                                        :disabled="disabled"
-                                        :data-testid="`pin-${tool.name}-${param.name}`"
-                                        @update:model-value="v => setPinned(tool, param.name, v)"
-                                      />
-                                      <label
-                                        :for="`pin-${tool.name}-${param.name}`"
-                                        class="text-sm text-color"
-                                      >
-                                        {{ $t('agent.editor.tools.dialog.settings.pin') }}
-                                      </label>
-                                    </span>
+                                    <CCheckbox
+                                      class="shrink-0 text-sm"
+                                      :model-value="isPinned(tool, param.name)"
+                                      :input-id="`pin-${tool.name}-${param.name}`"
+                                      :label="$t('agent.editor.tools.dialog.settings.pin')"
+                                      :disabled="disabled"
+                                      :data-testid="`pin-${tool.name}-${param.name}`"
+                                      @update:model-value="v => setPinned(tool, param.name, v)"
+                                    />
                                     <InputText
                                       v-if="isPinned(tool, param.name)"
                                       :model-value="pinValue(tool, param.name)"
@@ -466,7 +459,7 @@ import {
   tally,
 } from '../toolAccess'
 
-const { CInputModule, CNotice, CTypeChip } = components
+const { CCheckbox, CInputModule, CNotice, CTypeChip } = components
 
 // The RBAC type whose glyph a row's chip carries.
 const ACTION_RESOURCES = {
