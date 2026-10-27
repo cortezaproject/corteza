@@ -240,3 +240,11 @@ Corredor answers `Exec` with the script's `ctx.log` lines and, on a throw, its s
 ### A manual record script sees only the values the caller sends
 
 `record.TriggerScript` (`POST …/record/{recordID}/trigger`) loads the record and then replaces its values with the request's (`r.Values = values.Sanitizer().Run(m, rvs, nil)`), because a page button sends the form as it stands. A caller that sends no values hands the script an empty record, with no error. Anything firing a record script outside the webapp sends the stored values itself, as `system_script_exec` does.
+
+### A filter that hides `true` by default needs a store filter of its own
+
+The cue `byFalseState` filter (`stateFalseComparison`) reads its zero value, `StateExcluded`, as "only the rows where the column is true", so on a flag like `test` every default search would see tests only. `ProjectRequestFilter.Test` is a hand-written `filter.State` instead, applied by `f.ProjectRequest` in `store/adapters/rdbms/filter.go` `DefaultFilters`: excluded → `test IS FALSE`, exclusive → `test IS TRUE`, inclusive → both. Every search that must see tests (numbering, the cascade, clearing on publish) sets it.
+
+### devwatch runs an upgrade fix the moment it compiles
+
+The dev server rebuilds and restarts on every Go save, and every start runs all of `upgrade_fixes.go` against the worktree's database. A fix guarded by its own column (`addColumnExists`, returning when the column existed) does its backfill only on the start that adds the column: saved half-written (the column added, the backfill not yet there), it adds the column and is a no-op from then on. Write a fix whole before saving it; to rerun one, drop its column and restart.
