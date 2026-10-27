@@ -45,6 +45,9 @@ export class PageBlockGeometry extends PageBlock {
   readonly kind = kind
   options: Options = { ...defaults }
 
+  // [lat, lng] the map opens on when the block sets none
+  static defaultCenter: ReadonlyArray<number> = Object.freeze([...defaults.center])
+
   static feedResources = Object.freeze({
     record: 'compose:record',
   })
@@ -58,7 +61,7 @@ export class PageBlockGeometry extends PageBlock {
     if (!o) return
 
     this.options.feeds = (o.feeds || []).map(f => new Feed(f))
-    this.options.center = o.center || []
+    if (isLatLng(o.center)) this.options.center = o.center
     this.options.bounds = o.bounds || null
 
     Apply(this.options, o, String, 'magnifyOption', 'displayOption')
@@ -99,6 +102,12 @@ export class PageBlockGeometry extends PageBlock {
 
     return ee
   }
+}
+
+function isLatLng(c: unknown): c is Array<number> {
+  return (
+    Array.isArray(c) && c.length === 2 && c.every(n => typeof n === 'number' && Number.isFinite(n))
+  )
 }
 
 Registry.set(kind, PageBlockGeometry)

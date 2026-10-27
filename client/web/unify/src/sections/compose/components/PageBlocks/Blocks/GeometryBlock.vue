@@ -61,7 +61,7 @@ const hideGeoSearch = computed(() => options.value.hideGeoSearch !== false)
 
 const mapCenter = computed(() => {
   const c = options.value.center
-  return Array.isArray(c) && c.length === 2 ? c : [30, 30]
+  return Array.isArray(c) && c.length === 2 ? c : [...compose.PageBlockGeometry.defaultCenter]
 })
 
 // options.bounds is [[swLat, swLng], [neLat, neLng]], and holds the locked area

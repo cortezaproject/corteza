@@ -126,7 +126,7 @@
                   :model-value="feed.options?.moduleID || ''"
                   :namespaceID="namespace?.namespaceID"
                   :placeholder="$t('block.geometry.feedModulePlaceholder')"
-                  @update:model-value="updateFeedOption(i, 'moduleID', $event || '')"
+                  @update:model-value="onFeedModule(i, $event || '')"
                 />
               </CFormGroup>
 
@@ -208,6 +208,7 @@
 <script setup>
 import { computed, inject, ref } from 'vue'
 import { components, mapGeo, useModuleStore } from '@planetcrust/human-vue'
+import { compose } from '@planetcrust/human-js'
 import { useI18n } from 'vue-i18n'
 import { useExpressionScope } from '@/sections/compose/composables/useExpressionScope'
 
@@ -271,7 +272,7 @@ const openRecordInEditMode = computed({
 // center: [lat, lng]
 const center = computed(() => {
   const c = block.value.options?.center
-  return Array.isArray(c) && c.length === 2 ? c : [0, 0]
+  return Array.isArray(c) && c.length === 2 ? c : [...compose.PageBlockGeometry.defaultCenter]
 })
 
 const zoomStarting = computed(() => block.value.options?.zoomStarting ?? 2)
@@ -400,6 +401,20 @@ function addFeed() {
 function updateFeed(i, key, value) {
   const next = [...feeds.value]
   next[i] = { ...next[i], [key]: value }
+  writeFeeds(next)
+}
+
+// The geometry and title fields name fields of the feed's module
+function onFeedModule(i, moduleID) {
+  const feed = feeds.value[i]
+  if ((feed.options?.moduleID || '') === moduleID) return
+  const next = [...feeds.value]
+  next[i] = {
+    ...feed,
+    geometryField: '',
+    titleField: '',
+    options: { ...(feed.options || {}), moduleID },
+  }
   writeFeeds(next)
 }
 
