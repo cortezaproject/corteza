@@ -23,7 +23,7 @@
             severity="secondary"
             size="small"
             class="p-1 border-0"
-            @click="$emit('refreshBlock')"
+            @click="$emit('refreshBlock', { manual: true })"
           />
           <Button
             v-if="showMagnifyButton"
@@ -96,7 +96,7 @@
           severity="secondary"
           size="small"
           class="p-1 border-0 ml-auto"
-          @click="$emit('refreshBlock')"
+          @click="$emit('refreshBlock', { manual: true })"
         />
       </div>
     </template>

@@ -1,5 +1,5 @@
 <template>
-  <PageBlock :block="block" :record="record" @refreshBlock="fetchRecords(true)">
+  <PageBlock :block="block" :record="record" @refreshBlock="onRefreshBlock">
     <!-- Toolbar -->
     <div v-if="recordListModule" class="flex items-center gap-2 p-3 border-b">
       <!-- Add Record button (inline mode: prepend new row; otherwise: navigate) -->
@@ -1180,18 +1180,40 @@ function rowClass(data) {
   return dirtyRecords[getRecordKey(data)] ? 'bg-yellow-50 dark:bg-yellow-950' : ''
 }
 
-function isInlineEditField(col) {
+// Whether a field list option (names, objects with a name, or legacy field IDs)
+// includes the column; an empty list includes every column.
+function listsColumn(list, col) {
   if (col.isPath) return false
-  const editFields = options.value.editFields || []
-  if (!editFields.length) return true
-  return editFields.some(f => (f.name ?? f) === col.name)
+  if (!list?.length) return true
+  return list.some(f => {
+    const ref = f?.name ?? f
+    return ref === col.name || (!!col.fieldID && ref === col.fieldID)
+  })
+}
+
+// A column Editable mode edits
+function isEditModeField(col) {
+  return listsColumn(options.value.editFields, col)
+}
+
+// A column the inline pencil edits
+function isInlineEditField(col) {
+  return listsColumn(options.value.inlineEditFields, col)
+}
+
+// A column the user can change from the list in either mode
+function isEditableField(col) {
+  return (
+    (!!options.value.editable && isEditModeField(col)) ||
+    (!!options.value.inlineRecordEditEnabled && isInlineEditField(col))
+  )
 }
 
 function shouldShowEditor(data, col) {
   // A deleted record is read-only until restored
   if (data.deletedAt) return false
   if (col.isPath) return false
-  if (options.value.editable && isInlineEditField(col)) {
+  if (options.value.editable && isEditModeField(col)) {
     return !data.recordID || data.recordID === '0' || data.canUpdateRecord !== false
   }
   const key = getRecordKey(data)
@@ -1245,8 +1267,7 @@ function cellError(record, col) {
 
 // Only worth marking a column required where the list can actually be edited.
 function showsRequiredMark(col) {
-  if (!options.value.editable && !options.value.inlineRecordEditEnabled) return false
-  return !!col.isRequired && isInlineEditField(col)
+  return !!col.isRequired && isEditableField(col)
 }
 
 function clearRowErrors(record, fieldName) {
@@ -1262,7 +1283,7 @@ function clearRowErrors(record, fieldName) {
 function missingRequiredValues(record) {
   const errors = {}
   for (const field of columns.value) {
-    if (!field.isRequired || !isInlineEditField(field)) continue
+    if (!field.isRequired || !isEditableField(field)) continue
     if (validator.IsEmpty(record.values[field.name])) {
       errors[field.name] = t('field.required-field')
     }
@@ -1803,6 +1824,24 @@ async function resolveLabels(set, exp) {
   if (targets.users.length) waits.push(resolveUsers(targets.users))
 
   await Promise.allSettled(waits)
+}
+
+// Work a full refresh would throw away: selected rows, cells open for editing,
+// unsaved values and files staged for upload.
+function hasPendingWork() {
+  return (
+    selectedRecords.value.length > 0 ||
+    activeInlineEdits.value.size > 0 ||
+    dirtyRecordsCount.value > 0 ||
+    stagedFiles.size > 0
+  )
+}
+
+// The block's refresh: a timed one is skipped while there is pending work,
+// the refresh button always reloads.
+function onRefreshBlock({ manual = false } = {}) {
+  if (!manual && hasPendingWork()) return
+  fetchRecords(true)
 }
 
 // Fetch records with cancellation support
@@ -2638,8 +2677,17 @@ try {
   // ignore
 }
 
+// Whether the user is in one of the roles; no roles means everyone.
+function isUserRoleMember(roles = []) {
+  if (!roles?.length) return true
+  const userRoles = $Auth?.user?.roles || []
+  return userRoles.some(roleID => roles.includes(roleID))
+}
+
 const allPresets = computed(() => {
-  const adminPresets = (options.value.filterPresets || []).filter(p => p.name)
+  const adminPresets = (options.value.filterPresets || []).filter(
+    p => p.name && isUserRoleMember(p.roles),
+  )
   return [...adminPresets, ...userPresets.value.filter(p => p.name)]
 })
 
