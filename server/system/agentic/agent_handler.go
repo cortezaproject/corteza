@@ -170,7 +170,7 @@ func seedNamespaceAccess(ctx context.Context, a *sysTypes.Agent, ref string) str
 		return ""
 	}
 
-	if len(a.Access.Tools) > 0 || len(a.Access.Allow) > 0 || len(a.Access.TAQs) > 0 || len(a.Access.Workflows) > 0 {
+	if len(a.Access.Tools) > 0 || len(a.Access.Allow) > 0 {
 		return ""
 	}
 

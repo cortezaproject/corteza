@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	hmcp "github.com/crusttech/human/server/pkg/mcpkit"
+	sysService "github.com/crusttech/human/server/system/service"
 	sysTypes "github.com/crusttech/human/server/system/types"
 	"github.com/mark3labs/mcp-go/mcp"
 	"github.com/mark3labs/mcp-go/server"
@@ -66,9 +67,8 @@ func TestAgentHandler_ValidateAgentAccess(t *testing.T) {
 
 	t.Run("a TAQ entry needs an id", func(t *testing.T) {
 		h := &agentHandler{reg: registrarOnly{}}
-		a := &sysTypes.Agent{Access: sysTypes.AgentAccess{
-			TAQs: []sysTypes.AgentAccessTAQ{{Description: "no id"}},
-		}}
-		require.ErrorContains(t, h.validateAgentAccess(ctx, a), "access.taqs[0]")
+		err := h.validateAgentAccess(ctx, agentWithTools("taq_abc"))
+		require.ErrorContains(t, err, "access.tools[0]")
+		require.ErrorIs(t, err, sysService.ErrAgentAccessMintedName)
 	})
 }

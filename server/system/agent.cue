@@ -49,21 +49,6 @@ _agentDefs: {
 	AgentAccess: {name: "AgentAccess", fields: [
 				{name: "Tools", goType:     "[]AgentAccessTool", json:           "tools,omitempty"},
 				{name: "Allow", slice:      true, type:                          _agentDefs.AgentAccessAllow, json: "allow,omitempty"},
-				{name: "TAQs", goType:      "[]AgentAccessTAQ", json:            "taqs,omitempty"},
-				{name: "Workflows", goType: "[]AgentAccessWorkflow", json:       "workflows,omitempty"},
-	]}
-
-	AgentAccessTAQ: {name: "AgentAccessTAQ", fields: [
-				{name: "ID", type:          "uint64", json:            "id,string"},
-				{name: "Description", type: "string", json:            "description,omitempty"},
-				{name: "Permission", type:  "string", json:            "permission,omitempty"},
-				{name: "Params", goType:    "map[string]string", json: "params,omitempty"},
-	]}
-
-	AgentAccessWorkflow: {name: "AgentAccessWorkflow", fields: [
-					{name: "ID", type:          "uint64", json: "id,string"},
-					{name: "Description", type: "string", json: "description,omitempty"},
-					{name: "Permission", type:  "string", json: "permission,omitempty"},
 	]}
 
 	AgentAccessTool: {name: "AgentAccessTool", fields: [
@@ -226,8 +211,6 @@ agent: {
 		items: [
 			{path: "Behavior.KnowledgeBases", kind:       "KindKnowledgeBase", reason:      "ReasonAgentKnowledgeBase", iter: "sliceID"},
 			{path: "Execution.Model.LLMProviderID", kind: "KindLlmProvider", reason:        "ReasonAgentLlmProvider"},
-			{path: "Access.TAQs", kind:                   "KindNgAutomation", reason:       "ReasonAgentAutomation", iter: "sliceField"},
-			{path: "Access.Workflows", kind:              "KindAutomationWorkflow", reason: "ReasonAgentAutomation", iter: "sliceField"},
 		]
 		extended: true
 	}

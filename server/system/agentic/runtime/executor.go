@@ -8,15 +8,12 @@ import (
 	"maps"
 	"regexp"
 	"slices"
-	"sort"
 	"strconv"
 	"strings"
 	"time"
 
-	autoTypes "github.com/crusttech/human/server/automation/types"
 	"github.com/crusttech/human/server/pkg/actionlog"
 	"github.com/crusttech/human/server/pkg/auth"
-	"github.com/crusttech/human/server/pkg/expr"
 	"github.com/crusttech/human/server/pkg/id"
 	"github.com/crusttech/human/server/pkg/logger"
 	"github.com/crusttech/human/server/system/agentic/guard"
@@ -68,12 +65,8 @@ func (r *runtime) Run(ctx context.Context, req *AgentRequest) (resp *AgentRespon
 		}
 	}()
 
-	// Pre-fetch all TAQ infos once to avoid N+1 lookups across tool building,
-	// system prompt generation, and input schema computation.
-	taqInfos := r.loadTAQInfos(ctx, agent)
-
 	// 2. Get available tools
-	tools, err := r.getAvailableTools(ctx, agent, taqInfos)
+	tools, err := r.getAvailableTools(ctx, agent)
 	if err != nil {
 		return nil, err
 	}
@@ -172,7 +165,7 @@ func (r *runtime) Run(ctx context.Context, req *AgentRequest) (resp *AgentRespon
 
 	// 4. prompt.build span — system prompt preparation
 	promptBuildStart := time.Now()
-	systemPrompt, canaryToken := r.buildSystemPrompt(ctx, agent, taqInfos, req.Unattended, canaryFor(conversation))
+	systemPrompt, canaryToken := r.buildSystemPrompt(ctx, agent, mintedTitles(tools), req.Unattended, canaryFor(conversation))
 	// The prompt as a reader may see it: everything but the canary.
 	compiledPrompt := strings.TrimSuffix(systemPrompt, canarySection(canaryToken))
 	r.emitSpan(observability.AgentSpan{
@@ -282,59 +275,23 @@ func (r *runtime) Run(ctx context.Context, req *AgentRequest) (resp *AgentRespon
 	return resp, nil
 }
 
-func (r *runtime) loadTAQInfos(ctx context.Context, agent *types.Agent) map[uint64]*autoTypes.NgAutomation {
-	infos := make(map[uint64]*autoTypes.NgAutomation, len(agent.Access.TAQs))
-	for _, tac := range agent.Access.TAQs {
-		if tac.ID == 0 {
-			continue
-		}
-		if info, err := r.taqService.FindByID(ctx, tac.ID); err == nil {
-			infos[tac.ID] = info
+func (r *runtime) getAvailableTools(ctx context.Context, agent *types.Agent) ([]Tool, error) {
+	var (
+		tools   []Tool
+		catalog = make([]string, 0, len(agent.Access.Tools))
+	)
+	for _, t := range agent.Access.Tools {
+		if _, minted := types.ParseAgentMintedTool(t.Name); !minted {
+			catalog = append(catalog, t.Name)
 		}
 	}
-	return infos
-}
 
-func (r *runtime) getAvailableTools(ctx context.Context, agent *types.Agent, taqInfos map[uint64]*autoTypes.NgAutomation) ([]Tool, error) {
-	var tools []Tool
-	allowedToolNames := make([]string, len(agent.Access.Tools))
-	for i, t := range agent.Access.Tools {
-		allowedToolNames[i] = t.Name
-	}
-
-	baseTools, err := r.mcp.GetTools(ctx, allowedToolNames)
+	baseTools, err := r.mcp.GetTools(ctx, catalog)
 	if err != nil {
 		return nil, errMCP(err)
 	}
 	tools = append(tools, baseTools...)
-
-	for _, tac := range agent.Access.TAQs {
-		if tac.ID == 0 {
-			continue
-		}
-
-		info, ok := taqInfos[tac.ID]
-		if !ok {
-			continue
-		}
-
-		// Resolve the agentic trigger's input schema natively
-		var trigger *autoTypes.NgAutomationTrigger
-		for _, t := range info.Triggers {
-			if t.ResourceType == "automation:trigger:agentic" {
-				trigger = t
-				break
-			}
-		}
-
-		tools = append(tools, r.buildMappedMCPTool(tac, info, trigger))
-	}
-
-	if len(agent.Access.Workflows) > 0 {
-		if wfTools, wfErr := r.mcp.GetTools(ctx, []string{"automation_workflow_exec", "automation_workflow_lookup"}); wfErr == nil {
-			tools = append(tools, wfTools...)
-		}
-	}
+	tools = append(tools, r.mintedTools(ctx, agent)...)
 
 	if agentHasPageTools(agent) {
 		if bsTools, bsErr := r.mcp.GetTools(ctx, []string{"compose_page_block_schema"}); bsErr == nil {
@@ -357,10 +314,10 @@ func agentHasPageTools(agent *types.Agent) bool {
 // buildSystemPrompt is the same text for every turn of a conversation, so a
 // provider can cache it: anything that changes by the turn — the time, what the
 // caller's screen shows — travels in the turn's context message instead.
-// readsOnly is whether every tool the agent holds only reads; an automation
-// grant runs steps that write.
+// readsOnly is whether every tool the agent holds only reads; a TAQ or
+// workflow grant runs steps that write.
 func (r *runtime) readsOnly(agent *types.Agent) bool {
-	if r.mcp == nil || len(agent.Access.Tools) == 0 || len(agent.Access.TAQs) > 0 || len(agent.Access.Workflows) > 0 {
+	if r.mcp == nil || len(agent.Access.Tools) == 0 {
 		return false
 	}
 	readOnly := readOnlyTools(r.mcp)
@@ -374,8 +331,9 @@ func (r *runtime) readsOnly(agent *types.Agent) bool {
 
 // toolUses is what the agent's grants say their tools are for, each said once
 // and labelled with the tools it covers: a group grant arrives here expanded,
-// one entry per member carrying the group's description.
-func toolUses(tools []types.AgentAccessTool) string {
+// one entry per member carrying the group's description. A TAQ or workflow
+// tool is labelled with its title.
+func toolUses(tools []types.AgentAccessTool, titles map[string]string) string {
 	var order []string
 	names := map[string][]string{}
 	for _, t := range tools {
@@ -386,7 +344,11 @@ func toolUses(tools []types.AgentAccessTool) string {
 		if _, seen := names[desc]; !seen {
 			order = append(order, desc)
 		}
-		names[desc] = append(names[desc], t.Name)
+		name := t.Name
+		if title := sanitizePromptInput(titles[name]); title != "" {
+			name = title
+		}
+		names[desc] = append(names[desc], name)
 	}
 	if len(order) == 0 {
 		return ""
@@ -403,7 +365,8 @@ func toolUses(tools []types.AgentAccessTool) string {
 	return "\n\n## What your tools are for\n\n" + strings.Join(lines, "\n")
 }
 
-func (r *runtime) buildSystemPrompt(ctx context.Context, agent *types.Agent, taqInfos map[uint64]*autoTypes.NgAutomation, unattended bool, canaryToken string) (string, string) {
+// titles names the agent's TAQ and workflow tools.
+func (r *runtime) buildSystemPrompt(ctx context.Context, agent *types.Agent, titles map[string]string, unattended bool, canaryToken string) (string, string) {
 	systemPrompt := agent.Behavior.SystemPrompt
 	if len(agent.Access.Tools) > 0 {
 		systemPrompt = systemContextFor(agent) + "\n\n" + systemPrompt
@@ -411,7 +374,7 @@ func (r *runtime) buildSystemPrompt(ctx context.Context, agent *types.Agent, taq
 	if r.readsOnly(agent) {
 		systemPrompt += "\n\nYou can only read: you cannot create, change or delete anything, so do not offer to."
 	}
-	systemPrompt += toolUses(agent.Access.Tools)
+	systemPrompt += toolUses(agent.Access.Tools, titles)
 	if len(agent.Behavior.KnowledgeBases) > 0 {
 		if kbContext := knowledge.BuildContext(ctx, r.knowledgeBase, r.namespaceLookup, r.moduleLookup, agent.Behavior.KnowledgeBases); kbContext != "" {
 			systemPrompt += "\n\n" + kbContext
@@ -430,75 +393,6 @@ func (r *runtime) buildSystemPrompt(ctx context.Context, agent *types.Agent, taq
 	}
 
 	systemPrompt += platformRuleBlocks(agent.Behavior.PlatformRules, unattended)
-
-	if len(agent.Access.TAQs) > 0 || len(agent.Access.Workflows) > 0 {
-		systemPrompt += "\n\n## AVAILABLE TAQs AND WORKFLOWS\n\nYou have access to execute the following TAQs and Workflows. The internal IDs below are for tool calls only — NEVER mention or display them to the user. When referring to a TAQ or Workflow, use its name or description. When the user asks to trigger one: (1) use automation_taq_lookup or automation_workflow_lookup to fetch its details, (2) always ask the user if they want to provide any input — if the lookup reveals specific input fields ask for those, otherwise ask generically — (3) only execute after the user has responded about inputs, using the internal-id as a string (e.g. \"123456\"). If the execution returns an empty result, do not retry — inform the user that the TAQ or Workflow ran but returned no output, and ask if they want to provide additional details or try again.\n"
-		if len(agent.Access.TAQs) > 0 {
-			systemPrompt += "\n### TAQs:\n"
-			for _, t := range agent.Access.TAQs {
-				if t.ID == 0 {
-					continue
-				}
-				info, ok := taqInfos[t.ID]
-				if !ok {
-					continue
-				}
-
-				// If the TAQ has an onAgentic/direct-invoke trigger, it's already an MCP tool
-				// and should be excluded from the legacy text prompt injection.
-				if r.hasDirectInvokeTrigger(ctx, info) {
-					continue
-				}
-
-				short := ""
-				if info.Meta != nil {
-					short = sanitizePromptInput(info.Meta.Short)
-				}
-				handle := sanitizePromptInput(info.Handle)
-				if short != "" {
-					systemPrompt += fmt.Sprintf("- name=%q description=%q [internal-id=%q]", handle, short, strconv.FormatUint(info.ID, 10))
-				} else {
-					systemPrompt += fmt.Sprintf("- name=%q [internal-id=%q]", handle, strconv.FormatUint(info.ID, 10))
-				}
-				if fields := scopeFields(info.Scope); fields != "" {
-					systemPrompt += " inputs: " + fields
-				}
-				if t.Description != "" {
-					systemPrompt += " description: " + sanitizePromptInput(t.Description)
-				}
-				systemPrompt += "\n"
-			}
-		}
-		if len(agent.Access.Workflows) > 0 {
-			systemPrompt += "\n### Workflows:\n"
-			for _, w := range agent.Access.Workflows {
-				if w.ID == 0 {
-					continue
-				}
-				info, err := r.workflowService.FindByID(ctx, w.ID)
-				if err != nil {
-					continue
-				}
-				desc := ""
-				if info.Meta != nil {
-					desc = sanitizePromptInput(info.Meta.Description)
-				}
-				handle := sanitizePromptInput(info.Handle)
-				if desc != "" {
-					systemPrompt += fmt.Sprintf("- name=%q description=%q [internal-id=%q]", handle, desc, strconv.FormatUint(info.ID, 10))
-				} else {
-					systemPrompt += fmt.Sprintf("- name=%q [internal-id=%q]", handle, strconv.FormatUint(info.ID, 10))
-				}
-				if fields := scopeFields(info.Scope); fields != "" {
-					systemPrompt += " inputs: " + fields
-				}
-				if w.Description != "" {
-					systemPrompt += " description: " + sanitizePromptInput(w.Description)
-				}
-				systemPrompt += "\n"
-			}
-		}
-	}
 
 	if r.nsModResolver != nil {
 		systemPrompt += buildProjectContext(ctx, agent, r.nsModResolver)
@@ -1220,10 +1114,14 @@ func (r *runtime) executeTools(ctx context.Context, agent *types.Agent, calls []
 		}
 		// If the agent passed a TAQ/workflow handle or name instead of numeric ID,
 		// resolve it so the policy check always sees the numeric ID.
-		if call.Name == "automation_taq_exec" {
+		gate := call.Name
+		if src, ok := policy.ProjectVariantSource(call.Name); ok {
+			gate = src
+		}
+		if gate == "automation_taq_exec" {
 			policyArgs["taq"] = r.resolveTAQRef(ctx, fmt.Sprintf("%v", call.Args["taq"]))
 		}
-		if call.Name == "automation_workflow_exec" {
+		if gate == "automation_workflow_exec" {
 			policyArgs["workflow"] = r.resolveWorkflowRef(ctx, fmt.Sprintf("%v", call.Args["workflow"]))
 		}
 		decision := policy.Evaluate(ctx, agent, call.Name, policyArgs, r.agentOwnsComposeTarget)
@@ -1303,9 +1201,8 @@ func (r *runtime) executeTools(ctx context.Context, agent *types.Agent, calls []
 
 		// A call that leaves out a required argument goes back to the model
 		// before anyone is asked to approve it: it could only fail. Arguments
-		// the grant fills in count; an automation's pinned inputs are checked
-		// by the automation.
-		if _, isAutomation := dynamicAutomationRef(call.Name); !isAutomation {
+		// the grant fills in count; a TAQ or workflow checks its own input.
+		if _, isAutomation := types.ParseAgentMintedTool(call.Name); !isAutomation {
 			if errMsg := toolset.missing(call.Name, decision.SanitizedArgs, sent); errMsg != "" {
 				infos = append(infos, ToolCallInfo{Tool: call.Name, Args: call.Args, Error: errMsg})
 				messages = append(messages, types.AiConversationMessage{
@@ -1355,18 +1252,9 @@ func (r *runtime) executeTools(ctx context.Context, agent *types.Agent, calls []
 			}
 		}
 
-		executeToolName := call.Name
-		executeArgs := toolCallArgs(call.Name, decision.SanitizedArgs)
-
-		if strings.HasPrefix(call.Name, "automation_") && !strings.HasPrefix(call.Name, "automation_taq_") && !strings.HasPrefix(call.Name, "automation_workflow_") {
-			idStr := strings.TrimPrefix(call.Name, "automation_")
-			if _, err := strconv.ParseUint(idStr, 10, 64); err == nil {
-				executeToolName = "automation_taq_exec"
-				executeArgs = map[string]any{
-					"taq":   idStr,
-					"input": pinTAQParams(agent, idStr, decision.SanitizedArgs),
-				}
-			}
+		executeToolName, executeArgs := call.Name, toolCallArgs(call.Name, decision.SanitizedArgs)
+		if name, args, ok := mintedDispatch(toolset.all[call.Name], call.Name, decision.SanitizedArgs); ok {
+			executeToolName, executeArgs = name, args
 		}
 
 		// Validate tool call arguments against schema
@@ -1527,11 +1415,10 @@ func approvedSet(names []string) map[string]bool {
 // toolRisk is what a call to tool name can do: read, write or destructive.
 // The run's entries and the approval prompt both say it in these terms.
 //
-// A per-TAQ tool is minted at run time and is in no group, so it has to be
-// answered for separately: running an automation writes. Anything else
+// A TAQ or workflow tool is in no group: running one writes. Anything else
 // neither the read nor the write ceiling covers deletes.
 func (r *runtime) toolRisk(name string) string {
-	if _, ok := dynamicAutomationRef(name); ok {
+	if _, ok := types.ParseAgentMintedTool(name); ok {
 		return "write"
 	}
 
@@ -1543,20 +1430,6 @@ func (r *runtime) toolRisk(name string) string {
 		}
 	}
 	return "destructive"
-}
-
-// dynamicAutomationRef reports the TAQ ID behind a minted "automation_<id>"
-// tool name, mirroring what policy matches on.
-func dynamicAutomationRef(name string) (string, bool) {
-	const prefix = "automation_"
-	if !strings.HasPrefix(name, prefix) {
-		return "", false
-	}
-	id := strings.TrimPrefix(name, prefix)
-	if _, err := strconv.ParseUint(id, 10, 64); err != nil {
-		return "", false
-	}
-	return id, true
 }
 
 // toAiToolCalls converts runtime ToolCalls (with parsed Args) to the persisted format.
@@ -1607,23 +1480,6 @@ func newTraceCtx(ctx context.Context, agentID, convID uint64) traceCtx {
 		UserID:  strconv.FormatUint(auth.GetIdentityFromContext(ctx).Identity(), 10),
 		ConvID:  strconv.FormatUint(convID, 10),
 	}
-}
-
-// scopeFields returns a compact field list from an expr.Vars scope, e.g. "{name (String), email (String)}".
-// Returns empty string if scope is nil or empty.
-func scopeFields(scope *expr.Vars) string {
-	if scope == nil {
-		return ""
-	}
-	var parts []string
-	_ = scope.Each(func(k string, v expr.TypedValue) error {
-		parts = append(parts, fmt.Sprintf("%s (%s)", k, v.Type()))
-		return nil
-	})
-	if len(parts) == 0 {
-		return ""
-	}
-	return "{" + strings.Join(parts, ", ") + "}"
 }
 
 // sanitizePromptInput strips characters and patterns commonly used for prompt injection.
@@ -1982,122 +1838,6 @@ func (r *runtime) agentOwnsComposeTarget(ctx context.Context, args policy.ValueG
 	}
 
 	return false
-}
-
-func (r *runtime) hasDirectInvokeTrigger(ctx context.Context, a *autoTypes.NgAutomation) bool {
-	for _, t := range a.Triggers {
-		if t.ResourceType == "automation:trigger:agentic" {
-			return true
-		}
-	}
-	return false
-}
-
-func (r *runtime) schemaToJSONSchema(schema autoTypes.NgAutomationTriggerSchema) json.RawMessage {
-	props := map[string]any{}
-	required := []string{}
-	for _, p := range schema {
-		props[p.Name] = map[string]any{
-			"type":        "string", // default to string for now
-			"description": p.Description,
-		}
-		if p.Required {
-			required = append(required, p.Name)
-		}
-	}
-
-	raw, _ := json.Marshal(map[string]any{
-		"type":       "object",
-		"properties": props,
-		"required":   required,
-	})
-	return raw
-}
-
-func (r *runtime) schemaToInputSchema(schema autoTypes.NgAutomationTriggerSchema) map[string]any {
-	props := map[string]any{}
-	required := []string{}
-	for _, p := range schema {
-		props[p.Name] = map[string]any{
-			"type":        "string",
-			"description": p.Description,
-		}
-		if p.Required {
-			required = append(required, p.Name)
-		}
-	}
-	return map[string]any{
-		"type":       "object",
-		"properties": props,
-		"required":   required,
-	}
-}
-
-// pinTAQParams applies the values the grant fixed for this TAQ.
-//
-// A grant may pin an argument so the agent runs the automation only one way —
-// a fixed queue, a fixed recipient. They overwrite rather than fill in: a
-// pinned value the model could talk its way past is not pinned at all.
-func pinTAQParams(agent *types.Agent, taqID string, args map[string]any) map[string]any {
-	for _, tac := range agent.Access.TAQs {
-		if strconv.FormatUint(tac.ID, 10) != taqID || len(tac.Params) == 0 {
-			continue
-		}
-		out := make(map[string]any, len(args)+len(tac.Params))
-		for k, v := range args {
-			out[k] = v
-		}
-		for k, v := range tac.Params {
-			out[k] = v
-		}
-		return out
-	}
-	return args
-}
-
-func (r *runtime) buildMappedMCPTool(tac types.AgentAccessTAQ, taq *autoTypes.NgAutomation, trigger *autoTypes.NgAutomationTrigger) Tool {
-	name := fmt.Sprintf("automation_%d", taq.ID)
-
-	title := ""
-	if taq.Meta != nil && taq.Meta.Short != "" {
-		title = taq.Meta.Short
-	} else if taq.Handle != "" {
-		title = taq.Handle
-	} else {
-		title = name
-	}
-
-	desc := fmt.Sprintf("Executes the %q TAQ.", title)
-	// The grant's own description is why THIS agent may run it, which is what
-	// the model is choosing on; the TAQ's meta describes it to whoever
-	// maintains it. Prefer the first and fall back to the second.
-	switch {
-	case tac.Description != "":
-		desc += "\n\n" + tac.Description
-	case taq.Meta != nil && taq.Meta.Description != "":
-		desc += "\n\nDescription:\n" + taq.Meta.Description
-	}
-
-	if len(tac.Params) > 0 {
-		pinned := make([]string, 0, len(tac.Params))
-		for k := range tac.Params {
-			pinned = append(pinned, k)
-		}
-		sort.Strings(pinned)
-		desc += fmt.Sprintf("\n\nThe grant pins %s; anything you send for those is replaced.", strings.Join(pinned, ", "))
-	}
-
-	var inputSchema map[string]any
-	if trigger != nil {
-		inputSchema = r.schemaToInputSchema(trigger.InputSchema)
-	}
-
-	return Tool{
-		Name:        name,
-		Title:       title,
-		Description: desc,
-		InputSchema: inputSchema,
-	}
 }
 
 func (r *runtime) loadAgent(ctx context.Context, req *AgentRequest) (*types.Agent, error) {

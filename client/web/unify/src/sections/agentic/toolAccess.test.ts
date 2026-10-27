@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest'
 import {
+  actionRef,
+  actionTool,
+  areaOf,
+  isAction,
+  taqParams,
   canScope,
   confineTo,
   coveredByFamily,
@@ -379,5 +384,88 @@ describe('summaryOf', () => {
       totals: { always: 0, ask: 0, read: 0, write: 0, destructive: 0 },
       subjects: [],
     })
+  })
+})
+
+describe('actions', () => {
+  const taq = actionTool({ name: 'taq_42', kind: 'taq', title: 'Nightly sweep' })
+  const workflow = actionTool({ name: 'workflow_7', kind: 'workflow', title: 'Triage' })
+  const label = (key: string) => key
+
+  it('names the tool minted for one TAQ or workflow, and nothing else', () => {
+    expect(isAction('taq_42')).toBe(true)
+    expect(isAction('workflow_7')).toBe(true)
+    expect(isAction('automation_taq_exec')).toBe(false)
+    expect(isAction('taq_')).toBe(false)
+    expect(isAction('taq_abc')).toBe(false)
+    expect(isAction('automation_42')).toBe(false)
+  })
+
+  it('reads the kind and ID back from the name', () => {
+    expect(actionRef('taq_42')).toEqual({ kind: 'taq', id: '42' })
+    expect(actionRef('workflow_7')).toEqual({ kind: 'workflow', id: '7' })
+    expect(actionRef('compose_record_lookup')).toBe(null)
+    expect(areaOf('taq_42')).toBe('taq')
+    expect(areaOf('workflow_7')).toBe('workflow')
+  })
+
+  // Running an automation writes, so a grant that names no mode asks.
+  it('carries write risk, so an entry with no mode asks', () => {
+    expect(taq.risk).toBe('write')
+    const { named, families } = splitGrants([{ name: 'taq_42' }])
+    expect(modeOf(taq, named, families)).toBe('ask')
+  })
+
+  // A family is a ceiling over a group; an action is in none, and only a
+  // grant naming it gives it to the agent.
+  it('is never covered by a family, however wide', () => {
+    const families = [
+      { group: 'usage', maxRisk: 'destructive' },
+      { group: 'configuring', maxRisk: 'destructive' },
+    ]
+    expect(coveredByFamily({ ...taq, groups: ['usage'] }, families)).toBe(false)
+    const { named } = splitGrants([])
+    expect(modeOf(taq, named, families)).toBe('deny')
+    expect(modeOf(workflow, named, families)).toBe('deny')
+  })
+
+  it('reports granted actions as their own subject in the readout', () => {
+    const { named, families } = splitGrants([
+      { name: 'taq_42', permission: 'always' },
+      { name: 'workflow_7' },
+      { group: 'usage', maxRisk: 'destructive' },
+    ])
+    const summary = summaryOf([read, taq, workflow], named, families, label)
+    expect(summary.subjects).toEqual([
+      { key: 'records', label: 'records', always: 1, ask: 0, read: 1, write: 0, destructive: 0 },
+      { key: 'actions', label: 'actions', always: 1, ask: 1, read: 0, write: 2, destructive: 0 },
+    ])
+  })
+
+  it('counts a pinned argument as a setting', () => {
+    expect(hasSettings({ name: 'taq_42', context: { overrides: { queue: 'ops' } } })).toBe(true)
+    expect(hasSettings({ name: 'taq_42', context: { overrides: {} } })).toBe(false)
+  })
+
+  it("reads a TAQ's pinnable params from its agentic trigger", () => {
+    expect(
+      taqParams({
+        triggers: [
+          { resourceType: 'automation:trigger:manual', inputSchema: [{ name: 'x' }] },
+          {
+            resourceType: 'automation:trigger:agentic',
+            inputSchema: [
+              { name: 'queue', type: 'String', required: true, description: 'Where' },
+              { name: 'note' },
+            ],
+          },
+        ],
+      }),
+    ).toEqual([
+      { name: 'queue', type: 'String', required: true },
+      { name: 'note', type: '', required: false },
+    ])
+    expect(taqParams({ triggers: [] })).toEqual([])
+    expect(taqParams(null)).toEqual([])
   })
 })

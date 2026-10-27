@@ -361,9 +361,10 @@ describe('the create payload', () => {
       },
       access: {
         allow: [{ namespaceID: '900', moduleIDs: [] }],
-        tools: [{ group: 'usage', maxRisk: 'write' }],
-        taqs: [{ id: '700', description: 'Nightly sweep', permission: 'always' }],
-        workflows: [],
+        tools: [
+          { group: 'usage', maxRisk: 'write' },
+          { name: 'taq_700', description: 'Nightly sweep', permission: 'always' },
+        ],
       },
     })
   })
@@ -381,7 +382,9 @@ describe('the create payload', () => {
       allow: [{ namespaceID: '900', moduleIDs: [] }],
       tools: [{ group: 'usage', maxRisk: 'read' }],
     })
-    expect(access({ taq: '' }).taqs).toEqual([])
+    expect(access({ taq: '' }).tools.filter(g => g.name)).toEqual([])
+    expect(access({ taq: '' })).not.toHaveProperty('taqs')
+    expect(access({ taq: '' })).not.toHaveProperty('workflows')
   })
 
   it('makes the knowledge base of the ticked modules', () => {

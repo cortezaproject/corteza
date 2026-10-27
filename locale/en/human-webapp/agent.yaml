@@ -113,7 +113,7 @@ editor:
     run: Run
   panels:
     access: Tools & access
-    accessDescription: The namespace the agent works in, the tools it may call and the TAQs and workflows it may start.
+    accessDescription: The namespace the agent works in and the tools it may call, including the TAQs and workflows it may run.
     deployment: Deployment
     deploymentDescription: Who sees the agent in their sidebar, and everything in Human that calls it.
     execution: Model & limits
@@ -178,11 +178,6 @@ editor:
   tabs:
     exec: Inspect
     history: History
-  taqs:
-    descriptionPlaceholder: Optional description for this TAQ...
-    help: Select TAQs this agent can invoke to automate routines
-    label: TAQs
-    selectPlaceholder: Select a TAQ to add...
   temperature:
     help: Controls randomness. Lower values (0.0) are more deterministic, higher values (1.0) are more creative. Only supported on certain models.
     label: Temperature
@@ -230,6 +225,10 @@ editor:
       cannot be shown or changed. Reload the page to try again.
     dialog:
       chosen: '{n} tools chosen'
+      actions:
+        kind:
+          taq: TAQ
+          workflow: Workflow
       area:
         automation_event: Events
         automation_taq: TAQs
@@ -251,7 +250,10 @@ editor:
         system_skill: Skills
         system_theme: Theme
         system_user: Users
+        taq: TAQs
+        workflow: Workflows
       domain:
+        actions: Actions
         ai: Agents and chatbots
         automation: Automation
         datamodel: Data model
@@ -262,6 +264,8 @@ editor:
         reminders: Reminders
         workspace: Workspace
       domainHelp:
+        actions: Run a specific TAQ or workflow. Each one is its own tool, given to the agent
+          only by name.
         ai: Other agents, and the chatbots that put them in front of visitors.
         automation: TAQs and workflows, the triggers that start them, and their runs.
         datamodel: The namespaces and modules that decide what a record is.
@@ -276,13 +280,20 @@ editor:
         label: Tool settings
         modules: Limit to modules
         modulesHelp: Leave empty and this tool reaches every module the agent works in.
-        namedElsewhere: Scoped by naming the TAQ or workflow in the lists below, not by
-          namespace.
+        namedElsewhere: Not narrowed by namespace. To let the agent run one specific TAQ
+          or workflow, grant it under Actions instead.
+        modelChooses: The agent chooses this value
+        pin: Pin
+        pinPlaceholder: The value every run uses
+        pins: Inputs
+        pinsHelp: A pinned input runs with the value set here, whatever the agent sends.
+          Leave an input unpinned and the agent fills it in.
         needsWorksIn: Set "Works in" on the agent before narrowing a tool by module.
         note: Note for the model
         noteHelp: Shown to the agent alongside the tool, to say when to use it.
         notePlaceholder: e.g. only for open leads
         summaryModules: 'Limited to {modules}'
+        summaryPins: 'Pins {params}'
         summaryNote: Note set
       fromFamily: Covered by a family grant
       inherits: No tools chosen — this agent answers from what it knows, and cannot look
@@ -316,11 +327,6 @@ editor:
     help: Choose the tools this agent may call. A tool only ever does what the person
       invoking the agent is already allowed to do, so granting one never widens access.
     label: Tools
-  workflows:
-    descriptionPlaceholder: Optional description for this workflow...
-    help: Select Workflows this agent can trigger
-    label: Workflows
-    selectPlaceholder: Select a workflow to add...
 list:
   actions:
     duplicate: Duplicate

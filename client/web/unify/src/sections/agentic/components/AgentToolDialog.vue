@@ -158,6 +158,22 @@
                                and the risk glyph inside answered with the row's
                                tooltip instead of its own. -->
                           <span
+                            v-if="actionRef(tool.name)"
+                            class="flex items-start gap-2"
+                            :data-testid="`action-${tool.name}`"
+                          >
+                            <!-- What kind of automation the row runs. -->
+                            <CTypeChip
+                              :resource="ACTION_RESOURCES[actionRef(tool.name).kind]"
+                              :label="actionKindLabel(tool.name)"
+                              class="shrink-0"
+                            />
+                            <span class="text-sm text-color whitespace-normal break-words mt-0.5">
+                              {{ tool.title || tool.name }}
+                            </span>
+                          </span>
+                          <span
+                            v-else
                             v-tooltip.top="
                               covered(tool) ? $t('agent.editor.tools.dialog.fromFamily') : ''
                             "
@@ -259,6 +275,71 @@
                                 <small v-else-if="scopeBlocked(tool.name)" class="text-muted-color">
                                   {{ $t('agent.editor.tools.dialog.settings.namedElsewhere') }}
                                 </small>
+
+                                <!-- A TAQ's inputs, each either left to the
+                                     model or fixed for every run. A pinned
+                                     value replaces whatever the model sends. -->
+                                <div
+                                  v-if="tool.params?.length"
+                                  class="flex flex-col gap-1.5"
+                                  :data-testid="`pins-${tool.name}`"
+                                >
+                                  <label class="text-xs font-medium text-muted-color">
+                                    {{ $t('agent.editor.tools.dialog.settings.pins') }}
+                                  </label>
+                                  <div
+                                    v-for="param in tool.params"
+                                    :key="param.name"
+                                    class="flex flex-wrap items-center gap-x-3 gap-y-1"
+                                  >
+                                    <span
+                                      class="w-40 shrink-0 text-sm text-color whitespace-normal break-words"
+                                    >
+                                      {{ param.name }}
+                                      <span v-if="param.required" class="text-muted-color">*</span>
+                                      <span
+                                        v-if="param.type"
+                                        class="block text-xs text-muted-color"
+                                      >
+                                        {{ param.type }}
+                                      </span>
+                                    </span>
+                                    <span class="flex shrink-0 items-center gap-1.5">
+                                      <Checkbox
+                                        binary
+                                        :model-value="isPinned(tool, param.name)"
+                                        :input-id="`pin-${tool.name}-${param.name}`"
+                                        :disabled="disabled"
+                                        :data-testid="`pin-${tool.name}-${param.name}`"
+                                        @update:model-value="v => setPinned(tool, param.name, v)"
+                                      />
+                                      <label
+                                        :for="`pin-${tool.name}-${param.name}`"
+                                        class="text-sm text-color"
+                                      >
+                                        {{ $t('agent.editor.tools.dialog.settings.pin') }}
+                                      </label>
+                                    </span>
+                                    <InputText
+                                      v-if="isPinned(tool, param.name)"
+                                      :model-value="pinValue(tool, param.name)"
+                                      :placeholder="
+                                        $t('agent.editor.tools.dialog.settings.pinPlaceholder')
+                                      "
+                                      :disabled="disabled"
+                                      size="small"
+                                      class="min-w-0 flex-1"
+                                      :aria-label="param.name"
+                                      @update:model-value="v => setPinValue(tool, param.name, v)"
+                                    />
+                                    <span v-else class="text-xs text-muted-color">
+                                      {{ $t('agent.editor.tools.dialog.settings.modelChooses') }}
+                                    </span>
+                                  </div>
+                                  <small class="text-muted-color">
+                                    {{ $t('agent.editor.tools.dialog.settings.pinsHelp') }}
+                                  </small>
+                                </div>
                               </div>
                             </div>
                           </transition>
@@ -364,6 +445,8 @@ import { components } from '@planetcrust/human-vue'
 import {
   DOMAINS,
   HIDDEN_AREAS,
+  actionRef,
+  actionTool,
   MODE_COLOURS,
   MODE_ICONS,
   MODES,
@@ -375,6 +458,7 @@ import {
   defaultModeFor,
   hasSettings,
   modeOf,
+  riskOf,
   scopeBlocked,
   SUMMARY_MODES,
   scopesModules,
@@ -382,11 +466,21 @@ import {
   tally,
 } from '../toolAccess'
 
-const { CInputModule, CNotice } = components
+const { CInputModule, CNotice, CTypeChip } = components
+
+// The RBAC type whose glyph a row's chip carries.
+const ACTION_RESOURCES = {
+  taq: 'automation:ng-automation',
+  workflow: 'automation:workflow',
+}
 
 const props = defineProps({
   visible: { type: Boolean, default: false },
   tools: { type: Array, default: () => [] },
+  // The TAQs and workflows the agent can be given, each as its own tool:
+  // { name: 'taq_<id>' | 'workflow_<id>', kind, title, description, params }.
+  // A TAQ's params are the inputs a grant can pin.
+  actions: { type: Array, default: () => [] },
   // The agent's access.tools, as stored.
   grants: { type: Array, default: () => [] },
   // The agent's own scope. A tool narrows within these and never past them.
@@ -452,6 +546,46 @@ function setModulesFor(tool, namespaceID, moduleIDs) {
   patchEntry(tool, { allow })
 }
 
+// A pinned argument is a key in the grant's overrides, whatever its value.
+function overridesOf(tool) {
+  return entryOf(tool).context?.overrides || {}
+}
+
+function isPinned(tool, param) {
+  return Object.hasOwn(overridesOf(tool), param)
+}
+
+function pinValue(tool, param) {
+  const v = overridesOf(tool)[param]
+  return v === undefined || v === null ? '' : String(v)
+}
+
+// Unpinning the last argument drops the overrides, and the context with them
+// when it holds nothing else.
+function writeOverrides(tool, overrides) {
+  const { overrides: _, ...rest } = entryOf(tool).context || {}
+  const context = Object.keys(overrides).length ? { ...rest, overrides } : rest
+  patchEntry(tool, { context: Object.keys(context).length ? context : undefined })
+}
+
+function setPinned(tool, param, on) {
+  const overrides = { ...overridesOf(tool) }
+  if (on) overrides[param] = overrides[param] ?? ''
+  else delete overrides[param]
+  writeOverrides(tool, overrides)
+}
+
+function setPinValue(tool, param, value) {
+  writeOverrides(tool, { ...overridesOf(tool), [param]: value })
+}
+
+function actionKindLabel(name) {
+  return t(`agent.editor.tools.dialog.actions.kind.${actionRef(name)?.kind}`)
+}
+
+// The catalog's tools and the agent's possible actions, read as one list.
+const allTools = computed(() => [...props.tools, ...(props.actions || []).map(actionTool)])
+
 // A grant may name a whole family instead of a tool. This dialog chooses tools
 // and no longer writes families, but it still has to know which tools an
 // existing family already covers, and hand every family back untouched.
@@ -466,7 +600,7 @@ const chosenCount = computed(() => draft.value.size + families.value.length)
 // the dialog and the readout behind it can never state different totals; the
 // label it takes is only used for the rows, which this ignores.
 const heldCount = computed(
-  () => summaryOf(props.tools, permissions.value, families.value, key => key).total,
+  () => summaryOf(allTools.value, permissions.value, families.value, key => key).total,
 )
 
 // Which domains are folded shut, or null while the default still stands. A
@@ -563,6 +697,11 @@ function settingsSummary(tool) {
     )
   }
 
+  const pinned = Object.keys(overridesOf(tool))
+  if (pinned.length) {
+    parts.push(t('agent.editor.tools.dialog.settings.summaryPins', { params: pinned.join(', ') }))
+  }
+
   if (entryOf(tool).description) parts.push(t('agent.editor.tools.dialog.settings.summaryNote'))
 
   return parts.join(' · ')
@@ -572,7 +711,7 @@ const domains = computed(() => {
   const q = search.value.trim().toLowerCase()
   const byArea = new Map()
 
-  for (const tool of props.tools) {
+  for (const tool of allTools.value) {
     const areaKey = areaOf(tool.name)
     if (HIDDEN_AREAS.has(areaKey)) continue
     if (q && !matches(tool, q)) continue
@@ -665,7 +804,7 @@ function applyMode(next, tool, mode) {
   // Choosing the mode the risk would have given anyway clears the override
   // rather than pinning it, so a tool that should simply follow the rule keeps
   // doing so if the rule ever changes.
-  const isDefault = mode === defaultModeFor(tool.risk)
+  const isDefault = mode === defaultModeFor(riskOf(tool))
   if (isDefault && covered(tool) && !named.value.has(tool.name)) {
     next.delete(tool.name)
     return
@@ -718,7 +857,10 @@ function byRiskThenName(a, b) {
 }
 
 function matches(tool, q) {
-  return `${tool.name} ${tool.title || ''} ${tool.description || ''}`.toLowerCase().includes(q)
+  const kind = actionRef(tool.name) ? actionKindLabel(tool.name) : ''
+  return `${tool.name} ${kind} ${tool.title || ''} ${tool.description || ''}`
+    .toLowerCase()
+    .includes(q)
 }
 
 // What the row shows of a description: the sentence carrying the search term

@@ -2,7 +2,9 @@ package policy
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/crusttech/human/server/system/types"
@@ -57,9 +59,8 @@ type (
 		Reason  string
 		// Permission is how the caller should treat an allowed call:
 		// PermissionAlways to run it, PermissionAsk to put it to the user
-		// first. It is empty on a denial, and on the grants that carry no mode
-		// of their own (a TAQ or workflow, which had to be named explicitly to
-		// be reachable at all).
+		// first. It is empty on a denial, and on a grant that carries no mode
+		// of its own.
 		Permission    string
 		SanitizedArgs map[string]any
 	}
@@ -90,71 +91,37 @@ func ProjectVariantSource(variant string) (string, bool) {
 
 func Evaluate(ctx context.Context, agent *types.Agent, tool string, args ValueGetter, ownsTarget OwnershipFallback) Decision {
 	// A project-scoped variant is granted under its own name but passes every
-	// gate its source does: access.taqs, the page-tool rule and the compose
-	// narrowing all apply to it.
+	// gate its source does: the automation grant, the page-tool rule and the
+	// compose narrowing all apply to it.
 	gate := tool
 	if src, ok := projectVariants[tool]; ok {
 		gate = src
 	}
 
-	if gate == "automation_workflow_exec" {
-		ref, _ := args.Get("workflow")
-		w := findWorkflow(agent, fmt.Sprintf("%v", ref))
-		if w == nil {
-			return Decision{Allowed: false, Reason: fmt.Sprintf("agent is not allowed to execute workflow %q", ref)}
+	// A TAQ or workflow tool ("taq_<id>", "workflow_<id>") is granted only by
+	// an entry naming it; group grants never expand to one.
+	if m, ok := types.ParseAgentMintedTool(gate); ok {
+		if m.ID == 0 {
+			return Decision{Allowed: false, Reason: fmt.Sprintf("tool %q names no %s ID", tool, m.Kind())}
 		}
-		return withPermission(allowedDecision(agent, nil, args), w.Permission)
-	}
-	// A TAQ is granted through access.taqs, the way a workflow is through
-	// access.workflows. Reaching this tool through access.tools instead — a
-	// group grant naming "usage" at write risk contains it — used to be enough
-	// to run ANY automation on the instance: the resource it builds is not a
-	// compose one, and checkAllow waved every non-compose resource through.
-	if gate == "automation_taq_exec" {
-		ref, _ := args.Get("taq")
-		t := findTAQ(agent, fmt.Sprintf("%v", ref))
-		if t == nil {
-			return Decision{Allowed: false, Reason: fmt.Sprintf("agent is not allowed to execute TAQ %q — grant it in access.taqs, by ID", ref)}
+		entry := namedEntry(agent, gate)
+		if entry == nil {
+			return Decision{Allowed: false, Reason: fmt.Sprintf("tool %q is not in the agent's allow-list", tool)}
 		}
-		return withPermission(allowedDecision(agent, nil, args), t.Permission)
+		return withPermission(allowedDecision(agent, entry, args), entry.Permission)
 	}
-	if gate == "automation_taq_lookup" && len(agent.Access.TAQs) > 0 {
-		return allowedDecision(agent, nil, args)
-	}
-	if gate == "automation_workflow_lookup" && len(agent.Access.Workflows) > 0 {
-		return allowedDecision(agent, nil, args)
+
+	// The generic exec tools run only what the agent holds by name, under that
+	// grant's pinned inputs and the stricter of the two permissions.
+	if gate == "automation_taq_exec" || gate == "automation_workflow_exec" {
+		return evaluateExec(agent, tool, gate, args)
 	}
 
 	if gate == "compose_page_block_schema" && agentHasPageTool(agent) {
 		return allowedDecision(agent, nil, args)
 	}
 
-	// Per-TAQ tools are minted at runtime as "automation_<taqID>"
-	// (runtime/executor.go mints them; the ID is always numeric). Matching on a
-	// numeric suffix is what distinguishes them from the static automation_*
-	// families, and it is a positive match: reading any automation_* name outside
-	// an exception list as a TAQ ID denies the static tools whenever the list
-	// falls behind.
-	if taqIDStr, ok := dynamicTAQRef(gate); ok {
-		t := findTAQ(agent, taqIDStr)
-		if t == nil {
-			return Decision{Allowed: false, Reason: fmt.Sprintf("agent is not allowed to execute automation %q", taqIDStr)}
-		}
-		return withPermission(allowedDecision(agent, nil, args), t.Permission)
-	}
-
-	var entry *types.AgentAccessTool
-	for i := range agent.Access.Tools {
-		stored := agent.Access.Tools[i].Name
-		if alias, ok := toolAliases[stored]; ok {
-			stored = alias
-		}
-		if stored == tool {
-			entry = &agent.Access.Tools[i]
-			break
-		}
-	}
-
+	entry := namedEntry(agent, tool)
 	if entry == nil {
 		return Decision{
 			Allowed: false,
@@ -243,11 +210,8 @@ func allowedDecision(agent *types.Agent, entry *types.AgentAccessTool, args Valu
 	return d
 }
 
-// withPermission settles how an allowed automation run should be treated.
-//
-// An automation does whatever its steps do and has no dry run, so an unstated
-// mode asks — the same rule a write tool follows. Naming the grant is not the
-// approval: it says the agent MAY run it, not that it may run it unannounced.
+// withPermission settles how an allowed TAQ or workflow run is treated: an
+// unstated mode asks, the rule a write tool follows.
 func withPermission(d Decision, permission string) Decision {
 	if !d.Allowed {
 		return d
@@ -262,24 +226,104 @@ func withPermission(d Decision, permission string) Decision {
 	return d
 }
 
-func findTAQ(agent *types.Agent, ref string) *types.AgentAccessTAQ {
-	for i := range agent.Access.TAQs {
-		t := &agent.Access.TAQs[i]
-		if fmt.Sprintf("%d", t.ID) == ref {
-			return t
+// namedEntry is the agent's access.tools entry naming tool, aliases resolved.
+func namedEntry(agent *types.Agent, tool string) *types.AgentAccessTool {
+	for i := range agent.Access.Tools {
+		stored := agent.Access.Tools[i].Name
+		if alias, ok := toolAliases[stored]; ok {
+			stored = alias
+		}
+		if stored == tool {
+			return &agent.Access.Tools[i]
 		}
 	}
 	return nil
 }
 
-func findWorkflow(agent *types.Agent, ref string) *types.AgentAccessWorkflow {
-	for i := range agent.Access.Workflows {
-		w := &agent.Access.Workflows[i]
-		if fmt.Sprintf("%d", w.ID) == ref {
-			return w
+// evaluateExec gates automation_taq_exec / automation_workflow_exec: the tool
+// needs its own grant, and the TAQ or workflow it names needs a
+// "taq_<id>" / "workflow_<id>" entry, whose context pins the run's input.
+func evaluateExec(agent *types.Agent, tool, gate string, args ValueGetter) Decision {
+	workflow := gate == "automation_workflow_exec"
+	argName, kind := "taq", "TAQ"
+	if workflow {
+		argName, kind = "workflow", "workflow"
+	}
+
+	ref, _ := args.Get(argName)
+	refStr := fmt.Sprintf("%v", ref)
+	id, _ := strconv.ParseUint(refStr, 10, 64)
+	var target *types.AgentAccessTool
+	if id > 0 {
+		target = namedEntry(agent, types.AgentMintedToolName(workflow, id))
+	}
+	if target == nil {
+		return Decision{Allowed: false, Reason: fmt.Sprintf(
+			"agent is not allowed to run %s %q — grant it as an access.tools entry named %q",
+			kind, refStr, types.AgentMintedToolName(workflow, id),
+		)}
+	}
+
+	entry := namedEntry(agent, tool)
+	if entry == nil {
+		return Decision{Allowed: false, Reason: fmt.Sprintf("tool %q is not in the agent's allow-list", tool)}
+	}
+	if entry.Permission == PermissionDeny {
+		return Decision{Allowed: false, Reason: fmt.Sprintf("tool %q is set to deny on this agent", tool)}
+	}
+
+	d := withPermission(allowedDecision(agent, entry, args), target.Permission)
+	if !d.Allowed {
+		return d
+	}
+	if entry.Permission == PermissionAsk {
+		d.Permission = PermissionAsk
+	}
+
+	input, err := inputObject(d.SanitizedArgs["input"])
+	if err != nil {
+		return Decision{Allowed: false, Reason: err.Error()}
+	}
+	d.SanitizedArgs["input"] = withContext(input, target.Context)
+	return d
+}
+
+// inputObject reads an exec tool's input, a JSON object or its JSON text.
+func inputObject(raw any) (map[string]any, error) {
+	switch v := raw.(type) {
+	case nil:
+		return map[string]any{}, nil
+	case map[string]any:
+		return v, nil
+	case string:
+		out := map[string]any{}
+		if strings.TrimSpace(v) == "" {
+			return out, nil
+		}
+		if err := json.Unmarshal([]byte(v), &out); err != nil {
+			return nil, fmt.Errorf("input must be a JSON object: %v", err)
+		}
+		return out, nil
+	default:
+		return nil, fmt.Errorf("input must be a JSON object")
+	}
+}
+
+// withContext applies a grant's defaults and overrides to a copy of args.
+func withContext(args map[string]any, c types.AgentAccessToolContext) map[string]any {
+	out := make(map[string]any, len(args)+len(c.Defaults)+len(c.Overrides))
+	for k, v := range args {
+		out[k] = v
+	}
+	for k, v := range c.Defaults {
+		if _, exists := out[k]; !exists {
+			out[k] = v
 		}
 	}
-	return nil
+	for k, v := range c.Overrides {
+		out[k] = v
+	}
+	return out
 }
 
 func agentHasPageTool(agent *types.Agent) bool {
@@ -289,21 +333,6 @@ func agentHasPageTool(agent *types.Agent) bool {
 		}
 	}
 	return false
-}
-
-// dynamicTAQRef reports whether tool is a runtime-minted per-TAQ tool
-// ("automation_<numeric id>") and returns the id portion.
-func dynamicTAQRef(tool string) (string, bool) {
-	rest, ok := strings.CutPrefix(tool, "automation_")
-	if !ok || rest == "" {
-		return "", false
-	}
-	for _, r := range rest {
-		if r < '0' || r > '9' {
-			return "", false
-		}
-	}
-	return rest, true
 }
 
 // resourceScopeExempt lists tools that deliberately carry no compose/automation
@@ -367,9 +396,8 @@ var resourceScopeExempt = map[string]bool{
 	// against that workflow on every write. Event types are a compile-time
 	// catalogue, identical for every caller.
 	//
-	// Listed by name rather than by prefix because the prefix list must not gain
-	// an automation_ entry — that space is shared with the runtime-minted
-	// per-TAQ tools.
+	// Listed by name rather than by prefix: the prefix list must not gain an
+	// automation_ entry.
 	"automation_trigger_lookup":    true,
 	"automation_trigger_create":    true,
 	"automation_trigger_update":    true,
@@ -512,9 +540,10 @@ var resourceScopeExemptPrefixes = []string{
 // see the comment in Evaluate for why this is a CI-time check and not a runtime
 // denial.
 //
-// Runtime-minted per-TAQ tools are classified by construction.
+// TAQ and workflow tools ("taq_<id>", "workflow_<id>") are classified by
+// construction.
 func IsClassified(tool string) bool {
-	if _, ok := dynamicTAQRef(tool); ok {
+	if m, ok := types.ParseAgentMintedTool(tool); ok && m.ID != 0 {
 		return true
 	}
 	if resourceScopeExempt[tool] {

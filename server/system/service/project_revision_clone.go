@@ -779,7 +779,7 @@ func (svc *project) cloneProjectAgents(ctx context.Context, s store.Storer, c *p
 
 	for _, src := range aa {
 		// Deep copy, not `cp := *src`. The remap below writes into
-		// Access.Tools[].Allow and the TAQ/workflow slices, and a struct copy
+		// Access.Tools (allow lists and TAQ/workflow names), and a struct copy
 		// shares every one of them with the source -- rewriting them in place
 		// would repoint the PARENT revision's agent at the draft.
 		cp := *src.Clone()
@@ -1668,46 +1668,38 @@ func (c *projectClone) remapAgentAccess(ctx context.Context, s store.Storer, cp 
 		tool.Allow = kept
 	}
 
-	// TAQs and workflows are copied before agents, so these remap through the
-	// id map; a parent-owned one with no copy is dropped (carryRef).
-	if len(cp.Access.TAQs) > 0 {
-		kept := cp.Access.TAQs[:0]
-		for _, taq := range cp.Access.TAQs {
-			var (
-				mapped uint64
-				keep   bool
-			)
-			if mapped, keep, err = c.carryRef(ctx, s, resourceref.KindNgAutomation, taq.ID); err != nil {
-				return nil, err
-			}
-			if !keep {
-				dropped = append(dropped, droppedRef{resourceref.KindNgAutomation, taq.ID})
+	// TAQs and workflows are copied before agents, so a "taq_<id>" /
+	// "workflow_<id>" grant remaps through the id map; a parent-owned one with
+	// no copy is dropped (carryRef).
+	if len(cp.Access.Tools) > 0 {
+		kept := cp.Access.Tools[:0]
+		for _, tool := range cp.Access.Tools {
+			m, ok := types.ParseAgentMintedTool(tool.Name)
+			if !ok || m.ID == 0 {
+				kept = append(kept, tool)
 				continue
 			}
-			taq.ID = mapped
-			kept = append(kept, taq)
-		}
-		cp.Access.TAQs = kept
-	}
 
-	if len(cp.Access.Workflows) > 0 {
-		kept := cp.Access.Workflows[:0]
-		for _, wf := range cp.Access.Workflows {
+			kind := resourceref.KindNgAutomation
+			if m.Workflow {
+				kind = resourceref.KindAutomationWorkflow
+			}
+
 			var (
 				mapped uint64
 				keep   bool
 			)
-			if mapped, keep, err = c.carryRef(ctx, s, resourceref.KindAutomationWorkflow, wf.ID); err != nil {
+			if mapped, keep, err = c.carryRef(ctx, s, kind, m.ID); err != nil {
 				return nil, err
 			}
 			if !keep {
-				dropped = append(dropped, droppedRef{resourceref.KindAutomationWorkflow, wf.ID})
+				dropped = append(dropped, droppedRef{kind, m.ID})
 				continue
 			}
-			wf.ID = mapped
-			kept = append(kept, wf)
+			tool.Name = types.AgentMintedToolName(m.Workflow, mapped)
+			kept = append(kept, tool)
 		}
-		cp.Access.Workflows = kept
+		cp.Access.Tools = kept
 	}
 
 	return dropped, nil

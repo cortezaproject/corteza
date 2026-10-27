@@ -751,17 +751,6 @@
   "allow": {
   "namespaceID": "uint64",
   "moduleIDs": "AgentAccessIDList"
-},
-  "taqs": {
-  "id": "uint64",
-  "description": "string",
-  "permission": "string",
-  "params": "map[string]string"
-},
-  "workflows": {
-  "id": "uint64",
-  "description": "string",
-  "permission": "string"
 }
 },
   "createdAt": "time.Time",

@@ -18,11 +18,11 @@ type knownTools = sysService.AgentToolCatalog
 type groupLister = sysService.AgentToolGroups
 
 // validateAgentAccess refuses an agent naming an unknown tool or a TAQ /
-// workflow that does not exist, checked against this handler's registrar. An
-// entry with no ID is an invalid argument.
+// workflow that does not exist, checked against this handler's registrar. A
+// malformed "taq_<id>" or "workflow_<id>" entry is an invalid argument.
 func (h *agentHandler) validateAgentAccess(ctx context.Context, a *sysTypes.Agent) error {
 	err := sysService.ValidateAgentAccess(ctx, h.reg, a)
-	if errors.Is(err, sysService.ErrAgentAccessIDMissing) {
+	if errors.Is(err, sysService.ErrAgentAccessMintedName) {
 		return toolkit.WithCode(err, toolkit.CodeInvalid, "")
 	}
 	return err

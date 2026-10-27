@@ -135,8 +135,7 @@ func TestBuildSystemPrompt_ReadOnlyAgent(t *testing.T) {
 	require.Contains(t, prompt(agentWith("compose_record_lookup")), line)
 	require.NotContains(t, prompt(agentWith("compose_record_lookup", "compose_record_create")), line)
 
-	withTAQ := agentWith("compose_record_lookup")
-	withTAQ.Access.TAQs = []types.AgentAccessTAQ{{ID: 1}}
+	withTAQ := agentWith("compose_record_lookup", "taq_1")
 	require.NotContains(t, prompt(withTAQ), line)
 	require.NotContains(t, prompt(&types.Agent{}), line)
 }

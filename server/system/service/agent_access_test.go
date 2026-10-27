@@ -125,30 +125,39 @@ func TestNearestToolNames(t *testing.T) {
 	})
 }
 
-// TL;DR: an automation entry with no ID is refused, and the check stands down
-// when the automation services are not wired up.
+// TL;DR: a "taq_<id>" / "workflow_<id>" entry without a valid ID, or with a
+// group, is refused, and the existence check stands down when the automation
+// services are not wired up.
 // Example: unit tests and any embedding that boots without the automation
 // package must not have every agent refused out from under them; the live
 // existence check is covered against a running server.
 func TestValidateAgentAutomations(t *testing.T) {
 	ctx := context.Background()
+	with := func(tools ...sysTypes.AgentAccessTool) *sysTypes.Agent {
+		return &sysTypes.Agent{Access: sysTypes.AgentAccess{Tools: tools}}
+	}
 
-	t.Run("a TAQ entry needs an id", func(t *testing.T) {
-		a := &sysTypes.Agent{Access: sysTypes.AgentAccess{
-			TAQs: []sysTypes.AgentAccessTAQ{{Description: "no id"}},
-		}}
-		err := ValidateAgentAutomations(ctx, a)
-		require.Error(t, err)
-		require.Contains(t, err.Error(), "access.taqs[0]")
+	t.Run("a TAQ name needs a numeric id", func(t *testing.T) {
+		err := ValidateAgentAutomations(ctx, with(sysTypes.AgentAccessTool{Name: "compose_record_lookup"}, sysTypes.AgentAccessTool{Name: "taq_abc"}))
+		require.ErrorIs(t, err, ErrAgentAccessMintedName)
+		require.ErrorContains(t, err, "access.tools[1]")
+		require.ErrorContains(t, err, `"taq_abc" names no TAQ ID`)
 	})
 
-	t.Run("a workflow entry needs an id", func(t *testing.T) {
-		a := &sysTypes.Agent{Access: sysTypes.AgentAccess{
-			Workflows: []sysTypes.AgentAccessWorkflow{{Description: "no id"}},
-		}}
-		err := ValidateAgentAutomations(ctx, a)
-		require.Error(t, err)
-		require.Contains(t, err.Error(), "access.workflows[0]")
+	t.Run("a workflow name needs an id", func(t *testing.T) {
+		err := ValidateAgentAutomations(ctx, with(sysTypes.AgentAccessTool{Name: "workflow_"}))
+		require.ErrorIs(t, err, ErrAgentAccessMintedName)
+		require.ErrorContains(t, err, "access.tools[0]")
+		require.ErrorContains(t, err, "names no workflow ID")
+	})
+
+	t.Run("a TAQ name takes no group", func(t *testing.T) {
+		err := ValidateAgentAutomations(ctx, with(sysTypes.AgentAccessTool{Name: "taq_1", Group: "usage"}))
+		require.ErrorIs(t, err, ErrAgentAccessMintedName)
+		require.ErrorContains(t, err, `takes no "group" or "maxRisk"`)
+
+		err = ValidateAgentAutomations(ctx, with(sysTypes.AgentAccessTool{Name: "workflow_1", MaxRisk: "write"}))
+		require.ErrorIs(t, err, ErrAgentAccessMintedName)
 	})
 
 	t.Run("granting no automations is not an error", func(t *testing.T) {
@@ -158,12 +167,27 @@ func TestValidateAgentAutomations(t *testing.T) {
 	// DefaultNgAutomation / DefaultWorkflow are nil here; a populated entry has
 	// to pass rather than panic.
 	t.Run("unwired services skip the existence check", func(t *testing.T) {
-		a := &sysTypes.Agent{Access: sysTypes.AgentAccess{
-			TAQs:      []sysTypes.AgentAccessTAQ{{ID: 123}},
-			Workflows: []sysTypes.AgentAccessWorkflow{{ID: 456}},
-		}}
-		require.NoError(t, ValidateAgentAutomations(ctx, a))
+		require.NoError(t, ValidateAgentAutomations(ctx, with(
+			sysTypes.AgentAccessTool{Name: "taq_123"},
+			sysTypes.AgentAccessTool{Name: "workflow_456"},
+		)))
 	})
+}
+
+// A TAQ or workflow name is not the registry's, so the tool check passes it
+// on to ValidateAgentAutomations; an unknown non-minted name is still refused.
+func TestValidateAgentTools_MintedNames(t *testing.T) {
+	reg := fakeRegistry{names: []string{"compose_record_lookup"}}
+	a := &sysTypes.Agent{Access: sysTypes.AgentAccess{Tools: []sysTypes.AgentAccessTool{
+		{Name: "taq_123"}, {Name: "workflow_456"}, {Name: "compose_record_lookup"},
+	}}}
+	require.NoError(t, ValidateAgentTools(reg, a))
+
+	a.Access.Tools = append(a.Access.Tools, sysTypes.AgentAccessTool{Name: "taq_abc"})
+	require.ErrorContains(t, ValidateAgentAccess(context.Background(), reg, a), `"taq_abc" names no TAQ ID`)
+
+	a.Access.Tools = []sysTypes.AgentAccessTool{{Name: "made_up_tool"}}
+	require.ErrorContains(t, ValidateAgentTools(reg, a), `no tool named "made_up_tool"`)
 }
 
 // groupRegistry is fakeRegistry that can also expand groups.

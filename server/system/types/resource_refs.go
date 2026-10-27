@@ -7,9 +7,19 @@ import (
 	"github.com/crusttech/human/server/pkg/resourceref"
 )
 
-// resourceRefsExt extends the generated Agent.ResourceRefs() with the
-// Access.Tools triple-nested loop that cannot be expressed as a simple ref.
+// resourceRefsExt extends the generated Agent.ResourceRefs() with the TAQs and
+// workflows Access.Tools grants by name and the modules its scopes name.
 func (a Agent) resourceRefsExt(out []resourceref.Ref) []resourceref.Ref {
+	for _, tool := range a.Access.Tools {
+		if m, ok := ParseAgentMintedTool(tool.Name); ok {
+			kind := resourceref.KindNgAutomation
+			if m.Workflow {
+				kind = resourceref.KindAutomationWorkflow
+			}
+			out = resourceref.Append(out, resourceref.Make(kind, m.ID, resourceref.ReasonAgentAutomation))
+		}
+	}
+
 	for _, tool := range a.Access.Tools {
 		for _, allow := range tool.Allow {
 			for _, id := range allow.ModuleIDs {

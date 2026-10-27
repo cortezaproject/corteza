@@ -132,9 +132,11 @@ func TestCreateRevision_AgentReferencesFollowTheDraft(t *testing.T) {
 					Name:  "compose_module_lookup",
 					Allow: []types.AgentAccessAllow{{NamespaceID: parentNs.ID}},
 				},
+				{Name: types.AgentMintedToolName(false, ownedTAQ.ID), Permission: "always", Description: "owned"},
+				{Name: types.AgentMintedToolName(false, sharedTAQ.ID)},
+				{Name: types.AgentMintedToolName(true, ownedWf.ID), Context: types.AgentAccessToolContext{Overrides: map[string]any{"queue": "urgent"}}},
+				{Name: types.AgentMintedToolName(true, sharedWf.ID)},
 			},
-			TAQs:      []types.AgentAccessTAQ{{ID: ownedTAQ.ID}, {ID: sharedTAQ.ID}},
-			Workflows: []types.AgentAccessWorkflow{{ID: ownedWf.ID}, {ID: sharedWf.ID}},
 		},
 		Labels:    map[string]labelTypes.LabelValue{"tier": {Val: "gold"}},
 		CreatedAt: time.Now(),
@@ -191,19 +193,21 @@ func TestCreateRevision_AgentReferencesFollowTheDraft(t *testing.T) {
 	require.NoError(t, label.Load(ctx, s, draftTAQs[0]))
 	require.Equal(t, map[string]labelTypes.LabelValue{"tier": {Val: "silver"}}, draftTAQs[0].Labels)
 
-	require.Equal(t,
-		[]types.AgentAccessTAQ{{ID: draftTAQs[0].ID}, {ID: sharedTAQ.ID}},
-		cp.Access.TAQs,
-	)
-
 	// The parent's own workflow is copied too; the binding follows the copy.
 	draftWf, err := store.LookupAutomationWorkflowByProjectIDHandle(ctx, s, rev.ID, ownedWf.Handle)
 	require.NoError(t, err)
 	require.NotEqual(t, ownedWf.ID, draftWf.ID)
-	require.Equal(t,
-		[]types.AgentAccessWorkflow{{ID: draftWf.ID}, {ID: sharedWf.ID}},
-		cp.Access.Workflows,
-	)
+
+	// TAQ and workflow grants are renamed onto the copies, keeping the rest of
+	// the entry; the shared ones keep their names.
+	require.Len(t, cp.Access.Tools, 6)
+	require.Equal(t, types.AgentAccessTool{
+		Name: types.AgentMintedToolName(false, draftTAQs[0].ID), Permission: "always", Description: "owned",
+	}, cp.Access.Tools[2])
+	require.Equal(t, types.AgentMintedToolName(false, sharedTAQ.ID), cp.Access.Tools[3].Name)
+	require.Equal(t, types.AgentMintedToolName(true, draftWf.ID), cp.Access.Tools[4].Name)
+	require.Equal(t, map[string]any{"queue": "urgent"}, cp.Access.Tools[4].Context.Overrides)
+	require.Equal(t, types.AgentMintedToolName(true, sharedWf.ID), cp.Access.Tools[5].Name)
 
 	require.NoError(t, label.Load(ctx, s, cp))
 	require.Equal(t, map[string]labelTypes.LabelValue{"tier": {Val: "gold"}}, cp.Labels)
@@ -241,7 +245,7 @@ func TestCreateRevision_ClonedResourcesBelongToTheDraft(t *testing.T) {
 }
 
 // TestCreateRevision_AgentCopyLeavesTheSourceAlone guards the deep copy. The
-// remap writes into Access.Tools[].Allow and the TAQ/workflow slices, which a
+// remap writes into Access.Tools[].Allow and the tool names, which a
 // plain struct copy still shares with the source — so remapping the copy would
 // silently repoint the PARENT revision's agent at the draft, i.e. break the
 // live project as a side effect of branching it.
@@ -265,8 +269,7 @@ func TestCreateRevision_AgentCopyLeavesTheSourceAlone(t *testing.T) {
 			Tools: []types.AgentAccessTool{{
 				Name:  "compose_record_search",
 				Allow: []types.AgentAccessAllow{{NamespaceID: parentNs.ID, ModuleIDs: types.AgentAccessIDList{customers.ID}}},
-			}},
-			TAQs: []types.AgentAccessTAQ{{ID: ownedTAQ.ID}},
+			}, {Name: types.AgentMintedToolName(false, ownedTAQ.ID)}},
 		},
 		CreatedAt: time.Now(),
 	}
@@ -280,7 +283,7 @@ func TestCreateRevision_AgentCopyLeavesTheSourceAlone(t *testing.T) {
 
 	require.Equal(t, parentNs.ID, reloaded.Access.Tools[0].Allow[0].NamespaceID)
 	require.Equal(t, types.AgentAccessIDList{customers.ID}, reloaded.Access.Tools[0].Allow[0].ModuleIDs)
-	require.Equal(t, []types.AgentAccessTAQ{{ID: ownedTAQ.ID}}, reloaded.Access.TAQs)
+	require.Equal(t, types.AgentMintedToolName(false, ownedTAQ.ID), reloaded.Access.Tools[1].Name)
 }
 
 // TestCreateRevision_AgentAllowNarrowsRatherThanWidens covers the one case

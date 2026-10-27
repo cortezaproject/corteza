@@ -79,23 +79,8 @@ type (
 	}
 
 	AgentAccess struct {
-		Tools     []AgentAccessTool     `json:"tools,omitempty"`
-		Allow     []AgentAccessAllow    `json:"allow,omitempty"`
-		TAQs      []AgentAccessTAQ      `json:"taqs,omitempty"`
-		Workflows []AgentAccessWorkflow `json:"workflows,omitempty"`
-	}
-
-	AgentAccessTAQ struct {
-		ID          uint64            `json:"id,string"`
-		Description string            `json:"description,omitempty"`
-		Permission  string            `json:"permission,omitempty"`
-		Params      map[string]string `json:"params,omitempty"`
-	}
-
-	AgentAccessWorkflow struct {
-		ID          uint64 `json:"id,string"`
-		Description string `json:"description,omitempty"`
-		Permission  string `json:"permission,omitempty"`
+		Tools []AgentAccessTool  `json:"tools,omitempty"`
+		Allow []AgentAccessAllow `json:"allow,omitempty"`
 	}
 
 	AgentAccessTool struct {
@@ -469,20 +454,6 @@ func (r AgentAccess) Clone() *AgentAccess {
 		}
 	}
 
-	if r.TAQs != nil {
-		dup.TAQs = make([]AgentAccessTAQ, len(r.TAQs))
-		for i := range r.TAQs {
-			dup.TAQs[i] = *r.TAQs[i].Clone()
-		}
-	}
-
-	if r.Workflows != nil {
-		dup.Workflows = make([]AgentAccessWorkflow, len(r.Workflows))
-		for i := range r.Workflows {
-			dup.Workflows[i] = *r.Workflows[i].Clone()
-		}
-	}
-
 	return &dup
 }
 
@@ -499,86 +470,11 @@ func (r AgentAccess) Diff(cmp *AgentAccess) []*revisions.Change {
 		out = append(out, &revisions.Change{Key: "allow", Old: []any{cmp.Allow}, New: []any{r.Allow}})
 	}
 
-	if !reflect.DeepEqual(r.TAQs, cmp.TAQs) {
-		out = append(out, &revisions.Change{Key: "taqs", Old: []any{cmp.TAQs}, New: []any{r.TAQs}})
-	}
-
-	if !reflect.DeepEqual(r.Workflows, cmp.Workflows) {
-		out = append(out, &revisions.Change{Key: "workflows", Old: []any{cmp.Workflows}, New: []any{r.Workflows}})
-	}
-
 	return out
 }
 
 func (r *AgentAccess) Scan(src any) error          { return sql.ParseJSON(src, r) }
 func (r AgentAccess) Value() (driver.Value, error) { return json.Marshal(r) }
-
-func (r AgentAccessTAQ) Clone() *AgentAccessTAQ {
-	dup := r
-	if r.Params != nil {
-		dup.Params = make(map[string]string, len(r.Params))
-		for k, v := range r.Params {
-			dup.Params[k] = v
-		}
-	}
-
-	return &dup
-}
-
-func (r AgentAccessTAQ) Diff(cmp *AgentAccessTAQ) []*revisions.Change {
-	out := make([]*revisions.Change, 0)
-	if cmp == nil {
-		cmp = &AgentAccessTAQ{}
-	}
-	if r.ID != cmp.ID {
-		out = append(out, &revisions.Change{Key: "id", Old: []any{cmp.ID}, New: []any{r.ID}})
-	}
-
-	if r.Description != cmp.Description {
-		out = append(out, &revisions.Change{Key: "description", Old: []any{cmp.Description}, New: []any{r.Description}})
-	}
-
-	if r.Permission != cmp.Permission {
-		out = append(out, &revisions.Change{Key: "permission", Old: []any{cmp.Permission}, New: []any{r.Permission}})
-	}
-
-	if !reflect.DeepEqual(r.Params, cmp.Params) {
-		out = append(out, &revisions.Change{Key: "params", Old: []any{cmp.Params}, New: []any{r.Params}})
-	}
-
-	return out
-}
-
-func (r *AgentAccessTAQ) Scan(src any) error          { return sql.ParseJSON(src, r) }
-func (r AgentAccessTAQ) Value() (driver.Value, error) { return json.Marshal(r) }
-
-func (r AgentAccessWorkflow) Clone() *AgentAccessWorkflow {
-	dup := r
-	return &dup
-}
-
-func (r AgentAccessWorkflow) Diff(cmp *AgentAccessWorkflow) []*revisions.Change {
-	out := make([]*revisions.Change, 0)
-	if cmp == nil {
-		cmp = &AgentAccessWorkflow{}
-	}
-	if r.ID != cmp.ID {
-		out = append(out, &revisions.Change{Key: "id", Old: []any{cmp.ID}, New: []any{r.ID}})
-	}
-
-	if r.Description != cmp.Description {
-		out = append(out, &revisions.Change{Key: "description", Old: []any{cmp.Description}, New: []any{r.Description}})
-	}
-
-	if r.Permission != cmp.Permission {
-		out = append(out, &revisions.Change{Key: "permission", Old: []any{cmp.Permission}, New: []any{r.Permission}})
-	}
-
-	return out
-}
-
-func (r *AgentAccessWorkflow) Scan(src any) error          { return sql.ParseJSON(src, r) }
-func (r AgentAccessWorkflow) Value() (driver.Value, error) { return json.Marshal(r) }
 
 func (r AgentAccessTool) Clone() *AgentAccessTool {
 	dup := r

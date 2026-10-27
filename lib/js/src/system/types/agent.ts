@@ -55,6 +55,8 @@ interface AgentAccessAllow {
 
 interface AgentAccessTool {
   // A grant names one tool, or a whole group capped by risk. Never both.
+  // `taq_<id>` and `workflow_<id>` name the tool that runs that one TAQ or
+  // workflow; no group covers them.
   name: string
   group?: string
   maxRisk?: string
@@ -65,25 +67,9 @@ interface AgentAccessTool {
   allow: AgentAccessAllow[] | null
   context?: {
     defaults?: Record<string, unknown>
+    // Arguments fixed for every call; the model cannot set them.
     overrides?: Record<string, unknown>
   }
-}
-
-interface AgentAccessTAQ {
-  id: string
-  description: string
-  // How a run is treated: 'always' fires it, 'ask' puts it to the user first,
-  // 'deny' refuses it. Empty asks — an automation has no dry run.
-  permission?: string
-  params?: Record<string, string>
-}
-
-interface AgentAccessWorkflow {
-  id: string
-  description: string
-  // How a run is treated: 'always' fires it, 'ask' puts it to the user first,
-  // 'deny' refuses it. Empty asks — an automation has no dry run.
-  permission?: string
 }
 
 interface AgentAccess {
@@ -91,8 +77,6 @@ interface AgentAccess {
   // The agent's own scope. It bounds every tool however that tool was granted,
   // including the ones an agent with no tools inherits from its invoker.
   allow: AgentAccessAllow[]
-  taqs: AgentAccessTAQ[]
-  workflows: AgentAccessWorkflow[]
 }
 
 interface PartialAgent extends Partial<Omit<Agent, 'createdAt' | 'updatedAt' | 'deletedAt'>> {
@@ -103,6 +87,8 @@ interface PartialAgent extends Partial<Omit<Agent, 'createdAt' | 'updatedAt' | '
 
 export class Agent {
   public agentID = NoID
+  // The project the agent belongs to; NoID for a standalone agent.
+  public projectID = NoID
   public handle = ''
   public status = 'active'
   public revision = 0
@@ -139,8 +125,6 @@ export class Agent {
   public access: AgentAccess = {
     tools: [],
     allow: [],
-    taqs: [],
-    workflows: [],
   }
 
   public createdAt?: Date = undefined
@@ -160,7 +144,7 @@ export class Agent {
   }
 
   apply(o?: PartialAgent): void {
-    Apply(this, o, HumanID, 'agentID', 'createdBy', 'updatedBy', 'deletedBy')
+    Apply(this, o, HumanID, 'agentID', 'projectID', 'createdBy', 'updatedBy', 'deletedBy')
     Apply(this, o, ISO8601Date, 'createdAt', 'updatedAt', 'deletedAt')
     Apply(this, o, String, 'handle', 'status')
     Apply(this, o, Number, 'revision')
@@ -213,8 +197,6 @@ export class Agent {
       this.access = {
         tools: Array.isArray(o.access?.tools) ? o.access.tools : this.access.tools,
         allow: Array.isArray(o.access?.allow) ? o.access.allow : this.access.allow,
-        taqs: Array.isArray(o.access?.taqs) ? o.access.taqs : this.access.taqs,
-        workflows: Array.isArray(o.access?.workflows) ? o.access.workflows : this.access.workflows,
       }
     }
   }

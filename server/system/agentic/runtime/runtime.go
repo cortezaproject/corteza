@@ -121,8 +121,8 @@ type (
 	// for a person to say yes or no to it.
 	PendingApproval struct {
 		Tool string `json:"tool"`
-		// Title is what to call it in front of a person. A per-TAQ tool is
-		// minted as "automation_<id>", which names nothing anyone recognises.
+		// Title is what to call it in front of a person; a TAQ or workflow
+		// tool's name ("taq_<id>") names nothing anyone recognises.
 		Title string         `json:"title,omitempty"`
 		Args  map[string]any `json:"args,omitempty"`
 		// Risk is the tool's own classification — "write" or "destructive" —
@@ -305,6 +305,9 @@ type (
 		// Deferred tools are sent for the provider's own tool search to load
 		// on demand rather than as callable definitions.
 		Deferred bool `json:"-"`
+
+		// mintedEntryPoint is the trigger a TAQ tool runs its TAQ from.
+		mintedEntryPoint string
 	}
 )
 

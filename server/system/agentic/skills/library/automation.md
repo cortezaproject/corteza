@@ -1,6 +1,6 @@
 ---
 name: automation
-description: Rules for running an existing TAQ or workflow — over MCP with automation_taq_exec, or as an agent through the per-TAQ tools it was granted. Writing one is taq_authoring.
+description: Rules for running an existing TAQ or workflow — over MCP with automation_taq_exec, or as an agent through the TAQ and workflow tools it was granted. Writing one is taq_authoring.
 triggers:
   - automation_taq_lookup
   - automation_taq_exec
@@ -33,14 +33,15 @@ not runnable — not that the ID is wrong. A disabled TAQ also refuses to run.
 
 ## As an agent
 
-An agent holds the TAQs it may run as individual tools named `automation_<id>`,
-listed under **AVAILABLE AUTOMATIONS** in its context. Match the request to a
-tool by its name and description, check its input schema, ask for or generate
-the required inputs, and call that tool directly rather than a generic exec.
-Only run what you were granted; if a call is denied, stop and tell the user.
+An agent holds each TAQ and workflow it may run as a tool of its own, named
+`taq_<id>` or `workflow_<id>` and titled with the automation's name. Match the
+request to a tool by its title and description, fill its input schema (inputs
+the grant pins are not in it), and call that tool directly rather than a
+generic exec. Only run what you were granted; if a call is denied, stop and
+tell the user.
 
 ## Workflows
 
-The same rules apply to the older Workflows designer: use the `internal-id`
-listed under AVAILABLE AUTOMATIONS with `automation_workflow_exec`, and call
-`automation_workflow_lookup` only when it is not listed.
+The same rules apply to the older Workflows designer: an agent calls its
+`workflow_<id>` tool, and over MCP `automation_workflow_exec` takes the
+workflow's ID or handle and an `input` object.

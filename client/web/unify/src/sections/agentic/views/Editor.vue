@@ -227,11 +227,11 @@
               </CFormGroup>
             </div>
           </CEditorSection>
-          <!-- Four statements about what this agent may reach, all of
-                       them stored under access: the namespace it is confined
-                       to, the tools it holds, and the two kinds of automation
-                       it may set off. The namespace leads because it bounds the
-                       three below it. -->
+          <!-- Two statements about what this agent may reach, both
+                       stored under access: the namespace it is confined to,
+                       and the tools it holds — the TAQs and workflows it may
+                       run among them. The namespace leads because it bounds
+                       the tools below it. -->
           <CEditorSection
             id="access"
             icon="pi pi-shield"
@@ -292,6 +292,7 @@
               <AgentToolDialog
                 v-model:visible="toolDialogOpen"
                 :tools="availableTools"
+                :actions="actionCatalog"
                 :grants="agent.access.tools"
                 :namespaces="agent.access.allow || []"
                 :modules="scopeModules"
@@ -423,82 +424,6 @@
               >
                 {{ $t('agent.editor.tools.summary.inheritsHelp') }}
               </div>
-
-              <Divider class="my-4" />
-
-              <!-- TAQs -->
-              <CFormGroup
-                :label="$t('agent.editor.taqs.label')"
-                :description="$t('agent.editor.taqs.help')"
-              />
-
-              <div class="max-w-lg">
-                <CInputTAQ
-                  v-model="taqPickerSelection"
-                  :placeholder="$t('agent.editor.taqs.selectPlaceholder')"
-                  @update:model-value="onTaqPickerSelect"
-                  :disabled="!canEditDefinition"
-                />
-              </div>
-
-              <CFormItemList
-                v-if="agent.access.taqs?.length"
-                :items="agent.access.taqs"
-                item-key="id"
-                @remove="(_, idx) => removeTaq(idx)"
-                :disabled="!canEditDefinition"
-              >
-                <template #default="{ item, index }">
-                  <span class="font-medium text-color text-sm truncate block">
-                    {{ loadedTaqNames[item.id] || $t('general.label.loading') }}
-                  </span>
-                  <InputText
-                    v-model="agent.access.taqs[index].description"
-                    class="w-full mt-1"
-                    size="small"
-                    :placeholder="$t('agent.editor.taqs.descriptionPlaceholder')"
-                    :disabled="!canEditDefinition"
-                  />
-                </template>
-              </CFormItemList>
-
-              <Divider class="my-4" />
-
-              <!-- Workflows -->
-              <CFormGroup
-                :label="$t('agent.editor.workflows.label')"
-                :description="$t('agent.editor.workflows.help')"
-              />
-
-              <div class="max-w-lg">
-                <CInputWorkflow
-                  v-model="workflowPickerSelection"
-                  :placeholder="$t('agent.editor.workflows.selectPlaceholder')"
-                  @update:model-value="onWorkflowPickerSelect"
-                  :disabled="!canEditDefinition"
-                />
-              </div>
-
-              <CFormItemList
-                v-if="agent.access.workflows?.length"
-                :items="agent.access.workflows"
-                item-key="id"
-                @remove="(_, idx) => removeWorkflow(idx)"
-                :disabled="!canEditDefinition"
-              >
-                <template #default="{ item, index }">
-                  <span class="font-medium text-color text-sm truncate block">
-                    {{ loadedWorkflowNames[item.id] || $t('general.label.loading') }}
-                  </span>
-                  <InputText
-                    v-model="agent.access.workflows[index].description"
-                    class="w-full mt-1"
-                    size="small"
-                    :placeholder="$t('agent.editor.workflows.descriptionPlaceholder')"
-                    :disabled="!canEditDefinition"
-                  />
-                </template>
-              </CFormItemList>
             </div>
           </CEditorSection>
 
@@ -967,9 +892,11 @@ import {
   RISK_ICONS,
   RISK_MODES,
   SUMMARY_COLUMNS,
+  actionTool,
   confineTo,
   splitGrants,
   summaryOf,
+  taqParams,
 } from '../toolAccess'
 
 const {
@@ -979,8 +906,6 @@ const {
   CInputKnowledgeBase,
   CInputToggleCard,
   CInputRole,
-  CInputTAQ,
-  CInputWorkflow,
   CNotice,
   CResourceList,
   CInputNamespace,
@@ -1171,9 +1096,9 @@ const toolsFailed = ref(false)
 const toolSummary = computed(() => {
   const { named, families } = splitGrants(agent.value?.access?.tools || [])
 
-  return summaryOf(availableTools.value, named, families, key =>
-    t(`agent.editor.tools.dialog.domain.${key}`),
-  )
+  const tools = [...availableTools.value, ...actionCatalog.value.map(actionTool)]
+
+  return summaryOf(tools, named, families, key => t(`agent.editor.tools.dialog.domain.${key}`))
 })
 
 // The agent's own scope, which every tool is confined to. Held as allow entries
@@ -1652,88 +1577,60 @@ function onToolsApplied(tools) {
   agent.value.access.tools = tools
 }
 
-const loadedTaqNames = ref({})
-const loadingTaqNames = ref({})
+// The TAQs and workflows the agent can be given, each as the tool the server
+// mints for it. Read from the automation lists, which hold only what the
+// author may read; an agent in a project is offered that project's.
+const actionCatalog = ref([])
 
-async function resolveTaqName(id) {
-  if (!id || loadedTaqNames.value[id] || loadingTaqNames.value[id]) return
-  loadingTaqNames.value[id] = true
+let actionsRequest = 0
+
+async function fetchActions(projectID) {
+  const request = ++actionsRequest
+  const scope = projectID && projectID !== '0' ? { projectID } : {}
+
+  const [taqs, workflows] = await Promise.all([
+    listOf(() => $AutomationAPI.ngAutomationList({ ...scope, sort: 'handle ASC' })),
+    listOf(() => $AutomationAPI.workflowList({ ...scope, sort: 'handle ASC' })),
+  ])
+
+  if (request !== actionsRequest) return
+
+  actionCatalog.value = [
+    ...taqs.map(a => ({
+      name: `taq_${a.automationID}`,
+      kind: 'taq',
+      title: a.meta?.short || a.handle || a.automationID,
+      description: a.meta?.description || '',
+      params: taqParams(a),
+    })),
+    ...workflows.map(w => ({
+      name: `workflow_${w.workflowID}`,
+      kind: 'workflow',
+      title: w.meta?.name || w.handle || w.workflowID,
+      description: w.meta?.description || '',
+      params: [],
+    })),
+  ]
+}
+
+// A list that fails to load offers nothing rather than failing the editor.
+async function listOf(call) {
   try {
-    const res = await $AutomationAPI.ngAutomationRead({ automationID: id })
-    loadedTaqNames.value[id] = res.meta?.short || res.handle || res.automationID
-  } catch {
-    loadedTaqNames.value[id] = 'Unknown TAQ'
+    const res = await call()
+    return Array.isArray(res) ? res : res?.set || []
+  } catch (err) {
+    console.error(err)
+    return []
   }
 }
 
 watch(
-  () => agent.value?.access?.taqs,
-  taqs => {
-    if (!taqs) return
-    taqs.forEach(t => resolveTaqName(t.id))
+  () => (agent.value ? agent.value.projectID || '0' : null),
+  projectID => {
+    if (projectID !== null) fetchActions(projectID)
   },
-  { deep: true, immediate: true },
+  { immediate: true },
 )
-
-const loadedWorkflowNames = ref({})
-const loadingWorkflowNames = ref({})
-
-async function resolveWorkflowName(id) {
-  if (!id || loadedWorkflowNames.value[id] || loadingWorkflowNames.value[id]) return
-  loadingWorkflowNames.value[id] = true
-  try {
-    const res = await $AutomationAPI.workflowRead({ workflowID: id })
-    loadedWorkflowNames.value[id] = res.meta?.name || res.handle || res.workflowID
-  } catch {
-    loadedWorkflowNames.value[id] = 'Unknown Workflow'
-  }
-}
-
-watch(
-  () => agent.value?.access?.workflows,
-  workflows => {
-    if (!workflows) return
-    workflows.forEach(w => resolveWorkflowName(w.id))
-  },
-  { deep: true, immediate: true },
-)
-
-const taqPickerSelection = ref(null)
-const workflowPickerSelection = ref(null)
-
-function onTaqPickerSelect(id) {
-  if (!id) return
-  if (!agent.value.access.taqs) {
-    agent.value.access.taqs = []
-  }
-  if (!agent.value.access.taqs.some(t => t.id === id)) {
-    agent.value.access.taqs.push({ id, description: '' })
-  }
-  nextTick(() => {
-    taqPickerSelection.value = null
-  })
-}
-
-function removeTaq(idx) {
-  agent.value.access.taqs.splice(idx, 1)
-}
-
-function onWorkflowPickerSelect(id) {
-  if (!id) return
-  if (!agent.value.access.workflows) {
-    agent.value.access.workflows = []
-  }
-  if (!agent.value.access.workflows.some(w => w.id === id)) {
-    agent.value.access.workflows.push({ id, description: '' })
-  }
-  nextTick(() => {
-    workflowPickerSelection.value = null
-  })
-}
-
-function removeWorkflow(idx) {
-  agent.value.access.workflows.splice(idx, 1)
-}
 </script>
 
 <style scoped>

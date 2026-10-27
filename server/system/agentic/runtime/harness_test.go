@@ -730,11 +730,13 @@ func TestToolUses(t *testing.T) {
 		{Name: "a", Description: "Read the data"}, {Name: "b", Description: "Read the data"},
 		{Name: "c", Description: "Read the data"}, {Name: "d", Description: "Read the data"},
 		{Name: "e"},
-	})
+		{Name: "taq_9", Description: "Refresh the totals"},
+	}, map[string]string{"taq_9": "Refresh totals"})
 	assert.Equal(t, "\n\n## What your tools are for\n\n"+
 		"- record_create: Record a new loan\n"+
-		"- Read the data (4 tools, a, b among them)", got)
-	assert.Empty(t, toolUses([]types.AgentAccessTool{{Name: "x"}}))
+		"- Read the data (4 tools, a, b among them)\n"+
+		"- Refresh totals: Refresh the totals", got)
+	assert.Empty(t, toolUses([]types.AgentAccessTool{{Name: "x"}}, nil))
 }
 
 // Approving a paused call runs that call, with the arguments the person was

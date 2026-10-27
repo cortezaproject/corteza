@@ -58,9 +58,51 @@ export function defaultModeFor(risk) {
   return risk && risk !== 'read' ? 'ask' : 'always'
 }
 
+// The tool that runs one TAQ or one workflow, named by its ID. The server mints
+// it for the agent that names it; it is in no group and no catalog.
+const ACTION_NAME = /^(taq|workflow)_(\d+)$/
+
+export function isAction(name) {
+  return ACTION_NAME.test(String(name))
+}
+
+// taq_42 -> { kind: 'taq', id: '42' }; null for any other name.
+export function actionRef(name) {
+  const m = ACTION_NAME.exec(String(name))
+  return m ? { kind: m[1], id: m[2] } : null
+}
+
+// Running an automation writes, so an action asks unless its grant says
+// otherwise.
+export const ACTION_RISK = 'write'
+
+// The risk a tool carries: the catalog's word for it, or write for an action
+// whatever shape it arrived in.
+export function riskOf(tool) {
+  return isAction(tool?.name) ? ACTION_RISK : tool?.risk
+}
+
+// An action in the shape the catalog's tools have, so the dialog and the
+// readout count it with them: write risk, and no group a family could name.
+export function actionTool(action) {
+  return { ...action, risk: ACTION_RISK, groups: [] }
+}
+
+// The input params a TAQ's agentic trigger declares, the ones a grant can pin.
+export function taqParams(taq) {
+  const trigger = (taq?.triggers || []).find(t => t.resourceType === 'automation:trigger:agentic')
+
+  return (trigger?.inputSchema || [])
+    .filter(p => p?.name)
+    .map(p => ({ name: p.name, type: p.type || '', required: Boolean(p.required) }))
+}
+
 // A ceiling admits its own level and everything below it. A destructive tool
 // under a write ceiling is not covered and stays available to grant by name.
+// An action is never covered: only a grant naming it gives it to the agent.
 export function coveredByFamily(tool, families) {
+  if (isAction(tool.name)) return false
+
   return (families || []).some(
     f =>
       (tool.groups || []).includes(f.group) &&
@@ -75,11 +117,11 @@ export function modeOf(tool, named, families) {
   const permission = named.get(tool.name)
 
   if (coveredByFamily(tool, families)) {
-    return permission === 'deny' ? 'deny' : permission || defaultModeFor(tool.risk)
+    return permission === 'deny' ? 'deny' : permission || defaultModeFor(riskOf(tool))
   }
 
   if (permission === undefined) return 'deny'
-  return permission || defaultModeFor(tool.risk)
+  return permission || defaultModeFor(riskOf(tool))
 }
 
 // Grants as stored, split into the two shapes the rest of this reads.
@@ -106,7 +148,7 @@ export function riskTally(tools, named, families) {
 
   for (const tool of tools) {
     if (modeOf(tool, named, families) === 'deny') continue
-    counts[tool.risk || 'read']++
+    counts[riskOf(tool) || 'read']++
   }
 
   return counts
@@ -136,6 +178,7 @@ export const DOMAINS = [
     key: 'automation',
     areas: ['automation_taq', 'automation_workflow', 'automation_trigger', 'automation_event'],
   },
+  { key: 'actions', areas: ['taq', 'workflow'] },
   { key: 'people', areas: ['system_user', 'system_role', 'system_auth'] },
   { key: 'ai', areas: ['system_agent', 'system_chatbot'] },
   { key: 'reminders', areas: ['system_reminder'] },
@@ -144,8 +187,12 @@ export const DOMAINS = [
 
 export const PLACED_AREAS = new Set(DOMAINS.flatMap(d => d.areas))
 
-// compose_record_lookup -> compose_record; discovery_search -> discovery.
+// compose_record_lookup -> compose_record; discovery_search -> discovery;
+// taq_42 -> taq.
 export function areaOf(name) {
+  const ref = actionRef(name)
+  if (ref) return ref.kind
+
   const parts = String(name).split('_')
   return parts.length > 2 ? `${parts[0]}_${parts[1]}` : parts[0]
 }
@@ -208,10 +255,15 @@ export function sectionsOf(tools, named, families, label) {
 }
 
 // Whether a grant carries anything beyond its mode — the note the model reads
-// before calling the tool, or a narrowing. A row shows this back so a
-// configured tool can be told from an untouched one without opening it.
+// before calling the tool, a narrowing, or a pinned argument. A row shows this
+// back so a configured tool can be told from an untouched one without opening
+// it.
 export function hasSettings(entry) {
-  return Boolean(entry?.description || entry?.allow?.length)
+  return Boolean(
+    entry?.description ||
+    entry?.allow?.length ||
+    Object.keys(entry?.context?.overrides || {}).length,
+  )
 }
 
 // The grants an agent keeps once it is confined to one namespace.

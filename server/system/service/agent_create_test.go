@@ -116,9 +116,9 @@ func TestAgentCreate_Guards(t *testing.T) {
 
 	t.Run("a dangling TAQ is refused", func(t *testing.T) {
 		a := named(draft.ID, "taq_agent")
-		a.Access.TAQs = []types.AgentAccessTAQ{{ID: 424242}}
+		a.Access.Tools = []types.AgentAccessTool{{Name: "taq_424242"}}
 		_, err := svc.Create(ctx, a)
-		require.ErrorContains(t, err, "no TAQ with ID 424242")
+		require.ErrorContains(t, err, "access.tools[0]: no TAQ with ID 424242")
 	})
 
 	t.Run("a knowledge base of another project is refused", func(t *testing.T) {
@@ -177,11 +177,11 @@ func TestAgentCreate_Guards(t *testing.T) {
 func TestAgentRefInProject(t *testing.T) {
 	a := &types.Agent{ProjectID: 7}
 
-	require.NoError(t, agentRefInProject(a, "access.taqs", 0, "TAQ", 1, 7))
-	require.NoError(t, agentRefInProject(a, "access.taqs", 0, "TAQ", 1, 0))
-	require.ErrorContains(t, agentRefInProject(a, "access.workflows", 2, "workflow", 1, 8),
-		"access.workflows[2]: workflow 1 belongs to project 8")
-	require.NoError(t, agentRefInProject(&types.Agent{}, "access.taqs", 0, "TAQ", 1, 8))
+	require.NoError(t, agentRefInProject(a, "access.tools", 0, "TAQ", 1, 7))
+	require.NoError(t, agentRefInProject(a, "access.tools", 0, "TAQ", 1, 0))
+	require.ErrorContains(t, agentRefInProject(a, "access.tools", 2, "workflow", 1, 8),
+		"access.tools[2]: workflow 1 belongs to project 8")
+	require.NoError(t, agentRefInProject(&types.Agent{}, "access.tools", 0, "TAQ", 1, 8))
 }
 
 func (permissiveAgentAccess) CanBuildInProject(context.Context, uint64) bool { return true }

@@ -500,14 +500,15 @@ func TestRun_UnattendedRunsAnApprovedTool(t *testing.T) {
 	assert.Empty(t, resp.ToolCalls[0].Error)
 }
 
-// A per-TAQ tool is minted as "automation_<id>", which names nothing anyone
-// recognises and is in no group. Both had to be answered for separately, or the
-// prompt reads "may I use automation_510775573053898753 (deletes)".
+// A TAQ or workflow tool is named "taq_<id>" / "workflow_<id>", which names
+// nothing anyone recognises and is in no group. Both had to be answered for
+// separately, or the prompt reads "may I use taq_510775573053898753 (deletes)".
 func TestPendingApprovalDescribesAMintedAutomation(t *testing.T) {
 	rt := newRuntime(&mockRegistry{agent: activeAgent()}, nil, &mockMCP{})
 
-	assert.Equal(t, "write", rt.toolRisk("automation_510775573053898753"),
+	assert.Equal(t, "write", rt.toolRisk("taq_510775573053898753"),
 		"running an automation writes; it is not a deletion")
+	assert.Equal(t, "write", rt.toolRisk("workflow_510775573053898753"))
 	assert.Equal(t, "destructive", rt.toolRisk("compose_record_delete"),
 		"a name the write ceiling does not cover deletes")
 
@@ -525,22 +526,9 @@ func TestPendingApprovalDescribesAMintedAutomation(t *testing.T) {
 	assert.Equal(t, "read", rt.toolRisk("system_project_record_lookup"))
 
 	ts := planTools([]Tool{
-		{Name: "automation_510775573053898753", Title: "Refresh every holding's totals"},
+		{Name: "taq_510775573053898753", Title: "Refresh every holding's totals"},
 		{Name: "compose_record_create"},
 	}, Capabilities{}, nil)
-	assert.Equal(t, "Refresh every holding's totals", ts.title("automation_510775573053898753"))
+	assert.Equal(t, "Refresh every holding's totals", ts.title("taq_510775573053898753"))
 	assert.Empty(t, ts.title("compose_record_create"), "no title is better than an invented one")
-}
-
-func TestDynamicAutomationRef(t *testing.T) {
-	for name, want := range map[string]bool{
-		"automation_123":           true,
-		"automation_taq_exec":      false,
-		"automation_workflow_exec": false,
-		"compose_record_create":    false,
-		"automation_":              false,
-	} {
-		_, ok := dynamicAutomationRef(name)
-		assert.Equal(t, want, ok, "for %q", name)
-	}
 }

@@ -841,3 +841,144 @@ describe('AgentToolDialog row structure', () => {
     w.unmount()
   })
 })
+
+describe('AgentToolDialog actions', () => {
+  const actions = [
+    {
+      name: 'taq_42',
+      kind: 'taq',
+      title: 'Nightly sweep',
+      description: 'Closes stale leads. Runs over every module.',
+      params: [
+        { name: 'queue', type: 'String', required: true },
+        { name: 'note', type: 'String', required: false },
+      ],
+    },
+    { name: 'workflow_7', kind: 'workflow', title: 'Triage', description: '', params: [] },
+  ]
+
+  function mountActions(grants: any[] = []) {
+    return mount(AgentToolDialog, {
+      props: { visible: true, tools, actions, grants, disabled: false },
+      global: { mocks: { $t: (k: string) => k } },
+    })
+  }
+
+  function applied(w: any) {
+    w.vm.apply()
+    return (w.emitted('apply') as any[]).at(-1)[0]
+  }
+
+  it('lists every TAQ and workflow under Actions, each as its own row', () => {
+    const vm = mountActions().vm as any
+    const section = domain(vm, 'actions')
+
+    expect(section.areas.map((a: any) => a.key)).toEqual(['taq', 'workflow'])
+    expect(section.areas.flatMap((a: any) => a.tools.map((t: any) => t.name))).toEqual([
+      'taq_42',
+      'workflow_7',
+    ])
+    expect(vm.toolOn({ name: 'taq_42' })).toBe(false)
+  })
+
+  it('finds an action by its title or its kind', async () => {
+    const w = mountActions()
+    const vm = w.vm as any
+
+    vm.search = 'sweep'
+    await nextTick()
+    expect(toolNames(vm)).toEqual(['taq_42'])
+
+    vm.search = 'agent.editor.tools.dialog.actions.kind.workflow'
+    await nextTick()
+    expect(toolNames(vm)).toEqual(['workflow_7'])
+  })
+
+  // Running an automation writes, so the mode a granted action follows on its
+  // own is Needs approval, and choosing it stores no override.
+  it('grants an action as a named entry that asks by default', () => {
+    const w = mountActions()
+    const vm = w.vm as any
+    const taq = { name: 'taq_42' }
+
+    vm.setMode(taq, 'ask')
+    expect(vm.rowMode(taq)).toBe('ask')
+    vm.setMode({ name: 'workflow_7' }, 'always')
+
+    expect(applied(w)).toEqual([
+      { name: 'taq_42', description: '', allow: [], permission: '' },
+      { name: 'workflow_7', description: '', allow: [], permission: 'always' },
+    ])
+  })
+
+  // No family covers an action, so blocking one is the same as never naming
+  // it: the entry goes, and no deny entry is left behind.
+  it('drops the entry of a blocked action', () => {
+    const w = mountActions([
+      { group: 'usage', maxRisk: 'destructive' },
+      { name: 'taq_42', permission: 'always', description: 'only at night' },
+    ])
+    const vm = w.vm as any
+
+    vm.setMode({ name: 'taq_42' }, 'deny')
+    expect(applied(w)).toEqual([{ group: 'usage', maxRisk: 'destructive' }])
+  })
+
+  it('keeps a family from covering an action', () => {
+    const vm = mountActions([{ group: 'usage', maxRisk: 'destructive' }]).vm as any
+    expect(vm.toolOn({ name: 'taq_42', groups: ['usage'] })).toBe(false)
+    expect(vm.heldCount).toBe(2)
+  })
+
+  it('writes the note for the model to the entry', () => {
+    const w = mountActions([{ name: 'taq_42' }])
+    const vm = w.vm as any
+
+    vm.patchEntry({ name: 'taq_42' }, { description: 'Only for leads older than a month' })
+    expect(applied(w)[0].description).toBe('Only for leads older than a month')
+  })
+
+  it("pins a TAQ's input into the entry's overrides, and unpinning removes it", () => {
+    const w = mountActions([{ name: 'taq_42', permission: 'always' }])
+    const vm = w.vm as any
+    const taq = { name: 'taq_42' }
+
+    vm.setPinned(taq, 'queue', true)
+    expect(vm.isPinned(taq, 'queue')).toBe(true)
+    vm.setPinValue(taq, 'queue', 'ops')
+    expect(applied(w)[0].context).toEqual({ overrides: { queue: 'ops' } })
+    expect(vm.settingsSummary(taq)).toContain('summaryPins')
+
+    vm.setPinned(taq, 'queue', false)
+    expect(vm.isPinned(taq, 'queue')).toBe(false)
+    expect(applied(w)[0].context).toBeUndefined()
+  })
+
+  it('reads back pins the agent was opened with', () => {
+    const vm = mountActions([{ name: 'taq_42', context: { overrides: { queue: 'ops' } } }])
+      .vm as any
+
+    expect(vm.isPinned({ name: 'taq_42' }, 'queue')).toBe(true)
+    expect(vm.pinValue({ name: 'taq_42' }, 'queue')).toBe('ops')
+    expect(vm.isPinned({ name: 'taq_42' }, 'note')).toBe(false)
+  })
+
+  it('shows a pin control for each input of a granted TAQ', async () => {
+    const w = mount(AgentToolDialog, {
+      attachTo: document.body,
+      props: { visible: true, tools, actions, grants: [{ name: 'taq_42' }], disabled: false },
+      global: { mocks: { $t: (k: string) => k } },
+    })
+    const vm = w.vm as any
+
+    vm.toggleConfiguring('taq_42')
+    await flushPromises()
+
+    expect(document.querySelector('[data-testid="pins-taq_42"]')).toBeTruthy()
+    expect(document.querySelector('[data-testid="pin-taq_42-queue"]')).toBeTruthy()
+    expect(document.querySelector('[data-testid="pin-taq_42-note"]')).toBeTruthy()
+    expect(document.querySelector('[data-testid="action-taq_42"]')).toBeTruthy()
+
+    w.unmount()
+  })
+})

@@ -69,8 +69,6 @@ vi.mock('@planetcrust/human-vue', async importOriginal => {
       CInputModel: stub('CInputModel'),
       CInputKnowledgeBase: stub('CInputKnowledgeBase'),
       CInputRole: stub('CInputRole'),
-      CInputTAQ: stub('CInputTAQ'),
-      CInputWorkflow: stub('CInputWorkflow'),
       CInputNamespace: stub('CInputNamespace'),
       CInputLabel: stub('CInputLabel'),
       CInputDelete: stub('CInputDelete'),
@@ -112,7 +110,7 @@ const agentRecord = (extra = {}) => ({
     model: { llmProviderID: '5', model: 'm', temperature: null },
     limits: { maxIterations: 10, budget: 50000, outputTokens: 500, timeout: '30s' },
   },
-  access: { tools: [], allow: [], taqs: [], workflows: [] },
+  access: { tools: [], allow: [] },
   canUpdateAgent: true,
   canDeleteAgent: true,
   canGrant: false,
@@ -122,12 +120,37 @@ const agentRecord = (extra = {}) => ({
 const emptyUsage = { sidebarRoles: [], chatbots: [], workflows: [], taqs: [], pages: [] }
 
 let api
+let automation
 
-async function mountEditor({ agent = agentRecord(), usage = emptyUsage } = {}) {
+const sweep = {
+  automationID: '41',
+  handle: 'sweep',
+  meta: { short: 'Nightly sweep', description: 'Closes stale leads.' },
+  triggers: [
+    {
+      resourceType: 'automation:trigger:agentic',
+      inputSchema: [{ name: 'queue', type: 'String', required: true }],
+    },
+  ],
+}
+
+const triage = { workflowID: '31', handle: 'triage', meta: { name: 'Triage' } }
+
+async function mountEditor({
+  agent = agentRecord(),
+  usage = emptyUsage,
+  tools = [],
+  taqs = [sweep],
+  workflows = [triage],
+} = {}) {
+  automation = {
+    ngAutomationList: vi.fn(async () => ({ set: taqs })),
+    workflowList: vi.fn(async () => ({ set: workflows })),
+  }
   api = {
     agentRead: vi.fn(async () => agent),
     agentUsage: vi.fn(async () => usage),
-    mcpListTools: vi.fn(async () => []),
+    mcpListTools: vi.fn(async () => tools),
     aiConversationList: vi.fn(async () => ({ set: [] })),
   }
   const w = mount(Editor, {
@@ -141,7 +164,7 @@ async function mountEditor({ agent = agentRecord(), usage = emptyUsage } = {}) {
       ],
       provide: {
         $SystemAPI: api,
-        $AutomationAPI: {},
+        $AutomationAPI: automation,
         $toast: { toastDanger: vi.fn(), toastSuccess: vi.fn(), toastErrorHandler: () => vi.fn() },
       },
       mocks: { $t: k => k },
@@ -302,5 +325,58 @@ describe('Deployment', () => {
     const w = await mountEditor()
     expect(api.agentUsage).not.toHaveBeenCalled()
     expect(w.find('[data-testid="usage-empty"]').exists()).toBe(false)
+  })
+})
+
+describe('Actions', () => {
+  it('offers every readable TAQ and workflow to the tool dialog as its own tool', async () => {
+    const w = await mountEditor()
+    const dialog = w.findComponent({ name: 'AgentToolDialog' })
+
+    expect(dialog.props('actions')).toEqual([
+      {
+        name: 'taq_41',
+        kind: 'taq',
+        title: 'Nightly sweep',
+        description: 'Closes stale leads.',
+        params: [{ name: 'queue', type: 'String', required: true }],
+      },
+      { name: 'workflow_31', kind: 'workflow', title: 'Triage', description: '', params: [] },
+    ])
+    expect(automation.ngAutomationList).toHaveBeenCalledWith({ sort: 'handle ASC' })
+  })
+
+  it("offers an agent in a project only that project's automations", async () => {
+    await mountEditor({ agent: agentRecord({ projectID: '900' }) })
+    expect(automation.ngAutomationList).toHaveBeenLastCalledWith({
+      projectID: '900',
+      sort: 'handle ASC',
+    })
+    expect(automation.workflowList).toHaveBeenLastCalledWith({
+      projectID: '900',
+      sort: 'handle ASC',
+    })
+  })
+
+  it('counts granted actions as their own row in the readout', async () => {
+    const w = await mountEditor({
+      agent: agentRecord({
+        access: {
+          tools: [{ name: 'taq_41', permission: 'always' }, { name: 'workflow_31' }],
+          allow: [],
+        },
+      }),
+    })
+
+    const row = w.find('[data-testid="tool-summary-actions"]')
+    expect(row.exists()).toBe(true)
+    expect(row.text()).toContain('agent.editor.tools.dialog.domain.actions')
+    expect(guard.isDirty()).toBe(false)
+  })
+
+  it('has no separate TAQ or workflow picker', async () => {
+    const w = await mountEditor()
+    expect(w.findComponent({ name: 'CInputTAQ' }).exists()).toBe(false)
+    expect(w.findComponent({ name: 'CInputWorkflow' }).exists()).toBe(false)
   })
 })

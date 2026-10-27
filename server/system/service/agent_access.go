@@ -40,11 +40,12 @@ var (
 // agentDefaultGrantRisk is what a group grant without a risk permits.
 const agentDefaultGrantRisk = "read"
 
+// ErrAgentAccessMintedName marks a malformed "taq_<id>" / "workflow_<id>"
+// entry.
+var ErrAgentAccessMintedName = errors.New("invalid TAQ or workflow grant")
+
 // agentToolRegistry is the registry agent tool grants are checked against; nil
 // when none is wired up.
-// ErrAgentAccessIDMissing marks an access entry that names no TAQ or workflow.
-var ErrAgentAccessIDMissing = errors.New(`"id" is required`)
-
 func agentToolRegistry() any {
 	if DefaultMCPRegistry == nil {
 		return nil
@@ -60,47 +61,65 @@ func agentToolRegistry() any {
 // first unknown name, while a dangling automation ID is skipped in silence;
 // both only surface when the agent runs, so they are checked where written.
 func ValidateAgentAccess(ctx context.Context, reg any, a *types.Agent) error {
-	if err := ValidateAgentTools(reg, a); err != nil {
+	if err := ValidateAgentAutomations(ctx, a); err != nil {
 		return err
 	}
-	return ValidateAgentAutomations(ctx, a)
+	return ValidateAgentTools(reg, a)
 }
 
-// ValidateAgentAutomations refuses a TAQ or workflow entry with no ID or one
-// that cannot be found. The existence check stands down when the automation
+// ValidateAgentAutomations refuses a "taq_<id>" or "workflow_<id>" entry whose
+// ID does not parse, that also names a group or risk, or whose TAQ or workflow
+// cannot be found. The existence check stands down when the automation
 // services are not wired up.
 func ValidateAgentAutomations(ctx context.Context, a *types.Agent) error {
-	for i, t := range a.Access.TAQs {
-		if t.ID == 0 {
-			return fmt.Errorf(`access.taqs[%d]: %w — the TAQ this entry lets the agent run`, i, ErrAgentAccessIDMissing)
+	for i, t := range a.Access.Tools {
+		m, ok := types.ParseAgentMintedTool(t.Name)
+		if !ok {
+			continue
 		}
-		if svc := autoService.DefaultNgAutomation; svc != nil {
-			taq, err := svc.FindByID(ctx, t.ID)
-			if err != nil {
-				return fmt.Errorf(
-					"access.taqs[%d]: no TAQ with ID %d. A TAQ the runtime cannot find is skipped in silence, so the agent would simply not have it: %w",
-					i, t.ID, err,
-				)
-			}
-			if err = agentRefInProject(a, "access.taqs", i, "TAQ", t.ID, taq.ProjectID); err != nil {
-				return err
-			}
-		}
-	}
 
-	for i, w := range a.Access.Workflows {
-		if w.ID == 0 {
-			return fmt.Errorf(`access.workflows[%d]: %w — the workflow this entry lets the agent run`, i, ErrAgentAccessIDMissing)
+		if m.ID == 0 {
+			prefix := types.AgentToolTAQPrefix
+			if m.Workflow {
+				prefix = types.AgentToolWorkflowPrefix
+			}
+			return fmt.Errorf(
+				"access.tools[%d]: %w — %q names no %s ID; a %s is granted as \"%s<id>\", by its numeric ID",
+				i, ErrAgentAccessMintedName, t.Name, m.Kind(), m.Kind(), prefix,
+			)
 		}
-		if svc := autoService.DefaultWorkflow; svc != nil {
-			wf, err := svc.FindByID(ctx, w.ID)
+		if t.Group != "" || t.MaxRisk != "" {
+			return fmt.Errorf(
+				`access.tools[%d]: %w — %q grants one %s, so it takes no "group" or "maxRisk"`,
+				i, ErrAgentAccessMintedName, t.Name, m.Kind(),
+			)
+		}
+
+		if m.Workflow {
+			if svc := autoService.DefaultWorkflow; svc != nil {
+				wf, err := svc.FindByID(ctx, m.ID)
+				if err != nil {
+					return fmt.Errorf(
+						"access.tools[%d]: no workflow with ID %d. The agent would be handed a tool that fails when it calls it: %w",
+						i, m.ID, err,
+					)
+				}
+				if err = agentRefInProject(a, "access.tools", i, "workflow", m.ID, wf.ProjectID); err != nil {
+					return err
+				}
+			}
+			continue
+		}
+
+		if svc := autoService.DefaultNgAutomation; svc != nil {
+			taq, err := svc.FindByID(ctx, m.ID)
 			if err != nil {
 				return fmt.Errorf(
-					"access.workflows[%d]: no workflow with ID %d. The agent is still handed automation_workflow_exec, so this fails when it calls it: %w",
-					i, w.ID, err,
+					"access.tools[%d]: no TAQ with ID %d. A TAQ the runtime cannot find is skipped in silence, so the agent would simply not have it: %w",
+					i, m.ID, err,
 				)
 			}
-			if err = agentRefInProject(a, "access.workflows", i, "workflow", w.ID, wf.ProjectID); err != nil {
+			if err = agentRefInProject(a, "access.tools", i, "TAQ", m.ID, taq.ProjectID); err != nil {
 				return err
 			}
 		}
@@ -224,7 +243,8 @@ func ValidateAgentModules(ctx context.Context, s store.ComposeModules, a *types.
 }
 
 // ValidateAgentTools refuses a tool grant naming a tool the registry does not
-// know, or a group grant that is malformed or covers nothing.
+// know, or a group grant that is malformed or covers nothing. A "taq_<id>" or
+// "workflow_<id>" name is not the registry's; ValidateAgentAutomations checks it.
 func ValidateAgentTools(reg any, a *types.Agent) error {
 	cat, ok := reg.(AgentToolCatalog)
 	if !ok {
@@ -245,6 +265,9 @@ func ValidateAgentTools(reg any, a *types.Agent) error {
 			return fmt.Errorf(`access.tools[%d]: needs a "name" (one tool) or a "group" (every tool in it, capped by "maxRisk")`, i)
 		}
 		if cat.HasTool(t.Name) {
+			continue
+		}
+		if m, minted := types.ParseAgentMintedTool(t.Name); minted && m.ID != 0 {
 			continue
 		}
 

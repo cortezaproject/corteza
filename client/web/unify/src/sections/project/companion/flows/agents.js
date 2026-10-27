@@ -337,9 +337,13 @@ export const agentPayload = (t, r, { projectID, name, handle, kbID }) => ({
   access: {
     allow:
       r.worksIn === 'any' || !r.namespaceID ? [] : [{ namespaceID: r.namespaceID, moduleIDs: [] }],
-    tools: TOOL_GRANTS[r.tools].map(g => ({ ...g })),
-    taqs: r.taq ? [{ id: r.taq.id, description: r.taq.name, permission: 'always' }] : [],
-    workflows: [],
+    // The routine's TAQ is granted as the tool that runs it, by name.
+    tools: [
+      ...TOOL_GRANTS[r.tools].map(g => ({ ...g })),
+      ...(r.taq
+        ? [{ name: `taq_${r.taq.id}`, description: r.taq.name, permission: 'always' }]
+        : []),
+    ],
   },
 })
 

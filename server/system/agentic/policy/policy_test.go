@@ -195,20 +195,20 @@ func TestEvaluate(t *testing.T) {
 	t.Run("taq denied when id not in list", func(t *testing.T) {
 		agent := &types.Agent{
 			Access: types.AgentAccess{
-				TAQs: []types.AgentAccessTAQ{{ID: 111}},
+				Tools: []types.AgentAccessTool{{Name: "taq_111"}},
 			},
 		}
-		d := Evaluate(ctx, agent, "automation_999", MapValues{}, nil)
+		d := Evaluate(ctx, agent, "taq_999", MapValues{}, nil)
 		assert.False(t, d.Allowed)
 	})
 
 	t.Run("taq allowed when id matches", func(t *testing.T) {
 		agent := &types.Agent{
 			Access: types.AgentAccess{
-				TAQs: []types.AgentAccessTAQ{{ID: 111}},
+				Tools: []types.AgentAccessTool{{Name: "taq_111"}},
 			},
 		}
-		d := Evaluate(ctx, agent, "automation_111", MapValues{}, nil)
+		d := Evaluate(ctx, agent, "taq_111", MapValues{}, nil)
 		assert.True(t, d.Allowed)
 	})
 
@@ -226,21 +226,14 @@ func TestEvaluate(t *testing.T) {
 	})
 }
 
-// TestStaticAutomationToolsAreNotReadAsTAQIDs guards the fix for a live bug:
-// Evaluate used to treat any automation_* name outside a hardcoded three-item
-// exception list as a per-TAQ tool name, trimming the prefix and looking the
-// remainder up as a TAQ ID. That denied the three static tools below with the
-// reason `agent is not allowed to execute automation "taq_exec"`.
+// TestStaticAutomationToolsAreNotReadAsTAQIDs pins that the static automation
+// tools are never mistaken for a TAQ or workflow grant.
 func TestStaticAutomationToolsAreNotReadAsTAQIDs(t *testing.T) {
 	ctx := context.Background()
 
-	// automation_taq_exec is gated on access.taqs, like its workflow twin; the
-	// other two are scope-exempt and need nothing. What matters for the
-	// regression is that none of them is mistaken for a TAQ ID.
 	cases := map[string]types.AgentAccess{
 		"automation_taq_exec": {
-			Tools: []types.AgentAccessTool{{Name: "automation_taq_exec"}},
-			TAQs:  []types.AgentAccessTAQ{{ID: 1}},
+			Tools: []types.AgentAccessTool{{Name: "automation_taq_exec"}, {Name: "taq_1"}},
 		},
 		"automation_taq_executions":      {Tools: []types.AgentAccessTool{{Name: "automation_taq_executions"}}},
 		"automation_taq_execution_trace": {Tools: []types.AgentAccessTool{{Name: "automation_taq_execution_trace"}}},
@@ -250,20 +243,17 @@ func TestStaticAutomationToolsAreNotReadAsTAQIDs(t *testing.T) {
 		t.Run(tool, func(t *testing.T) {
 			d := Evaluate(ctx, &types.Agent{Access: access}, tool, MapValues{"taq": "1"}, nil)
 			assert.True(t, d.Allowed, "reason: %s", d.Reason)
-			assert.NotContains(t, d.Reason, "not allowed to execute automation")
 		})
 	}
 }
 
-// TestTaqExecNeedsTheTAQGranted pins what an allow entry can and cannot do for
-// automation_taq_exec.
-//
-// A compose allow entry describes a namespace and its modules and says nothing
-// about an automation, so it must not stand in for one: an agent granted the
-// tool and a namespace could otherwise run every TAQ on the instance, which is
-// what a "usage" group grant at write risk quietly bought.
+// TestTaqExecNeedsTheTAQGranted pins what the generic automation_taq_exec can
+// run: only a TAQ the agent holds as a "taq_<id>" entry. Neither a namespace
+// allow entry nor the tool's own grant stands in for one, or a "usage" group
+// grant at write risk would run every TAQ on the instance.
 func TestTaqExecNeedsTheTAQGranted(t *testing.T) {
 	ctx := context.Background()
+	exec := types.AgentAccessTool{Name: "automation_taq_exec", Permission: PermissionAlways}
 
 	t.Run("a namespace allow entry does not cover a TAQ", func(t *testing.T) {
 		agent := &types.Agent{
@@ -276,44 +266,90 @@ func TestTaqExecNeedsTheTAQGranted(t *testing.T) {
 		}
 		d := Evaluate(ctx, agent, "automation_taq_exec", MapValues{"taq": "999"}, nil)
 		assert.False(t, d.Allowed)
-		assert.Contains(t, d.Reason, "access.taqs")
+		assert.Contains(t, d.Reason, `"taq_999"`)
 	})
 
 	t.Run("a granted TAQ runs", func(t *testing.T) {
-		agent := &types.Agent{
-			Access: types.AgentAccess{TAQs: []types.AgentAccessTAQ{{ID: 999}}},
-		}
+		agent := &types.Agent{Access: types.AgentAccess{Tools: []types.AgentAccessTool{
+			exec, {Name: "taq_999", Permission: PermissionAlways},
+		}}}
 		d := Evaluate(ctx, agent, "automation_taq_exec", MapValues{"taq": "999"}, nil)
-		assert.True(t, d.Allowed, d.Reason)
+		require.True(t, d.Allowed, d.Reason)
+		assert.Equal(t, PermissionAlways, d.Permission)
 	})
 
 	t.Run("another TAQ does not", func(t *testing.T) {
-		agent := &types.Agent{
-			Access: types.AgentAccess{TAQs: []types.AgentAccessTAQ{{ID: 999}}},
-		}
+		agent := &types.Agent{Access: types.AgentAccess{Tools: []types.AgentAccessTool{
+			exec, {Name: "taq_999"},
+		}}}
 		d := Evaluate(ctx, agent, "automation_taq_exec", MapValues{"taq": "1000"}, nil)
 		assert.False(t, d.Allowed)
 	})
+
+	t.Run("the TAQ grant alone does not grant the generic tool", func(t *testing.T) {
+		agent := &types.Agent{Access: types.AgentAccess{Tools: []types.AgentAccessTool{{Name: "taq_999"}}}}
+		d := Evaluate(ctx, agent, "automation_taq_exec", MapValues{"taq": "999"}, nil)
+		assert.False(t, d.Allowed)
+	})
+
+	t.Run("the TAQ grant's pinned inputs hold on the generic tool", func(t *testing.T) {
+		agent := &types.Agent{Access: types.AgentAccess{Tools: []types.AgentAccessTool{
+			exec, {Name: "taq_999", Context: types.AgentAccessToolContext{Overrides: map[string]any{"queue": "urgent"}}},
+		}}}
+		d := Evaluate(ctx, agent, "automation_taq_exec", MapValues{"taq": "999", "input": `{"queue":"bulk","note":"hi"}`}, nil)
+		require.True(t, d.Allowed, d.Reason)
+		assert.Equal(t, map[string]any{"queue": "urgent", "note": "hi"}, d.SanitizedArgs["input"])
+	})
+
+	t.Run("the stricter permission wins", func(t *testing.T) {
+		agent := &types.Agent{Access: types.AgentAccess{Tools: []types.AgentAccessTool{
+			{Name: "automation_taq_exec", Permission: PermissionAsk}, {Name: "taq_999", Permission: PermissionAlways},
+		}}}
+		d := Evaluate(ctx, agent, "automation_taq_exec", MapValues{"taq": "999"}, nil)
+		require.True(t, d.Allowed, d.Reason)
+		assert.Equal(t, PermissionAsk, d.Permission)
+	})
 }
 
-func TestDynamicTAQRef(t *testing.T) {
-	cases := map[string]struct {
-		ref string
-		ok  bool
-	}{
-		"automation_123":                 {"123", true},
-		"automation_taq_exec":            {"", false},
-		"automation_taq_execution_trace": {"", false},
-		"automation_workflow_lookup":     {"", false},
-		"automation_":                    {"", false},
-		"automation_12a":                 {"", false},
-		"compose_record_lookup":          {"", false},
-	}
-	for tool, want := range cases {
-		ref, ok := dynamicTAQRef(tool)
-		assert.Equal(t, want.ok, ok, "tool %q", tool)
-		assert.Equal(t, want.ref, ref, "tool %q", tool)
-	}
+// A TAQ or workflow tool is granted only by an entry naming it: no family,
+// group or other entry covers one.
+func TestMintedToolsNeedANamedEntry(t *testing.T) {
+	ctx := context.Background()
+
+	t.Run("an ungranted workflow is refused", func(t *testing.T) {
+		agent := &types.Agent{Access: types.AgentAccess{Tools: []types.AgentAccessTool{
+			{Name: "workflow_1"}, {Name: "taq_2"}, {Name: "automation_workflow_exec"},
+		}}}
+		d := Evaluate(ctx, agent, "workflow_2", MapValues{}, nil)
+		assert.False(t, d.Allowed)
+		assert.Contains(t, d.Reason, "workflow_2")
+	})
+
+	t.Run("a group grant does not cover a minted name", func(t *testing.T) {
+		agent := &types.Agent{Access: types.AgentAccess{Tools: []types.AgentAccessTool{
+			{Group: "usage", MaxRisk: "destructive", Permission: PermissionAlways},
+		}}}
+		for _, tool := range []string{"taq_1", "workflow_1"} {
+			d := Evaluate(ctx, agent, tool, MapValues{}, nil)
+			assert.False(t, d.Allowed, tool)
+		}
+	})
+
+	t.Run("a name without an ID is refused", func(t *testing.T) {
+		agent := &types.Agent{Access: types.AgentAccess{Tools: []types.AgentAccessTool{{Name: "taq_abc"}}}}
+		d := Evaluate(ctx, agent, "taq_abc", MapValues{}, nil)
+		assert.False(t, d.Allowed)
+	})
+
+	t.Run("overrides replace what the model sent", func(t *testing.T) {
+		agent := &types.Agent{Access: types.AgentAccess{Tools: []types.AgentAccessTool{{
+			Name:    "taq_1",
+			Context: types.AgentAccessToolContext{Overrides: map[string]any{"queue": "urgent"}},
+		}}}}
+		d := Evaluate(ctx, agent, "taq_1", MapValues{"queue": "bulk", "note": "hi"}, nil)
+		require.True(t, d.Allowed, d.Reason)
+		assert.Equal(t, map[string]any{"queue": "urgent", "note": "hi"}, d.SanitizedArgs)
+	})
 }
 
 // TestIsClassified covers the CI-time half. An unmapped tool is deliberately
@@ -327,7 +363,8 @@ func TestIsClassified(t *testing.T) {
 		"compose_chart_lookup",           // scope-exempt
 		"automation_taq_execution_trace", // scope-exempt
 		"discovery_search",               // scope-exempt
-		"automation_907",                 // runtime-minted per-TAQ tool
+		"taq_907",                        // TAQ tool
+		"workflow_907",                   // workflow tool
 	}
 	for _, tool := range classified {
 		assert.True(t, IsClassified(tool), "expected %q to be classified", tool)
@@ -351,6 +388,7 @@ func TestIsClassified(t *testing.T) {
 	unclassified := []string{
 		"system_settings_lookup", // no prefix entry: a real new family must be ruled on
 		"totally_made_up",
+		"taq_abc",
 	}
 	for _, tool := range unclassified {
 		assert.False(t, IsClassified(tool), "expected %q to be unclassified", tool)
@@ -385,14 +423,14 @@ func TestScopeExemptToolIsAllowed(t *testing.T) {
 // says the agent MAY run it, not that it may run it unannounced.
 func TestAutomationRunsAskByDefault(t *testing.T) {
 	ctx := context.Background()
-	agent := &types.Agent{Access: types.AgentAccess{
-		TAQs: []types.AgentAccessTAQ{
-			{ID: 1},
-			{ID: 2, Permission: PermissionAlways},
-			{ID: 3, Permission: PermissionDeny},
-		},
-		Workflows: []types.AgentAccessWorkflow{{ID: 9}},
-	}}
+	agent := &types.Agent{Access: types.AgentAccess{Tools: []types.AgentAccessTool{
+		{Name: "automation_taq_exec", Permission: PermissionAlways},
+		{Name: "automation_workflow_exec", Permission: PermissionAlways},
+		{Name: "taq_1"},
+		{Name: "taq_2", Permission: PermissionAlways},
+		{Name: "taq_3", Permission: PermissionDeny},
+		{Name: "workflow_9"},
+	}}}
 
 	t.Run("an unstated mode asks", func(t *testing.T) {
 		d := Evaluate(ctx, agent, "automation_taq_exec", MapValues{"taq": "1"}, nil)
@@ -400,8 +438,8 @@ func TestAutomationRunsAskByDefault(t *testing.T) {
 		assert.Equal(t, PermissionAsk, d.Permission)
 	})
 
-	t.Run("the minted per-TAQ tool asks the same way", func(t *testing.T) {
-		d := Evaluate(ctx, agent, "automation_1", MapValues{}, nil)
+	t.Run("the TAQ tool asks the same way", func(t *testing.T) {
+		d := Evaluate(ctx, agent, "taq_1", MapValues{}, nil)
 		require.True(t, d.Allowed, d.Reason)
 		assert.Equal(t, PermissionAsk, d.Permission)
 	})
@@ -415,10 +453,15 @@ func TestAutomationRunsAskByDefault(t *testing.T) {
 	t.Run("deny refuses the run", func(t *testing.T) {
 		d := Evaluate(ctx, agent, "automation_taq_exec", MapValues{"taq": "3"}, nil)
 		assert.False(t, d.Allowed)
+		d = Evaluate(ctx, agent, "taq_3", MapValues{}, nil)
+		assert.False(t, d.Allowed)
 	})
 
 	t.Run("a workflow follows the same rule", func(t *testing.T) {
 		d := Evaluate(ctx, agent, "automation_workflow_exec", MapValues{"workflow": "9"}, nil)
+		require.True(t, d.Allowed, d.Reason)
+		assert.Equal(t, PermissionAsk, d.Permission)
+		d = Evaluate(ctx, agent, "workflow_9", MapValues{}, nil)
 		require.True(t, d.Allowed, d.Reason)
 		assert.Equal(t, PermissionAsk, d.Permission)
 	})
@@ -436,12 +479,11 @@ func TestProjectVariantPassesItsSourceGates(t *testing.T) {
 
 	d := Evaluate(ctx, &types.Agent{Access: types.AgentAccess{Tools: []types.AgentAccessTool{grant}}},
 		"system_project_taq_exec", MapValues{"taq": "1", "projectID": "5"}, nil)
-	assert.False(t, d.Allowed, "a variant ran a TAQ outside access.taqs")
-	assert.Contains(t, d.Reason, "access.taqs")
+	assert.False(t, d.Allowed, "a variant ran a TAQ the agent does not hold")
+	assert.Contains(t, d.Reason, `"taq_1"`)
 
 	d = Evaluate(ctx, &types.Agent{Access: types.AgentAccess{
-		Tools: []types.AgentAccessTool{grant},
-		TAQs:  []types.AgentAccessTAQ{{ID: 1}},
+		Tools: []types.AgentAccessTool{grant, {Name: "taq_1"}},
 	}}, "system_project_taq_exec", MapValues{"taq": "1", "projectID": "5"}, nil)
 	assert.True(t, d.Allowed, "reason: %s", d.Reason)
 }
