@@ -15,7 +15,7 @@ import { addOwnerAndBuilder, removeProject } from './_members'
 const STAMP = Date.now()
 const OWNER = `e2e-ais-owner-${STAMP}@local.dev`
 const BUILDER = `e2e-ais-builder-${STAMP}@local.dev`
-const PASSWORD = `Members-${STAMP}!a1`
+const PASSWORD = `Members-${STAMP}!A1`
 const NAME = `Ticket reply assistant ${STAMP}`
 const PURPOSE = 'Drafts a reply to each new ticket for a support agent to review.'
 

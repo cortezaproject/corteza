@@ -24,7 +24,7 @@ import { addOwnerAndBuilder, removeProject } from './_members'
 const STAMP = Date.now()
 const OWNER = `e2e-mr-owner-${STAMP}@local.dev`
 const BUILDER = `e2e-mr-builder-${STAMP}@local.dev`
-const PASSWORD = `Members-${STAMP}!a1`
+const PASSWORD = `Members-${STAMP}!A1`
 const NAME = `Advice blocked then edited ${STAMP}`
 const SCENARIO = `Misleading advice ${STAMP}`
 const ENFORCEMENT = `Restricted advice ${STAMP}`

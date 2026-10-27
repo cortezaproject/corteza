@@ -19,7 +19,7 @@ import {
 
 const STAMP = Date.now()
 const BUILDER = `e2e-ca-builder-${STAMP}@local.dev`
-const PASSWORD = `Builder-${STAMP}!a1`
+const PASSWORD = `Builder-${STAMP}!A1`
 const NAME = `Team board ${STAMP}`
 const MARK = `mark-${STAMP}`
 

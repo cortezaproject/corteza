@@ -34,7 +34,7 @@ type Page = import('@playwright/test').Page
 const STAMP = Date.now()
 const OWNER = `e2e-desk-owner-${STAMP}@local.dev`
 const BUILDER = `e2e-desk-builder-${STAMP}@local.dev`
-const PASSWORD = `Members-${STAMP}!a1`
+const PASSWORD = `Members-${STAMP}!A1`
 const AWAITING_ME = /Awaiting · (.* or )?you\b/
 
 test.describe.serial('the service desk', () => {

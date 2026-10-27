@@ -27,7 +27,7 @@ import { addOwnerAndBuilder, removeProject } from './_members'
 const STAMP = Date.now()
 const OWNER = `e2e-read-owner-${STAMP}@local.dev`
 const BUILDER = `e2e-read-builder-${STAMP}@local.dev`
-const PASSWORD = `Members-${STAMP}!a1`
+const PASSWORD = `Members-${STAMP}!A1`
 
 test.describe.serial('a project section the role cannot read', () => {
   test.use({ storageState: SIGNED_OUT })

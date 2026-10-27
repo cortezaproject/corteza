@@ -17,7 +17,7 @@ import { addOwnerAndBuilder, removeProject } from './_members'
 const STAMP = Date.now()
 const OWNER = `e2e-kb-owner-${STAMP}@local.dev`
 const BUILDER = `e2e-kb-builder-${STAMP}@local.dev`
-const PASSWORD = `Members-${STAMP}!a1`
+const PASSWORD = `Members-${STAMP}!A1`
 const NAME = `Support help centre ${STAMP}`
 
 test.describe.serial('a knowledge base recorded in Govern › Knowledge Bases', () => {

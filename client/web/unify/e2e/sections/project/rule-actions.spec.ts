@@ -28,7 +28,7 @@ import { addOwnerAndBuilder, removeProject } from './_members'
 const STAMP = Date.now()
 const OWNER = `e2e-ra-owner-${STAMP}@local.dev`
 const BUILDER = `e2e-ra-builder-${STAMP}@local.dev`
-const PASSWORD = `Members-${STAMP}!a1`
+const PASSWORD = `Members-${STAMP}!A1`
 const RULE = `Repeated reads ${STAMP}`
 const TITLE = `Support assistant read twice ${STAMP}`
 const SCENARIO = `Unfair refusals ${STAMP}`

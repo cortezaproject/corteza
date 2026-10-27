@@ -16,7 +16,7 @@ import { addOwnerAndBuilder, removeProject } from './_members'
 const STAMP = Date.now()
 const OWNER = `e2e-rte-owner-${STAMP}@local.dev`
 const BUILDER = `e2e-rte-builder-${STAMP}@local.dev`
-const PASSWORD = `Members-${STAMP}!a1`
+const PASSWORD = `Members-${STAMP}!A1`
 const TITLE = `Restricted advice ${STAMP}`
 
 test.describe.serial('a blacklist written in Govern › Runtime Enforcement', () => {

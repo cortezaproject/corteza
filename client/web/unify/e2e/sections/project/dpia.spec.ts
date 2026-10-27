@@ -15,7 +15,7 @@ import { byTestId, expect, shot, signIn, SIGNED_OUT, test, type Api } from '../.
 const STAMP = Date.now()
 const OWNER = `e2e-dpia-owner-${STAMP}@local.dev`
 const BUILDER = `e2e-dpia-builder-${STAMP}@local.dev`
-const PASSWORD = `Members-${STAMP}!a1`
+const PASSWORD = `Members-${STAMP}!A1`
 const NAME = `Student interest matching ${STAMP}`
 const PURPOSE = 'Matches each student to courses from the interests they record.'
 const SUBJECTS = 'Students, including under-18s'
