@@ -4895,7 +4895,7 @@ var (
 	//
 	// This function is auto-generated
 	federationModuleMappingUpsertQuery = func(d goqu.DialectWrapper, res *federationType.ModuleMapping) *goqu.InsertDataset {
-		var target = ``
+		var target = `,rel_federation_module`
 
 		return federationModuleMappingInsertQuery(d, res).
 			OnConflict(
@@ -4904,7 +4904,6 @@ var (
 						"rel_tenant":            res.TenantID,
 						"rel_project":           res.ProjectID,
 						"node_id":               res.NodeID,
-						"rel_federation_module": res.FederationModuleID,
 						"rel_compose_module":    res.ComposeModuleID,
 						"rel_compose_namespace": res.ComposeNamespaceID,
 						"field_mapping":         res.FieldMapping,
@@ -4922,7 +4921,6 @@ var (
 				"rel_tenant":            res.TenantID,
 				"rel_project":           res.ProjectID,
 				"node_id":               res.NodeID,
-				"rel_federation_module": res.FederationModuleID,
 				"rel_compose_module":    res.ComposeModuleID,
 				"rel_compose_namespace": res.ComposeNamespaceID,
 				"field_mapping":         res.FieldMapping,
@@ -4948,7 +4946,9 @@ var (
 	//
 	// This function is auto-generated
 	federationModuleMappingPrimaryKeys = func(res *federationType.ModuleMapping) goqu.Ex {
-		return goqu.Ex{}
+		return goqu.Ex{
+			"rel_federation_module": res.FederationModuleID,
+		}
 	}
 
 	// federationNodeTable represents federationNodes store table

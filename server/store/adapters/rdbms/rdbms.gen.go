@@ -26324,6 +26324,15 @@ func (s *Store) DeleteFederationModuleMapping(ctx context.Context, rr ...*federa
 	return nil
 }
 
+// DeleteFederationModuleMappingByFederationModuleID deletes single entry from federationModuleMapping collection
+//
+// This function is auto-generated
+func (s *Store) DeleteFederationModuleMappingByFederationModuleID(ctx context.Context, federationModuleID uint64) error {
+	return s.Exec(ctx, federationModuleMappingDeleteQuery(s.Dialect.GOQU(), goqu.Ex{
+		"rel_federation_module": federationModuleID,
+	}))
+}
+
 // TruncateFederationModuleMappings Deletes all rows from the federationModuleMapping collection
 func (s *Store) TruncateFederationModuleMappings(ctx context.Context) error {
 	return s.Exec(ctx, federationModuleMappingTruncateQuery(s.Dialect.GOQU()))
@@ -26880,6 +26889,8 @@ func (s *Store) collectFederationModuleMappingCursorValues(res *federationType.M
 
 		hasUnique bool
 
+		pkFederationModuleID bool
+
 		collect = func(cc ...*filter.SortExpr) {
 			getVal := func(col string) interface{} {
 				// a sort names the field or its column, in any case
@@ -26888,6 +26899,7 @@ func (s *Store) collectFederationModuleMappingCursorValues(res *federationType.M
 					hasUnique = true
 					return res.NodeID
 				case "federationmoduleid", "federation_module_id":
+					pkFederationModuleID = true
 					return res.FederationModuleID
 				case "composemoduleid", "compose_module_id":
 					return res.ComposeModuleID
@@ -26923,6 +26935,9 @@ func (s *Store) collectFederationModuleMappingCursorValues(res *federationType.M
 	_ = hasUnique
 
 	collect(cc...)
+	if !hasUnique || !pkFederationModuleID {
+		collect(&filter.SortExpr{Column: "federationModuleID", Descending: false})
+	}
 
 	return cur
 

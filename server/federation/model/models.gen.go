@@ -213,6 +213,17 @@ var ModuleMapping = &dal.Model{
 
 	Indexes: dal.IndexSet{
 		&dal.Index{
+			Ident: "PRIMARY",
+			Type:  "BTREE",
+
+			Fields: []*dal.IndexField{
+				{
+					AttributeIdent: "FederationModuleID",
+				},
+			},
+		},
+
+		&dal.Index{
 			Ident:  "federation_module_mapping_uniqueModuleComposeModule",
 			Type:   "BTREE",
 			Unique: true,

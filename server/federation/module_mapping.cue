@@ -73,6 +73,7 @@ moduleMapping: {
 		}
 
 		indexes: {
+			"primary": { attributes: ["federation_module_id"] }
 			"unique_module_compose_module": {
 				attributes: ["federation_module_id", "compose_module_id", "compose_namespace_id" ]
 			}
