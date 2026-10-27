@@ -1,0 +1,27 @@
+{
+  "tag": {
+    "components/chatbot/CChatbotInbox.vue": 4,
+    "components/field/editors/CFieldSelectEditor.vue": 4,
+    "components/field/viewers/CFieldSelectViewer.vue": 1,
+    "components/input/CInputUserGroup.vue": 1,
+    "components/navigation/CSidebarNavItem.vue": 1,
+    "components/resource-list/CResourceList.vue": 1
+  },
+  "date-picker": {},
+  "paginator": {},
+  "fieldset": {},
+  "truncate": {
+    "components/agent/CAgentChat.vue": 1,
+    "components/agent/CConversationTabs.vue": 1,
+    "components/chatbot/CChatbotInbox.vue": 5,
+    "components/chip/CPill.vue": 1,
+    "components/field/viewers/CFieldFileViewer.vue": 1,
+    "components/input/CFormItemContent.vue": 2,
+    "components/input/CInputAttachmentUpload.vue": 1,
+    "components/input/CInputFile.vue": 2,
+    "components/permissions/CPermissionsDialog.vue": 1,
+    "components/prompts/CPromptModal.vue": 1,
+    "components/search/items/ItemGroup.vue": 1,
+    "components/search/items/RecordItem.vue": 2
+  }
+}

@@ -2751,6 +2751,11 @@
       "doc": "client/web/unify/src/sections/workflow/views/Home.intent.md",
       "t": "2026-10-01"
     },
+    "client/web/unify/src/ui-ratchet.test.js": {
+      "h": "747c3b369b66",
+      "doc": "client/web/unify/src/src.intent.md",
+      "t": "2026-10-27"
+    },
     "client/web/unify/src/utils/appIcons.js": {
       "h": "4da821803d2f",
       "doc": "client/web/unify/src/utils/utils.intent.md",
@@ -4796,6 +4801,11 @@
       "doc": "lib/vue/vue.intent.md",
       "t": "2026-08-13"
     },
+    "lib/vue/src/components/ui-ratchet.test.ts": {
+      "h": "daf61701ee4f",
+      "doc": "lib/vue/src/components/components.intent.md",
+      "t": "2026-10-27"
+    },
     "lib/vue/src/composables/themeVariables.ts": {
       "h": "ccc744db1cd1",
       "doc": "lib/vue/src/composables/composables.intent.md",
@@ -5276,10 +5286,25 @@
       "doc": "lib/vue/src/stores/useWorkflowStore.intent.md",
       "t": "2026-07-23"
     },
+    "lib/vue/src/test/ratchet.test.ts": {
+      "h": "6e9f4a2db46e",
+      "doc": "lib/vue/src/test/test.intent.md",
+      "t": "2026-10-27"
+    },
+    "lib/vue/src/test/ratchet.ts": {
+      "h": "f59beb781cac",
+      "doc": "lib/vue/src/test/test.intent.md",
+      "t": "2026-10-27"
+    },
     "lib/vue/src/test/setup.ts": {
       "h": "290281674ff6",
       "doc": "lib/vue/src/test/test.intent.md",
       "t": "2026-09-23"
+    },
+    "lib/vue/src/test/uiRules.ts": {
+      "h": "f5cf9787199d",
+      "doc": "lib/vue/src/test/test.intent.md",
+      "t": "2026-10-27"
     },
     "lib/vue/src/utils/appIcons.ts": {
       "h": "f83f1709abdf",

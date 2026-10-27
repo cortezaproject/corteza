@@ -40,6 +40,8 @@ governs only `index.ts` and the loose root components.
   around the column, so a wheel over the gutters still scrolls, with `gap`
   (4 or 5). A `class` passed in lands on the column. Caps are px because the
   root font-size is 15px.
+- `ui-ratchet.test.ts` — the UI ratchet (`test/ratchet.ts`, `test/uiRules.ts`)
+  over lib/vue; today's offences are in `ui-ratchet.allow.json`.
 
 ## When changing this
 

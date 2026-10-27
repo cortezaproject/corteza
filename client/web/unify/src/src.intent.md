@@ -21,6 +21,7 @@ chrome (topbar, per-section sidebar, global overlays) around the active section.
 - `main.js` — createApp → `setupAndAuthenticate` → mount on `#app`; nothing renders before auth resolves
 - `App.vue` — shell chrome (own `App.intent.md`)
 - `router/`, `plugins/`, `utils/`, `sections/` — own intent doc each
+- `ui-ratchet.test.js` — the UI ratchet (lib/vue `test/ratchet.ts`, `test/uiRules.ts`) over the webapp; today's offences are in `ui-ratchet.allow.json`, which may only shrink
 
 ## When changing this
 

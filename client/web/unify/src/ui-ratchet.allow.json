@@ -1,0 +1,47 @@
+{
+  "tag": {
+    "sections/admin/views/automation/Session/View.vue": 1,
+    "sections/admin/views/system/ApiGateway/Editor.vue": 1,
+    "sections/admin/views/system/Connection/ConfiguredConnectionsPanel.vue": 2,
+    "sections/admin/views/system/LLMProvider/Editor.vue": 1,
+    "sections/admin/views/system/Label/Editor.vue": 2,
+    "sections/admin/views/system/User/Editor.vue": 1,
+    "sections/agentic/views/Home.vue": 1,
+    "sections/chatbot/views/List.vue": 1,
+    "sections/compose/components/Chart/Report/ReportEdit.vue": 2,
+    "sections/compose/components/PageBlocks/Shared/AutomationButtonsEditor.vue": 3,
+    "sections/compose/views/Admin/Modules/List.vue": 1,
+    "sections/compose/views/Admin/Pages/PageTreeDragLayer.vue": 1,
+    "sections/workflow/components/WorkflowEditor.vue": 8,
+    "sections/workflow/views/Home.vue": 4
+  },
+  "date-picker": {
+    "sections/project/components/requests/RequestPanel.vue": 1,
+    "sections/project/components/shared/RegisterToolbar.vue": 1
+  },
+  "paginator": {},
+  "fieldset": {},
+  "truncate": {
+    "sections/admin/components/Dashboard/Card.vue": 1,
+    "sections/admin/views/Dashboard.vue": 1,
+    "sections/agentic/components/AiTrace.vue": 1,
+    "sections/agentic/views/Editor.vue": 3,
+    "sections/compose/components/Admin/Module/FederationSettings.vue": 5,
+    "sections/compose/components/PageBlocks/Blocks/Comment/CommentItem.vue": 1,
+    "sections/compose/components/PageBlocks/Blocks/Comment/CommentReply.vue": 2,
+    "sections/compose/components/PageBlocks/Blocks/FileBlock.vue": 1,
+    "sections/compose/components/PageBlocks/Blocks/PageBlock.vue": 2,
+    "sections/compose/components/PageBlocks/Configurators/FileConfigurator.vue": 1,
+    "sections/compose/components/PageBlocks/Shared/AutomationButtonsEditor.vue": 1,
+    "sections/compose/components/Record/RecordModal.vue": 1,
+    "sections/compose/components/Reminders/ReminderList.vue": 1,
+    "sections/compose/components/Reminders/ReminderToastHost.vue": 1,
+    "sections/compose/views/Admin/Pages/Builder.vue": 1,
+    "sections/compose/views/Admin/Pages/PageTreeBranch.vue": 1,
+    "sections/compose/views/Admin/Pages/PageTreeDragLayer.vue": 2,
+    "sections/workflow/components/Configurator/Function.vue": 6,
+    "sections/workflow/components/Configurator/Trigger.vue": 2,
+    "sections/workflow/components/ExpressionTable.vue": 3,
+    "sections/workflow/components/WorkflowEditor.vue": 4
+  }
+}
