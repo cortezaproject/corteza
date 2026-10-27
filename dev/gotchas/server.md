@@ -219,3 +219,11 @@ The generated `ToAction` takes `Resource` and `ResourceProjectID` from the props
 ### Anything a rule's filing logs is of origin `project/monitoring`
 
 `fileMonitoringActions` runs under `actionlog.RequestOrigin_Monitoring`, and the monitoring evaluator skips that origin. Without it, a rule watching `system:project-request.create` with a filing action fed itself (1325 requests in 20 s on a dev stack). Code that files or logs on a rule's behalf from elsewhere must carry the same origin.
+
+### A workflow's run entry carries no project
+
+`recordWorkflowRun` and `recordNgAutomationRun` log the `automation:workflow` / `automation:ng-automation` `run` entry with no project and no ID in its resource; the workflow or TAQ is only in its meta (`workflowID`/`sessionID`, `automationID`/`executionID`). A project workflow's steps carry the project, through `projectrun`. A query by `RootProjectID` therefore finds a run's steps but never its end; reach the run through its `trace_id` (the evidence's related runs do: `project_monitoring_rule_related.go`). The newest entries come first from the store.
+
+### A suspended workflow session dies with the server
+
+Sessions waiting on a `delay` step or a prompt live in memory (`session.resumeAll` is a `@todo`), so a devwatch rebuild in the middle of a delay drops the run without a `run` entry and leaves its row at status 2. To test a delayed workflow on a dev stack, make no Go edits until it has ended.
