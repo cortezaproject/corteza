@@ -7,13 +7,27 @@ import agentic from './agentic'
 import app from './app'
 import chatbot from './chatbot'
 import compose from './compose'
+import dev from './dev'
 import home from './home'
 import one from './one'
 import project from './project'
 import taq from './taq'
 import workflow from './workflow'
 
-export const sections = [home, agentic, workflow, taq, admin, compose, chatbot, project, app, one]
+export const sections = [
+  home,
+  agentic,
+  workflow,
+  taq,
+  admin,
+  compose,
+  chatbot,
+  project,
+  app,
+  one,
+  // Developer tools; a production build drops the section and its views.
+  ...(import.meta.env.DEV ? [dev] : []),
+]
 
 // Flattened route list for the merged router.
 export const routes = sections.flatMap(section => section.routes)

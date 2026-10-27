@@ -1,0 +1,35 @@
+import { h } from 'vue'
+import type { GalleryEntry } from '../gallery'
+import CPill from './CPill.vue'
+
+const pill = (props: Record<string, unknown>, text: string) => h(CPill, props, () => text)
+const row = (...children: ReturnType<typeof h>[]) =>
+  h('div', { class: 'flex flex-wrap items-center gap-2' }, children)
+
+export default {
+  name: 'CPill',
+  family: 'chip',
+  summary: 'A state something is in: Active, Draft, Blocked. Rounded, toned by meaning.',
+  variants: [
+    {
+      name: 'Soft tones',
+      render: () =>
+        row(
+          pill({}, 'Neutral'),
+          pill({ tone: 'green' }, 'Active'),
+          pill({ tone: 'blue' }, 'Draft'),
+          pill({ tone: 'amber' }, 'Needs review'),
+          pill({ tone: 'rose' }, 'Blocked'),
+          pill({ tone: 'plain' }, 'Plain'),
+        ),
+    },
+    {
+      name: 'Outline, with icon',
+      render: () =>
+        row(
+          pill({ tone: 'red', variant: 'outline', icon: 'pi pi-exclamation-triangle' }, '1 issue'),
+          pill({ tone: 'neutral', variant: 'outline', icon: 'pi pi-lock' }, 'Read-only'),
+        ),
+    },
+  ],
+} satisfies GalleryEntry

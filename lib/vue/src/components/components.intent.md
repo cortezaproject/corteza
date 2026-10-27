@@ -40,6 +40,13 @@ governs only `index.ts` and the loose root components.
   around the column, so a wheel over the gutters still scrolls, with `gap`
   (4 or 5). A `class` passed in lands on the column. Caps are px because the
   root font-size is 15px.
+- `gallery.ts` — the block gallery's entries. A block may have a
+  `<Name>.gallery.ts` beside it whose variants are render functions; they load
+  lazily through a glob and stay out of `index.ts`, so only the dev-only
+  `/dev/blocks` section bundles them. `gallery.test.ts` holds every public
+  component (barrel exports and global registrations) to an entry or a place
+  on `gallery.allow.json`, which may only shrink, and mounts every variant,
+  failing on any Vue warning.
 - `ui-ratchet.test.ts` — the UI ratchet (`test/ratchet.ts`, `test/uiRules.ts`)
   over lib/vue; today's offences are in `ui-ratchet.allow.json`.
 
