@@ -41,15 +41,16 @@ servers are paired when each has a node for the other and both nodes are
 
 1. **On the first server**, open **Admin Area → Federation → Nodes**, choose
    **New Federated Node** and enter the other server's name, its **Base URL**
-   (its federation address, as above) and a contact email. Save, then choose
-   **Generate URI** and copy the link. Send it to the other server's
-   administrator. The node's status is **pending**.
+   (its federation address, as above) and a contact email, then save. The
+   node's **Pairing** section shows it as **Not paired yet**; choose
+   **Generate pairing link** and copy the link. Send it to the other server's
+   administrator.
 2. **On the second server**, open **Admin Area → Federation → Nodes**, choose
    **Pair Node**, paste the link and choose **Pair**. This creates a node for
    the first server and asks it to pair. The link works once.
-3. **Back on the first server**, the node's status is now **pair_requested**.
-   Open its actions and choose **Confirm pending pair**. Both nodes become
-   **paired**.
+3. **Back on the first server**, the node is now **Pairing requested**. Choose
+   **Confirm pair**, either in the node's **Pairing** section or beside its
+   status in the node list. Both nodes become **Paired**.
 
 The pairing link always uses `https`. If the first server is reached at a
 different address, correct the node's **Base URL** on the second server before
@@ -126,6 +127,18 @@ If the exposing server changes which fields of an already shared module it
 exposes, the receiving server stops syncing that module's records: the new
 structure no longer matches the mapping made for the old one. Syncing resumes
 once the exposed fields match again.
+
+## Setting it up through MCP
+
+An AI client connected to [Human's MCP server](./agents#human-as-an-mcp-server)
+can do every step above except turning federation on, which stays in the
+server's environment. The `system_federation_*` tools create a node, make its
+pairing link, pair with a link from the other server and confirm the pair;
+expose a module's fields, list the modules a peer shares and map them onto this
+server's modules. `system_permission_grant` gives the **Federation** role the
+read access described above, and it also reaches the federation permissions
+themselves. The tools appear only on a server with federation on; the
+[MCP tool reference](/reference/mcp-tools) lists each one.
 
 ## Permissions
 
