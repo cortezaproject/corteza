@@ -1,10 +1,9 @@
 <template>
-  <Dialog
+  <CDialog
     :visible="visible"
-    modal
-    :header="$t('builder.runModal.header')"
-    :style="{ width: '50rem' }"
+    :title="$t('builder.runModal.header')"
     @update:visible="emit('update:visible', $event)"
+    size="lg"
   >
     <div class="mb-4 text-muted-color">
       {{ $t('builder.runModal.description') }}
@@ -17,23 +16,12 @@
         :description="$t('builder.runModal.startFromHint')"
         data-test-id="taq-run-start-from"
       >
-        <div class="flex flex-col gap-2">
-          <div v-for="trigger in triggers" :key="trigger.handle" class="flex items-start gap-2">
-            <RadioButton
-              :modelValue="entryPoint"
-              :inputId="`taq-run-start-${trigger.handle}`"
-              :value="trigger.handle"
-              :data-test-id="`taq-run-start-${trigger.handle}`"
-              @update:modelValue="emit('update:entryPoint', $event)"
-            />
-            <label
-              :for="`taq-run-start-${trigger.handle}`"
-              class="text-sm cursor-pointer whitespace-normal break-words"
-            >
-              {{ trigger.label || trigger.handle }}
-            </label>
-          </div>
-        </div>
+        <CInputChoices
+          :model-value="entryPoint"
+          :options="startOptions"
+          input-id="taq-run-start"
+          @update:model-value="emit('update:entryPoint', $event)"
+        />
       </CFormGroup>
 
       <CFormGroup
@@ -84,7 +72,11 @@
           v-model="scope[prop.name]"
           class="w-full"
         />
-        <ToggleSwitch v-else-if="prop.type === 'Boolean'" v-model="scope[prop.name]" />
+        <CCheckbox
+          v-else-if="prop.type === 'Boolean'"
+          v-model="scope[prop.name]"
+          :aria-label="prop.name"
+        />
         <!-- String, Number, and any other types -->
         <InputText v-else v-model="scope[prop.name]" class="w-full" />
       </CFormGroup>
@@ -110,7 +102,7 @@
         />
       </div>
     </template>
-  </Dialog>
+  </CDialog>
 </template>
 
 <script setup>
@@ -271,4 +263,13 @@ async function run() {
   emit('run', formattedScope)
   close()
 }
+
+// The triggers a run can start from, each row tagged for tests by its handle.
+const startOptions = computed(() =>
+  props.triggers.map(t => ({
+    label: t.label || t.handle,
+    value: t.handle,
+    testId: `taq-run-start-${t.handle}`,
+  })),
+)
 </script>

@@ -137,11 +137,10 @@
     <CEditorActions :back-to="{ name: 'system.labels' }" />
 
     <!-- Create Namespace Dialog -->
-    <Dialog
+    <CDialog
       v-model:visible="showNsDialog"
-      :header="$t('system.labels.editor.namespaces.createDialog')"
-      modal
-      :style="{ width: '32rem' }"
+      :title="$t('system.labels.editor.namespaces.createDialog')"
+      size="sm"
     >
       <div class="flex flex-col gap-4">
         <CFormGroup :label="$t('system.labels.editor.namespaces.nameLabel')">
@@ -177,14 +176,13 @@
           />
         </div>
       </template>
-    </Dialog>
+    </CDialog>
 
     <!-- Create Agent Dialog -->
-    <Dialog
+    <CDialog
       v-model:visible="showAgentDialog"
-      :header="$t('system.labels.editor.agents.createDialog')"
-      modal
-      :style="{ width: '32rem' }"
+      :title="$t('system.labels.editor.agents.createDialog')"
+      size="sm"
     >
       <div class="flex flex-col gap-4">
         <CFormGroup :label="$t('system.labels.editor.agents.nameLabel')">
@@ -213,14 +211,13 @@
           />
         </div>
       </template>
-    </Dialog>
+    </CDialog>
 
     <!-- Create TAQ Dialog -->
-    <Dialog
+    <CDialog
       v-model:visible="showTaqDialog"
-      :header="$t('system.labels.editor.automations.createDialog')"
-      modal
-      :style="{ width: '32rem' }"
+      :title="$t('system.labels.editor.automations.createDialog')"
+      size="sm"
     >
       <div class="flex flex-col gap-4">
         <CFormGroup :label="$t('system.labels.editor.automations.nameLabel')">
@@ -249,7 +246,7 @@
           />
         </div>
       </template>
-    </Dialog>
+    </CDialog>
   </div>
 </template>
 

@@ -1,9 +1,9 @@
 <template>
-  <Dialog
+  <CDialog
     :visible="!!flow"
-    modal
     dismissable-mask
     :show-header="false"
+    size="xl"
     :pt="PT"
     data-test-id="companion"
     @update:visible="$event || companion.close()"
@@ -251,7 +251,7 @@
         </button>
       </footer>
     </template>
-  </Dialog>
+  </CDialog>
 </template>
 
 <script setup>
@@ -312,7 +312,7 @@ const VISUALS = {
 }
 
 const PT = {
-  root: { class: 'w-full max-w-6xl h-5/6 overflow-hidden' },
+  root: { class: 'h-5/6 overflow-hidden' },
   content: { class: 'p-0 flex-1 min-h-0 flex flex-col overflow-hidden' },
   mask: { class: 'backdrop-blur-sm' },
 }

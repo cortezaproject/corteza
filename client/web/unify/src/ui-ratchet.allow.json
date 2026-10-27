@@ -49,5 +49,25 @@
     "sections/compose/components/ModuleFields/Configurator/kinds/Number.vue": 1,
     "sections/compose/components/Modules/ModuleImporter.vue": 1,
     "sections/compose/components/Public/Record/Importer/index.vue": 1
-  }
+  },
+  "checkbox": {
+    "sections/compose/components/Public/Record/Importer/index.vue": 2,
+    "sections/project/components/desk/DeskRequests.vue": 2,
+    "sections/project/components/shared/OptionCard.vue": 1
+  },
+  "radio-button": {
+    "sections/admin/views/system/Connection/ConfiguredConnectionsPanel.vue": 1,
+    "sections/project/components/connections/ConnectionForm.vue": 1,
+    "sections/project/components/shared/OptionCard.vue": 1
+  },
+  "toggle-switch": {
+    "sections/agentic/views/Editor.vue": 1,
+    "sections/compose/components/Admin/Module/UniqueValues.vue": 1,
+    "sections/project/companion/kinds/JourneyKind.vue": 1,
+    "sections/project/companion/kinds/RowsKind.vue": 1,
+    "sections/project/companion/kinds/SwitchesKind.vue": 1,
+    "sections/taq/views/Builder.vue": 1,
+    "sections/workflow/components/Configurator/Function.vue": 1
+  },
+  "dialog": {}
 }

@@ -174,30 +174,22 @@
               <CExpressionHint :scope="scope" @insert="prefilterInputs[i]?.insert($event)" />
             </CFormGroup>
 
-            <div class="flex gap-4">
-              <div class="flex items-center gap-2">
-                <Checkbox
+            <CFormGroup :label="$t('block.geometry.recordFeed.displayLabel')">
+              <div class="flex flex-wrap gap-x-6 gap-y-2">
+                <CCheckbox
                   :model-value="feed.displayMarker !== false"
-                  binary
                   :input-id="`marker-${i}`"
+                  :label="$t('block.geometry.displayMarker')"
                   @update:model-value="updateFeed(i, 'displayMarker', $event)"
                 />
-                <label :for="`marker-${i}`" class="text-sm">
-                  {{ $t('block.geometry.displayMarker') }}
-                </label>
-              </div>
-              <div class="flex items-center gap-2">
-                <Checkbox
+                <CCheckbox
                   :model-value="!!feed.displayPolygon"
-                  binary
                   :input-id="`polygon-${i}`"
+                  :label="$t('block.geometry.displayPolygon')"
                   @update:model-value="updateFeed(i, 'displayPolygon', $event)"
                 />
-                <label :for="`polygon-${i}`" class="text-sm">
-                  {{ $t('block.geometry.displayPolygon') }}
-                </label>
               </div>
-            </div>
+            </CFormGroup>
           </template>
         </CListDetail>
       </CFormGroup>

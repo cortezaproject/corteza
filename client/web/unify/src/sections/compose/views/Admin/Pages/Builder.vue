@@ -173,12 +173,7 @@
   />
 
   <!-- Add Block Dialog -->
-  <Dialog
-    v-model:visible="showAddBlock"
-    :header="$t('page.build.selectBlockTitle')"
-    modal
-    :style="{ width: '600px' }"
-  >
+  <CDialog v-model:visible="showAddBlock" :title="$t('page.build.selectBlockTitle')" size="md">
     <div class="flex flex-col gap-5">
       <!-- New block -->
       <div>
@@ -238,14 +233,13 @@
         </div>
       </div>
     </div>
-  </Dialog>
+  </CDialog>
 
   <!-- Delete Layout Confirmation Dialog -->
-  <Dialog
+  <CDialog
     v-model:visible="showDeleteLayoutConfirm"
-    :header="$t('page.build.layout.delete')"
-    modal
-    :style="{ width: '400px' }"
+    :title="$t('page.build.layout.delete')"
+    size="sm"
   >
     <p>{{ $t('page.build.layout.deleteConfirm') }}</p>
     <template #footer>
@@ -266,16 +260,14 @@
         />
       </div>
     </template>
-  </Dialog>
+  </CDialog>
 
   <!-- Block Configurator Dialog -->
-  <Dialog
+  <CDialog
     v-model:visible="showConfigurator"
-    :header="configuratorHeader"
-    modal
+    :title="configuratorHeader"
+    size="lg"
     position="top"
-    :style="{ width: '50vw' }"
-    :breakpoints="{ '1199px': '75vw', '575px': '90vw' }"
     :pt="{
       content: { class: 'p-0 flex flex-col !overflow-hidden' },
     }"
@@ -510,7 +502,7 @@
         <Button :label="$t('general.label.save')" size="small" @click="saveBlockConfig" />
       </div>
     </template>
-  </Dialog>
+  </CDialog>
 </template>
 
 <script setup>

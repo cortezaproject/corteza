@@ -128,9 +128,8 @@
         class="flex items-start gap-3 px-4 py-3"
         :data-test-id="`cp-row-${connectorID(e)}`"
       >
-        <Checkbox
+        <CCheckbox
           :model-value="e.permitted"
-          binary
           :input-id="`cp-check-${connectorID(e)}`"
           :disabled="checkDisabled(e)"
           :class="CHECK_OFFSET"

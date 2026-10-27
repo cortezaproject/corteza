@@ -115,10 +115,11 @@
             </CFormGroup>
 
             <CFormGroup :label="$t('chart.edit.dimension.options.label')">
-              <div class="flex items-center gap-2">
-                <Checkbox v-model="d.skipMissing" :binary="true" input-id="skipMissing" />
-                <label for="skipMissing">{{ $t('chart.edit.dimension.skipMissingValues') }}</label>
-              </div>
+              <CCheckbox
+                v-model="d.skipMissing"
+                input-id="skipMissing"
+                :label="$t('chart.edit.dimension.skipMissingValues')"
+              />
               <slot
                 name="dimension-options-options"
                 :dimension="d"
@@ -265,19 +266,11 @@
           />
         </CFormGroup>
 
-        <CFormGroup :label="$t('chart.edit.additionalConfig.legend.options.label')">
-          <div class="flex items-center gap-2">
-            <Checkbox
-              v-model="report.legend.isScrollable"
-              :binary="true"
-              :disabled="report.legend.orientation !== 'horizontal'"
-              input-id="legendScrollable"
-            />
-            <label for="legendScrollable">
-              {{ $t('chart.edit.additionalConfig.legend.scrollable') }}
-            </label>
-          </div>
-        </CFormGroup>
+        <CInputToggleCard
+          v-model="report.legend.isScrollable"
+          :disabled="report.legend.orientation !== 'horizontal'"
+          :label="$t('chart.edit.additionalConfig.legend.scrollable')"
+        />
       </div>
     </Panel>
 

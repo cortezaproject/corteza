@@ -178,17 +178,11 @@
 
             <CFormSection :title="$t('block.metric.comparison.label')">
               <div class="flex flex-col gap-3">
-                <div class="flex items-center gap-2">
-                  <Checkbox
-                    :model-value="metric.comparison?.enabled || false"
-                    binary
-                    :input-id="`comparison-enabled-${i}`"
-                    @update:model-value="onComparisonChange(metric, 'enabled', $event)"
-                  />
-                  <label :for="`comparison-enabled-${i}`" class="text-sm">
-                    {{ $t('block.metric.comparison.enabled') }}
-                  </label>
-                </div>
+                <CInputToggleCard
+                  :model-value="metric.comparison?.enabled || false"
+                  :label="$t('block.metric.comparison.enabled')"
+                  @update:model-value="onComparisonChange(metric, 'enabled', $event)"
+                />
 
                 <template v-if="metric.comparison?.enabled">
                   <CFormSection :columns="2">
@@ -225,17 +219,11 @@
 
             <CFormSection :title="$t('block.metric.drillDown.label')">
               <div class="flex flex-col gap-3">
-                <div class="flex items-center gap-2">
-                  <Checkbox
-                    :model-value="metric.drillDown?.enabled || false"
-                    binary
-                    :input-id="`drilldown-enabled-${i}`"
-                    @update:model-value="onDrillDownChange(metric, 'enabled', $event)"
-                  />
-                  <label :for="`drilldown-enabled-${i}`" class="text-sm">
-                    {{ $t('block.metric.drillDown.enabled') }}
-                  </label>
-                </div>
+                <CInputToggleCard
+                  :model-value="metric.drillDown?.enabled || false"
+                  :label="$t('block.metric.drillDown.enabled')"
+                  @update:model-value="onDrillDownChange(metric, 'enabled', $event)"
+                />
 
                 <template v-if="metric.drillDown?.enabled">
                   <CFormGroup

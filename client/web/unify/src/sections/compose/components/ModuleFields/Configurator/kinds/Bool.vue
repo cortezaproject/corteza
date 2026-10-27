@@ -18,14 +18,7 @@
       </CFormGroup>
     </CFormSection>
 
-    <CFormGroup :label="$t('field.kind.bool.toggleTypeLabel')">
-      <div class="flex items-center gap-2">
-        <Checkbox v-model="field.options.switch" inputId="boolSwitch" :binary="true" />
-        <label for="boolSwitch" class="cursor-pointer text-sm">
-          {{ $t('field.kind.bool.toggleType') }}
-        </label>
-      </div>
-    </CFormGroup>
+    <CInputToggleCard v-model="field.options.switch" :label="$t('field.kind.bool.toggleType')" />
   </div>
 </template>
 

@@ -329,9 +329,9 @@
               primary-key="tag"
             >
               <template #body-enabled="{ data }">
-                <Checkbox
+                <CCheckbox
                   :model-value="data.enabled"
-                  :binary="true"
+                  :aria-label="$t('general.enabled')"
                   @update:model-value="data.enable($event)"
                 />
               </template>
@@ -385,13 +385,7 @@
         </CEditorSection>
       </CEditorSections>
       <!-- Provider editor dialog -->
-      <Dialog
-        v-model:visible="modal.open"
-        :header="modal.title"
-        modal
-        :style="{ width: '50rem' }"
-        :breakpoints="{ '768px': '90vw' }"
-      >
+      <CDialog v-model:visible="modal.open" :title="modal.title" size="lg">
         <component
           :is="modal.component"
           v-if="modal.component && modal.data"
@@ -409,7 +403,7 @@
             <Button :label="$t('general.label.save')" size="small" @click="applyModal" />
           </div>
         </template>
-      </Dialog>
+      </CDialog>
     </CViewContainer>
 
     <CEditorActions>

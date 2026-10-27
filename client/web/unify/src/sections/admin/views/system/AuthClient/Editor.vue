@@ -122,66 +122,40 @@
               </div>
             </CFormGroup>
 
-            <CFormGroup :label="$t('system.authclients.editor.info.validGrant')">
-              <div class="flex flex-col gap-2">
-                <div v-for="opt in grantOptions" :key="opt.value" class="flex items-center gap-2">
-                  <RadioButton
-                    v-model="authClient.validGrant"
-                    :inputId="`grant-${opt.value}`"
-                    :value="opt.value"
-                    :disabled="!canEdit"
-                  />
-                  <label :for="`grant-${opt.value}`" class="cursor-pointer">{{ opt.label }}</label>
-                </div>
-              </div>
-            </CFormGroup>
+            <CInputChoices
+              v-model="authClient.validGrant"
+              :label="$t('system.authclients.editor.info.validGrant')"
+              :options="grantOptions"
+              :disabled="!canEdit"
+              input-id="grant"
+            />
 
             <CFormGroup :label="$t('system.authclients.editor.info.scope')">
               <div class="flex flex-col gap-2">
-                <div class="flex items-center gap-2">
-                  <Checkbox
-                    inputId="scope-profile"
-                    v-model="scopeProfile"
-                    :binary="true"
-                    :disabled="!canEdit"
-                  />
-                  <label for="scope-profile" class="cursor-pointer">
-                    {{ $t('system.authclients.editor.info.profile') }}
-                  </label>
-                </div>
-                <div class="flex items-center gap-2">
-                  <Checkbox
-                    inputId="scope-api"
-                    v-model="scopeApi"
-                    :binary="true"
-                    :disabled="!canEdit"
-                  />
-                  <label for="scope-api" class="cursor-pointer">
-                    {{ $t('system.authclients.editor.info.api') }}
-                  </label>
-                </div>
-                <div class="flex items-center gap-2">
-                  <Checkbox
-                    inputId="scope-openid"
-                    v-model="scopeOpenid"
-                    :binary="true"
-                    :disabled="!canEdit"
-                  />
-                  <label for="scope-openid" class="cursor-pointer">
-                    {{ $t('system.authclients.editor.info.openid') }}
-                  </label>
-                </div>
-                <div class="flex items-center gap-2">
-                  <Checkbox
-                    inputId="scope-discovery"
-                    v-model="scopeDiscovery"
-                    :binary="true"
-                    :disabled="!canEdit"
-                  />
-                  <label for="scope-discovery" class="cursor-pointer">
-                    {{ $t('system.authclients.editor.info.discovery') }}
-                  </label>
-                </div>
+                <CCheckbox
+                  v-model="scopeProfile"
+                  input-id="scope-profile"
+                  :label="$t('system.authclients.editor.info.profile')"
+                  :disabled="!canEdit"
+                />
+                <CCheckbox
+                  v-model="scopeApi"
+                  input-id="scope-api"
+                  :label="$t('system.authclients.editor.info.api')"
+                  :disabled="!canEdit"
+                />
+                <CCheckbox
+                  v-model="scopeOpenid"
+                  input-id="scope-openid"
+                  :label="$t('system.authclients.editor.info.openid')"
+                  :disabled="!canEdit"
+                />
+                <CCheckbox
+                  v-model="scopeDiscovery"
+                  input-id="scope-discovery"
+                  :label="$t('system.authclients.editor.info.discovery')"
+                  :disabled="!canEdit"
+                />
               </div>
             </CFormGroup>
 

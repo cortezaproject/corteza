@@ -30,12 +30,7 @@
     </div>
 
     <!-- Create Label Dialog -->
-    <Dialog
-      v-model:visible="dialogVisible"
-      :header="createDialogLabel"
-      modal
-      :style="{ width: '28rem' }"
-    >
+    <CDialog v-model:visible="dialogVisible" :title="createDialogLabel" size="sm">
       <Form
         ref="dialogFormRef"
         v-slot="$form"
@@ -67,7 +62,7 @@
           />
         </div>
       </template>
-    </Dialog>
+    </CDialog>
   </div>
 </template>
 

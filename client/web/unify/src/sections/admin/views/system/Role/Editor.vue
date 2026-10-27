@@ -137,15 +137,15 @@
               class="md:col-span-2"
             >
               <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
-                <div v-for="rt in resourceTypes" :key="rt.value" class="flex items-center gap-2">
-                  <Checkbox
-                    :inputId="rt.value"
-                    v-model="role.meta.context.resourceTypes"
-                    :value="rt.value"
-                    :disabled="!canEdit"
-                  />
-                  <label :for="rt.value" class="cursor-pointer text-sm">{{ rt.label }}</label>
-                </div>
+                <CCheckbox
+                  v-for="rt in resourceTypes"
+                  :key="rt.value"
+                  v-model="role.meta.context.resourceTypes"
+                  :value="rt.value"
+                  :label="rt.label"
+                  :input-id="rt.value"
+                  :disabled="!canEdit"
+                />
               </div>
             </CFormGroup>
           </CFormSection>

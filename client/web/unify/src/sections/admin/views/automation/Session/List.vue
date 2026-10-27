@@ -126,30 +126,27 @@
               <span class="font-medium text-sm text-primary">
                 {{ $t('automation.sessions.list.columns.kind') }}
               </span>
-              <div class="flex items-center gap-2">
-                <RadioButton v-model="kindChoice" input-id="kind-any" value="" />
-                <label for="kind-any" class="text-sm cursor-pointer">
-                  {{ $t('automation.sessions.list.filter.anyKind') }}
-                </label>
-              </div>
-              <div v-for="kind in RUN_KINDS" :key="kind" class="flex items-center gap-2">
-                <RadioButton v-model="kindChoice" :input-id="`kind-${kind}`" :value="kind" />
-                <label :for="`kind-${kind}`" class="cursor-pointer">
-                  <RunKindChip :kind="kind" />
-                </label>
-              </div>
+              <CInputChoices v-model="kindChoice" :options="kindOptions" input-id="kind">
+                <template #option="{ option }">
+                  <RunKindChip v-if="option.value" :kind="option.value" />
+                  <span v-else class="text-sm">{{ option.label }}</span>
+                </template>
+              </CInputChoices>
             </div>
 
             <div class="flex flex-col gap-2">
               <span class="font-medium text-sm text-primary">
                 {{ $t('automation.sessions.list.columns.status') }}
               </span>
-              <div v-for="status in RUN_STATUSES" :key="status" class="flex items-center gap-2">
-                <Checkbox v-model="filter.status" :inputId="`status-${status}`" :value="status" />
-                <label :for="`status-${status}`" class="cursor-pointer">
-                  <RunStatusPill :status="status" />
-                </label>
-              </div>
+              <CCheckbox
+                v-for="status in RUN_STATUSES"
+                :key="status"
+                v-model="filter.status"
+                :value="status"
+                :input-id="`status-${status}`"
+              >
+                <RunStatusPill :status="status" />
+              </CCheckbox>
             </div>
 
             <div class="flex flex-col gap-2">
@@ -263,6 +260,12 @@ const {
     pagination: { limit: 50 },
   },
 )
+
+// Any kind, then each kind
+const kindOptions = computed(() => [
+  { value: '', label: t('automation.sessions.list.filter.anyKind') },
+  ...RUN_KINDS.map(kind => ({ value: kind, label: kind })),
+])
 
 // The one kind picked, empty for any
 const kindChoice = computed({

@@ -1,11 +1,10 @@
 <template>
-  <Dialog
+  <CDialog
     v-model:visible="showModal"
-    modal
+    size="full"
     :draggable="false"
     :dismissableMask="true"
     :showHeader="true"
-    :style="{ width: '90vw', height: '90vh' }"
     class="record-modal"
     content-class="h-full p-0 !pb-0"
     @update:visible="onVisibleChange"
@@ -35,7 +34,7 @@
         @close="closeModal"
       />
     </div>
-  </Dialog>
+  </CDialog>
 </template>
 
 <script setup>

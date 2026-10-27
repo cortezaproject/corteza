@@ -1,12 +1,11 @@
 <template>
-  <Dialog
+  <CDialog
     :visible="visible"
-    modal
     :closable="false"
     :draggable="false"
-    :style="{ width: '34rem', maxWidth: '95vw' }"
     data-test-id="save-conflict-dialog"
     @update:visible="onVisible"
+    size="sm"
   >
     <template #header>
       <div class="flex items-center gap-3">
@@ -54,7 +53,7 @@
         />
       </div>
     </template>
-  </Dialog>
+  </CDialog>
 </template>
 
 <script setup lang="ts">

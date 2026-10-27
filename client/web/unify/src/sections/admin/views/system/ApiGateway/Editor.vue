@@ -167,12 +167,10 @@
     </CViewContainer>
 
     <!-- Filter config modal -->
-    <Dialog
+    <CDialog
       v-model:visible="filterModalVisible"
-      modal
-      :header="modalFilter?.label || $t('system.apigw.editor.filters.edit')"
-      :style="{ width: '40vw' }"
-      :breakpoints="{ '1199px': '60vw', '575px': '90vw' }"
+      :title="modalFilter?.label || $t('system.apigw.editor.filters.edit')"
+      size="lg"
     >
       <div v-if="modalFilter" class="flex flex-col gap-4">
         <CFilterParamsEditor :filter="modalFilter" />
@@ -196,7 +194,7 @@
           <Button :label="$t('general.label.save')" size="small" @click="onFilterModalSave" />
         </div>
       </template>
-    </Dialog>
+    </CDialog>
 
     <CEditorActions :back-to="{ name: 'system.apiGateway' }">
       <CInputDelete

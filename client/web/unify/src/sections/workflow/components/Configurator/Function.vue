@@ -125,17 +125,15 @@
                 @update:modelValue="emitChange"
               />
 
-              <div v-else-if="a.type === 'Boolean'" class="flex items-center gap-2">
-                <Checkbox
-                  v-model="a.value"
-                  :binary="true"
-                  :true-value="'true'"
-                  :false-value="'false'"
-                  :inputId="'arg-bool-' + index"
-                  @change="emitChange"
-                />
-                <label :for="'arg-bool-' + index">{{ a.target }}</label>
-              </div>
+              <CCheckbox
+                v-else-if="a.type === 'Boolean'"
+                v-model="a.value"
+                :true-value="'true'"
+                :false-value="'false'"
+                :input-id="'arg-bool-' + index"
+                :label="a.target"
+                @change="emitChange"
+              />
 
               <expression-editor
                 v-else
@@ -243,12 +241,11 @@
       </div>
     </CFormGroup>
 
-    <Dialog
+    <CDialog
       :visible="!!expressionEditor.currentExpression"
-      :header="$t('editor.editor')"
-      modal
-      class="w-full max-w-5xl"
+      :title="$t('editor.editor')"
       @update:visible="resetExpression"
+      size="xl"
     >
       <expression-editor
         v-model="currentExpressionValue"
@@ -272,7 +269,7 @@
           <Button :label="$t('general.save')" size="small" @click="saveExpression" />
         </div>
       </template>
-    </Dialog>
+    </CDialog>
   </div>
 </template>
 

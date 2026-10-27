@@ -371,12 +371,10 @@
   </Form>
 
   <!-- Layout Configuration Dialog -->
-  <Dialog
+  <CDialog
     v-model:visible="layoutConfigVisible"
-    :header="layoutConfigTitle"
-    modal
-    :style="{ width: '50vw' }"
-    :breakpoints="{ '768px': '90vw' }"
+    :title="layoutConfigTitle"
+    size="lg"
     :closable="true"
     @hide="onLayoutConfigClose"
   >
@@ -527,66 +525,36 @@
 
         <CFormGroup :label="$t('page.page-layout.recordToolbar.buttons.label')" class="mb-4">
           <div class="flex flex-col gap-2">
-            <div class="flex items-center gap-3">
-              <Checkbox
-                v-model="configLayout.config.buttons.back.enabled"
-                :binary="true"
-                input-id="btn-back"
-              />
-              <label for="btn-back">
-                {{ $t('page.page-layout.recordToolbar.buttons.showBack') }}
-              </label>
-            </div>
-            <div class="flex items-center gap-3">
-              <Checkbox
-                v-model="configLayout.config.buttons.delete.enabled"
-                :binary="true"
-                input-id="btn-delete"
-              />
-              <label for="btn-delete">
-                {{ $t('page.page-layout.recordToolbar.buttons.showDelete') }}
-              </label>
-            </div>
-            <div class="flex items-center gap-3">
-              <Checkbox
-                v-model="configLayout.config.buttons.clone.enabled"
-                :binary="true"
-                input-id="btn-clone"
-              />
-              <label for="btn-clone">
-                {{ $t('page.page-layout.recordToolbar.buttons.showClone') }}
-              </label>
-            </div>
-            <div class="flex items-center gap-3">
-              <Checkbox
-                v-model="configLayout.config.buttons.new.enabled"
-                :binary="true"
-                input-id="btn-new"
-              />
-              <label for="btn-new">
-                {{ $t('page.page-layout.recordToolbar.buttons.showNew') }}
-              </label>
-            </div>
-            <div class="flex items-center gap-3">
-              <Checkbox
-                v-model="configLayout.config.buttons.edit.enabled"
-                :binary="true"
-                input-id="btn-edit"
-              />
-              <label for="btn-edit">
-                {{ $t('page.page-layout.recordToolbar.buttons.showEdit') }}
-              </label>
-            </div>
-            <div class="flex items-center gap-3">
-              <Checkbox
-                v-model="configLayout.config.buttons.submit.enabled"
-                :binary="true"
-                input-id="btn-submit"
-              />
-              <label for="btn-submit">
-                {{ $t('page.page-layout.recordToolbar.buttons.showSave') }}
-              </label>
-            </div>
+            <CCheckbox
+              v-model="configLayout.config.buttons.back.enabled"
+              input-id="btn-back"
+              :label="$t('page.page-layout.recordToolbar.buttons.showBack')"
+            />
+            <CCheckbox
+              v-model="configLayout.config.buttons.delete.enabled"
+              input-id="btn-delete"
+              :label="$t('page.page-layout.recordToolbar.buttons.showDelete')"
+            />
+            <CCheckbox
+              v-model="configLayout.config.buttons.clone.enabled"
+              input-id="btn-clone"
+              :label="$t('page.page-layout.recordToolbar.buttons.showClone')"
+            />
+            <CCheckbox
+              v-model="configLayout.config.buttons.new.enabled"
+              input-id="btn-new"
+              :label="$t('page.page-layout.recordToolbar.buttons.showNew')"
+            />
+            <CCheckbox
+              v-model="configLayout.config.buttons.edit.enabled"
+              input-id="btn-edit"
+              :label="$t('page.page-layout.recordToolbar.buttons.showEdit')"
+            />
+            <CCheckbox
+              v-model="configLayout.config.buttons.submit.enabled"
+              input-id="btn-submit"
+              :label="$t('page.page-layout.recordToolbar.buttons.showSave')"
+            />
           </div>
         </CFormGroup>
 
@@ -655,7 +623,10 @@
               />
 
               <div class="flex justify-center">
-                <Checkbox v-model="item.enabled" :binary="true" />
+                <CCheckbox
+                  v-model="item.enabled"
+                  :aria-label="$t('page.page-layout.recordToolbar.actions.visible')"
+                />
               </div>
             </template>
 
@@ -722,15 +693,13 @@
         />
       </div>
     </template>
-  </Dialog>
+  </CDialog>
 
   <!-- Icon Configuration Dialog -->
-  <Dialog
+  <CDialog
     v-model:visible="showIconModal"
-    :header="$t('page.icon.configure')"
-    modal
-    :style="{ width: '40rem' }"
-    :breakpoints="{ '768px': '90vw' }"
+    :title="$t('page.icon.configure')"
+    size="md"
     :closable="true"
     @hide="closeIconModal"
   >
@@ -806,18 +775,17 @@
         </div>
       </div>
     </template>
-  </Dialog>
+  </CDialog>
 
-  <Dialog
+  <CDialog
     v-model:visible="showLinkPreview"
-    modal
+    size="xl"
     dismissable-mask
     :closable="true"
     :show-header="false"
-    :style="{ maxWidth: '90vw' }"
   >
     <img :src="linkUrl" class="max-w-full h-auto" />
-  </Dialog>
+  </CDialog>
 </template>
 
 <script setup>

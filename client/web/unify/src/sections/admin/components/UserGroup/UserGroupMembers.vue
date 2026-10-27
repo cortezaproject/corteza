@@ -61,11 +61,10 @@
       </template>
     </CFormItemList>
 
-    <Dialog
+    <CDialog
       v-model:visible="moving.visible"
-      modal
-      :header="$t('system.user-groups.editor.members.move.title')"
-      class="w-full max-w-lg"
+      :title="$t('system.user-groups.editor.members.move.title')"
+      size="sm"
     >
       <div class="flex flex-col gap-4">
         <CFormGroup :label="$t('system.user-groups.editor.members.move.target')">
@@ -100,7 +99,7 @@
           @click="submitMove"
         />
       </template>
-    </Dialog>
+    </CDialog>
   </div>
 </template>
 

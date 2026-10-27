@@ -2,6 +2,9 @@ import { describe, it, expect, beforeAll, vi } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import AgentToolDialog from './AgentToolDialog.vue'
+import CDialog from '@planetcrust/human-vue/src/components/dialog/CDialog.vue'
+import CCheckbox from '@planetcrust/human-vue/src/components/input/CCheckbox.vue'
+import CInputChoices from '@planetcrust/human-vue/src/components/input/CInputChoices.vue'
 
 vi.mock('vue-i18n', () => ({
   useI18n: () => ({
@@ -49,7 +52,10 @@ function domain(vm: any, key: string) {
 function mountDialog(grants: any[] = [], list = tools) {
   return mount(AgentToolDialog, {
     props: { visible: true, tools: list, grants, disabled: false },
-    global: { mocks: { $t: (k: string, p?: any) => (p ? `${k}:${JSON.stringify(p)}` : k) } },
+    global: {
+      components: { CDialog, CCheckbox, CInputChoices },
+      mocks: { $t: (k: string, p?: any) => (p ? `${k}:${JSON.stringify(p)}` : k) },
+    },
   })
 }
 
@@ -479,7 +485,7 @@ async function mountRendered(grants: any[] = [], extra: Record<string, unknown> 
     props: { visible: true, tools, grants, disabled: false, ...extra },
     global: {
       plugins: [PrimeVue],
-      components: { Dialog, Button },
+      components: { CDialog, CCheckbox, CInputChoices, Dialog, Button },
       mocks: { $t: (k: string) => k },
       stubs: {
         Checkbox: true,
@@ -621,7 +627,10 @@ describe('AgentToolDialog settings', () => {
         disabled: false,
         modules: [{ moduleID: '7', name: 'Orders' }],
       },
-      global: { mocks: { $t: (k: string) => k } },
+      global: {
+        components: { CDialog, CCheckbox, CInputChoices },
+        mocks: { $t: (k: string) => k },
+      },
     })
     const vm = w.vm as any
 
@@ -767,7 +776,7 @@ describe('AgentToolDialog section control', () => {
       },
       global: {
         plugins: [PrimeVue],
-        components: { Dialog, Button, Select },
+        components: { CDialog, CCheckbox, CInputChoices, Dialog, Button, Select },
         mocks: { $t: (k: string) => k },
         stubs: { Checkbox: true, Message: true, SelectButton: true },
       },

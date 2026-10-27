@@ -1,9 +1,7 @@
 <template>
-  <Dialog
+  <CDialog
     :visible="visible"
-    modal
-    :header="$t('agent.editor.tools.dialog.title')"
-    :style="{ width: '72rem', height: '86vh' }"
+    :title="$t('agent.editor.tools.dialog.title')"
     :contentStyle="{
       display: 'flex',
       flexDirection: 'column',
@@ -12,8 +10,8 @@
       paddingLeft: 0,
       paddingRight: 0,
     }"
-    :breakpoints="{ '1200px': '94vw' }"
     @update:visible="$emit('update:visible', $event)"
+    size="full"
   >
     <div class="flex flex-col gap-4 min-h-0 flex-1">
       <IconField class="mx-4">
@@ -354,7 +352,7 @@
         </span>
       </div>
     </template>
-  </Dialog>
+  </CDialog>
 </template>
 
 <script setup>

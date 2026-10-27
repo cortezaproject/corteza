@@ -9,13 +9,12 @@
       @click="showDialog = true"
     />
 
-    <Dialog
+    <CDialog
       v-model:visible="showDialog"
-      :header="$t('general.import.label')"
-      modal
+      :title="$t('general.import.label')"
       :closable="!processing"
-      :style="{ width: '32rem' }"
       @hide="onDialogHide"
+      size="sm"
     >
       <div class="flex flex-col gap-4">
         <CFormGroup :label="$t('general.import.json')">
@@ -53,7 +52,7 @@
           />
         </div>
       </template>
-    </Dialog>
+    </CDialog>
   </div>
 </template>
 

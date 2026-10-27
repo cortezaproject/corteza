@@ -1,11 +1,10 @@
 <template>
-  <Dialog
+  <CDialog
     :visible="visible"
-    modal
-    :header="title"
-    :style="{ width: '32rem' }"
+    :title="title"
     :data-test-id="testId"
     @update:visible="$emit('update:visible', $event)"
+    size="sm"
   >
     <form class="flex flex-col gap-4" @submit.prevent="create">
       <p v-if="lead" class="text-sm text-muted-color">{{ lead }}</p>
@@ -56,7 +55,7 @@
         @click="create"
       />
     </template>
-  </Dialog>
+  </CDialog>
 </template>
 
 <script setup>

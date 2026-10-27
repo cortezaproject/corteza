@@ -25,12 +25,11 @@
       </CFormGroup>
     </div>
 
-    <Dialog
+    <CDialog
       :visible="!!expressionEditor.currentExpression"
-      :header="$t('editor.editor')"
-      modal
-      class="w-full max-w-5xl"
+      :title="$t('editor.editor')"
       @update:visible="resetExpression"
+      size="xl"
     >
       <expression-editor
         v-model="expressionEditor.currentExpression"
@@ -53,7 +52,7 @@
           <Button :label="$t('general.save')" size="small" @click="saveExpression" />
         </div>
       </template>
-    </Dialog>
+    </CDialog>
   </div>
 </template>
 

@@ -91,12 +91,7 @@
   </CViewContainer>
 
   <!-- Pair Dialog -->
-  <Dialog
-    v-model:visible="pairDialogVisible"
-    modal
-    :header="$t('federation.nodes.pair.title')"
-    :style="{ width: '500px' }"
-  >
+  <CDialog v-model:visible="pairDialogVisible" :title="$t('federation.nodes.pair.title')" size="sm">
     <div class="flex flex-col gap-4 p-2">
       <p class="text-sm text-muted-color">{{ $t('federation.nodes.pair.description') }}</p>
       <InputText v-model="pairURL" placeholder="https://..." class="w-full" />
@@ -119,7 +114,7 @@
         />
       </div>
     </template>
-  </Dialog>
+  </CDialog>
 </template>
 
 <script setup>

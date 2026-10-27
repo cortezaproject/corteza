@@ -23,7 +23,7 @@
       </template>
 
       <!-- Boolean -->
-      <ToggleSwitch v-if="param.type === 'bool'" v-model="param.value" />
+      <CCheckbox v-if="param.type === 'bool'" v-model="param.value" :aria-label="param.label" />
 
       <!-- Workflow picker -->
       <Select

@@ -135,21 +135,12 @@
           </p>
 
           <template v-else>
-            <div class="flex items-center gap-3">
-              <div class="flex-1 min-w-0">
-                <label for="eu-privacy" class="block text-sm font-semibold text-color">
-                  {{ $t(`${BASE}.recordOnBehalf`) }}
-                </label>
-                <div class="text-xs text-muted-color mt-0.5" data-test-id="eu-panel-privacy-hint">
-                  {{ $t(`${BASE}.recordOnBehalfHint`, { number: notice.number }) }}
-                </div>
-              </div>
-              <ToggleSwitch
-                v-model="form.privacy"
-                input-id="eu-privacy"
-                data-test-id="eu-panel-privacy"
-              />
-            </div>
+            <CInputToggleCard
+              v-model="form.privacy"
+              :label="$t(`${BASE}.recordOnBehalf`)"
+              :description="$t(`${BASE}.recordOnBehalfHint`, { number: notice.number })"
+              data-test-id="eu-panel-privacy"
+            />
             <CFormGroup
               v-if="form.privacy"
               input-id="eu-privacy-note"

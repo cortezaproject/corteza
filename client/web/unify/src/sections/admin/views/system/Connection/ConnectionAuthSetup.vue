@@ -1,10 +1,7 @@
 <template>
-  <Dialog
+  <CDialog
     :visible="visible"
-    modal
-    :header="$t('system.connections.authSetup.title', { provider: providerName })"
-    :style="{ width: '42rem' }"
-    :breakpoints="{ '575px': '90vw' }"
+    :title="$t('system.connections.authSetup.title', { provider: providerName })"
     @update:visible="emit('update:visible', $event)"
   >
     <div class="flex flex-col gap-4">
@@ -117,7 +114,7 @@
         @click="handleSave"
       />
     </template>
-  </Dialog>
+  </CDialog>
 </template>
 
 <script setup>

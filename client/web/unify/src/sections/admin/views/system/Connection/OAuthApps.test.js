@@ -7,6 +7,9 @@ import { flushPromises } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { components } from '@planetcrust/human-vue'
 import OAuthApps from './OAuthApps.vue'
+import CDialog from '@planetcrust/human-vue/src/components/dialog/CDialog.vue'
+import CCheckbox from '@planetcrust/human-vue/src/components/input/CCheckbox.vue'
+import CInputChoices from '@planetcrust/human-vue/src/components/input/CInputChoices.vue'
 
 const { CInputDelete } = components
 
@@ -29,6 +32,7 @@ const mountApps = api =>
     },
     {
       global: {
+        components: { CDialog, CCheckbox, CInputChoices },
         stubs: {
           Card: { template: '<div><slot name="header" /><slot name="content" /></div>' },
           Dialog: DialogStub,

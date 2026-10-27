@@ -3,13 +3,12 @@
     {{ failure }}
   </CNotice>
 
-  <Dialog
+  <CDialog
     v-model:visible="asking.visible"
-    modal
-    :header="asking.title || name || $t('app.title')"
-    :style="{ width: '28rem' }"
+    :title="asking.title || name || $t('app.title')"
     data-test-id="custom-app-ask"
     @hide="answer(null)"
+    size="sm"
   >
     <p class="m-0 whitespace-pre-wrap break-words">{{ asking.message }}</p>
     <InputText
@@ -36,7 +35,7 @@
         @click="answer(asking.kind === 'prompt' ? asking.value : true)"
       />
     </template>
-  </Dialog>
+  </CDialog>
 
   <iframe
     v-if="outerDocument"

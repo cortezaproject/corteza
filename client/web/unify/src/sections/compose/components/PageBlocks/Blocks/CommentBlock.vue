@@ -210,12 +210,10 @@
         </section>
 
         <!-- Reply modal for off-screen comments -->
-        <Dialog
+        <CDialog
           v-model:visible="replyModal.show"
-          modal
-          :header="$t('block.comment.replyModalTitle')"
-          :style="{ width: '50rem' }"
-          :breakpoints="{ '960px': '75vw', '641px': '90vw' }"
+          :title="$t('block.comment.replyModalTitle')"
+          size="lg"
         >
           <CLoadingState v-if="!replyModal.comment" size="sm" class="p-6" />
 
@@ -236,7 +234,7 @@
               @reply-click="openReplyInModal"
             />
           </div>
-        </Dialog>
+        </CDialog>
       </div>
     </template>
   </PageBlock>

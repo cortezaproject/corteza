@@ -1,13 +1,12 @@
 <template>
   <ReportEdit :chart="chart" :modules="modules">
     <template #dimension-options-options="{ dimension, isTemporal }">
-      <div
+      <CCheckbox
         v-if="isTemporal && !['WEEK', 'QUARTER'].includes(dimension.modifier)"
-        class="flex items-center gap-2"
-      >
-        <Checkbox v-model="dimension.timeLabels" :binary="true" input-id="timeLabels" />
-        <label for="timeLabels">{{ $t('chart.edit.dimension.timeLabels') }}</label>
-      </div>
+        v-model="dimension.timeLabels"
+        input-id="timeLabels"
+        :label="$t('chart.edit.dimension.timeLabels')"
+      />
     </template>
 
     <template #dimension-options="{ dimension }">
@@ -71,22 +70,26 @@
 
           <CFormGroup :label="$t('chart.edit.yAxis.options.label')">
             <div class="flex flex-col gap-2">
-              <div class="flex items-center gap-2">
-                <Checkbox v-model="logScale" :binary="true" input-id="logScale" />
-                <label for="logScale">{{ $t('chart.edit.yAxis.logarithmicScale') }}</label>
-              </div>
-              <div class="flex items-center gap-2">
-                <Checkbox v-model="axisRight" :binary="true" input-id="axisRight" />
-                <label for="axisRight">{{ $t('chart.edit.yAxis.axisOnRight') }}</label>
-              </div>
-              <div class="flex items-center gap-2">
-                <Checkbox v-model="r.yAxis.beginAtZero" :binary="true" input-id="beginAtZero" />
-                <label for="beginAtZero">{{ $t('chart.edit.yAxis.axisScaleFromZero') }}</label>
-              </div>
-              <div class="flex items-center gap-2">
-                <Checkbox v-model="r.yAxis.horizontal" :binary="true" input-id="horizontal" />
-                <label for="horizontal">{{ $t('chart.edit.yAxis.horizontal.label') }}</label>
-              </div>
+              <CCheckbox
+                v-model="logScale"
+                input-id="logScale"
+                :label="$t('chart.edit.yAxis.logarithmicScale')"
+              />
+              <CCheckbox
+                v-model="axisRight"
+                input-id="axisRight"
+                :label="$t('chart.edit.yAxis.axisOnRight')"
+              />
+              <CCheckbox
+                v-model="r.yAxis.beginAtZero"
+                input-id="beginAtZero"
+                :label="$t('chart.edit.yAxis.axisScaleFromZero')"
+              />
+              <CCheckbox
+                v-model="r.yAxis.horizontal"
+                input-id="horizontal"
+                :label="$t('chart.edit.yAxis.horizontal.label')"
+              />
             </div>
           </CFormGroup>
         </div>
@@ -128,34 +131,13 @@
           />
         </CFormGroup>
 
-        <CFormGroup :label="$t('chart.edit.metric.options.label')">
-          <div class="flex flex-col gap-2">
-            <div class="flex items-center gap-2">
-              <Checkbox
-                v-model="metric.fixTooltips"
-                :binary="true"
-                :input-id="`fixTooltips${index}`"
-              />
-              <label :for="`fixTooltips${index}`">{{ $t('chart.edit.metric.fixTooltips') }}</label>
-            </div>
-            <div v-if="hasRelativeDisplay(metric)" class="flex items-center gap-2">
-              <Checkbox
-                v-model="metric.relativeValue"
-                :binary="true"
-                :input-id="`relativeValue${index}`"
-              />
-              <label :for="`relativeValue${index}`">{{ $t('chart.edit.metric.relative') }}</label>
-            </div>
-            <div v-if="metric.type === 'pie'" class="flex items-center gap-2">
-              <Checkbox v-model="metric.rose" :binary="true" :input-id="`rose${index}`" />
-              <label :for="`rose${index}`">{{ $t('chart.edit.metric.rose') }}</label>
-            </div>
-            <div v-if="metric.type === 'line'" class="flex items-center gap-2">
-              <Checkbox v-model="metric.fill" :binary="true" :input-id="`fill${index}`" />
-              <label :for="`fill${index}`">{{ $t('chart.edit.metric.fillArea') }}</label>
-            </div>
-          </div>
-        </CFormGroup>
+        <CInputChoices
+          :model-value="metric"
+          flags
+          :label="$t('chart.edit.metric.options.label')"
+          :input-id="`metricOptions${index}`"
+          :options="metricFlags(metric)"
+        />
 
         <CFormGroup
           v-if="!hasRelativeDisplay(metric)"
@@ -325,6 +307,19 @@ const scatterSymbolOptions = [
 ]
 
 const { hasRelativeDisplay } = compose.chartUtil
+
+// The metric's display flags this chart type offers.
+function metricFlags(metric) {
+  return [
+    { value: 'fixTooltips', label: t('chart.edit.metric.fixTooltips') },
+    hasRelativeDisplay(metric) && {
+      value: 'relativeValue',
+      label: t('chart.edit.metric.relative'),
+    },
+    metric.type === 'pie' && { value: 'rose', label: t('chart.edit.metric.rose') },
+    metric.type === 'line' && { value: 'fill', label: t('chart.edit.metric.fillArea') },
+  ].filter(Boolean)
+}
 
 const logScale = computed({
   get: () => report.value.yAxis?.axisType === 'logarithmic',

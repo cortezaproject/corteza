@@ -2,23 +2,16 @@
   <div class="flex flex-col gap-6">
     <CFormSection>
       <!-- View mode -->
-      <CFormGroup :label="$t('field.kind.file.view.modeLabel')">
-        <div class="flex flex-col gap-2">
-          <div class="flex items-center gap-2">
-            <RadioButton inputId="modeList" v-model="field.options.mode" value="list" />
-            <label for="modeList" class="cursor-pointer">
-              {{ $t('field.kind.file.view.list') }}
-            </label>
-          </div>
-          <div class="flex items-center gap-2">
-            <RadioButton inputId="modeGallery" v-model="field.options.mode" value="gallery" />
-            <label for="modeGallery" class="cursor-pointer">
-              {{ $t('field.kind.file.view.gallery') }}
-            </label>
-          </div>
-        </div>
-        <small class="text-muted-color">{{ $t('field.kind.file.view.modeFootnote') }}</small>
-      </CFormGroup>
+      <CInputChoices
+        v-model="field.options.mode"
+        :label="$t('field.kind.file.view.modeLabel')"
+        :description="$t('field.kind.file.view.modeFootnote')"
+        input-id="mode"
+        :options="[
+          { value: 'list', label: $t('field.kind.file.view.list') },
+          { value: 'gallery', label: $t('field.kind.file.view.gallery') },
+        ]"
+      />
 
       <!-- Max size -->
       <CFormGroup :label="$t('field.kind.file.view.maxSizeLabel')">
@@ -47,36 +40,20 @@
       </CFormGroup>
 
       <!-- General options -->
-      <div class="flex flex-col gap-3">
-        <div class="flex items-center gap-2">
-          <Checkbox v-model="field.options.clickToView" inputId="clickToView" :binary="true" />
-          <label for="clickToView" class="cursor-pointer">
-            {{ $t('field.kind.file.view.clickToView') }}
-          </label>
-        </div>
-        <div class="flex items-center gap-2">
-          <Checkbox
-            v-model="field.options.enableDownload"
-            inputId="enableDownload"
-            :binary="true"
-          />
-          <label for="enableDownload" class="cursor-pointer">
-            {{ $t('field.kind.file.view.enableDownload') }}
-          </label>
-        </div>
-        <div class="flex items-center gap-2">
-          <Checkbox v-model="field.options.enableWebcam" inputId="enableWebcam" :binary="true" />
-          <label for="enableWebcam" class="cursor-pointer">
-            {{ $t('field.kind.file.view.webcam.enable.label') }}
-          </label>
-        </div>
-        <div v-if="field.options.mode === 'gallery'" class="flex items-center gap-2">
-          <Checkbox v-model="field.options.hideFileName" inputId="hideFileName" :binary="true" />
-          <label for="hideFileName" class="cursor-pointer">
-            {{ $t('field.kind.file.view.showName') }}
-          </label>
-        </div>
-      </div>
+      <CInputChoices
+        :model-value="field.options"
+        flags
+        :label="$t('field.kind.file.view.optionsLabel')"
+        input-id="fileOptions"
+        :options="[
+          { value: 'clickToView', label: $t('field.kind.file.view.clickToView') },
+          { value: 'enableDownload', label: $t('field.kind.file.view.enableDownload') },
+          { value: 'enableWebcam', label: $t('field.kind.file.view.webcam.enable.label') },
+          ...(field.options.mode === 'gallery'
+            ? [{ value: 'hideFileName', label: $t('field.kind.file.view.showName') }]
+            : []),
+        ]"
+      />
     </CFormSection>
 
     <!-- Gallery preview styling -->

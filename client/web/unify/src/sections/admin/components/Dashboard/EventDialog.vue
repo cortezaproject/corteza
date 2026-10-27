@@ -1,9 +1,7 @@
 <template>
-  <Dialog
+  <CDialog
     :visible="visible"
-    modal
-    :header="item ? item.title : ''"
-    class="w-full max-w-2xl"
+    :title="item ? item.title : ''"
     data-testid="dashboard-event-dialog"
     @update:visible="$emit('update:visible', $event)"
   >
@@ -54,7 +52,7 @@
         @click="$emit('update:visible', false)"
       />
     </template>
-  </Dialog>
+  </CDialog>
 </template>
 
 <script setup>

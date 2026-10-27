@@ -93,11 +93,10 @@
   </Menu>
 
   <!-- Make sub-page of… -->
-  <Dialog
+  <CDialog
     :visible="!!moveUnder"
-    :header="moveUnder ? $t('page.list.makeSubPageOfTitle', { page: moveUnder.page.title }) : ''"
-    modal
-    :style="{ width: '28rem' }"
+    :title="moveUnder ? $t('page.list.makeSubPageOfTitle', { page: moveUnder.page.title }) : ''"
+    size="sm"
     @update:visible="v => !v && (moveUnder = null)"
   >
     <CFormGroup v-if="moveUnder" :label="$t('page.list.parentPage')">
@@ -126,7 +125,7 @@
         @click="confirmMoveUnder"
       />
     </template>
-  </Dialog>
+  </CDialog>
 </template>
 
 <script setup>

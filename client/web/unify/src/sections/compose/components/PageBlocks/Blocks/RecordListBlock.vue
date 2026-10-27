@@ -712,11 +712,10 @@
     </template>
 
     <!-- A summary of the user's own -->
-    <Dialog
+    <CDialog
       v-model:visible="customSummaryVisible"
-      modal
-      :header="$t('block.recordList.summaries.customSummaries.label')"
-      :style="{ width: '90vw', maxWidth: '32rem' }"
+      :title="$t('block.recordList.summaries.customSummaries.label')"
+      size="sm"
     >
       <div class="flex flex-col gap-3">
         <CFormGroup :label="$t('block.recordList.summaries.param.label.label')">
@@ -776,7 +775,7 @@
           />
         </div>
       </template>
-    </Dialog>
+    </CDialog>
 
     <!-- One record's values, opened from the inline pencil when other fields may be added -->
     <CBulkRecordEditModal
@@ -793,11 +792,10 @@
     />
 
     <!-- Configure Fields modal -->
-    <Dialog
+    <CDialog
       v-model:visible="showFieldPickerModal"
-      modal
-      :header="$t('block.recordList.configureFields')"
-      :style="{ width: '90vw', maxWidth: '56rem' }"
+      :title="$t('block.recordList.configureFields')"
+      size="lg"
       :contentStyle="{ minHeight: 'min(60vh, 32rem)' }"
       @hide="cancelFieldPicker"
     >
@@ -825,7 +823,7 @@
           <Button :label="$t('general.label.apply')" size="small" @click="applyFieldPicker" />
         </div>
       </template>
-    </Dialog>
+    </CDialog>
 
     <!-- Row action menu (teleported) -->
     <Menu :key="rowMenuKey" ref="rowMenuRef" :model="rowMenuItems" :popup="true">

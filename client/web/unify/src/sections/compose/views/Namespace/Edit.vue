@@ -108,19 +108,16 @@
             </div>
 
             <!-- Enabled -->
-            <div class="flex items-center gap-2">
-              <Checkbox id="enabled" v-model="namespace.enabled" binary />
-              <label for="enabled">{{ $t('namespace.enabled.label') }}</label>
-            </div>
+            <CInputToggleCard v-model="namespace.enabled" :label="$t('namespace.enabled.label')" />
 
             <Divider />
 
             <!-- Logo -->
             <div class="flex flex-col gap-2">
-              <div class="flex items-center gap-2">
-                <Checkbox id="logoEnabled" v-model="namespace.meta.logoEnabled" binary />
-                <label for="logoEnabled">{{ $t('namespace.logo.show') }}</label>
-              </div>
+              <CInputToggleCard
+                v-model="namespace.meta.logoEnabled"
+                :label="$t('namespace.logo.show')"
+              />
               <CFileDropZone
                 v-if="namespace.meta.logoEnabled"
                 accept="image/*"
@@ -161,10 +158,10 @@
             <Divider />
 
             <!-- Sidebar -->
-            <div class="flex items-center gap-2">
-              <Checkbox id="hideSidebar" v-model="namespace.meta.hideSidebar" binary />
-              <label for="hideSidebar">{{ $t('namespace.sidebar.hide') }}</label>
-            </div>
+            <CInputToggleCard
+              v-model="namespace.meta.hideSidebar"
+              :label="$t('namespace.sidebar.hide')"
+            />
           </div>
         </template>
       </Card>

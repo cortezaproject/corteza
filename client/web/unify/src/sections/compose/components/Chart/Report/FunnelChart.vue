@@ -26,40 +26,17 @@
           <InputText :id="`funnelLabel${index}`" v-model="metric.label" class="w-full" />
         </CFormGroup>
 
-        <CFormGroup :label="$t('chart.edit.metric.options.label')">
-          <div class="flex flex-col gap-2">
-            <div class="flex items-center gap-2">
-              <Checkbox
-                v-model="metric.fixTooltips"
-                :binary="true"
-                :input-id="`funnelFixTooltips${index}`"
-              />
-              <label :for="`funnelFixTooltips${index}`">
-                {{ $t('chart.edit.metric.fixTooltips') }}
-              </label>
-            </div>
-            <div class="flex items-center gap-2">
-              <Checkbox
-                v-model="metric.relativeValue"
-                :binary="true"
-                :input-id="`funnelRelativeValue${index}`"
-              />
-              <label :for="`funnelRelativeValue${index}`">
-                {{ $t('chart.edit.metric.relative') }}
-              </label>
-            </div>
-            <div class="flex items-center gap-2">
-              <Checkbox
-                v-model="metric.cumulative"
-                :binary="true"
-                :input-id="`funnelCumulative${index}`"
-              />
-              <label :for="`funnelCumulative${index}`">
-                {{ $t('chart.edit.metric.cumulative') }}
-              </label>
-            </div>
-          </div>
-        </CFormGroup>
+        <CInputChoices
+          :model-value="metric"
+          flags
+          :label="$t('chart.edit.metric.options.label')"
+          :input-id="`funnelOptions${index}`"
+          :options="[
+            { value: 'fixTooltips', label: $t('chart.edit.metric.fixTooltips') },
+            { value: 'relativeValue', label: $t('chart.edit.metric.relative') },
+            { value: 'cumulative', label: $t('chart.edit.metric.cumulative') },
+          ]"
+        />
       </div>
 
       <NumberFormatting v-model="metric.formatting" :id-prefix="`funnel${index}`" />

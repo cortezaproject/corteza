@@ -4,6 +4,7 @@ import { mount } from '@vue/test-utils'
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: k => k }) }))
 
 import CFieldConfigurator from './index.vue'
+import CDialog from '@planetcrust/human-vue/src/components/dialog/CDialog.vue'
 
 const toastDanger = vi.fn()
 
@@ -21,9 +22,11 @@ function mountConfigurator(expressions) {
     },
     shallow: true,
     global: {
+      components: { CDialog },
       mocks: { $t: k => k },
       provide: { $toast: { toastDanger } },
       stubs: {
+        CDialog: false,
         Dialog: slotHost(['footer']),
         Tabs: slotHost([]),
         TabList: slotHost([]),

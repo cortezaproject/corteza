@@ -50,12 +50,11 @@
     </CResourceList>
   </CViewContainer>
 
-  <Dialog
+  <CDialog
     v-model:visible="showCreateDialog"
-    :header="$t('system.labels.list.createLabel')"
-    modal
-    :style="{ width: '28rem' }"
+    :title="$t('system.labels.list.createLabel')"
     @hide="newLabelName = ''"
+    size="sm"
   >
     <Form
       ref="createFormRef"
@@ -92,7 +91,7 @@
         <Button :label="$t('general.label.save')" size="small" @click="createFormRef?.submit?.()" />
       </div>
     </template>
-  </Dialog>
+  </CDialog>
 </template>
 
 <script setup>

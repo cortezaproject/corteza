@@ -1,24 +1,16 @@
 <template>
   <div class="flex flex-col gap-6">
     <!-- Preset with current user -->
-    <div class="flex items-center gap-2">
-      <Checkbox
-        v-model="field.options.presetWithAuthenticated"
-        inputId="presetWithAuth"
-        :binary="true"
-      />
-      <label for="presetWithAuth" class="cursor-pointer">
-        {{ $t('field.kind.user.presetWithCurrentUser') }}
-      </label>
-    </div>
+    <CInputToggleCard
+      v-model="field.options.presetWithAuthenticated"
+      :label="$t('field.kind.user.presetWithCurrentUser')"
+    />
 
     <!-- Avatar beside each user -->
-    <div class="flex items-center gap-2">
-      <Checkbox v-model="field.options.showAvatar" inputId="userShowAvatar" :binary="true" />
-      <label for="userShowAvatar" class="cursor-pointer">
-        {{ $t('field.kind.user.showAvatar') }}
-      </label>
-    </div>
+    <CInputToggleCard
+      v-model="field.options.showAvatar"
+      :label="$t('field.kind.user.showAvatar')"
+    />
 
     <!-- Role filter -->
     <CFormGroup :label="$t('field.kind.user.roles.label')">
@@ -37,33 +29,20 @@
 
     <!-- Multi-value select type -->
     <template v-if="field.isMulti">
-      <CFormGroup :label="$t('field.kind.select.optionType.label')">
-        <div class="flex flex-col gap-2">
-          <div v-for="opt in selectTypeOptions" :key="opt.value" class="flex items-center gap-2">
-            <RadioButton
-              :input-id="`userSelectType-${opt.value}`"
-              v-model="field.options.selectType"
-              :value="opt.value"
-              @update:model-value="onSelectTypeChange"
-            />
-            <label :for="`userSelectType-${opt.value}`" class="cursor-pointer">
-              {{ opt.label }}
-            </label>
-          </div>
-        </div>
-      </CFormGroup>
+      <CInputChoices
+        v-model="field.options.selectType"
+        :label="$t('field.kind.select.optionType.label')"
+        :options="selectTypeOptions"
+        input-id="userSelectType"
+        @update:model-value="onSelectTypeChange"
+      />
 
-      <div v-if="showAllowDuplicates" class="flex items-center gap-2">
-        <Checkbox
-          :model-value="!field.options.isUniqueMultiValue"
-          inputId="userAllowDuplicates"
-          :binary="true"
-          @update:model-value="field.options.isUniqueMultiValue = !$event"
-        />
-        <label for="userAllowDuplicates" class="cursor-pointer">
-          {{ $t('field.kind.select.allow-duplicates') }}
-        </label>
-      </div>
+      <CInputToggleCard
+        v-if="showAllowDuplicates"
+        :model-value="!field.options.isUniqueMultiValue"
+        :label="$t('field.kind.select.allow-duplicates')"
+        @update:model-value="field.options.isUniqueMultiValue = !$event"
+      />
     </template>
   </div>
 </template>

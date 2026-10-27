@@ -158,12 +158,10 @@
     </CEditorActions>
 
     <!-- Add role dialog -->
-    <Dialog
+    <CDialog
       v-model:visible="addDialogVisible"
-      :header="$t('permissions.ui.edit-or-eval')"
-      modal
-      :style="{ width: '50rem' }"
-      :breakpoints="{ '50rem': '94vw' }"
+      :title="$t('permissions.ui.edit-or-eval')"
+      size="lg"
     >
       <div class="flex flex-col gap-4">
         <SelectButton
@@ -233,7 +231,7 @@
           />
         </div>
       </template>
-    </Dialog>
+    </CDialog>
   </div>
 </template>
 

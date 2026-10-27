@@ -7,6 +7,9 @@ import { flushPromises } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import ConnectionPermits from './ConnectionPermits.vue'
 import { auth, connector, rolesWith } from './fixtures'
+import CDialog from '@planetcrust/human-vue/src/components/dialog/CDialog.vue'
+import CCheckbox from '@planetcrust/human-vue/src/components/input/CCheckbox.vue'
+import CInputChoices from '@planetcrust/human-vue/src/components/input/CInputChoices.vue'
 
 const CheckboxStub = {
   props: ['modelValue', 'disabled'],
@@ -55,7 +58,10 @@ describe.each(['cards', 'list'])('ConnectionPermits as %s', view => {
           view,
           ...props,
         },
-        global: { stubs: { Checkbox: CheckboxStub, ProgressSpinner: true } },
+        global: {
+          components: { CDialog, CCheckbox, CInputChoices },
+          stubs: { Checkbox: CheckboxStub, ProgressSpinner: true },
+        },
       },
     )
 
@@ -212,7 +218,10 @@ describe.each(['cards', 'list'])('ConnectionPermits as %s', view => {
       { systemAPI: api, auth, additionalProvides: { $toast: toast } },
       {
         props: { project: { projectID: '11', rootProjectID: '10' }, editable: true, view },
-        global: { stubs: { Checkbox: CheckboxStub, ProgressSpinner: true } },
+        global: {
+          components: { CDialog, CCheckbox, CInputChoices },
+          stubs: { Checkbox: CheckboxStub, ProgressSpinner: true },
+        },
       },
     )
     await flushPromises()

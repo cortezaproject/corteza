@@ -1,10 +1,8 @@
 <template>
-  <Dialog
+  <CDialog
     :visible="visible"
-    modal
-    :header="modalTitle || $t('block.recordList.bulkRecord.title')"
-    :style="{ width: '50vw' }"
-    :breakpoints="{ '960px': '75vw', '641px': '90vw' }"
+    :title="modalTitle || $t('block.recordList.bulkRecord.title')"
+    size="lg"
     @update:visible="$emit('update:visible', $event)"
     @hide="onModalHide"
   >
@@ -83,7 +81,7 @@
         </div>
       </div>
     </template>
-  </Dialog>
+  </CDialog>
 </template>
 
 <script setup>

@@ -81,12 +81,7 @@
     </CResourceList>
 
     <!-- Chart Type Selector Dialog -->
-    <Dialog
-      v-model:visible="showTypeSelector"
-      :header="$t('chart.createLabel')"
-      modal
-      :style="{ width: '600px' }"
-    >
+    <CDialog v-model:visible="showTypeSelector" :title="$t('chart.createLabel')" size="md">
       <div class="grid grid-cols-2 sm:grid-cols-3 gap-4 p-2">
         <div
           v-for="ct in chartTypes"
@@ -98,7 +93,7 @@
           <span class="text-sm font-medium text-center">{{ ct.label }}</span>
         </div>
       </div>
-    </Dialog>
+    </CDialog>
   </CViewContainer>
 </template>
 

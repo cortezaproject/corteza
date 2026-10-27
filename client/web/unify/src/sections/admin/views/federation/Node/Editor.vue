@@ -147,11 +147,9 @@
   </Form>
 
   <!-- Generate URI Dialog -->
-  <Dialog
+  <CDialog
     v-model:visible="uriDialogVisible"
-    modal
-    :header="$t('federation.nodes.editor.generatedURI.title')"
-    :style="{ width: '600px' }"
+    :title="$t('federation.nodes.editor.generatedURI.title')"
   >
     <div class="flex flex-col gap-4 p-2">
       <CLoadingState v-if="generatingURI" />
@@ -181,7 +179,7 @@
       />
       <Button :label="$t('general.label.copy')" icon="pi pi-copy" size="small" @click="copyURI" />
     </template>
-  </Dialog>
+  </CDialog>
 </template>
 
 <script setup>

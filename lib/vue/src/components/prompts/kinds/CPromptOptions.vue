@@ -28,16 +28,13 @@
         append-to="self"
       />
 
-      <div v-else class="flex flex-col gap-2">
-        <div v-for="option in itemOptions" :key="option.value" class="flex items-center gap-2">
-          <RadioButton
-            v-model="value"
-            :input-id="`prompt-option-${option.value}`"
-            :value="option.value"
-          />
-          <label :for="`prompt-option-${option.value}`">{{ option.text }}</label>
-        </div>
-      </div>
+      <CInputChoices
+        v-else
+        v-model="value"
+        :options="itemOptions"
+        option-label="text"
+        input-id="prompt-option"
+      />
     </CFormGroup>
 
     <div class="flex justify-end">

@@ -131,18 +131,13 @@
               <InputText id="apiKey" name="apiKey" v-model="apiKey" :disabled="!canEdit" />
             </CFormGroup>
 
-            <CFormGroup
+            <CInputToggleCard
+              v-model="llmProvider.config.default"
               :label="$t('system.llmProviders.editor.info.default')"
               :description="$t('system.llmProviders.editor.info.defaultHelp')"
-              input-id="default"
+              :disabled="!canEdit"
               class="md:col-span-2"
-            >
-              <ToggleSwitch
-                input-id="default"
-                v-model="llmProvider.config.default"
-                :disabled="!canEdit"
-              />
-            </CFormGroup>
+            />
           </CFormSection>
         </CEditorSection>
         <CNotice v-if="!canEdit" tone="attention">
@@ -170,11 +165,10 @@
     </CEditorActions>
   </Form>
 
-  <Dialog
+  <CDialog
     v-model:visible="apiKeyDialog"
-    :header="$t('system.llmProviders.editor.info.updateKey')"
-    modal
-    class="w-full max-w-lg"
+    :title="$t('system.llmProviders.editor.info.updateKey')"
+    size="sm"
   >
     <CFormGroup :label="$t('system.llmProviders.editor.info.apiKey')" input-id="dialogApiKey">
       <InputText id="dialogApiKey" v-model="apiKey" autocomplete="off" :disabled="!canEdit" />
@@ -198,7 +192,7 @@
         />
       </div>
     </template>
-  </Dialog>
+  </CDialog>
 </template>
 
 <script setup>

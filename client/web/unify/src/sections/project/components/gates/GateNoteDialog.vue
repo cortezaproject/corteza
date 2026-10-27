@@ -1,11 +1,10 @@
 <template>
-  <Dialog
+  <CDialog
     :visible="visible"
-    modal
-    :header="title"
-    :style="{ width: '48rem', maxWidth: '95vw' }"
+    :title="title"
     data-test-id="gate-note-dialog"
     @update:visible="$emit('update:visible', $event)"
+    size="lg"
   >
     <form class="flex flex-col gap-4" @submit.prevent="confirm">
       <p v-if="lead" class="text-sm text-muted-color">{{ lead }}</p>
@@ -43,7 +42,7 @@
         @click="confirm"
       />
     </template>
-  </Dialog>
+  </CDialog>
 </template>
 
 <script setup>

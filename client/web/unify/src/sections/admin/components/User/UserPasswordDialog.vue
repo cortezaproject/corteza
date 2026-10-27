@@ -1,12 +1,11 @@
 <template>
-  <Dialog
+  <CDialog
     :visible="visible"
-    modal
-    :header="$t('system.users.editor.password.title')"
-    class="w-full max-w-md"
+    :title="$t('system.users.editor.password.title')"
     data-testid="user-password-dialog"
     @update:visible="close"
     @after-hide="reset"
+    size="sm"
   >
     <Form
       id="user-password-form"
@@ -76,7 +75,7 @@
         :loading="saving"
       />
     </template>
-  </Dialog>
+  </CDialog>
 </template>
 
 <script setup>

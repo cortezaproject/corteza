@@ -229,16 +229,15 @@
     </div>
   </CViewContainer>
 
-  <Dialog
+  <CDialog
     v-model:visible="dialog.visible"
-    modal
-    :header="
+    :title="
       dialog.id
         ? $t('project.console.newProject.editTitle')
         : $t('project.console.newProject.title')
     "
-    :style="{ width: '36rem' }"
     data-test-id="project-dialog"
+    size="sm"
   >
     <div class="flex flex-col gap-4">
       <CFormGroup input-id="project-name" :label="$t('project.console.newProject.name')">
@@ -293,7 +292,7 @@
         @click="submit"
       />
     </template>
-  </Dialog>
+  </CDialog>
 </template>
 
 <script setup>

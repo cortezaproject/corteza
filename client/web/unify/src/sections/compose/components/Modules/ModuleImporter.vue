@@ -8,12 +8,11 @@
       @click="showDialog = true"
     />
 
-    <Dialog
+    <CDialog
       v-model:visible="showDialog"
-      :header="$t('module.import')"
-      modal
+      :title="$t('module.import')"
+      size="sm"
       :closable="!importing"
-      :style="{ width: '32rem' }"
       @hide="onDialogHide"
     >
       <!-- Importing spinner -->
@@ -48,12 +47,13 @@
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
-          <div v-for="(item, index) in parsedItems" :key="index" class="flex items-center gap-2">
-            <Checkbox v-model="item.import" :binary="true" :input-id="`import-item-${index}`" />
-            <label :for="`import-item-${index}`" class="cursor-pointer">
-              {{ item.name || item.title }}
-            </label>
-          </div>
+          <CCheckbox
+            v-for="(item, index) in parsedItems"
+            :key="index"
+            v-model="item.import"
+            :input-id="`import-item-${index}`"
+            :label="item.name || item.title"
+          />
         </div>
       </div>
 
@@ -76,7 +76,7 @@
           />
         </div>
       </template>
-    </Dialog>
+    </CDialog>
   </div>
 </template>
 

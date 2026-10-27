@@ -1,10 +1,5 @@
 <template>
-  <Dialog
-    v-model:visible="opened"
-    modal
-    :header="currentTitle"
-    :style="{ width: 'min(42rem, calc(100vw - 2rem))' }"
-  >
+  <CDialog v-model:visible="opened" :title="currentTitle">
     <component
       :is="current.component"
       v-if="current"
@@ -44,7 +39,7 @@
         @click="store.activate(true)"
       />
     </template>
-  </Dialog>
+  </CDialog>
 </template>
 
 <script setup>

@@ -77,28 +77,19 @@
             :label="f.label"
             :input-id="`${testId}-filter-${f.key}`"
           >
-            <div
+            <CInputChoices
               v-if="f.multiple && f.checkbox"
-              class="flex flex-col gap-2"
-              role="group"
-              :aria-label="f.label"
+              :model-value="filter[f.key] || []"
+              :options="testedOptions(f, f.options)"
+              multiple
+              :input-id="`${testId}-filter-${f.key}`"
               :data-test-id="`${testId}-filter-${f.key}`"
+              @update:model-value="set(f.key, $event)"
             >
-              <label
-                v-for="o in f.options"
-                :key="o.value"
-                class="flex items-center gap-2 text-sm cursor-pointer"
-                :data-test-id="`${testId}-filter-${f.key}-${o.value}`"
-              >
-                <Checkbox
-                  :model-value="filter[f.key] || []"
-                  :value="o.value"
-                  :name="`${testId}-filter-${f.key}`"
-                  @update:model-value="set(f.key, $event)"
-                />
-                <IconLabel :icon="o.icon" :label="o.label" :count="o.count" />
-              </label>
-            </div>
+              <template #option="{ option }">
+                <IconLabel :icon="option.icon" :label="option.label" :count="option.count" />
+              </template>
+            </CInputChoices>
             <MultiSelect
               v-else-if="f.multiple"
               :model-value="filter[f.key]"
@@ -117,28 +108,18 @@
                 <IconLabel :icon="option.icon" :label="option.label" :count="option.count" />
               </template>
             </MultiSelect>
-            <div
+            <CInputChoices
               v-else-if="f.radio"
-              class="flex flex-col gap-2"
-              role="radiogroup"
-              :aria-label="f.label"
+              :model-value="filter[f.key] || RADIO_ALL"
+              :options="testedOptions(f, radioChoices(f), RADIO_ALL)"
+              :input-id="`${testId}-filter-${f.key}`"
               :data-test-id="`${testId}-filter-${f.key}`"
+              @update:model-value="set(f.key, $event === RADIO_ALL ? '' : $event)"
             >
-              <label
-                v-for="o in radioChoices(f)"
-                :key="o.value || 'all'"
-                class="flex items-center gap-2 text-sm cursor-pointer"
-                :data-test-id="`${testId}-filter-${f.key}-${o.value || 'all'}`"
-              >
-                <RadioButton
-                  :model-value="filter[f.key] || RADIO_ALL"
-                  :value="o.value || RADIO_ALL"
-                  :name="`${testId}-filter-${f.key}`"
-                  @update:model-value="set(f.key, $event === RADIO_ALL ? '' : $event)"
-                />
-                <IconLabel :icon="o.icon" :label="o.label" :count="o.count" />
-              </label>
-            </div>
+              <template #option="{ option }">
+                <IconLabel :icon="option.icon" :label="option.label" :count="option.count" />
+              </template>
+            </CInputChoices>
             <DatePicker
               v-else-if="f.date"
               :model-value="filter[f.key] ? new Date(`${filter[f.key]}T00:00:00`) : null"
@@ -214,6 +195,15 @@ const radioChoices = spec => [
 // The `all` radio's value: PrimeVue drops an empty string as a radio's
 // initial model, which would leave `all` unchecked when the panel opens.
 const RADIO_ALL = '*'
+
+// A filter's options, each tagged with the test id of its row; an empty value
+// stands for every item and is tagged "all".
+const testedOptions = (f, options, empty = '') =>
+  options.map(o => ({
+    ...o,
+    value: o.value || empty,
+    testId: `${props.testId}-filter-${f.key}-${o.value || 'all'}`,
+  }))
 
 const set = (key, value) => emit('update:filter', { ...props.filter, [key]: value ?? '' })
 

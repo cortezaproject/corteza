@@ -69,8 +69,10 @@ control `required`; the builder does the rest.
 Three house rules keep the nineteen reading as one surface: a configurator picks
 a module with `CInputModule` and a field with `CInputModuleField` rather than
 building option lists (labelling, system fields and the name fallback live
-there); a boolean is a `CInputToggleCard` when it carries a description and a
-plain `Checkbox` when it is one of a compact group of sibling flags; and
+there); a boolean is a `CInputToggleCard` when it is one setting that changes
+how the block behaves, and a `CCheckbox` row under one group label (or a
+`CInputChoices flags` group) when it is one of several flags about the same
+thing; and
 anything downstream of a module choice appears once the module is chosen rather
 than sitting there disabled. Block IDs may be temp
 (`meta.tempID`) before save; Grid keys/rebuilds on `getBlockId`, so keep it stable.

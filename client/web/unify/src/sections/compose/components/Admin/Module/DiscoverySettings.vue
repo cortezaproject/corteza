@@ -1,11 +1,5 @@
 <template>
-  <Dialog
-    v-model:visible="showModal"
-    :header="discoveryModalTitle"
-    :style="{ width: '50vw', maxWidth: '600px' }"
-    :breakpoints="{ '1199px': '75vw', '575px': '95vw' }"
-    modal
-  >
+  <CDialog v-model:visible="showModal" :title="discoveryModalTitle" size="md">
     <div class="flex flex-col gap-4 py-4">
       <CFormGroup>
         <CFieldPicker
@@ -39,7 +33,7 @@
         <Button :label="$t('general.label.saveAndClose')" size="small" @click="onSave" />
       </div>
     </template>
-  </Dialog>
+  </CDialog>
 </template>
 
 <script setup>

@@ -83,34 +83,18 @@
         </small>
       </CFormGroup>
 
-      <div class="flex items-center gap-2">
-        <Checkbox
-          v-model="localWorkflow.enabled"
-          :binary="true"
-          inputId="workflow-enabled"
-          data-test-id="checkbox-enable-workflow"
-        />
-        <label for="workflow-enabled">
-          {{ $t('general.enabled') }}
-        </label>
-      </div>
+      <CInputToggleCard
+        v-model="localWorkflow.enabled"
+        :label="$t('general.enabled')"
+        data-test-id="checkbox-enable-workflow"
+      />
 
-      <div class="flex flex-col gap-1">
-        <div class="flex items-center gap-2">
-          <Checkbox
-            v-model="localWorkflow.meta.subWorkflow"
-            :binary="true"
-            inputId="workflow-sub"
-            data-test-id="checkbox-sub-workflow"
-          />
-          <label for="workflow-sub">
-            {{ $t('configurator.sub-workflow.label') }}
-          </label>
-        </div>
-        <small class="text-muted-color ml-7">
-          {{ $t('configurator.sub-workflow.description') }}
-        </small>
-      </div>
+      <CInputToggleCard
+        v-model="localWorkflow.meta.subWorkflow"
+        :label="$t('configurator.sub-workflow.label')"
+        :description="$t('configurator.sub-workflow.description')"
+        data-test-id="checkbox-sub-workflow"
+      />
 
       <Divider class="!my-1" />
 
@@ -160,7 +144,7 @@
               size="small"
             />
             <div class="flex justify-center">
-              <Checkbox v-model="item.required" :binary="true" />
+              <CCheckbox v-model="item.required" :aria-label="$t('general.label.required')" />
             </div>
           </template>
         </CFormList>

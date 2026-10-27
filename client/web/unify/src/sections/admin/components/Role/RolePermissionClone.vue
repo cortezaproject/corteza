@@ -1,10 +1,9 @@
 <template>
-  <Dialog
+  <CDialog
     :visible="visible"
     @update:visible="$emit('update:visible', $event)"
-    :header="$t('system.roles.editor.clone.title')"
-    modal
-    class="w-[30rem]"
+    :title="$t('system.roles.editor.clone.title')"
+    size="sm"
   >
     <div class="flex flex-col gap-4 py-2">
       <p class="text-sm text-muted-color">{{ $t('system.roles.editor.clone.description') }}</p>
@@ -35,7 +34,7 @@
         />
       </div>
     </template>
-  </Dialog>
+  </CDialog>
 </template>
 
 <script setup>

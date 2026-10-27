@@ -235,36 +235,29 @@
           </CFormGroup>
 
           <CFormGroup :label="$t('block.progress.display-options')">
-            <div class="flex items-center gap-2">
-              <Checkbox v-model="showValue" binary input-id="showValue" />
-              <label for="showValue" class="text-sm">{{ $t('block.progress.show.value') }}</label>
-            </div>
-
+            <CCheckbox
+              v-model="showValue"
+              input-id="showValue"
+              :label="$t('block.progress.show.value')"
+            />
             <template v-if="showValue">
-              <div class="flex items-center gap-2">
-                <Checkbox v-model="showRelative" binary input-id="showRelative" />
-                <label for="showRelative" class="text-sm">
-                  {{ $t('block.progress.show.relative') }}
-                </label>
-              </div>
-
-              <div class="flex items-center gap-2">
-                <Checkbox v-model="showProgress" binary input-id="showProgress" />
-                <label for="showProgress" class="text-sm">
-                  {{ $t('block.progress.show.progress') }}
-                </label>
-              </div>
+              <CCheckbox
+                v-model="showRelative"
+                input-id="showRelative"
+                :label="$t('block.progress.show.relative')"
+              />
+              <CCheckbox
+                v-model="showProgress"
+                input-id="showProgress"
+                :label="$t('block.progress.show.progress')"
+              />
             </template>
-
-            <div class="flex items-center gap-2">
-              <Checkbox v-model="striped" binary input-id="striped" />
-              <label for="striped" class="text-sm">{{ $t('block.progress.striped') }}</label>
-            </div>
-
-            <div class="flex items-center gap-2">
-              <Checkbox v-model="animated" binary input-id="animated" />
-              <label for="animated" class="text-sm">{{ $t('block.progress.animated') }}</label>
-            </div>
+            <CCheckbox v-model="striped" input-id="striped" :label="$t('block.progress.striped')" />
+            <CCheckbox
+              v-model="animated"
+              input-id="animated"
+              :label="$t('block.progress.animated')"
+            />
           </CFormGroup>
         </CFormSection>
       </CFormSection>

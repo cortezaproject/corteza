@@ -8,13 +8,11 @@
       @click="showDialog = true"
     />
 
-    <Dialog
+    <CDialog
       v-model:visible="showDialog"
-      :header="$t('block.recordList.import.to', { modulename: module.name })"
-      modal
+      :title="$t('block.recordList.import.to', { modulename: module.name })"
+      size="xl"
       :closable="step !== 2"
-      :style="{ width: '60rem' }"
-      :breakpoints="{ '1200px': '75vw', '768px': '95vw' }"
       :content-style="{ 'max-height': '75vh', overflow: 'auto' }"
       @hide="onDialogHide"
     >
@@ -210,7 +208,7 @@
           />
         </div>
       </template>
-    </Dialog>
+    </CDialog>
   </div>
 </template>
 

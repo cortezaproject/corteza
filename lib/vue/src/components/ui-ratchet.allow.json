@@ -6,7 +6,7 @@
   "truncate": {
     "components/agent/CAgentChat.vue": 1,
     "components/agent/CConversationTabs.vue": 1,
-    "components/chatbot/CChatbotInbox.vue": 5,
+    "components/chatbot/CChatbotInbox.vue": 4,
     "components/field/viewers/CFieldFileViewer.vue": 1,
     "components/input/CFormItemContent.vue": 2,
     "components/input/CInputAttachmentUpload.vue": 1,

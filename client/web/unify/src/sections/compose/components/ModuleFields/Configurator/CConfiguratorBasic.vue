@@ -1,50 +1,34 @@
 <template>
   <div class="flex flex-col gap-3">
     <CFormSection :title="$t('field.sections.behaviour')">
-      <div class="flex items-center gap-2">
-        <Checkbox
+      <div class="flex flex-col gap-2">
+        <CCheckbox
           v-model="field.isRequired"
-          inputId="isRequired"
-          :binary="true"
+          input-id="isRequired"
           :disabled="!field.cap?.required"
+          :label="
+            showValueExpr ? $t('field.valueExpr.requiredLabel') : $t('general.label.required')
+          "
         />
-        <label for="isRequired" class="cursor-pointer">
-          {{ showValueExpr ? $t('field.valueExpr.requiredLabel') : $t('general.label.required') }}
-        </label>
-      </div>
-
-      <div class="flex items-center gap-2">
-        <Checkbox
+        <CCheckbox
           v-model="field.isMulti"
-          inputId="isMulti"
-          :binary="true"
+          input-id="isMulti"
           :disabled="!field.cap?.multi"
+          :label="$t('field.label.multi')"
         />
-        <label for="isMulti" class="cursor-pointer">{{ $t('field.label.multi') }}</label>
-      </div>
-
-      <div class="flex items-center gap-2">
-        <Checkbox
+        <CCheckbox
           v-model="showValueExpr"
-          inputId="showValueExpr"
-          :binary="true"
+          input-id="showValueExpr"
           :disabled="defaultValueEnabled"
+          :label="$t('field.valueExpr.label')"
         />
-        <label for="showValueExpr" class="cursor-pointer">
-          {{ $t('field.valueExpr.label') }}
-        </label>
-      </div>
-
-      <div class="flex items-center gap-2" v-if="showDefaultValue">
-        <Checkbox
+        <CCheckbox
+          v-if="showDefaultValue"
           v-model="defaultValueEnabled"
-          inputId="defaultValueEnabled"
-          :binary="true"
+          input-id="defaultValueEnabled"
           :disabled="showValueExpr"
+          :label="$t('field.defaultValue')"
         />
-        <label for="defaultValueEnabled" class="cursor-pointer">
-          {{ $t('field.defaultValue') }}
-        </label>
       </div>
     </CFormSection>
 
@@ -95,12 +79,11 @@
           <InputText id="desc-edit" v-model="field.options.description.edit" class="w-full" />
         </CFormGroup>
 
-        <div class="flex items-center gap-2">
-          <Checkbox v-model="sameDescription" inputId="sameDesc" :binary="true" />
-          <label for="sameDesc" class="text-sm cursor-pointer">
-            {{ $t('field.options.description.same') }}
-          </label>
-        </div>
+        <CCheckbox
+          v-model="sameDescription"
+          input-id="sameDesc"
+          :label="$t('field.options.description.same')"
+        />
       </div>
 
       <!-- Hint (View / Edit) -->
@@ -120,12 +103,7 @@
           <InputText id="hint-edit" v-model="field.options.hint.edit" class="w-full" />
         </CFormGroup>
 
-        <div class="flex items-center gap-2">
-          <Checkbox v-model="sameHint" inputId="sameHint" :binary="true" />
-          <label for="sameHint" class="text-sm cursor-pointer">
-            {{ $t('field.options.hint.same') }}
-          </label>
-        </div>
+        <CCheckbox v-model="sameHint" input-id="sameHint" :label="$t('field.options.hint.same')" />
       </div>
     </CFormSection>
   </div>

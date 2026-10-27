@@ -22,16 +22,16 @@
     </template>
 
     <!-- Read-only map dialog -->
-    <Dialog
+    <CDialog
       v-model:visible="showMapDialog"
-      :header="field.label || field.name"
-      modal
-      :style="{ width: '80vw', height: '80vh' }"
+      :title="field.label || field.name"
       :pt="{
         root: 'flex flex-col',
         content: 'flex flex-col flex-1 min-h-0 p-0',
       }"
       @after-show="mapComponentRef?.invalidateSize()"
+      :style="{ height: '80vh' }"
+      size="xl"
     >
       <CMap
         ref="mapComponentRef"
@@ -42,7 +42,7 @@
         :hide-current-location-button="field.options?.hideCurrentLocationButton"
         class="flex-1 min-h-0 w-full"
       />
-    </Dialog>
+    </CDialog>
   </div>
 </template>
 

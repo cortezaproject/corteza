@@ -1,10 +1,9 @@
 <template>
-  <Dialog
+  <CDialog
     :visible="visible"
-    :header="$t('chart.edit.custom.starter.dialog.title')"
-    modal
+    :title="$t('chart.edit.custom.starter.dialog.title')"
+    size="lg"
     dismissable-mask
-    class="w-full max-w-4xl"
     data-testid="custom-chart-starter-dialog"
     @update:visible="$emit('update:visible', $event)"
   >
@@ -71,7 +70,7 @@
         </div>
       </section>
     </div>
-  </Dialog>
+  </CDialog>
 </template>
 
 <script setup>

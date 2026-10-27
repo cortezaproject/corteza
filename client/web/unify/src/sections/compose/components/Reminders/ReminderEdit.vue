@@ -61,15 +61,12 @@
         </CFormGroup>
 
         <div v-if="localReminder.reminderID !== NoID" class="space-y-3">
-          <div class="flex items-center gap-2">
-            <Checkbox
-              :model-value="!!localReminder.dismissedAt"
-              binary
-              input-id="dismissed"
-              @update:model-value="$emit('dismiss', { reminder: localReminder, value: $event })"
-            />
-            <label for="dismissed">{{ $t('reminder.dismissed') }}</label>
-          </div>
+          <CCheckbox
+            :model-value="!!localReminder.dismissedAt"
+            input-id="dismissed"
+            :label="$t('reminder.dismissed')"
+            @update:model-value="$emit('dismiss', { reminder: localReminder, value: $event })"
+          />
 
           <div v-if="localReminder.dismissedAt" class="text-sm text-muted-color">
             {{ $t('reminder.dismissedAt') }}: {{ locFullDateTime(localReminder.dismissedAt) }}

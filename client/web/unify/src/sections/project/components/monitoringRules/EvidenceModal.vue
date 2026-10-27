@@ -1,9 +1,6 @@
 <template>
-  <Dialog
+  <CDialog
     :visible="!!firing"
-    modal
-    :style="{ width: '46rem' }"
-    :breakpoints="{ '768px': '95vw' }"
     :draggable="false"
     data-test-id="mr-evidence"
     @update:visible="$event || $emit('close')"
@@ -259,7 +256,7 @@
         @click="$emit('close')"
       />
     </template>
-  </Dialog>
+  </CDialog>
 </template>
 
 <script setup>

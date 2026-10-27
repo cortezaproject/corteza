@@ -124,6 +124,7 @@ vi.mock('../../../components/Chart/Report/index.js', () => ({
 }))
 
 import Edit from './Edit.vue'
+import CDialog from '@planetcrust/human-vue/src/components/dialog/CDialog.vue'
 
 // A container that is only in the way: it renders whatever it wraps.
 const passthrough = name => ({ name, template: '<div><slot /></div>' })
@@ -168,6 +169,7 @@ function mountEditor(namespace = { namespaceID: 'N1', slug: 'ns' }) {
   return mount(Edit, {
     props: { namespace },
     global: {
+      components: { CDialog },
       stubs: {
         teleport: true,
         Teleport: true,

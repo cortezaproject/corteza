@@ -13,6 +13,9 @@ vi.mock('@planetcrust/human-vue/src/components/input', () => ({
 }))
 
 import RunModal from './RunModal.vue'
+import CDialog from '@planetcrust/human-vue/src/components/dialog/CDialog.vue'
+import CCheckbox from '@planetcrust/human-vue/src/components/input/CCheckbox.vue'
+import CInputChoices from '@planetcrust/human-vue/src/components/input/CInputChoices.vue'
 
 const stubs = {
   Dialog: { template: '<div><slot /><slot name="footer" /></div>' },
@@ -37,6 +40,7 @@ async function mountModal(properties) {
   const wrapper = mount(RunModal, {
     props: { visible: false, properties },
     global: {
+      components: { CDialog, CCheckbox, CInputChoices },
       stubs,
       mocks: { $t: k => k },
       provide: { $ComposeAPI: {}, $SystemAPI: {}, $toast: null },

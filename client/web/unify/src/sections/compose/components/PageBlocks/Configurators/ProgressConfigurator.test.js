@@ -18,6 +18,7 @@ vi.mock('../Blocks/ProgressBlock.vue', () => ({
 }))
 
 import ProgressConfigurator from './ProgressConfigurator.vue'
+import CCheckbox from '@planetcrust/human-vue/src/components/input/CCheckbox.vue'
 
 const stub = (name, props = []) => ({ name, props, template: '<div><slot /></div>' })
 
@@ -38,6 +39,7 @@ function mountConfigurator(options = {}) {
   const wrapper = mount(ProgressConfigurator, {
     props: { namespace: { namespaceID: 'N1' } },
     global: {
+      components: { CCheckbox },
       provide: { blockDraft },
       mocks: { $t: k => k },
       stubs: {

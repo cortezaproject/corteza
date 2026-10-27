@@ -1,12 +1,11 @@
 <template>
-  <Dialog
+  <CDialog
     v-model:visible="showModal"
-    :header="undefined"
+    :title="undefined"
     :draggable="false"
-    :modal="true"
     :dismissable-mask="true"
     position="top"
-    :style="{ width: '700px', marginTop: 'calc(var(--topbar-height) + 1rem)' }"
+    :style="{ marginTop: 'calc(var(--topbar-height) + 1rem)' }"
     :pt="{
       header: { class: 'hidden' },
       content: { class: '!p-0 overflow-hidden' },
@@ -116,7 +115,7 @@
         </div>
       </div>
     </div>
-  </Dialog>
+  </CDialog>
 </template>
 
 <script setup>

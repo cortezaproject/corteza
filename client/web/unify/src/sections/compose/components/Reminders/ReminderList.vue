@@ -19,9 +19,9 @@
         :class="{ 'opacity-60': reminder.dismissedAt }"
       >
         <div class="flex items-start gap-3">
-          <Checkbox
+          <CCheckbox
             :model-value="!!reminder.dismissedAt"
-            binary
+            :aria-label="$t('reminder.dismissed')"
             size="small"
             class="mt-1"
             @update:model-value="$emit('dismiss', { reminder, value: $event })"

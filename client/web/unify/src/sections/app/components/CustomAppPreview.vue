@@ -9,13 +9,12 @@
     data-test-id="custom-app-preview"
     @click="visible = true"
   />
-  <Dialog
+  <CDialog
     v-model:visible="visible"
-    modal
-    :header="title || $t('app.preview.title')"
-    :style="{ width: '95vw', height: '92vh' }"
+    :title="title || $t('app.preview.title')"
     :pt="{ content: { class: 'flex flex-col flex-1 min-h-0 gap-2' } }"
     data-test-id="custom-app-preview-dialog"
+    size="full"
   >
     <CNotice tone="info">
       {{ $t('app.preview.live') }}
@@ -39,7 +38,7 @@
       @title="title = $event"
       @navigated="problem = $t('app.state.navigated')"
     />
-  </Dialog>
+  </CDialog>
 </template>
 
 <script setup>

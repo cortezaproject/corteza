@@ -173,9 +173,9 @@
                   class="flex justify-center"
                   v-tooltip.top="$t('block.record.fieldConditions.clearOnHideTooltip')"
                 >
-                  <Checkbox
+                  <CCheckbox
                     :model-value="condition.clearOnHide || false"
-                    binary
+                    :aria-label="$t('block.record.fieldConditions.clearOnHide')"
                     @update:model-value="updateCondition(index, 'clearOnHide', $event)"
                   />
                 </div>

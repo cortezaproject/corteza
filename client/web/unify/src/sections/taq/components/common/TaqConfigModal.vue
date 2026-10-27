@@ -1,12 +1,10 @@
 <template>
-  <Dialog
+  <CDialog
     :visible="visible"
     @update:visible="emit('update:visible', $event)"
-    modal
-    :header="
+    :title="
       mode === 'create' ? $t('list.dialog.create.header') : $t('builder.generalConfig.header')
     "
-    :style="{ width: '700px' }"
     @hide="resetForm"
   >
     <div class="flex flex-col gap-6" :inert="readOnly || undefined">
@@ -84,7 +82,7 @@
         />
       </div>
     </template>
-  </Dialog>
+  </CDialog>
 </template>
 
 <script setup>

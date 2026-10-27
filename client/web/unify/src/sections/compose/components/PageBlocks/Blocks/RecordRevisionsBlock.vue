@@ -102,15 +102,14 @@
         </DataTable>
 
         <!-- Expanded row changes -->
-        <Dialog
+        <CDialog
           v-model:visible="showChangesDialog"
-          :header="
+          :title="
             $t('block.recordRevisions.viewer.changes.title', {
               revision: selectedRevision?.revision || '',
             })
           "
-          modal
-          :style="{ width: '600px' }"
+          size="md"
         >
           <DataTable
             v-if="selectedRevision?.changes"
@@ -148,7 +147,7 @@
               </template>
             </Column>
           </DataTable>
-        </Dialog>
+        </CDialog>
       </template>
     </div>
   </PageBlock>

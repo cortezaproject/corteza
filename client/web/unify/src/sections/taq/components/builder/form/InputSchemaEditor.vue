@@ -54,9 +54,9 @@
         </CFormGroup>
 
         <CFormGroup :label="$t('builder.inputSchema.required')" class="shrink-0 items-center">
-          <Checkbox
+          <CCheckbox
             :model-value="!!row.required"
-            binary
+            :aria-label="$t('builder.inputSchema.required')"
             class="mt-1"
             @update:model-value="updateRow(index, { required: $event })"
           />

@@ -70,12 +70,11 @@
     </div>
 
     <!-- Create/Edit KB Dialog -->
-    <Dialog
+    <CDialog
       v-model:visible="dialogVisible"
-      :header="editingKB ? editLabel : createDialogLabel"
-      modal
-      :style="{ width: '48rem' }"
+      :title="editingKB ? editLabel : createDialogLabel"
       :closable="!saving"
+      size="lg"
     >
       <div class="flex flex-col gap-4">
         <!-- Title -->
@@ -166,7 +165,7 @@
           </div>
         </div>
       </template>
-    </Dialog>
+    </CDialog>
   </div>
 </template>
 

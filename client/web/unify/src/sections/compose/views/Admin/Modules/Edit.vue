@@ -281,18 +281,18 @@
                       </InputGroup>
 
                       <div class="flex justify-center" v-tooltip.top="requiredTooltip(field)">
-                        <Checkbox
+                        <CCheckbox
                           v-model="field.isRequired"
-                          :binary="true"
                           :disabled="!!requiredDisabledReason(field)"
+                          :aria-label="$t('module.edit.fields.columns.required.label')"
                         />
                       </div>
 
                       <div class="flex justify-center" v-tooltip.top="multiDisabledReason(field)">
-                        <Checkbox
+                        <CCheckbox
                           v-model="field.isMulti"
-                          :binary="true"
                           :disabled="!!multiDisabledReason(field)"
+                          :aria-label="$t('module.edit.fields.columns.multi.label')"
                         />
                       </div>
 

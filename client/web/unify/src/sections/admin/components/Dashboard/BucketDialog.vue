@@ -1,11 +1,10 @@
 <template>
-  <Dialog
+  <CDialog
     :visible="visible"
-    modal
-    :header="title"
-    class="w-full max-w-3xl"
+    :title="title"
     data-testid="dashboard-bucket-dialog"
     @update:visible="$emit('update:visible', $event)"
+    size="lg"
   >
     <div v-if="error" class="flex flex-col gap-1">
       <span class="text-base text-red-500">{{ $t('dashboard.loadFailed') }}</span>
@@ -62,7 +61,7 @@
         @click="$emit('update:visible', false)"
       />
     </template>
-  </Dialog>
+  </CDialog>
 </template>
 
 <script setup>

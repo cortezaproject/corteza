@@ -1,40 +1,16 @@
 <template>
-  <CFormGroup :label="$t('field.options.multiDelimiter.label')" v-if="field.isMulti">
-    <div class="flex flex-col gap-2">
-      <div class="flex items-center gap-2">
-        <RadioButton
-          inputId="delimComma"
-          :model-value="delimiterType"
-          value="comma"
-          @update:model-value="setDelimiter(', ')"
-        />
-        <label for="delimComma" class="cursor-pointer">
-          {{ $t('field.options.multiDelimiter.comma') }}
-        </label>
-      </div>
-      <div class="flex items-center gap-2">
-        <RadioButton
-          inputId="delimNewline"
-          :model-value="delimiterType"
-          value="newline"
-          @update:model-value="setDelimiter('\n')"
-        />
-        <label for="delimNewline" class="cursor-pointer">
-          {{ $t('field.options.multiDelimiter.newline') }}
-        </label>
-      </div>
-      <div class="flex items-center gap-2">
-        <RadioButton
-          inputId="delimCustom"
-          :model-value="delimiterType"
-          value="custom"
-          @update:model-value="setDelimiter(customDelimiter || ' ')"
-        />
-        <label for="delimCustom" class="cursor-pointer">
-          {{ $t('field.options.multiDelimiter.custom') }}
-        </label>
-      </div>
-    </div>
+  <div v-if="field.isMulti" class="flex flex-col gap-2">
+    <CInputChoices
+      :model-value="delimiterType"
+      :label="$t('field.options.multiDelimiter.label')"
+      input-id="delim"
+      :options="[
+        { value: 'comma', label: $t('field.options.multiDelimiter.comma') },
+        { value: 'newline', label: $t('field.options.multiDelimiter.newline') },
+        { value: 'custom', label: $t('field.options.multiDelimiter.custom') },
+      ]"
+      @update:model-value="pickDelimiter"
+    />
     <InputText
       v-if="delimiterType === 'custom'"
       v-model="customDelimiter"
@@ -43,7 +19,7 @@
       size="small"
       @update:model-value="field.options.multiDelimiter = $event"
     />
-  </CFormGroup>
+  </div>
 </template>
 
 <script setup>
@@ -66,6 +42,13 @@ function setDelimiter(val) {
   if (delimiterType.value === 'custom') {
     customDelimiter.value = val
   }
+}
+
+// The delimiter each radio choice stands for.
+function pickDelimiter(type) {
+  if (type === 'comma') setDelimiter(', ')
+  else if (type === 'newline') setDelimiter('\n')
+  else setDelimiter(customDelimiter.value || ' ')
 }
 
 onMounted(() => {

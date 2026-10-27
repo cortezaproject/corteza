@@ -1,10 +1,9 @@
 <!-- client/web/compose/src/components/Translator/CTranslatorDialog.vue -->
 <template>
-  <Dialog
+  <CDialog
     v-model:visible="translatorStore.visible"
-    modal
-    :header="title"
-    :style="{ width: '80vw', maxWidth: '1200px' }"
+    :title="title"
+    size="xl"
     :pt="{
       content: { class: 'p-0 flex flex-col overflow-hidden', style: 'height: 70vh' },
     }"
@@ -42,7 +41,7 @@
         />
       </div>
     </template>
-  </Dialog>
+  </CDialog>
 </template>
 
 <script setup lang="ts">

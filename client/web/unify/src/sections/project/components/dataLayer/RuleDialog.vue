@@ -1,10 +1,7 @@
 <template>
-  <Dialog
+  <CDialog
     :visible="!!field && !!tab && !!preset"
-    modal
-    :header="header"
-    :style="{ width: '40rem' }"
-    :breakpoints="{ '768px': '95vw' }"
+    :title="header"
     data-test-id="dl-rule-dialog"
     @update:visible="$event || $emit('close')"
   >
@@ -34,7 +31,7 @@
         @cancel="$emit('close')"
       />
     </div>
-  </Dialog>
+  </CDialog>
 </template>
 
 <script setup>

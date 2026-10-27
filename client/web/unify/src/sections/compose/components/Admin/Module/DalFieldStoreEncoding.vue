@@ -1,24 +1,14 @@
 <template>
   <div class="grid grid-cols-12 gap-2 items-center mb-2">
     <div class="col-span-3">
-      <div v-if="allowOmitStrategy" class="flex items-center gap-2">
-        <Checkbox
-          :modelValue="use"
-          :binary="true"
-          :disabled="disabled"
-          :inputId="checkboxId"
-          @update:modelValue="onUseToggle"
-        />
-        <label
-          :for="checkboxId"
-          :class="[
-            'select-none',
-            disabled ? 'cursor-not-allowed text-muted-color' : 'cursor-pointer',
-          ]"
-        >
-          {{ label }}
-        </label>
-      </div>
+      <CCheckbox
+        v-if="allowOmitStrategy"
+        :model-value="use"
+        :label="label"
+        :disabled="disabled"
+        :input-id="checkboxId"
+        @update:model-value="onUseToggle"
+      />
       <div v-else class="font-bold">
         {{ label }}
       </div>

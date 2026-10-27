@@ -1,11 +1,9 @@
 <template>
-  <Dialog
+  <CDialog
     :visible="visible"
-    modal
     position="top"
-    :header="header"
-    :style="{ width: '50vw' }"
-    :breakpoints="{ '1199px': '75vw', '575px': '90vw' }"
+    :title="header"
+    size="lg"
     :pt="{
       content: { class: 'p-0 flex flex-col !overflow-hidden' },
     }"
@@ -58,7 +56,7 @@
         <Button :label="$t('general.label.save')" size="small" @click="handleSave" />
       </div>
     </template>
-  </Dialog>
+  </CDialog>
 </template>
 
 <script setup>

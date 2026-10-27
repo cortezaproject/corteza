@@ -57,17 +57,17 @@
       />
     </div>
 
-    <Dialog
+    <CDialog
       v-model:visible="showMapDialog"
-      :header="dialogHeader"
-      modal
-      :style="{ width: '80vw', height: '80vh' }"
+      :title="dialogHeader"
       :pt="{
         root: 'flex flex-col',
         content: 'flex flex-col flex-1 min-h-0 p-0',
       }"
       @after-show="mapComponentRef?.invalidateSize()"
       @hide="cancelMap"
+      :style="{ height: '80vh' }"
+      size="xl"
     >
       <CMap
         ref="mapComponentRef"
@@ -101,7 +101,7 @@
           @click="saveMapValue"
         />
       </template>
-    </Dialog>
+    </CDialog>
   </div>
 </template>
 

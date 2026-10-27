@@ -28,13 +28,12 @@
     </div>
 
     <!-- Drill down modal -->
-    <Dialog
+    <CDialog
       v-if="drillDownTargetBlock"
       v-model:visible="drillDownModalVisible"
-      :header="drillDownModalTitle"
-      modal
+      :title="drillDownModalTitle"
+      size="full"
       dismissableMask
-      :style="{ width: '90vw', height: '90vh' }"
       :pt="{
         content: { class: 'flex-1 flex flex-col overflow-hidden p-0 bg-surface h-full' },
       }"
@@ -46,15 +45,10 @@
         :record="record"
         class="h-full rounded-none border-0 shadow-none border-t"
       />
-    </Dialog>
+    </CDialog>
 
     <!-- Live filter modal -->
-    <Dialog
-      v-model:visible="showFilterModal"
-      :header="$t('chart.filter.modal.title')"
-      modal
-      :style="{ width: '600px' }"
-    >
+    <CDialog v-model:visible="showFilterModal" :title="$t('chart.filter.modal.title')" size="md">
       <div class="flex flex-col gap-4">
         <CFormGroup :label="$t('chart.filter.modal.originalFilter.label')" v-if="originalFilter">
           <Textarea :model-value="originalFilter" readonly rows="2" class="w-full" />
@@ -79,24 +73,16 @@
             <Textarea :model-value="liveFilterPreview" readonly rows="2" class="w-full" />
           </CFormGroup>
 
-          <CFormGroup :label="$t('chart.filter.modal.options.label')">
-            <div class="flex flex-col gap-2">
-              <div
-                v-for="opt in filterCombineOptions"
-                :key="opt.value"
-                class="flex items-center gap-2"
-              >
-                <RadioButton
-                  v-model="liveFilterModalOption"
-                  :value="opt.value"
-                  :input-id="`filter-opt-${opt.value}`"
-                />
-                <label :for="`filter-opt-${opt.value}`">
-                  {{ $t(`chart.filter.modal.options.${opt.label}`) }}
-                </label>
-              </div>
-            </div>
-          </CFormGroup>
+          <CInputChoices
+            v-model="liveFilterModalOption"
+            :label="$t('chart.filter.modal.options.label')"
+            :options="filterCombineOptions"
+            input-id="filter-opt"
+          >
+            <template #option="{ option }">
+              {{ $t(`chart.filter.modal.options.${option.label}`) }}
+            </template>
+          </CInputChoices>
         </div>
       </div>
 
@@ -121,7 +107,7 @@
           </div>
         </div>
       </template>
-    </Dialog>
+    </CDialog>
   </PageBlock>
 </template>
 

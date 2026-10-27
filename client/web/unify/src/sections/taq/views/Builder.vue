@@ -429,11 +429,10 @@
     </div>
 
     <!-- Node Picker Dialog -->
-    <Dialog
+    <CDialog
       v-model:visible="showNodePicker"
-      modal
       @hide="closeNodePicker"
-      :header="
+      :title="
         replaceNodeId
           ? nodePickerCategory === 'trigger'
             ? $t('builder.replaceTrigger')
@@ -445,14 +444,14 @@
               : $t('builder.addStep')
       "
       :pt="{ content: { class: 'p-0' } }"
-      :style="{ width: '50rem' }"
+      size="lg"
     >
       <NodePicker
         :filter-category="nodePickerCategory"
         @select="handleNodeSelect"
         @close="closeNodePicker"
       />
-    </Dialog>
+    </CDialog>
 
     <!-- Reference Panel (opens on input click, closes via button or sidebar close) -->
     <Transition
@@ -529,12 +528,7 @@
     </div>
 
     <!-- Unsaved Changes Dialog -->
-    <Dialog
-      v-model:visible="showUnsavedDialog"
-      modal
-      :header="$t('builder.unsavedChanges.header')"
-      :style="{ width: '40rem' }"
-    >
+    <CDialog v-model:visible="showUnsavedDialog" :title="$t('builder.unsavedChanges.header')">
       <div class="mb-4 text-color whitespace-pre-line">
         {{ $t('builder.unsavedChanges.description') }}
       </div>
@@ -556,7 +550,7 @@
           />
         </div>
       </template>
-    </Dialog>
+    </CDialog>
 
     <!-- Run Modal -->
     <RunModal

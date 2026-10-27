@@ -491,54 +491,36 @@
 
           <CFormGroup :label="$t('block.recordList.record.rowActionButtons')">
             <div class="flex flex-col gap-2">
-              <div class="flex items-center gap-2">
-                <Checkbox v-model="hideRecordViewButton" binary input-id="hideRecordViewButton" />
-                <label for="hideRecordViewButton" class="text-sm">
-                  {{ $t('block.recordList.hideRecordViewButton') }}
-                </label>
-              </div>
-              <div class="flex items-center gap-2">
-                <Checkbox v-model="hideRecordEditButton" binary input-id="hideRecordEditButton" />
-                <label for="hideRecordEditButton" class="text-sm">
-                  {{ $t('block.recordList.hideRecordEditButton') }}
-                </label>
-              </div>
-              <div class="flex items-center gap-2">
-                <Checkbox v-model="hideRecordCloneButton" binary input-id="hideRecordCloneButton" />
-                <label for="hideRecordCloneButton" class="text-sm">
-                  {{ $t('block.recordList.hideRecordCloneButton') }}
-                </label>
-              </div>
-              <div class="flex items-center gap-2">
-                <Checkbox
-                  v-model="hideRecordReminderButton"
-                  binary
-                  input-id="hideRecordReminderButton"
-                />
-                <label for="hideRecordReminderButton" class="text-sm">
-                  {{ $t('block.recordList.hideRecordReminderButton') }}
-                </label>
-              </div>
-              <div class="flex items-center gap-2">
-                <Checkbox
-                  v-model="hideRecordPermissionsButton"
-                  binary
-                  input-id="hideRecordPermissionsButton"
-                />
-                <label for="hideRecordPermissionsButton" class="text-sm">
-                  {{ $t('block.recordList.hideRecordPermissionsButton') }}
-                </label>
-              </div>
-              <div class="flex items-center gap-2">
-                <Checkbox
-                  v-model="hideRecordDeleteButton"
-                  binary
-                  input-id="hideRecordDeleteButton"
-                />
-                <label for="hideRecordDeleteButton" class="text-sm">
-                  {{ $t('block.recordList.hideRecordDeleteButton') }}
-                </label>
-              </div>
+              <CCheckbox
+                v-model="hideRecordViewButton"
+                input-id="hideRecordViewButton"
+                :label="$t('block.recordList.hideRecordViewButton')"
+              />
+              <CCheckbox
+                v-model="hideRecordEditButton"
+                input-id="hideRecordEditButton"
+                :label="$t('block.recordList.hideRecordEditButton')"
+              />
+              <CCheckbox
+                v-model="hideRecordCloneButton"
+                input-id="hideRecordCloneButton"
+                :label="$t('block.recordList.hideRecordCloneButton')"
+              />
+              <CCheckbox
+                v-model="hideRecordReminderButton"
+                input-id="hideRecordReminderButton"
+                :label="$t('block.recordList.hideRecordReminderButton')"
+              />
+              <CCheckbox
+                v-model="hideRecordPermissionsButton"
+                input-id="hideRecordPermissionsButton"
+                :label="$t('block.recordList.hideRecordPermissionsButton')"
+              />
+              <CCheckbox
+                v-model="hideRecordDeleteButton"
+                input-id="hideRecordDeleteButton"
+                :label="$t('block.recordList.hideRecordDeleteButton')"
+              />
             </div>
           </CFormGroup>
         </div>

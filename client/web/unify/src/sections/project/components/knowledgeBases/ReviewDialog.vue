@@ -1,9 +1,7 @@
 <template>
-  <Dialog
+  <CDialog
     :visible="!!review"
-    modal
-    :header="$t(`${T}.${isNew ? 'newTitle' : 'editTitle'}`)"
-    :style="{ width: '40rem' }"
+    :title="$t(`${T}.${isNew ? 'newTitle' : 'editTitle'}`)"
     :draggable="false"
     :data-test-id="testId"
     @update:visible="$event || $emit('close')"
@@ -120,7 +118,7 @@
         @click="$emit('save', draft)"
       />
     </template>
-  </Dialog>
+  </CDialog>
 </template>
 
 <script setup>

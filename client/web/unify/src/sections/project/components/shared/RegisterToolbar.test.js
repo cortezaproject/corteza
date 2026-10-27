@@ -2,7 +2,10 @@ import { mount } from '@vue/test-utils'
 import PrimeVue from 'primevue/config'
 import PrimeRadioButton from 'primevue/radiobutton'
 import { describe, expect, it } from 'vitest'
+import { components } from '@planetcrust/human-vue'
 import RegisterToolbar from './RegisterToolbar.vue'
+
+const { CInputChoices } = components
 
 const Button = {
   props: ['label'],
@@ -123,6 +126,7 @@ describe('RegisterToolbar', () => {
       },
       global: {
         mocks: { $t: k => k },
+        components: { CInputChoices },
         stubs: {
           Button,
           Chip,
@@ -162,6 +166,7 @@ describe('RegisterToolbar', () => {
       global: {
         plugins: [[PrimeVue, { unstyled: true }]],
         mocks: { $t: k => k },
+        components: { CInputChoices },
         stubs: {
           Button,
           Chip,
@@ -183,7 +188,7 @@ describe('RegisterToolbar', () => {
       props: ['modelValue', 'value'],
       emits: ['update:modelValue'],
       template:
-        '<input type="checkbox" :checked="modelValue.includes(value)" @change="$emit(\'update:modelValue\', modelValue.includes(value) ? modelValue.filter(v => v !== value) : [...modelValue, value])" />',
+        '<span><input type="checkbox" :checked="modelValue.includes(value)" @change="$emit(\'update:modelValue\', modelValue.includes(value) ? modelValue.filter(v => v !== value) : [...modelValue, value])" /></span>',
     }
     const wrapper = mount(RegisterToolbar, {
       props: {
@@ -205,6 +210,7 @@ describe('RegisterToolbar', () => {
       },
       global: {
         mocks: { $t: k => k },
+        components: { CInputChoices },
         stubs: {
           Button,
           Chip,
@@ -237,6 +243,7 @@ describe('RegisterToolbar', () => {
         props: { filters: specs(filter), filter: { resource: [] }, testId: 'reg' },
         global: {
           mocks: { $t: k => k },
+          components: { CInputChoices },
           stubs: {
             Button,
             Chip,

@@ -1,12 +1,10 @@
 <template>
   <div class="flex flex-col gap-4">
     <CFormSection>
-      <div class="flex items-center gap-2">
-        <Checkbox v-model="preload" binary input-id="preload" />
-        <label for="preload" class="text-sm">
-          {{ $t('block.recordRevisions.configurator.preload') }}
-        </label>
-      </div>
+      <CInputToggleCard
+        v-model="preload"
+        :label="$t('block.recordRevisions.configurator.preload')"
+      />
 
       <CFormGroup
         :label="$t('block.recordRevisions.configurator.sortDirection.label')"

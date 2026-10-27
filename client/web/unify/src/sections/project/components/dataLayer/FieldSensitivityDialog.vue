@@ -1,9 +1,6 @@
 <template>
-  <Dialog
+  <CDialog
     :visible="!!field"
-    modal
-    :style="{ width: '40rem' }"
-    :breakpoints="{ '768px': '95vw' }"
     data-test-id="dl-sensitivity-dialog"
     @update:visible="$event || $emit('close')"
   >
@@ -123,7 +120,7 @@
         @click="openRegister"
       />
     </template>
-  </Dialog>
+  </CDialog>
 </template>
 
 <script setup>

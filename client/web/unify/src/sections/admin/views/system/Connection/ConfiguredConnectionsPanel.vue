@@ -109,19 +109,18 @@
     </template>
   </Menu>
 
-  <Dialog
+  <CDialog
     v-model:visible="configuredConnectionModal"
-    modal
-    :header="
+    :title="
       activeConfiguredConnection?.configurationID
         ? $t('system.configuredConnections.editor.title.edit')
         : $t('system.configuredConnections.editor.title.create')
     "
-    :style="{ width: '50vw', maxHeight: '80vh' }"
-    :breakpoints="{ '1199px': '75vw', '575px': '90vw' }"
+    :style="{ maxHeight: '80vh' }"
     :pt="{
       content: { class: 'p-0 flex flex-col !overflow-hidden' },
     }"
+    size="lg"
   >
     <Form
       v-if="configuredConnectionModal"
@@ -334,7 +333,7 @@
         </div>
       </div>
     </template>
-  </Dialog>
+  </CDialog>
 </template>
 
 <script setup>

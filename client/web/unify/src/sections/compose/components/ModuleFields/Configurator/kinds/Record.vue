@@ -74,33 +74,20 @@
 
     <!-- Multi-value select type -->
     <template v-if="field.isMulti">
-      <CFormGroup :label="$t('field.kind.select.optionType.label')">
-        <div class="flex flex-col gap-2">
-          <div v-for="opt in selectTypeOptions" :key="opt.value" class="flex items-center gap-2">
-            <RadioButton
-              :input-id="`recordSelectType-${opt.value}`"
-              v-model="field.options.selectType"
-              :value="opt.value"
-              @update:model-value="onSelectTypeChange"
-            />
-            <label :for="`recordSelectType-${opt.value}`" class="cursor-pointer">
-              {{ opt.label }}
-            </label>
-          </div>
-        </div>
-      </CFormGroup>
+      <CInputChoices
+        v-model="field.options.selectType"
+        :label="$t('field.kind.select.optionType.label')"
+        :options="selectTypeOptions"
+        input-id="recordSelectType"
+        @update:model-value="onSelectTypeChange"
+      />
 
-      <div v-if="showAllowDuplicates" class="flex items-center gap-2">
-        <Checkbox
-          :model-value="!field.options.isUniqueMultiValue"
-          inputId="recordAllowDuplicates"
-          :binary="true"
-          @update:model-value="field.options.isUniqueMultiValue = !$event"
-        />
-        <label for="recordAllowDuplicates" class="cursor-pointer">
-          {{ $t('field.kind.select.allow-duplicates') }}
-        </label>
-      </div>
+      <CInputToggleCard
+        v-if="showAllowDuplicates"
+        :model-value="!field.options.isUniqueMultiValue"
+        :label="$t('field.kind.select.allow-duplicates')"
+        @update:model-value="field.options.isUniqueMultiValue = !$event"
+      />
     </template>
   </div>
 </template>

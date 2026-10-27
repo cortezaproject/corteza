@@ -16,18 +16,10 @@
           />
         </CFormGroup>
 
-        <CFormGroup :label="$t('chart.edit.metric.options.label')">
-          <div class="flex items-center gap-2">
-            <Checkbox
-              v-model="dimension.fixTooltips"
-              :binary="true"
-              :input-id="`radarFixTooltips${index}`"
-            />
-            <label :for="`radarFixTooltips${index}`">
-              {{ $t('chart.edit.metric.fixTooltips') }}
-            </label>
-          </div>
-        </CFormGroup>
+        <CInputToggleCard
+          v-model="dimension.fixTooltips"
+          :label="$t('chart.edit.metric.fixTooltips')"
+        />
       </div>
     </template>
 

@@ -12,34 +12,28 @@
     </CFormGroup>
 
     <!-- Constraints (not shown when time-only) -->
-    <CFormGroup :label="$t('field.kind.dateTime.constraints.label')" v-if="!field.options.onlyTime">
-      <div class="flex flex-col gap-2">
-        <div v-for="opt in constraintOptions" :key="opt.value" class="flex items-center gap-2">
-          <RadioButton
-            :input-id="`constraint-${opt.value}`"
-            :model-value="constraintType"
-            :value="opt.value"
-            @update:model-value="onConstraintChange"
-          />
-          <label :for="`constraint-${opt.value}`" class="cursor-pointer">{{ opt.label }}</label>
-        </div>
-      </div>
-    </CFormGroup>
+    <CInputChoices
+      v-if="!field.options.onlyTime"
+      :model-value="constraintType"
+      :label="$t('field.kind.dateTime.constraints.label')"
+      :options="constraintOptions"
+      input-id="constraint"
+      @update:model-value="onConstraintChange"
+    />
 
     <!-- Output format -->
-    <CFormGroup :label="$t('field.kind.dateTime.outputFormat')">
-      <div class="flex items-center gap-2 mb-3">
-        <Checkbox v-model="field.options.outputRelative" inputId="outputRelative" :binary="true" />
-        <label for="outputRelative" class="cursor-pointer">
-          {{ $t('field.kind.dateTime.relativeOutput') }}
-        </label>
-      </div>
-      <template v-if="!field.options.outputRelative">
-        <InputText v-model="field.options.format" placeholder="YYYY-MM-DD HH:mm" class="w-full" />
-        <small class="text-muted-color mt-1 block">
-          {{ $t('field.kind.dateTime.outputFormatFootnote', ['Moment.js']) }}
-        </small>
-      </template>
+    <CInputToggleCard
+      v-model="field.options.outputRelative"
+      :label="$t('field.kind.dateTime.relativeOutput')"
+    />
+    <CFormGroup
+      v-if="!field.options.outputRelative"
+      :label="$t('field.kind.dateTime.outputFormat')"
+    >
+      <InputText v-model="field.options.format" placeholder="YYYY-MM-DD HH:mm" class="w-full" />
+      <small class="text-muted-color mt-1 block">
+        {{ $t('field.kind.dateTime.outputFormatFootnote', ['Moment.js']) }}
+      </small>
     </CFormGroup>
   </div>
 </template>

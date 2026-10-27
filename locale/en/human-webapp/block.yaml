@@ -381,6 +381,7 @@ file:
     maxWidth: Max width
     modeFootnote: Choose how files are displayed
     modeLabel: View mode
+    optionsLabel: How files are shown, opened and downloaded
     previewStyle: Preview style
     showName: Show file name
     width: Width
@@ -530,6 +531,7 @@ geometry:
   recordFeed:
     colorLabel: Marker color
     colorPicker: Choose a color
+    displayLabel: What to draw on the map for each record
     displayMarker: Display marker
     displayPolygon: Display polygon
     geometryFieldLabel: Location field*

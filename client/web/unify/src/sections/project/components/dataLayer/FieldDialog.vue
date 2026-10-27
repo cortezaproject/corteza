@@ -1,14 +1,12 @@
 <template>
-  <Dialog
+  <CDialog
     :visible="!!field"
-    modal
-    :header="
+    :title="
       $t('project.console.dataLayer.field.dialogTitle', { label: field?.label || field?.name })
     "
-    :style="{ width: '56rem' }"
-    :breakpoints="{ '768px': '95vw' }"
     data-test-id="dl-field-dialog"
     @update:visible="$event || $emit('close')"
+    size="lg"
   >
     <div v-if="field" class="flex flex-col gap-8">
       <div class="grid gap-x-4 gap-y-6 md:grid-cols-2">
@@ -234,7 +232,7 @@
         />
       </div>
     </template>
-  </Dialog>
+  </CDialog>
 </template>
 
 <script setup>

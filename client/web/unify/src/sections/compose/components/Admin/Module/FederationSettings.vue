@@ -1,11 +1,9 @@
 <template>
-  <Dialog
+  <CDialog
     v-model:visible="showModal"
-    :header="federationModalTitle"
-    :style="{ width: '70vw', maxWidth: '900px' }"
-    :breakpoints="{ '1199px': '85vw', '575px': '95vw' }"
+    :title="federationModalTitle"
+    size="xl"
     :pt="{ content: { class: 'p-0 pb-4' } }"
-    modal
   >
     <div v-if="serversLoaded && !servers.length" class="px-4 pt-4">
       <CEmptyState data-test-id="federation-settings-empty">
@@ -66,37 +64,23 @@
                   />
                 </FormField>
 
-                <div class="flex items-center gap-2 pb-2 border-b border-surface">
-                  <Checkbox
-                    v-model="upstream[upstream.active].allFields"
-                    :binary="true"
-                    inputId="upstreamAllFields"
-                    @change="selectAllFields($event, 'upstream')"
-                  />
-                  <label for="upstreamAllFields" class="font-bold cursor-pointer select-none">
-                    {{ $t('module.edit.federationSettings.upstream.allFields') }}
-                  </label>
-                </div>
+                <CCheckbox
+                  v-model="upstream[upstream.active].allFields"
+                  input-id="upstreamAllFields"
+                  class="pb-2 border-b border-surface font-bold"
+                  :label="$t('module.edit.federationSettings.upstream.allFields')"
+                  @change="selectAllFields($event, 'upstream')"
+                />
 
                 <div class="flex flex-col gap-2 max-h-64 overflow-y-auto px-1">
-                  <div
+                  <CCheckbox
                     v-for="f in upstream[upstream.active].fields"
                     :key="`${upstream.active}${f.name}`"
-                    class="flex items-center gap-2"
-                  >
-                    <Checkbox
-                      v-model="f.value"
-                      :binary="true"
-                      :inputId="`uf_${upstream.active}_${f.name}`"
-                      @change="checkChange($event, 'upstream')"
-                    />
-                    <label
-                      :for="`uf_${upstream.active}_${f.name}`"
-                      class="cursor-pointer select-none"
-                    >
-                      {{ f.label }}
-                    </label>
-                  </div>
+                    v-model="f.value"
+                    :input-id="`uf_${upstream.active}_${f.name}`"
+                    :label="f.label"
+                    @change="checkChange($event, 'upstream')"
+                  />
                 </div>
               </div>
 
@@ -151,21 +135,15 @@
                   <p class="text-muted-color m-0">
                     {{ $t('module.edit.federationSettings.downstream.description') }}
                   </p>
-                  <div class="flex items-center gap-2">
-                    <Checkbox
-                      v-model="
-                        downstream[downstream.active].allFields[
-                          downstream[downstream.active].module
-                        ]
-                      "
-                      :binary="true"
-                      inputId="downstreamAllFields"
-                      @change="selectAllFields($event, 'downstream')"
-                    />
-                    <label for="downstreamAllFields" class="font-bold cursor-pointer select-none">
-                      {{ $t('module.edit.federationSettings.downstream.allFields') }}
-                    </label>
-                  </div>
+                  <CCheckbox
+                    v-model="
+                      downstream[downstream.active].allFields[downstream[downstream.active].module]
+                    "
+                    input-id="downstreamAllFields"
+                    class="font-bold"
+                    :label="$t('module.edit.federationSettings.downstream.allFields')"
+                    @change="selectAllFields($event, 'downstream')"
+                  />
                 </div>
 
                 <div class="flex flex-col gap-3 max-h-64 overflow-y-auto px-1">
@@ -174,20 +152,12 @@
                     :key="`${downstream.active}_${sharedModuleFields.name}`"
                     class="flex items-center justify-between gap-4 p-2 hover:bg-emphasis rounded transition-colors"
                   >
-                    <div class="flex items-center gap-2 min-w-0">
-                      <Checkbox
-                        v-model="sharedModuleFields.map"
-                        :binary="true"
-                        :inputId="`df_${downstream.active}_${sharedModuleFields.name}`"
-                        @change="checkChange($event, 'downstream')"
-                      />
-                      <label
-                        :for="`df_${downstream.active}_${sharedModuleFields.name}`"
-                        class="whitespace-normal break-words cursor-pointer select-none"
-                      >
-                        {{ sharedModuleFields.label }}
-                      </label>
-                    </div>
+                    <CCheckbox
+                      v-model="sharedModuleFields.map"
+                      :input-id="`df_${downstream.active}_${sharedModuleFields.name}`"
+                      :label="sharedModuleFields.label"
+                      @change="checkChange($event, 'downstream')"
+                    />
 
                     <Select
                       v-show="sharedModuleFields.map"
@@ -229,7 +199,7 @@
         />
       </div>
     </template>
-  </Dialog>
+  </CDialog>
 </template>
 
 <script setup>

@@ -362,16 +362,15 @@
     </Transition>
 
     <!-- Workflow Configurator Dialog -->
-    <Dialog
+    <CDialog
       v-model:visible="configuratorVisible"
-      :header="
+      :title="
         workflow.workflowID === '0' ? $t('general.new-workflow') : $t('general.edit-workflow')
       "
-      modal
       :pt="{
         content: { class: 'p-0' },
       }"
-      class="w-full max-w-5xl"
+      size="xl"
     >
       <workflow-configurator
         v-if="workflow.workflowID"
@@ -391,37 +390,22 @@
       <template #footer>
         <div id="workflow-configurator-footer" class="w-full" />
       </template>
-    </Dialog>
+    </CDialog>
 
-    <Dialog
-      v-model:visible="helpVisible"
-      :header="$t('editor.help')"
-      modal
-      class="w-full max-w-4xl"
-    >
+    <CDialog v-model:visible="helpVisible" :title="$t('editor.help')" size="lg">
       <help />
-    </Dialog>
+    </CDialog>
 
-    <Dialog
-      v-model:visible="issuesModal.show"
-      :header="$t('editor.issues')"
-      modal
-      class="w-full max-w-xl"
-    >
+    <CDialog v-model:visible="issuesModal.show" :title="$t('editor.issues')" size="sm">
       <div v-for="(issue, index) in issuesModal.issues" :key="index">
         <p>
           <code>{{ issue[0].toUpperCase() + issue.slice(1) }}</code>
         </p>
       </div>
-    </Dialog>
+    </CDialog>
 
     <!-- Dry Run Dialog -->
-    <Dialog
-      v-model:visible="dryRun.show"
-      :header="$t('editor.run-workflow')"
-      modal
-      class="w-full max-w-3xl"
-    >
+    <CDialog v-model:visible="dryRun.show" :title="$t('editor.run-workflow')" size="lg">
       <div class="flex flex-col gap-4">
         <div v-if="dryRun.lookup" class="flex flex-col gap-6">
           <small v-if="hasScopeLookups" class="text-muted-color">
@@ -475,7 +459,7 @@
           />
         </div>
       </template>
-    </Dialog>
+    </CDialog>
 
     <!-- Sidebar Rich Tooltip -->
     <div

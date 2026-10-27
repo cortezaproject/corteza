@@ -133,14 +133,7 @@
         <!-- SubWorkflow filter -->
         <div class="flex flex-col gap-2">
           <span class="font-medium text-sm text-primary">{{ $t('general.subworkflows') }}</span>
-          <div v-for="opt in radioOptions" :key="'sw-' + opt.value" class="flex items-center gap-2">
-            <RadioButton
-              v-model="filter.subWorkflow"
-              :inputId="'sw' + opt.value"
-              :value="opt.value"
-            />
-            <label :for="'sw' + opt.value" class="text-sm cursor-pointer">{{ opt.label }}</label>
-          </div>
+          <CInputChoices v-model="filter.subWorkflow" :options="radioOptions" input-id="sw" />
         </div>
 
         <Divider class="my-0" />

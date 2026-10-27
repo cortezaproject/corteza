@@ -48,24 +48,26 @@
           <SelectButton v-model="mode" :options="modes" option-label="text" option-value="value" />
         </CFormGroup>
 
-        <div class="flex flex-col gap-2">
-          <div v-if="mode === 'gallery'" class="flex items-center gap-2">
-            <Checkbox v-model="hideFileName" :binary="true" input-id="hideFileName" />
-            <label for="hideFileName" class="text-sm">{{ $t('block.file.view.showName') }}</label>
+        <CFormGroup :label="$t('block.file.view.optionsLabel')">
+          <div class="flex flex-col gap-2">
+            <CCheckbox
+              v-if="mode === 'gallery'"
+              v-model="hideFileName"
+              input-id="hideFileName"
+              :label="$t('block.file.view.showName')"
+            />
+            <CCheckbox
+              v-model="clickToView"
+              input-id="clickToView"
+              :label="$t('block.file.view.clickToView')"
+            />
+            <CCheckbox
+              v-model="enableDownload"
+              input-id="enableDownload"
+              :label="$t('block.file.view.enableDownload')"
+            />
           </div>
-
-          <div class="flex items-center gap-2">
-            <Checkbox v-model="clickToView" :binary="true" input-id="clickToView" />
-            <label for="clickToView" class="text-sm">{{ $t('block.file.view.clickToView') }}</label>
-          </div>
-
-          <div class="flex items-center gap-2">
-            <Checkbox v-model="enableDownload" :binary="true" input-id="enableDownload" />
-            <label for="enableDownload" class="text-sm">
-              {{ $t('block.file.view.enableDownload') }}
-            </label>
-          </div>
-        </div>
+        </CFormGroup>
       </div>
     </CFormSection>
 

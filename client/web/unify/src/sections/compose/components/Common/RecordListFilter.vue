@@ -248,11 +248,10 @@
     </Popover>
 
     <!-- Save preset dialog -->
-    <Dialog
+    <CDialog
       v-model:visible="showSaveDialog"
-      :header="$t('block.recordList.filterPresets.saveFilterAsPreset')"
-      modal
-      :style="{ width: '400px' }"
+      :title="$t('block.recordList.filterPresets.saveFilterAsPreset')"
+      size="sm"
     >
       <div class="flex flex-col gap-3">
         <CFormGroup :label="$t('block.recordList.filter.name.label')">
@@ -282,7 +281,7 @@
           />
         </div>
       </template>
-    </Dialog>
+    </CDialog>
   </div>
 </template>
 

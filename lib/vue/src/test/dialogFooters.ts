@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 
 // The one dialog footer, read off the source: every action in a Dialog's own
-// #footer is a small button, no Dialog overrides the footer's padding (the
+// #footer (or CDialog's) is a small button, no Dialog overrides the footer's padding (the
 // theme's .p-dialog-footer rule owns it), and every confirm prompt asks for
 // small accept and reject buttons. Shared by the lib/vue and unify sweeps.
 
@@ -41,7 +41,7 @@ interface Open {
   start: number
 }
 
-// Every <Dialog> element with the body of its own #footer slot, if it has one.
+// Every <Dialog> or <CDialog> element with the body of its own #footer slot, if it has one.
 // A #footer nested deeper (a Card's, a DataTable's) belongs to that component.
 export function dialogs(text: string) {
   const from = text.indexOf('<template')
@@ -66,7 +66,7 @@ export function dialogs(text: string) {
       continue
     }
 
-    const entry = name === 'Dialog' ? { attrs, start: m.index } : undefined
+    const entry = name === 'Dialog' || name === 'CDialog' ? { attrs, start: m.index } : undefined
     if (entry) found.push(entry)
     if (selfClosing || VOID.has(name.toLowerCase())) continue
 

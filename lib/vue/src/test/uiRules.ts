@@ -91,4 +91,43 @@ export const UI_RULES: Rule[] = [
     find: classToken('grid', 'grid-cols-1', 'md', 'grid-cols-2'),
     wrappers: ['input/CFormSection.vue'],
   },
+  {
+    id: 'checkbox',
+    what: 'raw PrimeVue Checkbox',
+    use: 'CCheckbox for one option, CInputChoices for several of one thing, CInputToggleCard for a setting that changes behaviour; a table row selection stays allowlisted',
+    find: tag('Checkbox'),
+    // A record's bool and select fields, drawn the way their field is configured.
+    wrappers: [
+      'input/CCheckbox.vue',
+      'field/editors/CFieldBoolEditor.vue',
+      'field/editors/CFieldSelectEditor.vue',
+    ],
+  },
+  {
+    id: 'radio-button',
+    what: 'raw PrimeVue RadioButton',
+    use: 'CInputChoices',
+    find: tag('RadioButton'),
+    // A record's select field drawn as radios, the way the field is configured.
+    wrappers: ['input/CInputChoices.vue', 'field/editors/CFieldSelectEditor.vue'],
+  },
+  {
+    id: 'toggle-switch',
+    what: 'raw PrimeVue ToggleSwitch',
+    use: 'CInputToggleCard for a setting that changes behaviour; a switch inline in a list row stays allowlisted',
+    find: tag('ToggleSwitch'),
+    // A record's bool field drawn as a switch, the way the field is configured.
+    wrappers: [
+      'input/CInputSwitch.vue',
+      'input/CInputToggleCard.vue',
+      'field/editors/CFieldBoolEditor.vue',
+    ],
+  },
+  {
+    id: 'dialog',
+    what: 'raw PrimeVue Dialog',
+    use: 'CDialog, with a title and a size',
+    find: tag('Dialog'),
+    wrappers: ['dialog/CDialog.vue'],
+  },
 ]

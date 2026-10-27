@@ -1,11 +1,10 @@
 <template>
-  <Dialog
+  <CDialog
     :visible="visible"
-    modal
-    :header="$t('system.user-groups.delete-blocked.title', { name })"
-    class="w-full max-w-lg"
+    :title="$t('system.user-groups.delete-blocked.title', { name })"
     data-testid="user-group-delete-blocked"
     @update:visible="$emit('update:visible', $event)"
+    size="sm"
   >
     <div class="flex flex-col gap-3">
       <p>
@@ -28,7 +27,7 @@
         @click="$emit('update:visible', false)"
       />
     </template>
-  </Dialog>
+  </CDialog>
 </template>
 
 <script setup>

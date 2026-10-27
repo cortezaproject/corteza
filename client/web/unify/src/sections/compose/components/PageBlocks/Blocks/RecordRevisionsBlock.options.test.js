@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import { compose } from '@planetcrust/human-js'
+import CDialog from '@planetcrust/human-vue/src/components/dialog/CDialog.vue'
 
 // Revisions a user asked for keep following the record when the page refreshes,
 // preloaded or not, and the changes dialog is titled through the translations.
@@ -31,6 +32,7 @@ function mountBlock(fetch, options = {}) {
       record: { recordID: '1', revision: 2 },
     },
     global: {
+      components: { CDialog },
       provide: {
         $ComposeAPI: {},
         $eventBus: {

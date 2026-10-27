@@ -23,6 +23,7 @@ vi.mock('primevue/useconfirm', () => ({
 import { compose } from '@planetcrust/human-js'
 import CustomChart from './CustomChart.vue'
 import { newCustomConfig } from '../../../lib/custom-chart'
+import CDialog from '@planetcrust/human-vue/src/components/dialog/CDialog.vue'
 
 const ButtonStub = {
   name: 'Button',
@@ -62,6 +63,7 @@ function mountEditor(chart) {
   const wrapper = mount(CustomChart, {
     props: { chart: reactive(chart), modules: [{ moduleID: 'M1', fields: [] }] },
     global: {
+      components: { CDialog },
       provide: { customOptionError: error },
       stubs: {
         Panel: { template: '<div><slot name="header" /><slot /></div>' },

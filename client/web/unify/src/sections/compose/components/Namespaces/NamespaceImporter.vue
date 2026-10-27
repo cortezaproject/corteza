@@ -8,12 +8,11 @@
       @click="showDialog = true"
     />
 
-    <Dialog
+    <CDialog
       v-model:visible="showDialog"
-      :header="$t('namespace.import.title')"
-      modal
+      :title="$t('namespace.import.title')"
+      size="sm"
       :closable="!importing"
-      :style="{ width: '32rem' }"
       @hide="onDialogHide"
     >
       <!-- Importing spinner -->
@@ -76,7 +75,7 @@
           />
         </div>
       </template>
-    </Dialog>
+    </CDialog>
   </div>
 </template>
 

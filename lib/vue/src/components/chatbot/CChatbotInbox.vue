@@ -20,46 +20,35 @@
 
       <Popover ref="filterMenu">
         <div class="flex flex-col gap-3 w-72 p-1">
-          <CFormGroup :label="l('filterStatus')">
-            <div class="flex flex-col gap-1">
-              <div v-for="s in filterStatusChoices" :key="s.value" class="flex items-center gap-2">
-                <Checkbox
-                  v-model="userFilter.statuses"
-                  :input-id="`cb-inbox-flt-st-${s.value}`"
-                  :value="s.value"
-                />
-                <label :for="`cb-inbox-flt-st-${s.value}`" class="text-sm">{{ s.label }}</label>
-              </div>
-            </div>
-          </CFormGroup>
+          <CInputChoices
+            v-model="userFilter.statuses"
+            :label="l('filterStatus')"
+            :options="filterStatusChoices"
+            multiple
+            input-id="cb-inbox-flt-st"
+          />
 
           <CFormGroup v-if="filterChatbotChoices.length > 1" :label="l('filterChatbot')">
             <div class="flex flex-col gap-1 max-h-32 overflow-y-auto">
-              <div v-for="c in filterChatbotChoices" :key="c.value" class="flex items-center gap-2">
-                <Checkbox
-                  v-model="userFilter.chatbotIDs"
-                  :input-id="`cb-inbox-flt-cb-${c.value}`"
-                  :value="c.value"
-                />
-                <label :for="`cb-inbox-flt-cb-${c.value}`" class="text-sm truncate">
-                  {{ c.label }}
-                </label>
-              </div>
+              <CCheckbox
+                v-for="c in filterChatbotChoices"
+                :key="c.value"
+                v-model="userFilter.chatbotIDs"
+                :value="c.value"
+                :label="c.label"
+                :input-id="`cb-inbox-flt-cb-${c.value}`"
+              />
             </div>
           </CFormGroup>
 
-          <CFormGroup :label="l('filterSource')">
-            <div class="flex flex-wrap gap-3">
-              <div v-for="s in filterSourceChoices" :key="s.value" class="flex items-center gap-2">
-                <Checkbox
-                  v-model="userFilter.sources"
-                  :input-id="`cb-inbox-flt-src-${s.value}`"
-                  :value="s.value"
-                />
-                <label :for="`cb-inbox-flt-src-${s.value}`" class="text-sm">{{ s.label }}</label>
-              </div>
-            </div>
-          </CFormGroup>
+          <CInputChoices
+            v-model="userFilter.sources"
+            :label="l('filterSource')"
+            :options="filterSourceChoices"
+            multiple
+            layout="row"
+            input-id="cb-inbox-flt-src"
+          />
 
           <div class="flex justify-end gap-1">
             <Button

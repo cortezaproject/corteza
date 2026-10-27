@@ -2,22 +2,16 @@
   <div class="flex flex-col gap-4">
     <CFormSection :title="$t('block.calendar.viewLabel')">
       <CFormSection :columns="2">
-        <CFormGroup :label="$t('block.calendar.view.enabled')">
-          <div class="flex flex-wrap gap-2">
-            <div v-for="view in availableViews" :key="view" class="flex items-center gap-1">
-              <Checkbox
-                :model-value="isViewEnabled(view)"
-                :input-id="`view-${view}`"
-                binary
-                :disabled="isHeaderHidden"
-                @update:model-value="toggleView(view, $event)"
-              />
-              <label :for="`view-${view}`" class="text-sm">
-                {{ $t(`block.calendar.view.${view}`) }}
-              </label>
-            </div>
-          </div>
-        </CFormGroup>
+        <CInputChoices
+          multiple
+          layout="row"
+          :model-value="enabledViews"
+          :label="$t('block.calendar.view.enabled')"
+          :options="viewOptions"
+          :disabled="isHeaderHidden"
+          input-id="view"
+          @update:model-value="updateHeader('views', $event)"
+        />
 
         <CFormGroup
           :label="$t('block.calendar.view.default')"
@@ -55,39 +49,29 @@
 
         <CFormGroup :label="$t('block.calendar.calendarHeader')">
           <div class="flex flex-col gap-2">
-            <div class="flex items-center gap-2">
-              <Checkbox v-model="headerHide" input-id="hide-header" binary />
-              <label for="hide-header" class="text-sm">{{ $t('block.calendar.hideHeader') }}</label>
-            </div>
-            <div class="flex items-center gap-2">
-              <Checkbox
-                v-model="headerHidePrevNext"
-                input-id="hide-nav"
-                binary
-                :disabled="isHeaderHidden"
-              />
-              <label for="hide-nav" class="text-sm">
-                {{ $t('block.calendar.hideNavigation') }}
-              </label>
-            </div>
-            <div class="flex items-center gap-2">
-              <Checkbox
-                v-model="headerHideToday"
-                input-id="hide-today"
-                binary
-                :disabled="isHeaderHidden"
-              />
-              <label for="hide-today" class="text-sm">{{ $t('block.calendar.hideToday') }}</label>
-            </div>
-            <div class="flex items-center gap-2">
-              <Checkbox
-                v-model="headerHideTitle"
-                input-id="hide-title"
-                binary
-                :disabled="isHeaderHidden"
-              />
-              <label for="hide-title" class="text-sm">{{ $t('block.calendar.hideTitle') }}</label>
-            </div>
+            <CCheckbox
+              v-model="headerHide"
+              input-id="hide-header"
+              :label="$t('block.calendar.hideHeader')"
+            />
+            <CCheckbox
+              v-model="headerHidePrevNext"
+              input-id="hide-nav"
+              :disabled="isHeaderHidden"
+              :label="$t('block.calendar.hideNavigation')"
+            />
+            <CCheckbox
+              v-model="headerHideToday"
+              input-id="hide-today"
+              :disabled="isHeaderHidden"
+              :label="$t('block.calendar.hideToday')"
+            />
+            <CCheckbox
+              v-model="headerHideTitle"
+              input-id="hide-title"
+              :disabled="isHeaderHidden"
+              :label="$t('block.calendar.hideTitle')"
+            />
           </div>
         </CFormGroup>
       </CFormSection>
@@ -180,12 +164,12 @@
                       :placeholder="$t('block.calendar.recordFeed.eventEndFieldPlaceholder')"
                       :disabled="!feed.options?.moduleID || feed.allDay"
                     />
-                    <div class="flex items-center gap-2 mt-1">
-                      <Checkbox v-model="feed.allDay" :input-id="`all-day-${i}`" binary />
-                      <label :for="`all-day-${i}`" class="text-sm">
-                        {{ $t('block.calendar.recordFeed.eventAllDay') }}
-                      </label>
-                    </div>
+                    <CCheckbox
+                      v-model="feed.allDay"
+                      :input-id="`all-day-${i}`"
+                      class="mt-1"
+                      :label="$t('block.calendar.recordFeed.eventAllDay')"
+                    />
                   </CFormGroup>
 
                   <CFormGroup
@@ -313,20 +297,7 @@ const headerHideTitle = computed({
   set: v => updateHeader('hideTitle', v),
 })
 
-function isViewEnabled(view) {
-  return (localOptions.value.header?.views || []).includes(view)
-}
-
-function toggleView(view, enabled) {
-  const current = [...(localOptions.value.header?.views || [])]
-  if (enabled && !current.includes(view)) {
-    current.push(view)
-  } else if (!enabled) {
-    const idx = current.indexOf(view)
-    if (idx > -1) current.splice(idx, 1)
-  }
-  updateHeader('views', current)
-}
+const enabledViews = computed(() => localOptions.value.header?.views || [])
 
 function updateHeader(key, value) {
   const currentHeader = { ...(localOptions.value.header || {}) }

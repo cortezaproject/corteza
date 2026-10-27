@@ -177,10 +177,10 @@
 
           <template #body="{ data }">
             <div class="flex justify-center">
-              <Checkbox
+              <CCheckbox
                 :model-value="data.lazy !== false"
-                binary
                 :input-id="`tabs-lazy-${data._index}`"
+                :aria-label="$t('block.tabs.table.columns.lazy.label')"
                 @update:model-value="updateTab(data._index, 'lazy', $event)"
               />
             </div>

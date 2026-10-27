@@ -13,6 +13,9 @@ vi.mock('@planetcrust/human-vue/src/components/input', () => ({
 }))
 
 import RunModal from './RunModal.vue'
+import CDialog from '@planetcrust/human-vue/src/components/dialog/CDialog.vue'
+import CCheckbox from '@planetcrust/human-vue/src/components/input/CCheckbox.vue'
+import CInputChoices from '@planetcrust/human-vue/src/components/input/CInputChoices.vue'
 
 const stubs = {
   Dialog: { template: '<div><slot /><slot name="footer" /></div>' },
@@ -45,6 +48,7 @@ async function mountModal(props) {
   const wrapper = mount(RunModal, {
     props: { visible: false, properties: [], entryPoint: 'trigger_1', ...props },
     global: {
+      components: { CDialog, CCheckbox, CInputChoices },
       stubs,
       mocks: { $t: k => k },
       provide: { $ComposeAPI: {}, $SystemAPI: {}, $toast: null },
@@ -65,7 +69,7 @@ describe('run modal — start from', () => {
     expect(startFrom(wrapper).text()).toContain('From the list')
     expect(startFrom(wrapper).text()).toContain('From the record')
 
-    await wrapper.find('[data-test-id="taq-run-start-trigger_4"]').trigger('change')
+    await wrapper.find('[data-test-id="taq-run-start-trigger_4"] input').trigger('change')
     expect(wrapper.emitted('update:entryPoint')).toEqual([['trigger_4']])
   })
 

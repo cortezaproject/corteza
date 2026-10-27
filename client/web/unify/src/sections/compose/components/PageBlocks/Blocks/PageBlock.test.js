@@ -4,6 +4,7 @@ import { mount } from '@vue/test-utils'
 
 import PageBlock from './PageBlock.vue'
 import { foldedRows } from '../fold'
+import CDialog from '@planetcrust/human-vue/src/components/dialog/CDialog.vue'
 
 // A block's title and description are author-typed templates, the way its
 // prefilter is — the card chrome, the magnify dialog header and the iframe's
@@ -35,6 +36,7 @@ function mountBlock(block, record) {
   return mount(PageBlock, {
     props: { block, record },
     global: {
+      components: { CDialog },
       stubs: { Card: CardStub, Dialog: DialogStub, Button: true },
       directives: { tooltip: {} },
       provide: { $Auth: { user: USER } },
@@ -157,6 +159,7 @@ describe('PageBlock collapsing', () => {
       props: { block },
       slots: { default: '<p class="body">body</p>', ...(footer ? { footer: 'foot' } : {}) },
       global: {
+        components: { CDialog },
         stubs: { Card: FoldCardStub, Dialog: DialogStub, Button: ButtonStub },
         directives: { tooltip: {} },
         provide: { $Auth: { user: USER }, pageBlockFold: fold },

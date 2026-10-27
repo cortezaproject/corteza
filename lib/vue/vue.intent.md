@@ -46,6 +46,7 @@ provide/inject (`$SystemAPI`, `$ComposeAPI`, `$Auth`, `$Settings`, `$toast`,
   preview or a chat), so they line up with every other section editor, the
   cards narrowed only to clear that column; below 720px a wrapping row above
   the cards. Beside it, `CSaveConflictDialog`: the one view of a `useSaveConflict` conflict (Keep editing / Overwrite with mine / Reload), mounted by every screen whose save carries an `updatedAt` stamp.
+- `components/dialog/` — `CDialog`, the dialog shell: a modal titled by `title` at one of five widths (`dialogSizes.ts`: `sm` 32rem, `md` 42rem, `lg` 56rem, `xl` 72rem, never wider than 95% of the screen; `full` 90vw × 90vh). Everything else — v-model:visible, `@hide`, `pt`, `closable`, the `#header` and `#footer` slots, the footer of small buttons with cancel before the primary action — passes through to PrimeVue's Dialog.
 - `components/card/` — `CCard` (one item in a grid) and `CCardGrid`; `CIconTile`, the icon tile alone in its hue (`solid` or `soft`, `md` or `sm`), for a page or dialog heading that keeps its own structure; `CEntityLabel`, how a thing is named in a row, card, banner or menu — a `CIconTile`, a title and an optional caption, `md` for a card header and `sm` for a row — which `CCard` draws its header with.
 - `components/chip/` — `CCount` (how many of something: a pill holding a number, neutral unless the count is itself a state), `CStepNumber` (a step's number: `todo`, `current`, `done` as a tick, or `care` — done with something to look at — in amber), `CPill` (a state: rounded; `tone` is a meaning — positive, info, attention, negative, neutral — that `pillTones.ts` draws in one hue each, or a hue name), `CTypeChip` (a kind: square; `filled` tints the whole chip in its `hue`, for a link to another thing beside plain chips), `CChip`; `pillTones.ts` also reads a PrimeVue severity as a meaning (`severityMeaning`) for callers that still pass one
 - `components/{card,chip,editor}/*.gallery.ts` — block gallery entries for families without a doc of their own (`components/gallery.ts`)
@@ -62,7 +63,7 @@ provide/inject (`$SystemAPI`, `$ComposeAPI`, `$Auth`, `$Settings`, `$toast`,
 
 Subfolders carrying their own `*.intent.md` override this doc for their
 subtree. `components/components.intent.md` covers only its direct children, so
-component families without a doc of their own (`tag/`, `chip/`) fall through
+component families without a doc of their own (`tag/`, `chip/`, `dialog/`) fall through
 to this doc.
 
 ## When changing this

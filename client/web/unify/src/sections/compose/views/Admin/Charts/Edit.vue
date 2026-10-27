@@ -274,12 +274,7 @@
     </CEditorActions>
   </Form>
 
-  <Dialog
-    v-model:visible="colorSchemeModal.show"
-    :header="colorSchemeModalTitle"
-    modal
-    :style="{ width: '32rem' }"
-  >
+  <CDialog v-model:visible="colorSchemeModal.show" :title="colorSchemeModalTitle" size="sm">
     <div class="flex flex-col gap-4">
       <CFormGroup
         :label="$t('chart.colorScheme.custom.modal.name.label')"
@@ -358,7 +353,7 @@
         @click="saveColorScheme"
       />
     </template>
-  </Dialog>
+  </CDialog>
 </template>
 
 <script setup>

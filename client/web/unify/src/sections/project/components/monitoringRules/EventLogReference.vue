@@ -1,13 +1,11 @@
 <template>
-  <Dialog
+  <CDialog
     :visible="visible"
-    modal
-    :style="{ width: '55rem', height: '90vh' }"
-    :breakpoints="{ '960px': '95vw' }"
     :draggable="false"
     :content-class="'flex-1 min-h-0 flex flex-col gap-4 !overflow-hidden'"
     data-test-id="mr-evr"
     @update:visible="$event || $emit('close')"
+    size="full"
   >
     <template #header>
       <div class="flex items-center gap-3 min-w-0">
@@ -114,7 +112,7 @@
         @click="$emit('close')"
       />
     </template>
-  </Dialog>
+  </CDialog>
 </template>
 
 <script setup>

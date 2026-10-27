@@ -8,12 +8,10 @@
       @click="openDialog"
     />
 
-    <Dialog
+    <CDialog
       v-model:visible="showDialog"
-      :header="$t('general.label.export')"
-      modal
-      :style="{ width: '60rem' }"
-      :breakpoints="{ '1200px': '75vw', '768px': '95vw' }"
+      :title="$t('general.label.export')"
+      size="xl"
       :content-style="{ 'max-height': '75vh', overflow: 'auto' }"
     >
       <div class="flex flex-col gap-5">
@@ -30,28 +28,13 @@
         </CFormGroup>
 
         <!-- Range type -->
-        <CFormGroup :label="$t('block.recordList.export.inRange')">
-          <div class="flex flex-wrap gap-x-6 gap-y-2">
-            <div class="flex items-center gap-2">
-              <RadioButton v-model="rangeType" input-id="range-all" value="all" />
-              <label for="range-all" class="cursor-pointer text-sm">
-                {{ $t('block.recordList.export.all') }}
-              </label>
-            </div>
-            <div class="flex items-center gap-2">
-              <RadioButton v-model="rangeType" input-id="range-range" value="range" />
-              <label for="range-range" class="cursor-pointer text-sm">
-                {{ $t('block.recordList.export.inRange') }}
-              </label>
-            </div>
-            <div v-if="hasSelection" class="flex items-center gap-2">
-              <RadioButton v-model="rangeType" input-id="range-selection" value="selection" />
-              <label for="range-selection" class="cursor-pointer text-sm">
-                {{ $t('block.recordList.export.selection') }} ({{ selection.length }})
-              </label>
-            </div>
-          </div>
-        </CFormGroup>
+        <CInputChoices
+          v-model="rangeType"
+          layout="row"
+          :label="$t('block.recordList.export.inRange')"
+          :options="rangeTypeOptions"
+          input-id="range"
+        />
 
         <!-- Date range (only when rangeType = range) -->
         <CFormSection v-if="rangeType === 'range'" :columns="2">
@@ -114,12 +97,10 @@
 
         <!-- Timezone -->
         <div class="flex flex-col gap-2">
-          <div class="flex items-center gap-2">
-            <Checkbox v-model="forTimezone" binary input-id="for-timezone" />
-            <label for="for-timezone" class="cursor-pointer text-sm">
-              {{ $t('block.recordList.export.specifyTimezone') }}
-            </label>
-          </div>
+          <CInputToggleCard
+            v-model="forTimezone"
+            :label="$t('block.recordList.export.specifyTimezone')"
+          />
           <Select
             v-if="forTimezone"
             v-model="exportTimezone"
@@ -145,17 +126,11 @@
         </CFormGroup>
 
         <!-- Resolve refs -->
-        <div class="flex flex-col gap-1">
-          <div class="flex items-center gap-2">
-            <Checkbox v-model="resolveRefs" binary input-id="resolve-refs" />
-            <label for="resolve-refs" class="cursor-pointer text-sm">
-              {{ $t('block.recordList.export.resolveRefs') }}
-            </label>
-          </div>
-          <small class="text-muted-color">
-            {{ $t('block.recordList.export.resolveRefsNote') }}
-          </small>
-        </div>
+        <CInputToggleCard
+          v-model="resolveRefs"
+          :label="$t('block.recordList.export.resolveRefs')"
+          :description="$t('block.recordList.export.resolveRefsNote')"
+        />
       </div>
 
       <template #footer>
@@ -189,7 +164,7 @@
           </div>
         </div>
       </template>
-    </Dialog>
+    </CDialog>
   </div>
 </template>
 
@@ -242,6 +217,20 @@ watch(
 )
 
 const hasSelection = computed(() => props.selection.length > 0)
+
+// What the export covers: every record, a date range, or the selected rows.
+const rangeTypeOptions = computed(() => [
+  { value: 'all', label: t('block.recordList.export.all') },
+  { value: 'range', label: t('block.recordList.export.inRange') },
+  ...(hasSelection.value
+    ? [
+        {
+          value: 'selection',
+          label: `${t('block.recordList.export.selection')} (${props.selection.length})`,
+        },
+      ]
+    : []),
+])
 
 const hasMultiValueField = computed(() => {
   const names = new Set(selectedFieldNames.value)

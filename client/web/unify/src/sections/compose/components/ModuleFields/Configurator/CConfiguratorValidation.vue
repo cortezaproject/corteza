@@ -81,16 +81,12 @@
           </template>
         </CFormList>
 
-        <div v-if="validators.length > 0" class="flex items-center gap-2 mt-1">
-          <Checkbox
-            v-model="disableDefaultValidators"
-            inputId="disableDefaultValidators"
-            :binary="true"
-          />
-          <label for="disableDefaultValidators" class="text-sm cursor-pointer">
-            {{ $t('field.validators.disableBuiltIn') }}
-          </label>
-        </div>
+        <CInputToggleCard
+          v-if="validators.length > 0"
+          v-model="disableDefaultValidators"
+          class="mt-1"
+          :label="$t('field.validators.disableBuiltIn')"
+        />
       </CFormGroup>
     </CFormSection>
   </div>

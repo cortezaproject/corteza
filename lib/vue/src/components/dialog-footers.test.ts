@@ -52,6 +52,18 @@ describe('the dialog footer scanner', () => {
     expect(scan(text).map(v => v.line)).toEqual([6])
   })
 
+  it('reads a CDialog footer the same way', () => {
+    const text = `<template>
+  <CDialog visible title="t">
+    <template #footer>
+      <Button size="small" label="cancel" />
+      <Button label="ok" />
+    </template>
+  </CDialog>
+</template>`
+    expect(scan(text).map(v => v.line)).toEqual([5])
+  })
+
   it('flags a footer padding override', () => {
     const text = `<template>
   <Dialog :pt="{ footer: { class: 'p-3' } }" />

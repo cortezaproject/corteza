@@ -48,6 +48,7 @@ vi.mock('@planetcrust/human-vue', () => ({
 }))
 
 import MetricBlock from './MetricBlock.vue'
+import CDialog from '@planetcrust/human-vue/src/components/dialog/CDialog.vue'
 
 const USER_ID = '506815840423837697'
 const LIST_BLOCK = '_list'
@@ -99,6 +100,7 @@ function mountBlock(filter, extra) {
       page: { pageID: '0' },
     },
     global: {
+      components: { CDialog },
       stubs: {
         ProgressSpinner: true,
         Button: true,
@@ -201,6 +203,7 @@ function mountModal(extra) {
   return mount(MetricBlock, {
     props: { block: modalBlock(extra), namespace: { namespaceID: 'N1' }, page: { pageID: '0' } },
     global: {
+      components: { CDialog },
       stubs: {
         ProgressSpinner: true,
         Button: true,

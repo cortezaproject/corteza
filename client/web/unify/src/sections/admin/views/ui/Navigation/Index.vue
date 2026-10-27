@@ -88,7 +88,10 @@
                       <InputText v-model="item.handle" size="small" class="w-full" />
                       <InputText v-model="item.url" size="small" class="w-full" />
                       <div class="flex items-center justify-center">
-                        <Checkbox v-model="item.newTab" :binary="true" />
+                        <CCheckbox
+                          v-model="item.newTab"
+                          :aria-label="$t('ui.settings.editor.topbar.links.new-tab')"
+                        />
                       </div>
                     </template>
                   </CFormList>
@@ -139,7 +142,10 @@
                       placeholder="/builder"
                     />
                     <div class="flex items-center justify-center">
-                      <Checkbox v-model="item.newTab" :binary="true" />
+                      <CCheckbox
+                        v-model="item.newTab"
+                        :aria-label="$t('ui.settings.editor.topbar.page-buttons.new-tab')"
+                      />
                     </div>
                   </template>
                   <template #extra="{ item }">

@@ -69,10 +69,10 @@
   </Card>
 
   <!-- Magnify dialog -->
-  <Dialog
+  <CDialog
     v-if="showMagnifyButton"
+    size="full"
     v-model:visible="magnified"
-    :modal="true"
     class="magnify-dialog"
     :style="magnifyStyle"
     :pt="{
@@ -114,7 +114,7 @@
         <slot name="footer" />
       </div>
     </div>
-  </Dialog>
+  </CDialog>
 </template>
 
 <script setup>
@@ -190,11 +190,12 @@ const showHeader = computed(() => {
 const magnifyOption = computed(() => props.block.options?.magnifyOption || '')
 const showMagnifyButton = computed(() => ['modal', 'fullscreen'].includes(magnifyOption.value))
 
-// Fullscreen takes the whole viewport, edge to edge; modal floats inside it.
+// Fullscreen takes the whole viewport, edge to edge; modal is the dialog's
+// own full size, floating inside it.
 const magnifyStyle = computed(() =>
   magnifyOption.value === 'fullscreen'
     ? { width: '100vw', height: '100vh', maxHeight: '100vh', margin: 0, borderRadius: 0 }
-    : { width: '90vw', height: '90vh' },
+    : undefined,
 )
 
 // The page grid this block sits on, when it does; it moves the blocks below

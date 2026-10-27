@@ -228,7 +228,11 @@
                             :disabled="disabled"
                           />
                           <div class="flex items-center justify-center">
-                            <ToggleSwitch v-model="item.required" :disabled="disabled" />
+                            <CCheckbox
+                              v-model="item.required"
+                              :disabled="disabled"
+                              :aria-label="$t('general.label.required')"
+                            />
                           </div>
                         </template>
                       </CFormList>

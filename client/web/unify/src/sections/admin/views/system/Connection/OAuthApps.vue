@@ -95,16 +95,13 @@
     </div>
   </CViewContainer>
 
-  <Dialog
+  <CDialog
     v-model:visible="modal"
-    modal
-    :header="
+    :title="
       editing.isNew
         ? $t('system.oauthApps.editor.createTitle')
         : $t('system.oauthApps.editor.editTitle')
     "
-    :style="{ width: '42rem' }"
-    :breakpoints="{ '575px': '90vw' }"
   >
     <div class="flex flex-col gap-4">
       <div
@@ -231,7 +228,7 @@
         />
       </div>
     </template>
-  </Dialog>
+  </CDialog>
 </template>
 
 <script setup>

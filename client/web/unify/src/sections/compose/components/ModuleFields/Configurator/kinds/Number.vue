@@ -113,36 +113,27 @@
           </CFormGroup>
 
           <!-- Display options (right) -->
-          <CFormGroup :label="$t('field.kind.number.progress.show.value')">
-            <div class="flex items-center gap-2">
-              <Checkbox v-model="field.options.showValue" inputId="showValue" :binary="true" />
-              <label for="showValue" class="text-sm cursor-pointer">
-                {{ $t('field.kind.number.progress.show.value') }}
-              </label>
-            </div>
-            <template v-if="field.options.showValue">
-              <div class="flex items-center gap-2">
-                <Checkbox
-                  v-model="field.options.showRelative"
-                  inputId="showRelative"
-                  :binary="true"
-                />
-                <label for="showRelative" class="text-sm cursor-pointer">
-                  {{ $t('field.kind.number.progress.show.relative') }}
-                </label>
-              </div>
-              <div class="flex items-center gap-2">
-                <Checkbox
-                  v-model="field.options.showProgress"
-                  inputId="showProgress"
-                  :binary="true"
-                />
-                <label for="showProgress" class="text-sm cursor-pointer">
-                  {{ $t('field.kind.number.progress.show.progress') }}
-                </label>
-              </div>
-            </template>
-          </CFormGroup>
+          <CInputChoices
+            :model-value="field.options"
+            flags
+            :label="$t('field.kind.number.progress.show.label')"
+            input-id="progressShow"
+            :options="[
+              { value: 'showValue', label: $t('field.kind.number.progress.show.value') },
+              ...(field.options.showValue
+                ? [
+                    {
+                      value: 'showRelative',
+                      label: $t('field.kind.number.progress.show.relative'),
+                    },
+                    {
+                      value: 'showProgress',
+                      label: $t('field.kind.number.progress.show.progress'),
+                    },
+                  ]
+                : []),
+            ]"
+          />
         </CFormSection>
 
         <!-- Thresholds -->

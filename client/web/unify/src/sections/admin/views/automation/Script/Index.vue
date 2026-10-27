@@ -149,48 +149,37 @@
             <span class="font-medium text-sm text-primary">
               {{ $t('automation.scripts.list.filterForm.has.label') }}
             </span>
-            <div
-              v-for="option in capabilityOptions"
-              :key="option.key"
-              class="flex items-center gap-2"
-            >
-              <Checkbox v-model="filter[option.key]" :inputId="`filter-${option.key}`" binary />
-              <label :for="`filter-${option.key}`" class="text-sm cursor-pointer">
-                {{ option.label }}
-              </label>
-            </div>
+            <CInputChoices
+              :model-value="filter"
+              :options="capabilityOptions"
+              option-value="key"
+              flags
+              input-id="filter-has"
+            />
           </div>
 
           <div class="flex flex-col gap-2">
             <span class="font-medium text-sm text-primary">
               {{ $t('automation.scripts.list.filterForm.kind.label') }}
             </span>
-            <div v-for="option in kindOptions" :key="option.key" class="flex items-center gap-2">
-              <Checkbox v-model="filter[option.key]" :inputId="`filter-${option.key}`" binary />
-              <label :for="`filter-${option.key}`" class="text-sm cursor-pointer">
-                {{ option.label }}
-              </label>
-            </div>
+            <CInputChoices
+              :model-value="filter"
+              :options="kindOptions"
+              option-value="key"
+              flags
+              input-id="filter-kind"
+            />
           </div>
 
           <div class="flex flex-col gap-2">
             <span class="font-medium text-sm text-primary">
               {{ $t('automation.scripts.list.filterForm.extension.label') }}
             </span>
-            <div
-              v-for="option in extensionOptions"
-              :key="option.id"
-              class="flex items-center gap-2"
-            >
-              <RadioButton
-                v-model="filter.extension"
-                :inputId="`filter-extension-${option.id}`"
-                :value="option.value"
-              />
-              <label :for="`filter-extension-${option.id}`" class="text-sm cursor-pointer">
-                {{ option.label }}
-              </label>
-            </div>
+            <CInputChoices
+              v-model="filter.extension"
+              :options="extensionOptions"
+              input-id="filter-extension"
+            />
           </div>
         </div>
       </Popover>

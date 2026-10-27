@@ -39,6 +39,9 @@ vi.mock('primevue/useconfirm', () => ({
 }))
 
 import UserGroupMembers from './UserGroupMembers.vue'
+import CDialog from '@planetcrust/human-vue/src/components/dialog/CDialog.vue'
+import CCheckbox from '@planetcrust/human-vue/src/components/input/CCheckbox.vue'
+import CInputChoices from '@planetcrust/human-vue/src/components/input/CInputChoices.vue'
 
 const ENG = { userGroupID: 'G1', meta: { short: 'Engineering' }, canManageMembersOnUserGroup: true }
 const SALES = { userGroupID: 'G2', meta: { short: 'Sales' } }
@@ -55,6 +58,7 @@ function mountMembers(userGroup = ENG) {
   return mount(UserGroupMembers, {
     props: { userGroup },
     global: {
+      components: { CDialog, CCheckbox, CInputChoices },
       mocks: { $t: k => k },
       provide: { $SystemAPI: api, $toast: toast },
       directives: { tooltip: {} },

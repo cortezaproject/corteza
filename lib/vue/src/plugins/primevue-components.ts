@@ -9,6 +9,9 @@ import CFormItemContent from '../components/input/CFormItemContent.vue'
 import CInputSwitch from '../components/input/CInputSwitch.vue'
 import CInputRole from '../components/input/CInputRole.vue'
 import CInputToggleCard from '../components/input/CInputToggleCard.vue'
+import CCheckbox from '../components/input/CCheckbox.vue'
+import CInputChoices from '../components/input/CInputChoices.vue'
+import CDialog from '../components/dialog/CDialog.vue'
 import CFieldPicker from '../components/input/CFieldPicker.vue'
 import CInputModule from '../components/input/CInputModule.vue'
 import CInputModuleField from '../components/input/CInputModuleField.vue'
@@ -157,6 +160,9 @@ export const PrimeVueComponentsPlugin: Plugin = {
     app.component('CInputSwitch', CInputSwitch)
     app.component('CInputRole', CInputRole)
     app.component('CInputToggleCard', CInputToggleCard)
+    app.component('CCheckbox', CCheckbox)
+    app.component('CInputChoices', CInputChoices)
+    app.component('CDialog', CDialog)
     app.component('CFieldPicker', CFieldPicker)
     app.component('CInputModule', CInputModule)
     app.component('CInputModuleField', CInputModuleField)

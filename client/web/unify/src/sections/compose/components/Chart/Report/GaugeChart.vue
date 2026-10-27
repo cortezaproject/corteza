@@ -42,18 +42,10 @@
           <InputText :id="`gaugeLabel${index}`" v-model="metric.label" class="w-full" />
         </CFormGroup>
 
-        <CFormGroup :label="$t('chart.edit.metric.options.label')">
-          <div class="flex items-center gap-2">
-            <Checkbox
-              v-model="metric.fixTooltips"
-              :binary="true"
-              :input-id="`gaugeFixTooltips${index}`"
-            />
-            <label :for="`gaugeFixTooltips${index}`">
-              {{ $t('chart.edit.metric.fixTooltips') }}
-            </label>
-          </div>
-        </CFormGroup>
+        <CInputToggleCard
+          v-model="metric.fixTooltips"
+          :label="$t('chart.edit.metric.fixTooltips')"
+        />
 
         <CFormGroup
           :label="$t('chart.edit.metric.angle.start')"

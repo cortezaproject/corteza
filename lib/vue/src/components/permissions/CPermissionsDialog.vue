@@ -1,15 +1,13 @@
 <template>
-  <Dialog
+  <CDialog
     v-model:visible="dialogVisible"
-    :header="dialogTitle"
-    modal
-    :style="{ width: '80rem' }"
-    :breakpoints="{ '80rem': '96vw' }"
+    :title="dialogTitle"
     :pt="{
       header: { class: 'p-3 pr-2' },
       content: { class: 'flex flex-col min-h-0 p-0' },
     }"
     @hide="onHide"
+    size="xl"
   >
     <CLoadingState
       v-if="processing"
@@ -196,15 +194,10 @@
         />
       </div>
     </template>
-  </Dialog>
+  </CDialog>
 
   <!-- Add Evaluation Column Dialog -->
-  <Dialog
-    v-model:visible="showAddEval"
-    :header="$t('permissions.ui.add.title')"
-    modal
-    :style="{ width: '28rem' }"
-  >
+  <CDialog v-model:visible="showAddEval" :title="$t('permissions.ui.add.title')" size="sm">
     <div class="flex flex-col gap-4">
       <CFormGroup :label="$t('permissions.ui.add.role.label')" input-id="eval-role-selector">
         <CInputRole
@@ -243,7 +236,7 @@
         />
       </div>
     </template>
-  </Dialog>
+  </CDialog>
 </template>
 
 <script setup>

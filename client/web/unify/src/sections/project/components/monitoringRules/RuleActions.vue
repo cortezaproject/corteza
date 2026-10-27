@@ -298,25 +298,16 @@
               />
             </CFormGroup>
           </div>
-          <div class="flex flex-col gap-1">
-            <span :class="LABEL">{{ $t(`${A}.notifyBy`) }}</span>
-            <div class="flex flex-wrap gap-x-6 gap-y-2">
-              <label
-                v-for="channel in NOTIFY_CHANNELS"
-                :key="channel"
-                class="inline-flex items-center gap-2 text-sm text-color"
-              >
-                <Checkbox
-                  :model-value="a.notifyBy"
-                  :value="channel"
-                  :disabled="!editable || (a.notifyBy.length === 1 && a.notifyBy[0] === channel)"
-                  :data-test-id="`mr-action-${i}-by-${channel}`"
-                  @update:model-value="set(i, { notifyBy: $event || [] })"
-                />
-                {{ $t(`${A}.channels.${channel}`) }}
-              </label>
-            </div>
-          </div>
+          <CInputChoices
+            :model-value="a.notifyBy"
+            :label="$t(`${A}.notifyBy`)"
+            :options="channelOptions(a, i)"
+            multiple
+            layout="row"
+            :disabled="!editable"
+            :input-id="`mr-action-${i}-by`"
+            @update:model-value="set(i, { notifyBy: $event || [] })"
+          />
           <CFormGroup :input-id="`mr-action-${i}-message`" :label="$t(`${A}.message`)">
             <Textarea
               :id="`mr-action-${i}-message`"
@@ -464,6 +455,15 @@ const userOptions = a => [
 ]
 
 const update = list => emit('update:modelValue', list)
+// The channels an action can notify by; the last one ticked cannot be unticked.
+const channelOptions = (a, i) =>
+  NOTIFY_CHANNELS.map(channel => ({
+    value: channel,
+    label: t(`${A}.channels.${channel}`),
+    disabled: a.notifyBy.length === 1 && a.notifyBy[0] === channel,
+    testId: `mr-action-${i}-by-${channel}`,
+  }))
+
 const set = (i, patch) => update(actions.value.map((a, n) => (n === i ? { ...a, ...patch } : a)))
 
 const add = type => {

@@ -1,17 +1,9 @@
 <template>
   <div v-if="module" class="flex flex-col gap-6">
-    <div class="flex items-center gap-3">
-      <ToggleSwitch
-        v-model="module.config.recordRevisions.enabled"
-        inputId="recordRevisionsEnabled"
-      />
-      <label
-        for="recordRevisionsEnabled"
-        class="font-medium text-primary cursor-pointer select-none"
-      >
-        {{ $t('module.edit.config.record-revisions.enabled') }}
-      </label>
-    </div>
+    <CInputToggleCard
+      v-model="module.config.recordRevisions.enabled"
+      :label="$t('module.edit.config.record-revisions.enabled')"
+    />
 
     <CFormGroup
       name="recordRevisions.ident"

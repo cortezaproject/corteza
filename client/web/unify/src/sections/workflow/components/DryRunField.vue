@@ -1,17 +1,14 @@
 <template>
   <!-- Boolean: checkbox sits inline with its label -->
-  <div v-if="field.widget === 'boolean'" class="flex items-center gap-2">
-    <Checkbox
-      :model-value="field.value"
-      :binary="true"
-      :inputId="inputId"
-      @update:model-value="patch({ value: $event })"
-    />
-    <label :for="inputId" class="font-medium text-sm">
-      {{ field.label }}
-      <span v-if="field.required" class="text-red-500">*</span>
-    </label>
-  </div>
+  <CCheckbox
+    v-if="field.widget === 'boolean'"
+    :model-value="field.value"
+    :input-id="inputId"
+    @update:model-value="patch({ value: $event })"
+  >
+    {{ field.label }}
+    <span v-if="field.required" class="text-red-500">*</span>
+  </CCheckbox>
 
   <CFormGroup
     v-else

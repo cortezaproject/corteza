@@ -1,11 +1,9 @@
 <template>
-  <Dialog
+  <CDialog
     v-model:visible="showModal"
-    :header="$t('module.edit.schemaAlterations.title')"
-    :style="{ width: '80vw', maxWidth: '1200px' }"
-    :breakpoints="{ '1199px': '90vw', '575px': '95vw' }"
+    :title="$t('module.edit.schemaAlterations.title')"
+    size="xl"
     :pt="{ content: { class: 'p-0 pb-4' } }"
-    modal
   >
     <CLoadingState v-if="loading" />
 
@@ -98,7 +96,7 @@
         />
       </div>
     </template>
-  </Dialog>
+  </CDialog>
 </template>
 
 <script setup>

@@ -9,6 +9,9 @@ import { ROLE_KEYS } from '../config/projectRoles'
 import { useConsoleStore } from '../stores/console'
 import { useCompanionStore } from '../stores/companion'
 import CompanionModal from './CompanionModal.vue'
+import CDialog from '@planetcrust/human-vue/src/components/dialog/CDialog.vue'
+import CCheckbox from '@planetcrust/human-vue/src/components/input/CCheckbox.vue'
+import CInputChoices from '@planetcrust/human-vue/src/components/input/CInputChoices.vue'
 
 const Dialog = {
   props: ['visible'],
@@ -61,6 +64,7 @@ describe('CompanionModal — flow 1.1', () => {
       {
         props: { project },
         global: {
+          components: { CDialog, CCheckbox, CInputChoices },
           stubs: { Dialog, Button, IconField: passthrough, InputIcon: true, InputText: true },
           directives: { tooltip: {} },
         },
@@ -247,6 +251,7 @@ describe('CompanionModal — flow 3.1', () => {
       {
         props: { project: dlProject },
         global: {
+          components: { CDialog, CCheckbox, CInputChoices },
           stubs: { Dialog, Button, InputText, Textarea, IconSelect, ToggleSwitch: true },
           directives: { tooltip: {} },
         },
@@ -383,6 +388,7 @@ describe('CompanionModal — flow 6.2 launching block companions', () => {
       {
         props: { project: pgProject },
         global: {
+          components: { CDialog, CCheckbox, CInputChoices },
           stubs: { Dialog, Button, InputText: true, Textarea: true, ToggleSwitch: true },
           directives: { tooltip: {} },
         },

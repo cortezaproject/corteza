@@ -2,49 +2,31 @@
   <div class="flex flex-col gap-6">
     <CFormSection>
       <!-- Select type -->
-      <CFormGroup :label="$t('field.kind.select.optionType.label')">
-        <div class="flex flex-col gap-2">
-          <div v-for="opt in selectTypeOptions" :key="opt.value" class="flex items-center gap-2">
-            <RadioButton
-              :input-id="`selectType-${opt.value}`"
-              v-model="field.options.selectType"
-              :value="opt.value"
-            />
-            <label :for="`selectType-${opt.value}`" class="cursor-pointer">{{ opt.label }}</label>
-          </div>
-        </div>
-      </CFormGroup>
+      <CInputChoices
+        v-model="field.options.selectType"
+        :label="$t('field.kind.select.optionType.label')"
+        :options="selectTypeOptions"
+        input-id="selectType"
+      />
 
       <!-- Allow duplicates (only for types that allow it) -->
-      <div v-if="showAllowDuplicates" class="flex items-center gap-2">
-        <Checkbox
-          :model-value="!field.options.isUniqueMultiValue"
-          inputId="allowDuplicates"
-          :binary="true"
-          @update:model-value="field.options.isUniqueMultiValue = !$event"
-        />
-        <label for="allowDuplicates" class="cursor-pointer">
-          {{ $t('field.kind.select.allow-duplicates') }}
-        </label>
-      </div>
+      <CInputToggleCard
+        v-if="showAllowDuplicates"
+        :model-value="!field.options.isUniqueMultiValue"
+        :label="$t('field.kind.select.allow-duplicates')"
+        @update:model-value="field.options.isUniqueMultiValue = !$event"
+      />
 
       <!-- Display type -->
-      <CFormGroup :label="$t('field.kind.select.displayType.label')">
-        <div class="flex flex-col gap-2">
-          <div class="flex items-center gap-2">
-            <RadioButton inputId="displayText" v-model="field.options.displayType" value="text" />
-            <label for="displayText" class="cursor-pointer">
-              {{ $t('field.kind.select.displayType.text') }}
-            </label>
-          </div>
-          <div class="flex items-center gap-2">
-            <RadioButton inputId="displayBadge" v-model="field.options.displayType" value="badge" />
-            <label for="displayBadge" class="cursor-pointer">
-              {{ $t('field.kind.select.displayType.badge') }}
-            </label>
-          </div>
-        </div>
-      </CFormGroup>
+      <CInputChoices
+        v-model="field.options.displayType"
+        :label="$t('field.kind.select.displayType.label')"
+        input-id="displayType"
+        :options="[
+          { value: 'text', label: $t('field.kind.select.displayType.text') },
+          { value: 'badge', label: $t('field.kind.select.displayType.badge') },
+        ]"
+      />
     </CFormSection>
 
     <!-- Options list -->

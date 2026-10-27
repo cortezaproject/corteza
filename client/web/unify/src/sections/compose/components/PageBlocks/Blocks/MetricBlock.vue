@@ -28,13 +28,12 @@
     </div>
 
     <!-- Drill down modal -->
-    <Dialog
+    <CDialog
       v-if="drillDownTargetBlock"
       v-model:visible="drillDownModalVisible"
-      :header="drillDownModalTitle"
-      modal
+      :title="drillDownModalTitle"
+      size="full"
       dismissableMask
-      :style="{ width: '90vw', height: '90vh' }"
       :pt="{
         content: { class: 'flex-1 flex flex-col overflow-hidden p-0 bg-surface h-full' },
       }"
@@ -46,7 +45,7 @@
         :record="record"
         class="h-full rounded-none border-0 shadow-none border-t"
       />
-    </Dialog>
+    </CDialog>
   </PageBlock>
 </template>
 

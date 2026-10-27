@@ -32,18 +32,12 @@
           />
         </CFormGroup>
 
-        <div class="flex items-center gap-2">
-          <Checkbox
-            v-model="item.triggers.enabled"
-            :binary="true"
-            inputId="trigger-enabled"
-            :disabled="isSubworkflow && !item.triggers.enabled"
-            @change="enabledChanged()"
-          />
-          <label for="trigger-enabled" class="text-primary">
-            {{ $t('general.enabled') }}
-          </label>
-        </div>
+        <CInputToggleCard
+          v-model="item.triggers.enabled"
+          :label="$t('general.enabled')"
+          :disabled="isSubworkflow && !item.triggers.enabled"
+          @update:model-value="enabledChanged()"
+        />
       </div>
     </div>
 
