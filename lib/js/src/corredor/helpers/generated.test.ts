@@ -9,7 +9,12 @@ import GeneratedSystemHelper from './system.gen'
 import GeneratedAutomationHelper from './automation.gen'
 import ComposeHelper from './compose'
 import SystemHelper from './system'
-import { Compose as ComposeAPI, System as SystemAPI } from '../../api-clients'
+import AutomationHelper from './automation'
+import {
+  Automation as AutomationAPI,
+  Compose as ComposeAPI,
+  System as SystemAPI,
+} from '../../api-clients'
 import { Module } from '../../compose'
 import { Agent, UserGroup } from '../../system'
 
@@ -64,6 +69,10 @@ describe('generated helper layer', () => {
     const curated = [
       { service: 'compose', helper: new ComposeHelper({ ComposeAPI: {} as ComposeAPI }) },
       { service: 'system', helper: new SystemHelper({ SystemAPI: {} as SystemAPI }) },
+      {
+        service: 'automation',
+        helper: new AutomationHelper({ AutomationAPI: {} as AutomationAPI }),
+      },
     ]
 
     curated.forEach(({ service, helper }) => {

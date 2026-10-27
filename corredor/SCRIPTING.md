@@ -26,6 +26,7 @@ Generated from:
 - `lib/js/src/corredor/args-human.ts`
 - `lib/js/src/corredor/ctx.ts`
 - `lib/js/src/corredor/helpers/automation.gen.ts`
+- `lib/js/src/corredor/helpers/automation.ts`
 - `lib/js/src/corredor/helpers/compose.gen.ts`
 - `lib/js/src/corredor/helpers/compose.ts`
 - `lib/js/src/corredor/helpers/system.gen.ts`
@@ -191,13 +192,24 @@ a generator cannot — defaults from the event, several ways to name a thing, an
 shapes with no endpoint at all — and they are where a breaking change is absorbed.
 Where both would answer to one name the hand-written one stands.
 
-`ctx.System` (19 methods): `findUsers`, `findUserByID`, `findUserByEmail`, `findUserByHandle`, `saveUser`, `setPassword`, `deleteUser`, `findRoles`, `findRoleByID`, `findRoleByHandle`, `saveRole`, `deleteRole`, `addUserToRole`, `removeUserFromRole`, `resolveUser`, `resolveRole`, `allow`, `deny`, `inherit`.
+`ctx.System` (22 methods): `findUsers`, `findUserByID`, `findUserByEmail`, `findUserByHandle`, `saveUser`, `setPassword`, `deleteUser`, `findRoles`, `findRoleByID`, `findRoleByHandle`, `saveRole`, `deleteRole`, `addUserToRole`, `removeUserFromRole`, `resolveUser`, `resolveRole`, `allow`, `deny`, `inherit`, `askAgent`, `notify`, `remind`.
 
 It defaults from `$user`, `$role`, `$application` when the event carries them.
 
 `ctx.Compose` (35 methods): `makePage`, `savePage`, `deletePage`, `findPages`, `findPageByID`, `makeRecord`, `saveRecord`, `deleteRecord`, `findRecords`, `findLastRecord`, `findFirstRecord`, `findRecordByID`, `findAttachmentByID`, `moduleFieldNameFromLabel`, `makeModule`, `saveModule`, `findModules`, `findModuleByID`, `findModuleByName`, `findModuleByHandle`, `makeNamespace`, `saveNamespace`, `findNamespaces`, `findNamespaceByID`, `findNamespaceBySlug`, `sendMail`, `sendRecordToMail`, `walkFields`, `recordToHTML`, `recordToPlainText`, `resolveModule`, `resolveNamespace`, `allow`, `deny`, `inherit`.
 
 It defaults from `$namespace`, `$module`, `$record` when the event carries them.
+
+`ctx.Automation` (2 methods): `runTAQ`, `resolveTAQ`.
+
+`runTAQ` takes plain JSON input and types it on the way in: a string,
+a whole or a fractional number, a boolean, `null` and a `Date` each become their
+own type, while an array or an object travels as plain JSON under `Array` or
+`Vars` and the server types its members — a whole number in there reads as a
+float. It returns the run (`executionID`, `status`, `error`, timings), not the
+values the TAQ produced, and throws when the run failed. `ctx.System.askAgent`
+throws when the agent stops to ask for a tool's approval: nobody is there to
+give it.
 
 Generated alongside them, `ctx.System`, `ctx.Compose` and `ctx.Automation`
 have one method per endpoint.

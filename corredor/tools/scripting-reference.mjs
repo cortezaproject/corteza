@@ -32,6 +32,7 @@ const SOURCES = {
   ctx: 'lib/js/src/corredor/ctx.ts',
   systemHelper: 'lib/js/src/corredor/helpers/system.ts',
   composeHelper: 'lib/js/src/corredor/helpers/compose.ts',
+  automationHelper: 'lib/js/src/corredor/helpers/automation.ts',
   helperNames: 'lib/js/tools/codegen/helper-names.lock.json',
   systemGenerated: 'lib/js/src/corredor/helpers/system.gen.ts',
   composeGenerated: 'lib/js/src/corredor/helpers/compose.gen.ts',
@@ -219,7 +220,7 @@ function parseCtx() {
 }
 
 // Public methods and contextual props of a helper class.
-function parseHelper(key) {
+function parseHelper(key, least = 6) {
   const src = read(key)
   const methods = [...src.matchAll(/^ {2}(?:async )?([a-zA-Z$][\w$]*)\(/gm)]
     .map(([, name]) => name)
@@ -229,7 +230,7 @@ function parseHelper(key) {
     type,
   }))
 
-  must(methods.length > 5, `${SOURCES[key]}: found ${methods.length} helper methods`)
+  must(methods.length >= least, `${SOURCES[key]}: found ${methods.length} helper methods`)
   return { methods, props }
 }
 
@@ -420,6 +421,10 @@ const HELPER_COVERAGE = [
   ['namespaces', 'findNamespaces'],
   ['pages', 'findPages'],
   ['mail', 'sendMail'],
+  ['AI agents', 'askAgent'],
+  ['notifications', 'notify'],
+  ['reminders', 'remind'],
+  ['TAQs', 'runTAQ'],
 ]
 
 function checkReach(helperMethods) {
@@ -533,6 +538,15 @@ a generator cannot — defaults from the event, several ways to name a thing, an
 shapes with no endpoint at all — and they are where a breaking change is absorbed.
 Where both would answer to one name the hand-written one stands.`,
 
+  runTAQ: `\`runTAQ\` takes plain JSON input and types it on the way in: a string,
+a whole or a fractional number, a boolean, \`null\` and a \`Date\` each become their
+own type, while an array or an object travels as plain JSON under \`Array\` or
+\`Vars\` and the server types its members — a whole number in there reads as a
+float. It returns the run (\`executionID\`, \`status\`, \`error\`, timings), not the
+values the TAQ produced, and throws when the run failed. \`ctx.System.askAgent\`
+throws when the agent stops to ask for a tool's approval: nobody is there to
+give it.`,
+
   clientScripts: `A client script is the same module shape, bundled by Corredor and run in
 the browser instead of inside Corredor. Its context is the webapp's own: the
 API clients are the ones the session already holds, and a script in the
@@ -622,6 +636,7 @@ function render() {
   const ctx = parseCtx()
   const systemHelper = parseHelper('systemHelper')
   const composeHelper = parseHelper('composeHelper')
+  const automationHelper = parseHelper('automationHelper', 1)
   const curated = curatedNames()
   checkGenerated('systemGenerated')
   checkGenerated('composeGenerated')
@@ -647,7 +662,7 @@ function render() {
   )
   must(clients.SystemAPI.includes('userSuspend'), 'SystemAPI.userSuspend() is gone')
 
-  checkReach([...systemHelper.methods, ...composeHelper.methods])
+  checkReach([...systemHelper.methods, ...composeHelper.methods, ...automationHelper.methods])
 
   const clientNames = [...read('apiClients').matchAll(/^export \{ default as (\w+) \}/gm)].map(
     ([, n]) => n,
@@ -737,6 +752,12 @@ function render() {
     `\`ctx.Compose\` (${composeHelper.methods.length} methods): ${code(composeHelper.methods)}.`,
     '',
     `It defaults from ${code(composeHelper.props.map(p => p.name))} when the event carries them.`,
+    '',
+  )
+  add(
+    `\`ctx.Automation\` (${automationHelper.methods.length} methods): ${code(automationHelper.methods)}.`,
+    '',
+    PROSE.runTAQ,
     '',
   )
   add(

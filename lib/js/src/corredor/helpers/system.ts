@@ -9,7 +9,7 @@ import {
 } from './shared'
 import { System as SystemAPI } from '../../api-clients'
 import GeneratedSystemHelper from './system.gen'
-import { User, Role, Application } from '../../system/'
+import { User, Role, Application, Notification, Reminder } from '../../system/'
 import { IsHumanID } from '../../cast'
 
 interface SystemContext {
@@ -50,6 +50,42 @@ interface RoleListFilter {
 }
 
 /**
+ * A compose record as a script holds it: a Record instance, or the raw shape
+ * the API returns, whose values are a list of { name, value }.
+ */
+interface RecordLike {
+  recordID: string
+  moduleID?: string
+  namespaceID?: string
+  values?: { [name: string]: unknown } | { name: string; value: unknown }[]
+  module?: { name?: string }
+}
+
+interface AskAgentOptions {
+  record?: RecordLike
+  conversation?: string
+}
+
+interface NotifyContent {
+  title: string
+  description?: string
+  link?: string
+  record?: RecordLike
+  pageID?: string
+}
+
+interface ReminderPayload {
+  [key: string]: unknown
+  title?: string
+  notes?: string
+}
+
+interface RemindOptions {
+  resource?: string
+  record?: RecordLike
+}
+
+/**
  * Helpers to determine if specific object looks like the type we are interested in.
  * It does not rely on instanceof, because of bundling issues.
  */
@@ -58,6 +94,84 @@ function isUser(o: any) {
 }
 function isRole(o: any) {
   return o && !!o.roleID
+}
+function isRecord(o: any): o is RecordLike {
+  return !!o && typeof o === 'object' && !!o.recordID
+}
+
+/**
+ * A record's values as one { name: value } object, whichever shape it holds them in.
+ */
+function recordValues(record: RecordLike): { [name: string]: unknown } {
+  const { values } = record
+  if (Array.isArray(values)) {
+    return values.reduce((acc: { [name: string]: unknown }, v) => {
+      if (v && v.name) {
+        acc[v.name] = v.value
+      }
+      return acc
+    }, {})
+  }
+
+  return values && typeof values === 'object' ? { ...values } : {}
+}
+
+/**
+ * What a record page's agent chat block tells an agent about its record.
+ */
+function recordContext(record: RecordLike): { [key: string]: unknown } {
+  const ctx: { [key: string]: unknown } = {}
+  if (record.namespaceID) ctx.namespaceID = String(record.namespaceID)
+  if (record.moduleID) ctx.moduleID = String(record.moduleID)
+  if (record.recordID) ctx.recordID = String(record.recordID)
+  ctx.recordValues = recordValues(record)
+  return ctx
+}
+
+/**
+ * The name a record goes by in a notification that carries no title of its own.
+ */
+function recordTitle(record: RecordLike): string {
+  let name: string | undefined
+  try {
+    // Record's module getter throws when the record was built without one
+    name = record.module?.name
+  } catch {
+    name = undefined
+  }
+
+  return `${name || 'Record'} ${record.recordID}`
+}
+
+/**
+ * The record half of a notification's config.
+ */
+function recordNotification(
+  record: RecordLike,
+  title: string,
+  description = '',
+  pageID?: string,
+): { [key: string]: unknown } {
+  return {
+    title,
+    description,
+    recordID: String(record.recordID),
+    moduleID: record.moduleID ? String(record.moduleID) : undefined,
+    namespaceID: record.namespaceID ? String(record.namespaceID) : undefined,
+    pageID,
+  }
+}
+
+/**
+ * An instant as the ISO 8601 string the API takes.
+ */
+function isoTime(at: Date | string | number): string {
+  const d = at instanceof Date ? at : new Date(at)
+  if (isNaN(d.getTime())) {
+    throw new Error(`invalid time: ${String(at)}`)
+  }
+
+  return d.toISOString()
 }
 
 /**
@@ -510,5 +624,166 @@ export default class SystemHelper extends GeneratedSystemHelper {
       access: 'inherit',
     }))
     return genericPermissionUpdater(this.SystemAPI, rr)
+  }
+
+  /**
+   * Runs an AI agent on a prompt and returns what it answered
+   *
+   * The run is the script's own: it uses the agent's tools with the script's
+   * token. Nobody is there to approve a tool the agent is set to ask about, so
+   * a run that stops to ask throws rather than waiting.
+   *
+   * @example
+   * const summary = await System.askAgent('support-triage', 'Summarise this ticket', { record: $record })
+   *
+   * @example
+   * // Continue a conversation started earlier; System.agentExec() returns its conversationID
+   * await System.askAgent('support-triage', 'And who should handle it?', { conversation: conversationID })
+   *
+   * @param agent - agent ID, handle or Agent object
+   * @param prompt - what to ask
+   * @param options.record - record the agent is asked about; its IDs and values reach the agent as data
+   * @param options.conversation - ID of a conversation with this agent to continue
+   * @returns the agent's final answer
+   * @throws when the run is awaiting approval of a tool, or failed
+   */
+  async askAgent(
+    agent: string | { agentID: string },
+    prompt: string,
+    { record, conversation }: AskAgentOptions = {},
+  ): Promise<string> {
+    const agentID = await this.resolveRef('agent', agent)
+    if (!agentID || isFresh(agentID as string)) {
+      throw new Error('agent not found')
+    }
+
+    const res = await this.SystemAPI.agentExec({
+      agentID,
+      input: prompt,
+      conversationID: conversation || undefined,
+      context: record ? recordContext(record) : undefined,
+    })
+
+    const status = res.status as string | undefined
+    if (status === 'awaiting_approval') {
+      const pending = (res.pendingApproval || {}) as { tool?: string; title?: string }
+      const tool = pending.title || pending.tool || 'a tool'
+      const err = new Error(
+        `agent ${String(agent)} stopped to ask for approval to use ${tool}; ` +
+          'a script cannot approve it, so set that tool not to ask on the agent',
+      ) as Error & { [_: string]: unknown }
+      err.status = status
+      err.pendingApproval = res.pendingApproval
+      err.conversationID = res.conversationID
+      throw err
+    }
+
+    if (status && status !== 'complete') {
+      throw new Error(`agent ${String(agent)} run ended as ${status}`)
+    }
+
+    return typeof res.output === 'string' ? res.output : ''
+  }
+
+  /**
+   * Sends an in-app notification to one or more users
+   *
+   * Given a record, or content naming one, the notification opens that record.
+   * Notifying anybody but yourself needs the right to assign notifications,
+   * unless the script runs inside a project and notifies its people.
+   *
+   * @example
+   * await System.notify('jane@example.tld', { title: 'Quote approved', link: '/compose/ns/crm' })
+   *
+   * @example
+   * await System.notify([$record.ownedBy, 'sales-lead'], $record)
+   *
+   * @example
+   * await System.notify(user, { title: 'Overdue', description: 'Due yesterday', record: $record })
+   *
+   * @param users - one user or a list: IDs, handles, emails or User objects
+   * @param content - title with an optional description and link, or a record
+   * @returns the notifications created, one per user
+   */
+  async notify(users: unknown, content: NotifyContent | RecordLike): Promise<Notification[]> {
+    const list = Array.isArray(users) ? users : [users]
+    if (list.length === 0) {
+      throw new Error('no users to notify')
+    }
+
+    let kind = 'simple'
+    let config: { [key: string]: unknown }
+
+    if (isRecord(content)) {
+      kind = 'record'
+      config = { record: recordNotification(content, recordTitle(content)) }
+    } else {
+      const { title, description = '', link, record, pageID } = content as NotifyContent
+      if (!title) {
+        throw new Error('notification title is empty')
+      }
+
+      if (record) {
+        kind = 'record'
+        config = { record: recordNotification(record, title, description, pageID) }
+      } else {
+        config = { simple: { title, description, link } }
+      }
+    }
+
+    const out: Notification[] = []
+    for (const u of list) {
+      const recipient = extractID(await this.resolveUser(u), 'userID')
+      const n = await this.SystemAPI.notificationCreate({ kind, config, recipient })
+      out.push(new Notification(n))
+    }
+
+    return out
+  }
+
+  /**
+   * Sets a reminder for a user
+   *
+   * The reminder shows in the user's reminder list and pops up at the given
+   * time. Reminding anybody but yourself needs the right to assign reminders.
+   *
+   * @example
+   * await System.remind($invoker, new Date(Date.now() + 86400000), 'Call the customer back')
+   *
+   * @example
+   * await System.remind('jane', '2026-11-03T09:00:00Z', { title: 'Renewal', notes: 'Send the quote' }, { record: $record })
+   *
+   * @param user - ID, handle, email or User object
+   * @param at - when to remind: a Date, an ISO 8601 string or a timestamp in milliseconds; empty for no time
+   * @param payload - a title, or { title, notes, link } as the reminder list shows them
+   * @param options.record - record the reminder is about
+   * @param options.resource - what the reminder is about, as a resource string; the user when left out
+   * @returns the reminder created
+   */
+  async remind(
+    user: unknown,
+    at: Date | string | number | null | undefined,
+    payload: string | ReminderPayload,
+    { resource, record }: RemindOptions = {},
+  ): Promise<Reminder> {
+    const assignedTo = extractID(await this.resolveUser(user), 'userID')
+
+    const body = typeof payload === 'string' ? { title: payload } : { ...payload }
+    if (!body.title && !body.notes) {
+      throw new Error('reminder has neither a title nor notes')
+    }
+
+    if (!resource) {
+      resource = record ? `compose:record:${record.recordID}` : `system:user:${assignedTo}`
+    }
+
+    const res = await this.SystemAPI.reminderCreate({
+      resource,
+      assignedTo,
+      payload: body,
+      remindAt: at === null || at === undefined || at === '' ? undefined : isoTime(at),
+    })
+
+    return new Reminder(res)
   }
 }
