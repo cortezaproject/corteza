@@ -211,3 +211,11 @@ The generated `ToAction` takes `Resource` and `ResourceProjectID` from the props
 ### A new kind's service is generated only with a `store` block
 
 `make codegen` writes `<comp>/service/<kind>.gen.go` for a resource only when its cue declares both `service: {…}` and `store: {…}` (`codegen/server.service.cue`: `if res.service != _|_ if res.store != _|_`). A kind copied from a sibling without the `store.api.lookups` block compiles its types, REST and actions, then fails the build with `undefined: <kind>` in `service.go` and `access_control.gen.go`; nothing in the codegen output says why.
+
+### Action log meta keeps integers as strings
+
+`actionlog.Meta.Set` stores every int and uint as its decimal string (`pkg/actionlog/types.go`), so a number logged as a prop (`events`, `firingID`) reads back from the store as `"3"`, never `int64` or `float64`. A reader that type-switches on numbers sees 0; parse the string (`metaID`/`metaInt` in `system/service/project_request_timeline.go`). A test against a fake recorder keeps the original types and hides this; run it through `actionlog.NewService` over the test store.
+
+### Anything a rule's filing logs is of origin `project/monitoring`
+
+`fileMonitoringActions` runs under `actionlog.RequestOrigin_Monitoring`, and the monitoring evaluator skips that origin. Without it, a rule watching `system:project-request.create` with a filing action fed itself (1325 requests in 20 s on a dev stack). Code that files or logs on a rule's behalf from elsewhere must carry the same origin.

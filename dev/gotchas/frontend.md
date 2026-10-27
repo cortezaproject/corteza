@@ -179,3 +179,7 @@ A String field with the rich-text editor goes through `server/pkg/xss/rich_text.
 ### A lib block missing from `components` renders nothing when destructured
 
 Some lib/vue blocks (`CFormSection`, `CFormGroup`) are registered globally in `plugins/primevue-components.ts` and are not in the `components` export. Adding one to `const { … } = components` in a `<script setup>` binds it to `undefined`, which shadows the global component and renders nothing, with no error; unit tests that stub or globally register it still pass. Use a global block by its tag alone. `client/web/unify/src/lib-components.test.js` fails on a destructured name `components` does not export.
+
+### usePanelSave copies back only the keys named in `meta`
+
+After a save, `usePanelSave` copies only its `meta` keys from the server's answer onto the draft; the rest of the draft stays as typed. Anything the server rewrites on save (a monitoring rule's new action IDs, which the server gives) must be listed there, or the next save sends the old values and the server rewrites them again (`MonitoringRuleRegister.vue` lists `actions`).
