@@ -1621,6 +1621,10 @@ func FederationNodeFilter(d drivers.Dialect, f federationType.NodeFilter) (ee []
 		ee = append(ee, expr)
 	}
 
+	if val := strings.TrimSpace(f.Status); len(val) > 0 {
+		ee = append(ee, goqu.C("status").Eq(f.Status))
+	}
+
 	if f.Query != "" {
 		qq := make([]goqu.Expression, 0, 2)
 		qq = append(qq, goqu.C("name").ILike("%"+f.Query+"%"))

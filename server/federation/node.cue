@@ -151,6 +151,7 @@ node: {
 		}
 
 		query: ["name", "base_url"]
+		byValue: ["status"]
 		byNilState: ["deleted"]
 	}
 
