@@ -1,4 +1,4 @@
-import { PageBlock, PageBlockInput, Registry, BlockIssue } from './base'
+import { PageBlock, PageBlockInput, Registry, BlockIssue, BlockContext } from './base'
 import { Apply } from '../../../cast'
 
 const kind = 'IFrame'
@@ -41,9 +41,11 @@ export class PageBlockIFrame extends PageBlock {
     Apply(this.options, o, Boolean, 'showRefresh')
   }
 
-  validate(): Array<BlockIssue> {
-    const ee = super.validate()
-    if (!this.options.src && !this.options.srcField) {
+  // A source field has a record to read only on a record page.
+  validate(ctx?: BlockContext): Array<BlockIssue> {
+    const ee = super.validate(ctx)
+    const srcField = ctx?.recordPage === false ? '' : this.options.srcField
+    if (!this.options.src && !srcField) {
       ee.push({ option: 'src', labelKey: 'block.issue.iframeSource' })
     }
     return ee

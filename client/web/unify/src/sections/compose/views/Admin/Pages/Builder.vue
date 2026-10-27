@@ -368,7 +368,7 @@
                 <!-- Magnify option -->
                 <CFormGroup :label="$t('block.general.magnifyLabel')">
                   <Select
-                    v-model="editingBlock.options.magnifyOption"
+                    v-model="magnifyOption"
                     :options="magnifyOptions"
                     option-label="label"
                     option-value="value"
@@ -632,6 +632,15 @@ const magnifyOptions = computed(() => [
 
 const isRecordPage = computed(() => !!page.value?.isRecordPage)
 
+// Magnification off is stored as '', the way Corteza stores it; the select
+// spells it 'disabled'.
+const magnifyOption = computed({
+  get: () => editingBlock.value?.options?.magnifyOption || 'disabled',
+  set: v => {
+    editingBlock.value.options.magnifyOption = v === 'disabled' ? '' : v
+  },
+})
+
 const titleInput = ref(null)
 const descriptionInput = ref(null)
 const visibilityInput = ref(null)
@@ -701,14 +710,7 @@ watch(
     if (!block.style.variants) block.style.variants = { headerText: '' }
     if (!block.style.wrap) block.style.wrap = { kind: 'card' }
     if (!block.style.border) block.style.border = { enabled: false }
-    // Ensure options defaults
     if (!block.options) block.options = {}
-    if (
-      block.options.magnifyOption === undefined ||
-      block.options.magnifyOption === null ||
-      block.options.magnifyOption === ''
-    )
-      block.options.magnifyOption = 'disabled'
   },
   { immediate: true },
 )
@@ -875,9 +877,6 @@ function syncTabbedBlockVisibility() {
 // First save of a staged new block — add it to the page/layout now.
 function addEditingAsNewBlock() {
   if (!editingBlock.value) return
-  if (editingBlock.value.options?.magnifyOption === 'disabled') {
-    editingBlock.value.options.magnifyOption = ''
-  }
   const block = compose.PageBlockMaker(JSON.parse(JSON.stringify(toRaw(editingBlock.value))))
   blocks.value.push(block)
   syncTabbedBlockVisibility()
@@ -889,10 +888,6 @@ function commitEditingBlock() {
 
   const original = blocks.value[editingBlockIndex.value]
   if (!original) return null
-
-  if (editingBlock.value.options?.magnifyOption === 'disabled') {
-    editingBlock.value.options.magnifyOption = ''
-  }
 
   const updated = compose.PageBlockMaker({
     ...editingBlock.value,
@@ -1376,8 +1371,9 @@ async function handleSaveAsCopy() {
 // the save refusal cannot disagree.
 const blockIssues = computed(() => {
   const byBlock = new Map()
+  const ctx = { recordPage: isRecordPage.value }
   for (const block of blocks.value) {
-    const issues = block.validate?.() || []
+    const issues = block.validate?.(ctx) || []
     if (issues.length) byBlock.set(String(getBlockId(block)), issues)
   }
   return byBlock

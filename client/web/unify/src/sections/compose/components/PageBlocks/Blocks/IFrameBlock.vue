@@ -45,6 +45,21 @@ function refresh() {
   refreshKey.value++
 }
 
+// What the frame may load: http and https only. A URL without a scheme is
+// read as a host, so "example.com" is a site, not a route of this app.
+function frameURL(url) {
+  const raw = String(url || '').trim()
+  if (!raw) return ''
+
+  const candidate = /^[a-z][a-z0-9+.-]*:\/\//i.test(raw) ? raw : `http://${raw}`
+  try {
+    const { protocol } = new URL(candidate)
+    return protocol === 'http:' || protocol === 'https:' ? candidate : ''
+  } catch {
+    return ''
+  }
+}
+
 const src = computed(() => {
   const opts = props.block.options || {}
   const { srcField } = opts
@@ -53,30 +68,30 @@ const src = computed(() => {
   // Support both 'src' (current) and 'url' (legacy) keys
   let url = opts.src || opts.url || ''
 
-  // If srcField is set and we have a record, use the field value
+  // On a record page the field's value, with the URL as the fallback
   if (srcField && props.record) {
-    url = props.record.values?.[srcField]
+    url = props.record.values?.[srcField] || url
   }
 
   if (!url) return blank
 
+  // Interpolate variables like ${record.values.X}, ${userID}, etc.
+  let interpolatedURL = url
   try {
-    // Interpolate variables like ${record.values.X}, ${userID}, etc.
     const record = props.record
     const user = $Auth?.user || {}
 
-    const interpolatedURL = evaluatePrefilter(url, {
+    interpolatedURL = evaluatePrefilter(url, {
       record,
       user,
       recordID: record?.recordID || '0',
       ownerID: record?.ownedBy || '0',
       userID: user?.userID || '0',
     })
-
-    return interpolatedURL || blank
   } catch (e) {
     console.error('Failed to interpolate IFrame URL:', e)
-    return url || blank
   }
+
+  return frameURL(interpolatedURL) || blank
 })
 </script>

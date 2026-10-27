@@ -41,6 +41,14 @@ interface PageBlockMeta {
 export type PageBlockInput = PageBlock | Partial<PageBlock>
 
 /**
+ * Where the block is placed, for a requirement that depends on it. Left out,
+ * nothing about the page is known and no such requirement is checked.
+ */
+export interface BlockContext {
+  recordPage?: boolean
+}
+
+/**
  * A block option the block cannot render without, left unset.
  *
  * `option` is the dotted path into `options` (`metrics.0.moduleID` for a
@@ -139,7 +147,7 @@ export class PageBlock {
   }
 
   // Returns Page Block configuration errors
-  validate(): Array<BlockIssue> {
+  validate(_ctx?: BlockContext): Array<BlockIssue> {
     return []
   }
 

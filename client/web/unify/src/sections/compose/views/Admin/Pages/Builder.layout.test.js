@@ -50,6 +50,7 @@ const moduleStore = { getByID: () => null }
 vi.mock('@planetcrust/human-vue', async () => ({
   resourceKind: (await vi.importActual('@planetcrust/human-vue/src/utils/resourceKinds'))
     .resourceKind,
+  pageBlock: (await vi.importActual('@planetcrust/human-vue/src/utils/pageBlocks')).pageBlock,
   usePageStore: () => pageStore,
   usePageLayoutStore: () => pageLayoutStore,
   useModuleStore: () => moduleStore,
@@ -227,5 +228,72 @@ describe('page builder layout blocks', () => {
 
     const grid = wrapper.findComponent(Grid)
     expect(grid.props('blocks').map(b => b.blockID)).toEqual(['B1'])
+  })
+})
+
+// A block's requirements can depend on the page it sits on: an iframe's source
+// field has a record to read only on a record page.
+describe('page builder block issues', () => {
+  const placeIFrame = validate => {
+    pages.P1.blocks = [{ blockID: 'B1', kind: 'IFrame', meta: {}, validate }]
+    layoutsByPage = {
+      P1: [{ pageLayoutID: 'L1', pageID: 'P1', blocks: [{ blockID: 'B1', xywh: [0, 0, 48, 15] }] }],
+    }
+  }
+
+  it('tells each block it is not on a record page', async () => {
+    const validate = vi.fn(() => [])
+    placeIFrame(validate)
+
+    await mountBuilder()
+    void wrapper.vm.blockIssues
+
+    expect(validate).toHaveBeenCalledWith({ recordPage: false })
+  })
+
+  it('tells each block it is on a record page', async () => {
+    const validate = vi.fn(() => [])
+    placeIFrame(validate)
+    pages.P1 = { ...pages.P1, moduleID: 'M1', isRecordPage: true }
+
+    await mountBuilder()
+    void wrapper.vm.blockIssues
+
+    expect(validate).toHaveBeenCalledWith({ recordPage: true })
+  })
+})
+
+// Off is stored as '', the way Corteza stores it; the select spells it 'disabled'.
+describe('page builder magnify setting', () => {
+  async function openEditor(options) {
+    pages.P1.blocks = [{ blockID: 'B1', kind: 'Chart', meta: {}, options }]
+    layoutsByPage = {
+      P1: [{ pageLayoutID: 'L1', pageID: 'P1', blocks: [{ blockID: 'B1', xywh: [0, 0, 48, 15] }] }],
+    }
+    await mountBuilder()
+    wrapper.vm.editBlock('B1')
+    await flushPromises()
+  }
+
+  it('shows Disabled for a block stored with magnification off', async () => {
+    await openEditor({ magnifyOption: '' })
+
+    expect(wrapper.vm.magnifyOption).toBe('disabled')
+  })
+
+  it('writes nothing into the block when the editor opens', async () => {
+    await openEditor({ magnifyOption: '' })
+
+    expect(wrapper.vm.editingBlock.options.magnifyOption).toBe('')
+  })
+
+  it('stores Disabled as empty and keeps the other choices', async () => {
+    await openEditor({ magnifyOption: '' })
+
+    wrapper.vm.magnifyOption = 'fullscreen'
+    expect(wrapper.vm.editingBlock.options.magnifyOption).toBe('fullscreen')
+
+    wrapper.vm.magnifyOption = 'disabled'
+    expect(wrapper.vm.editingBlock.options.magnifyOption).toBe('')
   })
 })

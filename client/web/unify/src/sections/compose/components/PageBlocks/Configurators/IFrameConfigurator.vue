@@ -16,7 +16,7 @@
     <CFormGroup
       :label="$t('block.iframe.srcLabel')"
       :description="isRecordPage ? $t('block.iframe.srcDesc') : ''"
-      :required="!srcField"
+      :required="!srcField || !isRecordPage"
     >
       <CInputExpression
         ref="srcUrlInput"
