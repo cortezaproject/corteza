@@ -430,6 +430,14 @@ var resourceScopeExempt = map[string]bool{
 	// CanSearchLlmProviders itself.
 	"system_llm_provider_lookup": true,
 
+	// A Corredor script is an instance-wide file, not a compose resource: what
+	// it reaches is decided by its own security and its runAs user, not by
+	// the record it is given. The lookup is gated by CanSearchCorredorScripts,
+	// a test by CanTestCorredorScripts, and a run on a record by read access
+	// to that record in the record service.
+	"system_script_lookup": true,
+	"system_script_exec":   true,
+
 	// TAQ authoring. Classified with lookup rather than with exec for the same
 	// reason undelete is: it changes what an automation is, not which one runs.
 	// A TAQ carries no compose namespace or module dimension for checkAllow to

@@ -145,6 +145,14 @@ by the agentic runtime and — through `system_skill_lookup` — by any MCP clie
 The segment is named for what the caller reads. It is a `lookup` only; a skill
 is changed by editing the repository, not the instance.
 
+`system_script` is a Corredor server script, read from the list Corredor
+reports and run through the `automation` REST surface (`automation/`, `automation/trigger`,
+`automation/test`, `automation/runs`) and the record's `trigger` and `test`
+script endpoints. It has `lookup` (the catalogue, one
+script with where it is referenced, and the recorded runs) and `exec` (run or
+test, on the system or on a record). A script is a file an administrator
+deploys, so there is no `create`, `update` or `delete`.
+
 ## Prefix shadowing
 
 Two families produce names where one resource's prefix is another's:
