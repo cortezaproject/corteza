@@ -128,10 +128,7 @@ drive('an empty data layer offers the single New module action', async page => {
     'Companion in the toolbar',
     (await count(page, `${tid('dl-toolbar')} ${tid('companion-open')}`)) === 1,
   )
-  check(
-    'Dependency graph in the header',
-    (await count(page, tid('dependency-graph-open'))) === 1,
-  )
+  check('Dependency graph in the header', (await count(page, tid('dependency-graph-open'))) === 1)
   check('Cards/List toggle in the header', (await count(page, tid('view-list'))) === 1)
 })
 
@@ -156,7 +153,7 @@ drive('New module makes "Module 1" with a Name field and opens it in the pane', 
   check('card names its one field, Name', JSON.stringify(chips) === '["Name"]', chips.join())
   check('no relations', (await count(page, `${card} ${tid('dl-relation-target')}`)) === 0)
   check('no description', (await count(page, `${card} ${tid('dl-card-description')}`)) === 0)
-  const records = `${card} [data-card-part="subtitle"]`
+  const records = `${card} [data-entity-part="subtitle"]`
   await holds(page, s => document.querySelector(s)?.textContent.trim(), records)
   check('no records yet', (await text(page, records)) === 'No records')
   check('last change', (await text(page, `${card} ${tid('dl-card-updated')}`)).length > 0)
@@ -834,7 +831,7 @@ drive('Cards/List toggles to a table with the same facts', async page => {
   const { projectID, first } = state()
   await page.open(url(projectID), { until: tid('dl-grid') })
   const card = tid(`dl-card-${first}`)
-  const records = `${card} [data-card-part="subtitle"]`
+  const records = `${card} [data-entity-part="subtitle"]`
   await holds(page, s => document.querySelector(s)?.textContent.trim(), records)
   const onCard = {
     name: await text(page, `${card} ${tid('dl-card-name')}`),
