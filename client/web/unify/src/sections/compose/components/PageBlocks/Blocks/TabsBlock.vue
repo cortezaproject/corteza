@@ -239,6 +239,8 @@ const tabsRemountKey = computed(() =>
 
 const tabbedBlocks = computed(() => {
   const tabs = props.block.options?.tabs || []
+  const ctx = { record: props.record, user: $Auth?.user || {} }
+
   return tabs.reduce((acc, { blockID, title, lazy = true }) => {
     let block = null
 
@@ -249,18 +251,38 @@ const tabbedBlocks = computed(() => {
       })
     }
 
-    if (!block && !title) return acc
+    // A tab whose block is not on the page, hidden by its visibility among
+    // others, is no tab to the viewer; the builder keeps it so it can be fixed.
+    if (!block && (blockID ? !inEditMode.value : !title)) return acc
 
-    // Tab labels are author-typed templates, like block titles.
-    const interpolated = interpolateDisplayString(title, {
-      record: props.record,
-      user: $Auth?.user || {},
-    })
+    // Tab labels are author-typed templates, like block titles; an unlabelled
+    // tab is named by its block.
+    const label =
+      interpolateDisplayString(title, ctx) ||
+      (block && (interpolateDisplayString(block.title, ctx) || block.kind)) ||
+      ''
 
-    acc.push({ block: block || null, title: interpolated || '', lazy })
+    acc.push({ block: block ? asTabbed(block) : null, title: label, lazy })
     return acc
   }, [])
 })
+
+// A tabbed block draws inside the tab, so without a card or border of its own.
+const tabbedCopies = new WeakMap()
+function asTabbed(block) {
+  let copy = tabbedCopies.get(block)
+  if (!copy) {
+    copy = Object.assign(Object.create(Object.getPrototypeOf(block)), block, {
+      style: {
+        ...block.style,
+        wrap: { ...block.style?.wrap, kind: 'plain' },
+        border: { ...block.style?.border, enabled: false },
+      },
+    })
+    tabbedCopies.set(block, copy)
+  }
+  return copy
+}
 
 function onTabChange(index) {
   activeTab.value = index

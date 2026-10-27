@@ -319,7 +319,7 @@ function getBlockOptions(currentBlockID = '') {
       const blockID = getBlockId(b)
       return {
         value: blockID,
-        label: block.title || block.kind || blockID,
+        label: b.title || b.kind || blockID,
       }
     })
 }

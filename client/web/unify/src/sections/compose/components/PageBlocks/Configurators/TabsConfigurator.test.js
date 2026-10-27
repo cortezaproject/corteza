@@ -18,6 +18,7 @@ vi.mock('@planetcrust/human-vue', () => ({
       template: `<div>
         <div v-for="row in items" :key="row[primaryKey]" class="row">
           <slot name="body-title" :data="row" />
+          <slot name="body-blockID" :data="row" />
         </div>
       </div>`,
     },
@@ -132,5 +133,16 @@ describe('TabsConfigurator tab labels', () => {
     await wrapper.findComponent(HintStub).vm.$emit('insert', '${recordID}')
 
     expect(draftTabs(blockDraft)[0].title).toBe('one${recordID}')
+  })
+})
+
+describe('TabsConfigurator block picker', () => {
+  it('names each block by its title rather than its ID', () => {
+    const { wrapper } = mountConfigurator()
+    const picker = wrapper
+      .findAllComponents({ name: 'Select' })
+      .find(s => s.props('placeholder') === 'block.tabs.selectBlock')
+
+    expect(picker.props('options')).toEqual([{ value: 'B2', label: 'Inner' }])
   })
 })
