@@ -24,5 +24,13 @@
   "window-confirm": {},
   "italic-muted": {
     "components/input/CInputFile.vue": 1
-  }
+  },
+  "message": {},
+  "icon-tile": {
+    "components/editor/CEditorSection.vue": 1,
+    "components/resource-list/CResourceListHeading.vue": 1
+  },
+  "step-number": {},
+  "count-pill": {},
+  "two-column-grid": {}
 }

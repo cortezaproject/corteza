@@ -6,11 +6,10 @@
   <CViewContainer>
     <div class="flex flex-col gap-4 h-full min-h-0">
       <!-- Corredor connection, as the script list reported it -->
-      <Message v-if="banner" :severity="banner.severity" :closable="false" class="shrink-0">
-        <div class="flex items-center justify-between gap-3 flex-wrap">
-          <span>{{ bannerText }}</span>
+      <CNotice v-if="banner" :tone="BANNER_TONE[banner.severity]" class="shrink-0">
+        {{ bannerText }}
+        <template v-if="banner.state === 'connected'" #action>
           <Button
-            v-if="banner.state === 'connected'"
             :label="$t('automation.scripts.list.status.refresh')"
             :title="$t('automation.scripts.list.status.refreshTooltip')"
             icon="pi pi-refresh"
@@ -19,8 +18,8 @@
             :loading="refreshing"
             @click="refreshScripts"
           />
-        </div>
-      </Message>
+        </template>
+      </CNotice>
 
       <CResourceList
         resource="corteza::corredor:script"
@@ -82,15 +81,9 @@
             </code>
 
             <div v-if="data.errors && data.errors.length" class="flex flex-col gap-1 mt-1">
-              <Message
-                v-for="(error, i) in data.errors"
-                :key="i"
-                severity="warn"
-                :closable="false"
-                class="text-sm"
-              >
+              <CNotice v-for="(error, i) in data.errors" :key="i" tone="attention" class="text-sm">
                 {{ error }}
-              </Message>
+              </CNotice>
             </div>
           </div>
         </template>
@@ -231,7 +224,7 @@ import {
   triggerRows,
 } from './script-inventory'
 
-const { CPill, CResourceList, CTypeChip, CViewContainer } = components
+const { CNotice, CPill, CResourceList, CTypeChip, CViewContainer } = components
 const { t, locale } = useI18n()
 
 const $toast = inject('$toast')
@@ -298,6 +291,9 @@ const fields = [
     pt: { columnHeaderContent: 'justify-end', ...topAligned },
   }),
 ]
+
+// The notice tone for each banner severity.
+const BANNER_TONE = { info: 'info', success: 'positive', warn: 'attention' }
 
 const banner = computed(() => corredorBanner(status.value))
 

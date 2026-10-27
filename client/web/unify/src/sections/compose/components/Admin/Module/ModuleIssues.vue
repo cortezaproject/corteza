@@ -1,14 +1,8 @@
 <template>
   <div v-if="issues && issues.length > 0" class="flex flex-col gap-4">
-    <Message
-      v-for="(issue, index) in issues"
-      :key="index"
-      severity="error"
-      :closable="false"
-      class="w-full"
-    >
+    <CNotice v-for="(issue, index) in issues" :key="index" tone="negative" class="w-full">
       {{ issue.issue || issue }}
-    </Message>
+    </CNotice>
   </div>
   <div v-else class="flex flex-col items-center justify-center p-8 text-muted-color">
     <i class="pi pi-check-circle text-4xl mb-4 text-green-500"></i>
@@ -17,7 +11,10 @@
 </template>
 
 <script setup>
+import { components } from '@planetcrust/human-vue'
 import { computed } from 'vue'
+
+const { CNotice } = components
 
 const props = defineProps({
   module: {

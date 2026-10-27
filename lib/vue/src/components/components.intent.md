@@ -35,6 +35,11 @@ governs only `index.ts` and the loose root components.
   parent's height. The only place a `ProgressSpinner` is bound for a pane.
 - `CErrorState.vue` — content that failed to load: the message (a general one
   by default), `detail`, and Try again under `retry`, which emits `retry`.
+- `CNotice.vue` — the one inline notice in a form, panel or dialog: a compact
+  tinted box at the text's own size with the tone's icon; `tone` takes the
+  pill meanings (info, attention, negative, positive) in the same hues, or
+  `neutral`; an `#action` slot holds a control. A field's own validation
+  error stays CFormGroup's.
 - `CResizeHandle.vue` — vertical drag handle emitting `mousedown`; pairs with
   useRightSidebarResize's drag-start handler.
 - `CViewContainer.vue` — the one page wrapper for section views: a

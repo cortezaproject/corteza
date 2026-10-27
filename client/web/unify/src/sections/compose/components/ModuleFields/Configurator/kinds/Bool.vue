@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col gap-6">
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+    <CFormSection :columns="2">
       <CFormGroup :label="$t('field.kind.bool.checkedValueLabel')">
         <InputText
           v-model="field.options.trueLabel"
@@ -16,7 +16,7 @@
           class="w-full"
         />
       </CFormGroup>
-    </div>
+    </CFormSection>
 
     <CFormGroup :label="$t('field.kind.bool.toggleTypeLabel')">
       <div class="flex items-center gap-2">

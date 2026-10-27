@@ -1,3 +1,5 @@
 export { default as CChip } from './CChip.vue'
+export { default as CCount } from './CCount.vue'
 export { default as CPill } from './CPill.vue'
+export { default as CStepNumber } from './CStepNumber.vue'
 export { default as CTypeChip } from './CTypeChip.vue'

@@ -60,22 +60,14 @@
       >
         <Column :header="$t('project.console.agents.columns.agent')">
           <template #body="{ data: a }">
-            <div class="flex items-center gap-3 min-w-0" :data-test-id="`ag-row-${a.agentID}`">
-              <span
-                class="w-8 h-8 rounded-lg grid place-items-center shrink-0"
-                :class="tileOf(a.facts)"
-              >
-                <i :class="ICON" />
-              </span>
-              <div class="min-w-0">
-                <div class="text-sm font-semibold text-color whitespace-normal break-words">
-                  {{ a.facts.name }}
-                </div>
-                <div class="text-xs text-muted-color whitespace-normal break-words">
-                  {{ a.facts.description || $t('project.console.agents.noDescription') }}
-                </div>
-              </div>
-            </div>
+            <CEntityLabel
+              size="sm"
+              :icon="ICON"
+              :hue="hueOf(a.facts)"
+              :title="a.facts.name"
+              :subtitle="a.facts.description || $t('project.console.agents.noDescription')"
+              :data-test-id="`ag-row-${a.agentID}`"
+            />
           </template>
         </Column>
         <Column :header="$t('project.console.agents.columns.status')">
@@ -180,7 +172,7 @@
 <script setup>
 import { openInNewTab } from '../../utils/newTab'
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
-import { components, resourceKind, tile } from '@planetcrust/human-vue'
+import { components, resourceKind } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -218,7 +210,7 @@ const FLOW = '3.4'
 const AGENT = resourceKind('system:agent')
 const ICON = AGENT.icon
 
-const { CCard, CCardGrid, CEmptyState, CPill } = components
+const { CCard, CCardGrid, CEmptyState, CEntityLabel, CPill } = components
 const { t } = useI18n()
 const router = useRouter()
 const $SystemAPI = inject('$SystemAPI')
@@ -272,7 +264,7 @@ const countsLabel = computed(() => {
   ].join(' · ')
 })
 
-const tileOf = facts => tile(facts.active ? AGENT.hue : 'gray')
+const hueOf = facts => (facts.active ? AGENT.hue : 'gray')
 
 // One state: inactive, active, or active but not yet invocable and why.
 const statusOf = facts => {

@@ -10,21 +10,22 @@
   >
     <template v-if="flow && built">
       <header class="shrink-0 flex items-center gap-3 px-4 py-3 border-b border-surface">
-        <span class="w-8 h-8 rounded-lg grid place-items-center shrink-0" :class="TILE">
-          <i :class="flow.icon" class="text-sm" />
-        </span>
-        <span class="flex-1 min-w-0 flex flex-col">
-          <span class="text-base font-semibold text-color" data-test-id="companion-heading">
-            {{ $t('project.console.companion.heading', { name: stageLabel }) }}
-          </span>
-          <span
-            class="text-xs font-bold uppercase tracking-wider whitespace-normal break-words"
-            :class="ACCENT"
-            data-test-id="companion-stage"
-          >
-            {{ $t('project.console.companion.stage', { n: flow.key }) }}
-          </span>
-        </span>
+        <CEntityLabel :icon="flow.icon" hue="purple" size="sm" class="flex-1">
+          <template #title>
+            <span data-test-id="companion-heading">
+              {{ $t('project.console.companion.heading', { name: stageLabel }) }}
+            </span>
+          </template>
+          <template #subtitle>
+            <span
+              class="font-bold uppercase tracking-wider"
+              :class="ACCENT"
+              data-test-id="companion-stage"
+            >
+              {{ $t('project.console.companion.stage', { n: flow.key }) }}
+            </span>
+          </template>
+        </CEntityLabel>
 
         <div v-if="neighbours" class="flex items-center gap-2" data-test-id="companion-neighbours">
           <Button
@@ -94,12 +95,7 @@
             :data-state="s.state"
             @click="goRail(s)"
           >
-            <span
-              class="w-6 h-6 rounded-full grid place-items-center shrink-0 text-xs font-bold"
-              :class="NUM[s.state]"
-            >
-              {{ s.mark }}
-            </span>
+            <CStepNumber :n="s.n" :state="STEP_STATE[s.state]" />
             <span class="flex-1 min-w-0">
               <span
                 class="block text-sm"
@@ -262,7 +258,7 @@
 import { computed, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { hue } from '@planetcrust/human-vue'
+import { components, hue } from '@planetcrust/human-vue'
 import ScopeSegment from '../components/ScopeSegment.vue'
 import { useRoleText } from '../composables/useRoleText'
 import { useConsoleStore } from '../stores/console'
@@ -283,6 +279,8 @@ import RoleAssignKind from './kinds/RoleAssignKind.vue'
 import RowsKind from './kinds/RowsKind.vue'
 import SwitchesKind from './kinds/SwitchesKind.vue'
 import { advance, firstGate, isLastStep, railSteps, readableError, whyText } from './shell'
+
+const { CEntityLabel, CStepNumber } = components
 
 // The companion: a flow's steps on a rail, the current step's content by
 // kind under an optional visual, a Why panel at Plain or Technical depth,
@@ -325,11 +323,7 @@ const APPLY = TILE
 const HINT = hue('red').text
 const WHY_OPEN = hue('purple').bg
 const GATED = 'bg-emphasis text-muted-color cursor-not-allowed'
-const NUM = {
-  current: hue('purple').solid,
-  done: [hue('purple').bg, hue('purple').text].join(' '),
-  upcoming: 'bg-surface text-muted-color border border-surface',
-}
+const STEP_STATE = { current: 'current', done: 'done', upcoming: 'todo' }
 
 const { t } = useI18n()
 const route = useRoute()

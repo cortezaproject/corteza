@@ -110,25 +110,14 @@
             >
               <Column :header="$t('project.console.landing.columns.project')">
                 <template #body="{ data: p }">
-                  <div
-                    class="flex items-center gap-3 min-w-0"
+                  <CEntityLabel
+                    size="sm"
+                    :icon="projectIcon(p)"
+                    :hue="projectColor(p)"
+                    :title="p.name"
+                    :subtitle="p.meta.description || $t('project.console.card.noDescription')"
                     :data-test-id="`project-row-${p.projectID}`"
-                  >
-                    <span
-                      class="w-8 h-8 rounded-lg grid place-items-center shrink-0"
-                      :class="projectTile(p)"
-                    >
-                      <i :class="projectIcon(p)" />
-                    </span>
-                    <div class="min-w-0">
-                      <div class="text-sm font-semibold text-color whitespace-normal break-words">
-                        {{ p.name }}
-                      </div>
-                      <div class="text-xs text-muted-color whitespace-normal break-words">
-                        {{ p.meta.description || $t('project.console.card.noDescription') }}
-                      </div>
-                    </div>
-                  </div>
+                  />
                 </template>
               </Column>
               <Column :header="$t('project.console.landing.columns.status')">
@@ -332,7 +321,6 @@ import {
   projectColor,
   projectIcon,
   projectStatus,
-  projectTile,
 } from '../config/projects'
 import { textMatches } from '../config/registerFilters'
 import { useConsoleStore } from '../stores/console'
@@ -344,8 +332,15 @@ const projectKind = resourceKind('system:project')
 // filtered to mine or all, under a header card in the project sections' idiom.
 // Opening one enters the shell on that chain's head; a new project starts
 // empty on Setup. The All members table is kept but has no way in.
-const { CAvatarStack, CUserAvatar, CViewContainer, CCardGrid, CEmptyState, CInputIconColor } =
-  components
+const {
+  CAvatarStack,
+  CUserAvatar,
+  CViewContainer,
+  CCardGrid,
+  CEmptyState,
+  CEntityLabel,
+  CInputIconColor,
+} = components
 
 const router = useRouter()
 const { t, locale } = useI18n()

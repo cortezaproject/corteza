@@ -13,7 +13,7 @@
       </CFormGroup>
 
       <!-- Precision + Step (side by side) -->
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <CFormSection :columns="2">
         <CFormGroup>
           <template #label>
             {{ $t('field.kind.number.precisionLabel') }} ({{ field.options.precision ?? 0 }})
@@ -24,24 +24,22 @@
           <InputNumber v-model="field.options.step" :max-fraction-digits="6" class="w-full" />
           <small class="text-muted-color">{{ $t('field.kind.number.step.description') }}</small>
         </CFormGroup>
-      </div>
+      </CFormSection>
     </CFormSection>
 
     <CFormSection>
       <!-- Number display options -->
       <template v-if="!isProgress">
         <!-- Prefix / Suffix -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <CFormSection :columns="2">
           <CFormGroup :label="$t('field.kind.number.prefixLabel')">
             <InputText v-model="field.options.prefix" placeholder="$" class="w-full" />
           </CFormGroup>
           <CFormGroup :label="$t('field.kind.number.suffixLabel')">
             <InputText v-model="field.options.suffix" placeholder="USD" class="w-full" />
           </CFormGroup>
-        </div>
 
-        <!-- Preset format + Custom format -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Preset format + Custom format -->
           <CFormGroup :label="$t('field.kind.number.presetFormats.label')">
             <Select
               v-model="field.options.presetFormat"
@@ -60,7 +58,7 @@
               class="w-full"
             />
           </CFormGroup>
-        </div>
+        </CFormSection>
 
         <!-- Format examples table -->
         <CFormGroup :label="$t('field.kind.number.examplesLabel')">
@@ -75,17 +73,15 @@
       <!-- Progress bar options -->
       <template v-else>
         <!-- Min / Max -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <CFormSection :columns="2">
           <CFormGroup :label="$t('field.kind.number.progress.minimumValue')">
             <InputNumber v-model="field.options.min" show-buttons fluid />
           </CFormGroup>
           <CFormGroup :label="$t('field.kind.number.progress.maximumValue')">
             <InputNumber v-model="field.options.max" show-buttons fluid />
           </CFormGroup>
-        </div>
 
-        <!-- Variant + Display options (two columns) -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Variant + Display options (two columns) -->
           <!-- Variant (left) -->
           <CFormGroup :label="$t('field.kind.number.progress.variants.default')">
             <Select
@@ -147,7 +143,7 @@
               </div>
             </template>
           </CFormGroup>
-        </div>
+        </CFormSection>
 
         <!-- Thresholds -->
         <CFormGroup

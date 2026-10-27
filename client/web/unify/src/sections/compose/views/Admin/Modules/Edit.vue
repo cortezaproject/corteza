@@ -164,7 +164,7 @@
             <TabPanels class="flex-1 min-h-0 overflow-hidden" :pt="{ root: { class: 'h-full' } }">
               <TabPanel value="fields" class="h-full flex flex-col min-h-0">
                 <div class="shrink-0">
-                  <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                  <CFormSection :columns="2" class="mb-6">
                     <CFormGroup name="name" :label="$t('module.general.label.name')" required>
                       <!-- No :invalid — the resolver's required-only rule is the whole
                          rule, and the form drives the state from it. -->
@@ -179,7 +179,7 @@
                         :invalid="!!module.handle && !isValidHandle(module.handle)"
                       />
                     </CFormGroup>
-                  </div>
+                  </CFormSection>
 
                   <Divider />
                 </div>

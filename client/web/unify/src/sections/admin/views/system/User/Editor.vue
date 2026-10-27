@@ -99,7 +99,7 @@
           :title="$t('system.users.editor.info.title')"
           :description="$t('system.users.editor.info.description')"
         >
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <CFormSection :columns="2">
             <CFormGroup name="email" :label="$t('system.users.editor.info.email')" required>
               <InputText
                 id="email"
@@ -127,7 +127,7 @@
                 :disabled="!canEdit"
               />
             </CFormGroup>
-          </div>
+          </CFormSection>
 
           <!-- Corredor scripts bound to this slot of the user editor -->
           <CManualScriptButtons
@@ -190,9 +190,9 @@
           <UserExternalAuth ref="externalAuthRef" :userID="user.userID" />
         </CEditorSection>
 
-        <Message v-if="!canEdit" severity="warn" :closable="false">
+        <CNotice v-if="!canEdit" tone="attention">
           {{ $t('general.editor.readOnly') }}
-        </Message>
+        </CNotice>
       </CEditorSections>
     </CViewContainer>
 
@@ -267,6 +267,7 @@ const {
   CInputUserGroup,
   CLoadingState,
   CManualScriptButtons,
+  CNotice,
   CPill,
   CSaveConflictDialog,
   CViewContainer,

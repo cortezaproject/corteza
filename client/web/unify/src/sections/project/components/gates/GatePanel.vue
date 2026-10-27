@@ -81,18 +81,13 @@
               :data-test-id="`gate-signatory-${gate.key}-${role}`"
               :data-state="signatoryState(gate, role)"
             >
-              <span
-                class="w-8 h-8 rounded-lg grid place-items-center shrink-0"
-                :class="tile(roleLook(role).hue)"
-              >
-                <i :class="roleLook(role).icon" />
-              </span>
-              <span class="min-w-0 flex flex-col">
-                <span class="text-sm font-semibold text-color">{{ roleName(role) }}</span>
-                <span class="text-xs text-muted-color whitespace-normal break-words">
-                  {{ holderLine(role) }}
-                </span>
-              </span>
+              <CEntityLabel
+                size="sm"
+                :icon="roleLook(role).icon"
+                :hue="roleLook(role).hue"
+                :title="roleName(role)"
+                :subtitle="holderLine(role)"
+              />
               <i
                 v-if="SIGNATORY_ICON[signatoryState(gate, role)]"
                 class="ml-auto mt-1 text-sm"
@@ -137,7 +132,7 @@
 </template>
 
 <script setup>
-import { components, hue, tile } from '@planetcrust/human-vue'
+import { components, hue } from '@planetcrust/human-vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useGates } from '../../composables/useGates'
@@ -165,7 +160,7 @@ defineEmits(['close'])
 
 const BASE = 'project.console.gates'
 
-const { CEmptyState } = components
+const { CEmptyState, CEntityLabel } = components
 const { t } = useI18n()
 const { roleName } = useRoleText()
 

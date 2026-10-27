@@ -71,9 +71,9 @@
       </div>
     </div>
 
-    <Message v-if="!canEdit" severity="warn" :closable="false">
+    <CNotice v-if="!canEdit" tone="attention">
       {{ $t('general.editor.readOnly') }}
-    </Message>
+    </CNotice>
 
     <CEditorActions :back-to="true" @back="goBack({ name: 'chatbot' })">
       <CInputDelete
@@ -118,8 +118,15 @@ import Styling from './Editor/Styling.vue'
 import Scenarios from './Editor/Scenarios.vue'
 import Preview from './Editor/Preview.vue'
 
-const { CEditorSections, CEditorToolbar, CInputDelete, CLoadingState, CPill, CViewContainer } =
-  components
+const {
+  CEditorSections,
+  CEditorToolbar,
+  CInputDelete,
+  CLoadingState,
+  CNotice,
+  CPill,
+  CViewContainer,
+} = components
 
 const route = useRoute()
 const rbac = useRBACStore()

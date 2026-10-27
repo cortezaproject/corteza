@@ -3,9 +3,9 @@
     <p v-if="message" class="m-0 whitespace-pre-wrap" v-html="message" />
 
     <CFormGroup :label="label">
-      <Message v-if="resolveError" severity="error" :closable="false" class="text-sm">
+      <CNotice v-if="resolveError" tone="negative">
         {{ resolveError }}
-      </Message>
+      </CNotice>
 
       <Select
         v-else
@@ -59,6 +59,7 @@
 import { compose, NoID } from '@planetcrust/human-js'
 import { debounce } from 'lodash-es'
 import base from './base.vue'
+import CNotice from '../../CNotice.vue'
 
 const PAGE_LIMIT = 10
 const SEARCH_DEBOUNCE_MS = 600

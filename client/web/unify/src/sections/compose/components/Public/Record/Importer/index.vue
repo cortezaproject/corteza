@@ -28,7 +28,7 @@
           @select="onFilesSelected"
         />
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <CFormSection :columns="2">
           <CFormGroup :label="$t('block.recordList.import.onError')">
             <Select
               v-model="onError"
@@ -48,7 +48,7 @@
               class="w-full"
             />
           </CFormGroup>
-        </div>
+        </CFormSection>
       </div>
 
       <!-- Step 1: Field Mapping -->

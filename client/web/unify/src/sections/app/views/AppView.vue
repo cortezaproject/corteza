@@ -6,20 +6,19 @@
   <div class="h-full w-full overflow-auto">
     <CLoadingState v-if="loading" fill />
 
-    <Message v-else-if="problem" severity="error" class="m-4">
+    <CNotice v-else-if="problem" tone="negative" class="m-4">
       {{ problem }}
-    </Message>
+    </CNotice>
 
     <PrivacyNoticeGate v-else :projectID="application?.projectID || ''">
-      <Message
+      <CNotice
         v-if="application?.enabled === false"
-        severity="info"
-        :closable="false"
+        tone="info"
         class="m-4"
         data-test-id="custom-app-preview"
       >
         {{ $t('app.state.preview') }}
-      </Message>
+      </CNotice>
 
       <CustomAppFrame
         :source="source"
@@ -40,7 +39,7 @@ import { useRoute } from 'vue-router'
 import PrivacyNoticeGate from '@/components/PrivacyNoticeGate.vue'
 import CustomAppFrame from '../components/CustomAppFrame.vue'
 
-const { CLoadingState } = components
+const { CLoadingState, CNotice } = components
 
 const { t } = useI18n()
 const route = useRoute()

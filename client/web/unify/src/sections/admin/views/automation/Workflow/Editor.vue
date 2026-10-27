@@ -36,7 +36,7 @@
           :title="$t('automation.workflows.editor.info.title')"
           :description="$t('automation.workflows.editor.info.sectionDescription')"
         >
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <CFormSection :columns="2">
             <CFormGroup name="name" :label="$t('automation.workflows.editor.info.name')" required>
               <InputText id="name" name="name" v-model="workflow.meta.name" />
             </CFormGroup>
@@ -62,7 +62,7 @@
               v-model="workflow.enabled"
               :label="$t('automation.workflows.editor.info.enabled')"
             />
-          </div>
+          </CFormSection>
         </CEditorSection>
 
         <CEditorSection

@@ -56,15 +56,15 @@
         {{ $t('project.console.automations.backToProject', { project: editor.projectName.value }) }}
       </RouterLink>
 
-      <Message
+      <CNotice
         v-if="editor.readOnly.value"
-        severity="warn"
+        tone="attention"
         icon="pi pi-lock"
         data-test-id="taq-read-only"
         class="w-fit max-w-lg"
       >
         {{ $t('builder.readOnly.notice') }}
-      </Message>
+      </CNotice>
 
       <!-- Optional Description -->
       <div
@@ -612,7 +612,8 @@ import {
 } from '@planetcrust/human-vue'
 import { components } from '@planetcrust/human-vue'
 
-const { CToolbar, CInputUser, CSaveConflictDialog, CEmptyState, CPill, CLoadingState } = components
+const { CNotice, CToolbar, CInputUser, CSaveConflictDialog, CEmptyState, CPill, CLoadingState } =
+  components
 
 import {
   useConfirmDelete,

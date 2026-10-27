@@ -14,13 +14,13 @@
       </span>
     </div>
 
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+    <CFormSection :columns="2">
       <CustomAppDeclaration v-model="declaration" :namespace="namespace" :disabled="!editable" />
 
       <CFormGroup :label="$t('system.applications.editor.custom.size')">
         <span class="text-sm">{{ sizeLabel }} · {{ updatedLabel }}</span>
       </CFormGroup>
-    </div>
+    </CFormSection>
 
     <section
       v-if="application.canManagePublicOnApplication && application.applicationID"
@@ -31,12 +31,12 @@
       <CustomAppPublicAccess :application="application" />
     </section>
 
-    <Message v-if="problem" severity="warn" :closable="false">
+    <CNotice v-if="problem" tone="attention">
       {{ problem }}
-    </Message>
-    <Message v-else-if="!source && !editable" severity="info" :closable="false">
+    </CNotice>
+    <CNotice v-else-if="!source && !editable" tone="info">
       {{ $t('system.applications.editor.custom.empty') }}
-    </Message>
+    </CNotice>
     <CFormGroup v-else :label="$t('app.source.label')" :description="$t('app.source.description')">
       <template #actions>
         <div class="ml-auto flex flex-wrap items-center justify-end gap-1">
@@ -91,7 +91,7 @@ import CustomAppPreview from './CustomAppPreview.vue'
 import CustomAppPublicAccess from './CustomAppPublicAccess.vue'
 import { bridgeAssist } from '../hints'
 
-const { CCodeEditor } = components
+const { CCodeEditor, CNotice } = components
 
 const props = defineProps({
   application: { type: Object, required: true },

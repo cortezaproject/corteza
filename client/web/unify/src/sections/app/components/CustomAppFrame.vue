@@ -1,13 +1,7 @@
 <template>
-  <Message
-    v-if="failure"
-    severity="warn"
-    :closable="false"
-    class="m-4"
-    data-test-id="custom-app-failure"
-  >
+  <CNotice v-if="failure" tone="attention" class="m-4" data-test-id="custom-app-failure">
     {{ failure }}
-  </Message>
+  </CNotice>
 
   <Dialog
     v-model:visible="asking.visible"
@@ -58,7 +52,7 @@
 // One custom app's HTML in the two-frame sandbox, with the host end of its
 // bridge. Shared by the app view and the compose Custom block; see
 // app.intent.md for the boundary it keeps.
-import { getThemeVariables } from '@planetcrust/human-vue'
+import { components, getThemeVariables } from '@planetcrust/human-vue'
 import { inject, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useConfirm } from 'primevue/useconfirm'
 import { useI18n } from 'vue-i18n'
@@ -75,6 +69,8 @@ import {
   openOutside,
 } from '../host'
 import { dispatchRemote } from '../remote'
+
+const { CNotice } = components
 
 const props = defineProps({
   source: { type: String, required: true },

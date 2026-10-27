@@ -36,7 +36,7 @@
           :title="$t('system.authclients.editor.info.title')"
           :description="$t('system.authclients.editor.info.description')"
         >
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <CFormSection :columns="2">
             <CFormGroup name="name" :label="$t('system.authclients.editor.info.name')" required>
               <InputText
                 id="name"
@@ -220,7 +220,7 @@
               :description="$t('system.authclients.editor.info.trusted.description')"
               :disabled="!canEdit"
             />
-          </div>
+          </CFormSection>
         </CEditorSection>
 
         <!-- Security -->
@@ -230,7 +230,7 @@
           :title="$t('system.authclients.editor.tabs.security')"
           :description="$t('system.authclients.editor.tabs.securityDescription')"
         >
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <CFormSection :columns="2">
             <CFormGroup
               :label="$t('system.authclients.editor.info.security.permittedRoles.label')"
               :description="
@@ -339,7 +339,7 @@
                 :disabled="!canEdit"
               />
             </CFormGroup>
-          </div>
+          </CFormSection>
         </CEditorSection>
 
         <!-- Developer (only meaningful for client_credentials) -->
@@ -406,9 +406,9 @@
             </div>
           </div>
         </CEditorSection>
-        <Message v-if="!canEdit" severity="warn" :closable="false">
+        <CNotice v-if="!canEdit" tone="attention">
           {{ $t('general.editor.readOnly') }}
-        </Message>
+        </CNotice>
       </CEditorSections>
     </CViewContainer>
 
@@ -476,6 +476,7 @@ const {
   CInputUser,
   CInputUserGroup,
   CLoadingState,
+  CNotice,
   CSaveConflictDialog,
   CViewContainer,
 } = components

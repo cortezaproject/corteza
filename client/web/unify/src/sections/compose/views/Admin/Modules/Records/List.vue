@@ -18,9 +18,9 @@
 
   <!-- Module not found -->
   <div v-if="!recordModule" class="flex items-center justify-center h-full">
-    <Message severity="warn" :closable="false">
+    <CNotice tone="attention">
       {{ $t('general.resourceList.notFound') }}
-    </Message>
+    </CNotice>
   </div>
 
   <!-- Record list — renders RecordListBlock via Grid just like a public page.
@@ -45,7 +45,7 @@ import { components } from '@planetcrust/human-vue'
 import Grid from '@/sections/compose/components/PageBlocks/Grid.vue'
 import { adminRecordListBlocks } from '@/sections/compose/lib/record-blocks'
 
-const { CRouterLinkButton } = components
+const { CNotice, CRouterLinkButton } = components
 
 defineProps({
   namespace: {

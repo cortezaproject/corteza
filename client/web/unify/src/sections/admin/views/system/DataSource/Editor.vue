@@ -35,7 +35,7 @@
           :title="$t('system.data-sources.editor.basic.title')"
           :description="$t('system.data-sources.editor.basic.description')"
         >
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <CFormSection :columns="2">
             <CFormGroup
               name="name"
               :label="$t('system.data-sources.editor.basic.form.name.label')"
@@ -106,7 +106,7 @@
                 :disabled="!canEdit"
               />
             </CFormGroup>
-          </div>
+          </CFormSection>
         </CEditorSection>
 
         <CEditorSection
@@ -171,15 +171,14 @@
         >
           <div class="flex flex-col">
             <template v-if="dataSource.issues?.length">
-              <Message
+              <CNotice
                 v-for="issue in dataSource.issues"
                 :key="issue.issue"
-                severity="error"
-                :closable="false"
+                tone="negative"
                 class="mb-3"
               >
                 {{ issue.issue }}
-              </Message>
+              </CNotice>
             </template>
 
             <CFormGroup
@@ -236,9 +235,9 @@
           </div>
         </CEditorSection>
 
-        <Message v-if="!canEdit" severity="warn" :closable="false">
+        <CNotice v-if="!canEdit" tone="attention">
           {{ $t('system.data-sources.editor.dal.no-access-warning') }}
-        </Message>
+        </CNotice>
       </CEditorSections>
     </CViewContainer>
 
@@ -287,6 +286,7 @@ const {
   CInputLocation,
   CInputToggleCard,
   CLoadingState,
+  CNotice,
   CViewContainer,
 } = components
 

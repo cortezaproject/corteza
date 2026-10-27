@@ -40,9 +40,9 @@
 
   <!-- Module not found -->
   <div v-else-if="!recordModule" class="flex items-center justify-center h-full">
-    <Message severity="warn" :closable="false">
+    <CNotice tone="attention">
       {{ $t('general.resourceList.notFound') }}
-    </Message>
+    </CNotice>
   </div>
 
   <!-- Record view/edit — same layout as public RecordView -->
@@ -56,9 +56,9 @@
     <!-- A soft-deleted record still opens and still reads like a live one. The
          banner is the only thing on the page that says otherwise, so it sits
          outside the scroller and stays put. -->
-    <Message v-if="isDeleted" severity="warn" :closable="false" class="shrink-0 mx-3 mt-3 mb-0">
+    <CNotice v-if="isDeleted" tone="attention" class="shrink-0 mx-3 mt-3 mb-0">
       {{ $t('block.record.recordDeleted') }}
-    </Message>
+    </CNotice>
 
     <div class="flex-1 overflow-auto">
       <Grid :blocks="blocks" :namespace="namespace" :page="syntheticPage" :record="record" />
@@ -158,7 +158,7 @@ import {
   saveWarnings,
 } from '@/sections/compose/lib/record-errors'
 
-const { CInputDelete, CLoadingState, CRouterLinkButton, CSaveConflictDialog } = components
+const { CInputDelete, CLoadingState, CNotice, CRouterLinkButton, CSaveConflictDialog } = components
 
 const props = defineProps({
   namespace: {

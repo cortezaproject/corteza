@@ -5,7 +5,7 @@
       :label="$t('system.settings.editor.external.standard.enabled')"
     />
 
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+    <CFormSection :columns="2">
       <CFormGroup :label="$t('system.settings.editor.external.standard.clientKey')">
         <InputText v-model="model.key" :required="model.enabled" class="w-full" />
       </CFormGroup>
@@ -13,7 +13,7 @@
       <CFormGroup :label="$t('system.settings.editor.external.standard.clientSecret')">
         <InputText v-model="model.secret" :required="model.enabled" class="w-full" />
       </CFormGroup>
-    </div>
+    </CFormSection>
 
     <ExternalSecurity v-model="model.security" />
   </div>

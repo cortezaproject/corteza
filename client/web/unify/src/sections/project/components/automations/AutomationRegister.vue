@@ -93,23 +93,23 @@
       >
         <Column :header="$t(`${BASE}.columns.automation`)">
           <template #body="{ data: a }">
-            <div class="flex items-center gap-3 min-w-0" :data-test-id="`au-row-${a.id}`">
-              <span
-                class="w-8 h-8 rounded-lg grid place-items-center shrink-0"
-                :class="tileOf(a)"
-                :data-test-id="`au-row-icon-${a.kind}`"
-              >
+            <CEntityLabel
+              size="sm"
+              :hue="hueOf(a)"
+              :subtitle="excerptOf(a)"
+              :data-test-id="`au-row-${a.id}`"
+            >
+              <template #icon>
                 <i
                   v-tooltip.top="$t(`${BASE}.types.${a.kind}`)"
                   :class="ADAPTERS[a.kind].icon"
                   :aria-label="$t(`${BASE}.types.${a.kind}`)"
+                  :data-test-id="`au-row-icon-${a.kind}`"
                 />
-              </span>
-              <div class="min-w-0">
-                <div class="flex items-center gap-2 flex-wrap">
-                  <span class="text-sm font-semibold text-color whitespace-normal break-words">
-                    {{ nameOf(a) }}
-                  </span>
+              </template>
+              <template #title>
+                <span class="flex items-center gap-2 flex-wrap">
+                  {{ nameOf(a) }}
                   <CPill
                     v-if="a.facts.subWorkflow"
                     variant="outline"
@@ -117,12 +117,9 @@
                   >
                     {{ $t(`${BASE}.subWorkflow`) }}
                   </CPill>
-                </div>
-                <div class="text-xs text-muted-color whitespace-normal break-words">
-                  {{ excerptOf(a) }}
-                </div>
-              </div>
-            </div>
+                </span>
+              </template>
+            </CEntityLabel>
           </template>
         </Column>
         <Column :header="$t(`${BASE}.columns.status`)">
@@ -221,7 +218,7 @@
 import { openInNewTab } from '../../utils/newTab'
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
 import { NoID } from '@planetcrust/human-js'
-import { components, resourceKind, tile, useApplicationsStore } from '@planetcrust/human-vue'
+import { components, resourceKind, useApplicationsStore } from '@planetcrust/human-vue'
 import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -259,7 +256,7 @@ defineOptions({ inheritAttrs: false })
 
 const BASE = 'project.console.automations'
 
-const { CCard, CCardGrid, CEmptyState, CPill } = components
+const { CCard, CCardGrid, CEmptyState, CEntityLabel, CPill } = components
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
@@ -383,7 +380,7 @@ const countsLabel = computed(() => {
   )
 })
 
-const tileOf = r => tile(r.facts.enabled ? ADAPTERS[r.kind].hue : 'gray')
+const hueOf = r => (r.facts.enabled ? ADAPTERS[r.kind].hue : 'gray')
 
 const nameOf = r => r.facts.name || t(own(r.kind, 'untitled'))
 

@@ -12,20 +12,14 @@
       data-test-id="nav-fold-toggle"
       @click="open = !open"
     >
-      <span
-        class="w-8 h-8 rounded-lg grid place-items-center shrink-0"
-        :class="tile(currentSection.hue)"
-      >
-        <i :class="currentSection.icon" />
-      </span>
-      <span class="flex-1 min-w-0 flex flex-col leading-tight">
-        <span class="text-base font-semibold text-color whitespace-normal break-words">
-          {{ $t(currentSection.navLabelKey || currentSection.labelKey) }}
-        </span>
-        <span v-if="currentSubItem" class="text-sm text-muted-color whitespace-normal break-words">
-          {{ $t(currentSubItem.labelKey) }}
-        </span>
-      </span>
+      <CEntityLabel
+        :icon="currentSection.icon"
+        :hue="currentSection.hue"
+        size="sm"
+        :title="$t(currentSection.navLabelKey || currentSection.labelKey)"
+        :subtitle="currentSubItem ? $t(currentSubItem.labelKey) : ''"
+        class="flex-1"
+      />
       <i
         class="pi pi-chevron-down text-muted-color transition-transform"
         :class="{ 'rotate-180': open }"
@@ -59,18 +53,13 @@
             :data-state="stepState(i)"
             @click="select(section.key)"
           >
-            <span
-              class="w-8 h-8 rounded-lg grid place-items-center shrink-0"
-              :class="tile(section.hue)"
-            >
-              <i :class="section.icon" />
-            </span>
-            <span
-              class="flex-1 min-w-0 text-base leading-tight text-color"
-              :class="isCurrent(section) ? 'font-semibold' : 'font-medium'"
-            >
-              {{ $t(section.navLabelKey || section.labelKey) }}
-            </span>
+            <CEntityLabel :icon="section.icon" :hue="section.hue" size="sm" class="flex-1">
+              <template #title>
+                <span :class="isCurrent(section) ? 'font-semibold' : 'font-medium'">
+                  {{ $t(section.navLabelKey || section.labelKey) }}
+                </span>
+              </template>
+            </CEntityLabel>
           </button>
           <div
             v-if="i < stage.sections.length - 1 && !headingAt(i + 1)"
@@ -120,25 +109,18 @@
               :data-test-id="`section-${section.key}`"
               @click="select(section.key)"
             >
-              <span
-                class="w-8 h-8 rounded-lg grid place-items-center shrink-0"
-                :class="tile(section.hue)"
-              >
-                <i :class="section.icon" />
-              </span>
-              <span
-                class="flex-1 min-w-0 text-base leading-tight text-color"
-                :class="isCurrent(section) ? 'font-semibold' : 'font-medium'"
-              >
-                {{ $t(section.labelKey) }}
-              </span>
-              <span
+              <CEntityLabel :icon="section.icon" :hue="section.hue" size="sm" class="flex-1">
+                <template #title>
+                  <span :class="isCurrent(section) ? 'font-semibold' : 'font-medium'">
+                    {{ $t(section.labelKey) }}
+                  </span>
+                </template>
+              </CEntityLabel>
+              <CCount
                 v-if="counts[section.key] != null"
-                class="text-xs font-semibold rounded-full px-2 py-0.5 bg-emphasis text-muted-color"
+                :value="counts[section.key]"
                 :data-test-id="`section-count-${section.key}`"
-              >
-                {{ counts[section.key] }}
-              </span>
+              />
             </button>
             <div
               v-if="i < group.sections.length - 1"
@@ -152,8 +134,10 @@
 </template>
 
 <script setup>
-import { tile } from '@planetcrust/human-vue'
+import { components } from '@planetcrust/human-vue'
 import { computed, ref } from 'vue'
+
+const { CCount, CEntityLabel } = components
 
 // Left section menu for one stage. Two shapes, chosen by `stage.nav`: the
 // steps most stages use, where the rail above the current one reads as

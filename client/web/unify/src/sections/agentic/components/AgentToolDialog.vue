@@ -30,9 +30,9 @@
            The other half is the part that is never otherwise on screen: a tool
            runs as the person invoking the agent, so it is a ceiling, not a
            widening. -->
-      <Message v-if="!chosenCount" severity="secondary" :closable="false" class="!my-0 mx-4">
+      <CNotice v-if="!chosenCount" tone="neutral" class="!my-0 mx-4">
         {{ $t('agent.editor.tools.dialog.inherits') }}
-      </Message>
+      </CNotice>
 
       <div class="overflow-y-auto flex-1 min-h-0">
         <section v-for="d in domains" :key="d.key">
@@ -384,7 +384,7 @@ import {
   tally,
 } from '../toolAccess'
 
-const { CInputModule } = components
+const { CInputModule, CNotice } = components
 
 const props = defineProps({
   visible: { type: Boolean, default: false },

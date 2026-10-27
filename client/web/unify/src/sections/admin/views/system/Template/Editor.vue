@@ -35,7 +35,7 @@
           :title="$t('system.templates.editor.tabs.basic')"
           :description="$t('system.templates.editor.tabs.basicDescription')"
         >
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <CFormSection :columns="2">
             <CFormGroup name="name" :label="$t('system.templates.editor.info.meta.short')" required>
               <InputText id="name" name="name" v-model="template.meta.short" :disabled="!canEdit" />
             </CFormGroup>
@@ -75,7 +75,7 @@
               class="self-start"
               :disabled="!canEdit"
             />
-          </div>
+          </CFormSection>
         </CEditorSection>
 
         <CEditorSection
@@ -84,7 +84,7 @@
           :title="$t('system.templates.editor.tabs.content')"
           :description="$t('system.templates.editor.tabs.contentDescription')"
         >
-          <div v-if="!template.partial" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+          <CFormSection v-if="!template.partial" :columns="2" class="mb-4">
             <CFormGroup
               :label="$t('system.templates.editor.info.headerTemplate')"
               :description="$t('system.templates.editor.info.headerTemplateDescription')"
@@ -120,7 +120,7 @@
                 :disabled="!canEdit"
               />
             </CFormGroup>
-          </div>
+          </CFormSection>
 
           <div class="flex flex-col lg:flex-row gap-3">
             <section
@@ -165,9 +165,9 @@
         >
           <CTemplatePreview :template="template" />
         </CEditorSection>
-        <Message v-if="!canEdit" severity="warn" :closable="false">
+        <CNotice v-if="!canEdit" tone="attention">
           {{ $t('general.editor.readOnly') }}
-        </Message>
+        </CNotice>
       </CEditorSections>
     </CViewContainer>
 
@@ -218,6 +218,7 @@ const {
   CInputDelete,
   CInputToggleCard,
   CLoadingState,
+  CNotice,
   CViewContainer,
 } = components
 

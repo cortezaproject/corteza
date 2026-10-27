@@ -27,7 +27,7 @@
           :title="$t('system.apigw.profiler.hit.title')"
           :description="$t('system.apigw.profiler.hit.description')"
         >
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <CFormSection :columns="2">
             <CFormGroup :label="$t('system.apigw.profiler.hit.columns.hitID')">
               <span class="font-mono text-sm">{{ hit.hitID }}</span>
             </CFormGroup>
@@ -52,7 +52,7 @@
                 JSON.stringify(hit.response, null, 2)
               }}</pre>
             </CFormGroup>
-          </div>
+          </CFormSection>
         </CEditorSection>
 
         <div v-else class="text-center p-8 text-muted-color">

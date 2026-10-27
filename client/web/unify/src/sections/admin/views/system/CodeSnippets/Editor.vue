@@ -82,9 +82,9 @@
           :description="$t('system.code-snippets.editor.preview.description')"
         >
           <div class="flex flex-col gap-3" data-test-id="code-snippet-preview">
-            <Message v-if="!preview.scripts.length" severity="warn" :closable="false">
+            <CNotice v-if="!preview.scripts.length" tone="attention">
               {{ $t('system.code-snippets.editor.preview.none') }}
-            </Message>
+            </CNotice>
 
             <ul v-else class="flex flex-col gap-2 m-0 p-0 list-none">
               <li
@@ -130,18 +130,18 @@
               </li>
             </ul>
 
-            <Message v-if="preview.ignored.length" severity="warn" :closable="false">
+            <CNotice v-if="preview.ignored.length" tone="attention">
               {{
                 $t('system.code-snippets.editor.preview.ignored', {
                   elements: preview.ignored.map(ignoredLabel).join(', '),
                 })
               }}
-            </Message>
+            </CNotice>
           </div>
         </CEditorSection>
-        <Message v-if="!canManage" severity="warn" :closable="false">
+        <CNotice v-if="!canManage" tone="attention">
           {{ $t('general.editor.readOnly') }}
-        </Message>
+        </CNotice>
       </CEditorSections>
     </CViewContainer>
 
@@ -180,6 +180,7 @@ const {
   CInputDelete,
   CInputToggleCard,
   CLoadingState,
+  CNotice,
   CTypeChip,
   CViewContainer,
 } = components

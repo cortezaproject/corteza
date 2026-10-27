@@ -49,14 +49,9 @@
 
         <p class="text-sm text-muted-color">{{ $t('privacyNotice.gate.lead') }}</p>
 
-        <Message
-          v-if="changed"
-          severity="warn"
-          :closable="false"
-          data-test-id="privacy-gate-changed"
-        >
+        <CNotice v-if="changed" tone="attention" data-test-id="privacy-gate-changed">
           {{ $t('privacyNotice.gate.changed') }}
-        </Message>
+        </CNotice>
 
         <MarkdownText
           :source="notice.body"
@@ -64,15 +59,9 @@
           data-test-id="privacy-gate-body"
         />
 
-        <Message
-          v-if="impersonating"
-          severity="info"
-          size="small"
-          :closable="false"
-          data-test-id="privacy-gate-impersonating"
-        >
+        <CNotice v-if="impersonating" tone="info" data-test-id="privacy-gate-impersonating">
           {{ $t('privacyNotice.gate.impersonating') }}
-        </Message>
+        </CNotice>
 
         <div class="flex items-center justify-end gap-2">
           <Button
@@ -101,7 +90,7 @@ import { computed, inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import MarkdownText from './MarkdownText.vue'
 
-const { CLoadingState } = components
+const { CLoadingState, CNotice } = components
 
 // Holds back a project's application until the signed-in end-user has
 // accepted the project's current privacy notice version. Anyone who holds

@@ -72,27 +72,26 @@
         :data-state="r.state"
         @click="open(r.key)"
       >
-        <span
-          class="w-9 h-9 rounded-lg grid place-items-center shrink-0"
-          :class="tile(r.stage?.hue || 'gray')"
+        <CEntityLabel
+          size="sm"
+          :icon="r.stage?.icon"
+          :hue="r.stage?.hue || 'gray'"
+          :subtitle="r.sub"
+          style="flex: 1 1 16rem"
         >
-          <i :class="r.stage?.icon" />
-        </span>
-        <span class="flex flex-col gap-1 min-w-0" style="flex: 1 1 16rem">
-          <span class="text-sm font-semibold text-color whitespace-normal break-words">
+          <template #title>
             {{ r.title }}
-          </span>
-          <span v-if="r.waitsOnMe" class="flex">
-            <CPill
-              tone="orange"
-              icon="pi pi-exclamation-circle"
-              :data-test-id="`approval-decision-${r.id}`"
-            >
-              {{ $t(`${INBOX}.decisionNeeded`) }}
-            </CPill>
-          </span>
-          <span class="text-xs text-muted-color whitespace-normal break-words">{{ r.sub }}</span>
-        </span>
+            <span v-if="r.waitsOnMe" class="flex mt-1">
+              <CPill
+                tone="orange"
+                icon="pi pi-exclamation-circle"
+                :data-test-id="`approval-decision-${r.id}`"
+              >
+                {{ $t(`${INBOX}.decisionNeeded`) }}
+              </CPill>
+            </span>
+          </template>
+        </CEntityLabel>
         <span class="flex flex-col gap-1 min-w-0" style="flex: 2 1 18rem">
           <span
             v-for="l in r.lines"
@@ -168,7 +167,7 @@
 </template>
 
 <script setup>
-import { components, hue, tile } from '@planetcrust/human-vue'
+import { components, hue } from '@planetcrust/human-vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
@@ -226,7 +225,7 @@ const ICON = {
   closed: 'pi pi-minus-circle',
 }
 
-const { CCard, CCardGrid, CEmptyState, CPill, CTypeChip } = components
+const { CCard, CCardGrid, CEmptyState, CEntityLabel, CPill, CTypeChip } = components
 const { t, locale } = useI18n()
 const route = useRoute()
 const store = useConsoleStore()

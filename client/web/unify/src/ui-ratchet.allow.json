@@ -84,5 +84,52 @@
     "sections/taq/components/builder/form/viewers/CViewUser.vue": 1,
     "sections/taq/components/flow/StepPreviewPopover.vue": 1,
     "sections/workflow/components/Configurator/Gateway.vue": 1
+  },
+  "message": {
+    "sections/admin/components/Template/CTemplatePreview.vue": 1,
+    "sections/compose/components/Chart/Report/CustomChart.vue": 2,
+    "sections/compose/components/Namespaces/NamespaceImporter.vue": 1,
+    "sections/compose/components/PageBlocks/Blocks/RecordBlock.vue": 4,
+    "sections/compose/components/PageBlocks/Shared/AutomationButtonsEditor.vue": 2,
+    "sections/compose/views/Admin/Modules/Edit.vue": 2,
+    "sections/compose/views/Admin/Pages/Edit.vue": 1
+  },
+  "icon-tile": {
+    "components/ImpersonationBanner.vue": 1,
+    "sections/project/components/PaneHeader.vue": 1,
+    "sections/project/components/dataLayer/FieldSensitivityDialog.vue": 1,
+    "sections/project/components/monitoringRules/EventLogReference.vue": 1,
+    "sections/project/components/monitoringRules/EvidenceModal.vue": 1,
+    "sections/project/components/monitoringRules/RuleActions.vue": 1,
+    "sections/project/components/pages/PageBuilder.vue": 1,
+    "sections/project/components/publish/PublishPage.vue": 1,
+    "sections/project/components/shared/PanelHeader.vue": 1,
+    "sections/project/views/ProjectShell.vue": 1
+  },
+  "step-number": {},
+  "count-pill": {
+    "sections/compose/components/PageBlocks/Blocks/Metric/MetricItem.vue": 1,
+    "sections/project/components/dataLayer/RelationChip.vue": 1
+  },
+  "two-column-grid": {
+    "sections/admin/views/Dashboard.vue": 1,
+    "sections/admin/views/system/Connection/ConnectorCapabilities.vue": 1,
+    "sections/admin/views/system/Role/Editor.vue": 1,
+    "sections/compose/components/ModuleFields/Configurator/kinds/Number.vue": 1,
+    "sections/compose/components/Modules/ModuleImporter.vue": 1,
+    "sections/compose/components/PageBlocks/Configurators/CalendarConfigurator.vue": 2,
+    "sections/compose/components/PageBlocks/Configurators/CommentConfigurator.vue": 2,
+    "sections/compose/components/PageBlocks/Configurators/CustomConfigurator.vue": 1,
+    "sections/compose/components/PageBlocks/Configurators/FileConfigurator.vue": 1,
+    "sections/compose/components/PageBlocks/Configurators/GeometryConfigurator.vue": 1,
+    "sections/compose/components/PageBlocks/Configurators/MetricConfigurator.vue": 3,
+    "sections/compose/components/PageBlocks/Configurators/NavigationConfigurator.vue": 1,
+    "sections/compose/components/PageBlocks/Configurators/ProgressConfigurator.vue": 4,
+    "sections/compose/components/PageBlocks/Configurators/RecordConfigurator.vue": 2,
+    "sections/compose/components/PageBlocks/Configurators/RecordListConfigurator.vue": 4,
+    "sections/compose/components/PageBlocks/Configurators/RecordOrganizerConfigurator.vue": 2,
+    "sections/compose/components/PageBlocks/Configurators/TabsConfigurator.vue": 1,
+    "sections/compose/components/Public/Record/Importer/index.vue": 1,
+    "sections/compose/views/Admin/Pages/Builder.vue": 4
   }
 }

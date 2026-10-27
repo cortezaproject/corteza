@@ -29,7 +29,7 @@
       <section
         class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4 shadow-sm"
       >
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <CFormSection :columns="2">
           <CFormGroup input-id="ca-name" :label="$t(`${BASE}.name`)">
             <InputText id="ca-name" v-model="name" :disabled="!canUpdate" data-test-id="ca-name" />
           </CFormGroup>
@@ -54,7 +54,7 @@
               data-test-id="ca-description"
             />
           </CFormGroup>
-        </div>
+        </CFormSection>
       </section>
 
       <section

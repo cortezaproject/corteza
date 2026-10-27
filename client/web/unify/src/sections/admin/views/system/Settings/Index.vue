@@ -15,7 +15,7 @@
           :title="$t('system.settings.editor.auth.internal.title')"
           :description="$t('system.settings.editor.auth.internal.description')"
         >
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <CFormSection :columns="2">
             <CInputToggleCard
               v-model="settings['auth.internal.enabled']"
               :label="$t('system.settings.editor.auth.internal.enabled')"
@@ -52,7 +52,7 @@
                 )
               "
             />
-          </div>
+          </CFormSection>
         </CEditorSection>
 
         <!-- Password Constraints -->
@@ -62,11 +62,11 @@
           :title="$t('system.settings.editor.auth.internal.password-constraints.title')"
           :description="$t('system.settings.editor.auth.internal.password-constraints.description')"
         >
-          <Message v-if="!passwordSecurityEnabled" severity="warn" :closable="false" class="mb-4">
+          <CNotice v-if="!passwordSecurityEnabled" tone="attention" class="mb-4">
             {{ $t('system.settings.editor.auth.internal.password-constraints.ignored-security') }}
-          </Message>
+          </CNotice>
 
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <CFormSection :columns="2">
             <CFormGroup
               :label="$t('system.settings.editor.auth.internal.password-constraints.min-length')"
               :description="
@@ -156,7 +156,7 @@
                 class="w-full"
               />
             </CFormGroup>
-          </div>
+          </CFormSection>
         </CEditorSection>
 
         <!-- Multi-factor authentication -->
@@ -166,7 +166,7 @@
           :title="$t('system.settings.editor.auth.mfa.title')"
           :description="$t('system.settings.editor.auth.mfa.description')"
         >
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+          <CFormSection :columns="2" class="mb-4">
             <CInputToggleCard
               v-model="settings['auth.multi-factor.email-otp.enabled']"
               :label="$t('system.settings.editor.auth.mfa.emailOTP.enabled')"
@@ -191,11 +191,11 @@
               v-model="settings['auth.multi-factor.email-otp.enforced']"
               :label="$t('system.settings.editor.auth.mfa.emailOTP.enforced')"
             />
-          </div>
+          </CFormSection>
 
           <Divider />
 
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <CFormSection :columns="2">
             <CInputToggleCard
               v-model="settings['auth.multi-factor.totp.enabled']"
               :label="$t('system.settings.editor.auth.mfa.TOTP.enabled')"
@@ -218,7 +218,7 @@
               v-model="settings['auth.multi-factor.totp.enforced']"
               :label="$t('system.settings.editor.auth.mfa.TOTP.enforced')"
             />
-          </div>
+          </CFormSection>
         </CEditorSection>
 
         <!-- Authentication email sender mail -->
@@ -228,7 +228,7 @@
           :title="$t('system.settings.editor.auth.mail.title')"
           :description="$t('system.settings.editor.auth.mail.description')"
         >
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <CFormSection :columns="2">
             <CFormGroup :label="$t('system.settings.editor.auth.mail.from-address')">
               <InputText v-model="settings['auth.mail.from-address']" type="email" class="w-full" />
             </CFormGroup>
@@ -236,7 +236,7 @@
             <CFormGroup :label="$t('system.settings.editor.auth.mail.from-name')">
               <InputText v-model="settings['auth.mail.from-name']" class="w-full" />
             </CFormGroup>
-          </div>
+          </CFormSection>
         </CEditorSection>
 
         <!-- Invite email -->
@@ -248,7 +248,7 @@
             $t('system.settings.editor.auth.internal.send-user-invite-email.sectionDescription')
           "
         >
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <CFormSection :columns="2">
             <CInputToggleCard
               v-model="settings['auth.internal.send-user-invite-email.enabled']"
               :label="$t('system.settings.editor.auth.internal.send-user-invite-email.enabled')"
@@ -272,7 +272,7 @@
                 <InputGroupAddon>{{ $t('general.label.hours') }}</InputGroupAddon>
               </InputGroup>
             </CFormGroup>
-          </div>
+          </CFormSection>
         </CEditorSection>
 
         <!-- Auto logout -->
@@ -282,7 +282,7 @@
           :title="$t('system.settings.editor.auth.auto-logout.title')"
           :description="$t('system.settings.editor.auth.auto-logout.description')"
         >
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <CFormSection :columns="2">
             <CInputToggleCard
               v-model="settings['auth.auto-logout.enabled']"
               :label="$t('system.settings.editor.auth.auto-logout.enabled.label')"
@@ -298,7 +298,7 @@
                 <InputGroupAddon>{{ $t('general.label.seconds') }}</InputGroupAddon>
               </InputGroup>
             </CFormGroup>
-          </div>
+          </CFormSection>
         </CEditorSection>
 
         <!-- External Authentication Providers -->
@@ -437,6 +437,7 @@ const {
   CEditorSections,
   CFileDropZone,
   CLoadingState,
+  CNotice,
   CResourceTable,
   CViewContainer,
 } = components

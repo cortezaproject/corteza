@@ -66,35 +66,27 @@
       >
         <Column :header="$t('project.console.dataLayer.columns.module')" body-class="align-top">
           <template #body="{ data: m }">
-            <div class="flex items-start gap-3 min-w-0" :data-test-id="`dl-row-${m.moduleID}`">
-              <span
-                class="w-8 h-8 rounded-lg grid place-items-center shrink-0"
-                :class="tile(identityOf(m).hue)"
-                data-test-id="dl-row-tile"
-              >
-                <i :class="identityOf(m).icon" />
-              </span>
-              <div class="min-w-0 flex flex-col gap-0.5">
+            <CEntityLabel
+              size="sm"
+              :icon="identityOf(m).icon"
+              :hue="identityOf(m).hue"
+              :data-test-id="`dl-row-${m.moduleID}`"
+            >
+              <template #title>
                 <span class="flex flex-wrap items-baseline gap-x-2">
-                  <span class="text-sm font-semibold text-color whitespace-normal break-words">
-                    {{ m.name }}
-                  </span>
+                  {{ m.name }}
                   <span
-                    class="text-xs text-muted-color whitespace-nowrap"
+                    class="text-xs font-normal text-muted-color whitespace-nowrap"
                     data-test-id="dl-row-records"
                   >
                     {{ recordsOf(m) }}
                   </span>
                 </span>
-                <span
-                  v-if="m.meta?.description"
-                  class="text-xs text-muted-color whitespace-normal break-words"
-                  data-test-id="dl-row-description"
-                >
-                  {{ m.meta.description }}
-                </span>
-              </div>
-            </div>
+              </template>
+              <template v-if="m.meta?.description" #subtitle>
+                <span data-test-id="dl-row-description">{{ m.meta.description }}</span>
+              </template>
+            </CEntityLabel>
           </template>
         </Column>
         <Column :header="$t('project.console.dataLayer.columns.fields')" body-class="align-top">
@@ -219,7 +211,7 @@
 import PanelMissing from '../shared/PanelMissing.vue'
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
 import { compose, NoID } from '@planetcrust/human-js'
-import { components, isHue, tile } from '@planetcrust/human-vue'
+import { components, isHue } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useOpenPanel } from '../../composables/useOpenPanel'
@@ -263,7 +255,7 @@ defineOptions({ inheritAttrs: false })
 
 const FLOW = '3.1'
 
-const { CCard, CCardGrid, CEmptyState } = components
+const { CCard, CCardGrid, CEmptyState, CEntityLabel } = components
 const { t, locale } = useI18n()
 const $ComposeAPI = inject('$ComposeAPI')
 const $toast = inject('$toast', null)

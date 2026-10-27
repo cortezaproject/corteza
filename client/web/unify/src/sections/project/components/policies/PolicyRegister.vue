@@ -48,20 +48,14 @@
       >
         <Column :header="$t('project.console.policies.columns.policy')">
           <template #body="{ data: p }">
-            <div class="flex items-center gap-3 min-w-0" :data-test-id="`policy-row-${p.id}`">
-              <span
-                class="w-8 h-8 rounded-lg grid place-items-center shrink-0"
-                :class="kindTile(p)"
-              >
-                <i :class="policyKindIcon(p.kind)" />
-              </span>
-              <div class="min-w-0">
-                <div class="text-sm font-semibold text-color whitespace-normal break-words">
-                  {{ p.title || $t('project.console.policies.untitled') }}
-                </div>
-                <div class="text-xs text-muted-color">{{ categoryLine(p) }}</div>
-              </div>
-            </div>
+            <CEntityLabel
+              size="sm"
+              :icon="policyKindIcon(p.kind)"
+              :hue="kindHue(p)"
+              :title="p.title || $t('project.console.policies.untitled')"
+              :subtitle="categoryLine(p)"
+              :data-test-id="`policy-row-${p.id}`"
+            />
           </template>
         </Column>
         <Column :header="$t('project.console.policies.columns.updated')">
@@ -308,7 +302,7 @@
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
 import MarkdownText from '@/components/MarkdownText.vue'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
-import { components, tile, useConfirmDelete, usePresence } from '@planetcrust/human-vue'
+import { components, useConfirmDelete, usePresence } from '@planetcrust/human-vue'
 import { computed, inject, nextTick, onMounted, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAreaCapability } from '../../composables/useAreaCapability'
@@ -354,7 +348,7 @@ const props = defineProps({
 const mayEdit = useAreaCapability(() => props.project, 'context.policies', 'edit')
 const editable = computed(() => props.editable && mayEdit.value)
 
-const { CCard, CCardGrid, CEmptyState, CSaveConflictDialog } = components
+const { CCard, CCardGrid, CEmptyState, CEntityLabel, CSaveConflictDialog } = components
 const { t, locale } = useI18n()
 const $toast = inject('$toast', null)
 const { confirmDelete } = useConfirmDelete()
@@ -404,7 +398,6 @@ const versionName = label => {
 }
 
 const kindHue = p => (p.kind === 'pdf' ? 'red' : 'blue')
-const kindTile = p => tile(kindHue(p))
 
 const categoryLine = p =>
   [

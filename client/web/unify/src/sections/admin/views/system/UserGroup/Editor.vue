@@ -36,7 +36,7 @@
           :title="$t('system.user-groups.editor.info.title')"
           :description="$t('system.user-groups.editor.info.description')"
         >
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <CFormSection :columns="2">
             <CFormGroup
               name="name"
               :label="$t('system.user-groups.editor.info.meta.short')"
@@ -126,7 +126,7 @@
                 </template>
               </CFormList>
             </CFormGroup>
-          </div>
+          </CFormSection>
 
           <CManualScriptButtons
             v-if="isEdit"
@@ -158,9 +158,9 @@
           <UserGroupRoles :userGroupID="userGroup.userGroupID" />
         </CEditorSection>
 
-        <Message v-if="!canEdit" severity="warn" :closable="false">
+        <CNotice v-if="!canEdit" tone="attention">
           {{ $t('general.editor.readOnly') }}
-        </Message>
+        </CNotice>
       </CEditorSections>
     </CViewContainer>
 
@@ -227,6 +227,7 @@ const {
   CInputUserGroup,
   CLoadingState,
   CManualScriptButtons,
+  CNotice,
   CViewContainer,
 } = components
 

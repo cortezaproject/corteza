@@ -62,22 +62,14 @@
       >
         <Column :header="$t('project.console.chatbots.columns.chatbot')">
           <template #body="{ data: c }">
-            <div class="flex items-center gap-3 min-w-0" :data-test-id="`cb-row-${c.chatbotID}`">
-              <span
-                class="w-8 h-8 rounded-lg grid place-items-center shrink-0"
-                :class="tileOf(c.facts)"
-              >
-                <i :class="ICON" />
-              </span>
-              <div class="min-w-0">
-                <div class="text-sm font-semibold text-color whitespace-normal break-words">
-                  {{ c.facts.name }}
-                </div>
-                <div class="text-xs text-muted-color whitespace-normal break-words">
-                  {{ excerptOf(c.facts) }}
-                </div>
-              </div>
-            </div>
+            <CEntityLabel
+              size="sm"
+              :icon="ICON"
+              :hue="hueOf(c.facts)"
+              :title="c.facts.name"
+              :subtitle="excerptOf(c.facts)"
+              :data-test-id="`cb-row-${c.chatbotID}`"
+            />
           </template>
         </Column>
         <Column :header="$t('project.console.chatbots.columns.status')">
@@ -185,7 +177,7 @@
 <script setup>
 import { openInNewTab } from '../../utils/newTab'
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
-import { components, resourceKind, tile } from '@planetcrust/human-vue'
+import { components, resourceKind } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -225,7 +217,7 @@ const CHATBOT = resourceKind('system:chatbot')
 const ICON = CHATBOT.icon
 const BASE = 'project.console.chatbots'
 
-const { CCard, CCardGrid, CEmptyState, CPill } = components
+const { CCard, CCardGrid, CEmptyState, CEntityLabel, CPill } = components
 const { t } = useI18n()
 const router = useRouter()
 const $SystemAPI = inject('$SystemAPI')
@@ -278,7 +270,7 @@ const countsLabel = computed(() => {
   )
 })
 
-const tileOf = facts => tile(facts.enabled ? CHATBOT.hue : 'gray')
+const hueOf = facts => (facts.enabled ? CHATBOT.hue : 'gray')
 
 const kindOf = facts =>
   facts.steps

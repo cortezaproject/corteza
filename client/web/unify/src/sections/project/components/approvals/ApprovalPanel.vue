@@ -96,37 +96,42 @@
             class="flex items-start gap-3"
             :data-test-id="`approval-role-${row.role}`"
           >
-            <span
-              class="w-8 h-8 rounded-lg grid place-items-center shrink-0"
-              :class="tile(roleLook(row.role).hue)"
+            <CEntityLabel
+              size="sm"
+              :icon="roleLook(row.role).icon"
+              :hue="roleLook(row.role).hue"
+              :title="roleName(row.role)"
             >
-              <i :class="roleLook(row.role).icon" />
-            </span>
-            <span class="min-w-0 flex flex-col gap-1">
-              <span class="text-sm font-semibold text-color">{{ roleName(row.role) }}</span>
-              <span class="flex items-center gap-2">
-                <span class="w-2 h-2 rounded-full shrink-0" :class="row.dot" />
-                <span class="text-xs font-semibold whitespace-normal break-words" :class="row.tone">
-                  {{ row.text }}
+              <template #subtitle>
+                <span class="flex flex-col gap-1">
+                  <span class="flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full shrink-0" :class="row.dot" />
+                    <span
+                      class="text-xs font-semibold whitespace-normal break-words"
+                      :class="row.tone"
+                    >
+                      {{ row.text }}
+                    </span>
+                  </span>
+                  <span v-if="row.shared" class="text-xs text-muted-color">{{ row.shared }}</span>
+                  <blockquote
+                    v-if="row.quote"
+                    class="border-l-4 pl-3 py-1"
+                    :class="row.state === 'sentBack' ? QUOTE.back : QUOTE.signed"
+                    :data-test-id="`approval-role-${row.role}-note`"
+                  >
+                    <MarkdownText class="text-sm text-color" :source="row.quote" />
+                  </blockquote>
+                  <span
+                    v-if="row.yours"
+                    class="text-xs text-muted-color whitespace-normal break-words"
+                    :data-test-id="`approval-role-${row.role}-yours`"
+                  >
+                    {{ row.yours }}
+                  </span>
                 </span>
-              </span>
-              <span v-if="row.shared" class="text-xs text-muted-color">{{ row.shared }}</span>
-              <blockquote
-                v-if="row.quote"
-                class="border-l-4 pl-3 py-1"
-                :class="row.state === 'sentBack' ? QUOTE.back : QUOTE.signed"
-                :data-test-id="`approval-role-${row.role}-note`"
-              >
-                <MarkdownText class="text-sm text-color" :source="row.quote" />
-              </blockquote>
-              <span
-                v-if="row.yours"
-                class="text-xs text-muted-color whitespace-normal break-words"
-                :data-test-id="`approval-role-${row.role}-yours`"
-              >
-                {{ row.yours }}
-              </span>
-            </span>
+              </template>
+            </CEntityLabel>
           </div>
 
           <div
@@ -196,7 +201,7 @@
 </template>
 
 <script setup>
-import { components, hue, tile } from '@planetcrust/human-vue'
+import { components, hue } from '@planetcrust/human-vue'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useApprovalLines } from '../../composables/useApprovalLines'
@@ -248,7 +253,7 @@ const ICON = {
 }
 const STEP_HUE = { signed: 'green', 'sent-back': 'red', lapsed: 'red', closed: 'gray' }
 
-const { CTypeChip } = components
+const { CEntityLabel, CTypeChip } = components
 const { t, locale } = useI18n()
 const { roleName } = useRoleText()
 const store = useConsoleStore()

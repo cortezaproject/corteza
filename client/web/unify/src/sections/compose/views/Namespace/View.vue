@@ -21,9 +21,9 @@
 
   <!-- Error state -->
   <div v-else class="flex items-center justify-center h-full">
-    <Message severity="error" :closable="false">
+    <CNotice tone="negative">
       {{ $t('notification.namespace.loadFailed') }}
-    </Message>
+    </CNotice>
   </div>
 </template>
 
@@ -41,7 +41,7 @@ import { useRoute, useRouter } from 'vue-router'
 import RecordModal from '@/sections/compose/components/Record/RecordModal.vue'
 import PrivacyNoticeGate from '@/components/PrivacyNoticeGate.vue'
 
-const { CLoadingState } = components
+const { CLoadingState, CNotice } = components
 
 const props = defineProps({
   slug: {

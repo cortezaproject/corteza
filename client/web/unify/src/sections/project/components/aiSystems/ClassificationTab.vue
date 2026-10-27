@@ -9,17 +9,7 @@
         :data-test-id="`ais-cls-step-${step.id}`"
       >
         <div class="flex items-center gap-2.5">
-          <span
-            class="w-6 h-6 shrink-0 grid place-items-center rounded-full text-xs font-bold"
-            :class="
-              done(step)
-                ? 'bg-surface-900 text-surface-0 dark:bg-surface-0 dark:text-surface-900'
-                : 'bg-emphasis text-muted-color'
-            "
-          >
-            <i v-if="done(step)" class="pi pi-check text-[0.65rem]" />
-            <template v-else>{{ i + 1 }}</template>
-          </span>
+          <CStepNumber :n="i + 1" :state="done(step) ? 'done' : 'todo'" />
           <span class="flex-1 min-w-0 text-[0.9rem] font-semibold text-color">
             {{ $t(`${T}.steps.${step.id}.title`) }}
           </span>
@@ -77,20 +67,19 @@
           <div class="text-xs font-bold uppercase tracking-wider text-muted-color">
             {{ $t(`${T}.heading`) }}
           </div>
-          <div class="mt-3 flex items-center gap-3">
-            <span
-              class="w-[2.375rem] h-[2.375rem] shrink-0 grid place-items-center rounded-lg"
-              :class="[tone.bg, tone.text]"
-            >
-              <i :class="['pi', result.icon, 'text-lg']" />
-            </span>
-            <div class="min-w-0">
-              <div class="text-lg font-semibold text-color" data-test-id="ais-cls-result-label">
+          <CEntityLabel
+            :icon="`pi ${result.icon}`"
+            :hue="result.tone"
+            tile="soft"
+            :subtitle="basis"
+            class="mt-3"
+          >
+            <template #title>
+              <span data-test-id="ais-cls-result-label">
                 {{ $t(`${T}.results.${result.riskClass || 'pending'}`) }}
-              </div>
-              <div class="text-xs text-muted-color">{{ basis }}</div>
-            </div>
-          </div>
+              </span>
+            </template>
+          </CEntityLabel>
           <p class="mt-3 text-[0.8rem] text-color">{{ $t(`${T}.summaries.${result.reason}`) }}</p>
           <div class="mt-3 h-1.5 rounded-full bg-emphasis overflow-hidden">
             <div
@@ -133,7 +122,7 @@
 </template>
 
 <script setup>
-import { hue } from '@planetcrust/human-vue'
+import { components } from '@planetcrust/human-vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
@@ -146,6 +135,8 @@ import {
   STEPS,
 } from '../../config/aiClassification'
 import PanelBody from '../shared/PanelBody.vue'
+
+const { CEntityLabel, CStepNumber } = components
 
 // Govern › AI Systems › Classification: the EU AI Act questions for one
 // system, each skipped once earlier answers settle it, beside the result they
@@ -164,7 +155,6 @@ const answers = computed(() => props.modelValue || {})
 const result = computed(() => classify(answers.value))
 const steps = computed(() => progress(answers.value))
 const dutyList = computed(() => duties(answers.value))
-const tone = computed(() => hue(result.value.tone))
 
 const basis = computed(() =>
   result.value.riskClass ? result.value.basis : t(`${T}.progress`, steps.value),

@@ -44,7 +44,7 @@
             <Divider />
 
             <!-- User / Password -->
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <CFormSection :columns="2">
               <CFormGroup
                 :label="$t('system.email.editor.server.user.label')"
                 :description="$t('system.email.editor.server.user.description')"
@@ -62,7 +62,7 @@
                   class="w-full"
                 />
               </CFormGroup>
-            </div>
+            </CFormSection>
 
             <Divider />
 
@@ -77,7 +77,7 @@
             <Divider />
 
             <!-- TLS -->
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <CFormSection :columns="2">
               <CFormGroup
                 :label="$t('system.email.editor.server.tlsServerName.label')"
                 :description="$t('system.email.editor.server.tlsServerName.description')"
@@ -89,7 +89,7 @@
                 :label="$t('system.email.editor.server.tlsInsecure.label')"
                 :description="$t('system.email.editor.server.tlsInsecure.description')"
               />
-            </div>
+            </CFormSection>
           </div>
         </CEditorSection>
 
@@ -109,7 +109,7 @@
             <template v-if="mentionEmailsEnabled">
               <Divider />
 
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <CFormSection :columns="2">
                 <CFormGroup
                   :label="$t('system.email.editor.mentions.delay.label')"
                   :description="$t('system.email.editor.mentions.delay.description')"
@@ -156,7 +156,7 @@
                     />
                   </div>
                 </CFormGroup>
-              </div>
+              </CFormSection>
             </template>
           </div>
         </CEditorSection>

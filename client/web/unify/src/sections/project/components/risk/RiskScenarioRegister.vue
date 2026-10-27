@@ -149,20 +149,14 @@
       >
         <Column :header="$t('project.console.risk.columns.scenario')">
           <template #body="{ data: s }">
-            <div class="flex items-center gap-3 min-w-0" :data-test-id="`risk-row-${s.id}`">
-              <span
-                class="w-8 h-8 rounded-lg grid place-items-center shrink-0"
-                :class="tile(scenarioKindHue(s.kind))"
-              >
-                <i :class="scenarioKindIcon(s.kind)" />
-              </span>
-              <div class="min-w-0">
-                <div class="text-sm font-semibold text-color">
-                  {{ s.title || $t('project.console.risk.untitled') }}
-                </div>
-                <div class="text-xs text-muted-color">{{ metaLine(s) }}</div>
-              </div>
-            </div>
+            <CEntityLabel
+              size="sm"
+              :icon="scenarioKindIcon(s.kind)"
+              :hue="scenarioKindHue(s.kind)"
+              :title="s.title || $t('project.console.risk.untitled')"
+              :subtitle="metaLine(s)"
+              :data-test-id="`risk-row-${s.id}`"
+            />
           </template>
         </Column>
         <Column :header="$t('project.console.risk.columns.kind')">
@@ -556,7 +550,7 @@ const mayEditGovern = useAreaCapability(() => props.project, 'govern.riskScenari
 const readsAiSystems = useSectionRead(() => props.project, REGISTER_SECTIONS.aiSystems)
 const editable = computed(() => props.editable && (mayEditContext.value || mayEditGovern.value))
 
-const { CCard, CCardGrid, CEmptyState, CSaveConflictDialog } = components
+const { CCard, CCardGrid, CEmptyState, CEntityLabel, CSaveConflictDialog } = components
 const { t, locale } = useI18n()
 const route = useRoute()
 const router = useRouter()

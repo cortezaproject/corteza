@@ -16,29 +16,18 @@
     @keydown="onKeydown"
   >
     <div class="flex items-start gap-3">
-      <span
-        v-if="icon || $slots.icon"
-        class="w-10 h-10 rounded-lg grid place-items-center shrink-0 text-lg"
-        :class="tileClass"
-        data-card-part="tile"
+      <CEntityLabel
+        class="flex-1"
+        :title="title"
+        :subtitle="subtitle"
+        :icon="icon"
+        :hue="hue"
+        :tile="tile"
       >
-        <slot name="icon"><i :class="icon" /></slot>
-      </span>
-      <div class="flex-1 min-w-0">
-        <div
-          class="text-base font-semibold leading-tight text-color whitespace-normal break-words"
-          data-card-part="title"
-        >
-          <slot name="title">{{ title }}</slot>
-        </div>
-        <div
-          v-if="subtitle || $slots.subtitle"
-          class="text-xs text-muted-color mt-0.5"
-          data-card-part="subtitle"
-        >
-          <slot name="subtitle">{{ subtitle }}</slot>
-        </div>
-      </div>
+        <template v-if="$slots.icon" #icon><slot name="icon" /></template>
+        <template v-if="$slots.title" #title><slot name="title" /></template>
+        <template v-if="$slots.subtitle" #subtitle><slot name="subtitle" /></template>
+      </CEntityLabel>
       <slot name="aside" />
     </div>
 
@@ -90,7 +79,7 @@
 
 <script setup lang="ts">
 import { computed, h, useSlots, type FunctionalComponent } from 'vue'
-import { hue as hueOf } from '../../utils/hues'
+import CEntityLabel from './CEntityLabel.vue'
 
 // A register card: icon tile, title and subtitle with pills top-right, a body
 // excerpt, a row of chips and a footer line. A clickable card is a button that
@@ -132,11 +121,6 @@ const props = withDefaults(
 const emit = defineEmits<{ click: [event: MouseEvent | KeyboardEvent] }>()
 
 const slots = useSlots()
-
-const tileClass = computed(() => {
-  const h = hueOf(props.hue)
-  return props.tile === 'soft' ? `${h.bg} ${h.text}` : h.solid
-})
 
 // The root element by tag name. `<component :is="'button'">` would resolve to
 // a registered `Button` component before the native element.

@@ -35,7 +35,7 @@
           :title="$t('system.apigw.editor.info.title')"
           :description="$t('system.apigw.editor.info.sectionDescription')"
         >
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <CFormSection :columns="2">
             <CFormGroup
               name="endpoint"
               :label="$t('system.apigw.editor.info.endpoint')"
@@ -90,7 +90,7 @@
               class="self-start"
               :disabled="!canEdit"
             />
-          </div>
+          </CFormSection>
         </CEditorSection>
 
         <!-- Filters panel -->
@@ -160,9 +160,9 @@
             </div>
           </div>
         </CEditorSection>
-        <Message v-if="!canEdit" severity="warn" :closable="false">
+        <CNotice v-if="!canEdit" tone="attention">
           {{ $t('general.editor.readOnly') }}
-        </Message>
+        </CNotice>
       </CEditorSections>
     </CViewContainer>
 
@@ -242,6 +242,7 @@ const {
   CInputDelete,
   CInputToggleCard,
   CLoadingState,
+  CNotice,
   CPill,
   CViewContainer,
 } = components

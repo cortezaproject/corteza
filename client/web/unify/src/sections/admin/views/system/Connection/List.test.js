@@ -127,7 +127,7 @@ describe('Connection List', () => {
     await flushPromises()
 
     const card = w.find('[data-test-id="connection-card-2"]')
-    expect(card.find('[data-card-part="subtitle"]').text()).toMatch(
+    expect(card.find('[data-entity-part="subtitle"]').text()).toMatch(
       /^(Google|system\.connections\.tags\.google)$/,
     )
     const chips = card.findAllComponents({ name: 'CTypeChip' }).map(c => c.text())

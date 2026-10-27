@@ -54,7 +54,7 @@
             :title="$t('agent.editor.panels.general')"
             :description="$t('agent.editor.panels.generalDescription')"
           >
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <CFormSection :columns="2">
               <CFormGroup
                 name="name"
                 :label="$t('agent.editor.name.label')"
@@ -132,7 +132,7 @@
                   :disabled="!canEditDefinition"
                 />
               </CFormGroup>
-            </div>
+            </CFormSection>
           </CEditorSection>
 
           <CEditorSection
@@ -141,7 +141,7 @@
             :title="$t('agent.editor.panels.execution')"
             :description="$t('agent.editor.panels.executionDescription')"
           >
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <CFormSection :columns="2">
               <CFormGroup
                 name="llmProvider"
                 :label="$t('agent.editor.provider.label')"
@@ -173,11 +173,9 @@
                 </CInputLLM>
                 <!-- With no provider to choose, the field says so and where one
                      is added, rather than leaving an empty list to find out. -->
-                <Message
+                <CNotice
                   v-if="providerCount === 0"
-                  severity="warn"
-                  size="small"
-                  :closable="false"
+                  tone="attention"
                   class="!my-0"
                   data-testid="provider-none"
                 >
@@ -194,7 +192,7 @@
                     {{ $t('agent.editor.provider.add') }}
                   </a>
                   <span v-else class="block">{{ $t('agent.editor.provider.none.ask') }}</span>
-                </Message>
+                </CNotice>
               </CFormGroup>
               <CFormGroup
                 name="llmModel"
@@ -254,7 +252,7 @@
 
               <!-- Execution limits -->
               <div class="md:col-span-2">
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <CFormSection :columns="2">
                   <CFormGroup
                     :label="$t('agent.editor.contextWindow.label')"
                     :description="$t('agent.editor.contextWindow.help')"
@@ -308,9 +306,9 @@
                       fluid
                     />
                   </CFormGroup>
-                </div>
+                </CFormSection>
               </div>
-            </div>
+            </CFormSection>
           </CEditorSection>
 
           <CEditorSection
@@ -432,15 +430,14 @@
                            nothing the agent can still reach. It is dropped
                            rather than left to deny the tool everything in
                            silence. -->
-              <Message
+              <CNotice
                 v-if="clearedNarrowings"
-                severity="warn"
-                :closable="false"
+                tone="attention"
                 class="!my-0"
                 data-testid="narrowings-cleared"
               >
                 {{ $t('agent.editor.tools.worksIn.cleared', clearedNarrowings) }}
-              </Message>
+              </CNotice>
 
               <Divider class="my-4" />
 
@@ -479,15 +476,14 @@
                            that list is in. Without the guard a configured agent
                            reads as holding nothing for as long as the fetch
                            takes, and for good if it fails. -->
-              <Message
+              <CNotice
                 v-if="toolsFailed"
-                severity="warn"
-                :closable="false"
+                tone="attention"
                 class="!my-0"
                 data-testid="tools-load-failed"
               >
                 {{ $t('agent.editor.tools.loadFailed') }}
-              </Message>
+              </CNotice>
 
               <span v-else-if="!toolsLoaded" class="text-sm text-muted-color">
                 {{ $t('general.label.loading') }}
@@ -795,13 +791,13 @@
 
     <!-- Tool Configuration Dialog -->
 
-    <Message v-if="!canEdit" severity="warn" :closable="false">
+    <CNotice v-if="!canEdit" tone="attention">
       {{ $t('general.editor.readOnly') }}
-    </Message>
+    </CNotice>
 
-    <Message v-if="canEdit && isSystem" severity="info" :closable="false">
+    <CNotice v-if="canEdit && isSystem" tone="info">
       {{ $t('agent.editor.builtIn') }}
-    </Message>
+    </CNotice>
 
     <CEditorActions :back-to="true" @back="goBack({ name: 'agentic' })">
       <CInputDelete
@@ -877,6 +873,7 @@ const {
   CInputRole,
   CInputTAQ,
   CInputWorkflow,
+  CNotice,
   CResourceList,
   CInputNamespace,
   CInputLabel,

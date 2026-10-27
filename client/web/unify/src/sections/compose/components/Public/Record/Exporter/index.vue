@@ -54,7 +54,7 @@
         </CFormGroup>
 
         <!-- Date range (only when rangeType = range) -->
-        <div v-if="rangeType === 'range'" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <CFormSection v-if="rangeType === 'range'" :columns="2">
           <CFormGroup :label="$t('block.recordList.export.rangeBy')">
             <Select
               v-model="rangeBy"
@@ -93,7 +93,7 @@
               :min-date="startDate || undefined"
             />
           </CFormGroup>
-        </div>
+        </CFormSection>
 
         <!-- Free-form filter (when not exporting a selection) -->
         <CFormGroup

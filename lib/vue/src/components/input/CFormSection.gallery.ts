@@ -30,5 +30,15 @@ export default {
           field('Timeout', 's-timeout'),
         ),
     },
+    {
+      name: 'Two columns',
+      render: () =>
+        h(CFormSection, { title: 'Password constraints', columns: 2 }, () => [
+          field('Minimum length', 's-min'),
+          field('Minimum number of digits', 's-digits'),
+          field('Upper-case characters', 's-upper'),
+          field('Lower-case characters', 's-lower'),
+        ]),
+    },
   ],
 } satisfies GalleryEntry

@@ -63,6 +63,7 @@ vi.mock('@planetcrust/human-vue', () => ({
     CSaveConflictDialog: { name: 'CSaveConflictDialog', template: '<div />' },
     CPresencePill: { name: 'CPresencePill', template: '<div />' },
     CInputDelete: { props: ['label'], template: '<div />' },
+    CNotice: { name: 'CNotice', template: '<div />' },
   },
 }))
 
@@ -177,13 +178,13 @@ describe('RecordView on a deleted record', () => {
     record = makeRecord({ deletedAt: '2026-08-20T11:24:49Z' })
     await mountView()
 
-    expect(wrapper.find('message').exists()).toBe(true)
+    expect(wrapper.findComponent({ name: 'CNotice' }).exists()).toBe(true)
   })
 
   it('says nothing of the kind on a live record', async () => {
     await mountView()
 
-    expect(wrapper.find('message').exists()).toBe(false)
+    expect(wrapper.findComponent({ name: 'CNotice' }).exists()).toBe(false)
   })
 
   it('offers restore in place of delete, and nothing that writes to the record', async () => {

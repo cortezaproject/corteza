@@ -55,17 +55,14 @@
       >
         <Column :header="$t('project.console.sensitiveData.columns.entry')">
           <template #body="{ data: e }">
-            <div class="flex items-center gap-3 min-w-0" :data-test-id="`sdr-row-${e.id}`">
-              <span class="w-8 h-8 rounded-lg grid place-items-center shrink-0" :class="rowTile">
-                <i :class="categoryIcon(e.category)" />
-              </span>
-              <div class="min-w-0">
-                <div class="text-sm font-semibold text-color whitespace-normal break-words">
-                  {{ e.name || $t('project.console.sensitiveData.untitled') }}
-                </div>
-                <div class="text-xs text-muted-color">{{ label('categories', e.category) }}</div>
-              </div>
-            </div>
+            <CEntityLabel
+              size="sm"
+              :icon="categoryIcon(e.category)"
+              :hue="ROW_HUE"
+              :title="e.name || $t('project.console.sensitiveData.untitled')"
+              :subtitle="label('categories', e.category)"
+              :data-test-id="`sdr-row-${e.id}`"
+            />
           </template>
         </Column>
         <Column :header="$t('project.console.sensitiveData.fields.level')">
@@ -372,18 +369,18 @@
           :data-test-id="`sdr-location-${i}`"
         >
           <div class="flex items-center gap-2">
-            <span
-              class="w-7 h-7 rounded-lg grid place-items-center shrink-0 text-sm"
-              :class="locationTile"
+            <CEntityLabel
+              size="sm"
+              tile="soft"
+              hue="blue"
+              :icon="kindIcon(loc.kind)"
+              class="flex-1"
             >
-              <i :class="kindIcon(loc.kind)" />
-            </span>
-            <span
-              class="flex-1 min-w-0 text-sm font-semibold text-color whitespace-normal break-words"
-            >
-              {{ label('locationKinds', loc.kind) }}
-              <template v-if="loc.place">· {{ loc.place }}</template>
-            </span>
+              <template #title>
+                {{ label('locationKinds', loc.kind) }}
+                <template v-if="loc.place">· {{ loc.place }}</template>
+              </template>
+            </CEntityLabel>
             <span class="font-mono text-xs text-muted-color">{{ loc.id }}</span>
             <Button
               v-if="editable"
@@ -560,14 +557,7 @@
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
 import MarkdownText from '@/components/MarkdownText.vue'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
-import {
-  components,
-  hue,
-  resourceKind,
-  tile,
-  useConfirmDelete,
-  usePresence,
-} from '@planetcrust/human-vue'
+import { components, resourceKind, useConfirmDelete, usePresence } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAreaCapability } from '../../composables/useAreaCapability'
@@ -627,7 +617,8 @@ const mayEditContext = useAreaCapability(() => props.project, 'context.sensitive
 const mayEditGovern = useAreaCapability(() => props.project, 'govern.sensitiveData', 'edit')
 const editable = computed(() => props.editable && (mayEditContext.value || mayEditGovern.value))
 
-const { CUserAvatar, CCard, CCardGrid, CEmptyState, CPill, CSaveConflictDialog } = components
+const { CUserAvatar, CCard, CCardGrid, CEmptyState, CEntityLabel, CPill, CSaveConflictDialog } =
+  components
 const { t, te, locale } = useI18n()
 const $toast = inject('$toast', null)
 const { confirmDelete } = useConfirmDelete()
@@ -642,8 +633,7 @@ const explainer = computed(() =>
   })),
 )
 
-const rowTile = tile(resourceKind('system:project-sensitive-data').hue)
-const locationTile = `${hue('blue').bg} ${hue('blue').text}`
+const ROW_HUE = resourceKind('system:project-sensitive-data').hue
 const TAG_GROUPS = ['roles', 'controls', 'recipients', 'countries']
 const LOCATION_KIND_KEYS = LOCATION_KINDS.map(k => k.key)
 

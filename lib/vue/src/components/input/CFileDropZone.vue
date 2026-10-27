@@ -54,15 +54,16 @@
     />
 
     <!-- Error message -->
-    <Message v-if="error" severity="error" size="small" :closable="false">
+    <CNotice v-if="error" tone="negative">
       {{ error }}
-    </Message>
+    </CNotice>
   </div>
 </template>
 
 <script setup>
 import { ref, computed, useSlots } from 'vue'
 import { useI18n } from 'vue-i18n'
+import CNotice from '../CNotice.vue'
 
 const { t } = useI18n()
 const $slots = useSlots()

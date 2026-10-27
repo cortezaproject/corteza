@@ -3,7 +3,9 @@ import { h } from 'vue'
 import { mount } from '@vue/test-utils'
 import CCard from './CCard.vue'
 
-const part = (w: ReturnType<typeof mount>, name: string) => w.find(`[data-card-part="${name}"]`)
+const HEADER = ['tile', 'title', 'subtitle']
+const part = (w: ReturnType<typeof mount>, name: string) =>
+  w.find(HEADER.includes(name) ? `[data-entity-part="${name}"]` : `[data-card-part="${name}"]`)
 
 describe('CCard', () => {
   it('renders the fixed parts from props', () => {

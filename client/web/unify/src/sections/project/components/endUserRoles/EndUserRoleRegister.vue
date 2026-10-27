@@ -52,28 +52,19 @@
       >
         <Column :header="$t(`${BASE}.columns.role`)">
           <template #body="{ data: r }">
-            <div class="flex items-center gap-3 min-w-0" :data-test-id="`eur-row-${r.roleID}`">
-              <span class="w-8 h-8 rounded-lg grid place-items-center shrink-0" :class="TILE">
-                <i :class="ICON" />
-              </span>
-              <div class="min-w-0">
-                <div
-                  class="text-sm font-semibold text-color whitespace-normal break-words"
-                  data-test-id="eur-row-name"
-                >
-                  {{ r.name }}
-                </div>
+            <CEntityLabel size="sm" :icon="ICON" :hue="HUE" :data-test-id="`eur-row-${r.roleID}`">
+              <template #title>
+                <span data-test-id="eur-row-name">{{ r.name }}</span>
+              </template>
+              <template #subtitle>
                 <MarkdownText
                   v-if="r.description"
                   :source="r.description"
-                  class="text-xs text-muted-color"
                   data-test-id="eur-row-description"
                 />
-                <div v-else class="text-xs text-muted-color" data-test-id="eur-row-description">
-                  {{ descriptionOf(r) }}
-                </div>
-              </div>
-            </div>
+                <span v-else data-test-id="eur-row-description">{{ descriptionOf(r) }}</span>
+              </template>
+            </CEntityLabel>
           </template>
         </Column>
         <Column :header="$t(`${BASE}.columns.members`)">
@@ -217,7 +208,7 @@
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
 import MarkdownText from '@/components/MarkdownText.vue'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
-import { components, resourceKind, tile, useConfirmDelete } from '@planetcrust/human-vue'
+import { components, resourceKind, useConfirmDelete } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { heldBy, holderCount, nextEndUserRoleNumber } from '../../config/endUserRoles'
@@ -248,9 +239,9 @@ defineOptions({ inheritAttrs: false })
 
 const BASE = 'project.console.endUserRoles'
 const ICON = resourceKind('system:role').icon
-const TILE = tile(resourceKind('system:role').hue)
+const HUE = resourceKind('system:role').hue
 
-const { CCard, CCardGrid, CEmptyState, CPill } = components
+const { CCard, CCardGrid, CEmptyState, CEntityLabel, CPill } = components
 const { t } = useI18n()
 const $toast = inject('$toast', null)
 const store = useConsoleStore()

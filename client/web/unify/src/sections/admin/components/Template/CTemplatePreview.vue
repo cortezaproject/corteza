@@ -244,20 +244,19 @@
           </template>
         </header>
 
-        <Message v-if="!canPreview" severity="info" :closable="false" class="m-3">
+        <CNotice v-if="!canPreview" tone="info" class="m-3">
           {{ $t('system.templates.editor.content.preview.noDrivers') }}
-        </Message>
+        </CNotice>
 
         <template v-else>
-          <Message
+          <CNotice
             v-if="error"
-            severity="error"
-            :closable="false"
+            tone="negative"
             class="m-3 whitespace-normal break-words"
             data-test-id="template-preview-error"
           >
             {{ error }}
-          </Message>
+          </CNotice>
 
           <div class="bg-white" :class="{ 'opacity-60': rendering || error }">
             <iframe
@@ -295,7 +294,7 @@ import { useI18n } from 'vue-i18n'
 import { components } from '@planetcrust/human-vue'
 import { fillMissing, getPath, setPath, templateVariables } from './previewVariables'
 
-const { CCodeEditor, CTypeChip } = components
+const { CCodeEditor, CNotice, CTypeChip } = components
 
 const { t } = useI18n()
 const $SystemAPI = inject('$SystemAPI')

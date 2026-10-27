@@ -70,18 +70,15 @@
         >
           <Column :header="$t('project.console.roles.columns.role')" style="min-width: 13rem">
             <template #body="{ data: r }">
-              <div class="flex items-start gap-3 min-w-0" :data-test-id="`role-row-${r.role}`">
-                <span
-                  class="w-8 h-8 rounded-lg grid place-items-center shrink-0"
-                  :class="tile(roleLook(r.role).hue)"
-                >
-                  <i :class="roleLook(r.role).icon" />
-                </span>
-                <div class="min-w-0 flex flex-col gap-0.5">
-                  <span class="text-sm font-semibold text-color whitespace-normal break-words">
-                    {{ roleName(r.role) }}
-                  </span>
-                  <span class="flex items-center gap-2 flex-wrap text-xs text-muted-color">
+              <CEntityLabel
+                size="sm"
+                :icon="roleLook(r.role).icon"
+                :hue="roleLook(r.role).hue"
+                :title="roleName(r.role)"
+                :data-test-id="`role-row-${r.role}`"
+              >
+                <template #subtitle>
+                  <span class="flex items-center gap-2 flex-wrap">
                     <span v-if="r.implicit" v-tooltip.bottom="$t('project.console.roles.implicit')">
                       {{ $t('project.console.roles.implicitTag') }}
                     </span>
@@ -90,8 +87,8 @@
                       {{ $t('project.console.roles.customised') }}
                     </StatusPill>
                   </span>
-                </div>
-              </div>
+                </template>
+              </CEntityLabel>
             </template>
           </Column>
           <Column :header="$t('project.console.roles.columns.capabilities')">
@@ -278,7 +275,7 @@
 
 <script setup>
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
-import { components, hue, tile, userAvatarPerson } from '@planetcrust/human-vue'
+import { components, hue, userAvatarPerson } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useOpenPanel } from '../../composables/useOpenPanel'
@@ -323,7 +320,7 @@ defineOptions({ inheritAttrs: false })
 
 const FLOW = '1.1'
 
-const { CAvatarStack, CCard, CCardGrid, CEmptyState } = components
+const { CAvatarStack, CCard, CCardGrid, CEmptyState, CEntityLabel } = components
 const { t, locale } = useI18n()
 const $toast = inject('$toast', null)
 const store = useConsoleStore()

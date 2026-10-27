@@ -25,7 +25,7 @@
             <TabPanels>
               <TabPanel v-for="theme in themes" :key="theme.id" :value="theme.id">
                 <!-- Logos for this theme, previewed on its sidebar colour -->
-                <div v-if="theme.logos" class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                <CFormSection v-if="theme.logos" :columns="2" class="mb-6">
                   <CFormGroup
                     v-for="kind in logoKinds"
                     :key="kind"
@@ -53,7 +53,7 @@
                       @clear="onLogoClear(theme.logos[kind])"
                     />
                   </CFormGroup>
-                </div>
+                </CFormSection>
 
                 <!-- Color variables for light/dark tabs only -->
                 <div

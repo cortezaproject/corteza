@@ -12,7 +12,7 @@
       :title="$t('system.apigw.settings.title')"
       :description="$t('system.apigw.settings.description')"
     >
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <CFormSection :columns="2">
         <CFormGroup :label="$t('system.apigw.settings.profiler.label')">
           <SelectButton
             v-model="profilerSetting"
@@ -29,7 +29,7 @@
           :description="$t('system.apigw.settings.proxy.follow')"
           @update:model-value="onSettingsChanged"
         />
-      </div>
+      </CFormSection>
 
       <div class="flex justify-end mt-4">
         <Button

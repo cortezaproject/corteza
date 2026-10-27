@@ -1,6 +1,6 @@
 <template>
   <div v-if="module" class="flex flex-col gap-6">
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+    <CFormSection :columns="2">
       <CFormGroup
         :label="$t('module.edit.config.dal.connection.label')"
         :description="$t('module.edit.config.dal.connection.description')"
@@ -30,7 +30,7 @@
           class="w-full"
         />
       </CFormGroup>
-    </div>
+    </CFormSection>
 
     <Divider />
 

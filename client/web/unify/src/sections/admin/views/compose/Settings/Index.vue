@@ -35,7 +35,7 @@
           <h5 class="text-sm font-semibold mb-2">
             {{ $t('compose.settings.editor.basic.attachments.page') }}
           </h5>
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+          <CFormSection :columns="2" class="mb-4">
             <CFormGroup :label="$t('compose.settings.editor.basic.attachments.max-size')">
               <InputNumber v-model="settings['compose.page.attachments.max-size']" class="w-full" />
             </CFormGroup>
@@ -45,7 +45,7 @@
             >
               <InputText v-model="pageAttachmentWhitelist" class="w-full" />
             </CFormGroup>
-          </div>
+          </CFormSection>
 
           <Divider />
 
@@ -53,7 +53,7 @@
           <h5 class="text-sm font-semibold mb-2">
             {{ $t('compose.settings.editor.basic.attachments.record') }}
           </h5>
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+          <CFormSection :columns="2" class="mb-4">
             <CFormGroup :label="$t('compose.settings.editor.basic.attachments.max-size')">
               <InputNumber
                 v-model="settings['compose.record.attachments.max-size']"
@@ -66,7 +66,7 @@
             >
               <InputText v-model="recordAttachmentWhitelist" class="w-full" />
             </CFormGroup>
-          </div>
+          </CFormSection>
 
           <Divider />
 
@@ -74,7 +74,7 @@
           <h5 class="text-sm font-semibold mb-2">
             {{ $t('compose.settings.editor.basic.attachments.icon') }}
           </h5>
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <CFormSection :columns="2">
             <CFormGroup :label="$t('compose.settings.editor.basic.attachments.max-size')">
               <InputNumber v-model="settings['compose.icon.attachments.max-size']" class="w-full" />
             </CFormGroup>
@@ -84,7 +84,7 @@
             >
               <InputText v-model="iconAttachmentWhitelist" class="w-full" />
             </CFormGroup>
-          </div>
+          </CFormSection>
         </CEditorSection>
 
         <!-- User Interface -->
@@ -98,7 +98,7 @@
           <h5 class="text-sm font-semibold mb-2">
             {{ $t('compose.settings.editor.ui.sidebar.title') }}
           </h5>
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+          <CFormSection :columns="2" class="mb-4">
             <CInputToggleCard
               v-model="sidebar.hideNamespaceList"
               :label="$t('compose.settings.editor.ui.sidebar.hide-namespace-list')"
@@ -107,7 +107,7 @@
               v-model="sidebar.hideNamespaceListLink"
               :label="$t('compose.settings.editor.ui.sidebar.hide-namespace-list-link')"
             />
-          </div>
+          </CFormSection>
 
           <Divider />
 
@@ -115,7 +115,7 @@
           <h5 class="text-sm font-semibold mb-2">
             {{ $t('compose.settings.editor.ui.record-toolbar.title') }}
           </h5>
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <CFormSection :columns="2">
             <CInputToggleCard
               v-model="recordToolbar.hideSubmit"
               :label="$t('compose.settings.editor.ui.record-toolbar.hide-submit')"
@@ -140,7 +140,7 @@
               v-model="recordToolbar.hideBack"
               :label="$t('compose.settings.editor.ui.record-toolbar.hide-back')"
             />
-          </div>
+          </CFormSection>
         </CEditorSection>
       </CEditorSections>
     </CViewContainer>

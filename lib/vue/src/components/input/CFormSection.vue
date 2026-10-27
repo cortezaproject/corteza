@@ -63,7 +63,8 @@
       <div
         v-show="!isCollapsed"
         :id="bodyId"
-        class="flex flex-col gap-3 min-w-0"
+        class="min-w-0"
+        :class="columns === 2 ? 'grid grid-cols-1 md:grid-cols-2 gap-4' : 'flex flex-col gap-3'"
         data-section-part="body"
       >
         <slot />
@@ -73,7 +74,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, useId, useSlots, watch } from 'vue'
+import { computed, ref, useId, useSlots, watch, type PropType } from 'vue'
 
 // One titled group of controls inside an editor section or a dialog: a
 // heading, an optional description, actions on the right, then the body. It
@@ -82,12 +83,14 @@ import { computed, ref, useId, useSlots, watch } from 'vue'
 // `inset` is a tinted panel for settings that depend on a control just above
 // it, and is usually untitled. `collapsible` turns the heading into a toggle,
 // and `#summary` stands in for the description while the body is hidden.
+// `columns` 2 lays the body's controls out two to a row from the md width.
 const props = defineProps({
   title: { type: String, default: '' },
   description: { type: String, default: '' },
   inset: { type: Boolean, default: false },
   collapsible: { type: Boolean, default: false },
   collapsed: { type: Boolean, default: false },
+  columns: { type: Number as PropType<1 | 2>, default: 1 },
 })
 
 const emit = defineEmits<{ 'update:collapsed': [value: boolean] }>()

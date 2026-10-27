@@ -53,7 +53,7 @@
             <TabPanels class="flex-1 min-h-0 p-0">
               <TabPanel value="general" class="p-4 overflow-y-auto h-full">
                 <div class="flex flex-col gap-6">
-                  <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <CFormSection :columns="2">
                     <CFormGroup
                       name="name"
                       :label="$t('system.connections.editor.info.name')"
@@ -88,7 +88,7 @@
                         :disabled="!canEdit"
                       />
                     </CFormGroup>
-                  </div>
+                  </CFormSection>
 
                   <CFormGroup name="service" :label="$t('system.connections.editor.service.title')">
                     <Textarea
@@ -157,9 +157,9 @@
         </template>
       </Card>
 
-      <Message v-if="!canEdit" severity="warn" :closable="false">
+      <CNotice v-if="!canEdit" tone="attention">
         {{ $t('general.editor.readOnly') }}
-      </Message>
+      </CNotice>
     </CViewContainer>
 
     <CEditorActions :back-to="{ name: 'system.connections' }">
@@ -199,7 +199,7 @@ import { system } from '@planetcrust/human-js'
 import { components, useConfirmDelete, useDraftGuard, useRBACStore } from '@planetcrust/human-vue'
 import ConfiguredConnectionsPanel from './ConfiguredConnectionsPanel.vue'
 
-const { CInputDelete, CLoadingState, CViewContainer } = components
+const { CInputDelete, CLoadingState, CNotice, CViewContainer } = components
 
 const route = useRoute()
 const rbac = useRBACStore()

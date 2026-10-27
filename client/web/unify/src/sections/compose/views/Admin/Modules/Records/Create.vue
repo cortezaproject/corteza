@@ -24,16 +24,16 @@
 
   <!-- Module not found -->
   <div v-if="!recordModule" class="flex items-center justify-center h-full">
-    <Message severity="warn" :closable="false">
+    <CNotice tone="attention">
       {{ $t('general.resourceList.notFound') }}
-    </Message>
+    </CNotice>
   </div>
 
   <!-- Module has no fields — records can't be created until fields are added -->
   <div v-else-if="!recordModule.fields?.length" class="flex items-center justify-center h-full">
-    <Message severity="info" :closable="false">
+    <CNotice tone="info">
       {{ $t('module.edit.createRecordNoFields') }}
-    </Message>
+    </CNotice>
   </div>
 
   <!-- Record create — same layout as public RecordView in create mode -->
@@ -96,7 +96,7 @@ import {
   saveWarnings,
 } from '@/sections/compose/lib/record-errors'
 
-const { CRouterLinkButton } = components
+const { CNotice, CRouterLinkButton } = components
 
 const props = defineProps({
   namespace: {

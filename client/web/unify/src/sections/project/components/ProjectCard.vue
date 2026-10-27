@@ -5,15 +5,13 @@
     @click="$emit('open', project)"
   >
     <div class="flex items-start gap-3">
-      <span class="w-10 h-10 rounded-lg grid place-items-center shrink-0 text-lg" :class="tile">
-        <i :class="projectIcon(project)" />
-      </span>
-      <div class="flex-1 min-w-0">
-        <div class="text-base font-semibold leading-tight text-color whitespace-normal break-words">
-          {{ project.name }}
-        </div>
-        <div class="text-sm text-muted-color">{{ versionLabel(project) }}</div>
-      </div>
+      <CEntityLabel
+        class="flex-1"
+        :icon="projectIcon(project)"
+        :hue="projectColor(project)"
+        :title="project.name"
+        :subtitle="versionLabel(project)"
+      />
       <StatusPill :tone="tone" data-test-id="project-card-status">{{ statusLabel }}</StatusPill>
     </div>
 
@@ -59,7 +57,7 @@ import { components } from '@planetcrust/human-vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useProjectFace } from '../composables/useProjectFace'
-import { lastChangeOf, projectIcon, projectStatus, projectTile } from '../config/projects'
+import { lastChangeOf, projectColor, projectIcon, projectStatus } from '../config/projects'
 import { versionLabel } from '../stores/console'
 import { relativeTime } from '../utils/time'
 import StatusPill from './StatusPill.vue'
@@ -76,15 +74,13 @@ const props = defineProps({
 
 defineEmits(['open', 'edit'])
 
-const { CAvatarStack } = components
+const { CAvatarStack, CEntityLabel } = components
 
 const { locale } = useI18n()
 const face = useProjectFace()
 
 const tone = computed(() => projectStatus(props.project).tone)
 const statusLabel = computed(() => face.statusLabel(props.project))
-
-const tile = computed(() => projectTile(props.project))
 
 const people = computed(() => face.memberPeople(props.members))
 

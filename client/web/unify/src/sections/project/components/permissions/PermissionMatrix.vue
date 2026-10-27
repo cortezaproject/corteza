@@ -108,10 +108,7 @@
             :data-test-id="`perm-group-${g.key}`"
             @click="toggleGroup(g)"
           >
-            <span class="w-8 h-8 rounded-lg grid place-items-center shrink-0" :class="tile(g.hue)">
-              <i :class="g.icon" class="text-sm" />
-            </span>
-            <span class="text-sm font-semibold text-color">{{ groupLabel(g) }}</span>
+            <CEntityLabel size="sm" :icon="g.icon" :hue="g.hue" :title="groupLabel(g)" />
             <span class="text-xs text-muted-color">{{ g.rows.length }}</span>
             <i
               class="pi text-xs text-muted-color"
@@ -299,7 +296,7 @@ const STATE_TONE = {
   unknown: 'text-muted-color',
 }
 
-const { CEmptyState, CPill, CTypeChip, CLoadingState } = components
+const { CEmptyState, CEntityLabel, CPill, CTypeChip, CLoadingState } = components
 const { t } = useI18n()
 const router = useRouter()
 const $toast = inject('$toast', null)

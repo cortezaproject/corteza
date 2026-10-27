@@ -14,7 +14,7 @@
           :title="$t('automation.sessions.editor.info.title')"
           :description="$t('automation.sessions.editor.info.description')"
         >
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <CFormSection :columns="2">
             <div class="flex flex-col gap-1">
               <span class="text-xs text-muted-color">
                 {{ $t('automation.sessions.editor.info.id') }}
@@ -72,7 +72,7 @@
               </span>
               <span class="font-mono text-sm">{{ session.resourceType }}</span>
             </div>
-          </div>
+          </CFormSection>
         </CEditorSection>
 
         <CEditorSection

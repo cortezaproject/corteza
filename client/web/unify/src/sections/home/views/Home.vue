@@ -11,17 +11,17 @@
         <CInputSearch v-model="appsQuery" size="small" class="w-full" />
       </div>
 
-      <Message v-if="deniedSection" severity="warn" class="mx-3 mb-2 shrink-0">
+      <CNotice v-if="deniedSection" tone="attention" class="mx-3 mb-2 shrink-0">
         {{ $t('home.apps.denied', { app: deniedSection }) }}
-      </Message>
+      </CNotice>
 
-      <Message v-if="homeUnavailable !== undefined" severity="warn" class="mx-3 mb-2 shrink-0">
+      <CNotice v-if="homeUnavailable !== undefined" tone="attention" class="mx-3 mb-2 shrink-0">
         {{
           homeUnavailable
             ? $t('home.apps.homeUnavailable', { app: homeUnavailable })
             : $t('home.apps.homeUnavailableUnnamed')
         }}
-      </Message>
+      </CNotice>
 
       <div class="flex-1 overflow-y-auto px-3 pb-3">
         <CAppList
@@ -82,7 +82,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { useColumnResize } from '../composables/useColumnResize'
 
-const { CInputSearch, CAppList, CAgentChat, CNotificationsPanel } = components
+const { CInputSearch, CAppList, CAgentChat, CNotice, CNotificationsPanel } = components
 
 const appsQuery = ref('')
 

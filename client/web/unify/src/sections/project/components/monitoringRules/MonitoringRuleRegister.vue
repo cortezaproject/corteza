@@ -457,12 +457,7 @@
               :data-test-id="`mr-step-${i}`"
             >
               <div class="flex flex-wrap items-center gap-2">
-                <span
-                  class="grid place-items-center w-6 h-6 rounded-full text-xs font-semibold"
-                  :class="[BLUE.bg, BLUE.text]"
-                >
-                  {{ shape.ordered ? i + 1 : '•' }}
-                </span>
+                <CStepNumber :n="shape.ordered ? i + 1 : '•'" />
                 <Select
                   :model-value="st.event"
                   :options="eventOptions"
@@ -692,7 +687,7 @@ const props = defineProps({
 const mayEdit = useAreaCapability(() => props.project, 'govern.monitoringRules', 'edit')
 const editable = computed(() => props.editable && mayEdit.value)
 
-const { CCard, CCardGrid, CEmptyState, CSaveConflictDialog, CTypeChip } = components
+const { CCard, CCardGrid, CEmptyState, CSaveConflictDialog, CStepNumber, CTypeChip } = components
 
 const RULE = resourceKind('system:project-monitoring-rule')
 

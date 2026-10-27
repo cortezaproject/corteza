@@ -72,7 +72,7 @@
           :title="$t('general.label.general')"
           :description="$t('page.edit.generalDescription')"
         >
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+          <CFormSection :columns="2" class="mb-6">
             <CFormGroup name="title" :label="$t('page.label.title')" required>
               <InputText id="title" name="title" v-model="page.title" />
             </CFormGroup>
@@ -80,13 +80,13 @@
             <CFormGroup name="handle" :label="$t('page.label.handle')">
               <InputText id="handle" name="handle" v-model="page.handle" />
             </CFormGroup>
-          </div>
+          </CFormSection>
 
           <CFormGroup :label="$t('page.label.description')" input-id="description" class="mb-6">
             <Textarea id="description" v-model="page.description" rows="4" auto-resize />
           </CFormGroup>
 
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6" data-test-id="page-icon-preset">
+          <CFormSection :columns="2" class="mb-6" data-test-id="page-icon-preset">
             <CInputIconColor
               :icon="preset.icon"
               :color="preset.hue"
@@ -103,10 +103,8 @@
               @update:icon="setPreset({ icon: $event })"
               @update:color="setPreset({ hue: $event })"
             />
-          </div>
 
-          <!-- Custom image + Other Options -->
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+            <!-- Custom image + Other Options -->
             <CFormGroup :label="$t('page.icon.custom')">
               <template #actions>
                 <Button
@@ -150,7 +148,7 @@
                 :description="$t('page.edit.notifications.description')"
               />
             </CFormGroup>
-          </div>
+          </CFormSection>
         </CEditorSection>
 
         <CEditorSection
@@ -386,7 +384,7 @@
     @hide="onLayoutConfigClose"
   >
     <template v-if="configLayout">
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+      <CFormSection :columns="2" class="mb-4">
         <CFormGroup :label="$t('page.page-layout.title')" required>
           <template v-if="configLayout.config.useTitle">
             <CInputExpression
@@ -406,7 +404,7 @@
         >
           <InputText v-model="configLayout.handle" />
         </CFormGroup>
-      </div>
+      </CFormSection>
 
       <CFormGroup
         :label="$t('page.label.description')"
@@ -665,9 +663,10 @@
             </template>
 
             <template #extra="{ item }">
-              <div
+              <CFormSection
                 v-if="item.kind === 'toLayout' || item.kind === 'toURL'"
-                class="border-t border-surface pt-3 mt-1 grid grid-cols-1 md:grid-cols-2 gap-3"
+                :columns="2"
+                class="border-t border-surface pt-3 mt-1"
               >
                 <CFormGroup
                   v-if="item.kind === 'toLayout'"
@@ -702,7 +701,7 @@
                     />
                   </CFormGroup>
                 </template>
-              </div>
+              </CFormSection>
             </template>
           </CFormList>
         </CFormGroup>

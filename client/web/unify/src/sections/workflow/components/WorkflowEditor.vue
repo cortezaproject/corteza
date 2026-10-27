@@ -55,15 +55,15 @@
     <div class="w-full h-full border-0 shadow-sm rounded-none relative">
       <!-- Workflow info overlay -->
       <div v-if="workflow.meta" class="absolute pl-2 pt-2" style="z-index: 1">
-        <Message
+        <CNotice
           v-if="readOnly"
-          severity="warn"
+          tone="attention"
           icon="pi pi-lock"
           data-test-id="workflow-read-only"
           class="w-fit max-w-lg mb-2"
         >
           {{ $t('editor.readOnly') }}
-        </Message>
+        </CNotice>
 
         <p
           v-if="workflow.meta.description"
@@ -530,7 +530,7 @@ import {
   useRightSidebarStore,
   useWorkflowPromptsStore,
 } from '@planetcrust/human-vue'
-const { CInputDelete, CPill, CResizeHandle, CTypeChip } = components
+const { CInputDelete, CNotice, CPill, CResizeHandle, CTypeChip } = components
 
 import Configurator from './Configurator/index.vue'
 import WorkflowConfigurator from './Configurator/Workflow.vue'

@@ -24,10 +24,12 @@
       />
     </div>
 
-    <Message v-if="error" severity="error" :closable="false">
+    <CNotice v-if="error" tone="negative">
       {{ $t('dashboard.loadFailed') }}
-      <Button :label="$t('dashboard.reload')" link size="small" @click="reload" />
-    </Message>
+      <template #action>
+        <Button :label="$t('dashboard.reload')" link size="small" @click="reload" />
+      </template>
+    </CNotice>
 
     <CLoadingState v-if="!stats && loading" fill class="flex-1" />
 
@@ -202,7 +204,7 @@ import { orderedStatuses } from '../components/Dashboard/resources'
 import { useDashboardData } from '../components/Dashboard/useDashboardData'
 import { useSystemStats } from '../components/Dashboard/useSystemStats'
 
-const { CLoadingState, CManualScriptButtons } = components
+const { CLoadingState, CManualScriptButtons, CNotice } = components
 const { t } = useI18n()
 
 const $ScriptBus = inject('$ScriptBus', null)

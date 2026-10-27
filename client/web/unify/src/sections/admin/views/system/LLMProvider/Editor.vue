@@ -44,14 +44,13 @@
           </CEditorToolbar>
         </template>
 
-        <Message
+        <CNotice
           v-if="isEdit && statusReason && llmProvider.status !== 'active'"
-          severity="warn"
-          :closable="false"
+          tone="attention"
           class="whitespace-normal break-words"
         >
           {{ $t('system.llmProviders.editor.info.statusReason', { reason: statusReason }) }}
-        </Message>
+        </CNotice>
 
         <CEditorSection
           id="basic"
@@ -59,7 +58,7 @@
           :title="$t('system.llmProviders.editor.tabs.basic')"
           :description="$t('system.llmProviders.editor.tabs.basicDescription')"
         >
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <CFormSection :columns="2">
             <CFormGroup name="short" :label="$t('system.llmProviders.editor.info.short')">
               <InputText
                 id="short"
@@ -144,11 +143,11 @@
                 :disabled="!canEdit"
               />
             </CFormGroup>
-          </div>
+          </CFormSection>
         </CEditorSection>
-        <Message v-if="!canEdit" severity="warn" :closable="false">
+        <CNotice v-if="!canEdit" tone="attention">
           {{ $t('general.editor.readOnly') }}
-        </Message>
+        </CNotice>
       </CEditorSections>
     </CViewContainer>
 
@@ -215,6 +214,7 @@ const {
   CEditorToolbar,
   CInputDelete,
   CLoadingState,
+  CNotice,
   CPill,
   CViewContainer,
 } = components

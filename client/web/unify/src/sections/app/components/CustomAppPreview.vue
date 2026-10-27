@@ -17,9 +17,9 @@
     :pt="{ content: { class: 'flex flex-col flex-1 min-h-0 gap-2' } }"
     data-test-id="custom-app-preview-dialog"
   >
-    <Message severity="info" size="small" :closable="false">
+    <CNotice tone="info">
       {{ $t('app.preview.live') }}
-    </Message>
+    </CNotice>
     <div
       v-if="problem"
       class="flex flex-1 items-center justify-center text-muted-color italic"
@@ -44,8 +44,11 @@
 <script setup>
 // Runs the page as it stands in an editor, saved or not, in the custom app
 // sandbox. Each opening starts a fresh frame on what the editor holds then.
+import { components } from '@planetcrust/human-vue'
 import { ref, watch } from 'vue'
 import CustomAppFrame from './CustomAppFrame.vue'
+
+const { CNotice } = components
 
 defineProps({
   source: { type: String, default: '' },

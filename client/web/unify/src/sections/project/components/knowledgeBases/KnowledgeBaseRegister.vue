@@ -54,17 +54,14 @@
       >
         <Column :header="$t(`${T}.columns.entry`)">
           <template #body="{ data: e }">
-            <div class="flex items-center gap-3 min-w-0" :data-test-id="`kr-row-${e.id}`">
-              <span class="w-8 h-8 rounded-lg grid place-items-center shrink-0" :class="rowTile">
-                <i :class="KB.icon" />
-              </span>
-              <div class="min-w-0">
-                <div class="text-sm font-semibold text-color whitespace-normal break-words">
-                  {{ e.name || $t(`${T}.untitled`) }}
-                </div>
-                <div class="text-xs text-muted-color">{{ label('uses', e.intendedUse) }}</div>
-              </div>
-            </div>
+            <CEntityLabel
+              size="sm"
+              :icon="KB.icon"
+              :hue="KB.hue"
+              :title="e.name || $t(`${T}.untitled`)"
+              :subtitle="label('uses', e.intendedUse)"
+              :data-test-id="`kr-row-${e.id}`"
+            />
           </template>
         </Column>
         <Column :header="$t(`${T}.columns.modules`)">
@@ -464,15 +461,13 @@
               class="flex items-center gap-3 rounded-lg border border-surface px-3 py-2.5 text-color no-underline transition-colors hover:bg-emphasis"
               :data-test-id="`kr-used-by-${sys.id}`"
             >
-              <span
-                class="w-8 h-8 rounded-lg grid place-items-center shrink-0"
-                :class="aiSystemTile"
-              >
-                <i :class="AI_SYSTEM.icon" />
-              </span>
-              <span class="flex-1 min-w-0 text-sm font-semibold whitespace-normal break-words">
-                {{ sys.name || $t('project.console.aiSystems.untitled') }}
-              </span>
+              <CEntityLabel
+                size="sm"
+                class="flex-1"
+                :icon="AI_SYSTEM.icon"
+                :hue="AI_SYSTEM.hue"
+                :title="sys.name || $t('project.console.aiSystems.untitled')"
+              />
               <i class="pi pi-chevron-right text-xs text-muted-color" />
             </RouterLink>
           </li>
@@ -577,13 +572,7 @@
 
 <script setup>
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
-import {
-  components,
-  resourceKind,
-  tile,
-  useConfirmDelete,
-  usePresence,
-} from '@planetcrust/human-vue'
+import { components, resourceKind, useConfirmDelete, usePresence } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
@@ -642,8 +631,16 @@ const mayEdit = useAreaCapability(() => props.project, 'govern.knowledgeBases', 
 const readsAiSystems = useSectionRead(() => props.project, REGISTER_SECTIONS.aiSystems)
 const editable = computed(() => props.editable && mayEdit.value)
 
-const { CUserAvatar, CCard, CCardGrid, CEmptyState, CInputDateTime, CPill, CSaveConflictDialog } =
-  components
+const {
+  CUserAvatar,
+  CCard,
+  CCardGrid,
+  CEmptyState,
+  CEntityLabel,
+  CInputDateTime,
+  CPill,
+  CSaveConflictDialog,
+} = components
 const { t, te, locale } = useI18n()
 const route = useRoute()
 const $toast = inject('$toast', null)
@@ -655,8 +652,6 @@ const T = 'project.console.knowledgeRegister'
 
 const KB = resourceKind('system:knowledge-base')
 const AI_SYSTEM = resourceKind('system:project-ai-system')
-const rowTile = tile(KB.hue)
-const aiSystemTile = tile(AI_SYSTEM.hue)
 
 const project = toRef(props, 'project')
 const records = useRecords(project, {

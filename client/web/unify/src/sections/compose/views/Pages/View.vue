@@ -55,9 +55,9 @@
 
   <!-- Page not found -->
   <div v-else class="flex items-center justify-center h-full">
-    <Message severity="warn" :closable="false">
+    <CNotice tone="attention">
       {{ $t('page.invalid') }}
-    </Message>
+    </CNotice>
   </div>
 </template>
 
@@ -79,7 +79,7 @@ import {
 import { useResourceTranslations } from '@/sections/compose/composables/useResourceTranslations'
 import { evaluatePrefilter, usesRecordVariables } from '@/sections/compose/lib/record-filter'
 
-const { CLoadingState } = components
+const { CLoadingState, CNotice } = components
 
 const props = defineProps({
   namespace: {

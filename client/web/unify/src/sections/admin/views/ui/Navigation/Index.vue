@@ -15,32 +15,30 @@
           :description="$t('ui.settings.editor.topbar.description')"
         >
           <div class="flex flex-col gap-4">
-            <CFormSection>
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <CInputToggleCard
-                  v-model="topbar.hideAppSelector"
-                  :label="$t('ui.settings.editor.topbar.app-selector.hide')"
-                />
-                <CInputToggleCard
-                  v-model="hideDrafts"
-                  :label="$t('ui.settings.editor.topbar.drafts.hide')"
-                />
-                <CInputToggleCard
-                  v-model="topbar.hideNotifications"
-                  :label="$t('ui.settings.editor.topbar.notifications.hide')"
-                />
+            <CFormSection :columns="2">
+              <CInputToggleCard
+                v-model="topbar.hideAppSelector"
+                :label="$t('ui.settings.editor.topbar.app-selector.hide')"
+              />
+              <CInputToggleCard
+                v-model="hideDrafts"
+                :label="$t('ui.settings.editor.topbar.drafts.hide')"
+              />
+              <CInputToggleCard
+                v-model="topbar.hideNotifications"
+                :label="$t('ui.settings.editor.topbar.notifications.hide')"
+              />
 
-                <CInputToggleCard
-                  v-if="$Settings.get('discovery.enabled', false)"
-                  v-model="hideSearch"
-                  :label="$t('ui.settings.editor.topbar.search.hide')"
-                />
+              <CInputToggleCard
+                v-if="$Settings.get('discovery.enabled', false)"
+                v-model="hideSearch"
+                :label="$t('ui.settings.editor.topbar.search.hide')"
+              />
 
-                <CInputToggleCard
-                  v-model="topbar.hideProfile"
-                  :label="$t('ui.settings.editor.topbar.profile.hide')"
-                />
-              </div>
+              <CInputToggleCard
+                v-model="topbar.hideProfile"
+                :label="$t('ui.settings.editor.topbar.profile.hide')"
+              />
             </CFormSection>
 
             <CFormSection :title="$t('ui.settings.editor.topbar.profile.title')">

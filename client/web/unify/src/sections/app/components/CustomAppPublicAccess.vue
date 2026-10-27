@@ -8,7 +8,7 @@
       data-test-id="custom-app-public-enabled"
     />
 
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+    <CFormSection :columns="2">
       <CFormGroup
         :label="$t('app.publicAccess.runAs')"
         :description="$t('app.publicAccess.runAsDescription')"
@@ -49,7 +49,7 @@
           <span class="text-sm text-muted-color">{{ $t('app.publicAccess.writesPerMinute') }}</span>
         </div>
       </CFormGroup>
-    </div>
+    </CFormSection>
 
     <CFormGroup
       v-if="link"
@@ -105,12 +105,12 @@
       :label="$t('app.publicAccess.checklist')"
       :description="$t('app.publicAccess.checklistDescription')"
     >
-      <Message v-if="!draft.runAs" severity="info" :closable="false">
+      <CNotice v-if="!draft.runAs" tone="info">
         {{ $t('app.publicAccess.checklistNeedsRunAs') }}
-      </Message>
-      <Message v-else-if="!modules.length" severity="info" :closable="false">
+      </CNotice>
+      <CNotice v-else-if="!modules.length" tone="info">
         {{ $t('app.publicAccess.checklistEmpty') }}
-      </Message>
+      </CNotice>
       <ul
         v-else
         class="flex flex-col gap-3 m-0 p-0 list-none"
@@ -136,15 +136,14 @@
               {{ $t(`app.publicAccess.op.${op.name}`) }}
             </CPill>
           </div>
-          <Message
+          <CNotice
             v-for="(gap, i) in gapsOf(m, t)"
             :key="i"
-            severity="warn"
-            :closable="false"
+            tone="attention"
             data-test-id="custom-app-public-gap"
           >
             {{ gap }}
-          </Message>
+          </CNotice>
         </li>
       </ul>
     </CFormGroup>
@@ -162,7 +161,7 @@ import { useConfirm } from 'primevue/useconfirm'
 import { components } from '@planetcrust/human-vue'
 import { gaps as gapsOf, operations } from '../publicAccess'
 
-const { CInputToggleCard, CInputUser, CPill, CTypeChip } = components
+const { CInputToggleCard, CInputUser, CNotice, CPill, CTypeChip } = components
 
 const props = defineProps({
   application: { type: Object, required: true },

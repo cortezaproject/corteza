@@ -57,4 +57,40 @@ export const UI_RULES: Rule[] = [
     use: 'CEmptyState for an empty list or block',
     find: classToken('italic', 'text-muted-color'),
   },
+  {
+    id: 'message',
+    what: 'PrimeVue Message',
+    use: 'CNotice, toned by meaning',
+    find: tag('Message'),
+    // A field's validation error, under its control.
+    wrappers: ['input/CFormGroup.vue'],
+  },
+  {
+    id: 'icon-tile',
+    what: 'hand-built icon tile',
+    use: 'CEntityLabel, or CCard for a card',
+    find: classToken('grid', 'place-items-center', 'rounded-lg'),
+    // The icon picker's swatches are buttons, not a name.
+    wrappers: ['card/CEntityLabel.vue', 'input/CInputIconColor.vue'],
+  },
+  {
+    id: 'step-number',
+    what: 'hand-built step number',
+    use: 'CStepNumber',
+    find: classToken('w-6', 'h-6', 'rounded-full', 'place-items-center'),
+    wrappers: ['chip/CStepNumber.vue'],
+  },
+  {
+    id: 'count-pill',
+    what: 'hand-built count pill',
+    use: 'CCount',
+    find: classToken('rounded-full', 'py-0.5', 'text-xs', 'font-semibold'),
+  },
+  {
+    id: 'two-column-grid',
+    what: 'hand-written two-column grid',
+    use: 'CFormSection columns="2" for controls, CCardGrid for cards',
+    find: classToken('grid', 'grid-cols-1', 'md', 'grid-cols-2'),
+    wrappers: ['input/CFormSection.vue'],
+  },
 ]

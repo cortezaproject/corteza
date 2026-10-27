@@ -30,7 +30,7 @@
 
       <CLoadingState v-if="loadingPrimary" size="sm" />
 
-      <div v-else-if="primaryConnection" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <CFormSection v-else-if="primaryConnection" :columns="2">
         <div class="flex flex-col">
           <span class="font-medium text-primary text-sm mb-1">
             {{ $t('system.data-sources.primary.name') }}
@@ -55,7 +55,7 @@
           </span>
           <span>{{ primaryConnection.meta?.ownership || '—' }}</span>
         </div>
-      </div>
+      </CFormSection>
 
       <div v-else class="text-muted-color text-sm py-2">
         {{ $t('general.resourceList.noItems') }}
