@@ -125,11 +125,12 @@ cannot work (§8.1). It declares `limit` only, and says so.
 `policy/policy.go` is the authorization gate for the in-process surface; the
 HTTP path never calls it.
 
-Per-TAQ tools are minted at runtime as `automation_<numeric id>`. Policy used
-to treat _any_ `automation_*` name outside a hardcoded three-item list as a TAQ
-ID, which denied `automation_taq_exec`, `automation_taq_executions` and
-`automation_taq_execution_trace` outright. Now matched on a numeric suffix,
-which is how the names are actually minted.
+An agent's TAQ and workflow tools are minted at runtime from its
+`access.tools` entries named `taq_<numeric id>` / `workflow_<numeric id>`.
+Policy grants one only through the entry naming it — group grants expand from
+the registry and never reach one — and `automation_taq_exec` /
+`automation_workflow_exec` run only a TAQ or workflow the agent holds that way,
+under that entry's pinned inputs.
 
 A tool with no `buildResource` case gets no resource-level narrowing. That is
 **not** denied at runtime — the agent's `Access.Tools` allow-list is already

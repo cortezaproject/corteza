@@ -8,11 +8,15 @@ Traps in agents, agent tools, chatbots and Human's own MCP server.
 
 ## `access.allow` narrows compose resources only
 
-`checkAllow` (`system/agentic/policy/policy.go`) narrows on `{namespaceID, moduleIDs}`, and an empty `moduleIDs` (or empty `allow`) means "not narrowed", not denied — prefer it, since an enumerated list hides modules added later. Only `compose_record_*`, `compose_module_*` and `compose_namespace_*` map to a resource; every other tool ignores `allow`, so being granted is the whole check. `automation_taq_exec` / `automation_workflow_exec` go through `access.taqs` / `access.workflows` before `access.tools`. Test enforcement with a "relay, never refuse" agent handed raw IDs and look for `resource not in allow-list`; a model refusing proves nothing.
+`checkAllow` (`system/agentic/policy/policy.go`) narrows on `{namespaceID, moduleIDs}`, and an empty `moduleIDs` (or empty `allow`) means "not narrowed", not denied — prefer it, since an enumerated list hides modules added later. Only `compose_record_*`, `compose_module_*` and `compose_namespace_*` map to a resource; every other tool ignores `allow`, so being granted is the whole check. Test enforcement with a "relay, never refuse" agent handed raw IDs and look for `resource not in allow-list`; a model refusing proves nothing.
 
 ## `ask` suspends the run
 
-A grant's empty `permission` resolves from risk (read → `always`, writes → `ask`); `access.taqs`/`access.workflows` default to `ask`, and so does any tool the registry does not classify as read. On `ask` every call in the batch gets "did not run" and the run answers `status: "awaiting_approval"` with empty `output` — never render that as the reply. The caller resends with `approvedTools`; approvals ride the request, never the database. An `Unattended` run (chatbot, automation) turns `ask` into a denial.
+A grant's empty `permission` resolves from risk (read → `always`, writes → `ask`); a `taq_<id>` / `workflow_<id>` tool writes, so it asks, as does any tool the registry does not classify as read. On `ask` every call in the batch gets "did not run" and the run answers `status: "awaiting_approval"` with empty `output` — never render that as the reply. The caller resends with `approvedTools`; approvals ride the request, never the database. An `Unattended` run (chatbot, automation) turns `ask` into a denial.
+
+## A TAQ or workflow is an `access.tools` entry named `taq_<id>` / `workflow_<id>`
+
+The runtime mints each such entry into a tool of that name (`runtime/automation_tools.go`): title from the TAQ's `meta.short` / the workflow's `meta.name`, else the handle; input from the TAQ's onAgentic trigger `inputSchema`, else its `scope`, and from the workflow's `scope` plus `meta.input`; the entry's `context.overrides` leave the schema and replace what the model sends. It dispatches to `automation_taq_exec` (from the onAgentic trigger) / `automation_workflow_exec`. Group grants expand from the registry, so none ever covers a minted name: only the named entry grants it. The generic `automation_taq_exec` / `automation_workflow_exec` need their own grant and run only a TAQ or workflow the agent also holds by name, under that entry's overrides and the stricter of the two permissions. A deleted TAQ or workflow leaves the entry granted but mints no tool.
 
 ## Model and limit defaults
 

@@ -50,8 +50,9 @@ day of being written.
 | `constructLibrary` | `automation_taq_construct`     | **vocabulary divergence** — named for what it is the vocabulary _of_. See below                                 |
 | `function`         | `automation_workflow_function` | the workflow function registry, and not the construct library. See below                                        |
 
-Note `automation_<numeric id>` is reserved: the runtime mints per-TAQ tools
-under that shape. No static tool may take a numeric resource segment.
+Note `taq_<numeric id>` and `workflow_<numeric id>` are reserved: the runtime
+mints an agent's TAQ and workflow tools under those names. No static tool may
+start with `taq_` or `workflow_`.
 
 `constructLibrary` and `function` are two catalogues of step refs for two
 different engines, and naming one from the other is the failure both authoring
