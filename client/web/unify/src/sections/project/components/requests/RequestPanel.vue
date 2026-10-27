@@ -376,6 +376,23 @@
             </CPill>
           </div>
           <template v-if="editable">
+            <div
+              v-if="resolving && regulatoryKey"
+              class="flex flex-col gap-2 rounded-lg border border-surface p-3"
+              data-test-id="request-regulatory"
+            >
+              <span :class="LABEL">{{ $t(`${T}.status.regulatory.title`) }}</span>
+              <span class="text-sm text-color whitespace-normal break-words">
+                {{ $t(`${T}.status.regulatory.${regulatoryKey}`) }}
+              </span>
+              <ScopeSegment
+                :model-value="draft.fields[regulatoryKey] || ''"
+                :options="answerOptions"
+                class="self-start"
+                :test-id="`request-regulatory-${regulatoryKey}`"
+                @update:model-value="draft.fields = { ...draft.fields, [regulatoryKey]: $event }"
+              />
+            </div>
             <Textarea
               v-if="resolving"
               v-model="draft.resolution"
@@ -395,7 +412,7 @@
                 :severity="a.primary ? undefined : 'secondary'"
                 :outlined="!a.primary"
                 size="small"
-                :disabled="saveStatus === 'saving' || (a.needsNote && !draft.resolution.trim())"
+                :disabled="saveStatus === 'saving' || (a.needsNote && !mayResolve)"
                 :data-test-id="`request-action-${a.key}`"
                 @click="move(a.to)"
               />
@@ -403,6 +420,13 @@
           </template>
           <p v-else-if="draft.resolution" class="text-sm text-color whitespace-pre-wrap">
             {{ draft.resolution }}
+          </p>
+          <p
+            v-if="answeredLine"
+            class="text-sm text-color whitespace-normal break-words"
+            data-test-id="request-regulatory-answer"
+          >
+            {{ answeredLine }}
           </p>
         </section>
 
@@ -442,6 +466,7 @@ import {
   CATEGORY_FIELD,
   PRIORITIES,
   PRIORITY_TONE,
+  regulatoryCheck,
   requestFromApi,
   requestPayload,
   requestSnapshot,
@@ -454,6 +479,7 @@ import { scenarioFromApi } from '../../config/riskFrameworks'
 import { usePanelSave } from '../../composables/usePanelSave'
 import { useConsoleStore } from '../../stores/console'
 import { formatStamp } from '../../utils/time'
+import ScopeSegment from '../ScopeSegment.vue'
 import OwnerSelect from '../shared/OwnerSelect.vue'
 import PanelBody from '../shared/PanelBody.vue'
 import PanelHeader from '../shared/PanelHeader.vue'
@@ -617,6 +643,28 @@ const move = to => {
 
 const actions = computed(() => MOVES[draft.value?.status] || [])
 const resolving = computed(() => draft.value?.status === 'in_progress')
+
+// The regulatory question the request answers before it is resolved, and
+// the answer once given; resolving waits for both it and the note.
+const regulatoryKey = computed(() =>
+  draft.value ? regulatoryCheck(draft.value.type, draft.value.fields) : '',
+)
+const answerOptions = computed(() =>
+  ['no', 'yes'].map(key => ({ key, label: t(`${T}.status.regulatory.answers.${key}`) })),
+)
+const answeredLine = computed(() => {
+  const key = regulatoryKey.value
+  const answer = key && draft.value.fields[key]
+  if (!answer || resolving.value) return ''
+  return t(`${T}.status.regulatory.answered.${key}`, {
+    answer: t(`${T}.status.regulatory.answers.${answer}`),
+  })
+})
+const mayResolve = computed(
+  () =>
+    !!draft.value.resolution.trim() &&
+    (!regulatoryKey.value || !!draft.value.fields[regulatoryKey.value]),
+)
 
 const stepAt = computed(() => STEPS.indexOf(STEP_OF[draft.value.status] || draft.value.status))
 

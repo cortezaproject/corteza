@@ -7,6 +7,7 @@ errors:
   invalidID: The request ID is missing or isn't valid.
   invalidValue: The type, status, priority or source isn't one of the allowed values.
   missingProject: A request needs a project.
+  missingRegulatoryAnswer: Answer the regulatory question first — whether an incident is a serious incident under EU AI Act Art. 73, or whether a breach must be notified to the supervisory authority under GDPR Art. 33.
   missingResolution: Resolving or closing a request needs a resolution note.
   missingTitle: A request needs a title.
   noneToAssign: Pick at least one request to assign.

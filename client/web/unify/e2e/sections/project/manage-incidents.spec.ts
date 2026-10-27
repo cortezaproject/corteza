@@ -16,7 +16,8 @@ import { addOwnerAndBuilder, removeProject } from './_members'
 // by hand on the draft under Incidents, associates it with a harm scenario and
 // fills its impact; the category's badge counts it while it is open, and My
 // work once they take it. They start work on it, cannot resolve it without a
-// note, resolve it with one, and find it under Resolved in My work.
+// note or before saying whether it is a serious incident under EU AI Act
+// Art. 73, resolve it with both, and find it under Resolved in My work.
 // A builder of the same project, whose role only reads Manage, opens it and
 // cannot change it or raise another. Once the version is published, the
 // owner still raises and works incidents on it: the section is not read-only.
@@ -123,6 +124,11 @@ test.describe.serial('an incident raised in Manage › Incidents', () => {
     await expect(byTestId(page, 'request-status-pill')).toHaveText('In progress')
     await expect(byTestId(page, 'section-count-my')).toHaveText('1')
     await byTestId(page, 'request-resolution').fill('Retrained')
+    await expect(byTestId(page, 'request-regulatory')).toContainText(
+      'Is this a serious incident under EU AI Act Art. 73?',
+    )
+    await expect(byTestId(page, 'request-action-resolve')).toBeDisabled()
+    await byTestId(page, 'request-regulatory-serious_incident_art73-no').click()
     await expect(byTestId(page, 'request-action-resolve')).toBeEnabled()
     await byTestId(page, 'request-resolution').fill('')
     await expect(byTestId(page, 'request-action-resolve')).toBeDisabled()
@@ -136,13 +142,20 @@ test.describe.serial('an incident raised in Manage › Incidents', () => {
     const resolved = await stored(api)
     expect(resolved).toMatchObject({
       status: 'resolved',
-      meta: { resolution: 'Retrained the reviewers on the policy.' },
+      meta: {
+        resolution: 'Retrained the reviewers on the policy.',
+        fields: { serious_incident_art73: 'no' },
+      },
     })
+    await page.reload()
+    await expect(byTestId(page, 'request-regulatory-answer')).toHaveText(
+      'Serious incident under EU AI Act Art. 73: No',
+    )
     expect(resolved.resolvedAt).toBeTruthy()
 
     const owner = OWNER.split('@')[0]
     await expect(byTestId(page, 'request-timeline-what')).toHaveText([
-      'Resolved — Retrained the reviewers on the policy.',
+      'Resolved — Retrained the reviewers on the policy. · Edited Serious incident under EU AI Act Art. 73',
       `Work started · Assigned to ${owner}`,
       'Raised in the console',
     ])
@@ -181,7 +194,7 @@ test.describe.serial('an incident raised in Manage › Incidents', () => {
     await expect(byTestId(page, 'request-description-edit')).toHaveCount(0)
     await expect(byTestId(page, 'request-timeline-what')).toHaveCount(3)
     await expect(byTestId(page, 'request-timeline-what').first()).toHaveText(
-      'Resolved — Retrained the reviewers on the policy.',
+      'Resolved — Retrained the reviewers on the policy. · Edited Serious incident under EU AI Act Art. 73',
     )
 
     await page.goto(`/projects/${projectID}/manage/incidents`)
@@ -266,6 +279,7 @@ test.describe.serial('an incident raised in Manage › Incidents', () => {
       'v1 archived — carried over to v2',
     )
     await byTestId(page, 'request-resolution').fill('Restored the tickets from the backup.')
+    await byTestId(page, 'request-regulatory-serious_incident_art73-yes').click()
     await byTestId(page, 'request-action-resolve').click()
     await expect(byTestId(page, 'request-status-pill')).toHaveText('Resolved')
     await expect

@@ -110,7 +110,7 @@ func TestPublish_CarriesOpenRequestsOver(t *testing.T) {
 	require.NoError(t, err)
 	done, err := requests.Create(ctx, &types.ProjectRequest{
 		ProjectID: v1.ID, Type: types.ProjectRequestIncident, Title: "Done with", Status: "resolved",
-		Meta: types.ProjectRequestMeta{Resolution: "Fixed"},
+		Meta: types.ProjectRequestMeta{Resolution: "Fixed", Fields: map[string]string{"serious_incident_art73": "no"}},
 	})
 	require.NoError(t, err)
 

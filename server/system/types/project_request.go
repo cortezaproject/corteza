@@ -92,6 +92,7 @@ var (
 			"detected_at":              nil,
 			"affected_users":           nil,
 			"affected_data_categories": nil,
+			"serious_incident_art73":   {"no", "yes"},
 		},
 		ProjectRequestFeature: {
 			"category": {
@@ -137,6 +138,7 @@ var (
 			"received_at":                  nil,
 			"statutory_due_at":             nil,
 			"data_categories":              nil,
+			"authority_notification_art33": {"no", "yes"},
 		},
 		ProjectRequestReview: {
 			"review_type": {
@@ -193,6 +195,20 @@ func (r ProjectRequest) Section() string {
 // Resolved reports whether the request is no longer being worked.
 func (r ProjectRequest) Resolved() bool {
 	return r.Status == ProjectRequestStatusResolved || r.Status == ProjectRequestStatusClosed
+}
+
+// RegulatoryCheck is the field a request must answer before it is resolved:
+// whether an incident is a serious incident under EU AI Act Art. 73, and
+// whether a breach assessment must be notified under GDPR Art. 33. Empty
+// when its type asks neither.
+func (r ProjectRequest) RegulatoryCheck() string {
+	switch {
+	case r.Type == ProjectRequestIncident:
+		return "serious_incident_art73"
+	case r.Type == ProjectRequestPrivacy && r.Meta.Fields["privacy_request_type"] == "breach_assessment":
+		return "authority_notification_art33"
+	}
+	return ""
 }
 
 // ParseProjectRequestFields reads the fields of a request from their JSON

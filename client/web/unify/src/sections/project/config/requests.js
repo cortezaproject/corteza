@@ -337,6 +337,17 @@ export const FIELD_GROUPS = {
 }
 
 // The field that names what kind of request of its type one is.
+// The field a request must answer before it is resolved: whether an incident
+// is a serious incident under EU AI Act Art. 73, and whether a breach
+// assessment must be notified under GDPR Art. 33. Empty when its type asks
+// neither.
+export const regulatoryCheck = (type, fields = {}) => {
+  if (type === 'incident') return 'serious_incident_art73'
+  if (type === 'privacy_request' && fields.privacy_request_type === 'breach_assessment')
+    return 'authority_notification_art33'
+  return ''
+}
+
 export const CATEGORY_FIELD = {
   incident: 'incident_category',
   feature_request: 'category',

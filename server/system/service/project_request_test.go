@@ -188,6 +188,7 @@ func TestProjectRequest_Resolving(t *testing.T) {
 	requireErrMessage(t, err, "resolving a request needs a resolution note")
 
 	upd.Meta.Resolution = "Rolled the safeguard back"
+	upd.Meta.Fields = map[string]string{"impact": "widespread", "serious_incident_art73": "no"}
 	r, err = svc.Update(ctx, &upd)
 	require.NoError(t, err)
 	require.Equal(t, "resolved", r.Status)
@@ -201,6 +202,49 @@ func TestProjectRequest_Resolving(t *testing.T) {
 	r, err = svc.Update(ctx, &upd)
 	require.NoError(t, err)
 	require.Nil(t, r.ResolvedAt, "reopened")
+}
+
+// An incident is resolved only once the Art. 73 question is answered, and a
+// breach assessment only once the Art. 33 one is; other requests ask neither.
+func TestProjectRequest_RegulatoryCheck(t *testing.T) {
+	ctx := context.Background()
+	s := newTestWorkItemStore(t)
+	_, rev := seedRevisionChain(t, s)
+	svc := &projectRequest{store: s, ac: &requestAC{edit: true, areas: []string{"manage.privacy", "manage.tasks"}}}
+
+	resolve := func(typ string, fields map[string]string) (*types.ProjectRequest, error) {
+		r, err := svc.Create(ctx, &types.ProjectRequest{
+			ProjectID: rev.ID, Type: typ, Title: "x", Meta: types.ProjectRequestMeta{Fields: fields},
+		})
+		require.NoError(t, err)
+		upd := *r
+		upd.Status, upd.Meta.Resolution = "resolved", "Done"
+		return svc.Update(ctx, &upd)
+	}
+	const unanswered = "resolving this request needs its regulatory question answered"
+
+	_, err := resolve(types.ProjectRequestIncident, nil)
+	requireErrMessage(t, err, unanswered)
+	_, err = resolve(types.ProjectRequestIncident, map[string]string{"serious_incident_art73": "yes"})
+	require.NoError(t, err)
+
+	breach := map[string]string{"privacy_request_type": "breach_assessment"}
+	_, err = resolve(types.ProjectRequestPrivacy, breach)
+	requireErrMessage(t, err, unanswered)
+	breach["authority_notification_art33"] = "no"
+	_, err = resolve(types.ProjectRequestPrivacy, breach)
+	require.NoError(t, err)
+
+	_, err = resolve(types.ProjectRequestPrivacy, map[string]string{"privacy_request_type": "access"})
+	require.NoError(t, err, "only a breach assessment asks Art. 33")
+	_, err = resolve(types.ProjectRequestTask, nil)
+	require.NoError(t, err)
+
+	_, err = svc.Create(ctx, &types.ProjectRequest{
+		ProjectID: rev.ID, Type: types.ProjectRequestIncident, Title: "x", Status: "resolved",
+		Meta: types.ProjectRequestMeta{Resolution: "Done"},
+	})
+	requireErrMessage(t, err, unanswered)
 }
 
 // Deleting a project deletes its chain's requests with it.

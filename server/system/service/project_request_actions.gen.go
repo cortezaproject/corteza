@@ -915,6 +915,39 @@ func ProjectRequestErrMissingResolution(mm ...*projectRequestActionProps) *error
 	return e
 }
 
+// ProjectRequestErrMissingRegulatoryAnswer returns "system:project-request.missingRegulatoryAnswer" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectRequestErrMissingRegulatoryAnswer(mm ...*projectRequestActionProps) *errors.Error {
+	var p = &projectRequestActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("resolving this request needs its regulatory question answered", nil),
+
+		errors.Meta("type", "missingRegulatoryAnswer"),
+		errors.Meta("resource", "system:project-request"),
+
+		errors.Meta(projectRequestPropsMetaKey{}, p),
+		errors.Meta(projectRequestSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project-request.errors.missingRegulatoryAnswer"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
 // ProjectRequestErrStaleData returns "system:project-request.staleData" as *errors.Error
 //
 // This function is auto-generated.

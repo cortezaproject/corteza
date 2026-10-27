@@ -1682,6 +1682,16 @@ console:
     status:
       title: Status
       resolutionPlaceholder: Resolution — what was done and why it fixes it
+      regulatory:
+        title: Before it can be resolved
+        serious_incident_art73: Is this a serious incident under EU AI Act Art. 73?
+        authority_notification_art33: Must the supervisory authority be notified under GDPR Art. 33?
+        answers:
+          'no': 'No'
+          'yes': 'Yes'
+        answered:
+          serious_incident_art73: 'Serious incident under EU AI Act Art. 73: {answer}'
+          authority_notification_art33: 'Supervisory authority to be notified under GDPR Art. 33: {answer}'
       actions:
         start: Start work
         resolve: Resolve
@@ -1775,6 +1785,7 @@ console:
       detected_at: Detected at
       affected_users: Affected users
       affected_data_categories: Affected data categories
+      serious_incident_art73: Serious incident under EU AI Act Art. 73
       category: Category
       product_area: Product area
       component: Component
@@ -1800,6 +1811,7 @@ console:
       received_at: Received at
       statutory_due_at: Statutory due date
       data_categories: Data categories
+      authority_notification_art33: Supervisory authority notified under GDPR Art. 33
       review_type: Review type
       review_subject_type: Review subject
       framework: Framework

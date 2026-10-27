@@ -6,6 +6,7 @@ import {
   fieldGroups,
   isOpen,
   OPEN_STATUSES,
+  regulatoryCheck,
   requestFromApi,
   requestMatches,
   requestPayload,
@@ -184,4 +185,13 @@ describe('requestMatches', () => {
 it('lists newest first', () => {
   const set = [{ createdAt: '2026-10-01' }, { createdAt: '2026-10-22' }].sort(byNewest)
   expect(set[0].createdAt).toBe('2026-10-22')
+})
+
+it('asks Art. 73 of an incident and Art. 33 of a breach assessment only', () => {
+  expect(regulatoryCheck('incident')).toBe('serious_incident_art73')
+  expect(regulatoryCheck('privacy_request', { privacy_request_type: 'breach_assessment' })).toBe(
+    'authority_notification_art33',
+  )
+  expect(regulatoryCheck('privacy_request', { privacy_request_type: 'access' })).toBe('')
+  expect(regulatoryCheck('task')).toBe('')
 })
