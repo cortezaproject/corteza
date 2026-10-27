@@ -197,6 +197,7 @@ The generated `ToAction` takes `Resource` and `ResourceProjectID` from the props
 
 - Integration suites under `server/tests/` truncate tables between tests and use in-memory SQLite unless `INTEGRATION_DSN` is set (then `go test -p 1`). Run with `LOCALE_DEVELOPMENT_MODE=true LOCALE_PATH=<repo>/locale`; a primary can hide a bad `LOCALE_PATH` with a gitignored `pkg/locale/src/en/`, so a suite green there can fail in a worktree with `could not find en in loaded languages`. With no locale loaded, `AssertError` compares the translation key.
 - Integration suites never run activation, so `helpers.NewIntegrationTestApp` loads an empty org tree in its place; and `tests/system/user_group_test.go` truncates user groups, taking the provisioned `default-root` with it. A test that creates a user calls `h.defaultUserGroup()` first, or the create is refused with `noDefaultUserGroup`.
+- The store suites in `server/store/tests` skip every test, green, when no DSN is set. Run them with `RDBMS_SQLITE_DSN='sqlite3://file:storetests?mode=memory&cache=shared' go test ./store/tests/ -run Test_RDBMS_SQLITE`; a new store test that has never failed may never have run.
 - `go build ./...` never compiles `_test.go`; `go vet ./...` finds test-only breaks after a rename.
 - A workflow run's stacktrace comes back only when the exec asks for it (`WorkflowExecParams{Trace: true}`); `trace:` in scenario YAML is ignored. A traced trace is never stored: `LookupByID` reads it from memory for 30 min after the run ends (`traceRetention`), and the session row's `stacktrace` stays null. Only an untraced failed run stores frames.
 - A response body read after its request context is cancelled fails only over HTTP/1.1 and only past the ~4 KB the transport has buffered; HTTP/2 hands over whatever already arrived, so a fast HTTPS endpoint (Wikimedia) reads fine locally and fails from a slower link. Reproduce against a local HTTP/1.1 server that holds the rest of the body back until the client has had time to cancel (`TestHttpRequestMaker`).
@@ -231,3 +232,11 @@ Sessions waiting on a `delay` step or a prompt live in memory (`session.resumeAl
 ### `.env` does not set the log level
 
 `cmd/human/main.go` calls `logger.Init()` before `--env-file` is loaded, so `LOG_LEVEL` and `HTTP_SERVER_WEB_CONSOLE_ENABLED` from `server/.env` never reach the logger: `build/dev.log` holds only warn and above, and `/console/server-log-feed.json` stays `[]`. To see an info or debug line, export the variable in the shell that starts the server, or assert it in a Go test with `zaptest/observer`.
+
+### A Corredor run's log lines come back in gRPC trailer metadata
+
+Corredor answers `Exec` with the script's `ctx.log` lines and, on a throw, its stack as `log` and `stack` trailer metadata; the result is in the body only on success. `pkg/corredor` reads both from `grpc.Trailer`, so a change to how Corredor raises errors (`HandleException` in `corredor/src/grpc-server/errors.ts`) can silently drop them again. The Node gRPC client folds a repeated metadata key into one comma-joined value, so a test in `corredor/` that reads the trailer back compares the joined string, while Go's `metadata.MD` keeps the lines apart.
+
+### A manual record script sees only the values the caller sends
+
+`record.TriggerScript` (`POST …/record/{recordID}/trigger`) loads the record and then replaces its values with the request's (`r.Values = values.Sanitizer().Run(m, rvs, nil)`), because a page button sends the form as it stands. A caller that sends no values hands the script an empty record, with no error. Anything firing a record script outside the webapp sends the stored values itself, as `system_script_exec` does.

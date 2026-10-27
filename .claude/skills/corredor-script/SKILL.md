@@ -35,15 +35,15 @@ Decide **where it runs** first. A server script runs inside Corredor with an API
 token and can change data on the way through. A client script runs in the
 browser, sees the page's in-memory objects, and can talk to the user.
 
-| what it should do | binding |
-| --- | --- |
-| correct or refuse a change | `before('create'\|'update'\|…)` on the resource |
-| react once a change is committed | `after(…)` — the record's `after*` events are immutable |
+| what it should do                  | binding                                                                          |
+| ---------------------------------- | -------------------------------------------------------------------------------- |
+| correct or refuse a change         | `before('create'\|'update'\|…)` on the resource                                  |
+| react once a change is committed   | `after(…)` — the record's `after*` events are immutable                          |
 | a button on a page or in an editor | `on('manual')` plus `uiProp('app', …)`, `uiProp('page', …)`, `uiProp('slot', …)` |
-| run on a clock | `every('* * * * *')` or `at('…')`, plus `security.runAs` |
-| walk an existing set of records | the `iterator` form, with `action: 'update'` to save each one |
-| answer an HTTP call | `on('request').for('system:sink').where('request.path', …)` |
-| fix a form before it submits | client script on `ui:compose:record-page`, `before('formSubmit')` |
+| run on a clock                     | `every('* * * * *')` or `at('…')`, plus `security.runAs`                         |
+| walk an existing set of records    | the `iterator` form, with `action: 'update'` to save each one                    |
+| answer an HTTP call                | `on('request').for('system:sink').where('request.path', …)`                      |
+| fix a form before it submits       | client script on `ui:compose:record-page`, `before('formSubmit')`                |
 
 Then take the resource, its event types and its constraint names from the
 reference, and narrow the trigger with `where(…)` so it stays inert on every
@@ -121,30 +121,56 @@ to execute it. Fix the file; the next reload clears it.
 
 ## 5. Trigger it and read what it did
 
-| shape | how to fire it |
-| --- | --- |
-| `on('manual').for('system')` | `POST /system/automation/trigger` `{"script": …, "args": {…}}` |
-| `on('manual')` on a record | `POST /compose/namespace/{nsID}/module/{mID}/record/{recID}/trigger` |
-| `on('manual')` on a module / namespace | `POST …/module/{mID}/trigger`, `POST …/namespace/{nsID}/trigger` |
-| `before`/`after` on a resource | do the thing — create, update or delete the resource |
-| `every()` / `at()` / deferred iterator | wait for the tick |
-| a client script | open the page in the webapp and use it |
+| shape                                  | how to fire it                                                       |
+| -------------------------------------- | -------------------------------------------------------------------- |
+| `on('manual').for('system')`           | `POST /system/automation/trigger` `{"script": …, "args": {…}}`       |
+| `on('manual')` on a record             | `POST /compose/namespace/{nsID}/module/{mID}/record/{recID}/trigger` |
+| `on('manual')` on a module / namespace | `POST …/module/{mID}/trigger`, `POST …/namespace/{nsID}/trigger`     |
+| `before`/`after` on a resource         | do the thing — create, update or delete the resource                 |
+| `every()` / `at()` / deferred iterator | wait for the tick                                                    |
+| a client script                        | open the page in the webapp and use it                               |
 
-The trigger endpoints answer `OK` and do not hand back what the script
-returned, so the script has to leave evidence: `ctx.log.info(…)` lands in the
-runner log (and in the gRPC response metadata), and anything it saved is
-readable through the API. Read the log by tailing `.run/corredor.log`; each
-execution prints `executing script …`, then any emitted log lines, then `done`
-with its duration.
+Every execution is a **run**, stored with what the script logged
+(`ctx.log.*`), its result, its error and stack, the event that fired it and the
+trace it ran in — whatever fired it, and whether it threw or not:
 
-A script that throws prints its error and stack there instead — and **loses its
-log lines**, because the buffer is only serialised once `exec` resolves. So when
-a script is being investigated, put the call under `try`/`catch` and log the
-message; the error alone will not tell you what the script had already worked
-out.
+```sh
+dev/agent/api.sh GET '/system/automation/runs?script=/server-scripts/SystemPing.js:default&limit=5'
+dev/agent/api.sh GET '/system/automation/runs/{runID}'     # one run, logs included
+```
+
+The manual trigger endpoints answer with what the script returned (the args,
+or the record) and nothing about the run — read it from the runs list. The test
+endpoints below and `system_script_exec` answer with the run itself (`runID`,
+`status`, `logs`, `error`, `stack`, `traceID`), a failed one included. A run's `traceID` filters the actionlog to the changes the script made
+through the API. Runs also appear in the admin Runs list (kind _Script_) and on
+the script's page under `/admin/automation/scripts`. Failed runs are kept 90
+days, completed ones 14 (`CORREDOR_RUN_KEEP_FAILED`, `_COMPLETED`).
+
+**Test mode** runs any server script once, outside its trigger, and never
+applies what it returns — the way to try a `before('update')` or an interval
+script without doing the update or waiting for the tick:
+
+| target   | call                                                                                                           |
+| -------- | -------------------------------------------------------------------------------------------------------------- |
+| system   | `POST /system/automation/test` `{"script": …, "eventType": "onInterval", "args": {…}}`                         |
+| a record | `POST /compose/namespace/{nsID}/module/{mID}/record/{recID}/test` `{"script": …, "eventType": "beforeUpdate"}` |
+
+A record test answers with the record as the script left it; the stored record
+is untouched. Test mode needs the `corredor-scripts.test` permission.
+
+**Over MCP** the same surface is two tools, for Claude web as much as for a
+session with the source: `system_script_lookup` (list or inspect scripts, where
+page buttons and TAQs name them, their runs and one run's logs) and
+`system_script_exec` (`mode` `run` or `test`, on the system or a record). What
+MCP cannot do is put a file on disk: a script is still written and deployed as
+above, then inspected, tested and debugged over MCP.
 
 ## Traps
 
+- **`.run/corredor.log` is the runner's view.** It prints each execution and
+  its log lines too, but only for that checkout's runner; the stored run is
+  the one to read.
 - **Triggers are parsed in isolation.** The parser lifts the default export out
   of the file and evaluates that object literal in a bare VM context, so
   `triggers`, `iterator`, `label`, `description` and `security` cannot reference
