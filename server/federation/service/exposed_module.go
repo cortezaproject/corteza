@@ -80,6 +80,10 @@ func (svc *exposedModule) onLookup(ctx context.Context, nodeID uint64, ID uint64
 		return nil, err
 	}
 
+	if res.DeletedAt != nil {
+		return nil, ExposedModuleErrNotFound()
+	}
+
 	if !svc.ac.CanManageExposedModule(ctx, res) {
 		return nil, ExposedModuleErrNotAllowedToManage()
 	}
@@ -90,6 +94,9 @@ func (svc *exposedModule) onLookup(ctx context.Context, nodeID uint64, ID uint64
 
 func (svc *exposedModule) onSearch(ctx context.Context, filter types.ExposedModuleFilter, aProps *exposedModuleActionProps) (types.ExposedModuleSet, types.ExposedModuleFilter, error) {
 	filter.Check = func(res *types.ExposedModule) (bool, error) {
+		if res.DeletedAt != nil {
+			return false, nil
+		}
 		if !svc.ac.CanManageExposedModule(ctx, res) {
 			return false, ExposedModuleErrNotAllowedToManage()
 		}
@@ -231,6 +238,9 @@ func (svc exposedModule) updater(ctx context.Context, nodeID, moduleID uint64, a
 
 func (svc exposedModule) Find(ctx context.Context, filter types.ExposedModuleFilter) (set types.ExposedModuleSet, f types.ExposedModuleFilter, err error) {
 	filter.Check = func(res *types.ExposedModule) (bool, error) {
+		if res.DeletedAt != nil {
+			return false, nil
+		}
 		if !svc.ac.CanManageExposedModule(ctx, res) {
 			return false, ExposedModuleErrNotAllowedToManage()
 		}
@@ -252,6 +262,9 @@ func (svc exposedModule) uniqueCheck(ctx context.Context, m *types.ExposedModule
 		NodeID:             m.NodeID,
 		ComposeModuleID:    m.ComposeModuleID,
 		ComposeNamespaceID: m.ComposeNamespaceID,
+		Check: func(res *types.ExposedModule) (bool, error) {
+			return res.DeletedAt == nil, nil
+		},
 	}
 
 	set, _, err := store.SearchFederationExposedModules(ctx, svc.store, f)
