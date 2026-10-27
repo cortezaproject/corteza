@@ -9,6 +9,7 @@ Usage:
   mcp-verify.py exercise    # create/read/page/delete against real data
   mcp-verify.py identity    # create/wire/read/delete users, groups, roles
   mcp-verify.py automation  # triggers and the event-type catalogue
+  mcp-verify.py scripts     # Corredor script list, test, run and run history
   mcp-verify.py cost        # tool-list size in tokens
 
 Why this exists: unit tests assert what the code declares, not what the server
@@ -490,6 +491,61 @@ def verify_automation(sid):
                 print(f"  \033[33m·\033[0m cleanup failed, remove trigger {trigger_id} by hand: {e}")
 
 
+PING_SCRIPT = "/server-scripts/SystemPing.js:default"
+
+
+def verify_scripts(sid):
+    """Exercise the Corredor script tools against the fixture extension.
+
+    Needs the worktree's Corredor with dev/fixtures/corredor mounted, which
+    `worktree.sh up` does; without it the section says so and stops. The ping
+    script only answers, so testing and running it changes nothing.
+    """
+    print("\nscripts (tests and runs the fixture's SystemPing)")
+    load_all(sid)
+
+    listing = call(sid, "system_script_lookup", {"limit": "200"})
+    corredor = listing.get("corredor") or {}
+    check("scripts" in listing and "enabled" in corredor,
+          "script list mode answers with the scripts and Corredor's state", json.dumps(listing)[:160])
+    if not corredor.get("enabled"):
+        print("  \033[33m·\033[0m Corredor is off on this server — skipping the run exercise")
+        return
+
+    names = {s.get("name") for s in listing.get("scripts") or []}
+    if PING_SCRIPT not in names:
+        print(f"  \033[33m·\033[0m {PING_SCRIPT} is not deployed here — skipping the run exercise")
+        return
+
+    one = call(sid, "system_script_lookup", {"script": PING_SCRIPT})
+    check(one.get("manual") is True and "references" in one,
+          "one script comes back with its definition and references", json.dumps(one)[:160])
+
+    tested = call(sid, "system_script_exec", {"script": PING_SCRIPT, "args": json.dumps({"ping": PREFIX})})
+    run = tested.get("run") or {}
+    check(run.get("status") == "completed" and PREFIX in json.dumps(tested.get("result")),
+          "a test returns what the script returned and its run", json.dumps(tested)[:200])
+
+    ran = call(sid, "system_script_exec", {"script": PING_SCRIPT, "mode": "run"})
+    check((ran.get("run") or {}).get("status") == "completed", "a run fires the manual trigger",
+          json.dumps(ran)[:200])
+
+    if run.get("runID"):
+        stored = call(sid, "system_script_lookup", {"run": run["runID"]})
+        check(stored.get("runID") == run["runID"] and stored.get("kind") == "test",
+              "the test run is stored and reads back by runID", json.dumps(stored)[:160])
+
+        runs = call(sid, "system_script_lookup", {"runs": True, "script": PING_SCRIPT, "limit": "5"})
+        check(any(r.get("runID") == run["runID"] for r in runs.get("runs") or []),
+              "the runs listing holds the test run")
+
+    try:
+        call(sid, "system_script_exec", {"script": "/server-scripts/agent-verify-missing.js:default"})
+        check(False, "an unknown script fails the call", "the call went through")
+    except RuntimeError as e:
+        check("system_script_exec" in str(e), "an unknown script fails the call", str(e)[:120])
+
+
 def _refname(tool):
     """The ref param for a delete tool: system_user_group_delete -> userGroup."""
     resource = tool[len("system_"): -len("_delete")]
@@ -548,6 +604,8 @@ def main():
         verify_identity(sid)
     if want in ("all", "automation"):
         verify_automation(sid)
+    if want in ("all", "scripts"):
+        verify_scripts(sid)
     if want in ("all", "cost"):
         verify_cost(tools)
 
