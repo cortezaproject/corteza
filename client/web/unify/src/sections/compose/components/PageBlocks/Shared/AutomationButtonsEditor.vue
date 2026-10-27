@@ -28,6 +28,10 @@
           </template>
 
           <template #detail="{ item, index }">
+            <Message v-if="!runsSomething(item)" severity="warn" size="small" variant="simple">
+              {{ $t('block.automation.unconfiguredButton') }}
+            </Message>
+
             <div v-if="item.script" class="flex items-center gap-2 min-w-0">
               <Tag :value="$t('block.automation.badge.script')" severity="secondary" />
               <span class="text-sm text-muted-color truncate">{{ item.script }}</span>
@@ -115,6 +119,10 @@
             class="w-full"
           />
 
+          <Message v-if="unconfiguredIndex >= 0" severity="info" size="small" variant="simple">
+            {{ $t('block.automation.pickAssignsSelectedButton') }}
+          </Message>
+
           <Tabs
             v-model:value="activeTab"
             class="border border-surface rounded-border overflow-hidden"
@@ -130,7 +138,7 @@
                   :items="filteredTaqs"
                   :empty-message="$t('block.automation.noScripts')"
                   hide-remove
-                  @select="addTriggerButton"
+                  @select="pickTrigger"
                 >
                   <template #default="{ item }">
                     <span class="font-medium text-sm">{{ item.label }}</span>
@@ -146,7 +154,7 @@
                   :items="filteredWorkflows"
                   :empty-message="$t('block.automation.noScripts')"
                   hide-remove
-                  @select="addTriggerButton"
+                  @select="pickTrigger"
                 >
                   <template #default="{ item }">
                     <span class="font-medium text-sm">{{ item.label }}</span>
@@ -162,7 +170,7 @@
                   :items="filteredScripts"
                   :empty-message="$t('block.automation.noScripts')"
                   hide-remove
-                  @select="addScriptButton"
+                  @select="pickScript"
                 >
                   <template #default="{ item }">
                     <div :class="['flex flex-col', { 'opacity-50': !item.applies }]">
@@ -384,33 +392,63 @@ function addPlaceholder() {
   selectedIndex.value = next.length - 1
 }
 
-function addTriggerButton(trigger) {
-  const newButton = {
-    label: trigger.label,
-    variant: 'primary',
-    resourceType: trigger.resourceType || 'compose',
-  }
+// The fields that make a button run the picked trigger.
+function runTargetOf(trigger) {
+  const resourceType = trigger.resourceType || 'compose'
 
   if (trigger.isTAQ) {
-    newButton.automationID = trigger.automationID
-    newButton.triggerHandle = trigger.triggerHandle
-    newButton.scriptType = 'taq'
-  } else if (trigger.isScript) {
-    newButton.script = trigger.script
-    newButton.scriptType = 'script'
+    return {
+      resourceType,
+      automationID: trigger.automationID,
+      triggerHandle: trigger.triggerHandle,
+      scriptType: 'taq',
+    }
+  }
+  if (trigger.isScript) {
+    return { resourceType, script: trigger.script, scriptType: 'script' }
+  }
+  return {
+    resourceType,
+    workflowID: trigger.workflowID,
+    stepID: trigger.stepID,
+    scriptType: 'workflow',
+  }
+}
+
+// The same test PageBlockAutomation.validate() holds a saved button to.
+const runsSomething = b => !!(b?.workflowID || b?.automationID || b?.script)
+
+// The selected button when it runs nothing: a pick is written into it.
+const unconfiguredIndex = computed(() => {
+  const selected = normalizedButtons.value[selectedIndex.value]
+  return selected && !runsSomething(selected) ? selectedIndex.value : -1
+})
+
+// What a button runs; replaced whole when a pick is written into it.
+const runFields = ['workflowID', 'stepID', 'automationID', 'triggerHandle', 'script']
+
+// A pick fills the selected button that runs nothing, keeping its label,
+// variant and visibility; otherwise it becomes a new button.
+function pickTrigger(trigger) {
+  const index = unconfiguredIndex.value
+  const next = [...normalizedButtons.value]
+
+  if (index < 0) {
+    next.push({ label: trigger.label, variant: 'primary', ...runTargetOf(trigger) })
   } else {
-    newButton.workflowID = trigger.workflowID
-    newButton.stepID = trigger.stepID
-    newButton.scriptType = 'workflow'
+    const kept = Object.fromEntries(
+      Object.entries(next[index]).filter(([key]) => !runFields.includes(key)),
+    )
+    next[index] = { ...kept, label: kept.label || trigger.label, ...runTargetOf(trigger) }
   }
 
-  emitButtons([...normalizedButtons.value, newButton])
+  emitButtons(next)
 }
 
 // A script the page contradicts is listed so it can be recognised, not picked.
-function addScriptButton(trigger) {
+function pickScript(trigger) {
   if (trigger.applies === false) return
-  addTriggerButton(trigger)
+  pickTrigger(trigger)
 }
 
 // Apps whose manual Corredor scripts a compose page button can trigger. A

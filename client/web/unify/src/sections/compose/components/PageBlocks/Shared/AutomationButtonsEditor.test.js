@@ -3,6 +3,8 @@ import { mount, flushPromises } from '@vue/test-utils'
 
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: k => k }) }))
 
+import { compose } from '@planetcrust/human-js'
+
 import AutomationButtonsEditor from './AutomationButtonsEditor.vue'
 
 // What GET /compose/automation/ answers with: one client and one server script
@@ -67,12 +69,35 @@ const CONTACT_MODULE = { handle: 'agent-contact', name: 'Contact' }
 const RECORD_PAGE = { pageID: '1', moduleID: '2', isRecordPage: true }
 const DASHBOARD_PAGE = { pageID: '3', moduleID: '0', isRecordPage: false }
 
+// A TAQ offering two manual triggers, each its own button.
+const TAQS = [
+  {
+    automationID: '4001',
+    handle: 'approve-deal',
+    triggers: [
+      { handle: 'approve', eventType: 'onManual', resourceType: 'compose:record' },
+      { handle: 'reject', eventType: 'onManual', resourceType: 'compose:record' },
+    ],
+  },
+]
+
 const passThrough = { template: '<div><slot /></div>' }
 const itemList = { name: 'CFormItemList', props: ['items'], template: '<div />' }
 
+// The list beside the selected button's editor: like CListDetail, it selects
+// the first button when nothing is selected yet.
+const listDetail = {
+  props: ['modelValue', 'selected'],
+  emits: ['update:selected'],
+  mounted() {
+    if (this.selected < 0 && this.modelValue.length) this.$emit('update:selected', 0)
+  },
+  template: `<div><slot v-if="modelValue[selected]" name="detail" :item="modelValue[selected]" :index="selected" /></div>`,
+}
+
 let automationList
 
-function mountEditor(buttons = [], props = {}) {
+function mountEditor(buttons = [], props = {}, { taqs = [] } = {}) {
   automationList = vi.fn(() => Promise.resolve({ set: SCRIPTS }))
 
   return mount(AutomationButtonsEditor, {
@@ -81,6 +106,7 @@ function mountEditor(buttons = [], props = {}) {
       stubs: {
         CFormGroup: passThrough,
         CFormList: passThrough,
+        CListDetail: listDetail,
         CFormItemList: itemList,
         CInputExpression: true,
         CExpressionHint: true,
@@ -95,12 +121,14 @@ function mountEditor(buttons = [], props = {}) {
         Divider: true,
         ProgressSpinner: true,
         Tag: true,
+        Message: passThrough,
       },
+      directives: { tooltip: {} },
       mocks: { $t: k => k },
       provide: {
         $AutomationAPI: {
           triggerList: () => Promise.resolve({ set: [] }),
-          ngAutomationListCancellable: () => ({ response: () => Promise.resolve({ set: [] }) }),
+          ngAutomationListCancellable: () => ({ response: () => Promise.resolve({ set: taqs }) }),
         },
         $ComposeAPI: { automationList },
       },
@@ -109,6 +137,7 @@ function mountEditor(buttons = [], props = {}) {
 }
 
 // The three tabs, in template order
+const taqsTab = wrapper => wrapper.findAllComponents(itemList)[0]
 const scriptsTab = wrapper => wrapper.findAllComponents(itemList)[2]
 
 beforeEach(() => {
@@ -322,5 +351,91 @@ describe('AutomationButtonsEditor visibility condition', () => {
     await wrapper.setProps({ buttons: wrapper.emitted('update:buttons')[0][0] })
     wrapper.vm.updateVisibility(0, '')
     expect(wrapper.emitted('update:buttons')[1][0][0]).not.toHaveProperty('visibility')
+  })
+})
+
+// Issues the builder raises against these buttons before it lets the page save.
+const buttonIssues = buttons =>
+  new compose.PageBlockAutomation({ options: { buttons } })
+    .validate()
+    .filter(i => i.option.startsWith('buttons.'))
+
+describe('AutomationButtonsEditor placeholder', () => {
+  const placeholder = {
+    label: 'Dummy',
+    variant: 'danger',
+    resourceType: 'compose',
+    scriptType: 'workflow',
+    visibility: { expression: 'user.userID == "1"' },
+  }
+
+  it('tells the author the selected button runs nothing yet', async () => {
+    const wrapper = mountEditor([placeholder])
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('block.automation.unconfiguredButton')
+  })
+
+  it('says nothing of the kind for a button that runs something', async () => {
+    const wrapper = mountEditor([{ label: 'Go', workflowID: 'W1', scriptType: 'workflow' }])
+    await flushPromises()
+
+    expect(wrapper.text()).not.toContain('block.automation.unconfiguredButton')
+  })
+
+  it('writes the picked TAQ trigger into the selected button that runs nothing', async () => {
+    const wrapper = mountEditor([placeholder], {}, { taqs: TAQS })
+    await flushPromises()
+    expect(buttonIssues([placeholder])).toHaveLength(1)
+
+    const reject = taqsTab(wrapper)
+      .props('items')
+      .find(i => i.triggerHandle === 'reject')
+    taqsTab(wrapper).vm.$emit('select', reject)
+
+    const buttons = wrapper.emitted('update:buttons')[0][0]
+    expect(buttons).toEqual([
+      {
+        label: 'Dummy',
+        variant: 'danger',
+        visibility: { expression: 'user.userID == "1"' },
+        resourceType: 'compose:record',
+        automationID: '4001',
+        triggerHandle: 'reject',
+        scriptType: 'taq',
+      },
+    ])
+    expect(buttonIssues(buttons)).toEqual([])
+  })
+
+  it('writes the picked script into the selected button that runs nothing', async () => {
+    const wrapper = mountEditor([placeholder])
+    await flushPromises()
+
+    scriptsTab(wrapper).vm.$emit('select', scriptsTab(wrapper).props('items')[0])
+
+    expect(wrapper.emitted('update:buttons')[0][0]).toEqual([
+      {
+        label: 'Dummy',
+        variant: 'danger',
+        visibility: { expression: 'user.userID == "1"' },
+        resourceType: 'compose:record',
+        script: '/client-scripts/compose/agent-sandbox/ContactGreet.js:default',
+        scriptType: 'script',
+      },
+    ])
+  })
+
+  it('still adds a new button when the selected one runs something', async () => {
+    const configured = { label: 'Go', workflowID: 'W1', stepID: '2', scriptType: 'workflow' }
+    const wrapper = mountEditor([configured], {}, { taqs: TAQS })
+    await flushPromises()
+
+    taqsTab(wrapper).vm.$emit('select', taqsTab(wrapper).props('items')[0])
+
+    const buttons = wrapper.emitted('update:buttons')[0][0]
+    expect(buttons).toHaveLength(2)
+    expect(buttons[0]).toEqual(configured)
+    expect(buttons[1]).toMatchObject({ automationID: '4001', triggerHandle: 'approve' })
   })
 })

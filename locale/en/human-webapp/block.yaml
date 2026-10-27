@@ -72,6 +72,8 @@ automation:
   noRecord: This button runs a script against a record, and this page is not showing one
   noScript: There is no script, workflow, or TAQ configured for this button
   noScripts: There are no compatible automations for this block
+  pickAssignsSelectedButton: The selected button does not run anything yet, so the automation
+    you pick here is assigned to that button instead of being added as a new button
   pickStep: Pick a step
   pickWorkflow: Pick a workflow
   removeAll: Remove all
@@ -85,6 +87,8 @@ automation:
     scripts: Scripts
     taqs: TAQs
     workflows: Workflows
+  unconfiguredButton: This button does not run anything yet. Pick a TAQ, a workflow or a
+    script from the available automations below to make this button run it
   variants:
     danger: Danger
     dark: Dark
