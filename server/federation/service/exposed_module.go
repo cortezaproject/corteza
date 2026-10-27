@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"fmt"
 	"github.com/crusttech/human/server/pkg/errors"
 	"strconv"
 
@@ -142,12 +143,10 @@ func (svc *exposedModule) onCreate(ctx context.Context, new *types.ExposedModule
 		new.CreatedBy = ctxIdentity.Identity()
 
 		if fedRole, err = svc.services.role.FindByHandle(ctx, "federation"); err != nil {
-			return nil
+			return fmt.Errorf("can not find the federation role the peer reads records as: %w", err)
 		}
 
-		if fedRole != nil {
-			err = cs.DefaultAccessControl.Grant(ctx, rbac.AllowRule(fedRole.ID, ct.RecordRbacResource(m.NamespaceID, m.ID, 0), "read"))
-		}
+		err = cs.DefaultAccessControl.Grant(ctx, rbac.AllowRule(fedRole.ID, ct.RecordRbacResource(m.NamespaceID, m.ID, 0), "read"))
 
 		AddFederationLabel(m, "federation", node.BaseURL)
 
