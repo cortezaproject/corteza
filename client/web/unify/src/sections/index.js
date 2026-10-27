@@ -7,6 +7,7 @@ import agentic from './agentic'
 import app from './app'
 import chatbot from './chatbot'
 import compose from './compose'
+import desk from './desk'
 import dev from './dev'
 import home from './home'
 import one from './one'
@@ -23,6 +24,7 @@ export const sections = [
   compose,
   chatbot,
   project,
+  desk,
   app,
   one,
   // Developer tools; a production build drops the section and its views.

@@ -379,6 +379,8 @@ const id = v => (v && v !== '0' ? String(v) : '')
 export const blankRequest = (type, revisionID = '') => ({
   id: '',
   ref: '',
+  projectID: '',
+  test: false,
   type,
   revisionID: String(revisionID || ''),
   versions: [],
@@ -409,6 +411,9 @@ export const blankRequest = (type, revisionID = '') => ({
 export const requestFromApi = raw => ({
   id: String(raw.requestID),
   ref: raw.ref || '',
+  // The chain's root; a test request is one raised on its draft.
+  projectID: id(raw.projectID),
+  test: !!raw.test,
   type: raw.type || '',
   revisionID: id(raw.revisionID),
   versions: strings(raw.versions),

@@ -1,0 +1,323 @@
+<template>
+  <Teleport to="#topbar-title" defer>
+    <span class="flex items-center gap-3 min-w-0" data-test-id="topbar-desk">
+      <CIconTile icon="pi pi-inbox" hue="emerald" />
+      <span class="text-lg font-semibold leading-tight text-color whitespace-nowrap">
+        {{ $t('project.console.desk.title') }}
+      </span>
+    </span>
+  </Teleport>
+
+  <div class="h-full flex flex-col bg-emphasis" data-test-id="desk-shell">
+    <div class="flex-1 min-h-0 flex flex-col lg:flex-row lg:gap-4 p-2 lg:p-4">
+      <SectionNav
+        :stage="DESK"
+        :current="sectionKey"
+        :current-sub="subKey"
+        :counts="counts"
+        @select="goSection"
+        @select-sub="goSub"
+        @select-queue="goQueue"
+      />
+
+      <div class="flex-1 min-w-0 min-h-0 flex flex-col gap-3 lg:gap-4" data-test-id="section-pane">
+        <div
+          v-if="section && !itemOpen"
+          class="shrink-0 bg-surface border border-surface rounded-xl rounded-t-none lg:rounded-t-xl overflow-hidden"
+          data-test-id="pane-top"
+        >
+          <PaneHeader
+            :icon="section.icon"
+            :tint="section.hue"
+            :title="$t(section.labelKey)"
+            :lead="paneLead?.text || lead"
+          >
+            <template #actions>
+              <Select
+                :model-value="projectFilter || EVERY"
+                :options="projectOptions"
+                option-label="label"
+                option-value="value"
+                size="small"
+                :aria-label="$t(`${D}.filters.project`)"
+                data-test-id="desk-project"
+                @update:model-value="setFilter({ project: unpicked($event), version: '' })"
+              />
+              <Select
+                :model-value="versionFilter || EVERY"
+                :options="versionOptions"
+                option-label="label"
+                option-value="value"
+                size="small"
+                :aria-label="$t(`${D}.filters.version`)"
+                data-test-id="desk-version"
+                @update:model-value="setFilter({ version: unpicked($event) })"
+              />
+              <ScopeSegment
+                v-if="showViews && !phone"
+                :model-value="view"
+                :options="viewOptions"
+                test-id="view"
+                @update:model-value="setView"
+              />
+            </template>
+          </PaneHeader>
+          <div id="pane-toolbar" class="empty:hidden" />
+        </div>
+
+        <div class="relative flex-1 min-h-0 flex flex-col">
+          <div
+            class="flex-1 min-h-0 overflow-auto"
+            :class="body ? '[--c-card-gap:16px]' : 'border border-surface rounded-xl body-bg'"
+            data-test-id="pane-body"
+          >
+            <template v-if="section && body">
+              <template v-if="sectionKey === 'approvals'">
+                <ApprovalsInbox
+                  v-if="approvalsProject"
+                  :key="approvalsProject.projectID"
+                  :project="approvalsProject"
+                  :view="phone ? 'cards' : view"
+                  all-versions
+                />
+                <CEmptyState v-else data-test-id="desk-approvals-pick">
+                  {{ $t(`${D}.approvalsPick`) }}
+                </CEmptyState>
+              </template>
+              <DeskRequests
+                v-else
+                :key="sectionKey"
+                :desk="{ projectID: projectFilter, versionID: versionFilter }"
+                :section="sectionKey"
+                :type="SECTION_TYPES[sectionKey] || ''"
+                :lead="lead"
+                :view="phone ? 'cards' : view"
+                :sub="subKey"
+                @select-sub="goSub"
+                @changed="loadCounts"
+              />
+            </template>
+            <SectionPlaceholder
+              v-else-if="section"
+              :icon="section.icon"
+              :tint="section.hue"
+              :title="$t(section.labelKey)"
+              :text="placeholderText"
+              :note="$t('project.console.placeholder')"
+              data-test-id="section-placeholder"
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { components } from '@planetcrust/human-vue'
+import {
+  computed,
+  defineAsyncComponent,
+  inject,
+  onBeforeUnmount,
+  onMounted,
+  provide,
+  ref,
+  watch,
+} from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useRoute, useRouter } from 'vue-router'
+import PaneHeader from '../../project/components/PaneHeader.vue'
+import ScopeSegment from '../../project/components/ScopeSegment.vue'
+import SectionNav from '../../project/components/SectionNav.vue'
+import SectionPlaceholder from '../../project/components/SectionPlaceholder.vue'
+import { useViewMode } from '../../project/composables/useViewMode'
+import { OPEN_STATUSES, SECTION_TYPES } from '../../project/config/requests'
+import { itemIsOpen, sectionBody, sectionHasViews } from '../../project/config/sectionBodies'
+import { DESK, landingSection, subOf } from '../../project/config/stages'
+import { liveVersion, useConsoleStore, workingVersion } from '../../project/stores/console'
+
+const ApprovalsInbox = defineAsyncComponent(
+  () => import('../../project/components/approvals/ApprovalsInbox.vue'),
+)
+const DeskRequests = defineAsyncComponent(
+  () => import('../../project/components/desk/DeskRequests.vue'),
+)
+
+// The Service Desk: Manage's sidebar and request list over the live requests
+// of every project the viewer may see, filtered to one project (`project`,
+// a chain's root) and to its current versions or one of them (`version`).
+// Gate approvals are a project's, so they wait for one to be picked. A
+// section with no body shows its placeholder.
+const { CEmptyState, CIconTile } = components
+const D = 'project.console.desk'
+
+const route = useRoute()
+const router = useRouter()
+const { t, te } = useI18n()
+const store = useConsoleStore()
+const $SystemAPI = inject('$SystemAPI')
+
+const sectionKey = computed(() => String(route.params.section || ''))
+const section = computed(() => DESK.sections.find(s => s.key === sectionKey.value) || null)
+const body = computed(() => sectionBody('manage', sectionKey.value))
+const subKey = computed(() => subOf(section.value, String(route.query.sub || ''))?.key || '')
+const itemOpen = computed(() => itemIsOpen(route.query))
+
+const projectFilter = computed(() => String(route.query.project || ''))
+// A filter left unpicked, as the selects show it: an empty value shows blank.
+const EVERY = '*'
+const unpicked = value => (value === EVERY ? '' : value)
+const versionFilter = computed(() => String(route.query.version || ''))
+
+const setFilter = ({ project = projectFilter.value, version = versionFilter.value }) => {
+  const { panel: _panel, project: _p, version: _v, ...query } = route.query
+  router.push({
+    name: 'desk',
+    params: route.params,
+    query: { ...query, ...(project ? { project } : {}), ...(version ? { version } : {}) },
+  })
+}
+
+onMounted(() => {
+  if (!store.loaded) store.load().catch(() => {})
+})
+
+// Each project the viewer may see, by its chain's root.
+const chains = computed(() =>
+  store.heads.map(p => ({ value: store.rootOf(p), label: p.name || p.handle })),
+)
+const projectOptions = computed(() => [
+  { value: EVERY, label: t(`${D}.filters.allProjects`) },
+  ...chains.value,
+])
+
+const versions = computed(() =>
+  projectFilter.value ? store.versionsFor({ projectID: projectFilter.value }) : [],
+)
+watch(
+  projectFilter,
+  root => {
+    if (root && !store.hasVersions(root)) store.listRevisions(root).catch(() => {})
+  },
+  { immediate: true },
+)
+
+// Current versions, every version, or, of one project, one archived version.
+const versionOptions = computed(() => [
+  { value: EVERY, label: t(`${D}.filters.current`) },
+  { value: 'all', label: t(`${D}.filters.allVersions`) },
+  ...versions.value
+    .filter(v => v.state === 'archive')
+    .map(v => ({ value: v.id, label: t(`${D}.filters.archived`, { version: v.label }) })),
+])
+
+// The version a picked project's gate approvals are read through.
+const approvalsProject = computed(() => {
+  const v = liveVersion(versions.value) || workingVersion(versions.value)
+  return v ? store.projectById(v.id) : null
+})
+
+// --- counts -------------------------------------------------------------------
+
+const counts = ref({})
+let countsAsked = 0
+async function loadCounts() {
+  const asked = ++countsAsked
+  const base = {
+    ...(projectFilter.value ? { projectID: projectFilter.value } : {}),
+    ...(versionFilter.value && versionFilter.value !== 'all'
+      ? { versionID: versionFilter.value }
+      : {}),
+    status: OPEN_STATUSES,
+    limit: 1,
+    incTotal: true,
+  }
+  const views = [
+    ['my', { assigneeID: store.currentUserID }],
+    ...Object.entries(SECTION_TYPES).map(([key, type]) => [key, { type }]),
+  ]
+  const entries = await Promise.all(
+    views.map(([key, params]) =>
+      Promise.resolve()
+        .then(() => $SystemAPI.projectRequestDeskList({ ...base, ...params }))
+        .then(({ filter = {} } = {}) => [key, Number(filter.total) || 0])
+        .catch(() => [key, null]),
+    ),
+  )
+  if (asked === countsAsked) counts.value = Object.fromEntries(entries.filter(([, n]) => n != null))
+}
+watch([projectFilter, versionFilter], loadCounts, { immediate: true })
+
+// --- pane ---------------------------------------------------------------------
+
+const lead = computed(() => {
+  const key = `${D}.leads.${sectionKey.value}`
+  if (te(key)) return t(key)
+  const own = section.value?.leadKey
+  return own && te(own) ? t(own, { project: '' }) : ''
+})
+const placeholderText = computed(() => lead.value)
+
+provide(
+  'projectPaneSection',
+  computed(() =>
+    section.value
+      ? { label: t(section.value.labelKey), icon: section.value.icon, hue: section.value.hue }
+      : null,
+  ),
+)
+provide(
+  'projectPaneBare',
+  computed(() => !!body.value),
+)
+const paneLead = ref(null)
+provide('projectPaneLead', paneLead)
+provide('projectPaneToolbar', '#pane-toolbar')
+provide(
+  'projectReadOnly',
+  computed(() => ''),
+)
+
+const { mode: view, setMode: setView } = useViewMode(sectionKey)
+const showViews = computed(() => sectionHasViews('manage', sectionKey.value) && !itemOpen.value)
+const viewOptions = computed(() => [
+  { key: 'cards', label: t('project.console.views.cards'), icon: 'pi pi-th-large' },
+  { key: 'list', label: t('project.console.views.list'), icon: 'pi pi-list' },
+])
+
+const PHONE = '(max-width: 639.98px)'
+const phone = ref(false)
+let phoneQuery = null
+const onPhone = e => (phone.value = e.matches)
+onMounted(() => {
+  phoneQuery = window.matchMedia?.(PHONE) || null
+  phone.value = !!phoneQuery?.matches
+  phoneQuery?.addEventListener('change', onPhone)
+})
+onBeforeUnmount(() => phoneQuery?.removeEventListener('change', onPhone))
+
+// --- navigation ---------------------------------------------------------------
+
+const filters = () => {
+  const { project, version } = route.query
+  return { ...(project ? { project } : {}), ...(version ? { version } : {}) }
+}
+const goSection = key => router.push({ name: 'desk', params: { section: key }, query: filters() })
+const goSub = key =>
+  router.push({ name: 'desk', params: route.params, query: { ...filters(), sub: key } })
+const goQueue = (key, queue) =>
+  router.push({ name: 'desk', params: { section: key }, query: { ...filters(), sub: queue } })
+
+// No section, or an unknown one: the first, keeping the filters and any
+// ticket the link opens.
+watch(
+  section,
+  s => {
+    if (s) return
+    const key = landingSection(DESK, sectionKey.value)
+    if (key) router.replace({ name: 'desk', params: { section: key }, query: route.query })
+  },
+  { immediate: true },
+)
+</script>

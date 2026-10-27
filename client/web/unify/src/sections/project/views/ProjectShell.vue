@@ -20,8 +20,7 @@
         data-title-exclude
         :versions="versions"
         :current="version"
-        :mode="isOperations ? 'operations' : 'versions'"
-        @operations="goOperations"
+        :desk-route="deskRoute"
         @versions="goVersions"
         @select-version="selectVersion"
       />
@@ -42,7 +41,6 @@
     data-test-id="project-shell"
   >
     <StageBar
-      v-if="!isOperations"
       :stages="navStages"
       :current="stageKey"
       :can-publish="isDraft"
@@ -58,6 +56,7 @@
         :counts="counts"
         @select="goSection"
         @select-sub="goSub"
+        @select-queue="goQueue"
       />
 
       <div class="flex-1 min-w-0 min-h-0 flex flex-col gap-3 lg:gap-4" data-test-id="section-pane">
@@ -200,18 +199,11 @@ import {
   stageByKey,
   subOf,
 } from '../config/stages'
-import {
-  landingFor,
-  operationsVersion,
-  toVersion,
-  useConsoleStore,
-  workingVersion,
-} from '../stores/console'
+import { landingFor, toVersion, useConsoleStore, workingVersion } from '../stores/console'
 
-// The project shell in its two modes. Versions: stage bar across the top,
-// the stage's section menu on the left, the selected section in the pane.
-// Operations (stage `operations`): the live version's Manage sections with
-// no stage bar, or the draft's while nothing is live. `projectId` is one revision of a chain; the version picker
+// The project shell: stage bar across the top, the stage's section menu on
+// the left, the selected section in the pane. Live requests are worked in the
+// Service Desk, which the top bar links to. `projectId` is one revision of a chain; the version picker
 // moves between revisions. Route params carry the stage and section; with no
 // stage the project lands per `landingFor`, an unknown stage falls back to
 // Setup, a missing section to the stage's first. A section with sub-items
@@ -298,14 +290,12 @@ watch(
   ([id]) => {
     if (!id) return
     store.loadRoles(project.value).catch(() => {})
-    if (['manage', 'operations'].includes(stageKey.value))
-      store.loadApprovals(project.value, true).catch(() => {})
-    if (stageKey.value !== 'operations') store.loadGates(project.value).catch(() => {})
+    if (stageKey.value === 'manage') store.loadApprovals(project.value, true).catch(() => {})
+    store.loadGates(project.value).catch(() => {})
   },
   { immediate: true },
 )
 
-const isOperations = computed(() => stageKey.value === 'operations')
 const versionState = computed(() =>
   version.value?.state === 'active'
     ? t('project.console.version.current')
@@ -338,11 +328,11 @@ const { mode: view, setMode: setView } = useViewMode(sectionKey)
 const chainWide = computed(() => sectionIsChainWide(stageKey.value, sectionKey.value))
 
 // Why the shown version cannot be edited, for the pane and item headers'
-// read-only pill; empty on a draft, in Operations and in chain-wide sections.
+// read-only pill; empty on a draft and in chain-wide sections.
 provide(
   'projectReadOnly',
   computed(() =>
-    !isDraft.value && !isOperations.value && !chainWide.value
+    !isDraft.value && !chainWide.value
       ? t('project.console.readOnly', { version: version.value.label, state: versionState.value })
       : '',
   ),
@@ -382,15 +372,15 @@ const viewOptions = computed(() => [
   { key: 'list', label: t('project.console.views.list'), icon: 'pi pi-list' },
 ])
 
-const hasManageNav = key => key === 'manage' || key === 'operations'
+const hasManageNav = key => key === 'manage'
 
-// Manage's badges: what My work and each category hold on the version shown,
-// and how many gate requests wait on this person — on that version, or under
-// Operations in every version.
+// Manage's badges: what My work and each category hold of the draft's test
+// requests, and how many gate requests wait on this person on the version
+// shown.
 const approvalsWaiting = computed(() => {
   const items = store.approvalsFor(project.value, true)
   if (!items) return 0
-  const version = isOperations.value ? '' : String(project.value?.projectID || '')
+  const version = String(project.value?.projectID || '')
   const me = rolesHeldBy(store.rolesFor(project.value), store.currentUserID)
   return items.filter(
     r => (!version || String(r.versionID) === version) && waitsOn(r, store.currentUserID, me),
@@ -400,7 +390,7 @@ const approvalsWaiting = computed(() => {
 const counts = computed(() =>
   hasManageNav(stageKey.value)
     ? {
-        ...store.manageCounts(project.value),
+        ...(isDraft.value ? store.manageCounts(project.value) : {}),
         ...(approvalsWaiting.value ? { approvals: approvalsWaiting.value } : {}),
       }
     : {},
@@ -418,10 +408,10 @@ const lead = computed(() =>
     : '',
 )
 
-const go = (stageKey, sectionKey, replace = false, id = projectId.value) => {
+const go = (stageKey, sectionKey, replace = false, id = projectId.value, query = undefined) => {
   const params = { projectId: id, stage: stageKey }
   if (sectionKey) params.section = sectionKey
-  return router[replace ? 'replace' : 'push']({ name: 'project.stage', params })
+  return router[replace ? 'replace' : 'push']({ name: 'project.stage', params, query })
 }
 
 const goStage = key => go(key)
@@ -437,10 +427,14 @@ const goSub = key =>
     query: { sub: key },
   })
 
-const goOperations = () => {
-  const target = operationsVersion(versions.value)
-  if (target) go('operations', undefined, false, target.id)
-}
+// A queue row: its category, showing that queue.
+const goQueue = (key, queue) => go(stageKey.value, key, false, projectId.value, { sub: queue })
+
+// The Service Desk, showing this project's live requests.
+const deskRoute = computed(() => ({
+  name: 'desk',
+  query: { project: store.rootOf(project.value) },
+}))
 
 const goVersions = () => {
   const working = workingVersion(versions.value)
@@ -488,10 +482,15 @@ watch(
       const landing = landingFor(versions.value)
       return landing && go(landing.stage, undefined, true, landing.id)
     }
+    if (stageKey.value === 'operations')
+      return router.replace({
+        ...deskRoute.value,
+        params: { section: sectionKey.value || undefined },
+      })
     if (!stage.value) return go('setup', undefined, true)
     if (!section.value) {
       const landing = landingSection(navStage.value, sectionKey.value)
-      if (landing) return go(stage.value.key, landing, true)
+      if (landing) return go(stage.value.key, landing, true, projectId.value, route.query)
     }
   },
   { immediate: true },

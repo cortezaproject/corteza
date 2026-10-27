@@ -626,6 +626,8 @@ const saving = usePanelSave({
   meta: [
     'id',
     'ref',
+    'projectID',
+    'test',
     'resolvedAt',
     'versions',
     'archived',
@@ -777,7 +779,12 @@ const loadProvenance = async () => {
       projectMonitoringRuleID: d.ruleID,
       firingID: d.firingID,
     }),
-    $SystemAPI.projectRequestList({ projectID: projectID.value, firingID: d.firingID, limit: 100 }),
+    $SystemAPI.projectRequestList({
+      projectID: projectID.value,
+      versionID: version,
+      firingID: d.firingID,
+      limit: 100,
+    }),
     $SystemAPI.projectMonitoringRuleEvents({ projectID: version }),
   ])
   const e = evidenceFromApi(ev, rule.value)
@@ -829,17 +836,31 @@ const ruleLine = computed(() =>
   }),
 )
 
+// The rule, on the version that filed the request.
 const ruleRoute = computed(() => ({
   name: 'project.stage',
-  params: { ...route.params, stage: 'govern', section: 'monitoringRules' },
+  params: {
+    projectId: String(draft.value.revisionID),
+    stage: 'govern',
+    section: 'monitoringRules',
+  },
   query: { panel: draft.value.ruleID },
 }))
 
-const requestRoute = r => ({
-  name: 'project.stage',
-  params: { ...route.params, stage: 'manage', section: typeSection(r.type) },
-  query: { panel: r.id },
-})
+// Another request, in the list this one is shown in: the Service Desk's or
+// Manage's.
+const requestRoute = r =>
+  route.meta?.section === 'desk'
+    ? {
+        name: 'desk',
+        params: { section: typeSection(r.type) },
+        query: { ...route.query, panel: r.id },
+      }
+    : {
+        name: 'project.stage',
+        params: { ...route.params, stage: 'manage', section: typeSection(r.type) },
+        query: { panel: r.id },
+      }
 
 // --- the record -----------------------------------------------------------------
 

@@ -655,7 +655,7 @@ import { useAreaCapability } from '../../composables/useAreaCapability'
 import { useOpenPanel } from '../../composables/useOpenPanel'
 import { usePanelSave } from '../../composables/usePanelSave'
 import { useRecords } from '../../composables/useRecords'
-import { currentVersion, useConsoleStore } from '../../stores/console'
+import { useConsoleStore } from '../../stores/console'
 import { relativeTime } from '../../utils/time'
 import ScopeSegment from '../ScopeSegment.vue'
 import PanelBody from '../shared/PanelBody.vue'
@@ -1041,14 +1041,16 @@ const tabs = computed(() => [
   { key: 'actions', label: t(`${T}.tabs.actions`), count: draft.value?.actions.length || 0 },
 ])
 
-// A rule off the Current version files nothing when it fires.
+// The live version's rule files live requests, the draft's test ones; an
+// archived version's files nothing when it fires.
 const store = useConsoleStore()
-const current = computed(() => currentVersion(store.versionsFor(props.project)))
-const onCurrent = computed(() => !current.value || current.value.id === projectID.value)
+const shownState = computed(
+  () => store.versionsFor(props.project).find(v => v.id === projectID.value)?.state || '',
+)
 const notCurrentNote = computed(() =>
-  onCurrent.value
-    ? ''
-    : t('project.console.monitoringRules.actions.notCurrent', { version: current.value.label }),
+  shownState.value === 'draft' || shownState.value === 'archive'
+    ? t(`project.console.monitoringRules.actions.files.${shownState.value}`)
+    : '',
 )
 
 const systemLabel = computed(() => {

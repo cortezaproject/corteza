@@ -1,13 +1,14 @@
 <template>
   <div class="flex items-center self-center gap-2 leading-normal" data-test-id="topbar-modes">
     <Button
+      as="router-link"
+      :to="deskRoute"
       size="small"
-      :severity="mode === 'operations' ? undefined : 'secondary'"
-      :variant="mode === 'operations' ? undefined : 'outlined'"
+      severity="secondary"
+      variant="outlined"
       :aria-label="$t('project.console.topbar.operations')"
-      :title="$t('project.console.topbar.operations')"
+      :title="$t('project.console.topbar.operationsHint')"
       data-test-id="topbar-operations"
-      @click="$emit('operations')"
     >
       <i class="topbar-modes__icon pi pi-gauge text-xs" />
       <span class="topbar-modes__label">{{ $t('project.console.topbar.operations') }}</span>
@@ -15,7 +16,7 @@
     <VersionPicker
       :versions="versions"
       :current="current"
-      :active="mode === 'versions'"
+      active
       @enter="$emit('versions')"
       @select="$emit('select-version', $event)"
     />
@@ -25,17 +26,16 @@
 <script setup>
 import VersionPicker from './VersionPicker.vue'
 
-// The project's two modes: Operations on the live version (the draft while
-// nothing is live), and Versions, the stage bar over the draft with the
-// version list. The active mode's button is primary, the other outlined. In a
-// top bar narrower than 1000px Operations keeps only its icon.
+// Operations, a link to the Service Desk showing the project's live requests,
+// and Versions, the stage bar over the draft with the version list. In a top
+// bar narrower than 1000px Operations keeps only its icon.
 defineProps({
   versions: { type: Array, required: true },
   current: { type: Object, default: null },
-  mode: { type: String, default: 'versions' },
+  deskRoute: { type: [Object, String], required: true },
 })
 
-defineEmits(['operations', 'versions', 'select-version'])
+defineEmits(['versions', 'select-version'])
 </script>
 
 <style scoped>

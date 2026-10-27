@@ -1,7 +1,7 @@
 import {
   byTestId,
   clientsOn,
-  expect,
+  expect as baseExpect,
   signIn,
   SIGNED_OUT,
   shot,
@@ -10,6 +10,9 @@ import {
 } from '../../fixtures'
 import { addOwnerAndBuilder, removeProject } from './_members'
 
+// The steps wait on a shared dev stack, often under a peer's build.
+const expect = baseExpect.configure({ timeout: 20000 })
+
 type Page = import('@playwright/test').Page
 
 // The service desk's categories and its Approvals (sections/project/
@@ -17,12 +20,13 @@ type Page = import('@playwright/test').Page
 // raises a request under each category but Incidents (a feature request, a
 // task, a privacy request, a review and a backlog item), each with its own
 // type's category and a text field, then another task from My work by
-// picking its type; each is numbered by its type and counted on its own
-// category. Under Approvals they see the approver role they hold, and the
-// gate requests of the version the console shows: the draft's on the draft,
-// the Current version's on it. A request waiting on them is marked as their
-// decision and its role line awaits them; a signed one names the signer, and
-// a sent-from day past every request leaves nothing. From a request's page
+// picking its type; the project is a draft, so each is a test numbered by
+// its type (TEST-FR-0001) and counted on its own category. Under Approvals
+// they see the approver role they hold, and the gate requests of the version
+// the console shows: the draft's on the draft, the Current version's on it.
+// A request waiting on them is marked as their decision and its role line
+// awaits them; a signed one names the signer, and a sent-from day past every
+// request leaves nothing. From a request's page
 // they send one back with a reason and sign the next with a note. A builder
 // holds no approver role and is told so, and cannot tick tasks to assign. The
 // owner ticks both tasks in the list and assigns them to themselves at once.
@@ -39,6 +43,7 @@ const AWAITING_ME = /Awaiting · (.* or )?you\b/
 
 test.describe.serial('the service desk', () => {
   test.use({ storageState: SIGNED_OUT })
+  test.describe.configure({ timeout: 180000 })
 
   let projectID = ''
   let v2 = ''
@@ -101,7 +106,7 @@ test.describe.serial('the service desk', () => {
       [
         'features',
         'feature_request',
-        'FR-0001',
+        'TEST-FR-0001',
         'What should the system do',
         'category',
         'Safeguard',
@@ -111,7 +116,7 @@ test.describe.serial('the service desk', () => {
       [
         'tasks',
         'task',
-        'TSK-0001',
+        'TEST-TSK-0001',
         'What has to be done',
         'task_type',
         'Remediation',
@@ -121,7 +126,7 @@ test.describe.serial('the service desk', () => {
       [
         'privacy',
         'privacy_request',
-        'PRV-0001',
+        'TEST-PRV-0001',
         'Who is asking',
         'privacy_request_type',
         'Erasure',
@@ -131,7 +136,7 @@ test.describe.serial('the service desk', () => {
       [
         'reviews',
         'review',
-        'REV-0001',
+        'TEST-REV-0001',
         'What is to be reviewed',
         'review_type',
         'Post-incident review',
@@ -141,7 +146,7 @@ test.describe.serial('the service desk', () => {
       [
         'backlog',
         'issue_backlog',
-        'BLG-0001',
+        'TEST-BLG-0001',
         'What the problem or idea is',
         'issue_type',
         'Technical debt',
@@ -194,12 +199,14 @@ test.describe.serial('the service desk', () => {
     await expect(byTestId(page, 'section-count-tasks')).toHaveText('2')
     expect(
       await api.system('projectRequestRead', { projectID, requestID: fromMyWork }),
-    ).toMatchObject({ ref: 'TSK-0002', type: 'task' })
+    ).toMatchObject({ ref: 'TEST-TSK-0002', type: 'task' })
   })
 
   test('tasks ticked in the list are assigned to the owner at once', async ({ page, api }) => {
     await signIn(page.context(), OWNER, PASSWORD)
-    const tasks = (await api.system('projectRequestList', { projectID, type: 'task' })).set
+    const tasks = (
+      await api.system('projectRequestList', { projectID, versionID: projectID, type: 'task' })
+    ).set
     const ids: string[] = tasks.map((r: any) => String(r.requestID))
     expect(ids).toHaveLength(2)
 
@@ -233,6 +240,17 @@ test.describe.serial('the service desk', () => {
       'Everything open here has somebody',
     )
     await shot(page, 'manage-desk-bulk-assigned')
+  })
+
+  test('a builder holds no approver role', async ({ page }) => {
+    await signIn(page.context(), BUILDER, PASSWORD)
+    await open(page, `/projects/${projectID}/manage/approvals`, 'approvals-roles')
+    await expect(byTestId(page, 'approvals-roles')).toContainText('None')
+
+    await open(page, `/projects/${projectID}/manage/tasks`, 'requests-register')
+    await byTestId(page, 'view-list').click()
+    await expect(byTestId(page, 'requests-table')).toBeVisible()
+    await expect(byTestId(page, 'requests-select-all')).toHaveCount(0)
   })
 
   test("approvals follow the console's version", async ({ page, api }) => {
@@ -298,7 +316,6 @@ test.describe.serial('the service desk', () => {
     page,
     api,
   }) => {
-    test.setTimeout(120000)
     await signIn(page.context(), OWNER, PASSWORD)
     const approvals = `/projects/${v2}/manage/approvals`
     const openRequest = async (id: string) => {
@@ -341,16 +358,5 @@ test.describe.serial('the service desk', () => {
       ).state,
     ).toBe('signed')
     await shot(page, 'manage-desk-approval-signed')
-  })
-
-  test('a builder holds no approver role', async ({ page }) => {
-    await signIn(page.context(), BUILDER, PASSWORD)
-    await open(page, `/projects/${projectID}/manage/approvals`, 'approvals-roles')
-    await expect(byTestId(page, 'approvals-roles')).toContainText('None')
-
-    await open(page, `/projects/${projectID}/manage/tasks`, 'requests-register')
-    await byTestId(page, 'view-list').click()
-    await expect(byTestId(page, 'requests-table')).toBeVisible()
-    await expect(byTestId(page, 'requests-select-all')).toHaveCount(0)
   })
 })

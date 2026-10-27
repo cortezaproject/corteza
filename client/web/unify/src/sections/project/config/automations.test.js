@@ -302,7 +302,7 @@ describe('workflows', () => {
     expect(Object.keys(W.excerpt).sort()).toEqual(['manual', 'none', 'subWorkflow', 'unattended'])
     expect(A.subWorkflow).toBe('Sub-workflow')
     expect(W.deleteConfirm).toBeUndefined()
-    expect(locale.console.subs).toBeUndefined()
+    expect(locale.console.subs?.automations).toBeUndefined()
   })
 
   it('sort in creation order', () => {

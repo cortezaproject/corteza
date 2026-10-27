@@ -2,10 +2,8 @@ import { createMockSystemAPI, createTestPinia } from '@planetcrust/human-test-ut
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ownerRoleExpr } from '../config/permissions'
 import {
-  currentVersion,
   landingFor,
   liveVersion,
-  operationsVersion,
   toVersion,
   useConsoleStore,
   versionLabel,
@@ -47,12 +45,12 @@ describe('version mapping', () => {
 const v = (id, state) => ({ id, label: `v${id}`, state })
 
 describe('landing', () => {
-  it('opens Operations on the live version when there is one', () => {
+  it('opens Setup on the draft of a live project', () => {
     expect(landingFor([v('3', 'draft'), v('2', 'active'), v('1', 'archive')])).toEqual({
-      id: '2',
-      stage: 'operations',
+      id: '3',
+      stage: 'setup',
     })
-    expect(landingFor([v('1', 'active')])).toEqual({ id: '1', stage: 'operations' })
+    expect(landingFor([v('1', 'active')])).toEqual({ id: '1', stage: 'setup' })
   })
 
   it('opens Setup on the draft when nothing is live', () => {
@@ -65,26 +63,12 @@ describe('landing', () => {
     expect(landingFor([])).toBeNull()
   })
 
-  it('opens Operations on the live version, else on the draft', () => {
-    expect(operationsVersion([v('3', 'draft'), v('2', 'active')]).id).toBe('2')
-    expect(operationsVersion([v('1', 'draft')]).id).toBe('1')
-    expect(operationsVersion([v('2', 'archive'), v('1', 'draft')]).id).toBe('1')
-    expect(operationsVersion([v('2', 'archive'), v('1', 'archive')]).id).toBe('2')
-    expect(operationsVersion([])).toBeNull()
-  })
-
   it('picks the live and the working version', () => {
     const chain = [v('3', 'draft'), v('2', 'active')]
     expect(liveVersion(chain).id).toBe('2')
     expect(workingVersion(chain).id).toBe('3')
     expect(liveVersion([v('1', 'draft')])).toBeNull()
     expect(workingVersion([v('2', 'active'), v('1', 'archive')]).id).toBe('2')
-  })
-
-  it('raises Manage requests on the live version, else on the draft', () => {
-    expect(currentVersion([v('3', 'draft'), v('2', 'active'), v('1', 'archive')]).id).toBe('2')
-    expect(currentVersion([v('1', 'draft')]).id).toBe('1')
-    expect(currentVersion([v('1', 'archive')])).toBeNull()
   })
 })
 

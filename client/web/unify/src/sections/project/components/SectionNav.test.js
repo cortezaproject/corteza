@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
-import { OPERATIONS, readableStage, STAGES, withSubs } from '../config/stages'
+import { DESK, readableStage, STAGES, withSubs } from '../config/stages'
 import SectionNav from './SectionNav.vue'
 
 // Build, with sub-items given to Automations so the fold row has some to show.
@@ -106,13 +106,14 @@ describe('SectionNav', () => {
     expect(rails).toHaveLength(14 - 3)
   })
 
-  // A role that reads one category keeps the work views beside it.
+  // A role that reads one category keeps the work views beside it, and the
+  // desk's settings; the category is a heading over its queue.
   it('keeps the work views beside the one category the roles leave', () => {
     const stage = readableStage(
-      OPERATIONS,
+      DESK,
       area => !area.startsWith('manage.') || area === 'manage.tasks',
     )
-    const wrapper = mountNav({ stage, current: 'tasks' })
+    const wrapper = mountNav({ stage, current: 'tasks', counts: { tasks: 4 } })
     expect(
       wrapper.findAll('button[data-test-id^="section-"]').map(r => r.attributes('data-test-id')),
     ).toEqual([
@@ -123,15 +124,36 @@ describe('SectionNav', () => {
       'section-major',
       'section-board',
       'section-overview',
-      'section-tasks',
+      'section-deskSettings',
     ])
     expect(wrapper.text()).toContain('project.console.groups.work')
-    expect(wrapper.text()).toContain('project.console.groups.categories')
+    expect(wrapper.get('[data-test-id="nav-category-tasks"]').text()).toContain(
+      'project.console.sections.tasks',
+    )
+    expect(wrapper.get('[data-test-id="section-count-tasks"]').text()).toBe('4')
+    const queue = wrapper.get('[data-test-id="queue-operationalTasks"]')
+    expect(queue.text()).toContain('project.console.subs.tasks.operationalTasks')
+    expect(queue.attributes('aria-current')).toBe('page')
+  })
+
+  // Each queue row opens its category on that queue; the current one is the
+  // queue named, else the category's first.
+  it('opens a category on the queue picked', async () => {
+    const wrapper = mountNav({ stage: DESK, current: 'incidents', currentSub: 'problems' })
+    const current = wrapper.findAll('[aria-current="page"]').map(r => r.attributes('data-test-id'))
+    expect(current).toEqual(['queue-problems'])
+    expect(wrapper.findAll('[data-test-id^="queue-"][data-test-id$="Line"]')).toHaveLength(1)
+
+    await wrapper.get('[data-test-id="queue-erasure"]').trigger('click')
+    expect(wrapper.emitted('select-queue')).toEqual([['privacy', 'erasure']])
+
+    const first = mountNav({ stage: DESK, current: 'incidents' })
+    expect(first.get('[data-test-id="queue-firstLine"]').attributes('aria-current')).toBe('page')
   })
 
   // A role that reads no category sees no Manage at all, My work included.
   it('drops the work view with the last category', () => {
-    const stage = readableStage(OPERATIONS, area => !area.startsWith('manage.'))
+    const stage = readableStage(DESK, area => !area.startsWith('manage.'))
     expect(stage.sections).toEqual([])
   })
 

@@ -5,14 +5,34 @@
         {{ $t(`${T}.count`, { count: items.length }, items.length) }}
       </span>
     </SectionLead>
-    <p
-      v-if="notCurrentNote"
-      class="text-sm text-muted-color whitespace-normal break-words"
-      data-test-id="requests-not-current"
+    <CNotice v-if="benchClosed" data-test-id="requests-in-desk">
+      {{ $t(`${T}.liveInDesk`) }}
+      <template #action>
+        <Button
+          as="router-link"
+          :to="deskRoute"
+          :label="$t(`${T}.openDesk`)"
+          icon="pi pi-inbox"
+          severity="secondary"
+          outlined
+          size="small"
+          data-test-id="requests-open-desk"
+        />
+      </template>
+    </CNotice>
+    <CNotice
+      v-else-if="bench"
+      tone="attention"
+      icon="pi pi-flask"
+      data-test-id="requests-test-bench"
     >
-      {{ notCurrentNote }}
-    </p>
+      {{ $t(`${T}.testBench`) }}
+    </CNotice>
+    <CNotice v-if="unroutedNote" tone="neutral" data-test-id="requests-unrouted">
+      {{ unroutedNote }}
+    </CNotice>
     <RegisterToolbar
+      v-if="!benchClosed"
       v-model:query="query"
       :search-placeholder="$t(`${T}.search`)"
       test-id="requests"
@@ -54,7 +74,13 @@
         <ScopeSegment v-model="tab" :options="tabs" test-id="requests-tab" />
       </template>
     </RegisterToolbar>
-    <CCardGrid :min-width="CARD_MIN_WIDTH" :max-columns="CARD_COLUMNS" v-if="loading" loading />
+    <template v-if="benchClosed" />
+    <CCardGrid
+      :min-width="CARD_MIN_WIDTH"
+      :max-columns="CARD_COLUMNS"
+      v-else-if="loading"
+      loading
+    />
     <CEmptyState v-else-if="!shown.length" data-test-id="requests-empty">
       {{ emptyText }}
     </CEmptyState>
@@ -211,13 +237,13 @@
     </CCardGrid>
   </div>
   <RequestPanel
-    v-else
-    :project="project"
+    v-else-if="panelProject"
+    :project="panelProject"
     :type="openRequest?.type || raiseType"
     :request="openRequest"
     :loaded="loaded"
     :may-raise="mayRaise"
-    :members="members"
+    :members="panelMembers"
     :kind-label="kindLabel(openRequest?.type || raiseType)"
     :version-line="versionLine"
     @saved="onSaved"
@@ -226,7 +252,7 @@
 </template>
 <script setup>
 import { components, resourceKind } from '@planetcrust/human-vue'
-import { computed, inject, onMounted, ref, toRef, watch } from 'vue'
+import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { deskQuery, deskTabs, inTab } from '../../config/desk'
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
@@ -241,32 +267,42 @@ import {
 } from '../../config/requests'
 import { userCan } from '../../config/projectRoles'
 import { sectionHasViews } from '../../config/sectionBodies'
-import { stageByKey } from '../../config/stages'
+import { hasUnroutedQueues, stageByKey, subOf } from '../../config/stages'
 import { useAreaCapability } from '../../composables/useAreaCapability'
 import { useOpenPanel } from '../../composables/useOpenPanel'
-import { currentVersion, liveVersion, useConsoleStore } from '../../stores/console'
+import { liveVersion, useConsoleStore } from '../../stores/console'
 import { relativeTime } from '../../utils/time'
 import ScopeSegment from '../ScopeSegment.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import RequestPanel from '../requests/RequestPanel.vue'
 
-// A service desk view of one project's chain: a work view's requests across
-// categories, or a category's of its type, on the version the console
-// shows. Open, unassigned and resolved ones apart, as cards or a list; one
-// opens as its ticket.
+// A service desk view: a work view's requests across categories, or a
+// category's of its type. Open, unassigned and resolved ones apart, as cards
+// or a list; one opens as its ticket. Two sources, one list. In Manage it is
+// the draft's test bench: the test requests raised on the draft or filed by
+// its rules; a published or archived version points to the Service Desk
+// instead. In the Service Desk (`desk`) it is the live requests of every
+// project the viewer may see, or of the one `desk.projectID` names.
 // Whoever may edit the category by the live version's matrix raises its
-// requests, on the Current version only; a work view raises any category's.
+// requests; a work view raises any category's.
 const props = defineProps({
-  project: { type: Object, required: true },
+  project: { type: Object, default: null },
+  // The Service Desk's filter: a chain's root ('' for every project), and a
+  // version of it ('' for the current ones, 'all' for every one).
+  desk: { type: Object, default: null },
   section: { type: String, required: true },
   type: { type: String, default: '' },
   members: { type: Array, default: () => [] },
   lead: { type: String, default: '' },
   view: { type: String, default: 'cards' },
+  // The queue shown, of a category with queues.
+  sub: { type: String, default: '' },
 })
 
-const { CCard, CCardGrid, CEmptyState, CPill, CUserAvatar } = components
+const emit = defineEmits(['select-sub', 'changed'])
+
+const { CCard, CCardGrid, CEmptyState, CNotice, CPill, CUserAvatar } = components
 const T = 'project.console.requests'
 const D = 'project.console.desk'
 const { t, locale } = useI18n()
@@ -275,30 +311,47 @@ const $toast = inject('$toast', null)
 const store = useConsoleStore()
 const { openId, open, replace, close } = useOpenPanel()
 
-const project = toRef(props, 'project')
+const isDesk = computed(() => !!props.desk)
 const projectID = computed(() => String(props.project?.projectID || ''))
 const isWorkView = computed(() => !props.type)
 const pickedType = ref('')
 const raiseType = computed(() => props.type || pickedType.value || 'incident')
 const area = computed(() => `manage.${typeSection(raiseType.value)}`)
 
+// The chain the requests raised here belong to: the version's in Manage, the
+// one picked in the Service Desk.
+const rootID = computed(() =>
+  isDesk.value ? String(props.desk.projectID || '') : store.rootOf(props.project),
+)
+const versionsOf = root => (root ? store.versionsFor({ projectID: root }) : [])
+const versions = computed(() => versionsOf(rootID.value))
+const live = computed(() => liveVersion(versions.value))
+
+// Manage on the draft is the test bench; on any other version it points to
+// the Service Desk.
+const shownState = computed(() => versions.value.find(v => v.id === projectID.value)?.state)
+const bench = computed(() => !isDesk.value && shownState.value === 'draft')
+const benchClosed = computed(() => !isDesk.value && !!shownState.value && !bench.value)
+const deskRoute = computed(() => ({
+  name: 'desk',
+  params: { section: props.section },
+  query: { project: rootID.value },
+}))
+
 // The matrix a chain's requests are worked by: the live version's, else the
 // root's while nothing is published.
-const versions = computed(() => store.versionsFor(props.project))
-const chainProject = computed(() => {
-  const live = liveVersion(versions.value)
-  return { projectID: live?.id || String(props.project?.rootProjectID || projectID.value) }
-})
+const chainProject = computed(() => ({ projectID: live.value?.id || rootID.value }))
 const mayEdit = useAreaCapability(chainProject, area, 'edit')
-const current = computed(() => currentVersion(versions.value))
-const onCurrent = computed(() => !current.value || current.value.id === projectID.value)
-const mayRaise = computed(() => mayEdit.value && onCurrent.value)
+// Requests are raised on the draft, as tests, in Manage, and on one project's
+// live version in the Service Desk.
+const raisesHere = computed(() => (isDesk.value ? !!live.value : bench.value))
+const mayRaise = computed(() => mayEdit.value && raisesHere.value)
 
 // What a work view raises: each desk category's type its matrix lets this
-// person edit, on the Current version only.
+// person edit.
 const newMenu = ref(null)
 const raiseItems = computed(() => {
-  if (!isWorkView.value || !onCurrent.value) return []
+  if (!isWorkView.value || !raisesHere.value) return []
   const roles = store.rolesFor(chainProject.value)
   return Object.entries(SECTION_TYPES)
     .filter(([section]) => sectionHasViews('manage', section))
@@ -314,11 +367,14 @@ const raiseItems = computed(() => {
       },
     }))
 })
-const notCurrentNote = computed(() => {
-  if (onCurrent.value) return ''
-  const here = versions.value.find(v => v.id === projectID.value)
-  return t(`${T}.${here?.state === 'draft' ? 'notCurrentDraft' : 'notCurrentArchived'}`, {
-    version: current.value.label,
+
+// A queue lists its whole category until requests are routed to queues.
+const unroutedNote = computed(() => {
+  const section = MANAGE.find(s => s.key === props.section)
+  if (benchClosed.value || !hasUnroutedQueues(section)) return ''
+  return t(`${D}.unrouted`, {
+    queue: t(subOf(section, props.sub).labelKey),
+    kinds: t(`project.console.sections.${props.section}`).toLowerCase(),
   })
 })
 
@@ -334,38 +390,77 @@ const items = ref([])
 const loading = ref(false)
 const loaded = ref(false)
 
+// The list's API filter: the draft shown in Manage, or the desk's filter.
+const listQuery = () => {
+  const assigneeID = isWorkView.value ? store.currentUserID : ''
+  if (!isDesk.value) return deskQuery({ projectID: projectID.value, type: props.type, assigneeID })
+  const { versionID = '' } = props.desk
+  return {
+    ...(rootID.value ? { projectID: rootID.value } : {}),
+    ...(versionID && versionID !== 'all' ? { versionID } : {}),
+    ...(props.type ? { type: props.type } : {}),
+    ...(assigneeID ? { assigneeID } : {}),
+  }
+}
+
+// The versions of every chain the desk shows, each asked for once.
+const chainsAsked = new Set()
+function loadChains(roots) {
+  for (const root of roots) {
+    if (!root || chainsAsked.has(root) || store.hasVersions(root)) continue
+    chainsAsked.add(root)
+    store.listRevisions(root).catch(() => chainsAsked.delete(root))
+  }
+}
+
+// Only the latest load lands: an earlier one answering late is dropped.
+let loads = 0
 async function load() {
+  if (benchClosed.value) return
+  const asked = ++loads
   loading.value = true
   try {
-    const { set = [] } = await $SystemAPI.projectRequestDeskList({
-      ...deskQuery({
-        projectID: projectID.value,
-        type: props.type,
-        assigneeID: isWorkView.value ? store.currentUserID : '',
-      }),
-      limit: 500,
-    })
-    items.value = (set || []).map(requestFromApi)
+    const { set = [] } = await $SystemAPI.projectRequestDeskList({ ...listQuery(), limit: 500 })
+    if (asked !== loads) return
+    const list = (set || []).map(requestFromApi)
+    // The desk's current versions: the requests not archived.
+    items.value = isDesk.value && !props.desk.versionID ? list.filter(r => !r.archived) : list
     loaded.value = true
+    if (isDesk.value) loadChains([rootID.value, ...items.value.map(r => r.projectID)])
   } catch (err) {
     $toast?.toastErrorHandler(t('project.console.panel.loadFailed'))(err)
   } finally {
-    loading.value = false
+    if (asked === loads) loading.value = false
   }
 }
 
 onMounted(load)
-watch(projectID, load)
+watch([projectID, () => JSON.stringify(props.desk), benchClosed], load)
 
 const byId = id => items.value.find(r => r.id === String(id)) || null
 const openRequest = computed(() => (openId.value === 'new' ? null : byId(openId.value)))
+
+// The version a ticket is worked on, and the members who may be assigned it:
+// in the Service Desk, those of the ticket's own project.
+const openRoot = computed(() =>
+  isDesk.value ? openRequest.value?.projectID || rootID.value : rootID.value,
+)
+const panelProject = computed(() => {
+  if (!isDesk.value) return props.project
+  const id = liveVersion(versionsOf(openRoot.value))?.id || openRequest.value?.revisionID
+  return id ? store.projectById(id) || { projectID: id, rootProjectID: openRoot.value } : null
+})
+const panelMembers = computed(() =>
+  isDesk.value ? store.membersFor({ projectID: openRoot.value }) : props.members,
+)
 
 const onSaved = (saved, created) => {
   const at = items.value.findIndex(r => r.id === saved.id)
   if (at < 0) items.value.push(saved)
   else items.value.splice(at, 1, saved)
   if (created) replace(saved.id)
-  store.loadManageCounts(props.project)
+  if (isDesk.value) emit('changed')
+  else store.loadManageCounts(props.project)
 }
 
 // --- list ---------------------------------------------------------------------
@@ -387,18 +482,28 @@ const shown = computed(() =>
 )
 const emptyText = computed(() => {
   if (query.value.trim()) return t('project.console.register.none')
-  if (tab.value === 'resolved') return t(`${T}.emptyResolved`)
+  if (tab.value === 'resolved') return t(isDesk.value ? `${D}.emptyResolved` : `${T}.emptyResolved`)
   if (tab.value === 'unassigned') return t(`${D}.emptyUnassigned`)
   if (isWorkView.value) return t(`${D}.emptyMine`)
-  return t(`${T}.empty`, { kinds: t(`project.console.sections.${props.section}`).toLowerCase() })
+  const kinds = t(`project.console.sections.${props.section}`).toLowerCase()
+  return t(isDesk.value ? `${D}.empty` : `${T}.empty`, { kinds })
 })
 
 // --- bulk ---------------------------------------------------------------------
 
 // A member who may edit the section ticks the rows they may change, and
-// assigns them all to themselves at once.
+// assigns them all to themselves at once; in the Service Desk, within one
+// project.
 const me = computed(() => String(store.currentUserID || ''))
-const mayBulk = computed(() => mayEdit.value && props.members.some(m => m.id === me.value))
+const bulkMembers = computed(() =>
+  isDesk.value ? store.membersFor({ projectID: rootID.value }) : props.members,
+)
+const mayBulk = computed(
+  () =>
+    mayEdit.value &&
+    (!isDesk.value || !!live.value) &&
+    bulkMembers.value.some(m => m.id === me.value),
+)
 const isSelectable = r => r.canUpdate && !r.archived
 const selectable = computed(() => shown.value.filter(isSelectable).map(r => r.id))
 const selected = ref([])
@@ -407,14 +512,17 @@ const allSelected = computed(
 )
 const selectAll = on => (selected.value = on ? [...selectable.value] : [])
 
-watch([tab, query, projectID, () => props.section, () => props.view], () => (selected.value = []))
+watch(
+  [tab, query, projectID, () => props.section, () => props.view, () => JSON.stringify(props.desk)],
+  () => (selected.value = []),
+)
 
 const assigning = ref(false)
 async function assignToMe() {
   assigning.value = true
   try {
     const { set = [] } = await $SystemAPI.projectRequestAssign({
-      projectID: projectID.value,
+      projectID: isDesk.value ? live.value.id : projectID.value,
       requestID: [...selected.value],
     })
     for (const raw of set || []) onSaved(requestFromApi(raw), false)
@@ -428,25 +536,38 @@ async function assignToMe() {
 
 const priorityLabel = p => t(`${T}.priorities.${p}`)
 const statusLabel = s => t(`${T}.statuses.${s}`)
-const memberName = id => props.members.find(m => m.id === id)?.name || id
-const versionLabel = id => versions.value.find(v => v.id === String(id))?.label || ''
+const names = computed(() => (isDesk.value ? store.orgMembers : props.members))
+const memberName = id => names.value.find(m => m.id === id)?.name || id
+const versionLabel = (r, id) =>
+  versionsOf(r.projectID || rootID.value).find(v => v.id === String(id))?.label || ''
+const chainName = root =>
+  store.heads.find(p => store.rootOf(p) === String(root))?.name ||
+  store.projectById(root)?.name ||
+  ''
 
-// The versions a request is tagged with, each as Current or Archived.
-const versionLine = r =>
-  (r.versions.length ? r.versions : [r.revisionID])
+// The versions a request is tagged with: Current while the version its kind
+// is worked on is among them, else Archived; a test request is the draft's.
+const versionLine = r => {
+  const worked = r.test
+    ? versionsOf(r.projectID).find(v => v.state === 'draft')?.id
+    : liveVersion(versionsOf(r.projectID || rootID.value))?.id
+  return (r.versions.length ? r.versions : [r.revisionID])
     .map(id =>
       t(`${T}.versionTag`, {
-        version: versionLabel(id) || id,
-        state: t(`${T}.versionStates.${id === current.value?.id ? 'current' : 'archived'}`),
+        version: versionLabel(r, id) || id,
+        state: t(`${T}.versionStates.${r.test ? 'test' : id === worked ? 'current' : 'archived'}`),
       }),
     )
     .join(' + ')
+}
 
-const originLine = r =>
-  t(`${T}.origin`, {
-    version: versionLabel(r.revisionID),
+const originLine = r => {
+  const line = t(`${T}.origin`, {
+    version: versionLabel(r, r.revisionID),
     source: t(r.ruleID ? `${T}.fromRule` : `${T}.sources.${r.source}`),
   })
+  return isDesk.value && chainName(r.projectID) ? `${chainName(r.projectID)} · ${line}` : line
+}
 const whoLine = r =>
   r.assigneeID ? t(`${T}.assignedTo`, { name: memberName(r.assigneeID) }) : t(`${T}.unassigned`)
 // A list row's line under its title: where it came from, and in a work view,

@@ -48,23 +48,12 @@ export const VERSION_ICON = { active: 'pi pi-bolt', draft: 'pi pi-pencil', archi
 // Of a chain's versions (newest first): the live one, if any.
 export const liveVersion = versions => versions.find(v => v.state === 'active') || null
 
-// The version Manage requests are raised on: the live one, else, while
-// nothing is published, the draft.
-export const currentVersion = versions =>
-  liveVersion(versions) || versions.find(v => v.state === 'draft') || null
-
 // The version edited in the stage bar: the draft, else the newest.
 export const workingVersion = versions =>
   versions.find(v => v.state === 'draft') || versions[0] || null
 
-// Where Operations opens: the live version, else the working one.
-export const operationsVersion = versions => liveVersion(versions) || workingVersion(versions)
-
-// Where opening a project lands: Operations on the live version when there
-// is one, otherwise Setup on the working version.
+// Where opening a project lands: Setup on the working version.
 export const landingFor = versions => {
-  const live = liveVersion(versions)
-  if (live) return { id: live.id, stage: 'operations' }
   const working = workingVersion(versions)
   return working ? { id: working.id, stage: 'setup' } : null
 }
@@ -171,6 +160,9 @@ export const useConsoleStore = defineStore('project-console', () => {
       projects: e.projects.size,
     }))
   })
+
+  // Whether a chain's versions have been listed, not only its head absorbed.
+  const hasVersions = computed(() => root => !!revisionsByRoot.value[String(root)])
 
   const versionsFor = computed(() => project => {
     const chain = revisionsByRoot.value[rootOf(project)]
@@ -681,6 +673,7 @@ export const useConsoleStore = defineStore('project-console', () => {
     scopeCounts,
     orgMembers,
     versionsFor,
+    hasVersions,
     manageCounts,
     rootOf,
     load,

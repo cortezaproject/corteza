@@ -170,7 +170,6 @@
 import { components, hue } from '@planetcrust/human-vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRoute } from 'vue-router'
 import { useApprovalLines } from '../../composables/useApprovalLines'
 import { useOpenPanel } from '../../composables/useOpenPanel'
 import { useRoleText } from '../../composables/useRoleText'
@@ -203,6 +202,8 @@ import ApprovalPanel from './ApprovalPanel.vue'
 const props = defineProps({
   project: { type: Object, required: true },
   view: { type: String, default: 'cards' },
+  // Every version's gate requests, as the Service Desk shows them.
+  allVersions: { type: Boolean, default: false },
 })
 
 defineOptions({ inheritAttrs: false })
@@ -227,14 +228,11 @@ const ICON = {
 
 const { CCard, CCardGrid, CEmptyState, CEntityLabel, CPill, CTypeChip } = components
 const { t, locale } = useI18n()
-const route = useRoute()
 const store = useConsoleStore()
 const { roleName, stageName } = useRoleText()
 const { openId, open, close } = useOpenPanel()
 
-const inDesk = computed(() => route.params.stage !== 'operations')
-const deskVersion = computed(() => (inDesk.value ? String(props.project.projectID) : ''))
-const allVersions = computed(() => !deskVersion.value)
+const deskVersion = computed(() => (props.allVersions ? '' : String(props.project.projectID)))
 
 const loading = ref(true)
 const failed = ref(false)
@@ -304,7 +302,7 @@ const filterSpecs = computed(() =>
         label: stageName(value),
       })),
     },
-    !inDesk.value && {
+    props.allVersions && {
       key: 'version',
       label: t(`${INBOX}.columns.version`),
       all: t(`${INBOX}.any.version`),

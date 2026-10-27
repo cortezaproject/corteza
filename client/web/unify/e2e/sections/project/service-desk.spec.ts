@@ -1,0 +1,147 @@
+import {
+  byTestId,
+  contextAs,
+  expect as baseExpect,
+  openApi,
+  shot,
+  signIn,
+  SIGNED_OUT,
+  test,
+  type Api,
+} from '../../fixtures'
+import { addOwnerAndBuilder, removeProject } from './_members'
+
+// The steps wait on a shared dev stack, often under a peer's build.
+const expect = baseExpect.configure({ timeout: 20000 })
+
+type Page = import('@playwright/test').Page
+
+// The Service Desk (sections/desk) lists the live requests of every project
+// its member can see. Two projects are published, each with a live incident;
+// the first also has a draft holding a test incident. Their governance owner,
+// who is no administrator, sees both live incidents and never the test, narrows
+// the list to one project and to all of its versions, and opens a queue, which
+// says requests are not routed to queues yet. A builder of the first project
+// only sees that project's incident.
+//
+// The projects and both members are made and removed here, through the API as
+// the e2e administrator; E2E_KEEP=1 keeps them for a demo.
+
+const STAMP = Date.now()
+const OWNER = `e2e-sd-owner-${STAMP}@local.dev`
+const BUILDER = `e2e-sd-builder-${STAMP}@local.dev`
+const PASSWORD = `Members-${STAMP}!A1`
+
+test.describe.serial('the Service Desk', () => {
+  test.use({ storageState: SIGNED_OUT })
+  test.describe.configure({ timeout: 180000 })
+
+  const projects: string[] = []
+  const live: string[] = []
+  let testID = ''
+  const userIDs: string[] = []
+
+  // The owner asks for the conformity gate and the administrator signs it:
+  // nobody signs their own request.
+  const publish = async (api: Api, owner: Api, projectID: string) => {
+    await api.system('projectUpdateGates', { projectID, keys: ['comply'], quorum: 'one' })
+    const raised = await owner.system('projectRaiseGateRequest', {
+      projectID,
+      gate: 'comply',
+      note: 'Ready to go live',
+    })
+    const gate = raised.gates.find((g: any) => g.key === 'comply').request
+    await api.system('projectSignGateRequest', { projectID, requestID: gate.id, note: 'Reviewed' })
+    await api.system('projectPublish', { projectID, confirm: true })
+  }
+
+  const incident = async (owner: Api, projectID: string, title: string) =>
+    String(
+      (await owner.system('projectRequestCreate', { projectID, type: 'incident', title }))
+        .requestID,
+    )
+
+  // A first load can end on the home page; go again until `marker` shows.
+  const open = async (page: Page, path: string, marker: string) => {
+    await expect(async () => {
+      if (!page.url().includes(path)) await page.goto(path)
+      await expect(byTestId(page, marker)).toBeVisible({ timeout: 10000 })
+    }).toPass({ timeout: 60000 })
+  }
+
+  test.beforeAll(async ({ api, browser }) => {
+    for (const name of ['Alpha', 'Beta']) {
+      const project = await api.system('projectCreate', {
+        handle: `e2e_sd_${name.toLowerCase()}_${STAMP}`,
+        meta: { short: `e2e Desk ${name} ${STAMP}` },
+      })
+      projects.push(project.projectID)
+    }
+    await addOwnerAndBuilder(
+      api,
+      projects[0],
+      { owner: OWNER, builder: BUILDER, password: PASSWORD },
+      userIDs,
+    )
+    await api.system('projectAddMember', {
+      projectID: projects[1],
+      userID: userIDs[0],
+      role: 'governance-owner',
+    })
+
+    const context = await contextAs(browser, OWNER, PASSWORD)
+    const owner = await openApi(context)
+    for (const [i, projectID] of projects.entries()) {
+      await publish(api, owner, projectID)
+      live.push(await incident(owner, projectID, `Live ${['Alpha', 'Beta'][i]} ${STAMP}`))
+    }
+    const draft = (await api.system('projectCreateRevision', { projectID: projects[0] })).projectID
+    testID = await incident(owner, draft, `Draft test ${STAMP}`)
+    await context.close()
+  })
+
+  test.afterAll(async ({ api }) => {
+    if (process.env.E2E_KEEP) return
+    await removeProject(api, projects[1], [])
+    await removeProject(api, projects[0], userIDs)
+  })
+
+  test('the owner sees the live incidents of both projects and filters them', async ({ page }) => {
+    await signIn(page.context(), OWNER, PASSWORD)
+    await open(page, '/desk/incidents', `requests-card-${live[0]}`)
+    await expect(byTestId(page, `requests-card-${live[0]}`)).toContainText(`Live Alpha ${STAMP}`)
+    await expect(byTestId(page, `requests-card-${live[1]}`)).toContainText(`Live Beta ${STAMP}`)
+    await expect(byTestId(page, `requests-card-${testID}`)).toHaveCount(0)
+    await expect(byTestId(page, 'requests-new')).toHaveCount(0)
+
+    await byTestId(page, 'view-list').click()
+    await expect(byTestId(page, `requests-origin-${live[1]}`)).toContainText(`e2e Desk Beta`)
+    await shot(page, 'service-desk-both')
+
+    await page.goto(`/desk/incidents?project=${projects[0]}`)
+    await expect(byTestId(page, `requests-row-${live[0]}`)).toBeVisible()
+    await expect(byTestId(page, `requests-row-${live[1]}`)).toHaveCount(0)
+    await expect(byTestId(page, 'requests-new')).toBeVisible()
+
+    await page.goto(`/desk/incidents?project=${projects[0]}&version=all`)
+    await expect(byTestId(page, `requests-row-${live[0]}`)).toBeVisible()
+    await expect(byTestId(page, `requests-row-${testID}`)).toHaveCount(0)
+
+    await byTestId(page, 'queue-aiBehaviour').click()
+    await expect(page).toHaveURL(/[?&]sub=aiBehaviour/)
+    await expect(byTestId(page, 'queue-aiBehaviour')).toHaveAttribute('aria-current', 'page')
+    await expect(byTestId(page, 'requests-unrouted')).toContainText('not routed to queues yet')
+    await expect(byTestId(page, `requests-row-${live[0]}`)).toBeVisible()
+
+    await byTestId(page, 'section-deskSettings').click()
+    await expect(byTestId(page, 'section-placeholder')).toBeVisible()
+  })
+
+  test('a builder of one project sees only its incident', async ({ page }) => {
+    await signIn(page.context(), BUILDER, PASSWORD)
+    await open(page, '/desk/incidents', `requests-card-${live[0]}`)
+    await expect(byTestId(page, `requests-card-${live[0]}`)).toBeVisible()
+    await expect(byTestId(page, `requests-card-${live[1]}`)).toHaveCount(0)
+    await expect(byTestId(page, `requests-card-${testID}`)).toHaveCount(0)
+  })
+})

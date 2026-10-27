@@ -94,14 +94,72 @@
 
       <!-- Grouped, with counts -->
       <template v-else>
-        <div v-for="group in groups" :key="group.key" class="mb-3">
+        <div
+          v-for="group in groups"
+          :key="group.key"
+          class="mb-3"
+          :class="{ 'pt-3 border-t border-surface': !group.labelKey && !group.queues }"
+        >
           <div
             v-if="group.labelKey"
             class="px-3 pt-3 pb-2 text-xs font-bold tracking-widest uppercase text-muted-color"
           >
             {{ $t(group.labelKey) }}
           </div>
-          <template v-for="(section, i) in group.sections" :key="section.key">
+          <!-- Each category a heading over its queues -->
+          <template v-if="group.queues">
+            <div v-for="section in group.sections" :key="section.key" class="mb-2">
+              <div
+                class="flex items-center justify-between gap-2 px-3 pt-3 pb-2 text-xs font-bold tracking-widest uppercase text-muted-color"
+                :data-test-id="`nav-category-${section.key}`"
+              >
+                <span class="whitespace-normal break-words">{{ $t(section.labelKey) }}</span>
+                <span
+                  v-if="counts[section.key] != null"
+                  class="tabular-nums"
+                  :data-test-id="`section-count-${section.key}`"
+                >
+                  {{ counts[section.key] }}
+                </span>
+              </div>
+              <template v-for="(sub, j) in section.subs" :key="sub.key">
+                <button
+                  type="button"
+                  class="w-full flex items-center gap-3 min-h-12 py-2 px-3 rounded-lg border text-left transition-colors"
+                  :class="queueClass(section, j, sub)"
+                  :aria-current="isCurrentQueue(section, j, sub) ? 'page' : undefined"
+                  :data-test-id="`queue-${sub.key}`"
+                  @click="selectQueue(section.key, sub.key)"
+                >
+                  <CEntityLabel
+                    :icon="sub.icon"
+                    :hue="section.hue"
+                    size="sm"
+                    class="flex-1 min-w-0"
+                  >
+                    <template #title>
+                      <span
+                        class="whitespace-normal break-words"
+                        :class="isCurrentQueue(section, j, sub) ? 'font-semibold' : 'font-medium'"
+                      >
+                        {{ $t(sub.labelKey) }}
+                      </span>
+                    </template>
+                  </CEntityLabel>
+                  <CCount
+                    v-if="counts[section.key] != null"
+                    :value="counts[section.key]"
+                    :data-test-id="`queue-count-${sub.key}`"
+                  />
+                </button>
+                <div
+                  v-if="j < section.subs.length - 1"
+                  class="h-2.5 ml-[27px] border-l-2 border-surface"
+                />
+              </template>
+            </div>
+          </template>
+          <template v-for="(section, i) in group.sections" v-else :key="section.key">
             <button
               type="button"
               class="w-full flex items-center gap-3 min-h-12 py-2 px-3 rounded-lg border text-left transition-colors"
@@ -142,8 +200,9 @@ const { CCount, CEntityLabel } = components
 // Left section menu for one stage. Two shapes, chosen by `stage.nav`: the
 // steps most stages use, where the rail above the current one reads as
 // passed, under headings when the stage has groups (Build), or
-// grouped rows with count badges (Manage, Operations). Each row
-// carries its section's solid hue tile. The current step lists its
+// grouped rows with count badges (Manage, the Service Desk), where a group of
+// queues shows each category as a heading over its queues and a group with
+// no heading opens under a rule. Each row carries its section's solid hue tile. The current step lists its
 // sub-items, if it has any, under itself. Below lg the list folds behind a
 // row naming the current section and closes again once a row is picked;
 // there it joins the pane below it as the pane's header.
@@ -155,7 +214,7 @@ const props = defineProps({
   counts: { type: Object, default: () => ({}) },
 })
 
-const emit = defineEmits(['select', 'select-sub'])
+const emit = defineEmits(['select', 'select-sub', 'select-queue'])
 
 const open = ref(false)
 
@@ -169,7 +228,19 @@ const selectSub = key => {
   emit('select-sub', key)
 }
 
+const selectQueue = (section, queue) => {
+  open.value = false
+  emit('select-queue', section, queue)
+}
+
 const isCurrent = section => props.current === section.key
+
+const isCurrentQueue = (section, i, sub) => isCurrent(section) && isCurrentSub(section, i, sub)
+
+const queueClass = (section, i, sub) =>
+  isCurrentQueue(section, i, sub)
+    ? 'bg-teal-50 border-teal-200 dark:bg-teal-950/30 dark:border-teal-800/60'
+    : 'border-transparent hover:bg-emphasis'
 
 const isCurrentSub = (section, i, sub) =>
   props.currentSub ? props.currentSub === sub.key : i === 0

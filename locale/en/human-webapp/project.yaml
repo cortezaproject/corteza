@@ -550,6 +550,28 @@ console:
     guides: Guides
   navLabels:
     pages: Namespace
+  subs:
+    approvals:
+      gateApprovals: Gate approvals
+    incidents:
+      firstLine: First line
+      aiBehaviour: AI behaviour
+      problems: Problems
+    features:
+      featureRequests: Feature requests
+    privacy:
+      subjectAccess: Subject access
+      erasure: Erasure and rectification
+      breach: Breach assessment
+    tasks:
+      operationalTasks: Operational tasks
+    reviews:
+      oversightReviews: Oversight reviews
+      postIncidentReviews: Post-incident reviews
+    backlog:
+      correctiveActions: Corrective actions
+      fixes: Fixes
+      workItems: Work items
   version:
     label: Version
     current: Live
@@ -558,6 +580,7 @@ console:
     archive: Archived
   topbar:
     operations: Operations
+    operationsHint: Open the Service Desk at this project's live requests
     versions: Versions
     versionsOpen: 'Versions, {version} {state} is open'
     view: View
@@ -1646,8 +1669,25 @@ console:
         app_email: Told in @Human and by email, once each, with a link to the request.
       message: Message
       messagePlaceholder: What the people told read; left empty, it names the rule that filed the request
-      notCurrent: "Requests are filed on the current version, {version}, only. This version's rule records its firings as evidence and files nothing until the version is current."
+      files:
+        draft: "This draft's rule files test requests when it fires, numbered TEST-INC-0001 and so on, to try the setup out in Manage. Publishing the draft deletes them; from then on the rule files live requests, worked in the Service Desk."
+        archive: "This version is archived: its rule records its firings as evidence and files nothing."
   desk:
+    title: Service Desk
+    unrouted: "Requests are not routed to queues yet, so {queue} lists every one of the {kinds}."
+    empty: 'No open {kinds} in the projects you can see.'
+    emptyResolved: Nothing here has been resolved yet.
+    approvalsPick: Gate approvals belong to one project. Pick it above to see its gate requests on every version.
+    filters:
+      project: Project
+      version: Version
+      allProjects: All projects
+      current: Current versions
+      allVersions: All versions
+      archived: '{version} · Archived'
+    leads:
+      my: Everything assigned to you, across the projects and categories you can see, newest first.
+      approvals: Gate requests raised on the picked project, on every version, and where each one stands.
     emptyMine: Nothing open is assigned to you here.
     emptyUnassigned: Everything open here has somebody working it.
     bulk:
@@ -1663,13 +1703,15 @@ console:
     count: 'No requests | 1 request | {count} requests'
     empty: 'No open {kinds} on this version. Raise one here, or let a monitoring rule open one.'
     emptyResolved: Nothing on this version has been resolved yet.
-    notCurrentArchived: "This version is archived. New requests are raised on the current version, {version}; the ones still open when it went live were carried over to it and are worked there."
-    notCurrentDraft: "New requests are raised on the current version, {version}. When this draft is published, the requests still open are carried over to it."
+    testBench: "This is the draft's test bench. Requests raised here, and the ones its monitoring rules file, are tests: numbered TEST-INC-0001 and so on, never shown in the Service Desk, and deleted when the draft is published."
+    liveInDesk: Live requests are worked in the Service Desk. Manage is the draft's test bench; open the draft to try its setup out.
+    openDesk: Open the Service Desk
     archivedNote: This request was completed on an archived version, so it is read-only.
     versionTag: '{version} · {state}'
     versionStates:
       current: Current
       archived: Archived
+      test: Test, on the draft
     timeline:
       title: Timeline
       empty: Nothing has been logged about this request yet.
@@ -5630,6 +5672,7 @@ console:
     major: Major incidents
     board: Team board
     overview: Service overview
+    deskSettings: Desk settings
     incidents: Incidents
     features: Features
     privacy: Privacy
@@ -5685,6 +5728,7 @@ console:
     major: P1 incidents, each run by a named incident manager with an update every 30 minutes.
     board: Open work in your team, by person. A team leader moves a request to rebalance the load, and the move is logged on the request.
     overview: Every queue on the desk, how it is holding against its service level, and what has been escalated to the service manager.
+    deskSettings: "How the desk runs: its service levels, its queues and who works each one, the approval matrix, the channels requests arrive by, the projects it serves, its members, and the change log of all of it."
     incidents: Something went wrong in production and somebody has to respond.
     features: Requested changes to what the system does.
     privacy: Requests and obligations about personal data.

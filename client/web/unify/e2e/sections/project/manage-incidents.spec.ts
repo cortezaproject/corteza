@@ -1,7 +1,7 @@
 import {
   byTestId,
   clientsOn,
-  expect,
+  expect as baseExpect,
   shot,
   signIn,
   SIGNED_OUT,
@@ -10,21 +10,27 @@ import {
 } from '../../fixtures'
 import { addOwnerAndBuilder, removeProject } from './_members'
 
-// Manage is the service desk (sections/project/components/desk), locked to
-// the project: it opens on My work. A
-// governance owner of a project, who is no administrator, raises an incident
-// by hand on the draft under Incidents, associates it with a harm scenario and
-// fills its impact; the category's badge counts it while it is open, and My
-// work once they take it. They start work on it, cannot resolve it without a
-// note or before saying whether it is a serious incident under EU AI Act
-// Art. 73, resolve it with both, and find it under Resolved in My work.
-// A builder of the same project, whose role only reads Manage, opens it and
-// cannot change it or raise another. Once the version is published, the
-// owner still raises and works incidents on it: the section is not read-only.
-// On the next version's draft nothing is raised; once that version is
-// published, the open incident is carried over to it and worked there, while
-// the resolved one stays on the archived version, read-only, and shows only
-// there: the desk lists the version the console shows.
+// The steps wait on a shared dev stack, often under a peer's build.
+const expect = baseExpect.configure({ timeout: 20000 })
+
+type Page = import('@playwright/test').Page
+
+// Manage is the draft's test bench (sections/project/components/desk): it
+// opens on My work. A governance owner of a project, who is no administrator,
+// raises an incident by hand on the draft under Incidents: a test, numbered
+// TEST-INC-0001. They associate it with a harm scenario and fill its impact;
+// the category's badge counts it while it is open, and My work once they take
+// it. They start work on it, cannot resolve it without a note or before saying
+// whether it is a serious incident under EU AI Act Art. 73, resolve it with
+// both, and find it under Resolved in My work. A builder of the same project,
+// whose role only reads Manage, opens it and cannot change it or raise
+// another. Publishing deletes the draft's tests; Manage on the published
+// version points to the Service Desk, and Operations opens the desk on the
+// project, where the owner raises a live incident, INC-0001, and works it.
+// The next version's draft is an empty bench: its own test is TEST-INC-0002,
+// and the live incident is not on it. Once that version is published, the
+// test is gone and the open live incident is carried over to it and worked
+// there.
 //
 // The project, its AI system, scenario and both members are made and removed
 // here, through the API as the e2e administrator; the members sign in through
@@ -38,8 +44,9 @@ const TITLE = `Override rate above threshold ${STAMP}`
 const LIVE_TITLE = `Bulk ticket deletion ${STAMP}`
 const SCENARIO = `Unfair refusals ${STAMP}`
 
-test.describe.serial('an incident raised in Manage › Incidents', () => {
+test.describe.serial('incidents on the test bench and in the Service Desk', () => {
   test.use({ storageState: SIGNED_OUT })
+  test.describe.configure({ timeout: 180000 })
 
   let projectID = ''
   let scenarioID = ''
@@ -49,6 +56,14 @@ test.describe.serial('an incident raised in Manage › Incidents', () => {
 
   const stored = (api: Api, id = requestID) =>
     api.system('projectRequestRead', { projectID, requestID: id })
+
+  // A first load can end on the home page; go again until `marker` shows.
+  const open = async (page: Page, path: string, marker: string) => {
+    await expect(async () => {
+      if (!page.url().includes(path)) await page.goto(path)
+      await expect(byTestId(page, marker)).toBeVisible({ timeout: 10000 })
+    }).toPass({ timeout: 60000 })
+  }
 
   test.beforeAll(async ({ api }) => {
     const project = await api.system('projectCreate', {
@@ -88,7 +103,8 @@ test.describe.serial('an incident raised in Manage › Incidents', () => {
     await expect(byTestId(page, 'requests-empty')).toContainText('Nothing open is assigned to you')
     await expect(byTestId(page, 'section-count-my')).toHaveText('0')
 
-    await byTestId(page, 'section-incidents').click()
+    await byTestId(page, 'queue-firstLine').click()
+    await expect(byTestId(page, 'requests-test-bench')).toContainText("the draft's test bench")
     await expect(byTestId(page, 'requests-empty')).toContainText(
       'No open incidents on this version',
     )
@@ -110,7 +126,8 @@ test.describe.serial('an incident raised in Manage › Incidents', () => {
     await expect(byTestId(page, 'panel-save')).toBeDisabled()
     await expect(byTestId(page, 'section-count-incidents')).toHaveText('1')
     expect(await stored(api)).toMatchObject({
-      ref: 'INC-0001',
+      ref: 'TEST-INC-0001',
+      test: true,
       type: 'incident',
       revisionID: projectID,
       status: 'new',
@@ -174,7 +191,7 @@ test.describe.serial('an incident raised in Manage › Incidents', () => {
     await expect(byTestId(page, `requests-card-${requestID}`)).toContainText(TITLE)
 
     await byTestId(page, 'view-list').click()
-    await expect(byTestId(page, `requests-row-${requestID}`)).toContainText(`INC-0001${TITLE}`)
+    await expect(byTestId(page, `requests-row-${requestID}`)).toContainText(`TEST-INC-0001${TITLE}`)
     await expect(byTestId(page, `requests-origin-${requestID}`)).toHaveText(
       / · from .+ · Incident$/,
     )
@@ -202,11 +219,10 @@ test.describe.serial('an incident raised in Manage › Incidents', () => {
     await expect(byTestId(page, 'requests-new')).toHaveCount(0)
   })
 
-  test('on the published version the owner still raises and works one', async ({ page, api }) => {
+  test('publishing deletes the tests and the desk takes the live ones', async ({ page, api }) => {
     test.skip(!requestID, 'the incident was not raised')
     await signIn(page.context(), OWNER, PASSWORD)
-    await page.goto(`/projects/${projectID}/manage/incidents`)
-    await expect(byTestId(page, 'requests-register')).toBeVisible()
+    await open(page, `/projects/${projectID}/manage/incidents`, 'requests-register')
 
     // The draft needs only the conformity gate, signed once. The owner asks
     // for it and an administrator signs it: nobody signs their own request.
@@ -221,34 +237,51 @@ test.describe.serial('an incident raised in Manage › Incidents', () => {
     await api.system('projectPublish', { projectID, confirm: true })
 
     await page.reload()
-    await expect(byTestId(page, 'requests-register')).toBeVisible()
-    await expect(byTestId(page, 'read-only-note')).toHaveCount(0)
+    await expect(byTestId(page, 'requests-in-desk')).toContainText('Service Desk')
+    await expect(byTestId(page, 'requests-new')).toHaveCount(0)
+    await expect(byTestId(page, 'requests-empty')).toHaveCount(0)
+    await expect(byTestId(page, 'requests-open-desk')).toHaveAttribute(
+      'href',
+      new RegExp(`/desk/incidents\\?project=${projectID}$`),
+    )
+
+    await byTestId(page, 'topbar-operations').click()
+    await expect(page).toHaveURL(new RegExp(`/desk/[a-z]+\\?project=${projectID}$`))
+    await byTestId(page, 'queue-firstLine').click()
+    await expect(page).toHaveURL(new RegExp(`/desk/incidents\\?project=${projectID}`))
+    await expect(byTestId(page, 'requests-empty')).toBeVisible()
+    await expect(byTestId(page, `requests-card-${requestID}`)).toHaveCount(0)
+
     await byTestId(page, 'requests-new').click()
     await byTestId(page, 'request-title').fill(LIVE_TITLE)
     await byTestId(page, 'panel-save').click()
     await expect(page).toHaveURL(/[?&]panel=\d+/)
     liveID = new URL(page.url()).searchParams.get('panel') || ''
-    expect(await stored(api, liveID)).toMatchObject({ ref: 'INC-0002', status: 'new' })
+    expect(await stored(api, liveID)).toMatchObject({ ref: 'INC-0001', test: false, status: 'new' })
 
     await byTestId(page, 'request-action-start').click()
     await expect(byTestId(page, 'request-status-pill')).toHaveText('In progress')
     await expect.poll(async () => (await stored(api, liveID)).status).toBe('in_progress')
+    await shot(page, 'desk-incident-live')
   })
 
-  test('the next version takes the open incident over and archives the resolved one', async ({
+  test('the next draft is an empty bench and its publish carries the live one over', async ({
     page,
     api,
   }) => {
-    test.skip(!liveID, 'the incident on the published version was not raised')
+    test.skip(!liveID, 'the live incident was not raised')
     await signIn(page.context(), OWNER, PASSWORD)
     const v2 = (await api.system('projectCreateRevision', { projectID })).projectID
 
-    await page.goto(`/projects/${v2}/manage/incidents`)
-    await expect(byTestId(page, 'requests-not-current')).toContainText(
-      'When this draft is published',
-    )
-    await expect(byTestId(page, 'requests-new')).toHaveCount(0)
+    await open(page, `/projects/${v2}/manage/incidents`, 'requests-test-bench')
     await expect(byTestId(page, 'requests-empty')).toBeVisible()
+    await expect(byTestId(page, `requests-card-${liveID}`)).toHaveCount(0)
+    await byTestId(page, 'requests-new').click()
+    await byTestId(page, 'request-title').fill(`Second test ${STAMP}`)
+    await byTestId(page, 'panel-save').click()
+    await expect(page).toHaveURL(/[?&]panel=\d+/)
+    const testID = new URL(page.url()).searchParams.get('panel') || ''
+    expect(await stored(api, testID)).toMatchObject({ ref: 'TEST-INC-0002', test: true })
 
     await api.system('projectUpdateGates', { projectID: v2, keys: ['comply'], quorum: 'one' })
     const raised = await clientsOn(page).system('projectRaiseGateRequest', {
@@ -264,15 +297,12 @@ test.describe.serial('an incident raised in Manage › Incidents', () => {
     })
     await api.system('projectPublish', { projectID: v2, confirm: true })
 
-    await page.reload()
-    await expect(byTestId(page, 'requests-not-current')).toHaveCount(0)
-    await expect(byTestId(page, 'requests-new')).toBeVisible()
+    await page.goto(`/desk/incidents?project=${projectID}`)
     await expect(byTestId(page, `requests-card-${liveID}`)).toContainText(LIVE_TITLE)
+    await expect(byTestId(page, `requests-card-${testID}`)).toHaveCount(0)
     await expect(byTestId(page, 'section-count-incidents')).toHaveText('1')
-    await byTestId(page, 'requests-tab-resolved').click()
-    await expect(byTestId(page, 'requests-empty')).toBeVisible()
 
-    await page.goto(`/projects/${v2}/manage/incidents?panel=${liveID}`)
+    await page.goto(`/desk/incidents?project=${projectID}&panel=${liveID}`)
     await expect(byTestId(page, 'request-facts')).toContainText('v1 · Archived + v2 · Current')
     await expect(byTestId(page, 'request-archived')).toHaveCount(0)
     await expect(byTestId(page, 'request-timeline-what').first()).toHaveText(
@@ -285,19 +315,11 @@ test.describe.serial('an incident raised in Manage › Incidents', () => {
     await expect
       .poll(() => stored(api, liveID))
       .toMatchObject({ status: 'resolved', revisionID: projectID, lastRevisionID: v2 })
-    await shot(page, 'manage-incident-carried-over')
+    await shot(page, 'desk-incident-carried-over')
 
     await page.goto(`/projects/${projectID}/manage/incidents`)
-    await expect(byTestId(page, 'requests-not-current')).toContainText('This version is archived')
-    await expect(byTestId(page, 'requests-new')).toHaveCount(0)
-    await byTestId(page, 'requests-tab-resolved').click()
-    await expect(byTestId(page, `requests-card-${requestID}`)).toContainText(TITLE)
-
-    await page.goto(`/projects/${projectID}/manage/incidents?panel=${requestID}`)
-    await expect(byTestId(page, 'request-archived')).toContainText('read-only')
-    await expect(byTestId(page, 'request-facts')).toContainText('v1 · Archived')
-    await expect(byTestId(page, 'request-title')).toBeDisabled()
-    await expect(byTestId(page, 'request-action-reopen')).toHaveCount(0)
-    await shot(page, 'manage-incident-archived')
+    await expect(byTestId(page, 'requests-in-desk')).toBeVisible()
+    await page.goto(`/projects/${v2}/manage/incidents`)
+    await expect(byTestId(page, 'requests-in-desk')).toBeVisible()
   })
 })

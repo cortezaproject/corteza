@@ -559,8 +559,8 @@ const receiptText = computed(() =>
 )
 
 const liveRoute = computed(() => ({
-  name: 'project.stage',
-  params: { projectId: String(props.project.projectID), stage: 'operations' },
+  name: 'desk',
+  query: { project: String(props.project.rootProjectID || props.project.projectID) },
 }))
 
 const changelogRoute = computed(() => ({

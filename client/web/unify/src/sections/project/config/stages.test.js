@@ -3,7 +3,9 @@ import { HUES } from '@planetcrust/human-vue'
 import {
   CHANGELOG,
   landingSection,
-  OPERATIONS,
+  DESK,
+  hasUnroutedQueues,
+  QUEUES,
   PUBLISH,
   readableStage,
   readsSectionOf,
@@ -96,6 +98,7 @@ describe('STAGES', () => {
         'tasks',
         'reviews',
         'backlog',
+        'deskSettings',
       ],
     ],
     ['comply', ['euAiAct', 'iso42001', 'uk', 'gdpr']],
@@ -104,7 +107,7 @@ describe('STAGES', () => {
   })
 
   it('names a palette hue on every stage and section', () => {
-    for (const stage of [...STAGES, PUBLISH, CHANGELOG, OPERATIONS]) {
+    for (const stage of [...STAGES, PUBLISH, CHANGELOG, DESK]) {
       expect(HUES, stage.key).toHaveProperty(stage.hue)
       for (const section of stage.sections) expect(HUES, section.key).toHaveProperty(section.hue)
     }
@@ -127,24 +130,46 @@ describe('STAGES', () => {
     for (const section of manage.sections) expect(groups).toContain(section.group)
   })
 
-  it('resolves publish, changelog and operations outside the sequence', () => {
+  it('resolves publish and changelog outside the sequence', () => {
     expect(stageByKey('publish')).toBe(PUBLISH)
     expect(stageByKey('changelog')).toBe(CHANGELOG)
-    expect(stageByKey('operations')).toBe(OPERATIONS)
+    expect(stageByKey('operations')).toBeNull()
     expect(stageIndex('publish')).toBe(-1)
-    expect(stageIndex('operations')).toBe(-1)
     expect(stageByKey('nope')).toBeNull()
   })
 
-  // Operations is the live version's Manage, without the stage bar.
-  it('gives operations the grouped Manage sections', () => {
+  // The Service Desk shows Manage's sidebar: the work views, each category as
+  // a heading over the design's queues, then the desk's settings.
+  it('gives the Service Desk the grouped Manage sections', () => {
     const manage = stageByKey('manage')
-    expect(OPERATIONS.nav).toBe('groups')
-    expect(OPERATIONS.sections).toBe(manage.sections)
-    expect(OPERATIONS.groups.map(g => g.labelKey)).toEqual([
-      'project.console.groups.work',
-      'project.console.groups.categories',
+    expect(DESK.nav).toBe('groups')
+    expect(DESK.sections).toBe(manage.sections)
+    expect(DESK.groups).toEqual(manage.groups)
+    expect(manage.groups.map(g => [g.key, g.labelKey || '', !!g.queues])).toEqual([
+      ['work', 'project.console.groups.work', false],
+      ['categories', '', true],
+      ['settings', '', false],
     ])
+  })
+
+  it("lists the design's queues under each category", () => {
+    const categories = stageByKey('manage').sections.filter(s => s.group === 'categories')
+    expect(categories.map(c => [c.key, c.subs.map(q => q.key)])).toEqual(
+      Object.entries(QUEUES).map(([k, qq]) => [k, qq.map(([q]) => q)]),
+    )
+    expect(QUEUES.incidents.map(([q]) => q)).toEqual(['firstLine', 'aiBehaviour', 'problems'])
+    expect(categories.find(c => c.key === 'privacy').subs[1].labelKey).toBe(
+      'project.console.subs.privacy.erasure',
+    )
+    expect(hasUnroutedQueues(categories.find(c => c.key === 'incidents'))).toBe(true)
+    expect(hasUnroutedQueues(categories.find(c => c.key === 'features'))).toBe(false)
+    expect(hasUnroutedQueues(stageByKey('manage').sections[0])).toBe(false)
+  })
+
+  it('keeps the desk settings out of the role matrix', () => {
+    const settings = stageByKey('manage').sections.find(s => s.key === 'deskSettings')
+    expect(settings.group).toBe('settings')
+    expect(settings.view).toBe(true)
   })
 
   // My work lists across categories: no matrix area, read with any category.
@@ -158,10 +183,13 @@ describe('STAGES', () => {
   })
 
   // Pages opens one page from its tree, and Automations lists TAQs and
-  // workflows together, filtered by type: neither has sub-items.
-  it('gives no section sub-items', () => {
-    const all = [...STAGES, PUBLISH, CHANGELOG, OPERATIONS].flatMap(s => s.sections)
-    expect(all.filter(s => s.subs).map(s => s.key)).toEqual([])
+  // workflows together, filtered by type: only Manage's categories have
+  // sub-items, their queues.
+  it("gives sub-items to Manage's categories only", () => {
+    const all = [...STAGES, PUBLISH, CHANGELOG].flatMap(s => s.sections.map(x => [s.key, x]))
+    expect(all.filter(([, s]) => s.subs).map(([stage, s]) => `${stage}.${s.key}`)).toEqual(
+      Object.keys(QUEUES).map(k => `manage.${k}`),
+    )
   })
 
   it('names a sub-item by key, falling back to the first', () => {
@@ -202,8 +230,8 @@ describe('readableStage', () => {
     expect(govern.sections.length).toBeGreaterThan(1)
   })
 
-  it('reads Operations through Manage, and leaves Publish and the change log whole', () => {
-    expect(sectionAreaOf(OPERATIONS, { key: 'tasks' })).toBe('manage.tasks')
+  it('reads the Service Desk through Manage, and leaves Publish and the change log whole', () => {
+    expect(sectionAreaOf(DESK, { key: 'tasks' })).toBe('manage.tasks')
     expect(readableStage(PUBLISH, () => false)).toBe(PUBLISH)
     expect(readableStage(CHANGELOG, () => false)).toBe(CHANGELOG)
     expect(readableStage(null, () => false)).toBe(null)

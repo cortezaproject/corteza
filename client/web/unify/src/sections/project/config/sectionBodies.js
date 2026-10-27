@@ -14,8 +14,8 @@ const sensitiveData = defineAsyncComponent(
 const DeskRequests = defineAsyncComponent(() => import('../components/desk/DeskRequests.vue'))
 
 // A desk view's requests: a work view's across categories, a category's of
-// its type. Who works them is the desk's to say, on any version, so the
-// pane's draft-only `editable` stays out.
+// its type. Who works them is the desk's to say, so the pane's draft-only
+// `editable` stays out.
 const requests = section => {
   const body = (_, { attrs: { editable: _editable, ...attrs } }) =>
     h(DeskRequests, { ...attrs, section, type: SECTION_TYPES[section] || '' })
@@ -23,7 +23,7 @@ const requests = section => {
   return body
 }
 
-const DESK = {
+export const DESK_BODIES = {
   my: requests('my'),
   approvals,
   incidents: requests('incidents'),
@@ -89,14 +89,13 @@ const BODIES = {
       () => import('../components/monitoringRules/MonitoringRuleRegister.vue'),
     ),
   },
-  manage: DESK,
+  manage: DESK_BODIES,
   publish: {
     publish: defineAsyncComponent(() => import('../components/publish/PublishPage.vue')),
   },
   changelog: {
     changelog: defineAsyncComponent(() => import('../components/changelog/ChangelogPage.vue')),
   },
-  operations: DESK,
 }
 
 export const sectionBody = (stage, section) => BODIES[stage]?.[section] || null
@@ -123,16 +122,6 @@ const VIEWS = {
     'monitoringRules',
   ],
   manage: ['my', 'approvals', 'incidents', 'features', 'privacy', 'tasks', 'reviews', 'backlog'],
-  operations: [
-    'my',
-    'approvals',
-    'incidents',
-    'features',
-    'privacy',
-    'tasks',
-    'reviews',
-    'backlog',
-  ],
 }
 
 export const sectionHasViews = (stage, section) => !!VIEWS[stage]?.includes(section)
@@ -180,16 +169,6 @@ const BARE = {
     'monitoringRules',
   ],
   manage: ['my', 'approvals', 'incidents', 'features', 'privacy', 'tasks', 'reviews', 'backlog'],
-  operations: [
-    'my',
-    'approvals',
-    'incidents',
-    'features',
-    'privacy',
-    'tasks',
-    'reviews',
-    'backlog',
-  ],
   publish: ['publish'],
   changelog: ['changelog'],
 }

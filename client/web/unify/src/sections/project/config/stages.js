@@ -44,16 +44,50 @@ const BUILD_GROUPS = [
   { key: 'guides', labelKey: 'project.console.groups.guides' },
 ]
 
-// Manage is the service desk: its work views, then the categories requests
-// are filed under; one without a body shows its placeholder. A work view (`view`) lists across categories, so it is no
-// area of the role matrix and is read whenever a category is. Operations shows
-// the same list.
+// Manage and the Service Desk share one sidebar: the work views, then each
+// category as a heading over the design's queues, then the desk's settings.
+// A work view (`view`) lists across categories, so it is no area of the role
+// matrix and is read whenever a category is. Requests carry no queue yet, so
+// each of a category's queues lists the whole category; the first is shown
+// when none is picked.
 const MANAGE_GROUPS = [
   { key: 'work', labelKey: 'project.console.groups.work' },
-  { key: 'categories', labelKey: 'project.console.groups.categories' },
+  { key: 'categories', queues: true },
+  { key: 'settings' },
 ]
 
-const deskView = (key, icon, hue) => ({ ...section(key, icon, hue, 'work'), view: true })
+const deskView = (key, icon, hue, group = 'work') => ({
+  ...section(key, icon, hue, group),
+  view: true,
+})
+
+// The design's queues under each category, each [key, icon].
+export const QUEUES = {
+  approvals: [['gateApprovals', 'pi-check-circle']],
+  incidents: [
+    ['firstLine', 'pi-headphones'],
+    ['aiBehaviour', 'pi-sparkles'],
+    ['problems', 'pi-search'],
+  ],
+  features: [['featureRequests', 'pi-lightbulb']],
+  privacy: [
+    ['subjectAccess', 'pi-user'],
+    ['erasure', 'pi-eraser'],
+    ['breach', 'pi-exclamation-circle'],
+  ],
+  tasks: [['operationalTasks', 'pi-check-square']],
+  reviews: [
+    ['oversightReviews', 'pi-eye'],
+    ['postIncidentReviews', 'pi-history'],
+  ],
+  backlog: [
+    ['correctiveActions', 'pi-wrench'],
+    ['fixes', 'pi-code'],
+    ['workItems', 'pi-list'],
+  ],
+}
+
+const category = (key, icon, hue) => withSubs(section(key, icon, hue, 'categories'), QUEUES[key])
 
 const MANAGE_SECTIONS = [
   deskView('my', 'pi-inbox', 'slate'),
@@ -63,14 +97,19 @@ const MANAGE_SECTIONS = [
   deskView('major', 'pi-megaphone', 'red'),
   deskView('board', 'pi-objects-column', 'blue'),
   deskView('overview', 'pi-gauge', 'teal'),
-  section('approvals', 'pi-check-circle', 'green', 'categories'),
-  section('incidents', 'pi-exclamation-triangle', 'red', 'categories'),
-  section('features', 'pi-lightbulb', 'blue', 'categories'),
-  section('privacy', 'pi-shield', 'purple', 'categories'),
-  section('tasks', 'pi-check-square', 'green', 'categories'),
-  section('reviews', 'pi-refresh', 'orange', 'categories'),
-  section('backlog', 'pi-list', 'amber', 'categories'),
+  category('approvals', 'pi-check-circle', 'green'),
+  category('incidents', 'pi-exclamation-triangle', 'red'),
+  category('features', 'pi-lightbulb', 'blue'),
+  category('privacy', 'pi-shield', 'purple'),
+  category('tasks', 'pi-check-square', 'green'),
+  category('reviews', 'pi-refresh', 'orange'),
+  category('backlog', 'pi-list', 'amber'),
+  deskView('deskSettings', 'pi-cog', 'slate', 'settings'),
 ]
+
+// Whether `section` is a category with more than one queue, each of which
+// lists the whole category until requests are routed.
+export const hasUnroutedQueues = section => (section?.subs?.length || 0) > 1
 
 export const STAGES = [
   {
@@ -192,19 +231,19 @@ export const CHANGELOG = {
   sections: [section('changelog', 'pi-history', 'slate')],
 }
 
-// The operations view of the live version, or of the draft while nothing is
-// live: Manage's sections with no stage bar.
-export const OPERATIONS = {
-  key: 'operations',
-  labelKey: 'project.console.topbar.operations',
-  icon: 'pi pi-gauge',
+// The Service Desk: Manage's sidebar over the live requests of every project
+// the viewer may see.
+export const DESK = {
+  key: 'desk',
+  labelKey: 'project.console.desk.title',
+  icon: 'pi pi-inbox',
   hue: 'emerald',
   nav: 'groups',
   groups: MANAGE_GROUPS,
   sections: MANAGE_SECTIONS,
 }
 
-const OUTSIDE = [PUBLISH, CHANGELOG, OPERATIONS]
+const OUTSIDE = [PUBLISH, CHANGELOG]
 
 export const stageByKey = key =>
   STAGES.find(s => s.key === key) || OUTSIDE.find(s => s.key === key) || null
@@ -212,9 +251,9 @@ export const stageByKey = key =>
 export const stageIndex = key => STAGES.findIndex(s => s.key === key)
 
 // The matrix area a stage's section is read through, "<stage>.<section>";
-// Operations shows Manage's sections.
+// the Service Desk shows Manage's sections.
 export const sectionAreaOf = (stage, section) =>
-  `${stage?.key === OPERATIONS.key ? 'manage' : stage?.key}.${section?.key}`
+  `${stage?.key === DESK.key ? 'manage' : stage?.key}.${section?.key}`
 
 // Whether `reads`, asked by area, allows `section` of `stage`; Publish and the
 // change log are not in the matrix and are always read, a work view whenever
