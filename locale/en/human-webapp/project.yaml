@@ -1549,6 +1549,21 @@ console:
       when: When
       whenImmediately: Immediately
       whenNote: Filed the moment the rule fires, once for every firing.
+      due: Due
+      dueNone: None
+      dueUnit: Unit of the due date
+      dueUnitAfter:
+        hours: hours after filing
+        days: days after filing
+        weeks: weeks after filing
+      dueUnits:
+        hours: '{count} hour | {count} hour | {count} hours'
+        days: '{count} day | {count} day | {count} days'
+        weeks: '{count} week | {count} week | {count} weeks'
+      dueIn: 'due {due} after filing'
+      dueNote: Counted from the moment the request is filed. Left empty, it has no due date.
+      tags: Tags
+      tagsPlaceholder: Add a tag and press Enter
       fields:
         title: Title
         titlePlaceholder: What the request is called when it is filed
@@ -1573,7 +1588,14 @@ console:
       formerMember: No longer a member of the project
       notifyRoles: Project roles
       notifyRolesPlaceholder: Choose roles whose holders are told
-      notifyNote: Told in-app, once each, with a link to the request.
+      notifyBy: Notify by
+      channels:
+        app: In @Human
+        email: Email
+      notifyNote:
+        app: Told in @Human, once each, with a link to the request.
+        email: Told by email, once each, with a link to the request.
+        app_email: Told in @Human and by email, once each, with a link to the request.
       message: Message
       messagePlaceholder: What the people told read; left empty, it names the rule that filed the request
       notCurrent: "Requests are filed on the current version, {version}, only. This version's rule records its firings as evidence and files nothing until the version is current."

@@ -639,8 +639,9 @@ func TestProjectMonitoringRule_DeletedTargetsAreKeptAndReported(t *testing.T) {
 }
 
 // A rule's actions are trimmed, each keeps an ID of its own, and each must
-// file a known type with a title, a priority and its type's fields, naming
-// members and roles a member can hold. Someone the rule already named may
+// file a known type with a title, a priority and its type's fields, falling
+// due in hours, days or weeks, told in-app or by email, naming members and
+// roles a member can hold. Someone the rule already named may
 // have left without the rule failing to save.
 func TestProjectMonitoringRule_Actions(t *testing.T) {
 	_, s := newTestProjectRevisionService(t)
@@ -667,8 +668,11 @@ func TestProjectMonitoringRule_Actions(t *testing.T) {
 			a.AssigneeID = " " + id(member)
 			a.NotifyUserIDs = []string{id(member), "0", id(member), ""}
 			a.NotifyRoles = []string{" builder", "builder"}
+			a.Tags = []string{" ai-behaviour ", "", "ai-behaviour", "leads"}
+			a.DueN, a.DueUnit = 3, " days "
+			a.NotifyBy = []string{"email", " email", "app"}
 		}),
-		inc(func(a *types.ProjectMonitoringRuleAction) { a.ID = "a1" }),
+		inc(func(a *types.ProjectMonitoringRuleAction) { a.ID, a.DueUnit = "a1", "days" }),
 		inc(nil),
 	)
 	require.NoError(t, svc.beforeCreate(ctx, r))
@@ -682,6 +686,10 @@ func TestProjectMonitoringRule_Actions(t *testing.T) {
 	require.Equal(t, id(member), got[0].AssigneeID)
 	require.Equal(t, []string{id(member)}, []string(got[0].NotifyUserIDs))
 	require.Equal(t, []string{"builder"}, []string(got[0].NotifyRoles))
+	require.Equal(t, []string{"ai-behaviour", "leads"}, got[0].Tags)
+	require.Equal(t, []any{3, "days"}, []any{got[0].DueN, got[0].DueUnit})
+	require.Equal(t, []string{"email", "app"}, got[0].NotifyBy)
+	require.Empty(t, got[1].DueUnit, "no due date keeps no unit")
 
 	for msg, bad := range map[string]types.ProjectMonitoringRuleAction{
 		"an action must file a known request type, with a priority and fields that type allows": inc(func(a *types.ProjectMonitoringRuleAction) { a.Type = "bug" }),
@@ -691,11 +699,16 @@ func TestProjectMonitoringRule_Actions(t *testing.T) {
 		requireErrMessage(t, svc.beforeCreate(ctx, withActions(bad)), msg)
 	}
 	for name, bad := range map[string]types.ProjectMonitoringRuleAction{
-		"no title":               inc(func(a *types.ProjectMonitoringRuleAction) { a.Title = " " }),
-		"another priority":       inc(func(a *types.ProjectMonitoringRuleAction) { a.Priority = "urgent" }),
-		"a field of no type":     inc(func(a *types.ProjectMonitoringRuleAction) { a.Fields = map[string]string{"product_area": "x"} }),
-		"a value it cannot take": inc(func(a *types.ProjectMonitoringRuleAction) { a.Fields = map[string]string{"impact": "huge"} }),
-		"an assignee not an ID":  inc(func(a *types.ProjectMonitoringRuleAction) { a.AssigneeID = "ana" }),
+		"no title":                inc(func(a *types.ProjectMonitoringRuleAction) { a.Title = " " }),
+		"another priority":        inc(func(a *types.ProjectMonitoringRuleAction) { a.Priority = "urgent" }),
+		"a field of no type":      inc(func(a *types.ProjectMonitoringRuleAction) { a.Fields = map[string]string{"product_area": "x"} }),
+		"a value it cannot take":  inc(func(a *types.ProjectMonitoringRuleAction) { a.Fields = map[string]string{"impact": "huge"} }),
+		"an assignee not an ID":   inc(func(a *types.ProjectMonitoringRuleAction) { a.AssigneeID = "ana" }),
+		"a due date in months":    inc(func(a *types.ProjectMonitoringRuleAction) { a.DueN, a.DueUnit = 1, "months" }),
+		"a due date with no unit": inc(func(a *types.ProjectMonitoringRuleAction) { a.DueN = 1 }),
+		"a due date past bound":   inc(func(a *types.ProjectMonitoringRuleAction) { a.DueN, a.DueUnit = 1000, "days" }),
+		"a negative due date":     inc(func(a *types.ProjectMonitoringRuleAction) { a.DueN, a.DueUnit = -1, "days" }),
+		"another channel":         inc(func(a *types.ProjectMonitoringRuleAction) { a.NotifyBy = []string{"slack"} }),
 	} {
 		require.Error(t, svc.beforeCreate(ctx, withActions(bad)), name)
 	}

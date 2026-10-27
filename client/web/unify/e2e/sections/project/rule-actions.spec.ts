@@ -13,8 +13,9 @@ import { addOwnerAndBuilder, removeProject } from './_members'
 
 // A monitoring rule's Related Actions (components/monitoringRules/RuleActions):
 // a governance owner of a project, who is no administrator, gives a paused
-// rule an incident to file, assigned to themselves and telling the project's
-// builder, and activates it. Tripping the rule files INC-0001 on the version,
+// rule an incident to file, assigned to themselves, due three days after
+// filing, tagged, and telling the project's builder in-app and by email, and
+// activates it. Tripping the rule files INC-0001 on the version,
 // with the rule's scenario and AI system; its ticket names the rule, opens the
 // events behind the firing and leads back to the rule. The builder, who only
 // reads Govern and Manage, is told in-app and lands on the ticket from the
@@ -126,6 +127,11 @@ test.describe.serial("a rule's Related Actions file incidents in Manage", () => 
     await byTestId(page, 'mr-action-0-users').click()
     await page.locator('.p-multiselect-option', { hasText: BUILDER.split('@')[0] }).click()
     await page.keyboard.press('Escape')
+    await byTestId(page, 'mr-action-0-due').locator('input').fill('3')
+    await byTestId(page, 'mr-action-0-tags-input').fill('ai-behaviour')
+    await page.keyboard.press('Enter')
+    await byTestId(page, 'mr-action-0-by-email').click()
+    await expect(byTestId(page, 'mr-action-0-by-app')).toBeVisible()
     for (const type of ['incident', 'feature_request', 'privacy_request', 'task', 'review'])
       await expect(byTestId(page, `mr-action-add-${type}`)).toBeVisible()
     await expect(byTestId(page, 'mr-action-0-create')).toHaveCount(0)
@@ -154,7 +160,7 @@ test.describe.serial("a rule's Related Actions file incidents in Manage", () => 
 
     await byTestId(page, 'mr-panel-tab-actions').click()
     await expect(byTestId(page, 'mr-action-summary-0')).toHaveText(
-      `${TITLE} · created immediately · notifies 1`,
+      `${TITLE} · created immediately · due 3 days after filing · notifies 1`,
     )
     await shot(page, 'rule-actions-saved')
   })
@@ -182,9 +188,11 @@ test.describe.serial("a rule's Related Actions file incidents in Manage", () => 
       riskScenarioID: scenarioID,
       aiSystemID,
       assigneeID: userIDs[0],
-      meta: { fields: { impact: 'multiple_users' } },
+      meta: { fields: { impact: 'multiple_users' }, tags: ['ai-behaviour'] },
     })
     expect(request.firingID).not.toBe('0')
+    const days = (Date.parse(request.dueAt) - Date.parse(request.createdAt)) / 86400000
+    expect(days).toBeCloseTo(3, 2)
 
     await signIn(page.context(), OWNER, PASSWORD)
     await open(page, `/projects/${projectID}/manage/incidents?panel=${requestID}`, 'request-panel')

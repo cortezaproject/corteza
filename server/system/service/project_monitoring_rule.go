@@ -67,7 +67,34 @@ const (
 	monitoringRuleWindowMax  = 365 * 24 * time.Hour
 	monitoringRuleCountMax   = 1000
 	monitoringRuleActionsMax = 20
+	monitoringActionDueMax   = 999
+
+	// How the people a rule action names are told.
+	monitoringNotifyApp   = "app"
+	monitoringNotifyEmail = "email"
 )
+
+// The units a rule action's due date is counted in.
+var monitoringActionDueUnits = map[string]time.Duration{
+	"hours": time.Hour,
+	"days":  24 * time.Hour,
+	"weeks": 7 * 24 * time.Hour,
+}
+
+// monitoringActionNotifies reports whether act tells its people by channel;
+// an action naming no channel tells them in-app.
+func monitoringActionNotifies(act types.ProjectMonitoringRuleAction, channel string) bool {
+	if len(act.NotifyBy) == 0 {
+		return channel == monitoringNotifyApp
+	}
+	return slices.Contains(act.NotifyBy, channel)
+}
+
+// monitoringActionDue is how long after filing act's request falls due; 0
+// for none.
+func monitoringActionDue(act types.ProjectMonitoringRuleAction) time.Duration {
+	return time.Duration(act.DueN) * monitoringActionDueUnits[act.DueUnit]
+}
 
 // Resources whose events are the tenant's, never a project's: a step on one
 // could not fire.
@@ -228,7 +255,8 @@ func normalizeMonitoringRule(r *types.ProjectMonitoringRule) {
 }
 
 // normalizeMonitoringActions trims what was typed, gives an action without an
-// ID of its own one, and drops empty fields and unset or repeated people.
+// ID of its own one, and drops empty fields, empty or repeated tags, unset or
+// repeated people and channels, and the unit of no due date.
 func normalizeMonitoringActions(r *types.ProjectMonitoringRule) {
 	seen := map[string]bool{}
 	for i := range r.Meta.Actions {
@@ -256,9 +284,23 @@ func normalizeMonitoringActions(r *types.ProjectMonitoringRule) {
 		}
 		act.Fields = fields
 
+		var tags []string
+		for _, t := range act.Tags {
+			if t = strings.TrimSpace(t); t != "" && !slices.Contains(tags, t) && len(tags) < projectRequestTagsMax {
+				tags = append(tags, t)
+			}
+		}
+		act.Tags = tags
+
+		act.DueUnit = strings.TrimSpace(act.DueUnit)
+		if act.DueN == 0 {
+			act.DueUnit = ""
+		}
+
 		act.AssigneeID = monitoringActionIDs([]string{act.AssigneeID}).first()
 		act.NotifyUserIDs = monitoringActionIDs(act.NotifyUserIDs)
 		act.NotifyRoles = monitoringActionIDs(act.NotifyRoles)
+		act.NotifyBy = monitoringActionIDs(act.NotifyBy)
 	}
 }
 
@@ -363,8 +405,9 @@ func (svc *projectMonitoringRule) check(ctx context.Context, p *types.Project, r
 }
 
 // checkActions refuses an action that files no known request type, or one
-// without a title, with another priority or with a field its type does not
-// have, and one notifying a role a member cannot hold. A person it names must
+// without a title, with another priority, with a field its type does not
+// have, a due date in another unit or past the bound, or a channel other than
+// in-app and email, and one notifying a role a member cannot hold. A person it names must
 // be a member unless the rule already named them, so a rule whose member left
 // can still be edited.
 func (svc *projectMonitoringRule) checkActions(ctx context.Context, p *types.Project, r, existing *types.ProjectMonitoringRule) error {
@@ -390,6 +433,15 @@ func (svc *projectMonitoringRule) checkActions(ctx context.Context, p *types.Pro
 		allowed := types.ProjectRequestFields[act.Type]
 		for k, v := range act.Fields {
 			if opts, ok := allowed[k]; !ok || (opts != nil && !slices.Contains(opts, v)) {
+				return ProjectMonitoringRuleErrInvalidAction()
+			}
+		}
+
+		if _, ok := monitoringActionDueUnits[act.DueUnit]; act.DueN < 0 || act.DueN > monitoringActionDueMax || (act.DueN > 0 && !ok) {
+			return ProjectMonitoringRuleErrInvalidAction()
+		}
+		for _, by := range act.NotifyBy {
+			if by != monitoringNotifyApp && by != monitoringNotifyEmail {
 				return ProjectMonitoringRuleErrInvalidAction()
 			}
 		}

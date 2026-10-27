@@ -50,9 +50,13 @@ type (
 		Description   string            `json:"description,omitempty"`
 		Priority      string            `json:"priority,omitempty"`
 		Fields        map[string]string `json:"fields,omitempty"`
+		Tags          []string          `json:"tags,omitempty"`
+		DueN          int               `json:"dueN,omitempty"`
+		DueUnit       string            `json:"dueUnit,omitempty"`
 		AssigneeID    string            `json:"assigneeID,omitempty"`
 		NotifyUserIDs []string          `json:"notifyUserIDs,omitempty"`
 		NotifyRoles   []string          `json:"notifyRoles,omitempty"`
+		NotifyBy      []string          `json:"notifyBy,omitempty"`
 		Message       string            `json:"message,omitempty"`
 	}
 
@@ -214,6 +218,11 @@ func (r ProjectMonitoringRuleAction) Clone() *ProjectMonitoringRuleAction {
 		}
 	}
 
+	if r.Tags != nil {
+		dup.Tags = make([]string, len(r.Tags))
+		copy(dup.Tags, r.Tags)
+	}
+
 	if r.NotifyUserIDs != nil {
 		dup.NotifyUserIDs = make([]string, len(r.NotifyUserIDs))
 		copy(dup.NotifyUserIDs, r.NotifyUserIDs)
@@ -222,6 +231,11 @@ func (r ProjectMonitoringRuleAction) Clone() *ProjectMonitoringRuleAction {
 	if r.NotifyRoles != nil {
 		dup.NotifyRoles = make([]string, len(r.NotifyRoles))
 		copy(dup.NotifyRoles, r.NotifyRoles)
+	}
+
+	if r.NotifyBy != nil {
+		dup.NotifyBy = make([]string, len(r.NotifyBy))
+		copy(dup.NotifyBy, r.NotifyBy)
 	}
 
 	return &dup
@@ -256,6 +270,18 @@ func (r ProjectMonitoringRuleAction) Diff(cmp *ProjectMonitoringRuleAction) []*r
 		out = append(out, &revisions.Change{Key: "fields", Old: []any{cmp.Fields}, New: []any{r.Fields}})
 	}
 
+	if !reflect.DeepEqual(r.Tags, cmp.Tags) {
+		out = append(out, &revisions.Change{Key: "tags", Old: []any{cmp.Tags}, New: []any{r.Tags}})
+	}
+
+	if r.DueN != cmp.DueN {
+		out = append(out, &revisions.Change{Key: "dueN", Old: []any{cmp.DueN}, New: []any{r.DueN}})
+	}
+
+	if r.DueUnit != cmp.DueUnit {
+		out = append(out, &revisions.Change{Key: "dueUnit", Old: []any{cmp.DueUnit}, New: []any{r.DueUnit}})
+	}
+
 	if r.AssigneeID != cmp.AssigneeID {
 		out = append(out, &revisions.Change{Key: "assigneeID", Old: []any{cmp.AssigneeID}, New: []any{r.AssigneeID}})
 	}
@@ -266,6 +292,10 @@ func (r ProjectMonitoringRuleAction) Diff(cmp *ProjectMonitoringRuleAction) []*r
 
 	if !reflect.DeepEqual(r.NotifyRoles, cmp.NotifyRoles) {
 		out = append(out, &revisions.Change{Key: "notifyRoles", Old: []any{cmp.NotifyRoles}, New: []any{r.NotifyRoles}})
+	}
+
+	if !reflect.DeepEqual(r.NotifyBy, cmp.NotifyBy) {
+		out = append(out, &revisions.Change{Key: "notifyBy", Old: []any{cmp.NotifyBy}, New: []any{r.NotifyBy}})
 	}
 
 	if r.Message != cmp.Message {

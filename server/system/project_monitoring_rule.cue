@@ -31,13 +31,20 @@ _project_monitoring_ruleDefs: {
 		{name: "Priority", type: "string", json: "priority,omitempty"},
 		// The type's canonical fields, by key.
 		{name: "Fields", goType: "map[string]string", json: "fields,omitempty"},
+		{name: "Tags", slice: true, type: "string", json: "tags,omitempty"},
+		// The request falls due this long after it is filed; 0 for no due
+		// date. Unit: hours | days | weeks
+		{name: "DueN", type: "int", json: "dueN,omitempty"},
+		{name: "DueUnit", type: "string", json: "dueUnit,omitempty"},
 		// A member of the project; the request is filed unassigned once they
 		// are not.
 		{name: "AssigneeID", type: "string", json: "assigneeID,omitempty"},
-		// Members told in-app, and the project roles ("builder", …) whose
-		// holders are.
+		// Members told, and the project roles ("builder", …) whose holders
+		// are.
 		{name: "NotifyUserIDs", slice: true, type: "string", json: "notifyUserIDs,omitempty"},
 		{name: "NotifyRoles", slice: true, type: "string", json: "notifyRoles,omitempty"},
+		// How they are told: "app" (in @Human) and "email"; empty means in-app.
+		{name: "NotifyBy", slice: true, type: "string", json: "notifyBy,omitempty"},
 		{name: "Message", type: "string", json: "message,omitempty"},
 	]}
 	// One event of a rule: what happened, optionally to which resource.

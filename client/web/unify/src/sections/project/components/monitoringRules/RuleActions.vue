@@ -115,6 +115,47 @@
         </div>
 
         <div :class="GRID">
+          <CFormGroup :input-id="`mr-action-${i}-due`" :label="$t(`${A}.due`)">
+            <div class="flex flex-wrap gap-2">
+              <div class="w-28 shrink-0">
+                <InputNumber
+                  :model-value="a.dueN"
+                  :input-id="`mr-action-${i}-due`"
+                  :min="1"
+                  :max="DUE_MAX"
+                  :placeholder="$t(`${A}.dueNone`)"
+                  :disabled="!editable"
+                  fluid
+                  :data-test-id="`mr-action-${i}-due`"
+                  @update:model-value="set(i, { dueN: $event || null })"
+                />
+              </div>
+              <Select
+                :model-value="a.dueUnit"
+                :options="dueUnitOptions"
+                option-label="label"
+                option-value="value"
+                :disabled="!editable || !a.dueN"
+                :aria-label="$t(`${A}.dueUnit`)"
+                class="flex-1 min-w-40"
+                :data-test-id="`mr-action-${i}-due-unit`"
+                @update:model-value="set(i, { dueUnit: $event })"
+              />
+            </div>
+            <template #description>{{ $t(`${A}.dueNote`) }}</template>
+          </CFormGroup>
+          <CFormGroup :input-id="`mr-action-${i}-tags`" :label="$t(`${A}.tags`)">
+            <TagInput
+              :model-value="a.tags"
+              :placeholder="$t(`${A}.tagsPlaceholder`)"
+              :disabled="!editable"
+              :test-id="`mr-action-${i}-tags`"
+              @update:model-value="set(i, { tags: $event || [] })"
+            />
+          </CFormGroup>
+        </div>
+
+        <div :class="GRID">
           <div class="flex flex-col gap-1" :data-test-id="`mr-action-${i}-scenario`">
             <span :class="LABEL">{{ $t(`${A}.inherited.scenario`) }}</span>
             <span class="text-sm text-color whitespace-normal break-words">
@@ -240,6 +281,25 @@
               />
             </CFormGroup>
           </div>
+          <div class="flex flex-col gap-1">
+            <span :class="LABEL">{{ $t(`${A}.notifyBy`) }}</span>
+            <div class="flex flex-wrap gap-x-6 gap-y-2">
+              <label
+                v-for="channel in NOTIFY_CHANNELS"
+                :key="channel"
+                class="inline-flex items-center gap-2 text-sm text-color"
+              >
+                <Checkbox
+                  :model-value="a.notifyBy"
+                  :value="channel"
+                  :disabled="!editable || (a.notifyBy.length === 1 && a.notifyBy[0] === channel)"
+                  :data-test-id="`mr-action-${i}-by-${channel}`"
+                  @update:model-value="set(i, { notifyBy: $event || [] })"
+                />
+                {{ $t(`${A}.channels.${channel}`) }}
+              </label>
+            </div>
+          </div>
           <CFormGroup :input-id="`mr-action-${i}-message`" :label="$t(`${A}.message`)">
             <Textarea
               :id="`mr-action-${i}-message`"
@@ -251,7 +311,7 @@
               :data-test-id="`mr-action-${i}-message`"
               @update:model-value="set(i, { message: $event })"
             />
-            <template #description>{{ $t(`${A}.notifyNote`) }}</template>
+            <template #description>{{ notifyNote(a) }}</template>
           </CFormGroup>
         </div>
       </div>
@@ -267,7 +327,10 @@ import { advancedFieldCount, PRIORITIES, typeSection } from '../../config/reques
 import {
   ACTION_TYPES,
   blankAction,
+  DUE_MAX,
+  DUE_UNITS,
   duplicateAction,
+  NOTIFY_CHANNELS,
   NOTIFY_ROLES,
   recipientCount,
 } from '../../config/ruleActions'
@@ -275,6 +338,7 @@ import { stageByKey } from '../../config/stages'
 import OwnerSelect from '../shared/OwnerSelect.vue'
 import PartHeading from '../shared/PartHeading.vue'
 import RequestFieldGroups from '../requests/RequestFieldGroups.vue'
+import TagInput from '../shared/TagInput.vue'
 
 // A monitoring rule's Related Actions: the Manage requests it files each time
 // it fires, each a collapsible template — what it is called, the canonical
@@ -320,13 +384,28 @@ const sectionLabel = type => t(sectionOf(type).labelKey)
 
 const indexLabel = (a, i) => t(`${A}.index`, { n: i + 1, section: sectionLabel(a.type) })
 
+const dueLabel = a => t(`${A}.dueUnits.${a.dueUnit}`, { count: a.dueN }, a.dueN)
+
 const summary = a => {
   const n = recipientCount(a)
   return [
     a.title.trim() || t(`${A}.untitled`),
     t(`${A}.immediately`),
+    a.dueN ? t(`${A}.dueIn`, { due: dueLabel(a) }) : '',
     t(`${A}.notifies`, { count: n }, n),
-  ].join(' · ')
+  ]
+    .filter(Boolean)
+    .join(' · ')
+}
+
+const dueUnitOptions = computed(() =>
+  DUE_UNITS.map(value => ({ value, label: t(`${A}.dueUnitAfter.${value}`) })),
+)
+
+// What the note under the message says of how the people are told.
+const notifyNote = a => {
+  const channels = NOTIFY_CHANNELS.filter(c => a.notifyBy.includes(c))
+  return t(`${A}.notifyNote.${channels.join('_')}`)
 }
 
 const priorityOptions = computed(() =>

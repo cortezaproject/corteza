@@ -14,9 +14,13 @@ const raw = {
   title: 'Tickets deleted',
   priority: 'high',
   fields: { impact: 'multiple_users' },
+  tags: ['ai-behaviour'],
+  dueN: 3,
+  dueUnit: 'days',
   assigneeID: '12',
   notifyUserIDs: ['12', 13],
   notifyRoles: ['builder'],
+  notifyBy: ['app', 'email'],
   message: 'Check who deleted them.',
 }
 
@@ -34,9 +38,13 @@ describe('an action', () => {
       description: '',
       priority: 'medium',
       fields: {},
+      tags: [],
+      dueN: null,
+      dueUnit: 'days',
       assigneeID: '',
       notifyUserIDs: [],
       notifyRoles: [],
+      notifyBy: ['app'],
       message: '',
     })
   })
@@ -51,6 +59,21 @@ describe('an action', () => {
       title: 'Tickets deleted',
       fields: { impact: 'widespread' },
     })
+  })
+
+  it('sends tags once each, a unit only with a due date, and channels in order', () => {
+    const a = {
+      ...actionFromApi(raw),
+      tags: [' ai-behaviour', 'ai-behaviour ', ' '],
+      notifyBy: ['email', 'app'],
+    }
+    expect(actionPayload(a)).toMatchObject({
+      tags: ['ai-behaviour'],
+      dueN: 3,
+      dueUnit: 'days',
+      notifyBy: ['app', 'email'],
+    })
+    expect(actionPayload({ ...a, dueN: null })).toMatchObject({ dueN: 0, dueUnit: '' })
   })
 
   it('starts blank under an ID of its own, and is copied under another', () => {

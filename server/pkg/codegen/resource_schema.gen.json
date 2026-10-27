@@ -1309,9 +1309,13 @@
   "description": "string",
   "priority": "string",
   "fields": "map[string]string",
+  "tags": "string",
+  "dueN": "int",
+  "dueUnit": "string",
   "assigneeID": "string",
   "notifyUserIDs": "string",
   "notifyRoles": "string",
+  "notifyBy": "string",
   "message": "string"
 }
 },

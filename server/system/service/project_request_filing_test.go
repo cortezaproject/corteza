@@ -2,7 +2,11 @@ package service
 
 import (
 	"context"
+	"io"
+	"mime"
+	"mime/quotedprintable"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -12,6 +16,7 @@ import (
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/system/types"
 	"github.com/stretchr/testify/require"
+	gomail "gopkg.in/mail.v2"
 )
 
 // requestNotes keeps the notifications a request service sends, with the
@@ -119,6 +124,87 @@ func TestProjectRequest_FiledByARule(t *testing.T) {
 	require.Zero(t, second.AssigneeID, "an assignee who left")
 	require.Equal(t, types.ProjectRequestStatusNew, second.Status)
 	require.Equal(t, []uint64{cid}, notes.to(), "those who left are not told")
+}
+
+// A rule's action files its request with the action's tags and a due date
+// counted from filing, and tells its people by email, in-app or both; a
+// suspended member is told in-app but gets no email.
+func TestProjectRequest_FiledByARuleWithTagsDueAndEmail(t *testing.T) {
+	ctx := context.Background()
+	s := newTestWorkItemStore(t)
+	root, rev := seedRevisionChain(t, s)
+
+	member := func(email string, suspended bool) uint64 {
+		u := &types.User{ID: nextID(), Email: email, Name: email, CreatedAt: time.Now()}
+		if suspended {
+			u.SuspendedAt = &u.CreatedAt
+		}
+		require.NoError(t, store.CreateUser(ctx, s, u))
+		require.NoError(t, store.CreateProjectMember(ctx, s, &types.ProjectMember{ID: nextID(), ProjectID: root.ID, UserID: u.ID, Role: types.ProjectMemberRoleBuilder, CreatedAt: time.Now()}))
+		return u.ID
+	}
+	ana := member("ana@local.dev", false)
+	ben := member("ben@local.dev", true)
+
+	var mails []*gomail.Message
+	defer func(send func(*gomail.Message) error, clock func() *time.Time) {
+		ruleActionMailSend, now = send, clock
+	}(ruleActionMailSend, now)
+	ruleActionMailSend = func(m *gomail.Message) error { mails = append(mails, m); return nil }
+	at := time.Date(2026, 10, 27, 9, 0, 0, 0, time.UTC)
+	now = func() *time.Time { return &at }
+
+	rule := &types.ProjectMonitoringRule{
+		ID: nextID(), ProjectID: rev.ID, Name: "Bulk ticket deletion",
+		Meta: types.ProjectMonitoringRuleMeta{Actions: []types.ProjectMonitoringRuleAction{{
+			ID: "a1", Type: types.ProjectRequestIncident, Title: "Tickets deleted in bulk",
+			Tags: []string{"ai-behaviour", "tickets"}, DueN: 3, DueUnit: "days",
+			NotifyRoles: []string{"builder"}, NotifyBy: []string{"email"},
+			Message: "Check who deleted them.",
+		}}},
+	}
+
+	notes := &requestNotes{}
+	svc := &projectRequest{store: s, ac: &requestAC{}, notifications: notes}
+	evaluator := scope.SetScopeToContext(a.SetIdentityToContext(ctx, a.Authenticated(nextID())), scope.Scope{ProjectID: rev.ID})
+
+	req, err := svc.FileFromRule(evaluator, rule, rule.Meta.Actions[0], nextID())
+	require.NoError(t, err)
+	require.Equal(t, []string{"ai-behaviour", "tickets"}, req.Meta.Tags)
+	require.NotNil(t, req.DueAt)
+	require.Equal(t, at.Add(72*time.Hour), *req.DueAt, "due three days after it was filed")
+
+	require.Empty(t, notes.sent, "email only: nobody is told in-app")
+	require.Len(t, mails, 1, "the suspended member gets no email")
+	require.Contains(t, mails[0].GetHeader("To")[0], "<ana@local.dev>")
+	subject, err := new(mime.WordDecoder).DecodeHeader(mails[0].GetHeader("Subject")[0])
+	require.NoError(t, err)
+	require.Equal(t, "INC-0001 · Tickets deleted in bulk", subject)
+	var raw strings.Builder
+	_, err = mails[0].WriteTo(&raw)
+	require.NoError(t, err)
+	_, encoded, _ := strings.Cut(raw.String(), "\r\n\r\n")
+	body, err := io.ReadAll(quotedprintable.NewReader(strings.NewReader(encoded)))
+	require.NoError(t, err)
+	require.Contains(t, string(body), "Check who deleted them.")
+	require.Contains(t, string(body), "/manage/incidents?panel="+strconv.FormatUint(req.ID, 10))
+
+	// Both channels: told in-app and by email; no channel named: in-app only.
+	mails = nil
+	act := rule.Meta.Actions[0]
+	act.NotifyBy, act.DueN, act.DueUnit = []string{"app", "email"}, 0, ""
+	second, err := svc.FileFromRule(evaluator, rule, act, nextID())
+	require.NoError(t, err)
+	require.Nil(t, second.DueAt, "no due date")
+	require.Equal(t, []uint64{ana, ben}, notes.to(), "in-app reaches a suspended member too")
+	require.Len(t, mails, 1)
+
+	mails, notes.sent = nil, nil
+	act.NotifyBy = nil
+	_, err = svc.FileFromRule(evaluator, rule, act, nextID())
+	require.NoError(t, err)
+	require.Equal(t, []uint64{ana, ben}, notes.to())
+	require.Empty(t, mails)
 }
 
 // A rule that fires files what its actions describe each time; one that
