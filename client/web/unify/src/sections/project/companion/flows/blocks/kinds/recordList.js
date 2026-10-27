@@ -56,7 +56,7 @@ export default {
       hideAddButton: !r.a.create,
       hideImportButton: !io,
       allowExport: io,
-      enableRecordPageNavigation: !!r.a.open,
+      recordDisplayOption: r.a.open ? 'sameTab' : 'doNothing',
       ...(related ? { refField: related.name } : {}),
     }
   },

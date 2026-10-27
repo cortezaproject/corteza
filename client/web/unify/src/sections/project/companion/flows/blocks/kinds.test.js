@@ -253,7 +253,7 @@ describe('RecordList', () => {
       hideAddButton: false,
       hideImportButton: false,
       allowExport: true,
-      enableRecordPageNavigation: false,
+      recordDisplayOption: 'doNothing',
     })
     valid(recordList, r.options)
   })
@@ -263,7 +263,7 @@ describe('RecordList', () => {
       hideAddButton: true,
       hideImportButton: true,
       allowExport: false,
-      enableRecordPageNavigation: true,
+      recordDisplayOption: 'sameTab',
       perPage: 10,
     })
   })
