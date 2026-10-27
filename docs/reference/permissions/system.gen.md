@@ -30,6 +30,7 @@ Every operation is denied unless a role is granted it.
 | `dal-sensitivity-level.manage` | Can manage DAL sensitivity levels |
 | `labels.search` | List, search or filter labels |
 | `corredor-scripts.search` | List, search or filter Corredor scripts |
+| `corredor-scripts.test` | Run any Corredor server script once outside its trigger, without applying its result |
 | `application.create` | Create applications |
 | `applications.search` | List, search or filter auth clients |
 | `application.flag.self` | Manage private flags for applications |

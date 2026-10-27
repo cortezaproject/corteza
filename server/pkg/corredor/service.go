@@ -7,9 +7,11 @@ import (
 	"sync"
 	"time"
 
+	"github.com/crusttech/human/server/pkg/actionlog"
 	"github.com/crusttech/human/server/pkg/auth"
 	"github.com/crusttech/human/server/pkg/errors"
 	"github.com/crusttech/human/server/pkg/eventbus"
+	"github.com/crusttech/human/server/pkg/id"
 	"github.com/crusttech/human/server/pkg/options"
 	"github.com/crusttech/human/server/pkg/sentry"
 	"github.com/crusttech/human/server/system/types"
@@ -65,6 +67,8 @@ type (
 
 		eventRegistry  eventRegistry
 		authTokenMaker authTokenMaker
+		recordRun      runRecorder
+		testGuard      func(context.Context) error
 
 		// map[resource-type]
 		iteratorProviders map[string]IteratorResourceFinder
@@ -113,7 +117,9 @@ type (
 		FindByAny(context.Context, interface{}) (*types.Role, error)
 	}
 
-	authTokenMaker func(i auth.Identifiable) (signed []byte, err error)
+	// authTokenMaker issues the token a script run calls the API with; its
+	// requests join the run's actionlog trace
+	authTokenMaker func(i auth.Identifiable, traceID string) (signed []byte, err error)
 )
 
 const (
@@ -375,7 +381,7 @@ func (svc service) ExecIterator(ctx context.Context, scriptName string) error {
 		}
 
 		return finder(
-			ctx,
+			withRunKind(ctx, RunKindIterator),
 			script.Iterator.Filter,
 			func(ctx context.Context, ev eventbus.Event) error {
 				// iteration handler/callback
@@ -432,6 +438,46 @@ func (svc service) Exec(ctx context.Context, scriptName string, args ScriptArgs)
 	}
 
 	return svc.exec(ctx, scriptName, runAs, args)
+}
+
+// Test runs any server script once, outside its trigger, with the given event
+// as its arguments. Whatever the script returns is decoded into args and goes
+// no further; anything the script does through the API itself still happens.
+func (svc service) Test(ctx context.Context, scriptName string, args ScriptArgs) (err error) {
+	if !svc.opt.Enabled {
+		return errors.InvalidData("Corredor is not enabled on this server")
+	}
+
+	if svc.testGuard == nil {
+		return errors.Unauthorized("testing Corredor scripts is not set up on this server")
+	}
+
+	if err = svc.testGuard(ctx); err != nil {
+		return err
+	}
+
+	var (
+		script *Script
+		runAs  string
+	)
+
+	if script = svc.sScripts.FindByName(scriptName); script == nil {
+		return errors.NotFound("nonexistent server script (%q)", scriptName)
+	}
+
+	if len(script.Errors) > 0 {
+		return errors.InvalidData("script %q has errors and cannot run: %s", scriptName, strings.Join(script.Errors, "; "))
+	}
+
+	if !svc.canExec(ctx, scriptName) {
+		return errors.Unauthorized("permission to execute %s denied", scriptName)
+	}
+
+	if script.Security != nil {
+		runAs = script.Security.RunAs
+	}
+
+	return svc.exec(withRunKind(ctx, RunKindTest), scriptName, runAs, args)
 }
 
 // Check for any explicit denies for any of the user roles on the script
@@ -725,7 +771,32 @@ func (svc service) exec(ctx context.Context, script string, runAs string, args S
 		)
 
 		token []byte
+
+		run = &RunReport{
+			RunID:        id.Next(),
+			Script:       script,
+			Kind:         runKind(ctx, args.EventType()),
+			EventType:    args.EventType(),
+			ResourceType: args.ResourceType(),
+			TraceID:      actionlog.TraceFromContext(ctx),
+			StartedAt:    time.Now(),
+		}
 	)
+
+	if s := svc.sScripts.FindByName(script); s != nil {
+		run.Label = s.Label
+	}
+
+	// A run fired by nothing that has a trace (a clock, a deferred
+	// iterator) starts its own, so what it does still reads as one run
+	if run.TraceID == "" {
+		run.TraceID = actionlog.NewTrace()
+		ctx = actionlog.WithTrace(ctx, run.TraceID)
+	}
+
+	// ctx is replaced by the call's own context further down
+	callerCtx := ctx
+	defer func() { run.finish(callerCtx, err, svc.recordRun) }()
 
 	// Returns context with identity set to service user
 	//
@@ -740,6 +811,8 @@ func (svc service) exec(ctx context.Context, script string, runAs string, args S
 	if encodedEvent, err = args.Encode(); err != nil {
 		return
 	}
+
+	run.NamespaceID = argsNamespaceID(encodedEvent)
 
 	// //// //// //// //// //// //// //// //// //// //// //// //// //// //// //// //// //// //// //// //// //// ////
 	// Additional ([]byte) arguments
@@ -766,6 +839,7 @@ func (svc service) exec(ctx context.Context, script string, runAs string, args S
 		}
 
 		log = log.With(zap.Stringer("invoker", invoker))
+		run.InvokedBy = invoker.Identity()
 
 		if err = encodeArguments(req.Args, "invoker", invoker); err != nil {
 			return
@@ -790,6 +864,7 @@ func (svc service) exec(ctx context.Context, script string, runAs string, args S
 		}
 
 		log = log.With(zap.Stringer("run-as", definer))
+		run.RunAs = definer.Identity()
 
 		// current (authenticated) user
 		if err = encodeArguments(req.Args, "authUser", definer); err != nil {
@@ -797,7 +872,7 @@ func (svc service) exec(ctx context.Context, script string, runAs string, args S
 		}
 
 		// Generate and save the token
-		token, err = svc.authTokenMaker(definer)
+		token, err = svc.authTokenMaker(definer, run.TraceID)
 		if err != nil {
 			return
 		}
@@ -815,7 +890,7 @@ func (svc service) exec(ctx context.Context, script string, runAs string, args S
 		}
 
 		// Generate and save the token
-		token, err = svc.authTokenMaker(invoker)
+		token, err = svc.authTokenMaker(invoker, run.TraceID)
 		if err != nil {
 			return
 		}
@@ -864,7 +939,10 @@ func (svc service) exec(ctx context.Context, script string, runAs string, args S
 		grpc.Trailer(&trailer),
 	)
 
+	run.Logs = capLogs(trailer.Get("log"))
+
 	if err != nil {
+		run.Stack = strings.Join(trailer.Get("stack"), "\n")
 
 		// See if this was a "soft abort"
 		//
@@ -923,6 +1001,7 @@ func (svc service) exec(ctx context.Context, script string, runAs string, args S
 	}
 
 	log.Info("executed", zap.Any("result", rsp.Result))
+	run.Result = encodeResult(rsp.Result)
 
 	if rsp.Result == nil {
 		// No results

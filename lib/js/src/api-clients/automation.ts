@@ -1069,7 +1069,7 @@ export default class Automation {
 
   // List runs of TAQs and workflows, newest first
   async runList(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const { kind, status, automationID, limit, incTotal, pageCursor } = (a as KV) || {}
+    const { kind, script, status, automationID, limit, incTotal, pageCursor } = (a as KV) || {}
     const cfg: AxiosRequestConfig = {
       ...extra,
       method: 'get',
@@ -1077,6 +1077,7 @@ export default class Automation {
     }
     cfg.params = {
       kind,
+      script,
       status,
       automationID,
       limit,

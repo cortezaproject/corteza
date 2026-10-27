@@ -93,6 +93,67 @@ type (
 		// Arguments to pass to the script
 		Args map[string]interface{}
 	}
+
+	AutomationTestScript struct {
+		// Script POST parameter
+		//
+		// Script to run
+		Script string
+
+		// EventType POST parameter
+		//
+		// System event the script receives: onManual (default), onInterval or onTimestamp
+		EventType string
+
+		// Args POST parameter
+		//
+		// Arguments to pass to the script
+		Args map[string]interface{}
+	}
+
+	AutomationRuns struct {
+		// Script GET parameter
+		//
+		// Only the runs of this script, by name
+		Script string
+
+		// Kind GET parameter
+		//
+		// Only runs of these kinds: manual, event, scheduled, iterator, test
+		Kind []string
+
+		// Status GET parameter
+		//
+		// Only runs that ended so: completed, failed, aborted
+		Status []string
+
+		// TraceID GET parameter
+		//
+		// Only the runs in this actionlog trace
+		TraceID string
+
+		// Limit GET parameter
+		//
+		// Limit
+		Limit uint
+
+		// IncTotal GET parameter
+		//
+		// Include total counter
+		IncTotal bool
+
+		// PageCursor GET parameter
+		//
+		// Page cursor
+		PageCursor string
+	}
+
+	AutomationRun struct {
+		// RunID PATH parameter
+		//
+		// Script run ID
+		RunID uint64 `json:",string"`
+	}
 )
 
 // NewAutomationList request
@@ -354,6 +415,273 @@ func (r *AutomationTriggerScript) Fill(req *http.Request) (err error) {
 				return err
 			}
 		}
+	}
+
+	return err
+}
+
+// NewAutomationTestScript request
+func NewAutomationTestScript() *AutomationTestScript {
+	return &AutomationTestScript{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r AutomationTestScript) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"script":    r.Script,
+		"eventType": r.EventType,
+		"args":      r.Args,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r AutomationTestScript) GetScript() string {
+	return r.Script
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r AutomationTestScript) GetEventType() string {
+	return r.EventType
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r AutomationTestScript) GetArgs() map[string]interface{} {
+	return r.Args
+}
+
+// Fill processes request and fills internal variables
+func (r *AutomationTestScript) Fill(req *http.Request) (err error) {
+
+	if strings.HasPrefix(strings.ToLower(req.Header.Get("content-type")), "application/json") {
+		err = json.NewDecoder(req.Body).Decode(r)
+
+		switch {
+		case err == io.EOF:
+			err = nil
+		case err != nil:
+			return fmt.Errorf("error parsing http request body: %w", err)
+		}
+	}
+
+	{
+		// Caching 32MB to memory, the rest to disk
+		if err = req.ParseMultipartForm(32 << 20); err != nil && err != http.ErrNotMultipart {
+			return err
+		} else if err == nil {
+			// Multipart params
+
+			if val, ok := req.MultipartForm.Value["script"]; ok && len(val) > 0 {
+				r.Script, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["eventType"]; ok && len(val) > 0 {
+				r.EventType, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["args[]"]; ok {
+				r.Args, err = parseMapStringInterface(val)
+				if err != nil {
+					return err
+				}
+			} else if val, ok := req.MultipartForm.Value["args"]; ok {
+				r.Args, err = parseMapStringInterface(val)
+				if err != nil {
+					return err
+				}
+			}
+		}
+	}
+
+	{
+		if err = req.ParseForm(); err != nil {
+			return err
+		}
+
+		// POST params
+
+		if val, ok := req.Form["script"]; ok && len(val) > 0 {
+			r.Script, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["eventType"]; ok && len(val) > 0 {
+			r.EventType, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["args[]"]; ok {
+			r.Args, err = parseMapStringInterface(val)
+			if err != nil {
+				return err
+			}
+		} else if val, ok := req.Form["args"]; ok {
+			r.Args, err = parseMapStringInterface(val)
+			if err != nil {
+				return err
+			}
+		}
+	}
+
+	return err
+}
+
+// NewAutomationRuns request
+func NewAutomationRuns() *AutomationRuns {
+	return &AutomationRuns{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r AutomationRuns) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"script":     r.Script,
+		"kind":       r.Kind,
+		"status":     r.Status,
+		"traceID":    r.TraceID,
+		"limit":      r.Limit,
+		"incTotal":   r.IncTotal,
+		"pageCursor": r.PageCursor,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r AutomationRuns) GetScript() string {
+	return r.Script
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r AutomationRuns) GetKind() []string {
+	return r.Kind
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r AutomationRuns) GetStatus() []string {
+	return r.Status
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r AutomationRuns) GetTraceID() string {
+	return r.TraceID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r AutomationRuns) GetLimit() uint {
+	return r.Limit
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r AutomationRuns) GetIncTotal() bool {
+	return r.IncTotal
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r AutomationRuns) GetPageCursor() string {
+	return r.PageCursor
+}
+
+// Fill processes request and fills internal variables
+func (r *AutomationRuns) Fill(req *http.Request) (err error) {
+
+	{
+		// GET params
+		tmp := req.URL.Query()
+
+		if val, ok := tmp["script"]; ok && len(val) > 0 {
+			r.Script, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["kind[]"]; ok {
+			r.Kind, err = val, nil
+			if err != nil {
+				return err
+			}
+		} else if val, ok := tmp["kind"]; ok {
+			r.Kind, err = val, nil
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["status[]"]; ok {
+			r.Status, err = val, nil
+			if err != nil {
+				return err
+			}
+		} else if val, ok := tmp["status"]; ok {
+			r.Status, err = val, nil
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["traceID"]; ok && len(val) > 0 {
+			r.TraceID, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["limit"]; ok && len(val) > 0 {
+			r.Limit, err = payload.ParseUint(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["incTotal"]; ok && len(val) > 0 {
+			r.IncTotal, err = payload.ParseBool(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["pageCursor"]; ok && len(val) > 0 {
+			r.PageCursor, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+	}
+
+	return err
+}
+
+// NewAutomationRun request
+func NewAutomationRun() *AutomationRun {
+	return &AutomationRun{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r AutomationRun) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"runID": r.RunID,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r AutomationRun) GetRunID() uint64 {
+	return r.RunID
+}
+
+// Fill processes request and fills internal variables
+func (r *AutomationRun) Fill(req *http.Request) (err error) {
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "runID")
+		r.RunID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
 	}
 
 	return err

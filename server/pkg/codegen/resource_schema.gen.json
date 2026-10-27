@@ -1977,6 +1977,26 @@
   "purgeAt": "time.Time",
   "error": "string"
 } },
+  { "script-run": {
+  "runID": "uint64",
+  "projectID": "uint64",
+  "script": "string",
+  "label": "string",
+  "kind": "string",
+  "status": "string",
+  "eventType": "string",
+  "resourceType": "string",
+  "traceID": "string",
+  "runAs": "uint64",
+  "logs": "ScriptRunLogs",
+  "result": "string",
+  "error": "string",
+  "stack": "string",
+  "createdBy": "uint64",
+  "createdAt": "time.Time",
+  "completedAt": "time.Time",
+  "purgeAt": "time.Time"
+} },
   { "node": {
   "nodeID": "uint64",
   "tenantID": "uint64",

@@ -3242,6 +3242,60 @@ export default class Compose {
     return `/namespace/${namespaceID}/module/${moduleID}/record/${recordID}/trigger`
   }
 
+  // Runs any server script once on the record, outside its trigger, without saving what it changes
+  async recordTestScript(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { namespaceID, moduleID, recordID, script, eventType, values } = (a as KV) || {}
+    if (!namespaceID) {
+      throw Error('field namespaceID is empty')
+    }
+    if (!moduleID) {
+      throw Error('field moduleID is empty')
+    }
+    if (!recordID) {
+      throw Error('field recordID is empty')
+    }
+    if (!script) {
+      throw Error('field script is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: this.recordTestScriptEndpoint({
+        namespaceID,
+        moduleID,
+        recordID,
+      }),
+    }
+    cfg.data = {
+      script,
+      eventType,
+      values,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  recordTestScriptCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.recordTestScript(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  recordTestScriptEndpoint(a: KV): string {
+    const { namespaceID, moduleID, recordID } = a || {}
+    return `/namespace/${namespaceID}/module/${moduleID}/record/${recordID}/test`
+  }
+
   // Fire compose:record trigger
   async recordTriggerScriptOnList(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
     const { namespaceID, moduleID, script, args } = (a as KV) || {}

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/crusttech/human/server/pkg/corredor"
 	"github.com/crusttech/human/server/pkg/projectaccess"
 	"time"
 
@@ -64,6 +65,7 @@ type (
 		ObsBus          *observability.Bus
 		NamespaceLookup agenticKnowledge.NamespaceLookup
 		ModuleLookup    agenticKnowledge.ModuleLookup
+		Corredor        options.CorredorOpt
 	}
 
 	eventDispatcher interface {
@@ -120,6 +122,8 @@ var (
 	DefaultActionlog actionlog.Recorder
 
 	DefaultSink *sink
+
+	DefaultCorredorScript *corredorScript
 
 	DefaultAuth                      *auth
 	DefaultAuthClient                *authClient
@@ -315,6 +319,9 @@ func Initialize(ctx context.Context, log *zap.Logger, s store.Storer, ws websock
 	DefaultReminder = Reminder(ctx, DefaultLogger.Named("reminder"), ws)
 	DefaultNotification = Notification(ctx, DefaultLogger.Named("notification"), ws)
 	DefaultSink = Sink()
+	DefaultCorredorScript = CorredorScript(DefaultStore, DefaultAccessControl, DefaultLogger, c.Corredor)
+	corredor.Service().SetRunRecorder(DefaultCorredorScript.Record)
+	corredor.Service().SetTestGuard(DefaultCorredorScript.CanTest)
 	DefaultStatistics = Statistics()
 	DefaultActionlogReport = ActionlogReport()
 	DefaultQueue = Queue()
@@ -572,6 +579,7 @@ func Initialize(ctx context.Context, log *zap.Logger, s store.Storer, ws websock
 
 func Watchers(ctx context.Context) {
 	DefaultReminder.Watch(ctx)
+	DefaultCorredorScript.Watch(ctx)
 	DefaultMonitoringEvaluator.Start(ctx)
 	DefaultNotification.WatchMentionEmails(ctx)
 }

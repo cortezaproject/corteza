@@ -57,6 +57,7 @@ type (
 		AuthSessions
 		AutomationNgAutomations
 		AutomationNgExecutions
+		AutomationScriptRuns
 		AutomationSessions
 		AutomationTriggers
 		AutomationWorkflows
@@ -300,6 +301,19 @@ type (
 		LookupAutomationNgExecutionByID(ctx context.Context, id uint64) (*automationType.NgExecution, error)
 		DeleteExpiredAutomationNgExecutions(ctx context.Context) error
 		SearchAutomationRuns(ctx context.Context, f automationType.RunFilter) (automationType.RunSet, automationType.RunFilter, error)
+	}
+
+	AutomationScriptRuns interface {
+		SearchAutomationScriptRuns(ctx context.Context, f automationType.ScriptRunFilter) (automationType.ScriptRunSet, automationType.ScriptRunFilter, error)
+		CreateAutomationScriptRun(ctx context.Context, rr ...*automationType.ScriptRun) error
+		UpdateAutomationScriptRun(ctx context.Context, rr ...*automationType.ScriptRun) error
+		UpsertAutomationScriptRun(ctx context.Context, rr ...*automationType.ScriptRun) error
+		DeleteAutomationScriptRun(ctx context.Context, rr ...*automationType.ScriptRun) error
+
+		DeleteAutomationScriptRunByID(ctx context.Context, id uint64) error
+		TruncateAutomationScriptRuns(ctx context.Context) error
+		LookupAutomationScriptRunByID(ctx context.Context, id uint64) (*automationType.ScriptRun, error)
+		DeleteExpiredAutomationScriptRuns(ctx context.Context) error
 	}
 
 	AutomationSessions interface {
@@ -2050,6 +2064,69 @@ func DeleteExpiredAutomationNgExecutions(ctx context.Context, s AutomationNgExec
 // This function is auto-generated
 func SearchAutomationRuns(ctx context.Context, s AutomationNgExecutions, f automationType.RunFilter) (automationType.RunSet, automationType.RunFilter, error) {
 	return s.SearchAutomationRuns(ctx, f)
+}
+
+// SearchAutomationScriptRuns returns all matching AutomationScriptRuns from store
+//
+// This function is auto-generated
+func SearchAutomationScriptRuns(ctx context.Context, s AutomationScriptRuns, f automationType.ScriptRunFilter) (automationType.ScriptRunSet, automationType.ScriptRunFilter, error) {
+	return s.SearchAutomationScriptRuns(ctx, f)
+}
+
+// CreateAutomationScriptRun creates one or more AutomationScriptRuns in store
+//
+// This function is auto-generated
+func CreateAutomationScriptRun(ctx context.Context, s AutomationScriptRuns, rr ...*automationType.ScriptRun) error {
+	return s.CreateAutomationScriptRun(ctx, rr...)
+}
+
+// UpdateAutomationScriptRun updates one or more (existing) AutomationScriptRuns in store
+//
+// This function is auto-generated
+func UpdateAutomationScriptRun(ctx context.Context, s AutomationScriptRuns, rr ...*automationType.ScriptRun) error {
+	return s.UpdateAutomationScriptRun(ctx, rr...)
+}
+
+// UpsertAutomationScriptRun creates new or updates existing one or more AutomationScriptRuns in store
+//
+// This function is auto-generated
+func UpsertAutomationScriptRun(ctx context.Context, s AutomationScriptRuns, rr ...*automationType.ScriptRun) error {
+	return s.UpsertAutomationScriptRun(ctx, rr...)
+}
+
+// DeleteAutomationScriptRun deletes one or more AutomationScriptRuns from store
+//
+// This function is auto-generated
+func DeleteAutomationScriptRun(ctx context.Context, s AutomationScriptRuns, rr ...*automationType.ScriptRun) error {
+	return s.DeleteAutomationScriptRun(ctx, rr...)
+}
+
+// DeleteAutomationScriptRunByID deletes one or more AutomationScriptRuns from store
+//
+// This function is auto-generated
+func DeleteAutomationScriptRunByID(ctx context.Context, s AutomationScriptRuns, id uint64) error {
+	return s.DeleteAutomationScriptRunByID(ctx, id)
+}
+
+// TruncateAutomationScriptRuns Deletes all AutomationScriptRuns from store
+//
+// This function is auto-generated
+func TruncateAutomationScriptRuns(ctx context.Context, s AutomationScriptRuns) error {
+	return s.TruncateAutomationScriptRuns(ctx)
+}
+
+// LookupAutomationScriptRunByID searches for a script run by ID
+//
+// This function is auto-generated
+func LookupAutomationScriptRunByID(ctx context.Context, s AutomationScriptRuns, id uint64) (*automationType.ScriptRun, error) {
+	return s.LookupAutomationScriptRunByID(ctx, id)
+}
+
+// DeleteExpiredAutomationScriptRuns
+//
+// This function is auto-generated
+func DeleteExpiredAutomationScriptRuns(ctx context.Context, s AutomationScriptRuns) error {
+	return s.DeleteExpiredAutomationScriptRuns(ctx)
 }
 
 // SearchAutomationSessions returns all matching AutomationSessions from store

@@ -5,8 +5,10 @@ import (
 	"net/http"
 	"strconv"
 
+	"github.com/crusttech/human/server/pkg/auth"
 	"github.com/crusttech/human/server/pkg/id"
 	"github.com/crusttech/human/server/pkg/projectrun"
+	"github.com/go-chi/jwtauth"
 )
 
 // Key to use when setting the request ID.
@@ -75,6 +77,21 @@ func NewTrace() string {
 func TraceRequests(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		next.ServeHTTP(w, r.WithContext(WithTrace(r.Context(), NewTrace())))
+	})
+}
+
+// AdoptTokenTrace puts a request made with a token that names a trace into that
+// trace instead of the one TraceRequests started. The server writes the claim
+// only into the token of a Corredor script run, so what the script does through
+// the API is recorded as part of the run. Mount it after the token verifier.
+func AdoptTokenTrace(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		token, _, _ := jwtauth.FromContext(r.Context())
+		if traceID := auth.TraceFromToken(token); traceID != "" {
+			r = r.WithContext(WithTrace(r.Context(), traceID))
+		}
+
+		next.ServeHTTP(w, r)
 	})
 }
 

@@ -534,6 +534,38 @@ type (
 		Values types.RecordValueSet
 	}
 
+	RecordTestScript struct {
+		// NamespaceID PATH parameter
+		//
+		// Namespace ID
+		NamespaceID uint64 `json:",string"`
+
+		// ModuleID PATH parameter
+		//
+		// Module ID
+		ModuleID uint64 `json:",string"`
+
+		// RecordID PATH parameter
+		//
+		// ID
+		RecordID uint64 `json:",string"`
+
+		// Script POST parameter
+		//
+		// Script to run
+		Script string
+
+		// EventType POST parameter
+		//
+		// Record event the script receives: onManual (default), beforeCreate, beforeUpdate, beforeDelete, afterCreate, afterUpdate or afterDelete
+		EventType string
+
+		// Values POST parameter
+		//
+		// Values that stand in for the record's, as an unsaved edit would
+		Values types.RecordValueSet
+	}
+
 	RecordTriggerScriptOnList struct {
 		// NamespaceID PATH parameter
 		//
@@ -2521,6 +2553,147 @@ func (r *RecordTriggerScript) Fill(req *http.Request) (err error) {
 
 		if val, ok := req.Form["script"]; ok && len(val) > 0 {
 			r.Script, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		//if val, ok := req.Form["values[]"]; ok && len(val) > 0  {
+		//    r.Values, err = types.RecordValueSet(val), nil
+		//    if err != nil {
+		//        return err
+		//    }
+		//}
+	}
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "namespaceID")
+		r.NamespaceID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+		val = chi.URLParam(req, "moduleID")
+		r.ModuleID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+		val = chi.URLParam(req, "recordID")
+		r.RecordID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewRecordTestScript request
+func NewRecordTestScript() *RecordTestScript {
+	return &RecordTestScript{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r RecordTestScript) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"namespaceID": r.NamespaceID,
+		"moduleID":    r.ModuleID,
+		"recordID":    r.RecordID,
+		"script":      r.Script,
+		"eventType":   r.EventType,
+		"values":      r.Values,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r RecordTestScript) GetNamespaceID() uint64 {
+	return r.NamespaceID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r RecordTestScript) GetModuleID() uint64 {
+	return r.ModuleID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r RecordTestScript) GetRecordID() uint64 {
+	return r.RecordID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r RecordTestScript) GetScript() string {
+	return r.Script
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r RecordTestScript) GetEventType() string {
+	return r.EventType
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r RecordTestScript) GetValues() types.RecordValueSet {
+	return r.Values
+}
+
+// Fill processes request and fills internal variables
+func (r *RecordTestScript) Fill(req *http.Request) (err error) {
+
+	if strings.HasPrefix(strings.ToLower(req.Header.Get("content-type")), "application/json") {
+		err = json.NewDecoder(req.Body).Decode(r)
+
+		switch {
+		case err == io.EOF:
+			err = nil
+		case err != nil:
+			return fmt.Errorf("error parsing http request body: %w", err)
+		}
+	}
+
+	{
+		// Caching 32MB to memory, the rest to disk
+		if err = req.ParseMultipartForm(32 << 20); err != nil && err != http.ErrNotMultipart {
+			return err
+		} else if err == nil {
+			// Multipart params
+
+			if val, ok := req.MultipartForm.Value["script"]; ok && len(val) > 0 {
+				r.Script, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["eventType"]; ok && len(val) > 0 {
+				r.EventType, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+		}
+	}
+
+	{
+		if err = req.ParseForm(); err != nil {
+			return err
+		}
+
+		// POST params
+
+		if val, ok := req.Form["script"]; ok && len(val) > 0 {
+			r.Script, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["eventType"]; ok && len(val) > 0 {
+			r.EventType, err = val[0], nil
 			if err != nil {
 				return err
 			}

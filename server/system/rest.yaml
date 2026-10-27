@@ -2995,6 +2995,60 @@ endpoints:
               type: map[string]interface{}
               parser: parseMapStringInterface
               title: Arguments to pass to the script
+      - name: testScript
+        method: POST
+        title: Runs any server script once at system level, outside its trigger, without applying what it returns
+        path: '/test'
+        parameters:
+          post:
+            - name: script
+              type: string
+              title: Script to run
+              required: true
+            - name: eventType
+              type: string
+              title: 'System event the script receives: onManual (default), onInterval or onTimestamp'
+            - name: args
+              type: map[string]interface{}
+              parser: parseMapStringInterface
+              title: Arguments to pass to the script
+      - name: runs
+        method: GET
+        title: Lists what Corredor scripts did, newest first
+        path: '/runs'
+        parameters:
+          get:
+            - name: script
+              type: string
+              title: Only the runs of this script, by name
+            - name: kind
+              type: '[]string'
+              title: 'Only runs of these kinds: manual, event, scheduled, iterator, test'
+            - name: status
+              type: '[]string'
+              title: 'Only runs that ended so: completed, failed, aborted'
+            - name: traceID
+              type: string
+              title: Only the runs in this actionlog trace
+            - type: uint
+              name: limit
+              title: Limit
+            - type: bool
+              name: incTotal
+              title: Include total counter
+            - type: string
+              name: pageCursor
+              title: Page cursor
+      - name: run
+        method: GET
+        title: One script run, with what it logged
+        path: '/runs/{runID}'
+        parameters:
+          path:
+            - name: runID
+              type: uint64
+              required: true
+              title: Script run ID
   - title: Event log
     entrypoint: actionlog
     path: '/actionlog'

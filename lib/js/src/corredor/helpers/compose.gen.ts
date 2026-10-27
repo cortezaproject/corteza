@@ -483,6 +483,15 @@ export default class GeneratedComposeHelper {
     return this.ComposeAPI.recordTriggerScript(args, extra)
   }
 
+  // Runs any server script once on the record, outside its trigger, without saving what it changes
+  async recordTestScript(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    args.namespaceID = await this.resolveRef('namespace', args.namespaceID, args)
+    args.moduleID = await this.resolveRef('module', args.moduleID, args)
+    args.recordID = await this.resolveRef('record', args.recordID, args)
+    return this.ComposeAPI.recordTestScript(args, extra)
+  }
+
   // Fire compose:record trigger
   async recordTriggerScriptOnList(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
     const args = argsOf(a)

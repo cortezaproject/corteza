@@ -396,7 +396,10 @@
       "projectRequestDesk list": "findProjectRequestDesks",
       "projectRequest timeline": "projectRequestTimeline",
       "projectRequest assign": "projectRequestAssign",
-      "agent usage": "agentUsage"
+      "agent usage": "agentUsage",
+      "automation testScript": "automationTestScript",
+      "automation runs": "automationRuns",
+      "automation run": "automationRun"
     },
     "compose": {
       "namespace list": "findNamespaces",
@@ -489,7 +492,8 @@
       "automation bundle": "automationBundle",
       "automation triggerScript": "automationTriggerScript",
       "notification mention/notify": "notificationMentionNotify",
-      "notification mention/users": "notificationMentionUsers"
+      "notification mention/users": "notificationMentionUsers",
+      "record testScript": "recordTestScript"
     },
     "automation": {
       "workflow list": "findWorkflows",

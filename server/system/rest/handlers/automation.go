@@ -22,6 +22,9 @@ type (
 		List(context.Context, *request.AutomationList) (interface{}, error)
 		Bundle(context.Context, *request.AutomationBundle) (interface{}, error)
 		TriggerScript(context.Context, *request.AutomationTriggerScript) (interface{}, error)
+		TestScript(context.Context, *request.AutomationTestScript) (interface{}, error)
+		Runs(context.Context, *request.AutomationRuns) (interface{}, error)
+		Run(context.Context, *request.AutomationRun) (interface{}, error)
 	}
 
 	// HTTP API interface
@@ -29,6 +32,9 @@ type (
 		List          func(http.ResponseWriter, *http.Request)
 		Bundle        func(http.ResponseWriter, *http.Request)
 		TriggerScript func(http.ResponseWriter, *http.Request)
+		TestScript    func(http.ResponseWriter, *http.Request)
+		Runs          func(http.ResponseWriter, *http.Request)
+		Run           func(http.ResponseWriter, *http.Request)
 	}
 )
 
@@ -82,6 +88,54 @@ func NewAutomation(h AutomationAPI) *Automation {
 
 			api.Send(w, r, value)
 		},
+		TestScript: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewAutomationTestScript()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.TestScript(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
+		Runs: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewAutomationRuns()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.Runs(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
+		Run: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewAutomationRun()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.Run(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
 	}
 }
 
@@ -91,5 +145,8 @@ func (h Automation) MountRoutes(r chi.Router, middlewares ...func(http.Handler) 
 		r.Get("/automation/", h.List)
 		r.Get("/automation/{bundle}-{type}.{ext}", h.Bundle)
 		r.Post("/automation/trigger", h.TriggerScript)
+		r.Post("/automation/test", h.TestScript)
+		r.Get("/automation/runs", h.Runs)
+		r.Get("/automation/runs/{runID}", h.Run)
 	})
 }

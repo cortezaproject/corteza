@@ -374,11 +374,12 @@ func (app *HumanApp) InitServices(ctx context.Context) (err error) {
 		},
 	)
 
-	corredor.Service().SetAuthTokenMaker(func(i auth.Identifiable) (signed []byte, err error) {
+	corredor.Service().SetAuthTokenMaker(func(i auth.Identifiable, traceID string) (signed []byte, err error) {
 		return auth.TokenIssuer.Issue(ctx,
 			auth.WithIdentity(i),
 			auth.WithScope("api", "profile"),
 			auth.WithAudience("corredor"),
+			auth.WithTrace(traceID),
 		)
 	})
 
@@ -451,6 +452,7 @@ func (app *HumanApp) InitServices(ctx context.Context) (err error) {
 		Agentic:        app.Opt.Agentic,
 		Appstore:       app.Opt.Appstore,
 		ObsBus:         obs,
+		Corredor:       app.Opt.Corredor,
 	})
 	if err != nil {
 		return

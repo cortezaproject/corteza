@@ -52,6 +52,9 @@ type (
 
 		// user acting as UserID; written as the act claim (RFC 8693)
 		ImpersonatorID uint64
+
+		// actionlog trace the token's requests join; written as the trc claim
+		TraceID string
 	}
 
 	// IssueOptFn functions modify TokenRequest
@@ -235,6 +238,12 @@ func makeToken(req *TokenRequest) (_ jwt.Token, err error) {
 		}
 	}
 
+	if req.TraceID != "" {
+		if err = token.Set("trc", req.TraceID); err != nil {
+			return
+		}
+	}
+
 	return token, nil
 }
 
@@ -280,6 +289,22 @@ func TenantFromToken(token jwt.Token) uint64 {
 	}
 
 	return cast.ToUint64(tid)
+}
+
+// TraceFromToken reads the trc claim: the actionlog trace every request made
+// with the token joins. "" when absent, which is every token but the ones
+// issued to a Corredor script run.
+func TraceFromToken(token jwt.Token) string {
+	if token == nil {
+		return ""
+	}
+
+	trc, ok := token.Get("trc")
+	if !ok {
+		return ""
+	}
+
+	return cast.ToString(trc)
 }
 
 // DefaultAccessTokenGenerator uses token generator from oauth2 lib
@@ -426,6 +451,15 @@ func WithScope(ss ...string) IssueOptFn {
 func WithAudience(aud string) IssueOptFn {
 	return func(t *TokenRequest) (err error) {
 		t.Audience = aud
+		return
+	}
+}
+
+// WithTrace makes every request made with the token join the actionlog trace
+// traceID; "" leaves the token without one.
+func WithTrace(traceID string) IssueOptFn {
+	return func(t *TokenRequest) (err error) {
+		t.TraceID = traceID
 		return
 	}
 }

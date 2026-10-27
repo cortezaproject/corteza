@@ -263,6 +263,28 @@ type (
 		Error        string                               `db:"error"`
 	}
 
+	// auxAutomationScriptRun is an auxiliary structure used for transporting to/from RDBMS store
+	auxAutomationScriptRun struct {
+		ID           uint64                       `db:"id"`
+		ProjectID    uint64                       `db:"project_id"`
+		Script       string                       `db:"script"`
+		Label        string                       `db:"label"`
+		Kind         string                       `db:"kind"`
+		Status       string                       `db:"status"`
+		EventType    string                       `db:"event_type"`
+		ResourceType string                       `db:"resource_type"`
+		TraceID      string                       `db:"trace_id"`
+		RunAs        uint64                       `db:"run_as"`
+		Logs         automationType.ScriptRunLogs `db:"logs"`
+		Result       string                       `db:"result"`
+		Error        string                       `db:"error"`
+		Stack        string                       `db:"stack"`
+		CreatedBy    uint64                       `db:"created_by"`
+		CreatedAt    time.Time                    `db:"created_at"`
+		CompletedAt  *time.Time                   `db:"completed_at"`
+		PurgeAt      *time.Time                   `db:"purge_at"`
+	}
+
 	// auxAutomationSession is an auxiliary structure used for transporting to/from RDBMS store
 	auxAutomationSession struct {
 		ID           uint64                       `db:"id"`
@@ -2207,6 +2229,83 @@ func (aux *auxAutomationNgExecution) scan(row scanner) error {
 		&aux.CompletedAt,
 		&aux.PurgeAt,
 		&aux.Error,
+	)
+}
+
+// encodes AutomationScriptRun to auxAutomationScriptRun
+//
+// This function is auto-generated
+func (aux *auxAutomationScriptRun) encode(res *automationType.ScriptRun) (_ error) {
+	aux.ID = res.ID
+	aux.ProjectID = res.ProjectID
+	aux.Script = res.Script
+	aux.Label = res.Label
+	aux.Kind = res.Kind
+	aux.Status = res.Status
+	aux.EventType = res.EventType
+	aux.ResourceType = res.ResourceType
+	aux.TraceID = res.TraceID
+	aux.RunAs = res.RunAs
+	aux.Logs = res.Logs
+	aux.Result = res.Result
+	aux.Error = res.Error
+	aux.Stack = res.Stack
+	aux.CreatedBy = res.CreatedBy
+	aux.CreatedAt = res.CreatedAt
+	aux.CompletedAt = res.CompletedAt
+	aux.PurgeAt = res.PurgeAt
+	return
+}
+
+// decodes AutomationScriptRun from auxAutomationScriptRun
+//
+// This function is auto-generated
+func (aux auxAutomationScriptRun) decode() (res *automationType.ScriptRun, _ error) {
+	res = new(automationType.ScriptRun)
+	res.ID = aux.ID
+	res.ProjectID = aux.ProjectID
+	res.Script = aux.Script
+	res.Label = aux.Label
+	res.Kind = aux.Kind
+	res.Status = aux.Status
+	res.EventType = aux.EventType
+	res.ResourceType = aux.ResourceType
+	res.TraceID = aux.TraceID
+	res.RunAs = aux.RunAs
+	res.Logs = aux.Logs
+	res.Result = aux.Result
+	res.Error = aux.Error
+	res.Stack = aux.Stack
+	res.CreatedBy = aux.CreatedBy
+	res.CreatedAt = aux.CreatedAt
+	res.CompletedAt = aux.CompletedAt
+	res.PurgeAt = aux.PurgeAt
+	return
+}
+
+// scans row and fills auxAutomationScriptRun fields
+//
+// This function is auto-generated
+func (aux *auxAutomationScriptRun) scan(row scanner) error {
+	return row.Scan(
+		&aux.ID,
+		&aux.ProjectID,
+		&aux.Script,
+		&aux.Label,
+		&aux.Kind,
+		&aux.Status,
+		&aux.EventType,
+		&aux.ResourceType,
+		&aux.TraceID,
+		&aux.RunAs,
+		&aux.Logs,
+		&aux.Result,
+		&aux.Error,
+		&aux.Stack,
+		&aux.CreatedBy,
+		&aux.CreatedAt,
+		&aux.CompletedAt,
+		&aux.PurgeAt,
 	)
 }
 

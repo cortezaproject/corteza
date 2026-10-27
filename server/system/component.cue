@@ -99,6 +99,7 @@ component: schema.#component & {
 
 		"labels.search": description:           "List, search or filter labels"
 		"corredor-scripts.search": description: "List, search or filter Corredor scripts"
+		"corredor-scripts.test": description:   "Run any Corredor server script once outside its trigger, without applying its result"
 
 		"application.create": description:      "Create applications"
 		"applications.search": description:     "List, search or filter auth clients"

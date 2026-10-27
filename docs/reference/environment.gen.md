@@ -1099,6 +1099,26 @@ Max message size that can be received.
 
 </div>
 
+### `CORREDOR_RUN_KEEP_COMPLETED` {#CORREDOR_RUN_KEEP_COMPLETED}
+
+<div class="env-meta">
+
+**Type** `time.Duration` · **Default** `336h`
+
+</div>
+
+How long a completed or aborted script run is kept in the run history.
+
+### `CORREDOR_RUN_KEEP_FAILED` {#CORREDOR_RUN_KEEP_FAILED}
+
+<div class="env-meta">
+
+**Type** `time.Duration` · **Default** `2160h`
+
+</div>
+
+How long a failed script run is kept in the run history.
+
 ### `CORREDOR_CLIENT_CERTIFICATES_CA` {#CORREDOR_CLIENT_CERTIFICATES_CA}
 
 <div class="env-meta">

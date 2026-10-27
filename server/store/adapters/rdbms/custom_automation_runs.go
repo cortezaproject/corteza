@@ -12,8 +12,9 @@ import (
 	"github.com/doug-martin/goqu/v9/exp"
 )
 
-// SearchAutomationRuns lists the runs of both engines — TAQ executions and
-// workflow sessions — as one set, newest first, paged on (created_at, id)
+// SearchAutomationRuns lists the runs of every engine — TAQ executions,
+// workflow sessions and Corredor script runs — as one set, newest first, paged
+// on (created_at, id)
 func (s Store) SearchAutomationRuns(ctx context.Context, f automationType.RunFilter) (_ automationType.RunSet, _ automationType.RunFilter, err error) {
 	var (
 		cur      = f.PageCursor
@@ -135,7 +136,7 @@ func runKeyFromCursor(cur *filter.PagingCursor) (*runKey, error) {
 func (s Store) automationRunsUnion(f automationType.RunFilter, after *runKey, backward bool) (*goqu.SelectDataset, error) {
 	var branches []*goqu.SelectDataset
 
-	if f.Kind == "" || f.Kind == automationType.RunKindWorkflow {
+	if f.Script == "" && (f.Kind == "" || f.Kind == automationType.RunKindWorkflow) {
 		b, err := s.workflowRunsBranch(f, after, backward)
 		if err != nil {
 			return nil, err
@@ -145,8 +146,18 @@ func (s Store) automationRunsUnion(f automationType.RunFilter, after *runKey, ba
 		}
 	}
 
-	if f.Kind == "" || f.Kind == automationType.RunKindTAQ {
+	if f.Script == "" && (f.Kind == "" || f.Kind == automationType.RunKindTAQ) {
 		b, err := s.taqRunsBranch(f, after, backward)
+		if err != nil {
+			return nil, err
+		}
+		if b != nil {
+			branches = append(branches, b)
+		}
+	}
+
+	if f.Kind == "" || f.Kind == automationType.RunKindScript {
+		b, err := s.scriptRunsBranch(f, after, backward)
 		if err != nil {
 			return nil, err
 		}

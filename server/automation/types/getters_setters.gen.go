@@ -420,3 +420,95 @@ func (r *NgExecution) SetValue(name string, pos uint, value any) (err error) {
 	}
 	return nil
 }
+
+func (r ScriptRun) GetID() uint64 { return r.ID }
+
+func (r *ScriptRun) GetValue(name string, pos uint) (any, error) {
+	if r == nil {
+		return nil, nil
+	}
+
+	switch name {
+	case "completedAt", "CompletedAt":
+		return r.CompletedAt, nil
+	case "createdAt", "CreatedAt":
+		return r.CreatedAt, nil
+	case "createdBy", "CreatedBy":
+		return r.CreatedBy, nil
+	case "error", "Error":
+		return r.Error, nil
+	case "eventType", "EventType":
+		return r.EventType, nil
+	case "id", "ID":
+		return r.ID, nil
+	case "kind", "Kind":
+		return r.Kind, nil
+	case "label", "Label":
+		return r.Label, nil
+	case "projectID", "ProjectID":
+		return r.ProjectID, nil
+	case "purgeAt", "PurgeAt":
+		return r.PurgeAt, nil
+	case "resourceType", "ResourceType":
+		return r.ResourceType, nil
+	case "result", "Result":
+		return r.Result, nil
+	case "runAs", "RunAs":
+		return r.RunAs, nil
+	case "script", "Script":
+		return r.Script, nil
+	case "stack", "Stack":
+		return r.Stack, nil
+	case "status", "Status":
+		return r.Status, nil
+	case "traceID", "TraceID":
+		return r.TraceID, nil
+
+	}
+	return nil, nil
+}
+
+func (r *ScriptRun) SetValue(name string, pos uint, value any) (err error) {
+	if r == nil {
+		r = &ScriptRun{}
+	}
+
+	switch name {
+	case "completedAt", "CompletedAt":
+		return cast2.TimePtr(value, &r.CompletedAt)
+	case "createdAt", "CreatedAt":
+		return cast2.Time(value, &r.CreatedAt)
+	case "createdBy", "CreatedBy":
+		return cast2.Uint64(value, &r.CreatedBy)
+	case "error", "Error":
+		return cast2.String(value, &r.Error)
+	case "eventType", "EventType":
+		return cast2.String(value, &r.EventType)
+	case "id", "ID":
+		return cast2.Uint64(value, &r.ID)
+	case "kind", "Kind":
+		return cast2.String(value, &r.Kind)
+	case "label", "Label":
+		return cast2.String(value, &r.Label)
+	case "projectID", "ProjectID":
+		return cast2.Uint64(value, &r.ProjectID)
+	case "purgeAt", "PurgeAt":
+		return cast2.TimePtr(value, &r.PurgeAt)
+	case "resourceType", "ResourceType":
+		return cast2.String(value, &r.ResourceType)
+	case "result", "Result":
+		return cast2.String(value, &r.Result)
+	case "runAs", "RunAs":
+		return cast2.Uint64(value, &r.RunAs)
+	case "script", "Script":
+		return cast2.String(value, &r.Script)
+	case "stack", "Stack":
+		return cast2.String(value, &r.Stack)
+	case "status", "Status":
+		return cast2.String(value, &r.Status)
+	case "traceID", "TraceID":
+		return cast2.String(value, &r.TraceID)
+
+	}
+	return nil
+}

@@ -3,6 +3,7 @@ package server
 import (
 	"bytes"
 	"fmt"
+	"github.com/crusttech/human/server/pkg/actionlog"
 	"io"
 	"net/http"
 	"path"
@@ -114,6 +115,7 @@ func activeRoutes(log *zap.Logger, mountable []func(r chi.Router), opts *options
 
 		// Verifies JWT in headers, cookies, ...
 		r.Use(auth.HttpTokenVerifier)
+		r.Use(actionlog.AdoptTokenTrace)
 
 		for _, mount := range mountable {
 			mount(r)

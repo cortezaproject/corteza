@@ -43,8 +43,8 @@ func (svc *run) Search(ctx context.Context, f types.RunFilter) (types.RunSet, ty
 		return nil, f, SessionErrNotAllowedToSearch()
 	}
 
-	if f.Kind != "" && f.Kind != types.RunKindTAQ && f.Kind != types.RunKindWorkflow {
-		return nil, f, fmt.Errorf("unknown run kind %q: use %q or %q", f.Kind, types.RunKindTAQ, types.RunKindWorkflow)
+	if f.Kind != "" && f.Kind != types.RunKindTAQ && f.Kind != types.RunKindWorkflow && f.Kind != types.RunKindScript {
+		return nil, f, fmt.Errorf("unknown run kind %q: use %q, %q or %q", f.Kind, types.RunKindTAQ, types.RunKindWorkflow, types.RunKindScript)
 	}
 
 	for _, st := range f.Status {

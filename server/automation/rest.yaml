@@ -424,7 +424,8 @@ endpoints:
         path: '/'
         parameters:
           get:
-            - { name: kind, type: 'string', title: 'Filter by engine: taq or workflow' }
+            - { name: kind, type: 'string', title: 'Filter by engine: taq, workflow or script' }
+            - { name: script, type: 'string', title: 'Only the runs of this Corredor script, by name' }
             - {
                 name: status,
                 type: '[]string',

@@ -921,6 +921,28 @@ func (ctrl *Record) TriggerScript(ctx context.Context, r *request.RecordTriggerS
 	return ctrl.makePayload(ctx, module, record, nil, err)
 }
 
+// TestScript answers with the record as the script left it and with what the
+// run did; a run that failed is answered too, since its logs say why
+func (ctrl *Record) TestScript(ctx context.Context, r *request.RecordTestScript) (interface{}, error) {
+	ctx, run := corredor.CaptureRun(ctx)
+	module, record, err := ctrl.record.TestScript(ctx, r.NamespaceID, r.ModuleID, r.RecordID, r.Values, r.Script, r.EventType)
+	if run.Summary() == nil {
+		return nil, err
+	}
+
+	var rec interface{}
+	if err == nil {
+		if rec, err = ctrl.makePayload(ctx, module, record, nil, nil); err != nil {
+			return nil, err
+		}
+	}
+
+	return struct {
+		Record interface{}          `json:"record"`
+		Run    *corredor.RunSummary `json:"run"`
+	}{rec, run.Summary()}, nil
+}
+
 func (ctrl *Record) TriggerScriptOnList(ctx context.Context, r *request.RecordTriggerScriptOnList) (rsp interface{}, err error) {
 	//var (
 	//	module    *types.Module

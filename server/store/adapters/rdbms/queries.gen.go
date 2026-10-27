@@ -1659,6 +1659,146 @@ var (
 		}
 	}
 
+	// automationScriptRunTable represents automationScriptRuns store table
+	//
+	// This value is auto-generated
+	automationScriptRunTable = goqu.T("automation_script_runs")
+
+	// automationScriptRunSelectQuery assembles select query for fetching automationScriptRuns
+	//
+	// This function is auto-generated
+	automationScriptRunSelectQuery = func(d goqu.DialectWrapper) *goqu.SelectDataset {
+		return d.Select(
+			"id",
+			"rel_project",
+			"script",
+			"label",
+			"kind",
+			"status",
+			"event_type",
+			"resource_type",
+			"trace_id",
+			"run_as",
+			"logs",
+			"result",
+			"error",
+			"stack",
+			"created_by",
+			"created_at",
+			"completed_at",
+			"purge_at",
+		).From(automationScriptRunTable)
+	}
+
+	// automationScriptRunInsertQuery assembles query inserting automationScriptRuns
+	//
+	// This function is auto-generated
+	automationScriptRunInsertQuery = func(d goqu.DialectWrapper, res *automationType.ScriptRun) *goqu.InsertDataset {
+		return d.Insert(automationScriptRunTable).
+			Rows(goqu.Record{
+				"id":            res.ID,
+				"rel_project":   res.ProjectID,
+				"script":        res.Script,
+				"label":         res.Label,
+				"kind":          res.Kind,
+				"status":        res.Status,
+				"event_type":    res.EventType,
+				"resource_type": res.ResourceType,
+				"trace_id":      res.TraceID,
+				"run_as":        res.RunAs,
+				"logs":          res.Logs,
+				"result":        res.Result,
+				"error":         res.Error,
+				"stack":         res.Stack,
+				"created_by":    res.CreatedBy,
+				"created_at":    res.CreatedAt,
+				"completed_at":  res.CompletedAt,
+				"purge_at":      res.PurgeAt,
+			})
+	}
+
+	// automationScriptRunUpsertQuery assembles (insert+on-conflict) query for replacing automationScriptRuns
+	//
+	// This function is auto-generated
+	automationScriptRunUpsertQuery = func(d goqu.DialectWrapper, res *automationType.ScriptRun) *goqu.InsertDataset {
+		var target = `,id`
+
+		return automationScriptRunInsertQuery(d, res).
+			OnConflict(
+				goqu.DoUpdate(target[1:],
+					goqu.Record{
+						"rel_project":   res.ProjectID,
+						"script":        res.Script,
+						"label":         res.Label,
+						"kind":          res.Kind,
+						"status":        res.Status,
+						"event_type":    res.EventType,
+						"resource_type": res.ResourceType,
+						"trace_id":      res.TraceID,
+						"run_as":        res.RunAs,
+						"logs":          res.Logs,
+						"result":        res.Result,
+						"error":         res.Error,
+						"stack":         res.Stack,
+						"created_by":    res.CreatedBy,
+						"created_at":    res.CreatedAt,
+						"completed_at":  res.CompletedAt,
+						"purge_at":      res.PurgeAt,
+					},
+				),
+			)
+	}
+
+	// automationScriptRunUpdateQuery assembles query for updating automationScriptRuns
+	//
+	// This function is auto-generated
+	automationScriptRunUpdateQuery = func(d goqu.DialectWrapper, res *automationType.ScriptRun) *goqu.UpdateDataset {
+		return d.Update(automationScriptRunTable).
+			Set(goqu.Record{
+				"rel_project":   res.ProjectID,
+				"script":        res.Script,
+				"label":         res.Label,
+				"kind":          res.Kind,
+				"status":        res.Status,
+				"event_type":    res.EventType,
+				"resource_type": res.ResourceType,
+				"trace_id":      res.TraceID,
+				"run_as":        res.RunAs,
+				"logs":          res.Logs,
+				"result":        res.Result,
+				"error":         res.Error,
+				"stack":         res.Stack,
+				"created_by":    res.CreatedBy,
+				"created_at":    res.CreatedAt,
+				"completed_at":  res.CompletedAt,
+				"purge_at":      res.PurgeAt,
+			}).
+			Where(automationScriptRunPrimaryKeys(res))
+	}
+
+	// automationScriptRunDeleteQuery assembles delete query for removing automationScriptRuns
+	//
+	// This function is auto-generated
+	automationScriptRunDeleteQuery = func(d goqu.DialectWrapper, ee ...goqu.Expression) *goqu.DeleteDataset {
+		return d.Delete(automationScriptRunTable).Where(ee...)
+	}
+
+	// automationScriptRunDeleteQuery assembles delete query for removing automationScriptRuns
+	//
+	// This function is auto-generated
+	automationScriptRunTruncateQuery = func(d goqu.DialectWrapper) *goqu.TruncateDataset {
+		return d.Truncate(automationScriptRunTable)
+	}
+
+	// automationScriptRunPrimaryKeys assembles set of conditions for all primary keys
+	//
+	// This function is auto-generated
+	automationScriptRunPrimaryKeys = func(res *automationType.ScriptRun) goqu.Ex {
+		return goqu.Ex{
+			"id": res.ID,
+		}
+	}
+
 	// automationSessionTable represents automationSessions store table
 	//
 	// This value is auto-generated

@@ -1435,6 +1435,27 @@ endpoints:
               name: values
               required: true
               title: Record values
+      - name: testScript
+        method: POST
+        title: Runs any server script once on the record, outside its trigger, without saving what it changes
+        path: '/{recordID}/test'
+        parameters:
+          path:
+            - type: uint64
+              name: recordID
+              required: true
+              title: ID
+          post:
+            - name: script
+              type: string
+              title: Script to run
+              required: true
+            - name: eventType
+              type: string
+              title: 'Record event the script receives: onManual (default), beforeCreate, beforeUpdate, beforeDelete, afterCreate, afterUpdate or afterDelete'
+            - type: types.RecordValueSet
+              name: values
+              title: Values that stand in for the record's, as an unsaved edit would
       - name: triggerScriptOnList
         method: POST
         title: Fire compose:record trigger

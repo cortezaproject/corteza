@@ -6736,6 +6736,127 @@ export default class System {
     return '/automation/trigger'
   }
 
+  // Runs any server script once at system level, outside its trigger, without applying what it returns
+  async automationTestScript(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { script, eventType, args } = (a as KV) || {}
+    if (!script) {
+      throw Error('field script is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: this.automationTestScriptEndpoint(),
+    }
+    cfg.data = {
+      script,
+      eventType,
+      args,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  automationTestScriptCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.automationTestScript(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  automationTestScriptEndpoint(): string {
+    return '/automation/test'
+  }
+
+  // Lists what Corredor scripts did, newest first
+  async automationRuns(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { script, kind, status, traceID, limit, incTotal, pageCursor } = (a as KV) || {}
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.automationRunsEndpoint(),
+    }
+    cfg.params = {
+      script,
+      kind,
+      status,
+      traceID,
+      limit,
+      incTotal,
+      pageCursor,
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  automationRunsCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.automationRuns(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  automationRunsEndpoint(): string {
+    return '/automation/runs'
+  }
+
+  // One script run, with what it logged
+  async automationRun(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { runID } = (a as KV) || {}
+    if (!runID) {
+      throw Error('field runID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.automationRunEndpoint({
+        runID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  automationRunCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.automationRun(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  automationRunEndpoint(a: KV): string {
+    const { runID } = a || {}
+    return `/automation/runs/${runID}`
+  }
+
   // Logged events
   async actionlogList(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
     const {

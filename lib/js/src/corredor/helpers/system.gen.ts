@@ -1193,6 +1193,24 @@ export default class GeneratedSystemHelper {
     return this.SystemAPI.automationTriggerScript(args, extra)
   }
 
+  // Runs any server script once at system level, outside its trigger, without applying what it returns
+  automationTestScript(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    return this.SystemAPI.automationTestScript(args, extra)
+  }
+
+  // Lists what Corredor scripts did, newest first
+  automationRuns(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    return this.SystemAPI.automationRuns(args, extra)
+  }
+
+  // One script run, with what it logged
+  automationRun(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'runID')
+    return this.SystemAPI.automationRun(args, extra)
+  }
+
   // Logged events
   actionlogList(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
     const args = argsOf(a)

@@ -69,6 +69,9 @@ type (
 		// optional automationNgExecution filter function called after the generated function
 		AutomationNgExecution func(*Store, automationType.NgExecutionFilter) ([]goqu.Expression, automationType.NgExecutionFilter, error)
 
+		// optional automationScriptRun filter function called after the generated function
+		AutomationScriptRun func(*Store, automationType.ScriptRunFilter) ([]goqu.Expression, automationType.ScriptRunFilter, error)
+
 		// optional automationSession filter function called after the generated function
 		AutomationSession func(*Store, automationType.SessionFilter) ([]goqu.Expression, automationType.SessionFilter, error)
 
@@ -682,6 +685,42 @@ func AutomationNgExecutionFilter(d drivers.Dialect, f automationType.NgExecution
 
 	if val := strings.TrimSpace(f.ResourceType); len(val) > 0 {
 		ee = append(ee, goqu.C("resource_type").Eq(f.ResourceType))
+	}
+
+	if ss := trimStringSlice(f.CreatedBy); len(ss) > 0 {
+		ee = append(ee, goqu.C("created_by").In(ss))
+	}
+
+	return ee, f, err
+}
+
+// AutomationScriptRunFilter returns logical expressions
+//
+// This function is called from Store.QueryAutomationScriptRuns() and can be extended
+// by setting Store.Filters.AutomationScriptRun. Extension is called after all expressions
+// are generated and can choose to ignore or alter them.
+//
+// This function is auto-generated
+func AutomationScriptRunFilter(d drivers.Dialect, f automationType.ScriptRunFilter) (ee []goqu.Expression, _ automationType.ScriptRunFilter, err error) {
+
+	if ss := trimStringSlice(f.RunID); len(ss) > 0 {
+		ee = append(ee, goqu.C("id").In(ss))
+	}
+
+	if val := strings.TrimSpace(f.Script); len(val) > 0 {
+		ee = append(ee, goqu.C("script").Eq(f.Script))
+	}
+
+	if ss := trimStringSlice(f.Kind); len(ss) > 0 {
+		ee = append(ee, goqu.C("kind").In(ss))
+	}
+
+	if ss := trimStringSlice(f.Status); len(ss) > 0 {
+		ee = append(ee, goqu.C("status").In(ss))
+	}
+
+	if val := strings.TrimSpace(f.TraceID); len(val) > 0 {
+		ee = append(ee, goqu.C("trace_id").Eq(f.TraceID))
 	}
 
 	if ss := trimStringSlice(f.CreatedBy); len(ss) > 0 {

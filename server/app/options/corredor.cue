@@ -47,6 +47,18 @@ corredor: schema.#optionsGroup & {
 			defaultGoExpr: "time.Second * 5"
 			defaultValue:  "5s"
 		}
+		run_keep_failed: {
+			type:          "time.Duration"
+			defaultGoExpr: "time.Hour * 24 * 90"
+			defaultValue:  "2160h"
+			description:   "How long a failed script run is kept in the run history."
+		}
+		run_keep_completed: {
+			type:          "time.Duration"
+			defaultGoExpr: "time.Hour * 24 * 14"
+			defaultValue:  "336h"
+			description:   "How long a completed or aborted script run is kept in the run history."
+		}
 		run_as_enabled: {
 			type:          "bool"
 			defaultGoExpr: "true"

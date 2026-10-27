@@ -36,6 +36,7 @@ func (ctrl Run) List(ctx context.Context, r *request.RunList) (interface{}, erro
 			Kind:         r.Kind,
 			Status:       r.Status,
 			AutomationID: r.AutomationID,
+			Script:       r.Script,
 		}
 	)
 

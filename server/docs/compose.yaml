@@ -1835,6 +1835,62 @@ paths:
                         application/json:
                             schema:
                                 type: object
+    /compose/namespace/{namespaceID}/module/{moduleID}/record/{recordID}/test:
+        post:
+            operationId: record.testScript
+            summary: Runs any server script once on the record, outside its trigger, without saving what it changes
+            tags:
+                - Records
+            parameters:
+                - name: namespaceID
+                  in: path
+                  required: true
+                  description: Namespace ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: moduleID
+                  in: path
+                  required: true
+                  description: Module ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: recordID
+                  in: path
+                  required: true
+                  description: ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                eventType:
+                                    type: string
+                                    description: 'Record event the script receives: onManual (default), beforeCreate, beforeUpdate, beforeDelete, afterCreate, afterUpdate or afterDelete'
+                                script:
+                                    type: string
+                                    description: Script to run
+                                values:
+                                    type: object
+                                    description: Values that stand in for the record's, as an unsaved edit would
+                            required:
+                                - script
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
     /compose/namespace/{namespaceID}/module/{moduleID}/record/{recordID}/trigger:
         post:
             operationId: record.triggerScript

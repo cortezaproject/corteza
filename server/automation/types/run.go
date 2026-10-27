@@ -7,7 +7,8 @@ import (
 )
 
 type (
-	// Run is one run of either engine: a TAQ execution or a workflow session
+	// Run is one run of any engine: a TAQ execution, a workflow session or a
+	// Corredor script run
 	Run struct {
 		RunID            uint64 `json:"runID,string"`
 		Kind             string `json:"kind"`
@@ -27,13 +28,15 @@ type (
 
 	RunSet []*Run
 
-	// RunFilter lists the runs of both engines newest first; Status takes the
-	// statuses both share (RunStatuses)
+	// RunFilter lists the runs of every engine newest first; Status takes the
+	// statuses they share (RunStatuses)
 	RunFilter struct {
 		RunID        uint64   `json:"runID,string,omitempty"`
 		Kind         string   `json:"kind,omitempty"`
 		Status       []string `json:"status,omitempty"`
 		AutomationID uint64   `json:"automationID,string,omitempty"`
+		// Script narrows to the runs of one Corredor script, by name
+		Script string `json:"script,omitempty"`
 
 		filter.Paging
 	}
@@ -42,6 +45,7 @@ type (
 const (
 	RunKindTAQ      = "taq"
 	RunKindWorkflow = "workflow"
+	RunKindScript   = "script"
 
 	RunRunning   = "running"
 	RunWaiting   = "waiting"
@@ -62,6 +66,18 @@ func TaqRunStatuses(status string) []string {
 		return []string{"paused"}
 	case RunCompleted, RunFailed, RunCancelled:
 		return []string{status}
+	}
+	return nil
+}
+
+// ScriptRunStatuses maps a run status to the script run statuses it stands for;
+// a script run is stored once it has ended, so it is never running or waiting
+func ScriptRunStatuses(status string) []string {
+	switch status {
+	case RunCompleted, RunFailed:
+		return []string{status}
+	case RunCancelled:
+		return []string{ScriptRunAborted}
 	}
 	return nil
 }

@@ -55,3 +55,13 @@ func (r NgAutomation) ProjectRef() uint64 {
 func (r NgExecution) ProjectRef() uint64 {
 	return r.ProjectID
 }
+
+// ProjectRef returns the ID of the project ScriptRun belongs to.
+//
+// It implements actionlog.ProjectResourcer, letting the action log attribute an
+// event to the project owning the affected resource.
+//
+// This function is auto-generated
+func (r ScriptRun) ProjectRef() uint64 {
+	return r.ProjectID
+}

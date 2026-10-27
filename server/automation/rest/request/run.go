@@ -36,8 +36,13 @@ type (
 	RunList struct {
 		// Kind GET parameter
 		//
-		// Filter by engine: taq or workflow
+		// Filter by engine: taq, workflow or script
 		Kind string
+
+		// Script GET parameter
+		//
+		// Only the runs of this Corredor script, by name
+		Script string
 
 		// Status GET parameter
 		//
@@ -82,6 +87,7 @@ func NewRunList() *RunList {
 func (r RunList) Auditable() map[string]interface{} {
 	return map[string]interface{}{
 		"kind":         r.Kind,
+		"script":       r.Script,
 		"status":       r.Status,
 		"automationID": r.AutomationID,
 		"limit":        r.Limit,
@@ -93,6 +99,11 @@ func (r RunList) Auditable() map[string]interface{} {
 // Auditable returns all auditable/loggable parameters
 func (r RunList) GetKind() string {
 	return r.Kind
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r RunList) GetScript() string {
+	return r.Script
 }
 
 // Auditable returns all auditable/loggable parameters
@@ -129,6 +140,12 @@ func (r *RunList) Fill(req *http.Request) (err error) {
 
 		if val, ok := tmp["kind"]; ok && len(val) > 0 {
 			r.Kind, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["script"]; ok && len(val) > 0 {
+			r.Script, err = val[0], nil
 			if err != nil {
 				return err
 			}

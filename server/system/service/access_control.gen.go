@@ -896,6 +896,11 @@ func (svc accessControl) List() (out []map[string]string) {
 		{
 			"type": types.ComponentResourceType,
 			"any":  types.ComponentRbacResource(),
+			"op":   "corredor-scripts.test",
+		},
+		{
+			"type": types.ComponentResourceType,
+			"any":  types.ComponentRbacResource(),
 			"op":   "application.create",
 		},
 		{
@@ -2326,6 +2331,14 @@ func (svc accessControl) CanSearchCorredorScripts(ctx context.Context) bool {
 	return svc.can(ctx, "corredor-scripts.search", r)
 }
 
+// CanTestCorredorScripts checks if current user can run any corredor server script once outside its trigger, without applying its result
+//
+// This function is auto-generated
+func (svc accessControl) CanTestCorredorScripts(ctx context.Context) bool {
+	r := &types.Component{}
+	return svc.can(ctx, "corredor-scripts.test", r)
+}
+
 // CanCreateApplication checks if current user can create applications
 //
 // This function is auto-generated
@@ -3375,6 +3388,7 @@ func rbacResourceOperations(r string) map[string]bool {
 			"dal-sensitivity-level.manage":        true,
 			"labels.search":                       true,
 			"corredor-scripts.search":             true,
+			"corredor-scripts.test":               true,
 			"application.create":                  true,
 			"applications.search":                 true,
 			"application.flag.self":               true,

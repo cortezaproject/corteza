@@ -138,6 +138,8 @@ type (
 		DefaultExecTimeout    time.Duration `env:"CORREDOR_DEFAULT_EXEC_TIMEOUT"`
 		ListTimeout           time.Duration `env:"CORREDOR_LIST_TIMEOUT"`
 		ListRefresh           time.Duration `env:"CORREDOR_LIST_REFRESH"`
+		RunKeepFailed         time.Duration `env:"CORREDOR_RUN_KEEP_FAILED"`
+		RunKeepCompleted      time.Duration `env:"CORREDOR_RUN_KEEP_COMPLETED"`
 		RunAsEnabled          bool          `env:"CORREDOR_RUN_AS_ENABLED"`
 		TlsCertEnabled        bool          `env:"CORREDOR_CLIENT_CERTIFICATES_ENABLED"`
 		TlsCertPath           string        `env:"CORREDOR_CLIENT_CERTIFICATES_PATH"`
@@ -597,6 +599,8 @@ func Corredor() (o *CorredorOpt) {
 		DefaultExecTimeout:    time.Minute,
 		ListTimeout:           time.Second * 2,
 		ListRefresh:           time.Second * 5,
+		RunKeepFailed:         time.Hour * 24 * 90,
+		RunKeepCompleted:      time.Hour * 24 * 14,
 		RunAsEnabled:          true,
 		TlsCertPath:           "/certs/corredor/client",
 		TlsCertCA:             "ca.crt",

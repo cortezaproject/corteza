@@ -746,7 +746,13 @@ paths:
                 - name: kind
                   in: query
                   required: false
-                  description: 'Filter by engine: taq or workflow'
+                  description: 'Filter by engine: taq, workflow or script'
+                  schema:
+                    type: string
+                - name: script
+                  in: query
+                  required: false
+                  description: Only the runs of this Corredor script, by name
                   schema:
                     type: string
                 - name: status

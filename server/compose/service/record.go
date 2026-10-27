@@ -145,6 +145,7 @@ type (
 		Iterator(ctx context.Context, f types.RecordFilter, fn eventbus.HandlerFn, action string) (err error)
 
 		TriggerScript(ctx context.Context, namespaceID, moduleID, recordID uint64, rvs types.RecordValueSet, script string) (*types.Module, *types.Record, error)
+		TestScript(ctx context.Context, namespaceID, moduleID, recordID uint64, rvs types.RecordValueSet, script, eventType string) (*types.Module, *types.Record, error)
 	}
 
 	synteticRecordDataGen interface {
@@ -2255,6 +2256,70 @@ func (svc record) TriggerScript(ctx context.Context, namespaceID, moduleID, reco
 
 	err = corredor.Service().Exec(ctx, script, event.RecordOnManual(r, original, m, ns, validated, nil, nil, ""))
 	if err != nil {
+		return nil, nil, err
+	}
+
+	return m, r, nil
+}
+
+// recordTestEvent makes the record event a script is tested with
+type recordTestEvent func(r, old *types.Record, m *types.Module, ns *types.Namespace, rves *types.RecordValueErrorSet) corredor.ScriptArgs
+
+// recordTestEvents are the record events a script can be tested with, by type
+var recordTestEvents = map[string]recordTestEvent{
+	"onManual": func(r, old *types.Record, m *types.Module, ns *types.Namespace, rves *types.RecordValueErrorSet) corredor.ScriptArgs {
+		return event.RecordOnManual(r, old, m, ns, rves, nil, nil, "")
+	},
+	"beforeCreate": func(r, old *types.Record, m *types.Module, ns *types.Namespace, rves *types.RecordValueErrorSet) corredor.ScriptArgs {
+		return event.RecordBeforeCreate(r, nil, m, ns, rves, nil, nil, "")
+	},
+	"beforeUpdate": func(r, old *types.Record, m *types.Module, ns *types.Namespace, rves *types.RecordValueErrorSet) corredor.ScriptArgs {
+		return event.RecordBeforeUpdate(r, old, m, ns, rves, nil, nil, "")
+	},
+	"beforeDelete": func(r, old *types.Record, m *types.Module, ns *types.Namespace, rves *types.RecordValueErrorSet) corredor.ScriptArgs {
+		return event.RecordBeforeDelete(nil, r, m, ns, rves, nil, nil, "")
+	},
+	"afterCreate": func(r, old *types.Record, m *types.Module, ns *types.Namespace, rves *types.RecordValueErrorSet) corredor.ScriptArgs {
+		return event.RecordAfterCreate(r, nil, m, ns, rves, nil, nil, "")
+	},
+	"afterUpdate": func(r, old *types.Record, m *types.Module, ns *types.Namespace, rves *types.RecordValueErrorSet) corredor.ScriptArgs {
+		return event.RecordAfterUpdate(r, old, m, ns, rves, nil, nil, "")
+	},
+	"afterDelete": func(r, old *types.Record, m *types.Module, ns *types.Namespace, rves *types.RecordValueErrorSet) corredor.ScriptArgs {
+		return event.RecordAfterDelete(nil, r, m, ns, rves, nil, nil, "")
+	},
+}
+
+// TestScript runs any server script once on a record, with the record event
+// eventType (onManual when empty), outside the script's trigger. The values in
+// rvs stand in for the record's, as an unsaved edit would; the record comes
+// back as the script left it and nothing is saved.
+func (svc record) TestScript(ctx context.Context, namespaceID, moduleID, recordID uint64, rvs types.RecordValueSet, script, eventType string) (*types.Module, *types.Record, error) {
+	if eventType == "" {
+		eventType = "onManual"
+	}
+
+	mk, ok := recordTestEvents[eventType]
+	if !ok {
+		return nil, nil, errors.InvalidData("a record test takes onManual, beforeCreate, beforeUpdate, beforeDelete, afterCreate, afterUpdate or afterDelete, not %q", eventType)
+	}
+
+	ns, m, r, err := loadRecordCombo(ctx, svc.store, svc.dal, namespaceID, moduleID, recordID)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	if !svc.ac.CanReadRecord(ctx, r) {
+		return nil, nil, RecordErrNotAllowedToRead()
+	}
+
+	original := r.Clone()
+	if len(rvs) > 0 {
+		r.Values = values.Sanitizer().Run(m, rvs, nil)
+	}
+	validated := values.Validator().Run(ctx, svc.store, m, r)
+
+	if err = corredor.Service().Test(ctx, script, mk(r, original, m, ns, validated)); err != nil {
 		return nil, nil, err
 	}
 

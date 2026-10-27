@@ -14,6 +14,7 @@ component: schema.#component & {
 
 		"ng-automation": ng_automation
 		"ng-execution":  ng_execution
+		"script-run":    script_run
 	}
 
 	types: {

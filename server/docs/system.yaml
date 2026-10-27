@@ -2741,6 +2741,119 @@ paths:
                         application/json:
                             schema:
                                 type: object
+    /system/automation/runs:
+        get:
+            operationId: automation.runs
+            summary: Lists what Corredor scripts did, newest first
+            tags:
+                - System automation scripts
+            parameters:
+                - name: script
+                  in: query
+                  required: false
+                  description: Only the runs of this script, by name
+                  schema:
+                    type: string
+                - name: kind
+                  in: query
+                  required: false
+                  description: 'Only runs of these kinds: manual, event, scheduled, iterator, test'
+                  schema:
+                    type: array
+                    items:
+                        type: string
+                - name: status
+                  in: query
+                  required: false
+                  description: 'Only runs that ended so: completed, failed, aborted'
+                  schema:
+                    type: array
+                    items:
+                        type: string
+                - name: traceID
+                  in: query
+                  required: false
+                  description: Only the runs in this actionlog trace
+                  schema:
+                    type: string
+                - name: limit
+                  in: query
+                  required: false
+                  description: Limit
+                  schema:
+                    type: integer
+                - name: incTotal
+                  in: query
+                  required: false
+                  description: Include total counter
+                  schema:
+                    type: boolean
+                - name: pageCursor
+                  in: query
+                  required: false
+                  description: Page cursor
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/automation/runs/{runID}:
+        get:
+            operationId: automation.run
+            summary: One script run, with what it logged
+            tags:
+                - System automation scripts
+            parameters:
+                - name: runID
+                  in: path
+                  required: true
+                  description: Script run ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/automation/test:
+        post:
+            operationId: automation.testScript
+            summary: Runs any server script once at system level, outside its trigger, without applying what it returns
+            tags:
+                - System automation scripts
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                args:
+                                    type: object
+                                    description: Arguments to pass to the script
+                                eventType:
+                                    type: string
+                                    description: 'System event the script receives: onManual (default), onInterval or onTimestamp'
+                                script:
+                                    type: string
+                                    description: Script to run
+                            required:
+                                - script
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
     /system/automation/trigger:
         post:
             operationId: automation.triggerScript
