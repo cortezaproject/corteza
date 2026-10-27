@@ -1243,6 +1243,9 @@
         "inlineRecordEditEnabled": {
           "type": "boolean"
         },
+        "inlineRecordEditAllowAddField": {
+          "type": "boolean"
+        },
         "inlineRecordCopyEnabled": {
           "type": "boolean"
         },

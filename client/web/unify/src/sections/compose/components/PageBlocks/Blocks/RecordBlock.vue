@@ -235,7 +235,7 @@
 </template>
 
 <script setup>
-import { computed, inject, onBeforeUnmount, provide, reactive, ref, watch, nextTick } from 'vue'
+import { computed, inject, onBeforeUnmount, provide, reactive, ref, watch } from 'vue'
 import {
   fieldLabeller,
   partitionSaveErrors,
@@ -243,7 +243,7 @@ import {
 } from '@/sections/compose/lib/record-errors'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { components, usePresence, useSaveConflict } from '@planetcrust/human-vue'
+import { components, usePresence, useSaveConflict, useUserResolver } from '@planetcrust/human-vue'
 import { compose } from '@planetcrust/human-js'
 const { CFieldViewer, CFieldEditor, CSaveConflictDialog } = components
 import { useDeferredBusy } from '@planetcrust/human-vue'
@@ -270,6 +270,7 @@ const { t } = useI18n()
 const route = useRoute()
 const moduleStore = useModuleStore()
 const recordStore = useRecordStore()
+const { formatUser, findCached } = useUserResolver()
 const $ComposeAPI = inject('$ComposeAPI')
 const $SystemAPI = inject('$SystemAPI', null)
 const $Auth = inject('$Auth', {})
@@ -390,6 +391,13 @@ const activeRecord = computed(() => {
     return ctx.record.value
   }
   return localRecord.value
+})
+
+// The record field conditions are evaluated against: the page's record, the one
+// the condition editor's scope describes, even on a reference block.
+const conditionRecord = computed(() => {
+  if (!options.value.referenceField) return activeRecord.value
+  return ctx ? ctx.record.value : localRecord.value
 })
 
 // Provide the resolved record so nested field editors (e.g. a Record field's
@@ -538,20 +546,43 @@ function showCopyFieldButton(field) {
   if (activeEditFieldNames.value.includes(field.name)) return false
   if (!activeRecord.value) return false
   if (field.canReadRecordValue === false) return false
-  const val = activeRecord.value.values?.[field.name]
+  const val = rawFieldValue(activeRecord.value, field)
   if (val === undefined || val === null) return false
   if (Array.isArray(val) && val.length === 0) return false
   if (val === '') return false
   return true
 }
 
+function rawFieldValue(record, field) {
+  return field.isSystem ? record[field.name] : record.values?.[field.name]
+}
+
+// A referenced record by the label its viewer shows, or its ID until it resolves.
+function recordLabel(field, recordID) {
+  const rec = recordStore.getByID(recordID)
+  const mod = moduleStore.getByID(field.options?.moduleID)
+  const labelField =
+    mod?.fields?.find(f => f.name === field.options?.labelField) || mod?.fields?.[0]
+  const label = labelField && rec?.values?.[labelField.name]
+  if (Array.isArray(label)) return label.length ? label.join(', ') : String(recordID)
+  return label ? String(label) : String(recordID)
+}
+
+// One value as the viewer displays it: users and records by name, not ID.
+function clipboardText(field, value) {
+  if (field.kind === 'User') return formatUser(findCached(value) || { userID: value })
+  if (field.kind === 'Record') return recordLabel(field, value)
+  if (value instanceof Date) return value.toISOString()
+  return String(value)
+}
+
 function formatFieldValueForClipboard(field) {
   const r = activeRecord.value
   if (!r) return ''
-  const val = r.values?.[field.name]
+  const val = rawFieldValue(r, field)
   if (val === undefined || val === null) return ''
-  if (Array.isArray(val)) return val.map(v => (v == null ? '' : String(v))).join('\n')
-  return String(val)
+  const values = Array.isArray(val) ? val : [val]
+  return values.map(v => (v == null || v === '' ? '' : clipboardText(field, v))).join('\n')
 }
 
 async function copyFieldValue(field) {
@@ -832,7 +863,7 @@ function currentMode() {
 async function runFieldConditions() {
   const seq = ++_fieldConditionSeq
   try {
-    const hidden = await hiddenFieldsFor({ record: activeRecord.value, mode: currentMode() })
+    const hidden = await hiddenFieldsFor({ record: conditionRecord.value, mode: currentMode() })
     // A slower earlier response must not overwrite a newer one, nor clear
     // values based on a stale view of the record
     if (seq !== _fieldConditionSeq) return
@@ -1098,7 +1129,7 @@ watch(
 // is the first-paint case, so it skips the debounce; with no record to evaluate
 // against there is nothing to wait for and the fields are released.
 watch(
-  () => activeRecord.value,
+  () => conditionRecord.value,
   rec => {
     if (!rec) {
       renderedRecordID = null
@@ -1122,30 +1153,29 @@ watch(
 
 // Re-evaluate when record values change (edit mode)
 watch(
-  () => activeRecord.value?.values,
+  () => conditionRecord.value?.values,
   () => {
-    if (activeRecord.value) {
+    if (conditionRecord.value) {
       evaluateExpressions()
     }
   },
   { deep: true },
 )
 
-// Setup ResizeObserver for wrap layout
+// The wrap layout observes whichever field container is rendered: a spinner or
+// an empty state in between replaces the element.
 watch(
-  () => [loading.value, fieldModule.value, options.value.recordFieldLayoutOption],
-  () => {
-    if (options.value.recordFieldLayoutOption === 'wrap' && !loading.value && fieldModule.value) {
-      nextTick(() => {
-        initializeResizeObserver(fieldContainer.value)
-      })
-    } else if (resizeObserver.value) {
-      resizeObserver.value.disconnect()
-      resizeObserver.value = null
-      columnWrapClass.value = ''
+  () => [fieldContainer.value, options.value.recordFieldLayoutOption],
+  ([el, layout]) => {
+    if (layout === 'wrap' && el) {
+      initializeResizeObserver(el)
+      return
     }
+    resizeObserver.value?.disconnect()
+    resizeObserver.value = null
+    if (layout !== 'wrap') columnWrapClass.value = ''
   },
-  { immediate: true },
+  { immediate: true, flush: 'post' },
 )
 
 onBeforeUnmount(() => {

@@ -30,6 +30,7 @@ vi.mock('@planetcrust/human-vue', () => ({
     busy: ref(false),
   }),
   usePresence: () => ({ others: ref([]), count: ref(0) }),
+  useUserResolver: () => ({ formatUser: u => u?.name || u?.userID || '', findCached: () => null }),
   // No deferral under test: the spinner's timing is pinned in lib/vue
   useDeferredBusy: src => computed(() => !!toValue(src)),
   useModuleStore: () => moduleStore,

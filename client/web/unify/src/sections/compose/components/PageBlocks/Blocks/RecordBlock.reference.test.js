@@ -40,6 +40,7 @@ vi.mock('@planetcrust/human-vue', () => ({
     }
   },
   usePresence: () => ({ others: ref([]), count: ref(0) }),
+  useUserResolver: () => ({ formatUser: u => u?.name || u?.userID || '', findCached: () => null }),
   useDeferredBusy: src => computed(() => !!toValue(src)),
   useModuleStore: () => moduleStore,
   useRecordStore: () => recordStore,

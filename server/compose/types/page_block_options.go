@@ -128,6 +128,7 @@ type (
 		ReferenceField                       string           `json:"referenceField"`
 		ReferenceModuleID                    string           `json:"referenceModuleID"`
 		InlineRecordEditEnabled              bool             `json:"inlineRecordEditEnabled"`
+		InlineRecordEditAllowAddField        bool             `json:"inlineRecordEditAllowAddField"`
 		InlineRecordCopyEnabled              bool             `json:"inlineRecordCopyEnabled"`
 		HorizontalFieldLayoutEnabled         bool             `json:"horizontalFieldLayoutEnabled"`
 		RecordFieldLayoutOption              string           `json:"recordFieldLayoutOption"`

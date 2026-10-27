@@ -21,6 +21,7 @@ interface Options {
   referenceField?: string
   referenceModuleID?: string
   inlineRecordEditEnabled: boolean
+  inlineRecordEditAllowAddField: boolean
   inlineRecordCopyEnabled: boolean
   horizontalFieldLayoutEnabled: boolean
   recordFieldLayoutOption: string
@@ -38,6 +39,7 @@ const defaults: Readonly<Options> = Object.freeze({
   referenceField: '',
   referenceModuleID: undefined,
   inlineRecordEditEnabled: false,
+  inlineRecordEditAllowAddField: false,
   inlineRecordCopyEnabled: false,
   horizontalFieldLayoutEnabled: false,
   recordFieldLayoutOption: 'default',
@@ -74,6 +76,7 @@ export class PageBlockRecord extends PageBlock {
       'recordSelectorShowAddRecordButton',
       'openRecordInEditMode',
       'inlineRecordEditEnabled',
+      'inlineRecordEditAllowAddField',
       'inlineRecordCopyEnabled',
       'horizontalFieldLayoutEnabled',
       'clearConditionalFieldsOnHide',

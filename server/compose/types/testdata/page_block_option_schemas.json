@@ -310,6 +310,7 @@
     "referenceField": "",
     "referenceModuleID": "",
     "inlineRecordEditEnabled": false,
+    "inlineRecordEditAllowAddField": false,
     "inlineRecordCopyEnabled": false,
     "horizontalFieldLayoutEnabled": false,
     "recordFieldLayoutOption": "",

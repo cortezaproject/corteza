@@ -150,8 +150,9 @@
               <template #row="{ item: condition, index }">
                 <CInputModuleField
                   :model-value="condition.field"
-                  :module="fieldPickerModule"
-                  :filter="conditionFieldFilter"
+                  :module="conditionPickerModule"
+                  :filter="conditionFieldFilter(index)"
+                  include-system
                   value-key="fieldID"
                   :placeholder="$t('block.record.fieldConditions.selectPlaceholder')"
                   size="small"
@@ -401,13 +402,33 @@ const conditionColumns = computed(() => [
   },
 ])
 
-// A condition speaks for a field the block draws, so the picker offers the
-// configured ones; a block with no field list configured draws them all.
-const conditionFieldFilter = computed(() => {
-  const configured = (block.value.options?.fields || []).map(f => f.name ?? f)
-  if (!configured.length) return null
-  return f => configured.includes(f.name)
+// A condition names a field the way the block reads it: by ID, or by name for
+// a system field, which has no ID of its own.
+const conditionPickerModule = computed(() => {
+  const mod = fieldPickerModule.value
+  if (!mod) return null
+  return {
+    fields: mod.fields || [],
+    systemFields: () => (mod.systemFields?.() || []).map(f => ({ ...f, fieldID: f.name })),
+  }
 })
+
+const conditionKey = f => (f.isSystem ? f.name : f.fieldID)
+
+// A condition speaks for a field the block draws: the configured ones, or every
+// module field when none are configured. A required field cannot be hidden, and
+// a field takes one condition; a row keeps offering the field it already names.
+function conditionFieldFilter(index) {
+  const configured = (block.value.options?.fields || []).map(f => f.name ?? f)
+  const own = fieldConditions.value[index]?.field
+  return f => {
+    const key = conditionKey(f)
+    if (own && key === own) return true
+    if (configured.length ? !configured.includes(f.name) : f.isSystem) return false
+    if (f.isRequired) return false
+    return !fieldConditions.value.some((c, i) => i !== index && c.field === key)
+  }
+}
 
 function addCondition() {
   const conditions = [

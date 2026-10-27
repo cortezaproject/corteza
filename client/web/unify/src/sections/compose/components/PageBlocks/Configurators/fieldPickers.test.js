@@ -193,7 +193,55 @@ describe('configurator field pickers', () => {
       { moduleID: MODULE_ID },
     )
 
-    expect(all.findAllComponents(FieldPicker).at(-1).props('filter')).toBe(null)
+    const picker = all.findAllComponents(FieldPicker).at(-1)
+    expect(MODULE.fields.filter(picker.props('filter'))).toEqual(MODULE.fields)
+    expect(picker.props('filter')({ name: 'createdAt', isSystem: true })).toBe(false)
+  })
+
+  it('offers a configured system field, named by its name', () => {
+    const systemFields = MODULE.systemFields
+    MODULE.systemFields = () => [{ name: 'createdAt', fieldID: '0', kind: 'DateTime' }]
+    const w = mountConfigurator(
+      RecordConfigurator,
+      'Record',
+      { fields: ['title', 'createdAt'], fieldConditions: [{ field: '', condition: '' }] },
+      { moduleID: MODULE_ID },
+    )
+
+    const picker = w.findAllComponents(FieldPicker).at(-1)
+    // the stub's props are untyped, so a bare attribute arrives as ''
+    expect(picker.props('includeSystem')).toBeDefined()
+    expect(picker.props('valueKey')).toBe('fieldID')
+    const system = picker.props('module').systemFields()
+    expect(system.find(f => f.name === 'createdAt').fieldID).toBe('createdAt')
+    expect(
+      picker.props('filter')({ name: 'createdAt', fieldID: 'createdAt', isSystem: true }),
+    ).toBe(true)
+    MODULE.systemFields = systemFields
+  })
+
+  it('offers neither a required field nor one another condition already names', () => {
+    const w = mountConfigurator(
+      RecordConfigurator,
+      'Record',
+      {
+        fields: [],
+        fieldConditions: [
+          { field: 'F-weight', condition: 'true' },
+          { field: '', condition: '' },
+        ],
+      },
+      { moduleID: MODULE_ID },
+    )
+
+    const [first, second] = w.findAllComponents(FieldPicker).slice(-2)
+    const required = { name: 'title', fieldID: 'F-title', isRequired: true }
+    const weight = { name: 'weight', fieldID: 'F-weight' }
+
+    expect(second.props('filter')(required)).toBe(false)
+    expect(second.props('filter')(weight)).toBe(false)
+    // the row that names it keeps offering it
+    expect(first.props('filter')(weight)).toBe(true)
   })
 
   it('gives every picker a module to read its fields from', () => {
