@@ -279,6 +279,7 @@ type (
 	}
 
 	NavigationDropdown struct {
+		Label string                   `json:"label"`
 		Items []NavigationDropdownItem `json:"items"`
 	}
 

@@ -928,6 +928,9 @@
         },
         "NavigationDropdown": {
           "properties": {
+            "label": {
+              "type": "string"
+            },
             "items": {
               "items": {
                 "$ref": "#/$defs/NavigationDropdownItem"
@@ -938,6 +941,7 @@
           "additionalProperties": false,
           "type": "object",
           "required": [
+            "label",
             "items"
           ]
         },

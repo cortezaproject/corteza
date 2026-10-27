@@ -241,6 +241,7 @@
             "displaySubPages": false,
             "align": "",
             "dropdown": {
+              "label": "",
               "items": [
                 {
                   "label": "",

@@ -16,6 +16,7 @@
           <Select
             v-model="alignment"
             :options="alignmentOptions"
+            :disabled="justify === 'justify'"
             option-label="label"
             option-value="value"
             class="w-full"
@@ -57,7 +58,7 @@
               class="block w-full text-sm whitespace-normal break-words"
               :class="selected ? 'text-primary font-medium' : ''"
             >
-              {{ item.options?.item?.label || $t('block.navigation.newItem') }}
+              {{ itemLabel(item) || $t('block.navigation.newItem') }}
             </span>
           </template>
 
@@ -65,9 +66,9 @@
             <div class="flex flex-col gap-2">
               <CFormGroup :label="$t('block.navigation.fieldLabel')">
                 <InputText
-                  :model-value="item.options?.item?.label || ''"
+                  :model-value="itemLabel(item)"
                   class="w-full"
-                  @update:model-value="updateNavItemOption(index, 'label', $event)"
+                  @update:model-value="updateItemLabel(index, $event)"
                 />
               </CFormGroup>
 
@@ -153,6 +154,17 @@
               </template>
 
               <template v-else-if="item.type === 'dropdown'">
+                <CFormGroup :label="$t('block.navigation.drop')">
+                  <Select
+                    :model-value="item.options?.item?.align || 'bottom'"
+                    :options="alignOptions"
+                    option-label="label"
+                    option-value="value"
+                    class="w-full"
+                    @update:model-value="updateNavItemOption(index, 'align', $event)"
+                  />
+                </CFormGroup>
+
                 <CFormGroup :label="$t('block.navigation.dropdownItems')">
                   <template #actions>
                     <Button
@@ -187,48 +199,58 @@
                       />
                     </div>
 
-                    <template v-if="!dItem.delimiter">
-                      <InputText
-                        :model-value="dItem.label || ''"
-                        :placeholder="$t('block.navigation.fieldLabel')"
-                        class="w-full"
-                        size="small"
-                        @update:model-value="updateDropdownItem(index, dIndex, 'label', $event)"
-                      />
-                      <InputText
-                        :model-value="dItem.url || ''"
-                        placeholder="https://"
-                        class="w-full"
-                        size="small"
-                        @update:model-value="updateDropdownItem(index, dIndex, 'url', $event)"
-                      />
-                      <Select
-                        :model-value="dItem.target || 'sameTab'"
-                        :options="targetOptions"
-                        option-label="label"
-                        option-value="value"
-                        class="w-full"
-                        size="small"
-                        @update:model-value="updateDropdownItem(index, dIndex, 'target', $event)"
-                      />
-                    </template>
+                    <InputText
+                      :model-value="dItem.label || ''"
+                      :placeholder="$t('block.navigation.fieldLabel')"
+                      class="w-full"
+                      size="small"
+                      @update:model-value="updateDropdownItem(index, dIndex, 'label', $event)"
+                    />
+                    <CInputExpression
+                      :ref="el => (dropdownUrlInputs[`${index}-${dIndex}`] = el)"
+                      :model-value="dItem.url || ''"
+                      dialect="interpolation"
+                      :scope="scope"
+                      placeholder="https://"
+                      @update:model-value="updateDropdownItem(index, dIndex, 'url', $event)"
+                    />
+                    <CExpressionHint
+                      :scope="scope"
+                      @insert="dropdownUrlInputs[`${index}-${dIndex}`]?.insert($event)"
+                    />
+                    <Select
+                      :model-value="dItem.target || 'sameTab'"
+                      :options="targetOptions"
+                      option-label="label"
+                      option-value="value"
+                      class="w-full"
+                      size="small"
+                      @update:model-value="updateDropdownItem(index, dIndex, 'target', $event)"
+                    />
                   </div>
                 </CFormGroup>
               </template>
+
+              <CInputToggleCard
+                :model-value="item.options?.enabled !== false"
+                :label="$t('block.navigation.enabled')"
+                :description="$t('block.navigation.enabledDescription')"
+                @update:model-value="updateNavItemSetting(index, 'enabled', $event)"
+              />
 
               <div class="grid grid-cols-2 gap-2">
                 <CFormGroup :label="$t('block.navigation.textColor')">
                   <CInputColorPicker
                     :model-value="item.options?.textColor || ''"
                     show-text
-                    @update:model-value="updateNavItemColor(index, 'textColor', $event)"
+                    @update:model-value="updateNavItemSetting(index, 'textColor', $event)"
                   />
                 </CFormGroup>
                 <CFormGroup :label="$t('block.navigation.backgroundColor')">
                   <CInputColorPicker
                     :model-value="item.options?.backgroundColor || ''"
                     show-text
-                    @update:model-value="updateNavItemColor(index, 'backgroundColor', $event)"
+                    @update:model-value="updateNavItemSetting(index, 'backgroundColor', $event)"
                   />
                 </CFormGroup>
               </div>
@@ -258,6 +280,7 @@ const props = defineProps({
 })
 
 const urlInputs = ref([])
+const dropdownUrlInputs = ref({})
 const { scope } = useExpressionScope({ page: computed(() => props.page) })
 
 const block = inject('blockDraft')
@@ -287,6 +310,14 @@ const alignmentOptions = [
 const justifyOptions = [
   { value: 'justify', label: t('block.navigation.justify') },
   { value: 'none', label: t('block.navigation.none') },
+]
+
+// Which side of its trigger a dropdown opens on.
+const alignOptions = [
+  { value: 'bottom', label: t('block.navigation.bottom') },
+  { value: 'top', label: t('block.navigation.top') },
+  { value: 'left', label: t('block.navigation.left') },
+  { value: 'right', label: t('block.navigation.right') },
 ]
 
 const targetOptions = [
@@ -365,8 +396,24 @@ function updateNavItem(index, key, value) {
   updateOptions('navigationItems', items)
 }
 
-// Colours sit on item.options, beside enabled, not inside item.options.item
-function updateNavItemColor(index, key, value) {
+// A dropdown keeps its label on the dropdown, every other item on the item.
+function itemLabel(item) {
+  const options = item.options?.item
+  return (item.type === 'dropdown' ? options?.dropdown?.label : options?.label) || ''
+}
+
+function updateItemLabel(index, label) {
+  const item = navItems.value[index]
+  if (item?.type === 'dropdown') {
+    const dropdown = item.options?.item?.dropdown || { items: [] }
+    patchNavItemOption(index, { dropdown: { ...dropdown, label } })
+  } else {
+    patchNavItemOption(index, { label })
+  }
+}
+
+// Colours and enabled sit on item.options, not inside item.options.item
+function updateNavItemSetting(index, key, value) {
   const items = [...navItems.value]
   items[index] = { ...items[index], options: { ...items[index].options, [key]: value } }
   updateOptions('navigationItems', items)

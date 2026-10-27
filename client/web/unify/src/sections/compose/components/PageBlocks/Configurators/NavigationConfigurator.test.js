@@ -114,8 +114,13 @@ describe('NavigationConfigurator compose page', () => {
     const withKids = mountConfigurator({ ...composeItem('A'), options: { item: { pageID: 'P1' } } })
     const without = mountConfigurator({ ...composeItem('B'), options: { item: { pageID: 'P9' } } })
 
-    expect(withKids.wrapper.findComponent({ name: 'CInputToggleCard' }).exists()).toBe(true)
-    expect(without.wrapper.findComponent({ name: 'CInputToggleCard' }).exists()).toBe(false)
+    const subPagesToggle = w =>
+      w
+        .findAllComponents({ name: 'CInputToggleCard' })
+        .find(c => c.props('label') === 'block.navigation.displaySubPages')
+
+    expect(subPagesToggle(withKids.wrapper)).toBeTruthy()
+    expect(subPagesToggle(without.wrapper)).toBeUndefined()
   })
 
   it('offers a layout chooser for a compose item', () => {
@@ -148,5 +153,106 @@ describe('NavigationConfigurator item colours', () => {
     expect(options.backgroundColor).toBe('#0000FF')
     expect(options.textColor).toBe('#00FF00')
     expect(options.item.backgroundColor).toBeUndefined()
+  })
+})
+
+const toggle = (w, label) =>
+  w.findAllComponents({ name: 'CInputToggleCard' }).find(c => c.props('label') === label)
+
+describe('NavigationConfigurator alignment', () => {
+  const alignmentSelect = w =>
+    w.findAllComponents(SelectStub).find(s => s.props('options')?.[0]?.value === 'left')
+
+  function mountWithDisplay(display) {
+    const blockDraft = ref({ options: { display, navigationItems: [] } })
+    return mount(NavigationConfigurator, {
+      props: { namespace: { namespaceID: 'N1' }, page: { pageID: 'P0' } },
+      global: {
+        provide: { blockDraft },
+        mocks: { $t: k => k },
+        stubs: {
+          Select: SelectStub,
+          CFormSection: stub('CFormSection', ['title']),
+          CListDetail: ListDetailStub,
+          Button: stub('Button', ['label', 'icon']),
+          CFormGroup: stub('CFormGroup', ['label']),
+        },
+      },
+    })
+  }
+
+  it('is off while the items are justified, where it has no effect', () => {
+    expect(alignmentSelect(mountWithDisplay({ justify: 'justify' })).props('disabled')).toBe(true)
+  })
+
+  it('is on when the items are not justified', () => {
+    expect(alignmentSelect(mountWithDisplay({ justify: 'none' })).props('disabled')).toBe(false)
+  })
+})
+
+describe('NavigationConfigurator enabled', () => {
+  it('turns a disabled item back on', async () => {
+    const { blockDraft, wrapper } = mountConfigurator({
+      type: 'url',
+      options: { enabled: false, item: { label: 'Out', url: 'x' } },
+    })
+    const enabled = toggle(wrapper, 'block.navigation.enabled')
+
+    expect(enabled.props('modelValue')).toBe(false)
+    await enabled.vm.$emit('update:modelValue', true)
+
+    expect(blockDraft.value.options.navigationItems[0].options.enabled).toBe(true)
+  })
+})
+
+describe('NavigationConfigurator dropdown', () => {
+  const dropdownItem = (dropdown = { label: 'Stock', items: [] }, extra = {}) => ({
+    type: 'dropdown',
+    options: { enabled: true, item: { dropdown, ...extra } },
+  })
+  const labelInput = w => w.findAllComponents({ name: 'InputText' })[0]
+
+  it('edits the label the dropdown keeps', async () => {
+    const { blockDraft, wrapper } = mountConfigurator(dropdownItem())
+
+    expect(labelInput(wrapper).props('modelValue')).toBe('Stock')
+    await labelInput(wrapper).vm.$emit('update:modelValue', 'Warehouses')
+
+    expect(item(blockDraft).dropdown.label).toBe('Warehouses')
+    expect(item(blockDraft).label).toBeUndefined()
+  })
+
+  it('picks the side the dropdown opens on', async () => {
+    const { blockDraft, wrapper } = mountConfigurator(dropdownItem(undefined, { align: 'bottom' }))
+    const align = wrapper
+      .findAllComponents(SelectStub)
+      .find(s => s.props('options')?.some(o => o.value === 'top'))
+
+    expect(align.props('modelValue')).toBe('bottom')
+    await align.vm.$emit('update:modelValue', 'right')
+
+    expect(item(blockDraft).align).toBe('right')
+  })
+
+  it('keeps an entry marked as a delimiter editable', () => {
+    const { wrapper } = mountConfigurator(
+      dropdownItem({ label: 'Stock', items: [{ label: 'A', url: 'a', delimiter: true }] }),
+    )
+
+    expect(
+      wrapper.findAllComponents({ name: 'InputText' }).map(i => i.props('modelValue')),
+    ).toContain('A')
+  })
+
+  it('takes an entry URL in an interpolation input', () => {
+    const { wrapper } = mountConfigurator(
+      dropdownItem({ label: 'Stock', items: [{ label: 'A', url: '/r/${recordID}' }] }),
+    )
+    const url = wrapper
+      .findAllComponents({ name: 'CInputExpression' })
+      .find(c => c.props('modelValue') === '/r/${recordID}')
+
+    expect(url).toBeTruthy()
+    expect(url.attributes('dialect')).toBe('interpolation')
   })
 })

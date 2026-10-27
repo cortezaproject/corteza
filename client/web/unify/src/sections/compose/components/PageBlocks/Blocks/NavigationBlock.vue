@@ -58,6 +58,7 @@
                 :ref="el => setMenuRef(index, el)"
                 :model="getDropdownItems(navItem)"
                 :popup="true"
+                @show="alignDropdown(index, navItem)"
               />
             </div>
           </template>
@@ -264,7 +265,7 @@ function overflowEntry(navItem) {
   }
 
   if (navItem.type === 'compose') {
-    return { ...entry, command: () => goToPage(item.pageID, item.pageLayoutID) }
+    return { ...entry, ...composeEntry(item.pageID, item.pageLayoutID, item.target) }
   }
 
   return { ...entry, url: getHrefLink(navItem), target: selectTargetOption(item.target) }
@@ -395,6 +396,31 @@ function toggleDropdown(index, event) {
   menuRefs.value[index]?.toggle(event)
 }
 
+// Opens a dropdown on the side of its trigger the author picked; below is
+// where the menu opens by itself.
+function alignDropdown(index, navItem) {
+  const align = navItem.options?.item?.align
+  const menu = menuRefs.value[index]
+  const el = menu?.container
+  const target = menu?.target
+  if (!el || !target || !['top', 'left', 'right'].includes(align)) return
+
+  const rect = target.getBoundingClientRect()
+  const top = window.scrollY + rect.top
+  const left = window.scrollX + rect.left
+
+  if (align === 'top') {
+    el.style.top = `${top - el.offsetHeight}px`
+    el.style.left = `${left}px`
+  } else if (align === 'left') {
+    el.style.top = `${top}px`
+    el.style.left = `${left - el.offsetWidth}px`
+  } else {
+    el.style.top = `${top}px`
+    el.style.left = `${window.scrollX + rect.right}px`
+  }
+}
+
 // A sub-pages item only becomes a dropdown once there is something to drop:
 // the flag can outlive the children it was set for, and a menu that opens on
 // nothing is worse than the plain link it replaced.
@@ -405,6 +431,7 @@ function isComposeDropdownPage(navItem) {
 
 function displayDropdownText(navItem) {
   const item = navItem.options?.item || {}
+  if (navItem.type === 'dropdown') return item.dropdown?.label || ''
   if (item.label) return item.label
   return isComposeDropdownPage(navItem) ? pageStore.getByID?.(item.pageID)?.title || '' : ''
 }
@@ -416,38 +443,47 @@ function subPages(pageID) {
 }
 
 function getDropdownItems(navItem) {
+  // An entry is a link the menu draws as an anchor, so the browser opens it
+  // where its target says; a delimiter draws a rule below it.
   if (navItem.type === 'dropdown') {
-    return (navItem.options?.item?.dropdown?.items || []).map(item => {
-      const url = evaluateUrl(item.url)
-      return {
+    return (navItem.options?.item?.dropdown?.items || []).flatMap(item => {
+      const entry = {
         label: item.label,
-        url,
+        url: evaluateUrl(item.url),
         target: selectTargetOption(item.target),
-        command: () => {
-          if (url) window.open(url, selectTargetOption(item.target))
-        },
-        separator: item.delimiter,
       }
+      return item.delimiter ? [entry, { separator: true }] : [entry]
     })
   }
 
   if (!isComposeDropdownPage(navItem)) return []
 
   // A sub-pages menu leads with the page it was configured for, so the item
-  // still reaches its own destination once it has become a dropdown.
+  // still reaches its own destination once it has become a dropdown. Every
+  // entry opens where the item's target says.
   const item = navItem.options?.item || {}
 
   return [
     {
       label: displayDropdownText(navItem),
-      command: () => goToPage(item.pageID, item.pageLayoutID),
+      ...composeEntry(item.pageID, item.pageLayoutID, item.target),
     },
     { separator: true },
     ...subPages(item.pageID).map(child => ({
       label: child.title || child.handle || child.pageID,
-      command: () => goToPage(child.pageID),
+      ...composeEntry(child.pageID, undefined, item.target),
     })),
   ]
+}
+
+// How a menu entry reaches a compose page: in this tab through the router, in
+// a new one as a link.
+function composeEntry(pageID, pageLayoutID, target) {
+  if (selectTargetOption(target) === '_blank') {
+    const to = composeRoute(pageID, pageLayoutID)
+    return { url: to ? router.resolve(to).href : undefined, target: '_blank' }
+  }
+  return { command: () => goToPage(pageID, pageLayoutID) }
 }
 
 function goToPage(pageID, pageLayoutID) {

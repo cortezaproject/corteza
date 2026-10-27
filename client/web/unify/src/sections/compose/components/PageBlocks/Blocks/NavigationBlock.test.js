@@ -27,7 +27,10 @@ let currentPageID = 'P0'
 
 vi.mock('vue-router', () => ({
   useRoute: () => ({ params: { slug: 'ns', pageID: currentPageID } }),
-  useRouter: () => ({ push: to => pushed.push(to) }),
+  useRouter: () => ({
+    push: to => pushed.push(to),
+    resolve: to => ({ href: `/ns/pages/${to.params.pageID}` }),
+  }),
 }))
 
 import NavigationBlock from './NavigationBlock.vue'
@@ -293,7 +296,7 @@ describe('NavigationBlock on a small screen', () => {
       type: 'dropdown',
       options: {
         enabled: true,
-        item: { label: 'Stock', dropdown: { items: [{ label: 'Warehouse A', url: 'a' }] } },
+        item: { dropdown: { label: 'Stock', items: [{ label: 'Warehouse A', url: 'a' }] } },
       },
     }
     const w = mountBlock({ appearance: 'pills' }, [urlItem('One'), dropdown])
@@ -302,6 +305,22 @@ describe('NavigationBlock on a small screen', () => {
     const group = overflowMenu(w).props('model')[0]
     expect(group.label).toBe('Stock')
     expect(group.items.map(i => i.label)).toEqual(['Warehouse A'])
+  })
+
+  it('opens a compose item folded under More in a new tab when its target says so', async () => {
+    layout({ row: 190 })
+    const w = mountBlock({ appearance: 'pills' }, [
+      urlItem('One'),
+      composeItem('Elsewhere', 'P1', { target: 'newTab' }),
+    ])
+    await settle()
+
+    const entry = overflowMenu(w)
+      .props('model')
+      .find(i => i.label === 'Elsewhere')
+    expect(entry.url).toBe('/ns/pages/P1')
+    expect(entry.target).toBe('_blank')
+    expect(entry.command).toBeUndefined()
   })
 })
 
@@ -323,5 +342,81 @@ describe('NavigationBlock item colours', () => {
     const style = w.find('a').element.style
     expect(style.color).toBe('rgb(255, 0, 0)')
     expect(style.backgroundColor).toBe('rgb(255, 255, 0)')
+  })
+})
+
+describe('NavigationBlock dropdown', () => {
+  const dropdownItem = (dropdown, extra = {}) => ({
+    type: 'dropdown',
+    options: { enabled: true, item: { dropdown, ...extra } },
+  })
+  const menuModel = w => w.findComponent(MenuStub).props('model')
+
+  it('names the trigger with the dropdown label', () => {
+    const w = mountBlock({}, [dropdownItem({ label: 'Stock', items: [] })])
+
+    expect(w.findComponent(ButtonStub).props('label')).toBe('Stock')
+  })
+
+  it('leaves opening an entry to its link, so a new-tab entry opens once', () => {
+    const w = mountBlock({}, [
+      dropdownItem({
+        label: 'Stock',
+        items: [{ label: 'Docs', url: 'https://docs.test', target: 'newTab' }],
+      }),
+    ])
+
+    const [entry] = menuModel(w)
+    expect(entry).toMatchObject({ label: 'Docs', url: 'https://docs.test', target: '_blank' })
+    expect(entry.command).toBeUndefined()
+  })
+
+  it('draws a rule below an entry marked as a delimiter, keeping the entry', () => {
+    const w = mountBlock({}, [
+      dropdownItem({
+        label: 'Stock',
+        items: [
+          { label: 'A', url: 'a', delimiter: true },
+          { label: 'B', url: 'b' },
+        ],
+      }),
+    ])
+
+    expect(menuModel(w).map(i => (i.separator ? '---' : i.label))).toEqual(['A', '---', 'B'])
+  })
+
+  it('opens on the side of the trigger the author picked', async () => {
+    const w = mountBlock({}, [dropdownItem({ label: 'Stock', items: [] }, { align: 'top' })])
+    const menu = w.findComponent(MenuStub)
+
+    const target = document.createElement('button')
+    target.getBoundingClientRect = () => ({ top: 200, left: 40, right: 140, bottom: 220 })
+    const container = document.createElement('div')
+    Object.defineProperty(container, 'offsetHeight', { value: 80 })
+    menu.vm.target = target
+    menu.vm.container = container
+    await menu.vm.$emit('show')
+
+    expect(container.style.top).toBe('120px')
+    expect(container.style.left).toBe('40px')
+  })
+})
+
+describe('NavigationBlock sub-pages target', () => {
+  it('opens the page and its children in a new tab when the item says so', () => {
+    const w = mountBlock({}, [
+      composeItem('Target', 'P1', { displaySubPages: true, target: 'newTab' }),
+    ])
+    const entries = w
+      .findComponent(MenuStub)
+      .props('model')
+      .filter(i => !i.separator)
+
+    expect(entries.map(i => [i.label, i.url, i.target])).toEqual([
+      ['Target', '/ns/pages/P1', '_blank'],
+      ['Sub One', '/ns/pages/P2', '_blank'],
+      ['Sub Two', '/ns/pages/P3', '_blank'],
+    ])
+    expect(entries.every(i => !i.command)).toBe(true)
   })
 })

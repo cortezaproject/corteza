@@ -671,7 +671,7 @@ navigation:
   danger: Danger
   defaultLayout: Default Layout
   delimiter: Delimiter
-  delimiterDescription: Render this dropdown entry as a non-clickable visual divider between other entries instead of a link.
+  delimiterDescription: Draw a divider line below this dropdown entry, separating it from the entries after it.
   disabled: Disabled
   displayOptions: Display options
   displaySubPages: Display sub-pages
@@ -680,6 +680,7 @@ navigation:
   dropdown: Dropdown
   dropdownItems: Dropdown items
   enabled: Enabled
+  enabledDescription: A disabled item stays in the navigation but cannot be clicked.
   fieldLabel: Label
   info: Info
   itemsEmpty: No navigation items yet. Add one to get started.
