@@ -67,6 +67,7 @@ const FieldPicker = {
     moduleID: {},
     kinds: {},
     excludeMulti: { type: Boolean, default: false },
+    includeSystem: { type: Boolean, default: false },
     placeholder: {},
   },
   emits: ['update:modelValue'],
@@ -92,7 +93,12 @@ function mountConfigurator(options) {
       mocks: { $t: k => k },
       stubs: {
         CInputModuleField: FieldPicker,
-        CInputModule: passthrough('CInputModule', ['modelValue', 'namespaceID', 'placeholder']),
+        CInputModule: {
+          name: 'CInputModule',
+          props: ['modelValue', 'namespaceID', 'placeholder'],
+          emits: ['update:modelValue'],
+          template: '<div><slot /></div>',
+        },
         CFormGroup: passthrough('CFormGroup', ['label', 'description']),
         CFormSection: FormSectionStub,
         Divider: passthrough('Divider'),
@@ -212,5 +218,53 @@ describe('record organizer configurator', () => {
 
     expect(pickerFor(w, 'status').props('excludeMulti')).toBe(true)
     expect(pickerFor(w, 'weight').props('excludeMulti')).toBe(true)
+  })
+
+  it('offers system fields as the label and description', () => {
+    const { w } = mountConfigurator({
+      moduleID: MODULE_ID,
+      labelField: 'createdAt',
+      descriptionField: 'ownedBy',
+      groupField: 'status',
+    })
+
+    expect(pickerFor(w, 'createdAt').props('includeSystem')).toBe(true)
+    expect(pickerFor(w, 'ownedBy').props('includeSystem')).toBe(true)
+    // organize writes the key value into a module field; a system field is refused
+    expect(pickerFor(w, 'status').props('includeSystem')).toBe(false)
+  })
+
+  it('clears every field option when the module changes', async () => {
+    const { w, blockDraft } = mountConfigurator({
+      moduleID: MODULE_ID,
+      labelField: 'title',
+      descriptionField: 'due',
+      positionField: 'weight',
+      groupField: 'status',
+      group: 'todo',
+    })
+
+    await w.findComponent({ name: 'CInputModule' }).vm.$emit('update:modelValue', '100002')
+    await nextTick()
+
+    expect(blockDraft.value.options).toMatchObject({
+      moduleID: '100002',
+      labelField: '',
+      descriptionField: '',
+      positionField: '',
+      groupField: '',
+      group: '',
+    })
+  })
+
+  it('keeps the field options of a saved block when it is opened', async () => {
+    const { blockDraft } = mountConfigurator({
+      moduleID: MODULE_ID,
+      labelField: 'title',
+      positionField: 'weight',
+    })
+
+    await nextTick()
+    expect(blockDraft.value.options).toMatchObject({ labelField: 'title', positionField: 'weight' })
   })
 })

@@ -31,12 +31,16 @@
         class="flex-1 overflow-auto p-3"
         :drag-key="blockKey"
         :group="dragGroup"
-        :disabled="!canDrag"
+        :disabled="!canMove"
         @add="onAdd"
         @update="onUpdate"
       >
         <div v-if="!records.length" class="text-muted-color text-sm">
-          {{ $t('block.recordOrganizer.noRecords') }}
+          {{
+            filterUnresolved
+              ? $t('block.recordOrganizer.noRecordContext')
+              : $t('block.recordOrganizer.noRecords')
+          }}
         </div>
 
         <div
@@ -45,7 +49,7 @@
           data-drag-item
           data-organizer-card
           class="record-card p-3 mb-3 border border-surface rounded-border cursor-pointer hover:bg-emphasis transition-colors"
-          :class="{ grab: canDrag }"
+          :class="{ grab: canMove }"
           @click="handleRecordClick(record)"
         >
           <h6 v-if="labelFieldName" class="font-medium mb-1 text-color">
@@ -84,7 +88,7 @@ import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { components, useRecordStore, useModuleStore, usePageStore } from '@planetcrust/human-vue'
 import PageBlock from './PageBlock.vue'
-import { evaluatePrefilter, getFieldFilter } from '../../../lib/record-filter'
+import { evaluatePrefilter, getFieldFilter, usesRecordVariables } from '../../../lib/record-filter'
 
 const { CFieldViewer, CDraggableList } = components
 
@@ -114,9 +118,16 @@ const options = computed(() => props.block.options || {})
 const labelFieldName = computed(() => options.value.labelField || '')
 const descriptionFieldName = computed(() => options.value.descriptionField || '')
 const isConfigured = computed(() => !!options.value.moduleID)
-const canAddRecord = computed(() => !!options.value.moduleID)
-
 const organizerModule = computed(() => moduleStore.getByID(options.value.moduleID))
+
+const canAddRecord = computed(
+  () => !!options.value.moduleID && !!organizerModule.value?.canCreateRecord,
+)
+
+// A prefilter reading the page record lists nothing where there is no record.
+const filterUnresolved = computed(
+  () => !props.record && usesRecordVariables(options.value.filter || ''),
+)
 
 // The record page for THIS block's module — not the page the block sits on.
 //
@@ -139,7 +150,12 @@ const addRecordDisabled = computed(() => !recordPageID.value)
 
 function fieldDef(fieldName) {
   if (!fieldName) return null
-  return organizerModule.value?.fields?.find(f => f.name === fieldName) || null
+  const mod = organizerModule.value
+  return (
+    mod?.fields?.find(f => f.name === fieldName) ||
+    mod?.systemFields?.().find(f => f.name === fieldName) ||
+    null
+  )
 }
 
 const labelFieldDef = computed(() => fieldDef(labelFieldName.value))
@@ -190,6 +206,11 @@ function buildQuery() {
 // somewhere else swaps its cards in place rather than blanking to a spinner.
 async function pullRecords({ silent = false } = {}) {
   if (!options.value.moduleID) return
+
+  if (filterUnresolved.value) {
+    records.value = []
+    return
+  }
 
   if (!silent) loading.value = true
 
@@ -329,12 +350,28 @@ const blockKey = computed(() => String(props.block.blockID ?? ''))
 
 // Repositioning needs a position field; regrouping needs a group field. With
 // neither there is nothing a drop could change.
-const canDrag = computed(() => !!(options.value.positionField || options.value.groupField))
+const canDrag = computed(
+  () => !!(options.value.positionField || options.value.groupField) && !filterUnresolved.value,
+)
+
+// A move writes the position field, and a drop also the key field, so each
+// takes update on the field it writes.
+const canPull = computed(() => {
+  const { positionField } = options.value
+  return positionField ? !!fieldDef(positionField)?.canUpdateRecordValue : true
+})
+const canPut = computed(() => {
+  const { groupField } = options.value
+  return canPull.value && (groupField ? !!fieldDef(groupField)?.canUpdateRecordValue : true)
+})
+
+// Sorting within the column runs the same organize, key field included.
+const canMove = computed(() => canDrag.value && canPut.value)
 
 const dragGroup = computed(() => ({
   name: `record-organizer-${options.value.moduleID}`,
-  pull: canDrag.value,
-  put: canDrag.value,
+  pull: canDrag.value && canPull.value,
+  put: canDrag.value && canPut.value,
 }))
 
 // Corteza's calcNewPosition: sit one past the card you were dropped behind.

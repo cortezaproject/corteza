@@ -12,16 +12,23 @@ const list = vi.fn(() => Promise.resolve({ set: [] }))
 
 const { push, pages } = vi.hoisted(() => ({ push: vi.fn(), pages: [] }))
 
+// What the user may do on the module: create records, and update the fields
+// not listed as denied.
+const access = { canCreateRecord: true, denied: [] }
+
 const moduleStore = {
   findByID: vi.fn(() => Promise.resolve({})),
   getByID: () => ({
     moduleID: 'M1',
     namespaceID: 'N1',
+    canCreateRecord: access.canCreateRecord,
     fields: [
       { name: 'status', kind: 'Select' },
       { name: 'rank', kind: 'Number' },
       { name: 'title', kind: 'String' },
-    ],
+      { name: 'pos', kind: 'Number' },
+    ].map(f => ({ ...f, canUpdateRecordValue: !access.denied.includes(f.name) })),
+    systemFields: () => [{ name: 'createdAt', kind: 'DateTime', isSystem: true }],
   }),
 }
 
@@ -63,12 +70,13 @@ let onRefetch = null
 
 const BLOCK_ID = 3
 
-async function mountWith(options, records = []) {
+async function mountWith(options, records = [], { record } = {}) {
   list.mockResolvedValueOnce({ set: records })
   const w = mount(RecordOrganizerBlock, {
     props: {
       block: { blockID: BLOCK_ID, options: { moduleID: 'M1', labelField: 'title', ...options } },
       namespace: { namespaceID: 'N1' },
+      record,
     },
     global: {
       stubs: { Button: true, ProgressSpinner: true },
@@ -100,7 +108,11 @@ const organizeArgs = call => Object.fromEntries(call.args.map(a => [a.name, a.va
 const lastQuery = () => list.mock.calls.at(-1)[0].query
 
 beforeEach(() => {
-  list.mockClear()
+  access.canCreateRecord = true
+  access.denied = []
+  // reset, not cleared: a mount that never lists leaves its queued answer behind
+  list.mockReset()
+  list.mockImplementation(() => Promise.resolve({ set: [] }))
   recordExec.mockClear()
   recordExec.mockResolvedValue({})
   emit.mockClear()
@@ -373,5 +385,63 @@ describe('RecordOrganizerBlock opening a record', () => {
     const w = await mountWith({ openRecordInEditMode: true, displayOption: 'modal' })
     w.vm.handleRecordClick(record({ canUpdateRecord: true }))
     expect(push.mock.calls[0][0].query).toEqual({ recordPageID: 'P1', recordID: 'R1', edit: '1' })
+  })
+})
+
+describe('RecordOrganizerBlock permissions', () => {
+  const board = { groupField: 'status', group: 'done', positionField: 'pos' }
+  const addButton = w => w.findComponent({ name: 'Button' })
+
+  it('offers Add only to a user who may create records in the module', async () => {
+    expect(addButton(await mountWith(board)).exists()).toBe(true)
+
+    access.canCreateRecord = false
+    expect(addButton(await mountWith(board)).exists()).toBe(false)
+  })
+
+  it('does not move cards when the position field may not be updated', async () => {
+    access.denied = ['pos']
+    const w = await mountWith(board)
+
+    expect(dragList(w).props('disabled')).toBe(true)
+    expect(dragList(w).props('group')).toMatchObject({ pull: false, put: false })
+  })
+
+  it('takes no card in when the key field may not be updated', async () => {
+    access.denied = ['status']
+    const w = await mountWith(board)
+
+    expect(dragList(w).props('disabled')).toBe(true)
+    expect(dragList(w).props('group')).toMatchObject({ pull: true, put: false })
+  })
+})
+
+describe('RecordOrganizerBlock prefilter reading the page record', () => {
+  const filter = "account = '${record.values.account}'"
+
+  it('says the filter needs a record page instead of listing nothing', async () => {
+    const w = await mountWith({ filter })
+
+    expect(list).not.toHaveBeenCalled()
+    expect(w.text()).toContain('block.recordOrganizer.noRecordContext')
+    expect(w.text()).not.toContain('block.recordOrganizer.noRecords')
+  })
+
+  it('lists by the page record on a record page', async () => {
+    await mountWith({ filter }, [], {
+      record: { recordID: 'R1', values: { account: 'A7' } },
+    })
+
+    expect(lastQuery()).toBe("(account = 'A7')")
+  })
+})
+
+describe('RecordOrganizerBlock card fields', () => {
+  it('shows a system field picked as the label', async () => {
+    const w = await mountWith({ labelField: 'createdAt' }, [{ recordID: 'R1', values: {} }])
+
+    const viewer = w.findComponent({ name: 'CFieldViewer' })
+    expect(viewer.exists()).toBe(true)
+    expect(viewer.props('field')).toMatchObject({ name: 'createdAt', isSystem: true })
   })
 })

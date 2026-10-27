@@ -17,14 +17,14 @@
             :label="$t('block.recordOrganizer.labelField.label')"
             :description="$t('block.recordOrganizer.labelField.footnote')"
           >
-            <CInputModuleField v-model="labelField" :module="selectedModule" />
+            <CInputModuleField v-model="labelField" :module="selectedModule" include-system />
           </CFormGroup>
 
           <CFormGroup
             :label="$t('block.recordOrganizer.descriptionField.label')"
             :description="$t('block.recordOrganizer.descriptionField.footnote')"
           >
-            <CInputModuleField v-model="descriptionField" :module="selectedModule" />
+            <CInputModuleField v-model="descriptionField" :module="selectedModule" include-system />
           </CFormGroup>
 
           <CFormGroup
@@ -136,9 +136,16 @@ function updateOptions(key, value) {
   block.value.options[key] = value
 }
 
+// The field options name fields of the module, so another module clears them.
 const moduleID = computed({
   get: () => block.value.options?.moduleID || '',
-  set: v => updateOptions('moduleID', v),
+  set: v => {
+    if (v === moduleID.value) return
+    updateOptions('moduleID', v)
+    for (const key of ['labelField', 'descriptionField', 'positionField', 'groupField']) {
+      if (block.value.options[key]) updateOptions(key, '')
+    }
+  },
 })
 
 const labelField = computed({
