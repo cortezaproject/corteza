@@ -62,6 +62,7 @@
               v-model="options.replyField"
               :module="selectedModule"
               :kinds="['Record']"
+              exclude-multi
               :placeholder="$t('general.label.none')"
             />
           </CFormGroup>
@@ -74,6 +75,7 @@
               v-model="options.referenceField"
               :module="selectedModule"
               :kinds="['Record']"
+              exclude-multi
               :placeholder="$t('general.label.none')"
             />
           </CFormGroup>
@@ -198,6 +200,8 @@ watch(
     options.value.contentField = ''
     options.value.referenceField = ''
     options.value.attachmentField = ''
+    options.value.replyField = ''
+    options.value.reactionsField = ''
 
     moduleFields.value.forEach(f => {
       if (f.name === 'Content') options.value.contentField = 'Content'

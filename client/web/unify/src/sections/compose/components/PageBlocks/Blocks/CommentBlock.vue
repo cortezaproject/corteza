@@ -91,7 +91,11 @@
         <!-- No comments -->
         <div v-else class="flex items-center justify-center h-full">
           <p class="text-muted-color m-3">
-            {{ $t('block.comment.noComments') }}
+            {{
+              filterUnresolved
+                ? $t('block.comment.noRecordContext')
+                : $t('block.comment.noComments')
+            }}
           </p>
         </div>
 
@@ -254,7 +258,7 @@ import CommentItem from './Comment/CommentItem.vue'
 import CommentReply from './Comment/CommentReply.vue'
 import { components, usePresence, useTyping } from '@planetcrust/human-vue'
 import { useI18n } from 'vue-i18n'
-import { evaluatePrefilter, getFieldFilter } from '../../../lib/record-filter'
+import { evaluatePrefilter, getFieldFilter, usesRecordVariables } from '../../../lib/record-filter'
 import { apiError, fieldLabeller, partitionSaveErrors } from '../../../lib/record-errors'
 
 const { CRichTextInput, CTypingLine } = components
@@ -358,6 +362,11 @@ const isValid = computed(
 )
 
 const isConfigured = computed(() => !!contentField.value)
+
+// A prefilter reading the page record finds nothing where there is no record.
+const filterUnresolved = computed(
+  () => !props.record && usesRecordVariables(options.value.filter || ''),
+)
 
 const reference = computed(() => {
   if (props.record?.recordID && props.record.recordID !== '0') {
@@ -698,6 +707,8 @@ const lastCommentTimestamp = computed(() => {
 // ---- Load new comments (auto-refresh) ----
 
 async function loadNewComments() {
+  if (filterUnresolved.value) return
+
   const filter = [
     expandFilter(),
     lastCommentTimestamp.value
@@ -720,6 +731,10 @@ async function loadNewComments() {
 
 async function refresh() {
   if (!options.value.moduleID || !roModule.value || !contentField.value) return
+  if (filterUnresolved.value) {
+    comments.value = []
+    return
+  }
 
   const isInitialLoad = !comments.value.length
   if (isInitialLoad) {

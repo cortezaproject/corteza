@@ -301,6 +301,7 @@ comment:
   module:
     placeholder: Select a module
   noComments: No comments yet
+  noRecordContext: This comment block has a prefilter that reads values from the page record, so it can only show comments on a record page. Open the page with a record to see its comments.
   reactionsField:
     footnote: Field used to store comment reactions
     label: Reactions field
