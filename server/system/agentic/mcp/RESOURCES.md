@@ -99,6 +99,17 @@ purpose.
 | `projectKnowledgeRegister` | `system_project_knowledge_register` | Govern › Knowledge Bases' knowledge register; the Build knowledge base an entry governs is `system_project_knowledge_base`                                               |
 | `projectRiskFramework`     | `system_project_risk_framework`     |                                                                                                                                                                          |
 | `projectMember`            | `system_project_member`             | lookup, add, remove; the six roles' capability matrices are `system_project_member_role` (lookup, update, reset). Chain-wide: any version, no draft guard                |
+| `node` (federation)        | `system_federation_node`            | federation on only; `pair_uri`, `pair`, `confirm` are the pairing handshake; `pair_uri` mints a one-time pairing link, ruled in like §8.6b                               |
+| `manageStructure` exposed  | `system_federation_exposed_module`  | federation on only; what this server sends a node: a compose module and the fields exposed; no undelete in the service                                                   |
+| `manageStructure` shared   | `system_federation_shared_module`   | federation on only; lookup only — written by structure sync, never by hand                                                                                               |
+| `manageStructure` mapped   | `system_federation_module_mapping`  | federation on only; lookup, create, update — the service has no delete                                                                                                   |
+
+The four `system_federation_*` families share one segment prefix, `federation`,
+under `system`: federation is its own component with its own REST routes, but
+the app segment is fixed to compose, automation and system (§6), and nodes are
+server-wide like users and roles. Their tools are wired unconditionally and
+listed only while the federation services exist (`hmcp.Available`); called by
+name on a server without federation, each answers that federation is off.
 
 Three more project segments map to no REST resource of their own, so they are
 recorded here rather than derived:
@@ -174,6 +185,8 @@ the tools add a per-rule check of the caller's own access on the same resource.
 Any later tool that writes an RBAC rule inherits that rule; a tool that passes
 a rule straight to `Grant` must not be written.
 
-Federation is out of scope: its services initialise conditionally and after the
-MCP registry is wired, and its REST routes do not load unless
-`FEDERATION_ENABLED` is set. A federation resource is refused by name.
+Federation resources are reached while `FEDERATION_ENABLED` is set. Its
+services initialise conditionally and after the MCP registry is wired, so the
+permission tools resolve the federation component at call time and add it to
+the three only when it exists; without it a federation resource is refused by
+name.

@@ -10,6 +10,8 @@ import (
 	autTypes "github.com/crusttech/human/server/automation/types"
 	cmpService "github.com/crusttech/human/server/compose/service"
 	cmpTypes "github.com/crusttech/human/server/compose/types"
+	fedService "github.com/crusttech/human/server/federation/service"
+	fedTypes "github.com/crusttech/human/server/federation/types"
 	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
 	"github.com/crusttech/human/server/pkg/rbac"
@@ -31,7 +33,7 @@ func PermissionHandler(reg toolRegistrar) *permissionHandler {
 
 type (
 	// permissionAccessControl is the slice of a component's generated access
-	// controller these tools use. Each of the three implements it identically —
+	// controller these tools use. Each component implements it identically —
 	// the file is generated per component from the same template.
 	permissionAccessControl interface {
 		CanGrant(ctx context.Context) bool
@@ -72,16 +74,12 @@ type (
 	}
 )
 
-// components returns the three components whose permissions these tools reach,
-// resolved at call time because compose and automation initialise after the MCP
-// registry is wired.
-//
-// Federation is deliberately absent: it is off unless FEDERATION_ENABLED is
-// set, its services are initialised conditionally and later than this, and its
-// REST routes do not load at all in a default instance. A federation resource is
-// refused by name rather than silently doing nothing.
+// components returns the components whose permissions these tools reach,
+// resolved at call time because compose, automation and federation initialise
+// after the MCP registry is wired. Federation is among them only while
+// FEDERATION_ENABLED is set, since its services exist only then.
 func components() []component {
-	out := make([]component, 0, 3)
+	out := make([]component, 0, 4)
 
 	if ac := sysService.DefaultAccessControl; ac != nil {
 		out = append(out, component{"system", rbac.ResourceComponent(sysTypes.ComponentRbacResource()), ac})
@@ -91,6 +89,9 @@ func components() []component {
 	}
 	if ac := autService.DefaultAccessControl; ac != nil {
 		out = append(out, component{"automation", rbac.ResourceComponent(autTypes.ComponentRbacResource()), ac})
+	}
+	if ac := fedService.DefaultAccessControl; ac != nil {
+		out = append(out, component{"federation", rbac.ResourceComponent(fedTypes.ComponentRbacResource()), ac})
 	}
 
 	return out
@@ -455,7 +456,7 @@ func buildRules(roleID uint64, in []permissionRuleArg, revoking bool, subject st
 
 		c, ok := componentIn(comps, resource)
 		if !ok {
-			return nil, nil, fmt.Errorf("%s failed: rule %d names resource %q, which belongs to no component these tools reach (%s). Federation resources are not covered. system_permission_schema lists every resource string",
+			return nil, nil, fmt.Errorf("%s failed: rule %d names resource %q, which belongs to no component these tools reach (%s). Federation resources are reachable only while FEDERATION_ENABLED is set. system_permission_schema lists every resource string",
 				subject, i, resource, strings.Join(namesOf(comps), ", "))
 		}
 

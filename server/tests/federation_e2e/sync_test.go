@@ -6,6 +6,7 @@
 package federation_e2e
 
 import (
+	"bufio"
 	"bytes"
 	"encoding/json"
 	"fmt"
@@ -34,6 +35,9 @@ type node struct {
 	env   []string
 	proc  *exec.Cmd
 	token string
+
+	mcpSession string
+	mcpCalls   int
 }
 
 func TestFederationSyncBetweenTwoServers(t *testing.T) {
@@ -138,6 +142,178 @@ func TestFederationSyncBetweenTwoServers(t *testing.T) {
 	req.Equal("516687706987429889", byOrigin[originRec1]["Ref"])
 	req.Equal("Grace", byOrigin[originRec2]["FullName"])
 	req.Equal(map[string]bool{origin.federationURL(): true}, sources, "each record names the node it came from")
+}
+
+// TestFederationSyncThroughMCP runs the same federation, set up entirely
+// through each server's MCP tools: pairing, exposing, the federation role's
+// grant and the mapping. Only the namespaces, modules and the record are made
+// over REST.
+func TestFederationSyncThroughMCP(t *testing.T) {
+	if os.Getenv("HUMAN_FEDERATION_E2E") == "" {
+		t.Skip("set HUMAN_FEDERATION_E2E=1 to build the server and run two of them")
+	}
+
+	req := require.New(t)
+	bin := buildServer(t)
+
+	origin := startNode(t, bin, "origin")
+	dest := startNode(t, bin, "dest")
+
+	originNs := origin.createNamespace("fed_origin")
+	originMod := origin.createModule(originNs, "contact", "Name", "ExternalRef", "Private")
+	destNs := dest.createNamespace("fed_dest")
+	destMod := dest.createModule(destNs, "person", "FullName", "Ref")
+
+	// Pairing: origin makes a node and its link, dest pairs from the link at
+	// origin's plain-http address, origin confirms
+	originNodeID := origin.mcp("system_federation_node_create", map[string]any{
+		"name": "dest", "baseURL": dest.federationURL(),
+	}).str("nodeID")
+	pairingURI := origin.mcp("system_federation_node_pair_uri", map[string]any{"nodeID": originNodeID}).str("pairingURI")
+
+	paired := dest.mcp("system_federation_node_pair", map[string]any{
+		"pairingURI": pairingURI, "baseURL": origin.federationURL(), "name": "origin",
+	})
+	destNodeID := paired.str("nodeID")
+	req.Equal("pair_requested", paired.str("status"))
+	req.Equal("pair_requested", origin.mcp("system_federation_node_lookup", map[string]any{"nodeID": originNodeID}).str("status"))
+
+	req.Equal("paired", origin.mcp("system_federation_node_confirm", map[string]any{"nodeID": originNodeID}).str("status"))
+	req.Equal("paired", dest.mcp("system_federation_node_lookup", map[string]any{"nodeID": destNodeID}).str("status"))
+
+	// Origin exposes two of the module's three fields and grants the
+	// federation role what the paired node reads them with
+	origin.mcp("system_federation_exposed_module_create", map[string]any{
+		"nodeID": originNodeID, "namespace": originNs, "module": originMod, "fields": `["Name","ExternalRef"]`,
+	})
+	rules, err := json.Marshal([]map[string]string{
+		{"resource": "corteza::compose:module/" + originNs + "/" + originMod, "operation": "records.search", "access": "allow"},
+		{"resource": "corteza::compose:module-field/" + originNs + "/" + originMod + "/*", "operation": "record.value.read", "access": "allow"},
+	})
+	req.NoError(err)
+	origin.mcp("system_permission_grant", map[string]any{"role": "federation", "rules": string(rules)})
+
+	// Structure sync: the shared module appears on dest
+	var sharedModuleID string
+	req.Eventually(func() bool {
+		set, _ := dest.mcp("system_federation_shared_module_lookup", map[string]any{"nodeID": destNodeID}).obj["sharedModules"].([]any)
+		for _, m := range set {
+			sharedModuleID, _ = m.(map[string]any)["sharedModuleID"].(string)
+		}
+		return sharedModuleID != ""
+	}, time.Minute, time.Second, "shared module never arrived on dest")
+
+	dest.mcp("system_federation_module_mapping_create", map[string]any{
+		"nodeID": destNodeID, "sharedModuleID": sharedModuleID, "namespace": destNs, "module": destMod,
+		"fields": `[{"origin":"Name","destination":"FullName"},{"origin":"ExternalRef","destination":"Ref"}]`,
+	})
+	mapped := dest.mcp("system_federation_module_mapping_lookup", map[string]any{"nodeID": destNodeID}).obj
+	req.Len(mapped["mappings"], 1)
+
+	// Data sync: a record made on origin after the mapping lands on dest
+	originRec := origin.createRecord(originNs, originMod, map[string]string{"Name": "Ada", "ExternalRef": "516687706987429889", "Private": "kept home"})
+
+	var got map[string]string
+	req.Eventually(func() bool {
+		for _, r := range dest.records(destNs, destMod) {
+			meta, _ := r["meta"].(map[string]any)
+			if ext, _ := meta["federation_extrecord"].(string); ext == originRec {
+				got = recordValues(r)
+			}
+		}
+		return got != nil
+	}, time.Minute, time.Second, "record never arrived on dest")
+
+	req.Equal("Ada", got["FullName"])
+	req.Equal("516687706987429889", got["Ref"])
+	req.NotContains(got, "Private")
+}
+
+// mcp calls a tool over the server's MCP endpoint, opening a session on first
+// use, and fails the test on an error result.
+func (n *node) mcp(tool string, args map[string]any) response {
+	if n.mcpSession == "" {
+		n.rpc("initialize", map[string]any{
+			"protocolVersion": "2025-03-26",
+			"capabilities":    map[string]any{},
+			"clientInfo":      map[string]any{"name": "federation-e2e", "version": "0"},
+		}, true)
+		n.rpc("notifications/initialized", nil, false)
+	}
+
+	raw := n.rpc("tools/call", map[string]any{"name": tool, "arguments": args}, true)
+
+	var res struct {
+		IsError bool `json:"isError"`
+		Content []struct {
+			Text string `json:"text"`
+		} `json:"content"`
+	}
+	require.NoError(n.t, json.Unmarshal(raw, &res), "%s %s: %s", n.name, tool, raw)
+	require.False(n.t, res.IsError, "%s %s: %s", n.name, tool, raw)
+	require.NotEmpty(n.t, res.Content, "%s %s: %s", n.name, tool, raw)
+
+	out := response{t: n.t, raw: res.Content[0].Text}
+	_ = json.Unmarshal([]byte(out.raw), &out.obj)
+	return out
+}
+
+// rpc posts one JSON-RPC message to /api/mcp and returns its result.
+func (n *node) rpc(method string, params any, withID bool) json.RawMessage {
+	msg := map[string]any{"jsonrpc": "2.0", "method": method}
+	if params != nil {
+		msg["params"] = params
+	}
+	if withID {
+		n.mcpCalls++
+		msg["id"] = n.mcpCalls
+	}
+	body, err := json.Marshal(msg)
+	require.NoError(n.t, err)
+
+	r, err := http.NewRequest(http.MethodPost, n.apiURL("/mcp"), bytes.NewReader(body))
+	require.NoError(n.t, err)
+	r.Header.Set("Authorization", "Bearer "+n.token)
+	r.Header.Set("Content-Type", "application/json")
+	r.Header.Set("Accept", "application/json, text/event-stream")
+	if n.mcpSession != "" {
+		r.Header.Set("Mcp-Session-Id", n.mcpSession)
+	}
+
+	rsp, err := http.DefaultClient.Do(r)
+	require.NoError(n.t, err)
+	defer rsp.Body.Close()
+	if s := rsp.Header.Get("Mcp-Session-Id"); s != "" {
+		n.mcpSession = s
+	}
+
+	raw, err := io.ReadAll(rsp.Body)
+	require.NoError(n.t, err)
+	require.Lessf(n.t, rsp.StatusCode, 300, "%s %s: %s", n.name, method, raw)
+	if !withID {
+		return nil
+	}
+
+	payload := raw
+	if strings.HasPrefix(rsp.Header.Get("Content-Type"), "text/event-stream") {
+		sc := bufio.NewScanner(bytes.NewReader(raw))
+		sc.Buffer(make([]byte, 0, 64*1024), 16*1024*1024)
+		for sc.Scan() {
+			if data, ok := strings.CutPrefix(sc.Text(), "data:"); ok {
+				payload = []byte(strings.TrimSpace(data))
+			}
+		}
+	}
+
+	var env struct {
+		Result json.RawMessage `json:"result"`
+		Error  *struct {
+			Message string `json:"message"`
+		} `json:"error"`
+	}
+	require.NoError(n.t, json.Unmarshal(payload, &env), "%s %s: %s", n.name, method, raw)
+	require.Nil(n.t, env.Error, "%s %s: %s", n.name, method, raw)
+	return env.Result
 }
 
 // buildServer compiles the server once into the test's temp dir.

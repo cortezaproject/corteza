@@ -54,10 +54,10 @@ func (h *permissionHandler) register() {
 					"that type. Replace the '*' segments with real IDs to scope a rule to one thing: "+
 					"'corteza::compose:module/511/512' is one module, 'corteza::compose:module/511/*' is "+
 					"every module in namespace 511. "+
-					"Around 40 resource types across three components, returned whole by default; "+
+					"Around 40 resource types across three components — four when federation is enabled — returned whole by default; "+
 					"'component' and 'resourceType' narrow it.",
 			),
-			mcp.WithString("component", mcp.Enum("system", "compose", "automation"), mcp.Description("Narrow to one component. Omit for all three.")),
+			mcp.WithString("component", mcp.Enum("system", "compose", "automation", "federation"), mcp.Description("Narrow to one component. Omit for all of them. \"federation\" is there only while FEDERATION_ENABLED is set.")),
 			mcp.WithString("resourceType", mcp.Description("Narrow to one resource type. Either the full form (\"corteza::compose:module\") or the bare tail (\"module\"). Case-insensitive. A value matching nothing answers with every known type rather than an empty result.")),
 			hmcp.InGroup(hmcp.GroupConfiguring),
 			hmcp.WithRisk(hmcp.RiskRead),

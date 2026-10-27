@@ -60,9 +60,17 @@ func TestConfiguringGroupListingIsUnchangedByProject(t *testing.T) {
 	reg := buildRegistry(t)
 	listed := listToolsAt(t, reg, "/api/mcp/configuring")
 
+	// Select lists the tools a session can see: neither hidden nor unavailable.
+	defs, err := reg.Select(nil)
+	require.NoError(t, err)
+	visible := map[string]bool{}
+	for _, d := range defs {
+		visible[d.Name] = true
+	}
+
 	want := []string{"human_tool_load", "human_tool_search"}
 	for _, tool := range reg.Tools() {
-		if slices.Contains(hmcp.GroupsOf(tool), hmcp.GroupConfiguring) && !reg.IsHidden(tool.Name) {
+		if slices.Contains(hmcp.GroupsOf(tool), hmcp.GroupConfiguring) && visible[tool.Name] {
 			want = append(want, tool.Name)
 		}
 	}

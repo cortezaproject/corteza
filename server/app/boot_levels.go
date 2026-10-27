@@ -498,6 +498,7 @@ func (app *HumanApp) InitServices(ctx context.Context) (err error) {
 	sysAgentic.RoleHandler(sysService.DefaultMCPRegistry)
 	sysAgentic.PermissionHandler(sysService.DefaultMCPRegistry)
 	sysAgentic.AuthClientHandler(sysService.DefaultMCPRegistry)
+	sysAgentic.FederationHandler(sysService.DefaultMCPRegistry)
 	sysAgentic.ApplicationHandler(sysService.DefaultMCPRegistry)
 	sysAgentic.ThemeHandler(sysService.DefaultMCPRegistry)
 	sysAgentic.AgentHandler(sysService.DefaultMCPRegistry)

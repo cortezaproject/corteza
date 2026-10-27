@@ -15,7 +15,7 @@ rather than to Human, and are added to the MCP server directly
 (`pkg/mcpkit/server.go`, `registerMetaTools`). A `tools/list` returns them
 too, so a live listing is two longer than this table.
 
-## Registered tools (290)
+## Registered tools (306)
 
 | Tool | Group | Risk | Surface |
 |---|---|---|---|
@@ -111,6 +111,22 @@ too, so a live listing is two longer than this table.
 | `system_chatbot_regenerate_key` | configuring | write | both |
 | `system_chatbot_undelete` | configuring | write | both |
 | `system_chatbot_update` | configuring | write | both |
+| `system_federation_exposed_module_create` | configuring | write | both, conditional |
+| `system_federation_exposed_module_delete` | configuring | destructive | both, conditional |
+| `system_federation_exposed_module_lookup` | configuring | read | both, conditional |
+| `system_federation_exposed_module_update` | configuring | write | both, conditional |
+| `system_federation_module_mapping_create` | configuring | write | both, conditional |
+| `system_federation_module_mapping_lookup` | configuring | read | both, conditional |
+| `system_federation_module_mapping_update` | configuring | write | both, conditional |
+| `system_federation_node_confirm` | configuring | write | both, conditional |
+| `system_federation_node_create` | configuring | write | both, conditional |
+| `system_federation_node_delete` | configuring | destructive | both, conditional |
+| `system_federation_node_lookup` | configuring | read | both, conditional |
+| `system_federation_node_pair` | configuring | write | both, conditional |
+| `system_federation_node_pair_uri` | configuring | write | both, conditional |
+| `system_federation_node_undelete` | configuring | write | both, conditional |
+| `system_federation_node_update` | configuring | write | both, conditional |
+| `system_federation_shared_module_lookup` | configuring | read | both, conditional |
 | `system_llm_provider_lookup` | configuring, project | read | both |
 | `system_permission_grant` | configuring | write | both |
 | `system_permission_lookup` | configuring | read | both |
@@ -317,17 +333,33 @@ Present in the table above, but not on every instance.
 | Tool | Registered when |
 |---|---|
 | `discovery_search` | `DISCOVERY_ENABLED`, `DISCOVERY_BASE_URL` and `DISCOVERY_JWT_SECRET` are all set |
+| `system_federation_exposed_module_create` | `FEDERATION_ENABLED` is set |
+| `system_federation_exposed_module_delete` | `FEDERATION_ENABLED` is set |
+| `system_federation_exposed_module_lookup` | `FEDERATION_ENABLED` is set |
+| `system_federation_exposed_module_update` | `FEDERATION_ENABLED` is set |
+| `system_federation_module_mapping_create` | `FEDERATION_ENABLED` is set |
+| `system_federation_module_mapping_lookup` | `FEDERATION_ENABLED` is set |
+| `system_federation_module_mapping_update` | `FEDERATION_ENABLED` is set |
+| `system_federation_node_confirm` | `FEDERATION_ENABLED` is set |
+| `system_federation_node_create` | `FEDERATION_ENABLED` is set |
+| `system_federation_node_delete` | `FEDERATION_ENABLED` is set |
+| `system_federation_node_lookup` | `FEDERATION_ENABLED` is set |
+| `system_federation_node_pair` | `FEDERATION_ENABLED` is set |
+| `system_federation_node_pair_uri` | `FEDERATION_ENABLED` is set |
+| `system_federation_node_undelete` | `FEDERATION_ENABLED` is set |
+| `system_federation_node_update` | `FEDERATION_ENABLED` is set |
+| `system_federation_shared_module_lookup` | `FEDERATION_ENABLED` is set |
 
 ## Totals
 
 | Dimension | Value | Tools |
 |---|---|---|
-| group | configuring | 100 |
+| group | configuring | 116 |
 | group | configuring, project | 6 |
 | group | configuring, project, usage | 1 |
 | group | configuring, usage | 4 |
 | group | project | 157 |
 | group | usage | 22 |
-| risk | destructive | 50 |
-| risk | read | 82 |
-| risk | write | 158 |
+| risk | destructive | 52 |
+| risk | read | 86 |
+| risk | write | 168 |

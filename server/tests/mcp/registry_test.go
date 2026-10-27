@@ -66,6 +66,7 @@ func buildRegistry(t *testing.T) *hmcp.Registry {
 	sysAgentic.RoleHandler(reg)
 	sysAgentic.PermissionHandler(reg)
 	sysAgentic.AuthClientHandler(reg)
+	sysAgentic.FederationHandler(reg)
 	sysAgentic.ApplicationHandler(reg)
 	sysAgentic.ThemeHandler(reg)
 	sysAgentic.SkillHandler(reg, skillLibrary(t))
@@ -468,7 +469,7 @@ func TestRegistryMatchesBootWiring(t *testing.T) {
 		"RecordHandler(", "NamespaceHandler(", "ModuleHandler(", "PageHandler(",
 		"ChartHandler(", "PageLayoutHandler(", "TAQHandler(", "WorkflowHandler(", "TriggerHandler(", "EventTypeHandler(", "ConstructHandler(", "ReminderHandler(",
 		"DiscoveryHandler(", "UserHandler(", "UserGroupHandler(", "RoleHandler(", "PermissionHandler(",
-		"AuthClientHandler(", "ApplicationHandler(", "ThemeHandler(", "SkillHandler(",
+		"AuthClientHandler(", "FederationHandler(", "ApplicationHandler(", "ThemeHandler(", "SkillHandler(",
 		"AgentHandler(", "ChatbotHandler(", "LlmProviderHandler(", "ProjectHandler(",
 		"ProjectBuildHandler(",
 	} {
@@ -486,7 +487,7 @@ func TestRegistryMatchesBootWiring(t *testing.T) {
 		"ReminderHandler":  true, "DiscoveryHandler": true,
 		"UserHandler": true, "UserGroupHandler": true, "RoleHandler": true,
 		"PermissionHandler": true,
-		"AuthClientHandler": true, "ApplicationHandler": true, "ThemeHandler": true,
+		"AuthClientHandler": true, "FederationHandler": true, "ApplicationHandler": true, "ThemeHandler": true,
 		"SkillHandler": true, "AgentHandler": true, "ChatbotHandler": true,
 		"LlmProviderHandler": true, "ProjectHandler": true, "ProjectBuildHandler": true,
 	}
@@ -655,6 +656,9 @@ var conditionalHandlers = map[string]string{
 	// malformed markdown file in the repository — a broken build, not an
 	// instance without the tool.
 	"SkillHandler": "",
+	// Wired unconditionally, but its tools are listed only while the
+	// federation services exist.
+	"FederationHandler": "`FEDERATION_ENABLED` is set",
 }
 
 // conditionalTools maps a tool name to the condition its handler is wired
@@ -673,6 +677,8 @@ func conditionalTools(t *testing.T) map[string]string {
 		switch ctor {
 		case "DiscoveryHandler":
 			sysAgentic.DiscoveryHandler(reg, "http://discovery.invalid", stubSigner{})
+		case "FederationHandler":
+			sysAgentic.FederationHandler(reg)
 		default:
 			t.Fatalf("conditionalHandlers names %s but nothing here builds it", ctor)
 		}

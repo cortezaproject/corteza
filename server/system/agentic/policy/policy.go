@@ -488,6 +488,9 @@ var resourceScopeExemptPrefixes = []string{
 	"system_auth_client_",
 	"system_application_",
 	"system_reminder_",
+	// Federation nodes are server-wide. An exposure or a mapping names a
+	// compose module, which RBAC checks and agent scoping does not.
+	"system_federation_",
 	// A project and the records it holds — policies, the sensitive-data
 	// register, risk scenarios — carry no compose dimension of their own: the
 	// service gates every call on the project itself, and writes are refused
