@@ -18,6 +18,7 @@ type (
 
 	sharedModuleAccessController interface {
 		CanCreateModuleOnNode(ctx context.Context, r *types.Node) bool
+		CanManageNode(ctx context.Context, r *types.Node) bool
 	}
 
 	SharedModuleService interface {
@@ -42,6 +43,10 @@ func SharedModule() *sharedModule {
 }
 
 func (svc *sharedModule) onLookup(ctx context.Context, nodeID uint64, ID uint64, aProps *sharedModuleActionProps) (*types.SharedModule, error) {
+	if err := svc.canManageNode(ctx, nodeID, aProps); err != nil {
+		return nil, err
+	}
+
 	res, err := loadSharedModuleByNodeID(ctx, svc.store, nodeID, ID)
 	if err != nil {
 		return nil, err
@@ -51,7 +56,32 @@ func (svc *sharedModule) onLookup(ctx context.Context, nodeID uint64, ID uint64,
 }
 
 func (svc *sharedModule) onSearch(ctx context.Context, filter types.SharedModuleFilter, aProps *sharedModuleActionProps) (types.SharedModuleSet, types.SharedModuleFilter, error) {
+	if err := svc.canManageNode(ctx, filter.NodeID, aProps); err != nil {
+		return nil, filter, err
+	}
+
 	return store.SearchFederationSharedModules(ctx, svc.store, filter)
+}
+
+// canManageNode allows reading the modules a node shares only to those who
+// may manage that node
+func (svc *sharedModule) canManageNode(ctx context.Context, nodeID uint64, aProps *sharedModuleActionProps) error {
+	if nodeID == 0 {
+		return SharedModuleErrNodeNotFound()
+	}
+
+	n, err := loadNode(ctx, svc.store, nodeID)
+	if err != nil {
+		return SharedModuleErrNodeNotFound()
+	}
+
+	aProps.setNode(n)
+
+	if !svc.ac.CanManageNode(ctx, n) {
+		return SharedModuleErrNotAllowedToManage()
+	}
+
+	return nil
 }
 
 func (svc *sharedModule) onCreate(ctx context.Context, new *types.SharedModule) error {
