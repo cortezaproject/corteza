@@ -10,12 +10,14 @@ import (
 	"testing"
 	"time"
 
+	"github.com/crusttech/human/server/pkg/actionlog"
 	a "github.com/crusttech/human/server/pkg/auth"
 	"github.com/crusttech/human/server/pkg/projectrun"
 	"github.com/crusttech/human/server/pkg/scope"
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/system/types"
 	"github.com/stretchr/testify/require"
+	"go.uber.org/zap"
 	gomail "gopkg.in/mail.v2"
 )
 
@@ -257,4 +259,56 @@ func mustMemberRow(t *testing.T, s store.Storer, rootID, userID uint64) uint64 {
 	require.NoError(t, err)
 	require.Len(t, rows, 1)
 	return rows[0].ID
+}
+
+// originLog keeps the origin each logged action was recorded under, the way
+// the action log service stamps it.
+type originLog struct {
+	mrLog
+	origins []string
+}
+
+func (l *originLog) Record(ctx context.Context, a *actionlog.Action) {
+	l.origins = append(l.origins, actionlog.RequestOriginFromContext(ctx))
+	l.mrLog.Record(ctx, a)
+}
+
+// What a fired rule files is logged as of origin monitoring, and no rule is
+// set off by it: a rule watching requests filed does not feed itself.
+func TestMonitoringFiring_SetsOffNoRule(t *testing.T) {
+	ctx := context.Background()
+	s := newTestWorkItemStore(t)
+	_, rev := seedRevisionChain(t, s)
+
+	created := "system:project-request.create"
+	rule := &types.ProjectMonitoringRule{
+		ID: nextID(), ProjectID: rev.ID, Name: "Requests raised", Status: "active", Pattern: "single", CreatedAt: time.Now(),
+		Meta: types.ProjectMonitoringRuleMeta{
+			Steps:   []types.ProjectMonitoringRuleStep{{Event: created}},
+			Actions: []types.ProjectMonitoringRuleAction{{ID: "a1", Type: types.ProjectRequestTask, Title: "Look at it"}},
+		},
+	}
+	require.NoError(t, store.CreateProjectMonitoringRule(ctx, s, rule))
+
+	log := &originLog{}
+	was := DefaultProjectRequest
+	DefaultProjectRequest = &projectRequest{store: s, ac: &requestAC{}, actionlog: log}
+	t.Cleanup(func() { DefaultProjectRequest = was })
+
+	rules := &projectMonitoringRule{store: s, ac: &mrReadAC{read: true}, actionlog: &mrLog{}}
+	rules.fired(ctx, rule, []types.ProjectMonitoringRuleFiringMatch{{Step: 0, ActionID: nextID(), At: time.Now()}})
+	require.Equal(t, []string{actionlog.RequestOrigin_Monitoring}, log.origins, "the filing is logged as the rule's")
+
+	e := &monitoringEvaluator{store: s, log: zap.NewNop(), now: time.Now, queue: make(chan *actionlog.Action, 8)}
+	require.NoError(t, e.reload(ctx))
+	raised := func(origin string) *actionlog.Action {
+		return &actionlog.Action{
+			ID: nextID(), Timestamp: time.Now(), Event: created, Action: "create", RequestOrigin: origin,
+			ResourceRevisionID: rev.ID, Severity: actionlog.Notice,
+		}
+	}
+	e.Listen(raised(actionlog.RequestOrigin_Monitoring))
+	require.Empty(t, e.queue, "what a rule filed sets off no rule")
+	e.Listen(raised(actionlog.RequestOrigin_API_REST))
+	require.Len(t, e.queue, 1, "a request raised by hand does")
 }

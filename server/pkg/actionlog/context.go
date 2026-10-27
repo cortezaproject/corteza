@@ -24,6 +24,8 @@ const (
 	RequestOrigin_Automation    = "automation"
 	// A project version's data copied by a publish or a branch.
 	RequestOrigin_ProjectCopy = "project/copy"
+	// What a fired monitoring rule files, and everything filing it logs.
+	RequestOrigin_Monitoring = "project/monitoring"
 )
 
 // RequestOriginKey is the key that holds th unique request ID in a request context.

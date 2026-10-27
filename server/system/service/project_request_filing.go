@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/crusttech/human/server/pkg/actionlog"
 	"github.com/crusttech/human/server/pkg/errors"
 	"github.com/crusttech/human/server/pkg/mail"
 	"github.com/crusttech/human/server/pkg/projectrun"
@@ -35,10 +36,12 @@ var (
 // fileMonitoringActions files what a fired rule's actions describe; a failed
 // action does not keep the others from being filed. A rule of a version that
 // is not Current files nothing: its firing stays on the rule as evidence.
+// What filing logs is of origin monitoring, which no rule watches.
 var fileMonitoringActions = func(ctx context.Context, r *types.ProjectMonitoringRule, firingID uint64) {
 	if DefaultProjectRequest == nil || len(r.Meta.Actions) == 0 {
 		return
 	}
+	ctx = actionlog.RequestOriginToContext(ctx, actionlog.RequestOrigin_Monitoring)
 	if current, err := DefaultProjectRequest.onCurrentVersion(ctx, r.ProjectID); err != nil || !current {
 		if err != nil && DefaultLogger != nil {
 			DefaultLogger.Error("could not tell whether a monitoring rule's version is current",

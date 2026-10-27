@@ -105,9 +105,14 @@ func (e *monitoringEvaluator) Start(ctx context.Context) {
 	}()
 }
 
-// Listen is the action log listener.
+// Listen is the action log listener. Errored actions, a publish's copies and
+// what a fired rule files set off no rule.
 func (e *monitoringEvaluator) Listen(a *actionlog.Action) {
-	if a == nil || a.Error != "" || a.RequestOrigin == actionlog.RequestOrigin_ProjectCopy {
+	if a == nil || a.Error != "" {
+		return
+	}
+	switch a.RequestOrigin {
+	case actionlog.RequestOrigin_ProjectCopy, actionlog.RequestOrigin_Monitoring:
 		return
 	}
 
