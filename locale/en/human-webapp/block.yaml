@@ -366,6 +366,7 @@ file:
   label: File
   preview:
     label: File block
+  uploadUnsavedPage: Save the page before uploading files to this block. Files are stored with the page.
   view:
     backgroundColor: Background color
     borderRadius: Border radius

@@ -14,7 +14,18 @@
         >
           <i class="pi pi-file text-xl text-primary" />
           <div class="flex-1 min-w-0">
-            <div v-if="!hideFileName" class="font-medium truncate">{{ att.name }}</div>
+            <div class="font-medium whitespace-normal break-words">
+              <a
+                v-if="att.clickToView && att.url"
+                :href="att.url"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="hover:underline"
+              >
+                {{ att.name }}
+              </a>
+              <span v-else>{{ att.name }}</span>
+            </div>
             <div class="text-sm text-muted-color">{{ formatSize(att.size) }}</div>
           </div>
           <a v-if="att.download" :href="att.download" @click.stop>
@@ -53,7 +64,18 @@
               class="object-contain"
             />
           </template>
-          <i v-else class="pi pi-file text-3xl text-primary" />
+          <template v-else>
+            <a
+              v-if="att.clickToView && att.url"
+              :href="att.url"
+              :aria-label="att.name"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <i class="pi pi-file text-3xl text-primary" />
+            </a>
+            <i v-else class="pi pi-file text-3xl text-primary" />
+          </template>
 
           <!-- File name -->
           <div
@@ -62,7 +84,7 @@
           >
             <div
               v-if="!hideFileName"
-              class="filename-container text-center"
+              class="text-center max-w-full whitespace-normal break-words"
               style="margin-top: 0.1rem"
             >
               <a
@@ -215,22 +237,5 @@ function formatSize(bytes) {
 
 .item-preview:hover .preview-download-button {
   opacity: 1;
-}
-
-.filename-container {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  word-break: break-word;
-  max-width: 100%;
-}
-
-.filename-container:hover {
-  -webkit-line-clamp: unset;
-  line-clamp: unset;
-  overflow: visible;
 }
 </style>

@@ -5,9 +5,13 @@
         accept="*"
         :multiple="true"
         :uploading="uploading"
+        :disabled="!canUpload"
         :error="uploadError"
         @select="onFilesSelected"
       />
+      <small v-if="!canUpload" class="text-muted-color" data-test-id="file-upload-unsaved">
+        {{ $t('block.file.uploadUnsavedPage') }}
+      </small>
 
       <div v-if="attachmentIDs.length" class="flex flex-col gap-1">
         <div
@@ -17,7 +21,7 @@
         >
           <i class="pi pi-file text-primary" />
           <div class="flex-1 min-w-0">
-            <div class="text-sm font-medium truncate">
+            <div class="text-sm font-medium whitespace-normal break-words">
               {{ attachmentMeta[attID]?.name || attID }}
             </div>
             <div v-if="attachmentMeta[attID]?.size" class="text-xs text-muted-color">
@@ -113,6 +117,7 @@
 import { computed, inject, reactive, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { components, useFileUpload } from '@planetcrust/human-vue'
+import { NoID } from '@planetcrust/human-js'
 
 const { CInputColorPicker, CFileDropZone } = components
 
@@ -175,13 +180,21 @@ function removeAttachment(index) {
   updateOptions('attachments', updated)
 }
 
+// Files are stored against the page, so a page not yet saved has nowhere to
+// put them.
+const canUpload = computed(() => isSaved(props.page?.pageID) && !!props.namespace?.namespaceID)
+
+function isSaved(id) {
+  return !!id && id !== NoID
+}
+
 // Upload handler using composable
 async function onFilesSelected(files) {
   const pageID = props.page?.pageID
   const namespaceID = props.namespace?.namespaceID
 
-  if (!pageID || !namespaceID) {
-    uploadError.value = t('notification.namespace.importFailed')
+  if (!canUpload.value) {
+    uploadError.value = t('block.file.uploadUnsavedPage')
     return
   }
 
