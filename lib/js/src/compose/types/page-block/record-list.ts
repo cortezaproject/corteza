@@ -134,7 +134,7 @@ const defaults: Readonly<Options> = Object.freeze({
   addRecordDisplayOption: 'sameTab',
   magnifyOption: '',
   searchableFields: [],
-  searchSubmitMode: 'typing',
+  searchSubmitMode: 'submit',
 
   fullPageNavigation: false,
   showTotalCount: true,

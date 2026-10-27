@@ -54,6 +54,23 @@
             :no-items-label="$t('field.no-items-found')"
             @update:model-value="onFieldPickerUpdate"
           />
+          <CFormGroup
+            :label="$t('block.recordList.record.textStyles')"
+            :description="$t('block.recordList.record.configureWrappedFields')"
+          >
+            <CFieldPicker
+              :all-fields="displayedFieldSubset"
+              :model-value="wrappedFieldNames"
+              :available-label="$t('field.selector.available')"
+              :selected-label="$t('field.selector.selected')"
+              :select-all-label="$t('field.selector.selectAll')"
+              :unselect-all-label="$t('field.selector.unselectAll')"
+              :search-placeholder="$t('field.selector.search')"
+              :no-items-label="$t('field.no-items-found')"
+              data-test-id="wrapped-fields"
+              @update:model-value="onWrappedFieldPickerUpdate"
+            />
+          </CFormGroup>
         </div>
       </CFormSection>
 
@@ -136,13 +153,10 @@
           <div class="flex flex-col gap-3">
             <CInputToggleCard
               v-model="customFilterPresets"
-              :label="$t('block.recordList.record.enableFilterPresets')"
-              :description="$t('block.recordList.record.enableFilterPresetsDescription')"
+              :label="$t('block.recordList.record.customFilterPresets')"
+              :description="$t('block.recordList.record.customFilterPresetsDescription')"
             />
-            <CFormGroup
-              v-if="customFilterPresets"
-              :label="$t('block.recordList.record.presetsList')"
-            >
+            <CFormGroup :label="$t('block.recordList.record.presetsList')">
               <template #actions>
                 <Button
                   :label="$t('general.label.add')"
@@ -270,7 +284,7 @@
                 <i class="pi pi-info-circle text-muted-color text-xs ml-1" />
               </span>
             </template>
-            <InputNumber v-model="perPage" :min="1" :max="1000" class="w-full" />
+            <InputNumber v-model="perPage" :min="0" :max="1000" class="w-full" />
           </CFormGroup>
           <CInputToggleCard
             v-model="showRecordPerPageOption"
@@ -289,10 +303,10 @@
         <div class="flex flex-col gap-3">
           <CInputToggleCard
             v-model="customSummaries"
-            :label="$t('block.recordList.record.enableSummaries')"
-            :description="$t('block.recordList.record.enableSummariesDescription')"
+            :label="$t('block.recordList.record.customSummaries')"
+            :description="$t('block.recordList.record.customSummariesDescription')"
           />
-          <CFormGroup v-if="customSummaries" :label="$t('block.recordList.record.summariesList')">
+          <CFormGroup :label="$t('block.recordList.record.summariesList')">
             <template #actions>
               <Button
                 :label="$t('general.label.add')"
@@ -605,8 +619,8 @@ const editable = computed({
   set: v => updateOptions('editable', v),
 })
 
-// Field subset available for inline editing: selected display fields or all module fields
-const editableFieldSubset = computed(() => {
+// The module fields the list shows: the selected display fields or all of them
+const displayedFieldSubset = computed(() => {
   if (!recordListModule.value) return []
   const selected = block.value.options?.fields || []
   if (selected.length) {
@@ -614,6 +628,20 @@ const editableFieldSubset = computed(() => {
   }
   return allModuleFields.value
 })
+
+// Field subset available for inline editing
+const editableFieldSubset = displayedFieldSubset
+
+// Wrapped columns, stored as field names or (Corteza) field IDs, shown as names
+const wrappedFieldNames = computed(() =>
+  (block.value.options?.textStyles?.wrappedFields || []).map(
+    ref => allModuleFields.value.find(f => f.fieldID && f.fieldID === ref)?.name ?? ref,
+  ),
+)
+
+function onWrappedFieldPickerUpdate(names) {
+  updateOptions('textStyles', { ...(block.value.options?.textStyles || {}), wrappedFields: names })
+}
 
 const prefilter = computed({
   get: () => block.value.options?.prefilter || '',
@@ -637,7 +665,7 @@ const showSearch = computed({
 })
 
 const searchSubmitMode = computed({
-  get: () => block.value.options?.searchSubmitMode || 'typing',
+  get: () => block.value.options?.searchSubmitMode || 'submit',
   set: v => updateOptions('searchSubmitMode', v),
 })
 
@@ -719,9 +747,7 @@ const selectedInlineEditFieldNames = ref([])
 watch(
   () => block.value.options?.fields,
   fields => {
-    if (fields?.length) {
-      selectedFieldNames.value = fields.map(f => f.name ?? f)
-    }
+    selectedFieldNames.value = (fields || []).map(f => f.name ?? f)
   },
   { immediate: true },
 )
@@ -729,9 +755,7 @@ watch(
 watch(
   () => block.value.options?.editFields,
   fields => {
-    if (fields?.length) {
-      selectedEditFieldNames.value = fields.map(f => f.name ?? f)
-    }
+    selectedEditFieldNames.value = (fields || []).map(f => f.name ?? f)
   },
   { immediate: true },
 )
@@ -817,7 +841,7 @@ function onInlineEditFieldPickerUpdate(names) {
   updateOptions('inlineEditFields', names)
 }
 
-// When module changes: reset fields + editable + refField
+// When module changes: reset the field lists, editable and refField
 watch(
   () => block.value.options?.moduleID,
   (newID, oldID) => {
@@ -826,6 +850,7 @@ watch(
     updateOptions('editable', false)
     updateOptions('refField', undefined)
     updateOptions('inlineEditFields', [])
+    updateOptions('editFields', [])
   },
 )
 

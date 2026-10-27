@@ -1109,6 +1109,7 @@ recordList:
     This record list has a prefilter that reads values from the page record, so it can
     only list records on a record page. Open the page with a record to see its records.
   pagination:
+    all: All
     next: Next
     prev: Previous
     recordsPerPage: Per page
@@ -1152,6 +1153,10 @@ recordList:
     createInModal: Create record in a modal
     createInNewTab: Create record in a new tab
     createInSameTab: Create record in the same tab
+    customFilterPresets: Users can save their own filter presets
+    customFilterPresetsDescription: Lets users save the filter they built as a named preset of their own, kept in their browser. The presets configured below are offered to users either way.
+    customSummaries: Users can add their own summaries
+    customSummariesDescription: Lets users add summaries of their own under the list, kept in their browser. The summaries configured below are shown either way.
     descending: Descending
     doNothing: Do nothing
     draggable: Can drag & drop records to order them

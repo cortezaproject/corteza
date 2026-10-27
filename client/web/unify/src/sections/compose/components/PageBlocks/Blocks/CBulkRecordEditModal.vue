@@ -14,7 +14,7 @@
         :key="fieldName"
         :label="getFieldLabel(getField(fieldName))"
       >
-        <template #actions>
+        <template v-if="allowAddField" #actions>
           <Button
             icon="pi pi-trash"
             text
@@ -33,9 +33,10 @@
         />
       </CFormGroup>
 
-      <Divider v-if="fields.length" class="!m-0" />
+      <Divider v-if="allowAddField && fields.length" class="!m-0" />
 
       <Select
+        v-if="allowAddField"
         v-model="selectedField"
         :options="availableModuleFields"
         option-label="label"
@@ -100,6 +101,8 @@ const props = defineProps({
   selectedFields: { type: Array, default: () => [] },
   initialRecord: { type: Object, default: () => ({}) },
   modalTitle: { type: String, default: '' },
+  // Whether the user picks the fields to update, beyond the selected ones
+  allowAddField: { type: Boolean, default: false },
   // Records to update: { recordID: [...] } or, for a whole result, { query }
   target: { type: Object, required: true },
 })

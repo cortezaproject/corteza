@@ -481,7 +481,11 @@
                 {{ cellError(data, col) }}
               </small>
             </div>
-            <div v-else class="group flex items-start gap-1 min-w-0">
+            <div
+              v-else
+              class="group flex items-start gap-1 min-w-0"
+              :class="{ 'whitespace-normal break-words': isWrappedField(col) }"
+            >
               <div v-if="col.isPath" class="flex flex-col gap-1 min-w-0">
                 <CFieldViewer
                   v-for="(cell, ci) in pathCells(expanded, data, col)"
@@ -489,9 +493,18 @@
                   :field="cell.field"
                   :record="cell.record"
                   :namespace="namespace"
+                  :extra-options="viewerOptions"
+                  :data-record-link="cell.field?.kind === 'Record' || undefined"
                 />
               </div>
-              <CFieldViewer v-else :field="col" :record="data" :namespace="namespace" />
+              <CFieldViewer
+                v-else
+                :field="col"
+                :record="data"
+                :namespace="namespace"
+                :extra-options="viewerOptions"
+                :data-record-link="col.kind === 'Record' || undefined"
+              />
               <div
                 v-if="showInlineActions(col, data)"
                 class="flex items-center opacity-0 group-hover:opacity-100 transition-opacity shrink-0"
@@ -505,7 +518,7 @@
                   size="small"
                   severity="secondary"
                   class="w-6 h-6 p-0 mt-0.5"
-                  @click.stop="startInlineEdit(data, col)"
+                  @click.stop="editInline(data, col)"
                 />
                 <Button
                   v-if="showInlineFilter(col)"
@@ -591,8 +604,53 @@
       </DataTable>
     </div>
 
-    <template v-if="recordListModule && !options.hidePaging && totalRecords > 0" #footer>
-      <div class="flex items-center flex-wrap gap-2 px-3 py-2">
+    <template v-if="recordListModule && showFooter" #footer>
+      <!-- Summaries: the author's, then the ones the user added -->
+      <div
+        v-if="showSummaries"
+        class="flex items-center flex-wrap border-b text-sm"
+        data-test-id="record-list-summaries"
+      >
+        <div
+          v-for="(summary, si) in listSummaries"
+          :key="si"
+          class="flex items-center border-r"
+          data-test-id="record-list-summary"
+        >
+          <Button
+            v-if="summary.custom"
+            text
+            size="small"
+            severity="secondary"
+            class="whitespace-normal break-words text-left"
+            @click="openCustomSummary(summary)"
+          >
+            <span class="font-medium">{{ summary.label }}:</span>
+            <i v-if="loading" class="pi pi-spin pi-spinner text-muted-color" />
+            <span v-else>{{ summary.value }}</span>
+          </Button>
+          <div v-else class="flex items-center gap-1 px-3 py-2 whitespace-normal break-words">
+            <span class="font-medium">{{ summary.label }}:</span>
+            <i v-if="loading" class="pi pi-spin pi-spinner text-muted-color" />
+            <span v-else>{{ summary.value }}</span>
+          </div>
+        </div>
+
+        <Button
+          v-if="options.customSummaries"
+          v-tooltip.top="$t('block.recordList.summaries.customSummaries.add.tooltip')"
+          :label="$t('block.recordList.summaries.customSummaries.add.label')"
+          icon="pi pi-plus"
+          text
+          size="small"
+          severity="secondary"
+          class="m-1"
+          data-test-id="record-list-summary-add"
+          @click="openCustomSummary()"
+        />
+      </div>
+
+      <div v-if="showPagination" class="flex items-center flex-wrap gap-2 px-3 py-2">
         <div class="flex items-center text-sm">
           <span v-if="options.showTotalCount !== false" class="whitespace-nowrap text-muted-color">
             {{ paginationRangeText }}
@@ -614,23 +672,126 @@
             <Select
               v-model="currentPerPage"
               :options="pageSizeOptions"
+              option-label="label"
+              option-value="value"
               size="small"
-              class="w-20"
+              class="w-24"
               @change="onPageSizeChange"
             />
           </div>
         </div>
 
-        <CPager
-          class="ml-auto"
-          :has-prev="hasPrevPage"
-          :has-next="hasNextPage"
-          @first="goToFirstPage"
-          @prev="goToPrevPage"
-          @next="goToNextPage"
-        />
+        <div v-if="!options.hidePaging" class="ml-auto flex items-center flex-wrap gap-2">
+          <!-- Numbered pages: the first, the last and the ones around the current -->
+          <div
+            v-if="numberedPaging"
+            class="flex items-center flex-wrap gap-1"
+            data-test-id="record-list-pages"
+          >
+            <template v-for="link in pageLinks" :key="link.key">
+              <span v-if="link.gap" class="px-1 text-muted-color">…</span>
+              <Button
+                v-else
+                :label="String(link.page)"
+                size="small"
+                :severity="link.current ? 'primary' : 'secondary'"
+                :outlined="!link.current"
+                :aria-current="link.current ? 'page' : undefined"
+                @click="goToPage(link.page)"
+              />
+            </template>
+          </div>
+          <CPager
+            :has-prev="hasPrevPage"
+            :has-next="hasNextPage"
+            @first="goToFirstPage"
+            @prev="goToPrevPage"
+            @next="goToNextPage"
+          />
+        </div>
       </div>
     </template>
+
+    <!-- A summary of the user's own -->
+    <Dialog
+      v-model:visible="customSummaryVisible"
+      modal
+      :header="$t('block.recordList.summaries.customSummaries.label')"
+      :style="{ width: '90vw', maxWidth: '32rem' }"
+    >
+      <div class="flex flex-col gap-3">
+        <CFormGroup :label="$t('block.recordList.summaries.param.label.label')">
+          <InputText
+            v-model="customSummaryDraft.label"
+            :placeholder="$t('block.recordList.summaries.param.label.placeholder')"
+            class="w-full"
+          />
+        </CFormGroup>
+        <CFormGroup :label="$t('block.recordList.summaries.param.field.label')">
+          <Select
+            v-model="customSummaryDraft.field"
+            :options="summaryFieldOptions"
+            option-label="label"
+            option-value="name"
+            :placeholder="$t('block.recordList.summaries.param.field.placeholder')"
+            filter
+            class="w-full"
+          />
+        </CFormGroup>
+        <CFormGroup :label="$t('block.recordList.summaries.param.metric.label')">
+          <Select
+            v-model="customSummaryDraft.metric"
+            :options="summaryMetrics"
+            option-label="label"
+            option-value="value"
+            :placeholder="$t('block.recordList.summaries.param.metric.placeholder')"
+            class="w-full"
+          />
+        </CFormGroup>
+      </div>
+      <template #footer>
+        <div class="flex items-center w-full gap-2">
+          <Button
+            v-if="customSummaryIndex !== -1"
+            :label="$t('general.label.delete')"
+            severity="danger"
+            text
+            size="small"
+            @click="deleteCustomSummary"
+          />
+          <div class="flex-1" />
+          <Button
+            :label="$t('general.label.cancel')"
+            severity="secondary"
+            text
+            size="small"
+            @click="customSummaryVisible = false"
+          />
+          <Button
+            :label="$t('general.label.save')"
+            size="small"
+            :disabled="
+              !customSummaryDraft.label || !customSummaryDraft.field || !customSummaryDraft.metric
+            "
+            @click="saveCustomSummary"
+          />
+        </div>
+      </template>
+    </Dialog>
+
+    <!-- One record's values, opened from the inline pencil when other fields may be added -->
+    <CBulkRecordEditModal
+      v-if="inlineEditModal.record"
+      v-model:visible="inlineEditModal.visible"
+      :module="recordListModule"
+      :namespace="namespace"
+      :target="{ recordID: [inlineEditModal.record.recordID] }"
+      :selected-fields="inlineEditModal.fields"
+      :initial-record="inlineEditModal.record"
+      :modal-title="$t('block.recordList.inlineEdit.modal.title')"
+      allow-add-field
+      @save="fetchRecords(true)"
+    />
 
     <!-- Configure Fields modal -->
     <Dialog
@@ -835,15 +996,116 @@ const showBulkEditModal = ref(false)
 const pageCursors = ref([]) // stack of previous page cursors
 const nextPageCursor = ref(null)
 const currentPageIndex = ref(0) // 0-based page index for display
+// Every page's cursor, sent with the first page when the block numbers its pages
+const pageNavigation = ref([])
 
-// Page size — always includes the configured perPage, deduped and sorted
-const pageSizeOptions = computed(() => {
-  const configured = props.block.options?.perPage
-  const base = [10, 20, 50, 100]
-  const set = configured ? [...new Set([...base, configured])] : base
-  return set.sort((a, b) => a - b)
+// Summaries: the author's (for the user's roles), then the user's own, kept in
+// this browser. Values arrive with the first page, keyed "<metric> <field>".
+const summaryValues = ref({})
+const customSummaries = ref([])
+const customSummaryVisible = ref(false)
+const customSummaryIndex = ref(-1)
+const customSummaryDraft = ref({ label: '', field: '', metric: '' })
+
+function customSummariesStorageKey() {
+  return `recordListCustomSummaries-${props.page?.pageID || '0'}-${props.block.blockID}`
+}
+
+try {
+  const stored = JSON.parse(localStorage.getItem(customSummariesStorageKey()) || '[]')
+  if (Array.isArray(stored)) customSummaries.value = stored
+} catch {
+  // localStorage not available or invalid data
+}
+
+const listSummaries = computed(() => {
+  const o = props.block.options || {}
+  return [
+    ...(o.summaries || []).filter(s => s.metric && s.field && isUserRoleMember(s.roles)),
+    ...(o.customSummaries ? customSummaries.value : [])
+      .filter(s => s.metric && s.field)
+      .map(s => ({ ...s, custom: true })),
+  ].map(s => {
+    const name = `${s.metric} ${s.field}`
+    return {
+      custom: !!s.custom,
+      name,
+      label: s.label,
+      field: s.field,
+      metric: s.metric,
+      value: summaryValues.value[name]?.value,
+    }
+  })
 })
-const currentPerPage = ref(props.block.options?.perPage || 20)
+
+const summaryMetrics = computed(() =>
+  ['sum', 'min', 'max', 'avg', 'emptyCount', 'notEmptyCount', 'uniqueCount'].map(value => ({
+    value,
+    label: t(`block.recordList.summaries.metrics.${value}.label`),
+  })),
+)
+
+function openCustomSummary(summary) {
+  customSummaryIndex.value = summary
+    ? customSummaries.value.findIndex(s => s.field === summary.field && s.metric === summary.metric)
+    : -1
+  const current = customSummaries.value[customSummaryIndex.value]
+  customSummaryDraft.value = current
+    ? { label: current.label, field: current.field, metric: current.metric }
+    : { label: '', field: '', metric: '' }
+  customSummaryVisible.value = true
+}
+
+function persistCustomSummaries(next) {
+  customSummaries.value = next
+  try {
+    if (next.length) {
+      localStorage.setItem(customSummariesStorageKey(), JSON.stringify(next))
+    } else {
+      localStorage.removeItem(customSummariesStorageKey())
+    }
+  } catch {
+    // localStorage not available
+  }
+  customSummaryVisible.value = false
+  fetchRecords(true)
+}
+
+function saveCustomSummary() {
+  const next = [...customSummaries.value]
+  if (customSummaryIndex.value === -1) {
+    next.push({ ...customSummaryDraft.value })
+  } else {
+    next.splice(customSummaryIndex.value, 1, { ...customSummaryDraft.value })
+  }
+  persistCustomSummaries(next)
+}
+
+function deleteCustomSummary() {
+  if (customSummaryIndex.value === -1) return
+  const next = [...customSummaries.value]
+  next.splice(customSummaryIndex.value, 1)
+  persistCustomSummaries(next)
+}
+
+// A perPage of 0 lists every record (the server's own cap applies)
+function configuredPerPage(value) {
+  const n = Number(value)
+  return value != null && value !== '' && Number.isFinite(n) && n >= 0 ? n : 20
+}
+
+// Page size — always includes the configured perPage, deduped and sorted, All last
+const pageSizeOptions = computed(() => {
+  const configured = configuredPerPage(props.block.options?.perPage)
+  const sizes = [...new Set([10, 20, 50, 100, configured])].sort((a, b) =>
+    a === 0 ? 1 : b === 0 ? -1 : a - b,
+  )
+  return sizes.map(value => ({
+    value,
+    label: value === 0 ? t('block.recordList.pagination.all') : String(value),
+  }))
+})
+const currentPerPage = ref(configuredPerPage(props.block.options?.perPage))
 
 // Row action menu
 const rowMenuRef = ref(null)
@@ -853,6 +1115,13 @@ const activeRowRecord = ref(null)
 // Configure Fields modal
 const showFieldPickerModal = ref(false)
 const localFieldNames = ref((props.block.options?.fields || []).map(f => f.name ?? f))
+// The block's own columns replace the user's pick whenever they change (the builder)
+watch(
+  () => JSON.stringify((props.block.options?.fields || []).map(f => f.name ?? f)),
+  names => {
+    localFieldNames.value = JSON.parse(names)
+  },
+)
 let _fieldPickerSnapshot = []
 let _fieldPickerApplied = false
 
@@ -892,15 +1161,38 @@ const options = computed(() => props.block.options || {})
 watch(
   () => options.value.perPage,
   val => {
-    if (val) currentPerPage.value = val
+    currentPerPage.value = configuredPerPage(val)
   },
 )
+
+// What the cell viewers read off the block: where a linked record opens
+const viewerOptions = computed(() => ({
+  recordSelectorDisplayOption: options.value.recordSelectorDisplayOption,
+}))
+
+// A column whose text wraps; textStyles.wrappedFields holds field names or IDs
+function isWrappedField(col) {
+  return (options.value.textStyles?.wrappedFields || []).some(
+    ref => ref === col.name || (!!col.fieldID && ref === col.fieldID),
+  )
+}
 
 // Resolve the module for this block
 const recordListModule = computed(() => {
   const moduleID = options.value.moduleID
   if (!moduleID) return null
   return moduleStore.getByID(moduleID) || null
+})
+
+// The field linking a listed record to the page record. A legacy block marked
+// linkToParent links through the first Record field pointing at the page's module.
+const parentRefField = computed(() => {
+  if (options.value.refField) return options.value.refField
+  const pageModuleID = props.page?.moduleID
+  if (!options.value.linkToParent || !pageModuleID || pageModuleID === '0') return undefined
+  return recordListModule.value?.fields?.find(
+    f => f.kind === 'Record' && f.options?.moduleID === pageModuleID,
+  )?.name
 })
 
 // Find the record page for this module (page with matching moduleID)
@@ -931,6 +1223,11 @@ const allModuleFields = computed(() => {
   }))
   return [...regular, ...system]
 })
+
+// The fields a summary of the user's own can measure
+const summaryFieldOptions = computed(() =>
+  allModuleFields.value.map(f => ({ name: f.name, label: f.label || f.name })),
+)
 
 function findModule(moduleID) {
   return moduleStore.getByID(moduleID)
@@ -1016,7 +1313,12 @@ watch(expandPaths, (paths, before) => {
 })
 
 const tableRef = ref(null)
-useGrowOnlyColumns(() => tableRef.value?.$el, [records, columns])
+useGrowOnlyColumns(() => tableRef.value?.$el, [records, columns], {
+  flexible: name => {
+    const col = columns.value.find(c => c.name === name)
+    return !!col && isWrappedField(col)
+  },
+})
 
 // Pagination helpers
 const hasPrevPage = computed(() => pageCursors.value.length > 0)
@@ -1024,10 +1326,48 @@ const hasNextPage = computed(() => !!nextPageCursor.value)
 
 // "Showing X–Y of N" text
 const paginationRangeText = computed(() => {
-  const start = currentPageIndex.value * currentPerPage.value + 1
-  const end = Math.min(start + currentPerPage.value - 1, totalRecords.value)
-  return `${start} - ${end} of ${totalRecords.value} records`
+  const perPage = currentPerPage.value
+  const count = totalRecords.value
+  const from = currentPageIndex.value * perPage + 1
+  const to = perPage > 0 ? Math.min(from + perPage - 1, count) : count
+  return t('block.recordList.pagination.showing', { from, to, count })
 })
+
+// Numbered pages, for a block with full page navigation once the server sent them
+const numberedPaging = computed(
+  () =>
+    !!options.value.fullPageNavigation &&
+    currentPerPage.value > 0 &&
+    pageNavigation.value.length > 0,
+)
+
+// The numbered page buttons, with a gap where pages are left out
+const pageLinks = computed(() => {
+  const count = pageNavigation.value.length
+  const current = currentPageIndex.value + 1
+  const links = []
+  let last = 0
+  for (let page = 1; page <= count; page++) {
+    if (page !== 1 && page !== count && Math.abs(page - current) > 2) continue
+    if (page - last > 1) links.push({ key: `gap-${page}`, gap: true })
+    links.push({ key: page, page, current: page === current })
+    last = page
+  }
+  return links
+})
+
+// The footer's paging row: navigation, the total or the page size picker
+const showPagination = computed(
+  () =>
+    totalRecords.value > 0 &&
+    (!options.value.hidePaging ||
+      options.value.showTotalCount !== false ||
+      !!options.value.showRecordPerPageOption),
+)
+const showSummaries = computed(
+  () => listSummaries.value.length > 0 || !!options.value.customSummaries,
+)
+const showFooter = computed(() => showPagination.value || showSummaries.value)
 
 // Permission-based helpers
 const canSelectRecords = computed(() => options.value.selectable !== false)
@@ -1242,6 +1582,21 @@ usePresence(
   { editing: () => activeInlineEdits.value.size > 0 },
 )
 
+// The record the inline pencil opened in the values dialog, and its first field
+const inlineEditModal = reactive({ visible: false, record: null, fields: [] })
+
+// The inline pencil: the cell becomes an editor, or, when the block lets other
+// fields be added, the record opens in the values dialog on that field
+function editInline(data, col) {
+  if (options.value.inlineRecordEditAllowAddField && data.recordID && data.recordID !== '0') {
+    inlineEditModal.record = data
+    inlineEditModal.fields = [col.name]
+    inlineEditModal.visible = true
+    return
+  }
+  startInlineEdit(data, col)
+}
+
 function startInlineEdit(data, col) {
   const key = getRecordKey(data)
   let fields = activeInlineEdits.value.get(key)
@@ -1410,12 +1765,12 @@ function addInlineRecord() {
   r._tempID = `_new_${++_tempIdCounter}`
 
   // Prefill refField if present (links to parent record)
-  if (options.value.refField && props.record) {
-    const refField = recordListModule.value.fields.find(f => f.name === options.value.refField)
+  if (parentRefField.value && props.record) {
+    const refField = recordListModule.value.fields.find(f => f.name === parentRefField.value)
     if (refField?.isMulti) {
-      r.values[options.value.refField] = [props.record.recordID]
+      r.values[parentRefField.value] = [props.record.recordID]
     } else {
-      r.values[options.value.refField] = props.record.recordID
+      r.values[parentRefField.value] = props.record.recordID
     }
   }
 
@@ -1681,7 +2036,8 @@ const prefilterUnresolved = computed(
  * - Handles refField for parent record linking
  */
 function buildPrefilter() {
-  const { prefilter, refField } = options.value
+  const { prefilter } = options.value
+  const refField = parentRefField.value
   const mod = recordListModule.value
   const filterParts = []
 
@@ -1860,6 +2216,8 @@ async function fetchRecords(resetCursor = false) {
     totalRecords.value = 0
     nextPageCursor.value = null
     pageCursors.value = []
+    pageNavigation.value = []
+    summaryValues.value = {}
     currentPageIndex.value = 0
     loading.value = false
     return
@@ -1890,6 +2248,13 @@ async function fetchRecords(resetCursor = false) {
     // The current page's cursor; none on the first page
     const pageCursor = pageCursors.value.at(-1)
 
+    // Page cursors and summaries come with the first page and hold for the rest
+    const firstPage = !pageCursor
+    const incPageNavigation = firstPage && !!options.value.fullPageNavigation
+    const summaries = firstPage
+      ? listSummaries.value.map(s => ({ name: s.metric, field: s.field }))
+      : []
+
     const { response, cancel } = $ComposeAPI.recordListCancellable({
       namespaceID: props.namespace.namespaceID,
       moduleID: recordListModule.value.moduleID,
@@ -1902,6 +2267,8 @@ async function fetchRecords(resetCursor = false) {
       // incTotal is only supported on the first page (no cursor); sending it with a
       // cursor causes a server error. Keep the total from the first page on subsequent pages.
       incTotal: !pageCursor,
+      ...(incPageNavigation ? { incPageNavigation } : {}),
+      ...(summaries.length ? { summaries: JSON.stringify(summaries) } : {}),
       ...(expandPaths.value ? { expand: expandPaths.value } : {}),
     })
 
@@ -1924,6 +2291,11 @@ async function fetchRecords(resetCursor = false) {
       totalRecords.value = set.length
     }
 
+    if (firstPage) {
+      pageNavigation.value = incPageNavigation ? result.filter?.pageNavigation || [] : []
+      summaryValues.value = result.summaries || {}
+    }
+
     // Store next page cursor
     nextPageCursor.value = result.filter?.nextPage || null
     loading.value = false
@@ -1940,7 +2312,7 @@ async function fetchRecords(resetCursor = false) {
 }
 
 const searchSubmittable = computed(
-  () => (props.block.options?.searchSubmitMode || 'typing') === 'submit',
+  () => (props.block.options?.searchSubmitMode || 'submit') !== 'typing',
 )
 
 const commitSearch = () => {
@@ -2042,6 +2414,15 @@ function goToPrevPage() {
   fetchRecords()
 }
 
+// A numbered page: the cursors of the pages before it make the back stack
+function goToPage(page) {
+  const pages = pageNavigation.value
+  if (page < 1 || page > pages.length || page - 1 === currentPageIndex.value) return
+  pageCursors.value = pages.slice(1, page).map(p => p.cursor)
+  currentPageIndex.value = page - 1
+  fetchRecords()
+}
+
 function goToFirstPage() {
   if (pageCursors.value.length === 0) return
   pageCursors.value = []
@@ -2056,9 +2437,11 @@ function onRowClick(event) {
   // Don't navigate in inline editing mode — fields are edited in-place
   if (options.value.editable) return
 
-  // Don't navigate if clicking on a checkbox or action button
+  // Don't navigate if clicking on a checkbox or action button, or on a linked
+  // record's value, which opens that record itself
   const target = event.originalEvent?.target
   if (target?.closest('.p-checkbox') || target?.closest('button')) return
+  if (target?.closest('[data-record-link]')) return
 
   if (!recordPageID.value) return
 
@@ -2125,9 +2508,9 @@ function openRowMenu(event, record) {
 }
 
 function buildRecordCreatePrefillQuery() {
-  if (!options.value.refField || !props.record?.recordID) return {}
+  if (!parentRefField.value || !props.record?.recordID) return {}
   return {
-    refField: options.value.refField,
+    refField: parentRefField.value,
     refValue: props.record.recordID,
   }
 }
@@ -2211,12 +2594,14 @@ function handleCloneRecord(record) {
 function createReminder(record) {
   if (!record?.recordID) return
 
-  const sourceField = (options.value.fields || []).find(({ name }) => {
-    const value = record.values?.[name]
-    return Array.isArray(value) ? value.length > 0 : !!value
-  })
+  const sourceField = (options.value.fields || [])
+    .map(f => f.name ?? f)
+    .find(name => {
+      const value = record.values?.[name]
+      return Array.isArray(value) ? value.length > 0 : !!value
+    })
 
-  const fieldValue = sourceField ? record.values?.[sourceField.name] : null
+  const fieldValue = sourceField ? record.values?.[sourceField] : null
   const title = Array.isArray(fieldValue) ? fieldValue.join(', ') : fieldValue || ''
   const payload = {
     title,
@@ -2336,7 +2721,7 @@ watch(
 watch(
   () => props.record?.recordID,
   () => {
-    if (!options.value.refField && !usesRecordVariables(options.value.prefilter || '')) return
+    if (!parentRefField.value && !usesRecordVariables(options.value.prefilter || '')) return
     fetchRecords(true)
   },
 )
