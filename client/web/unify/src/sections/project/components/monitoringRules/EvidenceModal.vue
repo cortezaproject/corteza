@@ -74,21 +74,14 @@
         />
       </section>
 
-      <section class="rounded-xl border border-surface p-3 flex flex-col gap-3">
-        <div class="flex items-start gap-3">
-          <ToggleSwitch
-            v-model="all"
-            input-id="mr-evidence-all"
-            :aria-label="$t(`${E}.all.title`)"
-            data-test-id="mr-evidence-all"
-          />
-          <label for="mr-evidence-all" class="flex flex-col gap-0.5 cursor-pointer min-w-0">
-            <span class="text-sm font-semibold text-color">{{ $t(`${E}.all.title`) }}</span>
-            <span class="text-xs text-muted-color whitespace-normal break-words">
-              {{ $t(`${E}.all.${all ? 'hintOn' : 'hintOff'}`) }}
-            </span>
-          </label>
-        </div>
+      <section class="flex flex-col gap-3">
+        <CInputToggleCard
+          v-model="all"
+          class="w-full max-w-none"
+          :label="$t(`${E}.all.title`)"
+          :description="$t(`${E}.all.${all ? 'hintOn' : 'hintOff'}`)"
+          data-test-id="mr-evidence-all"
+        />
 
         <template v-if="all">
           <div class="flex flex-wrap items-center justify-between gap-2">
@@ -153,7 +146,7 @@
 </template>
 
 <script setup>
-import { hue } from '@planetcrust/human-vue'
+import { components, hue } from '@planetcrust/human-vue'
 import { computed, inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
@@ -176,6 +169,8 @@ const props = defineProps({
 })
 
 defineEmits(['close'])
+
+const { CInputToggleCard } = components
 
 const T = 'project.console.monitoringRules'
 const E = `${T}.evidence`
