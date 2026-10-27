@@ -51,7 +51,7 @@
                 icon="pi pi-chevron-down"
                 icon-pos="right"
                 class="!p-0 !font-normal !text-inherit"
-                :style="{ color: navItem.options?.item?.textColor, fontSize: 'inherit' }"
+                :style="{ color: navItem.options?.textColor, fontSize: 'inherit' }"
                 @click="toggleDropdown(index, $event)"
               />
               <Menu
@@ -491,9 +491,9 @@ function selectTargetOption(target) {
 
 function itemStyle(navItem) {
   const style = {}
-  const item = navItem.options?.item
-  if (item?.textColor) style.color = item.textColor
-  if (item?.backgroundColor) style.backgroundColor = item.backgroundColor
+  const { textColor, backgroundColor } = navItem.options || {}
+  if (textColor) style.color = textColor
+  if (backgroundColor) style.backgroundColor = backgroundColor
   return style
 }
 

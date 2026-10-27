@@ -131,3 +131,22 @@ describe('NavigationConfigurator compose page', () => {
     expect(layoutSelect).toBeTruthy()
   })
 })
+
+describe('NavigationConfigurator item colours', () => {
+  it('writes the colours onto the item options', async () => {
+    const { blockDraft, wrapper } = mountConfigurator({
+      type: 'url',
+      options: { enabled: true, textColor: '#00FF00', item: { label: 'Out', url: 'x' } },
+    })
+    const [text, background] = wrapper.findAllComponents({ name: 'CInputColorPicker' })
+
+    expect(text.props('modelValue')).toBe('#00FF00')
+
+    await background.vm.$emit('update:modelValue', '#0000FF')
+
+    const options = blockDraft.value.options.navigationItems[0].options
+    expect(options.backgroundColor).toBe('#0000FF')
+    expect(options.textColor).toBe('#00FF00')
+    expect(options.item.backgroundColor).toBeUndefined()
+  })
+})

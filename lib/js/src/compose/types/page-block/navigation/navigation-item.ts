@@ -35,7 +35,7 @@ export type NavigationItemInput = Partial<NavigationItem> | NavigationItem
 
 const defOptions = {
   enabled: true,
-  textColor: '#E56B5B',
+  textColor: '',
   backgroundColor: '',
   item: {
     label: '',

@@ -219,16 +219,16 @@
               <div class="grid grid-cols-2 gap-2">
                 <CFormGroup :label="$t('block.navigation.textColor')">
                   <CInputColorPicker
-                    :model-value="item.options?.item?.textColor || ''"
+                    :model-value="item.options?.textColor || ''"
                     show-text
-                    @update:model-value="updateNavItemOption(index, 'textColor', $event)"
+                    @update:model-value="updateNavItemColor(index, 'textColor', $event)"
                   />
                 </CFormGroup>
                 <CFormGroup :label="$t('block.navigation.backgroundColor')">
                   <CInputColorPicker
-                    :model-value="item.options?.item?.backgroundColor || ''"
+                    :model-value="item.options?.backgroundColor || ''"
                     show-text
-                    @update:model-value="updateNavItemOption(index, 'backgroundColor', $event)"
+                    @update:model-value="updateNavItemColor(index, 'backgroundColor', $event)"
                   />
                 </CFormGroup>
               </div>
@@ -352,7 +352,7 @@ function addNavItem() {
     ...navItems.value,
     {
       type: 'url',
-      options: { enabled: true, item: { label: '', url: '', textColor: '', backgroundColor: '' } },
+      options: { enabled: true, textColor: '', backgroundColor: '', item: { label: '', url: '' } },
     },
   ]
   updateOptions('navigationItems', items)
@@ -362,6 +362,13 @@ function addNavItem() {
 function updateNavItem(index, key, value) {
   const items = [...navItems.value]
   items[index] = { ...items[index], [key]: value }
+  updateOptions('navigationItems', items)
+}
+
+// Colours sit on item.options, beside enabled, not inside item.options.item
+function updateNavItemColor(index, key, value) {
+  const items = [...navItems.value]
+  items[index] = { ...items[index], options: { ...items[index].options, [key]: value } }
   updateOptions('navigationItems', items)
 }
 

@@ -304,3 +304,24 @@ describe('NavigationBlock on a small screen', () => {
     expect(group.items.map(i => i.label)).toEqual(['Warehouse A'])
   })
 })
+
+describe('NavigationBlock item colours', () => {
+  // Colours live on the item's options, where the server schema and Corteza keep them.
+  it('paints an item in the colours stored on its options', () => {
+    const w = mountBlock({ appearance: 'tabs' }, [
+      {
+        type: 'url',
+        options: {
+          enabled: true,
+          textColor: '#FF0000',
+          backgroundColor: '#FFFF00',
+          item: { label: 'Out', url: 'https://example.com' },
+        },
+      },
+    ])
+
+    const style = w.find('a').element.style
+    expect(style.color).toBe('rgb(255, 0, 0)')
+    expect(style.backgroundColor).toBe('rgb(255, 255, 0)')
+  })
+})
