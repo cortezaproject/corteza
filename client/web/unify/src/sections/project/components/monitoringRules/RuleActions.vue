@@ -22,6 +22,7 @@
         size="small"
         severity="secondary"
         outlined
+        :class="addClass(type)"
         :data-test-id="`mr-action-add-${type}`"
         @click="add(type)"
       />
@@ -310,6 +311,11 @@ const allFields = reactive({})
 const MANAGE = stageByKey('manage').sections
 const sectionOf = type => MANAGE.find(s => s.key === typeSection(type)) || MANAGE[0]
 const tint = a => hue(sectionOf(a.type).hue)
+// An add button in its section's hue, like the icon tile of the action it adds.
+const addClass = type => {
+  const h = hue(sectionOf(type).hue)
+  return [h.bg, h.text, h.border]
+}
 const sectionLabel = type => t(sectionOf(type).labelKey)
 
 const indexLabel = (a, i) => t(`${A}.index`, { n: i + 1, section: sectionLabel(a.type) })
