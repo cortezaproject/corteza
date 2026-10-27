@@ -3987,17 +3987,17 @@
       "t": "2026-07-26"
     },
     "lib/vue/src/components/chip/CPill.gallery.ts": {
-      "h": "78f0c0e40320",
+      "h": "2f9b5099e654",
       "doc": "lib/vue/vue.intent.md",
       "t": "2026-10-27"
     },
     "lib/vue/src/components/chip/CPill.test.ts": {
-      "h": "32b2d354418d",
+      "h": "0c7bd016890a",
       "doc": "lib/vue/vue.intent.md",
       "t": "2026-10-27"
     },
     "lib/vue/src/components/chip/CPill.vue": {
-      "h": "f2a086baeff4",
+      "h": "e7137c038465",
       "doc": "lib/vue/vue.intent.md",
       "t": "2026-10-27"
     },

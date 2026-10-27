@@ -43,5 +43,12 @@ export default {
           pill({ tone: 'neutral', variant: 'outline', icon: 'pi pi-lock' }, 'Read-only'),
         ),
     },
+    {
+      name: 'Long label in a narrow column',
+      render: () =>
+        h('div', { class: 'w-48' }, [
+          pill({ tone: 'info' }, 'Supporters, sponsors and donors in the UK and Kenya'),
+        ]),
+    },
   ],
 } satisfies GalleryEntry

@@ -1,18 +1,16 @@
 <template>
   <span
-    class="inline-flex items-center max-w-full min-w-0 rounded-full py-0.5 text-xs whitespace-nowrap"
+    class="inline-flex items-center max-w-full min-w-0 rounded-xl py-0.5 text-xs"
     :class="classes"
     :data-tone="toneName"
-    :title="fullText || undefined"
-    @mouseenter="measure"
   >
     <i v-if="icon" :class="icon" class="text-xs shrink-0" />
-    <span ref="label" class="min-w-0 truncate" data-pill-part="label"><slot /></span>
+    <span class="min-w-0 whitespace-normal break-words" data-pill-part="label"><slot /></span>
   </span>
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { hue, isHue } from '../../utils/hues'
 import { PILL_MEANINGS } from './pillTones'
 
@@ -20,8 +18,8 @@ import { PILL_MEANINGS } from './pillTones'
 // pill in bold; `outline` adds a border and reads as a quieter fact chip.
 // `tone` is what the state means — `positive`, `info`, `attention`,
 // `negative` — which this pill colours the same way everywhere; or a hue name
-// from utils/hues, `neutral` (grey surface) or `plain` (no fill, muted text). A pill wider than its container is cut short with
-// an ellipsis, and its whole text shows on hover.
+// from utils/hues, `neutral` (grey surface) or `plain` (no fill, muted text).
+// A label wider than its container wraps inside it.
 defineOptions({ name: 'CPill' })
 
 export type PillVariant = 'soft' | 'outline'
@@ -46,15 +44,6 @@ const NEUTRAL: Record<PillVariant, Record<'neutral' | 'plain', string>> = {
     neutral: 'bg-emphasis border-surface text-color',
     plain: 'border-surface text-muted-color',
   },
-}
-
-const label = ref<HTMLElement | null>(null)
-const fullText = ref('')
-
-// The label's text as the hover title, while it does not fit.
-const measure = () => {
-  const el = label.value
-  fullText.value = el && el.scrollWidth > el.clientWidth ? (el.textContent || '').trim() : ''
 }
 
 const variantName = computed<PillVariant>(() => (props.variant === 'outline' ? 'outline' : 'soft'))
