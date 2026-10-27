@@ -226,6 +226,7 @@ import { useRecordStore } from '@planetcrust/human-vue'
 import { compose, validator, NoID } from '@planetcrust/human-js'
 import { evaluatePrefilter, usesRecordVariables } from '@/sections/compose/lib/record-filter'
 import { isScriptAbort, scriptConstraintMatcher } from '@/sections/compose/lib/script-events'
+import { usePageEditFlag } from '@/sections/compose/lib/record-modal'
 import { components, useHistoryBack, usePresence, useSaveConflict } from '@planetcrust/human-vue'
 import { computed, inject, nextTick, onBeforeUnmount, provide, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -267,6 +268,7 @@ const emit = defineEmits(['close'])
 const route = useRoute()
 const router = useRouter()
 const historyBack = useHistoryBack()
+const pageEdit = usePageEditFlag(route)
 const { t } = useI18n()
 const $toast = inject('$toast')
 const $ComposeAPI = inject('$ComposeAPI')
@@ -393,7 +395,8 @@ const routeMode = computed(() => {
   if (recordID === '0') return 'create'
   // An ?edit=1 that outlived the delete — a bookmark, a back button — does not
   // open a deleted record for editing.
-  if (route.query.edit === '1' && !isDeleted.value) return 'edit'
+  const editRequested = props.inModal ? route.query.edit === '1' : pageEdit.value
+  if (editRequested && !isDeleted.value) return 'edit'
   return 'view'
 })
 

@@ -42,6 +42,7 @@
 import { computed, inject, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import RecordView from '@/sections/compose/views/Pages/RecordView.vue'
+import { usePageEditFlag } from '@/sections/compose/lib/record-modal'
 
 const props = defineProps({
   namespace: {
@@ -53,6 +54,7 @@ const props = defineProps({
 const route = useRoute()
 const router = useRouter()
 const $pageStore = inject('$pageStore', null)
+const pageEdit = usePageEditFlag(route)
 
 const showModal = ref(false)
 
@@ -86,7 +88,8 @@ function closeModal() {
   const q = { ...route.query }
   delete q.recordID
   delete q.recordPageID
-  delete q.edit
+  if (pageEdit.value) q.edit = '1'
+  else delete q.edit
   delete q.cloneFromID
   delete q.comment
   router.push({ query: q })
