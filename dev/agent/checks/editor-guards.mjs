@@ -82,7 +82,9 @@ async function leaveViaBack(page) {
   if (!(await back.count())) return { left: false, dialog: null }
   await back.click()
   await page.raw.waitForTimeout(2000)
-  return { left: true, dialog: page.dialog() }
+  // The leave dialog (lib useLeaveConfirm), or a native confirm if one is left.
+  const leave = page.raw.locator('[data-test-id="leave-keep"]')
+  return { left: true, dialog: (await leave.count()) ? 'leave dialog' : page.dialog() }
 }
 
 // drive's blanket console-error check is off because it cannot tell an editor's
@@ -114,7 +116,8 @@ for (const editor of EDITORS) {
       if (!check('the row opened an editor', at !== editor.list, `still at ${at}`)) return
 
       const input = page.locator('input[type="text"]:not([readonly])').first()
-      if (!(await input.count())) return skip(`the ${editor.name} editor has no text field to type in`)
+      if (!(await input.count()))
+        return skip(`the ${editor.name} editor has no text field to type in`)
 
       // Typed, not filled: a fill() sets the value with no pointer or key event,
       // so it exercises a path no user can take.

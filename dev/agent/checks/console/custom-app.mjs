@@ -309,7 +309,7 @@ drive(
     const was = await page.raw.locator(tid('ca-description')).inputValue()
     await page.fill(tid('ca-description'), 'Tickets for the front desk')
     check('Save is on', !(await page.raw.locator(tid('ca-save')).isDisabled()))
-    await page.click(tid('panel-back'), { until: tid('panel-discard-confirm') })
+    await page.click(tid('panel-back'), { until: tid('leave-discard') })
     await page.raw.locator(tid('panel-keep-editing')).click()
     check('kept editing', new URL(page.raw.url()).searchParams.get('panel') === S.appID)
 

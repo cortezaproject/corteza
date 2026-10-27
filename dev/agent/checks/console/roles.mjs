@@ -181,7 +181,10 @@ drive('a matrix cell saves, survives a reload and marks the role customised', as
   await apply(page)
   check('Companion closed', (await count(page, tid('companion'))) === 0)
   await page.open(path(), { until: tid('role-chip-builder-build') })
-  check('Build reads Full after reload', (await chip(page, 'builder', 'build')) === 'Build R E RA GA')
+  check(
+    'Build reads Full after reload',
+    (await chip(page, 'builder', 'build')) === 'Build R E RA GA',
+  )
   check('Customised shows', (await count(page, tid('role-customised-builder'))) === 1)
 })
 
@@ -256,8 +259,8 @@ drive('a role card opens in the pane; Save keeps changes, back asks first', asyn
   check('Save waits for a change', await page.raw.locator(tid('role-panel-save')).isDisabled())
 
   await page.click(tid('companion-cell-build-grant'), { until: cellIs('build-grant', 'own') })
-  await page.click(tid('role-panel-close'), { until: tid('panel-discard-confirm') })
-  await page.click(tid('panel-discard-confirm'), { until: tid('role-register') })
+  await page.click(tid('role-panel-close'), { until: tid('leave-discard') })
+  await page.click(tid('leave-discard'), { until: tid('role-register') })
   check('discarding keeps the chip', (await chip(page, 'builder', 'build')) === 'Build R E RA')
 
   await openPanel()
