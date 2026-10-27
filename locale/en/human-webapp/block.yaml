@@ -185,6 +185,7 @@ chart:
         year: YEAR
     label: Edit chart
   enableLiveFilter: Enable live filter
+  enableLiveFilterDescription: Shows a filter button on the chart so viewers can narrow the data it displays
   filter:
     modal:
       filterPreview:

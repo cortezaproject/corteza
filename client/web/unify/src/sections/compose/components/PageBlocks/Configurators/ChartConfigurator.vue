@@ -62,6 +62,14 @@
         </div>
       </CFormSection>
     </template>
+
+    <CFormSection v-if="chartID && selectedChart">
+      <CInputToggleCard
+        v-model="liveFilterEnabled"
+        :label="$t('block.chart.enableLiveFilter')"
+        :description="$t('block.chart.enableLiveFilterDescription')"
+      />
+    </CFormSection>
   </div>
 </template>
 
@@ -72,6 +80,7 @@ import { useI18n } from 'vue-i18n'
 import CInputChart from '@planetcrust/human-vue/src/components/input/CInputChart.vue'
 import { useModuleStore } from '@planetcrust/human-vue'
 import { useChartStore } from '@planetcrust/human-vue'
+import { NoID } from '@planetcrust/human-js'
 
 const router = useRouter()
 const { t } = useI18n()
@@ -79,6 +88,8 @@ const { t } = useI18n()
 const props = defineProps({
   namespace: { type: Object, default: () => ({}) },
   page: { type: Object, default: () => ({}) },
+  // The builder's working blocks, unsaved edits included
+  blocks: { type: Array, default: undefined },
 })
 
 const block = inject('blockDraft')
@@ -92,9 +103,22 @@ function updateOptions(key, value) {
   block.value.options[key] = value
 }
 
+const emptyDrillDown = () => ({ enabled: false, blockID: '', recordListOptions: { fields: [] } })
+
+// A drill-down names a record list and fields of the chart's module, so another
+// chart starts without one.
 const chartID = computed({
   get: () => block.value.options?.chartID,
-  set: v => updateOptions('chartID', v),
+  set: v => {
+    if (v === block.value.options?.chartID) return
+    updateOptions('chartID', v)
+    updateOptions('drillDown', emptyDrillDown())
+  },
+})
+
+const liveFilterEnabled = computed({
+  get: () => !!block.value.options?.liveFilterEnabled,
+  set: v => updateOptions('liveFilterEnabled', v),
 })
 
 const drillDownEnabled = computed({
@@ -109,8 +133,12 @@ const drillDownBlockID = computed({
 
 const drillDownFields = computed({
   get: () => {
+    // Names, objects with a name, or field IDs as Corteza stored them
     const fields = block.value.options?.drillDown?.recordListOptions?.fields || []
-    return fields.map(f => f.name ?? f)
+    return fields.map(f => {
+      const ref = f?.name ?? f
+      return allModuleFields.value.find(mf => mf.fieldID && mf.fieldID === ref)?.name ?? ref
+    })
   },
   set: v => {
     const drillDown = block.value.options?.drillDown || {}
@@ -163,11 +191,14 @@ const isDrillDownAvailable = computed(() => {
 })
 
 const drillDownOptions = computed(() => {
-  if (!props.page?.blocks) return []
-  return props.page.blocks
+  const blocks = props.blocks ?? props.page?.blocks ?? []
+  return blocks
     .filter(
       b =>
-        b.kind === 'RecordList' && b.blockID && b.options?.moduleID === selectedChartModuleID.value,
+        b.kind === 'RecordList' &&
+        b.blockID &&
+        b.blockID !== NoID &&
+        b.options?.moduleID === selectedChartModuleID.value,
     )
     .map(b => ({
       label: b.title || b.kind,
