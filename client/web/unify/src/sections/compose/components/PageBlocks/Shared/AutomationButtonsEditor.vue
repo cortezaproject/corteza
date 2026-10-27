@@ -255,7 +255,16 @@ const triggerButtons = ref([])
 const workflowData = ref([])
 const taqData = ref([])
 
-const variantKeys = ['primary', 'secondary', 'success', 'danger', 'warning', 'info']
+const variantKeys = [
+  'primary',
+  'secondary',
+  'light',
+  'dark',
+  'success',
+  'danger',
+  'warning',
+  'info',
+]
 
 const variantLabel = key => t(`block.automation.variants.${key}`)
 
@@ -266,6 +275,8 @@ const variantOptions = computed(() =>
 const variantSeverityMap = {
   primary: undefined,
   secondary: 'secondary',
+  light: 'secondary',
+  dark: 'contrast',
   success: 'success',
   danger: 'danger',
   warning: 'warn',
@@ -485,20 +496,38 @@ async function fetchScriptTriggers() {
   }
 }
 
+// Every TAQ, a page at a time.
+async function fetchAllTaqs() {
+  const all = []
+  let pageCursor = ''
+
+  do {
+    const { response } = $AutomationAPI.ngAutomationListCancellable({
+      limit: 100,
+      sort: 'name ASC',
+      ...(pageCursor ? { pageCursor } : {}),
+    })
+    const result = await response()
+    const set = Array.isArray(result) ? result : result?.set || []
+    all.push(...set)
+    pageCursor = (!Array.isArray(result) && set.length && result?.filter?.nextPage) || ''
+  } while (pageCursor)
+
+  return all
+}
+
 async function fetchTriggers() {
   if (!$AutomationAPI) return
 
   loadingTriggers.value = true
 
   try {
-    const [workflowsResp, taqsResp] = await Promise.all([
+    const [workflowsResp, taqsRaw] = await Promise.all([
       $AutomationAPI.triggerList({ eventType: 'onManual' }),
-      $AutomationAPI.ngAutomationListCancellable({ limit: 100, sort: 'name ASC' }),
+      fetchAllTaqs(),
     ])
 
     const { set: triggers = [] } = workflowsResp
-    const taqResult = await taqsResp.response()
-    const taqsRaw = Array.isArray(taqResult) ? taqResult : taqResult.set || []
     taqData.value = taqsRaw
 
     const triggerData = triggers.map(({ triggerID, workflowID, resourceType, stepID }) => ({

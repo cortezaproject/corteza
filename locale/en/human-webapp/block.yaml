@@ -69,7 +69,8 @@ automation:
   label: Automation
   noDescription: No description
   noLabel: Unlabeled
-  noRecord: This button runs a script against a record, and this page is not showing one
+  noModule: This button runs against a module, and this page is not showing records of one
+  noRecord: This button runs against a record, and this page is not showing one
   noScript: There is no script, workflow, or TAQ configured for this button
   noScripts: There are no compatible automations for this block
   pickAssignsSelectedButton: The selected button does not run anything yet, so the automation

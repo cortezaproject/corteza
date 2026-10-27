@@ -277,6 +277,7 @@
           :namespace="namespace"
           :page="page"
           :module="recordListModule"
+          :record="record"
           :records="selectedRecords"
           :filter="currentQuery"
           size="small"

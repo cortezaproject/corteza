@@ -329,14 +329,62 @@ describe('AutomationButtons unrunnable script', () => {
     expect(wrapper.find('button').attributes('data-tooltip')).toBeUndefined()
   })
 
-  it('leaves a workflow button unjudged, registry or not', async () => {
+  it('leaves a workflow button out of the script registry', async () => {
     const wrapper = mountFlagged(
-      { buttons: [{ label: 'Go', workflowID: 'W1', resourceType: 'compose:record' }] },
+      {
+        buttons: [{ label: 'Go', workflowID: 'W1', resourceType: 'compose:record' }],
+        module: recordModule,
+        record,
+      },
       registry([]),
     )
 
     expect(wrapper.find('button').attributes('data-severity')).toBeUndefined()
     expect(wrapper.find('button').attributes('data-tooltip')).toBeUndefined()
+  })
+
+  // A workflow or TAQ bound to a record needs one the same as a script does.
+  for (const [kind, run] of [
+    ['workflow', { workflowID: 'W1' }],
+    ['TAQ', { automationID: 'A1' }],
+  ]) {
+    it(`flags a record-bound ${kind} button on a page carrying no record, and runs nothing`, async () => {
+      const wrapper = mountFlagged(
+        { buttons: [{ label: 'Go', resourceType: 'compose:record', ...run }] },
+        registry([]),
+      )
+
+      const button = wrapper.find('button')
+      expect(button.attributes('data-severity')).toBe('danger')
+      expect(button.attributes('data-tooltip')).toBe('block.automation.noRecord')
+
+      await press(wrapper)
+      expect(toastWarning).toHaveBeenCalledWith('block.automation.noRecord')
+    })
+  }
+
+  it('flags a module-bound workflow button on a page with no module', async () => {
+    const wrapper = mountFlagged(
+      { buttons: [{ label: 'Go', workflowID: 'W1', resourceType: 'compose:module' }] },
+      null,
+    )
+
+    expect(wrapper.find('button').attributes('data-tooltip')).toBe('block.automation.noModule')
+  })
+})
+
+describe('AutomationButtons enabled', () => {
+  it('leaves a disabled button out of the row', async () => {
+    const wrapper = mountButtons({
+      buttons: [
+        { label: 'Off', workflowID: 'W1', enabled: false },
+        { label: 'On', workflowID: 'W2', enabled: true },
+        { label: 'Unsaid', workflowID: 'W3' },
+      ],
+    })
+    await flushPromises()
+
+    expect(wrapper.findAll('button').map(b => b.text())).toEqual(['On', 'Unsaid'])
   })
 })
 

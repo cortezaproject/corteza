@@ -439,3 +439,97 @@ describe('AutomationButtonsEditor placeholder', () => {
     expect(buttons[1]).toMatchObject({ automationID: '4001', triggerHandle: 'approve' })
   })
 })
+
+describe('AutomationButtonsEditor variants', () => {
+  it('offers the light and dark variants beside the others', async () => {
+    const SelectStub = { name: 'Select', props: ['modelValue', 'options'], template: '<div />' }
+    const wrapper = mount(AutomationButtonsEditor, {
+      props: { buttons: [{ label: 'Go', workflowID: 'W1', variant: 'primary' }] },
+      global: {
+        stubs: {
+          CFormGroup: passThrough,
+          CListDetail: listDetail,
+          CFormItemList: itemList,
+          CInputExpression: true,
+          CExpressionHint: true,
+          Tabs: passThrough,
+          TabList: passThrough,
+          Tab: passThrough,
+          TabPanels: passThrough,
+          TabPanel: passThrough,
+          InputText: true,
+          Select: SelectStub,
+          Button: true,
+          Message: passThrough,
+          ProgressSpinner: true,
+        },
+        directives: { tooltip: {} },
+        mocks: { $t: k => k },
+        provide: { $AutomationAPI: null, $ComposeAPI: null },
+      },
+    })
+    await flushPromises()
+
+    const variantSelect = wrapper
+      .findAllComponents(SelectStub)
+      .find(c => c.props('modelValue') === 'primary')
+
+    expect(variantSelect.props('options').map(o => o.value)).toEqual(
+      expect.arrayContaining(['light', 'dark']),
+    )
+  })
+})
+
+describe('AutomationButtonsEditor TAQ list', () => {
+  it('reads every page of TAQs, not only the first hundred', async () => {
+    const taq = id => ({
+      automationID: id,
+      handle: `taq-${id}`,
+      triggers: [{ handle: 'go', eventType: 'onManual', resourceType: 'compose' }],
+    })
+    const pages = {
+      '': { filter: { nextPage: 'c2' }, set: [taq('1'), taq('2')] },
+      c2: { filter: { nextPage: '' }, set: [taq('3')] },
+    }
+    const calls = []
+
+    const wrapper = mount(AutomationButtonsEditor, {
+      props: { buttons: [] },
+      global: {
+        stubs: {
+          CFormGroup: passThrough,
+          CListDetail: listDetail,
+          CFormItemList: itemList,
+          Tabs: passThrough,
+          TabList: passThrough,
+          Tab: passThrough,
+          TabPanels: passThrough,
+          TabPanel: passThrough,
+          InputText: true,
+          Message: passThrough,
+          ProgressSpinner: true,
+        },
+        directives: { tooltip: {} },
+        mocks: { $t: k => k },
+        provide: {
+          $AutomationAPI: {
+            triggerList: () => Promise.resolve({ set: [] }),
+            ngAutomationListCancellable: args => {
+              calls.push(args)
+              return { response: () => Promise.resolve(pages[args.pageCursor || '']) }
+            },
+          },
+          $ComposeAPI: { automationList: () => Promise.resolve({ set: [] }) },
+        },
+      },
+    })
+    await flushPromises()
+
+    expect(calls.map(c => c.pageCursor)).toEqual([undefined, 'c2'])
+    expect(
+      taqsTab(wrapper)
+        .props('items')
+        .map(i => i.automationID),
+    ).toEqual(['1', '2', '3'])
+  })
+})

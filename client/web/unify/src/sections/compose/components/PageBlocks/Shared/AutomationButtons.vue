@@ -58,10 +58,12 @@ const conditionResults = ref({})
 
 const conditionOf = btn => btn?.visibility?.expression || ''
 
-// A button with a condition stays hidden until the server has said it holds.
+// A disabled button is not shown; one with a condition stays hidden until the
+// server has said it holds.
 const visibleButtons = computed(() =>
   props.buttons
     .map((btn, i) => ({ btn, i }))
+    .filter(({ btn }) => btn.enabled !== false)
     .filter(({ btn, i }) => !conditionOf(btn) || !!conditionResults.value[i]),
 )
 
@@ -148,19 +150,18 @@ function evaluatedLabel(btn) {
   }
 }
 
-// Why a configured script button cannot do its job here, empty when it can.
+// Why a configured button cannot do its job here, empty when it can.
 //
-// The registry is the server's answer to what it will run: a script that is not
-// in it has been renamed, removed or refused to this user. A resource the page
-// does not carry is the other half — `buildScriptEvent` has nothing to send.
+// The registry is the server's answer to what a script button may run: a
+// script that is not in it has been renamed, removed or refused to this user.
 // Without the registry nothing is judged: an app that installed no hooks knows
-// of no scripts at all.
+// of no scripts at all. A resource the page does not carry is the other half,
+// for every button: the run would have nothing to act on.
 function problemOf(btn) {
-  if (!btn.script) return ''
-
-  if ($UIHooks && !$UIHooks.FindByScript(btn.script)) return 'scriptNotLoaded'
+  if (btn.script && $UIHooks && !$UIHooks.FindByScript(btn.script)) return 'scriptNotLoaded'
 
   if (btn.resourceType === 'compose:record' && !(props.record && props.module)) return 'noRecord'
+  if (btn.resourceType === 'compose:module' && !props.module) return 'noModule'
 
   return ''
 }
@@ -246,6 +247,12 @@ async function dispatchScript(btn) {
 
 async function handleButton(btn, index) {
   if (!$AutomationAPI && !btn.script) return
+
+  const problem = problemOf(btn)
+  if (problem === 'noRecord' || problem === 'noModule') {
+    $toast?.toastWarning?.(t(`block.automation.${problem}`))
+    return
+  }
 
   processingIDs.value.push(index)
 
