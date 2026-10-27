@@ -3,7 +3,7 @@ import {
   agentFacts,
   agentState,
   grantsTools,
-  guardrailCount,
+  ruleCount,
   handleTaken,
   isValidHandle,
   missingForInvocation,
@@ -22,7 +22,7 @@ const agent = (extra = {}) => ({
   handle: 'question-agent',
   status: 'active',
   meta: { short: 'Question Agent', description: 'Answers questions' },
-  behavior: { guardrails: [] },
+  behavior: { rules: [] },
   execution: { model: { llmProviderID: '50', model: 'mistral-medium' } },
   access: { tools: [] },
   ...extra,
@@ -55,9 +55,9 @@ describe('invocable', () => {
 })
 
 describe('card facts', () => {
-  it('counts guardrails that say something', () => {
-    expect(guardrailCount(agent({ behavior: { guardrails: ['a', ' ', '', 'b'] } }))).toBe(2)
-    expect(guardrailCount({})).toBe(0)
+  it('counts rules that say something', () => {
+    expect(ruleCount(agent({ behavior: { rules: ['a', ' ', '', 'b'] } }))).toBe(2)
+    expect(ruleCount({})).toBe(0)
   })
 
   it('counts a tool grant unless it refuses', () => {
@@ -71,13 +71,13 @@ describe('card facts', () => {
   })
 
   it('reads one agent for a card', () => {
-    expect(agentFacts(agent({ behavior: { guardrails: ['x'] } }), [MISTRAL])).toEqual({
+    expect(agentFacts(agent({ behavior: { rules: ['x'] } }), [MISTRAL])).toEqual({
       name: 'Question Agent',
       description: 'Answers questions',
       active: true,
       invocable: true,
       missing: [],
-      guardrails: 1,
+      rules: 1,
       tools: false,
     })
     expect(agentFacts({ handle: 'h', status: 'inactive' }).name).toBe('h')

@@ -138,6 +138,13 @@ type (
 		AgentID uint64 `json:",string"`
 	}
 
+	AgentUsage struct {
+		// AgentID PATH parameter
+		//
+		// Agent ID
+		AgentID uint64 `json:",string"`
+	}
+
 	AgentUpdate struct {
 		// AgentID PATH parameter
 		//
@@ -676,6 +683,41 @@ func (r AgentRead) GetAgentID() uint64 {
 
 // Fill processes request and fills internal variables
 func (r *AgentRead) Fill(req *http.Request) (err error) {
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "agentID")
+		r.AgentID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewAgentUsage request
+func NewAgentUsage() *AgentUsage {
+	return &AgentUsage{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r AgentUsage) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"agentID": r.AgentID,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r AgentUsage) GetAgentID() uint64 {
+	return r.AgentID
+}
+
+// Fill processes request and fills internal variables
+func (r *AgentUsage) Fill(req *http.Request) (err error) {
 
 	{
 		var val string

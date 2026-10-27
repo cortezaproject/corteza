@@ -40,8 +40,8 @@ export const missingForInvocation = (agent, providers = []) => {
   return missing
 }
 
-export const guardrailCount = agent =>
-  (agent?.behavior?.guardrails || []).filter(g => String(g || '').trim()).length
+export const ruleCount = agent =>
+  (agent?.behavior?.rules || []).filter(g => String(g || '').trim()).length
 
 // Whether any tool grant is not a refusal.
 export const grantsTools = agent =>
@@ -56,7 +56,7 @@ export const agentFacts = (agent, providers = []) => {
     active: agent?.status === 'active',
     invocable: !missing.length,
     missing,
-    guardrails: guardrailCount(agent),
+    rules: ruleCount(agent),
     tools: grantsTools(agent),
   }
 }

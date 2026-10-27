@@ -24,22 +24,51 @@
           :aside="showChat ? chatWidth + 8 : 0"
           :views="views"
         >
-          <template v-if="!isCreate" #toolbar>
+          <template #toolbar>
             <CEditorToolbar
-              :create-to="canCreate ? { name: 'agentic.create' } : null"
+              :create-to="!isCreate && canCreate ? { name: 'agentic.create' } : null"
               :create-label="$t('agent.list.create')"
             >
               <template #start>
-                <CPill :tone="agent.status === 'active' ? 'green' : 'neutral'">
-                  {{
-                    agent.status === 'active'
-                      ? $t('agent.list.status.active')
-                      : $t('agent.list.status.inactive')
-                  }}
-                </CPill>
+                <CFormGroup
+                  name="name"
+                  input-id="name"
+                  class="flex-1 min-w-64 max-w-md"
+                  data-testid="agent-name"
+                >
+                  <InputText
+                    id="name"
+                    name="name"
+                    v-model="agent.meta.short"
+                    :aria-label="$t('agent.editor.name.label')"
+                    :placeholder="$t('agent.editor.name.placeholder')"
+                    :disabled="!canEditDefinition"
+                    fluid
+                  />
+                </CFormGroup>
+                <label
+                  class="flex items-center gap-2"
+                  v-tooltip.bottom="$t('agent.editor.status.help')"
+                  data-testid="agent-status"
+                >
+                  <ToggleSwitch
+                    input-id="status"
+                    :model-value="agent.status === 'active'"
+                    :aria-label="$t('agent.editor.status.label')"
+                    :disabled="!canEdit"
+                    @update:model-value="on => (agent.status = on ? 'active' : 'inactive')"
+                  />
+                  <CPill :tone="agent.status === 'active' ? 'green' : 'neutral'">
+                    {{
+                      agent.status === 'active'
+                        ? $t('agent.list.status.active')
+                        : $t('agent.list.status.inactive')
+                    }}
+                  </CPill>
+                </label>
               </template>
               <CPermissionsButton
-                v-if="agent.canGrant"
+                v-if="!isCreate && agent.canGrant"
                 v-tooltip.bottom="$t('general.label.permissions')"
                 :resource="`corteza::system:agent/${agent.agentID}`"
                 :title="agent.meta?.short || agent.handle || agent.agentID"
@@ -49,48 +78,14 @@
           </template>
 
           <CEditorSection
-            id="general"
-            icon="pi pi-id-card"
-            :title="$t('agent.editor.panels.general')"
-            :description="$t('agent.editor.panels.generalDescription')"
+            id="instructions"
+            icon="pi pi-align-left"
+            :group="$t('agent.editor.groups.build')"
+            :title="$t('agent.editor.panels.instructions')"
+            :description="$t('agent.editor.panels.instructionsDescription')"
           >
-            <CFormSection :columns="2">
+            <div class="grid grid-cols-1 gap-4">
               <CFormGroup
-                name="name"
-                :label="$t('agent.editor.name.label')"
-                :description="$t('agent.editor.name.help')"
-                input-id="name"
-                required
-              >
-                <InputText
-                  id="name"
-                  name="name"
-                  v-model="agent.meta.short"
-                  :disabled="!canEditDefinition"
-                />
-              </CFormGroup>
-              <CFormGroup
-                :label="$t('agent.editor.handle.label')"
-                :description="$t('agent.editor.handle.help')"
-                input-id="handle"
-              >
-                <InputText id="handle" v-model="agent.handle" :disabled="!canEditDefinition" />
-              </CFormGroup>
-              <CFormGroup
-                class="md:col-span-2"
-                :label="$t('agent.editor.sidebarRoles.label')"
-                :description="$t('agent.editor.sidebarRoles.help')"
-                input-id="sidebarRoles"
-              >
-                <CInputRole
-                  id="sidebarRoles"
-                  v-model="agent.meta.sidebarRoles"
-                  :multiple="true"
-                  :disabled="!canEdit"
-                />
-              </CFormGroup>
-              <CFormGroup
-                class="md:col-span-2"
                 :label="$t('agent.editor.description.label')"
                 :description="$t('agent.editor.description.help')"
                 input-id="description"
@@ -103,221 +98,7 @@
                   :disabled="!canEditDefinition"
                 />
               </CFormGroup>
-              <CFormGroup
-                :label="$t('agent.editor.status.label')"
-                :description="$t('agent.editor.status.help')"
-                input-id="status"
-              >
-                <Select
-                  id="status"
-                  v-model="agent.status"
-                  :options="statusOptions"
-                  optionLabel="label"
-                  optionValue="value"
-                  :disabled="!canEdit"
-                />
-              </CFormGroup>
-              <CFormGroup
-                :label="$t('agent.editor.labels.label')"
-                :description="$t('agent.editor.labels.help')"
-              >
-                <CInputLabel
-                  v-model="agent.labels"
-                  :placeholder="$t('agent.editor.labels.placeholder')"
-                  :create-label="$t('agent.editor.labels.createNew')"
-                  :create-dialog-label="$t('agent.editor.labels.dialogCreate')"
-                  :name-label="$t('agent.editor.labels.name')"
-                  :save-btn-label="$t('general.label.save')"
-                  :cancel-btn-label="$t('general.label.cancel')"
-                  :disabled="!canEditDefinition"
-                />
-              </CFormGroup>
-            </CFormSection>
-          </CEditorSection>
 
-          <CEditorSection
-            id="execution"
-            resource="system:llm-provider"
-            :title="$t('agent.editor.panels.execution')"
-            :description="$t('agent.editor.panels.executionDescription')"
-          >
-            <CFormSection :columns="2">
-              <CFormGroup
-                name="llmProvider"
-                :label="$t('agent.editor.provider.label')"
-                :description="$t('agent.editor.provider.help')"
-                input-id="provider"
-                required
-              >
-                <CInputLLM
-                  id="provider"
-                  v-model="agent.execution.model.llmProviderID"
-                  resolve-sole
-                  @update:model-value="revalidateField('llmProvider')"
-                  @resolved="onProviderResolved"
-                  @loaded="count => (providerCount = count)"
-                  :disabled="!canEdit"
-                >
-                  <template v-if="canCreateProvider" #footer>
-                    <a
-                      :href="newProviderHref"
-                      target="_blank"
-                      rel="noopener"
-                      class="block px-3 py-2 text-sm text-primary"
-                      data-testid="provider-add"
-                    >
-                      <i class="pi pi-plus text-xs mr-1" />
-                      {{ $t('agent.editor.provider.add') }}
-                    </a>
-                  </template>
-                </CInputLLM>
-                <!-- With no provider to choose, the field says so and where one
-                     is added, rather than leaving an empty list to find out. -->
-                <CNotice
-                  v-if="providerCount === 0"
-                  tone="attention"
-                  class="!my-0"
-                  data-testid="provider-none"
-                >
-                  <span class="block font-semibold">
-                    {{ $t('agent.editor.provider.none.title') }}
-                  </span>
-                  <a
-                    v-if="canCreateProvider"
-                    :href="newProviderHref"
-                    target="_blank"
-                    rel="noopener"
-                    class="underline"
-                  >
-                    {{ $t('agent.editor.provider.add') }}
-                  </a>
-                  <span v-else class="block">{{ $t('agent.editor.provider.none.ask') }}</span>
-                </CNotice>
-              </CFormGroup>
-              <CFormGroup
-                name="llmModel"
-                :label="$t('agent.editor.model.label')"
-                :description="$t('agent.editor.model.help')"
-                input-id="model"
-                required
-              >
-                <CInputModel
-                  id="model"
-                  v-model="agent.execution.model.model"
-                  :llmProviderID="effectiveProviderID"
-                  @update:model-value="revalidateField('llmModel')"
-                  :disabled="!canEdit"
-                />
-              </CFormGroup>
-              <CFormGroup
-                :label="$t('agent.editor.effort.label')"
-                :description="$t('agent.editor.effort.help')"
-                input-id="effort"
-              >
-                <Select
-                  id="effort"
-                  v-model="agent.execution.model.effort"
-                  :options="effortOptions"
-                  optionLabel="label"
-                  optionValue="value"
-                  :placeholder="$t('agent.editor.effort.placeholder')"
-                  showClear
-                  :disabled="!canEdit"
-                />
-              </CFormGroup>
-              <CInputToggleCard
-                :model-value="temperatureEnabled"
-                @update:model-value="toggleTemperature"
-                :disabled="!canEdit"
-              >
-                <template #label>
-                  {{ $t('agent.editor.temperature.label') }}
-                  <span v-if="temperatureEnabled">({{ agent.execution.model.temperature }})</span>
-                </template>
-                <template #description>
-                  {{ $t('agent.editor.temperature.help') }}
-                  <Slider
-                    v-if="temperatureEnabled"
-                    id="temperature"
-                    v-model="agent.execution.model.temperature"
-                    :min="0"
-                    :max="1"
-                    :step="0.1"
-                    class="w-full mt-3"
-                    @click.stop.prevent
-                    :disabled="!canEdit"
-                  />
-                </template>
-              </CInputToggleCard>
-
-              <!-- Execution limits -->
-              <div class="md:col-span-2">
-                <CFormSection :columns="2">
-                  <CFormGroup
-                    :label="$t('agent.editor.contextWindow.label')"
-                    :description="$t('agent.editor.contextWindow.help')"
-                    input-id="contextWindow"
-                  >
-                    <TokenLimitInput
-                      v-model="agent.execution.limits.contextWindow"
-                      input-id="contextWindow"
-                      :presets="CONTEXT_WINDOW_PRESETS"
-                      :disabled="!canEditDefinition"
-                    />
-                  </CFormGroup>
-                  <CFormGroup
-                    :label="$t('agent.editor.outputTokens.label')"
-                    :description="$t('agent.editor.outputTokens.help')"
-                    input-id="outputTokens"
-                  >
-                    <TokenLimitInput
-                      v-model="agent.execution.limits.outputTokens"
-                      input-id="outputTokens"
-                      :presets="OUTPUT_TOKEN_PRESETS"
-                      :disabled="!canEditDefinition"
-                    />
-                  </CFormGroup>
-                  <CFormGroup
-                    :label="$t('agent.editor.maxIterations.label')"
-                    :description="$t('agent.editor.maxIterations.help')"
-                    input-id="maxIterations"
-                  >
-                    <InputNumber
-                      id="maxIterations"
-                      v-model="agent.execution.limits.maxIterations"
-                      mode="decimal"
-                      :useGrouping="false"
-                      :min="1"
-                      :max="50"
-                      :disabled="!canEditDefinition"
-                      fluid
-                    />
-                  </CFormGroup>
-                  <CFormGroup
-                    :label="$t('agent.editor.timeout.label')"
-                    :description="$t('agent.editor.timeout.help')"
-                    input-id="timeout"
-                  >
-                    <InputText
-                      id="timeout"
-                      v-model="agent.execution.limits.timeout"
-                      placeholder="30s"
-                      :disabled="!canEditDefinition"
-                      fluid
-                    />
-                  </CFormGroup>
-                </CFormSection>
-              </div>
-            </CFormSection>
-          </CEditorSection>
-
-          <CEditorSection
-            id="behavior"
-            icon="pi pi-comment"
-            :title="$t('agent.editor.panels.behavior')"
-            :description="$t('agent.editor.panels.behaviorDescription')"
-          >
-            <div class="grid grid-cols-1 gap-4">
               <CFormGroup
                 name="systemPrompt"
                 :label="$t('agent.editor.systemPrompt.label')"
@@ -334,10 +115,9 @@
                 />
               </CFormGroup>
 
-              <!-- Guardrails -->
               <CFormGroup
-                :label="$t('agent.editor.guardrails.label')"
-                :description="$t('agent.editor.guardrails.help')"
+                :label="$t('agent.editor.rules.label')"
+                :description="$t('agent.editor.rules.help')"
               >
                 <template #actions>
                   <Button
@@ -346,31 +126,78 @@
                     severity="secondary"
                     size="small"
                     :disabled="!canEditDefinition"
-                    @click="addGuardrail"
+                    @click="addRule"
                   />
                 </template>
                 <CFormList
-                  v-model="agent.behavior.guardrails"
-                  :empty-message="$t('agent.editor.guardrails.empty')"
+                  v-model="agent.behavior.rules"
+                  :empty-message="$t('agent.editor.rules.empty')"
                   :disabled="!canEditDefinition"
                 >
                   <template #row="{ index }">
                     <InputText
-                      v-model="agent.behavior.guardrails[index]"
+                      v-model="agent.behavior.rules[index]"
                       size="small"
                       class="w-full"
-                      :placeholder="$t('agent.editor.guardrails.placeholder')"
+                      :placeholder="$t('agent.editor.rules.placeholder')"
                       :disabled="!canEditDefinition"
                     />
                   </template>
                 </CFormList>
               </CFormGroup>
+
+              <!-- Each rule is on unless the agent stores false for it, so
+                   the toggles read a resolved view and write only on change. -->
+              <CFormGroup
+                :label="$t('agent.editor.platformRules.label')"
+                :description="$t('agent.editor.platformRules.help')"
+              >
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  <CInputToggleCard
+                    v-for="rule in platformRules"
+                    :key="rule.key"
+                    :model-value="rule.on"
+                    :label="$t(`agent.editor.platformRules.${rule.key}.label`)"
+                    :description="$t(`agent.editor.platformRules.${rule.key}.help`)"
+                    :disabled="!canEditDefinition"
+                    :data-testid="`platform-rule-${rule.key}`"
+                    @update:model-value="on => setPlatformRule(rule.key, on)"
+                  />
+                </div>
+              </CFormGroup>
+
+              <Divider class="my-2" />
+
+              <CFormSection :columns="2">
+                <CFormGroup
+                  :label="$t('agent.editor.handle.label')"
+                  :description="$t('agent.editor.handle.help')"
+                  input-id="handle"
+                >
+                  <InputText id="handle" v-model="agent.handle" :disabled="!canEditDefinition" />
+                </CFormGroup>
+                <CFormGroup
+                  :label="$t('agent.editor.labels.label')"
+                  :description="$t('agent.editor.labels.help')"
+                >
+                  <CInputLabel
+                    v-model="agent.labels"
+                    :placeholder="$t('agent.editor.labels.placeholder')"
+                    :create-label="$t('agent.editor.labels.createNew')"
+                    :create-dialog-label="$t('agent.editor.labels.dialogCreate')"
+                    :name-label="$t('agent.editor.labels.name')"
+                    :save-btn-label="$t('general.label.save')"
+                    :cancel-btn-label="$t('general.label.cancel')"
+                    :disabled="!canEditDefinition"
+                  />
+                </CFormGroup>
+              </CFormSection>
             </div>
           </CEditorSection>
-
           <CEditorSection
             id="knowledgeBase"
             resource="system:knowledge-base"
+            :group="$t('agent.editor.groups.build')"
             :title="$t('agent.editor.panels.knowledgeBase')"
             :description="$t('agent.editor.panels.knowledgeBaseDescription')"
           >
@@ -408,6 +235,7 @@
           <CEditorSection
             id="access"
             icon="pi pi-shield"
+            :group="$t('agent.editor.groups.build')"
             :title="$t('agent.editor.panels.access')"
             :description="$t('agent.editor.panels.accessDescription')"
           >
@@ -673,6 +501,286 @@
               </CFormItemList>
             </div>
           </CEditorSection>
+
+          <CEditorSection
+            id="execution"
+            resource="system:llm-provider"
+            :group="$t('agent.editor.groups.run')"
+            :title="$t('agent.editor.panels.execution')"
+            :description="$t('agent.editor.panels.executionDescription')"
+          >
+            <CFormSection :columns="2">
+              <CFormGroup
+                name="llmProvider"
+                :label="$t('agent.editor.provider.label')"
+                :description="$t('agent.editor.provider.help')"
+                input-id="provider"
+                required
+              >
+                <CInputLLM
+                  id="provider"
+                  v-model="agent.execution.model.llmProviderID"
+                  resolve-sole
+                  @update:model-value="revalidateField('llmProvider')"
+                  @resolved="onProviderResolved"
+                  @loaded="count => (providerCount = count)"
+                  :disabled="!canEdit"
+                >
+                  <template v-if="canCreateProvider" #footer>
+                    <a
+                      :href="newProviderHref"
+                      target="_blank"
+                      rel="noopener"
+                      class="block px-3 py-2 text-sm text-primary"
+                      data-testid="provider-add"
+                    >
+                      <i class="pi pi-plus text-xs mr-1" />
+                      {{ $t('agent.editor.provider.add') }}
+                    </a>
+                  </template>
+                </CInputLLM>
+                <!-- With no provider to choose, the field says so and where one
+                     is added, rather than leaving an empty list to find out. -->
+                <CNotice
+                  v-if="providerCount === 0"
+                  tone="attention"
+                  class="!my-0"
+                  data-testid="provider-none"
+                >
+                  <span class="block font-semibold">
+                    {{ $t('agent.editor.provider.none.title') }}
+                  </span>
+                  <a
+                    v-if="canCreateProvider"
+                    :href="newProviderHref"
+                    target="_blank"
+                    rel="noopener"
+                    class="underline"
+                  >
+                    {{ $t('agent.editor.provider.add') }}
+                  </a>
+                  <span v-else class="block">{{ $t('agent.editor.provider.none.ask') }}</span>
+                </CNotice>
+              </CFormGroup>
+              <CFormGroup
+                name="llmModel"
+                :label="$t('agent.editor.model.label')"
+                :description="$t('agent.editor.model.help')"
+                input-id="model"
+                required
+              >
+                <CInputModel
+                  id="model"
+                  v-model="agent.execution.model.model"
+                  :llmProviderID="effectiveProviderID"
+                  @update:model-value="revalidateField('llmModel')"
+                  :disabled="!canEdit"
+                />
+              </CFormGroup>
+              <CFormGroup
+                :label="$t('agent.editor.effort.label')"
+                :description="$t('agent.editor.effort.help')"
+                input-id="effort"
+              >
+                <Select
+                  id="effort"
+                  v-model="agent.execution.model.effort"
+                  :options="effortOptions"
+                  optionLabel="label"
+                  optionValue="value"
+                  :placeholder="$t('agent.editor.effort.placeholder')"
+                  showClear
+                  :disabled="!canEdit"
+                />
+              </CFormGroup>
+              <CInputToggleCard
+                :model-value="temperatureEnabled"
+                @update:model-value="toggleTemperature"
+                :disabled="!canEdit"
+              >
+                <template #label>
+                  {{ $t('agent.editor.temperature.label') }}
+                  <span v-if="temperatureEnabled">({{ agent.execution.model.temperature }})</span>
+                </template>
+                <template #description>
+                  {{ $t('agent.editor.temperature.help') }}
+                  <Slider
+                    v-if="temperatureEnabled"
+                    id="temperature"
+                    v-model="agent.execution.model.temperature"
+                    :min="0"
+                    :max="1"
+                    :step="0.1"
+                    class="w-full mt-3"
+                    @click.stop.prevent
+                    :disabled="!canEdit"
+                  />
+                </template>
+              </CInputToggleCard>
+
+              <!-- Execution limits -->
+              <div class="md:col-span-2">
+                <CFormSection :columns="2">
+                  <CFormGroup
+                    :label="$t('agent.editor.budget.label')"
+                    :description="$t('agent.editor.budget.help')"
+                    input-id="budget"
+                  >
+                    <TokenLimitInput
+                      v-model="agent.execution.limits.budget"
+                      input-id="budget"
+                      :presets="BUDGET_PRESETS"
+                      :disabled="!canEditDefinition"
+                    />
+                  </CFormGroup>
+                  <CFormGroup
+                    :label="$t('agent.editor.outputTokens.label')"
+                    :description="$t('agent.editor.outputTokens.help')"
+                    input-id="outputTokens"
+                  >
+                    <TokenLimitInput
+                      v-model="agent.execution.limits.outputTokens"
+                      input-id="outputTokens"
+                      :presets="OUTPUT_TOKEN_PRESETS"
+                      :disabled="!canEditDefinition"
+                    />
+                  </CFormGroup>
+                  <CFormGroup
+                    :label="$t('agent.editor.maxIterations.label')"
+                    :description="$t('agent.editor.maxIterations.help')"
+                    input-id="maxIterations"
+                  >
+                    <InputNumber
+                      id="maxIterations"
+                      v-model="agent.execution.limits.maxIterations"
+                      mode="decimal"
+                      :useGrouping="false"
+                      :min="1"
+                      :max="50"
+                      :disabled="!canEditDefinition"
+                      fluid
+                    />
+                  </CFormGroup>
+                  <CFormGroup
+                    :label="$t('agent.editor.timeout.label')"
+                    :description="$t('agent.editor.timeout.help')"
+                    input-id="timeout"
+                  >
+                    <InputText
+                      id="timeout"
+                      v-model="agent.execution.limits.timeout"
+                      placeholder="30s"
+                      :disabled="!canEditDefinition"
+                      fluid
+                    />
+                  </CFormGroup>
+                </CFormSection>
+              </div>
+            </CFormSection>
+          </CEditorSection>
+
+          <CEditorSection
+            id="safety"
+            resource="system:project-runtime-enforcement"
+            :group="$t('agent.editor.groups.run')"
+            :title="$t('agent.editor.panels.safety')"
+            :description="$t('agent.editor.panels.safetyDescription')"
+          >
+            <CNotice tone="info" class="!my-0" data-testid="safety-pending">
+              {{ $t('agent.editor.safety.pending') }}
+            </CNotice>
+          </CEditorSection>
+
+          <CEditorSection
+            id="deployment"
+            icon="pi pi-send"
+            :group="$t('agent.editor.groups.run')"
+            :title="$t('agent.editor.panels.deployment')"
+            :description="$t('agent.editor.panels.deploymentDescription')"
+          >
+            <div class="flex flex-col gap-4">
+              <CFormGroup
+                :label="$t('agent.editor.sidebarRoles.label')"
+                :description="$t('agent.editor.sidebarRoles.help')"
+                input-id="sidebarRoles"
+              >
+                <CInputRole
+                  id="sidebarRoles"
+                  v-model="agent.meta.sidebarRoles"
+                  :multiple="true"
+                  :disabled="!canEdit"
+                />
+              </CFormGroup>
+
+              <CFormGroup
+                v-if="!isCreate"
+                :label="$t('agent.editor.deployment.label')"
+                :description="$t('agent.editor.deployment.help')"
+              >
+                <CNotice
+                  v-if="usageFailed"
+                  tone="attention"
+                  class="!my-0"
+                  data-testid="usage-load-failed"
+                >
+                  {{ $t('agent.editor.deployment.loadFailed') }}
+                </CNotice>
+
+                <span v-else-if="!usage" class="text-sm text-muted-color">
+                  {{ $t('general.label.loading') }}
+                </span>
+
+                <div
+                  v-else-if="!usageRows.length"
+                  class="max-w-lg rounded-border border border-surface bg-emphasis p-3 text-sm text-muted-color"
+                  data-testid="usage-empty"
+                >
+                  {{ $t('agent.editor.deployment.empty') }}
+                </div>
+
+                <ul
+                  v-else
+                  class="max-w-2xl rounded-border border border-surface divide-y divide-surface text-sm"
+                  data-testid="usage"
+                >
+                  <li
+                    v-for="row in usageRows"
+                    :key="row.key"
+                    class="flex items-start gap-3 px-3 py-2"
+                    :data-testid="`usage-${row.kind}`"
+                  >
+                    <CTypeChip
+                      :resource="row.resource"
+                      :label="$t(`agent.editor.deployment.kinds.${row.kind}`)"
+                      class="shrink-0 w-28"
+                    />
+                    <div class="min-w-0 flex-1">
+                      <RouterLink
+                        v-if="row.to"
+                        :to="row.to"
+                        class="text-primary hover:underline whitespace-normal break-words"
+                      >
+                        {{ row.name }}
+                      </RouterLink>
+                      <span v-else class="text-color whitespace-normal break-words">
+                        {{ row.name }}
+                      </span>
+                      <span
+                        v-if="row.scenarios?.length"
+                        class="block text-muted-color whitespace-normal break-words"
+                      >
+                        {{
+                          $t('agent.editor.deployment.scenarios', {
+                            scenarios: row.scenarios.join(', '),
+                          })
+                        }}
+                      </span>
+                    </div>
+                  </li>
+                </ul>
+              </CFormGroup>
+            </div>
+          </CEditorSection>
           <template #view-exec>
             <div
               class="flex-1 min-h-0 flex flex-col bg-surface border border-surface rounded-xl overflow-hidden"
@@ -850,7 +958,7 @@ import AiChat from '../components/AiChat.vue'
 import AiTrace from '../components/AiTrace.vue'
 import AgentToolDialog from '../components/AgentToolDialog.vue'
 import TokenLimitInput from '../components/TokenLimitInput.vue'
-import { CONTEXT_WINDOW_PRESETS, OUTPUT_TOKEN_PRESETS } from '../tokenLimits'
+import { BUDGET_PRESETS, OUTPUT_TOKEN_PRESETS } from '../tokenLimits'
 import { useEditorSplit } from '../composables/useEditorSplit'
 import {
   MODE_COLOURS,
@@ -883,6 +991,7 @@ const {
   CEditorToolbar,
   CLoadingState,
   CPill,
+  CTypeChip,
   CViewContainer,
   CSaveConflictDialog,
 } = components
@@ -946,7 +1055,7 @@ const { chatWidth, showChat, startChatResize } = useEditorSplit()
 // Conversation tabs
 let convCounter = 1
 const conversations = ref([
-  { label: `Chat 1`, messages: [], conversationID: null, traceHistory: [], context: '' },
+  { label: `Chat 1`, messages: [], conversationID: null, traceHistory: [], systemPrompt: '' },
 ])
 const activeConvIndex = ref(0)
 const activeConversation = computed(() => conversations.value[activeConvIndex.value])
@@ -1020,7 +1129,8 @@ async function openHistoryChat(event) {
       conversationID: convID,
       aiConversationID: convID,
       traceHistory: res?.traceHistory || [],
-      context: res?.context || '',
+      // The prompt the stored conversation last ran with.
+      systemPrompt: res?.systemPrompt || '',
     })
     activeConvIndex.value = conversations.value.length - 1
   } catch (e) {
@@ -1030,10 +1140,25 @@ async function openHistoryChat(event) {
   }
 }
 
-const statusOptions = computed(() => [
-  { label: t('agent.list.status.active'), value: 'active' },
-  { label: t('agent.list.status.inactive'), value: 'inactive' },
-])
+// The rules Human adds to every agent's prompt. A rule the agent stores
+// nothing for is on; only an explicit false turns it off.
+const PLATFORM_RULES = ['grounding', 'citations', 'confirmDeletes']
+
+const platformRules = computed(() =>
+  PLATFORM_RULES.map(key => ({
+    key,
+    on: agent.value?.behavior?.platformRules?.[key] !== false,
+  })),
+)
+
+// Turning a rule off stores false; turning it back on removes the key, so the
+// agent holds only what differs from the default.
+function setPlatformRule(key, on) {
+  const rules = { ...(agent.value.behavior.platformRules || {}) }
+  if (on) delete rules[key]
+  else rules[key] = false
+  agent.value.behavior.platformRules = rules
+}
 
 const availableTools = ref([])
 const loadingTools = ref(false)
@@ -1312,7 +1437,6 @@ async function handleDelete() {
   }
 }
 
-// Guardrails helpers
 function addConversation() {
   convCounter++
   conversations.value.push({
@@ -1320,7 +1444,7 @@ function addConversation() {
     messages: [],
     conversationID: null,
     traceHistory: [],
-    context: '',
+    systemPrompt: '',
   })
   activeConvIndex.value = conversations.value.length - 1
 }
@@ -1332,8 +1456,8 @@ function closeConversation(idx) {
   }
 }
 
-function addGuardrail() {
-  agent.value.behavior.guardrails.push('')
+function addRule() {
+  agent.value.behavior.rules.push('')
 }
 
 const agentConversations = ref([])
@@ -1352,6 +1476,86 @@ const pagingConversations = ref({
   page: 1,
 })
 
+// Where the agent is put in front of people: the roles that see it in their
+// sidebar, the chatbots, workflows and TAQs that call it, and the pages that
+// carry it. Null until loaded; an agent not yet created has none.
+const usage = ref(null)
+const usageFailed = ref(false)
+
+// Each usage kind: its RBAC type for the chip's glyph and the editor a row
+// links to.
+const USAGE_KINDS = [
+  {
+    kind: 'sidebar',
+    list: 'sidebarRoles',
+    resource: 'system:role',
+    id: r => r.roleID,
+    name: r => r.name,
+    to: r => ({ name: 'system.roles.edit', params: { roleID: r.roleID } }),
+  },
+  {
+    kind: 'chatbot',
+    list: 'chatbots',
+    resource: 'system:chatbot',
+    id: r => r.chatbotID,
+    name: r => r.name,
+    to: r => ({ name: 'chatbot.edit', params: { chatbotID: r.chatbotID } }),
+  },
+  {
+    kind: 'workflow',
+    list: 'workflows',
+    resource: 'automation:workflow',
+    id: r => r.workflowID,
+    name: r => r.name,
+    to: r => ({ name: 'workflow.edit', params: { workflowID: r.workflowID } }),
+  },
+  {
+    kind: 'taq',
+    list: 'taqs',
+    resource: 'automation:ng-automation',
+    id: r => r.taqID,
+    name: r => r.name,
+    to: r => ({ name: 'taq.builder-edit', params: { id: r.taqID } }),
+  },
+  {
+    kind: 'page',
+    list: 'pages',
+    resource: 'compose:page',
+    id: r => r.pageID,
+    name: r => r.title,
+    to: r => ({ name: 'admin.pages.builder', params: { slug: r.namespaceID, pageID: r.pageID } }),
+  },
+]
+
+const usageRows = computed(() =>
+  USAGE_KINDS.flatMap(k =>
+    (usage.value?.[k.list] || []).map(r => {
+      const to = k.to(r)
+      return {
+        key: `${k.kind}-${k.id(r)}`,
+        kind: k.kind,
+        resource: k.resource,
+        name: k.name(r) || k.id(r),
+        scenarios: r.scenarios || [],
+        to: router.hasRoute(to.name) ? to : null,
+      }
+    }),
+  ),
+)
+
+async function loadUsage() {
+  usage.value = null
+  usageFailed.value = false
+  const agentID = route.params.agentID
+  if (!agentID) return
+  try {
+    const res = await $SystemAPI.agentUsage({ agentID })
+    if (route.params.agentID === agentID) usage.value = res || {}
+  } catch (e) {
+    if (e?.message !== 'canceled') usageFailed.value = true
+  }
+}
+
 // Watch for agentID changes (handles both initial mount and sidebar navigation)
 watch(
   () => route.params.agentID,
@@ -1359,7 +1563,7 @@ watch(
     // Reset editor state for the new agent
     convCounter = 1
     conversations.value = [
-      { label: `Chat 1`, messages: [], conversationID: null, traceHistory: [], context: '' },
+      { label: `Chat 1`, messages: [], conversationID: null, traceHistory: [], systemPrompt: '' },
     ]
     activeConvIndex.value = 0
     activeView.value = null
@@ -1368,6 +1572,7 @@ watch(
     sortingConversations.value = { sortBy: 'createdAt', sortDesc: true }
 
     loadAgent()
+    loadUsage()
   },
   { immediate: true },
 )

@@ -114,6 +114,7 @@ var (
 		fix_2026_10_22_addEntryPointOnNgExecutions,
 		fix_2026_10_22_addSnapshotOnProjectMonitoringRuleMatches,
 		fix_2026_10_23_addLastRevisionOnProjectRequests,
+		fix_2026_10_27_addSystemPromptOnAiConversations,
 	}, actionlogFixes...)
 
 	// actionlog-only additive column fixes. Shared here so both the main Upgrade
@@ -659,6 +660,17 @@ func fix_2026_10_12_addPublicKeyOnApplications(ctx context.Context, s *Store) er
 
 func fix_2026_10_13_addEmailDueAtOnNotifications(ctx context.Context, s *Store) error {
 	return addColumn(ctx, s, systemModel.Notification.Ident, systemModel.Notification.Attributes.FindByIdent("EmailDueAt"))
+}
+
+// A conversation keeps the prompt it last ran with. Existing rows have none.
+func fix_2026_10_27_addSystemPromptOnAiConversations(ctx context.Context, s *Store) error {
+	return addColumn(ctx, s, systemModel.AiConversation.Ident,
+		&dal.Attribute{
+			Ident: "SystemPrompt",
+			Type:  &dal.TypeText{HasDefault: true, DefaultValue: ""},
+			Store: &dal.CodecAlias{Ident: "system_prompt"},
+		},
+	)
 }
 
 // A request is tagged up to the version it was raised on until a publish

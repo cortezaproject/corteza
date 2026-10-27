@@ -47,8 +47,15 @@ type (
 
 	AgentBehavior struct {
 		SystemPrompt   string              `json:"systemPrompt,omitempty"`
-		Guardrails     []string            `json:"guardrails,omitempty"`
+		Rules          []string            `json:"rules,omitempty"`
+		PlatformRules  AgentPlatformRules  `json:"platformRules,omitempty"`
 		KnowledgeBases KnowledgeBaseIDList `json:"knowledgeBases,omitempty"`
+	}
+
+	AgentPlatformRules struct {
+		Grounding      *bool `json:"grounding,omitempty"`
+		Citations      *bool `json:"citations,omitempty"`
+		ConfirmDeletes *bool `json:"confirmDeletes,omitempty"`
 	}
 
 	AgentExecution struct {
@@ -67,7 +74,7 @@ type (
 		MaxIterations  int     `json:"maxIterations,omitempty"`
 		Timeout        string  `json:"timeout"`
 		SoftLimitRatio float64 `json:"softLimitRatio,omitempty"`
-		ContextWindow  int     `json:"contextWindow"`
+		Budget         int     `json:"budget"`
 		OutputTokens   int     `json:"outputTokens"`
 	}
 
@@ -262,10 +269,12 @@ func (r AgentMeta) Value() (driver.Value, error) { return json.Marshal(r) }
 
 func (r AgentBehavior) Clone() *AgentBehavior {
 	dup := r
-	if r.Guardrails != nil {
-		dup.Guardrails = make([]string, len(r.Guardrails))
-		copy(dup.Guardrails, r.Guardrails)
+	if r.Rules != nil {
+		dup.Rules = make([]string, len(r.Rules))
+		copy(dup.Rules, r.Rules)
 	}
+
+	dup.PlatformRules = *r.PlatformRules.Clone()
 
 	return &dup
 }
@@ -279,8 +288,13 @@ func (r AgentBehavior) Diff(cmp *AgentBehavior) []*revisions.Change {
 		out = append(out, &revisions.Change{Key: "systemPrompt", Old: []any{cmp.SystemPrompt}, New: []any{r.SystemPrompt}})
 	}
 
-	if !reflect.DeepEqual(r.Guardrails, cmp.Guardrails) {
-		out = append(out, &revisions.Change{Key: "guardrails", Old: []any{cmp.Guardrails}, New: []any{r.Guardrails}})
+	if !reflect.DeepEqual(r.Rules, cmp.Rules) {
+		out = append(out, &revisions.Change{Key: "rules", Old: []any{cmp.Rules}, New: []any{r.Rules}})
+	}
+
+	for _, c := range r.PlatformRules.Diff(&cmp.PlatformRules) {
+		c.Key = "platformRules." + c.Key
+		out = append(out, c)
 	}
 
 	if !reflect.DeepEqual(r.KnowledgeBases, cmp.KnowledgeBases) {
@@ -292,6 +306,49 @@ func (r AgentBehavior) Diff(cmp *AgentBehavior) []*revisions.Change {
 
 func (r *AgentBehavior) Scan(src any) error          { return sql.ParseJSON(src, r) }
 func (r AgentBehavior) Value() (driver.Value, error) { return json.Marshal(r) }
+
+func (r AgentPlatformRules) Clone() *AgentPlatformRules {
+	dup := r
+	if r.Grounding != nil {
+		v := *r.Grounding
+		dup.Grounding = &v
+	}
+
+	if r.Citations != nil {
+		v := *r.Citations
+		dup.Citations = &v
+	}
+
+	if r.ConfirmDeletes != nil {
+		v := *r.ConfirmDeletes
+		dup.ConfirmDeletes = &v
+	}
+
+	return &dup
+}
+
+func (r AgentPlatformRules) Diff(cmp *AgentPlatformRules) []*revisions.Change {
+	out := make([]*revisions.Change, 0)
+	if cmp == nil {
+		cmp = &AgentPlatformRules{}
+	}
+	if !reflect.DeepEqual(r.Grounding, cmp.Grounding) {
+		out = append(out, &revisions.Change{Key: "grounding", Old: []any{cmp.Grounding}, New: []any{r.Grounding}})
+	}
+
+	if !reflect.DeepEqual(r.Citations, cmp.Citations) {
+		out = append(out, &revisions.Change{Key: "citations", Old: []any{cmp.Citations}, New: []any{r.Citations}})
+	}
+
+	if !reflect.DeepEqual(r.ConfirmDeletes, cmp.ConfirmDeletes) {
+		out = append(out, &revisions.Change{Key: "confirmDeletes", Old: []any{cmp.ConfirmDeletes}, New: []any{r.ConfirmDeletes}})
+	}
+
+	return out
+}
+
+func (r *AgentPlatformRules) Scan(src any) error          { return sql.ParseJSON(src, r) }
+func (r AgentPlatformRules) Value() (driver.Value, error) { return json.Marshal(r) }
 
 func (r AgentExecution) Clone() *AgentExecution {
 	dup := r
@@ -382,8 +439,8 @@ func (r AgentExecutionLimits) Diff(cmp *AgentExecutionLimits) []*revisions.Chang
 		out = append(out, &revisions.Change{Key: "softLimitRatio", Old: []any{cmp.SoftLimitRatio}, New: []any{r.SoftLimitRatio}})
 	}
 
-	if r.ContextWindow != cmp.ContextWindow {
-		out = append(out, &revisions.Change{Key: "contextWindow", Old: []any{cmp.ContextWindow}, New: []any{r.ContextWindow}})
+	if r.Budget != cmp.Budget {
+		out = append(out, &revisions.Change{Key: "budget", Old: []any{cmp.Budget}, New: []any{r.Budget}})
 	}
 
 	if r.OutputTokens != cmp.OutputTokens {

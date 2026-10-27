@@ -14,8 +14,16 @@ _agentDefs: {
 
 	AgentBehavior: {name: "AgentBehavior", fields: [
 				{name: "SystemPrompt", type:        "string", json:              "systemPrompt,omitempty"},
-				{name: "Guardrails", slice:         true, type:                  "string", json: "guardrails,omitempty"},
+				{name: "Rules", slice:              true, type:                  "string", json: "rules,omitempty"},
+				{name: "PlatformRules", type:       _agentDefs.AgentPlatformRules, json: "platformRules,omitempty"},
 				{name: "KnowledgeBases", goType:    "KnowledgeBaseIDList", json: "knowledgeBases,omitempty"},
+	]}
+
+	// Switches for the runtime's own prompt blocks; nil is on.
+	AgentPlatformRules: {name: "AgentPlatformRules", fields: [
+				{name: "Grounding", ptr:      true, type: "bool", json: "grounding,omitempty"},
+				{name: "Citations", ptr:      true, type: "bool", json: "citations,omitempty"},
+				{name: "ConfirmDeletes", ptr: true, type: "bool", json: "confirmDeletes,omitempty"},
 	]}
 
 	AgentExecution: {name: "AgentExecution", fields: [
@@ -34,7 +42,7 @@ _agentDefs: {
 					{name: "MaxIterations", type:  "int", json:     "maxIterations,omitempty"},
 					{name: "Timeout", type:        "string", json:  "timeout"},
 					{name: "SoftLimitRatio", type: "float64", json: "softLimitRatio,omitempty"},
-					{name: "ContextWindow", type:  "int", json:     "contextWindow"},
+					{name: "Budget", type:         "int", json:     "budget"},
 					{name: "OutputTokens", type:   "int", json:     "outputTokens"},
 	]}
 

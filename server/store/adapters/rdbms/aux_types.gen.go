@@ -72,18 +72,19 @@ type (
 
 	// auxAiConversation is an auxiliary structure used for transporting to/from RDBMS store
 	auxAiConversation struct {
-		ID         uint64                            `db:"id"`
-		TenantID   uint64                            `db:"tenant_id"`
-		ProjectID  uint64                            `db:"project_id"`
-		AgentID    uint64                            `db:"agentID"`
-		Messages   systemType.AiConversationMessages `db:"messages"`
-		TokenCount int                               `db:"tokenCount"`
-		CreatedAt  time.Time                         `db:"created_at"`
-		UpdatedAt  *time.Time                        `db:"updated_at"`
-		DeletedAt  *time.Time                        `db:"deleted_at"`
-		CreatedBy  uint64                            `db:"created_by"`
-		UpdatedBy  uint64                            `db:"updated_by"`
-		DeletedBy  uint64                            `db:"deleted_by"`
+		ID           uint64                            `db:"id"`
+		TenantID     uint64                            `db:"tenant_id"`
+		ProjectID    uint64                            `db:"project_id"`
+		AgentID      uint64                            `db:"agentID"`
+		Messages     systemType.AiConversationMessages `db:"messages"`
+		SystemPrompt string                            `db:"systemPrompt"`
+		TokenCount   int                               `db:"tokenCount"`
+		CreatedAt    time.Time                         `db:"created_at"`
+		UpdatedAt    *time.Time                        `db:"updated_at"`
+		DeletedAt    *time.Time                        `db:"deleted_at"`
+		CreatedBy    uint64                            `db:"created_by"`
+		UpdatedBy    uint64                            `db:"updated_by"`
+		DeletedBy    uint64                            `db:"deleted_by"`
 	}
 
 	// auxApigwFilter is an auxiliary structure used for transporting to/from RDBMS store
@@ -1518,6 +1519,7 @@ func (aux *auxAiConversation) encode(res *systemType.AiConversation) (_ error) {
 	aux.ProjectID = res.ProjectID
 	aux.AgentID = res.AgentID
 	aux.Messages = res.Messages
+	aux.SystemPrompt = res.SystemPrompt
 	aux.TokenCount = res.TokenCount
 	aux.CreatedAt = res.CreatedAt
 	aux.UpdatedAt = res.UpdatedAt
@@ -1538,6 +1540,7 @@ func (aux auxAiConversation) decode() (res *systemType.AiConversation, _ error) 
 	res.ProjectID = aux.ProjectID
 	res.AgentID = aux.AgentID
 	res.Messages = aux.Messages
+	res.SystemPrompt = aux.SystemPrompt
 	res.TokenCount = aux.TokenCount
 	res.CreatedAt = aux.CreatedAt
 	res.UpdatedAt = aux.UpdatedAt
@@ -1558,6 +1561,7 @@ func (aux *auxAiConversation) scan(row scanner) error {
 		&aux.ProjectID,
 		&aux.AgentID,
 		&aux.Messages,
+		&aux.SystemPrompt,
 		&aux.TokenCount,
 		&aux.CreatedAt,
 		&aux.UpdatedAt,

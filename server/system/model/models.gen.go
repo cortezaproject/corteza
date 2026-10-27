@@ -226,6 +226,12 @@ var AiConversation = &dal.Model{
 		},
 
 		&dal.Attribute{
+			Ident: "SystemPrompt",
+			Type:  &dal.TypeText{},
+			Store: &dal.CodecAlias{Ident: "system_prompt"},
+		},
+
+		&dal.Attribute{
 			Ident: "TokenCount",
 			Type:  &dal.TypeNumber{Precision: -1, Scale: -1, Meta: map[string]interface{}{"rdbms:type": "integer"}},
 			Store: &dal.CodecAlias{Ident: "token_count"},

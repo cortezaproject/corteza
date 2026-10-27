@@ -50,6 +50,7 @@ type (
 		DeleteByID(ctx context.Context, ID uint64) (err error)
 		UndeleteByID(ctx context.Context, ID uint64) (err error)
 		Search(ctx context.Context, filter types.AgentFilter) (set types.AgentSet, f types.AgentFilter, err error)
+		Usage(ctx context.Context, agentID uint64) (*service.AgentUsage, error)
 	}
 
 	agentAccessController interface {
@@ -125,6 +126,11 @@ func (ctrl *Agent) beforeUpdate(ctx context.Context, res *types.Agent, r *reques
 	res.Access = r.Access
 	res.Labels = r.Labels
 	return nil
+}
+
+// Usage lists the roles, chatbots, workflows, TAQs and pages that use the agent.
+func (ctrl *Agent) Usage(ctx context.Context, r *request.AgentUsage) (interface{}, error) {
+	return ctrl.agent.Usage(ctx, r.AgentID)
 }
 
 func (ctrl *Agent) Exec(ctx context.Context, r *request.AgentExec) (interface{}, error) {

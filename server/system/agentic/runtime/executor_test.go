@@ -209,7 +209,7 @@ func TestRun_LLMError(t *testing.T) {
 
 func TestRun_TokenLimitExceeded(t *testing.T) {
 	agent := activeAgent()
-	agent.Execution.Limits.ContextWindow = 10
+	agent.Execution.Limits.Budget = 10
 
 	rt := newRuntime(
 		&mockRegistry{agent: agent},
@@ -260,7 +260,7 @@ func TestRun_ToolSoftError(t *testing.T) {
 
 func TestRun_WindDownInjected(t *testing.T) {
 	agent := activeAgent()
-	agent.Execution.Limits.ContextWindow = 100
+	agent.Execution.Limits.Budget = 100
 	agent.Execution.Limits.SoftLimitRatio = 0.5
 
 	llm := &mockLLM{responses: []LLMResponse{

@@ -106,7 +106,7 @@ describe('seeding', () => {
 })
 
 describe('presets', () => {
-  it('seed the ceilings, tools, guardrails and name', () => {
+  it('seed the ceilings, tools, rules and name', () => {
     const r = resolve(draftOf(), t)
     expect([r.name, r.handle, r.iterations, r.temperature, r.timeout, r.tools]).toEqual([
       'Question Agent',
@@ -257,7 +257,7 @@ describe('the system prompt', () => {
     expect(resolve(next, t).promptText).toContain('- Help be brief')
   })
 
-  it('toggles guardrails from the preset’s set', () => {
+  it('toggles rules from the preset’s set', () => {
     const d = draftOf()
     const off = { ...d, ...toggleGuard(d, 'unknown') }
     expect(resolve(off, t).guards).toEqual(['topics', 'identify'])
@@ -265,10 +265,10 @@ describe('the system prompt', () => {
     expect(resolve(on, t).guards).toEqual(['topics', 'personal', 'identify'])
   })
 
-  it('reads its word and guardrail count, and gates on an empty prompt', () => {
+  it('reads its word and rule count, and gates on an empty prompt', () => {
     const step = buildStep(4, { draft: draftOf(), set: vi.fn(), t })
     expect(step.kind).toBe('draft')
-    expect(step.props.meta).toMatch(/^\d+ words · 3 guardrails$/)
+    expect(step.props.meta).toMatch(/^\d+ words · 3 rules$/)
     expect(step.props.suggestions.filter(s => s.on).map(s => s.key)).toEqual([
       'topics',
       'unknown',
@@ -342,7 +342,7 @@ describe('the create payload', () => {
       meta: { short: 'Question Agent', description: 'Answer from what it knows.' },
       behavior: {
         systemPrompt: r.promptText,
-        guardrails: [
+        rules: [
           'Answer only on the topics attached to this agent; decline anything else and say why.',
           'If the answer is not in what you have been given, say so and offer the route to a person.',
           'Say that you are an AI agent the first time you reply in a conversation.',
@@ -353,7 +353,7 @@ describe('the create payload', () => {
         model: { llmProviderID: '50', model: 'mistral-medium', temperature: 0.2 },
         limits: {
           maxIterations: 1,
-          contextWindow: 1000000,
+          budget: 50000,
           outputTokens: 500,
           timeout: '30s',
           softLimitRatio: 0.8,
@@ -474,7 +474,7 @@ describe('applying', () => {
 describe('the banner', () => {
   it('reads like the design', () => {
     expect(resultNote(t, draftOf({ model: 'mistral-medium' }))).toBe(
-      'Question Agent created · Mistral mistral-medium · 3 guardrails · active · no tools.',
+      'Question Agent created · Mistral mistral-medium · 3 rules · active · no tools.',
     )
     const agents = [{ handle: 'case_agent', meta: { short: 'Case Agent' } }]
     const d = draftOf(
@@ -482,9 +482,9 @@ describe('the banner', () => {
       { agents },
     )
     expect(resultNote(t, d)).toBe(
-      'Case Agent 2 created · Mistral m · 1 guardrail · inactive · tools granted.',
+      'Case Agent 2 created · Mistral m · 1 rule · inactive · tools granted.',
     )
-    expect(resultNote(t, draftOf({ model: 'm', guards: [] }))).toMatch(/· no guardrails ·/)
+    expect(resultNote(t, draftOf({ model: 'm', guards: [] }))).toMatch(/· no rules ·/)
   })
 })
 
@@ -504,7 +504,7 @@ describe('review', () => {
     ])
     const value = key => step.props.rows.find(r => r.key === key).value
     expect(value('identity')).toBe('Question Agent · question_agent · active')
-    expect(value('ceilings')).toBe('1 iteration · 1,000,000 tokens · 500 per reply · 30s')
+    expect(value('ceilings')).toBe('1 iteration · 50,000 tokens · 500 per reply · 30s')
     expect(value('access')).toBe(
       'None — answers from what it knows · every namespace the invoker can reach · TAQ: None',
     )

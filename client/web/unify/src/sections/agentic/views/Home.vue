@@ -282,6 +282,7 @@ async function handleDuplicate(agent) {
     const copy = {
       handle: source.handle ? `${source.handle}_copy` : '',
       status: 'inactive',
+      labels: source.labels || {},
       meta: {
         ...(source.meta || {}),
         short: `${source.meta?.short || ''} (Copy)`,

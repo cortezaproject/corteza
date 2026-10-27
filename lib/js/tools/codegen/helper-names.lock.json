@@ -395,7 +395,8 @@
       "projectRequest delete": "deleteProjectRequest",
       "projectRequestDesk list": "findProjectRequestDesks",
       "projectRequest timeline": "projectRequestTimeline",
-      "projectRequest assign": "projectRequestAssign"
+      "projectRequest assign": "projectRequestAssign",
+      "agent usage": "agentUsage"
     },
     "compose": {
       "namespace list": "findNamespaces",

@@ -378,6 +378,11 @@ func (h *agentHandler) exec(ctx context.Context, req mcp.CallToolRequest) (*mcp.
 	if err != nil {
 		return nil, toolkit.Errf("agent execution", err)
 	}
+	// The prompt does not change within a conversation; a caller has it from
+	// the first turn.
+	if conversationID != 0 {
+		res.SystemPrompt = ""
+	}
 
 	return toolkit.JSONResult(res)
 }

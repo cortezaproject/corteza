@@ -1514,6 +1514,8 @@ func (r *AiConversation) GetValue(name string, pos uint) (any, error) {
 		return r.ID, nil
 	case "projectID", "ProjectID":
 		return r.ProjectID, nil
+	case "systemPrompt", "SystemPrompt":
+		return r.SystemPrompt, nil
 	case "tenantID", "TenantID":
 		return r.TenantID, nil
 	case "tokenCount", "TokenCount":
@@ -1547,6 +1549,8 @@ func (r *AiConversation) SetValue(name string, pos uint, value any) (err error) 
 		return cast2.Uint64(value, &r.ID)
 	case "projectID", "ProjectID":
 		return cast2.Uint64(value, &r.ProjectID)
+	case "systemPrompt", "SystemPrompt":
+		return cast2.String(value, &r.SystemPrompt)
 	case "tenantID", "TenantID":
 		return cast2.Uint64(value, &r.TenantID)
 	case "tokenCount", "TokenCount":

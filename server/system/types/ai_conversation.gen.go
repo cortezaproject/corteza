@@ -17,18 +17,19 @@ import (
 
 type (
 	AiConversation struct {
-		ID         uint64                 `json:"aiConversationID,string"`
-		TenantID   uint64                 `json:"tenantID,string,omitempty"`
-		ProjectID  uint64                 `json:"projectID,string,omitempty"`
-		AgentID    uint64                 `json:"agentID,string"`
-		Messages   AiConversationMessages `json:"messages"`
-		TokenCount int                    `json:"tokenCount"`
-		CreatedAt  time.Time              `json:"createdAt,omitempty"`
-		UpdatedAt  *time.Time             `json:"updatedAt,omitempty"`
-		DeletedAt  *time.Time             `json:"deletedAt,omitempty"`
-		CreatedBy  uint64                 `json:"createdBy,string"`
-		UpdatedBy  uint64                 `json:"updatedBy,string,omitempty"`
-		DeletedBy  uint64                 `json:"deletedBy,string,omitempty"`
+		ID           uint64                 `json:"aiConversationID,string"`
+		TenantID     uint64                 `json:"tenantID,string,omitempty"`
+		ProjectID    uint64                 `json:"projectID,string,omitempty"`
+		AgentID      uint64                 `json:"agentID,string"`
+		Messages     AiConversationMessages `json:"messages"`
+		SystemPrompt string                 `json:"systemPrompt,omitempty"`
+		TokenCount   int                    `json:"tokenCount"`
+		CreatedAt    time.Time              `json:"createdAt,omitempty"`
+		UpdatedAt    *time.Time             `json:"updatedAt,omitempty"`
+		DeletedAt    *time.Time             `json:"deletedAt,omitempty"`
+		CreatedBy    uint64                 `json:"createdBy,string"`
+		UpdatedBy    uint64                 `json:"updatedBy,string,omitempty"`
+		DeletedBy    uint64                 `json:"deletedBy,string,omitempty"`
 	}
 
 	AiConversationMessage struct {
@@ -98,6 +99,10 @@ func (r AiConversation) Diff(cmp *AiConversation) []*revisions.Change {
 
 	if !reflect.DeepEqual(r.Messages, cmp.Messages) {
 		out = append(out, &revisions.Change{Key: "messages", Old: []any{cmp.Messages}, New: []any{r.Messages}})
+	}
+
+	if r.SystemPrompt != cmp.SystemPrompt {
+		out = append(out, &revisions.Change{Key: "systemPrompt", Old: []any{cmp.SystemPrompt}, New: []any{r.SystemPrompt}})
 	}
 
 	if r.TokenCount != cmp.TokenCount {

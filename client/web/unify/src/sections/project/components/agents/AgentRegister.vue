@@ -88,9 +88,9 @@
             </CPill>
           </template>
         </Column>
-        <Column :header="$t('project.console.agents.columns.guardrails')">
+        <Column :header="$t('project.console.agents.columns.rules')">
           <template #body="{ data: a }">
-            <span class="text-sm text-color whitespace-nowrap">{{ guardrailsOf(a.facts) }}</span>
+            <span class="text-sm text-color whitespace-nowrap">{{ rulesOf(a.facts) }}</span>
           </template>
         </Column>
         <Column :header="$t('project.console.agents.columns.tools')">
@@ -145,7 +145,7 @@
         </template>
         <template #footer>
           <span class="flex-1 min-w-0 whitespace-normal break-words" data-test-id="ag-card-meta">
-            {{ guardrailsOf(a.facts) }} · {{ toolsOf(a.facts) }}
+            {{ rulesOf(a.facts) }} · {{ toolsOf(a.facts) }}
           </span>
           <i
             v-tooltip.bottom="$t('project.console.agents.openEditor')"
@@ -193,7 +193,7 @@ import NewItemDialog from '../shared/NewItemDialog.vue'
 import SectionLead from '../shared/SectionLead.vue'
 
 // Build › Agents: the agents of the shown version as cards or a list, each
-// with its status, whether it can be invoked, its guardrails and its tool
+// with its status, whether it can be invoked, its rules and its tool
 // grants. One opens in the agent editor in a new tab. On the draft, New
 // agent adds an inactive "Agent N", and the companion (flow 3.4) builds a
 // configured one; the list is read again after each companion apply.
@@ -291,10 +291,10 @@ const missingOf = facts =>
       })
     : undefined
 
-const guardrailsOf = facts =>
-  facts.guardrails
-    ? t('project.console.agents.guardrails', { count: facts.guardrails }, facts.guardrails)
-    : t('project.console.agents.noGuardrails')
+const rulesOf = facts =>
+  facts.rules
+    ? t('project.console.agents.rules', { count: facts.rules }, facts.rules)
+    : t('project.console.agents.noRules')
 
 const toolsOf = facts =>
   facts.tools ? t('project.console.agents.tools') : t('project.console.agents.noTools')

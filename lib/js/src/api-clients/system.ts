@@ -9667,6 +9667,45 @@ export default class System {
     return `/agents/${agentID}`
   }
 
+  // List the sidebar roles, chatbots, workflows, TAQs and pages that use the agent
+  async agentUsage(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { agentID } = (a as KV) || {}
+    if (!agentID) {
+      throw Error('field agentID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.agentUsageEndpoint({
+        agentID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  agentUsageCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.agentUsage(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  agentUsageEndpoint(a: KV): string {
+    const { agentID } = a || {}
+    return `/agents/${agentID}/usage`
+  }
+
   // Update agent details
   async agentUpdate(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
     const { agentID, handle, status, meta, behavior, execution, access, labels, updatedAt } =

@@ -1,5 +1,5 @@
 editor:
-  builtIn: This agent ships with Human and is updated with each release. You can switch it off with Status, choose who sees it with Agent Sidebar Roles (with no roles listed, everyone signed in sees it), and pick the provider, model and effort it runs with. To change what it does, create your own agent.
+  builtIn: This agent ships with Human and is updated with each release. You can switch it off with the status switch beside its name, choose who sees it with Agent Sidebar Roles under Deployment (with no roles listed, everyone signed in sees it), and pick the provider, model and effort it runs with under Model & limits. To change what it does, create your own agent.
   chat:
     approval:
       allow: Allow once
@@ -14,9 +14,9 @@ editor:
     thinking: Thinking...
     toggleRawJson: Toggle raw JSON
     tokenUsage: '{input} in / {output} out / {total} total tokens'
-  contextWindow:
-    help: How much the whole conversation may spend, counted in tokens. Tokens the provider serves from its prompt cache count at a tenth, because they cost about a tenth. When the limit is passed, the agent stops. Unlimited sets no cap
-    label: Token Limit
+  budget:
+    help: How many tokens the whole conversation may spend, added up across every turn. Tokens the provider serves from its prompt cache count at a tenth, because they cost about a tenth. Once the budget is spent the agent stops. Unlimited sets no budget
+    label: Conversation budget
   create: Create agent
   description:
     help: Explain what this agent does — visible to users who interact with it
@@ -30,11 +30,6 @@ editor:
       quick: Quick
       thorough: Thorough
     placeholder: The model's default
-  guardrails:
-    empty: No guardrails yet. Add one to get started.
-    help: Rules the agent must follow (e.g. "Stay on topic").
-    label: Guardrails
-    placeholder: e.g. Stay on topic
   handle:
     help: Unique identifier used for programmatic access
     label: Handle
@@ -49,7 +44,6 @@ editor:
   inspect:
     agentResponse: Agent Response
     args: Arguments
-    context: System Context
     contextTokens: context tokens
     copy: Copy
     empty: No execution trace yet...
@@ -58,12 +52,17 @@ editor:
     in: in
     iteration: Iteration
     noActiveChat: No active chat selected
-    noLimit: no token limit
+    noLimit: no conversation budget
     out: out
     prompt: Prompt
+    promptEmpty: The prompt the model is given shows here after the first message.
+    promptHelp: Exactly what the model was given as its instructions on the latest turn — the system prompt, the rules and what Human adds.
     response: Response
     result: Result
     steps: '{count} step | {count} steps'
+    tabs:
+      exchanges: Exchanges
+      prompt: Prompt
     title: Inspect
     tokens: tokens
     toolCall: Tool Call
@@ -77,7 +76,7 @@ editor:
     dialogCreate: Create Topic
     dialogEdit: Edit Topic
     handle: Handle
-    help: Attach topics to give the agent domain-specific context and data schema awareness
+    help: Each topic gives the agent its description, and the fields of the modules it names, as context on every turn. The agent does not search a topic; it is told what the topic says
     label: Topics
     modulesPlaceholder: Select modules...
     namespacePlaceholder: Select namespace...
@@ -103,23 +102,40 @@ editor:
     label: Model
     required: Model is required
   name:
-    help: A short, human-readable name for this agent
     label: Name
+    placeholder: Name this agent
     required: Name is required
   outputTokens:
     help: Maximum number of tokens the agent can generate in a single response
     label: Agent Response Limit
+  groups:
+    build: Build
+    run: Run
   panels:
-    access: Access
+    access: Tools & access
     accessDescription: The namespace the agent works in, the tools it may call and the TAQs and workflows it may start.
-    behavior: Behavior
-    behaviorDescription: The system prompt that instructs the agent and the guardrails it must follow.
-    execution: Execution
-    executionDescription: The LLM provider and model the agent runs on, with its temperature, token limits, iteration cap and timeout.
-    general: General
-    generalDescription: "The agent's name, handle, description, status, labels and the roles that see it in their sidebar."
-    knowledgeBase: Knowledge Base
-    knowledgeBaseDescription: The knowledge bases the agent searches for context when it answers.
+    deployment: Deployment
+    deploymentDescription: Who sees the agent in their sidebar, and everything in Human that calls it.
+    execution: Model & limits
+    executionDescription: The LLM provider and model the agent runs on, with its temperature, conversation budget, response limit, iteration cap and timeout.
+    instructions: Instructions
+    instructionsDescription: What people are told the agent does, the system prompt it runs on, the rules added to that prompt and the platform rules Human adds.
+    knowledgeBase: Knowledge
+    knowledgeBaseDescription: Topics whose descriptions and module fields are given to the agent as context on every turn.
+    safety: Safety
+    safetyDescription: The checks that run on what the agent does, outside its prompt.
+  platformRules:
+    citations:
+      help: Tells the agent to name the record each answer came from, so a reader can check it.
+      label: Cite the record an answer came from
+    confirmDeletes:
+      help: Tells the agent to ask in the chat before it deletes anything, and to wait for a yes.
+      label: Confirm deletes in chat
+    grounding:
+      help: Tells the agent to answer from what its tools returned, and to say so when they returned nothing.
+      label: Ground answers in tool results
+    help: Instructions Human adds to the prompt of every agent. Each is on unless you turn it off here. Like the rules above, they are instructions to the model, not enforcement.
+    label: Platform rules
   provider:
     add: Add a provider
     help: The LLM provider to use for this agent
@@ -128,13 +144,32 @@ editor:
       ask: Ask an administrator to add one.
       title: No AI provider is available yet.
     required: LLM provider is required
+  rules:
+    empty: No rules yet. Add one to get started.
+    help: Rules — lines added to the prompt that the agent is told to follow. They are instructions, not enforcement.
+    label: Rules
+    placeholder: e.g. Stay on topic
+  safety:
+    pending: Runtime checks that apply to this agent, set under Govern › Runtime enforcement in its project, will be listed here.
   sidebarRoles:
     help: Select roles that will see this agent in their App Sidebar.
     label: Agent Sidebar Roles
+  deployment:
+    empty: Nothing uses this agent yet.
+    help: Every place in Human that puts this agent in front of people or calls it. Read only; change each in its own editor.
+    kinds:
+      chatbot: Chatbot
+      page: Page
+      sidebar: Sidebar
+      taq: TAQ
+      workflow: Workflow
+    label: Used by
+    loadFailed: Where this agent is used could not be loaded. Reload the page to try again.
+    scenarios: 'Scenarios: {scenarios}'
   split:
     chatPlaceholder: Save the agent to start chatting.
   status:
-    help: Only active agents can be invoked
+    help: Only an active agent can be invoked. Switch it off to stop every chat, chatbot, workflow and TAQ from calling it
     label: Status
   systemPrompt:
     help: Instructions that define the agent's personality, capabilities, and constraints. This is sent to the LLM at the start of every conversation

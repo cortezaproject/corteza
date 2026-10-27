@@ -613,6 +613,28 @@ paths:
                         application/json:
                             schema:
                                 type: object
+    /system/agents/{agentID}/usage:
+        get:
+            operationId: agent.usage
+            summary: List the sidebar roles, chatbots, workflows, TAQs and pages that use the agent
+            tags:
+                - Agents
+            parameters:
+                - name: agentID
+                  in: path
+                  required: true
+                  description: Agent ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
     /system/ai-conversations/:
         get:
             operationId: aiConversation.list

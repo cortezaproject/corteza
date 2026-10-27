@@ -16,18 +16,18 @@ import {
 
 // Flow 3.4, Agents: a purpose preset and a brief, the agent's name and
 // handle, its provider, model and ceilings, a system prompt drafted from the
-// brief with guardrails beside it, the modules it knows about, what it may
+// brief with rules beside it, the modules it knows about, what it may
 // reach, and applying creates the agent — after a knowledge base of the
 // ticked modules when there are any.
 
 const BASE = 'project.console.companion.agents'
 
-// Guardrails offered, in order. Each one's label, note and the rule line the
+// Rules offered, in order. Each one's label, note and the rule line the
 // agent is given live under `${BASE}.guards.<key>`.
 export const GUARDS = ['topics', 'unknown', 'decided', 'irreversible', 'personal', 'identify']
 
 // Purpose presets. Each seeds the ceilings, the tool level and the
-// guardrails; its label, note,
+// rules; its label, note,
 // default name, trigger and act live under `${BASE}.presets.<key>`.
 export const PRESETS = [
   {
@@ -71,7 +71,9 @@ export const TEMPERATURES = [
   { value: 1, key: 'creative' },
 ]
 export const ITERATIONS = [1, 5, 10, 25]
-export const TOKEN_LIMITS = [100000, 500000, 1000000]
+// The conversation budget's choices: the agent editor's Light, Moderate,
+// Generous and Extensive presets.
+export const TOKEN_LIMITS = [10000, 50000, 150000, 500000]
 export const RESPONSE_LIMITS = [250, 500, 1000, 2000]
 export const TIMEOUTS = ['15s', '30s', '2m', '5m']
 export const WORKS_IN = ['any', 'project', 'projectRead']
@@ -109,7 +111,7 @@ const CHOICES = [
   'model',
   'temperature',
   'iterations',
-  'contextWindow',
+  'budget',
   'outputTokens',
   'timeout',
   'guards',
@@ -129,7 +131,7 @@ const DEFAULTS = {
   labels: [],
   providerID: '',
   model: '',
-  contextWindow: 1000000,
+  budget: 50000,
   outputTokens: 500,
   revise: '',
   topics: [],
@@ -211,7 +213,7 @@ export const wordCount = text =>
     .filter(Boolean).length
 
 // The system prompt drafted from the name, the preset's trigger and the brief
-// (or, without one, the preset's act). Guardrails are not part of it: the
+// (or, without one, the preset's act). The rules are not part of it: the
 // runtime sends them after it as rules.
 export const promptTemplate = (t, { name, preset, brief }) =>
   [
@@ -266,7 +268,7 @@ export const resolve = (draft, t) => {
     model: String(draft.model || '').trim(),
     temperature: draft.temperature ?? preset.temperature,
     iterations: draft.iterations ?? preset.iterations,
-    contextWindow: draft.contextWindow ?? DEFAULTS.contextWindow,
+    budget: draft.budget ?? DEFAULTS.budget,
     outputTokens: draft.outputTokens || DEFAULTS.outputTokens,
     timeout: draft.timeout || preset.timeout,
     guards,
@@ -300,7 +302,7 @@ export const finalIdentity = (r, agents = []) => {
   return { name, handle }
 }
 
-export const guardrailLines = (t, guards) => guards.map(g => t(`${BASE}.guards.${g}.line`))
+export const ruleLines = (t, guards) => guards.map(g => t(`${BASE}.guards.${g}.line`))
 
 // The knowledge base of the ticked modules.
 export const knowledgeBasePayload = (t, { projectID, namespaceID, handle, name, moduleIDs }) => ({
@@ -319,14 +321,14 @@ export const agentPayload = (t, r, { projectID, name, handle, kbID }) => ({
   meta: { short: name, description: r.description },
   behavior: {
     systemPrompt: r.promptText,
-    guardrails: guardrailLines(t, r.guards),
+    rules: ruleLines(t, r.guards),
     knowledgeBases: kbID ? [String(kbID)] : [],
   },
   execution: {
     model: { llmProviderID: r.providerID, model: r.model, temperature: r.temperature },
     limits: {
       maxIterations: r.iterations,
-      contextWindow: r.contextWindow,
+      budget: r.budget,
       outputTokens: r.outputTokens,
       timeout: r.timeout,
       softLimitRatio: SOFT_LIMIT_RATIO,
@@ -349,8 +351,8 @@ export const resultNote = (t, draft) => {
     t(`${BASE}.result.created`, { name }),
     [r.providerName, r.model].filter(Boolean).join(' '),
     r.guards.length
-      ? t(`${BASE}.result.guardrails`, { count: r.guards.length }, r.guards.length)
-      : t(`${BASE}.result.noGuardrails`),
+      ? t(`${BASE}.result.rules`, { count: r.guards.length }, r.guards.length)
+      : t(`${BASE}.result.noRules`),
     t(`${BASE}.result.${r.status}`),
   ]
   const tail = r.tools === 'none' ? t(`${BASE}.result.noTools`) : t(`${BASE}.result.tools`)
@@ -573,12 +575,12 @@ const executionStep = (t, draft, r, set) => {
           hint: t(`${BASE}.execution.iterations.hint`),
         },
         {
-          key: 'contextWindow',
+          key: 'budget',
           type: 'select',
-          label: t(`${BASE}.execution.contextWindow.label`),
-          value: r.contextWindow,
+          label: t(`${BASE}.execution.budget.label`),
+          value: r.budget,
           options: options(TOKEN_LIMITS, n => NUMBER.format(n)),
-          hint: t(`${BASE}.execution.contextWindow.hint`),
+          hint: t(`${BASE}.execution.budget.hint`),
         },
         {
           key: 'outputTokens',
@@ -621,8 +623,8 @@ const behaviourStep = (t, draft, r, set) => {
       meta: [
         t(`${BASE}.behaviour.words`, { count: words }, words),
         r.guards.length
-          ? t(`${BASE}.behaviour.guardrails`, { count: r.guards.length }, r.guards.length)
-          : t(`${BASE}.behaviour.noGuardrails`),
+          ? t(`${BASE}.behaviour.rules`, { count: r.guards.length }, r.guards.length)
+          : t(`${BASE}.behaviour.noRules`),
       ].join(' · '),
       text: r.promptText,
       note: t(`${BASE}.behaviour.note`),
@@ -782,7 +784,7 @@ export const reviewRows = (t, draft, r) => {
       label: t(`${BASE}.review.ceilings`),
       value: [
         iterationsLabel(t, r.iterations),
-        t(`${BASE}.review.values.tokens`, { n: NUMBER.format(r.contextWindow) }),
+        t(`${BASE}.review.values.tokens`, { n: NUMBER.format(r.budget) }),
         t(`${BASE}.review.values.perReply`, { n: NUMBER.format(r.outputTokens) }),
         r.timeout,
       ].join(' · '),
@@ -795,7 +797,7 @@ export const reviewRows = (t, draft, r) => {
         t(`${BASE}.review.values.prompt`, { n: words }),
         r.guards.length
           ? r.guards.map(g => t(`${BASE}.guards.${g}.label`).toLowerCase()).join(', ')
-          : value('noGuardrails'),
+          : value('noRules'),
       ].join(' · '),
       step: 4,
     },

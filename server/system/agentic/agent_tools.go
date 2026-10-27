@@ -24,15 +24,17 @@ const (
 		`It offers, it does not authorize: a member still needs permission to read the agent and to start a conversation.`
 
 	agentBehaviorDoc = `JSON object: what the agent is told and what it may draw on. ` +
-		`{"systemPrompt":"You triage support tickets.","guardrails":["Never reveal a person's contact details.","Never close a ticket yourself; suggest it instead."],"knowledgeBases":["<knowledgeBaseID>"]}. ` +
-		`'guardrails' are the agent's hard rules, one full sentence each: the runtime adds them after the prompt as non-negotiable system rules a user cannot talk the agent out of, and the console lists them on the agent. ` +
-		`Every never/always/must-not rule (read-only, no decisions, no personal data, refuse X) goes in 'guardrails', not in a 'Hard rules' or 'Rules' part of 'systemPrompt'; 'systemPrompt' says what the agent does and how. ` +
+		`{"systemPrompt":"You triage support tickets.","rules":["Never reveal a person's contact details.","Never close a ticket yourself; suggest it instead."],"platformRules":{"grounding":true,"citations":false,"confirmDeletes":true},"knowledgeBases":["<knowledgeBaseID>"]}. ` +
+		`'rules' are lines the runtime adds to the prompt under "Rules", one full sentence each, and the model is told to follow them in every answer; the console lists them on the agent. ` +
+		`They are instructions to the model, not enforcement: nothing checks an answer against them, so a determined user may still talk the agent out of one. What must hold whatever the model does belongs in Govern › Runtime enforcement of the agent's project, and what the agent must never reach belongs out of its access. ` +
+		`Put the never/always/must-not lines in 'rules' rather than a "Rules" part of 'systemPrompt'; 'systemPrompt' says what the agent does and how. ` +
+		`'platformRules' switches the runtime's own prompt blocks, each on unless set to false: 'grounding' (answer about platform data only from tool results, stop on a denied call), 'citations' (say which record or module an answer came from) and 'confirmDeletes' (confirm a delete with the user first). An unattended run (chatbot, automation) never gets citations or the confirm line. ` +
 		`An agent of a project may name only that project's knowledge bases (system_project_knowledge_base_lookup) or global ones, and its access.taqs and access.workflows only that project's automations or global ones. ` +
 		`The platform context — what namespaces, modules and records are, and how to work with them — is not a setting: the server adds it to the prompt of any agent granted a tool in access.tools.`
 
 	agentExecutionDoc = `JSON object: which model runs it and how far it may go. ` +
-		`{"model":{"llmProviderID":"<id>","model":"claude-sonnet-5","temperature":0.2,"effort":"balanced"},"limits":{"maxIterations":25,"timeout":"5m","softLimitRatio":0.8,"contextWindow":200000,"outputTokens":8192}}. ` +
-		`'timeout' is a Go duration string. 'contextWindow' is NOT the model's window: it is a cumulative, cost-weighted token budget for the whole conversation — tokens the provider serves from its prompt cache count at a tenth — checked after each iteration and across turns, and 'softLimitRatio' is the fraction of it at which the agent is told to wrap up. ` +
+		`{"model":{"llmProviderID":"<id>","model":"claude-sonnet-5","temperature":0.2,"effort":"balanced"},"limits":{"maxIterations":25,"timeout":"5m","softLimitRatio":0.8,"budget":200000,"outputTokens":8192}}. ` +
+		`'timeout' is a Go duration string; empty, a run has no deadline of its own. 'budget' is a cumulative, cost-weighted token budget for the whole conversation, not the model's context window — tokens the provider serves from its prompt cache count at a tenth, tokens written to it at 1.25 — checked after each iteration and across turns; 0 is no cap. 'softLimitRatio' is the fraction of it at which the agent is told to wrap up. ` +
 		`'effort' is how hard a reasoning model works: "quick", "balanced" or "thorough"; omitted, the model's default applies, and a model that does not reason ignores it. ` +
 		`Omitting 'llmProviderID' on create gives the agent the provider marked default (where its project permits it), and the agent reads back naming it; with no default it stays empty and the agent fails when it runs, as does any agent naming no provider. system_llm_provider_lookup is where an ID and a model name come from. ` +
 		`Omitting 'model' runs the provider's default model, or else the one Human recommends for that kind of provider (Anthropic, OpenAI and Mistral have one); the note returned on write says which. ` +
@@ -186,6 +188,8 @@ func (h *agentHandler) register() {
 					"Read 'toolCalls' in the response, not just 'output'. An agent that answered "+
 					"plausibly having called nothing is the usual failure: it made the answer up from its "+
 					"prompt. An empty 'toolCalls' on a question that needed data is the tell. "+
+					"On a new conversation 'systemPrompt' is the whole prompt the agent ran with — its own "+
+					"prompt plus what the runtime added — so you can see what it was actually told. "+
 					"'status' is \"complete\", or \"awaiting_approval\" when the run stopped to ask. In "+
 					"that case 'pendingApproval' names the tool it wants to use and the arguments it "+
 					"wants to use it with; send the same call again with that tool's name in "+

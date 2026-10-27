@@ -141,8 +141,9 @@ const { executing, pending, send, approve, deny } = useAgentTurn({
       props.conversation.conversationID = res.conversationID
       props.conversation.aiConversationID = res.conversationID
     }
-    if (res?.context) {
-      props.conversation.context = res.context
+    // The compiled prompt comes back on every turn; the latest is the one shown.
+    if (res?.systemPrompt) {
+      props.conversation.systemPrompt = res.systemPrompt
     }
 
     props.conversation.traceHistory.push({

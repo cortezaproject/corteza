@@ -4062,6 +4062,13 @@ endpoints:
         parameters:
           path:
             - { type: uint64, name: agentID, required: true, title: Agent ID }
+      - name: usage
+        method: GET
+        title: List the sidebar roles, chatbots, workflows, TAQs and pages that use the agent
+        path: '/{agentID}/usage'
+        parameters:
+          path:
+            - { type: uint64, name: agentID, required: true, title: Agent ID }
       - name: update
         method: PUT
         title: Update agent details

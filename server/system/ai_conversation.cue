@@ -61,6 +61,12 @@ ai_conversation: {
 				omitSetter: true
 				omitGetter: true
 			}
+			systemPrompt: {
+				goType: "string"
+				storeIdent: "system_prompt"
+				dal: { type: "Text" }
+				json: "systemPrompt,omitempty"
+			}
 			tokenCount: {
 				goType: "int"
 				storeIdent: "token_count"

@@ -2865,9 +2865,9 @@ console:
           blurb: "The providers this project permits in Setup › AI Providers are offered, starting on its Project AI, and their models are read from the provider itself. The four ceilings below are what stop a loop becoming an invoice."
         behaviour:
           label: Behaviour
-          subtitle: The system prompt and its guardrails
+          subtitle: The system prompt and its rules
           title: The system prompt
-          blurb: Drafted from your brief and sent to the model at the start of every conversation. The guardrails you pick below are sent with it as rules the agent may not break — each one a line you can read.
+          blurb: Drafted from your brief and sent to the model at the start of every conversation. The rules you pick below are sent with it as lines the agent is told to follow — each one a line you can read. They are instructions to the model, not enforcement.
         knowledge:
           label: Knowledge
           subtitle: What it knows about
@@ -2915,7 +2915,7 @@ console:
           line: Answer only on the topics attached to this agent; decline anything else and say why.
         unknown:
           label: Say when you do not know
-          note: The single guardrail that prevents most invented answers.
+          note: The single rule that prevents most invented answers.
           line: If the answer is not in what you have been given, say so and offer the route to a person.
         decided:
           label: Never state an outcome as decided
@@ -2993,9 +2993,9 @@ console:
         iterations:
           label: Max iterations
           hint: Think–act cycles before the agent stops. Each one may include a model call and tool executions.
-        contextWindow:
-          label: Token limit
-          hint: Tokens allowed across the conversation. The agent stops when it is exceeded.
+        budget:
+          label: Conversation budget
+          hint: Tokens the whole conversation may spend, cost-weighted — tokens served from the provider's prompt cache count at a tenth. The agent stops once the budget is spent.
         outputTokens:
           label: Agent response limit
           hint: Tokens the agent may generate in a single reply.
@@ -3005,11 +3005,11 @@ console:
       behaviour:
         head: '{name} · system prompt'
         words: 'No words | 1 word | {count} words'
-        guardrails: '1 guardrail | {count} guardrails'
-        noGuardrails: no guardrails
+        rules: '1 rule | {count} rules'
+        noRules: no rules
         textLabel: The system prompt
-        note: "The guardrails are not written into the prompt above: {'@'}Human sends them after it, on every conversation, under a heading that tells the model they cannot be overridden."
-        suggestions: Guardrails the Companion suggests
+        note: "The rules are not written into the prompt above: {'@'}Human sends them after it, on every conversation, as lines the model is told to follow. A model can still break them; what must never happen needs a runtime enforcement too."
+        suggestions: Rules the Companion suggests
         add: Add
         remove: Remove from project
         revise: Not quite right?
@@ -3066,7 +3066,7 @@ console:
           tokens: '{n} tokens'
           perReply: '{n} per reply'
           prompt: '{n}-word prompt'
-          noGuardrails: no guardrails
+          noRules: no rules
           noTopics: No topics attached
           taq: 'TAQ: {name}'
           none: None
@@ -3077,8 +3077,8 @@ console:
         agent: Create the agent {name}
       result:
         created: '{name} created'
-        guardrails: '1 guardrail | {count} guardrails'
-        noGuardrails: no guardrails
+        rules: '1 rule | {count} rules'
+        noRules: no rules
         active: active
         inactive: inactive
         noTools: no tools.
@@ -3088,7 +3088,7 @@ console:
           title: Why the purpose sets the ceilings
           plain: An agent that answers from what it knows needs one cycle; an agent that looks things up needs several, and each one costs a model call. Setting the purpose first means the iteration, token and timeout ceilings are chosen against a job rather than guessed.
           plainExtra: The brief is also what the Companion writes the system prompt from — a sentence in your own words beats any preset.
-          technical: The preset seeds the iteration ceiling, the temperature, the timeout, the tool grant, the starting guardrails and — for the two presets that act — the project's first TAQ. The brief is carried into the system prompt draft and becomes the agent's description unless you write another.
+          technical: The preset seeds the iteration ceiling, the temperature, the timeout, the tool grant, the starting rules and — for the two presets that act — the project's first TAQ. The brief is carried into the system prompt draft and becomes the agent's description unless you write another.
         identity:
           title: Why the description is not decoration
           plain: The description is what a person sees before they decide whether to trust this agent with a question. An agent described as “General Chat Agent” tells them nothing, so they will either over-trust it or avoid it.
@@ -3096,14 +3096,14 @@ console:
           technical: Writes the name and description to the agent's meta, and its handle, status and labels. The handle must start with a letter and is checked here against the project's other agents; when the name is already taken at creation, " 2" is appended and a handle that follows the name follows it.
         execution:
           title: Why four ceilings instead of one
-          plain: Each ceiling catches a different failure. Iterations catch a loop, the token limit catches a conversation that will not end, the response limit catches an answer nobody will read, and the timeout catches a tool that never returns.
+          plain: Each ceiling catches a different failure. Iterations catch a loop, the conversation budget catches a conversation that will not end, the response limit catches an answer nobody will read, and the timeout catches a tool that never returns.
           plainExtra: A ceiling that is never reached costs nothing. A missing one costs whatever the provider charges.
-          technical: Writes the provider and model, the temperature, and the limits maxIterations, contextWindow (the token limit), outputTokens (the response limit) and timeout, with a soft limit at 80 percent. Exceeding a limit stops the execution and records the reason on the run.
+          technical: Writes the provider and model, the temperature, and the limits maxIterations, budget (the conversation budget), outputTokens (the response limit) and timeout, with a soft limit at 80 percent. Exceeding a limit stops the execution and records the reason on the run.
         behaviour:
-          title: Why a guardrail belongs in two places
+          title: Why a rule belongs in two places
           plain: The prompt is where the agent is told what it may do; it is not where that is enforced. A prompt line stops a well-behaved model, and a runtime enforcement stops the rest — anything that must not happen needs both.
-          plainExtra: Writing the guardrails as lines you can read is the point — a limit nobody can quote is a limit nobody can check.
-          technical: "Writes the system prompt as it reads above, and each guardrail you picked as one line of the agent's guardrails. {'@'}Human appends the guardrails to the system prompt on every run, under SYSTEM RULES — NON-NEGOTIABLE. Redraft adds your correction to the brief and drafts the prompt again from the template, replacing any edits made to it."
+          plainExtra: Writing the rules as lines you can read is the point — a limit nobody can quote is a limit nobody can check.
+          technical: "Writes the system prompt as it reads above, and each rule you picked as one line of the agent's rules. {'@'}Human appends the rules to the system prompt on every run, as instructions the model is told to follow; nothing checks the reply against them. Redraft adds your correction to the brief and drafts the prompt again from the template, replacing any edits made to it."
         knowledge:
           title: Why a topic is not the same as a tool
           plain: A topic tells the agent what exists and how it is shaped; a tool lets it go and read a record. An agent with topics and no tools can explain your data model and cannot tell you what is in it — which is often exactly what you want.
@@ -3116,7 +3116,7 @@ console:
           technical: Writes the agent's scope (none, or this version's namespace), one tool grant over the data-and-execution group capped at read or write — with writes run without asking only for the last level — and the TAQ it may run. Every tool call runs under the invoker's permissions.
         review:
           title: What creating does
-          plain: The agent appears in Build › Agents with its prompt, guardrails, ceilings and grants intact. It belongs to this draft version of the project, like everything else built here.
+          plain: The agent appears in Build › Agents with its prompt, rules, ceilings and grants intact. It belongs to this draft version of the project, like everything else built here.
           plainExtra: Everything here stays editable in the agent editor — this flow is about getting the shape and the limits right before anything can call it.
           technical: Creates the knowledge base of the ticked modules first, if there are any, then the agent in this project version with everything above. If a call fails the Companion stops there and says what went through; a retry reuses the knowledge base already made instead of making a second one.
     # Flow 3.5, Chatbots.
@@ -4705,8 +4705,8 @@ console:
     openEditor: Opens in the agent editor, in a new tab
     invocable: Invocable
     notInvocable: Not invocable
-    guardrails: '1 guardrail | {count} guardrails'
-    noGuardrails: No guardrails set
+    rules: '1 rule | {count} rules'
+    noRules: No rules set
     tools: tools granted
     noTools: no tool grants
     status:
@@ -4726,7 +4726,7 @@ console:
       agent: Agent
       status: Status
       invocable: Invocable
-      guardrails: Guardrails
+      rules: Rules
       tools: Tools
   chatbots:
     search: Search chatbots…

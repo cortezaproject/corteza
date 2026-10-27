@@ -12,9 +12,19 @@ interface AgentBehaviorKnowledgeBase {
   [key: string]: unknown
 }
 
+// Instructions Human adds to every agent's prompt. A rule left out is on; only
+// an explicit false turns it off.
+interface AgentBehaviorPlatformRules {
+  grounding?: boolean
+  citations?: boolean
+  confirmDeletes?: boolean
+}
+
 interface AgentBehavior {
   systemPrompt: string
-  guardrails: string[]
+  // Lines added to the prompt that the agent is told to follow.
+  rules: string[]
+  platformRules: AgentBehaviorPlatformRules
   knowledgeBases: AgentBehaviorKnowledgeBase[]
 }
 
@@ -26,7 +36,8 @@ interface AgentExecutionModel {
 
 interface AgentExecutionLimits {
   maxIterations: number
-  contextWindow: number
+  // Cumulative cost-weighted tokens one conversation may spend; 0 is unlimited.
+  budget: number
   outputTokens: number
   timeout: string
   softLimitRatio: number
@@ -105,7 +116,8 @@ export class Agent {
 
   public behavior: AgentBehavior = {
     systemPrompt: '',
-    guardrails: [],
+    rules: [],
+    platformRules: {},
     knowledgeBases: [],
   }
 
@@ -117,9 +129,9 @@ export class Agent {
     },
     limits: {
       maxIterations: 10,
-      contextWindow: 50000,
+      budget: 50000,
       outputTokens: 500,
-      timeout: '30s',
+      timeout: '2m',
       softLimitRatio: 0.8,
     },
   }
@@ -172,9 +184,8 @@ export class Agent {
       this.behavior = {
         ...this.behavior,
         ...o.behavior,
-        guardrails: Array.isArray(o.behavior?.guardrails)
-          ? o.behavior.guardrails
-          : this.behavior.guardrails,
+        rules: Array.isArray(o.behavior?.rules) ? o.behavior.rules : this.behavior.rules,
+        platformRules: { ...(o.behavior?.platformRules || {}) },
         knowledgeBases: Array.isArray(o.behavior?.knowledgeBases)
           ? o.behavior.knowledgeBases
           : this.behavior.knowledgeBases,

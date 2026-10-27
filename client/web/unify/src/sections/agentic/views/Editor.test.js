@@ -1,0 +1,306 @@
+import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest'
+import { mount, flushPromises } from '@vue/test-utils'
+import { createPinia } from 'pinia'
+import { reactive, ref } from 'vue'
+import PrimeVue from 'primevue/config'
+import ConfirmationService from 'primevue/confirmationservice'
+
+// The agent editor's Build / Run split: the rail groups, the platform rules
+// (absent is on, only false is stored), opening clean, and the Deployment
+// table read from the agent's usage.
+
+const route = reactive({ name: 'agentic.edit', params: { agentID: '7' }, query: {} })
+
+vi.mock('vue-router', () => ({
+  RouterLink: {
+    name: 'RouterLink',
+    props: ['to'],
+    template: '<a :data-to="JSON.stringify(to)"><slot /></a>',
+  },
+  useRoute: () => route,
+  useRouter: () => ({
+    push: vi.fn(),
+    replace: vi.fn(),
+    resolve: () => ({ href: '#' }),
+    hasRoute: () => true,
+  }),
+  onBeforeRouteLeave: () => {},
+  onBeforeRouteUpdate: () => {},
+}))
+
+vi.mock('vue-i18n', async importOriginal => ({
+  ...(await importOriginal()),
+  useI18n: () => ({ t: k => k }),
+}))
+
+// The draft the editor guards, and the guard itself, so a test can read both.
+const guard = { draft: null, isDirty: null }
+
+const stub = name => ({ name, inheritAttrs: false, template: '<div />' })
+
+vi.mock('@planetcrust/human-vue', async importOriginal => {
+  const orig = await importOriginal()
+  return {
+    ...orig,
+    useAgentScreen: () => {},
+    useAgentStore: () => ({ updateInList: vi.fn(), removeFromList: vi.fn() }),
+    useRBACStore: () => ({ can: () => true }),
+    useModuleStore: () => ({ loadFor: async () => [] }),
+    useHistoryBack: () => vi.fn(),
+    usePresence: () => ({ others: ref([]), count: ref(0) }),
+    useDraftGuard: options => {
+      const g = orig.useDraftGuard(options)
+      guard.draft = options.draft
+      guard.isDirty = g.isDirty
+      return g
+    },
+    useSaveConflict: ({ save }) => ({
+      run: () => save(undefined),
+      overwrite: () => save(undefined),
+      reload: vi.fn(),
+      keepEditing: vi.fn(),
+      open: ref(false),
+      conflict: ref(null),
+      busy: ref(false),
+    }),
+    components: {
+      ...orig.components,
+      CInputLLM: stub('CInputLLM'),
+      CInputModel: stub('CInputModel'),
+      CInputKnowledgeBase: stub('CInputKnowledgeBase'),
+      CInputRole: stub('CInputRole'),
+      CInputTAQ: stub('CInputTAQ'),
+      CInputWorkflow: stub('CInputWorkflow'),
+      CInputNamespace: stub('CInputNamespace'),
+      CInputLabel: stub('CInputLabel'),
+      CInputDelete: stub('CInputDelete'),
+      CConversationTabs: stub('CConversationTabs'),
+      CResourceList: stub('CResourceList'),
+      CSaveConflictDialog: stub('CSaveConflictDialog'),
+    },
+  }
+})
+
+const { PrimeVueComponentsPlugin } = await import('@planetcrust/human-vue')
+const { default: Editor } = await import('./Editor.vue')
+
+beforeAll(() => {
+  window.matchMedia = q => ({
+    matches: false,
+    media: q,
+    onchange: null,
+    addEventListener() {},
+    removeEventListener() {},
+    addListener() {},
+    removeListener() {},
+    dispatchEvent: () => false,
+  })
+  globalThis.ResizeObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  }
+})
+
+const agentRecord = (extra = {}) => ({
+  agentID: '7',
+  handle: 'helper',
+  status: 'active',
+  meta: { short: 'Helper', description: 'Answers questions', sidebarRoles: [] },
+  behavior: { systemPrompt: 'Be brief.', rules: ['Stay on topic'], knowledgeBases: [] },
+  execution: {
+    model: { llmProviderID: '5', model: 'm', temperature: null },
+    limits: { maxIterations: 10, budget: 50000, outputTokens: 500, timeout: '30s' },
+  },
+  access: { tools: [], allow: [], taqs: [], workflows: [] },
+  canUpdateAgent: true,
+  canDeleteAgent: true,
+  canGrant: false,
+  ...extra,
+})
+
+const emptyUsage = { sidebarRoles: [], chatbots: [], workflows: [], taqs: [], pages: [] }
+
+let api
+
+async function mountEditor({ agent = agentRecord(), usage = emptyUsage } = {}) {
+  api = {
+    agentRead: vi.fn(async () => agent),
+    agentUsage: vi.fn(async () => usage),
+    mcpListTools: vi.fn(async () => []),
+    aiConversationList: vi.fn(async () => ({ set: [] })),
+  }
+  const w = mount(Editor, {
+    attachTo: document.body,
+    global: {
+      plugins: [
+        createPinia(),
+        [PrimeVue, { unstyled: true }],
+        ConfirmationService,
+        PrimeVueComponentsPlugin,
+      ],
+      provide: {
+        $SystemAPI: api,
+        $AutomationAPI: {},
+        $toast: { toastDanger: vi.fn(), toastSuccess: vi.fn(), toastErrorHandler: () => vi.fn() },
+      },
+      mocks: { $t: k => k },
+      stubs: {
+        teleport: true,
+        Teleport: true,
+        AiChat: true,
+        AiTrace: true,
+        AgentToolDialog: true,
+        CPermissionsButton: true,
+        RouterLink: (await import('vue-router')).RouterLink,
+      },
+    },
+  })
+  await flushPromises()
+  await flushPromises()
+  return w
+}
+
+const ruleCard = (w, key) =>
+  w
+    .findAllComponents({ name: 'CInputToggleCard' })
+    .find(c => c.attributes('data-testid') === `platform-rule-${key}`)
+
+beforeEach(() => {
+  route.params = { agentID: '7' }
+  guard.draft = null
+  guard.isDirty = null
+})
+
+describe('Agent editor rail', () => {
+  it('lists the sections under Build and Run, and the views under Operate', async () => {
+    const w = await mountEditor()
+    const groups = w.findAll('[data-editor-sections-group]').map(g => g.text())
+    expect(groups).toEqual([
+      'agent.editor.groups.build',
+      'agent.editor.groups.run',
+      'general.editor.operate',
+    ])
+    const items = w
+      .findAll('[data-editor-sections-item]')
+      .map(b => b.attributes('data-editor-sections-item'))
+    expect(items).toEqual([
+      'instructions',
+      'knowledgeBase',
+      'access',
+      'execution',
+      'safety',
+      'deployment',
+    ])
+    // The Run heading sits right before the first Run section.
+    const run = w.findAll('[data-editor-sections-group]')[1].element
+    expect(run.nextElementSibling.getAttribute('data-editor-sections-item')).toBe('execution')
+  })
+
+  it('carries the name, the status and the New button in the header', async () => {
+    const w = await mountEditor()
+    const toolbar = w.find('[data-editor-sections-toolbar]')
+    expect(toolbar.find('input#name').element.value).toBe('Helper')
+    expect(toolbar.find('[data-testid="agent-status"]').text()).toContain(
+      'agent.list.status.active',
+    )
+    expect(w.find('[data-editor-section="general"]').exists()).toBe(false)
+  })
+})
+
+describe('Platform rules', () => {
+  it('opens with every rule on and the draft untouched', async () => {
+    const w = await mountEditor()
+    for (const key of ['grounding', 'citations', 'confirmDeletes']) {
+      expect(ruleCard(w, key).props('modelValue')).toBe(true)
+    }
+    expect(guard.draft.value.behavior.platformRules).toEqual({})
+    expect(guard.isDirty()).toBe(false)
+  })
+
+  it('stores false for a rule turned off, and removes the key when turned back on', async () => {
+    const w = await mountEditor()
+
+    ruleCard(w, 'citations').vm.$emit('update:modelValue', false)
+    await flushPromises()
+    expect(guard.draft.value.behavior.platformRules).toEqual({ citations: false })
+    expect(ruleCard(w, 'citations').props('modelValue')).toBe(false)
+    expect(guard.isDirty()).toBe(true)
+
+    ruleCard(w, 'citations').vm.$emit('update:modelValue', true)
+    await flushPromises()
+    expect(guard.draft.value.behavior.platformRules).toEqual({})
+    expect('citations' in guard.draft.value.behavior.platformRules).toBe(false)
+    expect(ruleCard(w, 'citations').props('modelValue')).toBe(true)
+    expect(guard.isDirty()).toBe(false)
+  })
+
+  it('shows a rule the agent stores false for as off, leaving the rest on', async () => {
+    const agent = agentRecord()
+    agent.behavior.platformRules = { grounding: false }
+    const w = await mountEditor({ agent })
+    expect(ruleCard(w, 'grounding').props('modelValue')).toBe(false)
+    expect(ruleCard(w, 'citations').props('modelValue')).toBe(true)
+    expect(guard.isDirty()).toBe(false)
+  })
+})
+
+describe('Deployment', () => {
+  it('lists every surface that uses the agent, each linking to its editor', async () => {
+    const w = await mountEditor({
+      usage: {
+        sidebarRoles: [{ roleID: '11', name: 'Support' }],
+        chatbots: [{ chatbotID: '21', name: 'Website bot', scenarios: ['Returns', 'Billing'] }],
+        workflows: [{ workflowID: '31', name: 'Triage' }],
+        taqs: [{ taqID: '41', name: 'Nightly sweep' }],
+        pages: [{ pageID: '51', namespaceID: '61', title: 'Help desk' }],
+      },
+    })
+    expect(api.agentUsage).toHaveBeenCalledWith({ agentID: '7' })
+
+    const rows = w.findAll('[data-testid="usage"] li')
+    expect(rows.map(r => r.attributes('data-testid'))).toEqual([
+      'usage-sidebar',
+      'usage-chatbot',
+      'usage-workflow',
+      'usage-taq',
+      'usage-page',
+    ])
+    expect(rows.map(r => r.findComponent({ name: 'CTypeChip' }).text())).toEqual([
+      'agent.editor.deployment.kinds.sidebar',
+      'agent.editor.deployment.kinds.chatbot',
+      'agent.editor.deployment.kinds.workflow',
+      'agent.editor.deployment.kinds.taq',
+      'agent.editor.deployment.kinds.page',
+    ])
+    expect(rows.map(r => r.find('a').text())).toEqual([
+      'Support',
+      'Website bot',
+      'Triage',
+      'Nightly sweep',
+      'Help desk',
+    ])
+    expect(JSON.parse(rows[1].find('a').attributes('data-to'))).toEqual({
+      name: 'chatbot.edit',
+      params: { chatbotID: '21' },
+    })
+    expect(JSON.parse(rows[4].find('a').attributes('data-to'))).toEqual({
+      name: 'admin.pages.builder',
+      params: { slug: '61', pageID: '51' },
+    })
+    expect(rows[1].text()).toContain('agent.editor.deployment.scenarios')
+  })
+
+  it('says nothing uses the agent when the usage is empty', async () => {
+    const w = await mountEditor()
+    expect(w.find('[data-testid="usage-empty"]').text()).toBe('agent.editor.deployment.empty')
+    expect(w.find('[data-testid="usage"]').exists()).toBe(false)
+  })
+
+  it('asks for no usage while the agent is being created', async () => {
+    route.params = {}
+    const w = await mountEditor()
+    expect(api.agentUsage).not.toHaveBeenCalled()
+    expect(w.find('[data-testid="usage-empty"]').exists()).toBe(false)
+  })
+})

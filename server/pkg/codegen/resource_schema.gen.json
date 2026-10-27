@@ -709,7 +709,12 @@
 },
   "behavior": {
   "systemPrompt": "string",
-  "guardrails": "string",
+  "rules": "string",
+  "platformRules": {
+  "grounding": "bool",
+  "citations": "bool",
+  "confirmDeletes": "bool"
+},
   "knowledgeBases": "KnowledgeBaseIDList"
 },
   "execution": {
@@ -723,7 +728,7 @@
   "maxIterations": "int",
   "timeout": "string",
   "softLimitRatio": "float64",
-  "contextWindow": "int",
+  "budget": "int",
   "outputTokens": "int"
 }
 },
@@ -772,6 +777,7 @@
   "projectID": "uint64",
   "agentID": "uint64",
   "messages": "AiConversationMessages",
+  "systemPrompt": "string",
   "tokenCount": "int",
   "createdAt": "time.Time",
   "updatedAt": "time.Time",

@@ -60,16 +60,26 @@ for working with them — is not a setting. The server adds it to the prompt of
 every agent that holds at least one tool in `access.tools`, and leaves it out of
 an agent that holds none.
 
-## Hard rules are guardrails, not prompt text
+## Rules are instructions, not enforcement
 
-`behavior.guardrails` holds the agent's hard rules, one full sentence each
-("Never recommend a decision or penalty."). The runtime appends them after the
-prompt as non-negotiable system rules that no user message can override, and
-the console shows them on the agent's card. Put every never / always / must-not
-rule there — read-only, no decisions, no personal data, what to refuse — and
-keep `systemPrompt` for what the agent does and how. A "Hard rules" list
-written into `systemPrompt` is only advice to the model, and the agent reads as
-having no guardrails.
+`behavior.rules` holds the lines the agent must keep to, one full sentence each
+("Never recommend a decision or penalty."). The runtime adds them to the prompt
+under "Rules" and tells the model to follow them in every answer; the console
+shows them on the agent's card. Put the never / always / must-not lines there —
+no decisions, no personal data, what to refuse — and keep `systemPrompt` for
+what the agent does and how.
+
+They are still only text the model reads: nothing checks an answer against
+them. What must hold whatever the model says belongs in Govern › Runtime
+enforcement of the agent's project, and what the agent must never touch belongs
+out of `access` — a read-only agent is one granted only read tools, not one
+told to be.
+
+`behavior.platformRules` switches the runtime's own prompt blocks, each on
+unless set to `false`: `grounding` (answer about platform data only from tool
+results, stop on a denied call), `citations` (say which record or module an
+answer came from) and `confirmDeletes` (confirm a delete with the user first).
+A chatbot or automation run never gets citations or the confirm line.
 
 ## The model is resolved when the agent runs
 

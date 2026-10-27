@@ -107,7 +107,8 @@ type (
 		ToolCalls      []ToolCallInfo `json:"toolCalls"`
 		Decisions      []DecisionInfo `json:"decisions"`
 		Usage          Usage          `json:"usage"`
-		Context        string         `json:"context,omitempty"`
+		// SystemPrompt is the prompt the run was compiled with, canary removed.
+		SystemPrompt string `json:"systemPrompt,omitempty"`
 
 		// Status is "complete", or "awaiting_approval" when the run stopped to
 		// ask. In the second case Output holds what the agent had to say up to

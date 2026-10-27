@@ -5,7 +5,7 @@ import PrimeVue from 'primevue/config'
 import Select from 'primevue/select'
 import InputNumber from 'primevue/inputnumber'
 import TokenLimitInput from './TokenLimitInput.vue'
-import { CONTEXT_WINDOW_PRESETS, OUTPUT_TOKEN_PRESETS } from '../tokenLimits'
+import { BUDGET_PRESETS, OUTPUT_TOKEN_PRESETS } from '../tokenLimits'
 
 vi.mock('vue-i18n', () => ({
   useI18n: () => ({
@@ -28,7 +28,7 @@ beforeAll(() => {
   })
 })
 
-function mountInput(modelValue: number, presets = CONTEXT_WINDOW_PRESETS) {
+function mountInput(modelValue: number, presets = BUDGET_PRESETS) {
   return mount(TokenLimitInput, {
     props: { modelValue, presets, inputId: 'limit' },
     global: {
