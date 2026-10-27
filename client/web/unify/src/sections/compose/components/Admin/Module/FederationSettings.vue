@@ -7,7 +7,13 @@
     :pt="{ content: { class: 'p-0 pb-4' } }"
     modal
   >
-    <Tabs value="upstream">
+    <div v-if="serversLoaded && !servers.length" class="px-4 pt-4">
+      <CEmptyState data-test-id="federation-settings-empty">
+        {{ $t('module.edit.federationSettings.noPairedServers') }}
+      </CEmptyState>
+    </div>
+
+    <Tabs v-else value="upstream">
       <TabList class="px-4 pt-2">
         <Tab value="upstream">{{ $t('module.edit.federationSettings.upstream.title') }}</Tab>
         <Tab value="downstream">{{ $t('module.edit.federationSettings.downstream.title') }}</Tab>
@@ -15,7 +21,7 @@
 
       <TabPanels class="p-0">
         <!-- Upstream Tab -->
-        <TabPanel value="upstream" class="flex p-0" style="min-height: 400px; max-height: 60vh">
+        <TabPanel value="upstream" class="flex p-0 min-h-96 max-h-screen">
           <div class="w-1/3 border-r border-surface overflow-y-auto bg-emphasis">
             <Listbox
               v-model="upstream.active"
@@ -26,9 +32,11 @@
               listStyle="max-height: 100%"
             >
               <template #option="{ option }">
-                <div class="flex flex-col">
-                  <span class="font-medium truncate">{{ option.name }}</span>
-                  <small class="text-muted-color truncate">{{ option.baseURL }}</small>
+                <div class="flex flex-col min-w-0">
+                  <span class="font-medium whitespace-normal break-words">{{ option.name }}</span>
+                  <small class="text-muted-color whitespace-normal break-words">
+                    {{ option.baseURL }}
+                  </small>
                 </div>
               </template>
             </Listbox>
@@ -106,7 +114,7 @@
         </TabPanel>
 
         <!-- Downstream Tab -->
-        <TabPanel value="downstream" class="flex p-0" style="min-height: 400px; max-height: 60vh">
+        <TabPanel value="downstream" class="flex p-0 min-h-96 max-h-screen">
           <div class="w-1/3 border-r border-surface overflow-y-auto bg-emphasis">
             <Listbox
               v-model="downstream.active"
@@ -117,9 +125,11 @@
               listStyle="max-height: 100%"
             >
               <template #option="{ option }">
-                <div class="flex flex-col">
-                  <span class="font-medium truncate">{{ option.name }}</span>
-                  <small class="text-muted-color truncate">{{ option.baseURL }}</small>
+                <div class="flex flex-col min-w-0">
+                  <span class="font-medium whitespace-normal break-words">{{ option.name }}</span>
+                  <small class="text-muted-color whitespace-normal break-words">
+                    {{ option.baseURL }}
+                  </small>
                 </div>
               </template>
             </Listbox>
@@ -168,7 +178,7 @@
                     :key="`${downstream.active}_${sharedModuleFields.name}`"
                     class="flex items-center justify-between gap-4 p-2 hover:bg-emphasis rounded transition-colors"
                   >
-                    <div class="flex items-center gap-2 overflow-hidden">
+                    <div class="flex items-center gap-2 min-w-0">
                       <Checkbox
                         v-model="sharedModuleFields.map"
                         :binary="true"
@@ -177,7 +187,7 @@
                       />
                       <label
                         :for="`df_${downstream.active}_${sharedModuleFields.name}`"
-                        class="truncate cursor-pointer select-none"
+                        class="whitespace-normal break-words cursor-pointer select-none"
                       >
                         {{ sharedModuleFields.label }}
                       </label>
@@ -229,6 +239,9 @@
 <script setup>
 import { computed, inject, ref, watch, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { components } from '@planetcrust/human-vue'
+
+const { CEmptyState } = components
 
 const props = defineProps({
   modal: {
@@ -251,6 +264,7 @@ const $toast = inject('$toast')
 const showModal = ref(false)
 const saving = ref(false)
 const servers = ref([])
+const serversLoaded = ref(false)
 const moduleFields = ref([])
 const sharedModule = ref(null)
 
@@ -374,6 +388,8 @@ async function preload() {
   } catch (e) {
     if ($toast?.toastErrorHandler)
       $toast.toastErrorHandler(t('module.edit.federationSettings.error.fetch.node'))(e)
+  } finally {
+    serversLoaded.value = true
   }
 
   for (const node of servers.value) {
@@ -707,6 +723,7 @@ async function loadModuleMappings(nodeID) {
 
 function setDefaultValues() {
   servers.value = []
+  serversLoaded.value = false
   moduleFields.value = []
   sharedModule.value = null
   sharedModules.value = {}

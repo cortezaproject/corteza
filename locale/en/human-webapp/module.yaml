@@ -160,6 +160,7 @@ edit:
       send: Send new records to the federated network (upstream)
       title: General
     noNodes: No federated servers available
+    noPairedServers: No server is paired with this one yet. Pair a server under Admin Area → Federation → Nodes, then come back here to choose which fields it exchanges.
     noPermission: No permission to manage exposed module
     pickModule: Pick a federated module
     pickModuleField: Pick a module field

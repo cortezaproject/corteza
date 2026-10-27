@@ -36,7 +36,7 @@ the shared Translator components.
 - Module/DalSettings.vue, DalFieldStoreEncoding.vue, encoding-strategy.js — connection choice plus per-field store-encoding strategy (omit/plain/alias/json); encoding-strategy.js maps strategy → config payload and knows system-field defaults differ (null). An unset `connectionID` ('0') means "whichever connection is primary" and stays unset: the primary is resolved for display only
 - Module/DalSchemaAlterations.vue — pending DAL schema alterations for the module
 - Module/RecordRevisionsSettings.vue, DiscoverySettings.vue — feature toggles on module.config
-- Module/FederationSettings.vue — standalone field-mapping modal, shown only when the global `federation.enabled` setting is on; persists through `$FederationAPI` itself and never touches `module.config`
+- Module/FederationSettings.vue — standalone field-mapping modal, shown only when the global `federation.enabled` setting is on; persists through `$FederationAPI` itself and never touches `module.config`; with no paired server it shows an empty state pointing to the federation nodes instead of the Expose/Map tabs
 - Module/ModuleIssues.vue, UniqueValues.vue — issue display and unique-value constraints
 - Module/ModuleTranslator.vue, Page/PageTranslator.vue, Chart/ChartTranslator.vue — per-resource CTranslatorButton wrappers: each supplies the resource ident, titles, fetcher and updater for its resource (the module and page variants' sets span every field and every block/layout respectively, so both supply a `keyPrettifier`; the page variant also covers block-level keys and, via a `layouts` prop + `update:layouts` emit, page-layout keys)
 

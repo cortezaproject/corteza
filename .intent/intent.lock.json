@@ -1192,9 +1192,9 @@
       "t": "2026-07-23"
     },
     "client/web/unify/src/sections/compose/components/Admin/Module/FederationSettings.vue": {
-      "h": "1bce91455f58",
+      "h": "ebd604e8988a",
       "doc": "client/web/unify/src/sections/compose/components/Admin/Admin.intent.md",
-      "t": "2026-08-13"
+      "t": "2026-10-27"
     },
     "client/web/unify/src/sections/compose/components/Admin/Module/ModuleIssues.vue": {
       "h": "87bf6e76cc09",
