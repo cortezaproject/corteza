@@ -145,8 +145,9 @@ Shell landmarks carry test ids: `app-sidebar`, `app-topbar`, `editor-actions`,
 `editor-back`.
 
 `open-shot.sh <png>...` opens screenshots on the human's screen (the Windows
-viewer on WSL, `open` on macOS, `xdg-open` elsewhere) — the demo of a report
-opens what `dev_ui_verify` captured rather than only naming its path.
+viewer on WSL, `open` on macOS, `xdg-open` elsewhere) — once the human has said
+yes to demo screenshots for the session, the demo of a report opens what
+`dev_ui_verify` captured rather than only naming its path.
 
 Read a container's text with `textContent`, not `innerText`. `innerText` is
 layout-dependent and returns only part of the subtree for panels inside a

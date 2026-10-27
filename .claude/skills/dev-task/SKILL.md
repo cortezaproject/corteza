@@ -135,9 +135,10 @@ Read-only subagents may fan out here, each with a specific question.
 ## 6. Clarify round two — how, and how we will know
 
 Questions that change **how**: approach, trade-offs, anything surprising from
-step 5. A UX choice still open here is drawn, not described: publish the
-options artifact (AGENTS.md § Conventions, CLAUDE.md) and ask for the pick
-against it. End by agreeing **done-criteria**: which test, which live check, what
+step 5. A UX choice still open here is laid out, not described: with a yes to
+visuals, publish the options artifact (AGENTS.md § Conventions, CLAUDE.md) and
+ask for the pick against it; without one, ask with a text mockup per option.
+The yes or no is asked once per session, the first time it is due. End by agreeing **done-criteria**: which test, which live check, what
 the failure would look like if it were still broken. Write them in the reply —
 they are step 9's contract.
 
@@ -151,7 +152,7 @@ picture in front of the human before the first edit:
   reproduction, and what the two question rounds decided.
 - **The plan** — the files to touch, by layer (`server/`, `lib/`, then the
   app), what each change does, and what stays as it is; the UX option
-  picked, by its artifact name; the step-6 done-criteria repeated as written.
+  picked, by its option name; the step-6 done-criteria repeated as written.
 - **`➡️ NEXT`** — the go-ahead, asked through `AskUserQuestion`: approve as
   written, or change it. Options carry their cost. A plan the human reshapes
   comes back as a new step-7 turn; one that is approved is set in stone until
@@ -214,7 +215,8 @@ Anything that fails goes back to step 8 or further.
   § Deferred work).
 - **Stage the demo** (`.claude/reporting.md` § The demo) whenever the change
   has a surface the human can see: a deep link opened through `dev_ui_verify`,
-  the data it shows, the steps, the screenshot opened with
+  the data it shows, the steps, and — given a yes to demo screenshots this
+  session, asked the first time a demo has one — the screenshot opened with
   `dev/agent/open-shot.sh`.
 - **Remove what you created**: `dev/agent/cleanup.sh` or `dev_fixture_cleanup`
   for the ledger, by hand for anything else; `worktree.sh rm` drops a

@@ -82,18 +82,28 @@ in CI; `check --changed` is the scoped form.
 - **Editors open clean**: an editor for an existing resource must not start
   dirty. Resolve defaults for display (a computed with a fallback getter), never
   write them into the draft on load; only create forms may start dirty.
+- **Visuals for the human are asked for, once per session**: the drawn UX
+  options and the demo screenshot are each asked about separately, the first
+  time one would be made in a session, and the answer — yes or no — holds for
+  the rest of it. Screenshots taken to verify (`dev_ui_verify` as a check,
+  `verify-ui.mjs`) are checks, not visuals, and are never asked about. A
+  subagent never asks: its brief carries the session's answers, and a brief
+  that does not say means no.
 - **UX choices are shown, not described**: an FE/UX change with more than one
   plausible layout or interaction, and no design or prototype deciding it, gets
-  its options drawn side by side — today's screen as a screenshot, then each
+  its options laid side by side, with its trade-off and cost and the
+  recommended one marked, and the human picks before the plan is approved. With
+  a yes to visuals they are drawn — today's screen as a screenshot, then each
   option as a mockup in that screen's own look (its fonts, colours and
-  controls, not grey boxes), with its trade-off and cost and the recommended
-  one marked — and the human picks from the drawing before the plan is
-  approved. A trivial fix or a screen following a given
-  design has no choice to draw.
-- **A visible demo opens its screenshot**: when a report demos something that
-  can be seen, `dev/agent/open-shot.sh <png>...` puts the screenshot on the
-  human's screen; the path alone is not the demo. Only screenshots are opened:
-  the webapp stays a link in the report, never a tab opened for the human.
+  controls, not grey boxes); without one, each option is a text mockup in the
+  question itself. A trivial fix or a screen following a given design has no
+  choice to draw.
+- **A visible demo opens its screenshot, given a yes**: when a report demos
+  something that can be seen and the human said yes to demo screenshots,
+  `dev/agent/open-shot.sh <png>...` puts the screenshot on the human's screen;
+  without a yes the demo is the link and its steps. Only screenshots are
+  opened: the webapp stays a link in the report, never a tab opened for the
+  human.
 - **Never truncate text, wrap it**: `whitespace-normal break-words` inside a
   bounded width, not Tailwind's `truncate`. An ellipsis hides exactly what
   distinguishes two similar options; dense ID or filename chips are the one

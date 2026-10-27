@@ -11,11 +11,16 @@ The shared rules above apply in full. What follows is only what Claude Code adds
 - **Reporting**: `/dev-task` replies in the standard block — sections,
   confidence grade, demo, summary, open things asked as an interview. The
   format is `.claude/reporting.md`. Questions go through `AskUserQuestion`, priced.
-- **UX options are an Artifact** (AGENTS.md § Conventions): a private page
-  published with the Artifact tool, `dev_ui_verify`'s screenshot of today's
-  screen embedded on top, one mockup per option with its trade-off and cost,
-  linked in `🔍 FOUND`. The `AskUserQuestion` that asks for
-  the pick offers the same options, in the same order and under the same names.
+- **Visuals are asked through `AskUserQuestion`** (AGENTS.md § Conventions):
+  the UX-options artifact and the demo screenshot each get their own question
+  the first time one is due in the session; remember the answer and do not ask
+  again.
+- **UX options are an Artifact, given a yes**: a private page published with
+  the Artifact tool, `dev_ui_verify`'s screenshot of today's screen embedded on
+  top, one mockup per option with its trade-off and cost, linked in
+  `🔍 FOUND`. The `AskUserQuestion` that asks for the pick offers the same
+  options, in the same order and under the same names. Without a yes, the
+  options are that question's `preview` mockups and nothing is published.
 - **MCP servers**: `human-dev` (`.mcp.json`) is the repo toolkit —
   `dev_test_run`, `dev_format_run`, `dev_commit_create` (enforces the commit
   convention), `dev_intent_*`, `dev_server_status`, `dev_ui_verify`, `dev_e2e_run`.

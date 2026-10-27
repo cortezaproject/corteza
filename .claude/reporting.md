@@ -95,7 +95,9 @@ work is a guess with a link.
   human has seen it (cleanup is offered in ➡️ NEXT, not done before).
 - **What to do and what to see**, two or three steps: "click X → Y happens".
 - **The screenshot** `dev_ui_verify` returned, opened on the human's screen with
-  `dev/agent/open-shot.sh <png>...` and named by path.
+  `dev/agent/open-shot.sh <png>...` and named by path — only once the human has
+  said yes to demo screenshots this session (AGENTS.md § Conventions; asked the
+  first time a demo has one). Without a yes the demo is the link and the steps.
 - **Not relevant** — no user-visible surface (tooling, server internals, docs),
   or the work is not ready yet → `—`. A server-only change demos as the one
   `dev/agent/api.sh` call that shows it, when there is one.
