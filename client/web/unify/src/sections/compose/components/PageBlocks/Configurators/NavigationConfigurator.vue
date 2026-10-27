@@ -1,7 +1,7 @@
 <template>
   <div class="flex flex-col gap-3">
     <CFormSection :title="$t('block.navigation.appearance')">
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <CFormSection :columns="2">
         <CFormGroup :label="$t('block.navigation.appearance')">
           <Select
             v-model="appearance"
@@ -32,7 +32,7 @@
             class="w-full"
           />
         </CFormGroup>
-      </div>
+      </CFormSection>
     </CFormSection>
 
     <CFormSection>

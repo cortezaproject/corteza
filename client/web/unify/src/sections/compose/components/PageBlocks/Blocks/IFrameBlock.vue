@@ -10,16 +10,19 @@
         sandbox="allow-scripts allow-same-origin allow-popups allow-forms"
       />
     </div>
-    <div v-else class="flex items-center justify-center h-full p-3 text-muted-color italic">
+    <CEmptyState v-else bare class="h-full justify-center">
       {{ $t('block.iframe.noInput') }}
-    </div>
+    </CEmptyState>
   </PageBlock>
 </template>
 
 <script setup>
 import { computed, inject, ref } from 'vue'
+import { components } from '@planetcrust/human-vue'
 import PageBlock from './PageBlock.vue'
 import { evaluatePrefilter, interpolateDisplayString } from '../../../lib/record-filter'
+
+const { CEmptyState } = components
 
 const props = defineProps({
   block: { type: Object, required: true },

@@ -2,13 +2,13 @@
   <PageBlock :block="block" :record="activeRecord">
     <!-- Withheld whenever the answers are unknown; the spinner is drawn only
          once the wait is long enough to be worth explaining. -->
-    <div v-if="busy" class="flex items-center justify-center h-full p-5">
-      <ProgressSpinner v-if="showCover" style="width: 28px; height: 28px" />
+    <div v-if="busy" class="h-full">
+      <CLoadingState v-if="showCover" size="sm" fill />
     </div>
 
-    <div v-else-if="!fieldModule" class="p-5 text-muted-color italic">
+    <CEmptyState v-else-if="!fieldModule" bare>
       {{ $t('block.record.noModule') }}
-    </div>
+    </CEmptyState>
 
     <template v-else>
       <!-- Inline edit save/cancel bar -->
@@ -37,12 +37,9 @@
         />
       </div>
 
-      <div
-        v-if="!displayedFields.length"
-        class="flex items-center justify-center h-full p-6 text-center text-muted-color italic"
-      >
+      <CEmptyState v-if="!displayedFields.length" bare class="h-full justify-center">
         {{ $t('block.record.noFields') }}
-      </div>
+      </CEmptyState>
 
       <div v-else ref="fieldContainer" class="p-4 overflow-y-auto flex-1" :class="layoutClass">
         <div
@@ -245,7 +242,7 @@ import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { components, usePresence, useSaveConflict, useUserResolver } from '@planetcrust/human-vue'
 import { compose } from '@planetcrust/human-js'
-const { CFieldViewer, CFieldEditor, CSaveConflictDialog } = components
+const { CEmptyState, CFieldViewer, CFieldEditor, CLoadingState, CSaveConflictDialog } = components
 import { useDeferredBusy } from '@planetcrust/human-vue'
 import { useModuleStore } from '@planetcrust/human-vue'
 import { useRecordStore } from '@planetcrust/human-vue'

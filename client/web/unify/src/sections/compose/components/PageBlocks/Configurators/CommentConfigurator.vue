@@ -26,7 +26,7 @@
       </CFormSection>
 
       <CFormSection :title="$t('block.comment.fieldMapping')">
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <CFormSection :columns="2">
           <CFormGroup
             :label="$t('block.comment.titleField.label')"
             :description="$t('block.comment.titleField.footnote')"
@@ -117,11 +117,11 @@
               :placeholder="$t('general.label.none')"
             />
           </CFormGroup>
-        </div>
+        </CFormSection>
       </CFormSection>
 
       <CFormSection :title="$t('block.comment.mentions.legend')">
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 items-start">
+        <CFormSection :columns="2">
           <CInputToggleCard
             v-model="options.mentions"
             :label="$t('block.comment.mentions.label')"
@@ -133,7 +133,7 @@
             :label="$t('block.comment.mentions.emails.label')"
             :description="mentionEmailsDescription"
           />
-        </div>
+        </CFormSection>
       </CFormSection>
     </template>
   </div>

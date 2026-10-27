@@ -1,11 +1,8 @@
 <template>
   <PageBlock :block="block" :record="record">
-    <div
-      v-if="!tabbedBlocks.length"
-      class="flex items-center justify-center h-full p-3 text-muted-color italic"
-    >
+    <CEmptyState v-if="!tabbedBlocks.length" bare class="h-full justify-center">
       {{ $t('block.tabs.noTabs') }}
-    </div>
+    </CEmptyState>
 
     <Tabs
       v-else
@@ -67,13 +64,13 @@
               :page="page"
               :record="record"
             />
-            <div v-else class="flex items-center justify-center h-full text-muted-color italic p-2">
+            <CEmptyState v-else bare class="h-full justify-center">
               {{ tab.block.kind || $t('block.tabs.noBlock') }}
-            </div>
+            </CEmptyState>
           </div>
-          <div v-else class="flex items-center justify-center h-full p-3 text-muted-color italic">
+          <CEmptyState v-else bare class="h-full justify-center">
             {{ $t('block.tabs.noBlock') }}
-          </div>
+          </CEmptyState>
         </TabPanel>
       </TabPanels>
     </Tabs>
@@ -83,9 +80,12 @@
 <script setup>
 import { computed, ref, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { components } from '@planetcrust/human-vue'
 import PageBlock from './PageBlock.vue'
 import { resolveBlock } from '../registry'
 import { interpolateDisplayString } from '../../../lib/record-filter'
+
+const { CEmptyState } = components
 
 const { t } = useI18n()
 

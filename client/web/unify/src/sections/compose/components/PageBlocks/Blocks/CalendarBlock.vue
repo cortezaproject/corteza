@@ -51,12 +51,12 @@
 
       <!-- Calendar -->
       <div ref="containerRef" class="flex-1 min-h-0 overflow-hidden relative">
-        <div
+        <CLoadingState
           v-if="processing"
-          class="absolute inset-0 flex items-center justify-center z-10 loading-overlay"
-        >
-          <ProgressSpinner style="width: 24px; height: 24px" />
-        </div>
+          size="sm"
+          fill
+          class="absolute inset-0 z-10 loading-overlay"
+        />
 
         <FullCalendar ref="calendarRef" class="h-full" :options="calendarOptions" />
       </div>
@@ -68,7 +68,7 @@
 import { ref, computed, watch, onMounted, onBeforeUnmount, inject, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { compose } from '@planetcrust/human-js'
-import { localeFirstDayOfWeek, useModuleStore } from '@planetcrust/human-vue'
+import { components, localeFirstDayOfWeek, useModuleStore } from '@planetcrust/human-vue'
 import { usePageStore } from '@planetcrust/human-vue'
 import { useReminderStore } from '@/sections/compose/stores/reminder'
 import PageBlock from './PageBlock.vue'
@@ -77,6 +77,8 @@ import dayGridPlugin from '@fullcalendar/daygrid'
 import timeGridPlugin from '@fullcalendar/timegrid'
 import listPlugin from '@fullcalendar/list'
 import { evaluatePrefilter, usesRecordVariables } from '../../../lib/record-filter'
+
+const { CLoadingState } = components
 
 const props = defineProps({
   block: { type: Object, required: true },

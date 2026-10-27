@@ -33,8 +33,10 @@
             </Message>
 
             <div v-if="item.script" class="flex items-center gap-2 min-w-0">
-              <Tag :value="$t('block.automation.badge.script')" severity="secondary" />
-              <span class="text-sm text-muted-color truncate">{{ item.script }}</span>
+              <CTypeChip :label="$t('block.automation.badge.script')" class="shrink-0" />
+              <span class="min-w-0 text-sm text-muted-color whitespace-normal break-words">
+                {{ item.script }}
+              </span>
             </div>
 
             <CFormGroup :label="$t('block.automation.buttonLabel')">
@@ -108,9 +110,7 @@
           $t('block.automation.availableScriptsAndWorkflow', { count: availableTriggers.length })
         "
       >
-        <div v-if="loadingTriggers" class="flex justify-center p-3">
-          <ProgressSpinner style="width: 24px; height: 24px" />
-        </div>
+        <CLoadingState v-if="loadingTriggers" size="sm" />
 
         <div v-else class="flex flex-col gap-1 mt-1">
           <InputText
@@ -176,24 +176,19 @@
                     <div :class="['flex flex-col', { 'opacity-50': !item.applies }]">
                       <div class="flex items-center gap-2 flex-wrap">
                         <span class="font-medium text-sm">{{ item.label }}</span>
-                        <Tag
+                        <CTypeChip
                           v-if="item.resourceType"
-                          :value="item.resourceType"
-                          severity="info"
-                          class="text-xs"
+                          :label="item.resourceType"
+                          :resource="item.resourceType"
                         />
-                        <Tag
-                          v-for="(chip, i) in item.constraintChips"
-                          :key="i"
-                          :value="chip"
-                          severity="secondary"
-                          class="text-xs"
-                        />
+                        <CPill v-for="(chip, i) in item.constraintChips" :key="i" variant="outline">
+                          {{ chip }}
+                        </CPill>
                       </div>
                       <p v-if="item.description" class="text-sm text-muted-color mt-1 mb-0">
                         {{ item.description }}
                       </p>
-                      <p v-if="!item.applies" class="text-sm text-muted-color italic mt-1 mb-0">
+                      <p v-if="!item.applies" class="text-sm text-muted-color mt-1 mb-0">
                         {{ $t('block.automation.scriptNeverAppliesHere') }}
                       </p>
                     </div>
@@ -211,8 +206,10 @@
 <script setup>
 import { ref, computed, onMounted, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { constraintChips } from '@planetcrust/human-vue'
+import { components, constraintChips } from '@planetcrust/human-vue'
 import { pageFitsResourceType, triggerCanApply } from '@/sections/compose/lib/script-events'
+
+const { CLoadingState, CPill, CTypeChip } = components
 
 const { t } = useI18n()
 

@@ -1,7 +1,5 @@
 {
-  "tag": {
-    "sections/compose/components/PageBlocks/Shared/AutomationButtonsEditor.vue": 3
-  },
+  "tag": {},
   "date-picker": {
     "sections/project/components/requests/RequestPanel.vue": 1,
     "sections/project/components/shared/RegisterToolbar.vue": 1
@@ -13,13 +11,9 @@
     "sections/admin/views/Dashboard.vue": 1,
     "sections/agentic/components/AiTrace.vue": 1,
     "sections/agentic/views/Editor.vue": 3,
-    "sections/compose/components/PageBlocks/Blocks/Comment/CommentItem.vue": 1,
-    "sections/compose/components/PageBlocks/Blocks/Comment/CommentReply.vue": 2,
-    "sections/compose/components/PageBlocks/Shared/AutomationButtonsEditor.vue": 1,
     "sections/compose/components/Record/RecordModal.vue": 1,
     "sections/compose/components/Reminders/ReminderList.vue": 1,
     "sections/compose/components/Reminders/ReminderToastHost.vue": 1,
-    "sections/compose/views/Admin/Pages/Builder.vue": 1,
     "sections/compose/views/Admin/Pages/PageTreeBranch.vue": 1,
     "sections/compose/views/Admin/Pages/PageTreeDragLayer.vue": 2,
     "sections/workflow/components/Configurator/Function.vue": 6,
@@ -29,19 +23,6 @@
   },
   "progress-spinner": {
     "sections/compose/components/Admin/Module/DalSchemaAlterations.vue": 1,
-    "sections/compose/components/PageBlocks/Blocks/CalendarBlock.vue": 1,
-    "sections/compose/components/PageBlocks/Blocks/ChartBlock.vue": 1,
-    "sections/compose/components/PageBlocks/Blocks/CommentBlock.vue": 2,
-    "sections/compose/components/PageBlocks/Blocks/CustomBlock.vue": 1,
-    "sections/compose/components/PageBlocks/Blocks/FileBlock.vue": 1,
-    "sections/compose/components/PageBlocks/Blocks/GeometryBlock.vue": 1,
-    "sections/compose/components/PageBlocks/Blocks/MetricBlock.vue": 1,
-    "sections/compose/components/PageBlocks/Blocks/ProgressBlock.vue": 1,
-    "sections/compose/components/PageBlocks/Blocks/RecordBlock.vue": 1,
-    "sections/compose/components/PageBlocks/Blocks/RecordOrganizerBlock.vue": 1,
-    "sections/compose/components/PageBlocks/Blocks/RecordRevisionsBlock.vue": 1,
-    "sections/compose/components/PageBlocks/Grid.vue": 2,
-    "sections/compose/components/PageBlocks/Shared/AutomationButtonsEditor.vue": 1,
     "sections/compose/components/Public/Record/Exporter/index.vue": 1,
     "sections/compose/components/Public/Record/Importer/index.vue": 1
   },
@@ -50,21 +31,8 @@
     "sections/admin/views/automation/Script/Index.vue": 1,
     "sections/agentic/components/AiTrace.vue": 1,
     "sections/app/components/CustomAppPreview.vue": 1,
-    "sections/compose/components/PageBlocks/Blocks/AutomationBlock.vue": 1,
-    "sections/compose/components/PageBlocks/Blocks/ChartBlock.vue": 1,
-    "sections/compose/components/PageBlocks/Blocks/CustomBlock.vue": 1,
-    "sections/compose/components/PageBlocks/Blocks/FileBlock.vue": 1,
-    "sections/compose/components/PageBlocks/Blocks/IFrameBlock.vue": 1,
-    "sections/compose/components/PageBlocks/Blocks/MetricBlock.vue": 2,
-    "sections/compose/components/PageBlocks/Blocks/NavigationBlock.vue": 1,
-    "sections/compose/components/PageBlocks/Blocks/RecordBlock.vue": 4,
+    "sections/compose/components/PageBlocks/Blocks/RecordBlock.vue": 2,
     "sections/compose/components/PageBlocks/Blocks/RecordListBlock.vue": 1,
-    "sections/compose/components/PageBlocks/Blocks/RecordOrganizerBlock.vue": 1,
-    "sections/compose/components/PageBlocks/Blocks/RecordRevisionsBlock.vue": 4,
-    "sections/compose/components/PageBlocks/Blocks/TabsBlock.vue": 3,
-    "sections/compose/components/PageBlocks/Grid.vue": 1,
-    "sections/compose/components/PageBlocks/Shared/AutomationButtonsEditor.vue": 1,
-    "sections/compose/views/Admin/Pages/Builder.vue": 1,
     "sections/project/components/SectionPlaceholder.vue": 1,
     "sections/project/components/aiSystems/ClassificationTab.vue": 1,
     "sections/project/components/aiSystems/ComponentPicker.vue": 1,
@@ -108,7 +76,6 @@
   },
   "step-number": {},
   "count-pill": {
-    "sections/compose/components/PageBlocks/Blocks/Metric/MetricItem.vue": 1,
     "sections/project/components/dataLayer/RelationChip.vue": 1
   },
   "two-column-grid": {
@@ -117,19 +84,6 @@
     "sections/admin/views/system/Role/Editor.vue": 1,
     "sections/compose/components/ModuleFields/Configurator/kinds/Number.vue": 1,
     "sections/compose/components/Modules/ModuleImporter.vue": 1,
-    "sections/compose/components/PageBlocks/Configurators/CalendarConfigurator.vue": 2,
-    "sections/compose/components/PageBlocks/Configurators/CommentConfigurator.vue": 2,
-    "sections/compose/components/PageBlocks/Configurators/CustomConfigurator.vue": 1,
-    "sections/compose/components/PageBlocks/Configurators/FileConfigurator.vue": 1,
-    "sections/compose/components/PageBlocks/Configurators/GeometryConfigurator.vue": 1,
-    "sections/compose/components/PageBlocks/Configurators/MetricConfigurator.vue": 3,
-    "sections/compose/components/PageBlocks/Configurators/NavigationConfigurator.vue": 1,
-    "sections/compose/components/PageBlocks/Configurators/ProgressConfigurator.vue": 4,
-    "sections/compose/components/PageBlocks/Configurators/RecordConfigurator.vue": 2,
-    "sections/compose/components/PageBlocks/Configurators/RecordListConfigurator.vue": 4,
-    "sections/compose/components/PageBlocks/Configurators/RecordOrganizerConfigurator.vue": 2,
-    "sections/compose/components/PageBlocks/Configurators/TabsConfigurator.vue": 1,
-    "sections/compose/components/Public/Record/Importer/index.vue": 1,
-    "sections/compose/views/Admin/Pages/Builder.vue": 4
+    "sections/compose/components/Public/Record/Importer/index.vue": 1
   }
 }

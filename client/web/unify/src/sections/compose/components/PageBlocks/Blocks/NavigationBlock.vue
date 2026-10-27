@@ -1,11 +1,8 @@
 <template>
   <PageBlock :block="block" :record="record">
-    <div
-      v-if="!navigationItems.length"
-      class="flex items-center justify-center h-full p-3 text-muted-color italic"
-    >
+    <CEmptyState v-if="!navigationItems.length" bare class="h-full justify-center">
       {{ $t('block.navigation.noNavigationItems') }}
-    </div>
+    </CEmptyState>
 
     <div
       v-else
@@ -139,10 +136,12 @@
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { NoID } from '@planetcrust/human-js'
-import { usePageStore } from '@planetcrust/human-vue'
+import { components, usePageStore } from '@planetcrust/human-vue'
 import PageBlock from './PageBlock.vue'
 import { evaluatePrefilter } from '../../../lib/record-filter'
 import { SMALL_SCREEN_QUERY, itemsThatFit } from './navigationOverflow'
+
+const { CEmptyState } = components
 
 const props = defineProps({
   block: { type: Object, required: true },

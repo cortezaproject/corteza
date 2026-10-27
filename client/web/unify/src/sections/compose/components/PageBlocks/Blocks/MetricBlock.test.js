@@ -38,7 +38,7 @@ function mountBlock(metrics, record) {
       record,
     },
     global: {
-      stubs: { ProgressSpinner: true, Dialog: true, Button: true },
+      stubs: { CLoadingState: true, Dialog: true, Button: true },
       directives: { tooltip: {} },
       provide: { $ComposeAPI: {}, $Auth: { user: USER }, $eventBus: null },
       mocks: { $t: k => k },

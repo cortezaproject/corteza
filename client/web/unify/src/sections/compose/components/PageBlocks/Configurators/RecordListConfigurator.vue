@@ -1,7 +1,7 @@
 <template>
   <div class="flex flex-col gap-3">
     <CFormSection :title="$t('block.recordList.record.generalLabel')">
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <CFormSection :columns="2">
         <CFormGroup :label="$t('block.general.module')" required>
           <CInputModule
             v-model="moduleID"
@@ -31,7 +31,7 @@
             :placeholder="$t('general.label.none')"
           />
         </CFormGroup>
-      </div>
+      </CFormSection>
     </CFormSection>
 
     <template v-if="recordListModule">
@@ -94,7 +94,7 @@
 
       <CFormSection :title="$t('block.recordList.record.prefilterLabel')" collapsible collapsed>
         <div class="flex flex-col gap-3">
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <CFormSection :columns="2">
             <CInputToggleCard
               v-model="showSearch"
               :label="$t('block.recordList.record.prefilterHideSearch')"
@@ -105,7 +105,7 @@
               :label="$t('block.recordList.record.filterHide')"
               :description="$t('block.recordList.record.filterHideDescription')"
             />
-          </div>
+          </CFormSection>
 
           <CFormGroup
             v-if="showSearch"
@@ -265,7 +265,7 @@
       </CFormSection>
 
       <CFormSection :title="$t('block.recordList.record.pagingLabel')" collapsible collapsed>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <CFormSection :columns="2">
           <CInputToggleCard
             v-model="showPaging"
             :label="$t('block.recordList.record.hidePaging')"
@@ -296,7 +296,7 @@
             :label="$t('block.recordList.record.showTotalCount')"
             :description="$t('block.recordList.record.showTotalCountDescription')"
           />
-        </div>
+        </CFormSection>
       </CFormSection>
 
       <CFormSection :title="$t('block.recordList.record.summaries')" collapsible collapsed>
@@ -374,7 +374,7 @@
 
       <CFormSection :title="$t('block.recordList.record.recordsLabel')" collapsible collapsed>
         <div class="flex flex-col gap-3">
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <CFormSection :columns="2">
             <CFormGroup :label="$t('block.recordList.record.recordDisplayOptions')">
               <Select
                 v-model="recordDisplayOption"
@@ -470,7 +470,7 @@
               :label="$t('block.recordList.record.showDeletedRecordsOption')"
               :description="$t('block.recordList.record.showDeletedRecordsOptionDescription')"
             />
-          </div>
+          </CFormSection>
 
           <CFormGroup
             v-if="inlineRecordEditEnabled"

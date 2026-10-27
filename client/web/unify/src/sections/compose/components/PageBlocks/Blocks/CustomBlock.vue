@@ -2,17 +2,16 @@
   <PageBlock :block="block" :record="record" @refreshBlock="load">
     <template v-if="appTitle" #title>{{ appTitle }}</template>
     <div class="h-full flex flex-col" data-test-id="custom-block">
-      <div v-if="loading" class="h-full flex items-center justify-center">
-        <ProgressSpinner style="width: 2rem; height: 2rem" />
-      </div>
+      <CLoadingState v-if="loading" size="sm" fill />
 
-      <div
+      <CEmptyState
         v-else-if="problem"
-        class="flex items-center justify-center h-full p-3 text-muted-color italic"
+        bare
+        class="h-full justify-center"
         data-test-id="custom-block-problem"
       >
         {{ problem }}
-      </div>
+      </CEmptyState>
 
       <CustomAppFrame
         v-else
@@ -36,10 +35,12 @@
 // A custom HTML block: a custom application's page, or one of the block's
 // own, in the custom app sandbox. See app.intent.md for what the frame keeps.
 import { computed, inject, onBeforeUnmount, ref, watch } from 'vue'
-import { useApplicationsStore } from '@planetcrust/human-vue'
+import { components, useApplicationsStore } from '@planetcrust/human-vue'
 import { useI18n } from 'vue-i18n'
 import PageBlock from './PageBlock.vue'
 import CustomAppFrame from '@/sections/app/components/CustomAppFrame.vue'
+
+const { CEmptyState, CLoadingState } = components
 
 const props = defineProps({
   block: { type: Object, required: true },

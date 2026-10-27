@@ -37,7 +37,7 @@
           </CFormGroup>
 
           <template v-if="valueModuleID">
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+            <CFormSection :columns="2">
               <CInputModuleField
                 v-model="valueField"
                 :module-i-d="valueModuleID"
@@ -54,7 +54,7 @@
                 class="w-full"
                 :disabled="!valueField || valueField === 'count'"
               />
-            </div>
+            </CFormSection>
             <CInputExpression
               ref="valueFilterInput"
               v-model="valueFilter"
@@ -104,7 +104,7 @@
           </CFormGroup>
 
           <template v-if="minValueModuleID">
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+            <CFormSection :columns="2">
               <CInputModuleField
                 v-model="minValueField"
                 :module-i-d="minValueModuleID"
@@ -121,7 +121,7 @@
                 class="w-full"
                 :disabled="!minValueField || minValueField === 'count'"
               />
-            </div>
+            </CFormSection>
             <CInputExpression
               ref="minValueFilterInput"
               v-model="minValueFilter"
@@ -171,7 +171,7 @@
           </CFormGroup>
 
           <template v-if="maxValueModuleID">
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+            <CFormSection :columns="2">
               <CInputModuleField
                 v-model="maxValueField"
                 :module-i-d="maxValueModuleID"
@@ -188,7 +188,7 @@
                 class="w-full"
                 :disabled="!maxValueField || maxValueField === 'count'"
               />
-            </div>
+            </CFormSection>
             <CInputExpression
               ref="maxValueFilterInput"
               v-model="maxValueFilter"
@@ -204,7 +204,7 @@
 
       <!-- Display Options -->
       <CFormSection>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <CFormSection :columns="2">
           <CFormGroup :label="$t('block.progress.variant.label')">
             <Select
               v-model="variant"
@@ -266,7 +266,7 @@
               <label for="animated" class="text-sm">{{ $t('block.progress.animated') }}</label>
             </div>
           </CFormGroup>
-        </div>
+        </CFormSection>
       </CFormSection>
 
       <!-- Thresholds -->

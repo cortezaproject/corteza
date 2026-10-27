@@ -9,12 +9,10 @@
         :record="record"
         @drill-down="drillDown"
       />
-      <div v-else-if="!block.options?.chartID" class="p-3 text-muted-color italic">
+      <CEmptyState v-else-if="!block.options?.chartID" bare>
         {{ $t('block.chart.noChart') }}
-      </div>
-      <div v-else class="flex items-center justify-center h-full">
-        <ProgressSpinner />
-      </div>
+      </CEmptyState>
+      <CLoadingState v-else fill />
 
       <!-- Live filter button -->
       <Button
@@ -134,8 +132,10 @@ import { compose } from '@planetcrust/human-js'
 import PageBlock from './PageBlock.vue'
 import ChartRenderer from '../../Chart/ChartRenderer.vue'
 const RecordListBlock = defineAsyncComponent(() => import('./RecordListBlock.vue'))
-import { useChartStore } from '@planetcrust/human-vue'
+import { components, useChartStore } from '@planetcrust/human-vue'
 import { evaluatePlacementFilter, interpolateDisplayString } from '../../../lib/record-filter'
+
+const { CEmptyState, CLoadingState } = components
 
 const { t } = useI18n()
 

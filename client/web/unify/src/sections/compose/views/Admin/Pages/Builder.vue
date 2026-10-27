@@ -220,7 +220,7 @@
                 :class="blockTypeMeta[ob.kind]?.icon || 'pi pi-box'"
                 class="text-lg text-primary shrink-0"
               />
-              <span class="text-sm font-medium truncate">
+              <span class="min-w-0 text-sm font-medium whitespace-normal break-words">
                 {{ ob.title || blockTypeMeta[ob.kind]?.label || ob.kind }}
               </span>
             </button>
@@ -317,7 +317,7 @@
                 <CExpressionHint :scope="scope" @insert="descriptionInput?.insert($event)" />
               </CFormGroup>
 
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <CFormSection :columns="2">
                 <!-- Custom ID -->
                 <CFormGroup :label="$t('block.general.customID.label')">
                   <InputText
@@ -349,11 +349,11 @@
                     {{ $t('block.general.customCSSClass.description') }}
                   </small>
                 </CFormGroup>
-              </div>
+              </CFormSection>
             </CFormSection>
 
             <CFormSection :title="$t('block.general.sections.appearance')">
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <CFormSection :columns="2">
                 <!-- Header style -->
                 <CFormGroup :label="$t('block.general.headerStyle')">
                   <Select
@@ -375,10 +375,7 @@
                     class="w-full"
                   />
                 </CFormGroup>
-              </div>
-
-              <!-- Wrap, border and collapsing -->
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <!-- Wrap, border and collapsing -->
                 <CInputToggleCard
                   :model-value="editingBlock.style.wrap.kind === 'card'"
                   :label="$t('block.general.wrap')"
@@ -402,7 +399,7 @@
                   :disabled="!editingBlock.meta.collapsible"
                   :dim="!editingBlock.meta.collapsible"
                 />
-              </div>
+              </CFormSection>
             </CFormSection>
 
             <!-- Refresh rate -->
@@ -410,7 +407,7 @@
               v-if="editingBlock.options?.showRefresh !== undefined"
               :title="$t('block.general.sections.refresh')"
             >
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <CFormSection :columns="2">
                 <CFormGroup
                   :label="$t('block.general.refresh.auto')"
                   :description="$t('block.general.refresh.description')"
@@ -428,7 +425,7 @@
                   :label="$t('block.general.refresh.show')"
                   :description="$t('block.general.refresh.showDescription')"
                 />
-              </div>
+              </CFormSection>
             </CFormSection>
 
             <CFormSection>
@@ -481,9 +478,9 @@
           />
 
           <!-- Fallback when no configurator exists -->
-          <div v-else class="p-3 text-muted-color italic">
+          <CEmptyState v-else bare>
             {{ editingBlock.kind }} {{ $t('block.general.label.noHandle') }}
-          </div>
+          </CEmptyState>
         </TabPanel>
 
         <!-- Automation Tab -->
@@ -557,7 +554,7 @@ import { useResourceTranslations } from '@/sections/compose/composables/useResou
 import { useTranslatorStore } from '@/sections/compose/stores/translator'
 import { applyPageTranslations, pageKeyLabel } from '@/sections/compose/lib/resource-translations'
 
-const { CLoadingState, CSaveConflictDialog } = components
+const { CEmptyState, CLoadingState, CSaveConflictDialog } = components
 
 const { t } = useI18n()
 const confirm = useConfirm()

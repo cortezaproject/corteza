@@ -15,7 +15,7 @@
 
       <span
         :class="authorIsCurrentUser ? 'text-primary' : 'text-muted-color'"
-        class="whitespace-nowrap font-semibold truncate"
+        class="min-w-0 font-semibold whitespace-normal break-words"
       >
         {{ authorName }}
       </span>

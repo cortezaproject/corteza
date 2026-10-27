@@ -22,7 +22,7 @@ function mountBlock(options, fetched) {
       namespace: { namespaceID: 'N1' },
     },
     global: {
-      stubs: { ProgressBar: true, ProgressSpinner: true },
+      stubs: { ProgressBar: true, CLoadingState: true },
       provide: { $ComposeAPI: {}, $Auth: { user: { userID: 'U1' } }, $eventBus: null },
     },
   })

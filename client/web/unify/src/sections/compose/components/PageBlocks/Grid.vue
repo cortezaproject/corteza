@@ -11,9 +11,7 @@
         :page="page"
         :record="record"
       />
-      <div v-if="loading" class="block-busy">
-        <ProgressSpinner style="width: 28px; height: 28px" />
-      </div>
+      <CLoadingState v-if="loading" size="sm" fill class="block-busy" />
     </div>
   </div>
 
@@ -50,15 +48,10 @@
               :page="page"
               :record="record"
             />
-            <div v-else class="flex items-center justify-center h-full text-muted-color italic p-2">
-              <div class="text-center">
-                <i class="pi pi-box text-2xl mb-2" />
-                <div>{{ block.kind || $t('block.noConfiguration') }}</div>
-              </div>
-            </div>
-            <div v-if="loading" class="block-busy">
-              <ProgressSpinner style="width: 28px; height: 28px" />
-            </div>
+            <CEmptyState v-else bare class="h-full justify-center">
+              {{ block.kind || $t('block.noConfiguration') }}
+            </CEmptyState>
+            <CLoadingState v-if="loading" size="sm" fill class="block-busy" />
           </div>
         </div>
       </div>
@@ -70,9 +63,11 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
 import { GridStack } from 'gridstack'
 import 'gridstack/dist/gridstack.min.css'
-import ProgressSpinner from 'primevue/progressspinner'
+import { components } from '@planetcrust/human-vue'
 import { resolveBlock } from './registry'
 import { foldLayout } from './fold'
+
+const { CEmptyState, CLoadingState } = components
 
 const COLS = 48
 

@@ -14,14 +14,14 @@
         {{ metric.label }}
       </span>
 
-      <div
+      <CPill
         v-if="changeValue != null"
-        class="change-badge flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full whitespace-nowrap ml-auto"
-        :class="changeClass"
+        :tone="changeTone"
+        :icon="changeIcon"
+        class="ml-auto shrink-0"
       >
-        <i :class="changeIcon" class="text-xs" />
         {{ formattedChange }}
-      </div>
+      </CPill>
     </div>
 
     <!-- Value row -->
@@ -35,6 +35,9 @@
 
 <script setup>
 import { computed } from 'vue'
+import { components } from '@planetcrust/human-vue'
+
+const { CPill } = components
 
 const props = defineProps({
   metric: {
@@ -88,11 +91,10 @@ const valueStyle = computed(() => {
 })
 
 // Change indicator computed properties
-const changeClass = computed(() => {
-  if (props.changeValue == null) return ''
-  if (props.changeValue > 0) return 'change-positive'
-  if (props.changeValue < 0) return 'change-negative'
-  return 'change-neutral'
+const changeTone = computed(() => {
+  if (props.changeValue > 0) return 'positive'
+  if (props.changeValue < 0) return 'negative'
+  return 'neutral'
 })
 
 const changeIcon = computed(() => {
@@ -129,20 +131,5 @@ const formattedChange = computed(() => {
   font-size: min(calc(150cqw / var(--metric-chars, 3)), 60cqh);
   line-height: 1;
   letter-spacing: -0.02em;
-}
-
-.change-badge.change-positive {
-  background-color: rgba(34, 197, 94, 0.15);
-  color: rgb(34, 197, 94);
-}
-
-.change-badge.change-negative {
-  background-color: rgba(239, 68, 68, 0.15);
-  color: rgb(239, 68, 68);
-}
-
-.change-badge.change-neutral {
-  background-color: color-mix(in srgb, var(--p-text-muted-color) 15%, transparent);
-  color: var(--p-text-muted-color);
 }
 </style>

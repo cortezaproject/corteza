@@ -1,7 +1,7 @@
 <template>
   <div class="flex flex-col gap-4">
     <CFormSection :title="$t('block.tabs.style.label')">
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <CFormSection :columns="2">
         <CFormGroup :label="$t('block.tabs.style.appearance')">
           <Select
             v-model="appearance"
@@ -52,7 +52,7 @@
             class="w-full"
           />
         </CFormGroup>
-      </div>
+      </CFormSection>
     </CFormSection>
 
     <!-- Tab list -->

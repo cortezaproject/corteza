@@ -31,9 +31,9 @@
     </CFormGroup>
 
     <template v-else>
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <CFormSection :columns="2">
         <CustomAppDeclaration v-model="declaration" :namespace="namespace" />
-      </div>
+      </CFormSection>
 
       <CFormGroup
         :label="$t('app.source.label')"

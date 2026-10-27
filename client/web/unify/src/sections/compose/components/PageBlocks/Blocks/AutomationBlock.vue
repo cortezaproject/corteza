@@ -10,17 +10,19 @@
       container-class="flex flex-wrap gap-2 p-3"
       button-class="flex-auto min-w-[150px] whitespace-normal"
     />
-    <div v-else class="flex items-center justify-center h-full p-3 text-muted-color italic">
+    <CEmptyState v-else bare class="h-full justify-center">
       {{ $t('block.automation.noScripts') }}
-    </div>
+    </CEmptyState>
   </PageBlock>
 </template>
 
 <script setup>
 import { computed } from 'vue'
-import { useModuleStore } from '@planetcrust/human-vue'
+import { components, useModuleStore } from '@planetcrust/human-vue'
 import PageBlock from './PageBlock.vue'
 import AutomationButtons from '../Shared/AutomationButtons.vue'
+
+const { CEmptyState } = components
 
 const props = defineProps({
   block: { type: Object, required: true },

@@ -120,7 +120,7 @@
           </template>
 
           <template #detail="{ item: feed, index: i }">
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <CFormSection :columns="2">
               <CFormGroup :label="$t('block.geometry.feedModule')" required>
                 <CInputModule
                   :model-value="feed.options?.moduleID || ''"
@@ -159,7 +159,7 @@
                   />
                 </CFormGroup>
               </template>
-            </div>
+            </CFormSection>
 
             <CFormGroup :label="$t('block.geometry.feedPrefilter')">
               <CInputExpression

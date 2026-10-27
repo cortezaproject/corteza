@@ -11,9 +11,7 @@
     <template v-else-if="roModule">
       <div class="flex flex-col h-full">
         <!-- Loading -->
-        <div v-if="processing" class="flex items-center justify-center h-full">
-          <ProgressSpinner style="width: 24px; height: 24px" />
-        </div>
+        <CLoadingState v-if="processing" size="sm" fill />
 
         <!-- Comments list -->
         <section
@@ -219,9 +217,7 @@
           :style="{ width: '50rem' }"
           :breakpoints="{ '960px': '75vw', '641px': '90vw' }"
         >
-          <div v-if="!replyModal.comment" class="flex items-center justify-center p-6">
-            <ProgressSpinner style="width: 24px; height: 24px" />
-          </div>
+          <CLoadingState v-if="!replyModal.comment" size="sm" class="p-6" />
 
           <div v-else>
             <CommentItem
@@ -261,7 +257,7 @@ import { useI18n } from 'vue-i18n'
 import { evaluatePrefilter, getFieldFilter, usesRecordVariables } from '../../../lib/record-filter'
 import { apiError, fieldLabeller, partitionSaveErrors } from '../../../lib/record-errors'
 
-const { CRichTextInput, CTypingLine } = components
+const { CLoadingState, CRichTextInput, CTypingLine } = components
 
 const props = defineProps({
   block: { type: Object, required: true },

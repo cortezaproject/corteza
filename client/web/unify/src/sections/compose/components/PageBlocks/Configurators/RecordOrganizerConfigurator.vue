@@ -12,7 +12,7 @@
 
     <template v-if="moduleID">
       <CFormSection :title="$t('block.recordOrganizer.cardFields')">
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <CFormSection :columns="2">
           <CFormGroup
             :label="$t('block.recordOrganizer.labelField.label')"
             :description="$t('block.recordOrganizer.labelField.footnote')"
@@ -39,11 +39,11 @@
               :placeholder="$t('block.recordOrganizer.positionField.placeholder')"
             />
           </CFormGroup>
-        </div>
+        </CFormSection>
       </CFormSection>
 
       <CFormSection :title="$t('block.recordOrganizer.behaviour')">
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <CFormSection :columns="2">
           <CFormGroup
             :label="$t('block.recordOrganizer.groupField.label')"
             :description="$t('block.recordOrganizer.groupField.footnote')"
@@ -96,7 +96,7 @@
             />
             <CExpressionHint :scope="scope" @insert="prefilterInput?.insert($event)" />
           </CFormGroup>
-        </div>
+        </CFormSection>
       </CFormSection>
     </template>
   </div>

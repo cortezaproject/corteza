@@ -18,7 +18,7 @@ function mountBlock(options) {
   return mount(FileBlock, {
     props: { block: { options }, namespace: { namespaceID: 'N1' } },
     global: {
-      stubs: { ProgressSpinner: true },
+      stubs: { CLoadingState: true },
       provide: { $ComposeAPI: {} },
     },
   })
@@ -54,7 +54,7 @@ function mountStored(options) {
   return mount(FileBlock, {
     props: { block: { options }, namespace: { namespaceID: 'N1' } },
     global: {
-      stubs: { ProgressSpinner: true, Button: true },
+      stubs: { CLoadingState: true, Button: true },
       provide: {
         $ComposeAPI: {
           baseURL: 'https://api.test',

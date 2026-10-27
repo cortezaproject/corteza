@@ -353,15 +353,13 @@
     <!-- No module configured, or one that cannot be resolved. The two read the
          same from `recordListModule` and mean opposite things to whoever has to
          fix it, so they are told apart here. -->
-    <div v-if="!recordListModule" class="flex items-center justify-center flex-1 p-4">
-      <span class="text-muted italic">
-        {{
-          options.moduleID && options.moduleID !== '0'
-            ? $t('block.recordList.moduleMissing')
-            : $t('block.recordList.noModule')
-        }}
-      </span>
-    </div>
+    <CEmptyState v-if="!recordListModule" bare class="flex-1 justify-center">
+      {{
+        options.moduleID && options.moduleID !== '0'
+          ? $t('block.recordList.moduleMissing')
+          : $t('block.recordList.noModule')
+      }}
+    </CEmptyState>
 
     <!-- Data table -->
     <div v-else class="flex-1 overflow-auto">
@@ -874,7 +872,8 @@ import {
   usePresence,
   isStaleError,
 } from '@planetcrust/human-vue'
-const { CFieldViewer, CInputSearch, CFieldPicker, CPager, CSaveConflictDialog } = components
+const { CEmptyState, CFieldViewer, CInputSearch, CFieldPicker, CPager, CSaveConflictDialog } =
+  components
 import { useModuleStore } from '@planetcrust/human-vue'
 import { useRecordStore } from '@planetcrust/human-vue'
 import { useReminderStore } from '@/sections/compose/stores/reminder'

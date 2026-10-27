@@ -1,7 +1,7 @@
 <template>
   <div class="flex flex-col gap-4">
     <CFormSection :title="$t('block.calendar.viewLabel')">
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <CFormSection :columns="2">
         <CFormGroup :label="$t('block.calendar.view.enabled')">
           <div class="flex flex-wrap gap-2">
             <div v-for="view in availableViews" :key="view" class="flex items-center gap-1">
@@ -90,7 +90,7 @@
             </div>
           </div>
         </CFormGroup>
-      </div>
+      </CFormSection>
     </CFormSection>
 
     <CFormSection>
@@ -120,7 +120,7 @@
           </template>
 
           <template #detail="{ item: feed, index: i }">
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <CFormSection :columns="2">
               <CFormGroup :label="$t('block.calendar.eventSource')" class="md:col-span-2">
                 <Select
                   :model-value="feed.resource || feedResources.record"
@@ -212,7 +212,7 @@
                   @update:model-value="feed.options.color = $event"
                 />
               </CFormGroup>
-            </div>
+            </CFormSection>
           </template>
         </CListDetail>
       </CFormGroup>

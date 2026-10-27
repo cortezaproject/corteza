@@ -74,7 +74,7 @@
         <div class="flex flex-col gap-3">
           <small class="text-muted-color">{{ $t('block.file.view.description') }}</small>
 
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <CFormSection :columns="2">
             <CFormGroup :label="$t('block.file.view.height')">
               <InputText v-model="height" class="w-full" />
             </CFormGroup>
@@ -106,7 +106,7 @@
                 @update:model-value="backgroundColor = $event"
               />
             </CFormGroup>
-          </div>
+          </CFormSection>
         </div>
       </CFormSection>
     </template>

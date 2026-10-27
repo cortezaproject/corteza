@@ -8,13 +8,13 @@
 
       <span
         :class="authorIsCurrentUser ? 'text-primary' : 'text-muted-color'"
-        class="whitespace-nowrap font-semibold truncate text-sm"
+        class="min-w-0 font-semibold text-sm whitespace-normal break-words"
       >
         {{ authorName }}
       </span>
     </div>
 
-    <div class="text-sm text-muted-color truncate">
+    <div class="min-w-0 text-sm text-muted-color whitespace-normal break-words">
       {{ contentPreview }}
     </div>
   </div>

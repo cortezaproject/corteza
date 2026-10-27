@@ -6,7 +6,12 @@ import { mount, flushPromises } from '@vue/test-utils'
 // same, so the block says which it is rather than reporting "no revisions".
 
 vi.mock('@planetcrust/human-vue', () => ({
-  components: { CFieldViewer: { template: '<span />' } },
+  components: {
+    CEmptyState: { name: 'CEmptyState', template: '<div><slot /></div>' },
+    CErrorState: { name: 'CErrorState', props: ['message'], template: '<div>{{ message }}</div>' },
+    CLoadingState: { name: 'CLoadingState', template: '<div />' },
+    CFieldViewer: { template: '<span />' },
+  },
   useModuleStore: () => ({ getByID: () => null }),
 }))
 

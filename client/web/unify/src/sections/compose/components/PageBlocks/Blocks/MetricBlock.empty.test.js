@@ -26,7 +26,7 @@ function mountBlock(metric, fetched) {
       namespace: { namespaceID: 'N1' },
     },
     global: {
-      stubs: { ProgressSpinner: true, Dialog: true, Button: true },
+      stubs: { CLoadingState: true, Dialog: true, Button: true },
       provide: { $ComposeAPI: {}, $Auth: { user: {} }, $eventBus: null },
       mocks: { $t: k => k },
     },

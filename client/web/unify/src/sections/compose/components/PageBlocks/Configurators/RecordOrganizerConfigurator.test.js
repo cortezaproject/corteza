@@ -74,12 +74,12 @@ const FieldPicker = {
   template: '<div />',
 }
 
-// Renders the title as an attribute so a test can say which section a control
-// sits in — the point of the key field/key value pairing.
+// Renders the title and column count as attributes so a test can say which
+// section a control sits in — the point of the key field/key value pairing.
 const FormSectionStub = {
   name: 'CFormSection',
-  props: ['title'],
-  template: '<section :data-title="title"><slot /></section>',
+  props: ['title', 'columns'],
+  template: '<section :data-title="title" :data-columns="columns"><slot /></section>',
 }
 
 function mountConfigurator(options) {
@@ -141,8 +141,7 @@ describe('record organizer configurator', () => {
     const { w } = mountConfigurator({ moduleID: MODULE_ID })
 
     for (const title of ['block.recordOrganizer.cardFields', 'block.recordOrganizer.behaviour']) {
-      const wrapper = section(w, title).find('div')
-      expect(wrapper.classes()).toContain('gap-3')
+      expect(section(w, title).find('section[data-columns="2"]').exists()).toBe(true)
     }
   })
 

@@ -27,95 +27,91 @@
         </template>
 
         <template #detail="{ item: metric, index: i }">
-          <CFormSection>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <CFormGroup :label="$t('block.metric.edit.labelLabel')">
-                <InputText
-                  v-model="metric.label"
-                  :placeholder="$t('block.metric.edit.labelPlaceholder')"
-                  class="w-full"
-                />
-              </CFormGroup>
+          <CFormSection :columns="2">
+            <CFormGroup :label="$t('block.metric.edit.labelLabel')">
+              <InputText
+                v-model="metric.label"
+                :placeholder="$t('block.metric.edit.labelPlaceholder')"
+                class="w-full"
+              />
+            </CFormGroup>
 
-              <CFormGroup :label="$t('block.metric.edit.moduleLabel')" required>
-                <CInputModule
-                  :model-value="metric.moduleID"
-                  :namespaceID="namespace?.namespaceID"
-                  :placeholder="$t('block.metric.edit.modulePlaceholder')"
-                  @update:model-value="onModuleChange(metric, $event)"
-                />
-              </CFormGroup>
-            </div>
+            <CFormGroup :label="$t('block.metric.edit.moduleLabel')" required>
+              <CInputModule
+                :model-value="metric.moduleID"
+                :namespaceID="namespace?.namespaceID"
+                :placeholder="$t('block.metric.edit.modulePlaceholder')"
+                @update:model-value="onModuleChange(metric, $event)"
+              />
+            </CFormGroup>
             <template v-if="metric.moduleID">
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <CFormGroup :label="$t('block.metric.edit.metricFieldLabel')">
-                  <CInputModuleField
-                    :model-value="metric.metricField"
-                    :module-i-d="metric.moduleID"
-                    :kinds="['Number']"
-                    :extra-options="countOption"
-                    :placeholder="$t('block.metric.edit.metricFieldSelect')"
-                    :disabled="!metric.moduleID"
-                    @update:model-value="onMetricFieldChange(metric, $event)"
-                  />
-                </CFormGroup>
+              <CFormGroup :label="$t('block.metric.edit.metricFieldLabel')">
+                <CInputModuleField
+                  :model-value="metric.metricField"
+                  :module-i-d="metric.moduleID"
+                  :kinds="['Number']"
+                  :extra-options="countOption"
+                  :placeholder="$t('block.metric.edit.metricFieldSelect')"
+                  :disabled="!metric.moduleID"
+                  @update:model-value="onMetricFieldChange(metric, $event)"
+                />
+              </CFormGroup>
 
-                <CFormGroup :label="$t('block.metric.edit.metricAggregateLabel')">
-                  <Select
-                    v-model="metric.operation"
-                    :options="aggregationOperations"
-                    option-label="label"
-                    option-value="operation"
-                    class="w-full"
-                    :placeholder="$t('block.metric.edit.metricSelectAggregate')"
-                    :disabled="metric.metricField === 'count'"
-                  />
-                </CFormGroup>
+              <CFormGroup :label="$t('block.metric.edit.metricAggregateLabel')">
+                <Select
+                  v-model="metric.operation"
+                  :options="aggregationOperations"
+                  option-label="label"
+                  option-value="operation"
+                  class="w-full"
+                  :placeholder="$t('block.metric.edit.metricSelectAggregate')"
+                  :disabled="metric.metricField === 'count'"
+                />
+              </CFormGroup>
 
-                <CFormGroup
-                  :label="$t('block.metric.edit.transformFunctionLabel')"
-                  :description="$t('block.metric.edit.transformFunctionDescription')"
-                  class="md:col-span-2"
-                >
-                  <CInputExpression
-                    :ref="el => (transformInputs[i] = el)"
-                    v-model="metric.transformFx"
-                    dialect="interpolation"
-                    :scope="scope"
-                    :min-lines="1"
-                    placeholder="v"
-                  />
-                  <CExpressionHint :scope="scope" @insert="transformInputs[i]?.insert($event)" />
-                </CFormGroup>
+              <CFormGroup
+                :label="$t('block.metric.edit.transformFunctionLabel')"
+                :description="$t('block.metric.edit.transformFunctionDescription')"
+                class="md:col-span-2"
+              >
+                <CInputExpression
+                  :ref="el => (transformInputs[i] = el)"
+                  v-model="metric.transformFx"
+                  dialect="interpolation"
+                  :scope="scope"
+                  :min-lines="1"
+                  placeholder="v"
+                />
+                <CExpressionHint :scope="scope" @insert="transformInputs[i]?.insert($event)" />
+              </CFormGroup>
 
-                <CFormGroup :label="$t('block.metric.edit.numberFormat')">
-                  <InputText v-model="metric.numberFormat" class="w-full" placeholder="0,0.00" />
-                </CFormGroup>
+              <CFormGroup :label="$t('block.metric.edit.numberFormat')">
+                <InputText v-model="metric.numberFormat" class="w-full" placeholder="0,0.00" />
+              </CFormGroup>
 
-                <CFormGroup :label="$t('block.metric.edit.prefixLabel')">
-                  <InputText v-model="metric.prefix" class="w-full" placeholder="$" />
-                </CFormGroup>
+              <CFormGroup :label="$t('block.metric.edit.prefixLabel')">
+                <InputText v-model="metric.prefix" class="w-full" placeholder="$" />
+              </CFormGroup>
 
-                <CFormGroup :label="$t('block.metric.edit.suffixLabel')">
-                  <InputText v-model="metric.suffix" class="w-full" placeholder="USD/mo" />
-                </CFormGroup>
+              <CFormGroup :label="$t('block.metric.edit.suffixLabel')">
+                <InputText v-model="metric.suffix" class="w-full" placeholder="USD/mo" />
+              </CFormGroup>
 
-                <CFormGroup
-                  :label="$t('block.metric.edit.filterLabel')"
-                  :description="$t('block.metric.edit.filterFootnote')"
-                  class="md:col-span-2"
-                >
-                  <CInputExpression
-                    :ref="el => (filterInputs[i] = el)"
-                    v-model="metric.filter"
-                    dialect="ql"
-                    :scope="scope"
-                    :query-fields="moduleFields(metric.moduleID)"
-                    :placeholder="$t('block.metric.edit.filterPlaceholder')"
-                  />
-                  <CExpressionHint :scope="scope" @insert="filterInputs[i]?.insert($event)" />
-                </CFormGroup>
-              </div>
+              <CFormGroup
+                :label="$t('block.metric.edit.filterLabel')"
+                :description="$t('block.metric.edit.filterFootnote')"
+                class="md:col-span-2"
+              >
+                <CInputExpression
+                  :ref="el => (filterInputs[i] = el)"
+                  v-model="metric.filter"
+                  dialect="ql"
+                  :scope="scope"
+                  :query-fields="moduleFields(metric.moduleID)"
+                  :placeholder="$t('block.metric.edit.filterPlaceholder')"
+                />
+                <CExpressionHint :scope="scope" @insert="filterInputs[i]?.insert($event)" />
+              </CFormGroup>
             </template>
           </CFormSection>
 
@@ -195,7 +191,7 @@
                 </div>
 
                 <template v-if="metric.comparison?.enabled">
-                  <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <CFormSection :columns="2">
                     <CFormGroup :label="$t('block.metric.comparison.period')">
                       <Select
                         :model-value="metric.comparison?.period || 'month'"
@@ -222,7 +218,7 @@
                         @insert="comparisonFilterInputs[i]?.insert($event)"
                       />
                     </CFormGroup>
-                  </div>
+                  </CFormSection>
                 </template>
               </div>
             </CFormSection>

@@ -1,12 +1,12 @@
 <template>
   <PageBlock :block="block" :record="record" @refreshBlock="refresh">
     <div class="flex flex-col h-full relative">
-      <div
+      <CLoadingState
         v-if="processing"
-        class="absolute inset-0 flex items-center justify-center z-10 loading-overlay"
-      >
-        <ProgressSpinner style="width: 24px; height: 24px" />
-      </div>
+        size="sm"
+        fill
+        class="absolute inset-0 z-10 loading-overlay"
+      />
 
       <CMap
         :center="mapCenter"
@@ -32,7 +32,7 @@ import { components, mapGeo, useModuleStore, usePageStore } from '@planetcrust/h
 import PageBlock from './PageBlock.vue'
 import { evaluatePrefilter, usesRecordVariables } from '../../../lib/record-filter'
 
-const { CMap } = components
+const { CLoadingState, CMap } = components
 
 const props = defineProps({
   block: { type: Object, required: true },

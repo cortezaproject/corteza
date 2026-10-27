@@ -2,33 +2,22 @@
   <PageBlock :block="block" :record="record" @refreshBlock="loadRevisions">
     <div class="flex flex-col h-full overflow-hidden">
       <!-- Reading revisions is its own permission on the record -->
-      <div
-        v-if="!canSearchRevisions"
-        class="flex items-center justify-center h-full p-3 text-muted-color italic"
-      >
+      <CEmptyState v-if="!canSearchRevisions" bare class="h-full justify-center">
         {{ $t('block.noPermission') }}
-      </div>
+      </CEmptyState>
 
       <!-- Revisions disabled on module -->
-      <div
-        v-else-if="revisionsDisabled"
-        class="flex items-center justify-center h-full p-3 text-muted-color italic"
-      >
+      <CEmptyState v-else-if="revisionsDisabled" bare class="h-full justify-center">
         {{ $t('block.recordRevisions.viewer.errors.disabled-on-module') }}
-      </div>
+      </CEmptyState>
 
       <!-- No record to have a history: a non-record page, or the builder -->
-      <div
-        v-else-if="!hasRecord"
-        class="flex items-center justify-center h-full p-3 text-muted-color italic"
-      >
+      <CEmptyState v-else-if="!hasRecord" bare class="h-full justify-center">
         {{ $t('block.recordRevisions.viewer.errors.no-record') }}
-      </div>
+      </CEmptyState>
 
       <!-- Loading -->
-      <div v-else-if="loading" class="flex items-center justify-center h-full">
-        <ProgressSpinner style="width: 28px; height: 28px" />
-      </div>
+      <CLoadingState v-else-if="loading" size="sm" fill />
 
       <!-- Load button (when not preloading) -->
       <div
@@ -47,20 +36,17 @@
       <!-- Revisions table -->
       <template v-else>
         <!-- A failed read and an empty history are different answers -->
-        <div
+        <CErrorState
           v-if="loadError"
-          :title="loadError"
-          class="flex items-center justify-center h-full p-3 text-red-500 italic"
-        >
-          {{ $t('block.recordRevisions.viewer.errors.load-failed') }}
-        </div>
+          bare
+          :message="$t('block.recordRevisions.viewer.errors.load-failed')"
+          :detail="loadError"
+          class="h-full justify-center"
+        />
 
-        <div
-          v-else-if="!revisions.length"
-          class="flex items-center justify-center h-full p-3 text-muted-color italic"
-        >
+        <CEmptyState v-else-if="!revisions.length" bare class="h-full justify-center">
           {{ $t('block.recordRevisions.viewer.errors.no-revisions') }}
-        </div>
+        </CEmptyState>
 
         <DataTable
           v-else
@@ -174,7 +160,7 @@ import { components, useModuleStore } from '@planetcrust/human-vue'
 import { compose } from '@planetcrust/human-js'
 import PageBlock from './PageBlock.vue'
 
-const { CFieldViewer } = components
+const { CEmptyState, CErrorState, CFieldViewer, CLoadingState } = components
 
 const props = defineProps({
   block: { type: Object, required: true },

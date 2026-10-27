@@ -1,7 +1,7 @@
 <template>
   <div class="flex flex-col gap-3">
     <CFormSection :title="$t('block.recordList.record.generalLabel')">
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <CFormSection :columns="2">
         <CFormGroup :label="$t('block.general.module')">
           <InputText :model-value="moduleName" disabled class="w-full" />
         </CFormGroup>
@@ -37,7 +37,7 @@
           :label="$t('block.record.horizontalFormLayout')"
           :description="$t('block.record.horizontalFormLayoutDescription')"
         />
-      </div>
+      </CFormSection>
     </CFormSection>
 
     <template v-if="fieldPickerModule">
@@ -70,7 +70,7 @@
       </CFormSection>
 
       <CFormSection :title="$t('block.record.recordDisplay.label')">
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <CFormSection :columns="2">
           <div class="flex flex-col gap-3">
             <CFormGroup :label="$t('block.record.recordSelectorDisplayOptions')">
               <Select
@@ -106,7 +106,7 @@
               :disabled="!recordSelectorShowAddRecordButton"
             />
           </CFormGroup>
-        </div>
+        </CFormSection>
       </CFormSection>
 
       <CFormSection>

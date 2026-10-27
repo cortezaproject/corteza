@@ -1,15 +1,9 @@
 <template>
   <PageBlock :block="block" :record="record" @refreshBlock="refresh">
     <div class="flex flex-col h-full">
-      <template v-if="processing">
-        <ProgressSpinner style="width: 24px; height: 24px" />
-      </template>
+      <CLoadingState v-if="processing" size="sm" fill />
 
-      <template v-else-if="error">
-        <div class="text-muted-color italic p-3">
-          {{ error }}
-        </div>
-      </template>
+      <CErrorState v-else-if="error" bare :detail="error" class="h-full justify-center" />
 
       <template v-else>
         <div
@@ -27,9 +21,9 @@
           </div>
         </div>
 
-        <div v-if="!options.metrics.length" class="text-muted-color italic">
+        <CEmptyState v-if="!options.metrics.length" bare>
           {{ $t('block.metric.defaultMetricLabel') }}
-        </div>
+        </CEmptyState>
       </template>
     </div>
 
@@ -59,6 +53,7 @@
 <script setup>
 import { ref, computed, watch, onMounted, onBeforeUnmount, inject, defineAsyncComponent } from 'vue'
 import { compose } from '@planetcrust/human-js'
+import { components } from '@planetcrust/human-vue'
 import numeral from 'numeral'
 import PageBlock from './PageBlock.vue'
 import MetricItem from './Metric/MetricItem.vue'
@@ -68,6 +63,8 @@ import {
   usesRecordVariables,
 } from '../../../lib/record-filter'
 const RecordListBlock = defineAsyncComponent(() => import('./RecordListBlock.vue'))
+
+const { CEmptyState, CErrorState, CLoadingState } = components
 
 const props = defineProps({
   block: { type: Object, required: true },

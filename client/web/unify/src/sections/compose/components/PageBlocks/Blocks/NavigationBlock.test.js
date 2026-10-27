@@ -16,6 +16,7 @@ const PAGES = [
 ]
 
 vi.mock('@planetcrust/human-vue', () => ({
+  components: { CEmptyState: { name: 'CEmptyState', template: '<div><slot /></div>' } },
   usePageStore: () => ({
     set: PAGES,
     getByID: id => PAGES.find(p => p.pageID === id),

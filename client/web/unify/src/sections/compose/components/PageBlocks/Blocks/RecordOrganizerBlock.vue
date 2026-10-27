@@ -1,15 +1,10 @@
 <template>
   <PageBlock :block="block" :record="record" @refreshBlock="pullRecords">
-    <div
-      v-if="!isConfigured"
-      class="flex items-center justify-center h-full p-3 text-muted-color italic"
-    >
+    <CEmptyState v-if="!isConfigured" bare class="h-full justify-center">
       {{ $t('block.recordOrganizer.notConfigured') }}
-    </div>
+    </CEmptyState>
 
-    <div v-else-if="loading" class="flex items-center justify-center h-full">
-      <ProgressSpinner style="width: 28px; height: 28px" />
-    </div>
+    <CLoadingState v-else-if="loading" size="sm" fill />
 
     <div v-else class="h-full flex flex-col">
       <!-- Add record button -->
@@ -90,7 +85,7 @@ import { components, useRecordStore, useModuleStore, usePageStore } from '@plane
 import PageBlock from './PageBlock.vue'
 import { evaluatePrefilter, getFieldFilter, usesRecordVariables } from '../../../lib/record-filter'
 
-const { CFieldViewer, CDraggableList } = components
+const { CDraggableList, CEmptyState, CFieldViewer, CLoadingState } = components
 
 const props = defineProps({
   block: { type: Object, required: true },

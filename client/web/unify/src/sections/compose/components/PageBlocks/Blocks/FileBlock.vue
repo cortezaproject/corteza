@@ -1,8 +1,6 @@
 <template>
   <PageBlock :block="block" :record="record" @refreshBlock="resolveAttachments(rawAttachments)">
-    <div v-if="loading" class="flex items-center justify-center h-full p-3">
-      <ProgressSpinner style="width: 2rem; height: 2rem" />
-    </div>
+    <CLoadingState v-if="loading" size="sm" fill />
 
     <div v-else-if="resolvedAttachments.length" class="p-2">
       <!-- List mode -->
@@ -112,15 +110,18 @@
         </div>
       </div>
     </div>
-    <div v-else class="flex items-center justify-center h-full p-3 text-muted-color italic">
+    <CEmptyState v-else bare class="h-full justify-center">
       {{ $t('block.file.label') }}
-    </div>
+    </CEmptyState>
   </PageBlock>
 </template>
 
 <script setup>
 import { computed, inject, ref, watch } from 'vue'
+import { components } from '@planetcrust/human-vue'
 import PageBlock from './PageBlock.vue'
+
+const { CEmptyState, CLoadingState } = components
 
 const props = defineProps({
   block: { type: Object, required: true },

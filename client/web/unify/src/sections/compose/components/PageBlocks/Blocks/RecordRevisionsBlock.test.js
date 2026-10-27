@@ -11,6 +11,13 @@ let module_ = null
 
 vi.mock('@planetcrust/human-vue', () => ({
   components: {
+    CEmptyState: { name: 'CEmptyState', template: '<div><slot /></div>' },
+    CErrorState: {
+      name: 'CErrorState',
+      props: ['message', 'detail'],
+      template: '<div role="alert">{{ message }} {{ detail }}</div>',
+    },
+    CLoadingState: { name: 'CLoadingState', template: '<div role="status" />' },
     CFieldViewer: {
       props: ['field', 'record'],
       template: '<span class="viewer">{{ field.name }}</span>',

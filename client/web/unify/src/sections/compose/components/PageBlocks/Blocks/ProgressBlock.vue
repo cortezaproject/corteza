@@ -1,8 +1,6 @@
 <template>
   <PageBlock :block="block" :record="record" @refreshBlock="refresh">
-    <div v-if="loading" class="flex items-center justify-center h-full">
-      <ProgressSpinner style="width: 28px; height: 28px" />
-    </div>
+    <CLoadingState v-if="loading" size="sm" fill />
 
     <div v-else class="relative h-full">
       <ProgressBar
@@ -27,8 +25,11 @@
 
 <script setup>
 import { ref, computed, watch, onMounted, onBeforeUnmount, inject } from 'vue'
+import { components } from '@planetcrust/human-vue'
 import PageBlock from './PageBlock.vue'
 import { evaluatePrefilter } from '../../../lib/record-filter'
+
+const { CLoadingState } = components
 
 const props = defineProps({
   block: { type: Object, required: true },
