@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"sort"
 	"strconv"
 	"testing"
 	"time"
@@ -44,9 +45,20 @@ func (l *mrLog) Record(_ context.Context, a *actionlog.Action) {
 func (l *mrLog) Find(_ context.Context, f actionlog.Filter) (actionlog.ActionSet, actionlog.Filter, error) {
 	var out actionlog.ActionSet
 	for _, a := range l.kept {
-		if a.RootProjectID == f.RootProjectID && !a.Timestamp.Before(*f.FromTimestamp) && !a.Timestamp.After(*f.ToTimestamp) {
-			out = append(out, a)
+		switch {
+		case f.RootProjectID != 0 && a.RootProjectID != f.RootProjectID,
+			f.FromTimestamp != nil && a.Timestamp.Before(*f.FromTimestamp),
+			f.ToTimestamp != nil && a.Timestamp.After(*f.ToTimestamp),
+			f.TraceID != "" && a.TraceID != f.TraceID,
+			f.Origin != "" && a.RequestOrigin != f.Origin,
+			f.Action != "" && a.Action != f.Action:
+			continue
 		}
+		out = append(out, a)
+	}
+	sort.SliceStable(out, func(i, j int) bool { return out[i].ID > out[j].ID })
+	if f.Limit > 0 && uint(len(out)) > f.Limit {
+		out = out[:f.Limit]
 	}
 	return out, f, nil
 }
@@ -123,7 +135,7 @@ func TestMonitoringFiring_KeepsItsEvidence(t *testing.T) {
 	require.NotNil(t, fire, "the firing was not logged")
 	require.Equal(t, strconv.FormatUint(f.ID, 10), fire.Meta["firingID"])
 
-	ev, err := svc.Evidence(ctx, rule.ID, f.ID, 0)
+	ev, err := svc.Evidence(ctx, rule.ID, f.ID, MonitoringEvidenceOptions{})
 	require.NoError(t, err)
 	require.Len(t, ev.Firing.Meta.Matches, 2)
 	for i, a := range []*actionlog.Action{first, second} {
@@ -136,7 +148,7 @@ func TestMonitoringFiring_KeepsItsEvidence(t *testing.T) {
 	require.Empty(t, ev.Around, "around was not asked for")
 	require.Equal(t, map[string]string{strconv.FormatUint(user.ID, 10): "ana"}, ev.Actors, "named by handle, never by email")
 
-	ev, err = svc.Evidence(ctx, rule.ID, f.ID, 5)
+	ev, err = svc.Evidence(ctx, rule.ID, f.ID, MonitoringEvidenceOptions{Around: 5})
 	require.NoError(t, err)
 	require.Equal(t, uint(5), ev.Minutes)
 	require.Len(t, ev.Around, 1, "only what the log kept, within the window")
@@ -144,16 +156,16 @@ func TestMonitoringFiring_KeepsItsEvidence(t *testing.T) {
 	require.Equal(t, "compose:record.delete", ev.Around[0].Event)
 	require.False(t, ev.Around[0].Matched)
 
-	ev, err = svc.Evidence(ctx, rule.ID, f.ID, 1)
+	ev, err = svc.Evidence(ctx, rule.ID, f.ID, MonitoringEvidenceOptions{Around: 1})
 	require.NoError(t, err)
 	require.Empty(t, ev.Around, "an event outside the window")
 
-	_, err = svc.Evidence(ctx, other.ID, f.ID, 0)
+	_, err = svc.Evidence(ctx, other.ID, f.ID, MonitoringEvidenceOptions{})
 	requireErrMessage(t, err, "monitoring rule firing not found")
 
 	ac.read = false
 	_, err = svc.Firings(ctx, rule.ID, 0)
 	require.Error(t, err, "firings listed without reading the rule")
-	_, err = svc.Evidence(ctx, rule.ID, f.ID, 5)
+	_, err = svc.Evidence(ctx, rule.ID, f.ID, MonitoringEvidenceOptions{Around: 5})
 	require.Error(t, err, "evidence read without reading the rule")
 }

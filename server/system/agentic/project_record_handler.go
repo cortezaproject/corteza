@@ -2902,7 +2902,7 @@ func (h *projectHandler) monitoringRuleLookup(ctx context.Context, req mcp.CallT
 			return nil, err
 		}
 		if firingID > 0 {
-			return monitoringFiringEvidence(ctx, r, firingID, toolkit.Str(args, "around"))
+			return monitoringFiringEvidence(ctx, r, firingID, args)
 		}
 
 		d := monitoringRuleOut(ctx, r, monitoringRuleFires(ctx, projectID)[r.ID])
@@ -2972,17 +2972,30 @@ const monitoringFiringsShown = 10
 
 // monitoringFiringEvidence is one firing of a rule with the events that
 // completed it and, for around minutes (1-30), what the project logged around
-// it.
-func monitoringFiringEvidence(ctx context.Context, r *sysTypes.ProjectMonitoringRule, firingID uint64, around string) (*mcp.CallToolResult, error) {
-	minutes := 0
-	if around = strings.TrimSpace(around); around != "" {
-		n, err := strconv.Atoi(around)
-		if err != nil || n < 0 || n > 30 {
-			return nil, fmt.Errorf("around must be a number of minutes from 0 to 30, got %q", around)
+// it; for related minutes, what the rule's AI system did around it.
+func monitoringFiringEvidence(ctx context.Context, r *sysTypes.ProjectMonitoringRule, firingID uint64, args map[string]any) (*mcp.CallToolResult, error) {
+	opt := sysService.MonitoringEvidenceOptions{Scope: strings.TrimSpace(toolkit.Str(args, "scope"))}
+	for _, w := range []struct {
+		key string
+		out *uint
+	}{{"around", &opt.Around}, {"related", &opt.Related}} {
+		v := strings.TrimSpace(toolkit.Str(args, w.key))
+		if v == "" {
+			continue
 		}
-		minutes = n
+		n, err := strconv.Atoi(v)
+		if err != nil || n < 0 || n > 30 {
+			return nil, fmt.Errorf("%s must be a number of minutes from 0 to 30, got %q", w.key, v)
+		}
+		*w.out = uint(n)
 	}
-	ev, err := monitoringRuleService().Evidence(ctx, r.ID, firingID, uint(minutes))
+	switch opt.Scope {
+	case "", sysService.MonitoringRelatedBoth, sysService.MonitoringRelatedSystem, sysService.MonitoringRelatedAutomation:
+	default:
+		return nil, fmt.Errorf("scope must be both, system or automation, got %q", opt.Scope)
+	}
+
+	ev, err := monitoringRuleService().Evidence(ctx, r.ID, firingID, opt)
 	if err != nil {
 		return nil, toolkit.Errf("monitoring rule firing", err)
 	}

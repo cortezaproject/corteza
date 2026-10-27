@@ -15501,7 +15501,7 @@ export default class System {
 
   // Read the events behind one firing
   async projectMonitoringRuleEvidence(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const { projectID, projectMonitoringRuleID, firingID, around } = (a as KV) || {}
+    const { projectID, projectMonitoringRuleID, firingID, around, related, scope } = (a as KV) || {}
     if (!projectID) {
       throw Error('field projectID is empty')
     }
@@ -15522,6 +15522,8 @@ export default class System {
     }
     cfg.params = {
       around,
+      related,
+      scope,
     }
 
     return this.api()

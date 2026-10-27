@@ -8971,6 +8971,18 @@ paths:
                   description: Also list everything the project logged within this many minutes of the firing (1-30; 0 for none)
                   schema:
                     type: integer
+                - name: related
+                  in: query
+                  required: false
+                  description: Also list what the rule's AI system did within this many minutes of the firing (1-30; 0 for none)
+                  schema:
+                    type: integer
+                - name: scope
+                  in: query
+                  required: false
+                  description: 'With related: both (default), system for its components only, or automation for the automation runs that touched one'
+                  schema:
+                    type: string
             responses:
                 "200":
                     description: The result under "response", or the failure under "error".

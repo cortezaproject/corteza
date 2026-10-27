@@ -2401,13 +2401,15 @@ Look up a project's monitoring rules (Govern › Monitoring Rules). Each is a pa
 | --- | --- | --- | --- |
 | `projectID` | string | Yes | ID of the project the record belongs to, as a string: the draft revision's own ID, as system_project_lookup returns it. |
 | `around` | string |  | With firingID: also list everything the project logged within this many minutes either side of the firing (1-30), the rule's own events marked matched. |
-| `firingID` | string |  | With monitoringRuleID: one of the rule's firings, as a string, to read its evidence instead of the rule: the events that completed the pattern, each as it was logged and with the step it filled (-1 for none), and the names of the people who caused them. |
+| `firingID` | string |  | With monitoringRuleID: one of the rule's firings, as a string, to read its evidence instead of the rule: the events that completed the pattern, each as it was logged and with the step it filled (-1 for none), the names of the people who caused them, and the AI system of the rule's scenario (aiSystemID, aiSystem; absent for none). |
 | `limit` | string |  | Maximum results, default 50, capped at 200. |
 | `monitoringRuleID` | string |  | Monitoring rule ID as a string. Omit to list instead. |
 | `pageCursor` | string |  | Cursor from a previous response, to fetch the next page. |
 | `pattern` | string |  | List filter: single, single-window, count, any-seq or strict-seq. |
 | `query` | string |  | List filter: matches the name. |
+| `related` | string |  | With firingID: also list what the AI system of the rule's scenario did within this many minutes either side of the firing (1-30): under related.system what its other components logged, the rule's own events left out, and under related.runs every workflow or TAQ run that touched one of its components and logged in that window, each run whole with the events outside the window marked inside: false. related.noAiSystem is set when the scenario names no AI system. |
 | `riskScenarioID` | string |  | List filter: the risk scenario, as a string. |
+| `scope` | string |  | With related: both (default), system for the components' own events only, or automation for the runs only. |
 | `status` | string |  | List filter: active, draft or paused. |
 
 ### `system_project_monitoring_rule_update` {#system_project_monitoring_rule_update}

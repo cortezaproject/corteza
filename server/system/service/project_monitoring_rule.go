@@ -35,7 +35,7 @@ type (
 		Firings(ctx context.Context, ruleID uint64, limit uint) (types.ProjectMonitoringRuleFiringSet, error)
 
 		// Evidence is one firing with the events behind it.
-		Evidence(ctx context.Context, ruleID, firingID uint64, around uint) (*MonitoringEvidence, error)
+		Evidence(ctx context.Context, ruleID, firingID uint64, opt MonitoringEvidenceOptions) (*MonitoringEvidence, error)
 
 		// MissingTargets reports, by rule, the steps (numbered from 1) whose
 		// target the version no longer holds.

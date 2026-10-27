@@ -6485,6 +6485,16 @@ endpoints:
                 name: around,
                 title: 'Also list everything the project logged within this many minutes of the firing (1-30; 0 for none)',
               }
+            - {
+                type: uint,
+                name: related,
+                title: "Also list what the rule's AI system did within this many minutes of the firing (1-30; 0 for none)",
+              }
+            - {
+                type: string,
+                name: scope,
+                title: 'With related: both (default), system for its components only, or automation for the automation runs that touched one',
+              }
 
   # Manage requests (incidents, feature requests, privacy requests, tasks,
   # reviews, backlog items). They belong to the whole revision chain; each

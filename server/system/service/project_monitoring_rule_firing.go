@@ -18,6 +18,10 @@ type (
 	MonitoringEvidence struct {
 		Firing *types.ProjectMonitoringRuleFiring `json:"firing"`
 
+		// AiSystemID names the AI system of the rule's scenario, 0 for none.
+		AiSystemID uint64 `json:"aiSystemID,string,omitempty"`
+		AiSystem   string `json:"aiSystem,omitempty"`
+
 		// Around holds the project's logged events within Minutes of the
 		// firing, oldest first; Matched marks the rule's own.
 		Around  []MonitoringEvidenceEvent `json:"around,omitempty"`
@@ -25,6 +29,10 @@ type (
 
 		// Truncated is set when Around holds only the first of more events.
 		Truncated bool `json:"truncated,omitempty"`
+
+		// Related is what the rule's AI system did around the firing, when
+		// asked for.
+		Related *MonitoringRelated `json:"related,omitempty"`
 
 		// Actors names every actor the events mention, by user ID: their name,
 		// else their handle.
@@ -64,7 +72,7 @@ func (svc *projectMonitoringRule) Firings(ctx context.Context, ruleID uint64, li
 	return set, err
 }
 
-func (svc *projectMonitoringRule) Evidence(ctx context.Context, ruleID, firingID uint64, around uint) (*MonitoringEvidence, error) {
+func (svc *projectMonitoringRule) Evidence(ctx context.Context, ruleID, firingID uint64, opt MonitoringEvidenceOptions) (*MonitoringEvidence, error) {
 	r, err := svc.FindByID(ctx, ruleID)
 	if err != nil {
 		return nil, err
@@ -76,21 +84,40 @@ func (svc *projectMonitoringRule) Evidence(ctx context.Context, ruleID, firingID
 	}
 
 	out := &MonitoringEvidence{Firing: f}
+	sys, err := svc.ruleAiSystem(ctx, r)
+	if err != nil {
+		return nil, err
+	}
+	if sys != nil {
+		out.AiSystemID, out.AiSystem = sys.ID, sys.Meta.Short
+	}
+
 	actors := map[uint64]bool{}
 	for _, m := range f.Meta.Matches {
 		actors[m.ActorID] = true
 	}
 
-	if around > 0 && svc.actionlog != nil {
-		if around > monitoringAroundMax {
-			around = monitoringAroundMax
-		}
+	if around := min(opt.Around, monitoringAroundMax); around > 0 && svc.actionlog != nil {
 		out.Minutes = around
 		if out.Around, out.Truncated, err = svc.around(ctx, r, f, time.Duration(around)*time.Minute); err != nil {
 			return nil, err
 		}
 		for _, e := range out.Around {
 			actors[e.ActorID] = true
+		}
+	}
+
+	if related := min(opt.Related, monitoringAroundMax); related > 0 && svc.actionlog != nil {
+		if out.Related, err = svc.related(ctx, r, sys, f, time.Duration(related)*time.Minute, opt.Scope); err != nil {
+			return nil, err
+		}
+		for _, e := range out.Related.System {
+			actors[e.ActorID] = true
+		}
+		for _, run := range out.Related.Runs {
+			for _, e := range run.Events {
+				actors[e.ActorID] = true
+			}
 		}
 	}
 

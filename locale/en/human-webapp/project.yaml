@@ -1358,6 +1358,46 @@ console:
         count: 'No events in the project within ± {minutes} min of the trigger | 1 event in the project within ± {minutes} min of the trigger | {count} events in the project within ± {minutes} min of the trigger'
         none: Nothing was logged in the project inside that window.
         truncated: Only the first 200 events of this window are shown. Narrow the window to see the rest.
+      related:
+        title: Include related events
+        hintOff: Only the events the rule pattern matched are shown. Turn this on to see what else was happening around them.
+        noAiSystem: The rule's risk scenario names no AI system, so no other events relate to this firing.
+        hint:
+          both: Other components of {system} within {minutes} min, plus every automation run that touches one of them and logged in that window — runs are shown in full.
+          system: Anything logged by another component of {system} within {minutes} min of the trigger.
+          automation: Every automation run that touches a component of {system} and logged within {minutes} min of the trigger — shown in full, including its events outside the window.
+        show: Show
+        scopes:
+          both: Both
+          system: Same AI system
+          automation: Automation chain
+        untitledSystem: Untitled AI system
+        none: Nothing related to this AI system was logged inside that window.
+        truncated: More was logged in this window than is shown. Narrow the window to see the rest.
+        outside: Outside the window
+        system:
+          title: Other components in {system}
+          hint: Anything logged by another component of the same AI system inside the window.
+        run:
+          title: '{name} · run {run}'
+          trace: '{name} · trace {trace}'
+          kinds:
+            workflow: Workflow
+            taq: TAQ
+            unknown: Automation
+          hint: 'Touches {components} in {system}. Whole run shown. | Touches {components} in {system}. Whole run shown — 1 event falls outside the {minutes} min window. | Touches {components} in {system}. Whole run shown — {count} events fall outside the {minutes} min window.'
+        details:
+          component: Component
+          because: Related because
+          aiSystem: AI system
+          run: Run
+          inside: Inside the {minutes} min window
+        because:
+          system: Same AI system, within {minutes} min of the trigger
+          component: '{component} belongs to {system}, and this run logged inside the window'
+          run: Part of a run that touches {components} in {system}
+        insideYes: 'Yes'
+        insideNo: No — kept because the run qualifies
     reference:
       title: Event log reference
       card: Every event a rule can watch — search by title, log message or category.

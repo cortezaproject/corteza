@@ -45,7 +45,7 @@ type (
 		DeleteByID(ctx context.Context, id uint64) error
 		Fires(ctx context.Context, projectID uint64) (map[uint64]int, error)
 		Firings(ctx context.Context, ruleID uint64, limit uint) (types.ProjectMonitoringRuleFiringSet, error)
-		Evidence(ctx context.Context, ruleID, firingID uint64, around uint) (*service.MonitoringEvidence, error)
+		Evidence(ctx context.Context, ruleID, firingID uint64, opt service.MonitoringEvidenceOptions) (*service.MonitoringEvidence, error)
 	}
 
 	projectMonitoringRuleAccessController interface {
@@ -131,7 +131,11 @@ func (ctrl *ProjectMonitoringRule) Firings(ctx context.Context, r *request.Proje
 
 // Evidence is one firing with the events behind it.
 func (ctrl *ProjectMonitoringRule) Evidence(ctx context.Context, r *request.ProjectMonitoringRuleEvidence) (interface{}, error) {
-	return ctrl.projectMonitoringRule.Evidence(ctx, r.ProjectMonitoringRuleID, r.FiringID, r.Around)
+	return ctrl.projectMonitoringRule.Evidence(ctx, r.ProjectMonitoringRuleID, r.FiringID, service.MonitoringEvidenceOptions{
+		Around:  r.Around,
+		Related: r.Related,
+		Scope:   r.Scope,
+	})
 }
 
 func (ctrl *ProjectMonitoringRule) makePayload(ctx context.Context, s *types.ProjectMonitoringRule, err error) (*projectMonitoringRulePayload, error) {

@@ -191,10 +191,14 @@ func (f fakeMonitoringRecords) Firings(_ context.Context, ruleID uint64, _ uint)
 	return f.firings[ruleID], nil
 }
 
-func (f fakeMonitoringRecords) Evidence(_ context.Context, ruleID, firingID uint64, around uint) (*sysService.MonitoringEvidence, error) {
+func (f fakeMonitoringRecords) Evidence(_ context.Context, ruleID, firingID uint64, opt sysService.MonitoringEvidenceOptions) (*sysService.MonitoringEvidence, error) {
 	for _, fr := range f.firings[ruleID] {
 		if fr.ID == firingID {
-			return &sysService.MonitoringEvidence{Firing: fr, Minutes: around, Actors: map[string]string{}}, nil
+			ev := &sysService.MonitoringEvidence{Firing: fr, Minutes: opt.Around, Actors: map[string]string{}}
+			if opt.Related > 0 {
+				ev.Related = &sysService.MonitoringRelated{Minutes: opt.Related, Scope: opt.Scope}
+			}
+			return ev, nil
 		}
 	}
 	return nil, fmt.Errorf("monitoring rule firing not found")
@@ -992,6 +996,17 @@ func TestMonitoringRuleLookupFirings(t *testing.T) {
 
 	_, err = reg.call(t, "system_project_monitoring_rule_lookup", map[string]any{"projectID": p, "monitoringRuleID": rule, "firingID": "85", "around": "45"})
 	require.ErrorContains(t, err, "around must be a number of minutes from 0 to 30")
+
+	out, err = reg.call(t, "system_project_monitoring_rule_lookup", map[string]any{"projectID": p, "monitoringRuleID": rule, "firingID": "85", "related": "10", "scope": "automation"})
+	require.NoError(t, err)
+	assert.EqualValues(t, 10, out["related"].(map[string]any)["minutes"])
+	assert.Equal(t, "automation", out["related"].(map[string]any)["scope"])
+
+	_, err = reg.call(t, "system_project_monitoring_rule_lookup", map[string]any{"projectID": p, "monitoringRuleID": rule, "firingID": "85", "related": "31"})
+	require.ErrorContains(t, err, "related must be a number of minutes from 0 to 30")
+
+	_, err = reg.call(t, "system_project_monitoring_rule_lookup", map[string]any{"projectID": p, "monitoringRuleID": rule, "firingID": "85", "related": "5", "scope": "nearby"})
+	require.ErrorContains(t, err, "scope must be both, system or automation")
 
 	_, err = reg.call(t, "system_project_monitoring_rule_lookup", map[string]any{"projectID": p, "firingID": "85"})
 	require.ErrorContains(t, err, "firingID needs the monitoringRuleID")

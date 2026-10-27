@@ -365,6 +365,10 @@ export const ruleMatches = (
 // The windows the Evidence modal widens to, in minutes either side of a firing.
 export const EVIDENCE_WINDOWS = [1, 2, 5, 10, 30]
 
+// What the related events reach: the AI system's components, the automation
+// runs that touched one, or both.
+export const RELATED_SCOPES = ['both', 'system', 'automation']
+
 // One firing of a rule as its history lists it.
 export const firingFromApi = raw => ({
   id: String(raw.firingID),
@@ -416,7 +420,41 @@ export const evidenceFromApi = (raw, rule) => {
     around: (raw.around || []).map(e => evidenceEvent(e, firedAt)),
     minutes: Number(raw.minutes) || 0,
     truncated: !!raw.truncated,
+    aiSystemID: id(raw.aiSystemID),
+    aiSystem: raw.aiSystem || '',
+    related: raw.related ? relatedFromApi(raw.related, firedAt) : null,
     actors: raw.actors || {},
+  }
+}
+
+// What a firing's AI system did around it: its components by ref, their own
+// events, and the automation runs that touched one, each whole.
+export const relatedFromApi = (raw, firedAt) => {
+  const event = e => ({
+    ...evidenceEvent(e, firedAt),
+    component: e.component || '',
+    inside: !!e.inside,
+  })
+  return {
+    minutes: Number(raw.minutes) || 0,
+    scope: raw.scope || 'both',
+    noAiSystem: !!raw.noAiSystem,
+    components: Object.fromEntries(
+      (raw.components || []).map(c => [c.ref, { name: c.name || '', type: c.kind || '' }]),
+    ),
+    system: (raw.system || []).map(event),
+    runs: (raw.runs || []).map(r => ({
+      traceID: r.traceID || '',
+      automations: (r.automations || []).map(a => ({
+        kind: a.kind || '',
+        name: a.name || '',
+        runID: id(a.runID),
+      })),
+      touches: r.touches || [],
+      outside: Number(r.outside) || 0,
+      rows: (r.events || []).map(event),
+    })),
+    truncated: !!raw.truncated,
   }
 }
 

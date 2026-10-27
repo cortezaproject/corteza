@@ -14,7 +14,8 @@ import { addOwnerAndBuilder, removeProject } from './_members'
 // is deleted, the step still names it and is flagged as deleted, and the rule
 // can still be activated, covering nothing. A count rule tripped by two
 // reads of the AI system lists its firing, whose evidence holds both reads,
-// and on request the project's activity around it. The scenario filter offers
+// and on request the project's activity around it, and what the AI system's
+// own workflow did and logged around it. The scenario filter offers
 // only the chosen AI system's scenarios and lets go of another system's.
 //
 // The project, its AI system, scenario, enforcement and both members are made
@@ -379,6 +380,75 @@ test.describe.serial('a rule written in Govern › Monitoring Rules', () => {
     await shot(page, 'monitoring-rules-evidence')
     await byTestId(page, 'mr-evidence-close').click()
     await expect(byTestId(page, 'mr-evidence')).toHaveCount(0)
+  })
+
+  test("a firing's evidence includes what its AI system did around it", async ({ page, api }) => {
+    const { set: rules } = await api.system('projectMonitoringRuleList', { projectID })
+    const rule = rules.find((r: any) => r.name === `Repeated reads ${STAMP}`)
+    const [firing] = await api.system('projectMonitoringRuleFirings', {
+      projectID,
+      projectMonitoringRuleID: rule.projectMonitoringRuleID,
+    })
+
+    // A workflow of the AI system, created and run right after the firing.
+    const wf = await api.automation('workflowCreate', {
+      projectID,
+      handle: `e2e_mr_related_${STAMP}`,
+      meta: { name: 'Escalate advice', description: '' },
+      enabled: true,
+      runAs: '0',
+      ownedBy: userIDs[0],
+      steps: [
+        {
+          stepID: '1',
+          kind: 'expressions',
+          arguments: [{ target: 'result', expr: '1 + 1', type: 'Integer' }],
+        },
+      ],
+      paths: [],
+    })
+    await api.system('projectAiSystemEntryAdd', {
+      projectID,
+      projectAiSystemID: aiSystemID,
+      resourceRef: `corteza::automation:workflow/${wf.workflowID}`,
+    })
+    await api.automation('workflowExec', { workflowID: wf.workflowID, stepID: '1', wait: true })
+
+    await signIn(page.context(), OWNER, PASSWORD)
+    await page.goto(
+      `/projects/${projectID}/govern/monitoringRules?panel=${rule.projectMonitoringRuleID}`,
+    )
+    await byTestId(page, `mr-firing-evidence-${firing.firingID}`).click()
+    await expect(byTestId(page, 'mr-evidence-related')).toContainText(
+      'Only the events the rule pattern matched are shown.',
+    )
+    await expect(byTestId(page, 'mr-evidence-related-system')).toHaveCount(0)
+
+    await byTestId(page, 'mr-evidence-related').click()
+    await expect(byTestId(page, 'mr-evidence-related')).toContainText(
+      'Other components of Support assistant within 5 min',
+    )
+    const system = byTestId(page, 'mr-evidence-related-system')
+    await expect(system).toContainText('Other components in Support assistant')
+    const run = byTestId(page, 'mr-evidence-related-run-0')
+    await expect(byTestId(page, 'mr-evidence-related-run-0-title')).toHaveText(
+      /^Escalate advice · run \d+$/,
+    )
+    await expect(byTestId(page, 'mr-evidence-related-run-0-hint')).toHaveText(
+      'Touches Escalate advice in Support assistant. Whole run shown.',
+    )
+    await run.locator('[data-test-id$="-toggle"]').first().click()
+    await expect(run.locator('[data-test-id$="-meta"]').first()).toContainText(
+      'Escalate advice · Workflow',
+    )
+    await shot(page, 'monitoring-rules-evidence-related')
+
+    await byTestId(page, 'mr-evidence-related-scope-automation').click()
+    await expect(run).toBeVisible()
+    await expect(system).toHaveCount(0)
+    await byTestId(page, 'mr-evidence-related-scope-system').click()
+    await expect(system).toBeVisible()
+    await expect(run).toHaveCount(0)
   })
 
   test('the event log reference lists the events and starts a rule from one', async ({ page }) => {

@@ -15,6 +15,9 @@
       >
         {{ $t(`${E}.tags.${tag}`) }}
       </CTypeChip>
+      <CPill v-if="outside" class="shrink-0" :data-test-id="`${testId}-outside`">
+        {{ $t(`${E}.related.outside`) }}
+      </CPill>
       <span class="shrink-0 text-xs text-muted-color whitespace-nowrap">{{ offsetLabel }}</span>
       <Button
         :icon="open ? 'pi pi-chevron-up' : 'pi pi-chevron-down'"
@@ -33,6 +36,12 @@
       class="grid gap-x-4 gap-y-2 px-3 pb-3 pt-1 sm:grid-cols-2"
       :data-test-id="`${testId}-meta`"
     >
+      <div v-for="d in details" :key="d.label" class="min-w-0">
+        <dt class="text-xs font-semibold uppercase tracking-wide text-muted-color">
+          {{ d.label }}
+        </dt>
+        <dd class="text-xs text-color whitespace-normal break-words">{{ d.value }}</dd>
+      </div>
       <div v-for="m in meta" :key="m.key" class="min-w-0">
         <dt class="text-xs font-semibold uppercase tracking-wide text-muted-color">
           {{ $t(`${E}.meta.${m.key}`) }}
@@ -57,10 +66,15 @@ const props = defineProps({
   actors: { type: Object, default: () => ({}) },
   // 'rule' or 'project' marks whose event it is in the all-activity list.
   tag: { type: String, default: '' },
+  // Labelled lines shown above what was logged, e.g. why a related event is
+  // listed.
+  details: { type: Array, default: () => [] },
+  // Marks a related run's event that fell outside the window.
+  outside: { type: Boolean, default: false },
   testId: { type: String, default: 'mr-evidence-row' },
 })
 
-const { CTypeChip } = components
+const { CPill, CTypeChip } = components
 
 const E = 'project.console.monitoringRules.evidence'
 const { t, locale } = useI18n()

@@ -299,6 +299,16 @@ type (
 		//
 		// Also list everything the project logged within this many minutes of the firing (1-30; 0 for none)
 		Around uint
+
+		// Related GET parameter
+		//
+		// Also list what the rule's AI system did within this many minutes of the firing (1-30; 0 for none)
+		Related uint
+
+		// Scope GET parameter
+		//
+		// With related: both (default), system for its components only, or automation for the automation runs that touched one
+		Scope string
 	}
 )
 
@@ -1257,6 +1267,8 @@ func (r ProjectMonitoringRuleEvidence) Auditable() map[string]interface{} {
 		"projectMonitoringRuleID": r.ProjectMonitoringRuleID,
 		"firingID":                r.FiringID,
 		"around":                  r.Around,
+		"related":                 r.Related,
+		"scope":                   r.Scope,
 	}
 }
 
@@ -1280,6 +1292,16 @@ func (r ProjectMonitoringRuleEvidence) GetAround() uint {
 	return r.Around
 }
 
+// Auditable returns all auditable/loggable parameters
+func (r ProjectMonitoringRuleEvidence) GetRelated() uint {
+	return r.Related
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectMonitoringRuleEvidence) GetScope() string {
+	return r.Scope
+}
+
 // Fill processes request and fills internal variables
 func (r *ProjectMonitoringRuleEvidence) Fill(req *http.Request) (err error) {
 
@@ -1289,6 +1311,18 @@ func (r *ProjectMonitoringRuleEvidence) Fill(req *http.Request) (err error) {
 
 		if val, ok := tmp["around"]; ok && len(val) > 0 {
 			r.Around, err = payload.ParseUint(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["related"]; ok && len(val) > 0 {
+			r.Related, err = payload.ParseUint(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["scope"]; ok && len(val) > 0 {
+			r.Scope, err = val[0], nil
 			if err != nil {
 				return err
 			}

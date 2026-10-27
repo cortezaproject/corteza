@@ -409,6 +409,65 @@ describe('evidence', () => {
     expect(ev.around).toEqual([])
   })
 
+  it("reads the AI system's related events and runs", () => {
+    const ev = evidenceFromApi(
+      {
+        firing: { firedAt: at(40), meta: { matches: [] } },
+        aiSystemID: '40',
+        aiSystem: 'Intruder alert',
+        related: {
+          minutes: 5,
+          scope: 'both',
+          components: [
+            { ref: 'corteza::compose:module/8', kind: 'corteza::compose:module', name: 'Kornel' },
+          ],
+          system: [
+            { actionID: '1', at: at(10), component: 'corteza::compose:module/8', inside: true },
+          ],
+          runs: [
+            {
+              traceID: 't1',
+              automations: [
+                { kind: 'workflow', automationID: '5', name: 'Copy on update', runID: '77' },
+              ],
+              touches: ['corteza::compose:module/8'],
+              outside: 1,
+              events: [
+                { actionID: '2', at: at(45), component: 'corteza::compose:module/8', inside: true },
+                { actionID: '3', at: at(59), inside: false },
+              ],
+            },
+          ],
+          truncated: true,
+        },
+      },
+      rule,
+    )
+
+    expect(ev.aiSystemID).toBe('40')
+    expect(ev.aiSystem).toBe('Intruder alert')
+    expect(ev.related.components).toEqual({
+      'corteza::compose:module/8': { name: 'Kornel', type: 'corteza::compose:module' },
+    })
+    expect(ev.related.system[0]).toMatchObject({ actionID: '1', offset: -30, inside: true })
+    expect(ev.related.runs[0]).toMatchObject({
+      traceID: 't1',
+      automations: [{ kind: 'workflow', name: 'Copy on update', runID: '77' }],
+      outside: 1,
+    })
+    expect(ev.related.runs[0].rows.map(r => [r.actionID, r.inside, r.component])).toEqual([
+      ['2', true, 'corteza::compose:module/8'],
+      ['3', false, ''],
+    ])
+    expect(ev.related.truncated).toBe(true)
+  })
+
+  it('has no related events unless asked, and names no AI system when there is none', () => {
+    const ev = evidenceFromApi({ firing: { firedAt: at(0) }, aiSystemID: '0' }, rule)
+    expect(ev.related).toBe(null)
+    expect(ev.aiSystemID).toBe('')
+  })
+
   it('words how far an event sat from the firing', () => {
     expect(offsetWords(0)).toEqual({ key: 'atTrigger', count: 0 })
     expect(offsetWords(-12)).toEqual({ key: 'beforeSeconds', count: 12 })

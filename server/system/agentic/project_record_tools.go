@@ -893,9 +893,17 @@ func (h *projectHandler) registerMonitoringRuleTools() {
 			mcp.WithString("monitoringRuleID", mcp.Description("Monitoring rule ID as a string. Omit to list instead.")),
 			mcp.WithString("firingID", mcp.Description("With monitoringRuleID: one of the rule's firings, as a string, to read "+
 				"its evidence instead of the rule: the events that completed the pattern, each as it was logged and with the "+
-				"step it filled (-1 for none), and the names of the people who caused them.")),
+				"step it filled (-1 for none), the names of the people who caused them, and the AI system of the rule's scenario "+
+				"(aiSystemID, aiSystem; absent for none).")),
 			mcp.WithString("around", mcp.Description("With firingID: also list everything the project logged within this many "+
 				"minutes either side of the firing (1-30), the rule's own events marked matched.")),
+			mcp.WithString("related", mcp.Description("With firingID: also list what the AI system of the rule's scenario did within "+
+				"this many minutes either side of the firing (1-30): under related.system what its other components logged, the "+
+				"rule's own events left out, and under related.runs every workflow or TAQ run that touched one of its components and "+
+				"logged in that window, each run whole with the events outside the window marked inside: false. "+
+				"related.noAiSystem is set when the scenario names no AI system.")),
+			mcp.WithString("scope", mcp.Description("With related: both (default), system for the components' own events only, or "+
+				"automation for the runs only.")),
 			mcp.WithString("status", mcp.Description("List filter: active, draft or paused.")),
 			mcp.WithString("pattern", mcp.Description("List filter: single, single-window, count, any-seq or strict-seq.")),
 			mcp.WithString("riskScenarioID", mcp.Description("List filter: the risk scenario, as a string.")),
