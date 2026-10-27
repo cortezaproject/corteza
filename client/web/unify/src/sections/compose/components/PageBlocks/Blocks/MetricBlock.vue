@@ -104,7 +104,8 @@ function formatResponse(m, i) {
   if (!vals) return []
 
   return vals.map(({ label, value }) => {
-    if (m.numberFormat) {
+    // A max, min or avg of no records has no value to format
+    if (m.numberFormat && value !== undefined && value !== null) {
       value = numeral(value).format(m.numberFormat)
     }
 

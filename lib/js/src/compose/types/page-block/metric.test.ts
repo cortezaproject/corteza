@@ -47,7 +47,21 @@ describe('PageBlockMetric reporter params', () => {
 
     // 'count' is the report's own column; an expression would shadow it
     expect(params.metrics).to.equal('')
-    expect(params.dimensions).to.equal('deletedAt')
+    expect(params.dimensions).to.equal('')
+  })
+
+  it('reports one row over deleted and existing records alike', async () => {
+    // Grouping by deletedAt split them into a row per deletion time, and an
+    // average of those rows is a mean of means
+    const { params } = await fetchWith({
+      moduleID: '100001',
+      metricField: 'amount',
+      operation: 'avg',
+      deleted: 1,
+    })
+
+    expect(params.metrics).to.equal('avg(amount) AS rp')
+    expect(params.dimensions).to.equal('')
   })
 
   it('sums the groups the report returns', async () => {
@@ -58,7 +72,7 @@ describe('PageBlockMetric reporter params', () => {
       many as never,
     )) as Array<{ value: number }>
 
-    // A deleted-records report groups by deletedAt, so it can return several
+    // A report with dimensions returns a row per group
     expect(out[0].value).to.equal(5)
   })
 
@@ -69,6 +83,40 @@ describe('PageBlockMetric reporter params', () => {
       { m: { ...block.makeMetric(), moduleID: '100001' } } as never,
       none as never,
     )) as Array<{ value: number }>
+
+    expect(out[0].value).to.equal(0)
+  })
+})
+
+describe('PageBlockMetric over no records', () => {
+  const none = async () => []
+
+  const fetchNone = async (metric: Record<string, unknown>) => {
+    const block = new PageBlockMetric()
+    return (await block.fetch(
+      {
+        m: { ...block.makeMetric(), moduleID: '100001', metricField: 'amount', ...metric },
+      } as never,
+      none as never,
+    )) as Array<{ value: unknown }>
+  }
+
+  for (const operation of ['avg', 'min', 'max']) {
+    it(`gives ${operation} no value`, async () => {
+      const out = await fetchNone({ operation })
+
+      expect(out[0].value).to.equal(undefined)
+    })
+  }
+
+  it('leaves a missing value out of the transform', async () => {
+    const out = await fetchNone({ operation: 'avg', transformFx: 'v * 2' })
+
+    expect(out[0].value).to.equal(undefined)
+  })
+
+  it('still sums to zero', async () => {
+    const out = await fetchNone({ operation: 'sum' })
 
     expect(out[0].value).to.equal(0)
   })

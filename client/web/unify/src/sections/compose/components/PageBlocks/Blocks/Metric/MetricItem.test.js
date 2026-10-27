@@ -41,3 +41,27 @@ describe('MetricItem', () => {
     )
   })
 })
+
+describe('MetricItem label', () => {
+  it('wraps a long label rather than cutting it off', () => {
+    const label = mountItem({ label: 'Open opportunities in the northern region' }, '3').get('span')
+
+    expect(label.classes()).toEqual(expect.arrayContaining(['whitespace-normal', 'break-words']))
+    expect(label.classes()).not.toContain('text-ellipsis')
+    expect(label.classes()).not.toContain('whitespace-nowrap')
+  })
+})
+
+describe('MetricItem font size', () => {
+  const fontSize = wrapper => wrapper.get('.metric-value').element.style.fontSize
+
+  it('sizes the value in pixels when a font size is set', () => {
+    expect(fontSize(mountItem({ valueStyle: { fontSize: '24' } }, '18'))).toBe('24px')
+    expect(fontSize(mountItem({ valueStyle: { fontSize: 12.5 } }, '18'))).toBe('12.5px')
+  })
+
+  it('fits the value to the card when none is set', () => {
+    expect(fontSize(mountItem({ valueStyle: {} }, '18'))).toBe('')
+    expect(fontSize(mountItem({ valueStyle: { fontSize: '' } }, '18'))).toBe('')
+  })
+})

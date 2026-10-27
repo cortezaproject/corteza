@@ -51,4 +51,22 @@ describe('compose/types/page-block/progress', () => {
       expect(max).to.equal(50)
     })
   })
+
+  describe('display', () => {
+    it('draws a plain bar by default', () => {
+      const { display } = new PageBlockProgress().options
+
+      expect(display.striped).to.equal(false)
+      expect(display.animated).to.equal(false)
+    })
+
+    it('keeps the stripes Corteza stored', () => {
+      const { display } = new PageBlockProgress({
+        options: { display: { striped: true, animated: true } },
+      } as any).options
+
+      expect(display.striped).to.equal(true)
+      expect(display.animated).to.equal(true)
+    })
+  })
 })

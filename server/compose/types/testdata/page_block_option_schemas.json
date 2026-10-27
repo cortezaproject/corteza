@@ -190,7 +190,8 @@
         "transformFx": "",
         "valueStyle": {
           "color": "",
-          "backgroundColor": ""
+          "backgroundColor": "",
+          "fontSize": ""
         },
         "drillDown": {
           "enabled": false,
@@ -286,7 +287,9 @@
           "value": 0,
           "variant": ""
         }
-      ]
+      ],
+      "striped": false,
+      "animated": false
     }
   },
   "Record": {

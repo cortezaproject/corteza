@@ -136,18 +136,21 @@ export class PageBlockMetric extends PageBlock {
     const w = await reporter(this.formatParams(m))
     const datasets = w.map((r: any) => (r.rp !== undefined ? r.rp : r.count))
 
-    let rtr: number
+    // Max, min and avg of no records have no value; a sum or count of them is 0
+    let rtr: number | undefined
     if (m.operation === 'max') {
       rtr = datasets.sort((a: number, b: number) => b - a)[0]
     } else if (m.operation === 'min') {
       rtr = datasets.sort((a: number, b: number) => a - b)[0]
     } else if (m.operation === 'avg') {
-      rtr = datasets.reduce((acc: number, cur: number) => acc + cur, 0) / datasets.length
+      rtr = datasets.length
+        ? datasets.reduce((acc: number, cur: number) => acc + cur, 0) / datasets.length
+        : undefined
     } else {
       rtr = datasets.reduce((acc: number, cur: number) => acc + cur, 0)
     }
 
-    if (m.transformFx) {
+    if (m.transformFx && rtr !== undefined) {
       rtr = new Function('v', `return ${m.transformFx}`)(rtr)
     }
 
@@ -175,8 +178,8 @@ export class PageBlockMetric extends PageBlock {
       filter,
       metrics,
       deleted,
-      // Since metric produces one value we want one dataset, deletedAt is the same for all existing records
-      dimensions: 'deletedAt',
+      // No dimension: one row aggregated over every matching record
+      dimensions: '',
     }
   }
 

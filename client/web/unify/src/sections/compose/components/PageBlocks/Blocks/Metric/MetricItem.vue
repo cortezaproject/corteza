@@ -9,7 +9,7 @@
     <div class="flex items-center gap-2 mb-1">
       <span
         v-if="metric.label"
-        class="text-muted-color text-sm font-medium whitespace-nowrap overflow-hidden text-ellipsis"
+        class="min-w-0 text-muted-color text-sm font-medium whitespace-normal break-words"
       >
         {{ metric.label }}
       </span>
@@ -82,6 +82,8 @@ const valueStyle = computed(() => {
   const s = props.metric.valueStyle || {}
   const d = { '--metric-chars': valueChars.value }
   if (s.color && s.color !== 'transparent') d.color = s.color
+  // A set size in pixels replaces the size fitted to the card
+  if (Number(s.fontSize) > 0) d.fontSize = `${Number(s.fontSize)}px`
   return d
 })
 

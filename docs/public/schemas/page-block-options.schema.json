@@ -852,13 +852,17 @@
             },
             "backgroundColor": {
               "type": "string"
+            },
+            "fontSize": {
+              "type": "string"
             }
           },
           "additionalProperties": false,
           "type": "object",
           "required": [
             "color",
-            "backgroundColor"
+            "backgroundColor",
+            "fontSize"
           ]
         }
       },
@@ -1082,6 +1086,12 @@
                 "$ref": "#/$defs/ProgressThreshold"
               },
               "type": "array"
+            },
+            "striped": {
+              "type": "boolean"
+            },
+            "animated": {
+              "type": "boolean"
             }
           },
           "additionalProperties": false,
@@ -1091,7 +1101,9 @@
             "showRelative",
             "showProgress",
             "variant",
-            "thresholds"
+            "thresholds",
+            "striped",
+            "animated"
           ]
         },
         "ProgressThreshold": {

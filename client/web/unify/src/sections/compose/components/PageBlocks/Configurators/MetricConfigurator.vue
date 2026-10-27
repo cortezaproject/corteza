@@ -163,6 +163,20 @@
                     />
                   </div>
                 </CFormGroup>
+
+                <CFormGroup :label="$t('block.metric.editStyle.fontSize')">
+                  <InputNumber
+                    :model-value="fontSizeOf(metric)"
+                    :min="0.1"
+                    :step="0.1"
+                    :max-fraction-digits="1"
+                    :placeholder="$t('block.metric.editStyle.default')"
+                    suffix=" px"
+                    class="w-full"
+                    fluid
+                    @update:model-value="onStyleChange(metric, 'fontSize', fontSizeValue($event))"
+                  />
+                </CFormGroup>
               </div>
             </CFormSection>
 
@@ -232,11 +246,15 @@
                     :label="$t('block.metric.drillDown.blockID')"
                     :description="$t('block.metric.drillDown.blockIDFootnote')"
                   >
-                    <InputText
-                      :model-value="metric.drillDown?.blockID || ''"
-                      :placeholder="$t('block.metric.drillDown.blockIDPlaceholder')"
+                    <Select
+                      :model-value="metric.drillDown?.blockID || null"
+                      :options="drillDownOptions(metric)"
+                      option-label="label"
+                      option-value="value"
+                      :placeholder="$t('block.metric.drillDown.openInModal')"
                       class="w-full"
-                      @update:model-value="onDrillDownChange(metric, 'blockID', $event)"
+                      show-clear
+                      @update:model-value="onDrillDownChange(metric, 'blockID', $event || '')"
                     />
                   </CFormGroup>
                 </template>
@@ -255,6 +273,7 @@ import { components } from '@planetcrust/human-vue'
 import { useModuleStore } from '@planetcrust/human-vue'
 import { useI18n } from 'vue-i18n'
 import { useExpressionScope } from '@/sections/compose/composables/useExpressionScope'
+import { NoID } from '@planetcrust/human-js'
 
 const { CInputColorPicker } = components
 
@@ -264,6 +283,8 @@ const moduleStore = useModuleStore()
 const props = defineProps({
   namespace: { type: Object, default: () => ({}) },
   page: { type: Object, default: () => ({}) },
+  // The builder's working blocks, unsaved edits included
+  blocks: { type: Array, default: undefined },
 })
 
 const filterInputs = ref([])
@@ -403,6 +424,30 @@ function onComparisonChange(metric, key, value) {
     }
   }
   metric.comparison[key] = value
+}
+
+// Record lists on this page that list the metric's module
+function drillDownOptions(metric) {
+  const blocks = props.blocks ?? props.page?.blocks ?? []
+  return blocks
+    .filter(
+      b =>
+        b.kind === 'RecordList' &&
+        b.blockID &&
+        b.blockID !== NoID &&
+        b.options?.moduleID === metric.moduleID,
+    )
+    .map(b => ({ label: b.title || b.kind, value: b.blockID }))
+}
+
+// valueStyle.fontSize is a number of pixels kept as a string
+function fontSizeOf(metric) {
+  const n = Number(metric.valueStyle?.fontSize)
+  return n > 0 ? n : null
+}
+
+function fontSizeValue(n) {
+  return n > 0 ? String(n) : undefined
 }
 
 function onDrillDownChange(metric, key, value) {

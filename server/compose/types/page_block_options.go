@@ -389,6 +389,7 @@ type (
 	MetricValueStyle struct {
 		Color           string `json:"color"`
 		BackgroundColor string `json:"backgroundColor"`
+		FontSize        string `json:"fontSize"`
 	}
 
 	// Shows the change against the same metric one period ago.
@@ -418,6 +419,8 @@ type (
 		ShowProgress bool                `json:"showProgress"`
 		Variant      string              `json:"variant"`
 		Thresholds   []ProgressThreshold `json:"thresholds"`
+		Striped      bool                `json:"striped"`
+		Animated     bool                `json:"animated"`
 	}
 
 	ProgressBlockOptions struct {

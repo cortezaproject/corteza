@@ -22,6 +22,8 @@ interface DisplayOptions {
   showValue: boolean
   showRelative: boolean
   showProgress: boolean
+  striped: boolean
+  animated: boolean
   variant: string
   thresholds: Threshold[]
 }
@@ -65,6 +67,8 @@ const defaults: Readonly<Options> = Object.freeze({
     showValue: true,
     showRelative: true,
     showProgress: false,
+    striped: false,
+    animated: false,
     variant: 'success',
     thresholds: [],
   },

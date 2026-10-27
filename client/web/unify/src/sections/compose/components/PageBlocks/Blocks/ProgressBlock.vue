@@ -10,6 +10,10 @@
         :show-value="false"
         :style="progressStyle"
         class="w-full h-full"
+        :class="{
+          'progress-striped': displayOpts.striped || displayOpts.animated,
+          'progress-animated': displayOpts.animated,
+        }"
       />
       <div
         v-if="showValue"
@@ -46,9 +50,10 @@ const options = computed(() => props.block.options || {})
 const displayOpts = computed(() => options.value.display || {})
 const showValue = computed(() => displayOpts.value.showValue !== false)
 
+// A max below the min is a range that counts down from min to max
 const percentage = computed(() => {
   const range = max.value - min.value
-  if (range <= 0) return 0
+  if (range === 0 || !Number.isFinite(range)) return 0
   return Math.min(100, Math.max(0, ((value.value - min.value) / range) * 100))
 })
 
@@ -112,9 +117,9 @@ function getActiveVariant() {
 async function refresh() {
   if (!$ComposeAPI || !props.block.fetch) {
     // Use default value if no API available
-    value.value = options.value.value?.default || 0
-    min.value = options.value.minValue?.default || 0
-    max.value = options.value.maxValue?.default || 100
+    value.value = options.value.value?.default ?? 0
+    min.value = options.value.minValue?.default ?? 0
+    max.value = options.value.maxValue?.default ?? 100
     return
   }
 
@@ -164,9 +169,9 @@ async function refresh() {
     max.value = result.max ?? 100
   } catch (e) {
     console.error('Failed to fetch progress data:', e)
-    value.value = options.value.value?.default || 0
-    min.value = options.value.minValue?.default || 0
-    max.value = options.value.maxValue?.default || 100
+    value.value = options.value.value?.default ?? 0
+    min.value = options.value.minValue?.default ?? 0
+    max.value = options.value.maxValue?.default ?? 100
   } finally {
     loading.value = false
   }
@@ -190,3 +195,38 @@ onBeforeUnmount(() => {
   offRefetch?.()
 })
 </script>
+
+<style scoped>
+.progress-striped :deep([data-pc-section='value']) {
+  background-image: linear-gradient(
+    45deg,
+    rgba(255, 255, 255, 0.15) 25%,
+    transparent 25%,
+    transparent 50%,
+    rgba(255, 255, 255, 0.15) 50%,
+    rgba(255, 255, 255, 0.15) 75%,
+    transparent 75%,
+    transparent
+  );
+  background-size: 1rem 1rem;
+}
+
+.progress-animated :deep([data-pc-section='value']) {
+  animation: progress-stripes 1s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress-animated :deep([data-pc-section='value']) {
+    animation: none;
+  }
+}
+
+@keyframes progress-stripes {
+  from {
+    background-position: 1rem 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+</style>

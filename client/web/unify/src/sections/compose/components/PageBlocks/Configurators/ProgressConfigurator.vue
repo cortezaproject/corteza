@@ -12,7 +12,6 @@
             <InputNumber
               v-model="fixedValue"
               :placeholder="$t('block.progress.value.fixed')"
-              :min="0"
               :disabled="!!valueModuleID"
               class="md:w-1/2"
               fluid
@@ -80,7 +79,6 @@
             <InputNumber
               v-model="fixedMinValue"
               :placeholder="$t('block.progress.minValue.fixed')"
-              :min="0"
               :disabled="!!minValueModuleID"
               class="md:w-1/2"
               fluid
@@ -148,7 +146,6 @@
             <InputNumber
               v-model="fixedMaxValue"
               :placeholder="$t('block.progress.maxValue.fixed')"
-              :min="0"
               :disabled="!!maxValueModuleID"
               class="md:w-1/2"
               fluid
@@ -258,6 +255,16 @@
                 </label>
               </div>
             </template>
+
+            <div class="flex items-center gap-2">
+              <Checkbox v-model="striped" binary input-id="striped" />
+              <label for="striped" class="text-sm">{{ $t('block.progress.striped') }}</label>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <Checkbox v-model="animated" binary input-id="animated" />
+              <label for="animated" class="text-sm">{{ $t('block.progress.animated') }}</label>
+            </div>
           </CFormGroup>
         </div>
       </CFormSection>
@@ -562,6 +569,16 @@ const showRelative = computed({
 const showProgress = computed({
   get: () => block.value.options?.display?.showProgress || false,
   set: v => updateDisplay('showProgress', v),
+})
+
+const striped = computed({
+  get: () => !!block.value.options?.display?.striped,
+  set: v => updateDisplay('striped', v),
+})
+
+const animated = computed({
+  get: () => !!block.value.options?.display?.animated,
+  set: v => updateDisplay('animated', v),
 })
 
 const variant = computed({
