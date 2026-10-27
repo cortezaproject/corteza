@@ -3,9 +3,7 @@
     <span>{{ pageTitle }}</span>
   </Teleport>
 
-  <div v-if="loading" class="flex items-center justify-center h-full">
-    <ProgressSpinner />
-  </div>
+  <CLoadingState v-if="loading" fill />
 
   <Form
     v-else-if="application"
@@ -262,6 +260,7 @@ const {
   CFileDropZone,
   CInputDelete,
   CInputToggleCard,
+  CLoadingState,
   CSaveConflictDialog,
   CViewContainer,
 } = components

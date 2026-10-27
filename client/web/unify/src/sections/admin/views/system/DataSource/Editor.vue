@@ -3,9 +3,7 @@
     <span>{{ pageTitle }}</span>
   </Teleport>
 
-  <div v-if="loading" class="flex items-center justify-center h-full">
-    <ProgressSpinner />
-  </div>
+  <CLoadingState v-if="loading" fill />
 
   <Form
     v-else-if="dataSource"
@@ -288,6 +286,7 @@ const {
   CInputDelete,
   CInputLocation,
   CInputToggleCard,
+  CLoadingState,
   CViewContainer,
 } = components
 

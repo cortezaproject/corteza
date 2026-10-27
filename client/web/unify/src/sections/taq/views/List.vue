@@ -65,7 +65,7 @@
                   .map(i => i.message)
                   .join('\n')
               "
-              tone="red"
+              tone="negative"
               variant="outline"
               icon="pi pi-exclamation-triangle"
               data-test-id="taq-list-issues"
@@ -83,7 +83,7 @@
       </template>
 
       <template #body-enabled="{ data }">
-        <CPill :tone="data.enabled ? 'green' : 'neutral'">
+        <CPill :tone="data.enabled ? 'positive' : 'neutral'">
           {{ data.enabled ? $t('list.active') : $t('list.disabled') }}
         </CPill>
       </template>

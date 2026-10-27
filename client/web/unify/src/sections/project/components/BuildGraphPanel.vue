@@ -35,9 +35,7 @@
     </div>
 
     <div class="flex-1 min-h-0 flex flex-col p-4">
-      <div v-if="loading" class="flex-1 grid place-items-center">
-        <ProgressSpinner />
-      </div>
+      <CLoadingState v-if="loading" fill />
       <CEmptyState v-else-if="!graph.nodes.length">
         {{ t('project.console.graph.empty') }}
       </CEmptyState>
@@ -69,7 +67,7 @@ const props = defineProps({
 
 defineEmits(['close', 'update:wide'])
 
-const { CEmptyState } = components
+const { CEmptyState, CLoadingState } = components
 const { t } = useI18n()
 const $SystemAPI = inject('$SystemAPI')
 const $toast = inject('$toast', null)

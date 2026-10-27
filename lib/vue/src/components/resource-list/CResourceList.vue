@@ -60,7 +60,7 @@
           >
             <template v-if="chip.tag">
               <span>{{ chip.value }}</span>
-              <Tag :value="chip.tag.value" :severity="chip.tag.severity" />
+              <CPill :tone="severityMeaning(chip.tag.severity)">{{ chip.tag.value }}</CPill>
             </template>
             <template v-else>
               <span class="font-semibold text-primary">{{ chip.label }}</span>
@@ -261,6 +261,8 @@
 
 <script setup>
 import { computed, ref } from 'vue'
+import CPill from '../chip/CPill.vue'
+import { severityMeaning } from '../chip/pillTones'
 import { useI18n } from 'vue-i18n'
 import CInputSearch from '../input/CInputSearch.vue'
 import CPager from './CPager.vue'

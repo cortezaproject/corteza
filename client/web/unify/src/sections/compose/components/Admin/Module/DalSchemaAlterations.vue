@@ -7,16 +7,11 @@
     :pt="{ content: { class: 'p-0 pb-4' } }"
     modal
   >
-    <div v-if="loading" class="flex justify-center items-center py-12">
-      <ProgressSpinner />
-    </div>
+    <CLoadingState v-if="loading" />
 
-    <div
-      v-else-if="!sortedAlterations.length"
-      class="flex justify-center items-center py-12 text-muted-color"
-    >
+    <CEmptyState v-else-if="!sortedAlterations.length" bare>
       {{ $t('module.edit.schemaAlterations.noAlterations') }}
-    </div>
+    </CEmptyState>
 
     <DataTable
       v-else
@@ -109,7 +104,9 @@
 <script setup>
 import { computed, inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useConfirmDelete } from '@planetcrust/human-vue'
+import { components, useConfirmDelete } from '@planetcrust/human-vue'
+
+const { CEmptyState, CLoadingState } = components
 
 const props = defineProps({
   modal: {

@@ -5,6 +5,18 @@ import { createRouter, createMemoryHistory } from 'vue-router'
 import { createI18n } from 'vue-i18n'
 import { useUnsavedGuard } from './useUnsavedGuard'
 
+// The leave dialog, answered by the test: `answer` true discards and leaves.
+const leave = vi.hoisted(() => ({ answer: false, require: vi.fn() }))
+vi.mock('primevue/useconfirm', () => ({
+  useConfirm: () => ({
+    require: (o: { accept: () => void; reject: () => void }) => {
+      leave.require(o)
+      if (leave.answer) o.reject()
+      else o.accept()
+    },
+  }),
+}))
+
 const i18n = createI18n({
   legacy: false,
   locale: 'en',
@@ -12,13 +24,23 @@ const i18n = createI18n({
 })
 
 // Mount the component AS a route-view child so onBeforeRouteLeave works correctly
-async function mountGuardedRoute(isDirty: boolean, tabClose = false, start = '/') {
+async function mountGuardedRoute(
+  isDirty: boolean,
+  tabClose = false,
+  start = '/',
+  leaves?: Parameters<typeof useUnsavedGuard>[0]['leaves'],
+) {
   const dirty = ref(isDirty)
   let guardRef: { markSaved: () => void } | undefined
 
   const GuardedComp = defineComponent({
     setup() {
-      guardRef = useUnsavedGuard({ isDirty: dirty, messageKey: 'unsaved.confirm', tabClose })
+      guardRef = useUnsavedGuard({
+        isDirty: dirty,
+        messageKey: 'unsaved.confirm',
+        tabClose,
+        leaves,
+      })
       return {}
     },
     template: '<div data-testid="guarded"/>',
@@ -53,6 +75,11 @@ async function mountGuardedRoute(isDirty: boolean, tabClose = false, start = '/'
 }
 
 describe('useUnsavedGuard', () => {
+  beforeEach(() => {
+    leave.answer = false
+    leave.require.mockClear()
+  })
+
   afterEach(() => {
     vi.restoreAllMocks()
     document.body.innerHTML = ''
@@ -66,45 +93,52 @@ describe('useUnsavedGuard', () => {
     })
 
     it('blocks navigation when dirty and confirm returns false', async () => {
-      vi.spyOn(window, 'confirm').mockReturnValue(false)
+      leave.answer = false
       const { router } = await mountGuardedRoute(true)
       await router.push('/other')
       expect(router.currentRoute.value.path).toBe('/')
     })
 
     it('allows navigation when dirty but confirm returns true', async () => {
-      vi.spyOn(window, 'confirm').mockReturnValue(true)
+      leave.answer = true
       const { router } = await mountGuardedRoute(true)
       await router.push('/other')
       expect(router.currentRoute.value.path).toBe('/other')
     })
 
     it('calls confirm with translated message', async () => {
-      const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false)
+      leave.answer = false
+      const confirmSpy = leave.require
       const { router } = await mountGuardedRoute(true)
       await router.push('/other')
-      expect(confirmSpy).toHaveBeenCalledWith('You have unsaved changes. Leave?')
+      expect(confirmSpy).toHaveBeenCalledWith(
+        expect.objectContaining({ message: 'You have unsaved changes. Leave?' }),
+      )
     })
   })
 
   describe('another item on the same screen', () => {
     it('asks before params change while dirty, and stays when refused', async () => {
-      const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false)
+      leave.answer = false
+      const confirmSpy = leave.require
       const { router } = await mountGuardedRoute(true, false, '/item/1')
       await router.push('/item/2')
-      expect(confirmSpy).toHaveBeenCalledWith('You have unsaved changes. Leave?')
+      expect(confirmSpy).toHaveBeenCalledWith(
+        expect.objectContaining({ message: 'You have unsaved changes. Leave?' }),
+      )
       expect(router.currentRoute.value.path).toBe('/item/1')
     })
 
     it('moves to the other item when the user agrees', async () => {
-      vi.spyOn(window, 'confirm').mockReturnValue(true)
+      leave.answer = true
       const { router } = await mountGuardedRoute(true, false, '/item/1')
       await router.push('/item/2')
       expect(router.currentRoute.value.path).toBe('/item/2')
     })
 
     it('does not ask when only the query changes', async () => {
-      const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false)
+      leave.answer = false
+      const confirmSpy = leave.require
       const { router } = await mountGuardedRoute(true, false, '/item/1')
       await router.push('/item/1?tab=b')
       expect(confirmSpy).not.toHaveBeenCalled()
@@ -112,7 +146,8 @@ describe('useUnsavedGuard', () => {
     })
 
     it('does not ask when clean', async () => {
-      const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false)
+      leave.answer = false
+      const confirmSpy = leave.require
       const { router } = await mountGuardedRoute(false, false, '/item/1')
       await router.push('/item/2')
       expect(confirmSpy).not.toHaveBeenCalled()
@@ -120,20 +155,43 @@ describe('useUnsavedGuard', () => {
     })
   })
 
+  describe('the dialog', () => {
+    it('offers Keep editing, focused, and Discard changes', async () => {
+      const { router } = await mountGuardedRoute(true)
+      await router.push('/other')
+      expect(leave.require).toHaveBeenCalledWith(
+        expect.objectContaining({
+          header: 'general.editor.leave.title',
+          defaultFocus: 'accept',
+          acceptProps: expect.objectContaining({ 'data-test-id': 'leave-keep' }),
+          rejectProps: expect.objectContaining({ 'data-test-id': 'leave-discard' }),
+        }),
+      )
+    })
+
+    it('asks whenever `leaves` says the item goes, a query change included', async () => {
+      const { router } = await mountGuardedRoute(true, false, '/item/1', to => !!to.query.panel)
+      await router.push('/item/1?panel=2')
+      expect(leave.require).toHaveBeenCalled()
+      expect(router.currentRoute.value.fullPath).toBe('/item/1')
+    })
+  })
+
   describe('markSaved()', () => {
     it('allows navigation after markSaved even when dirty', async () => {
-      vi.spyOn(window, 'confirm').mockReturnValue(false)
+      leave.answer = false
       const { router, guard } = await mountGuardedRoute(true)
 
       guard.markSaved()
       await router.push('/other')
 
       expect(router.currentRoute.value.path).toBe('/other')
-      expect(window.confirm).not.toHaveBeenCalled()
+      expect(leave.require).not.toHaveBeenCalled()
     })
 
     it('resets after one use — next navigation still checks dirty', async () => {
-      const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false)
+      leave.answer = false
+      const confirmSpy = leave.require
       const { router, guard } = await mountGuardedRoute(true)
 
       guard.markSaved()

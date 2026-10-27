@@ -150,7 +150,12 @@ const KIND_ICON = {
   other: 'pi pi-ellipsis-h',
 }
 
-const SEVERITY_TONE = { debug: 'neutral', info: 'blue', notice: 'amber', warning: 'rose' }
+const SEVERITY_TONE = {
+  debug: 'neutral',
+  info: 'info',
+  notice: 'attention',
+  warning: 'negative',
+}
 
 // The toolbar stays in the dialog, not the pane's header.
 provide('projectPaneToolbar', null)

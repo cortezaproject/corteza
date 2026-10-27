@@ -16,9 +16,7 @@
       {{ $t(`${P}.notDraft`) }}
     </CEmptyState>
 
-    <div v-else-if="loading" class="flex justify-center py-10">
-      <ProgressSpinner />
-    </div>
+    <CLoadingState v-else-if="loading" />
 
     <CEmptyState v-else-if="failed" data-test-id="publish-failed">
       {{ $t(`${P}.loadFailed`) }}
@@ -105,9 +103,9 @@
             <!-- 1 · What changes -->
             <template v-if="step.key === 'changes'">
               <p v-if="first" class="text-sm text-color">{{ $t(`${P}.changes.first`) }}</p>
-              <p v-else-if="!plan.changes?.length" class="text-sm text-color">
+              <CEmptyState v-else-if="!plan.changes?.length" bare size="sm">
                 {{ $t(`${P}.changes.none`) }}
-              </p>
+              </CEmptyState>
               <div
                 v-for="g in groups"
                 :key="g.key"
@@ -344,7 +342,7 @@ const DONE = [hue('teal').bg, hue('teal').text].join(' ')
 const CARE = [hue('amber').bg, hue('amber').text].join(' ')
 const WARN = hue('red').text
 
-const { CEmptyState, CTypeChip } = components
+const { CEmptyState, CTypeChip, CLoadingState } = components
 const { t } = useI18n()
 const $toast = inject('$toast', null)
 const store = useConsoleStore()

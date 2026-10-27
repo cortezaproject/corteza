@@ -285,7 +285,7 @@ const statusOf = facts => {
 }
 
 const toneOf = facts =>
-  ({ active: 'green', needs: 'amber', inactive: 'neutral' })[agentState(facts).key]
+  ({ active: 'positive', needs: 'attention', inactive: 'neutral' })[agentState(facts).key]
 
 const stateTip = facts => (agentState(facts).key === 'needs' ? missingOf(facts) : undefined)
 

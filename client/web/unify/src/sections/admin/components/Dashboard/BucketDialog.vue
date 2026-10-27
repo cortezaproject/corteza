@@ -12,9 +12,7 @@
       <span class="text-sm text-muted-color break-words">{{ error.message || String(error) }}</span>
     </div>
 
-    <div v-else-if="!events" class="flex items-center justify-center py-10">
-      <ProgressSpinner style="width: 32px; height: 32px" />
-    </div>
+    <CLoadingState v-else-if="!events" size="sm" />
 
     <div v-else class="flex flex-col gap-5">
       <div class="flex flex-wrap items-baseline gap-x-6 gap-y-1">
@@ -70,11 +68,13 @@
 <script setup>
 import { computed, inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { filters } from '@planetcrust/human-vue'
+import { components, filters } from '@planetcrust/human-vue'
 import AttentionList from './AttentionList.vue'
 import { SERIES, seriesColor, useIsDark } from './chartTheme'
 import { describeEvent, resourceTypeLabel } from './eventLabel'
 import { useActors } from './useActors'
+
+const { CLoadingState } = components
 
 const { locFullDateTime } = filters
 

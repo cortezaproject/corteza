@@ -8,9 +8,7 @@
     @refresh="refresh"
   />
 
-  <div v-else-if="openID && loading" class="flex justify-center py-10" data-test-id="cs-loading">
-    <ProgressSpinner />
-  </div>
+  <CLoadingState v-else-if="openID && loading" data-test-id="cs-loading" />
 
   <PanelMissing
     v-else-if="openID"
@@ -84,7 +82,7 @@
           </span>
         </template>
         <template v-if="e.missing" #aside>
-          <CPill tone="amber" :data-test-id="`cc-card-missing-${connectorID(e)}`">
+          <CPill tone="attention" :data-test-id="`cc-card-missing-${connectorID(e)}`">
             {{ $t(`${BASE}.missingTag`) }}
           </CPill>
         </template>
@@ -163,7 +161,7 @@ defineOptions({ inheritAttrs: false })
 
 const BASE = 'project.console.connections.catalogue'
 
-const { CCard, CCardGrid, CEmptyState, CPill, CTypeChip } = components
+const { CCard, CCardGrid, CEmptyState, CPill, CTypeChip, CLoadingState } = components
 const { t, te } = useI18n()
 const $SystemAPI = inject('$SystemAPI')
 const $toast = inject('$toast', null)

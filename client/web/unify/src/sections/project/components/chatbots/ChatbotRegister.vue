@@ -82,7 +82,7 @@
         </Column>
         <Column :header="$t('project.console.chatbots.columns.status')">
           <template #body="{ data: c }">
-            <CPill :tone="c.facts.enabled ? 'green' : 'neutral'">{{ statusOf(c.facts) }}</CPill>
+            <CPill :tone="c.facts.enabled ? 'positive' : 'neutral'">{{ statusOf(c.facts) }}</CPill>
           </template>
         </Column>
         <Column :header="$t('project.console.chatbots.columns.journey')">
@@ -132,7 +132,7 @@
           <span data-test-id="cb-card-kind">{{ kindOf(c.facts) }}</span>
         </template>
         <template #aside>
-          <CPill :tone="c.facts.enabled ? 'green' : 'neutral'" data-test-id="cb-card-status">
+          <CPill :tone="c.facts.enabled ? 'positive' : 'neutral'" data-test-id="cb-card-status">
             {{ statusOf(c.facts) }}
           </CPill>
         </template>

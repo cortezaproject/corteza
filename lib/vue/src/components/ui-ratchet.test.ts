@@ -10,7 +10,8 @@ import allow from './ui-ratchet.allow.json'
 // tolerated and may only go down; the rules live in test/uiRules.ts.
 
 const SRC = join(dirname(fileURLToPath(import.meta.url)), '..')
-const vue = sources(SRC, ['.vue'])
+const all = sources(SRC, ['.vue', '.ts', '.js'])
+const vue = all.filter(s => s.name.endsWith('.vue'))
 
 describe('UI ratchet in lib/vue', () => {
   it('scans the library', () => {
@@ -19,7 +20,7 @@ describe('UI ratchet in lib/vue', () => {
 
   for (const rule of UI_RULES) {
     it(`${rule.id}: no new ${rule.what}, and the allowlist only shrinks`, () => {
-      expect(check(vue, rule, allow)).toEqual({ added: [], stale: [] })
+      expect(check(all, rule, allow)).toEqual({ added: [], stale: [] })
     })
   }
 })

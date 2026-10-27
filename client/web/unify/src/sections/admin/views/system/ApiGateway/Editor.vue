@@ -3,9 +3,7 @@
     <span>{{ pageTitle }}</span>
   </Teleport>
 
-  <div v-if="loading" class="flex items-center justify-center h-full">
-    <ProgressSpinner />
-  </div>
+  <CLoadingState v-if="loading" fill />
 
   <Form
     v-else-if="route_"
@@ -148,15 +146,13 @@
                       <span>
                         {{ filter.label || filter.ref || filter.kind }}
                       </span>
-                      <Tag
-                        :value="
+                      <CPill :tone="filter.enabled ? 'positive' : 'neutral'">
+                        {{
                           filter.enabled
                             ? $t('system.apigw.editor.filters.enabled')
                             : $t('system.apigw.editor.filters.disabled')
-                        "
-                        :severity="filter.enabled ? 'success' : 'secondary'"
-                        class="text-xs"
-                      />
+                        }}
+                      </CPill>
                     </button>
                   </template>
                 </CFormItemList>
@@ -245,6 +241,8 @@ const {
   CEditorToolbar,
   CInputDelete,
   CInputToggleCard,
+  CLoadingState,
+  CPill,
   CViewContainer,
 } = components
 

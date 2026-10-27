@@ -42,10 +42,9 @@
               </div>
             </template>
             <template #body-enabled="{ data }">
-              <Tag
-                :value="data.enabled ? $t('general.label.enabled') : $t('general.label.disabled')"
-                :severity="data.enabled ? 'success' : 'secondary'"
-              />
+              <CPill :tone="data.enabled ? 'positive' : 'neutral'">
+                {{ data.enabled ? $t('general.label.enabled') : $t('general.label.disabled') }}
+              </CPill>
             </template>
           </CResourceTable>
         </CEditorSection>
@@ -126,10 +125,9 @@
               {{ data.meta?.short || data.handle || '—' }}
             </template>
             <template #body-enabled="{ data }">
-              <Tag
-                :value="data.enabled ? $t('general.label.enabled') : $t('general.label.disabled')"
-                :severity="data.enabled ? 'success' : 'secondary'"
-              />
+              <CPill :tone="data.enabled ? 'positive' : 'neutral'">
+                {{ data.enabled ? $t('general.label.enabled') : $t('general.label.disabled') }}
+              </CPill>
             </template>
           </CResourceTable>
         </CEditorSection>
@@ -261,7 +259,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { components, useConfirmDelete, usePermissions, useRBACStore } from '@planetcrust/human-vue'
 
-const { CEditorSection, CEditorSections, CResourceTable, CViewContainer } = components
+const { CEditorSection, CEditorSections, CPill, CResourceTable, CViewContainer } = components
 
 const { t } = useI18n()
 const route = useRoute()

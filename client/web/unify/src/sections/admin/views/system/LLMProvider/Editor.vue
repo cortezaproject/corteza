@@ -3,9 +3,7 @@
     <span>{{ pageTitle }}</span>
   </Teleport>
 
-  <div v-if="loading" class="flex items-center justify-center h-full">
-    <ProgressSpinner />
-  </div>
+  <CLoadingState v-if="loading" fill />
 
   <Form
     v-else-if="llmProvider"
@@ -21,11 +19,9 @@
             :create-to="canCreate ? { name: 'system.llmProviders.create' } : null"
             :create-label="$t('system.llmProviders.list.new')"
           >
-            <Tag
-              :value="$t(`system.llmProviders.editor.info.statusOptions.${llmProvider.status}`)"
-              :severity="statusTag.severity"
-              :icon="statusTag.icon"
-            />
+            <CPill :tone="statusTag.tone" :icon="statusTag.icon">
+              {{ $t(`system.llmProviders.editor.info.statusOptions.${llmProvider.status}`) }}
+            </CPill>
             <Button
               v-if="canEdit"
               :label="$t('system.llmProviders.editor.info.checkAgain')"
@@ -213,7 +209,15 @@ import { useI18n } from 'vue-i18n'
 import { system } from '@planetcrust/human-js'
 import { components, useDraftGuard, useRBACStore } from '@planetcrust/human-vue'
 
-const { CEditorSection, CEditorSections, CEditorToolbar, CInputDelete, CViewContainer } = components
+const {
+  CEditorSection,
+  CEditorSections,
+  CEditorToolbar,
+  CInputDelete,
+  CLoadingState,
+  CPill,
+  CViewContainer,
+} = components
 
 const route = useRoute()
 const rbac = useRBACStore()
@@ -271,12 +275,12 @@ const providerOptions = computed(() => [
 const keyOptional = computed(() => llmProvider.value?.provider === 'other')
 
 const statusTags = {
-  active: { severity: 'success', icon: 'pi pi-check-circle' },
-  unauthorized: { severity: 'danger', icon: 'pi pi-times-circle' },
-  unreachable: { severity: 'warn', icon: 'pi pi-exclamation-triangle' },
+  active: { tone: 'positive', icon: 'pi pi-check-circle' },
+  unauthorized: { tone: 'negative', icon: 'pi pi-times-circle' },
+  unreachable: { tone: 'attention', icon: 'pi pi-exclamation-triangle' },
 }
 const statusTag = computed(
-  () => statusTags[llmProvider.value?.status] || { severity: 'warn', icon: 'pi pi-pause-circle' },
+  () => statusTags[llmProvider.value?.status] || { tone: 'attention', icon: 'pi pi-pause-circle' },
 )
 
 const initialValues = computed(() => ({

@@ -10,9 +10,7 @@
     }"
     @hide="translatorStore.close()"
   >
-    <div v-if="fetchingTranslations" class="flex items-center justify-center h-32">
-      <ProgressSpinner style="width: 24px; height: 24px" />
-    </div>
+    <CLoadingState v-if="fetchingTranslations" size="sm" class="h-32" />
 
     <CTranslatorForm
       v-else-if="languages.length"
@@ -52,7 +50,10 @@ import { computed, inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useTranslatorStore, type ResourceTranslation } from '@/sections/compose/stores/translator'
 import { useLanguagesStore } from '@/sections/compose/stores/languages'
+import { components } from '@planetcrust/human-vue'
 import CTranslatorForm from './CTranslatorForm.vue'
+
+const { CLoadingState } = components
 
 const translatorStore = useTranslatorStore()
 const languagesStore = useLanguagesStore()

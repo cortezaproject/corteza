@@ -3,9 +3,7 @@
     <span>{{ $t('system.email.editor.title') }}</span>
   </Teleport>
 
-  <div v-if="loading" class="flex items-center justify-center h-full">
-    <ProgressSpinner />
-  </div>
+  <CLoadingState v-if="loading" fill />
 
   <div v-else class="flex flex-col h-full">
     <CViewContainer width="sections" class="flex-1 min-h-0">
@@ -182,7 +180,8 @@ import { useI18n } from 'vue-i18n'
 import { components } from '@planetcrust/human-vue'
 import { serverFromSetting, serverToSetting, trimServer } from './trimServer'
 
-const { CEditorSection, CEditorSections, CEditorToolbar, CViewContainer } = components
+const { CEditorSection, CEditorSections, CEditorToolbar, CLoadingState, CViewContainer } =
+  components
 const { t } = useI18n()
 
 const $toast = inject('$toast')

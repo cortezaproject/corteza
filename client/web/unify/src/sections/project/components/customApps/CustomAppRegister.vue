@@ -94,7 +94,7 @@
           <span>{{ $t(`${BASE}.kind`) }}</span>
         </template>
         <template #aside>
-          <CPill :tone="c.facts.enabled ? 'green' : 'neutral'" data-test-id="ca-card-status">
+          <CPill :tone="c.facts.enabled ? 'positive' : 'neutral'" data-test-id="ca-card-status">
             {{ $t(`${BASE}.status.${c.facts.enabled ? 'enabled' : 'disabled'}`) }}
           </CPill>
         </template>
@@ -106,7 +106,7 @@
             v-for="m in c.facts.modules"
             :key="m.handle"
             variant="outline"
-            :tone="m.writes ? 'amber' : 'plain'"
+            :tone="m.writes ? 'attention' : 'plain'"
             :data-test-id="`ca-card-module-${m.handle}`"
           >
             {{ m.writes ? $t(`${BASE}.writes`, { name: m.name }) : m.name }}

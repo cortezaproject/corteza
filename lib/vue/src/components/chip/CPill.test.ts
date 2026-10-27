@@ -51,6 +51,14 @@ describe('CPill', () => {
     expect(plain.classes()).not.toContain('bg-emphasis')
   })
 
+  it('colours each meaning with its one hue', () => {
+    const tones = ['positive', 'info', 'attention', 'negative'].map(tone =>
+      pill({ tone }).attributes('data-tone'),
+    )
+    expect(tones).toEqual(['green', 'blue', 'amber', 'rose'])
+    expect(pill({ tone: 'positive' }).classes()).toContain('text-green-700')
+  })
+
   it('falls back to neutral for a tone it does not know', () => {
     const w = pill({ tone: 'draft' })
     expect(w.attributes('data-tone')).toBe('neutral')

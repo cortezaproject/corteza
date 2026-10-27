@@ -18,9 +18,7 @@
           </CEditorToolbar>
         </template>
 
-        <div v-if="loading" class="flex items-center justify-center p-8">
-          <ProgressSpinner />
-        </div>
+        <CLoadingState v-if="loading" />
 
         <CEditorSection
           v-else-if="hit"
@@ -71,7 +69,8 @@ import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { components } from '@planetcrust/human-vue'
 
-const { CEditorSection, CEditorSections, CEditorToolbar, CPill, CViewContainer } = components
+const { CEditorSection, CEditorSections, CEditorToolbar, CLoadingState, CPill, CViewContainer } =
+  components
 const route = useRoute()
 const $SystemAPI = inject('$SystemAPI')
 const $toast = inject('$toast')

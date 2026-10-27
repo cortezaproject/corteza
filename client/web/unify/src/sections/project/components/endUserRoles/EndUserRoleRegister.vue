@@ -126,7 +126,7 @@
         <template #chips>
           <CPill
             variant="outline"
-            :tone="r.userIDs.length ? 'green' : 'plain'"
+            :tone="r.userIDs.length ? 'positive' : 'plain'"
             data-test-id="eur-card-count"
           >
             {{ countOf(r) }}

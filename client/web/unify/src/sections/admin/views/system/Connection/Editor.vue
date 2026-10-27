@@ -4,9 +4,7 @@
   </Teleport>
 
   <!-- Loading -->
-  <div v-if="loading" class="flex items-center justify-center h-full">
-    <ProgressSpinner />
-  </div>
+  <CLoadingState v-if="loading" fill />
 
   <!-- Form -->
   <Form
@@ -201,7 +199,7 @@ import { system } from '@planetcrust/human-js'
 import { components, useConfirmDelete, useDraftGuard, useRBACStore } from '@planetcrust/human-vue'
 import ConfiguredConnectionsPanel from './ConfiguredConnectionsPanel.vue'
 
-const { CInputDelete, CViewContainer } = components
+const { CInputDelete, CLoadingState, CViewContainer } = components
 
 const route = useRoute()
 const rbac = useRBACStore()

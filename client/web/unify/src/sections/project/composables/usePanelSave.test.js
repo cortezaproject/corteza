@@ -10,8 +10,8 @@ vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: k => k }) }))
 
 // Answering the discard confirm by what a button means, not where it sits.
 const press = (o, testId) => (o.acceptProps?.['data-test-id'] === testId ? o.accept() : o.reject())
-const stay = o => press(o, 'panel-keep-editing')
-const discard = o => press(o, 'panel-discard-confirm')
+const stay = o => press(o, 'leave-keep')
+const discard = o => press(o, 'leave-discard')
 
 // A pane holding one item with a title, saved by `write`.
 const setup = async (write, initial = { id: '1', title: 'A' }) => {
@@ -183,8 +183,8 @@ describe('usePanelSave', () => {
     const { router, api } = await setup(vi.fn())
     api().draft.value.title = 'B'
     require.mockImplementationOnce(o => {
-      expect(o.acceptProps['data-test-id']).toBe('panel-keep-editing')
-      expect(o.rejectProps['data-test-id']).toBe('panel-discard-confirm')
+      expect(o.acceptProps['data-test-id']).toBe('leave-keep')
+      expect(o.rejectProps['data-test-id']).toBe('leave-discard')
       expect(o.defaultFocus).toBe('accept')
       o.onHide()
     })

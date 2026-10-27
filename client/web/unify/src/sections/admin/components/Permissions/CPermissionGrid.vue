@@ -1,7 +1,5 @@
 <template>
-  <div v-if="!loaded" class="flex items-center justify-center h-full">
-    <ProgressSpinner />
-  </div>
+  <CLoadingState v-if="!loaded" fill />
 
   <div v-else-if="!canGrant" class="flex items-center justify-center h-full">
     <Message severity="error" :closable="false">
@@ -245,7 +243,8 @@ import { useI18n } from 'vue-i18n'
 import { components, useUnsavedGuard } from '@planetcrust/human-vue'
 import { kebabCase } from 'lodash-es'
 
-const { CEditorSectionAnchor, CEditorSections, CInputRole, CInputUser, CTypeChip } = components
+const { CEditorSectionAnchor, CEditorSections, CInputRole, CInputUser, CLoadingState, CTypeChip } =
+  components
 
 const { t, te } = useI18n()
 

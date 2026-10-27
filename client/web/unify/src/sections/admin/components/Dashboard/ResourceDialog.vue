@@ -12,9 +12,7 @@
       <span class="text-sm text-muted-color break-words">{{ error.message || String(error) }}</span>
     </div>
 
-    <div v-else-if="!detail" class="flex items-center justify-center py-10">
-      <ProgressSpinner style="width: 32px; height: 32px" />
-    </div>
+    <CLoadingState v-else-if="!detail" size="sm" />
 
     <div v-else class="flex flex-col gap-5">
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -100,12 +98,14 @@
 import { computed, inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { filters } from '@planetcrust/human-vue'
+import { components, filters } from '@planetcrust/human-vue'
 import StatusBar from './StatusBar.vue'
 import TrendChart from './TrendChart.vue'
 import { SERIES, seriesColor, statusColor, useIsDark } from './chartTheme'
 import { RESOURCES, orderedStatuses } from './resources'
 import { bucketLabelsFor, rangeParams } from './useSystemStats'
+
+const { CLoadingState } = components
 
 const { locDate } = filters
 

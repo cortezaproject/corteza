@@ -81,7 +81,7 @@
         <div class="flex flex-col">
           <div class="flex items-center gap-2">
             <span>{{ data.name }}</span>
-            <Tag v-if="isFederated(data)" severity="info" :value="$t('module.federated')" />
+            <CPill v-if="isFederated(data)" tone="info">{{ $t('module.federated') }}</CPill>
           </div>
           <span
             v-if="data.meta?.description"
@@ -118,7 +118,7 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import ModuleImporter from '@/sections/compose/components/Modules/ModuleImporter.vue'
 
-const { CResourceList, CRouterLinkButton, CViewContainer } = components
+const { CPill, CResourceList, CRouterLinkButton, CViewContainer } = components
 
 const props = defineProps({
   namespace: {

@@ -4,9 +4,7 @@
   </Teleport>
 
   <!-- Loading -->
-  <div v-if="loading" class="flex items-center justify-center h-full">
-    <ProgressSpinner />
-  </div>
+  <CLoadingState v-if="loading" fill />
 
   <!-- Form -->
   <Form
@@ -245,6 +243,7 @@ const {
   CEditorToolbar,
   CInputDelete,
   CInputToggleCard,
+  CLoadingState,
   CManualScriptButtons,
   CSaveConflictDialog,
   CViewContainer,

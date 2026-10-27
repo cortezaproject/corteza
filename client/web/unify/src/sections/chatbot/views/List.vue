@@ -67,11 +67,9 @@
       </template>
 
       <template #body-enabled="{ data }">
-        <Tag
-          :value="data.enabled ? $t('chatbot.list.enabled.on') : $t('chatbot.list.enabled.off')"
-          :severity="data.enabled ? 'success' : 'secondary'"
-          rounded
-        />
+        <CPill :tone="data.enabled ? 'positive' : 'neutral'">
+          {{ data.enabled ? $t('chatbot.list.enabled.on') : $t('chatbot.list.enabled.off') }}
+        </CPill>
       </template>
 
       <template #body-changedAt="{ data }">
@@ -116,7 +114,8 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useChatbotStore } from '@planetcrust/human-vue'
 
-const { CResourceList, CResourceStatusFilter, CRouterLinkButton, CViewContainer } = components
+const { CPill, CResourceList, CResourceStatusFilter, CRouterLinkButton, CViewContainer } =
+  components
 
 const router = useRouter()
 const { t } = useI18n()

@@ -81,13 +81,7 @@
     <!-- History popover -->
     <Popover ref="historyPopover" :pt="{ content: { class: 'max-h-96 overflow-y-auto' } }">
       <div class="w-72 flex flex-col gap-2">
-        <div
-          v-if="historyLoading"
-          class="flex items-center justify-center gap-2 p-4 text-sm text-muted-color"
-        >
-          <ProgressSpinner style="width: 14px; height: 14px" strokeWidth="4" />
-          <span>{{ translations.history.loading }}</span>
-        </div>
+        <CLoadingState v-if="historyLoading" size="sm" :label="translations.history.loading" />
         <div
           v-else-if="historyEntries.length === 0"
           class="p-4 text-sm text-muted-color text-center"
@@ -200,6 +194,7 @@
 
 <script setup lang="ts">
 import { computed, inject, nextTick, onMounted, ref, watch } from 'vue'
+import CLoadingState from '../CLoadingState.vue'
 import { postEventStream, renderMarkdown } from '@planetcrust/human-js'
 import { routerKey } from 'vue-router'
 import { handleInternalAnchorClick } from '../../utils/internalNav'

@@ -15,9 +15,7 @@
       @error="onDrawError"
     />
 
-    <div v-if="processing && !renderer" class="absolute inset-0 flex items-center justify-center">
-      <ProgressSpinner />
-    </div>
+    <CLoadingState v-if="processing && !renderer" fill class="absolute inset-0" />
 
     <div v-if="error" class="absolute inset-0 p-3 text-red-500 bg-surface-0 dark:bg-surface-900">
       {{ error }}
@@ -41,7 +39,7 @@ import {
 } from '../../lib/custom-chart'
 import { useModuleStore, useRecordStore } from '@planetcrust/human-vue'
 
-const { CChart } = components
+const { CChart, CLoadingState } = components
 
 const props = defineProps({
   chart: {

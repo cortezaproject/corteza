@@ -37,9 +37,7 @@
   </Teleport>
 
   <!-- Loading -->
-  <div v-if="loading" class="flex items-center justify-center h-full">
-    <ProgressSpinner />
-  </div>
+  <CLoadingState v-if="loading" fill />
 
   <!-- Form -->
   <Form
@@ -771,9 +769,7 @@
         <Divider />
 
         <CFormGroup :label="$t('page.icon.list')" class="mb-4">
-          <div v-if="processingIcon" class="flex items-center justify-center h-24">
-            <ProgressSpinner style="width: 2rem; height: 2rem" />
-          </div>
+          <CLoadingState v-if="processingIcon" size="sm" class="h-24" />
           <div v-else class="flex flex-wrap gap-2">
             <img
               v-for="a in attachments"
@@ -855,6 +851,7 @@ const {
   CInputIconColor,
   CInputToggleCard,
   CFileDropZone,
+  CLoadingState,
   CViewContainer,
   CSaveConflictDialog,
 } = components

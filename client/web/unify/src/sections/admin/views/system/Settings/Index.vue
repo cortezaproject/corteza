@@ -3,9 +3,7 @@
     <span>{{ $t('system.settings.editor.title') }}</span>
   </Teleport>
 
-  <div v-if="loading" class="flex items-center justify-center h-full">
-    <ProgressSpinner />
-  </div>
+  <CLoadingState v-if="loading" fill />
 
   <div v-else class="flex flex-col h-full">
     <CViewContainer scroll width="sections">
@@ -434,8 +432,14 @@ import ExternalStd from './auth/ExternalStd.vue'
 import ExternalOIDC from './auth/ExternalOIDC.vue'
 import ExternalSAML from './auth/ExternalSAML.vue'
 
-const { CEditorSection, CEditorSections, CFileDropZone, CResourceTable, CViewContainer } =
-  components
+const {
+  CEditorSection,
+  CEditorSections,
+  CFileDropZone,
+  CLoadingState,
+  CResourceTable,
+  CViewContainer,
+} = components
 
 const { t } = useI18n()
 

@@ -24,7 +24,7 @@
         </span>
       </span>
       <CPill
-        :tone="f.uploaded ? 'green' : 'neutral'"
+        :tone="f.uploaded ? 'positive' : 'neutral'"
         class="shrink-0"
         data-test-id="companion-file-state"
       >

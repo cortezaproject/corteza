@@ -83,23 +83,16 @@ test('opening another TAQ from the sidebar asks about unsaved edits', async ({ p
   await openBuilder(page)
   await page.locator('#taq-enabled').click()
 
-  const asked: string[] = []
-  let answer = false
-  page.on('dialog', dialog => {
-    asked.push(dialog.message())
-    void (answer ? dialog.accept() : dialog.dismiss())
-  })
-
   await page.locator('header button').first().click()
   const other = page.locator('.p-drawer').getByText(NAMES[1])
   await other.click()
-  await expect.poll(() => asked.length).toBe(1)
+  await byTestId(page, 'leave-keep').click()
   await expect(page).toHaveURL(new RegExp(ids[0]))
   await expect(page.locator('#taq-enabled')).toBeChecked()
 
-  answer = true
   if (!(await other.isVisible())) await page.locator('header button').first().click()
   await other.click()
+  await byTestId(page, 'leave-discard').click()
   await expect(page).toHaveURL(new RegExp(ids[1]))
   await expect(page.locator('#topbar-title')).toContainText(NAMES[1])
 })

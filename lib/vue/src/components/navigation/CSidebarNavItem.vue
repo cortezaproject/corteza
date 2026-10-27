@@ -34,18 +34,19 @@
             {{ label }}
           </span>
         </div>
-        <!-- Trailing marker. The default is the value/severity Tag the badge
+        <!-- Trailing marker. The default is the value/severity pill the badge
              contract describes; a caller whose marker carries its own palette
              (a domain status indicator, say) fills this slot instead, so this
              component still knows nothing about what the marker means. -->
         <slot name="badge" :node="node">
-          <Tag
+          <CPill
             v-if="badge"
-            :value="badge.value"
-            :severity="badge.severity"
+            :tone="severityMeaning(badge.severity)"
             :title="badge.title"
-            class="shrink-0 !px-1 !py-0 !text-[10px] !leading-4"
-          />
+            class="shrink-0"
+          >
+            {{ badge.value }}
+          </CPill>
         </slot>
         <i
           v-if="hasChildren"
@@ -99,6 +100,8 @@
 
 <script setup>
 import { computed } from 'vue'
+import CPill from '../chip/CPill.vue'
+import { severityMeaning } from '../chip/pillTones'
 import { isHue, tile } from '../../utils/hues'
 import { useRoute, useRouter } from 'vue-router'
 

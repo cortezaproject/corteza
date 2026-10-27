@@ -20,9 +20,7 @@
   </Teleport>
 
   <!-- Loading state -->
-  <div v-if="editor.loading.value" class="h-full flex items-center justify-center">
-    <ProgressSpinner />
-  </div>
+  <CLoadingState v-if="editor.loading.value" fill />
 
   <div
     v-else-if="editor.loadError.value"
@@ -614,7 +612,7 @@ import {
 } from '@planetcrust/human-vue'
 import { components } from '@planetcrust/human-vue'
 
-const { CToolbar, CInputUser, CSaveConflictDialog, CEmptyState, CPill } = components
+const { CToolbar, CInputUser, CSaveConflictDialog, CEmptyState, CPill, CLoadingState } = components
 
 import {
   useConfirmDelete,
@@ -799,11 +797,11 @@ const isTraceActive = computed(() => editor.traceStatus.value !== 'idle')
 const runBadge = computed(() => {
   switch (editor.traceStatus.value) {
     case 'running':
-      return { tone: 'blue', icon: 'pi pi-spin pi-spinner', label: 'builder.trace.running' }
+      return { tone: 'info', icon: 'pi pi-spin pi-spinner', label: 'builder.trace.running' }
     case 'failed':
-      return { tone: 'red', icon: 'pi pi-times-circle', label: 'builder.trace.failed' }
+      return { tone: 'negative', icon: 'pi pi-times-circle', label: 'builder.trace.failed' }
     default:
-      return { tone: 'green', icon: 'pi pi-check-circle', label: 'builder.trace.completed' }
+      return { tone: 'positive', icon: 'pi pi-check-circle', label: 'builder.trace.completed' }
   }
 })
 

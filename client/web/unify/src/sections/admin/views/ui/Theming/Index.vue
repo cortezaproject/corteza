@@ -3,9 +3,7 @@
     <span>{{ $t('ui.settings.editor.human-studio.title') }}</span>
   </Teleport>
 
-  <div v-if="loading" class="flex items-center justify-center h-full">
-    <ProgressSpinner />
-  </div>
+  <CLoadingState v-if="loading" fill />
 
   <div v-else class="flex flex-col h-full">
     <CViewContainer scroll width="sections" gap="5">
@@ -125,8 +123,14 @@ import {
   useFileUpload,
 } from '@planetcrust/human-vue'
 
-const { CEditorSection, CEditorSections, CFileDropZone, CInputColorPicker, CViewContainer } =
-  components
+const {
+  CEditorSection,
+  CEditorSections,
+  CFileDropZone,
+  CInputColorPicker,
+  CLoadingState,
+  CViewContainer,
+} = components
 
 const { t } = useI18n()
 

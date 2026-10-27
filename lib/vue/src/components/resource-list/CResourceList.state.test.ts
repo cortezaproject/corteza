@@ -75,9 +75,9 @@ describe('CResourceList active filters', () => {
     const chips = chipsOf(w)
     expect(chips).toHaveLength(1)
     expect(chips[0].find('span').text()).toBe('general.resourceList.status.label')
-    const tag = chips[0].find('[data-pc-name="tag"]')
-    expect(tag.text()).toBe('general.resourceList.state.deleted')
-    expect(tag.attributes('data-p')).toBe('danger')
+    const pill = chips[0].find('[data-pill-part="label"]').element.parentElement!
+    expect(pill.textContent?.trim()).toBe('general.resourceList.state.deleted')
+    expect(pill.getAttribute('data-tone')).toBe('rose')
   })
 
   it('shows other labelled filters beside it', () => {

@@ -45,6 +45,7 @@ const recordStore = {
 }
 
 vi.mock('@planetcrust/human-vue', async () => ({
+  useLeaveConfirm: () => ({ ask: vi.fn() }),
   resourceKind: (await vi.importActual('@planetcrust/human-vue/src/utils/resourceKinds'))
     .resourceKind,
   useDeferredBusy: src => computed(() => !!toValue(src)),

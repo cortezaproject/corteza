@@ -41,6 +41,7 @@ vi.mock('@planetcrust/human-vue', () => ({
   usePageLayoutStore: () => pageLayoutStore,
   // The real one delays for the spinner floor; tests want the work, not the wait.
   useMinDuration: () => ({ loading: ref(false), run: fn => fn() }),
+  components: { CLoadingState: { name: 'CLoadingState', template: '<div />' } },
 }))
 
 vi.mock('@planetcrust/human-js', () => ({

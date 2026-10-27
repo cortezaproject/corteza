@@ -17,12 +17,7 @@
       @hide="onDialogHide"
     >
       <!-- Importing spinner -->
-      <div v-if="importing" class="flex flex-col items-center justify-center py-12 gap-3">
-        <ProgressSpinner />
-        <span class="text-muted-color text-sm">
-          {{ $t('general.label.processing') }}
-        </span>
-      </div>
+      <CLoadingState v-if="importing" :label="$t('general.label.processing')" />
 
       <!-- Step 0: File Upload -->
       <div v-else-if="step === 0" class="flex flex-col gap-4">
@@ -92,7 +87,7 @@ import { inject } from 'vue'
 import { components } from '@planetcrust/human-vue'
 import { useModuleStore } from '@planetcrust/human-vue'
 
-const { CFileDropZone } = components
+const { CFileDropZone, CLoadingState } = components
 
 const { t } = useI18n()
 const $toast = inject('$toast')

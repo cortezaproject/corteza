@@ -51,6 +51,7 @@ const recordStore = {
 }
 
 vi.mock('@planetcrust/human-vue', () => ({
+  useLeaveConfirm: () => ({ ask: vi.fn() }),
   // Pass-through conflict and empty presence: neither is what this test asks.
   useSaveConflict: ({ save }) => ({
     run: () => save(undefined),

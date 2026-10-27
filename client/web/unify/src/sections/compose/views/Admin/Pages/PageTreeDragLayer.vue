@@ -23,12 +23,13 @@
       >
         <div class="flex items-center gap-2 min-w-0">
           <span class="truncate">{{ drag.node.label }}</span>
-          <Tag
+          <CPill
             v-if="drag.node.children.length && !drag.spot?.hide"
-            :value="$t('page.list.subPages', drag.node.children.length)"
-            severity="secondary"
-            class="text-xs leading-none py-0.5 shrink-0"
-          />
+            tone="neutral"
+            class="shrink-0"
+          >
+            {{ $t('page.list.subPages', drag.node.children.length) }}
+          </CPill>
         </div>
         <!-- What travels with it: the subtree, in brief. Over the hidden
              section nothing does: the sub-pages stay in the tree. -->
@@ -52,6 +53,9 @@
 
 <script setup>
 import { computed } from 'vue'
+import { components } from '@planetcrust/human-vue'
+
+const { CPill } = components
 
 // The drop line and the carried card of a page tree drag; `drag` is
 // usePageTreeDrag's.

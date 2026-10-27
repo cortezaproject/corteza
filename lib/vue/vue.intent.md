@@ -46,6 +46,7 @@ provide/inject (`$SystemAPI`, `$ComposeAPI`, `$Auth`, `$Settings`, `$toast`,
   preview or a chat), so they line up with every other section editor, the
   cards narrowed only to clear that column; below 720px a wrapping row above
   the cards. Beside it, `CSaveConflictDialog`: the one view of a `useSaveConflict` conflict (Keep editing / Overwrite with mine / Reload), mounted by every screen whose save carries an `updatedAt` stamp.
+- `components/chip/` — `CPill` (a state: rounded; `tone` is a meaning — positive, info, attention, negative, neutral — that `pillTones.ts` draws in one hue each, or a hue name), `CTypeChip` (a kind: square), `CChip`; `pillTones.ts` also reads a PrimeVue severity as a meaning (`severityMeaning`) for callers that still pass one
 - `components/{card,chip,editor}/*.gallery.ts` — block gallery entries for families without a doc of their own (`components/gallery.ts`)
 - `composables/` — reusable composition fns (useResourceList, usePermissions, useTheme, ...)
 - `directives/` — `tooltip`, PrimeVue's tooltip held a gutter away from the viewport's sides; registered by `plugins/primevue-components`, and its width cap (`TOOLTIP_MAX_WIDTH`) is what the theme preset applies

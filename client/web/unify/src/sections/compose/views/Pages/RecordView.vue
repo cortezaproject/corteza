@@ -48,8 +48,8 @@
        The branch outlives `loading` by whatever the cover has left to run: a
        spinner that leaves the moment the work does is the same blink as one
        that arrives the moment it starts. -->
-  <div v-if="loading || pageCover" class="flex items-center justify-center h-full">
-    <ProgressSpinner v-if="pageCover" style="width: 32px; height: 32px" />
+  <div v-if="loading || pageCover" class="h-full">
+    <CLoadingState v-if="pageCover" size="sm" fill />
   </div>
 
   <!-- Page content with record context -->
@@ -218,6 +218,7 @@ import {
 } from '@/sections/compose/composables/usePageVisibility'
 import { useDeferredBusy } from '@planetcrust/human-vue'
 import { resourceKind } from '@planetcrust/human-vue'
+import { useLeaveConfirm } from '@planetcrust/human-vue'
 import { useModuleStore } from '@planetcrust/human-vue'
 import { usePageLayoutStore } from '@planetcrust/human-vue'
 import { usePageStore } from '@planetcrust/human-vue'
@@ -240,7 +241,7 @@ import {
   saveWarnings,
 } from '@/sections/compose/lib/record-errors'
 
-const { CInputDelete, CSaveConflictDialog } = components
+const { CInputDelete, CLoadingState, CSaveConflictDialog } = components
 
 const props = defineProps({
   namespace: {
@@ -1358,14 +1359,13 @@ function goToModuleEdit() {
 }
 
 // Guard against navigating away with unsaved changes
+const leaveConfirm = useLeaveConfirm('general.editor.unsavedChanges')
 onBeforeRouteLeave(() => {
   if (navigatingAfterSave.value) {
     navigatingAfterSave.value = false
     return true
   }
-  if (mode.value !== 'view' && !isSaving.value) {
-    return window.confirm(t('general.editor.unsavedChanges'))
-  }
+  if (mode.value !== 'view' && !isSaving.value) return leaveConfirm.ask()
 })
 
 // Handle view↔edit transitions in-place without reloading

@@ -49,9 +49,7 @@
   </Teleport>
 
   <!-- Loading -->
-  <div v-if="loading" class="flex items-center justify-center h-full">
-    <ProgressSpinner />
-  </div>
+  <CLoadingState v-if="loading" fill />
 
   <div v-else-if="page" class="flex flex-col h-full">
     <!-- No layout: the builder can't render a page without one. Offer to add it. -->
@@ -559,7 +557,7 @@ import { useResourceTranslations } from '@/sections/compose/composables/useResou
 import { useTranslatorStore } from '@/sections/compose/stores/translator'
 import { applyPageTranslations, pageKeyLabel } from '@/sections/compose/lib/resource-translations'
 
-const { CSaveConflictDialog } = components
+const { CLoadingState, CSaveConflictDialog } = components
 
 const { t } = useI18n()
 const confirm = useConfirm()

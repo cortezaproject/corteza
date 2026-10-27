@@ -33,6 +33,7 @@ vi.mock('@planetcrust/human-vue', () => ({
   usePageLayoutStore: () => pageLayoutStore,
   usePresence: () => {},
   useHistoryBack: () => goBack,
+  components: { CLoadingState: { name: 'CLoadingState', template: '<div />' } },
 }))
 
 vi.mock('@planetcrust/human-js', () => ({

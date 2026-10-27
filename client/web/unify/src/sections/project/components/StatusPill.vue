@@ -10,16 +10,16 @@ import { components } from '@planetcrust/human-vue'
 // Small status pill. `tone` picks the colour by meaning (lifecycle, risk
 // class, member status, version state) so every caller reads the same way.
 const TONES = {
-  draft: 'blue',
-  live: 'green',
-  governance: 'amber',
-  high: 'rose',
-  limited: 'amber',
+  draft: 'info',
+  live: 'positive',
+  governance: 'attention',
+  high: 'negative',
+  limited: 'attention',
   minimal: 'neutral',
-  blocked: 'rose',
+  blocked: 'negative',
   archive: 'neutral',
-  invited: 'blue',
-  suspended: 'rose',
+  invited: 'info',
+  suspended: 'negative',
   neutral: 'neutral',
 }
 

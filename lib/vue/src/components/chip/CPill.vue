@@ -14,11 +14,13 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { hue, isHue } from '../../utils/hues'
+import { PILL_MEANINGS } from './pillTones'
 
 // A small rounded pill for a count, a status or a fact. `soft` is a tinted
 // pill in bold; `outline` adds a border and reads as a quieter fact chip.
-// `tone` is a hue name from utils/hues, `neutral` (grey surface) or `plain`
-// (no fill, muted text). A pill wider than its container is cut short with
+// `tone` is what the state means — `positive`, `info`, `attention`,
+// `negative` — which this pill colours the same way everywhere; or a hue name
+// from utils/hues, `neutral` (grey surface) or `plain` (no fill, muted text). A pill wider than its container is cut short with
 // an ellipsis, and its whole text shows on hover.
 defineOptions({ name: 'CPill' })
 
@@ -57,9 +59,11 @@ const measure = () => {
 
 const variantName = computed<PillVariant>(() => (props.variant === 'outline' ? 'outline' : 'soft'))
 
-const toneName = computed(() =>
-  isHue(props.tone) || props.tone === 'plain' ? props.tone : 'neutral',
-)
+const toneName = computed(() => {
+  // A meaning resolves to its hue; `data-tone` carries the hue.
+  const tone = PILL_MEANINGS[props.tone as keyof typeof PILL_MEANINGS] ?? props.tone
+  return isHue(tone) || tone === 'plain' ? tone : 'neutral'
+})
 
 const classes = computed(() => {
   const v = variantName.value

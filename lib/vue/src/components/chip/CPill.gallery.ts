@@ -9,10 +9,22 @@ const row = (...children: ReturnType<typeof h>[]) =>
 export default {
   name: 'CPill',
   family: 'chip',
-  summary: 'A state something is in: Active, Draft, Blocked. Rounded, toned by meaning.',
+  summary:
+    'A state something is in. Rounded; tone it by meaning (positive, info, attention, negative, neutral).',
   variants: [
     {
-      name: 'Soft tones',
+      name: 'Meanings',
+      render: () =>
+        row(
+          pill({ tone: 'positive' }, 'Active'),
+          pill({ tone: 'info' }, 'Draft'),
+          pill({ tone: 'attention' }, 'Needs review'),
+          pill({ tone: 'negative' }, 'Blocked'),
+          pill({ tone: 'neutral' }, 'Archived'),
+        ),
+    },
+    {
+      name: 'Hues',
       render: () =>
         row(
           pill({}, 'Neutral'),

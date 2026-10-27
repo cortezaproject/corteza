@@ -25,8 +25,16 @@ governs only `index.ts` and the loose root components.
   become importable by apps.
 - `CEmojiPicker.vue` — virtual-scrolled emoji grid with search, quick reactions,
   and a frequently-used row persisted in localStorage (`human:emoji:frequently-used`).
-- `CEmptyState.vue` — slot-only bordered placeholder for empty lists/tables;
-  callers own the v-if deciding when it shows.
+- `CEmptyState.vue` — the one empty state: the message, an optional `#detail`
+  line and an optional `#action` (the next step). No icon, so it never repeats
+  one the header beside it shows. Boxed by default; `bare` inside a card,
+  table or block that draws its own; `size="sm"` is one line, for a list in a
+  form. Callers own the v-if deciding when it shows.
+- `CLoadingState.vue` — the one loading state: a centred spinner (`md`/`sm`)
+  with an optional `label`, a `status` region; `fill` centres it in the
+  parent's height. The only place a `ProgressSpinner` is bound for a pane.
+- `CErrorState.vue` — content that failed to load: the message (a general one
+  by default), `detail`, and Try again under `retry`, which emits `retry`.
 - `CResizeHandle.vue` — vertical drag handle emitting `mousedown`; pairs with
   useRightSidebarResize's drag-start handler.
 - `CViewContainer.vue` — the one page wrapper for section views: a

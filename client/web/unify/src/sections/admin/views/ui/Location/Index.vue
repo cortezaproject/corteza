@@ -3,9 +3,7 @@
     <span>{{ $t('ui.settings.editor.location.title') }}</span>
   </Teleport>
 
-  <div v-if="loading" class="flex items-center justify-center h-full">
-    <ProgressSpinner />
-  </div>
+  <CLoadingState v-if="loading" fill />
 
   <div v-else class="flex flex-col h-full">
     <CViewContainer scroll width="sections" gap="5">
@@ -62,7 +60,7 @@ import { computed, inject, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { components } from '@planetcrust/human-vue'
 
-const { CEditorSection, CEditorSections, CViewContainer } = components
+const { CEditorSection, CEditorSections, CLoadingState, CViewContainer } = components
 const { t } = useI18n()
 
 const $toast = inject('$toast')

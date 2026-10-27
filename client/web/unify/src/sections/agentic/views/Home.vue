@@ -73,11 +73,9 @@
       </template>
 
       <template #body-status="{ data }">
-        <Tag
-          :value="$t(`agent.list.status.${data.status || 'inactive'}`)"
-          :severity="data.status === 'active' ? 'success' : 'secondary'"
-          rounded
-        />
+        <CPill :tone="data.status === 'active' ? 'positive' : 'neutral'">
+          {{ $t(`agent.list.status.${data.status || 'inactive'}`) }}
+        </CPill>
       </template>
 
       <template #body-changedAt="{ data }">
@@ -122,8 +120,14 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useAgentStore } from '@planetcrust/human-vue'
 
-const { CResourceList, CResourceStatusFilter, CRouterLinkButton, CTypeChip, CViewContainer } =
-  components
+const {
+  CPill,
+  CResourceList,
+  CResourceStatusFilter,
+  CRouterLinkButton,
+  CTypeChip,
+  CViewContainer,
+} = components
 
 const router = useRouter()
 const { t } = useI18n()

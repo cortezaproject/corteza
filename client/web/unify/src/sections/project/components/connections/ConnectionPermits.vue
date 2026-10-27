@@ -21,9 +21,7 @@
       </span>
     </p>
 
-    <div v-if="loading" class="flex justify-center py-10" data-test-id="cp-loading">
-      <ProgressSpinner />
-    </div>
+    <CLoadingState v-if="loading" data-test-id="cp-loading" />
 
     <CEmptyState v-else-if="failed" data-test-id="cp-failed">
       {{ $t(`${BASE}.loadFailed`) }}
@@ -230,7 +228,7 @@ defineOptions({ inheritAttrs: false })
 
 const BASE = 'project.console.connections.permits'
 
-const { CCard, CCardGrid, CEmptyState, CPill, CTypeChip } = components
+const { CCard, CCardGrid, CEmptyState, CPill, CTypeChip, CLoadingState } = components
 
 // Puts the list's checkbox level with the middle of the 40px connector logo,
 // and keeps it there, at the top, when the text beside it runs longer.

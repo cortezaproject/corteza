@@ -1,12 +1,5 @@
 {
-  "tag": {
-    "components/chatbot/CChatbotInbox.vue": 4,
-    "components/field/editors/CFieldSelectEditor.vue": 4,
-    "components/field/viewers/CFieldSelectViewer.vue": 1,
-    "components/input/CInputUserGroup.vue": 1,
-    "components/navigation/CSidebarNavItem.vue": 1,
-    "components/resource-list/CResourceList.vue": 1
-  },
+  "tag": {},
   "date-picker": {},
   "paginator": {},
   "fieldset": {},
@@ -23,5 +16,14 @@
     "components/prompts/CPromptModal.vue": 1,
     "components/search/items/ItemGroup.vue": 1,
     "components/search/items/RecordItem.vue": 2
+  },
+  "progress-spinner": {
+    "components/agent/CChatMessages.vue": 1,
+    "components/input/CFileDropZone.vue": 1,
+    "components/search/CTopbarSearch.vue": 1
+  },
+  "window-confirm": {},
+  "italic-muted": {
+    "components/input/CInputFile.vue": 1
   }
 }

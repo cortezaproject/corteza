@@ -109,6 +109,7 @@ test.describe.serial('page icon presets', () => {
     await page.goto(`/compose/namespace/${SLUG}/admin/pages`)
     await appReady(page)
     expect(prompts).toEqual([])
+    await expect(page.locator('[data-test-id="leave-keep"]')).toHaveCount(0)
     await expect(treeTile(page, NAME)).toHaveClass(/bg-teal-600/)
 
     expect(crashes).toEqual([])

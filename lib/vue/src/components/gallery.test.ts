@@ -64,7 +64,13 @@ describe('block gallery', () => {
         })
         expect(wrapper.html(), path).not.toBe('')
         expect(console.error).not.toHaveBeenCalled()
-        expect(console.warn).not.toHaveBeenCalled()
+        // The test locale is empty on purpose (test/setup.ts), so a missing
+        // translation key is the environment, not the block.
+        const warnings = vi
+          .mocked(console.warn)
+          .mock.calls.map(c => String(c[0]))
+          .filter(w => !w.startsWith('[intlify] Not found'))
+        expect(warnings).toEqual([])
         wrapper.unmount()
       })
     }

@@ -159,18 +159,10 @@
           <template #item="{ item: m }">
             <div class="flex flex-wrap items-center gap-2 min-w-0">
               <template v-if="metricFieldLabel(m)">
-                <Tag
-                  :value="metricFieldLabel(m)"
-                  severity="info"
-                  rounded
-                  class="whitespace-normal break-words"
-                />
-                <Tag
-                  v-if="metricAggregateLabel(m)"
-                  :value="metricAggregateLabel(m)"
-                  rounded
-                  class="whitespace-normal break-words bg-violet-100 text-violet-700 dark:bg-violet-500/20 dark:text-violet-300"
-                />
+                <CPill tone="info">{{ metricFieldLabel(m) }}</CPill>
+                <CPill v-if="metricAggregateLabel(m)" tone="violet">
+                  {{ metricAggregateLabel(m) }}
+                </CPill>
               </template>
               <span v-else class="text-muted-color">
                 {{ $t('chart.edit.metric.fieldPlaceholder') }}
@@ -301,7 +293,7 @@ import { components } from '@planetcrust/human-vue'
 import { useExpressionScope } from '@/sections/compose/composables/useExpressionScope'
 import { missingChartInputs } from '../../../lib/charts'
 
-const { CEditorSection } = components
+const { CEditorSection, CPill } = components
 
 const { t } = useI18n()
 

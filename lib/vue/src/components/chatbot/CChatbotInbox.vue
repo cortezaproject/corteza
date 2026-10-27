@@ -4,7 +4,7 @@
     <div class="w-96 shrink-0 border-r border-surface flex flex-col min-h-0">
       <div class="p-3 border-b border-surface flex items-center gap-2 shrink-0">
         <span class="font-medium text-sm truncate">{{ l('inbox') }}</span>
-        <Tag :value="String(filteredSessions.length)" severity="secondary" :pt="tagSmallPt" />
+        <CPill>{{ filteredSessions.length }}</CPill>
         <Button
           v-if="showFilter"
           v-tooltip.bottom="l('filterTitle')"
@@ -75,9 +75,7 @@
         </div>
       </Popover>
 
-      <div v-if="loading && !sessions.length" class="flex items-center justify-center p-4">
-        <ProgressSpinner style="width: 24px; height: 24px" strokeWidth="4" />
-      </div>
+      <CLoadingState v-if="loading && !sessions.length" size="sm" />
 
       <div
         v-else-if="!chatbotIDs.length"
@@ -121,13 +119,7 @@
             >
               <div class="flex items-center gap-2">
                 <span class="flex-1 truncate text-sm font-medium">{{ chatbotName(s) }}</span>
-                <Tag
-                  v-if="s.source === 'preview'"
-                  :value="l('sourcePreview')"
-                  severity="info"
-                  :pt="tagSmallPt"
-                  rounded
-                />
+                <CPill v-if="s.source === 'preview'" tone="info">{{ l('sourcePreview') }}</CPill>
               </div>
               <div class="text-xs text-muted-color truncate mt-1 text-right">
                 {{ formatTime(s.createdAt) }}
@@ -152,22 +144,16 @@
           <div class="flex flex-col gap-2 min-w-0 flex-1">
             <div class="flex items-center gap-2 min-w-0">
               <span class="font-medium text-sm truncate">{{ chatbotName(selected) }}</span>
-              <Tag
-                v-if="selected.source === 'preview'"
-                :value="l('sourcePreview')"
-                severity="info"
-                :pt="tagSmallPt"
-                rounded
-                class="shrink-0"
-              />
-              <Tag
+              <CPill v-if="selected.source === 'preview'" tone="info" class="shrink-0">
+                {{ l('sourcePreview') }}
+              </CPill>
+              <CPill
                 v-if="selected.status !== 'active'"
-                :value="statusLabel(selected.status)"
-                :severity="statusSeverity(selected.status)"
-                :pt="tagSmallPt"
-                rounded
+                :tone="severityMeaning(statusSeverity(selected.status))"
                 class="shrink-0"
-              />
+              >
+                {{ statusLabel(selected.status) }}
+              </CPill>
             </div>
             <button
               v-if="canManageHandoff"
@@ -237,9 +223,7 @@
         </Popover>
 
         <div class="flex-1 flex flex-col min-h-0">
-          <div v-if="loadingMessages" class="flex-1 flex items-center justify-center">
-            <ProgressSpinner style="width: 24px; height: 24px" strokeWidth="4" />
-          </div>
+          <CLoadingState v-if="loadingMessages" size="sm" fill class="flex-1" />
           <template v-else>
             <div
               ref="messagesScrollRef"
@@ -294,6 +278,9 @@
 // locale file. Consumers can pass an object built from their own `t()` to
 // localize, or omit the prop entirely to use defaults.
 import { renderMarkdown } from '@planetcrust/human-js'
+import CLoadingState from '../CLoadingState.vue'
+import CPill from '../chip/CPill.vue'
+import { severityMeaning } from '../chip/pillTones'
 import { computed, inject, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import CChatComposer from '../agent/CChatComposer.vue'
 import { exchangeMessages } from './exchange'
@@ -330,10 +317,6 @@ function l(key, params) {
     return raw.replace(/\{(\w+)\}/g, (_, k) => (params[k] !== undefined ? String(params[k]) : ''))
   }
   return raw
-}
-
-const tagSmallPt = {
-  root: { class: '!text-[11px] !leading-none !py-1 !px-2' },
 }
 
 const chatbotIDs = computed(() => props.chatbotIDs || [])

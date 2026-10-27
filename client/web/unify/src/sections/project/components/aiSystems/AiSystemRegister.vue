@@ -123,7 +123,7 @@
           </CPill>
           <CPill
             v-if="!hasAgent(s)"
-            tone="amber"
+            tone="attention"
             icon="pi pi-exclamation-triangle"
             :data-test-id="`ais-no-agent-${s.id}`"
           >

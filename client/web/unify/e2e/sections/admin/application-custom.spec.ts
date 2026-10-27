@@ -261,6 +261,7 @@ test.describe.serial('custom application in the editor', () => {
       await page.getByRole('button', { name: 'Back' }).click()
       await expect(page).toHaveURL(/\/admin\/system\/applications(\?|$)/)
       expect(prompts).toEqual([])
+      await expect(page.locator('[data-test-id="leave-keep"]')).toHaveCount(0)
     })
   })
 

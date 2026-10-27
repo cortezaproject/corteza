@@ -81,7 +81,9 @@
           :data-test-id="`pn-history-v${v.number}`"
         >
           <CPill
-            :tone="v.publishedAt ? (v.id === notice.current?.id ? 'green' : 'gray') : 'amber'"
+            :tone="
+              v.publishedAt ? (v.id === notice.current?.id ? 'positive' : 'gray') : 'attention'
+            "
             variant="outline"
           >
             v{{ v.number }}

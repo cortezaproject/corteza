@@ -87,9 +87,7 @@
         />
       </div>
 
-      <div v-if="loading" class="flex justify-center py-10">
-        <ProgressSpinner />
-      </div>
+      <CLoadingState v-if="loading" />
 
       <CEmptyState v-else-if="failed" data-test-id="cs-failed">
         {{ $t(`${BASE}.loadFailed`) }}
@@ -197,7 +195,7 @@ const BASE = 'project.console.connections.setup'
 
 const STATE_HUE = { connected: 'green', signIn: 'amber', unfinished: 'amber' }
 
-const { CCard, CCardGrid, CEmptyState, CPill } = components
+const { CCard, CCardGrid, CEmptyState, CPill, CLoadingState } = components
 const { t, te } = useI18n()
 const $SystemAPI = inject('$SystemAPI')
 const rbac = useRBACStore()

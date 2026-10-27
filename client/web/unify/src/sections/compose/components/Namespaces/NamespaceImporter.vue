@@ -17,9 +17,7 @@
       @hide="onDialogHide"
     >
       <!-- Importing spinner -->
-      <div v-if="importing" class="flex items-center justify-center py-12">
-        <ProgressSpinner />
-      </div>
+      <CLoadingState v-if="importing" />
 
       <!-- Step 0: File Upload -->
       <div v-else-if="step === 0" class="flex flex-col gap-4">
@@ -92,7 +90,7 @@ import { computed, inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { components, useFileUpload } from '@planetcrust/human-vue'
 
-const { CFileDropZone } = components
+const { CFileDropZone, CLoadingState } = components
 
 const $ComposeAPI = inject('$ComposeAPI')
 const { t } = useI18n()

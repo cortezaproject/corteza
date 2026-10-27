@@ -59,13 +59,11 @@
           </div>
         </template>
         <template #content>
-          <div v-if="loading" class="flex justify-center p-6">
-            <ProgressSpinner style="width: 2rem; height: 2rem" />
-          </div>
+          <CLoadingState v-if="loading" size="sm" />
 
-          <div v-else-if="!apps.length" class="text-sm text-muted-color italic p-4 text-center">
+          <CEmptyState v-else-if="!apps.length" bare>
             {{ $t('system.oauthApps.empty') }}
-          </div>
+          </CEmptyState>
 
           <div v-else class="flex flex-col gap-2">
             <button
@@ -242,7 +240,7 @@ import { useI18n } from 'vue-i18n'
 import { components } from '@planetcrust/human-vue'
 import { connectorTagLabel } from './tags'
 
-const { CInputDelete, CViewContainer } = components
+const { CEmptyState, CInputDelete, CLoadingState, CViewContainer } = components
 
 const { t, te } = useI18n()
 

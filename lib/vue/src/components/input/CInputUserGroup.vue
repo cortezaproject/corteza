@@ -21,12 +21,9 @@
           <span>
             {{ getOptionLabel(option) }}
           </span>
-          <Tag
-            v-if="option.deletedAt"
-            :value="$t('general.deleted')"
-            severity="danger"
-            class="ml-2"
-          />
+          <CPill v-if="option.deletedAt" tone="negative" class="ml-2">
+            {{ $t('general.deleted') }}
+          </CPill>
         </div>
         <small v-if="option.meta?.description" class="text-muted-color">
           {{ option.meta.description }}
@@ -37,7 +34,7 @@
 </template>
 
 <script setup>
-import Tag from 'primevue/tag'
+import CPill from '../chip/CPill.vue'
 import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 const props = defineProps({

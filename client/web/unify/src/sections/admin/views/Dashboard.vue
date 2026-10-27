@@ -29,9 +29,7 @@
       <Button :label="$t('dashboard.reload')" link size="small" @click="reload" />
     </Message>
 
-    <div v-if="!stats && loading" class="flex items-center justify-center flex-1">
-      <ProgressSpinner style="width: 40px; height: 40px" />
-    </div>
+    <CLoadingState v-if="!stats && loading" fill class="flex-1" />
 
     <!-- Resource first: what exists, in what state, then how it moves. -->
     <div
@@ -204,7 +202,7 @@ import { orderedStatuses } from '../components/Dashboard/resources'
 import { useDashboardData } from '../components/Dashboard/useDashboardData'
 import { useSystemStats } from '../components/Dashboard/useSystemStats'
 
-const { CManualScriptButtons } = components
+const { CLoadingState, CManualScriptButtons } = components
 const { t } = useI18n()
 
 const $ScriptBus = inject('$ScriptBus', null)

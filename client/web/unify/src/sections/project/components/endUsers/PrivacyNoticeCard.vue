@@ -24,7 +24,7 @@
       class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-surface px-3 py-2"
       data-test-id="pn-current"
     >
-      <CPill tone="green" icon="pi pi-check-circle" data-test-id="pn-current-version">
+      <CPill tone="positive" icon="pi pi-check-circle" data-test-id="pn-current-version">
         {{ $t(`${BASE}.currentPill`, { number: notice.current.number }) }}
       </CPill>
       <span
@@ -59,7 +59,7 @@
       class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-dashed border-surface px-3 py-2"
       data-test-id="pn-draft"
     >
-      <CPill tone="amber" icon="pi pi-pencil" data-test-id="pn-draft-version">
+      <CPill tone="attention" icon="pi pi-pencil" data-test-id="pn-draft-version">
         {{ $t(`${BASE}.draftPill`, { number: notice.draft.number }) }}
       </CPill>
       <span class="text-sm font-semibold text-color whitespace-normal break-words">

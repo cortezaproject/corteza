@@ -6,9 +6,7 @@
     </span>
   </Teleport>
 
-  <div v-if="loading" class="flex items-center justify-center h-full">
-    <ProgressSpinner />
-  </div>
+  <CLoadingState v-if="loading" fill />
 
   <Form
     v-else-if="agent"
@@ -886,6 +884,7 @@ const {
   CEditorSection,
   CEditorSections,
   CEditorToolbar,
+  CLoadingState,
   CPill,
   CViewContainer,
   CSaveConflictDialog,

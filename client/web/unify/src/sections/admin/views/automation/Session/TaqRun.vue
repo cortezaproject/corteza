@@ -3,9 +3,7 @@
     <span>{{ $t('automation.sessions.taqRun.title') }}</span>
   </Teleport>
 
-  <div v-if="loading" class="flex items-center justify-center h-full">
-    <ProgressSpinner />
-  </div>
+  <CLoadingState v-if="loading" fill />
 
   <div v-else-if="run" class="flex flex-col h-full">
     <CViewContainer scroll width="sections">
@@ -180,7 +178,8 @@ import { components, filters } from '@planetcrust/human-vue'
 import { automationLabel, automationRoute, runDuration, runRoute } from './runs'
 import RunStatusPill from './RunStatusPill.vue'
 
-const { CUserAvatar, CEditorSection, CEditorSections, CTypeChip, CViewContainer } = components
+const { CLoadingState, CUserAvatar, CEditorSection, CEditorSections, CTypeChip, CViewContainer } =
+  components
 const { locFullDateTime } = filters
 
 const route = useRoute()

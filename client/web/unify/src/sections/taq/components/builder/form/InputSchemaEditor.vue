@@ -17,12 +17,9 @@
       {{ $t('builder.inputSchema.hint') }}
     </p>
 
-    <div
-      v-if="!rows.length"
-      class="text-xs text-muted-color italic border border-dashed border-surface rounded px-3 py-4 text-center"
-    >
+    <CEmptyState v-if="!rows.length" size="sm">
       {{ $t('builder.inputSchema.empty') }}
-    </div>
+    </CEmptyState>
 
     <div
       v-for="(row, index) in rows"
@@ -91,7 +88,10 @@
 
 <script setup>
 import { computed } from 'vue'
+import { components } from '@planetcrust/human-vue'
 import { useI18n } from 'vue-i18n'
+
+const { CEmptyState } = components
 
 const { t } = useI18n()
 

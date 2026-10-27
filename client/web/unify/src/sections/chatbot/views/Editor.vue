@@ -6,9 +6,7 @@
     </span>
   </Teleport>
 
-  <div v-if="loading" class="flex items-center justify-center h-full">
-    <ProgressSpinner />
-  </div>
+  <CLoadingState v-if="loading" fill />
 
   <div v-else-if="chatbot" class="flex flex-col h-full overflow-hidden">
     <div class="flex-1 flex flex-row min-h-0 overflow-hidden">
@@ -120,7 +118,8 @@ import Styling from './Editor/Styling.vue'
 import Scenarios from './Editor/Scenarios.vue'
 import Preview from './Editor/Preview.vue'
 
-const { CEditorSections, CEditorToolbar, CInputDelete, CPill, CViewContainer } = components
+const { CEditorSections, CEditorToolbar, CInputDelete, CLoadingState, CPill, CViewContainer } =
+  components
 
 const route = useRoute()
 const rbac = useRBACStore()

@@ -16,6 +16,7 @@ vi.mock('@planetcrust/human-vue', () => ({
     CEditorSectionAnchor: { name: 'CEditorSectionAnchor', template: '<div><slot /></div>' },
     CInputRole: { name: 'CInputRole', props: ['modelValue'], template: '<div />' },
     CInputUser: { name: 'CInputUser', props: ['modelValue'], template: '<div />' },
+    CLoadingState: { name: 'CLoadingState', template: '<div />' },
     CTypeChip: {
       name: 'CTypeChip',
       props: ['label', 'icon'],

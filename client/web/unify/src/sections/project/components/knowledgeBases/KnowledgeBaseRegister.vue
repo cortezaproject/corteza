@@ -145,7 +145,7 @@
           </CPill>
           <CPill
             variant="outline"
-            :tone="e.reviews.length ? 'blue' : 'amber'"
+            :tone="e.reviews.length ? 'info' : 'attention'"
             icon="pi pi-calendar"
           >
             {{ e.reviews.length ? reviewCount(e) : $t(`${T}.noReviewScheduled`) }}

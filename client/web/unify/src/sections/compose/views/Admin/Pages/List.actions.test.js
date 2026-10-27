@@ -49,6 +49,7 @@ vi.mock('@planetcrust/human-vue', async () => ({
       props: ['label', 'icon'],
       template: '<span :data-icon="icon">{{ label }}</span>',
     },
+    CPill: { name: 'CPill', template: '<span><slot /></span>' },
   },
 }))
 

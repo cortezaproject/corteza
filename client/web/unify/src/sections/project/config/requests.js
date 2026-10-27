@@ -32,14 +32,19 @@ export const PRIORITIES = ['critical', 'high', 'medium', 'low']
 export const SOURCES = ['portal', 'api', 'email', 'monitoring', 'automation', 'agent', 'import']
 
 // The CPill tone of each priority and status.
-export const PRIORITY_TONE = { critical: 'rose', high: 'orange', medium: 'amber', low: 'neutral' }
+export const PRIORITY_TONE = {
+  critical: 'negative',
+  high: 'orange',
+  medium: 'attention',
+  low: 'neutral',
+}
 export const STATUS_TONE = {
-  new: 'blue',
+  new: 'info',
   assigned: 'violet',
-  in_progress: 'amber',
+  in_progress: 'attention',
   waiting_customer: 'neutral',
   waiting_third_party: 'neutral',
-  resolved: 'green',
+  resolved: 'positive',
   closed: 'neutral',
 }
 

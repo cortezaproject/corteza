@@ -632,10 +632,7 @@ console:
     savedAt: Saved {time}
     saveError: Couldn't save
     retry: Retry
-    discardHeader: Discard unsaved changes?
     discardMessage: You have changes here that have not been saved. Going back to the overview drops them.
-    discard: Discard changes
-    keepEditing: Keep editing
     saveFailed: The record could not be saved
     deleteFailed: The record could not be deleted
     loadFailed: This register could not be loaded

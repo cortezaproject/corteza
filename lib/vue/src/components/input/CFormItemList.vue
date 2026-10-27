@@ -1,7 +1,5 @@
 <template>
-  <div v-if="loading" class="flex justify-center p-4">
-    <ProgressSpinner />
-  </div>
+  <CLoadingState v-if="loading" />
 
   <CEmptyState v-else-if="!items.length && emptyMessage">
     {{ emptyMessage }}
@@ -73,6 +71,7 @@
 
 <script setup>
 import { computed } from 'vue'
+import CLoadingState from '../CLoadingState.vue'
 import CEmptyState from '../CEmptyState.vue'
 import CDraggableList from '../drag/CDraggableList.vue'
 

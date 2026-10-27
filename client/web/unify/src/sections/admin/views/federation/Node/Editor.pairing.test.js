@@ -28,6 +28,7 @@ vi.mock('@planetcrust/human-vue', async () => {
       CEditorSections: slot('CEditorSections'),
       CEditorToolbar: slot('CEditorToolbar'),
       CInputDelete: { name: 'CInputDelete', template: '<div />' },
+      CLoadingState: { name: 'CLoadingState', template: '<div />' },
       CPill: { name: 'CPill', template: '<span data-test-id="pill"><slot /></span>' },
       CViewContainer: slot('CViewContainer'),
     },

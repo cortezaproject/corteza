@@ -1,9 +1,7 @@
 <template>
   <slot v-if="open" />
 
-  <div v-else-if="checking" class="h-full flex items-center justify-center">
-    <ProgressSpinner style="width: 2rem; height: 2rem" />
-  </div>
+  <CLoadingState v-else-if="checking" fill size="sm" />
 
   <div
     v-else
@@ -98,9 +96,12 @@
 </template>
 
 <script setup>
+import { components } from '@planetcrust/human-vue'
 import { computed, inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import MarkdownText from './MarkdownText.vue'
+
+const { CLoadingState } = components
 
 // Holds back a project's application until the signed-in end-user has
 // accepted the project's current privacy notice version. Anyone who holds

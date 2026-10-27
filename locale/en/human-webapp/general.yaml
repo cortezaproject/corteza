@@ -22,6 +22,11 @@ editor:
   sections: Sections of this editor
   readOnly: You do not have permission to edit this resource, so no changes made here can be saved. Contact your administrator if you need to make changes.
   unsavedChanges: Unsaved changes will be lost. Do you wish to leave the page?
+  leave:
+    title: Discard unsaved changes?
+    message: You have changes here that have not been saved. Leaving drops them.
+    discard: Discard changes
+    keep: Keep editing
   conflict:
     title: This {subject} was changed while you were editing
     body: Someone else saved this {subject} after you opened it. Your save was not applied.
@@ -331,6 +336,7 @@ label:
     plural: Workflows
     single: Workflow
 loading: Loading
+loadFailed: This could not be loaded.
 name: Name
 navigation:
   chart: Charts
@@ -404,6 +410,7 @@ themes:
     dark: Dark
     light: Light
 today: Today
+tryAgain: Try again
 tooltip:
   dragAndDrop: Drag and drop to change order
   permissions: Workflow permissions

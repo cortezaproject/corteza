@@ -18,9 +18,7 @@
       test-id="changelog"
     />
 
-    <div v-if="loading" class="flex justify-center py-10">
-      <ProgressSpinner />
-    </div>
+    <CLoadingState v-if="loading" />
 
     <CEmptyState v-else-if="failed" data-test-id="changelog-failed">
       {{ $t(`${C}.loadFailed`) }}
@@ -122,7 +120,7 @@ defineOptions({ inheritAttrs: false })
 const C = 'project.console.changeLog'
 const PAGE = 50
 
-const { CEmptyState, CTypeChip } = components
+const { CEmptyState, CTypeChip, CLoadingState } = components
 const { t, te, locale } = useI18n()
 const store = useConsoleStore()
 const { stageName, sectionName, roleName } = useRoleText()

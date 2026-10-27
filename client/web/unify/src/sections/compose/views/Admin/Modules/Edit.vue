@@ -21,9 +21,7 @@
   </Teleport>
 
   <!-- Loading -->
-  <div v-if="loading" class="flex items-center justify-center h-full">
-    <ProgressSpinner />
-  </div>
+  <CLoadingState v-if="loading" fill />
 
   <!-- Form -->
   <Form
@@ -458,7 +456,8 @@ import {
   moduleFieldKeyLabel,
 } from '@/sections/compose/lib/resource-translations'
 
-const { CInputDelete, CRouterLinkButton, CViewContainer, CSaveConflictDialog } = components
+const { CInputDelete, CLoadingState, CRouterLinkButton, CViewContainer, CSaveConflictDialog } =
+  components
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 

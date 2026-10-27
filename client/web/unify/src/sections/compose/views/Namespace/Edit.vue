@@ -27,9 +27,7 @@
   </Teleport>
 
   <!-- Loading -->
-  <div v-if="loading" class="flex items-center justify-center h-full">
-    <ProgressSpinner />
-  </div>
+  <CLoadingState v-if="loading" fill />
 
   <!-- Form -->
   <Form
@@ -224,7 +222,14 @@ import {
 } from '@planetcrust/human-vue'
 import { computed, inject, nextTick, onMounted, ref, watch } from 'vue'
 
-const { CInputDelete, CFileDropZone, CInputLabel, CViewContainer, CSaveConflictDialog } = components
+const {
+  CInputDelete,
+  CFileDropZone,
+  CInputLabel,
+  CLoadingState,
+  CViewContainer,
+  CSaveConflictDialog,
+} = components
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import NamespaceTranslator from '@/sections/compose/components/Namespaces/NamespaceTranslator.vue'

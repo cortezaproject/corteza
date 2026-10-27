@@ -11,15 +11,11 @@
     }"
     @hide="onHide"
   >
-    <!-- Loading state -->
-    <div
+    <CLoadingState
       v-if="processing"
-      class="flex flex-col items-center justify-center gap-3"
+      :label="$t('permissions.ui.loading')"
       style="min-height: 60vh"
-    >
-      <ProgressSpinner style="width: 2rem; height: 2rem" />
-      <span class="text-sm text-muted-color">{{ $t('permissions.ui.loading') }}</span>
-    </div>
+    />
 
     <!-- Content: Two-column layout -->
     <div v-else class="flex flex-col min-h-0">
@@ -252,6 +248,7 @@
 
 <script setup>
 import { computed, inject, ref, watch } from 'vue'
+import CLoadingState from '../CLoadingState.vue'
 import { useI18n } from 'vue-i18n'
 import { usePermissions } from '../../composables/usePermissions'
 import { useUserResolver } from '../../composables/useUserResolver'

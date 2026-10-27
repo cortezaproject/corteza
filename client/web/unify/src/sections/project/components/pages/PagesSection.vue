@@ -64,9 +64,7 @@
       />
     </CompanionBanner>
 
-    <div v-if="loading" class="flex justify-center py-10">
-      <ProgressSpinner />
-    </div>
+    <CLoadingState v-if="loading" />
 
     <CEmptyState v-else-if="failed" data-test-id="pg-failed">
       {{ $t(`${BASE}.loadFailed`) }}
@@ -146,7 +144,7 @@ const FLOW = '6.1'
 const DESIGN_FLOW = '6.2'
 const BASE = 'project.console.pages'
 
-const { CEmptyState } = components
+const { CEmptyState, CLoadingState } = components
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()

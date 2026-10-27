@@ -15,6 +15,8 @@ export interface Rule {
   find: (text: string) => number[]
   /** Files that are the sanctioned wrapper and may use the banned thing. */
   wrappers?: string[]
+  /** File kinds the rule reads; templates only (`.vue`) by default. */
+  exts?: string[]
 }
 
 /** Per rule id, per file, the number of offences tolerated. */
@@ -48,23 +50,32 @@ export function tag(...names: string[]): Rule['find'] {
   }
 }
 
-/** Offences are this utility class in any attribute value of the template. */
-export function classToken(token: string): Rule['find'] {
+/** Offences are attribute values of the template holding every one of these
+ *  utility classes. */
+export function classToken(...tokens: string[]): Rule['find'] {
   const attr = /\s[:@#\w.-]+="([^"]*)"/g
   return text => {
     const { body, from } = template(text)
     const lines: number[] = []
     for (const m of body.matchAll(attr)) {
       const words = m[1].split(/[\s'`[\]{},:?()]+/)
-      if (words.includes(token)) lines.push(lineAt(text, from + m.index!))
+      if (tokens.every(t => words.includes(t))) lines.push(lineAt(text, from + m.index!))
     }
     return lines
   }
 }
 
+/** Offences are matches of this pattern anywhere in the file, script included. */
+export function pattern(re: RegExp): Rule['find'] {
+  const global = new RegExp(re.source, re.flags.includes('g') ? re.flags : `${re.flags}g`)
+  return text => [...text.matchAll(global)].map(m => lineAt(text, m.index!))
+}
+
 export function offences(sources: Source[], rule: Rule): Record<string, number[]> {
   const found: Record<string, number[]> = {}
+  const exts = rule.exts ?? ['.vue']
   for (const s of sources) {
+    if (!exts.some(e => s.name.endsWith(e))) continue
     if (rule.wrappers?.some(w => s.name === w || s.name.endsWith(`/${w}`))) continue
     const lines = rule.find(s.text)
     if (lines.length) found[s.name] = lines

@@ -1,8 +1,6 @@
 <template>
   <div class="flex h-full min-h-0 flex-col">
-    <div v-if="loading" class="flex flex-1 items-center justify-center p-8">
-      <ProgressSpinner style="width: 2rem; height: 2rem" />
-    </div>
+    <CLoadingState v-if="loading" fill class="flex-1" />
 
     <div v-else-if="items.length" class="flex flex-col flex-1 min-h-0 overflow-auto">
       <NotificationItem
@@ -37,6 +35,7 @@
 
 <script setup>
 import NotificationItem from './NotificationItem.vue'
+import CLoadingState from '../CLoadingState.vue'
 
 defineProps({
   items: {

@@ -3,9 +3,7 @@
     <span>{{ pageTitle }}</span>
   </Teleport>
 
-  <div v-if="loading" class="flex items-center justify-center h-full">
-    <ProgressSpinner />
-  </div>
+  <CLoadingState v-if="loading" fill />
 
   <Form
     v-else-if="queue"
@@ -112,7 +110,14 @@ import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { components, useDraftGuard, useRBACStore } from '@planetcrust/human-vue'
 
-const { CEditorSection, CEditorSections, CEditorToolbar, CInputDelete, CViewContainer } = components
+const {
+  CEditorSection,
+  CEditorSections,
+  CEditorToolbar,
+  CInputDelete,
+  CLoadingState,
+  CViewContainer,
+} = components
 
 const route = useRoute()
 const rbac = useRBACStore()

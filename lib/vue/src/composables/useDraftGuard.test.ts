@@ -1,9 +1,21 @@
-import { describe, it, expect, vi, afterEach } from 'vitest'
+import { beforeEach, describe, it, expect, vi, afterEach } from 'vitest'
 import { defineComponent, ref, type Ref } from 'vue'
 import { mount, flushPromises } from '@vue/test-utils'
 import { createRouter, createMemoryHistory } from 'vue-router'
 import { createI18n } from 'vue-i18n'
 import { useDraftGuard } from './useDraftGuard'
+
+// The leave dialog, answered by the test: `answer` true discards and leaves.
+const leave = vi.hoisted(() => ({ answer: false, require: vi.fn() }))
+vi.mock('primevue/useconfirm', () => ({
+  useConfirm: () => ({
+    require: (o: { accept: () => void; reject: () => void }) => {
+      leave.require(o)
+      if (leave.answer) o.reject()
+      else o.accept()
+    },
+  }),
+}))
 
 const i18n = createI18n({
   legacy: false,
@@ -63,13 +75,19 @@ async function mountGuarded(initial: Draft = { name: 'a', nested: { n: 1 } }) {
 }
 
 describe('useDraftGuard', () => {
+  beforeEach(() => {
+    leave.answer = false
+    leave.require.mockClear()
+  })
+
   afterEach(() => {
     vi.restoreAllMocks()
     document.body.innerHTML = ''
   })
 
   it('stays quiet before a baseline is captured', async () => {
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    leave.answer = false
+    const confirmSpy = leave.require
     const { router, draft } = await mountGuarded()
 
     // Data still arriving: the draft changes, but nothing has been shown as
@@ -82,7 +100,8 @@ describe('useDraftGuard', () => {
   })
 
   it('stays quiet when the draft is untouched since capture', async () => {
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    leave.answer = false
+    const confirmSpy = leave.require
     const { router, guard } = await mountGuarded()
 
     guard.capture()
@@ -93,19 +112,21 @@ describe('useDraftGuard', () => {
   })
 
   it('warns once the draft differs from the baseline', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(false)
+    leave.answer = false
     const { router, guard, draft } = await mountGuarded()
 
     guard.capture()
     draft.value!.name = 'edited'
     await router.push('/other')
 
-    expect(window.confirm).toHaveBeenCalledWith('Leave without saving?')
+    expect(leave.require).toHaveBeenCalledWith(
+      expect.objectContaining({ message: 'Leave without saving?' }),
+    )
     expect(router.currentRoute.value.path).toBe('/')
   })
 
   it('compares deeply, not by reference', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(false)
+    leave.answer = false
     const { router, guard, draft } = await mountGuarded()
 
     guard.capture()
@@ -116,7 +137,8 @@ describe('useDraftGuard', () => {
   })
 
   it('holds a snapshot, so mutating the draft cannot rewrite the baseline', async () => {
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)
+    leave.answer = true
+    const confirmSpy = leave.require
     const { router, guard, draft } = await mountGuarded()
 
     guard.capture()
@@ -128,7 +150,7 @@ describe('useDraftGuard', () => {
   })
 
   it('warns when state held outside the draft changes', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(false)
+    leave.answer = false
     const { router, guard, extra } = await mountGuarded()
 
     guard.capture()
@@ -139,7 +161,8 @@ describe('useDraftGuard', () => {
   })
 
   it('stays quiet while busy, however dirty the draft is', async () => {
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    leave.answer = false
+    const confirmSpy = leave.require
     const { router, guard, draft, busy } = await mountGuarded()
 
     guard.capture()
@@ -152,7 +175,8 @@ describe('useDraftGuard', () => {
   })
 
   it('is clean again after re-capturing a saved draft', async () => {
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    leave.answer = false
+    const confirmSpy = leave.require
     const { router, guard, draft } = await mountGuarded()
 
     guard.capture()
@@ -165,7 +189,8 @@ describe('useDraftGuard', () => {
   })
 
   it('goes quiet again after reset', async () => {
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    leave.answer = false
+    const confirmSpy = leave.require
     const { router, guard, draft } = await mountGuarded()
 
     guard.capture()
@@ -177,7 +202,8 @@ describe('useDraftGuard', () => {
   })
 
   it('lets markSaved through one navigation without asking', async () => {
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    leave.answer = false
+    const confirmSpy = leave.require
     const { router, guard, draft } = await mountGuarded()
 
     guard.capture()
@@ -190,7 +216,8 @@ describe('useDraftGuard', () => {
   })
 
   it('treats a null draft as nothing to lose', async () => {
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    leave.answer = false
+    const confirmSpy = leave.require
     const { router, guard, draft } = await mountGuarded()
 
     guard.capture()

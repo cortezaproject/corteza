@@ -114,6 +114,7 @@ test.describe.serial('setting a user password', () => {
       await page.getByRole('button', { name: 'Back' }).click()
       await expect(page).toHaveURL(/\/admin\/system\/users(\?|$)/)
       expect(prompts).toEqual([])
+      await expect(page.locator('[data-test-id="leave-keep"]')).toHaveCount(0)
     })
 
     await test.step('the user list renders rows that open the editor', async () => {

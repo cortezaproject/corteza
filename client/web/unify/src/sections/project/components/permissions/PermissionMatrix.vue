@@ -10,9 +10,7 @@
       </span>
     </SectionLead>
 
-    <div v-if="loading" class="flex justify-center py-16" data-test-id="perm-loading">
-      <ProgressSpinner />
-    </div>
+    <CLoadingState v-if="loading" data-test-id="perm-loading" />
 
     <CEmptyState v-else-if="failed" data-test-id="perm-failed">
       {{ $t(`${BASE}.loadFailed`) }}
@@ -301,7 +299,7 @@ const STATE_TONE = {
   unknown: 'text-muted-color',
 }
 
-const { CEmptyState, CPill, CTypeChip } = components
+const { CEmptyState, CPill, CTypeChip, CLoadingState } = components
 const { t } = useI18n()
 const router = useRouter()
 const $toast = inject('$toast', null)

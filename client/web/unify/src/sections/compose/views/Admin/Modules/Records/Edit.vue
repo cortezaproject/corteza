@@ -36,9 +36,7 @@
   />
 
   <!-- Loading -->
-  <div v-if="loading" class="flex items-center justify-center h-full">
-    <ProgressSpinner style="width: 32px; height: 32px" />
-  </div>
+  <CLoadingState v-if="loading" size="sm" fill />
 
   <!-- Module not found -->
   <div v-else-if="!recordModule" class="flex items-center justify-center h-full">
@@ -140,6 +138,7 @@
 import Grid from '@/sections/compose/components/PageBlocks/Grid.vue'
 import { useModuleStore } from '@planetcrust/human-vue'
 import { resourceKind } from '@planetcrust/human-vue'
+import { useLeaveConfirm } from '@planetcrust/human-vue'
 import { useRecordStore } from '@planetcrust/human-vue'
 import { compose, validator } from '@planetcrust/human-js'
 import { components, useHistoryBack, usePresence, useSaveConflict } from '@planetcrust/human-vue'
@@ -159,7 +158,7 @@ import {
   saveWarnings,
 } from '@/sections/compose/lib/record-errors'
 
-const { CInputDelete, CRouterLinkButton, CSaveConflictDialog } = components
+const { CInputDelete, CLoadingState, CRouterLinkButton, CSaveConflictDialog } = components
 
 const props = defineProps({
   namespace: {
@@ -525,14 +524,13 @@ function goToEdit() {
 }
 
 // Guard against navigating away with unsaved changes
+const leaveConfirm = useLeaveConfirm('general.editor.unsavedChanges')
 onBeforeRouteLeave(() => {
   if (navigatingAfterSave.value) {
     navigatingAfterSave.value = false
     return true
   }
-  if (isEditMode.value && !isSaving.value) {
-    return window.confirm(t('general.editor.unsavedChanges'))
-  }
+  if (isEditMode.value && !isSaving.value) return leaveConfirm.ask()
 })
 
 // Handle view↔edit in-place without reloading

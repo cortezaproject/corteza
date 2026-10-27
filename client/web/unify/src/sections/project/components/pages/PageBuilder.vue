@@ -27,7 +27,7 @@
       </template>
     </PanelHeader>
 
-    <div v-if="loading" class="flex justify-center py-10"><ProgressSpinner /></div>
+    <CLoadingState v-if="loading" />
 
     <CEmptyState v-else-if="failed" data-test-id="pgb-failed">
       {{ $t('project.console.pages.loadFailed') }}
@@ -211,13 +211,9 @@
 
           <ScreenPreview :placed="entry.placed" />
 
-          <p
-            v-if="!entry.placed.length"
-            class="mt-2 p-5 rounded-lg border border-surface bg-emphasis text-center text-sm text-muted-color"
-            data-test-id="pgb-empty"
-          >
+          <CEmptyState v-if="!entry.placed.length" class="mt-2" data-test-id="pgb-empty">
             {{ $t(`${BASE}.emptyPage`) }}
-          </p>
+          </CEmptyState>
 
           <div
             class="mt-3 flex items-start gap-2.5 p-3 rounded-lg ring-1 ring-inset"
@@ -285,7 +281,7 @@ const COMPANION_BUTTON = [hue('purple').bg, hue('purple').text, hue('purple').ri
 // block companions.
 const PAGE_FLOWS = ['6.2', ...BLOCK_FLOWS.map(f => f.key)]
 
-const { CEmptyState, CInputIconColor } = components
+const { CEmptyState, CInputIconColor, CLoadingState } = components
 const { t, te } = useI18n()
 const $toast = inject('$toast', null)
 const $ComposeAPI = inject('$ComposeAPI', null)

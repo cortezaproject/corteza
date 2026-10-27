@@ -9,9 +9,7 @@
     </span>
   </Teleport>
 
-  <div v-if="loading" class="flex items-center justify-center h-full">
-    <ProgressSpinner />
-  </div>
+  <CLoadingState v-if="loading" fill />
 
   <Form
     v-else-if="node"
@@ -156,9 +154,7 @@
     :style="{ width: '600px' }"
   >
     <div class="flex flex-col gap-4 p-2">
-      <div v-if="generatingURI" class="flex items-center justify-center p-4">
-        <ProgressSpinner />
-      </div>
+      <CLoadingState v-if="generatingURI" />
       <template v-else>
         <p class="text-sm text-muted-color">
           {{ $t('federation.nodes.editor.generatedURI.description') }}
@@ -195,8 +191,15 @@ import { useI18n } from 'vue-i18n'
 import { components, useDraftGuard, usePresence, useRBACStore } from '@planetcrust/human-vue'
 import { pairingAction, statusLook } from './status'
 
-const { CEditorSection, CEditorSections, CEditorToolbar, CInputDelete, CPill, CViewContainer } =
-  components
+const {
+  CEditorSection,
+  CEditorSections,
+  CEditorToolbar,
+  CInputDelete,
+  CLoadingState,
+  CPill,
+  CViewContainer,
+} = components
 
 const vueRoute = useRoute()
 const rbac = useRBACStore()

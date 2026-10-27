@@ -11,7 +11,8 @@ import allow from './ui-ratchet.allow.json'
 // test/uiRules.ts.
 
 const SRC = dirname(fileURLToPath(import.meta.url))
-const vue = sources(SRC, ['.vue'])
+const all = sources(SRC, ['.vue', '.ts', '.js'])
+const vue = all.filter(s => s.name.endsWith('.vue'))
 
 describe('UI ratchet in the webapp', () => {
   it('scans the whole webapp', () => {
@@ -20,7 +21,7 @@ describe('UI ratchet in the webapp', () => {
 
   for (const rule of UI_RULES) {
     it(`${rule.id}: no new ${rule.what}, and the allowlist only shrinks`, () => {
-      expect(check(vue, rule, allow)).toEqual({ added: [], stale: [] })
+      expect(check(all, rule, allow)).toEqual({ added: [], stale: [] })
     })
   }
 })

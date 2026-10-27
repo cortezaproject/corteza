@@ -4,9 +4,7 @@
   </Teleport>
 
   <!-- Loading -->
-  <div v-if="loading" class="flex items-center justify-center h-full">
-    <ProgressSpinner />
-  </div>
+  <CLoadingState v-if="loading" fill />
 
   <!-- Form -->
   <Form
@@ -24,12 +22,9 @@
             :create-label="$t('system.users.list.new')"
           >
             <template #start>
-              <Tag
-                v-if="userState"
-                :value="$t(`general.resourceList.state.${userState}`)"
-                :severity="USER_STATE_SEVERITY[userState]"
-                data-testid="user-state"
-              />
+              <CPill v-if="userState" :tone="USER_STATE_TONE[userState]" data-testid="user-state">
+                {{ $t(`general.resourceList.state.${userState}`) }}
+              </CPill>
             </template>
             <Button
               v-if="canSetPassword"
@@ -270,7 +265,9 @@ const {
   CEditorToolbar,
   CInputDelete,
   CInputUserGroup,
+  CLoadingState,
   CManualScriptButtons,
+  CPill,
   CSaveConflictDialog,
   CViewContainer,
 } = components
@@ -341,7 +338,7 @@ const canSetPassword = computed(
 )
 
 // The same tag and colours the user list shows for a row in that state.
-const USER_STATE_SEVERITY = { deleted: 'danger', suspended: 'contrast' }
+const USER_STATE_TONE = { deleted: 'negative', suspended: 'neutral' }
 const userState = computed(() => resourceState(user.value))
 
 const isSelf = computed(() => !!user.value && $Auth?.user?.userID === user.value.userID)

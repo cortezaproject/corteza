@@ -4,9 +4,7 @@
   </Teleport>
 
   <div class="h-full w-full overflow-auto">
-    <div v-if="loading" class="h-full flex items-center justify-center">
-      <ProgressSpinner style="width: 2.5rem; height: 2.5rem" />
-    </div>
+    <CLoadingState v-if="loading" fill />
 
     <Message v-else-if="problem" severity="error" class="m-4">
       {{ problem }}
@@ -35,12 +33,14 @@
 </template>
 
 <script setup>
-import { useApplicationsStore } from '@planetcrust/human-vue'
+import { components, useApplicationsStore } from '@planetcrust/human-vue'
 import { inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import PrivacyNoticeGate from '@/components/PrivacyNoticeGate.vue'
 import CustomAppFrame from '../components/CustomAppFrame.vue'
+
+const { CLoadingState } = components
 
 const { t } = useI18n()
 const route = useRoute()

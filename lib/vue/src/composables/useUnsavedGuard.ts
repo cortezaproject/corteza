@@ -1,16 +1,23 @@
 import { onBeforeUnmount, onMounted, ref, toValue, type MaybeRefOrGetter } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, type RouteLocationNormalized } from 'vue-router'
-import { useI18n } from 'vue-i18n'
+import { useLeaveConfirm } from './useLeaveConfirm'
 
 interface UnsavedGuardOptions {
   isDirty: MaybeRefOrGetter<boolean>
-  messageKey: string
+  /** The dialog's message; the general one when omitted. */
+  messageKey?: string
   tabClose?: boolean
+  /** Whether a navigation takes the edited item away. By default leaving the
+   *  route does, and so does the same route with other params. */
+  leaves?: (to: RouteLocationNormalized, from: RouteLocationNormalized) => boolean
 }
 
+// Asks, while `isDirty` holds, before a navigation takes the edited item away,
+// through the one leave dialog (useLeaveConfirm). Closing or reloading the tab
+// gets the browser's own prompt, the only one a browser allows there.
 export function useUnsavedGuard(options: UnsavedGuardOptions) {
-  const { isDirty, messageKey, tabClose = true } = options
-  const { t } = useI18n()
+  const { isDirty, messageKey = 'general.editor.leave.message', tabClose = true } = options
+  const { ask } = useLeaveConfirm(messageKey)
   const navigatingAfterSave = ref(false)
 
   function markSaved() {
@@ -31,20 +38,22 @@ export function useUnsavedGuard(options: UnsavedGuardOptions) {
     if (tabClose) window.removeEventListener('beforeunload', beforeUnloadHandler)
   })
 
-  function confirmLeave(): boolean {
+  function confirmLeave(): boolean | Promise<boolean> {
     if (navigatingAfterSave.value) {
       navigatingAfterSave.value = false
       return true
     }
     if (!toValue(isDirty)) return true
-    return window.confirm(t(messageKey))
+    return ask()
   }
 
-  onBeforeRouteLeave((to, from, next) => next(confirmLeave()))
+  onBeforeRouteLeave((to, from) => ((options.leaves?.(to, from) ?? true) ? confirmLeave() : true))
 
   // The same screen with other params shows another item (a sidebar switch);
   // a change of query or hash alone stays on this one.
-  onBeforeRouteUpdate((to, from, next) => next(sameParams(to, from) || confirmLeave()))
+  onBeforeRouteUpdate((to, from) =>
+    (options.leaves?.(to, from) ?? !sameParams(to, from)) ? confirmLeave() : true,
+  )
 
   return { markSaved }
 }

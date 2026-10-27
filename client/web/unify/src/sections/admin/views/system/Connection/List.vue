@@ -95,16 +95,11 @@
       </Card>
 
       <div class="flex-1 overflow-auto min-h-0 min-w-0">
-        <div v-if="loading" class="flex justify-center p-10">
-          <ProgressSpinner style="width: 2rem; height: 2rem" />
-        </div>
+        <CLoadingState v-if="loading" size="sm" />
 
-        <div
-          v-else-if="!filteredCatalog.length && !visibleCustom.length"
-          class="text-sm text-muted-color italic p-6 text-center"
-        >
+        <CEmptyState v-else-if="!filteredCatalog.length && !visibleCustom.length">
           {{ $t('system.connections.list.noConnectors') }}
-        </div>
+        </CEmptyState>
 
         <template v-else>
           <CCardGrid
@@ -294,7 +289,9 @@ import { relativeTime } from '../../../../project/utils/time'
 const {
   CCard,
   CCardGrid,
+  CEmptyState,
   CInputDelete,
+  CLoadingState,
   CPill,
   CResourceList,
   CResourceListHeading,

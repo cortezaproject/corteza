@@ -43,9 +43,7 @@
           </div>
 
           <div class="w-2/3 p-4 overflow-y-auto">
-            <div v-if="upstream.processing" class="flex justify-center items-center h-full">
-              <ProgressSpinner />
-            </div>
+            <CLoadingState v-if="upstream.processing" fill />
 
             <div v-else-if="upstream[upstream.active]" class="flex flex-col gap-4">
               <div v-if="upstream[upstream.active].canManageModule" class="flex flex-col gap-4">
@@ -107,9 +105,9 @@
               </div>
             </div>
 
-            <div v-else class="flex justify-center items-center h-full text-muted-color">
+            <CEmptyState v-else bare class="h-full justify-center">
               {{ $t('module.edit.federationSettings.noNodes') }}
-            </div>
+            </CEmptyState>
           </div>
         </TabPanel>
 
@@ -136,9 +134,7 @@
           </div>
 
           <div class="w-2/3 p-4 overflow-y-auto">
-            <div v-if="downstream.processing" class="flex justify-center items-center h-full">
-              <ProgressSpinner />
-            </div>
+            <CLoadingState v-if="downstream.processing" fill />
 
             <div v-else-if="downstream[downstream.active]" class="flex flex-col gap-4">
               <Select
@@ -208,9 +204,9 @@
               </template>
             </div>
 
-            <div v-else class="flex justify-center items-center h-full text-muted-color">
+            <CEmptyState v-else bare class="h-full justify-center">
               {{ $t('module.edit.federationSettings.noNodes') }}
-            </div>
+            </CEmptyState>
           </div>
         </TabPanel>
       </TabPanels>
@@ -241,7 +237,7 @@ import { computed, inject, ref, watch, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { components } from '@planetcrust/human-vue'
 
-const { CEmptyState } = components
+const { CEmptyState, CLoadingState } = components
 
 const props = defineProps({
   modal: {

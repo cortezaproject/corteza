@@ -1,7 +1,5 @@
 <template>
-  <div v-if="loading" class="flex justify-center py-10">
-    <ProgressSpinner />
-  </div>
+  <CLoadingState v-if="loading" />
 
   <PanelMissing v-else-if="!app" :back-label="$t(`${BASE}.back`)" @back="$emit('close')" />
 
@@ -108,7 +106,7 @@ const APP = resourceKind('system:application')
 const ICON = APP.icon
 const BASE = 'project.console.customApps.editor'
 
-const { CInputToggleCard } = components
+const { CInputToggleCard, CLoadingState } = components
 const { t } = useI18n()
 const { confirmDelete } = useConfirmDelete()
 const $SystemAPI = inject('$SystemAPI')

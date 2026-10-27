@@ -93,6 +93,7 @@ export { useAgentRouteContextProvider } from './composables/useAgentRouteContext
 export { useAgentScreen, agentScreen } from './composables/useAgentScreen'
 export type { ScreenDescription } from './composables/useAgentScreen'
 export { useUnsavedGuard } from './composables/useUnsavedGuard'
+export { useLeaveConfirm } from './composables/useLeaveConfirm'
 export { useDraftGuard } from './composables/useDraftGuard'
 export { useSaveConflict, isStaleError, STALE_DATA } from './composables/useSaveConflict'
 export { usePresence } from './composables/usePresence'

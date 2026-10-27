@@ -1,7 +1,5 @@
 <template>
-  <div v-if="noticeItem && loading" class="flex justify-center py-10">
-    <ProgressSpinner />
-  </div>
+  <CLoadingState v-if="noticeItem && loading" />
   <PrivacyNoticePanel
     v-else-if="noticeItem"
     :project="project"
@@ -298,7 +296,7 @@ const BASE = 'project.console.endUsers'
 const GREEN = hue('green').text
 const AMBER = hue('amber').text
 
-const { CUserAvatar, CCard, CCardGrid, CEmptyState, CPill } = components
+const { CUserAvatar, CCard, CCardGrid, CEmptyState, CPill, CLoadingState } = components
 const { t, locale } = useI18n()
 const $toast = inject('$toast', null)
 const store = useConsoleStore()

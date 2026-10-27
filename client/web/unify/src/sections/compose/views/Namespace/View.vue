@@ -4,10 +4,7 @@
     <h1 class="text-2xl text-muted-color">
       {{ namespace?.name || namespace?.slug || '...' }}
     </h1>
-    <div class="flex items-center gap-3">
-      <ProgressSpinner style="width: 24px; height: 24px" />
-      <span class="text-lg text-muted-color">{{ $t('general.label.loading') }}</span>
-    </div>
+    <CLoadingState size="sm" :label="$t('general.label.loading')" />
   </div>
 
   <PrivacyNoticeGate v-else-if="namespace" :projectID="namespace.projectID">
@@ -37,12 +34,14 @@ import { useNamespaceStore } from '@planetcrust/human-vue'
 import { usePageStore } from '@planetcrust/human-vue'
 import { usePageLayoutStore } from '@planetcrust/human-vue'
 import { compose, NoID } from '@planetcrust/human-js'
-import { useMinDuration } from '@planetcrust/human-vue'
+import { components, useMinDuration } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, provide, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import RecordModal from '@/sections/compose/components/Record/RecordModal.vue'
 import PrivacyNoticeGate from '@/components/PrivacyNoticeGate.vue'
+
+const { CLoadingState } = components
 
 const props = defineProps({
   slug: {

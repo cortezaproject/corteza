@@ -159,13 +159,7 @@
   </div>
 
   <CViewContainer v-else>
-    <div
-      v-if="loading || (project && !stage)"
-      class="flex justify-center py-16"
-      data-test-id="project-loading"
-    >
-      <ProgressSpinner />
-    </div>
+    <CLoadingState v-if="loading || (project && !stage)" data-test-id="project-loading" />
     <CEmptyState v-else>{{ $t('project.console.notFound') }}</CEmptyState>
   </CViewContainer>
 </template>
@@ -222,7 +216,7 @@ import {
 // stage the project lands per `landingFor`, an unknown stage falls back to
 // Setup, a missing section to the stage's first. A section with sub-items
 // shows the one the `sub` query names.
-const { CViewContainer, CEmptyState } = components
+const { CViewContainer, CEmptyState, CLoadingState } = components
 
 const route = useRoute()
 const router = useRouter()

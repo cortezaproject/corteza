@@ -32,9 +32,7 @@
   </Teleport>
 
   <!-- Loading state -->
-  <div v-if="loading" class="flex items-center justify-center h-full">
-    <ProgressSpinner style="width: 32px; height: 32px" />
-  </div>
+  <CLoadingState v-if="loading" size="sm" fill />
 
   <!-- Page content -->
   <div v-else-if="page && positionedBlocks.length" class="h-full">
@@ -66,7 +64,7 @@
 <script setup>
 import Grid from '@/sections/compose/components/PageBlocks/Grid.vue'
 import PageTranslator from '@/sections/compose/components/Admin/Page/PageTranslator.vue'
-import { usePageLayoutStore, usePresence } from '@planetcrust/human-vue'
+import { components, usePageLayoutStore, usePresence } from '@planetcrust/human-vue'
 import { usePageStore } from '@planetcrust/human-vue'
 import { computed, inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -80,6 +78,8 @@ import {
 } from '@/sections/compose/composables/usePageVisibility'
 import { useResourceTranslations } from '@/sections/compose/composables/useResourceTranslations'
 import { evaluatePrefilter, usesRecordVariables } from '@/sections/compose/lib/record-filter'
+
+const { CLoadingState } = components
 
 const props = defineProps({
   namespace: {

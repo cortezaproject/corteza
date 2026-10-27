@@ -86,37 +86,31 @@
             :key="'group-' + group.namespaceID"
             class="flex items-center flex-wrap gap-1 mb-1"
           >
-            <Tag
+            <CTypeChip
               v-tooltip.top="$t('general.filter.namespace.label')"
-              :value="group.namespaceName"
-              severity="primary"
+              resource="compose:namespace"
+              :label="group.namespaceName"
             />
 
-            <Tag
+            <CTypeChip
               v-for="mod in group.modules"
               :key="'mod-' + group.namespaceID + '-' + mod.id"
               v-tooltip.top="$t('general.filter.module.label')"
-              :value="mod.name"
-              severity="secondary"
+              resource="compose:module"
+              :label="mod.name"
             />
           </div>
         </div>
 
         <div class="flex items-center mb-1 gap-1">
-          <Tag v-if="workflow.deletedAt" :value="$t('editor.deleted')" severity="danger" />
-          <Tag v-if="!workflow.enabled" :value="$t('editor.disabled')" severity="danger" />
-          <Tag v-if="hasIssues" :value="$t('editor.detected-issues')" severity="danger" />
-          <Tag
-            v-if="workflow.meta.subWorkflow"
-            :value="$t('general.subworkflow')"
-            severity="info"
-          />
-          <Tag v-if="deferred" :value="$t('editor.deferred')" severity="info" />
-          <Tag
-            v-if="triggersPathsChanged"
-            :value="$t('notification.trigger-paths-changed')"
-            severity="warn"
-          />
+          <CPill v-if="workflow.deletedAt" tone="negative">{{ $t('editor.deleted') }}</CPill>
+          <CPill v-if="!workflow.enabled" tone="negative">{{ $t('editor.disabled') }}</CPill>
+          <CPill v-if="hasIssues" tone="negative">{{ $t('editor.detected-issues') }}</CPill>
+          <CTypeChip v-if="workflow.meta.subWorkflow" :label="$t('general.subworkflow')" />
+          <CPill v-if="deferred" tone="info">{{ $t('editor.deferred') }}</CPill>
+          <CPill v-if="triggersPathsChanged" tone="attention">
+            {{ $t('notification.trigger-paths-changed') }}
+          </CPill>
         </div>
       </div>
 
@@ -536,7 +530,7 @@ import {
   useRightSidebarStore,
   useWorkflowPromptsStore,
 } from '@planetcrust/human-vue'
-const { CInputDelete, CResizeHandle } = components
+const { CInputDelete, CPill, CResizeHandle, CTypeChip } = components
 
 import Configurator from './Configurator/index.vue'
 import WorkflowConfigurator from './Configurator/Workflow.vue'

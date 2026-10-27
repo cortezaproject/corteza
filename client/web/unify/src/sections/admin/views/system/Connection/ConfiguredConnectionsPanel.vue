@@ -75,12 +75,11 @@
     </template>
 
     <template #body-status="{ data }">
-      <Tag
-        :value="
+      <CPill :tone="data.status === 'active' ? 'positive' : 'neutral'">
+        {{
           $t(`system.connections.editor.statusValues.${data.status || 'draft'}`, data.status || '-')
-        "
-        :severity="data.status === 'active' ? 'success' : 'secondary'"
-      />
+        }}
+      </CPill>
     </template>
 
     <template #body-changedAt="{ data }">
@@ -147,15 +146,14 @@
           :label="$t('system.configuredConnections.editor.info.status')"
         >
           <div>
-            <Tag
-              :value="
+            <CPill :tone="activeConfiguredConnection.status === 'active' ? 'positive' : 'neutral'">
+              {{
                 $t(
                   `system.connections.editor.statusValues.${activeConfiguredConnection.status}`,
                   activeConfiguredConnection.status || '-',
                 )
-              "
-              :severity="activeConfiguredConnection.status === 'active' ? 'success' : 'secondary'"
-            />
+              }}
+            </CPill>
           </div>
         </CFormGroup>
 
@@ -352,7 +350,7 @@ import {
   useRBACStore,
 } from '@planetcrust/human-vue'
 
-const { CEmptyState, CInputDelete, CResourceList } = components
+const { CEmptyState, CInputDelete, CPill, CResourceList } = components
 
 // The configured connections of one connector. With a `projectID` they are
 // that project's: listed and saved with it, no permissions button, and a

@@ -67,12 +67,7 @@
         <div class="flex flex-col gap-1">
           <div class="flex items-center gap-2 flex-wrap">
             <span>{{ data.meta?.name || data.handle || '-' }}</span>
-            <Tag
-              v-if="data.meta?.subWorkflow"
-              :value="$t('general.subworkflow')"
-              severity="info"
-              class="text-xs"
-            />
+            <CTypeChip v-if="data.meta?.subWorkflow" :label="$t('general.subworkflow')" />
           </div>
           <span
             v-if="data.meta?.description"
@@ -85,30 +80,26 @@
             :key="'group-' + group.namespaceID"
             class="flex items-center flex-wrap gap-1"
           >
-            <Tag
+            <CTypeChip
               v-tooltip.top="$t('general.filter.namespace.label')"
-              :value="group.namespaceName"
-              severity="primary"
-              class="text-xs"
+              resource="compose:namespace"
+              :label="group.namespaceName"
             />
-            <Tag
+            <CTypeChip
               v-for="mod in group.modules"
               :key="mod.id"
               v-tooltip.top="$t('general.filter.module.label')"
-              :value="mod.name"
-              severity="secondary"
-              class="text-xs"
+              resource="compose:module"
+              :label="mod.name"
             />
           </div>
         </div>
       </template>
 
       <template #body-enabled="{ data }">
-        <Tag
-          :value="data.enabled ? $t('general.enabled') : $t('general.disabled')"
-          :severity="data.enabled ? 'success' : 'secondary'"
-          rounded
-        />
+        <CPill :tone="data.enabled ? 'positive' : 'neutral'">
+          {{ data.enabled ? $t('general.enabled') : $t('general.disabled') }}
+        </CPill>
       </template>
 
       <template #body-steps="{ data }">
@@ -185,7 +176,14 @@ import Import from '../components/Import.vue'
 import Export from '../components/Export.vue'
 import NamespaceModuleSelector from '../components/NamespaceModuleSelector.vue'
 
-const { CResourceList, CResourceStatusFilter, CRouterLinkButton, CViewContainer } = components
+const {
+  CPill,
+  CResourceList,
+  CResourceStatusFilter,
+  CRouterLinkButton,
+  CTypeChip,
+  CViewContainer,
+} = components
 
 const router = useRouter()
 const { t } = useI18n()

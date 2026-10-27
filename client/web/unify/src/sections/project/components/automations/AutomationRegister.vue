@@ -127,7 +127,7 @@
         </Column>
         <Column :header="$t(`${BASE}.columns.status`)">
           <template #body="{ data: a }">
-            <CPill :tone="a.facts.enabled ? 'green' : 'neutral'">{{ statusOf(a.facts) }}</CPill>
+            <CPill :tone="a.facts.enabled ? 'positive' : 'neutral'">{{ statusOf(a.facts) }}</CPill>
           </template>
         </Column>
         <Column :header="$t(`${BASE}.columns.start`)">
@@ -177,7 +177,7 @@
           <span data-test-id="au-card-kind">{{ startOf(a.facts) }}</span>
         </template>
         <template #aside>
-          <CPill :tone="a.facts.enabled ? 'green' : 'neutral'" data-test-id="au-card-status">
+          <CPill :tone="a.facts.enabled ? 'positive' : 'neutral'" data-test-id="au-card-status">
             {{ statusOf(a.facts) }}
           </CPill>
         </template>

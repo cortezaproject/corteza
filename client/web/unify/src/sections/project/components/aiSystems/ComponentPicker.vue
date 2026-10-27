@@ -74,9 +74,9 @@
       </span>
     </div>
 
-    <p v-if="!nodes.length && !anyRestricted" class="p-4 text-sm text-muted-color">
+    <CEmptyState v-if="!nodes.length && !anyRestricted" bare>
       {{ $t('project.console.aiSystems.picker.noResources') }}
-    </p>
+    </CEmptyState>
 
     <div
       v-else-if="mode === 'checklist'"
@@ -108,7 +108,7 @@
           <i class="pi pi-lock text-[0.65rem]" aria-hidden="true" />
           {{ $t('project.console.restricted.inline') }}
         </p>
-        <p v-else-if="!g.items.length" class="text-xs italic text-muted-color">
+        <CEmptyState v-else-if="!g.items.length" bare size="sm">
           {{
             $t(
               show === 'selected'
@@ -116,7 +116,7 @@
                 : 'project.console.aiSystems.picker.groupEmpty',
             )
           }}
-        </p>
+        </CEmptyState>
         <button
           v-for="n in g.items"
           :key="n.id"
@@ -170,7 +170,7 @@
 </template>
 
 <script setup>
-import { hue } from '@planetcrust/human-vue'
+import { components, hue } from '@planetcrust/human-vue'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
@@ -184,6 +184,8 @@ import {
 import { REGISTER_SECTIONS } from '../../config/projectRoles'
 import { useSectionReader } from '../../composables/useAreaCapability'
 import ResourceGraph from '../shared/ResourceGraph.vue'
+
+const { CEmptyState } = components
 
 // The components an AI system is built from, picked from the project's own:
 // checkable rows grouped by kind, or the project's resource diagram, over one

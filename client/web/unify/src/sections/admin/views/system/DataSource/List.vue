@@ -28,9 +28,7 @@
         />
       </template>
 
-      <div v-if="loadingPrimary" class="flex items-center justify-center py-4">
-        <ProgressSpinner style="width: 2rem; height: 2rem" />
-      </div>
+      <CLoadingState v-if="loadingPrimary" size="sm" />
 
       <div v-else-if="primaryConnection" class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div class="flex flex-col">
@@ -200,8 +198,15 @@ import {
   useResourceList,
 } from '@planetcrust/human-vue'
 
-const { CEditorSection, CPill, CResourceList, CResourceStatusFilter, CTypeChip, CViewContainer } =
-  components
+const {
+  CEditorSection,
+  CLoadingState,
+  CPill,
+  CResourceList,
+  CResourceStatusFilter,
+  CTypeChip,
+  CViewContainer,
+} = components
 
 const { t } = useI18n()
 const { confirmDelete } = useConfirmDelete()

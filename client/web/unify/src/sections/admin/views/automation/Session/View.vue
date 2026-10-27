@@ -3,9 +3,7 @@
     <span>{{ $t('automation.sessions.editor.title') }}</span>
   </Teleport>
 
-  <div v-if="loading" class="flex items-center justify-center h-full">
-    <ProgressSpinner />
-  </div>
+  <CLoadingState v-if="loading" fill />
 
   <div v-else-if="session" class="flex flex-col h-full">
     <CViewContainer scroll width="sections">
@@ -35,11 +33,9 @@
               <span class="text-xs text-muted-color">
                 {{ $t('automation.sessions.editor.info.status') }}
               </span>
-              <Tag
-                :value="session.status"
-                :severity="statusSeverity(session.status)"
-                class="self-start"
-              />
+              <CPill :tone="statusTone(session.status)" class="self-start">
+                {{ session.status }}
+              </CPill>
             </div>
 
             <div class="flex flex-col gap-1">
@@ -126,7 +122,8 @@ import { useI18n } from 'vue-i18n'
 import { components, filters } from '@planetcrust/human-vue'
 
 const { locFullDateTime } = filters
-const { CUserAvatar, CEditorSection, CEditorSections, CViewContainer } = components
+const { CUserAvatar, CEditorSection, CEditorSections, CLoadingState, CPill, CViewContainer } =
+  components
 
 const route = useRoute()
 const router = useRouter()
@@ -149,19 +146,19 @@ const createdByName = computed(() => {
 
 const isActive = computed(() => session.value && !session.value.completedAt)
 
-function statusSeverity(status) {
+function statusTone(status) {
   switch (status) {
     case 'completed':
-      return 'success'
+      return 'positive'
     case 'failed':
-      return 'danger'
+      return 'negative'
     case 'canceled':
-      return 'secondary'
+      return 'neutral'
     case 'started':
     case 'pending':
       return 'info'
     default:
-      return 'secondary'
+      return 'neutral'
   }
 }
 
