@@ -221,6 +221,17 @@ func ProjectRequest(projectID uint64, section string, requestID uint64) string {
 	return fmt.Sprintf("%s?panel=%d", list, requestID)
 }
 
+// DeskRequest is one live request, opened in the Service Desk's list of its
+// category, scoped to its project's chain; section is the type's, e.g.
+// "manage.incidents".
+func DeskRequest(rootID uint64, section string, requestID uint64) string {
+	_, name, ok := strings.Cut(section, ".")
+	if !ok || rootID == 0 || requestID == 0 {
+		return ""
+	}
+	return abs(fmt.Sprintf("/desk/%s?project=%d&panel=%d", name, rootID, requestID))
+}
+
 // ProjectDpia is the project's DPIA processes, in its Govern stage.
 func ProjectDpia(projectID uint64) string {
 	return idPath(projectID, "/projects/%d/govern/dpia")

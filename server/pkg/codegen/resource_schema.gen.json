@@ -1409,6 +1409,7 @@
   "projectID": "uint64",
   "revisionID": "uint64",
   "lastRevisionID": "uint64",
+  "test": "bool",
   "type": "string",
   "refNo": "int",
   "title": "string",

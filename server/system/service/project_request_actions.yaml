@@ -64,6 +64,11 @@ actions:
     title: "Carry Request Over"
     log: "carried {{projectRequest}} over to {{version}}"
 
+  # A publish deleted the test request raised on the draft going live.
+  - action: clearTest
+    title: "Delete a Test Request on Publish"
+    log: "deleted test {{projectRequest}} as {{version}} went live"
+
   # The rule that filed the open request fired again; the firing was added to it.
   - action: refire
     title: "Add a Rule Firing to a Request"
@@ -99,7 +104,7 @@ errors:
     severity: warning
 
   - error: notCurrentVersion
-    message: "requests are raised on the project's current version only"
+    message: "requests are raised on the project's live version or its draft only"
     severity: warning
 
   - error: archived

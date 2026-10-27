@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/crusttech/human/server/pkg/filter"
+	"github.com/crusttech/human/server/pkg/weburl"
 )
 
 type (
@@ -28,6 +29,8 @@ type (
 		Query           string   `json:"query,omitempty"`
 
 		Deleted filter.State `json:"deleted"`
+		// Test requests: left out by default, the only ones when exclusive.
+		Test filter.State `json:"test"`
 
 		// Check fn is called by store backend for each resource found; it can
 		// modify the resource and return false if store should not return it.
@@ -182,9 +185,23 @@ func (r ProjectRequest) LastVersion() uint64 {
 	return r.RevisionID
 }
 
-// Ref is the request's reference, e.g. "INC-0001".
+// Ref is the request's reference, e.g. "INC-0001", or "TEST-INC-0001" for a
+// test request.
 func (r ProjectRequest) Ref() string {
-	return fmt.Sprintf("%s-%04d", ProjectRequestTypes[r.Type].Prefix, r.RefNo)
+	ref := fmt.Sprintf("%s-%04d", ProjectRequestTypes[r.Type].Prefix, r.RefNo)
+	if r.Test {
+		return "TEST-" + ref
+	}
+	return ref
+}
+
+// Link is where the request is opened: a live one in the Service Desk, a
+// test one in its draft's Manage stage.
+func (r ProjectRequest) Link() string {
+	if r.Test {
+		return weburl.ProjectRequest(r.RevisionID, r.Section(), r.ID)
+	}
+	return weburl.DeskRequest(r.ProjectID, r.Section(), r.ID)
 }
 
 // Section is the Manage section the request is shown in.

@@ -545,12 +545,21 @@ func (svc *project) publish(ctx context.Context, projectID uint64, req types.Pub
 	// migrate from — its namespace is already the live one. Publishing simply
 	// promotes the draft to active; no record migration, no namespace swap.
 	if draft.ParentRevisionID == 0 {
-		draft.Status = types.ProjectStatusActive
-		draft.UpdatedAt = now()
-		draft.UpdatedBy = a.GetIdentityFromContext(ctx).Identity()
-		if err = store.UpdateProject(ctx, svc.store, draft); err != nil {
+		var cleared types.ProjectRequestSet
+		err = store.Tx(ctx, svc.store, func(ctx context.Context, s store.Storer) (e error) {
+			draft.Status = types.ProjectStatusActive
+			draft.UpdatedAt = now()
+			draft.UpdatedBy = a.GetIdentityFromContext(ctx).Identity()
+			if e = store.UpdateProject(ctx, s, draft); e != nil {
+				return e
+			}
+			cleared, e = clearTestProjectRequests(ctx, s, draft.RootProjectID(), draft.ID)
+			return e
+		})
+		if err != nil {
 			return nil, err
 		}
+		logRequestTestClear(ctx, cleared, draft)
 		return draft, nil
 	}
 
@@ -598,7 +607,7 @@ func (svc *project) publish(ctx context.Context, projectID uint64, req types.Pub
 	draftSlug := newNs.Slug
 
 	// Flip statuses and namespaces in a single transaction.
-	var carried types.ProjectRequestSet
+	var carried, cleared types.ProjectRequestSet
 	err = store.Tx(ctx, svc.store, func(ctx context.Context, s store.Storer) error {
 		// Rename old namespace to mark it as a deprecated revision. This is the
 		// first half of a two-step that must stay a two-step: the canonical slug
@@ -670,15 +679,19 @@ func (svc *project) publish(ctx context.Context, projectID uint64, req types.Pub
 		}
 
 		// The open Manage requests move on with the live version; completed
-		// ones stay on the archived one.
+		// ones stay on the archived one. The draft's test requests go.
 		var e error
-		carried, e = carryOverProjectRequests(ctx, s, root.ID, parent.ID, draft.ID)
+		if carried, e = carryOverProjectRequests(ctx, s, root.ID, parent.ID, draft.ID); e != nil {
+			return e
+		}
+		cleared, e = clearTestProjectRequests(ctx, s, root.ID, draft.ID)
 		return e
 	})
 	if err != nil {
 		return nil, err
 	}
 	logRequestCarryOver(ctx, carried, draft)
+	logRequestTestClear(ctx, cleared, draft)
 
 	syncProjectTAQs(ctx, parent.ID, draft.ID)
 	syncProjectWorkflows(ctx, parent.ID, draft.ID)

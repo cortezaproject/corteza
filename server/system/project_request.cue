@@ -64,13 +64,19 @@ project_request: {
 				dal: {type: "ID", default: 0}
 				json: {field: "lastRevisionID", string: true}
 			}
+			// Raised on the chain's draft, to try its setup out; numbered apart
+			// and shown as "TEST-INC-0001".
+			test: {
+				goType: "bool"
+				dal: {type: "Boolean", default: false}
+			}
 			// incident | feature_request | privacy_request | task | review | issue_backlog
 			type: {
 				goType:   "string"
 				sortable: true
 				dal: {type: "Text", length: 32}
 			}
-			// Numbered per chain and type; shown as "INC-0001".
+			// Numbered per chain, type and test flag; shown as "INC-0001".
 			ref_no: {
 				ident:    "refNo"
 				expIdent: "RefNo"

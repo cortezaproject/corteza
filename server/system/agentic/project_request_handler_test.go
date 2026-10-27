@@ -85,7 +85,7 @@ func TestProjectRequestToolContracts(t *testing.T) {
 		"severity (critical_serious, major, minor, cosmetic)", "the fields are documented from the type's own")
 }
 
-// A request is raised on any version, a published one included, with the
+// A request is raised on the version named, with the
 // console's labels read as keys.
 func TestProjectRequestCreateOnAPublishedVersion(t *testing.T) {
 	fakes := withRequestFakes(t)
@@ -104,7 +104,7 @@ func TestProjectRequestCreateOnAPublishedVersion(t *testing.T) {
 	assert.Equal(t, "high", got.Priority)
 	assert.Equal(t, map[string]string{"impact": "multiple_users", "severity": "critical_serious", "service_or_component": "Replies"}, got.Meta.Fields)
 	assert.Equal(t, []string{"replies"}, got.Meta.Tags)
-	assert.Contains(t, out["url"], "/projects/2/manage/incidents?panel=")
+	assert.Contains(t, out["url"], "/desk/incidents?project=2&panel=", "a live request opens in the Service Desk")
 
 	for name, args := range map[string]map[string]any{
 		"an unknown type":            {"type": "bug"},

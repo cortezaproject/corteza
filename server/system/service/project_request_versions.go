@@ -4,17 +4,20 @@ import (
 	"context"
 	"slices"
 
+	a "github.com/crusttech/human/server/pkg/auth"
 	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/system/types"
 )
 
 type (
-	// requestVersions is a chain's versions, oldest first, and its Current
-	// version: the live one, else, while nothing is published, its draft.
+	// requestVersions is a chain's versions, oldest first, its live version
+	// and its draft. Live requests are worked on the live version, test ones
+	// on the draft.
 	requestVersions struct {
-		chain   types.ProjectSet
-		current *types.Project
+		chain types.ProjectSet
+		live  *types.Project
+		draft *types.Project
 	}
 )
 
@@ -37,11 +40,9 @@ func loadRequestVersions(ctx context.Context, s store.Projects, rootID uint64) (
 	for _, v := range chain {
 		switch v.Status {
 		case types.ProjectStatusActive:
-			vv.current = v
+			vv.live = v
 		case types.ProjectStatusDraft:
-			if vv.current == nil || vv.current.Status == types.ProjectStatusDraft {
-				vv.current = v
-			}
+			vv.draft = v
 		}
 	}
 	return vv, nil
@@ -51,9 +52,29 @@ func (vv *requestVersions) at(id uint64) int {
 	return slices.IndexFunc(vv.chain, func(v *types.Project) bool { return v.ID == id })
 }
 
-// isCurrent reports whether id names the Current version.
-func (vv *requestVersions) isCurrent(id uint64) bool {
-	return vv.current != nil && vv.current.ID == id
+// raisesOn reports whether requests are raised on the version id names, and
+// whether they are tests there: live on the live version, tests on the draft.
+func (vv *requestVersions) raisesOn(id uint64) (test, ok bool) {
+	switch {
+	case vv.live != nil && vv.live.ID == id:
+		return false, true
+	case vv.draft != nil && vv.draft.ID == id:
+		return true, true
+	}
+	return false, false
+}
+
+// workedOn is the version requests of the kind test names are worked on; 0
+// when the chain has none.
+func (vv *requestVersions) workedOn(test bool) uint64 {
+	v := vv.live
+	if test {
+		v = vv.draft
+	}
+	if v == nil {
+		return 0
+	}
+	return v.ID
 }
 
 // tags are the versions r is tagged with, oldest first: from the one it was
@@ -70,9 +91,11 @@ func (vv *requestVersions) tags(r *types.ProjectRequest) []uint64 {
 	return out
 }
 
-// archived reports whether r is no longer tagged with the Current version.
+// archived reports whether r is no longer tagged with the version its kind is
+// worked on.
 func (vv *requestVersions) archived(r *types.ProjectRequest) bool {
-	return !vv.isCurrent(r.LastVersion())
+	id := vv.workedOn(r.Test)
+	return id == 0 || r.LastVersion() != id
 }
 
 // filterTagged narrows f to the requests tagged with versionID: raised on it
@@ -111,6 +134,7 @@ func carryOverProjectRequests(ctx context.Context, s store.Storer, rootID, from,
 	set, _, err := store.SearchProjectRequests(ctx, s, types.ProjectRequestFilter{
 		ProjectID:       rootID,
 		LastRevisionIDs: []uint64{from},
+		Test:            filter.StateExcluded,
 		Status:          types.ProjectRequestOpenStatuses,
 		Deleted:         filter.StateExcluded,
 	})
@@ -133,5 +157,37 @@ var logRequestCarryOver = func(ctx context.Context, set types.ProjectRequestSet,
 	}
 	for _, r := range set {
 		_ = DefaultProjectRequest.recordAction(ctx, &projectRequestActionProps{projectRequest: r, version: v}, ProjectRequestActionCarryOver, nil)
+	}
+}
+
+// clearTestProjectRequests deletes the test requests raised on the chain's
+// draft draftID as it goes live.
+func clearTestProjectRequests(ctx context.Context, s store.Storer, rootID, draftID uint64) (types.ProjectRequestSet, error) {
+	set, _, err := store.SearchProjectRequests(ctx, s, types.ProjectRequestFilter{
+		ProjectID:  rootID,
+		RevisionID: draftID,
+		Test:       filter.StateExclusive,
+		Deleted:    filter.StateExcluded,
+	})
+	if err != nil {
+		return nil, err
+	}
+	for _, r := range set {
+		r.DeletedAt = now()
+		r.DeletedBy = a.GetIdentityFromContext(ctx).Identity()
+		if err = store.UpdateProjectRequest(ctx, s, r); err != nil {
+			return nil, err
+		}
+	}
+	return set, nil
+}
+
+// logRequestTestClear records each test request a publish of v deleted.
+var logRequestTestClear = func(ctx context.Context, set types.ProjectRequestSet, v *types.Project) {
+	if DefaultProjectRequest == nil {
+		return
+	}
+	for _, r := range set {
+		_ = DefaultProjectRequest.recordAction(ctx, &projectRequestActionProps{projectRequest: r, version: v}, ProjectRequestActionClearTest, nil)
 	}
 }

@@ -14,16 +14,18 @@ import (
 // incidents, feature requests, privacy requests, tasks, reviews and backlog
 // items. A request belongs to the whole revision chain and is tagged with the
 // version it was raised on and each one a publish carried it over to. It is
-// raised on the Current version only, and worked while still tagged with it,
-// by whoever may edit its type's Manage section.
+// raised on the live version, or as a test on the draft, and worked while
+// still tagged with that version, by whoever may edit its type's Manage
+// section. Publishing a draft deletes its test requests.
 //
 // This file holds declarations only. Implementations are in
 // project_request_handler.go, in the same order.
 
 const (
 	requestProjectArgDoc = "ID of a version of the project, as a string, as system_project_lookup returns it. Requests belong " +
-		"to the whole project; a new one is raised on the version named here, which must be its Current version: the live " +
-		"one, or its draft while nothing is published."
+		"to the whole project; a new one is raised on the version named here, which must be its live version or its draft. " +
+		"One raised on the draft is a test (test: true, numbered TEST-INC-0001 and so on), to try the draft's setup out; " +
+		"publishing the draft deletes it."
 
 	requestTypeDoc = "incident, feature_request, privacy_request, task, review or issue_backlog; each is numbered on its own " +
 		"(INC-0001, FR-0001, PRV-0001, TSK-0001, REV-0001, BLG-0001) and shown in its own Manage section."
@@ -41,8 +43,8 @@ const (
 		"system_project_ai_system_lookup. Empty clears it."
 
 	requestEditNote = " Allowed to whoever may edit the request type's Manage section by the project's live version. Publishing " +
-		"a version carries the open requests of the outgoing live one over to it; a request no longer tagged with the " +
-		"Current version is archived and refuses changes."
+		"a version carries the open live requests of the outgoing live one over to it and deletes its own test requests; a " +
+		"live request no longer tagged with the live version is archived and refuses changes."
 )
 
 // requestFieldsDoc lists the canonical fields each request type takes, with
@@ -100,7 +102,8 @@ func (h *projectHandler) registerRequestTools() {
 			mcp.WithString("type", mcp.Description("List filter: "+requestTypeDoc)),
 			mcp.WithString("status", mcp.Description("List filter: open (every status before resolved), or one status: "+requestStatusDoc)),
 			mcp.WithString("revisionID", mcp.Description("List filter: only those raised on this version, as a string.")),
-			mcp.WithString("versionID", mcp.Description("List filter: only those tagged with this version, raised on it or carried over to it when it was published, as a string.")),
+			mcp.WithString("versionID", mcp.Description("List filter: only those tagged with this version, raised on it or carried over to it when it was published, as a string. "+
+				"Naming the draft lists its test requests; every other list leaves test requests out.")),
 			mcp.WithString("assigneeID", mcp.Description("List filter: only those this user works, as a string.")),
 			mcp.WithString("query", mcp.Description("List filter: matches the title.")),
 			mcp.WithString("limit", mcp.Description("Maximum results, default 50, capped at 200.")),

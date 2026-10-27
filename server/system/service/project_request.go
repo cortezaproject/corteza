@@ -16,9 +16,10 @@ import (
 )
 
 type (
-	// projectRequest keeps the Manage requests of a revision chain. Whoever
+	// projectRequest keeps the Manage requests of a revision chain: live ones,
+	// raised on its live version, and test ones, raised on its draft. Whoever
 	// may edit the section of a request's type, by the matrix of the chain's
-	// live version, raises and works it on any version.
+	// live version, raises and works it.
 	projectRequest struct {
 		actionlog     actionlog.Recorder
 		store         store.Storer
@@ -88,7 +89,9 @@ func (svc *projectRequest) FindByID(ctx context.Context, ID uint64) (res *types.
 
 // Search lists the requests of the chain f.ProjectID belongs to, whichever of
 // its versions it names, or of every project in the caller's tenant when it
-// names none. A version is one of a chain's, so it needs the project.
+// names none. A version is one of a chain's, so it needs the project. Test
+// requests are left out unless f.Test asks for them, or f names the chain's
+// draft, which holds nothing else.
 func (svc *projectRequest) Search(ctx context.Context, f types.ProjectRequestFilter) (set types.ProjectRequestSet, _ types.ProjectRequestFilter, err error) {
 	aProps := &projectRequestActionProps{search: &f}
 
@@ -112,12 +115,16 @@ func (svc *projectRequest) Search(ctx context.Context, f types.ProjectRequestFil
 		}
 
 		f.ProjectID = rootProjectID(ctx, svc.store, f.ProjectID)
-		if f.VersionID != 0 {
+		if f.VersionID != 0 || f.RevisionID != 0 {
 			vv, err := loadRequestVersions(ctx, svc.store, f.ProjectID)
 			if err != nil {
 				return err
 			}
-			if !vv.filterTagged(&f, f.VersionID) {
+			// A draft holds test requests only.
+			if d := vv.workedOn(true); d != 0 && (f.VersionID == d || f.RevisionID == d) {
+				f.Test = filter.StateExclusive
+			}
+			if f.VersionID != 0 && !vv.filterTagged(&f, f.VersionID) {
 				set = types.ProjectRequestSet{}
 				return nil
 			}
@@ -130,8 +137,9 @@ func (svc *projectRequest) Search(ctx context.Context, f types.ProjectRequestFil
 }
 
 // Create raises a request on the version new.ProjectID names, or on
-// new.RevisionID when it is set, and numbers it within its chain and type.
-// Requests are raised on the chain's Current version only.
+// new.RevisionID when it is set, and numbers it within its chain, type and
+// test flag. Requests are raised on the chain's live version, and as tests on
+// its draft.
 func (svc *projectRequest) Create(ctx context.Context, new *types.ProjectRequest) (res *types.ProjectRequest, err error) {
 	aProps := &projectRequestActionProps{projectRequest: new, new: new}
 
@@ -164,9 +172,11 @@ func (svc *projectRequest) Create(ctx context.Context, new *types.ProjectRequest
 		if err != nil {
 			return err
 		}
-		if !vv.isCurrent(new.RevisionID) {
+		test, ok := vv.raisesOn(new.RevisionID)
+		if !ok {
 			return ProjectRequestErrNotCurrentVersion()
 		}
+		new.Test = test
 
 		if !svc.ac.CanCreateProjectRequest(ctx) && !svc.ac.CanEditChainSection(ctx, root, new.Section()) {
 			return ProjectRequestErrNotAllowedToCreate()
@@ -211,7 +221,7 @@ func (svc *projectRequest) insert(ctx context.Context, p *types.Project, new *ty
 	}
 
 	return store.Tx(ctx, svc.store, func(ctx context.Context, s store.Storer) (err error) {
-		if new.RefNo, err = nextProjectRequestRef(ctx, s, new.ProjectID, new.Type); err != nil {
+		if new.RefNo, err = nextProjectRequestRef(ctx, s, new.ProjectID, new.Type, new.Test); err != nil {
 			return err
 		}
 		return store.CreateProjectRequest(ctx, s, new)
@@ -411,9 +421,12 @@ func normalizeProjectRequest(r *types.ProjectRequest) {
 }
 
 // nextProjectRequestRef is the number the next request of a type in the chain
-// takes; deleted requests keep theirs.
-func nextProjectRequestRef(ctx context.Context, s store.ProjectRequests, root uint64, typ string) (int, error) {
-	f := types.ProjectRequestFilter{ProjectID: root, Type: typ, Deleted: filter.StateInclusive}
+// takes, test ones numbered apart; deleted requests keep theirs.
+func nextProjectRequestRef(ctx context.Context, s store.ProjectRequests, root uint64, typ string, test bool) (int, error) {
+	f := types.ProjectRequestFilter{ProjectID: root, Type: typ, Deleted: filter.StateInclusive, Test: filter.StateExcluded}
+	if test {
+		f.Test = filter.StateExclusive
+	}
 	f.Sort = filter.SortExprSet{{Column: "refNo", Descending: true}}
 	f.Limit = 1
 

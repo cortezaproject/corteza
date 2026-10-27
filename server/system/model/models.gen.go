@@ -5375,6 +5375,14 @@ var ProjectRequest = &dal.Model{
 		},
 
 		&dal.Attribute{
+			Ident: "Test",
+			Type: &dal.TypeBoolean{HasDefault: true,
+				DefaultValue: false,
+			},
+			Store: &dal.CodecAlias{Ident: "test"},
+		},
+
+		&dal.Attribute{
 			Ident: "Type", Sortable: true,
 			Type:  &dal.TypeText{Length: 32},
 			Store: &dal.CodecAlias{Ident: "type"},

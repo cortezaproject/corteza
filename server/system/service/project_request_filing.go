@@ -10,10 +10,10 @@ import (
 
 	"github.com/crusttech/human/server/pkg/actionlog"
 	"github.com/crusttech/human/server/pkg/errors"
+	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/pkg/mail"
 	"github.com/crusttech/human/server/pkg/projectrun"
 	"github.com/crusttech/human/server/pkg/scope"
-	"github.com/crusttech/human/server/pkg/weburl"
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/system/types"
 	"go.uber.org/zap"
@@ -34,17 +34,18 @@ var (
 )
 
 // fileMonitoringActions files what a fired rule's actions describe; a failed
-// action does not keep the others from being filed. A rule of a version that
-// is not Current files nothing: its firing stays on the rule as evidence.
+// action does not keep the others from being filed. The live version's rule
+// files live requests and the draft's test ones; an archived version's files
+// nothing: its firing stays on the rule as evidence.
 // What filing logs is of origin monitoring, which no rule watches.
 var fileMonitoringActions = func(ctx context.Context, r *types.ProjectMonitoringRule, firingID uint64) {
 	if DefaultProjectRequest == nil || len(r.Meta.Actions) == 0 {
 		return
 	}
 	ctx = actionlog.RequestOriginToContext(ctx, actionlog.RequestOrigin_Monitoring)
-	if current, err := DefaultProjectRequest.onCurrentVersion(ctx, r.ProjectID); err != nil || !current {
+	if _, ok, err := DefaultProjectRequest.filesOn(ctx, r.ProjectID); err != nil || !ok {
 		if err != nil && DefaultLogger != nil {
-			DefaultLogger.Error("could not tell whether a monitoring rule's version is current",
+			DefaultLogger.Error("could not tell whether a monitoring rule's version files requests",
 				zap.Uint64("ruleID", r.ID), zap.Error(err))
 		}
 		return
@@ -58,7 +59,8 @@ var fileMonitoringActions = func(ctx context.Context, r *types.ProjectMonitoring
 }
 
 // FileFromRule files the request act describes on r's version, which must be
-// Current, for the firing firingID names. The scenario is the rule's and the
+// the live one or the draft, for the firing firingID names; on the draft it is
+// a test. The scenario is the rule's and the
 // AI system the scenario's; the assignee is kept while they are a member, and
 // the request filed assigned to them. It carries act's tags and falls due as
 // long after filing as act says. It was raised by nobody. The people act names
@@ -66,7 +68,8 @@ var fileMonitoringActions = func(ctx context.Context, r *types.ProjectMonitoring
 // files on its own authority.
 //
 // While a request act filed is open anywhere in the chain, the firing is added
-// to that one instead, unless act files on every firing.
+// to that one instead, unless act files on every firing. A test request takes
+// only test firings, a live one only live firings.
 func (svc *projectRequest) FileFromRule(ctx context.Context, r *types.ProjectMonitoringRule, act types.ProjectMonitoringRuleAction, firingID uint64) (res *types.ProjectRequest, err error) {
 	new := &types.ProjectRequest{
 		Type:        act.Type,
@@ -93,13 +96,15 @@ func (svc *projectRequest) FileFromRule(ctx context.Context, r *types.ProjectMon
 		}
 		new.ProjectID = p.RootProjectID()
 		new.RevisionID = p.ID
-		if current, err := svc.onCurrentVersion(ctx, p.ID); err != nil {
+		test, ok, err := svc.filesOn(ctx, p.ID)
+		if err != nil {
 			return err
-		} else if !current {
+		} else if !ok {
 			return ProjectRequestErrNotCurrentVersion()
 		}
+		new.Test = test
 		if !act.EveryFiring {
-			if folded, err = svc.openFiledBy(ctx, new.ProjectID, act.ID); err != nil || folded != nil {
+			if folded, err = svc.openFiledBy(ctx, new.ProjectID, act.ID, test); err != nil || folded != nil {
 				return err
 			}
 		}
@@ -164,18 +169,24 @@ func (svc *projectRequest) FileFromRule(ctx context.Context, r *types.ProjectMon
 }
 
 // openFiledBy is the latest request of the chain root that the rule action
-// actionID filed and that is still open; nil when there is none.
-func (svc *projectRequest) openFiledBy(ctx context.Context, root uint64, actionID string) (*types.ProjectRequest, error) {
+// actionID filed and that is still open, a test one when test is set; nil when
+// there is none.
+func (svc *projectRequest) openFiledBy(ctx context.Context, root uint64, actionID string, test bool) (*types.ProjectRequest, error) {
 	if actionID == "" {
 		return nil, nil
 	}
-	set, _, err := store.SearchProjectRequests(ctx, svc.store, types.ProjectRequestFilter{
+	f := types.ProjectRequestFilter{
 		ProjectID: root,
 		Status:    types.ProjectRequestOpenStatuses,
+		Test:      filter.StateExcluded,
 		Check: func(r *types.ProjectRequest) (bool, error) {
 			return r.Source == "monitoring" && r.Meta.ActionID == actionID, nil
 		},
-	})
+	}
+	if test {
+		f.Test = filter.StateExclusive
+	}
+	set, _, err := store.SearchProjectRequests(ctx, svc.store, f)
 	if err != nil {
 		return nil, err
 	}
@@ -237,7 +248,7 @@ func (svc *projectRequest) notifyRefired(ctx context.Context, p *types.Project, 
 		Config: types.NotificationConfig{Simple: types.SimpleNotificationConfig{
 			Title:       fmt.Sprintf("%s · %s", req.Ref(), req.Title),
 			Description: fmt.Sprintf("The monitoring rule “%s” fired again; that is %d times while this request is open.", r.Name, req.Meta.Repeats+1),
-			Link:        weburl.ProjectRequest(req.RevisionID, req.Section(), req.ID),
+			Link:        req.Link(),
 		}},
 	})
 	return err
@@ -250,18 +261,19 @@ func asProjectRun(ctx context.Context, req *types.ProjectRequest) context.Contex
 	return scope.SetScopeToContext(projectrun.With(ctx, req.ProjectID), scope.Scope{TenantID: scope.GetScopeFromContext(ctx).TenantID})
 }
 
-// onCurrentVersion reports whether versionID names its chain's Current
-// version.
-func (svc *projectRequest) onCurrentVersion(ctx context.Context, versionID uint64) (bool, error) {
+// filesOn reports whether the version versionID names files requests, and
+// whether they are tests there.
+func (svc *projectRequest) filesOn(ctx context.Context, versionID uint64) (test, ok bool, err error) {
 	p, err := loadProject(ctx, svc.store, versionID)
 	if err != nil {
-		return false, err
+		return false, false, err
 	}
 	vv, err := loadRequestVersions(ctx, svc.store, p.RootProjectID())
 	if err != nil {
-		return false, err
+		return false, false, err
 	}
-	return vv.isCurrent(p.ID), nil
+	test, ok = vv.raisesOn(p.ID)
+	return test, ok, nil
 }
 
 // ruleScenario is the rule's scenario and the AI system it names, each while
@@ -312,7 +324,7 @@ func (svc *projectRequest) notifyFiled(ctx context.Context, p *types.Project, r 
 	if description == "" {
 		description = fmt.Sprintf("Filed by the monitoring rule “%s”.", r.Name)
 	}
-	link := weburl.ProjectRequest(req.RevisionID, req.Section(), req.ID)
+	link := req.Link()
 
 	ctx = asProjectRun(ctx, req)
 	for _, userID := range recipients {

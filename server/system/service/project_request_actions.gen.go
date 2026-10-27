@@ -491,6 +491,25 @@ func ProjectRequestActionCarryOver(props ...*projectRequestActionProps) *project
 	return a
 }
 
+// ProjectRequestActionClearTest returns "system:project-request.clearTest" action
+//
+// This function is auto-generated.
+func ProjectRequestActionClearTest(props ...*projectRequestActionProps) *projectRequestAction {
+	a := &projectRequestAction{
+		timestamp: time.Now(),
+		resource:  "system:project-request",
+		action:    "clearTest",
+		log:       "deleted test {{projectRequest}} as {{version}} went live",
+		severity:  actionlog.Notice,
+	}
+
+	if len(props) > 0 {
+		a.props = props[0]
+	}
+
+	return a
+}
+
 // ProjectRequestActionRefire returns "system:project-request.refire" action
 //
 // This function is auto-generated.
@@ -792,7 +811,7 @@ func ProjectRequestErrNotCurrentVersion(mm ...*projectRequestActionProps) *error
 	var e = errors.New(
 		errors.KindInternal,
 
-		p.Format("requests are raised on the project's current version only", nil),
+		p.Format("requests are raised on the project's live version or its draft only", nil),
 
 		errors.Meta("type", "notCurrentVersion"),
 		errors.Meta("resource", "system:project-request"),

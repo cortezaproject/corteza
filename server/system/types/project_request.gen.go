@@ -22,6 +22,7 @@ type (
 		ProjectID      uint64             `json:"projectID,string"`
 		RevisionID     uint64             `json:"revisionID,string"`
 		LastRevisionID uint64             `json:"lastRevisionID,string"`
+		Test           bool               `json:"test"`
 		Type           string             `json:"type"`
 		RefNo          int                `json:"refNo"`
 		Title          string             `json:"title"`
@@ -105,6 +106,10 @@ func (r ProjectRequest) Diff(cmp *ProjectRequest) []*revisions.Change {
 
 	if r.LastRevisionID != cmp.LastRevisionID {
 		out = append(out, &revisions.Change{Key: "lastRevisionID", Old: []any{cmp.LastRevisionID}, New: []any{r.LastRevisionID}})
+	}
+
+	if r.Test != cmp.Test {
+		out = append(out, &revisions.Change{Key: "test", Old: []any{cmp.Test}, New: []any{r.Test}})
 	}
 
 	if r.Type != cmp.Type {

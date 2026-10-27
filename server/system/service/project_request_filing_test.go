@@ -110,7 +110,7 @@ func TestProjectRequest_FiledByARule(t *testing.T) {
 	require.Equal(t, types.NotificationKindSimple, n.Kind)
 	require.Equal(t, "INC-0001 · Tickets deleted in bulk", n.Config.Simple.Title)
 	require.Equal(t, "Check who deleted them.", n.Config.Simple.Description)
-	require.Contains(t, n.Config.Simple.Link, "/projects/"+id(rev.ID)+"/manage/incidents?panel="+id(first.ID))
+	require.Contains(t, n.Config.Simple.Link, "/desk/incidents?project="+id(root.ID)+"&panel="+id(first.ID), "a live request opens in the Service Desk")
 	require.Equal(t, []uint64{root.ID, root.ID, root.ID}, notes.runs, "sent as the project's own")
 
 	// Once it is closed the next firing files another; with the assignee
@@ -192,7 +192,8 @@ func TestProjectRequest_FiledByARuleWithTagsDueAndEmail(t *testing.T) {
 	body, err := io.ReadAll(quotedprintable.NewReader(strings.NewReader(encoded)))
 	require.NoError(t, err)
 	require.Contains(t, string(body), "Check who deleted them.")
-	require.Contains(t, string(body), "/manage/incidents?panel="+strconv.FormatUint(req.ID, 10))
+	require.Contains(t, string(body), "/desk/incidents?project=")
+	require.Contains(t, string(body), "panel="+strconv.FormatUint(req.ID, 10))
 
 	// Both channels: told in-app and by email; no channel named: in-app only.
 	mails = nil

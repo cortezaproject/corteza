@@ -226,7 +226,7 @@ func cascadeVersion(ctx context.Context, s store.Storer, v *types.Project, linke
 				func(x *types.ProjectMember) error { return store.UpdateProjectMember(ctx, s, x) }, at, was)
 		},
 		func() error {
-			set, _, err := store.SearchProjectRequests(ctx, s, types.ProjectRequestFilter{ProjectID: id, Deleted: all})
+			set, _, err := store.SearchProjectRequests(ctx, s, types.ProjectRequestFilter{ProjectID: id, Deleted: all, Test: filter.StateInclusive})
 			return stamp(set, err, func(x *types.ProjectRequest) **time.Time { return &x.DeletedAt },
 				func(x *types.ProjectRequest) error { return store.UpdateProjectRequest(ctx, s, x) }, at, was)
 		},

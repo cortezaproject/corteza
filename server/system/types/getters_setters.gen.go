@@ -3022,6 +3022,8 @@ func (r *ProjectRequest) GetValue(name string, pos uint) (any, error) {
 		return r.Status, nil
 	case "tenantID", "TenantID":
 		return r.TenantID, nil
+	case "test", "Test":
+		return r.Test, nil
 	case "title", "Title":
 		return r.Title, nil
 	case "type", "Type":
@@ -3083,6 +3085,8 @@ func (r *ProjectRequest) SetValue(name string, pos uint, value any) (err error) 
 		return cast2.String(value, &r.Status)
 	case "tenantID", "TenantID":
 		return cast2.Uint64(value, &r.TenantID)
+	case "test", "Test":
+		return cast2.Bool(value, &r.Test)
 	case "title", "Title":
 		return cast2.String(value, &r.Title)
 	case "type", "Type":

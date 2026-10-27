@@ -295,6 +295,21 @@ func DefaultFilters() (f *extendedFilters) {
 		return ee, f, nil
 	}
 
+	f.ProjectRequest = func(s *Store, f systemType.ProjectRequestFilter) (ee []goqu.Expression, _ systemType.ProjectRequestFilter, err error) {
+		if ee, f, err = ProjectRequestFilter(s.Dialect, f); err != nil {
+			return
+		}
+
+		switch f.Test {
+		case filter.StateExcluded:
+			ee = append(ee, goqu.C("test").IsFalse())
+		case filter.StateExclusive:
+			ee = append(ee, goqu.C("test").IsTrue())
+		}
+
+		return ee, f, nil
+	}
+
 	f.Reminder = func(s *Store, f systemType.ReminderFilter) (ee []goqu.Expression, _ systemType.ReminderFilter, err error) {
 		if ee, f, err = ReminderFilter(s.Dialect, f); err != nil {
 			return

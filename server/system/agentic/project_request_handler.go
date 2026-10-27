@@ -10,7 +10,6 @@ import (
 
 	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/pkg/mcpkit/toolkit"
-	"github.com/crusttech/human/server/pkg/weburl"
 	sysService "github.com/crusttech/human/server/system/service"
 	sysTypes "github.com/crusttech/human/server/system/types"
 	"github.com/mark3labs/mcp-go/mcp"
@@ -33,6 +32,7 @@ type requestDetail struct {
 	ProjectID      string `json:"projectID"`
 	RevisionID     string `json:"revisionID"`
 	LastRevisionID string `json:"lastRevisionID"`
+	Test           bool   `json:"test,omitempty"`
 	Type           string `json:"type"`
 	Title          string `json:"title"`
 	Description    string `json:"description,omitempty"`
@@ -62,6 +62,7 @@ type requestDetail struct {
 type requestItem struct {
 	RequestID  string    `json:"requestID"`
 	Ref        string    `json:"ref"`
+	Test       bool      `json:"test,omitempty"`
 	Type       string    `json:"type"`
 	Title      string    `json:"title"`
 	Status     string    `json:"status"`
@@ -82,6 +83,7 @@ func newRequestDetail(r *sysTypes.ProjectRequest) requestDetail {
 		ProjectID:      idStr(r.ProjectID),
 		RevisionID:     idStr(r.RevisionID),
 		LastRevisionID: idStr(r.LastVersion()),
+		Test:           r.Test,
 		Type:           r.Type,
 		Title:          r.Title,
 		Description:    r.Description,
@@ -109,6 +111,7 @@ func newRequestItem(r *sysTypes.ProjectRequest) requestItem {
 	return requestItem{
 		RequestID:  idStr(r.ID),
 		Ref:        r.Ref(),
+		Test:       r.Test,
 		Type:       r.Type,
 		Title:      r.Title,
 		Status:     r.Status,
@@ -119,10 +122,10 @@ func newRequestItem(r *sysTypes.ProjectRequest) requestItem {
 	}
 }
 
-// requestLinks opens the request in the section of its type, on the version
-// the caller named.
-func requestLinks(projectID uint64, r *sysTypes.ProjectRequest) map[string]string {
-	return map[string]string{"url": weburl.ProjectRequest(projectID, r.Section(), r.ID)}
+// requestLinks opens the request: a live one in the Service Desk, a test one
+// in its draft's Manage stage.
+func requestLinks(r *sysTypes.ProjectRequest) map[string]string {
+	return map[string]string{"url": r.Link()}
 }
 
 func (h *projectHandler) requestLookup(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
@@ -144,7 +147,7 @@ func (h *projectHandler) requestLookup(ctx context.Context, req mcp.CallToolRequ
 		if out.Timeline, err = requestService().Timeline(ctx, r.ID); err != nil {
 			return nil, toolkit.Errf("request timeline", err)
 		}
-		return toolkit.JSONResultWith(out, requestLinks(projectID, r))
+		return toolkit.JSONResultWith(out, requestLinks(r))
 	}
 
 	f := sysTypes.ProjectRequestFilter{ProjectID: projectID, Query: toolkit.Str(args, "query")}
@@ -211,7 +214,7 @@ func (h *projectHandler) requestCreate(ctx context.Context, req mcp.CallToolRequ
 	if r, err = requestService().Create(ctx, r); err != nil {
 		return nil, toolkit.Errf("request creation", err)
 	}
-	return toolkit.JSONResultWith(newRequestDetail(r), requestLinks(projectID, r))
+	return toolkit.JSONResultWith(newRequestDetail(r), requestLinks(r))
 }
 
 func (h *projectHandler) requestUpdate(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
@@ -240,7 +243,7 @@ func (h *projectHandler) requestUpdate(ctx context.Context, req mcp.CallToolRequ
 	if r, err = requestService().Update(ctx, r); err != nil {
 		return nil, toolkit.Errf("request update", err)
 	}
-	return toolkit.JSONResultWith(newRequestDetail(r), requestLinks(projectID, r))
+	return toolkit.JSONResultWith(newRequestDetail(r), requestLinks(r))
 }
 
 func (h *projectHandler) requestAssign(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {

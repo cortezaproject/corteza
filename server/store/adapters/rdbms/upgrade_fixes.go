@@ -115,6 +115,7 @@ var (
 		fix_2026_10_22_addSnapshotOnProjectMonitoringRuleMatches,
 		fix_2026_10_23_addLastRevisionOnProjectRequests,
 		fix_2026_10_27_addSystemPromptOnAiConversations,
+		fix_2026_10_27_addTestOnProjectRequests,
 	}, actionlogFixes...)
 
 	// actionlog-only additive column fixes. Shared here so both the main Upgrade
@@ -684,6 +685,21 @@ func fix_2026_10_23_addLastRevisionOnProjectRequests(ctx context.Context, s *Sto
 		return nil
 	}
 	_, err = s.DB.ExecContext(ctx, "UPDATE "+systemModel.ProjectRequest.Ident+" SET rel_last_revision = rel_revision WHERE rel_last_revision = 0")
+	return err
+}
+
+// A request is a test when raised on a chain's draft; the existing ones still
+// tagged with a draft become tests.
+func fix_2026_10_27_addTestOnProjectRequests(ctx context.Context, s *Store) error {
+	err, existed := addColumnExists(ctx, s, systemModel.ProjectRequest.Ident, systemModel.ProjectRequest.Attributes.FindByIdent("Test"))
+	if err != nil || existed {
+		return err
+	}
+	if _, err = s.DataDefiner.TableLookup(ctx, systemModel.ProjectRequest.Ident); errors.IsNotFound(err) {
+		return nil
+	}
+	_, err = s.DB.ExecContext(ctx, "UPDATE "+systemModel.ProjectRequest.Ident+" SET test = TRUE"+
+		" WHERE rel_last_revision IN (SELECT id FROM "+systemModel.Project.Ident+" WHERE status = 'draft')")
 	return err
 }
 
