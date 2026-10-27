@@ -638,7 +638,7 @@ func TestProjectMonitoringRule_DeletedTargetsAreKeptAndReported(t *testing.T) {
 	require.Equal(t, []int{2}, missing(), "a restored module is watched again")
 }
 
-// A rule's actions are trimmed, each keeps an ID of its own, and each must
+// A rule's actions are trimmed, each has an ID the server gave it, and each must
 // file a known type with a title, a priority and its type's fields, falling
 // due in hours, days or weeks, told in-app or by email, naming members and
 // roles a member can hold. Someone the rule already named may
@@ -677,9 +677,10 @@ func TestProjectMonitoringRule_Actions(t *testing.T) {
 	)
 	require.NoError(t, svc.beforeCreate(ctx, r))
 	got := r.Meta.Actions
-	require.Equal(t, "a1", got[0].ID)
-	require.NotEmpty(t, got[1].ID)
-	require.NotEqual(t, "a1", got[1].ID, "a repeated ID is replaced")
+	for _, act := range got {
+		require.NotZero(t, parseRuleActionID(act.ID), "a new action's ID is the server's, not the one sent")
+	}
+	require.NotEqual(t, got[0].ID, got[1].ID)
 	require.NotEqual(t, got[1].ID, got[2].ID)
 	require.Equal(t, []string{"Tickets deleted", "Look", "medium"}, []string{got[0].Title, got[0].Message, got[0].Priority})
 	require.Equal(t, map[string]string{"impact": "widespread"}, got[0].Fields)
@@ -725,6 +726,18 @@ func TestProjectMonitoringRule_Actions(t *testing.T) {
 	upd := withActions(inc(func(a *types.ProjectMonitoringRuleAction) { a.ID, a.AssigneeID, a.Title = "a1", id(gone), "Renamed" }))
 	require.NoError(t, svc.beforeUpdate(ctx, upd, existing))
 	require.Equal(t, "Renamed", existing.Meta.Actions[0].Title, "the actions are taken as sent")
+	require.Equal(t, "a1", existing.Meta.Actions[0].ID, "a stored action keeps its ID")
+	upd = withActions(
+		inc(func(a *types.ProjectMonitoringRuleAction) { a.ID = "a1" }),
+		inc(func(a *types.ProjectMonitoringRuleAction) { a.ID = "a1" }),
+		inc(func(a *types.ProjectMonitoringRuleAction) { a.ID = "a9" }),
+	)
+	require.NoError(t, svc.beforeUpdate(ctx, upd, existing))
+	got = existing.Meta.Actions
+	require.Equal(t, "a1", got[0].ID)
+	require.NotContains(t, []string{"a1", "a9"}, got[1].ID, "a repeated ID is replaced")
+	require.NotZero(t, parseRuleActionID(got[2].ID), "an ID the rule never had is replaced")
+	existing.Meta.Actions = existing.Meta.Actions[:1]
 	upd = withActions(inc(func(a *types.ProjectMonitoringRuleAction) { a.ID, a.AssigneeID = "a1", id(nextID()) }))
 	requireErrMessage(t, svc.beforeUpdate(ctx, upd, existing), "an action's assignee and the people it notifies must be members of this project")
 }

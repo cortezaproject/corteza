@@ -165,7 +165,7 @@ func (svc *projectMonitoringRule) beforeCreate(ctx context.Context, new *types.P
 		return err
 	}
 
-	normalizeMonitoringRule(new)
+	normalizeMonitoringRule(new, nil)
 	if err = svc.check(ctx, p, new, nil); err != nil {
 		return err
 	}
@@ -183,7 +183,7 @@ func (svc *projectMonitoringRule) beforeUpdate(ctx context.Context, upd, existin
 		return err
 	}
 
-	normalizeMonitoringRule(upd)
+	normalizeMonitoringRule(upd, existing)
 	if err = svc.check(ctx, p, upd, existing); err != nil {
 		return err
 	}
@@ -224,8 +224,9 @@ func monitoringShapeChanged(a, b *types.ProjectMonitoringRule) bool {
 }
 
 // normalizeMonitoringRule fills the defaults of an empty choice, trims the
-// steps and drops what the pattern does not use.
-func normalizeMonitoringRule(r *types.ProjectMonitoringRule) {
+// steps and drops what the pattern does not use; existing is the rule as
+// stored, nil for a new one.
+func normalizeMonitoringRule(r, existing *types.ProjectMonitoringRule) {
 	if r.Status == "" {
 		r.Status = types.MonitoringRuleDraft
 	}
@@ -251,18 +252,27 @@ func normalizeMonitoringRule(r *types.ProjectMonitoringRule) {
 		r.Meta.Count = 0
 	}
 
-	normalizeMonitoringActions(r)
+	normalizeMonitoringActions(r, existing)
 }
 
-// normalizeMonitoringActions trims what was typed, gives an action without an
-// ID of its own one, and drops empty fields, empty or repeated tags, unset or
-// repeated people and channels, and the unit of no due date.
-func normalizeMonitoringActions(r *types.ProjectMonitoringRule) {
+// normalizeMonitoringActions trims what was typed, gives an action that is
+// not one of the stored rule's an ID of its own, and drops empty fields, empty
+// or repeated tags, unset or repeated people and channels, and the unit of no
+// due date. An action's ID is what its open request is found by, so it is
+// always one the server gave.
+func normalizeMonitoringActions(r, existing *types.ProjectMonitoringRule) {
+	stored := map[string]bool{}
+	if existing != nil {
+		for _, act := range existing.Meta.Actions {
+			stored[act.ID] = true
+		}
+	}
+
 	seen := map[string]bool{}
 	for i := range r.Meta.Actions {
 		act := &r.Meta.Actions[i]
 		act.ID = strings.TrimSpace(act.ID)
-		if act.ID == "" || seen[act.ID] {
+		if !stored[act.ID] || seen[act.ID] {
 			act.ID = strconv.FormatUint(nextID(), 10)
 		}
 		seen[act.ID] = true

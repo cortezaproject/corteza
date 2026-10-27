@@ -31,7 +31,14 @@ const row = {
   aiSystemID: '33',
   ruleID: '81',
   firingID: '85',
-  meta: { tags: ['tickets'], fields: { impact: 'multiple_users' }, resolution: '' },
+  meta: {
+    tags: ['tickets'],
+    fields: { impact: 'multiple_users' },
+    resolution: '',
+    actionID: '519',
+    repeats: 2,
+    lastFiredAt: '2026-10-22T10:00:00Z',
+  },
   versions: ['9', '10'],
   archived: false,
   canUpdate: true,
@@ -53,6 +60,8 @@ describe('requestFromApi', () => {
       aiSystemID: '33',
       ruleID: '81',
       firingID: '85',
+      repeats: 2,
+      lastFiredAt: '2026-10-22T10:00:00Z',
       tags: ['tickets'],
       fields: { impact: 'multiple_users' },
       canUpdate: true,
@@ -63,6 +72,7 @@ describe('requestFromApi', () => {
     const r = requestFromApi({ requestID: '1', type: 'task' })
     expect(r.tags).toEqual([])
     expect(r.fields).toEqual({})
+    expect([r.repeats, r.lastFiredAt]).toEqual([0, ''])
     expect(r.status).toBe('new')
     expect(r.versions).toEqual([])
     expect(r.archived).toBe(false)

@@ -1312,6 +1312,7 @@
   "tags": "string",
   "dueN": "int",
   "dueUnit": "string",
+  "everyFiring": "bool",
   "assigneeID": "string",
   "notifyUserIDs": "string",
   "notifyRoles": "string",
@@ -1430,7 +1431,10 @@
   "meta": {
   "tags": "string",
   "fields": "map[string]string",
-  "resolution": "string"
+  "resolution": "string",
+  "actionID": "string",
+  "repeats": "int",
+  "lastFiredAt": "time.Time"
 },
   "createdAt": "time.Time",
   "updatedAt": "time.Time",

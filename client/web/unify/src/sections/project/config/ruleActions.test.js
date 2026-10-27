@@ -46,7 +46,14 @@ describe('an action', () => {
       notifyRoles: [],
       notifyBy: ['app'],
       message: '',
+      everyFiring: false,
     })
+  })
+
+  it('adds a repeat firing to its open request unless it files on every firing', () => {
+    expect(blankAction('task').everyFiring).toBe(false)
+    expect(actionPayload(actionFromApi(raw)).everyFiring).toBe(false)
+    expect(actionPayload(actionFromApi({ ...raw, everyFiring: true })).everyFiring).toBe(true)
   })
 
   it('sends what was typed trimmed, and only the fields set', () => {

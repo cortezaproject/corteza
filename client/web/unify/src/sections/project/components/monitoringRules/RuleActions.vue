@@ -114,6 +114,23 @@
           </CFormGroup>
         </div>
 
+        <CFormGroup :label="$t(`${A}.repeat`)">
+          <SelectButton
+            :model-value="a.everyFiring"
+            :options="repeatOptions"
+            option-label="label"
+            option-value="value"
+            :allow-empty="false"
+            :disabled="!editable"
+            :aria-label="$t(`${A}.repeat`)"
+            :data-test-id="`mr-action-${i}-repeat`"
+            @update:model-value="set(i, { everyFiring: $event })"
+          />
+          <template #description>
+            {{ $t(`${A}.repeatNote.${a.everyFiring ? 'every' : 'fold'}`) }}
+          </template>
+        </CFormGroup>
+
         <div :class="GRID">
           <CFormGroup :input-id="`mr-action-${i}-due`" :label="$t(`${A}.due`)">
             <div class="flex flex-wrap gap-2">
@@ -321,7 +338,7 @@
 
 <script setup>
 import { hue } from '@planetcrust/human-vue'
-import { computed, reactive } from 'vue'
+import { computed, reactive, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { advancedFieldCount, PRIORITIES, typeSection } from '../../config/requests'
 import {
@@ -340,8 +357,8 @@ import PartHeading from '../shared/PartHeading.vue'
 import RequestFieldGroups from '../requests/RequestFieldGroups.vue'
 import TagInput from '../shared/TagInput.vue'
 
-// A monitoring rule's Related Actions: the Manage requests it files each time
-// it fires, each a collapsible template — what it is called, the canonical
+// A monitoring rule's Related Actions: the Manage requests it files when it
+// fires, each a collapsible template — what it is called, the canonical
 // fields of its type, who it is assigned to and who is told. The scenario and
 // AI system come from the rule.
 const props = defineProps({
@@ -371,6 +388,22 @@ const actions = computed(() => props.modelValue || [])
 const opened = reactive({})
 const allFields = reactive({})
 
+// A save gives a new action the server's ID; it stays open under that one.
+watch(
+  () => actions.value.map(a => a.id),
+  (ids, before) => {
+    if (!before || ids.length !== before.length) return
+    ids.forEach((id, i) => {
+      const was = before[i]
+      if (id === was) return
+      for (const state of [opened, allFields]) {
+        if (state[was]) state[id] = state[was]
+        delete state[was]
+      }
+    })
+  },
+)
+
 // The Manage section an action's type files into, with its icon and hue.
 const MANAGE = stageByKey('manage').sections
 const sectionOf = type => MANAGE.find(s => s.key === typeSection(type)) || MANAGE[0]
@@ -392,11 +425,17 @@ const summary = a => {
     a.title.trim() || t(`${A}.untitled`),
     t(`${A}.immediately`),
     a.dueN ? t(`${A}.dueIn`, { due: dueLabel(a) }) : '',
+    a.everyFiring ? t(`${A}.everyFiring`) : '',
     t(`${A}.notifies`, { count: n }, n),
   ]
     .filter(Boolean)
     .join(' · ')
 }
+
+const repeatOptions = computed(() => [
+  { value: false, label: t(`${A}.repeats.fold`) },
+  { value: true, label: t(`${A}.repeats.every`) },
+])
 
 const dueUnitOptions = computed(() =>
   DUE_UNITS.map(value => ({ value, label: t(`${A}.dueUnitAfter.${value}`) })),

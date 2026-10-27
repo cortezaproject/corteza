@@ -36,6 +36,9 @@ _project_monitoring_ruleDefs: {
 		// date. Unit: hours | days | weeks
 		{name: "DueN", type: "int", json: "dueN,omitempty"},
 		{name: "DueUnit", type: "string", json: "dueUnit,omitempty"},
+		// Files a new request on every firing; otherwise a firing while the
+		// action's request is open is added to it.
+		{name: "EveryFiring", type: "bool", json: "everyFiring,omitempty"},
 		// A member of the project; the request is filed unassigned once they
 		// are not.
 		{name: "AssigneeID", type: "string", json: "assigneeID,omitempty"},

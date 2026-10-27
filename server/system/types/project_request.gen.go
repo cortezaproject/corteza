@@ -46,9 +46,12 @@ type (
 	}
 
 	ProjectRequestMeta struct {
-		Tags       []string          `json:"tags,omitempty"`
-		Fields     map[string]string `json:"fields,omitempty"`
-		Resolution string            `json:"resolution,omitempty"`
+		Tags        []string          `json:"tags,omitempty"`
+		Fields      map[string]string `json:"fields,omitempty"`
+		Resolution  string            `json:"resolution,omitempty"`
+		ActionID    string            `json:"actionID,omitempty"`
+		Repeats     int               `json:"repeats,omitempty"`
+		LastFiredAt *time.Time        `json:"lastFiredAt,omitempty"`
 	}
 )
 
@@ -206,6 +209,11 @@ func (r ProjectRequestMeta) Clone() *ProjectRequestMeta {
 		}
 	}
 
+	if r.LastFiredAt != nil {
+		v := *r.LastFiredAt
+		dup.LastFiredAt = &v
+	}
+
 	return &dup
 }
 
@@ -224,6 +232,18 @@ func (r ProjectRequestMeta) Diff(cmp *ProjectRequestMeta) []*revisions.Change {
 
 	if r.Resolution != cmp.Resolution {
 		out = append(out, &revisions.Change{Key: "resolution", Old: []any{cmp.Resolution}, New: []any{r.Resolution}})
+	}
+
+	if r.ActionID != cmp.ActionID {
+		out = append(out, &revisions.Change{Key: "actionID", Old: []any{cmp.ActionID}, New: []any{r.ActionID}})
+	}
+
+	if r.Repeats != cmp.Repeats {
+		out = append(out, &revisions.Change{Key: "repeats", Old: []any{cmp.Repeats}, New: []any{r.Repeats}})
+	}
+
+	if !reflect.DeepEqual(r.LastFiredAt, cmp.LastFiredAt) {
+		out = append(out, &revisions.Change{Key: "lastFiredAt", Old: []any{cmp.LastFiredAt}, New: []any{r.LastFiredAt}})
 	}
 
 	return out

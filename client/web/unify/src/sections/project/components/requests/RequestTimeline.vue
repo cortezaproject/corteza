@@ -28,6 +28,15 @@
             data-test-id="request-timeline-what"
           >
             {{ l.what }}
+            <Button
+              v-if="l.evidence"
+              :label="$t(`${T}.evidence`)"
+              link
+              size="small"
+              class="p-0 align-baseline"
+              data-test-id="request-timeline-evidence"
+              @click="$emit('evidence', l.evidence)"
+            />
           </span>
           <span class="text-xs text-muted-color" data-test-id="request-timeline-who">
             {{ l.who }} · {{ l.when }}
@@ -50,13 +59,17 @@ import { formatStamp } from '../../utils/time'
 
 // The ticket's timeline: what was logged about the request, newest first —
 // when it was raised, each save in the words of what it changed, each
-// carry-over to a new version. Read again whenever the request is saved.
+// carry-over to a new version, each later firing of the rule that filed it,
+// whose evidence it asks the panel to open. Read again whenever the request
+// is saved.
 const props = defineProps({
   project: { type: Object, required: true },
   request: { type: Object, required: true },
   ruleName: { type: String, default: '' },
   members: { type: Array, default: () => [] },
 })
+
+defineEmits(['evidence'])
 
 const R = 'project.console.requests'
 const T = `${R}.timeline`
@@ -120,6 +133,8 @@ const part = p => {
       return t(`${T}.edited`, { fields: p.labels.map(l => t(`${R}.${l}`)).join(', ') })
     case 'carriedOver':
       return t(`${T}.carriedOver`, { from: versionLabel(p.from), to: versionLabel(p.to) })
+    case 'refired':
+      return t(`${T}.refired`, { count: p.events }, p.events)
     case 'carriedOverTo':
       return t(`${T}.carriedOverTo`, { to: versionLabel(p.to) })
     default:
@@ -132,6 +147,7 @@ const lines = computed(() =>
     id: l.id,
     what: l.parts.map(part).join(' · '),
     who: l.byRule ? t(`${T}.rule`) : userName(l.actorID),
+    evidence: l.evidence,
     when: formatStamp(l.at, locale.value),
   })),
 )

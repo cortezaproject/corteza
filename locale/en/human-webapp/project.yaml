@@ -1548,7 +1548,15 @@ console:
       remove: Remove this action
       when: When
       whenImmediately: Immediately
-      whenNote: Filed the moment the rule fires, once for every firing.
+      whenNote: Filed the moment the rule fires.
+      repeat: When it fires again
+      repeats:
+        fold: Add to the open request
+        every: File a new one
+      repeatNote:
+        fold: While the request this action filed is open, the rule firing again is added to it and only its assignee is told. Once it is resolved or closed, the next firing files a new one.
+        every: Every firing files a new request and tells everyone again.
+      everyFiring: a new request on every firing
       due: Due
       dueNone: None
       dueUnit: Unit of the due date
@@ -1630,6 +1638,8 @@ console:
       someone: Someone
       rule: Monitoring rule
       openedByRule: 'Opened by the rule “{rule}”'
+      refired: 'The rule fired again | The rule fired again · 1 event | The rule fired again · {count} events'
+      evidence: Evidence
       raisedFromRule: 'Raised by hand from the rule “{rule}”'
       raised:
         portal: Raised in the console
@@ -1761,6 +1771,8 @@ console:
       title: Provenance and siblings
       byRule: The rule action that opened this request, the logged events behind it, and everything else the same firing filed.
       byRuleByHand: Filed by hand from an action of this rule, so no firing and no logged events are behind it.
+      fired: 'Fired {count} times'
+      lastFired: 'Last fired {when}. Evidence shows the firing that filed it; each later firing opens from the timeline.'
       createdBy: 'Created by rule · {name}'
       ruleGone: The rule that filed this request is no longer on this version.
       evidence: Evidence

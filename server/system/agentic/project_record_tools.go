@@ -857,14 +857,17 @@ const (
 	monitoringRuleActionsDoc = "What the rule files in Manage each time it fires, one request per action and firing, at most 20: " +
 		"[{\"type\":\"incident\",\"title\":\"Bulk ticket deletion\",\"priority\":\"high\",\"fields\":{\"impact\":\"multiple_users\"}," +
 		"\"tags\":[\"ai-behaviour\"],\"dueN\":3,\"dueUnit\":\"days\",\"assigneeID\":\"123\",\"notifyUserIDs\":[\"123\"],\"notifyRoles\":[\"governance-owner\"]," +
-		"\"notifyBy\":[\"app\",\"email\"],\"message\":\"Check who deleted them.\"}]. " +
+		"\"notifyBy\":[\"app\",\"email\"],\"message\":\"Check who deleted them.\",\"everyFiring\":false}]. " +
 		"type is a request type (incident, feature_request, privacy_request, task, review, issue_backlog); fields are that type's canonical " +
 		"fields, as system_project_request_create takes them; priority is critical, high, medium (default) or low. tags (at most 20) are " +
 		"the request's; dueN with dueUnit (hours, days or weeks) sets its due date that long after filing, dueN 0 or omitted for none. " +
 		"The request is filed on the rule's version with the rule's risk scenario and that scenario's AI system, assigned to assigneeID " +
 		"while they are a member, and every member named or holding a named project role (project-owner, builder, governance-owner, " +
 		"executive-authority, data-protection-officer) is told with message: notifyBy is app (in @Human), email or both, app when omitted. " +
-		"assigneeID and notifyUserIDs must be project members. Keep an action's id to change it; one without an id is new. The list replaces the rule's actions; [] removes them."
+		"While a request an action filed is open, anywhere in the project's versions, the rule firing again adds the firing to it instead " +
+		"of filing another and tells only its assignee; everyFiring true files a new request every time. " +
+		"assigneeID and notifyUserIDs must be project members. Keep an action's id to change it; an id the rule does not have is replaced " +
+		"and the action is new. The list replaces the rule's actions; [] removes them."
 
 	monitoringRulePatternDoc = "single (default): fires every time the one event occurs; single-window: fires on the event at most " +
 		"once per period; count: fires when the events occur 'count' times within the period; any-seq: fires when every step " +

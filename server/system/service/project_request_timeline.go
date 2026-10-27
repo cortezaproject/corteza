@@ -30,7 +30,7 @@ type (
 		ActionID string    `json:"actionID"`
 		At       time.Time `json:"at"`
 
-		// Event is created, updated or carriedOver.
+		// Event is created, updated, carriedOver or refired.
 		Event   string `json:"event"`
 		ActorID string `json:"actorID,omitempty"`
 
@@ -39,6 +39,13 @@ type (
 
 		// VersionID is the version a carry-over moved the request on to.
 		VersionID string `json:"versionID,omitempty"`
+
+		// The rule that fired again, its version, the firing and how many
+		// events it was made of.
+		RuleID        string `json:"ruleID,omitempty"`
+		RuleVersionID string `json:"ruleVersionID,omitempty"`
+		FiringID      string `json:"firingID,omitempty"`
+		Events        int    `json:"events,omitempty"`
 	}
 )
 
@@ -48,6 +55,7 @@ var requestTimelineEvents = map[string]string{
 	"create":    "created",
 	"update":    "updated",
 	"carryOver": "carriedOver",
+	"refire":    "refired",
 }
 
 // Timeline reads what was logged about the request to whoever may read it,
@@ -98,6 +106,10 @@ func (svc *projectRequest) Timeline(ctx context.Context, ID uint64) (*RequestTim
 				e.VersionID = metaID(v)
 			}
 		}
+		if event == "refired" {
+			e.RuleID, e.RuleVersionID = metaID(a.Meta["ruleID"]), metaID(a.Meta["ruleVersionID"])
+			e.FiringID, e.Events = metaID(a.Meta["firingID"]), metaInt(a.Meta["events"])
+		}
 		out.Entries = append(out.Entries, e)
 	}
 
@@ -128,4 +140,10 @@ func metaID(v any) string {
 		return strconv.FormatUint(x, 10)
 	}
 	return ""
+}
+
+// metaInt is a count as logged, a string.
+func metaInt(v any) int {
+	n, _ := strconv.Atoi(metaID(v))
+	return n
 }

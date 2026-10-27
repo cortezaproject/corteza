@@ -82,7 +82,8 @@ const carriedFrom = (versions, to) => {
 }
 
 // The lines of a request's timeline, newest first. A raise a rule's firing
-// filed is the rule's; every other line is its actor's. A save that changed
+// filed is the rule's, and so is each later firing added to it, with what
+// opens its evidence; every other line is its actor's. A save that changed
 // nothing a line names is left out.
 export const timelineLines = (timeline, request) =>
   (timeline?.entries || []).flatMap(e => {
@@ -91,6 +92,19 @@ export const timelineLines = (timeline, request) =>
       if (request.firingID) return [{ ...line, byRule: true, parts: [{ key: 'openedByRule' }] }]
       const key = request.ruleID ? 'raisedFromRule' : `raised.${request.source || 'portal'}`
       return [{ ...line, parts: [{ key }] }]
+    }
+    if (e.event === 'refired') {
+      const events = Number(e.events) || 0
+      const evidence = e.firingID
+        ? {
+            ruleID: e.ruleID,
+            ruleVersionID: e.ruleVersionID,
+            firingID: e.firingID,
+            events,
+            at: e.at,
+          }
+        : null
+      return [{ ...line, byRule: true, parts: [{ key: 'refired', events }], evidence }]
     }
     if (e.event === 'carriedOver') {
       const from = carriedFrom(request.versions, e.versionID)

@@ -27,6 +27,14 @@ props:
   - name: version
     type: "*types.Project"
     fields: [ handle, ID ]
+  - name: ruleID
+    type: uint64
+  - name: ruleVersionID
+    type: uint64
+  - name: firingID
+    type: uint64
+  - name: events
+    type: int
 
 actions:
   - action: search
@@ -55,6 +63,11 @@ actions:
   - action: carryOver
     title: "Carry Request Over"
     log: "carried {{projectRequest}} over to {{version}}"
+
+  # The rule that filed the open request fired again; the firing was added to it.
+  - action: refire
+    title: "Add a Rule Firing to a Request"
+    log: "added a firing of its monitoring rule to {{projectRequest}}"
 
 errors:
   - error: notFound

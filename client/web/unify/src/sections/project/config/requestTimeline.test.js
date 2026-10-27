@@ -89,6 +89,31 @@ describe('timelineLines', () => {
     expect(partsOf([{ event: 'deleted' }])).toEqual([])
   })
 
+  it('words a later firing as the rule, with the evidence it opens', () => {
+    const [line] = timelineLines(
+      {
+        entries: [
+          {
+            actionID: '1',
+            event: 'refired',
+            at: '2026-10-27T10:00:00Z',
+            ruleID: '5',
+            ruleVersionID: '3',
+            firingID: '11',
+            events: 3,
+          },
+        ],
+      },
+      { ...request, ruleID: '4', firingID: '9' },
+    )
+    expect(line).toMatchObject({
+      byRule: true,
+      parts: [{ key: 'refired', events: 3 }],
+      evidence: { ruleID: '5', ruleVersionID: '3', firingID: '11', events: 3 },
+    })
+    expect(partsOf([{ event: 'refired' }])).toEqual([[{ key: 'refired', events: 0 }]])
+  })
+
   it('words a carry-over from the version tagged before the one it went to', () => {
     expect(partsOf([{ event: 'carriedOver', versionID: '3' }])).toEqual([
       [{ key: 'carriedOver', from: '2', to: '3' }],

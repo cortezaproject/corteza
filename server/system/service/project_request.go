@@ -281,6 +281,8 @@ func (svc *projectRequest) Update(ctx context.Context, upd *types.ProjectRequest
 		res.RiskScenarioID = upd.RiskScenarioID
 		res.AiSystemID = upd.AiSystemID
 		res.DueAt = upd.DueAt
+		// The action that filed it and its repeat firings are the rule's.
+		upd.Meta.ActionID, upd.Meta.Repeats, upd.Meta.LastFiredAt = res.Meta.ActionID, res.Meta.Repeats, res.Meta.LastFiredAt
 		res.Meta = upd.Meta
 		res.UpdatedBy = a.GetIdentityFromContext(ctx).Identity()
 		res.UpdatedAt = now()

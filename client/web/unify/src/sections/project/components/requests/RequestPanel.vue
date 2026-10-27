@@ -196,6 +196,22 @@
               >
                 {{ ruleLine }}
               </span>
+              <span
+                v-if="draft.repeats"
+                class="flex flex-wrap items-center gap-2"
+                data-test-id="request-repeats"
+              >
+                <CPill tone="attention">
+                  {{ $t(`${T}.provenance.fired`, { count: draft.repeats + 1 }) }}
+                </CPill>
+                <span class="text-xs text-muted-color whitespace-normal break-words">
+                  {{
+                    $t(`${T}.provenance.lastFired`, {
+                      when: formatStamp(draft.lastFiredAt, locale),
+                    })
+                  }}
+                </span>
+              </span>
               <p class="text-sm text-muted-color" data-test-id="request-provenance-note">
                 {{ $t(`${T}.provenance.${provenanceKey}`) }}
               </p>
@@ -260,6 +276,13 @@
             :rule="rule"
             :firing="evidenceOpen ? firing : null"
             @close="evidenceOpen = false"
+          />
+          <EvidenceModal
+            v-if="repeat"
+            :project-id="repeat.projectID"
+            :rule="repeat.rule"
+            :firing="repeat.firing"
+            @close="repeat = null"
           />
         </section>
 
@@ -436,6 +459,7 @@
           :request="draft"
           :rule-name="rule?.name || ''"
           :members="members"
+          @evidence="openRepeat"
         />
       </div>
     </PanelBody>
@@ -760,6 +784,30 @@ const loadProvenance = async () => {
   firing.value = { id: String(d.firingID), firedAt: e.firedAt, events: e.events }
   siblings.value = (list?.set || []).map(requestFromApi).filter(r => r.id !== d.id)
   catalogue.value = Array.isArray(cat) ? cat : []
+}
+
+// A later firing added to the request, opened from its timeline entry; the
+// rule that fired may be another version's.
+const repeat = ref(null)
+const openRepeat = async e => {
+  try {
+    const same = rule.value && e.ruleID === draft.value.ruleID
+    const r = same
+      ? rule.value
+      : ruleFromApi(
+          await $SystemAPI.projectMonitoringRuleRead({
+            projectID: e.ruleVersionID,
+            projectMonitoringRuleID: e.ruleID,
+          }),
+        )
+    repeat.value = {
+      projectID: String(same ? draft.value.revisionID : e.ruleVersionID),
+      rule: r,
+      firing: { id: String(e.firingID), firedAt: e.at, events: e.events },
+    }
+  } catch (err) {
+    $toast?.toastErrorHandler(t(`${T}.provenance.ruleGone`))(err)
+  }
 }
 
 watch(

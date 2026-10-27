@@ -53,6 +53,7 @@ type (
 		Tags          []string          `json:"tags,omitempty"`
 		DueN          int               `json:"dueN,omitempty"`
 		DueUnit       string            `json:"dueUnit,omitempty"`
+		EveryFiring   bool              `json:"everyFiring,omitempty"`
 		AssigneeID    string            `json:"assigneeID,omitempty"`
 		NotifyUserIDs []string          `json:"notifyUserIDs,omitempty"`
 		NotifyRoles   []string          `json:"notifyRoles,omitempty"`
@@ -280,6 +281,10 @@ func (r ProjectMonitoringRuleAction) Diff(cmp *ProjectMonitoringRuleAction) []*r
 
 	if r.DueUnit != cmp.DueUnit {
 		out = append(out, &revisions.Change{Key: "dueUnit", Old: []any{cmp.DueUnit}, New: []any{r.DueUnit}})
+	}
+
+	if r.EveryFiring != cmp.EveryFiring {
+		out = append(out, &revisions.Change{Key: "everyFiring", Old: []any{cmp.EveryFiring}, New: []any{r.EveryFiring}})
 	}
 
 	if r.AssigneeID != cmp.AssigneeID {

@@ -64,6 +64,9 @@ var fileMonitoringActions = func(ctx context.Context, r *types.ProjectMonitoring
 // long after filing as act says. It was raised by nobody. The people act names
 // are told in-app, by email or both. It answers to no caller's access: a rule
 // files on its own authority.
+//
+// While a request act filed is open anywhere in the chain, the firing is added
+// to that one instead, unless act files on every firing.
 func (svc *projectRequest) FileFromRule(ctx context.Context, r *types.ProjectMonitoringRule, act types.ProjectMonitoringRuleAction, firingID uint64) (res *types.ProjectRequest, err error) {
 	new := &types.ProjectRequest{
 		Type:        act.Type,
@@ -77,7 +80,10 @@ func (svc *projectRequest) FileFromRule(ctx context.Context, r *types.ProjectMon
 	}
 	aProps := &projectRequestActionProps{projectRequest: new, new: new}
 
-	var p *types.Project
+	var (
+		p      *types.Project
+		folded *types.ProjectRequest
+	)
 	err = func() (err error) {
 		if _, ok := types.ProjectRequestTypes[new.Type]; !ok {
 			return ProjectRequestErrInvalidValue()
@@ -91,6 +97,11 @@ func (svc *projectRequest) FileFromRule(ctx context.Context, r *types.ProjectMon
 			return err
 		} else if !current {
 			return ProjectRequestErrNotCurrentVersion()
+		}
+		if !act.EveryFiring {
+			if folded, err = svc.openFiledBy(ctx, new.ProjectID, act.ID); err != nil || folded != nil {
+				return err
+			}
 		}
 
 		if new.Priority == "" {
@@ -118,6 +129,7 @@ func (svc *projectRequest) FileFromRule(ctx context.Context, r *types.ProjectMon
 			}
 		}
 		new.Meta.Tags = slices.Clone(act.Tags)
+		new.Meta.ActionID = act.ID
 		if due := monitoringActionDue(act); due > 0 {
 			at := now().Add(due)
 			new.DueAt = &at
@@ -137,6 +149,9 @@ func (svc *projectRequest) FileFromRule(ctx context.Context, r *types.ProjectMon
 		return nil
 	}()
 
+	if err == nil && folded != nil {
+		return svc.addFiring(ctx, p, r, folded, firingID)
+	}
 	if err = svc.recordAction(ctx, aProps, ProjectRequestActionCreate, err); err != nil {
 		return nil, err
 	}
@@ -146,6 +161,93 @@ func (svc *projectRequest) FileFromRule(ctx context.Context, r *types.ProjectMon
 			zap.Uint64("requestID", res.ID), zap.Error(err))
 	}
 	return res, nil
+}
+
+// openFiledBy is the latest request of the chain root that the rule action
+// actionID filed and that is still open; nil when there is none.
+func (svc *projectRequest) openFiledBy(ctx context.Context, root uint64, actionID string) (*types.ProjectRequest, error) {
+	if actionID == "" {
+		return nil, nil
+	}
+	set, _, err := store.SearchProjectRequests(ctx, svc.store, types.ProjectRequestFilter{
+		ProjectID: root,
+		Status:    types.ProjectRequestOpenStatuses,
+		Check: func(r *types.ProjectRequest) (bool, error) {
+			return r.Source == "monitoring" && r.Meta.ActionID == actionID, nil
+		},
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	var out *types.ProjectRequest
+	for _, r := range set {
+		if out == nil || r.ID > out.ID {
+			out = r
+		}
+	}
+	return out, nil
+}
+
+// addFiring adds a firing of r to req, a request one of its actions filed:
+// counted on the request and logged on it, and its assignee, while a member,
+// told in-app. Nobody else is told again.
+func (svc *projectRequest) addFiring(ctx context.Context, p *types.Project, r *types.ProjectMonitoringRule, req *types.ProjectRequest, firingID uint64) (*types.ProjectRequest, error) {
+	aProps := &projectRequestActionProps{projectRequest: req, ruleID: r.ID, ruleVersionID: r.ProjectID, firingID: firingID}
+	err := func() error {
+		firedAt := now()
+		f, err := store.LookupProjectMonitoringRuleFiringByID(ctx, svc.store, firingID)
+		if err != nil && !errors.IsNotFound(err) {
+			return err
+		}
+		if f != nil {
+			aProps.events = f.Events
+			firedAt = &f.FiredAt
+		}
+
+		req.Meta.Repeats++
+		req.Meta.LastFiredAt = firedAt
+		return store.UpdateProjectRequest(ctx, svc.store, req)
+	}()
+	if err = svc.recordAction(ctx, aProps, ProjectRequestActionRefire, err); err != nil {
+		return nil, err
+	}
+
+	if err := svc.notifyRefired(ctx, p, r, req); err != nil && svc.log != nil {
+		svc.log.Error("could not tell the assignee a monitoring rule fired again",
+			zap.Uint64("requestID", req.ID), zap.Error(err))
+	}
+	return req, nil
+}
+
+// notifyRefired tells req's assignee, while they are a member, that the rule
+// that filed it fired again.
+func (svc *projectRequest) notifyRefired(ctx context.Context, p *types.Project, r *types.ProjectMonitoringRule, req *types.ProjectRequest) error {
+	if svc.notifications == nil || req.AssigneeID == 0 {
+		return nil
+	}
+	if ok, err := isProjectMember(ctx, svc.store, p, req.AssigneeID); err != nil || !ok {
+		return err
+	}
+
+	_, err := svc.notifications.Create(asProjectRun(ctx, req), &types.Notification{
+		ProjectID: req.ProjectID,
+		Kind:      types.NotificationKindSimple,
+		Recipient: req.AssigneeID,
+		Config: types.NotificationConfig{Simple: types.SimpleNotificationConfig{
+			Title:       fmt.Sprintf("%s · %s", req.Ref(), req.Title),
+			Description: fmt.Sprintf("The monitoring rule “%s” fired again; that is %d times while this request is open.", r.Name, req.Meta.Repeats+1),
+			Link:        weburl.ProjectRequest(req.RevisionID, req.Section(), req.ID),
+		}},
+	})
+	return err
+}
+
+// asProjectRun is ctx as the project req is in, outside whatever request
+// scope set the rule off: the evaluator's carries the project and no
+// capabilities.
+func asProjectRun(ctx context.Context, req *types.ProjectRequest) context.Context {
+	return scope.SetScopeToContext(projectrun.With(ctx, req.ProjectID), scope.Scope{TenantID: scope.GetScopeFromContext(ctx).TenantID})
 }
 
 // onCurrentVersion reports whether versionID names its chain's Current
@@ -212,9 +314,7 @@ func (svc *projectRequest) notifyFiled(ctx context.Context, p *types.Project, r 
 	}
 	link := weburl.ProjectRequest(req.RevisionID, req.Section(), req.ID)
 
-	// Sent as the project's own, outside whatever request scope set the rule
-	// off: the evaluator's carries the project and no capabilities.
-	ctx = scope.SetScopeToContext(projectrun.With(ctx, req.ProjectID), scope.Scope{TenantID: scope.GetScopeFromContext(ctx).TenantID})
+	ctx = asProjectRun(ctx, req)
 	for _, userID := range recipients {
 		if byEmail {
 			if err := svc.mailFiled(ctx, userID, title, description, link); err != nil && svc.log != nil {

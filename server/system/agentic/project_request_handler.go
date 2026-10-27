@@ -28,29 +28,32 @@ var requestStatusAliases = map[string]string{
 }
 
 type requestDetail struct {
-	RequestID      string            `json:"requestID"`
-	Ref            string            `json:"ref"`
-	ProjectID      string            `json:"projectID"`
-	RevisionID     string            `json:"revisionID"`
-	LastRevisionID string            `json:"lastRevisionID"`
-	Type           string            `json:"type"`
-	Title          string            `json:"title"`
-	Description    string            `json:"description,omitempty"`
-	Status         string            `json:"status"`
-	Priority       string            `json:"priority"`
-	Source         string            `json:"source"`
-	AssigneeID     string            `json:"assigneeID,omitempty"`
-	RiskScenarioID string            `json:"riskScenarioID,omitempty"`
-	AiSystemID     string            `json:"aiSystemID,omitempty"`
-	RuleID         string            `json:"ruleID,omitempty"`
-	FiringID       string            `json:"firingID,omitempty"`
-	DueAt          *time.Time        `json:"dueAt,omitempty"`
-	ResolvedAt     *time.Time        `json:"resolvedAt,omitempty"`
-	Tags           []string          `json:"tags"`
-	Fields         map[string]string `json:"fields"`
-	Resolution     string            `json:"resolution,omitempty"`
-	CreatedAt      time.Time         `json:"createdAt"`
-	UpdatedAt      *time.Time        `json:"updatedAt,omitempty"`
+	RequestID      string `json:"requestID"`
+	Ref            string `json:"ref"`
+	ProjectID      string `json:"projectID"`
+	RevisionID     string `json:"revisionID"`
+	LastRevisionID string `json:"lastRevisionID"`
+	Type           string `json:"type"`
+	Title          string `json:"title"`
+	Description    string `json:"description,omitempty"`
+	Status         string `json:"status"`
+	Priority       string `json:"priority"`
+	Source         string `json:"source"`
+	AssigneeID     string `json:"assigneeID,omitempty"`
+	RiskScenarioID string `json:"riskScenarioID,omitempty"`
+	AiSystemID     string `json:"aiSystemID,omitempty"`
+	RuleID         string `json:"ruleID,omitempty"`
+	FiringID       string `json:"firingID,omitempty"`
+	// Times the rule fired again while it was open, and when it last did.
+	Repeats     int               `json:"repeats,omitempty"`
+	LastFiredAt *time.Time        `json:"lastFiredAt,omitempty"`
+	DueAt       *time.Time        `json:"dueAt,omitempty"`
+	ResolvedAt  *time.Time        `json:"resolvedAt,omitempty"`
+	Tags        []string          `json:"tags"`
+	Fields      map[string]string `json:"fields"`
+	Resolution  string            `json:"resolution,omitempty"`
+	CreatedAt   time.Time         `json:"createdAt"`
+	UpdatedAt   *time.Time        `json:"updatedAt,omitempty"`
 
 	// Timeline is what was logged about it, newest first.
 	Timeline *sysService.RequestTimeline `json:"timeline,omitempty"`
@@ -90,6 +93,8 @@ func newRequestDetail(r *sysTypes.ProjectRequest) requestDetail {
 		AiSystemID:     optIDStr(r.AiSystemID),
 		RuleID:         optIDStr(r.RuleID),
 		FiringID:       optIDStr(r.FiringID),
+		Repeats:        r.Meta.Repeats,
+		LastFiredAt:    r.Meta.LastFiredAt,
 		DueAt:          r.DueAt,
 		ResolvedAt:     r.ResolvedAt,
 		Tags:           nonNil(r.Meta.Tags),

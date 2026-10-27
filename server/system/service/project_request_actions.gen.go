@@ -28,6 +28,10 @@ type (
 		update         *types.ProjectRequest
 		search         *types.ProjectRequestFilter
 		version        *types.Project
+		ruleID         uint64
+		ruleVersionID  uint64
+		firingID       uint64
+		events         int
 		diff           []*revisions.Change
 		old            json.RawMessage
 		before         any
@@ -103,6 +107,38 @@ func (p *projectRequestActionProps) setVersion(version *types.Project) *projectR
 	return p
 }
 
+// setRuleID updates projectRequestActionProps's ruleID
+//
+// This function is auto-generated.
+func (p *projectRequestActionProps) setRuleID(ruleID uint64) *projectRequestActionProps {
+	p.ruleID = ruleID
+	return p
+}
+
+// setRuleVersionID updates projectRequestActionProps's ruleVersionID
+//
+// This function is auto-generated.
+func (p *projectRequestActionProps) setRuleVersionID(ruleVersionID uint64) *projectRequestActionProps {
+	p.ruleVersionID = ruleVersionID
+	return p
+}
+
+// setFiringID updates projectRequestActionProps's firingID
+//
+// This function is auto-generated.
+func (p *projectRequestActionProps) setFiringID(firingID uint64) *projectRequestActionProps {
+	p.firingID = firingID
+	return p
+}
+
+// setEvents updates projectRequestActionProps's events
+//
+// This function is auto-generated.
+func (p *projectRequestActionProps) setEvents(events int) *projectRequestActionProps {
+	p.events = events
+	return p
+}
+
 // setDiff stores the field-level delta of the changed resource for the action log.
 //
 // This function is auto-generated.
@@ -166,6 +202,10 @@ func (p projectRequestActionProps) Serialize() actionlog.Meta {
 		m.Set("version.handle", p.version.Handle, true)
 		m.Set("version.ID", p.version.ID, true)
 	}
+	m.Set("ruleID", p.ruleID, true)
+	m.Set("ruleVersionID", p.ruleVersionID, true)
+	m.Set("firingID", p.firingID, true)
+	m.Set("events", p.events, true)
 
 	return m
 }
@@ -258,6 +298,10 @@ func (p projectRequestActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "{{version.handle}}", fns(p.version.Handle))
 		pairs = append(pairs, "{{version.ID}}", fns(p.version.ID))
 	}
+	pairs = append(pairs, "{{ruleID}}", fns(p.ruleID))
+	pairs = append(pairs, "{{ruleVersionID}}", fns(p.ruleVersionID))
+	pairs = append(pairs, "{{firingID}}", fns(p.firingID))
+	pairs = append(pairs, "{{events}}", fns(p.events))
 	return strings.NewReplacer(pairs...).Replace(in)
 }
 
@@ -437,6 +481,25 @@ func ProjectRequestActionCarryOver(props ...*projectRequestActionProps) *project
 		resource:  "system:project-request",
 		action:    "carryOver",
 		log:       "carried {{projectRequest}} over to {{version}}",
+		severity:  actionlog.Notice,
+	}
+
+	if len(props) > 0 {
+		a.props = props[0]
+	}
+
+	return a
+}
+
+// ProjectRequestActionRefire returns "system:project-request.refire" action
+//
+// This function is auto-generated.
+func ProjectRequestActionRefire(props ...*projectRequestActionProps) *projectRequestAction {
+	a := &projectRequestAction{
+		timestamp: time.Now(),
+		resource:  "system:project-request",
+		action:    "refire",
+		log:       "added a firing of its monitoring rule to {{projectRequest}}",
 		severity:  actionlog.Notice,
 	}
 

@@ -995,7 +995,8 @@ const saving = usePanelSave({
   editable,
   snapshot: ruleSnapshot,
   write: (d, opts) => records.save(d, opts),
-  meta: ['id', 'fires', 'createdAt', 'updatedAt'],
+  // The actions come back with the IDs the server gave the new ones.
+  meta: ['id', 'fires', 'createdAt', 'updatedAt', 'actions'],
   onCreated: saved => replace(saved.id),
   onError: err => $toast?.toastErrorHandler(t('project.console.panel.saveFailed'))(err),
   reload: reloadOpen,

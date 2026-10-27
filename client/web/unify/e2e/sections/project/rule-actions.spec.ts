@@ -21,8 +21,10 @@ import { addOwnerAndBuilder, removeProject } from './_members'
 // reads Govern and Manage, is told in-app and lands on the ticket from the
 // notification, and cannot change the actions. Nobody files an action by
 // hand: the editor offers the five request types to add and no way to file
-// one. A privacy request action added beside the incident is filed, with the
-// next incident, by the next firing: PRV-0001, in Manage › Privacy.
+// one. A privacy request action added beside the incident, saved twice in one
+// sitting under the same ID, is filed by the next firing: PRV-0001, in
+// Manage › Privacy; that firing is added to the still open INC-0001, whose
+// ticket shows it fired twice.
 //
 // The project, its AI system, scenario and both members are made and removed
 // here, through the API as the e2e administrator; the members sign in through
@@ -239,28 +241,44 @@ test.describe.serial("a rule's Related Actions file incidents in Manage", () => 
     await expect(byTestId(page, 'request-provenance-rule')).toHaveText(`Created by rule · ${RULE}`)
   })
 
-  test('the next firing files a privacy request added beside the incident', async ({
+  test('the next firing files the privacy request and adds to the open incident', async ({
     page,
     api,
   }) => {
     test.skip(!requestID, 'the incident was not filed')
+    const actionIDs = async () =>
+      (
+        await api.system('projectMonitoringRuleRead', {
+          projectID,
+          projectMonitoringRuleID: ruleID,
+        })
+      ).meta.actions.map((a: any) => a.id)
+
     await signIn(page.context(), OWNER, PASSWORD)
     await openRule(page)
     await byTestId(page, 'mr-panel-tab-actions').click()
     await byTestId(page, 'mr-action-add-privacy_request').click()
-    await byTestId(page, 'mr-action-1-title').fill(PRIVACY)
+    await byTestId(page, 'mr-action-1-title').fill(`${PRIVACY} draft`)
     await byTestId(page, 'mr-action-1-field-privacy_request_type').click()
     await page.locator('.p-select-option', { hasText: 'Access' }).click()
     await byTestId(page, 'panel-save').click()
     await expect(byTestId(page, 'panel-save')).toBeDisabled()
     await expect(byTestId(page, 'mr-panel-tab-actions-count')).toHaveText('2')
+    const saved = await actionIDs()
+
+    await byTestId(page, 'mr-action-1-title').fill(PRIVACY)
+    await byTestId(page, 'panel-save').click()
+    await expect(byTestId(page, 'panel-save')).toBeDisabled()
+    expect(await actionIDs()).toEqual(saved)
 
     await expect
       .poll(async () => {
         await api.system('projectAiSystemRead', { projectID, projectAiSystemID: aiSystemID })
         return (await filed(api)).map((r: any) => r.ref).sort()
       })
-      .toEqual(['INC-0001', 'INC-0002', 'PRV-0001'])
+      .toEqual(['INC-0001', 'PRV-0001'])
+    const incident = (await filed(api)).find((r: any) => r.ref === 'INC-0001')
+    expect(incident.meta.repeats).toBe(1)
     const privacy = (await filed(api)).find((r: any) => r.ref === 'PRV-0001')
     expect(privacy).toMatchObject({
       type: 'privacy_request',
@@ -269,5 +287,9 @@ test.describe.serial("a rule's Related Actions file incidents in Manage", () => 
       source: 'monitoring',
     })
     expect(privacy.firingID).not.toBe('0')
+
+    await open(page, `/projects/${projectID}/manage/incidents?panel=${requestID}`, 'request-panel')
+    await expect(byTestId(page, 'request-repeats')).toContainText('Fired 2 times')
+    await expect(byTestId(page, 'request-timeline-evidence')).toHaveCount(1)
   })
 })

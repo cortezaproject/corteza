@@ -14,6 +14,11 @@ _project_requestDefs: {
 		{name: "Fields", goType: "map[string]string", json: "fields,omitempty"},
 		// What was done and why it fixes it; required to resolve.
 		{name: "Resolution", type: "string", json: "resolution,omitempty"},
+		// The monitoring rule action that filed it.
+		{name: "ActionID", type: "string", json: "actionID,omitempty"},
+		// Times the rule fired again while it was open, and when it last did.
+		{name: "Repeats", type: "int", json: "repeats,omitempty"},
+		{name: "LastFiredAt", type: "time.Time", ptr: true, json: "lastFiredAt,omitempty"},
 	]}
 }
 

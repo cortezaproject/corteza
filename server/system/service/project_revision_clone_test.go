@@ -467,7 +467,7 @@ func TestCreateRevision_CopiesEveryProjectScopedKind(t *testing.T) {
 			{Event: "system:project-runtime-enforcement.trigger", Target: types.ProjectRuntimeEnforcementResourceType + "/" + strconv.FormatUint(parentEnforcement.ID, 10)},
 			{Event: "compose:record.update", Target: resourceref.KindComposeModule + "/" + strconv.FormatUint(orders.ID, 10), Scope: "orders edited"},
 			{Event: "compose:record.lookup", Target: resourceref.KindComposeModule + "/" + strconv.FormatUint(nextID(), 10)},
-		}},
+		}, Actions: []types.ProjectMonitoringRuleAction{{ID: "7", Type: types.ProjectRequestIncident}}},
 		CreatedAt: time.Now(),
 	}))
 	require.NoError(t, store.CreateProjectRiskFramework(ctx, s, &types.ProjectRiskFramework{
@@ -662,6 +662,7 @@ func TestCreateRevision_CopiesEveryProjectScopedKind(t *testing.T) {
 		{Event: "compose:record.update", Target: resourceref.KindComposeModule + "/" + strconv.FormatUint(draftOrders.ID, 10), Scope: "orders edited"},
 		{Event: "compose:record.lookup"},
 	}, draftMonitoringRules[0].Meta.Steps)
+	require.Equal(t, "7", draftMonitoringRules[0].Meta.Actions[0].ID, "an action keeps its ID, which its open request is found by")
 
 	// Risk frameworks, policies and the sensitive data register: per revision,
 	// copied with their meta; scenarios keep naming the framework by handle.

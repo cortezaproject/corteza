@@ -1,6 +1,7 @@
-// A monitoring rule's actions: the Manage requests it files each time it
-// fires, each a template with who it is assigned to and who is told. Labels
-// resolve under `project.console.monitoringRules.actions`.
+// A monitoring rule's actions: the Manage requests it files when it fires,
+// each a template with who it is assigned to and who is told. A firing while
+// the action's request is open is added to it, unless the action files on
+// every firing. Labels resolve under `project.console.monitoringRules.actions`.
 import { filledFields } from './requests'
 
 // The request types an action can file.
@@ -24,7 +25,7 @@ export const NOTIFY_ROLES = [
 
 let seq = 0
 
-// An ID of an action's own, stable within its rule.
+// An ID for an action until it is saved; the server gives it its own.
 export const newActionID = () => `a${Date.now().toString(36)}${(seq++).toString(36)}`
 
 export const blankAction = (type, title = '') => ({
@@ -42,6 +43,7 @@ export const blankAction = (type, title = '') => ({
   notifyRoles: [],
   notifyBy: ['app'],
   message: '',
+  everyFiring: false,
 })
 
 const strings = v => (Array.isArray(v) ? v.map(String) : [])
@@ -61,6 +63,7 @@ export const actionFromApi = raw => ({
   notifyRoles: strings(raw.notifyRoles),
   notifyBy: strings(raw.notifyBy).length ? strings(raw.notifyBy) : ['app'],
   message: raw.message || '',
+  everyFiring: !!raw.everyFiring,
 })
 
 // What a save sends of an action, trimmed the way the server keeps it.
@@ -79,6 +82,7 @@ export const actionPayload = a => ({
   notifyRoles: [...a.notifyRoles],
   notifyBy: NOTIFY_CHANNELS.filter(c => a.notifyBy.includes(c)),
   message: a.message.trim(),
+  everyFiring: !!a.everyFiring,
 })
 
 // A copy of an action under an ID of its own.

@@ -113,8 +113,11 @@ func TestProjectRequest_FiledByARule(t *testing.T) {
 	require.Contains(t, n.Config.Simple.Link, "/projects/"+id(rev.ID)+"/manage/incidents?panel="+id(first.ID))
 	require.Equal(t, []uint64{root.ID, root.ID, root.ID}, notes.runs, "sent as the project's own")
 
-	// The next firing files another; once the assignee leaves it is filed
-	// unassigned, and only those still holding the roles are told.
+	// Once it is closed the next firing files another; with the assignee
+	// gone it is filed unassigned, and only those still holding the roles are
+	// told.
+	first.Status = types.ProjectRequestStatusClosed
+	require.NoError(t, store.UpdateProjectRequest(ctx, s, first))
 	for _, u := range []uint64{ana, ben} {
 		require.NoError(t, store.DeleteProjectMember(ctx, s, &types.ProjectMember{ID: mustMemberRow(t, s, root.ID, u)}))
 	}
@@ -194,7 +197,7 @@ func TestProjectRequest_FiledByARuleWithTagsDueAndEmail(t *testing.T) {
 	// Both channels: told in-app and by email; no channel named: in-app only.
 	mails = nil
 	act := rule.Meta.Actions[0]
-	act.NotifyBy, act.DueN, act.DueUnit = []string{"app", "email"}, 0, ""
+	act.NotifyBy, act.DueN, act.DueUnit, act.EveryFiring = []string{"app", "email"}, 0, "", true
 	second, err := svc.FileFromRule(evaluator, rule, act, nextID())
 	require.NoError(t, err)
 	require.Nil(t, second.DueAt, "no due date")
@@ -209,8 +212,9 @@ func TestProjectRequest_FiledByARuleWithTagsDueAndEmail(t *testing.T) {
 	require.Empty(t, mails)
 }
 
-// A rule that fires files what its actions describe each time; one that
-// cannot be filed leaves the others filed.
+// A rule that fires files what its actions describe; one that cannot be
+// filed leaves the others filed, and a firing while they are open is added to
+// them.
 func TestMonitoringFiring_FilesItsActions(t *testing.T) {
 	ctx := context.Background()
 	s := newTestWorkItemStore(t)
@@ -242,15 +246,115 @@ func TestMonitoringFiring_FilesItsActions(t *testing.T) {
 
 	set, _, err := store.SearchProjectRequests(ctx, s, types.ProjectRequestFilter{RuleID: rule.ID})
 	require.NoError(t, err)
-	require.Len(t, set, 4, "two actions filed on each of two firings")
-	byFiring := map[uint64][]string{}
+	require.Len(t, set, 2, "two actions filed once")
+	first := firings[len(firings)-1]
+	var titles []string
 	for _, r := range set {
-		byFiring[r.FiringID] = append(byFiring[r.FiringID], r.Title)
+		titles = append(titles, r.Title)
+		require.Equal(t, first.ID, r.FiringID, "filed for the first firing")
+		require.Equal(t, 1, r.Meta.Repeats, "the second firing is added to it")
 	}
-	for _, f := range firings {
-		require.ElementsMatch(t, []string{"Tickets deleted", "Bulk ticket deletion"}, byFiring[f.ID],
-			"filed for the firing, an untitled action under the rule's name")
+	require.ElementsMatch(t, []string{"Tickets deleted", "Bulk ticket deletion"}, titles, "an untitled action under the rule's name")
+}
+
+// While a request a rule action filed is open, the rule firing again adds to
+// it rather than filing another: the firing is counted and logged on it, a
+// save keeps the count, and only its assignee is told, while it has one. A
+// rule of another version with the same action adds to it too. Once it is
+// closed the next firing files a new one, and an action that files on every
+// firing always does.
+func TestProjectRequest_RepeatFiringsFold(t *testing.T) {
+	ctx := context.Background()
+	s := newTestWorkItemStore(t)
+	root, rev := seedRevisionChain(t, s)
+
+	member := func(role types.ProjectMemberRole) uint64 {
+		u := &types.User{ID: nextID(), Handle: "u" + strconv.FormatUint(nextID(), 10), CreatedAt: time.Now()}
+		require.NoError(t, store.CreateUser(ctx, s, u))
+		require.NoError(t, store.CreateProjectMember(ctx, s, &types.ProjectMember{ID: nextID(), ProjectID: root.ID, UserID: u.ID, Role: role, CreatedAt: time.Now()}))
+		return u.ID
 	}
+	ana, ben := member(types.ProjectMemberRoleGovernanceOwner), member(types.ProjectMemberRoleBuilder)
+
+	rule := &types.ProjectMonitoringRule{
+		ID: nextID(), ProjectID: rev.ID, Name: "Bulk ticket deletion",
+		Meta: types.ProjectMonitoringRuleMeta{Actions: []types.ProjectMonitoringRuleAction{{
+			ID: strconv.FormatUint(nextID(), 10), Type: types.ProjectRequestIncident, Title: "Tickets deleted in bulk",
+			AssigneeID: strconv.FormatUint(ana, 10), NotifyRoles: []string{"builder"},
+		}}},
+	}
+	act := rule.Meta.Actions[0]
+
+	notes := &requestNotes{}
+	log := actionlog.NewService(s, zap.NewNop(), zap.NewNop(), actionlog.MakeProductionPolicy())
+	svc := &projectRequest{store: s, ac: &requestAC{edit: true}, notifications: notes, actionlog: log}
+	evaluator := scope.SetScopeToContext(a.SetIdentityToContext(ctx, a.Authenticated(nextID())), scope.Scope{ProjectID: rev.ID})
+
+	at := time.Now().Add(-time.Hour).Truncate(time.Second)
+	firing := func(r *types.ProjectMonitoringRule, events int) uint64 {
+		at = at.Add(time.Minute)
+		f := &types.ProjectMonitoringRuleFiring{ID: nextID(), RuleID: r.ID, FiredAt: at, Events: events}
+		require.NoError(t, store.CreateProjectMonitoringRuleFiring(ctx, s, f))
+		return f.ID
+	}
+	filed := func() []*types.ProjectRequest {
+		set, _, err := store.SearchProjectRequests(ctx, s, types.ProjectRequestFilter{ProjectID: root.ID})
+		require.NoError(t, err)
+		return set
+	}
+
+	first, err := svc.FileFromRule(evaluator, rule, act, firing(rule, 1))
+	require.NoError(t, err)
+	require.Equal(t, act.ID, first.Meta.ActionID)
+	require.Equal(t, []uint64{ben}, notes.to(), "the role it names")
+
+	notes.sent = nil
+	again := firing(rule, 3)
+	got, err := svc.FileFromRule(evaluator, rule, act, again)
+	require.NoError(t, err)
+	require.Equal(t, first.ID, got.ID, "added to the open request")
+	require.Len(t, filed(), 1, "nothing new filed")
+	stored, err := store.LookupProjectRequestByID(ctx, s, first.ID)
+	require.NoError(t, err)
+	require.Equal(t, 1, stored.Meta.Repeats)
+	require.True(t, at.Equal(*stored.Meta.LastFiredAt), "last fired when the firing was")
+	require.Equal(t, []uint64{ana}, notes.to(), "only the assignee is told again")
+	require.Contains(t, notes.sent[0].Config.Simple.Description, "fired again")
+
+	tl, err := svc.Timeline(ctx, first.ID)
+	require.NoError(t, err)
+	require.Equal(t, "refired", tl.Entries[0].Event)
+	require.Equal(t, []string{strconv.FormatUint(rule.ID, 10), strconv.FormatUint(rev.ID, 10), strconv.FormatUint(again, 10)},
+		[]string{tl.Entries[0].RuleID, tl.Entries[0].RuleVersionID, tl.Entries[0].FiringID})
+	require.Equal(t, 3, tl.Entries[0].Events)
+
+	// A save, which sends no rule fields, keeps them.
+	stored.Meta.ActionID, stored.Meta.Repeats, stored.Meta.LastFiredAt = "", 0, nil
+	stored.AssigneeID, stored.Status = 0, types.ProjectRequestStatusNew
+	_, err = svc.Update(a.SetIdentityToContext(ctx, a.Authenticated(ana)), stored)
+	require.NoError(t, err)
+
+	// The same action on another version's rule; unassigned, nobody is told.
+	notes.sent = nil
+	copied := &types.ProjectMonitoringRule{ID: nextID(), ProjectID: rev.ID, Name: rule.Name, Meta: rule.Meta}
+	_, err = svc.FileFromRule(evaluator, copied, act, firing(copied, 1))
+	require.NoError(t, err)
+	stored, err = store.LookupProjectRequestByID(ctx, s, first.ID)
+	require.NoError(t, err)
+	require.Equal(t, []any{act.ID, 2}, []any{stored.Meta.ActionID, stored.Meta.Repeats}, "kept through the save and added to")
+	require.Empty(t, notes.sent)
+
+	stored.Status = types.ProjectRequestStatusClosed
+	require.NoError(t, store.UpdateProjectRequest(ctx, s, stored))
+	next, err := svc.FileFromRule(evaluator, rule, act, firing(rule, 1))
+	require.NoError(t, err)
+	require.Equal(t, "INC-0002", next.Ref(), "a closed request is not added to")
+
+	act.EveryFiring = true
+	third, err := svc.FileFromRule(evaluator, rule, act, firing(rule, 1))
+	require.NoError(t, err)
+	require.Equal(t, "INC-0003", third.Ref(), "filed on every firing")
+	require.Len(t, filed(), 3)
 }
 
 func mustMemberRow(t *testing.T, s store.Storer, rootID, userID uint64) uint64 {
