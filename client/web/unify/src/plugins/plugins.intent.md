@@ -22,6 +22,7 @@ plugin registration, settings, Pinia, router, i18n, theming, PrimeVue services.
 
 - Auth first; on `Unauthenticated` the auth flow starts and setup aborts silently — every other error propagates.
 - API plugins registered here (`$SystemAPI`, `$ComposeAPI`, `$AutomationAPI`, `$DiscoveryAPI`, `$FederationAPI`) are the only API access path for the app.
+- `$FederationAPI` is registered only once settings load and only when `federation.enabled` is on; with federation off nothing injects it and no federation endpoint is called.
 - i18n loads the single merged `human-webapp` bundle in the user's preferred language; missing translations fall back to `{}`, never block boot.
 - PrimeVue theme preset comes from user meta + studio themes setting; CSS layer order `tailwind-base, primevue, tailwind-utilities` is load-bearing for styling.
 - Corredor scripts are wired here and nowhere else (`corredor.js`): the script bus (`$ScriptBus`, the lib/js `EventBus`) and the manual-script registry (`$UIHooks`, for the apps `compose`, `admin` and `unify`) install with the other global plugins; after the router, `setupCorredor` registers every `onManual` server script from the union of the compose and the system automation lists (each list drops the other's resources) and loads the `compose`, `admin` and `unify` client bundles. The two lists are asked separately: listing the system catalogue asks for a permission an ordinary user does not have, and that refusal costs them the admin scripts alone. Any other failure warns and the app boots without scripts.

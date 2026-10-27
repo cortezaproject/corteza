@@ -92,7 +92,6 @@ export function setupAndAuthenticate(app) {
       app.use(ComposeAPIPlugin)
       app.use(DiscoveryAPIPlugin)
       app.use(AutomationAPIPlugin)
-      app.use(FederationAPIPlugin)
 
       $Auth.setImpersonationRevoker(() =>
         app.config.globalProperties.$SystemAPI.authImpersonateEnd(),
@@ -137,6 +136,11 @@ export function setupAndAuthenticate(app) {
       const $Settings = app.config.globalProperties.$Settings
 
       return $Settings.init().then(() => {
+        // The federation client exists only on a server with federation on.
+        if ($Settings.get('federation.enabled', false)) {
+          app.use(FederationAPIPlugin)
+        }
+
         setThemes($Settings.get('ui.studio.themes'))
         setupPrimeVue(app, $Auth.user.meta.theme, preferredLanguage)
 

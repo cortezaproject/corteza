@@ -20,6 +20,8 @@ const stubs = vi.hoisted(() => ({
   // Reset per test; the signed-in user's language drives both the i18n bundle
   // and PrimeVue's date format.
   userMeta: {},
+  // Reset per test; what $Settings.get answers.
+  settings: {},
 }))
 
 vi.mock('@planetcrust/human-vue', () => {
@@ -51,7 +53,7 @@ vi.mock('@planetcrust/human-vue', () => {
       install: app => {
         app.config.globalProperties.$Settings = {
           init: stubs.settingsInit,
-          get: () => undefined,
+          get: (key, fallback) => stubs.settings[key] ?? fallback,
         }
       },
     },
@@ -132,6 +134,26 @@ describe('setupAndAuthenticate', () => {
     stubs.settingsInit.mockResolvedValue()
     stubs.localeGet.mockResolvedValue({})
     Object.keys(stubs.userMeta).forEach(k => delete stubs.userMeta[k])
+    Object.keys(stubs.settings).forEach(k => delete stubs.settings[k])
+  })
+
+  it('installs no federation client when federation is off', async () => {
+    stubs.handle.mockResolvedValue()
+
+    const app = fakeApp()
+    await setupAndAuthenticate(app)
+
+    expect(app.installed).not.toContain('FederationAPIPlugin')
+  })
+
+  it('installs the federation client when federation is on', async () => {
+    stubs.settings['federation.enabled'] = true
+    stubs.handle.mockResolvedValue()
+
+    const app = fakeApp()
+    await setupAndAuthenticate(app)
+
+    expect(app.installed).toContain('FederationAPIPlugin')
   })
 
   it("configures PrimeVue with the user's own date format", async () => {
