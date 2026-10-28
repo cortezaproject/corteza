@@ -1683,8 +1683,8 @@ console:
       project: Project
       version: Version
       allProjects: All projects
-      current: Current versions
-      allVersions: All versions
+      current: Live versions
+      allVersions: Live and archived versions
       archived: '{version} · Archived'
     leads:
       my: Everything assigned to you, across the projects and categories you can see, newest first.

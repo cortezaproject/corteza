@@ -21,8 +21,8 @@ type Page = import('@playwright/test').Page
 // the first also has a draft holding a test incident. Their governance owner,
 // who is no administrator, sees both live incidents and never the test, narrows
 // the list to one project and to all of its versions, and opens a queue, which
-// says requests are not routed to queues yet. The project picked in the top
-// bar opens in its console. Major incidents lists the first project's critical
+// says requests are not routed to queues yet. The project picked opens in its
+// console. Major incidents lists the first project's critical
 // incident alone, and on the Team board the owner moves the first incident
 // from Unassigned to themselves. A builder of the first project only sees that
 // project's incident, only that project to pick, and moves nothing.
@@ -125,9 +125,9 @@ test.describe.serial('the Service Desk', () => {
 
     await expect(byTestId(page, 'desk-open-project')).toHaveCount(0)
     await byTestId(page, 'desk-project').click()
-    await byTestId(page, `desk-project-${projects[0]}`).click()
+    await page.getByRole('option', { name: `e2e Desk Alpha ${STAMP}` }).click()
     await expect(page).toHaveURL(new RegExp(`[?&]project=${projects[0]}`))
-    await expect(byTestId(page, 'desk-project-label')).toHaveText(`e2e Desk Alpha ${STAMP}`)
+    await expect(byTestId(page, 'desk-project')).toContainText(`e2e Desk Alpha ${STAMP}`)
     await expect(byTestId(page, `requests-row-${live[0]}`)).toBeVisible()
     await expect(byTestId(page, `requests-row-${live[1]}`)).toHaveCount(0)
     await expect(byTestId(page, 'requests-new')).toBeVisible()
@@ -180,8 +180,9 @@ test.describe.serial('the Service Desk', () => {
     await expect(byTestId(page, `requests-card-${live[1]}`)).toHaveCount(0)
     await expect(byTestId(page, `requests-card-${testID}`)).toHaveCount(0)
     await byTestId(page, 'desk-project').click()
-    await expect(byTestId(page, `desk-project-${projects[0]}`)).toBeVisible()
-    await expect(byTestId(page, `desk-project-${projects[1]}`)).toHaveCount(0)
+    await expect(page.getByRole('option', { name: `e2e Desk Alpha ${STAMP}` })).toBeVisible()
+    await expect(page.getByRole('option', { name: `e2e Desk Beta ${STAMP}` })).toHaveCount(0)
+    await page.keyboard.press('Escape')
 
     await page.goto('/desk/board')
     await expect(byTestId(page, `board-card-${live[0]}`)).toBeVisible()

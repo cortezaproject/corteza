@@ -4,13 +4,6 @@
       <span class="text-lg font-semibold leading-tight text-color whitespace-nowrap">
         {{ $t('project.console.desk.title') }}
       </span>
-      <DeskProjectPicker
-        class="ml-2"
-        data-title-exclude
-        :model-value="projectFilter"
-        :projects="chains"
-        @update:model-value="setFilter({ project: $event, version: '' })"
-      />
     </span>
   </Teleport>
 
@@ -39,6 +32,29 @@
             :lead="paneLead?.text || lead"
           >
             <template #actions>
+              <Select
+                :model-value="projectFilter || EVERY"
+                :options="projectOptions"
+                option-label="label"
+                option-value="value"
+                size="small"
+                :aria-label="$t(`${D}.filters.project`)"
+                data-test-id="desk-project"
+                @update:model-value="setFilter({ project: unpicked($event), version: '' })"
+              />
+              <Button
+                v-if="picked"
+                as="router-link"
+                :to="{ name: 'project.open', params: { projectId: picked.id } }"
+                size="small"
+                severity="secondary"
+                variant="outlined"
+                :aria-label="$t(`${D}.openProject`, { name: picked.name })"
+                :title="$t(`${D}.openProject`, { name: picked.name })"
+                data-test-id="desk-open-project"
+              >
+                <i class="pi pi-external-link text-xs" />
+              </Button>
               <Select
                 :model-value="versionFilter || EVERY"
                 :options="versionOptions"
@@ -123,7 +139,6 @@ import {
 } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import DeskProjectPicker from '../components/DeskProjectPicker.vue'
 import PaneHeader from '../../project/components/PaneHeader.vue'
 import ScopeSegment from '../../project/components/ScopeSegment.vue'
 import SectionNav from '../../project/components/SectionNav.vue'
@@ -189,6 +204,12 @@ const chains = computed(() =>
     name: p.name || p.handle,
   })),
 )
+const projectOptions = computed(() => [
+  { value: EVERY, label: t(`${D}.filters.allProjects`) },
+  ...chains.value.map(c => ({ value: c.root, label: c.name })),
+])
+// The project picked, which opens in its console.
+const picked = computed(() => chains.value.find(c => c.root === projectFilter.value) || null)
 
 const versions = computed(() =>
   projectFilter.value ? store.versionsFor({ projectID: projectFilter.value }) : [],
@@ -201,7 +222,8 @@ watch(
   { immediate: true },
 )
 
-// Current versions, every version, or, of one project, one archived version.
+// Live versions, live and archived ones, or, of one project, one archived
+// version.
 const versionOptions = computed(() => [
   { value: EVERY, label: t(`${D}.filters.current`) },
   { value: 'all', label: t(`${D}.filters.allVersions`) },
