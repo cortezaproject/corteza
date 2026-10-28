@@ -4926,10 +4926,25 @@
       "doc": "lib/vue/src/components/input/input.intent.md",
       "t": "2026-10-13"
     },
-    "lib/vue/src/components/input/index.ts": {
-      "h": "ed130ea35986",
+    "lib/vue/src/components/input/CSegmented.gallery.ts": {
+      "h": "c62ff804cd05",
       "doc": "lib/vue/src/components/input/input.intent.md",
-      "t": "2026-10-27"
+      "t": "2026-10-28"
+    },
+    "lib/vue/src/components/input/CSegmented.test.ts": {
+      "h": "f78c4de8392f",
+      "doc": "lib/vue/src/components/input/input.intent.md",
+      "t": "2026-10-28"
+    },
+    "lib/vue/src/components/input/CSegmented.vue": {
+      "h": "5d0cce90bad6",
+      "doc": "lib/vue/src/components/input/input.intent.md",
+      "t": "2026-10-28"
+    },
+    "lib/vue/src/components/input/index.ts": {
+      "h": "1abaeb30ae2e",
+      "doc": "lib/vue/src/components/input/input.intent.md",
+      "t": "2026-10-28"
     },
     "lib/vue/src/components/loader/CLoaderLogo.vue": {
       "h": "5b257053930e",
@@ -5627,9 +5642,9 @@
       "t": "2026-07-23"
     },
     "lib/vue/src/plugins/primevue-components.ts": {
-      "h": "db35e42050f9",
+      "h": "2f4d463f3292",
       "doc": "lib/vue/src/plugins/plugins.intent.md",
-      "t": "2026-10-27"
+      "t": "2026-10-28"
     },
     "lib/vue/src/plugins/primevue-locale.test.ts": {
       "h": "e9ae5f1959d2",
