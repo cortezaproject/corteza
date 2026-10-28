@@ -32,29 +32,31 @@
             :lead="paneLead?.text || lead"
           >
             <template #actions>
-              <Select
-                :model-value="projectFilter || EVERY"
-                :options="projectOptions"
-                option-label="label"
-                option-value="value"
-                size="small"
-                :aria-label="$t(`${D}.filters.project`)"
-                data-test-id="desk-project"
-                @update:model-value="setFilter({ project: unpicked($event), version: '' })"
-              />
-              <Button
-                v-if="picked"
-                as="router-link"
-                :to="{ name: 'project.open', params: { projectId: picked.id } }"
-                size="small"
-                severity="secondary"
-                variant="outlined"
-                :aria-label="$t(`${D}.openProject`, { name: picked.name })"
-                :title="$t(`${D}.openProject`, { name: picked.name })"
-                data-test-id="desk-open-project"
-              >
-                <i class="pi pi-external-link text-xs" />
-              </Button>
+              <InputGroup class="w-auto" data-test-id="desk-project-group">
+                <Select
+                  :model-value="projectFilter || EVERY"
+                  :options="projectOptions"
+                  option-label="label"
+                  option-value="value"
+                  size="small"
+                  :aria-label="$t(`${D}.filters.project`)"
+                  data-test-id="desk-project"
+                  @update:model-value="setFilter({ project: unpicked($event), version: '' })"
+                />
+                <Button
+                  v-if="picked"
+                  v-tooltip.bottom="$t(`${D}.openProject`, { name: picked.name })"
+                  as="router-link"
+                  :to="{ name: 'project.open', params: { projectId: picked.id } }"
+                  size="small"
+                  severity="secondary"
+                  variant="outlined"
+                  :aria-label="$t(`${D}.openProject`, { name: picked.name })"
+                  data-test-id="desk-open-project"
+                >
+                  <i class="pi pi-external-link text-xs" />
+                </Button>
+              </InputGroup>
               <Select
                 :model-value="versionFilter || EVERY"
                 :options="versionOptions"
