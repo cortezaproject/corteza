@@ -100,6 +100,7 @@ func TestProjectRequest_FiledByARule(t *testing.T) {
 	require.Equal(t, []uint64{rule.ID, firing}, []uint64{first.RuleID, first.FiringID})
 	require.Equal(t, []string{"Tickets deleted in bulk", "assigned", "high", "monitoring"},
 		[]string{first.Title, first.Status, first.Priority, first.Source})
+	require.Equal(t, "ai_behaviour", first.Queue, "routed to AI behaviour")
 	require.Equal(t, []uint64{scn.ID, sys.ID}, []uint64{first.RiskScenarioID, first.AiSystemID}, "the rule's scenario and its system")
 	require.Equal(t, map[string]string{"impact": "multiple_users"}, first.Meta.Fields, "a field the type lost is dropped")
 	require.Equal(t, ana, first.AssigneeID)

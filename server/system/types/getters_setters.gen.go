@@ -3006,6 +3006,8 @@ func (r *ProjectRequest) GetValue(name string, pos uint) (any, error) {
 		return r.Priority, nil
 	case "projectID", "ProjectID":
 		return r.ProjectID, nil
+	case "queue", "Queue":
+		return r.Queue, nil
 	case "refNo", "RefNo":
 		return r.RefNo, nil
 	case "resolvedAt", "ResolvedAt":
@@ -3069,6 +3071,8 @@ func (r *ProjectRequest) SetValue(name string, pos uint, value any) (err error) 
 		return cast2.String(value, &r.Priority)
 	case "projectID", "ProjectID":
 		return cast2.Uint64(value, &r.ProjectID)
+	case "queue", "Queue":
+		return cast2.String(value, &r.Queue)
 	case "refNo", "RefNo":
 		return cast2.Int(value, &r.RefNo)
 	case "resolvedAt", "ResolvedAt":

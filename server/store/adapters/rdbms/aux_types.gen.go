@@ -1084,6 +1084,7 @@ type (
 		Description    string                        `db:"description"`
 		Status         string                        `db:"status"`
 		Priority       string                        `db:"priority"`
+		Queue          string                        `db:"queue"`
 		Source         string                        `db:"source"`
 		AssigneeID     uint64                        `db:"assignee_id"`
 		RiskScenarioID uint64                        `db:"risk_scenario_id"`
@@ -5209,6 +5210,7 @@ func (aux *auxProjectRequest) encode(res *systemType.ProjectRequest) (_ error) {
 	aux.Description = res.Description
 	aux.Status = res.Status
 	aux.Priority = res.Priority
+	aux.Queue = res.Queue
 	aux.Source = res.Source
 	aux.AssigneeID = res.AssigneeID
 	aux.RiskScenarioID = res.RiskScenarioID
@@ -5244,6 +5246,7 @@ func (aux auxProjectRequest) decode() (res *systemType.ProjectRequest, _ error) 
 	res.Description = aux.Description
 	res.Status = aux.Status
 	res.Priority = aux.Priority
+	res.Queue = aux.Queue
 	res.Source = aux.Source
 	res.AssigneeID = aux.AssigneeID
 	res.RiskScenarioID = aux.RiskScenarioID
@@ -5279,6 +5282,7 @@ func (aux *auxProjectRequest) scan(row scanner) error {
 		&aux.Description,
 		&aux.Status,
 		&aux.Priority,
+		&aux.Queue,
 		&aux.Source,
 		&aux.AssigneeID,
 		&aux.RiskScenarioID,

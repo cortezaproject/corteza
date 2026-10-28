@@ -105,6 +105,13 @@ project_request: {
 				sortable: true
 				dal: {type: "Text", length: 16}
 			}
+			// The Service Desk queue it is worked in, one of its type's
+			// (ProjectRequestQueues); routed when raised.
+			queue: {
+				goType:   "string"
+				sortable: true
+				dal: {type: "Text", length: 32}
+			}
 			// portal | api | email | monitoring | automation | agent | import
 			source: {
 				goType: "string"
@@ -187,6 +194,7 @@ project_request: {
 			type: {goType: "string"}
 			status: {goType: "[]string"}
 			priority: {goType: "[]string"}
+			queue: {goType: "string"}
 			assignee_id: {goType: "uint64", ident: "assigneeID", storeIdent: "rel_assignee"}
 			rule_id: {goType: "uint64", ident: "ruleID", storeIdent: "rel_rule"}
 			firing_id: {goType: "uint64", ident: "firingID", storeIdent: "rel_firing"}
@@ -194,7 +202,7 @@ project_request: {
 		}
 
 		query: ["title"]
-		byValue: ["project_request_id", "tenant_id", "project_id", "revision_id", "revision_ids", "last_revision_ids", "type", "status", "priority", "assignee_id", "rule_id", "firing_id"]
+		byValue: ["project_request_id", "tenant_id", "project_id", "revision_id", "revision_ids", "last_revision_ids", "type", "status", "priority", "queue", "assignee_id", "rule_id", "firing_id"]
 		byNilState: ["deleted"]
 	}
 

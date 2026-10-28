@@ -1416,6 +1416,7 @@
   "description": "string",
   "status": "string",
   "priority": "string",
+  "queue": "string",
   "source": "string",
   "assigneeID": "uint64",
   "riskScenarioID": "uint64",

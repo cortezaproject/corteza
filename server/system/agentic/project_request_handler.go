@@ -38,6 +38,7 @@ type requestDetail struct {
 	Description    string `json:"description,omitempty"`
 	Status         string `json:"status"`
 	Priority       string `json:"priority"`
+	Queue          string `json:"queue"`
 	Source         string `json:"source"`
 	AssigneeID     string `json:"assigneeID,omitempty"`
 	RiskScenarioID string `json:"riskScenarioID,omitempty"`
@@ -67,6 +68,7 @@ type requestItem struct {
 	Title      string    `json:"title"`
 	Status     string    `json:"status"`
 	Priority   string    `json:"priority"`
+	Queue      string    `json:"queue"`
 	AssigneeID string    `json:"assigneeID,omitempty"`
 	RevisionID string    `json:"revisionID"`
 	CreatedAt  time.Time `json:"createdAt"`
@@ -89,6 +91,7 @@ func newRequestDetail(r *sysTypes.ProjectRequest) requestDetail {
 		Description:    r.Description,
 		Status:         r.Status,
 		Priority:       r.Priority,
+		Queue:          r.Queue,
 		Source:         r.Source,
 		AssigneeID:     optIDStr(r.AssigneeID),
 		RiskScenarioID: optIDStr(r.RiskScenarioID),
@@ -116,6 +119,7 @@ func newRequestItem(r *sysTypes.ProjectRequest) requestItem {
 		Title:      r.Title,
 		Status:     r.Status,
 		Priority:   r.Priority,
+		Queue:      r.Queue,
 		AssigneeID: optIDStr(r.AssigneeID),
 		RevisionID: idStr(r.RevisionID),
 		CreatedAt:  r.CreatedAt,
@@ -164,6 +168,9 @@ func (h *projectHandler) requestLookup(ctx context.Context, req mcp.CallToolRequ
 		f.Status = sysTypes.ProjectRequestOpenStatuses
 	default:
 		f.Status = []string{status}
+	}
+	if err = setRequestEnum(args, "queue", requestQueues(), &f.Queue); err != nil {
+		return nil, err
 	}
 	if f.RevisionID, err = toolkit.ID(args, "revisionID"); err != nil {
 		return nil, err
@@ -305,6 +312,9 @@ func applyRequestArgs(r *sysTypes.ProjectRequest, args map[string]any) (err erro
 	if err = setRequestEnum(args, "source", sysTypes.ProjectRequestSources, &r.Source); err != nil {
 		return
 	}
+	if err = setRequestEnum(args, "queue", requestQueues(), &r.Queue); err != nil {
+		return
+	}
 	if err = setID(args, "assigneeID", &r.AssigneeID); err != nil {
 		return
 	}
@@ -359,6 +369,15 @@ func applyRequestArgs(r *sysTypes.ProjectRequest, args map[string]any) (err erro
 
 // setRequestEnum is setEnum for the request vocabularies, whose keys join
 // words with underscores; empty is refused.
+// requestQueues are the queues of every request type.
+func requestQueues() []string {
+	var out []string
+	for _, t := range slices.Sorted(maps.Keys(sysTypes.ProjectRequestQueues)) {
+		out = append(out, sysTypes.ProjectRequestQueues[t]...)
+	}
+	return out
+}
+
 func setRequestEnum(args map[string]any, key string, allowed []string, dst *string) error {
 	v, ok := toolkit.OptStr(args, key)
 	if !ok {

@@ -215,6 +215,9 @@ func (svc *projectRequest) insert(ctx context.Context, p *types.Project, new *ty
 	new.ID = nextID()
 	new.TenantID = p.TenantID
 	new.LastRevisionID = new.RevisionID
+	if new.Queue == "" {
+		new.Queue = new.Route()
+	}
 	new.CreatedAt = *now()
 	if new.Resolved() {
 		new.ResolvedAt = now()
@@ -267,6 +270,9 @@ func (svc *projectRequest) Update(ctx context.Context, upd *types.ProjectRequest
 		}
 
 		upd.Type = res.Type
+		if upd.Queue == "" {
+			upd.Queue = res.Queue
+		}
 		normalizeProjectRequest(upd)
 		if err = svc.check(ctx, p, upd); err != nil {
 			return err
@@ -287,6 +293,7 @@ func (svc *projectRequest) Update(ctx context.Context, upd *types.ProjectRequest
 		res.Status = upd.Status
 		res.Priority = upd.Priority
 		res.Source = upd.Source
+		res.Queue = upd.Queue
 		res.AssigneeID = upd.AssigneeID
 		res.RiskScenarioID = upd.RiskScenarioID
 		res.AiSystemID = upd.AiSystemID
@@ -343,6 +350,9 @@ func (svc *projectRequest) check(ctx context.Context, p *types.Project, r *types
 		!slices.Contains(types.ProjectRequestPriorities, r.Priority) ||
 		!slices.Contains(types.ProjectRequestSources, r.Source) {
 		return ProjectRequestErrInvalidValue()
+	}
+	if r.Queue != "" && !slices.Contains(types.ProjectRequestQueues[r.Type], r.Queue) {
+		return ProjectRequestErrInvalidQueue()
 	}
 	if r.Resolved() && r.Meta.Resolution == "" {
 		return ProjectRequestErrMissingResolution()

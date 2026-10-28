@@ -33,6 +33,10 @@ const (
 	requestStatusDoc = "new, assigned, in_progress, waiting_customer, waiting_third_party, resolved or closed. Resolved and " +
 		"closed need a resolution."
 
+	requestQueueDoc = "By type: an incident's are first_line, ai_behaviour and problems; a privacy request's subject_access, " +
+		"erasure and breach; a review's oversight_reviews and post_incident_reviews; a backlog item's corrective_actions, " +
+		"fixes and work_items; a feature request's feature_requests and a task's operational_tasks."
+
 	requestAssigneeDoc = "User ID of whoever works it, as a string. Must be a member of the project — take it from " +
 		"system_project_member_lookup. Empty clears it."
 
@@ -104,6 +108,7 @@ func (h *projectHandler) registerRequestTools() {
 			mcp.WithString("revisionID", mcp.Description("List filter: only those raised on this version, as a string.")),
 			mcp.WithString("versionID", mcp.Description("List filter: only those tagged with this version, raised on it or carried over to it when it was published, as a string. "+
 				"Naming the draft lists its test requests; every other list leaves test requests out.")),
+			mcp.WithString("queue", mcp.Description("List filter: the Service Desk queue. "+requestQueueDoc)),
 			mcp.WithString("assigneeID", mcp.Description("List filter: only those this user works, as a string.")),
 			mcp.WithString("query", mcp.Description("List filter: matches the title.")),
 			mcp.WithString("limit", mcp.Description("Maximum results, default 50, capped at 200.")),
@@ -129,6 +134,7 @@ func (h *projectHandler) registerRequestTools() {
 			mcp.WithString("status", mcp.Description(requestStatusDoc+" Default new.")),
 			mcp.WithString("priority", mcp.Description("critical, high, medium (default) or low.")),
 			mcp.WithString("source", mcp.Description("Where it came from: portal (default), api, email, monitoring, automation, agent or import.")),
+			mcp.WithString("queue", mcp.Description("The Service Desk queue it is worked in. "+requestQueueDoc+" Omit to route it: an incident a rule opened to ai_behaviour, any other to first_line; a privacy request, review or backlog item by the kind its fields name.")),
 			mcp.WithString("assigneeID", mcp.Description(requestAssigneeDoc)),
 			mcp.WithString("riskScenarioID", mcp.Description(requestScenarioDoc)),
 			mcp.WithString("aiSystemID", mcp.Description(requestAiSystemDoc)),
@@ -157,6 +163,7 @@ func (h *projectHandler) registerRequestTools() {
 			mcp.WithString("status", mcp.Description(requestStatusDoc+" Moving it back to an open status clears when it was resolved.")),
 			mcp.WithString("priority", mcp.Description("critical, high, medium or low.")),
 			mcp.WithString("source", mcp.Description("portal, api, email, monitoring, automation, agent or import.")),
+			mcp.WithString("queue", mcp.Description("Move it to another Service Desk queue of its type. "+requestQueueDoc)),
 			mcp.WithString("assigneeID", mcp.Description(requestAssigneeDoc)),
 			mcp.WithString("riskScenarioID", mcp.Description(requestScenarioDoc)),
 			mcp.WithString("aiSystemID", mcp.Description(requestAiSystemDoc)),

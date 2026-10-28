@@ -5,6 +5,7 @@ errors:
   generic: Something went wrong on the server, so the request couldn't be completed. Try again, and contact your administrator if it keeps happening.
   invalidField: A field isn't part of this request type, or its value isn't one of the allowed values.
   invalidID: The request ID is missing or isn't valid.
+  invalidQueue: The queue isn't one of this request type's queues.
   invalidValue: The type, status, priority or source isn't one of the allowed values.
   missingProject: A request needs a project.
   missingRegulatoryAnswer: Answer the regulatory question first — whether an incident is a serious incident under EU AI Act Art. 73, or whether a breach must be notified to the supervisory authority under GDPR Art. 33.

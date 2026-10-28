@@ -95,6 +95,10 @@ errors:
     message: "a request's type, status, priority or source is not one of the allowed values"
     severity: warning
 
+  - error: invalidQueue
+    message: "the queue is not one of this request type's"
+    severity: warning
+
   - error: invalidField
     message: "a field is not part of this request type, or its value is not one of the allowed values"
     severity: warning

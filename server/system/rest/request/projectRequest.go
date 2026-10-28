@@ -66,6 +66,11 @@ type (
 		// Status filter
 		Status []string
 
+		// Queue GET parameter
+		//
+		// Service Desk queue filter (first_line, ai_behaviour, …)
+		Queue string
+
 		// AssigneeID GET parameter
 		//
 		// Filter by assignee (user ID)
@@ -142,6 +147,11 @@ type (
 		//
 		// Priority (critical|high|medium|low)
 		Priority string
+
+		// Queue POST parameter
+		//
+		// Service Desk queue, one of its type's (first_line|ai_behaviour|problems for an incident, …); routed when left empty on create
+		Queue string
 
 		// Source POST parameter
 		//
@@ -226,6 +236,11 @@ type (
 		//
 		// Priority (critical|high|medium|low)
 		Priority string
+
+		// Queue POST parameter
+		//
+		// Service Desk queue, one of its type's (first_line|ai_behaviour|problems for an incident, …); kept when left empty
+		Queue string
 
 		// Source POST parameter
 		//
@@ -329,6 +344,7 @@ func (r ProjectRequestList) Auditable() map[string]interface{} {
 		"revisionID": r.RevisionID,
 		"versionID":  r.VersionID,
 		"status":     r.Status,
+		"queue":      r.Queue,
 		"assigneeID": r.AssigneeID,
 		"ruleID":     r.RuleID,
 		"firingID":   r.FiringID,
@@ -368,6 +384,11 @@ func (r ProjectRequestList) GetVersionID() uint64 {
 // Auditable returns all auditable/loggable parameters
 func (r ProjectRequestList) GetStatus() []string {
 	return r.Status
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestList) GetQueue() string {
+	return r.Queue
 }
 
 // Auditable returns all auditable/loggable parameters
@@ -452,6 +473,12 @@ func (r *ProjectRequestList) Fill(req *http.Request) (err error) {
 				return err
 			}
 		}
+		if val, ok := tmp["queue"]; ok && len(val) > 0 {
+			r.Queue, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
 		if val, ok := tmp["assigneeID"]; ok && len(val) > 0 {
 			r.AssigneeID, err = payload.ParseUint64(val[0]), nil
 			if err != nil {
@@ -532,6 +559,7 @@ func (r ProjectRequestCreate) Auditable() map[string]interface{} {
 		"description":    r.Description,
 		"status":         r.Status,
 		"priority":       r.Priority,
+		"queue":          r.Queue,
 		"source":         r.Source,
 		"assigneeID":     r.AssigneeID,
 		"riskScenarioID": r.RiskScenarioID,
@@ -576,6 +604,11 @@ func (r ProjectRequestCreate) GetStatus() string {
 // Auditable returns all auditable/loggable parameters
 func (r ProjectRequestCreate) GetPriority() string {
 	return r.Priority
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestCreate) GetQueue() string {
+	return r.Queue
 }
 
 // Auditable returns all auditable/loggable parameters
@@ -681,6 +714,13 @@ func (r *ProjectRequestCreate) Fill(req *http.Request) (err error) {
 				}
 			}
 
+			if val, ok := req.MultipartForm.Value["queue"]; ok && len(val) > 0 {
+				r.Queue, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
 			if val, ok := req.MultipartForm.Value["source"]; ok && len(val) > 0 {
 				r.Source, err = val[0], nil
 				if err != nil {
@@ -781,6 +821,13 @@ func (r *ProjectRequestCreate) Fill(req *http.Request) (err error) {
 
 		if val, ok := req.Form["priority"]; ok && len(val) > 0 {
 			r.Priority, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["queue"]; ok && len(val) > 0 {
+			r.Queue, err = val[0], nil
 			if err != nil {
 				return err
 			}
@@ -924,6 +971,7 @@ func (r ProjectRequestUpdate) Auditable() map[string]interface{} {
 		"description":    r.Description,
 		"status":         r.Status,
 		"priority":       r.Priority,
+		"queue":          r.Queue,
 		"source":         r.Source,
 		"assigneeID":     r.AssigneeID,
 		"riskScenarioID": r.RiskScenarioID,
@@ -964,6 +1012,11 @@ func (r ProjectRequestUpdate) GetStatus() string {
 // Auditable returns all auditable/loggable parameters
 func (r ProjectRequestUpdate) GetPriority() string {
 	return r.Priority
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestUpdate) GetQueue() string {
+	return r.Queue
 }
 
 // Auditable returns all auditable/loggable parameters
@@ -1055,6 +1108,13 @@ func (r *ProjectRequestUpdate) Fill(req *http.Request) (err error) {
 
 			if val, ok := req.MultipartForm.Value["priority"]; ok && len(val) > 0 {
 				r.Priority, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["queue"]; ok && len(val) > 0 {
+				r.Queue, err = val[0], nil
 				if err != nil {
 					return err
 				}
@@ -1153,6 +1213,13 @@ func (r *ProjectRequestUpdate) Fill(req *http.Request) (err error) {
 
 		if val, ok := req.Form["priority"]; ok && len(val) > 0 {
 			r.Priority, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["queue"]; ok && len(val) > 0 {
+			r.Queue, err = val[0], nil
 			if err != nil {
 				return err
 			}

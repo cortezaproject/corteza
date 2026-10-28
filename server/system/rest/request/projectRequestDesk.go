@@ -64,6 +64,11 @@ type (
 		// Priority filter (critical|high|medium|low)
 		Priority []string
 
+		// Queue GET parameter
+		//
+		// Service Desk queue filter (first_line, ai_behaviour, …)
+		Queue string
+
 		// AssigneeID GET parameter
 		//
 		// Filter by assignee (user ID)
@@ -108,6 +113,7 @@ func (r ProjectRequestDeskList) Auditable() map[string]interface{} {
 		"type":       r.Type,
 		"status":     r.Status,
 		"priority":   r.Priority,
+		"queue":      r.Queue,
 		"assigneeID": r.AssigneeID,
 		"limit":      r.Limit,
 		"incTotal":   r.IncTotal,
@@ -144,6 +150,11 @@ func (r ProjectRequestDeskList) GetStatus() []string {
 // Auditable returns all auditable/loggable parameters
 func (r ProjectRequestDeskList) GetPriority() []string {
 	return r.Priority
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestDeskList) GetQueue() string {
+	return r.Queue
 }
 
 // Auditable returns all auditable/loggable parameters
@@ -220,6 +231,12 @@ func (r *ProjectRequestDeskList) Fill(req *http.Request) (err error) {
 			}
 		} else if val, ok := tmp["priority"]; ok {
 			r.Priority, err = val, nil
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["queue"]; ok && len(val) > 0 {
+			r.Queue, err = val[0], nil
 			if err != nil {
 				return err
 			}

@@ -41617,6 +41617,7 @@ func (Store) sortableProjectRequestFields() map[string]string {
 		"dueat":       "due_at",
 		"id":          "id",
 		"priority":    "priority",
+		"queue":       "queue",
 		"ref_no":      "ref_no",
 		"refno":       "ref_no",
 		"resolved_at": "resolved_at",
@@ -41670,6 +41671,8 @@ func (s *Store) collectProjectRequestCursorValues(res *systemType.ProjectRequest
 					return res.Status
 				case "priority":
 					return res.Priority
+				case "queue":
+					return res.Queue
 				case "assigneeid", "assignee_id":
 					return res.AssigneeID
 				case "dueat", "due_at":

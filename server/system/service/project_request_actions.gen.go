@@ -733,6 +733,39 @@ func ProjectRequestErrInvalidValue(mm ...*projectRequestActionProps) *errors.Err
 	return e
 }
 
+// ProjectRequestErrInvalidQueue returns "system:project-request.invalidQueue" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectRequestErrInvalidQueue(mm ...*projectRequestActionProps) *errors.Error {
+	var p = &projectRequestActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("the queue is not one of this request type's", nil),
+
+		errors.Meta("type", "invalidQueue"),
+		errors.Meta("resource", "system:project-request"),
+
+		errors.Meta(projectRequestPropsMetaKey{}, p),
+		errors.Meta(projectRequestSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project-request.errors.invalidQueue"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
 // ProjectRequestErrInvalidField returns "system:project-request.invalidField" as *errors.Error
 //
 // This function is auto-generated.

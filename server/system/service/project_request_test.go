@@ -342,3 +342,47 @@ func seedRevisionChain(t *testing.T, s store.Storer) (root, rev *types.Project) 
 
 	return root, rev
 }
+
+// A request is raised into a queue of its type: routed by where it came from
+// and what kind it is unless one is named, moved to another of its type's,
+// and kept when a save names none.
+func TestProjectRequest_Queues(t *testing.T) {
+	ctx := context.Background()
+	s := newTestWorkItemStore(t)
+	_, rev := seedRevisionChain(t, s)
+	svc := &projectRequest{store: s, ac: &requestAC{edit: true, areas: []string{"manage.privacy", "manage.backlog"}}}
+
+	raise := func(r types.ProjectRequest) *types.ProjectRequest {
+		t.Helper()
+		r.ProjectID, r.Title = rev.ID, "x"
+		res, err := svc.Create(ctx, &r)
+		require.NoError(t, err)
+		return res
+	}
+	fields := func(k, v string) types.ProjectRequestMeta {
+		return types.ProjectRequestMeta{Fields: map[string]string{k: v}}
+	}
+
+	person := raise(types.ProjectRequest{Type: types.ProjectRequestIncident})
+	require.Equal(t, "first_line", person.Queue, "a person's incident")
+	require.Equal(t, "ai_behaviour", raise(types.ProjectRequest{Type: types.ProjectRequestIncident, Source: "monitoring"}).Queue)
+	require.Equal(t, "problems", raise(types.ProjectRequest{Type: types.ProjectRequestIncident, Queue: "problems"}).Queue, "named")
+	require.Equal(t, "erasure", raise(types.ProjectRequest{Type: types.ProjectRequestPrivacy, Meta: fields("privacy_request_type", "rectification")}).Queue)
+	require.Equal(t, "subject_access", raise(types.ProjectRequest{Type: types.ProjectRequestPrivacy}).Queue)
+	require.Equal(t, "fixes", raise(types.ProjectRequest{Type: types.ProjectRequestBacklog, Meta: fields("issue_type", "bug")}).Queue)
+	require.Equal(t, "work_items", raise(types.ProjectRequest{Type: types.ProjectRequestBacklog}).Queue)
+
+	_, err := svc.Create(ctx, &types.ProjectRequest{ProjectID: rev.ID, Type: types.ProjectRequestIncident, Title: "x", Queue: "erasure"})
+	requireErrMessage(t, err, "the queue is not one of this request type's")
+
+	moved, err := svc.Update(ctx, &types.ProjectRequest{ID: person.ID, Title: "x", Status: "new", Priority: "medium", Source: "portal", Queue: "problems"})
+	require.NoError(t, err)
+	require.Equal(t, "problems", moved.Queue)
+	kept, err := svc.Update(ctx, &types.ProjectRequest{ID: person.ID, Title: "y", Status: "new", Priority: "medium", Source: "portal", UpdatedAt: moved.UpdatedAt})
+	require.NoError(t, err)
+	require.Equal(t, "problems", kept.Queue, "a save naming no queue keeps it")
+
+	set, _, err := svc.Search(ctx, types.ProjectRequestFilter{ProjectID: rev.ID, Queue: "problems"})
+	require.NoError(t, err)
+	require.Len(t, set, 2)
+}

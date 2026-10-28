@@ -24,6 +24,7 @@ type (
 		Type            string   `json:"type,omitempty"`
 		Status          []string `json:"status,omitempty"`
 		Priority        []string `json:"priority,omitempty"`
+		Queue           string   `json:"queue,omitempty"`
 		AssigneeID      uint64   `json:"assigneeID,string,omitempty"`
 		RuleID          uint64   `json:"ruleID,string,omitempty"`
 		FiringID        uint64   `json:"firingID,string,omitempty"`
@@ -75,6 +76,17 @@ var (
 
 	// ProjectRequestOpenStatuses are those of a request still being worked.
 	ProjectRequestOpenStatuses = ProjectRequestStatuses[:5]
+
+	// ProjectRequestQueues are, by type, the Service Desk queues its requests
+	// are worked in; the first takes what Route sends nowhere else.
+	ProjectRequestQueues = map[string][]string{
+		ProjectRequestIncident: {"first_line", "ai_behaviour", "problems"},
+		ProjectRequestFeature:  {"feature_requests"},
+		ProjectRequestPrivacy:  {"subject_access", "erasure", "breach"},
+		ProjectRequestTask:     {"operational_tasks"},
+		ProjectRequestReview:   {"oversight_reviews", "post_incident_reviews"},
+		ProjectRequestBacklog:  {"corrective_actions", "fixes", "work_items"},
+	}
 
 	ProjectRequestPriorities = []string{"critical", "high", "medium", "low"}
 	ProjectRequestSources    = []string{"portal", "api", "email", "monitoring", "automation", "agent", "import"}
@@ -237,4 +249,39 @@ func ParseProjectRequestFields(ss []string) (m map[string]string, err error) {
 	}
 
 	return m, json.Unmarshal([]byte(ss[0]), &m)
+}
+
+// Route is the queue a request is raised into: an incident a monitoring rule
+// opened goes to AI behaviour and one a person raised to First line; a
+// privacy request, review or backlog item by the kind its fields name; any
+// other to its type's only queue.
+func (r *ProjectRequest) Route() string {
+	field := r.Meta.Fields
+	switch r.Type {
+	case ProjectRequestIncident:
+		if r.RuleID != 0 || r.Source == "monitoring" {
+			return "ai_behaviour"
+		}
+	case ProjectRequestPrivacy:
+		switch field["privacy_request_type"] {
+		case "erasure", "rectification":
+			return "erasure"
+		case "breach_assessment":
+			return "breach"
+		}
+	case ProjectRequestReview:
+		if field["review_type"] == "post_incident" {
+			return "post_incident_reviews"
+		}
+	case ProjectRequestBacklog:
+		switch field["issue_type"] {
+		case "bug", "change":
+			return "fixes"
+		}
+		return "work_items"
+	}
+	if q := ProjectRequestQueues[r.Type]; len(q) > 0 {
+		return q[0]
+	}
+	return ""
 }

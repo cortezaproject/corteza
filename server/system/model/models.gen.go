@@ -5419,6 +5419,12 @@ var ProjectRequest = &dal.Model{
 		},
 
 		&dal.Attribute{
+			Ident: "Queue", Sortable: true,
+			Type:  &dal.TypeText{Length: 32},
+			Store: &dal.CodecAlias{Ident: "queue"},
+		},
+
+		&dal.Attribute{
 			Ident: "Source",
 			Type:  &dal.TypeText{Length: 32},
 			Store: &dal.CodecAlias{Ident: "source"},

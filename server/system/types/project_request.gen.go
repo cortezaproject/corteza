@@ -29,6 +29,7 @@ type (
 		Description    string             `json:"description"`
 		Status         string             `json:"status"`
 		Priority       string             `json:"priority"`
+		Queue          string             `json:"queue"`
 		Source         string             `json:"source"`
 		AssigneeID     uint64             `json:"assigneeID,string"`
 		RiskScenarioID uint64             `json:"riskScenarioID,string"`
@@ -134,6 +135,10 @@ func (r ProjectRequest) Diff(cmp *ProjectRequest) []*revisions.Change {
 
 	if r.Priority != cmp.Priority {
 		out = append(out, &revisions.Change{Key: "priority", Old: []any{cmp.Priority}, New: []any{r.Priority}})
+	}
+
+	if r.Queue != cmp.Queue {
+		out = append(out, &revisions.Change{Key: "queue", Old: []any{cmp.Queue}, New: []any{r.Queue}})
 	}
 
 	if r.Source != cmp.Source {

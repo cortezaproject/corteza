@@ -116,6 +116,7 @@ var (
 		fix_2026_10_23_addLastRevisionOnProjectRequests,
 		fix_2026_10_27_addSystemPromptOnAiConversations,
 		fix_2026_10_27_addTestOnProjectRequests,
+		fix_2026_10_28_addQueueOnProjectRequests,
 	}, actionlogFixes...)
 
 	// actionlog-only additive column fixes. Shared here so both the main Upgrade
@@ -700,6 +701,32 @@ func fix_2026_10_27_addTestOnProjectRequests(ctx context.Context, s *Store) erro
 	}
 	_, err = s.DB.ExecContext(ctx, "UPDATE "+systemModel.ProjectRequest.Ident+" SET test = TRUE"+
 		" WHERE rel_last_revision IN (SELECT id FROM "+systemModel.Project.Ident+" WHERE status = 'draft')")
+	return err
+}
+
+// A request is worked in a Service Desk queue; existing ones take the queue
+// their type routes to by default, a rule's incidents AI behaviour.
+func fix_2026_10_28_addQueueOnProjectRequests(ctx context.Context, s *Store) error {
+	err, existed := addColumnExists(ctx, s, systemModel.ProjectRequest.Ident, &dal.Attribute{
+		Ident: "Queue",
+		Type:  &dal.TypeText{Length: 32, HasDefault: true, DefaultValue: ""},
+		Store: &dal.CodecAlias{Ident: "queue"},
+	})
+	if err != nil || existed {
+		return err
+	}
+	if _, err = s.DataDefiner.TableLookup(ctx, systemModel.ProjectRequest.Ident); errors.IsNotFound(err) {
+		return nil
+	}
+	_, err = s.DB.ExecContext(ctx, "UPDATE "+systemModel.ProjectRequest.Ident+" SET queue = CASE"+
+		" WHEN type = 'incident' AND (rel_rule <> 0 OR source = 'monitoring') THEN 'ai_behaviour'"+
+		" WHEN type = 'incident' THEN 'first_line'"+
+		" WHEN type = 'feature_request' THEN 'feature_requests'"+
+		" WHEN type = 'privacy_request' THEN 'subject_access'"+
+		" WHEN type = 'task' THEN 'operational_tasks'"+
+		" WHEN type = 'review' THEN 'oversight_reviews'"+
+		" WHEN type = 'issue_backlog' THEN 'work_items'"+
+		" ELSE '' END")
 	return err
 }
 
