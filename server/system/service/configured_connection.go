@@ -352,7 +352,9 @@ func (svc *configuredConnection) Search(ctx context.Context, filter types.Config
 	return set, f, svc.recordAction(ctx, aProps, ConfiguredConnectionActionSearch, err)
 }
 
-func ensureGoogleCredential(ctx context.Context, s store.Storer, cc *types.ConfiguredConnection, conn *types.Connection) {
+// ensureGoogleCredential returns why the credential could not be loaded, or nil
+// when it is in the registry.
+func ensureGoogleCredential(ctx context.Context, s store.Storer, cc *types.ConfiguredConnection, conn *types.Connection) error {
 	if _, err := cred_registry.Default().Get(cc.ID); err != nil {
 		var saJSON string
 
@@ -372,7 +374,7 @@ func ensureGoogleCredential(ctx context.Context, s store.Storer, cc *types.Confi
 		}
 
 		if saJSON == "" {
-			return
+			return fmt.Errorf("no service account key: set serviceAccountJSON or link a stored credential")
 		}
 
 		var sa struct {
@@ -386,12 +388,12 @@ func ensureGoogleCredential(ctx context.Context, s store.Storer, cc *types.Confi
 			// for invalid single-line strings.
 			fallbackJSON := strings.ReplaceAll(saJSON, "\n", `\n`)
 			if err2 := json.Unmarshal([]byte(fallbackJSON), &sa); err2 != nil {
-				return
+				return fmt.Errorf("service account key is not valid JSON: %w", err2)
 			}
 		}
 
 		if sa.ClientEmail == "" {
-			return
+			return fmt.Errorf("service account key has no client_email")
 		}
 
 		var scopes []string
@@ -425,10 +427,15 @@ func ensureGoogleCredential(ctx context.Context, s store.Storer, cc *types.Confi
 			Scopes:              scopes,
 			Subject:             subject,
 		})
-		if err == nil && cred != nil {
-			_ = cred_registry.Default().Store(cred)
+		if err != nil {
+			return fmt.Errorf("could not build service account credential: %w", err)
 		}
+		if cred == nil {
+			return fmt.Errorf("could not build service account credential")
+		}
+		return cred_registry.Default().Store(cred)
 	}
+	return nil
 }
 
 // ensureOAuth2Credential loads a delegated oauth2_authorization_code credential
@@ -436,39 +443,53 @@ func ensureGoogleCredential(ctx context.Context, s store.Storer, cc *types.Confi
 // store (via cc.Config.CredentialID), the client id/secret from the instance OAuth
 // app registry (keyed by the blueprint's oauthApp), and tokenURL/scopes from the
 // connector blueprint. It is the persisted-state analogue of ensureGoogleCredential
-// (which rebuilds from a source secret) and a no-op when the credential is already
-// loaded, the connection does not use oauth2_authorization_code, or data is missing.
-func ensureOAuth2Credential(ctx context.Context, s store.Storer, cc *types.ConfiguredConnection, conn *types.Connection) {
+// (which rebuilds from a source secret). It is a no-op when the credential is
+// already loaded or the connection does not use oauth2_authorization_code, and
+// otherwise returns why the credential could not be loaded.
+func ensureOAuth2Credential(ctx context.Context, s store.Storer, cc *types.ConfiguredConnection, conn *types.Connection) error {
 	if _, err := cred_registry.Default().Get(cc.ID); err == nil {
-		return
+		return nil
 	}
 
 	auth := activeAuth(conn, cc)
-	if auth.Method != "oauth2_authorization_code" || cc.Config.CredentialID == 0 {
-		return
+	if auth.Method != "oauth2_authorization_code" {
+		return nil
+	}
+	if cc.Config.CredentialID == 0 {
+		return fmt.Errorf("not authorized: no stored OAuth credential, connect the account again")
 	}
 
 	app, _, ok := CurrentSettings.ConnectionOAuthApp(auth.OAuthApp)
 	if !ok {
-		return
+		return fmt.Errorf("OAuth app %q is not configured in settings", auth.OAuthApp)
 	}
 
 	stored, err := store.LookupCredentialByID(ctx, s, cc.Config.CredentialID)
-	if err != nil || stored.Credentials == "" {
-		return
+	if err != nil {
+		return fmt.Errorf("stored OAuth credential %d could not be loaded: %w", cc.Config.CredentialID, err)
+	}
+	if stored.Credentials == "" {
+		return fmt.Errorf("stored OAuth credential %d has no refresh token, connect the account again", cc.Config.CredentialID)
 	}
 
 	// Token endpoint comes from the catalog blueprint; settings hold only credentials.
+	var catalogErr error
 	tokenURL := app.TokenURL
 	if DefaultConnection != nil && DefaultConnection.services.catalog != nil {
-		if bp, e := DefaultConnection.services.catalog.GetOAuthApp(ctx, auth.OAuthApp); e == nil && bp != nil && bp.TokenURL != "" {
+		bp, e := DefaultConnection.services.catalog.GetOAuthApp(ctx, auth.OAuthApp)
+		switch {
+		case e != nil:
+			catalogErr = e
+		case bp != nil && bp.TokenURL != "":
 			tokenURL = bp.TokenURL
 		}
 	}
 
-	// Token endpoint unresolved (catalog unavailable); retried on the next call.
 	if tokenURL == "" {
-		return
+		if catalogErr != nil {
+			return fmt.Errorf("token URL for OAuth app %q unresolved, appstore lookup failed: %w", auth.OAuthApp, catalogErr)
+		}
+		return fmt.Errorf("token URL for OAuth app %q unresolved: not in the appstore catalog or settings", auth.OAuthApp)
 	}
 
 	cred := cred_registry.NewOAuth2AuthCodeCredential(
@@ -488,7 +509,7 @@ func ensureOAuth2Credential(ctx context.Context, s store.Storer, cc *types.Confi
 		return store.UpdateCredential(ctx, s, c)
 	})
 
-	_ = cred_registry.Default().Store(cred)
+	return cred_registry.Default().Store(cred)
 }
 
 // LoadOAuth2Credentials pre-loads delegated oauth2_authorization_code credentials
@@ -514,12 +535,12 @@ func (svc *configuredConnection) LoadOAuth2Credentials(ctx context.Context) {
 // ensureCredential loads the credential for a configured connection into the
 // registry, dispatching on the selected auth method: delegated OAuth2 reads its
 // tokens from durable storage; Google service accounts rebuild from a source secret.
-func ensureCredential(ctx context.Context, s store.Storer, cc *types.ConfiguredConnection, conn *types.Connection) {
+// It returns why the credential could not be loaded.
+func ensureCredential(ctx context.Context, s store.Storer, cc *types.ConfiguredConnection, conn *types.Connection) error {
 	if activeAuth(conn, cc).Method == "oauth2_authorization_code" {
-		ensureOAuth2Credential(ctx, s, cc, conn)
-		return
+		return ensureOAuth2Credential(ctx, s, cc, conn)
 	}
-	ensureGoogleCredential(ctx, s, cc, conn)
+	return ensureGoogleCredential(ctx, s, cc, conn)
 }
 
 // resolveExecutor returns the appropriate HTTP executor for the given configured

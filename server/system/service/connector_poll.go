@@ -9,6 +9,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"go.uber.org/zap"
@@ -67,10 +68,21 @@ func (svc *configuredConnection) pollAllConnections(ctx context.Context) {
 		if err != nil || !hasPollSpec(conn) {
 			continue
 		}
+		now := time.Now()
+		if !pollHealth.due(cc.ID, now) {
+			continue
+		}
 		runner, err := svc.runnerFor(ctx, cc)
 		if err != nil {
-			svc.services.logger.Warn("connector poll: runner failed", zap.Uint64("ccID", cc.ID), zap.Error(err))
+			if pollHealth.fail(cc.ID, err, now) {
+				svc.services.logger.Warn("connector poll: connection skipped",
+					zap.Uint64("ccID", cc.ID), zap.String("name", cc.Name), zap.Error(err))
+			}
 			continue
+		}
+		if pollHealth.ok(cc.ID) {
+			svc.services.logger.Info("connector poll: connection recovered",
+				zap.Uint64("ccID", cc.ID), zap.String("name", cc.Name))
 		}
 		for _, res := range conn.Resources {
 			for _, wh := range res.Webhooks {
@@ -102,6 +114,67 @@ func (svc *configuredConnection) pollAllConnections(ctx context.Context) {
 	}
 }
 
+type (
+	// connectionPollHealth tracks configured connections whose runner could not
+	// be built, so each failure is logged once and retried with backoff.
+	connectionPollHealth struct {
+		mux     sync.Mutex
+		failing map[uint64]*pollFailure
+	}
+
+	pollFailure struct {
+		msg     string
+		count   int
+		retryAt time.Time
+	}
+)
+
+const (
+	pollBackoffBase = time.Minute
+	pollBackoffMax  = 15 * time.Minute
+)
+
+var pollHealth = &connectionPollHealth{failing: map[uint64]*pollFailure{}}
+
+// due reports whether the connection may be polled now.
+func (h *connectionPollHealth) due(ccID uint64, now time.Time) bool {
+	h.mux.Lock()
+	defer h.mux.Unlock()
+	f, ok := h.failing[ccID]
+	return !ok || !now.Before(f.retryAt)
+}
+
+// fail records a failure and reports whether it should be logged: the first
+// failure, or one whose cause changed.
+func (h *connectionPollHealth) fail(ccID uint64, err error, now time.Time) bool {
+	h.mux.Lock()
+	defer h.mux.Unlock()
+	f, ok := h.failing[ccID]
+	if !ok {
+		f = &pollFailure{}
+		h.failing[ccID] = f
+	}
+	changed := f.msg != err.Error()
+	f.msg = err.Error()
+	f.count++
+
+	wait := pollBackoffBase << (f.count - 1)
+	if f.count > 5 || wait > pollBackoffMax {
+		wait = pollBackoffMax
+	}
+	f.retryAt = now.Add(wait)
+	return changed
+}
+
+// ok clears a failure and reports whether the connection was failing.
+func (h *connectionPollHealth) ok(ccID uint64) bool {
+	h.mux.Lock()
+	defer h.mux.Unlock()
+	_, was := h.failing[ccID]
+	delete(h.failing, ccID)
+	return was
+}
+
 func hasPollSpec(conn *types.Connection) bool {
 	for _, res := range conn.Resources {
 		for _, wh := range res.Webhooks {
@@ -119,7 +192,9 @@ func (svc *configuredConnection) runnerFor(ctx context.Context, cc *types.Config
 	resolved := svc.resolveTemplates(&cc.Connection, cc.Config.Params)
 	if activeAuth(&cc.Connection, cc).Method == "oauth2_authorization_code" ||
 		strings.Contains(resolved.Service.BaseURL.Value, "googleapis.com") {
-		ensureCredential(ctx, svc.store, cc, &cc.Connection)
+		if err := ensureCredential(ctx, svc.store, cc, &cc.Connection); err != nil {
+			return nil, err
+		}
 		return google.NewWrapper(resolved.Service.BaseURL.Value, cc.ID), nil
 	}
 	return restDriver.RunnerFromConnection(resolved, cc.ID)
