@@ -227,3 +227,7 @@ No docker here, so `github.com/oauth2-proxy/mockoidc` in a throwaway Go module s
 ## List arguments to the dev MCP tools go as one space-separated string
 
 `dev_commit_create` `files`, `dev_intent_governing` `files` and `dev_e2e_run` `specs` take one string. A JSON array reaches them stringified: the commit fails with `pathspec '["…"' did not match`, and the intent tool reports "no intent doc governs" for mangled paths, which looks like a real answer, and the e2e run fails on `Invalid regular expression` with nothing run. `dev_commit_create` takes `a.go b.go`; for the intent tool, read the paths it echoes back before trusting a "none".
+
+## Claude Code settings `env` reaches the running session's shell
+
+An `env` edit in `.claude/settings.json` is applied live: the session's Bash children, and any `claude -p` they start, inherit the new values at once. A check that removes a setting to prove it bites must also `env -u` the vars, or the "off" run inherits them and passes for the wrong reason. The subagent caps there are checked headless: two parallel Agent calls with `--output-format stream-json --verbose`, then grep for `Concurrent subagent limit reached`; at spawn depth 1 a subagent has no Agent tool at all rather than a refusal.
