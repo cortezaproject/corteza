@@ -3517,20 +3517,18 @@ Continue an existing agent conversation.
 
 ## Attachments
 
-### Create Attachment {#attachmentCreate}
+### Create Attachment from Step {#attachmentCreateFromStep}
 
-`attachmentCreate`
+`attachmentCreateFromStep`
 
-Upload and create a new attachment.
+Turn an earlier step's content into an attachment.
 
 **Inputs**
 
 | Input | Type | Required |
 | --- | --- | --- |
-| Name | `String` | |
-| Resource | `ComposeRecord` | Yes |
-| Field Name | `String` | |
 | Content | `String`, `Reader`, `Bytes` | Yes |
+| Name | `String` | |
 
 **Outputs**
 
@@ -3538,71 +3536,44 @@ Upload and create a new attachment.
 | --- | --- |
 | `attachment` | `Attachment` |
 
-### Delete Attachment {#attachmentDelete}
+### Create Attachment from Upload {#attachmentCreate}
 
-`attachmentDelete`
+`attachmentCreate`
 
-Delete an attachment.
+Upload a file and output it as an attachment.
 
 **Inputs**
 
 | Input | Type | Required |
 | --- | --- | --- |
-| Attachment | `ID` | Yes |
+| File | `String` | Yes |
+
+**Outputs**
+
+| Output | Type |
+| --- | --- |
+| `attachment` | `Attachment` |
 
 ### Find Attachment {#attachmentLookup}
 
 `attachmentLookup`
 
-Find specific attachment by ID.
+Find the attachment on a record's file field.
 
 **Inputs**
 
 | Input | Type | Required |
 | --- | --- | --- |
-| Attachment | `ID` | Yes |
+| Namespace | `ID`, `ComposeNamespace` | Yes |
+| Module | `ID`, `ComposeModule` | Yes |
+| Record | `ID`, `ComposeRecord` | Yes |
+| Field | `String` | Yes |
 
 **Outputs**
 
 | Output | Type |
 | --- | --- |
 | `attachment` | `Attachment` |
-
-### Open Attachment {#attachmentOpenOriginal}
-
-`attachmentOpenOriginal`
-
-Open and read attachment content.
-
-**Inputs**
-
-| Input | Type | Required |
-| --- | --- | --- |
-| Attachment | `ID`, `Attachment` | Yes |
-
-**Outputs**
-
-| Output | Type |
-| --- | --- |
-| `content` | `Reader` |
-
-### Preview Attachment {#attachmentOpenPreview}
-
-`attachmentOpenPreview`
-
-Generate a preview of an attachment.
-
-**Inputs**
-
-| Input | Type | Required |
-| --- | --- | --- |
-| Attachment | `ID`, `Attachment` | Yes |
-
-**Outputs**
-
-| Output | Type |
-| --- | --- |
-| `content` | `Reader` |
 
 ## Branches
 
@@ -3659,7 +3630,7 @@ Send and configure an email message. Combines functionality of Message, Setting 
 | Subject | `String` |
 | Custom Headers (KVV) | `KVV` |
 | Body | `String` |
-| Attach Files | `String` |
+| Attach Files | `String`, `Attachment` |
 | Attachment Content | `Reader`, `String` |
 | Attachment Name | `String` |
 
@@ -3667,15 +3638,14 @@ Send and configure an email message. Combines functionality of Message, Setting 
 
 `ngEmailSendFromTemplate`
 
-Send an email whose body is a rendered template — either wired in from a Render Template step, or rendered here from a template and variables.
+Send an email whose body is a rendered template — pick a template to render here with variables, or drag in a rendered result from an earlier step.
 
 **Inputs**
 
 | Input | Type | Description |
 | --- | --- | --- |
-| Rendered Template | `RenderedDocument`, `String` | Output of a Render Template step. If set, Template and Variables below are ignored. |
-| Template | `ID`, `Handle`, `Template` | |
-| Variables | `Vars` | |
+| Template | `ID`, `Handle`, `RenderedDocument` | Pick a template, or drag in a rendered result from an earlier step. |
+| Variables | `Vars`, `Any` | |
 | To | `String` | |
 | CC | `String` | |
 | BCC | `String` | |
@@ -3684,7 +3654,7 @@ Send an email whose body is a rendered template — either wired in from a Rende
 | Subject | `String` | |
 | Attachment Content | `Reader`, `String` | |
 | Attachment Name | `String` | |
-| Attach Files | `String` | |
+| Attach Files | `String`, `Attachment` | |
 
 ## Loops
 
@@ -3782,6 +3752,28 @@ Sends a notification that links to a specific record.
 | Edit | `Boolean` | | |
 
 ## Records
+
+### Attach File to Record {#composeRecordsAttachFile}
+
+`composeRecordsAttachFile`
+
+Put an attachment onto a record's file field.
+
+**Inputs**
+
+| Input | Type | Required |
+| --- | --- | --- |
+| Namespace | `ID`, `Handle`, `ComposeNamespace` | Yes |
+| Module | `ID`, `Handle`, `ComposeModule` | Yes |
+| Record | `ID`, `ComposeRecord` | Yes |
+| Field | `String` | Yes |
+| Attachment | `ID`, `Attachment` | Yes |
+
+**Outputs**
+
+| Output | Type |
+| --- | --- |
+| `record` | `ComposeRecord` |
 
 ### Clone Record {#composeRecordsClone}
 
@@ -3916,6 +3908,29 @@ Update an existing record.
 | Output | Type |
 | --- | --- |
 | `record` | `ComposeRecord` |
+
+## Script
+
+### Run script {#scriptRun}
+
+`scriptRun`
+
+Run JavaScript in the server. The source defines async function exec(args, ctx): args holds the Arguments, what exec returns is the step's result, and every ctx.log.info/warn/error line is in its logs. The helpers on ctx return promises to await: ctx.Compose.findRecords(module, query?, { limit, sort }), findRecordByID(module, recordID), saveRecord(record) and deleteRecord(record), with records as plain objects ({ recordID, module, values: { field: value } }), and ctx.System.notify(user, { title, description, link }) for a user's ID, handle or email. In a project, modules are named by handle and only the project's own namespace is reachable; outside one, each call names its namespace: { namespace: 'crm' }. There is no require, network, file system or timers. The run stops at its timeout (5 seconds unless set, at most 30); its memory is not limited.
+
+**Inputs**
+
+| Input | Type | Required | Description |
+| --- | --- | --- | --- |
+| Script | `String` | Yes | JavaScript defining async function exec(args, ctx) { … }. |
+| Arguments | `Vars` | | Values the script receives as args; a record arrives as { recordID, module, values }. |
+| Timeout (seconds) | `Integer` | | Seconds the script may run, 5 when not set, at most 30. |
+
+**Outputs**
+
+| Output | Type | Description |
+| --- | --- | --- |
+| `result` | `Any` | What exec returned. |
+| `logs` | `Array` | The lines the script logged with ctx.log. |
 
 ## Templates
 
@@ -7511,6 +7526,20 @@ List TAQs (Trigger Action Query automations), or fetch one whole. Scoped to a pr
 | `query` | string |  | Case-insensitive substring of the handle or the name. Ignored when 'taq' is given. |
 | `taq` | string |  | TAQ ID as a string (to prevent precision loss), or handle. Omit to list instead. 'taqID', 'automation' and 'automationID' are accepted as aliases, so a near-miss name fetches the one TAQ rather than silently returning a list. |
 
+### `system_project_taq_script_test` {#system\_project\_taq\_script\_test}
+
+&#x20;Listed under `/api/mcp/project`.
+
+Test-run the source of a TAQ Script step (function scriptRun) once, as a dry run, before putting it in a step or after changing it. Scoped to a project: links what it creates to the project and refuses anything the project does not own. Returns what the script returned, every line it logged through ctx.log, its error with line and column when it threw, and how long it took. A script that throws is a normal answer with 'error' set, not a failed call. Nothing is written: ctx.Compose.saveRecord and deleteRecord and ctx.System.notify are only logged as 'would save …', 'would delete …', 'would notify …'; finds run for real with your permissions. The source must define a function named exec: async function exec(args, ctx) { … }. ctx offers ctx.Compose.findRecords(module, query?, {limit, sort}), findRecordByID(module, id), saveRecord(record | {module, values}), deleteRecord(record), ctx.System.notify(user, {title, description?, link?}), ctx.log.info/warn/error, ctx.namespace and ctx.project. Modules are named by handle and resolve in the project's namespace; outside a project every call names its namespace with {namespace: '\<handle>'}. A run stops at its timeout (default 5 s, at most 30 s); memory is not limited, so avoid building huge values. The step itself is written with system\_project\_taq\_create or system\_project\_taq\_update: a function step with ref scriptRun and the arguments source (the script, type String), args (Vars) and timeout (Integer seconds).
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `source` | string | Yes | The script: JavaScript defining async function exec(args, ctx). |
+| `args` | object |  | What exec receives as args, as a plain JSON object. Omit for {}. |
+| `records` | object |  | Records to load into args, by argument name: {"deal": {"namespaceID": "…", "moduleID": "…", "recordID": "…"}}. Each is read with your permissions and reaches the script as the same plain record object ctx.Compose.findRecordByID returns. |
+| `timeout` | number |  | Seconds the run may take, 1 to 30. Default 5. |
+
 ### `system_project_taq_undelete` {#system\_project\_taq\_undelete}
 
 &#x20;Listed under `/api/mcp/project`.
@@ -8337,6 +8366,19 @@ List TAQs (Trigger Action Query automations), or fetch one whole. Omit 'taq' to 
 | `pageCursor` | string |  | Cursor from a previous response, to fetch the next page. |
 | `query` | string |  | Case-insensitive substring of the handle or the name. Ignored when 'taq' is given. |
 | `taq` | string |  | TAQ ID as a string (to prevent precision loss), or handle. Omit to list instead. 'taqID', 'automation' and 'automationID' are accepted as aliases, so a near-miss name fetches the one TAQ rather than silently returning a list. |
+
+### `automation_taq_script_test` {#automation\_taq\_script\_test}
+
+&#x20;Listed under `/api/mcp/configuring`.
+
+Test-run the source of a TAQ Script step (function scriptRun) once, as a dry run, before putting it in a step or after changing it. Returns what the script returned, every line it logged through ctx.log, its error with line and column when it threw, and how long it took. A script that throws is a normal answer with 'error' set, not a failed call. Nothing is written: ctx.Compose.saveRecord and deleteRecord and ctx.System.notify are only logged as 'would save …', 'would delete …', 'would notify …'; finds run for real with your permissions. The source must define a function named exec: async function exec(args, ctx) { … }. ctx offers ctx.Compose.findRecords(module, query?, {limit, sort}), findRecordByID(module, id), saveRecord(record | {module, values}), deleteRecord(record), ctx.System.notify(user, {title, description?, link?}), ctx.log.info/warn/error, ctx.namespace and ctx.project. Modules are named by handle and resolve in the project's namespace; outside a project every call names its namespace with {namespace: '\<handle>'}. A run stops at its timeout (default 5 s, at most 30 s); memory is not limited, so avoid building huge values. The step itself is written with automation\_taq\_create or automation\_taq\_update: a function step with ref scriptRun and the arguments source (the script, type String), args (Vars) and timeout (Integer seconds).
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `source` | string | Yes | The script: JavaScript defining async function exec(args, ctx). |
+| `args` | object |  | What exec receives as args, as a plain JSON object. Omit for {}. |
+| `records` | object |  | Records to load into args, by argument name: {"deal": {"namespaceID": "…", "moduleID": "…", "recordID": "…"}}. Each is read with your permissions and reaches the script as the same plain record object ctx.Compose.findRecordByID returns. |
+| `timeout` | number |  | Seconds the run may take, 1 to 30. Default 5. |
 
 ### `automation_taq_undelete` {#automation\_taq\_undelete}
 

@@ -174,7 +174,7 @@ var projectBuildKinds = []buildKind{
 		src("automation_taq_lookup", "taq"), src("automation_taq_create"), src("automation_taq_update", "taq"),
 		src("automation_taq_delete", "taq", "taqID"), src("automation_taq_undelete", "taq"),
 		runSrc("automation_taq_exec", "taq"), src("automation_taq_executions", "taq"),
-		src("automation_taq_execution_trace", "taq"),
+		src("automation_taq_execution_trace", "taq"), src("automation_taq_script_test"),
 	}},
 	{resolve: workflowInProject, sources: []buildSource{
 		src("automation_workflow_lookup", "workflow"), src("automation_workflow_create"),

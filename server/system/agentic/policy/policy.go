@@ -412,6 +412,11 @@ var resourceScopeExempt = map[string]bool{
 	"automation_taq_construct_lookup":     true,
 	"automation_workflow_function_lookup": true,
 
+	// A script test is a dry run that persists nothing. The records its
+	// helpers reach are read through the compose services under the caller's
+	// own permissions, and the service gates the run with CanTestScript.
+	"automation_taq_script_test": true,
+
 	// Theme colours are one instance-wide setting. There is no namespace or
 	// module for checkAllow to narrow on — the palette is the same object for
 	// every caller — and the settings service gates the write itself with

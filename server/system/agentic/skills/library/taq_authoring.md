@@ -9,6 +9,7 @@ triggers:
   - automation_taq_undelete
   - automation_event_type_lookup
   - automation_taq_construct_lookup
+  - automation_taq_script_test
 ---
 
 # Authoring a TAQ
@@ -131,3 +132,21 @@ over them is string concatenation: `"card = " + record.values.card`. Writing
 iterator over it runs **zero times in silence** — no error, no issue, and the
 execution still reports completed. Only the absence of body frames after the
 iterator's own frame shows it.
+
+## Script steps
+
+When expressions and the record functions cannot say it, a `scriptRun` step
+runs JavaScript: `async function exec(args, ctx) { … }`, with `source`
+(String), `args` (Vars) and `timeout` (Integer seconds, default 5, at most 30).
+Its `result` and `logs` are outputs for later steps.
+
+- Write the source with `automation_taq_script_test` first. It is a dry run:
+  finds are real, while saves, deletes and notifies come back as `would …`
+  log lines. A script that throws answers with `error` set, not a failed call.
+- In a project, modules are handles resolved in the running version's
+  namespace, so the step survives a clone into a new draft. Outside a project
+  every call names `{namespace: '<handle>'}`.
+- A failed step's error carries the lines it logged, so `ctx.log` before the
+  risky part is how a failure explains itself in the trace.
+- Only the timeout guards a run; memory is not limited. A result over 16 KB
+  fails the step rather than being cut.

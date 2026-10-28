@@ -3458,6 +3458,20 @@ List TAQs (Trigger Action Query automations), or fetch one whole. Scoped to a pr
 | `query` | string |  | Case-insensitive substring of the handle or the name. Ignored when 'taq' is given. |
 | `taq` | string |  | TAQ ID as a string (to prevent precision loss), or handle. Omit to list instead. 'taqID', 'automation' and 'automationID' are accepted as aliases, so a near-miss name fetches the one TAQ rather than silently returning a list. |
 
+### `system_project_taq_script_test` {#system_project_taq_script_test}
+
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/project`.
+
+Test-run the source of a TAQ Script step (function scriptRun) once, as a dry run, before putting it in a step or after changing it. Scoped to a project: links what it creates to the project and refuses anything the project does not own. Returns what the script returned, every line it logged through ctx.log, its error with line and column when it threw, and how long it took. A script that throws is a normal answer with 'error' set, not a failed call. Nothing is written: ctx.Compose.saveRecord and deleteRecord and ctx.System.notify are only logged as 'would save …', 'would delete …', 'would notify …'; finds run for real with your permissions. The source must define a function named exec: async function exec(args, ctx) { … }. ctx offers ctx.Compose.findRecords(module, query?, {limit, sort}), findRecordByID(module, id), saveRecord(record | {module, values}), deleteRecord(record), ctx.System.notify(user, {title, description?, link?}), ctx.log.info/warn/error, ctx.namespace and ctx.project. Modules are named by handle and resolve in the project's namespace; outside a project every call names its namespace with {namespace: '&lt;handle>'}. A run stops at its timeout (default 5 s, at most 30 s); memory is not limited, so avoid building huge values. The step itself is written with system_project_taq_create or system_project_taq_update: a function step with ref scriptRun and the arguments source (the script, type String), args (Vars) and timeout (Integer seconds).
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `source` | string | Yes | The script: JavaScript defining async function exec(args, ctx). |
+| `args` | object |  | What exec receives as args, as a plain JSON object. Omit for {}. |
+| `records` | object |  | Records to load into args, by argument name: {"deal": {"namespaceID": "…", "moduleID": "…", "recordID": "…"}}. Each is read with your permissions and reaches the script as the same plain record object ctx.Compose.findRecordByID returns. |
+| `timeout` | number |  | Seconds the run may take, 1 to 30. Default 5. |
+
 ### `system_project_taq_undelete` {#system_project_taq_undelete}
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
@@ -4284,6 +4298,19 @@ List TAQs (Trigger Action Query automations), or fetch one whole. Omit 'taq' to 
 | `pageCursor` | string |  | Cursor from a previous response, to fetch the next page. |
 | `query` | string |  | Case-insensitive substring of the handle or the name. Ignored when 'taq' is given. |
 | `taq` | string |  | TAQ ID as a string (to prevent precision loss), or handle. Omit to list instead. 'taqID', 'automation' and 'automationID' are accepted as aliases, so a near-miss name fetches the one TAQ rather than silently returning a list. |
+
+### `automation_taq_script_test` {#automation_taq_script_test}
+
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/configuring`.
+
+Test-run the source of a TAQ Script step (function scriptRun) once, as a dry run, before putting it in a step or after changing it. Returns what the script returned, every line it logged through ctx.log, its error with line and column when it threw, and how long it took. A script that throws is a normal answer with 'error' set, not a failed call. Nothing is written: ctx.Compose.saveRecord and deleteRecord and ctx.System.notify are only logged as 'would save …', 'would delete …', 'would notify …'; finds run for real with your permissions. The source must define a function named exec: async function exec(args, ctx) { … }. ctx offers ctx.Compose.findRecords(module, query?, {limit, sort}), findRecordByID(module, id), saveRecord(record | {module, values}), deleteRecord(record), ctx.System.notify(user, {title, description?, link?}), ctx.log.info/warn/error, ctx.namespace and ctx.project. Modules are named by handle and resolve in the project's namespace; outside a project every call names its namespace with {namespace: '&lt;handle>'}. A run stops at its timeout (default 5 s, at most 30 s); memory is not limited, so avoid building huge values. The step itself is written with automation_taq_create or automation_taq_update: a function step with ref scriptRun and the arguments source (the script, type String), args (Vars) and timeout (Integer seconds).
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `source` | string | Yes | The script: JavaScript defining async function exec(args, ctx). |
+| `args` | object |  | What exec receives as args, as a plain JSON object. Omit for {}. |
+| `records` | object |  | Records to load into args, by argument name: {"deal": {"namespaceID": "…", "moduleID": "…", "recordID": "…"}}. Each is read with your permissions and reaches the script as the same plain record object ctx.Compose.findRecordByID returns. |
+| `timeout` | number |  | Seconds the run may take, 1 to 30. Default 5. |
 
 ### `automation_taq_undelete` {#automation_taq_undelete}
 

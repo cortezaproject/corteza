@@ -37,6 +37,7 @@ type (
 func TAQHandler(reg toolRegistrar) *taqHandler {
 	h := &taqHandler{reg: reg}
 	h.register()
+	h.registerScriptTest()
 	return h
 }
 
