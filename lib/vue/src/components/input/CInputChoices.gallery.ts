@@ -38,6 +38,51 @@ const Cards = defineComponent(() => {
     })
 })
 
+const Buttons = defineComponent(() => {
+  const v = ref<unknown>(null)
+  return () =>
+    h(CInputChoices, {
+      label: 'Shared with a third party',
+      buttons: true,
+      clearable: true,
+      options: [
+        { label: 'Yes', value: 'yes' },
+        { label: 'No', value: 'no' },
+      ],
+      modelValue: v.value,
+      'onUpdate:modelValue': (x: unknown) => (v.value = x),
+    })
+})
+
+const EXEMPTIONS = [
+  {
+    label: 'On the supervisory authority’s exemption list',
+    value: 'list5',
+    hint: 'The authority has published this kind of processing as needing no assessment.',
+    icon: 'pi pi-list',
+  },
+  {
+    label: 'Required by law that already assessed it',
+    value: 'law',
+    hint: 'The legal basis came with its own impact assessment.',
+    icon: 'pi pi-book',
+  },
+  { label: 'None of these', value: 'none', icon: 'pi pi-times' },
+]
+
+const ButtonsColumn = defineComponent(() => {
+  const v = ref<unknown>('law')
+  return () =>
+    h(CInputChoices, {
+      label: 'Exemption',
+      buttons: true,
+      layout: 'column',
+      options: EXEMPTIONS,
+      modelValue: v.value,
+      'onUpdate:modelValue': (x: unknown) => (v.value = x),
+    })
+})
+
 const Multiple = defineComponent(() => {
   const v = ref<unknown>(['month', 'week'])
   return () =>
@@ -70,10 +115,23 @@ export default {
   name: 'CInputChoices',
   family: 'input',
   summary:
-    'Several options of one thing under one label: a radio list to pick one, a checkbox group to pick many, or flags of one object.',
+    'Several options of one thing under one label: a radio list, cards or answer buttons to pick one, a checkbox group to pick many, or flags of one object.',
   variants: [
     { name: 'Pick one', render: () => h(Radio) },
     { name: 'Pick one, as cards', render: () => h(Cards) },
+    { name: 'Answer buttons, unanswered', render: () => h(Buttons) },
+    { name: 'Answer buttons in a column, with icons and hints', render: () => h(ButtonsColumn) },
+    {
+      name: 'Answer buttons, disabled',
+      render: () =>
+        h(CInputChoices, {
+          label: 'Exemption',
+          buttons: true,
+          disabled: true,
+          options: EXEMPTIONS,
+          modelValue: 'none',
+        }),
+    },
     { name: 'Pick many, in a row', render: () => h(Multiple) },
     { name: 'Flags of one object', render: () => h(Flags) },
   ],

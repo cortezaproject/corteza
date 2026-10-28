@@ -13,6 +13,7 @@ import CCheckbox from '../components/input/CCheckbox.vue'
 import CChoiceCard from '../components/input/CChoiceCard.vue'
 import CInputChoices from '../components/input/CInputChoices.vue'
 import CSegmented from '../components/input/CSegmented.vue'
+import CFilterChips from '../components/input/CFilterChips.vue'
 import CDialog from '../components/dialog/CDialog.vue'
 import CFieldPicker from '../components/input/CFieldPicker.vue'
 import CInputModule from '../components/input/CInputModule.vue'
@@ -164,6 +165,7 @@ export const PrimeVueComponentsPlugin: Plugin = {
     app.component('CChoiceCard', CChoiceCard)
     app.component('CInputChoices', CInputChoices)
     app.component('CSegmented', CSegmented)
+    app.component('CFilterChips', CFilterChips)
     app.component('CDialog', CDialog)
     app.component('CFieldPicker', CFieldPicker)
     app.component('CInputModule', CInputModule)

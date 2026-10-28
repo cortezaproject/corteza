@@ -4696,6 +4696,21 @@
       "doc": "lib/vue/src/components/input/input.intent.md",
       "t": "2026-10-27"
     },
+    "lib/vue/src/components/input/CFilterChips.gallery.ts": {
+      "h": "2824b55ae4c5",
+      "doc": "lib/vue/src/components/input/input.intent.md",
+      "t": "2026-10-28"
+    },
+    "lib/vue/src/components/input/CFilterChips.test.ts": {
+      "h": "d99ced0bc1c0",
+      "doc": "lib/vue/src/components/input/input.intent.md",
+      "t": "2026-10-28"
+    },
+    "lib/vue/src/components/input/CFilterChips.vue": {
+      "h": "7881a58a0146",
+      "doc": "lib/vue/src/components/input/input.intent.md",
+      "t": "2026-10-28"
+    },
     "lib/vue/src/components/input/CFormGroup.gallery.ts": {
       "h": "22c8f89bf7a2",
       "doc": "lib/vue/src/components/input/input.intent.md",
@@ -4757,19 +4772,19 @@
       "t": "2026-08-24"
     },
     "lib/vue/src/components/input/CInputChoices.gallery.ts": {
-      "h": "d70c0c5da0dd",
+      "h": "de3d6332830c",
       "doc": "lib/vue/src/components/input/input.intent.md",
-      "t": "2026-10-27"
+      "t": "2026-10-28"
     },
     "lib/vue/src/components/input/CInputChoices.test.ts": {
-      "h": "5d48e093d018",
+      "h": "b1197cbe0ff3",
       "doc": "lib/vue/src/components/input/input.intent.md",
-      "t": "2026-10-27"
+      "t": "2026-10-28"
     },
     "lib/vue/src/components/input/CInputChoices.vue": {
-      "h": "9b617ea63a78",
+      "h": "a577bff521a7",
       "doc": "lib/vue/src/components/input/input.intent.md",
-      "t": "2026-10-27"
+      "t": "2026-10-28"
     },
     "lib/vue/src/components/input/CInputColorPicker.vue": {
       "h": "b1e37ab379ff",
@@ -4992,7 +5007,7 @@
       "t": "2026-10-28"
     },
     "lib/vue/src/components/input/index.ts": {
-      "h": "1abaeb30ae2e",
+      "h": "d97ddfe67b87",
       "doc": "lib/vue/src/components/input/input.intent.md",
       "t": "2026-10-28"
     },
@@ -5692,7 +5707,7 @@
       "t": "2026-07-23"
     },
     "lib/vue/src/plugins/primevue-components.ts": {
-      "h": "4210df0f2953",
+      "h": "667c81fbc7bc",
       "doc": "lib/vue/src/plugins/plugins.intent.md",
       "t": "2026-10-28"
     },
