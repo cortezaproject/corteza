@@ -109,6 +109,34 @@ describe('MetricConfigurator drill-down target', () => {
   })
 })
 
+const recordsSelect = wrapper =>
+  wrapper
+    .findAllComponents(SelectStub)
+    .find(s => (s.props('options') || []).some(o => o.label === 'block.metric.edit.recordsDeleted'))
+
+describe('MetricConfigurator records to count', () => {
+  it('sets whether the metric counts existing, all or only deleted records', async () => {
+    const { blockDraft, wrapper } = mountConfigurator({})
+
+    const select = recordsSelect(wrapper)
+    expect(select.props('options').map(o => o.value)).toEqual([0, 1, 2])
+
+    select.vm.$emit('update:modelValue', 2)
+    expect(blockDraft.value.options.metrics[0].deleted).toBe(2)
+    await wrapper.vm.$nextTick()
+    expect(recordsSelect(wrapper).props('modelValue')).toBe(2)
+  })
+
+  it('opens on existing records without writing the setting', async () => {
+    const { blockDraft, wrapper } = mountConfigurator({})
+    blockDraft.value.options.metrics[0].deleted = undefined
+    await wrapper.vm.$nextTick()
+
+    expect(recordsSelect(wrapper).props('modelValue')).toBe(0)
+    expect(blockDraft.value.options.metrics[0].deleted).toBe(undefined)
+  })
+})
+
 describe('MetricConfigurator font size', () => {
   it('edits the value font size in pixels', () => {
     const { blockDraft, wrapper } = mountConfigurator({ valueStyle: { fontSize: '24' } })

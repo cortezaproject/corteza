@@ -641,6 +641,10 @@ metric:
     operationStd: Std
     operationSum: Sum
     prefixLabel: Prefix
+    recordsDeleted: Only deleted records
+    recordsExisting: Existing records
+    recordsLabel: Records to count
+    recordsWithDeleted: Existing and deleted records
     refreshData: Refresh data
     suffixLabel: Suffix
     tabTitle: Metric

@@ -97,6 +97,17 @@
                 <InputText v-model="metric.suffix" class="w-full" placeholder="USD/mo" />
               </CFormGroup>
 
+              <CFormGroup :label="$t('block.metric.edit.recordsLabel')">
+                <Select
+                  :model-value="metric.deleted || 0"
+                  :options="recordStates"
+                  option-label="label"
+                  option-value="value"
+                  class="w-full"
+                  @update:model-value="metric.deleted = $event"
+                />
+              </CFormGroup>
+
               <CFormGroup
                 :label="$t('block.metric.edit.filterLabel')"
                 :description="$t('block.metric.edit.filterFootnote')"
@@ -300,6 +311,14 @@ const aggregationOperations = computed(() => [
   { label: t('block.metric.edit.operationMax'), operation: 'max' },
   { label: t('block.metric.edit.operationMin'), operation: 'min' },
   { label: t('block.metric.edit.operationAvg'), operation: 'avg' },
+])
+
+// Matches the report's deleted parameter: 0 leaves deleted records out, 1 adds
+// them, 2 counts nothing else.
+const recordStates = computed(() => [
+  { label: t('block.metric.edit.recordsExisting'), value: 0 },
+  { label: t('block.metric.edit.recordsWithDeleted'), value: 1 },
+  { label: t('block.metric.edit.recordsDeleted'), value: 2 },
 ])
 
 const comparisonPeriods = computed(() => [
