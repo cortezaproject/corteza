@@ -5,29 +5,6 @@
         {{ $t(`${T}.count`, { count: items.length }, items.length) }}
       </span>
     </SectionLead>
-    <CNotice v-if="benchClosed" data-test-id="requests-in-desk">
-      {{ $t(`${T}.liveInDesk`) }}
-      <template #action>
-        <Button
-          as="router-link"
-          :to="deskRoute"
-          :label="$t(`${T}.openDesk`)"
-          icon="pi pi-inbox"
-          severity="secondary"
-          outlined
-          size="small"
-          data-test-id="requests-open-desk"
-        />
-      </template>
-    </CNotice>
-    <CNotice
-      v-else-if="bench"
-      tone="attention"
-      icon="pi pi-flask"
-      data-test-id="requests-test-bench"
-    >
-      {{ $t(`${T}.testBench`) }}
-    </CNotice>
     <CNotice v-if="unroutedNote" tone="neutral" data-test-id="requests-unrouted">
       {{ unroutedNote }}
     </CNotice>
@@ -74,7 +51,9 @@
         <ScopeSegment v-model="tab" :options="tabs" test-id="requests-tab" />
       </template>
     </RegisterToolbar>
-    <template v-if="benchClosed" />
+    <CEmptyState v-if="benchClosed" data-test-id="requests-desk-empty">
+      {{ $t(`${T}.inDeskEmpty`) }}
+    </CEmptyState>
     <CCardGrid
       :min-width="CARD_MIN_WIDTH"
       :max-columns="CARD_COLUMNS"
@@ -326,11 +305,6 @@ const live = computed(() => liveVersion(versions.value))
 const shownState = computed(() => versions.value.find(v => v.id === projectID.value)?.state)
 const bench = computed(() => !isDesk.value && shownState.value === 'draft')
 const benchClosed = computed(() => !isDesk.value && !!shownState.value && !bench.value)
-const deskRoute = computed(() => ({
-  name: 'desk',
-  params: { section: props.section },
-  query: { project: rootID.value },
-}))
 
 // The matrix a chain's requests are worked by: the live version's, else the
 // root's while nothing is published.

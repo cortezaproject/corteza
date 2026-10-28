@@ -104,7 +104,7 @@ test.describe.serial('incidents on the test bench and in the Service Desk', () =
     await expect(byTestId(page, 'section-count-my')).toHaveText('0')
 
     await byTestId(page, 'queue-firstLine').click()
-    await expect(byTestId(page, 'requests-test-bench')).toContainText("the draft's test bench")
+    await expect(byTestId(page, 'requests-test-bench')).toContainText('Test bench')
     await expect(byTestId(page, 'requests-empty')).toContainText(
       'No open incidents on this version',
     )
@@ -242,7 +242,7 @@ test.describe.serial('incidents on the test bench and in the Service Desk', () =
     await expect(byTestId(page, 'requests-empty')).toHaveCount(0)
     await expect(byTestId(page, 'requests-open-desk')).toHaveAttribute(
       'href',
-      new RegExp(`/desk/incidents\\?project=${projectID}$`),
+      new RegExp(`/desk\\?project=${projectID}$`),
     )
 
     await byTestId(page, 'topbar-operations').click()

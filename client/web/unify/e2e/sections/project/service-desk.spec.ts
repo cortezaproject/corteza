@@ -21,8 +21,9 @@ type Page = import('@playwright/test').Page
 // the first also has a draft holding a test incident. Their governance owner,
 // who is no administrator, sees both live incidents and never the test, narrows
 // the list to one project and to all of its versions, and opens a queue, which
-// says requests are not routed to queues yet. A builder of the first project
-// only sees that project's incident.
+// says requests are not routed to queues yet. The project picked in the top
+// bar opens in its console. A builder of the first project only sees that
+// project's incident, and only that project to pick.
 //
 // The projects and both members are made and removed here, through the API as
 // the e2e administrator; E2E_KEEP=1 keeps them for a demo.
@@ -118,10 +119,16 @@ test.describe.serial('the Service Desk', () => {
     await expect(byTestId(page, `requests-origin-${live[1]}`)).toContainText(`e2e Desk Beta`)
     await shot(page, 'service-desk-both')
 
-    await page.goto(`/desk/incidents?project=${projects[0]}`)
+    await expect(byTestId(page, 'desk-open-project')).toHaveCount(0)
+    await byTestId(page, 'desk-project').click()
+    await byTestId(page, `desk-project-${projects[0]}`).click()
+    await expect(page).toHaveURL(new RegExp(`[?&]project=${projects[0]}`))
+    await expect(byTestId(page, 'desk-project-label')).toHaveText(`e2e Desk Alpha ${STAMP}`)
     await expect(byTestId(page, `requests-row-${live[0]}`)).toBeVisible()
     await expect(byTestId(page, `requests-row-${live[1]}`)).toHaveCount(0)
     await expect(byTestId(page, 'requests-new')).toBeVisible()
+    await byTestId(page, 'desk-open-project').click()
+    await expect(page).toHaveURL(/\/projects\/\d+/)
 
     await page.goto(`/desk/incidents?project=${projects[0]}&version=all`)
     await expect(byTestId(page, `requests-row-${live[0]}`)).toBeVisible()
@@ -143,5 +150,8 @@ test.describe.serial('the Service Desk', () => {
     await expect(byTestId(page, `requests-card-${live[0]}`)).toBeVisible()
     await expect(byTestId(page, `requests-card-${live[1]}`)).toHaveCount(0)
     await expect(byTestId(page, `requests-card-${testID}`)).toHaveCount(0)
+    await byTestId(page, 'desk-project').click()
+    await expect(byTestId(page, `desk-project-${projects[0]}`)).toBeVisible()
+    await expect(byTestId(page, `desk-project-${projects[1]}`)).toHaveCount(0)
   })
 })

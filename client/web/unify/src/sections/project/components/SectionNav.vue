@@ -3,6 +3,10 @@
     class="w-full lg:w-72 shrink-0 bg-surface border border-surface border-b-0 lg:border-b rounded-xl rounded-b-none lg:rounded-b-xl p-2 lg:overflow-auto"
     data-test-id="section-nav"
   >
+    <!-- What holds for every section of the stage -->
+    <div v-if="$slots.lead" class="mb-2">
+      <slot name="lead" />
+    </div>
     <!-- Below lg the menu folds into this row, which names the current section -->
     <button
       v-if="currentSection"

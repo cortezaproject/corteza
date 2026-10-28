@@ -1678,6 +1678,7 @@ console:
     empty: 'No open {kinds} in the projects you can see.'
     emptyResolved: Nothing here has been resolved yet.
     approvalsPick: Gate approvals belong to one project. Pick it above to see its gate requests on every version.
+    openProject: Open {name}
     filters:
       project: Project
       version: Version
@@ -1703,8 +1704,10 @@ console:
     count: 'No requests | 1 request | {count} requests'
     empty: 'No open {kinds} on this version. Raise one here, or let a monitoring rule open one.'
     emptyResolved: Nothing on this version has been resolved yet.
-    testBench: "This is the draft's test bench. Requests raised here, and the ones its monitoring rules file, are tests: numbered TEST-INC-0001 and so on, never shown in the Service Desk, and deleted when the draft is published."
-    liveInDesk: Live requests are worked in the Service Desk. Manage is the draft's test bench; open the draft to try its setup out.
+    testBenchTitle: Test bench
+    testBench: Requests raised here, and the ones this draft's monitoring rules file, are tests. They are numbered TEST-INC-0001 and so on, kept out of the Service Desk, and deleted when the draft is published.
+    liveInDesk: Requests of a published project are worked in the Service Desk. Manage is the draft's test bench.
+    inDeskEmpty: This version's requests are worked in the Service Desk.
     openDesk: Open the Service Desk
     archivedNote: This request was completed on an archived version, so it is read-only.
     versionTag: '{version} · {state}'

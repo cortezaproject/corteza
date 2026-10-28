@@ -57,7 +57,35 @@
         @select="goSection"
         @select-sub="goSub"
         @select-queue="goQueue"
-      />
+      >
+        <template v-if="stageKey === 'manage' && version" #lead>
+          <CNotice
+            v-if="isDraft"
+            tone="attention"
+            icon="pi pi-flask"
+            data-test-id="requests-test-bench"
+          >
+            <span class="block font-semibold">
+              {{ $t('project.console.requests.testBenchTitle') }}
+            </span>
+            {{ $t('project.console.requests.testBench') }}
+          </CNotice>
+          <CNotice v-else data-test-id="requests-in-desk">
+            {{ $t('project.console.requests.liveInDesk') }}
+            <Button
+              as="router-link"
+              :to="deskRoute"
+              :label="$t('project.console.requests.openDesk')"
+              icon="pi pi-inbox"
+              severity="secondary"
+              outlined
+              size="small"
+              class="mt-2"
+              data-test-id="requests-open-desk"
+            />
+          </CNotice>
+        </template>
+      </SectionNav>
 
       <div class="flex-1 min-w-0 min-h-0 flex flex-col gap-3 lg:gap-4" data-test-id="section-pane">
         <!-- Drawn once the section's code is in, so its header, toolbar and body
@@ -208,7 +236,7 @@ import { landingFor, toVersion, useConsoleStore, workingVersion } from '../store
 // stage the project lands per `landingFor`, an unknown stage falls back to
 // Setup, a missing section to the stage's first. A section with sub-items
 // shows the one the `sub` query names.
-const { CViewContainer, CEmptyState, CLoadingState } = components
+const { CViewContainer, CEmptyState, CLoadingState, CNotice } = components
 
 const route = useRoute()
 const router = useRouter()

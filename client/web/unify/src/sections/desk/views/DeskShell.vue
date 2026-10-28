@@ -5,6 +5,13 @@
       <span class="text-lg font-semibold leading-tight text-color whitespace-nowrap">
         {{ $t('project.console.desk.title') }}
       </span>
+      <DeskProjectPicker
+        class="ml-2"
+        data-title-exclude
+        :model-value="projectFilter"
+        :projects="chains"
+        @update:model-value="setFilter({ project: $event, version: '' })"
+      />
     </span>
   </Teleport>
 
@@ -33,16 +40,6 @@
             :lead="paneLead?.text || lead"
           >
             <template #actions>
-              <Select
-                :model-value="projectFilter || EVERY"
-                :options="projectOptions"
-                option-label="label"
-                option-value="value"
-                size="small"
-                :aria-label="$t(`${D}.filters.project`)"
-                data-test-id="desk-project"
-                @update:model-value="setFilter({ project: unpicked($event), version: '' })"
-              />
               <Select
                 :model-value="versionFilter || EVERY"
                 :options="versionOptions"
@@ -127,6 +124,7 @@ import {
 } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
+import DeskProjectPicker from '../components/DeskProjectPicker.vue'
 import PaneHeader from '../../project/components/PaneHeader.vue'
 import ScopeSegment from '../../project/components/ScopeSegment.vue'
 import SectionNav from '../../project/components/SectionNav.vue'
@@ -185,12 +183,12 @@ onMounted(() => {
 
 // Each project the viewer may see, by its chain's root.
 const chains = computed(() =>
-  store.heads.map(p => ({ value: store.rootOf(p), label: p.name || p.handle })),
+  store.heads.map(p => ({
+    root: store.rootOf(p),
+    id: String(p.projectID),
+    name: p.name || p.handle,
+  })),
 )
-const projectOptions = computed(() => [
-  { value: EVERY, label: t(`${D}.filters.allProjects`) },
-  ...chains.value,
-])
 
 const versions = computed(() =>
   projectFilter.value ? store.versionsFor({ projectID: projectFilter.value }) : [],
