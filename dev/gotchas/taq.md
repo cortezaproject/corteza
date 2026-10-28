@@ -8,6 +8,7 @@ Traps in TAQs (Trigger Action Queries) and workflows: triggers, expressions, the
 - **`strftime`'s `%b` is milliseconds** (`gvalfnc.StrfTime`); use `%B` or `%d.%m.%Y`. There is no `string()` cast.
 - **A step argument's `source` resolves top-level names only**: `{source: "invoker.email"}` silently yields `""`; spell paths as `expr`. `FunctionForm.onReferenceSelect` stores references as `{scope, expr}`.
 - **An argument's `expr` sees only its own scope** (`automation/types/expr.go`): with no scope it is the trigger's, so inside an iterator `record` is still the trigger's record; use `scope: "<iterator handle>"`. A formula needing both records cannot be written. `record.values.<refField>` is the target's ID as a string, and an iterator built from `.recordID` on it runs zero times with the execution `completed`.
+- **`Vars.Dict()` turns a record into its RBAC dict**: a value whose `Get()` has a `Dict()` method (`*types.Record`, modules, namespaces) comes back as that permission dict, not the resource, so `args.record.values` is missing. Read typed values with `Vars.Each` and unwrap each `Get()` (`plainArg` in `compose/automation/ng_script_handler.go`).
 - **A nested expr-type struct needs a typed `SelectGVal`**: a field typed as another expr type (`meta: AgentMeta`) generates a selector returning the raw struct, so `agent.meta.short` fails `unknown parameter`. Set `customGValSelector: true` and hand-write it (`Agent` in `system/automation/expr_types.go`); a new expr type also needs `Clone()`, `CastTo…` and `Registry().AddTypes(...)`.
 
 ## Runs and triggers
@@ -26,6 +27,7 @@ Traps in TAQs (Trigger Action Queries) and workflows: triggers, expressions, the
 - **The scheduler's match window is one second**: `onInterval` requires the truncated tick to equal the cron's next occurrence, so the watch loop recomputes the delay each cycle; never loosen the matcher. A test of `OnInterval` spins until `Second() == 0`. The scheduler logs at Debug.
 - **The construct library hands out its own slices**: `constructRegistry.Functions()` / `Triggers()` return the registry's slices, so rewriting a returned function's `Segments` rewrites the library for every caller. Copy the slice and every nested slice you change (`ScopeSegments` does).
 - **Workflows**: a trigger is its own resource (POST `/automation/triggers/` separately) and its step field is `workflowStepID` — `stepID` is accepted and echoed back as `0`. `/automation/sessions/` lists unfinished sessions unless `completed=1`. A step or trigger without `meta.visual.id`/`xywh` does not render in the editor.
+- **A Script step's memory is unbounded**: `scriptRun` (`pkg/jsenv/script.go`) runs in a fresh goja runtime guarded only by its timeout (5 s default, 30 s max) and a call-depth cap; a script building a huge array grows the server's heap until the timeout stops it. goja's `Interrupt` stops JavaScript only, never a Go helper mid-call, so every helper does its I/O on the run's context, whose deadline is the timeout.
 
 ## Traces
 
