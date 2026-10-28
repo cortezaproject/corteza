@@ -30,7 +30,8 @@ type Page = import('@playwright/test').Page
 // they send one back with a reason and sign the next with a note. A builder
 // holds no approver role and is told so, and cannot tick tasks to assign. The
 // owner ticks both tasks in the list and assigns them to themselves at once.
-// The work views not built yet are listed and open their placeholder.
+// Major incidents opens its list, and the work views not built yet are
+// listed and open their placeholder.
 //
 // The project and both members are made and removed here, through the API as
 // the e2e administrator, who also raises the gate requests the owner signs.
@@ -86,7 +87,7 @@ test.describe.serial('the service desk', () => {
     await removeProject(api, projectID, userIDs)
   })
 
-  test('unbuilt views are listed and open their placeholder', async ({ page }) => {
+  test('Major incidents is a list, and unbuilt views open their placeholder', async ({ page }) => {
     await signIn(page.context(), OWNER, PASSWORD)
     await open(page, `/projects/${projectID}/manage/watching`, 'section-placeholder')
     await expect(byTestId(page, 'section-placeholder')).toContainText('Watching')
@@ -95,7 +96,10 @@ test.describe.serial('the service desk', () => {
       await expect(byTestId(page, `section-${key}`)).toBeVisible()
     }
     await byTestId(page, 'section-major').click()
-    await expect(byTestId(page, 'section-placeholder')).toContainText('Major incidents')
+    await expect(byTestId(page, 'requests-register')).toBeVisible()
+    await expect(byTestId(page, 'section-placeholder')).toHaveCount(0)
+    await byTestId(page, 'section-overview').click()
+    await expect(byTestId(page, 'section-placeholder')).toContainText('Service overview')
     await shot(page, 'manage-desk-placeholder')
   })
 
