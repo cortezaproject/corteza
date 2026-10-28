@@ -8,6 +8,9 @@ The shared rules above apply in full. What follows is only what Claude Code adds
   included), `/intent-task` and `/intent-audit` (the intent system's opt-in),
   `/dev-api`, `/dev-seed`, `/sys-design` (building whole systems in Human),
   `/corredor-script`. Each skill says when it may hand work to subagents.
+- **Subagent caps** are `env` in `.claude/settings.json`: one subagent at a
+  time, no nesting, workflows one agent at a time. A refused spawn is the cap
+  working — do the work in the main context, never retry.
 - **Reporting**: `/dev-task` replies in the standard block — sections,
   confidence grade, demo, summary, open things asked as an interview. The
   format is `.claude/reporting.md`. Questions go through `AskUserQuestion`, priced.
