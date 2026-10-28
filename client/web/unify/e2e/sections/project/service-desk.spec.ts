@@ -26,8 +26,9 @@ type Page = import('@playwright/test').Page
 // alone, and on the Team board the owner moves the first incident from
 // Unassigned to themselves and back. A builder of the first project only sees
 // that project's incident, only that project to pick, and moves nothing. Gate
-// approvals lists the first project's gate requests on every version, and its
-// version filter narrows them to the draft, which the open button then opens.
+// approvals lists the gate requests of both projects, each naming its project;
+// with the first picked, its requests on every version, and its version
+// filter narrows them to the draft, which the open button then opens.
 //
 // The projects and both members are made and removed here, through the API as
 // the e2e administrator; E2E_KEEP=1 keeps them for a demo.
@@ -189,12 +190,22 @@ test.describe.serial('the Service Desk', () => {
     await expect(card(userIDs[0])).toHaveCount(0)
   })
 
-  test('Gate approvals offers the draft among every version', async ({ page }) => {
+  test('Gate approvals spans the projects and offers the draft among every version', async ({
+    page,
+  }) => {
     const card = (id: string) => byTestId(page, `approval-card-${id}`)
-    const [liveGate, , draftGate] = gates
+    const [liveGate, betaGate, draftGate] = gates
     await signIn(page.context(), OWNER, PASSWORD)
-    await open(page, `/desk/approvals?project=${projects[0]}`, `approval-card-${draftGate}`)
+    await open(page, '/desk/approvals', `approval-card-${betaGate}`)
+    await expect(card(betaGate)).toContainText(`e2e Desk Beta ${STAMP}`)
+    await expect(card(liveGate)).toContainText(`e2e Desk Alpha ${STAMP}`)
+    await expect(card(draftGate)).toBeVisible()
+    await shot(page, 'service-desk-approvals-every')
+
+    await page.goto(`/desk/approvals?project=${projects[0]}`)
+    await expect(card(draftGate)).toBeVisible()
     await expect(card(liveGate)).toBeVisible()
+    await expect(card(betaGate)).toHaveCount(0)
     await expect(byTestId(page, 'desk-version')).toContainText('All versions')
 
     await byTestId(page, 'desk-version').click()

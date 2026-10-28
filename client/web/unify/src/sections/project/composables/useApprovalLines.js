@@ -11,7 +11,8 @@ const HUE = { signed: 'green', sentBack: 'red', awaiting: 'amber', nobody: 'red'
 // Where each named role stands on a gate request, worded for the viewer: the
 // lines of config/approvals.js `roleLines` with their text, text tone and dot.
 // A role several people hold is decided by whichever of them signs first.
-// `holders` maps a role to the IDs of the users holding it.
+// `holders` maps a role, and the item it is named on, to the IDs of the users
+// holding it.
 export function useApprovalLines(holders) {
   const { t, locale } = useI18n()
   const store = useConsoleStore()
@@ -33,7 +34,7 @@ export function useApprovalLines(holders) {
   }
 
   const linesOf = item =>
-    roleLines(item, holders).map(line => ({
+    roleLines(item, role => holders(role, item)).map(line => ({
       ...line,
       text: text(item, line),
       tone: HUE[line.state] ? hue(HUE[line.state]).text : 'text-muted-color',

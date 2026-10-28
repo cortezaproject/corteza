@@ -1,13 +1,13 @@
 <template>
   <ApprovalPanel
     v-if="openItem"
-    :project="project"
+    :project="project || { projectID: openItem.versionID }"
     :item="openItem"
     @close="close"
     @changed="load"
   />
   <div v-else class="flex flex-col gap-3 lg:gap-4" data-test-id="approvals-inbox">
-    <SectionLead :text="$t(`${INBOX}.lead.${allVersions ? 'all' : 'one'}`)">
+    <SectionLead :text="$t(`${INBOX}.lead.${!project ? 'every' : allVersions ? 'all' : 'one'}`)">
       <span v-if="items" class="text-xs text-muted-color whitespace-nowrap">
         {{ $t(`${INBOX}.count`, { count: items.length }, items.length) }}
       </span>
@@ -26,6 +26,7 @@
     </RegisterToolbar>
 
     <div
+      v-if="project"
       class="flex flex-wrap items-center gap-2 px-3 py-2 rounded-xl border border-surface bg-surface-50 dark:bg-surface-900"
       data-test-id="approvals-roles"
     >
@@ -175,7 +176,6 @@ import {
   passes,
   rolesHeldBy,
   SCOPES,
-  scopeCounts,
   sentBy,
   waitsOn,
   WINDOWS,
@@ -194,9 +194,11 @@ import ApprovalPanel from './ApprovalPanel.vue'
 // Manage › Approvals: the gate requests this person may see — those they
 // raised and those addressed to a role they hold — scoped to what waits on
 // them, and opened to sign or send back. In the desk it lists the requests of
-// the version the console shows; under Operations, every version's.
+// the version the console shows; under Operations, every version's; in the
+// Service Desk with no project, those of every project.
 const props = defineProps({
-  project: { type: Object, required: true },
+  // The version read through; none for every project's requests.
+  project: { type: Object, default: null },
   view: { type: String, default: 'cards' },
   // Every version's gate requests, as the Service Desk shows them.
   allVersions: { type: Boolean, default: false },
@@ -231,25 +233,36 @@ const { roleName, stageName } = useRoleText()
 const { openId, open, close } = useOpenPanel()
 
 const deskVersion = computed(() =>
-  props.allVersions ? props.version : String(props.project.projectID),
+  props.allVersions || !props.project ? props.version : String(props.project.projectID),
 )
 
 const loading = ref(true)
 const failed = ref(false)
 
 const items = computed(() =>
-  (store.approvalsFor(props.project, true) || []).filter(
+  ((props.project ? store.approvalsFor(props.project, true) : store.deskApprovals) || []).filter(
     r => !deskVersion.value || String(r.versionID) === deskVersion.value,
   ),
 )
-const roles = computed(() => store.rolesFor(props.project))
-const me = computed(() => rolesHeldBy(roles.value, store.currentUserID))
-const approverRoles = computed(() => approverRolesOf(roles.value, store.currentUserID))
+// The roles of the project a request is on, and those this person holds there.
+const rolesOf = r => store.rolesFor(props.project || { projectID: r.projectID })
+const meOf = r => rolesHeldBy(rolesOf(r), store.currentUserID)
+const approverRoles = computed(() =>
+  approverRolesOf(store.rolesFor(props.project), store.currentUserID),
+)
+
+const loadEvery = async () => {
+  const set = await store.loadDeskApprovals()
+  const roots = uniq(set.map(r => String(r.projectID)))
+  await Promise.all(roots.map(projectID => store.loadRoles({ projectID })))
+}
 
 const load = async () => {
   failed.value = false
   try {
-    await Promise.all([store.loadApprovals(props.project, true), store.loadRoles(props.project)])
+    await (props.project
+      ? Promise.all([store.loadApprovals(props.project, true), store.loadRoles(props.project)])
+      : loadEvery())
   } catch {
     failed.value = true
   } finally {
@@ -263,7 +276,14 @@ const rowKey = r => `${r.versionID}-${r.id}`
 
 const openItem = computed(() => items.value.find(r => rowKey(r) === openId.value) || null)
 
-const counts = computed(() => scopeCounts(items.value, store.currentUserID, me.value))
+const counts = computed(() =>
+  Object.fromEntries(
+    SCOPES.map(s => [
+      s,
+      items.value.filter(r => inScope(r, s, store.currentUserID, meOf(r))).length,
+    ]),
+  ),
+)
 
 // Opening on what waits on this person, when anything does, once loaded.
 const scope = ref('all')
@@ -302,15 +322,16 @@ const filterSpecs = computed(() =>
         label: stageName(value),
       })),
     },
-    props.allVersions && {
-      key: 'version',
-      label: t(`${INBOX}.columns.version`),
-      all: t(`${INBOX}.any.version`),
-      options: uniq(items.value.map(r => String(r.versionID))).map(value => ({
-        value,
-        label: versionLabel(items.value.find(r => String(r.versionID) === value)),
-      })),
-    },
+    props.allVersions &&
+      props.project && {
+        key: 'version',
+        label: t(`${INBOX}.columns.version`),
+        all: t(`${INBOX}.any.version`),
+        options: uniq(items.value.map(r => String(r.versionID))).map(value => ({
+          value,
+          label: versionLabel(items.value.find(r => String(r.versionID) === value)),
+        })),
+      },
     {
       key: 'status',
       label: t(`${INBOX}.columns.status`),
@@ -340,7 +361,7 @@ const filterSpecs = computed(() =>
 )
 
 const scoped = computed(() =>
-  items.value.filter(r => inScope(r, scope.value, store.currentUserID, me.value)),
+  items.value.filter(r => inScope(r, scope.value, store.currentUserID, meOf(r))),
 )
 
 const shown = computed(() =>
@@ -355,7 +376,7 @@ const userName = id => store.userById(id)?.name || String(id)
 const when = iso => formatDate(iso, locale.value)
 const gateTitle = key => stageName(key)
 
-const holders = role => roles.value.find(r => r.role === role)?.userIDs || []
+const holders = (role, item) => rolesOf(item).find(r => r.role === role)?.userIDs || []
 const { linesOf } = useApprovalLines(holders)
 
 // A request as a row: its note's first line, else the gate's name; the gate
@@ -368,17 +389,31 @@ const rows = computed(() =>
     state: r.state,
     stage: stageByKey(r.gate),
     title: markdownLine(r.note) || t(`${BASE}.line.title`, { gate: gateTitle(r.gate) }),
-    sub: t(`${INBOX}.sub.${markdownLine(r.note) ? 'gate' : 'plain'}`, {
-      gate: t(`${BASE}.line.title`, { gate: gateTitle(r.gate) }),
-      version: versionLabel(r),
-      name: sentBy(r, store.currentUserID) ? t(`${INBOX}.you`) : userName(r.requestedBy),
-    }),
-    waitsOnMe: waitsOn(r, store.currentUserID, me.value),
+    sub: subOf(r),
+    waitsOnMe: waitsOn(r, store.currentUserID, meOf(r)),
     lines: linesOf(r),
     status: stateText(r),
     when: when(r.requestedAt),
   })),
 )
+
+// Every project's chain name, by its root.
+const chainNames = computed(() =>
+  Object.fromEntries(store.heads.map(p => [store.rootOf(p), p.name || p.handle])),
+)
+
+const subOf = r => {
+  const sub = t(`${INBOX}.sub.${markdownLine(r.note) ? 'gate' : 'plain'}`, {
+    gate: t(`${BASE}.line.title`, { gate: gateTitle(r.gate) }),
+    version: versionLabel(r),
+    name: sentBy(r, store.currentUserID) ? t(`${INBOX}.you`) : userName(r.requestedBy),
+  })
+  if (props.project) return sub
+  return t(`${INBOX}.sub.inProject`, {
+    project: chainNames.value[String(r.projectID)] || String(r.projectID),
+    sub,
+  })
+}
 
 const emptyText = computed(() => {
   const key = scope.value === 'wait' ? 'wait' : 'other'

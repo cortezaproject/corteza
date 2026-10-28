@@ -228,6 +228,7 @@ console:
     lead:
       one: The approval-gate requests raised on this version that you may see — the ones you sent, and the ones addressed to a role you hold. Open one to sign it or send it back.
       all: The approval-gate requests raised on every version of this project that you may see — the ones you sent, and the ones addressed to a role you hold. Open one to sign it or send it back.
+      every: The approval-gate requests raised on every version of every project you can see — the ones you sent, and the ones addressed to a role you hold. Open one to sign it or send it back.
     count: 'No requests | 1 request | {count} requests'
     search: Search requests…
     loadFailed: The requests could not be loaded.
@@ -267,6 +268,7 @@ console:
     sub:
       gate: '{gate} · {version} · Sent by {name}'
       plain: '{version} · Sent by {name}'
+      inProject: '{project} · {sub}'
     sent:
       from: Sent from
       to: Sent until
@@ -1677,7 +1679,6 @@ console:
     unrouted: "Requests are not routed to queues yet, so {queue} lists every one of the {kinds}."
     empty: 'No open {kinds} in the projects you can see.'
     emptyResolved: Nothing here has been resolved yet.
-    approvalsPick: Gate approvals belong to one project. Pick it above to see its gate requests on every version.
     openVersion: 'Open {name}, {version}'
     filters:
       project: Project

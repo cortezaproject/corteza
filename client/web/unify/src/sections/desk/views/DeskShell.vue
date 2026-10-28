@@ -88,16 +88,13 @@
             <template v-if="section && body">
               <template v-if="sectionKey === 'approvals'">
                 <ApprovalsInbox
-                  v-if="approvalsProject"
-                  :key="approvalsProject.projectID"
+                  v-if="!projectFilter || approvalsProject"
+                  :key="approvalsProject?.projectID || 'every'"
                   :project="approvalsProject"
                   :view="phone ? 'cards' : view"
                   all-versions
                   :version="versionFilter"
                 />
-                <CEmptyState v-else data-test-id="desk-approvals-pick">
-                  {{ $t(`${D}.approvalsPick`) }}
-                </CEmptyState>
               </template>
               <DeskRequests
                 v-else
@@ -129,7 +126,6 @@
 </template>
 
 <script setup>
-import { components } from '@planetcrust/human-vue'
 import {
   computed,
   defineAsyncComponent,
@@ -163,9 +159,7 @@ const DeskRequests = defineAsyncComponent(
 // The Service Desk: Manage's sidebar and request list over the live requests
 // of every project the viewer may see, filtered to one project (`project`,
 // a chain's root) and to its current versions or one of them (`version`).
-// Gate approvals are a project's, so they wait for one to be picked. A
-// section with no body shows its placeholder.
-const { CEmptyState } = components
+// A section with no body shows its placeholder.
 const D = 'project.console.desk'
 
 const route = useRoute()
@@ -275,8 +269,10 @@ const openTarget = computed(() => {
   }
 })
 
-// The version a picked project's gate approvals are read through.
+// The version a picked project's gate approvals are read through; with none
+// picked, Gate approvals lists every project's.
 const approvalsProject = computed(() => {
+  if (!projectFilter.value) return null
   const v = liveVersion(versions.value) || workingVersion(versions.value)
   return v ? store.projectById(v.id) : null
 })

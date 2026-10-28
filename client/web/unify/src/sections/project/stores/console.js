@@ -333,19 +333,34 @@ export const useConsoleStore = defineStore('project-console', () => {
     () => (project, all) => approvalsByKey.value[approvalsKey(project, all)] || null,
   )
 
-  async function loadApprovals(project, all) {
-    const { set = [] } = await $SystemAPI.projectApprovals({
-      projectID: project.projectID,
-      allVersions: !!all,
-    })
+  const DESK_APPROVALS = 'desk'
+  const deskApprovals = computed(() => approvalsByKey.value[DESK_APPROVALS] || null)
+
+  // A loaded list of gate requests, kept once the people it names are known.
+  async function keepApprovals(key, set) {
     const ids = set.flatMap(r => [
       r.requestedBy,
       r.sentBackBy,
       ...(r.signatures || []).map(s => s.by),
     ])
     await ensureUsers(ids.filter(id => id && id !== '0').map(String))
-    approvalsByKey.value[approvalsKey(project, all)] = set
+    approvalsByKey.value[key] = set
     return set
+  }
+
+  async function loadApprovals(project, all) {
+    const { set = [] } = await $SystemAPI.projectApprovals({
+      projectID: project.projectID,
+      allVersions: !!all,
+    })
+    return keepApprovals(approvalsKey(project, all), set)
+  }
+
+  // Gate requests the user may see on every version of every project, as the
+  // Service Desk lists them; each names its chain's root as `projectID`.
+  async function loadDeskApprovals() {
+    const { set = [] } = await $SystemAPI.projectRequestDeskApprovals()
+    return keepApprovals(DESK_APPROVALS, set)
   }
 
   // End-user roles: system roles of one version (not the chain), each with
@@ -664,6 +679,7 @@ export const useConsoleStore = defineStore('project-console', () => {
     rolesFor,
     gatesFor,
     approvalsFor,
+    deskApprovals,
     endUserRolesFor,
     ownerRolesFor,
     ownerRoleOf,
@@ -689,6 +705,7 @@ export const useConsoleStore = defineStore('project-console', () => {
     resetRole,
     loadGates,
     loadApprovals,
+    loadDeskApprovals,
     loadPlan,
     loadChangelog,
     publish,
