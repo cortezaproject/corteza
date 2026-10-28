@@ -315,6 +315,12 @@ export default class GeneratedAutomationHelper {
     return this.AutomationAPI.ngAutomationTest(args, extra)
   }
 
+  // Test-run a Script step's source as a dry run; saves, deletes and notifications only log what they would do
+  ngAutomationScriptTest(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    return this.AutomationAPI.ngAutomationScriptTest(args, extra)
+  }
+
   // Executes automation on a specific step (must be orphan step and connected to 'onManual' trigger)
   async ngAutomationExec(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
     const args = argsOf(a, 'automationID')

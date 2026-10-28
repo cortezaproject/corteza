@@ -257,6 +257,33 @@ type (
 		RunAs bool
 	}
 
+	NgAutomationScriptTest struct {
+		// Source POST parameter
+		//
+		// JavaScript defining async function exec(args, ctx)
+		Source string
+
+		// Args POST parameter
+		//
+		// Object the script receives as args
+		Args json.RawMessage
+
+		// Records POST parameter
+		//
+		// Records loaded into args, as { argName: { namespaceID, moduleID, recordID } }
+		Records json.RawMessage
+
+		// Timeout POST parameter
+		//
+		// Seconds the script may run; 5 when not set, at most 30
+		Timeout uint
+
+		// ProjectID POST parameter
+		//
+		// Project version the script runs in; 0 runs it outside any project
+		ProjectID uint64 `json:",string"`
+	}
+
 	NgAutomationExec struct {
 		// AutomationID PATH parameter
 		//
@@ -1432,6 +1459,151 @@ func (r *NgAutomationTest) Fill(req *http.Request) (err error) {
 			return err
 		}
 
+	}
+
+	return err
+}
+
+// NewNgAutomationScriptTest request
+func NewNgAutomationScriptTest() *NgAutomationScriptTest {
+	return &NgAutomationScriptTest{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r NgAutomationScriptTest) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"source":    r.Source,
+		"args":      r.Args,
+		"records":   r.Records,
+		"timeout":   r.Timeout,
+		"projectID": r.ProjectID,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r NgAutomationScriptTest) GetSource() string {
+	return r.Source
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r NgAutomationScriptTest) GetArgs() json.RawMessage {
+	return r.Args
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r NgAutomationScriptTest) GetRecords() json.RawMessage {
+	return r.Records
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r NgAutomationScriptTest) GetTimeout() uint {
+	return r.Timeout
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r NgAutomationScriptTest) GetProjectID() uint64 {
+	return r.ProjectID
+}
+
+// Fill processes request and fills internal variables
+func (r *NgAutomationScriptTest) Fill(req *http.Request) (err error) {
+
+	if strings.HasPrefix(strings.ToLower(req.Header.Get("content-type")), "application/json") {
+		err = json.NewDecoder(req.Body).Decode(r)
+
+		switch {
+		case err == io.EOF:
+			err = nil
+		case err != nil:
+			return fmt.Errorf("error parsing http request body: %w", err)
+		}
+	}
+
+	{
+		// Caching 32MB to memory, the rest to disk
+		if err = req.ParseMultipartForm(32 << 20); err != nil && err != http.ErrNotMultipart {
+			return err
+		} else if err == nil {
+			// Multipart params
+
+			if val, ok := req.MultipartForm.Value["source"]; ok && len(val) > 0 {
+				r.Source, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["args"]; ok && len(val) > 0 {
+				r.Args, err = json.RawMessage(val[0]), nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["records"]; ok && len(val) > 0 {
+				r.Records, err = json.RawMessage(val[0]), nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["timeout"]; ok && len(val) > 0 {
+				r.Timeout, err = payload.ParseUint(val[0]), nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["projectID"]; ok && len(val) > 0 {
+				r.ProjectID, err = payload.ParseUint64(val[0]), nil
+				if err != nil {
+					return err
+				}
+			}
+		}
+	}
+
+	{
+		if err = req.ParseForm(); err != nil {
+			return err
+		}
+
+		// POST params
+
+		if val, ok := req.Form["source"]; ok && len(val) > 0 {
+			r.Source, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["args"]; ok && len(val) > 0 {
+			r.Args, err = json.RawMessage(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["records"]; ok && len(val) > 0 {
+			r.Records, err = json.RawMessage(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["timeout"]; ok && len(val) > 0 {
+			r.Timeout, err = payload.ParseUint(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["projectID"]; ok && len(val) > 0 {
+			r.ProjectID, err = payload.ParseUint64(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
 	}
 
 	return err

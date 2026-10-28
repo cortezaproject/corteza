@@ -26,6 +26,7 @@ type (
 		Delete(context.Context, *request.NgAutomationDelete) (interface{}, error)
 		Undelete(context.Context, *request.NgAutomationUndelete) (interface{}, error)
 		Test(context.Context, *request.NgAutomationTest) (interface{}, error)
+		ScriptTest(context.Context, *request.NgAutomationScriptTest) (interface{}, error)
 		Exec(context.Context, *request.NgAutomationExec) (interface{}, error)
 		Executions(context.Context, *request.NgAutomationExecutions) (interface{}, error)
 		ExecutionTrace(context.Context, *request.NgAutomationExecutionTrace) (interface{}, error)
@@ -42,6 +43,7 @@ type (
 		Delete         func(http.ResponseWriter, *http.Request)
 		Undelete       func(http.ResponseWriter, *http.Request)
 		Test           func(http.ResponseWriter, *http.Request)
+		ScriptTest     func(http.ResponseWriter, *http.Request)
 		Exec           func(http.ResponseWriter, *http.Request)
 		Executions     func(http.ResponseWriter, *http.Request)
 		ExecutionTrace func(http.ResponseWriter, *http.Request)
@@ -164,6 +166,22 @@ func NewNgAutomation(h NgAutomationAPI) *NgAutomation {
 
 			api.Send(w, r, value)
 		},
+		ScriptTest: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewNgAutomationScriptTest()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.ScriptTest(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
 		Exec: func(w http.ResponseWriter, r *http.Request) {
 			defer r.Body.Close()
 			params := request.NewNgAutomationExec()
@@ -257,6 +275,7 @@ func (h NgAutomation) MountRoutes(r chi.Router, middlewares ...func(http.Handler
 		r.Delete("/ng-automation/{automationID}", h.Delete)
 		r.Post("/ng-automation/{automationID}/undelete", h.Undelete)
 		r.Post("/ng-automation/{automationID}/test", h.Test)
+		r.Post("/ng-automation/script/test", h.ScriptTest)
 		r.Post("/ng-automation/{automationID}/exec", h.Exec)
 		r.Get("/ng-automation/{automationID}/executions", h.Executions)
 		r.Get("/ng-automation/{automationID}/execution/{executionID}/trace", h.ExecutionTrace)

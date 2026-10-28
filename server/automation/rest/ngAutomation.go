@@ -1,17 +1,24 @@
 package rest
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
+	"strconv"
+	"time"
 
 	"github.com/crusttech/human/server/automation/rest/request"
 	"github.com/crusttech/human/server/automation/service"
 	"github.com/crusttech/human/server/automation/types"
+	cmpAutomation "github.com/crusttech/human/server/compose/automation"
 	cmpService "github.com/crusttech/human/server/compose/service"
 	cmpTypes "github.com/crusttech/human/server/compose/types"
 	"github.com/crusttech/human/server/pkg/api"
 	execTypes "github.com/crusttech/human/server/pkg/automation_exec/types"
+	"github.com/crusttech/human/server/pkg/errors"
 	"github.com/crusttech/human/server/pkg/filter"
+	"github.com/crusttech/human/server/pkg/jsenv"
 	"github.com/modern-go/reflect2"
 )
 
@@ -37,11 +44,18 @@ type (
 			FindByID(ctx context.Context, namespaceID, moduleID uint64) (*cmpTypes.Module, error)
 		}
 
+		// the Script step, which lives with compose's record helpers
+		scripts func() cmpAutomation.ScriptTester
+
 		ac ngAutomationAccessControl
 	}
 
 	ngAutomationAccessControl interface {
 		CanGrant(context.Context) bool
+
+		CanCreateNgAutomation(context.Context) bool
+		CanBuildInProject(context.Context, uint64) bool
+		CanTestScript(context.Context, uint64) bool
 
 		CanUpdateNgAutomation(context.Context, *types.NgAutomation) bool
 		CanDeleteNgAutomation(context.Context, *types.NgAutomation) bool
@@ -76,6 +90,7 @@ func (NgAutomation) New() *NgAutomation {
 	ctrl := &NgAutomation{}
 	ctrl.ngAutomation = service.DefaultNgAutomation
 	ctrl.svcModule = cmpService.DefaultModule
+	ctrl.scripts = func() cmpAutomation.ScriptTester { return cmpService.DefaultScriptTester }
 	ctrl.ac = service.DefaultAccessControl
 	return ctrl
 }
@@ -136,6 +151,90 @@ func (ctrl NgAutomation) beforeUpdate(ctx context.Context, res *types.NgAutomati
 
 func (ctrl NgAutomation) Test(ctx context.Context, r *request.NgAutomationTest) (interface{}, error) {
 	return nil, fmt.Errorf("not implemented")
+}
+
+// ScriptTest runs a Script step's source as a dry run. Whoever may build a
+// TAQ where the script would run may test it: in a project, its builders;
+// outside one, whoever may create TAQs. A script that fails answers with its
+// error and logs; bad input and a refusal are errors.
+func (ctrl NgAutomation) ScriptTest(ctx context.Context, r *request.NgAutomationScriptTest) (interface{}, error) {
+	if !ctrl.ac.CanTestScript(ctx, r.ProjectID) {
+		return nil, service.NgAutomationErrNotAllowedToCreate()
+	}
+
+	tester := ctrl.scripts()
+	if tester == nil {
+		return nil, fmt.Errorf("scripts are not available")
+	}
+
+	req := cmpAutomation.ScriptTestRequest{
+		Source:    r.Source,
+		Timeout:   time.Duration(r.Timeout) * time.Second,
+		ProjectID: r.ProjectID,
+	}
+
+	if r.Timeout > uint(jsenv.ScriptMaxTimeout/time.Second) {
+		return nil, errors.InvalidData("timeout is at most %d seconds", int(jsenv.ScriptMaxTimeout/time.Second))
+	}
+
+	if len(r.Args) > 0 && string(r.Args) != "null" {
+		if err := json.Unmarshal(r.Args, &req.Args); err != nil {
+			return nil, errors.InvalidData("args is an object: %v", err)
+		}
+	}
+
+	if len(r.Records) > 0 && string(r.Records) != "null" {
+		var refs map[string]map[string]json.RawMessage
+		if err := json.Unmarshal(r.Records, &refs); err != nil {
+			return nil, errors.InvalidData("records is an object of { namespaceID, moduleID, recordID }: %v", err)
+		}
+
+		req.Records = make(map[string]cmpAutomation.ScriptTestRecord, len(refs))
+		for name, ref := range refs {
+			var (
+				rec cmpAutomation.ScriptTestRecord
+				err error
+			)
+
+			for key, dst := range map[string]*uint64{"namespaceID": &rec.NamespaceID, "moduleID": &rec.ModuleID, "recordID": &rec.RecordID} {
+				if *dst, err = jsonID(ref[key]); err != nil {
+					return nil, errors.InvalidData("records.%s.%s: %v", name, key, err)
+				}
+			}
+
+			req.Records[name] = rec
+		}
+	}
+
+	return tester.TestScript(ctx, req)
+}
+
+// jsonID reads an ID given as a string or a number
+func jsonID(raw json.RawMessage) (uint64, error) {
+	var aux any
+
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.UseNumber()
+	if err := dec.Decode(&aux); err != nil {
+		return 0, fmt.Errorf("an ID is required")
+	}
+
+	var s string
+	switch v := aux.(type) {
+	case string:
+		s = v
+	case json.Number:
+		s = v.String()
+	default:
+		return 0, fmt.Errorf("an ID is a string of digits")
+	}
+
+	id, err := strconv.ParseUint(s, 10, 64)
+	if err != nil || id == 0 {
+		return 0, fmt.Errorf("%q is not an ID", s)
+	}
+
+	return id, nil
 }
 
 func (ctrl NgAutomation) Exec(ctx context.Context, r *request.NgAutomationExec) (interface{}, error) {

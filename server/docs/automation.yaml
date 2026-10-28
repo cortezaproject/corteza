@@ -581,6 +581,44 @@ paths:
                         application/json:
                             schema:
                                 type: object
+    /automation/ng-automation/script/test:
+        post:
+            operationId: ngAutomation.scriptTest
+            summary: Test-run a Script step's source as a dry run; saves, deletes and notifications only log what they would do
+            tags:
+                - NgAutomations
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                args:
+                                    type: object
+                                    description: Object the script receives as args
+                                projectID:
+                                    type: string
+                                    format: uint64
+                                    description: Project version the script runs in; 0 runs it outside any project
+                                records:
+                                    type: object
+                                    description: 'Records loaded into args, as { argName: { namespaceID, moduleID, recordID } }'
+                                source:
+                                    type: string
+                                    description: JavaScript defining async function exec(args, ctx)
+                                timeout:
+                                    type: integer
+                                    description: Seconds the script may run; 5 when not set, at most 30
+                            required:
+                                - source
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
     /automation/permissions/:
         get:
             operationId: permissions.list

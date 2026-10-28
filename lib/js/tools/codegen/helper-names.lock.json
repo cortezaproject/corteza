@@ -539,7 +539,8 @@
       "ngAutomation allExecutions": "ngAutomationAllExecutions",
       "run list": "findRuns",
       "run read": "findRunByID",
-      "ngAutomation stopExecution": "ngAutomationStopExecution"
+      "ngAutomation stopExecution": "ngAutomationStopExecution",
+      "ngAutomation scriptTest": "ngAutomationScriptTest"
     }
   },
   "curated": {

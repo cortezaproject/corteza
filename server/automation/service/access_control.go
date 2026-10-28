@@ -24,6 +24,13 @@ func (svc accessControl) CanBuildInProject(ctx context.Context, projectID uint64
 	return svc.can(ctx, "build", &sysTypes.Project{ID: projectID})
 }
 
+// CanTestScript checks whether the current user may test-run a Script step's
+// source: whoever may build a TAQ where it would run, so a project's builders
+// in a project and whoever may create TAQs anywhere
+func (svc accessControl) CanTestScript(ctx context.Context, projectID uint64) bool {
+	return svc.CanCreateNgAutomation(ctx) || svc.CanBuildInProject(ctx, projectID)
+}
+
 // EffectiveFor answers the caller's effective permissions on one resource,
 // addressed by its RBAC resource string.
 //

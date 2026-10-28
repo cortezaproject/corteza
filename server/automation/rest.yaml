@@ -757,6 +757,21 @@ endpoints:
                 parser: 'types.ParseWorkflowVariables',
               }
             - { name: runAs, type: bool, required: true, title: 'Is automation enabled' }
+      - name: scriptTest
+        method: POST
+        title: Test-run a Script step's source as a dry run; saves, deletes and notifications only log what they would do
+        path: '/script/test'
+        parameters:
+          post:
+            - { name: source, type: string, required: true, title: 'JavaScript defining async function exec(args, ctx)' }
+            - { name: args, type: json.RawMessage, title: 'Object the script receives as args' }
+            - {
+                name: records,
+                type: json.RawMessage,
+                title: 'Records loaded into args, as { argName: { namespaceID, moduleID, recordID } }',
+              }
+            - { name: timeout, type: uint, title: 'Seconds the script may run; 5 when not set, at most 30' }
+            - { name: projectID, type: uint64, title: 'Project version the script runs in; 0 runs it outside any project' }
       - name: exec
         method: POST
         title: Executes automation on a specific step (must be orphan step and connected to 'onManual' trigger)

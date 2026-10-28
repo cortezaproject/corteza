@@ -1890,6 +1890,48 @@ export default class Automation {
     return `/ng-automation/${automationID}/test`
   }
 
+  // Test-run a Script step&#x27;s source as a dry run; saves, deletes and notifications only log what they would do
+  async ngAutomationScriptTest(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { source, args, records, timeout, projectID } = (a as KV) || {}
+    if (!source) {
+      throw Error('field source is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: this.ngAutomationScriptTestEndpoint(),
+    }
+    cfg.data = {
+      source,
+      args,
+      records,
+      timeout,
+      projectID,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  ngAutomationScriptTestCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.ngAutomationScriptTest(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  ngAutomationScriptTestEndpoint(): string {
+    return '/ng-automation/script/test'
+  }
+
   // Executes automation on a specific step (must be orphan step and connected to &#x27;onManual&#x27; trigger)
   async ngAutomationExec(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
     const { automationID, input, entryPoint, trace, wait, async } = (a as KV) || {}
