@@ -69,17 +69,7 @@
               :hue="identityOf(m).hue"
               :data-test-id="`dl-row-${m.moduleID}`"
             >
-              <template #title>
-                <span class="flex flex-wrap items-baseline gap-x-2">
-                  {{ m.name }}
-                  <span
-                    class="text-xs font-normal text-muted-color whitespace-nowrap"
-                    data-test-id="dl-row-records"
-                  >
-                    {{ recordsOf(m) }}
-                  </span>
-                </span>
-              </template>
+              <template #title>{{ m.name }}</template>
               <template v-if="m.meta?.description" #subtitle>
                 <span data-test-id="dl-row-description">{{ m.meta.description }}</span>
               </template>
@@ -138,7 +128,6 @@
         :key="m.moduleID"
         :icon="identityOf(m).icon"
         :hue="identityOf(m).hue"
-        :subtitle="recordsOf(m) || '\u00a0'"
         clickable
         :data-test-id="`dl-card-${m.moduleID}`"
         @click="open(m.moduleID)"
@@ -298,36 +287,10 @@ const linkedModules = m =>
 // one height whatever a module holds.
 const CARD_FIELDS = 5
 
-// Record counts by module ID, read after the modules so the cards never wait
-// on them; a module whose count failed has none.
-const recordCounts = ref({})
-
-const recordsOf = m => {
-  const n = recordCounts.value[m.moduleID]
-  return n === undefined ? '' : t('project.console.dataLayer.recordCount', { count: n }, n)
-}
-
 const updatedOf = m =>
   t('project.console.card.updated', {
     when: relativeTime(m.updatedAt || m.createdAt, locale.value),
   })
-
-const loadRecordCounts = () =>
-  Promise.all(
-    modules.value.map(async ({ moduleID }) => {
-      try {
-        const { filter } = await $ComposeAPI.recordList({
-          namespaceID: namespaceID.value,
-          moduleID,
-          limit: 1,
-          incTotal: true,
-        })
-        recordCounts.value = { ...recordCounts.value, [moduleID]: filter?.total ?? 0 }
-      } catch {
-        // A count that cannot be read is left off the card.
-      }
-    }),
-  )
 
 const countsLabel = computed(() => {
   const n = modules.value.length
@@ -347,7 +310,6 @@ const load = async () => {
       limit: 1000,
     })
     modules.value = sortModules((set || []).map(raw => new compose.Module(raw)))
-    loadRecordCounts()
   } catch (err) {
     failed.value = true
     $toast?.toastErrorHandler(t('project.console.dataLayer.loadFailed'))(err)
@@ -397,7 +359,6 @@ const createModule = async () => {
     })
     const made = new compose.Module(await $ComposeAPI.moduleCreate(payload))
     replaceModule(made)
-    recordCounts.value = { ...recordCounts.value, [made.moduleID]: 0 }
     open(made.moduleID)
   } catch (err) {
     $toast?.toastErrorHandler(t('project.console.dataLayer.createFailed'))(err)

@@ -5248,7 +5248,6 @@ console:
     moduleCount: 'No modules | 1 module | {count} modules'
     fieldCount: 'No fields | 1 field | {count} fields'
     relations: 'No relations | 1 relation | {count} relations'
-    recordCount: 'No records | 1 record | {count} records'
     moreFields: '+{count} more'
     relationTooltip: 'Relation: records here link to a {target} record through the field {fields}. | Relation: records here link to a {target} record through the field {fields}. | Relation: records here link to {target} records through the fields {fields}.'
     moduleIcon: Icon
