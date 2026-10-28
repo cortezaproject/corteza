@@ -1,7 +1,11 @@
 <template>
   <div v-if="!openId" class="flex flex-col gap-3 lg:gap-4" data-test-id="requests-register">
     <SectionLead :text="lead">
-      <span class="text-xs text-muted-color whitespace-nowrap" data-test-id="requests-counts">
+      <span
+        v-if="!benchClosed"
+        class="text-xs text-muted-color whitespace-nowrap"
+        data-test-id="requests-counts"
+      >
         {{ $t(`${T}.count`, { count: listed.length }, listed.length) }}
       </span>
     </SectionLead>

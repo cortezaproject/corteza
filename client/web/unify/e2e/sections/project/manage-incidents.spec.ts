@@ -239,6 +239,8 @@ test.describe.serial('incidents on the test bench and in the Service Desk', () =
     await page.reload()
     await expect(byTestId(page, 'requests-in-desk')).toContainText('Service Desk')
     await expect(byTestId(page, 'requests-new')).toHaveCount(0)
+    await expect(byTestId(page, 'requests-counts')).toHaveCount(0)
+    await expect(byTestId(page, 'view-list')).toHaveCount(0)
     await expect(byTestId(page, 'requests-empty')).toHaveCount(0)
     await expect(byTestId(page, 'requests-open-desk')).toHaveAttribute(
       'href',

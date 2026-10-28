@@ -390,8 +390,13 @@ const graphOpen = ref(false)
 const graphWide = ref(false)
 watch(graphOpen, open => open || (graphWide.value = false))
 
+// A published or archived version's requests are worked in the Service Desk,
+// so its Manage has no list to show as cards or rows.
 const showViews = computed(
-  () => sectionHasViews(stageKey.value, sectionKey.value) && !itemOpen.value,
+  () =>
+    sectionHasViews(stageKey.value, sectionKey.value) &&
+    !itemOpen.value &&
+    !(stageKey.value === 'manage' && !isDraft.value),
 )
 const viewOptions = computed(() => [
   { key: 'cards', label: t('project.console.views.cards'), icon: 'pi pi-th-large' },
