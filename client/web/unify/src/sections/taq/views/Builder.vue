@@ -1248,7 +1248,7 @@ function handleToggleReference(argumentInfo) {
   showReferencePanel.value = true
 }
 
-function handleReferenceSelect({ scope, source }) {
+function handleReferenceSelect({ scope, source, types }) {
   if (!activeReferenceArgument.value) return
 
   if (activeReferenceArgument.value.isCondition) {
@@ -1282,7 +1282,7 @@ function handleReferenceSelect({ scope, source }) {
   } else {
     // Normal function argument reference
     const { name, target } = activeReferenceArgument.value
-    configSidebarRef.value?.applyReference(name, { scope, source }, target)
+    configSidebarRef.value?.applyReference(name, { scope, source, types }, target)
   }
 }
 

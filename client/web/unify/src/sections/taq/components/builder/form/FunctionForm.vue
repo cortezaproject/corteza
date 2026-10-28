@@ -210,7 +210,7 @@ function withArgument(args, argumentName, value) {
 
 // Handle setting a reference on an argument
 // When `target` is provided, it targets a specific row in an aggregate argument (e.g. FieldValueMap)
-function onReferenceSelect(argumentName, { scope, source }, target) {
+function onReferenceSelect(argumentName, { scope, source, types }, target) {
   const param = getParam(argumentName)
   let newArgs = [...props.arguments]
 
@@ -233,11 +233,12 @@ function onReferenceSelect(argumentName, { scope, source }, target) {
       newArgs.push(entry)
     }
   } else {
-    // Whole-argument reference (non-aggregate)
+    // Whole-argument reference (non-aggregate), typed as the picked output
+    // when the parameter accepts that type
     const idx = newArgs.findIndex(a => a.argumentName === argumentName)
     const expr = {
       argumentName,
-      type: param?.types?.[0] || 'Any',
+      type: param?.types?.find(t => types?.includes(t)) || param?.types?.[0] || 'Any',
       scope,
       expr: source,
       value: undefined,

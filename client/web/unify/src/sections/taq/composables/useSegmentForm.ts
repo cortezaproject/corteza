@@ -73,6 +73,18 @@ export function useSegmentForm(options: {
   function resolveHidden(input: any) {
     if (input.hidden) return true
 
+    // Show only while each named argument holds a value picked here: hidden
+    // while it is empty or bound to an earlier step's output, e.g. Variables
+    // until a template is chosen from the Template dropdown.
+    const visibleWhenPicked = input.context?.visibleWhenPicked
+    if (visibleWhenPicked) {
+      for (const argumentName of visibleWhenPicked) {
+        if (options.getReferenceInfo?.(argumentName)) return true
+        const value = options.getValue(argumentName)
+        if (value == null || value === '') return true
+      }
+    }
+
     const visibleWhen = input.context?.visibleWhen
     if (!visibleWhen) return false
 

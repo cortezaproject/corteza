@@ -76,7 +76,13 @@
                               ? 'bg-highlight !text-primary'
                               : ''
                           "
-                          @click="emit('select', { scope: step.handle, source: result.sourceName })"
+                          @click="
+                            emit('select', {
+                              scope: step.handle,
+                              source: result.sourceName,
+                              types: result.types,
+                            })
+                          "
                         >
                           <span
                             class="text-sm italic flex gap-1"
@@ -265,7 +271,13 @@
                   :class="
                     isActive(step.handle, result.sourceName) ? 'bg-highlight !text-primary' : ''
                   "
-                  @click="emit('select', { scope: step.handle, source: result.sourceName })"
+                  @click="
+                    emit('select', {
+                      scope: step.handle,
+                      source: result.sourceName,
+                      types: result.types,
+                    })
+                  "
                 >
                   <span class="flex flex-col gap-0.5 min-w-0">
                     <span

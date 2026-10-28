@@ -117,6 +117,43 @@ func TestNgTemplatesHandler_SendFromTemplateMergesVariables(t *testing.T) {
 	req.Equal("42", total)
 }
 
+// The template and rendered inputs are one field: Template accepts a picked
+// template or a dragged rendered result, and Variables hides when Template is a
+// reference. There is no separate rendered field.
+func TestNgTemplatesHandler_SendFromTemplateMergedField(t *testing.T) {
+	req := require.New(t)
+
+	fn := (ngTemplatesHandler{}).SendFromTemplate()
+
+	var inputs = map[string]atypes.SectionElementInput{}
+	for _, seg := range fn.Segments {
+		for _, sec := range seg.Sections {
+			for _, el := range sec.Elements {
+				inputs[el.Input.Argument] = el.Input
+			}
+		}
+	}
+
+	_, hasRendered := inputs["rendered"]
+	req.False(hasRendered, "the rendered field is merged into Template")
+
+	req.Contains(inputs, "template")
+	req.Equal([]string{"template"}, inputs["variables"].Context.VisibleWhenPicked)
+	req.Equal("template", inputs["variables"].Context.DependsOn["templateId"])
+
+	var tplParam *atypes.Param
+	for _, p := range fn.Parameters {
+		if p.ArgumentName == "template" {
+			tplParam = p
+		}
+		req.NotEqual("rendered", p.ArgumentName, "no rendered parameter remains")
+	}
+	req.NotNil(tplParam)
+	req.NotContains(tplParam.Types, "Template", "a template object would re-render with no variables")
+	req.Contains(tplParam.Types, "RenderedDocument")
+	req.NotContains(tplParam.Types, "String", "a rendered body is a RenderedDocument, not raw content")
+}
+
 // The send-from-template function must register under the Email group so it sits
 // in the same folder as Send Email.
 func TestNgTemplatesHandler_SendFromTemplateInEmailGroup(t *testing.T) {

@@ -29,13 +29,12 @@ func (h ngTemplatesHandler) SendFromTemplate() atypes.ConstructFunction {
 		Groups: []string{"Email"},
 		Meta: &atypes.ConstructFunctionMeta{
 			Short:       "Send Email from Template",
-			Description: "Send an email whose body is a rendered template — either wired in from a Render Template step, or rendered here from a template and variables.",
+			Description: "Send an email whose body is a rendered template — pick a template to render here with variables, or drag in a rendered result from an earlier step.",
 			Icon:        &atypes.NgAutomationIcon{Type: "name", Value: "envelope"},
 		},
 
 		Parameters: []*atypes.Param{
-			{ArgumentName: "rendered", Types: []string{"RenderedDocument", "String"}, Meta: &atypes.ParamMeta{Label: "Rendered Template"}},
-			{ArgumentName: "template", Types: []string{"ID", "Handle", "Template"}, Meta: &atypes.ParamMeta{Label: "Template"}},
+			{ArgumentName: "template", Types: []string{"ID", "Handle", "RenderedDocument"}, Meta: &atypes.ParamMeta{Label: "Template"}},
 			{ArgumentName: "variables", Types: []string{"Vars", "Any"}, Aggregate: true, Meta: &atypes.ParamMeta{Label: "Variables"}},
 			{ArgumentName: "to", Types: []string{"String"}, Meta: &atypes.ParamMeta{Label: "To Address"}},
 			{ArgumentName: "cc", Types: []string{"String"}, Meta: &atypes.ParamMeta{Label: "CC Address"}},
@@ -51,9 +50,8 @@ func (h ngTemplatesHandler) SendFromTemplate() atypes.ConstructFunction {
 		Segments: []atypes.ConstructSegment{{
 			Sections: []atypes.ConstructSection{{
 				Elements: []atypes.SectionElement{
-					{Input: atypes.SectionElementInput{Type: "Expression", Label: "Rendered Template", Description: "Output of a Render Template step. If set, Template and Variables below are ignored.", Argument: "rendered"}},
-					{Input: atypes.SectionElementInput{Type: "TemplateSelector", Label: "Template", Argument: "template"}},
-					{Input: atypes.SectionElementInput{Type: "TemplateVariables", Label: "Variables", Argument: "variables", Context: atypes.SectionElementInputContext{DependsOn: map[string]string{"templateId": "template"}}}},
+					{Input: atypes.SectionElementInput{Type: "TemplateSelector", Label: "Template", Description: "Pick a template, or drag in a rendered result from an earlier step.", Argument: "template"}},
+					{Input: atypes.SectionElementInput{Type: "TemplateVariables", Label: "Variables", Argument: "variables", Context: atypes.SectionElementInputContext{DependsOn: map[string]string{"templateId": "template"}, VisibleWhenPicked: []string{"template"}}}},
 					{Input: atypes.SectionElementInput{Type: "Expression", Label: "To", Argument: "to"}},
 					{Input: atypes.SectionElementInput{Type: "Expression", Label: "CC", Argument: "cc"}},
 					{Input: atypes.SectionElementInput{Type: "Expression", Label: "BCC", Argument: "bcc"}},
@@ -142,12 +140,14 @@ func (h ngTemplatesHandler) SendFromTemplate() atypes.ConstructFunction {
 				return mail.Send(msg)
 			}
 
-			// Option 1: a rendered result wired in from a Render Template step.
-			// A text document becomes the body; a binary one (e.g. a PDF) is
-			// attached so clients never render its bytes as the message.
-			if in.Has("rendered") {
-				v := expr.Must(expr.Select(in, "rendered")).Get()
-				if rd, cerr := CastToRenderedDocument(v); cerr == nil && rd != nil && rd.Document != nil {
+			// The template field holds either a template to render here or a
+			// rendered document dragged in from an earlier step. A rendered
+			// document becomes the body (a binary one, e.g. a PDF, is attached
+			// so clients never render its bytes) and skips the variables below.
+			lookup := &templatesLookupArgs{hasLookup: in.Has("template")}
+			if in.Has("template") {
+				tpl := expr.Must(expr.Select(in, "template"))
+				if rd, cerr := CastToRenderedDocument(tpl.Get()); cerr == nil && rd != nil && rd.Document != nil {
 					raw, rerr := io.ReadAll(rd.Document)
 					if rerr != nil {
 						return nil, rerr
@@ -159,22 +159,12 @@ func (h ngTemplatesHandler) SendFromTemplate() atypes.ConstructFunction {
 					attachDocument(msg, rd.Name, rd.Type, bytes.NewReader(raw))
 					return nil, send(msg)
 				}
-				if s, serr := expr.CastToString(v); serr == nil && s != "" {
-					return nil, send(buildEmail(s, headers, attachName, attach))
-				}
-			}
 
-			// Option 2: render here from the chosen template and variables.
-			lookup := &templatesLookupArgs{hasLookup: in.Has("template")}
-			if lookup.hasLookup {
-				aux := expr.Must(expr.Select(in, "template"))
-				switch aux.Type() {
+				switch tpl.Type() {
 				case h.tReg.Type("ID").Type():
-					lookup.lookupID = aux.Get().(uint64)
+					lookup.lookupID = tpl.Get().(uint64)
 				case h.tReg.Type("Handle").Type():
-					lookup.lookupHandle = aux.Get().(string)
-				case h.tReg.Type("Template").Type():
-					lookup.lookupRes = aux.Get().(*types.Template)
+					lookup.lookupHandle = tpl.Get().(string)
 				}
 			}
 

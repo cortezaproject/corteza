@@ -13,7 +13,11 @@ vi.mock('vue-i18n', () => ({
 
 import { useSegmentForm } from './useSegmentForm'
 
-function hiddenMap(segments: any[], values: Record<string, any> = {}) {
+function hiddenMap(
+  segments: any[],
+  values: Record<string, any> = {},
+  refs: Record<string, any> = {},
+) {
   let inputs: any[] = []
 
   const Probe = defineComponent({
@@ -24,6 +28,7 @@ function hiddenMap(segments: any[], values: Record<string, any> = {}) {
         getValue: (a: string) => values[a] ?? null,
         getAggregateValue: () => null,
         onUpdate: () => {},
+        getReferenceInfo: (a: string) => refs[a] ?? null,
       })
       inputs = processedSegments.value.flatMap(s => s.sections.flatMap((sec: any) => sec.inputs))
       return {}
@@ -63,5 +68,29 @@ describe('useSegmentForm hidden', () => {
     expect(hiddenMap(SEGMENTS, { documentType: 'text/html' }).options).toBe(true)
     expect(hiddenMap(SEGMENTS, {}).options).toBe(true)
     expect(hiddenMap(SEGMENTS, { documentType: 'application/pdf' }).options).toBe(false)
+  })
+
+  it('shows a visibleWhenPicked input only while the named arg holds a picked value', () => {
+    const segments = [
+      {
+        sections: [
+          {
+            elements: [
+              {
+                input: {
+                  type: 'TemplateVariables',
+                  argument: 'variables',
+                  context: { visibleWhenPicked: ['template'] },
+                },
+              },
+            ],
+          },
+        ],
+      },
+    ]
+    expect(hiddenMap(segments, {}).variables).toBe(true)
+    expect(hiddenMap(segments, { template: '' }).variables).toBe(true)
+    expect(hiddenMap(segments, {}, { template: { scope: 's', source: 'x' } }).variables).toBe(true)
+    expect(hiddenMap(segments, { template: '517864293228347393' }).variables).toBe(false)
   })
 })

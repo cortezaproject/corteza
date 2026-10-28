@@ -138,5 +138,10 @@ type (
 		// VisibleWhen maps a source argument name to the value it must hold
 		// for this input to show; every pair must match, or the input hides.
 		VisibleWhen map[string]string `json:"visibleWhen,omitempty"`
+
+		// VisibleWhenPicked lists arguments that must hold a value picked in
+		// the form for this input to show; empty or bound to an earlier step's
+		// output, the input hides — e.g. Variables until a template is chosen.
+		VisibleWhenPicked []string `json:"visibleWhenPicked,omitempty"`
 	}
 )
