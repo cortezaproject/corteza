@@ -46,4 +46,41 @@ describe('DpiaClassificationTab', () => {
     expect(byTestId(w, 'dpia-cls-preview-exempt').exists()).toBe(false)
     expect(byTestId(w, 'dpia-cls-duties').exists()).toBe(false)
   })
+
+  it('answers a single choice as a radio button and clears it on a second press', async () => {
+    const w = mountTab({ modelValue: { pdCats: ['identity'], list: 'yes' }, editable: true })
+    const yes = byTestId(w, 'dpia-cls-list-yes')
+    expect(yes.attributes('role')).toBe('radio')
+    expect(yes.attributes('aria-checked')).toBe('true')
+    expect(byTestId(w, 'dpia-cls-list-no').attributes('aria-checked')).toBe('false')
+    await yes.trigger('click')
+    await byTestId(w, 'dpia-cls-list-no').trigger('click')
+    const [[cleared], [picked]] = w.emitted('update:modelValue')
+    expect(cleared).toEqual({ pdCats: ['identity'], list: undefined })
+    expect(picked).toEqual({ pdCats: ['identity'], list: 'no' })
+  })
+
+  it('stacks the exemptions with their radio icon and line of explanation', () => {
+    const w = mountTab({
+      modelValue: { pdCats: ['identity'], mand: ['none'], list: 'no', crit: ['3', '8'] },
+      editable: true,
+    })
+    const law = byTestId(w, 'dpia-cls-exempt-law')
+    expect(law.find('i').classes()).toContain('pi-circle')
+    expect(law.text()).toContain(`${T}.steps.exempt.details.law`)
+    expect(byTestId(w, 'dpia-cls-exempt-none').text()).not.toContain('details')
+  })
+
+  it('ticks a multi choice as checkbox buttons, each press toggling one value', async () => {
+    const w = mountTab({ modelValue: { pdCats: ['identity'], crit: ['3'] }, editable: true })
+    const eight = byTestId(w, 'dpia-cls-crit-8')
+    expect(eight.attributes('role')).toBe('checkbox')
+    expect(byTestId(w, 'dpia-cls-crit-3').attributes('aria-checked')).toBe('true')
+    expect(byTestId(w, 'dpia-cls-crit-3').find('i').classes()).toContain('pi-check-square')
+    await eight.trigger('click')
+    await byTestId(w, 'dpia-cls-crit-3').trigger('click')
+    const [[added], [removed]] = w.emitted('update:modelValue')
+    expect(added.crit).toEqual(['3', '8'])
+    expect(removed.crit).toEqual([])
+  })
 })

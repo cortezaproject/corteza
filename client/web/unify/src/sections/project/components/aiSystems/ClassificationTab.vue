@@ -16,47 +16,29 @@
           </span>
         </template>
         <template #actions>
-          <span
-            class="rounded-full bg-emphasis px-2 py-0.5 text-[0.7rem] font-bold text-muted-color"
-          >
+          <span class="rounded-full bg-emphasis px-2 py-0.5 text-xs font-bold text-muted-color">
             {{ step.ref }}
           </span>
         </template>
 
         <p
           v-if="skipReason(step.id, answers)"
-          class="text-[0.8rem] text-muted-color"
+          class="text-description"
           :data-test-id="`ais-cls-skip-${step.id}`"
         >
           {{ $t(`${T}.skip.${skipReason(step.id, answers)}`) }}
         </p>
-        <div
+        <CInputChoices
           v-else
-          class="flex gap-2"
-          :class="step.kind === 'inline' ? 'flex-wrap' : 'flex-col'"
-          role="group"
-        >
-          <button
-            v-for="o in step.options"
-            :key="o"
-            type="button"
-            :disabled="!editable"
-            :aria-pressed="chosen(step, o)"
-            class="inline-flex items-center gap-2 min-h-9 px-3.5 py-1.5 rounded-lg border text-[0.8rem] text-left transition-colors disabled:cursor-default"
-            :class="
-              chosen(step, o)
-                ? 'bg-surface-900 border-surface-900 text-surface-0 font-semibold dark:bg-surface-0 dark:border-surface-0 dark:text-surface-900'
-                : 'bg-surface border-surface text-color enabled:hover:bg-emphasis'
-            "
-            :data-test-id="`ais-cls-${step.id}-${o}`"
-            @click="choose(step, o)"
-          >
-            <i v-if="step.kind !== 'inline'" :class="['pi', optionIcon(step, o), 'text-sm']" />
-            <span class="whitespace-normal break-words">
-              {{ $t(`${T}.steps.${step.id}.options.${o}`) }}
-            </span>
-          </button>
-        </div>
+          buttons
+          :multiple="step.kind === 'multi'"
+          :clearable="step.kind !== 'multi'"
+          :layout="layoutOf(step)"
+          :model-value="answers[step.id] ?? (step.kind === 'multi' ? [] : null)"
+          :options="answerOptions(step)"
+          :disabled="!editable"
+          @update:model-value="choose(step, $event)"
+        />
       </CPanel>
     </div>
 
@@ -75,11 +57,11 @@
               </span>
             </template>
           </CEntityLabel>
-          <p class="text-[0.8rem] text-color">{{ $t(`${T}.summaries.${result.reason}`) }}</p>
+          <p class="text-body">{{ $t(`${T}.summaries.${result.reason}`) }}</p>
           <div class="flex flex-col gap-1.5">
             <div class="h-1.5 rounded-full bg-emphasis overflow-hidden">
               <div
-                class="h-full rounded-full bg-surface-900 dark:bg-surface-0 transition-[width]"
+                class="h-full rounded-full bg-primary transition-[width]"
                 :style="{ width: `${Math.round((100 * steps.done) / steps.live)}%` }"
               />
             </div>
@@ -103,10 +85,10 @@
               :data-test-id="`ais-cls-duty-${d.key}`"
             >
               <i :class="['pi', d.icon, 'text-sm text-muted-color mt-0.5']" />
-              <span class="flex-1 min-w-0 text-[0.8rem] text-color">
+              <span class="flex-1 min-w-0 text-body">
                 {{ $t(`${T}.duties.${d.key}`) }}
               </span>
-              <span class="shrink-0 text-[0.7rem] font-bold text-muted-color whitespace-nowrap">
+              <span class="shrink-0 text-xs font-bold text-muted-color whitespace-nowrap">
                 {{ d.ref }}
               </span>
             </li>
@@ -132,7 +114,7 @@ import {
 } from '../../config/aiClassification'
 import PanelBody from '../shared/PanelBody.vue'
 
-const { CEntityLabel, CPanel, CStepNumber } = components
+const { CEntityLabel, CInputChoices, CPanel, CStepNumber } = components
 
 // Govern › AI Systems › Classification: the EU AI Act questions for one
 // system, each skipped once earlier answers settle it, beside the result they
@@ -179,8 +161,32 @@ const optionIcon = (step, o) =>
       ? 'pi-circle-on'
       : 'pi-circle'
 
-const choose = (step, o) => {
+// A step's options as answer buttons, all but a row with the radio or
+// checkbox icon.
+const answerOptions = step =>
+  step.options.map(o => ({
+    value: o,
+    label: t(`${T}.steps.${step.id}.options.${o}`),
+    icon: step.kind === 'inline' ? undefined : `pi ${optionIcon(step, o)}`,
+    testId: `ais-cls-${step.id}-${o}`,
+  }))
+
+// How a step's answer buttons are laid out.
+const layoutOf = step => (step.grid ? 'grid' : step.kind === 'inline' ? 'row' : 'column')
+
+// The option a press stood for: the single answer pressed (null being the
+// chosen one pressed again), or the one value a multi choice gained or lost.
+const pressed = (step, next) => {
+  const cur = answers.value[step.id]
+  if (step.kind !== 'multi') return next ?? cur
+  const was = Array.isArray(cur) ? cur : []
+  return next.find(v => !was.includes(v)) ?? was.find(v => !next.includes(v))
+}
+
+// pick clears a single answer picked twice and keeps "none" alone in a multi
+// choice.
+const choose = (step, next) => {
   if (!props.editable) return
-  emit('update:modelValue', pick(answers.value, step.id, o))
+  emit('update:modelValue', pick(answers.value, step.id, pressed(step, next)))
 }
 </script>

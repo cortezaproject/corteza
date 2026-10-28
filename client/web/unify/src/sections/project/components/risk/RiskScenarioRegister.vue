@@ -438,7 +438,7 @@
             <CCount :value="draft.rights.length" />
           </span>
         </template>
-        <FilterChips
+        <CFilterChips
           v-if="options.chapters.length > 1"
           v-model="chapter"
           :options="chapterOptions"
@@ -532,7 +532,6 @@ import {
   withSelected,
 } from '../../config/riskFrameworks'
 import ExplainerSteps from '../shared/ExplainerSteps.vue'
-import FilterChips from '../shared/FilterChips.vue'
 import PanelBody from '../shared/PanelBody.vue'
 import PanelHeader from '../shared/PanelHeader.vue'
 import PanelMissing from '../shared/PanelMissing.vue'
@@ -572,6 +571,7 @@ const {
   CCount,
   CEmptyState,
   CEntityLabel,
+  CFilterChips,
   CPanel,
   CSaveConflictDialog,
   CStepNumber,

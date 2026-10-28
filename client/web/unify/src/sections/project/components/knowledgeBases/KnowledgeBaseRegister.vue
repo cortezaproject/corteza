@@ -300,14 +300,14 @@
               data-test-id="kr-use-select"
             />
           </CFormGroup>
-          <CFormGroup :label="$t(`${T}.fields.thirdParty`)">
-            <YesNo
-              :value="draft.thirdParty"
-              :disabled="!editable"
-              test-id="kr-third-party"
-              @pick="draft.thirdParty = $event"
-            />
-          </CFormGroup>
+          <CInputChoices
+            v-model="draft.thirdParty"
+            buttons
+            input-id="kr-third-party"
+            :label="$t(`${T}.fields.thirdParty`)"
+            :options="thirdPartyAnswers"
+            :disabled="!editable"
+          />
           <CFormGroup
             v-if="draft.thirdParty === 'yes'"
             input-id="kr-category"
@@ -587,6 +587,7 @@ import { useRecords } from '../../composables/useRecords'
 import {
   blankEntry,
   blankReview,
+  KR_ANSWERS,
   KR_CATEGORIES,
   KR_COUNTRIES,
   KR_LANGUAGES,
@@ -610,7 +611,6 @@ import ModuleChip from '../shared/ModuleChip.vue'
 import PanelBody from '../shared/PanelBody.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
-import YesNo from '../shared/YesNo.vue'
 import ReviewDialog from './ReviewDialog.vue'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 
@@ -639,6 +639,7 @@ const {
   CCardGrid,
   CEmptyState,
   CEntityLabel,
+  CInputChoices,
   CInputDateTime,
   CPanel,
   CPill,
@@ -654,6 +655,15 @@ const { confirmDelete } = useConfirmDelete()
 const { openId, open, replace, close } = useOpenPanel()
 
 const T = 'project.console.knowledgeRegister'
+
+// The yes/no answers to the third-party connection question.
+const thirdPartyAnswers = computed(() =>
+  KR_ANSWERS.map(key => ({
+    value: key,
+    label: t(`project.console.yesNo.${key}`),
+    testId: `kr-third-party-${key}`,
+  })),
+)
 
 const KB = resourceKind('system:knowledge-base')
 const AI_SYSTEM = resourceKind('system:project-ai-system')
