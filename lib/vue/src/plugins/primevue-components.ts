@@ -66,7 +66,6 @@ import RadioButton from 'primevue/radiobutton'
 
 import ProgressBar from 'primevue/progressbar'
 import ProgressSpinner from 'primevue/progressspinner'
-import SelectButton from 'primevue/selectbutton'
 import Select from 'primevue/select'
 import Slider from 'primevue/slider'
 import Tab from 'primevue/tab'
@@ -133,7 +132,6 @@ export const PrimeVueComponentsPlugin: Plugin = {
     app.component('ProgressSpinner', ProgressSpinner)
     app.component('RadioButton', RadioButton)
     app.component('Select', Select)
-    app.component('SelectButton', SelectButton)
     app.component('Slider', Slider)
     app.component('Tab', Tab)
     app.component('TabList', TabList)
