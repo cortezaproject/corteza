@@ -37,7 +37,7 @@
     <CPanel flush v-if="view === 'list' && !failed">
       <DataTable
         :pt="LIST_PT"
-        :value="loading ? [] : shownRoles"
+        :value="pending ? [] : shownRoles"
         data-key="role"
         row-hover
         :row-class="rowClass"
@@ -122,7 +122,7 @@
           </template>
         </Column>
         <template #empty>
-          <CTableSkeleton v-if="loading" />
+          <CTableSkeleton v-if="pending" />
           <CEmptyState v-else-if="emptyState" bare :data-test-id="emptyState.id">
             {{ emptyState.text }}
           </CEmptyState>
@@ -133,7 +133,7 @@
     <CCardGrid
       :min-width="CARD_MIN_WIDTH"
       :max-columns="CARD_COLUMNS"
-      v-else-if="loading"
+      v-else-if="pending"
       loading
       :skeletons="6"
     />
@@ -272,7 +272,7 @@
 
 <script setup>
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
-import { components, hue, userAvatarPerson } from '@planetcrust/human-vue'
+import { components, hue, userAvatarPerson, useHeldLoading } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useOpenPanel } from '../../composables/useOpenPanel'
@@ -325,6 +325,7 @@ const store = useConsoleStore()
 const { roleName, stageName, capName, chipFor, chipText, chipTooltip } = useRoleText()
 
 const loading = ref(true)
+const pending = useHeldLoading(loading)
 
 // The role shown in the side panel, by key, so it follows a reload.
 const { openId, open, close } = useOpenPanel()

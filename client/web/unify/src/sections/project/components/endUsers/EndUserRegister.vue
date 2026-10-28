@@ -59,7 +59,7 @@
     <CPanel flush v-if="view === 'list' && !failed">
       <DataTable
         :pt="LIST_PT"
-        :value="loading ? [] : shown"
+        :value="pending ? [] : shown"
         data-key="id"
         :row-hover="canManage"
         :row-class="() => (canManage ? 'cursor-pointer' : '')"
@@ -129,7 +129,7 @@
           </template>
         </Column>
         <template #empty>
-          <CTableSkeleton v-if="loading" />
+          <CTableSkeleton v-if="pending" />
           <CEmptyState v-else-if="emptyState" bare :data-test-id="emptyState.id">
             {{ emptyState.text }}
           </CEmptyState>
@@ -140,7 +140,7 @@
     <CCardGrid
       :min-width="CARD_MIN_WIDTH"
       :max-columns="CARD_COLUMNS"
-      v-else-if="loading"
+      v-else-if="pending"
       loading
     />
 
@@ -253,7 +253,13 @@
 
 <script setup>
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
-import { components, hue, useConfirmDelete, useRBACStore } from '@planetcrust/human-vue'
+import {
+  components,
+  hue,
+  useConfirmDelete,
+  useRBACStore,
+  useHeldLoading,
+} from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -301,6 +307,7 @@ const impersonate = useImpersonate()
 const $Auth = inject('$Auth', null)
 
 const loading = ref(true)
+const pending = useHeldLoading(loading)
 const failed = ref(false)
 
 const roles = computed(() => store.endUserRolesFor(props.project))

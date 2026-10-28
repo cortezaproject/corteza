@@ -127,7 +127,7 @@
     <CPanel flush v-if="view === 'list'">
       <DataTable
         :pt="LIST_PT"
-        :value="loading ? [] : shown"
+        :value="pending ? [] : shown"
         data-key="id"
         row-hover
         :row-class="() => 'cursor-pointer'"
@@ -177,7 +177,7 @@
           </template>
         </Column>
         <template #empty>
-          <CTableSkeleton v-if="loading" />
+          <CTableSkeleton v-if="pending" />
           <CEmptyState v-else-if="emptyState" bare :data-test-id="emptyState.id">
             {{ emptyState.text }}
           </CEmptyState>
@@ -188,7 +188,7 @@
     <CCardGrid
       :min-width="CARD_MIN_WIDTH"
       :max-columns="CARD_COLUMNS"
-      v-else-if="loading"
+      v-else-if="pending"
       loading
     />
 
@@ -495,7 +495,13 @@
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
 import MarkdownText from '@/components/MarkdownText.vue'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
-import { components, tile, useConfirmDelete, usePresence } from '@planetcrust/human-vue'
+import {
+  components,
+  tile,
+  useConfirmDelete,
+  usePresence,
+  useHeldLoading,
+} from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { relativeTime } from '../../utils/time'
@@ -613,6 +619,7 @@ const frameworks = useRecords(project, {
 })
 
 const loading = computed(() => scenarios.loading.value || frameworks.loading.value)
+const pending = useHeldLoading(loading)
 
 // The project's AI systems, one of which a scenario is attributed to.
 const aiSystems = ref([])

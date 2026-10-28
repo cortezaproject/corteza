@@ -32,7 +32,7 @@
     <CPanel flush v-if="view === 'list'">
       <DataTable
         :pt="LIST_PT"
-        :value="loading ? [] : shown"
+        :value="pending ? [] : shown"
         data-key="id"
         row-hover
         :row-class="() => 'cursor-pointer'"
@@ -89,7 +89,7 @@
           </template>
         </Column>
         <template #empty>
-          <CTableSkeleton v-if="loading" />
+          <CTableSkeleton v-if="pending" />
           <CEmptyState v-else-if="emptyState" bare :data-test-id="emptyState.id">
             {{ emptyState.text }}
           </CEmptyState>
@@ -100,7 +100,7 @@
     <CCardGrid
       :min-width="CARD_MIN_WIDTH"
       :max-columns="CARD_COLUMNS"
-      v-else-if="loading"
+      v-else-if="pending"
       loading
     />
 
@@ -569,7 +569,13 @@
 
 <script setup>
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
-import { components, resourceKind, useConfirmDelete, usePresence } from '@planetcrust/human-vue'
+import {
+  components,
+  resourceKind,
+  useConfirmDelete,
+  usePresence,
+  useHeldLoading,
+} from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
@@ -663,6 +669,7 @@ const records = useRecords(project, {
   toPayload: knowledgeRegisterPayload,
 })
 const { items, loading } = records
+const pending = useHeldLoading(loading)
 const { modules, load: loadModules, moduleOf } = useProjectModules(project)
 
 // The project's Build knowledge bases, for the picker, and its AI systems,

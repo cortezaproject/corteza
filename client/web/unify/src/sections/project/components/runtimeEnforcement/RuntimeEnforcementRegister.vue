@@ -38,7 +38,7 @@
     <CPanel flush v-if="view === 'list'">
       <DataTable
         :pt="LIST_PT"
-        :value="loading ? [] : shown"
+        :value="pending ? [] : shown"
         data-key="id"
         row-hover
         :row-class="() => 'cursor-pointer'"
@@ -118,7 +118,7 @@
           </template>
         </Column>
         <template #empty>
-          <CTableSkeleton v-if="loading" />
+          <CTableSkeleton v-if="pending" />
           <CEmptyState v-else-if="emptyState" bare :data-test-id="emptyState.id">
             {{ emptyState.text }}
           </CEmptyState>
@@ -129,7 +129,7 @@
     <CCardGrid
       :min-width="CARD_MIN_WIDTH"
       :max-columns="CARD_COLUMNS"
-      v-else-if="loading"
+      v-else-if="pending"
       loading
     />
 
@@ -649,6 +649,7 @@ import {
   resourceKind,
   useConfirmDelete,
   usePresence,
+  useHeldLoading,
 } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -755,6 +756,7 @@ const records = useRecords(project, {
   toPayload: enforcementPayload,
 })
 const { items, loading } = records
+const pending = useHeldLoading(loading)
 
 // The version's AI systems, risk scenarios, monitoring rules and the names of
 // its agents and chatbots, for the pickers and the card lines.

@@ -72,7 +72,7 @@
           <CPanel v-if="shownView === 'list'" flush>
             <DataTable
               :pt="LIST_PT"
-              :value="loading ? [] : projects"
+              :value="pending ? [] : projects"
               data-key="projectID"
               row-hover
               :row-class="() => 'cursor-pointer'"
@@ -133,7 +133,7 @@
                 </template>
               </Column>
               <template #empty>
-                <CTableSkeleton v-if="loading" />
+                <CTableSkeleton v-if="pending" />
                 <CEmptyState v-else bare data-test-id="landing-empty">
                   {{
                     store.scopeCounts.all
@@ -155,7 +155,7 @@
           </CPanel>
 
           <CCardGrid
-            v-else-if="loading"
+            v-else-if="pending"
             :min-width="CARD_MIN_WIDTH"
             :max-columns="CARD_COLUMNS"
             loading
@@ -310,7 +310,7 @@
 </template>
 
 <script setup>
-import { components, resourceKind } from '@planetcrust/human-vue'
+import { components, resourceKind, useHeldLoading } from '@planetcrust/human-vue'
 import { computed, inject, onBeforeUnmount, onMounted, provide, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -365,6 +365,7 @@ const store = useConsoleStore()
 
 const tab = ref('projects')
 const loading = ref(!store.loaded)
+const pending = useHeldLoading(loading)
 
 onMounted(() =>
   store

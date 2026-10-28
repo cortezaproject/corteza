@@ -71,7 +71,7 @@
     <CPanel flush v-if="view === 'list' && !failed">
       <DataTable
         :pt="LIST_PT"
-        :value="loading ? [] : rows"
+        :value="pending ? [] : rows"
         data-key="id"
         row-hover
         :row-class="a => (editorOpen[a.kind] ? 'cursor-pointer' : '')"
@@ -129,7 +129,7 @@
           </template>
         </Column>
         <template #empty>
-          <CTableSkeleton v-if="loading" />
+          <CTableSkeleton v-if="pending" />
           <CEmptyState v-else-if="emptyState" bare :data-test-id="emptyState.id">
             {{ emptyState.text }}
           </CEmptyState>
@@ -140,7 +140,7 @@
     <CCardGrid
       :min-width="CARD_MIN_WIDTH"
       :max-columns="CARD_COLUMNS"
-      v-else-if="loading"
+      v-else-if="pending"
       loading
     />
 
@@ -226,7 +226,12 @@
 import { openInNewTab } from '../../utils/newTab'
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
 import { NoID } from '@planetcrust/human-js'
-import { components, resourceKind, useApplicationsStore } from '@planetcrust/human-vue'
+import {
+  components,
+  resourceKind,
+  useApplicationsStore,
+  useHeldLoading,
+} from '@planetcrust/human-vue'
 import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -323,6 +328,7 @@ const items = ref({ taq: [], workflow: [] })
 const triggers = ref([])
 const modules = ref([])
 const loading = ref(true)
+const pending = useHeldLoading(loading)
 const failed = ref(false)
 const refreshing = ref(false)
 

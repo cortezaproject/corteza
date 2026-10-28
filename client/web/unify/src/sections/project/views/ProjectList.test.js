@@ -129,6 +129,24 @@ describe('ProjectList', () => {
       expect(w.find('[data-test-id="landing-empty"]').exists()).toBe(false)
     })
 
+    it('holds the placeholder rows up for a moment once they have appeared', async () => {
+      const wait = ms => new Promise(r => setTimeout(r, ms))
+      let resolve
+      api.projectList = vi.fn(() => new Promise(r => (resolve = r)))
+      const w = mountList(api)
+      await wait(200)
+      resolve({ set: [project('1', 'Alpha')] })
+      await flushPromises()
+
+      const skeleton = () => w.find('[data-test-id="project-table"] [data-table-part="skeleton"]')
+      expect(skeleton().exists()).toBe(true)
+      expect(shownIDs(w, 'project-row-')).toEqual([])
+
+      await wait(500)
+      expect(skeleton().exists()).toBe(false)
+      expect(shownIDs(w, 'project-row-')).toEqual(['project-row-1'])
+    })
+
     it('keeps the columns when there is nothing to list, and says so in the table', async () => {
       api.projectList = vi.fn().mockResolvedValue({ set: [] })
       const w = mountList(api)

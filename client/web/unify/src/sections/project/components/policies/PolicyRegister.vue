@@ -26,7 +26,7 @@
     <CPanel flush v-if="view === 'list'">
       <DataTable
         :pt="LIST_PT"
-        :value="loading ? [] : shown"
+        :value="pending ? [] : shown"
         data-key="id"
         row-hover
         :row-class="() => 'cursor-pointer'"
@@ -51,7 +51,7 @@
           </template>
         </Column>
         <template #empty>
-          <CTableSkeleton v-if="loading" />
+          <CTableSkeleton v-if="pending" />
           <CEmptyState v-else-if="emptyState" bare :data-test-id="emptyState.id">
             {{ emptyState.text }}
           </CEmptyState>
@@ -60,7 +60,7 @@
     </CPanel>
 
     <CCardGrid
-      v-else-if="loading"
+      v-else-if="pending"
       :min-width="CARD_MIN_WIDTH"
       :max-columns="CARD_COLUMNS"
       loading
@@ -301,7 +301,7 @@
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
 import MarkdownText from '@/components/MarkdownText.vue'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
-import { components, useConfirmDelete, usePresence } from '@planetcrust/human-vue'
+import { components, useConfirmDelete, usePresence, useHeldLoading } from '@planetcrust/human-vue'
 import { computed, inject, nextTick, onMounted, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAreaCapability } from '../../composables/useAreaCapability'
@@ -365,6 +365,7 @@ const records = useRecords(toRef(props, 'project'), {
   toPayload: policyPayload,
 })
 const { items, loading } = records
+const pending = useHeldLoading(loading)
 
 onMounted(() =>
   records

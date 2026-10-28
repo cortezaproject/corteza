@@ -38,7 +38,7 @@
     <CPanel flush v-if="view === 'list' && !failed">
       <DataTable
         :pt="LIST_PT"
-        :value="loading ? [] : rows"
+        :value="pending ? [] : rows"
         data-key="agentID"
         row-hover
         :row-class="() => 'cursor-pointer'"
@@ -86,7 +86,7 @@
           </template>
         </Column>
         <template #empty>
-          <CTableSkeleton v-if="loading" />
+          <CTableSkeleton v-if="pending" />
           <CEmptyState v-else-if="emptyState" bare :data-test-id="emptyState.id">
             {{ emptyState.text }}
           </CEmptyState>
@@ -97,7 +97,7 @@
     <CCardGrid
       :min-width="CARD_MIN_WIDTH"
       :max-columns="CARD_COLUMNS"
-      v-else-if="loading"
+      v-else-if="pending"
       loading
     />
 
@@ -180,7 +180,7 @@
 <script setup>
 import { openInNewTab } from '../../utils/newTab'
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
-import { components, resourceKind } from '@planetcrust/human-vue'
+import { components, resourceKind, useHeldLoading } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -229,6 +229,7 @@ const providers = ref([])
 // The Project AI, which a new agent starts on.
 const defaultProviderID = ref('')
 const loading = ref(true)
+const pending = useHeldLoading(loading)
 const failed = ref(false)
 const creating = ref(false)
 

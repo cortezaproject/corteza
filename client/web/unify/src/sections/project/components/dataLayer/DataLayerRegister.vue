@@ -41,7 +41,7 @@
 
     <CPanel flush v-if="view === 'list' && !failed">
       <DataTable
-        :value="loading ? [] : shown"
+        :value="pending ? [] : shown"
         data-key="moduleID"
         row-hover
         :row-class="() => 'cursor-pointer'"
@@ -103,7 +103,7 @@
           </template>
         </Column>
         <template #empty>
-          <CTableSkeleton v-if="loading" />
+          <CTableSkeleton v-if="pending" />
           <CEmptyState v-else-if="emptyState" bare :data-test-id="emptyState.id">
             {{ emptyState.text }}
           </CEmptyState>
@@ -114,7 +114,7 @@
     <CCardGrid
       :min-width="CARD_MIN_WIDTH"
       :max-columns="CARD_COLUMNS"
-      v-else-if="loading"
+      v-else-if="pending"
       loading
     />
 
@@ -202,7 +202,7 @@
 import PanelMissing from '../shared/PanelMissing.vue'
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
 import { compose, NoID } from '@planetcrust/human-js'
-import { components, isHue } from '@planetcrust/human-vue'
+import { components, isHue, useHeldLoading } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useOpenPanel } from '../../composables/useOpenPanel'
@@ -284,6 +284,7 @@ const emptyState = computed(() => {
   return null
 })
 const loading = ref(true)
+const pending = useHeldLoading(loading)
 const failed = ref(false)
 const creating = ref(false)
 
