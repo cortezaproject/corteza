@@ -8,13 +8,24 @@ type Manager = {
 
 const markName = (m: string | { type: string }) => (typeof m === 'string' ? m : m.type)
 
+const wordChar = /[\p{L}\p{N}]/u
+
 // Text as typed, made safe to read back as Markdown: a character is escaped
 // only where it would otherwise turn into something else — `<` opening a tag,
-// `&` spelling an entity, `>` opening a quote, and the inline syntax
-// characters — so `a < b & c` is stored as written.
+// `&` spelling an entity, `>` opening a quote, `_` at a word's edge, a `[`
+// that could open a task box, image or footnote, a `]` that could close a
+// link, and the other inline syntax characters — so `a < b & c`, `snake_case`
+// and `[draft]` are stored as written.
 export function encodeText(text: string): string {
   return text
-    .replace(/([\\`*_[\]~])/g, '\\$1')
+    .replace(/[\\`*~]/g, '\\$&')
+    .replace(/_/g, (m, i: number, s: string) =>
+      wordChar.test(s[i - 1] || '') && wordChar.test(s[i + 1] || '') ? m : '\\_',
+    )
+    .replace(/\[/g, (m, i: number, s: string) =>
+      /(^|\n)[ \t]*$/.test(s.slice(0, i)) || s[i - 1] === '!' || s[i + 1] === '^' ? '\\[' : m,
+    )
+    .replace(/\](?=[([:]|$)/g, '\\]')
     .replace(/&(?=#?\w+;)/g, '&amp;')
     .replace(/<(?=[/!?]|[A-Za-z][\w-]*(?:[\s/>]|$)|[A-Za-z][\w+.-]*:)/g, '&lt;')
     .replace(/(^|\n)([ \t]*)>/g, '$1$2\\>')

@@ -130,7 +130,16 @@ describe('CMarkdownEditor', () => {
 
   // Typed characters that would read back as markup stay text.
   it('escapes only what would turn into markup', () => {
-    const TYPED = ['<b>not bold</b>', '&copy; spelled out', '> not a quote', 'a *b* c']
+    const TYPED = [
+      '<b>not bold</b>',
+      '&copy; spelled out',
+      '> not a quote',
+      'a *b* c',
+      '_lead and trail_',
+      '[ ] not a task',
+      'see [draft](x) and ![img](y)',
+      'note[^1] and [ref]: z',
+    ]
     for (const typed of TYPED) {
       const e = new Editor({ extensions: [StarterKit, Markdown, KeepCharacters] })
       e.commands.setContent({
@@ -141,8 +150,26 @@ describe('CMarkdownEditor', () => {
       const div = document.createElement('div')
       div.innerHTML = renderMarkdown(stored)
       expect(div.textContent?.trim(), stored).toBe(typed)
-      expect(div.querySelector('b, strong, em, blockquote'), stored).toBeNull()
+      expect(div.querySelector('b, strong, em, blockquote, a, img, input, sup'), stored).toBeNull()
       e.destroy()
     }
+  })
+
+  // TL;DR: identifiers and bracketed words are stored without backslashes.
+  // Example: a description naming `snake_case_name [draft]` came back to the
+  // API as `snake\_case\_name \[draft\]` after one edit.
+  it('leaves mid-word underscores and plain brackets unescaped', () => {
+    const e = new Editor({ extensions: [StarterKit, Markdown, KeepCharacters] })
+    e.commands.setContent({
+      type: 'doc',
+      content: [
+        {
+          type: 'paragraph',
+          content: [{ type: 'text', text: 'Set snake_case_name to [draft] first' }],
+        },
+      ],
+    })
+    expect(e.getMarkdown()).toBe('Set snake_case_name to [draft] first')
+    e.destroy()
   })
 })
