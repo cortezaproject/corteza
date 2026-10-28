@@ -1,14 +1,32 @@
-import { isOpen } from './requests'
+import { isOpen, SECTION_TYPES } from './requests'
 
 // The service desk: Manage requests across categories, on the version the
 // console shows.
 
+// The desk views that list a slice of one category: Major incidents are the
+// critical ones.
+const SLICES = {
+  major: { type: 'incident', priority: 'critical' },
+}
+
+// The type and priority a desk section lists; a work view lists every type.
+export const sectionFilter = section => ({
+  type: SECTION_TYPES[section] || SLICES[section]?.type || '',
+  priority: SLICES[section]?.priority || '',
+})
+
+// A type and a priority as the desk list's API filters them.
+export const filterQuery = ({ type, priority }) => ({
+  ...(type ? { type } : {}),
+  ...(priority ? { priority: [priority] } : {}),
+})
+
 // The desk list's API filter: one version of a project's chain, a category's
-// type, and whose work it is.
-export const deskQuery = ({ projectID, type, assigneeID }) => ({
+// type, a priority, and whose work it is.
+export const deskQuery = ({ projectID, type, priority, assigneeID }) => ({
   projectID,
   versionID: projectID,
-  ...(type ? { type } : {}),
+  ...filterQuery({ type, priority }),
   ...(assigneeID ? { assigneeID } : {}),
 })
 

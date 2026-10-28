@@ -22,8 +22,10 @@ type Page = import('@playwright/test').Page
 // who is no administrator, sees both live incidents and never the test, narrows
 // the list to one project and to all of its versions, and opens a queue, which
 // says requests are not routed to queues yet. The project picked in the top
-// bar opens in its console. A builder of the first project only sees that
-// project's incident, and only that project to pick.
+// bar opens in its console. Major incidents lists the first project's critical
+// incident alone, and on the Team board the owner moves the first incident
+// from Unassigned to themselves. A builder of the first project only sees that
+// project's incident, only that project to pick, and moves nothing.
 //
 // The projects and both members are made and removed here, through the API as
 // the e2e administrator; E2E_KEEP=1 keeps them for a demo.
@@ -39,6 +41,7 @@ test.describe.serial('the Service Desk', () => {
 
   const projects: string[] = []
   const live: string[] = []
+  let critical = ''
   let testID = ''
   const userIDs: string[] = []
 
@@ -56,9 +59,9 @@ test.describe.serial('the Service Desk', () => {
     await api.system('projectPublish', { projectID, confirm: true })
   }
 
-  const incident = async (owner: Api, projectID: string, title: string) =>
+  const incident = async (owner: Api, projectID: string, title: string, priority = 'medium') =>
     String(
-      (await owner.system('projectRequestCreate', { projectID, type: 'incident', title }))
+      (await owner.system('projectRequestCreate', { projectID, type: 'incident', title, priority }))
         .requestID,
     )
 
@@ -96,6 +99,7 @@ test.describe.serial('the Service Desk', () => {
       await publish(api, owner, projectID)
       live.push(await incident(owner, projectID, `Live ${['Alpha', 'Beta'][i]} ${STAMP}`))
     }
+    critical = await incident(owner, projects[0], `Critical Alpha ${STAMP}`, 'critical')
     const draft = (await api.system('projectCreateRevision', { projectID: projects[0] })).projectID
     testID = await incident(owner, draft, `Draft test ${STAMP}`)
     await context.close()
@@ -144,6 +148,30 @@ test.describe.serial('the Service Desk', () => {
     await expect(byTestId(page, 'section-placeholder')).toBeVisible()
   })
 
+  test('Major incidents lists the critical one, and the board moves work', async ({ page }) => {
+    await signIn(page.context(), OWNER, PASSWORD)
+    await open(page, '/desk/major', `requests-card-${critical}`)
+    await expect(byTestId(page, `requests-priority-${critical}`)).toHaveText('Critical')
+    await expect(byTestId(page, `requests-card-${live[0]}`)).toHaveCount(0)
+    await expect(byTestId(page, `requests-card-${live[1]}`)).toHaveCount(0)
+    await shot(page, 'service-desk-major')
+
+    const card = (column: string) =>
+      page.locator(`[data-test-id="board-column-${column}"] [data-test-id="board-card-${live[0]}"]`)
+    await page.goto(`/desk/board?project=${projects[0]}`)
+    await expect(card('unassigned')).toBeVisible()
+    await expect(byTestId(page, `board-column-${userIDs[0]}`)).toBeVisible()
+    await expect(byTestId(page, `board-card-${live[1]}`)).toHaveCount(0)
+    await byTestId(page, `board-move-${live[0]}`).click()
+    await page.getByRole('option', { name: OWNER.split('@')[0] }).click()
+    await expect(card(userIDs[0])).toBeVisible()
+    await expect(card('unassigned')).toHaveCount(0)
+    await shot(page, 'service-desk-board')
+
+    await page.reload()
+    await expect(card(userIDs[0])).toBeVisible()
+  })
+
   test('a builder of one project sees only its incident', async ({ page }) => {
     await signIn(page.context(), BUILDER, PASSWORD)
     await open(page, '/desk/incidents', `requests-card-${live[0]}`)
@@ -153,5 +181,9 @@ test.describe.serial('the Service Desk', () => {
     await byTestId(page, 'desk-project').click()
     await expect(byTestId(page, `desk-project-${projects[0]}`)).toBeVisible()
     await expect(byTestId(page, `desk-project-${projects[1]}`)).toHaveCount(0)
+
+    await page.goto('/desk/board')
+    await expect(byTestId(page, `board-card-${live[0]}`)).toBeVisible()
+    await expect(byTestId(page, `board-move-${live[0]}`)).toHaveCount(0)
   })
 })

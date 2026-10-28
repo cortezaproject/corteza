@@ -275,12 +275,12 @@ describe('useConsoleStore', () => {
     expect(api.projectResetRole).toHaveBeenCalledWith({ projectID: '11', role: 'builder' })
   })
 
-  it("counts My work and each Manage category's open requests on the version shown", async () => {
-    api.projectRequestDeskList = vi.fn(({ type, assigneeID }) =>
+  it("counts My work, Major incidents and each Manage category's open requests on the version shown", async () => {
+    api.projectRequestDeskList = vi.fn(({ type, priority, assigneeID }) =>
       type === 'task'
         ? Promise.reject(new Error('nope'))
         : Promise.resolve({
-            filter: { total: assigneeID ? 1 : type === 'incident' ? 2 : 0 },
+            filter: { total: assigneeID ? 1 : priority ? 3 : type === 'incident' ? 2 : 0 },
             set: [{}],
           }),
     )
@@ -305,8 +305,18 @@ describe('useConsoleStore', () => {
       limit: 1,
       incTotal: true,
     })
+    expect(api.projectRequestDeskList).toHaveBeenCalledWith({
+      projectID: '11',
+      versionID: '11',
+      type: 'incident',
+      priority: ['critical'],
+      status: open,
+      limit: 1,
+      incTotal: true,
+    })
     expect(store.manageCounts(project)).toEqual({
       my: 1,
+      major: 3,
       incidents: 2,
       features: 0,
       privacy: 0,

@@ -1,4 +1,5 @@
 import { defineAsyncComponent, h } from 'vue'
+import { sectionFilter } from './desk'
 import { SECTION_TYPES } from './requests'
 
 const approvals = defineAsyncComponent(() => import('../components/approvals/ApprovalsInbox.vue'))
@@ -14,17 +15,19 @@ const sensitiveData = defineAsyncComponent(
 const DeskRequests = defineAsyncComponent(() => import('../components/desk/DeskRequests.vue'))
 
 // A desk view's requests: a work view's across categories, a category's of
-// its type. Who works them is the desk's to say, so the pane's draft-only
-// `editable` stays out.
+// its type, a slice's of its type and priority. Who works them is the desk's
+// to say, so the pane's draft-only `editable` stays out.
 const requests = section => {
   const body = (_, { attrs: { editable: _editable, ...attrs } }) =>
-    h(DeskRequests, { ...attrs, section, type: SECTION_TYPES[section] || '' })
+    h(DeskRequests, { ...attrs, section, ...sectionFilter(section) })
   body.__asyncLoader = DeskRequests.__asyncLoader
   return body
 }
 
 export const DESK_BODIES = {
   my: requests('my'),
+  major: requests('major'),
+  board: requests('board'),
   approvals,
   incidents: requests('incidents'),
   features: requests('features'),
@@ -121,7 +124,17 @@ const VIEWS = {
     'runtimeEnforcement',
     'monitoringRules',
   ],
-  manage: ['my', 'approvals', 'incidents', 'features', 'privacy', 'tasks', 'reviews', 'backlog'],
+  manage: [
+    'my',
+    'major',
+    'approvals',
+    'incidents',
+    'features',
+    'privacy',
+    'tasks',
+    'reviews',
+    'backlog',
+  ],
 }
 
 export const sectionHasViews = (stage, section) => !!VIEWS[stage]?.includes(section)
@@ -181,7 +194,7 @@ export const sectionIsBare = (stage, section) => !!BARE[stage]?.includes(section
 const CHAIN_WIDE = {
   setup: ['members'],
   build: ['users'],
-  manage: ['my', ...Object.keys(SECTION_TYPES)],
+  manage: ['my', 'major', 'board', ...Object.keys(SECTION_TYPES)],
 }
 
 export const sectionIsChainWide = (stage, section) => !!CHAIN_WIDE[stage]?.includes(section)

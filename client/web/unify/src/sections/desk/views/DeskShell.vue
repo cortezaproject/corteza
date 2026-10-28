@@ -86,7 +86,7 @@
                 :key="sectionKey"
                 :desk="{ projectID: projectFilter, versionID: versionFilter }"
                 :section="sectionKey"
-                :type="SECTION_TYPES[sectionKey] || ''"
+                v-bind="sectionFilter(sectionKey)"
                 :lead="lead"
                 :view="phone ? 'cards' : view"
                 :sub="subKey"
@@ -130,6 +130,7 @@ import ScopeSegment from '../../project/components/ScopeSegment.vue'
 import SectionNav from '../../project/components/SectionNav.vue'
 import SectionPlaceholder from '../../project/components/SectionPlaceholder.vue'
 import { useViewMode } from '../../project/composables/useViewMode'
+import { filterQuery, sectionFilter } from '../../project/config/desk'
 import { OPEN_STATUSES, SECTION_TYPES } from '../../project/config/requests'
 import { itemIsOpen, sectionBody, sectionHasViews } from '../../project/config/sectionBodies'
 import { DESK, landingSection, subOf } from '../../project/config/stages'
@@ -233,6 +234,7 @@ async function loadCounts() {
   }
   const views = [
     ['my', { assigneeID: store.currentUserID }],
+    ['major', filterQuery(sectionFilter('major'))],
     ...Object.entries(SECTION_TYPES).map(([key, type]) => [key, { type }]),
   ]
   const entries = await Promise.all(

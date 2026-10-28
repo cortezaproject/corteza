@@ -515,6 +515,8 @@ import RequestTimeline from './RequestTimeline.vue'
 const props = defineProps({
   project: { type: Object, required: true },
   type: { type: String, required: true },
+  // The priority a new request starts at.
+  priority: { type: String, default: '' },
   request: { type: Object, default: null },
   loaded: { type: Boolean, default: false },
   mayRaise: { type: Boolean, default: false },
@@ -581,7 +583,12 @@ const editable = computed(() => (draft.value?.id ? !!draft.value.canUpdate : pro
 const clone = v => JSON.parse(JSON.stringify(v))
 
 const reset = () => {
-  draft.value = props.request ? clone(props.request) : blankRequest(props.type, projectID.value)
+  draft.value = props.request
+    ? clone(props.request)
+    : {
+        ...blankRequest(props.type, projectID.value),
+        ...(props.priority ? { priority: props.priority } : {}),
+      }
   editingDescription.value = false
   showAll.value = false
   saving.reset()

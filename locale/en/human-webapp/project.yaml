@@ -1698,6 +1698,11 @@ console:
       selectAll: Select every request you can change on this page
       select: 'Select {ref}'
       assignFailed: The selected requests could not be assigned
+    board:
+      nothing: Nothing open
+      moveTo: Move to
+      moveRef: 'Move {ref} to another member'
+      moveFailed: The request could not be moved
   requests:
     new: New request
     search: Search tickets…
@@ -5725,8 +5730,8 @@ console:
     watching: Requests you follow but do not work on, so you see every update.
     triage: New requests waiting to be classified. Each arrives with a recommendation from the triage advisor, which you accept or override by classifying it yourself.
     nearBreach: Open requests in your queues at 75% or more of their service level. The team leader is warned at 75%; the service manager is told at 100%.
-    major: P1 incidents, each run by a named incident manager with an update every 30 minutes.
-    board: Open work in your team, by person. A team leader moves a request to rebalance the load, and the move is logged on the request.
+    major: Incidents at Critical priority. One raised here starts at Critical.
+    board: Every open request, by who is working it. Move one to another member of its project to rebalance the load; the move is logged on the request.
     overview: Every queue on the desk, how it is holding against its service level, and what has been escalated to the service manager.
     deskSettings: "How the desk runs: its service levels, its queues and who works each one, the approval matrix, the channels requests arrive by, the projects it serves, its members, and the change log of all of it."
     incidents: Something went wrong in production and somebody has to respond.

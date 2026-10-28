@@ -2,7 +2,7 @@
   <div v-if="!openId" class="flex flex-col gap-3 lg:gap-4" data-test-id="requests-register">
     <SectionLead :text="lead">
       <span class="text-xs text-muted-color whitespace-nowrap" data-test-id="requests-counts">
-        {{ $t(`${T}.count`, { count: items.length }, items.length) }}
+        {{ $t(`${T}.count`, { count: listed.length }, listed.length) }}
       </span>
     </SectionLead>
     <CNotice v-if="unroutedNote" tone="neutral" data-test-id="requests-unrouted">
@@ -16,7 +16,7 @@
     >
       <template #actions>
         <Button
-          v-if="mayRaise && !isWorkView"
+          v-if="mayRaise && !isWorkView && !isBoard"
           :label="$t(`${T}.new`)"
           icon="pi pi-plus"
           size="small"
@@ -48,7 +48,7 @@
             </template>
           </Menu>
         </template>
-        <ScopeSegment v-model="tab" :options="tabs" test-id="requests-tab" />
+        <ScopeSegment v-if="!isBoard" v-model="tab" :options="tabs" test-id="requests-tab" />
       </template>
     </RegisterToolbar>
     <CEmptyState v-if="benchClosed" data-test-id="requests-desk-empty">
@@ -59,6 +59,17 @@
       :max-columns="CARD_COLUMNS"
       v-else-if="loading"
       loading
+    />
+    <DeskBoard
+      v-else-if="isBoard"
+      :requests="shown"
+      :people="boardPeople"
+      :name-of="memberName"
+      :line-of="boardLine"
+      :options-for="moveOptions"
+      :moving="moving"
+      @open="open"
+      @move="move"
     />
     <CEmptyState v-else-if="!shown.length" data-test-id="requests-empty">
       {{ emptyText }}
@@ -213,6 +224,7 @@
     v-else-if="panelProject"
     :project="panelProject"
     :type="openRequest?.type || raiseType"
+    :priority="priority"
     :request="openRequest"
     :loaded="loaded"
     :may-raise="mayRaise"
@@ -227,13 +239,15 @@
 import { components, resourceKind } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { deskQuery, deskTabs, inTab } from '../../config/desk'
+import { deskQuery, deskTabs, filterQuery, inTab } from '../../config/desk'
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
 import {
   byNewest,
+  OPEN_STATUSES,
   PRIORITY_TONE,
   requestFromApi,
   requestMatches,
+  isOpen,
   SECTION_TYPES,
   STATUS_TONE,
   typeSection,
@@ -248,11 +262,13 @@ import { relativeTime } from '../../utils/time'
 import ScopeSegment from '../ScopeSegment.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
+import DeskBoard from './DeskBoard.vue'
 import RequestPanel from '../requests/RequestPanel.vue'
 
-// A service desk view: a work view's requests across categories, or a
-// category's of its type. Open, unassigned and resolved ones apart, as cards
-// or a list; one opens as its ticket. Two sources, one list. In Manage it is
+// A service desk view: a work view's requests across categories, a
+// category's of its type, or a slice's of its type and priority. Open,
+// unassigned and resolved ones apart, as cards or a list; the Team board's
+// open ones by who works them. One opens as its ticket. Two sources, one list. In Manage it is
 // the draft's test bench: the test requests raised on the draft or filed by
 // its rules; a published or archived version points to the Service Desk
 // instead. In the Service Desk (`desk`) it is the live requests of every
@@ -266,6 +282,8 @@ const props = defineProps({
   desk: { type: Object, default: null },
   section: { type: String, required: true },
   type: { type: String, default: '' },
+  // A slice's priority: Major incidents list the critical ones.
+  priority: { type: String, default: '' },
   members: { type: Array, default: () => [] },
   lead: { type: String, default: '' },
   view: { type: String, default: 'cards' },
@@ -287,6 +305,7 @@ const { openId, open, replace, close } = useOpenPanel()
 const isDesk = computed(() => !!props.desk)
 const projectID = computed(() => String(props.project?.projectID || ''))
 const isWorkView = computed(() => !props.type)
+const isBoard = computed(() => props.section === 'board')
 const pickedType = ref('')
 const raiseType = computed(() => props.type || pickedType.value || 'incident')
 const area = computed(() => `manage.${typeSection(raiseType.value)}`)
@@ -359,15 +378,20 @@ const loading = ref(false)
 const loaded = ref(false)
 
 // The list's API filter: the draft shown in Manage, or the desk's filter.
+// The board is everybody's open work; the other work views the viewer's own.
 const listQuery = () => {
-  const assigneeID = isWorkView.value ? store.currentUserID : ''
-  if (!isDesk.value) return deskQuery({ projectID: projectID.value, type: props.type, assigneeID })
+  const assigneeID = isWorkView.value && !isBoard.value ? store.currentUserID : ''
+  const status = isBoard.value ? { status: OPEN_STATUSES } : {}
+  const { type, priority } = props
+  if (!isDesk.value)
+    return { ...deskQuery({ projectID: projectID.value, type, priority, assigneeID }), ...status }
   const { versionID = '' } = props.desk
   return {
     ...(rootID.value ? { projectID: rootID.value } : {}),
     ...(versionID && versionID !== 'all' ? { versionID } : {}),
-    ...(props.type ? { type: props.type } : {}),
+    ...filterQuery({ type, priority }),
     ...(assigneeID ? { assigneeID } : {}),
+    ...status,
   }
 }
 
@@ -405,6 +429,12 @@ async function load() {
 onMounted(load)
 watch([projectID, () => JSON.stringify(props.desk), benchClosed], load)
 
+// What the view lists: a request saved out of its slice, or resolved off the
+// board, leaves it.
+const inView = r =>
+  (!props.priority || r.priority === props.priority) && (!isBoard.value || isOpen(r))
+const listed = computed(() => items.value.filter(inView))
+
 const byId = id => items.value.find(r => r.id === String(id)) || null
 const openRequest = computed(() => (openId.value === 'new' ? null : byId(openId.value)))
 
@@ -439,11 +469,11 @@ const tabs = computed(() =>
   deskTabs(isWorkView.value).map(key => ({
     key,
     label: t(`${T}.tabs.${key}`),
-    count: items.value.filter(r => inTab(key, r)).length,
+    count: listed.value.filter(r => inTab(key, r)).length,
   })),
 )
 const shown = computed(() =>
-  items.value
+  listed.value
     .filter(r => inTab(tab.value, r))
     .filter(r => requestMatches(r, query.value))
     .sort(byNewest),
@@ -501,6 +531,50 @@ async function assignToMe() {
     assigning.value = false
   }
 }
+
+// --- board --------------------------------------------------------------------
+
+// Everyone who may be given the requests shown a column: the members of the
+// chain the view is narrowed to; across every project, only those working
+// something.
+const boardPeople = computed(() =>
+  rootID.value || !isDesk.value ? bulkMembers.value.map(m => ({ id: m.id, name: m.name })) : [],
+)
+
+// A request moves to another member of its own project, when the viewer may
+// change it.
+const moveOptions = r => {
+  if (!r.canUpdate || r.archived) return []
+  const list = isDesk.value ? store.membersFor({ projectID: r.projectID }) : props.members
+  return list.map(m => ({ id: m.id, name: m.name }))
+}
+
+// The version a desk request is worked through: its chain's live one.
+const workedOn = r =>
+  isDesk.value ? liveVersion(versionsOf(r.projectID))?.id || r.projectID : projectID.value
+
+const moving = ref('')
+async function move(r, assigneeID) {
+  if (!assigneeID || assigneeID === r.assigneeID) return
+  moving.value = r.id
+  try {
+    const { set = [] } = await $SystemAPI.projectRequestAssign({
+      projectID: workedOn(r),
+      requestID: [r.id],
+      assigneeID,
+    })
+    for (const raw of set || []) onSaved(requestFromApi(raw), false)
+  } catch (err) {
+    $toast?.toastErrorHandler(t(`${D}.board.moveFailed`))(err)
+  } finally {
+    moving.value = ''
+  }
+}
+
+const boardLine = r =>
+  isDesk.value && chainName(r.projectID)
+    ? `${kindLabel(r.type)} · ${chainName(r.projectID)}`
+    : kindLabel(r.type)
 
 const priorityLabel = p => t(`${T}.priorities.${p}`)
 const statusLabel = s => t(`${T}.statuses.${s}`)
