@@ -15,6 +15,8 @@ vi.stubGlobal(
 vi.mock('@planetcrust/human-vue', () => ({
   useModuleStore: () => ({ getByID: () => null, findByID: vi.fn() }),
   usePageStore: () => ({ set: pages }),
+  localeFirstDayOfWeek: () => 1,
+  components: { CLoadingState: { name: 'CLoadingState', template: '<div />' } },
 }))
 
 vi.mock('@/sections/compose/stores/reminder', () => ({
