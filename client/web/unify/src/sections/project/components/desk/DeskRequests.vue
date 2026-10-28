@@ -9,9 +9,6 @@
         {{ $t(`${T}.count`, { count: listed.length }, listed.length) }}
       </span>
     </SectionLead>
-    <CNotice v-if="unroutedNote" tone="neutral" data-test-id="requests-unrouted">
-      {{ unroutedNote }}
-    </CNotice>
     <RegisterToolbar
       v-if="!benchClosed"
       v-model:query="query"
@@ -229,6 +226,7 @@
     :project="panelProject"
     :type="openRequest?.type || raiseType"
     :priority="priority"
+    :queue="queue"
     :request="openRequest"
     :loaded="loaded"
     :may-raise="mayRaise"
@@ -259,7 +257,7 @@ import {
 } from '../../config/requests'
 import { userCan } from '../../config/projectRoles'
 import { sectionHasViews } from '../../config/sectionBodies'
-import { hasUnroutedQueues, stageByKey, subOf } from '../../config/stages'
+import { queueValue, stageByKey, subOf } from '../../config/stages'
 import { useAreaCapability } from '../../composables/useAreaCapability'
 import { useOpenPanel } from '../../composables/useOpenPanel'
 import { liveVersion, useConsoleStore } from '../../stores/console'
@@ -298,7 +296,7 @@ const props = defineProps({
 
 const emit = defineEmits(['select-sub', 'changed'])
 
-const { CCard, CCardGrid, CEmptyState, CNotice, CPanel, CPill, CUserAvatar } = components
+const { CCard, CCardGrid, CEmptyState, CPanel, CPill, CUserAvatar } = components
 const T = 'project.console.requests'
 const D = 'project.console.desk'
 const { t, locale } = useI18n()
@@ -360,14 +358,12 @@ const raiseItems = computed(() => {
     }))
 })
 
-// A queue lists its whole category until requests are routed to queues.
-const unroutedNote = computed(() => {
+// The queue listed, of a category with several; one with a single queue
+// lists the whole category.
+const queue = computed(() => {
   const section = MANAGE.find(s => s.key === props.section)
-  if (benchClosed.value || !hasUnroutedQueues(section)) return ''
-  return t(`${D}.unrouted`, {
-    queue: t(subOf(section, props.sub).labelKey),
-    kinds: t(`project.console.sections.${props.section}`).toLowerCase(),
-  })
+  if ((section?.subs?.length || 0) < 2) return ''
+  return queueValue(subOf(section, props.sub).key)
 })
 
 const kindLabel = type => t(`${T}.kinds.${type}`)
@@ -388,13 +384,17 @@ const listQuery = () => {
   const assigneeID = isWorkView.value && !isBoard.value ? store.currentUserID : ''
   const status = isBoard.value ? { status: OPEN_STATUSES } : {}
   const { type, priority } = props
+  const queueShown = queue.value
   if (!isDesk.value)
-    return { ...deskQuery({ projectID: projectID.value, type, priority, assigneeID }), ...status }
+    return {
+      ...deskQuery({ projectID: projectID.value, type, priority, queue: queueShown, assigneeID }),
+      ...status,
+    }
   const { versionID = '' } = props.desk
   return {
     ...(rootID.value ? { projectID: rootID.value } : {}),
     ...(versionID && versionID !== 'all' ? { versionID } : {}),
-    ...filterQuery({ type, priority }),
+    ...filterQuery({ type, priority, queue: queueShown }),
     ...(assigneeID ? { assigneeID } : {}),
     ...status,
   }
@@ -432,12 +432,14 @@ async function load() {
 }
 
 onMounted(load)
-watch([projectID, () => JSON.stringify(props.desk), benchClosed], load)
+watch([projectID, () => JSON.stringify(props.desk), benchClosed, queue], load)
 
 // What the view lists: a request saved out of its slice, or resolved off the
 // board, leaves it.
 const inView = r =>
-  (!props.priority || r.priority === props.priority) && (!isBoard.value || isOpen(r))
+  (!props.priority || r.priority === props.priority) &&
+  (!queue.value || r.queue === queue.value) &&
+  (!isBoard.value || isOpen(r))
 const listed = computed(() => items.value.filter(inView))
 
 const byId = id => items.value.find(r => r.id === String(id)) || null

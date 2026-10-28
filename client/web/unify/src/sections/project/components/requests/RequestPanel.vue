@@ -315,6 +315,22 @@
                 data-test-id="request-priority"
               />
             </CFormGroup>
+            <CFormGroup
+              v-if="queueOptions.length > 1"
+              input-id="request-queue"
+              :label="$t(`${T}.fields.queue`)"
+            >
+              <Select
+                v-model="draft.queue"
+                input-id="request-queue"
+                :options="queueOptions"
+                option-label="label"
+                option-value="value"
+                :placeholder="$t(`${T}.queueRouted`)"
+                :disabled="!editable"
+                data-test-id="request-queue"
+              />
+            </CFormGroup>
             <CFormGroup v-if="draft.id" input-id="request-title" :label="$t(`${T}.fields.title`)">
               <InputText
                 id="request-title"
@@ -496,7 +512,7 @@ import {
   STATUS_TONE,
   typeSection,
 } from '../../config/requests'
-import { stageByKey } from '../../config/stages'
+import { queuesOf, stageByKey } from '../../config/stages'
 import { scenarioFromApi } from '../../config/riskFrameworks'
 import { usePanelSave } from '../../composables/usePanelSave'
 import { useConsoleStore } from '../../stores/console'
@@ -522,8 +538,9 @@ import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 const props = defineProps({
   project: { type: Object, required: true },
   type: { type: String, required: true },
-  // The priority a new request starts at.
+  // The priority and queue a new request starts at.
   priority: { type: String, default: '' },
+  queue: { type: String, default: '' },
   request: { type: Object, default: null },
   loaded: { type: Boolean, default: false },
   mayRaise: { type: Boolean, default: false },
@@ -595,6 +612,7 @@ const reset = () => {
     : {
         ...blankRequest(props.type, projectID.value),
         ...(props.priority ? { priority: props.priority } : {}),
+        ...(props.queue ? { queue: props.queue } : {}),
       }
   editingDescription.value = false
   showAll.value = false
@@ -882,6 +900,9 @@ const statusLabel = s => t(`${T}.statuses.${s}`)
 const valueLabel = (key, v) => t(`${T}.values.${key}.${v}`)
 const priorityOptions = computed(() =>
   PRIORITIES.map(p => ({ value: p, label: t(`${T}.priorities.${p}`) })),
+)
+const queueOptions = computed(() =>
+  queuesOf(typeSection(draft.value.type)).map(q => ({ value: q.value, label: t(q.labelKey) })),
 )
 const sourceOptions = computed(() =>
   SOURCES.map(s => ({ value: s, label: t(`${T}.sources.${s}`) })),

@@ -132,6 +132,7 @@ test.describe.serial('incidents on the test bench and in the Service Desk', () =
       revisionID: projectID,
       status: 'new',
       priority: 'medium',
+      queue: 'first_line',
       riskScenarioID: scenarioID,
       meta: { fields: { impact: 'multiple_users' } },
     })

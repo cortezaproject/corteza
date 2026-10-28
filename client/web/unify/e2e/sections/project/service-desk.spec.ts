@@ -20,9 +20,10 @@ type Page = import('@playwright/test').Page
 // its member can see. Two projects are published, each with a live incident;
 // the first also has a draft holding a test incident. Their governance owner,
 // who is no administrator, sees both live incidents and never the test, narrows
-// the list to one project and to all of its versions, and opens a queue, which
-// says requests are not routed to queues yet. The project picked opens on its
-// live version. Major incidents lists the first project's critical incident
+// the list to one project and to all of its versions, and opens a queue. The
+// project picked opens on its live version. Requests a person raised are in
+// First line and none in AI behaviour; the critical one, moved to Problems, is
+// listed there. Major incidents lists the first project's critical incident
 // alone, and on the Team board the owner moves the first incident from
 // Unassigned to themselves and back. A builder of the first project only sees
 // that project's incident, only that project to pick, and moves nothing. Gate
@@ -151,11 +152,21 @@ test.describe.serial('the Service Desk', () => {
     await expect(byTestId(page, `requests-row-${live[0]}`)).toBeVisible()
     await expect(byTestId(page, `requests-row-${testID}`)).toHaveCount(0)
 
+    await expect(byTestId(page, `requests-row-${critical}`)).toBeVisible()
     await byTestId(page, 'queue-aiBehaviour').click()
     await expect(page).toHaveURL(/[?&]sub=aiBehaviour/)
     await expect(byTestId(page, 'queue-aiBehaviour')).toHaveAttribute('aria-current', 'page')
-    await expect(byTestId(page, 'requests-unrouted')).toContainText('not routed to queues yet')
-    await expect(byTestId(page, `requests-row-${live[0]}`)).toBeVisible()
+    await expect(byTestId(page, `requests-row-${live[0]}`)).toHaveCount(0)
+
+    await byTestId(page, 'queue-firstLine').click()
+    await byTestId(page, `requests-row-${critical}`).click()
+    await byTestId(page, 'request-queue').click()
+    await page.getByRole('option', { name: 'Problems' }).click()
+    await byTestId(page, 'panel-save').click()
+    await expect(byTestId(page, 'panel-save')).toBeDisabled()
+    await page.goto(`/desk/incidents?project=${projects[0]}&version=all&sub=problems`)
+    await expect(byTestId(page, `requests-row-${critical}`)).toBeVisible()
+    await expect(byTestId(page, `requests-row-${live[0]}`)).toHaveCount(0)
 
     await byTestId(page, 'section-deskSettings').click()
     await expect(byTestId(page, 'section-placeholder')).toBeVisible()

@@ -4,8 +4,8 @@ import {
   CHANGELOG,
   landingSection,
   DESK,
-  hasUnroutedQueues,
   QUEUES,
+  queuesOf,
   PUBLISH,
   readableStage,
   readsSectionOf,
@@ -161,9 +161,20 @@ describe('STAGES', () => {
     expect(categories.find(c => c.key === 'privacy').subs[1].labelKey).toBe(
       'project.console.subs.privacy.erasure',
     )
-    expect(hasUnroutedQueues(categories.find(c => c.key === 'incidents'))).toBe(true)
-    expect(hasUnroutedQueues(categories.find(c => c.key === 'features'))).toBe(false)
-    expect(hasUnroutedQueues(stageByKey('manage').sections[0])).toBe(false)
+  })
+
+  it('stores each queue as the server routes requests to it', () => {
+    // server/system/types/project_request.go ProjectRequestQueues
+    expect(Object.keys(QUEUES).map(s => [s, queuesOf(s).map(q => q.value)])).toEqual([
+      ['approvals', ['gate_approvals']],
+      ['incidents', ['first_line', 'ai_behaviour', 'problems']],
+      ['features', ['feature_requests']],
+      ['privacy', ['subject_access', 'erasure', 'breach']],
+      ['tasks', ['operational_tasks']],
+      ['reviews', ['oversight_reviews', 'post_incident_reviews']],
+      ['backlog', ['corrective_actions', 'fixes', 'work_items']],
+    ])
+    expect(queuesOf('privacy')[1].labelKey).toBe('project.console.subs.privacy.erasure')
   })
 
   it('keeps the desk settings out of the role matrix', () => {

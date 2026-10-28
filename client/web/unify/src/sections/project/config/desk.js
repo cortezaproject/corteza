@@ -15,18 +15,19 @@ export const sectionFilter = section => ({
   priority: SLICES[section]?.priority || '',
 })
 
-// A type and a priority as the desk list's API filters them.
-export const filterQuery = ({ type, priority }) => ({
+// A type, a priority and a queue as the desk list's API filters them.
+export const filterQuery = ({ type, priority, queue }) => ({
   ...(type ? { type } : {}),
   ...(priority ? { priority: [priority] } : {}),
+  ...(queue ? { queue } : {}),
 })
 
 // The desk list's API filter: one version of a project's chain, a category's
-// type, a priority, and whose work it is.
-export const deskQuery = ({ projectID, type, priority, assigneeID }) => ({
+// type, a priority, a queue, and whose work it is.
+export const deskQuery = ({ projectID, type, priority, queue, assigneeID }) => ({
   projectID,
   versionID: projectID,
-  ...filterQuery({ type, priority }),
+  ...filterQuery({ type, priority, queue }),
   ...(assigneeID ? { assigneeID } : {}),
 })
 

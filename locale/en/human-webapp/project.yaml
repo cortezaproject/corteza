@@ -1676,7 +1676,6 @@ console:
         archive: "This version is archived: its rule records its firings as evidence and files nothing."
   desk:
     title: Service Desk
-    unrouted: "Requests are not routed to queues yet, so {queue} lists every one of the {kinds}."
     empty: 'No open {kinds} in the projects you can see.'
     emptyResolved: Nothing here has been resolved yet.
     openVersion: 'Open {name}, {version}'
@@ -1763,6 +1762,7 @@ console:
     create: Create request
     newTitle: 'New {kind}'
     newSubtitle: 'Raised by hand on this version. Give the {kind} a title, then fill in what you know.'
+    queueRouted: Routed when raised — by where it came from and its kind
     unassigned: Unassigned
     assignedTo: 'Assigned to {name}'
     opened: 'Opened {when}'
@@ -1904,6 +1904,7 @@ console:
       titlePlaceholder: One line a service desk could read at a glance
       priority: Priority
       source: Channel / source
+      queue: Queue
       dueAt: Due date
       dueAtPlaceholder: Fulfilment target
       tags: Tags

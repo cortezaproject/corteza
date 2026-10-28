@@ -109,9 +109,16 @@ const MANAGE_SECTIONS = [
   deskView('deskSettings', 'pi-cog', 'slate', 'settings'),
 ]
 
-// Whether `section` is a category with more than one queue, each of which
-// lists the whole category until requests are routed.
-export const hasUnroutedQueues = section => (section?.subs?.length || 0) > 1
+// A queue's key as a request stores it: 'firstLine' is 'first_line'.
+export const queueValue = key => key.replace(/[A-Z]/g, c => `_${c.toLowerCase()}`)
+
+// The queues a category's requests are worked in, each with its stored value.
+export const queuesOf = section =>
+  (QUEUES[section] || []).map(([key]) => ({
+    key,
+    value: queueValue(key),
+    labelKey: `project.console.subs.${section}.${key}`,
+  }))
 
 export const STAGES = [
   {
