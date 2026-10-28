@@ -92,42 +92,39 @@
              arrive in one frame -->
         <template v-if="bodyReady">
           <!-- The section's header card stays put; the body scrolls -->
-          <div
+          <PaneHeader
             v-if="section && !itemOpen && !restricted"
-            class="shrink-0 bg-surface border border-surface rounded-xl rounded-t-none lg:rounded-t-xl overflow-hidden"
-            data-test-id="pane-top"
+            class="shrink-0 rounded-t-none lg:rounded-t-xl overflow-hidden"
+            :icon="section.icon"
+            :tint="section.hue"
+            :title="$t(section.labelKey)"
+            :lead="paneLead?.text || lead"
           >
-            <PaneHeader
-              :icon="section.icon"
-              :tint="section.hue"
-              :title="$t(section.labelKey)"
-              :lead="paneLead?.text || lead"
-            >
-              <template v-if="(showViews && !phone) || hasGraph" #actions>
-                <Button
-                  v-if="hasGraph"
-                  :label="$t('project.console.graph.title')"
-                  icon="pi pi-sitemap"
-                  severity="secondary"
-                  outlined
-                  size="small"
-                  :aria-pressed="graphOpen ? 'true' : 'false'"
-                  data-test-id="dependency-graph-open"
-                  @click="graphOpen = !graphOpen"
-                />
-                <ScopeSegment
-                  v-if="showViews && !phone"
-                  :model-value="view"
-                  :options="viewOptions"
-                  test-id="view"
-                  @update:model-value="setView"
-                />
-              </template>
-            </PaneHeader>
-
-            <!-- A register's toolbar, under the title in the same card -->
-            <div id="pane-toolbar" class="empty:hidden" />
-          </div>
+            <template v-if="(showViews && !phone) || hasGraph" #actions>
+              <Button
+                v-if="hasGraph"
+                :label="$t('project.console.graph.title')"
+                icon="pi pi-sitemap"
+                severity="secondary"
+                outlined
+                size="small"
+                :aria-pressed="graphOpen ? 'true' : 'false'"
+                data-test-id="dependency-graph-open"
+                @click="graphOpen = !graphOpen"
+              />
+              <ScopeSegment
+                v-if="showViews && !phone"
+                :model-value="view"
+                :options="viewOptions"
+                test-id="view"
+                @update:model-value="setView"
+              />
+            </template>
+            <template #toolbar>
+              <!-- A register's toolbar, under the title in the same card -->
+              <div id="pane-toolbar" class="empty:hidden" />
+            </template>
+          </PaneHeader>
 
           <div class="relative flex-1 min-h-0 flex flex-col">
             <BuildGraphPanel

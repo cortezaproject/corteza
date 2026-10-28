@@ -1,43 +1,37 @@
 <template>
-  <div
-    class="flex flex-wrap items-start gap-3 px-3 py-3 lg:px-5 lg:py-4"
-    data-test-id="pane-header"
-  >
-    <span class="hidden lg:block shrink-0">
-      <CIconTile :icon="icon" :hue="tint" />
-    </span>
-    <div class="flex-1 basis-full lg:basis-48 min-w-0 flex flex-col gap-0.5">
-      <h2
-        class="sr-only lg:not-sr-only text-lg font-semibold leading-tight whitespace-normal break-words text-color"
-      >
-        {{ title }}
-      </h2>
-      <p v-if="lead" class="text-sm text-muted-color" data-test-id="section-lead">{{ lead }}</p>
-    </div>
-    <div class="shrink-0 flex flex-wrap items-center gap-3 lg:min-h-10">
+  <CPageHeader :description="lead" data-test-id="pane-header">
+    <template #tile>
+      <span class="hidden lg:block shrink-0">
+        <CIconTile :icon="icon" :hue="tint" />
+      </span>
+    </template>
+    <template #title>
+      <span class="sr-only lg:not-sr-only">{{ title }}</span>
+    </template>
+    <template #actions>
       <div id="pane-count" class="pane-count flex items-center" data-test-id="pane-count" />
       <ReadOnlyPill />
       <slot name="actions" />
-    </div>
-  </div>
+    </template>
+    <template #toolbar>
+      <slot name="toolbar" />
+    </template>
+  </CPageHeader>
 </template>
 
 <script setup>
 import { components } from '@planetcrust/human-vue'
 import ReadOnlyPill from './shared/ReadOnlyPill.vue'
 
-const { CIconTile } = components
+const { CIconTile, CPageHeader } = components
 
-// Main-pane header band, the first band of the pane's header card (the bands
-// under it draw their own top border): the section's hue tile, its title with its
-// description under it, then its count, a read-only pill on a version that
-// cannot be edited, and its actions on the right. The shell passes the
-// description; the section body fills the count (see SectionLead). The row is
-// top-aligned and the count, pill and actions sit level with the tile, so a
-// wrapping description grows downward without moving them. When the title
-// would get narrower than its basis, the count and actions wrap below it.
-// Below lg the section menu row above names the section, so the tile and
-// title step aside and the description takes its own line.
+// A pane's header card: CPageHeader with the section's hue tile, its title
+// and description, then its count, a read-only pill on a version that cannot
+// be edited, and its actions on the right; `#toolbar` holds the bands under
+// it, a register's toolbar among them, each drawing its own top border. The
+// shell passes the description; the section body fills the count (see
+// SectionLead). Below lg the section menu row above names the section, so the
+// tile and title step aside and the description takes the line.
 defineProps({
   icon: { type: String, default: 'pi pi-circle' },
   tint: { type: String, default: 'gray' },

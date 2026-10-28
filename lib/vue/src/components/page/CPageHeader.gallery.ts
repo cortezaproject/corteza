@@ -5,10 +5,17 @@ import CPageHeader from './CPageHeader.vue'
 import CInputSearch from '../input/CInputSearch.vue'
 
 const toolbar = () =>
-  h('div', { class: 'flex flex-wrap items-center justify-between gap-3 p-3' }, [
-    h(Button, { label: 'New policy', icon: 'pi pi-plus', size: 'small' }),
-    h(CInputSearch, { placeholder: 'Search policies', size: 'small', class: 'max-w-xl' }),
-  ])
+  h(
+    'div',
+    {
+      class:
+        'flex flex-wrap items-center justify-between gap-3 px-3 py-3 lg:px-5 border-t border-surface',
+    },
+    [
+      h(Button, { label: 'New policy', icon: 'pi pi-plus', size: 'small' }),
+      h(CInputSearch, { placeholder: 'Search policies', size: 'small', class: 'max-w-xl' }),
+    ],
+  )
 
 export default {
   name: 'CPageHeader',

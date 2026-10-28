@@ -38,9 +38,10 @@ describe('CPageHeader', () => {
     expect(tileOf({ icon: 'pi pi-file', hue: 'blue' }).attributes('data-icon-tile')).toBeDefined()
   })
 
-  it('puts the toolbar under a hairline, and holds it alone without a title', () => {
+  it('stacks the toolbar under the head, and holds it alone without a title', () => {
     const titled = mount(CPageHeader, { props: { title: 'T' }, slots: { toolbar: '<input />' } })
-    expect(titled.find('[data-page-part="head"]').classes()).toContain('border-b')
+    expect(titled.find('[data-page-part="head"]').classes()).not.toContain('border-b')
+    expect(titled.find('[data-page-part="toolbar"] input').exists()).toBe(true)
     const bare = mount(CPageHeader, { slots: { toolbar: '<input />' } })
     expect(bare.find('[data-page-part="head"]').exists()).toBe(false)
     expect(bare.find('[data-page-part="toolbar"] input').exists()).toBe(true)

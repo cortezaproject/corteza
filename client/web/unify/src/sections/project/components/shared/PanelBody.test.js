@@ -111,10 +111,7 @@ describe('PanelBody', () => {
     const body = shell.match(/<div\s[^>]*data-test-id="pane-body"/)?.[0] || ''
     expect(body).toMatch(/class="[^"]*\bbody-bg\b/)
     expect(body).not.toContain('bg-surface')
-    const top = shell.slice(
-      shell.indexOf('data-test-id="pane-top"'),
-      shell.indexOf('data-test-id="pane-body"'),
-    )
+    const top = shell.slice(shell.indexOf('<PaneHeader'), shell.indexOf('data-test-id="pane-body"'))
     expect(top).toContain('id="pane-toolbar"')
     expect(readFileSync(join(COMPONENTS, 'PaneHeader.vue'), 'utf8')).not.toContain('bg-emphasis')
   })

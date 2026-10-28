@@ -10,38 +10,35 @@
     >
       <template v-if="tab === 'projects'">
         <!-- The header card stays put; the body scrolls -->
-        <div
-          class="shrink-0 bg-surface border border-surface rounded-xl overflow-hidden"
-          data-test-id="landing-top"
+        <PaneHeader
+          class="shrink-0 overflow-hidden"
+          :icon="projectKind.icon"
+          :tint="projectKind.hue"
+          :title="$t('project.console.landing.title')"
+          :lead="$t(`project.console.landing.blurb.${tab}`)"
         >
-          <PaneHeader
-            :icon="projectKind.icon"
-            :tint="projectKind.hue"
-            :title="$t('project.console.landing.title')"
-            :lead="$t(`project.console.landing.blurb.${tab}`)"
-          >
-            <template #actions>
-              <Button
-                :label="$t('project.console.landing.globalAdmin')"
-                icon="pi pi-cog"
-                size="small"
-                severity="secondary"
-                outlined
-                data-test-id="landing-global-admin"
-                @click="router.push('/admin')"
-              />
-              <ScopeSegment
-                v-if="!phone"
-                :model-value="view"
-                :options="viewOptions"
-                test-id="landing-view"
-                @update:model-value="setView"
-              />
-            </template>
-          </PaneHeader>
-
-          <div id="landing-toolbar" class="empty:hidden" />
-        </div>
+          <template #actions>
+            <Button
+              :label="$t('project.console.landing.globalAdmin')"
+              icon="pi pi-cog"
+              size="small"
+              severity="secondary"
+              outlined
+              data-test-id="landing-global-admin"
+              @click="router.push('/admin')"
+            />
+            <ScopeSegment
+              v-if="!phone"
+              :model-value="view"
+              :options="viewOptions"
+              test-id="landing-view"
+              @update:model-value="setView"
+            />
+          </template>
+          <template #toolbar>
+            <div id="landing-toolbar" class="empty:hidden" />
+          </template>
+        </PaneHeader>
 
         <SectionLead>
           <span

@@ -12,7 +12,9 @@
     >
       <template #toolbar>
         <!-- Header: Create + permissions on the left, search on the right -->
-        <div class="flex items-center justify-between gap-3 p-3">
+        <div
+          class="flex items-center justify-between gap-3 px-3 py-3 lg:px-5 border-t border-surface"
+        >
           <div class="flex items-center gap-2">
             <CRouterLinkButton
               v-if="namespace?.canCreatePage"

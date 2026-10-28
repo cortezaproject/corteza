@@ -81,7 +81,7 @@
         class="shrink-0"
       >
         <template #toolbar>
-          <div class="p-3">
+          <div class="px-3 py-3 lg:px-5 border-t border-surface">
             <ConnectorListToolbar
               v-model:view-mode="viewMode"
               v-model:search="search"

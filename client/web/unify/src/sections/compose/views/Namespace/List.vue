@@ -15,7 +15,9 @@
         class="shrink-0"
       >
         <template #toolbar>
-          <div class="p-3 flex flex-wrap items-center justify-between gap-3">
+          <div
+            class="px-3 py-3 lg:px-5 flex flex-wrap items-center justify-between gap-3 border-t border-surface"
+          >
             <div class="flex-1 min-w-0 flex items-center gap-2">
               <CRouterLinkButton
                 v-if="governedOnly && canCreateProject"

@@ -2,8 +2,7 @@
   <header class="bg-surface border border-surface rounded-xl min-w-0" data-page-header>
     <div
       v-if="hasHead"
-      class="flex items-start gap-3 p-3"
-      :class="{ 'border-b border-surface': $slots.toolbar }"
+      class="flex flex-wrap items-start gap-3 px-3 py-3 lg:px-5 lg:py-4"
       data-page-part="head"
     >
       <slot name="tile">
@@ -16,7 +15,7 @@
           <i :class="glyph" />
         </span>
       </slot>
-      <div class="flex-1 min-w-0 self-center">
+      <div class="flex-1 basis-48 min-w-0 self-center">
         <h2
           class="text-lg font-semibold leading-tight text-color whitespace-normal break-words"
           data-page-part="title"
@@ -33,13 +32,17 @@
       </div>
       <div
         v-if="$slots.actions"
-        class="shrink-0 min-h-10 flex flex-wrap items-center justify-end gap-2"
+        class="ml-auto shrink-0 min-h-10 flex flex-wrap items-center justify-end gap-2"
         data-page-part="actions"
       >
         <slot name="actions" />
       </div>
     </div>
-    <div v-if="$slots.toolbar" data-page-part="toolbar">
+    <div
+      v-if="$slots.toolbar"
+      :class="{ '[&>:first-child]:border-t-0': !hasHead }"
+      data-page-part="toolbar"
+    >
       <slot name="toolbar" />
     </div>
   </header>
@@ -52,10 +55,11 @@ import { resourceKind } from '../../utils/resourceKinds'
 
 // The card a screen opens with: an icon tile, the title and a one-line
 // description, `#actions` at its right (a count, a view switch, buttons), and
-// under a hairline the `#toolbar` row. A list puts its content below it, a
+// under them the `#toolbar` bands, each drawing its own top hairline. A list puts its content below it, a
 // table as a flush CPanel or cards on the page. The tile is muted, or soft in
 // `hue`; a `resource` (RBAC type) gives it its kind's glyph and `icon`
-// overrides that. Without a title it holds the toolbar alone.
+// overrides that. When the title would get narrower than its basis the
+// actions wrap below it. Without a title it holds the toolbar alone.
 defineOptions({ name: 'CPageHeader' })
 
 const props = withDefaults(
