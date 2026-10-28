@@ -78,6 +78,11 @@ type (
 		// Search roles by ID
 		RoleID []string
 
+		// IncMembers GET parameter
+		//
+		// Include each role's direct members
+		IncMembers bool
+
 		// Deleted GET parameter
 		//
 		// Exclude (0, default), include (1) or return only (2) deleted roles
@@ -343,6 +348,7 @@ func (r RoleList) Auditable() map[string]interface{} {
 		"userGroupID": r.UserGroupID,
 		"projectID":   r.ProjectID,
 		"roleID":      r.RoleID,
+		"incMembers":  r.IncMembers,
 		"deleted":     r.Deleted,
 		"archived":    r.Archived,
 		"labels":      r.Labels,
@@ -391,6 +397,11 @@ func (r RoleList) GetProjectID() uint64 {
 // Auditable returns all auditable/loggable parameters
 func (r RoleList) GetRoleID() []string {
 	return r.RoleID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r RoleList) GetIncMembers() bool {
+	return r.IncMembers
 }
 
 // Auditable returns all auditable/loggable parameters
@@ -489,6 +500,12 @@ func (r *RoleList) Fill(req *http.Request) (err error) {
 			}
 		} else if val, ok := tmp["roleID"]; ok {
 			r.RoleID, err = val, nil
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["incMembers"]; ok && len(val) > 0 {
+			r.IncMembers, err = payload.ParseBool(val[0]), nil
 			if err != nil {
 				return err
 			}

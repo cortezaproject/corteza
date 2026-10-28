@@ -401,6 +401,7 @@ endpoints:
             - { type: 'uint64', name: 'userGroupID', title: 'Search roles for user group' }
             - { type: 'uint64', name: 'projectID', title: 'Filter by project ID' }
             - { type: '[]string', name: 'roleID', title: 'Search roles by ID' }
+            - { type: 'bool', name: 'incMembers', title: "Include each role's direct members" }
             - {
                 type: 'uint',
                 name: 'deleted',
@@ -4769,6 +4770,16 @@ endpoints:
                 type: bool,
                 name: headsOnly,
                 title: 'Return one row per revision chain (the head revision only)',
+              }
+            - {
+                type: bool,
+                name: incMembers,
+                title: "Include each project's members (of its whole revision chain)",
+              }
+            - {
+                type: bool,
+                name: incLastAction,
+                title: 'Include when an action was last logged on each project (needs action log read access)',
               }
             - {
                 type: uint,

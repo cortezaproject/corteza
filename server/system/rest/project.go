@@ -2,7 +2,9 @@ package rest
 
 import (
 	"context"
+	"time"
 
+	"github.com/crusttech/human/server/pkg/actionlog"
 	"github.com/crusttech/human/server/pkg/api"
 	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/pkg/payload"
@@ -27,6 +29,10 @@ type (
 		CanManageMembers  bool `json:"canManageMembers"`
 		CanReviseProject  bool `json:"canReviseProject"`
 		CanPublishProject bool `json:"canPublishProject"`
+
+		// Members and LastActionAt are the chain's, listed when asked for.
+		Members      types.ProjectMemberSet `json:"members,omitempty"`
+		LastActionAt *time.Time             `json:"lastActionAt,omitempty"`
 	}
 
 	projectSetPayload struct {
@@ -56,6 +62,8 @@ type (
 		Search(ctx context.Context, filter types.ProjectFilter) (types.ProjectSet, types.ProjectFilter, error)
 
 		SearchMembers(ctx context.Context, filter types.ProjectMemberFilter) (types.ProjectMemberSet, types.ProjectMemberFilter, error)
+		MembersOf(ctx context.Context, pp types.ProjectSet) (map[uint64]types.ProjectMemberSet, error)
+		LastActionsOf(ctx context.Context, pp types.ProjectSet) (actionlog.LastActions, error)
 		AddMember(ctx context.Context, m *types.ProjectMember) (*types.ProjectMember, error)
 		RemoveMember(ctx context.Context, projectID, userID uint64, role types.ProjectMemberRole) error
 
@@ -102,6 +110,7 @@ type (
 
 	projectAccessController interface {
 		CanGrant(context.Context) bool
+		CanReadActionLog(context.Context) bool
 
 		CanCreateProject(context.Context) bool
 		CanUpdateProject(context.Context, *types.Project) bool
@@ -140,6 +149,8 @@ func (ctrl *Project) makeFilter(ctx context.Context, r *request.ProjectList) (ty
 	}
 
 	f.IncTotal = r.IncTotal
+	f.IncMembers = r.IncMembers
+	f.IncLastAction = r.IncLastAction
 
 	if f.Sorting, err = filter.NewSorting(r.Sort); err != nil {
 		return f, err
@@ -396,9 +407,39 @@ func (ctrl *Project) makeFilterPayload(ctx context.Context, nn types.ProjectSet,
 		return nil, err
 	}
 
+	var (
+		members map[uint64]types.ProjectMemberSet
+		last    actionlog.LastActions
+	)
+
+	if f.IncMembers {
+		if members, err = ctrl.svc.MembersOf(ctx, nn); err != nil {
+			return nil, err
+		}
+	}
+
+	// A caller who cannot read the action log gets no times rather than an error.
+	if f.IncLastAction && ctrl.ac.CanReadActionLog(ctx) {
+		if last, err = ctrl.svc.LastActionsOf(ctx, nn); err != nil {
+			return nil, err
+		}
+	}
+
 	msp := &projectSetPayload{Filter: f, Set: make([]*projectPayload, len(nn))}
 	for i := range nn {
 		msp.Set[i], _ = ctrl.makePayload(ctx, nn[i], nil)
+
+		root := nn[i].RootProjectID()
+		if f.IncMembers {
+			msp.Set[i].Members = members[root]
+			if msp.Set[i].Members == nil {
+				msp.Set[i].Members = types.ProjectMemberSet{}
+			}
+		}
+
+		if at, ok := last[root]; ok {
+			msp.Set[i].LastActionAt = &at
+		}
 	}
 
 	return msp, nil

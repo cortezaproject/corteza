@@ -30,6 +30,9 @@ type (
 		// closed, contextual, or plain for a role of none of them.
 		Kind []string `json:"kind,omitempty"`
 
+		// IncMembers adds each role's direct members to every listed role.
+		IncMembers bool `json:"incMembers,omitempty"`
+
 		Deleted  filter.State `json:"deleted"`
 		Archived filter.State `json:"archived"`
 

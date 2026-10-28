@@ -19,6 +19,11 @@ type (
 		// points at via ParentRevisionID. See the rdbms f.Project override.
 		HeadsOnly bool `json:"headsOnly"`
 
+		// IncMembers and IncLastAction add each chain's members and when an
+		// action was last logged on it to every listed project.
+		IncMembers    bool `json:"incMembers,omitempty"`
+		IncLastAction bool `json:"incLastAction,omitempty"`
+
 		Deleted filter.State `json:"deleted"`
 		// Archived is a shelf state, independent of the lifecycle Status: an
 		// archived project keeps whatever status it had. Defaults to

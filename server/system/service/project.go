@@ -8,6 +8,7 @@ import (
 	"time"
 
 	composeTypes "github.com/crusttech/human/server/compose/types"
+	"github.com/crusttech/human/server/pkg/actionlog"
 	a "github.com/crusttech/human/server/pkg/auth"
 	"github.com/crusttech/human/server/pkg/dal"
 	"github.com/crusttech/human/server/pkg/errors"
@@ -607,6 +608,53 @@ func (svc *project) onSearchMembers(ctx context.Context, aProps *projectActionPr
 	filter.ProjectID = p.RootProjectID()
 
 	return store.SearchProjectMembers(ctx, svc.store, filter)
+}
+
+// MembersOf lists the members of each readable project's chain in one query,
+// by the chain's root ID.
+func (svc *project) MembersOf(ctx context.Context, pp types.ProjectSet) (map[uint64]types.ProjectMemberSet, error) {
+	roots := svc.readableRoots(ctx, pp)
+	out := make(map[uint64]types.ProjectMemberSet, len(roots))
+	if len(roots) == 0 {
+		return out, nil
+	}
+
+	set, _, err := store.SearchProjectMembers(ctx, svc.store, types.ProjectMemberFilter{ProjectIDs: roots})
+	if err != nil {
+		return nil, err
+	}
+
+	for _, m := range set {
+		out[m.ProjectID] = append(out[m.ProjectID], m)
+	}
+
+	return out, nil
+}
+
+// LastActionsOf answers when an action was last logged on each readable
+// project's chain, by the chain's root ID.
+func (svc *project) LastActionsOf(ctx context.Context, pp types.ProjectSet) (actionlog.LastActions, error) {
+	return store.ActionlogLastByResourceProject(ctx, svc.store, svc.readableRoots(ctx, pp))
+}
+
+// readableRoots are the distinct chain roots of the projects the caller can read.
+func (svc *project) readableRoots(ctx context.Context, pp types.ProjectSet) []uint64 {
+	var (
+		seen  = make(map[uint64]bool, len(pp))
+		roots = make([]uint64, 0, len(pp))
+	)
+
+	for _, p := range pp {
+		root := p.RootProjectID()
+		if seen[root] || !svc.ac.CanReadProject(ctx, p) {
+			continue
+		}
+
+		seen[root] = true
+		roots = append(roots, root)
+	}
+
+	return roots
 }
 
 // onAddMember gives a user one role on the project; adding a role they

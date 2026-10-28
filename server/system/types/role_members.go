@@ -8,6 +8,7 @@ type (
 
 	RoleMemberFilter struct {
 		RoleID   uint64
+		RoleIDs  []uint64
 		Resource string
 		Limit    uint
 	}

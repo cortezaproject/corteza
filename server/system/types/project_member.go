@@ -14,6 +14,7 @@ type (
 	ProjectMemberFilter struct {
 		ProjectMemberID []string          `json:"projectMemberID"`
 		ProjectID       uint64            `json:"projectID,string,omitempty"`
+		ProjectIDs      []uint64          `json:"-"`
 		UserID          uint64            `json:"userID,string,omitempty"`
 		Role            ProjectMemberRole `json:"role,omitempty"`
 

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+	"time"
 )
 
 type (
@@ -20,6 +21,10 @@ type (
 	}
 
 	ReportRowSet []*ReportRow
+
+	// LastActions is when an action was last logged on each project, by the
+	// ID of the project owning the affected resource.
+	LastActions map[uint64]time.Time
 
 	ReportResult struct {
 		Dimensions  []string          `json:"dimensions"`

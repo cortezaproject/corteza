@@ -138,6 +138,7 @@ type (
 		TruncateActionlogs(ctx context.Context) error
 		LookupActionlogByID(ctx context.Context, id uint64) (*actionlogType.Action, error)
 		ActionlogReport(ctx context.Context, rr actionlogType.ReportRequest) (actionlogType.ReportRowSet, error)
+		ActionlogLastByResourceProject(ctx context.Context, projectIDs []uint64) (actionlogType.LastActions, error)
 	}
 
 	Agents interface {
@@ -1237,6 +1238,13 @@ func LookupActionlogByID(ctx context.Context, s Actionlogs, id uint64) (*actionl
 // This function is auto-generated
 func ActionlogReport(ctx context.Context, s Actionlogs, rr actionlogType.ReportRequest) (actionlogType.ReportRowSet, error) {
 	return s.ActionlogReport(ctx, rr)
+}
+
+// ActionlogLastByResourceProject
+//
+// This function is auto-generated
+func ActionlogLastByResourceProject(ctx context.Context, s Actionlogs, projectIDs []uint64) (actionlogType.LastActions, error) {
+	return s.ActionlogLastByResourceProject(ctx, projectIDs)
 }
 
 // SearchAgents returns all matching Agents from store

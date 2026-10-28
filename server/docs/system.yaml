@@ -6729,6 +6729,18 @@ paths:
                   description: Return one row per revision chain (the head revision only)
                   schema:
                     type: boolean
+                - name: incMembers
+                  in: query
+                  required: false
+                  description: Include each project's members (of its whole revision chain)
+                  schema:
+                    type: boolean
+                - name: incLastAction
+                  in: query
+                  required: false
+                  description: Include when an action was last logged on each project (needs action log read access)
+                  schema:
+                    type: boolean
                 - name: deleted
                   in: query
                   required: false
@@ -12134,6 +12146,12 @@ paths:
                     type: array
                     items:
                         type: string
+                - name: incMembers
+                  in: query
+                  required: false
+                  description: Include each role's direct members
+                  schema:
+                    type: boolean
                 - name: deleted
                   in: query
                   required: false

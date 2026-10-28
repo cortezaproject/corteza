@@ -41,6 +41,10 @@ type (
 		// hold members.
 		MemberCount *types.RoleMemberCount `json:"memberCount,omitempty"`
 
+		// MemberIDs is set on list rows asked for with incMembers, and only for
+		// roles that can hold members.
+		MemberIDs []string `json:"memberIDs,omitempty"`
+
 		CanGrant               bool `json:"canGrant"`
 		CanUpdateRole          bool `json:"canUpdateRole"`
 		CanDeleteRole          bool `json:"canDeleteRole"`
@@ -86,6 +90,7 @@ func (ctrl Role) makeFilter(ctx context.Context, r *request.RoleList) (types.Rol
 	}
 
 	f.IncTotal = r.IncTotal
+	f.IncMembers = r.IncMembers
 
 	if f.Sorting, err = filter.NewSorting(r.Sort); err != nil {
 		return f, err
@@ -257,10 +262,24 @@ func (ctrl Role) makeFilterPayload(ctx context.Context, nn types.RoleSet, f type
 		return nil, err
 	}
 
+	var members map[uint64][]uint64
+	if f.IncMembers {
+		if members, err = ctrl.role.MembersOf(ctx, nn); err != nil {
+			return nil, err
+		}
+	}
+
 	for i := range nn {
 		msp.Set[i], _ = ctrl.makePayload(ctx, nn[i], nil)
 		if c, ok := counts[nn[i].ID]; ok {
 			msp.Set[i].MemberCount = &c
+		}
+
+		if ids, ok := members[nn[i].ID]; ok {
+			msp.Set[i].MemberIDs = make([]string, len(ids))
+			for j, id := range ids {
+				msp.Set[i].MemberIDs[j] = payload.Uint64toa(id)
+			}
 		}
 	}
 

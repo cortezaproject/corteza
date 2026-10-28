@@ -403,6 +403,12 @@ resources: { [key=_]: {"handle": key, "component": "system", "platform": "cortez
 						args: [ {ident: "rr", goType: "types.ReportRequest"}]
 						return: [ "types.ReportRowSet"]
 					},
+					{
+						// newest action on each project, by the project owning the affected resource
+						expIdent: "ActionlogLastByResourceProject"
+						args: [ {ident: "projectIDs", goType: "[]uint64"}]
+						return: [ "types.LastActions"]
+					},
 				]
 			}
 		}

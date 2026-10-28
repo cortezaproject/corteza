@@ -292,6 +292,22 @@ func DefaultFilters() (f *extendedFilters) {
 			ee = append(ee, goqu.C("role").Eq(string(f.Role)))
 		}
 
+		if len(f.ProjectIDs) > 0 {
+			ee = append(ee, goqu.C("rel_project").In(f.ProjectIDs))
+		}
+
+		return ee, f, nil
+	}
+
+	f.RoleMember = func(s *Store, f systemType.RoleMemberFilter) (ee []goqu.Expression, _ systemType.RoleMemberFilter, err error) {
+		if ee, f, err = RoleMemberFilter(s.Dialect, f); err != nil {
+			return
+		}
+
+		if len(f.RoleIDs) > 0 {
+			ee = append(ee, goqu.C("rel_role").In(f.RoleIDs))
+		}
+
 		return ee, f, nil
 	}
 

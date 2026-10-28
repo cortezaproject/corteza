@@ -195,3 +195,77 @@ func normalizeReportMetricValue(v any) (float64, error) {
 
 	return 0, fmt.Errorf("unexpected value type %T", v)
 }
+
+// ActionlogLastByResourceProject answers when an action was last logged on
+// each of the projects, by the project owning the affected resource; a
+// project with none is left out.
+func (s *Store) ActionlogLastByResourceProject(ctx context.Context, projectIDs []uint64) (_ actionlog.LastActions, err error) {
+	out := make(actionlog.LastActions, len(projectIDs))
+	if len(projectIDs) == 0 {
+		return out, nil
+	}
+
+	query := s.Dialect.GOQU().
+		From(actionlogTable).
+		Select(goqu.C("rel_resource_project"), goqu.MAX("ts")).
+		Where(goqu.C("rel_resource_project").In(projectIDs)).
+		GroupBy(goqu.C("rel_resource_project"))
+
+	rows, err := s.Query(ctx, query)
+	if err != nil {
+		return nil, err
+	}
+
+	defer rows.Close()
+
+	for rows.Next() {
+		var (
+			projectID uint64
+			raw       any
+		)
+
+		if err = rows.Scan(&projectID, &raw); err != nil {
+			return nil, err
+		}
+
+		at, err := aggregatedTime(raw)
+		if err != nil {
+			return nil, err
+		}
+
+		out[projectID] = at
+	}
+
+	return out, rows.Err()
+}
+
+// aggregatedTimeLayouts are how a driver without the column's type at hand
+// (an aggregate over a SQLite column) hands a timestamp over as text.
+var aggregatedTimeLayouts = []string{
+	time.RFC3339Nano,
+	"2006-01-02 15:04:05.999999999-07:00",
+	"2006-01-02 15:04:05.999999999",
+}
+
+// aggregatedTime reads a timestamp an aggregate returned, as a time or as text.
+func aggregatedTime(raw any) (time.Time, error) {
+	var text string
+	switch v := raw.(type) {
+	case time.Time:
+		return v.UTC(), nil
+	case string:
+		text = v
+	case []byte:
+		text = string(v)
+	default:
+		return time.Time{}, fmt.Errorf("unexpected timestamp %T", raw)
+	}
+
+	for _, layout := range aggregatedTimeLayouts {
+		if at, err := time.Parse(layout, text); err == nil {
+			return at.UTC(), nil
+		}
+	}
+
+	return time.Time{}, fmt.Errorf("unreadable timestamp %q", text)
+}
