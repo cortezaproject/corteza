@@ -53,7 +53,7 @@
 
       <template #body-description="{ data }">
         <span class="text-description">
-          {{ data.description }}
+          <CMarkdownLine :source="data.description" />
         </span>
       </template>
 
@@ -87,7 +87,7 @@ import {
 } from '@planetcrust/human-vue'
 import { deleteSnippet, loadSnippets, reorderSnippets } from './snippets'
 
-const { CPill, CResourceList, CViewContainer } = components
+const { CMarkdownLine, CPill, CResourceList, CViewContainer } = components
 const { t } = useI18n()
 const router = useRouter()
 const { confirmDelete } = useConfirmDelete()

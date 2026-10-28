@@ -17,39 +17,48 @@ import abbr from 'markdown-it-abbr'
 // @ts-expect-error — no type defs published
 import taskLists from 'markdown-it-task-lists'
 
-const md = new MarkdownIt({
-  html: true,
-  breaks: true,
-  linkify: true,
-  typographer: false,
-})
-  .use(emoji)
-  .use(footnote)
-  .use(mark)
-  .use(deflist)
-  .use(sub)
-  .use(sup)
-  .use(abbr)
-  .use(taskLists, { enabled: true, label: false })
+// A renderer that reads raw HTML in the source as markup (html) or shows it as
+// the text it is.
+function markdownIt(html: boolean): MarkdownIt {
+  const md = new MarkdownIt({
+    html,
+    breaks: true,
+    linkify: true,
+    typographer: false,
+  })
+    .use(emoji)
+    .use(footnote)
+    .use(mark)
+    .use(deflist)
+    .use(sub)
+    .use(sup)
+    .use(abbr)
+    .use(taskLists, { enabled: true, label: false })
 
-const defaultLinkRender =
-  md.renderer.rules.link_open ||
-  function (tokens, idx, options, _env, self) {
-    return self.renderToken(tokens, idx, options)
+  const defaultLinkRender =
+    md.renderer.rules.link_open ||
+    function (tokens, idx, options, _env, self) {
+      return self.renderToken(tokens, idx, options)
+    }
+
+  md.renderer.rules.link_open = function (tokens, idx, options, env, self) {
+    const token = tokens[idx]
+    const targetIdx = token.attrIndex('target')
+    if (targetIdx < 0) token.attrPush(['target', '_blank'])
+    else token.attrs![targetIdx][1] = '_blank'
+
+    const relIdx = token.attrIndex('rel')
+    if (relIdx < 0) token.attrPush(['rel', 'noopener noreferrer'])
+    else token.attrs![relIdx][1] = 'noopener noreferrer'
+
+    return defaultLinkRender(tokens, idx, options, env, self)
   }
 
-md.renderer.rules.link_open = function (tokens, idx, options, env, self) {
-  const token = tokens[idx]
-  const targetIdx = token.attrIndex('target')
-  if (targetIdx < 0) token.attrPush(['target', '_blank'])
-  else token.attrs![targetIdx][1] = '_blank'
-
-  const relIdx = token.attrIndex('rel')
-  if (relIdx < 0) token.attrPush(['rel', 'noopener noreferrer'])
-  else token.attrs![relIdx][1] = 'noopener noreferrer'
-
-  return defaultLinkRender(tokens, idx, options, env, self)
+  return md
 }
+
+const md = markdownIt(true)
+const mdText = markdownIt(false)
 
 // Tags that restyle or overlay the page or collect input, wherever the HTML came from.
 const purifyConfig: Config = {
@@ -104,9 +113,48 @@ export function sanitizeHtml(html: string): string {
   return purify(html)
 }
 
-export function renderMarkdown(source: string): string {
+export type MarkdownOptions = {
+  // Raw HTML in the source renders as markup; false shows it as written, for
+  // texts that were typed as plain text before they were Markdown.
+  html?: boolean
+}
+
+export function renderMarkdown(source: string, { html = true }: MarkdownOptions = {}): string {
   if (!source) return ''
-  return purify(md.render(source))
+  return purify((html ? md : mdText).render(source))
+}
+
+type Token = ReturnType<MarkdownIt['parse']>[number]
+
+const asText = (token: Token, content: string) => ({ ...token, type: 'text', content }) as Token
+
+// A Markdown text as one line of inline markup, for a row or a caption: bold,
+// italics, code and links render; headings, lists, quotes and paragraphs run
+// together as text, images leave their alt text, and raw HTML shows as written.
+export function renderMarkdownInline(source: string): string {
+  if (!source) return ''
+  const env = {}
+  const parts: string[] = []
+  for (const token of mdText.parse(source, env)) {
+    if (token.type === 'fence' || token.type === 'code_block') {
+      const code = token.content.trim().replace(/\s+/g, ' ')
+      if (code) parts.push(`<code>${mdText.utils.escapeHtml(code)}</code>`)
+      continue
+    }
+    if (token.type !== 'inline' || !token.children) continue
+    const children = token.children.flatMap((child): Token[] => {
+      if (child.type === 'softbreak' || child.type === 'hardbreak') {
+        return [asText(child, ' ')]
+      }
+      if (child.type === 'image') return [asText(child, child.content)]
+      // Plugin markup such as a task-list checkbox; typed HTML arrives as text.
+      if (child.type === 'html_inline') return []
+      return [child]
+    })
+    const line = mdText.renderer.renderInline(children, mdText.options, env).trim()
+    if (line) parts.push(line)
+  }
+  return purify(parts.join(' '))
 }
 
 // The first line of a Markdown text as the words it shows, for a title: no
@@ -114,7 +162,7 @@ export function renderMarkdown(source: string): string {
 // written.
 export function markdownLine(source: string): string {
   if (!source) return ''
-  for (const token of md.parse(source, {})) {
+  for (const token of mdText.parse(source, {})) {
     if (token.type === 'fence' || token.type === 'code_block') {
       const line = token.content.split('\n').find(l => l.trim())
       if (line) return line.trim()

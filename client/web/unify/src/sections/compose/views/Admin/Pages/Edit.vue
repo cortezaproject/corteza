@@ -83,7 +83,7 @@
           </CFormSection>
 
           <CFormGroup :label="$t('page.label.description')" input-id="description" class="mb-6">
-            <Textarea id="description" v-model="page.description" rows="4" auto-resize />
+            <MarkdownTextarea :html="false" id="description" v-model="page.description" :rows="4" />
           </CFormGroup>
 
           <CFormSection :columns="2" class="mb-6" data-test-id="page-icon-preset">
@@ -789,6 +789,7 @@
 </template>
 
 <script setup>
+import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 import { usePageStore } from '@planetcrust/human-vue'
 import { resourceKind } from '@planetcrust/human-vue'
 import { usePageLayoutStore } from '@planetcrust/human-vue'

@@ -60,7 +60,7 @@
                 class="text-caption"
                 data-test-id="app-tile-description"
               >
-                {{ app.meta.description }}
+                <CMarkdownLine :source="app.meta.description" />
               </span>
             </div>
           </template>
@@ -106,7 +106,7 @@
               </template>
               <template v-if="app.meta?.description" #subtitle>
                 <span class="block text-center break-words" data-test-id="app-tile-description">
-                  {{ app.meta.description }}
+                  <CMarkdownLine :source="app.meta.description" />
                 </span>
               </template>
             </Card>
@@ -138,6 +138,7 @@
 </template>
 
 <script setup>
+import CMarkdownLine from '../CMarkdownLine.vue'
 import { computed, inject, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import Button from 'primevue/button'

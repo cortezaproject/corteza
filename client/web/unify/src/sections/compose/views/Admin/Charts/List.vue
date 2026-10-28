@@ -66,7 +66,7 @@
             v-if="data.meta?.description"
             class="text-xs text-muted-color whitespace-normal [overflow-wrap:anywhere] mr-10"
           >
-            {{ data.meta.description }}
+            <CMarkdownLine :source="data.meta.description" />
           </span>
         </div>
       </template>
@@ -111,7 +111,7 @@ import { inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 
-const { CResourceList, CViewContainer } = components
+const { CMarkdownLine, CResourceList, CViewContainer } = components
 
 const props = defineProps({
   namespace: {

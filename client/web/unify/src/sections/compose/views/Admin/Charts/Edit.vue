@@ -80,12 +80,12 @@
                   input-id="description"
                   class="lg:col-span-2"
                 >
-                  <Textarea
+                  <MarkdownTextarea
                     id="description"
+                    :html="false"
                     v-model="chart.meta.description"
                     :placeholder="$t('chart.general.placeholder.description')"
-                    rows="2"
-                    autoResize
+                    :rows="2"
                     class="w-full"
                   />
                 </CFormGroup>
@@ -357,6 +357,7 @@
 </template>
 
 <script setup>
+import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 import { ref, computed, watch, inject, provide, toRaw, markRaw } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter, useRoute } from 'vue-router'

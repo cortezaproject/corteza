@@ -146,12 +146,12 @@
 
             <!-- Description -->
             <CFormGroup :label="$t('namespace.description.label')" input-id="description">
-              <Textarea
+              <MarkdownTextarea
                 id="description"
+                :html="false"
                 v-model="namespace.meta.description"
                 :placeholder="$t('namespace.description.placeholder')"
-                rows="3"
-                auto-resize
+                :rows="3"
               />
             </CFormGroup>
 
@@ -206,6 +206,7 @@
 </template>
 
 <script setup>
+import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 import { useNamespaceStore } from '@planetcrust/human-vue'
 import { compose } from '@planetcrust/human-js'
 import {

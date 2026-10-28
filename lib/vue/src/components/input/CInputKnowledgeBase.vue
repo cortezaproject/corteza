@@ -20,7 +20,7 @@
           <div class="flex flex-col w-full min-w-0 whitespace-normal break-words">
             <span>{{ option.title || option.handle || option.knowledgeBaseID }}</span>
             <small v-if="option.description" class="text-muted-color">
-              {{ option.description }}
+              <CMarkdownLine :source="option.description" />
             </small>
           </div>
         </template>
@@ -46,7 +46,7 @@
             {{ entry.kb.title || entry.kb.handle || entry.kb.knowledgeBaseID }}
           </span>
           <small v-if="entry.kb.description" class="text-muted-color text-xs break-words">
-            {{ entry.kb.description }}
+            <CMarkdownLine :source="entry.kb.description" />
           </small>
         </div>
 
@@ -84,7 +84,7 @@
 
         <!-- Description -->
         <CFormGroup :label="descriptionLabel" input-id="kb-description">
-          <Textarea id="kb-description" v-model="dialogForm.description" rows="4" autoResize />
+          <CMarkdownEditor id="kb-description" v-model="dialogForm.description" :rows="4" />
           <small class="text-muted-color">
             {{ descriptionHelp }}
           </small>
@@ -174,6 +174,8 @@ import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } fr
 import CInputNamespace from './CInputNamespace.vue'
 import CInputDelete from './CInputDelete.vue'
 import CFormList from './CFormList.vue'
+import CMarkdownEditor from './CMarkdownEditor.vue'
+import CMarkdownLine from '../CMarkdownLine.vue'
 
 defineOptions({ inheritAttrs: false })
 

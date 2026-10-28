@@ -2,6 +2,7 @@
   <MarkdownText
     v-if="disabled"
     :source="modelValue"
+    :html="html"
     class="text-sm text-color leading-relaxed"
     :data-test-id="previewTestId"
   />
@@ -30,6 +31,7 @@ defineProps({
   disabled: { type: Boolean, default: false },
   rows: { type: [Number, String], default: 3 },
   placeholder: { type: String, default: '' },
+  html: { type: Boolean, default: true },
 })
 
 defineEmits(['update:modelValue'])

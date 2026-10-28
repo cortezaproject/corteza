@@ -53,9 +53,9 @@
         <span
           v-if="node.data.description"
           class="text-xs text-muted-color truncate min-w-0"
-          :title="node.data.description"
+          :title="markdownLine(node.data.description)"
         >
-          {{ node.data.description }}
+          <CMarkdownLine :source="node.data.description" />
         </span>
 
         <!-- A record page wears its module as a type chip -->
@@ -91,6 +91,7 @@
 </template>
 
 <script setup>
+import { markdownLine } from '@planetcrust/human-js'
 import { components, pageIconImage, pagePreset, tile } from '@planetcrust/human-vue'
 import { inject } from 'vue'
 
@@ -122,7 +123,7 @@ const iconOf = page => {
   return image ? { image, tile: 'bg-emphasis' } : null
 }
 
-const { CTypeChip } = components
+const { CMarkdownLine, CTypeChip } = components
 </script>
 
 <style scoped>

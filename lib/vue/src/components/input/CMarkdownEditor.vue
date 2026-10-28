@@ -128,7 +128,7 @@ const editor = useEditor({
   contentType: 'markdown',
   editorProps: {
     attributes: Object.fromEntries(
-      ['data-test-id', 'aria-label']
+      ['id', 'data-test-id', 'aria-label']
         .filter(k => attrs[k] !== undefined)
         .map(k => [k, String(attrs[k])]),
     ),

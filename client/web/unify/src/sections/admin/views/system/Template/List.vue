@@ -71,7 +71,7 @@
             v-if="data.meta?.description"
             class="text-xs text-muted-color whitespace-normal [overflow-wrap:anywhere] mr-10"
           >
-            {{ data.meta.description }}
+            <CMarkdownLine :source="data.meta.description" />
           </span>
         </div>
       </template>
@@ -127,7 +127,8 @@ import {
 } from '@planetcrust/human-vue'
 import { templateType } from '@/sections/admin/components/Template/templateTypes'
 
-const { CResourceList, CResourceStatusFilter, CTypeChip, CViewContainer } = components
+const { CMarkdownLine, CResourceList, CResourceStatusFilter, CTypeChip, CViewContainer } =
+  components
 
 const { t } = useI18n()
 const { confirmDelete } = useConfirmDelete()

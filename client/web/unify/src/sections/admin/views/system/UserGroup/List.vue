@@ -68,7 +68,7 @@
             v-if="data.meta?.description"
             class="text-xs text-muted-color whitespace-normal [overflow-wrap:anywhere] mr-10"
           >
-            {{ data.meta.description }}
+            <CMarkdownLine :source="data.meta.description" />
           </span>
         </div>
       </template>
@@ -142,8 +142,14 @@ import UserGroupDeleteBlocked from '@/sections/admin/components/UserGroup/UserGr
 import { userGroupDeleteBlockers } from '@/sections/admin/components/UserGroup/deleteBlockers'
 import { useGroupNames } from '@/sections/admin/components/UserGroup/groupNames'
 
-const { CResourceList, CResourceStatusFilter, CRouterLinkButton, CTypeChip, CViewContainer } =
-  components
+const {
+  CMarkdownLine,
+  CResourceList,
+  CResourceStatusFilter,
+  CRouterLinkButton,
+  CTypeChip,
+  CViewContainer,
+} = components
 
 const router = useRouter()
 const { t } = useI18n()

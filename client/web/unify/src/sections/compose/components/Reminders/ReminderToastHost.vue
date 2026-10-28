@@ -13,12 +13,13 @@
           <div class="truncate font-semibold">
             {{ reminder.payload?.title || reminder.payload?.link?.label || reminder.resource }}
           </div>
-          <div
+          <MarkdownText
             v-if="reminder.payload?.notes"
-            class="mt-1 whitespace-pre-wrap text-sm text-muted-color"
-          >
-            {{ reminder.payload.notes }}
-          </div>
+            :source="reminder.payload.notes"
+            :html="false"
+            class="mt-1 text-sm text-muted-color"
+            data-test-id="reminder-notes"
+          />
           <div v-if="reminder.remindAt" class="mt-2 text-xs text-muted-color">
             {{ locFullDateTime(reminder.remindAt) }}
           </div>
@@ -64,6 +65,7 @@
 </template>
 
 <script setup>
+import MarkdownText from '@/components/MarkdownText.vue'
 import { useRouter } from 'vue-router'
 import { filters } from '@planetcrust/human-vue'
 import { useReminderStore } from '@/sections/compose/stores/reminder'

@@ -16,11 +16,11 @@
         </CFormGroup>
 
         <CFormGroup :label="$t('reminder.edit.notesLabel')">
-          <Textarea
+          <MarkdownTextarea
+            :html="false"
             v-model="localReminder.payload.notes"
             data-test-id="textarea-notes"
-            rows="6"
-            auto-resize
+            :rows="6"
             class="w-full"
             :placeholder="$t('reminder.edit.notesPlaceholder')"
           />
@@ -104,6 +104,7 @@
 </template>
 
 <script setup>
+import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 import { computed, watch, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { system, NoID } from '@planetcrust/human-js'

@@ -14,7 +14,7 @@
             :class="[
               'px-3.5 py-2.5 rounded-2xl text-sm leading-normal transition-all duration-200',
               msg.role === 'user'
-                ? 'max-w-[85%] rounded-br-sm bg-primary text-primary-contrast whitespace-pre-wrap break-words [overflow-wrap:anywhere]'
+                ? 'max-w-[85%] rounded-br-sm bg-primary text-primary-contrast break-words [overflow-wrap:anywhere]'
                 : 'max-w-[92%] rounded-bl-sm bg-emphasis text-color',
               msg.traceIndex !== undefined ? 'cursor-pointer' : '',
               msg.traceIndex !== undefined && ['agent', 'assistant'].includes(msg.role)
@@ -40,7 +40,13 @@
                 @click="onContentClick"
               />
             </template>
-            <template v-else>{{ msg.content }}</template>
+            <div
+              v-else
+              class="rt-content chat-md chat-md-own"
+              data-test-id="chat-own-message"
+              v-html="renderMarkdown(msg.content, { html: false })"
+              @click="onContentClick"
+            />
           </div>
         </div>
       </template>
@@ -301,5 +307,17 @@ defineExpose({ scrollToBottom })
 }
 .chat-md :deep(a) {
   text-underline-offset: 2px;
+}
+/* Markdown on the primary colour of one's own message. */
+.chat-md-own :deep(a),
+.chat-md-own :deep(a:hover),
+.chat-md-own :deep(code),
+.chat-md-own :deep(pre) {
+  color: inherit;
+}
+.chat-md-own :deep(code),
+.chat-md-own :deep(pre),
+.chat-md-own :deep(blockquote) {
+  background: color-mix(in srgb, currentColor 15%, transparent);
 }
 </style>

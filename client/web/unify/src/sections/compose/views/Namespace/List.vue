@@ -148,7 +148,7 @@
               />
             </template>
             <template v-if="namespace.meta.description">
-              {{ namespace.meta.description }}
+              <CMarkdownLine :source="namespace.meta.description" />
             </template>
           </CCard>
         </CCardGrid>
@@ -261,7 +261,7 @@
 
       <template #body-description="{ data }">
         <span class="text-description" data-test-id="namespace-row-description">
-          {{ data.meta?.description }}
+          <CMarkdownLine :source="data.meta?.description" />
         </span>
       </template>
 
@@ -321,6 +321,7 @@ const {
   CCard,
   CCardGrid,
   CInputSearch,
+  CMarkdownLine,
   CPageHeader,
   CPermissionsButton,
   CPill,

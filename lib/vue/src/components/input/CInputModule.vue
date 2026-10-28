@@ -25,7 +25,7 @@
           {{ unavailable(option) }}
         </small>
         <small v-if="option.meta?.description" class="text-muted-color">
-          {{ option.meta.description }}
+          <CMarkdownLine :source="option.meta.description" />
         </small>
       </div>
     </template>
@@ -58,7 +58,7 @@
           {{ unavailable(option) }}
         </small>
         <small v-if="option.meta?.description" class="text-muted-color">
-          {{ option.meta.description }}
+          <CMarkdownLine :source="option.meta.description" />
         </small>
       </div>
     </template>
@@ -66,6 +66,7 @@
 </template>
 
 <script setup>
+import CMarkdownLine from '../CMarkdownLine.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { NoID } from '@planetcrust/human-js'
 import { useModuleStore } from '../../stores/useModuleStore'

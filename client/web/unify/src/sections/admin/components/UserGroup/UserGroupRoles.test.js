@@ -2,7 +2,14 @@ import { describe, it, expect, vi } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 
 vi.mock('@planetcrust/human-vue', () => ({
-  components: { CInputRole: { name: 'CInputRole', template: '<div />' } },
+  components: {
+    CInputRole: { name: 'CInputRole', template: '<div />' },
+    CMarkdownLine: {
+      name: 'CMarkdownLine',
+      props: ['source'],
+      template: '<span>{{ source }}</span>',
+    },
+  },
 }))
 
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: k => k }) }))

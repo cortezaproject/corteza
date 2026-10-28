@@ -20,7 +20,7 @@
       <div class="flex flex-col w-full min-w-0 whitespace-normal break-words">
         <span>{{ option.label }}</span>
         <small v-if="option.description" class="text-muted-color">
-          {{ option.description }}
+          <CMarkdownLine :source="option.description" />
         </small>
       </div>
     </template>
@@ -28,6 +28,7 @@
 </template>
 
 <script setup>
+import CMarkdownLine from '../CMarkdownLine.vue'
 import { inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 defineOptions({ inheritAttrs: false })

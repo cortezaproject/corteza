@@ -22,7 +22,7 @@
       <template #default="{ item }">
         <span class="font-medium">{{ item.name || item.handle || item.roleID }}</span>
         <span v-if="item.meta?.description" class="text-caption block">
-          {{ item.meta.description }}
+          <CMarkdownLine :source="item.meta.description" />
         </span>
       </template>
     </CFormItemList>
@@ -35,7 +35,7 @@ import { useI18n } from 'vue-i18n'
 import { system } from '@planetcrust/human-js'
 import { components } from '@planetcrust/human-vue'
 
-const { CInputRole } = components
+const { CInputRole, CMarkdownLine } = components
 
 const { t } = useI18n()
 

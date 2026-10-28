@@ -12,12 +12,14 @@ import { computed } from 'vue'
 
 // Text someone wrote in Markdown, shown rendered; the HTML is sanitised. As an
 // excerpt it is the opening of the text on a card, fading out where it is cut.
+// Without html, raw HTML in the source shows as the text it is.
 const props = defineProps({
   source: { type: String, default: '' },
   excerpt: { type: Boolean, default: false },
+  html: { type: Boolean, default: true },
 })
 
-const html = computed(() => renderMarkdown(props.source || ''))
+const html = computed(() => renderMarkdown(props.source || '', { html: props.html }))
 </script>
 
 <style scoped>

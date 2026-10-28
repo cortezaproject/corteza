@@ -13,20 +13,23 @@ import { dirname, join } from 'node:path'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 
+// A description someone wrote is Markdown and shows as one formatted line.
+const META = '<CMarkdownLine :source="option.meta.description" />'
+
 // picker file → [what its option template renders, what guards it]
 const PICKERS: Array<[string, string, string]> = [
-  ['CInputAgent.vue', 'option.meta.description', 'option.meta?.description'],
-  ['CInputChart.vue', 'option.meta.description', 'option.meta?.description'],
-  ['CInputLLM.vue', 'option.meta.description', 'option.meta?.description'],
-  ['CInputModule.vue', 'option.meta.description', 'option.meta?.description'],
-  ['CInputNamespace.vue', 'option.meta.description', 'option.meta?.description'],
-  ['CInputRole.vue', 'option.meta.description', 'option.meta?.description'],
-  ['CInputUserGroup.vue', 'option.meta.description', 'option.meta?.description'],
-  ['CInputWorkflow.vue', 'option.meta.description', 'option.meta?.description'],
+  ['CInputAgent.vue', META, 'option.meta?.description'],
+  ['CInputChart.vue', META, 'option.meta?.description'],
+  ['CInputLLM.vue', META, 'option.meta?.description'],
+  ['CInputModule.vue', META, 'option.meta?.description'],
+  ['CInputNamespace.vue', META, 'option.meta?.description'],
+  ['CInputRole.vue', META, 'option.meta?.description'],
+  ['CInputUserGroup.vue', META, 'option.meta?.description'],
+  ['CInputWorkflow.vue', META, 'option.meta?.description'],
   // NgAutomation keeps its description as a top-level field, not under meta.
-  ['CInputTAQ.vue', 'option.description', 'option.description'],
-  // A Corredor script, as the automation list returns it, is described at the top level too.
-  ['CInputCorredorScript.vue', 'option.description', 'option.description'],
+  ['CInputTAQ.vue', '<CMarkdownLine :source="option.description" />', 'option.description'],
+  // A Corredor script is described in its code, as plain text, at the top level too.
+  ['CInputCorredorScript.vue', '{{ option.description }}', 'option.description'],
 ]
 
 const read = (file: string) => readFileSync(join(HERE, file), 'utf8')
@@ -35,7 +38,7 @@ describe('resource pickers show the resource description', () => {
   it.each(PICKERS)('%s renders %s in its option template', (file, expr) => {
     const text = read(file)
     expect(text).toContain('#option')
-    expect(text).toContain(`{{ ${expr} }}`)
+    expect(text).toContain(expr)
   })
 
   // Rendering it unguarded prints an empty muted line under every option that

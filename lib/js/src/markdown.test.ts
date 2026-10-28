@@ -1,6 +1,6 @@
 import { expect } from 'chai'
 import { JSDOM } from 'jsdom'
-import { markdownLine, renderMarkdown, sanitizeHtml } from './markdown'
+import { markdownLine, renderMarkdown, renderMarkdownInline, sanitizeHtml } from './markdown'
 
 const g = globalThis as { window?: unknown }
 
@@ -75,6 +75,14 @@ describe('markdown sanitising', () => {
       expect(img?.getAttribute('src')).to.equal('https://example.com/a.png')
     })
 
+    it('shows raw HTML as written when html is off', () => {
+      const d = dom(renderMarkdown('Send to <email>\n<b>loud</b> **bold**', { html: false }))
+      expect(d.body.textContent).to.contain('Send to <email>')
+      expect(d.body.textContent).to.contain('<b>loud</b>')
+      expect(d.querySelector('b')).to.equal(null)
+      expect(d.querySelector('strong')?.textContent).to.equal('bold')
+    })
+
     it('still strips scripts and handlers', () => {
       const out = renderMarkdown('<img src="x" onerror="alert(1)"><script>alert(1)</script>')
       expect(out).to.not.contain('onerror')
@@ -142,6 +150,62 @@ describe('markdownLine', () => {
 
   it('keeps plain text as written', () => {
     expect(markdownLine('\n\nFees < 50 & VAT > 0')).to.equal('Fees < 50 & VAT > 0')
+    expect(markdownLine('Send to <email> first')).to.equal('Send to <email> first')
     expect(markdownLine('')).to.equal('')
+  })
+})
+
+// TL;DR: a Markdown description reads as one formatted line in a list row.
+// Example: a role described with a heading and a list grew the row to five
+// lines, and `<email>` in an older plain description vanished as a tag.
+describe('renderMarkdownInline', () => {
+  before(() => {
+    g.window = new JSDOM('').window
+  })
+
+  after(() => {
+    delete g.window
+  })
+
+  it('keeps bold, italics, code and links', () => {
+    const d = dom(
+      renderMarkdownInline('Reads **every** _audit_ `log`; see [Policy](https://example.test/p)'),
+    )
+    expect(d.querySelector('strong')?.textContent).to.equal('every')
+    expect(d.querySelector('em')?.textContent).to.equal('audit')
+    expect(d.querySelector('code')?.textContent).to.equal('log')
+    const a = d.querySelector('a') as HTMLAnchorElement
+    expect(a.getAttribute('href')).to.equal('https://example.test/p')
+    expect(a.getAttribute('target')).to.equal('_blank')
+  })
+
+  it('runs headings, lists, quotes and paragraphs together as one line', () => {
+    const d = dom(renderMarkdownInline('# Title\n\n- one\n- two\n\n> quoted\nline\n\nLast'))
+    expect(d.querySelector('h1, ul, ol, li, blockquote, p, br')).to.equal(null)
+    expect(d.body.textContent).to.equal('Title one two quoted line Last')
+  })
+
+  it('shows images as their alt text and code blocks as code', () => {
+    const d = dom(
+      renderMarkdownInline('![a chart](https://example.test/x.png)\n\n```\nlet x =\n  1\n```'),
+    )
+    expect(d.querySelector('img')).to.equal(null)
+    expect(d.body.textContent).to.equal('a chart let x = 1')
+    expect(d.querySelector('code')?.textContent).to.equal('let x = 1')
+  })
+
+  it('shows plain text and raw HTML as written', () => {
+    const d = dom(
+      renderMarkdownInline('Fees < 50 & VAT\nSend to <email> <script>alert(1)</script>'),
+    )
+    expect(d.querySelector('script')).to.equal(null)
+    expect(d.body.textContent).to.equal('Fees < 50 & VAT Send to <email> <script>alert(1)</script>')
+    expect(renderMarkdownInline('')).to.equal('')
+  })
+
+  it('leaves out task-list checkboxes', () => {
+    const d = dom(renderMarkdownInline('- [x] done\n- [ ] open'))
+    expect(d.querySelector('input')).to.equal(null)
+    expect(d.body.textContent).to.equal('done open')
   })
 })

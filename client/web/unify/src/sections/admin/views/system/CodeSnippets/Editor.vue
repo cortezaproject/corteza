@@ -33,14 +33,13 @@
             </CFormGroup>
 
             <CFormGroup :label="$t('general.description')">
-              <Textarea
+              <MarkdownTextarea
                 id="description"
+                :html="false"
                 v-model="snippet.description"
                 :disabled="!canManage"
                 :placeholder="$t('system.code-snippets.editor.info.descriptionPlaceholder')"
-                rows="2"
-                auto-resize
-                fluid
+                :rows="2"
               />
             </CFormGroup>
 
@@ -166,6 +165,7 @@
 </template>
 
 <script setup>
+import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 import { computed, inject, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
