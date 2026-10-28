@@ -78,6 +78,7 @@ export {
 } from './composables/useTheme'
 export { brandLogoUrl, useBrandLogo, useOsColorScheme } from './composables/useBrandLogo'
 export { useDeferredBusy } from './composables/useDeferredBusy'
+export { useHeldLoading } from './composables/useHeldLoading'
 export { useTableBusy } from './composables/useTableBusy'
 export { useGrowOnlyColumns } from './composables/useGrowOnlyColumns'
 export { useMinDuration, withMinDuration } from './composables/useMinDuration'
