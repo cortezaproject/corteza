@@ -262,7 +262,14 @@ watch(
   },
   { immediate: true },
 )
-const bare = computed(() => !!body.value && sectionIsBare(stageKey.value, sectionKey.value))
+// An item open in the pane brings its own header card in place of the
+// section's, naming the section under the item; see PanelHeader.
+const itemOpen = computed(() => itemIsOpen(route.query))
+// A bare pane lays its cards on the page with no frame round them; an open
+// item is always bare.
+const bare = computed(
+  () => !!body.value && (itemOpen.value || sectionIsBare(stageKey.value, sectionKey.value)),
+)
 // The section's sub-item, from the `sub` query; its first when none is named.
 const subKey = computed(() => subOf(section.value, String(route.query.sub || ''))?.key || '')
 
@@ -326,9 +333,6 @@ const versionState = computed(() =>
     ? t('project.console.version.current')
     : t(`project.console.version.${version.value?.state}`),
 )
-// An item open in the pane brings its own header band in place of the
-// section's, naming the section under the item; see PanelHeader.
-const itemOpen = computed(() => itemIsOpen(route.query))
 provide(
   'projectPaneSection',
   computed(() =>
@@ -337,9 +341,6 @@ provide(
       : null,
   ),
 )
-
-// A bare section's open item draws its own cards; see PanelHeader and PanelBody.
-provide('projectPaneBare', bare)
 
 // The description a mounted section body sets in place of its lead; see SectionLead.
 const paneLead = ref(null)

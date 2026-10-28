@@ -1,6 +1,6 @@
 <template>
   <div
-    class="flex gap-1 overflow-x-auto overflow-y-hidden border-b border-surface px-2"
+    class="flex gap-1 overflow-x-auto overflow-y-hidden border-t border-surface px-2"
     role="tablist"
   >
     <button
@@ -35,8 +35,9 @@
 <script setup>
 import { hue } from '@planetcrust/human-vue'
 
-// A panel's tab bar: one tab selected, the active one underlined, each with
-// an optional count, tinted by the tab's `tone` (a hue) when it has one.
+// A panel's tab bar, a band in its header card under a top hairline: one tab
+// selected, the active one underlined, each with an optional count, tinted by
+// the tab's `tone` (a hue) when it has one.
 defineProps({
   tabs: { type: Array, required: true },
   modelValue: { type: String, required: true },

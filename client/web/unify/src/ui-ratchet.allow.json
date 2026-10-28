@@ -76,7 +76,6 @@
     "sections/project/components/pages/PageBuilder.vue": 1,
     "sections/project/components/permissions/PermissionMatrix.vue": 1,
     "sections/project/components/publish/PublishPage.vue": 1,
-    "sections/project/components/shared/PanelHeader.vue": 1,
     "sections/workflow/components/WorkflowEditor.vue": 1
   },
   "text-roles": {}

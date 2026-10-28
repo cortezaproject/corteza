@@ -1,5 +1,5 @@
 <template>
-  <div class="panel-body" :class="{ 'p-5': !bare }" v-bind="rest">
+  <div class="panel-body" v-bind="rest">
     <div
       class="panel-body__row"
       :class="{ 'panel-body__row--aside': !!$slots.aside }"
@@ -19,10 +19,10 @@
 </template>
 
 <script setup>
-import { computed, inject, useAttrs } from 'vue'
+import { computed, useAttrs } from 'vue'
 
-// A panel's body under its PanelHeader: the page padding (none in a bare
-// pane, whose cards sit flush with the header card), a left-aligned main
+// A panel's body under its PanelHeader, its cards flush with the header
+// card: a left-aligned main
 // column as wide as a CEditorSections card column at the same width (1392px,
 // or up to 1296px less the rail's room once 1549px wide), and an optional
 // `aside` column of side cards, 320px to 480px wide, beside it; below 880px
@@ -33,8 +33,6 @@ defineOptions({ inheritAttrs: false })
 defineProps({
   asideFirst: { type: Boolean, default: false },
 })
-
-const bare = inject('projectPaneBare', null)
 
 const attrs = useAttrs()
 const rest = computed(() => {

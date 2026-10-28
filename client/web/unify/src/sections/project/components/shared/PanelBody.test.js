@@ -95,15 +95,8 @@ describe('PanelBody', () => {
     }
   })
 
-  it('pads its page in a framed pane and leaves a bare pane flush with the header card', () => {
-    const pad = bare =>
-      mount(PanelBody, {
-        slots: { default: '<div />' },
-        global: { provide: bare === undefined ? {} : { projectPaneBare: bare } },
-      }).classes()
-    expect(pad()).toContain('p-5')
-    expect(pad(false)).toContain('p-5')
-    expect(pad(true)).not.toContain('p-5')
+  it('lays its cards flush with the header card, with no page padding', () => {
+    expect(mount(PanelBody, { slots: { default: '<div />' } }).classes()).not.toContain('p-5')
   })
 
   it('lays every pane, list or panel, on a grey body under white header bands, the toolbar in the header card', () => {

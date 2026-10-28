@@ -13,7 +13,7 @@ const Button = {
 
 const SECTION = { label: 'Policies', icon: 'pi pi-book', hue: 'blue' }
 
-const mountHeader = (props, section = SECTION, bare = false) =>
+const mountHeader = (props, section = SECTION) =>
   mount(PanelHeader, {
     props: { title: 'Data protection policy', backLabel: 'All policies', ...props },
     global: {
@@ -21,7 +21,6 @@ const mountHeader = (props, section = SECTION, bare = false) =>
       directives: { tooltip: {} },
       provide: {
         projectPaneSection: computed(() => section),
-        projectPaneBare: computed(() => bare),
       },
       mocks: { $t: k => k },
     },
@@ -39,7 +38,7 @@ describe('PanelHeader', () => {
   it('drops the description and keeps the actions right-aligned below sm', () => {
     const w = mountHeader({ subtitle: 'How personal data is handled' })
     expect(w.get('[data-test-id="panel-subtitle"]').classes()).toContain('max-sm:hidden')
-    expect(w.get('[data-test-id="panel-header"]').element.lastElementChild.className).toMatch(
+    expect(w.get('[data-page-part="head"]').element.lastElementChild.className).toMatch(
       /\bml-auto\b.*\bjustify-end\b/,
     )
   })
@@ -71,23 +70,16 @@ describe('PanelHeader', () => {
     const head = w.get('[data-test-id="panel-head"]')
     expect(head.classes()).toEqual(expect.arrayContaining(['sticky', 'top-0']))
     const band = w.get('[data-test-id="panel-band"]')
-    const children = Array.from(band.element.children).map(c => c.getAttribute('data-test-id'))
-    expect(children).toEqual(['panel-header', 'dl-tabs'])
+    const parts = Array.from(band.element.children).map(c => c.getAttribute('data-page-part'))
+    expect(parts).toEqual(['head', 'toolbar'])
+    expect(band.find('[data-page-part="toolbar"] [data-test-id="dl-tabs"]').exists()).toBe(true)
   })
 
-  // In a bare pane the band is a white card on the grey body, as the
-  // section's header card is; elsewhere it is the framed pane's white top.
-  it('draws the band as its own card in a bare pane', () => {
-    const framed = mountHeader({})
-    expect(framed.get('[data-test-id="panel-head"]').classes()).toContain('bg-surface')
-    expect(framed.get('[data-test-id="panel-band"]').classes()).not.toContain('rounded-xl')
-
-    const bare = mountHeader({}, SECTION, true)
-    expect(bare.get('[data-test-id="panel-head"]').classes()).toContain('bg-emphasis')
-    expect(bare.get('[data-test-id="panel-band"]').classes()).toEqual(
-      expect.arrayContaining(['bg-surface', 'border', 'rounded-xl']),
-    )
-    expect(bare.get('[data-test-id="panel-header"]').classes()).not.toContain('border-b')
+  // The card sits on the grey pane body, as the section's header card does.
+  it('draws the header as a card on the grey pane body', () => {
+    const w = mountHeader({})
+    expect(w.get('[data-test-id="panel-head"]').classes()).toContain('bg-emphasis')
+    expect(w.get('[data-test-id="panel-band"]').attributes('data-page-header')).toBeDefined()
   })
 
   it('goes back on the arrow', async () => {
