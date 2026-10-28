@@ -35,3 +35,23 @@ func TestNgEmailHandler_RegistersSendEmail(t *testing.T) {
 
 	req.Contains(constructRefs(reg.funcs), "ngEmailSend")
 }
+
+// Send Email cannot run without a recipient, so To is its one required parameter.
+func TestNgEmailHandler_SendEmailRequiresTo(t *testing.T) {
+	reg := &fakeEmailConstructReg{}
+	NgEmailHandler(reg)
+
+	var required []string
+	for _, f := range reg.funcs {
+		if f.Ref != "ngEmailSend" {
+			continue
+		}
+		for _, p := range f.Parameters {
+			if p.Required {
+				required = append(required, p.ArgumentName)
+			}
+		}
+	}
+
+	require.Equal(t, []string{"to"}, required)
+}

@@ -47,7 +47,7 @@ func (h ngEmailHandler) SendEmail() atypes.ConstructFunction {
 		},
 
 		Parameters: []*atypes.Param{
-			{ArgumentName: "to", Types: []string{"String"}, Meta: &atypes.ParamMeta{Label: "To Address"}},
+			{ArgumentName: "to", Types: []string{"String"}, Required: true, Meta: &atypes.ParamMeta{Label: "To Address"}},
 			{ArgumentName: "cc", Types: []string{"String"}, Meta: &atypes.ParamMeta{Label: "CC Address"}},
 			{ArgumentName: "bcc", Types: []string{"String"}, Meta: &atypes.ParamMeta{Label: "BCC Address"}},
 			{ArgumentName: "replyTo", Types: []string{"String"}, Meta: &atypes.ParamMeta{Label: "Reply-To Address"}},

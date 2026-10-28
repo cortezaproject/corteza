@@ -172,3 +172,16 @@ func TestNgTemplatesHandler_SendFromTemplateInEmailGroup(t *testing.T) {
 	}
 	req.True(found, "ngEmailSendFromTemplate must be registered")
 }
+
+// Send Email from Template cannot run without a template or a recipient, so
+// exactly those two parameters are required.
+func TestNgTemplatesHandler_SendFromTemplateRequired(t *testing.T) {
+	var required []string
+	for _, p := range (ngTemplatesHandler{}).SendFromTemplate().Parameters {
+		if p.Required {
+			required = append(required, p.ArgumentName)
+		}
+	}
+
+	require.ElementsMatch(t, []string{"template", "to"}, required)
+}
