@@ -49,7 +49,7 @@
           class="pi pi-check text-xs w-3"
           :class="option.root === modelValue ? 'text-color' : 'invisible'"
         />
-        <span class="flex-1 text-sm text-color whitespace-normal break-words">
+        <span class="flex-1 text-body whitespace-normal break-words">
           {{ option.name }}
         </span>
       </button>
