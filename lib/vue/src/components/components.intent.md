@@ -38,7 +38,8 @@ governs only `index.ts` and the loose root components.
 - `CNotice.vue` — the one inline notice in a form, panel or dialog: a compact
   tinted box at the text's own size with the tone's icon; `tone` takes the
   pill meanings (info, attention, negative, positive) in the same hues, or
-  `neutral`; an `#action` slot holds a control. A line about one control's
+  `neutral`; an `#action` slot holds a control, and a one-line message
+  centres on it. A line about one control's
   value is a `CFieldMessage`.
 - `CValueUnset.vue` — what stands where a value would be when there is none
   to show (not set, not permitted): muted, upright, the caller's words.

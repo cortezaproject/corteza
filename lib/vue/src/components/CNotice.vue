@@ -5,13 +5,15 @@
     role="note"
     :data-tone="meaning"
   >
-    <i
-      :class="[icon || ICON[meaning], iconColour]"
-      class="text-sm mt-0.5 shrink-0"
-      aria-hidden="true"
-    />
-    <div class="flex-1 min-w-0 whitespace-normal break-words" data-notice-part="message">
-      <slot />
+    <div class="flex-1 min-w-0 self-center flex items-start gap-2.5">
+      <i
+        :class="[icon || ICON[meaning], iconColour]"
+        class="text-sm mt-0.5 shrink-0"
+        aria-hidden="true"
+      />
+      <div class="flex-1 min-w-0 whitespace-normal break-words" data-notice-part="message">
+        <slot />
+      </div>
     </div>
     <div v-if="$slots.action" class="shrink-0 self-center" data-notice-part="action">
       <slot name="action" />
@@ -28,7 +30,7 @@ import { PILL_MEANINGS, type PillMeaning } from './chip/pillTones'
 // a compact tinted box at the text's own size, with the tone's icon. `tone` is
 // what the note means — info, attention, negative, positive — drawn in the
 // same hue a pill of that meaning takes; `neutral` is a grey note. An `action`
-// slot holds a control on the right.
+// slot holds a control on the right, and a one-line message centres on it.
 defineOptions({ name: 'CNotice' })
 
 export type NoticeTone = PillMeaning | 'neutral'
