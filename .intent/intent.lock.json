@@ -752,9 +752,9 @@
       "t": "2026-10-27"
     },
     "client/web/unify/src/sections/admin/views/system/ApiGateway/List.vue": {
-      "h": "36dcc44d29df",
+      "h": "3e2a0f34e7a1",
       "doc": "client/web/unify/src/sections/admin/views/system/ApiGateway/List.intent.md",
-      "t": "2026-10-27"
+      "t": "2026-10-28"
     },
     "client/web/unify/src/sections/admin/views/system/ApiGateway/Profiler/Hit.vue": {
       "h": "a189cf7db94a",
@@ -772,9 +772,9 @@
       "t": "2026-08-13"
     },
     "client/web/unify/src/sections/admin/views/system/Application/Editor.vue": {
-      "h": "87a8189bf1d0",
+      "h": "71ca19bf8ecc",
       "doc": "client/web/unify/src/sections/admin/views/system/Application/Editor.intent.md",
-      "t": "2026-10-27"
+      "t": "2026-10-28"
     },
     "client/web/unify/src/sections/admin/views/system/Application/List.vue": {
       "h": "f311fd02e2f5",

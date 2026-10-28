@@ -80,13 +80,11 @@
               input-id="unifyKind"
               class="md:col-span-2"
             >
-              <SelectButton
+              <CSegmented
                 id="unifyKind"
                 v-model="kindModel"
                 :options="kindOptions"
-                option-label="label"
-                option-value="value"
-                :allow-empty="false"
+                test-id="application-kind"
                 :disabled="!canEdit"
               />
             </CFormGroup>

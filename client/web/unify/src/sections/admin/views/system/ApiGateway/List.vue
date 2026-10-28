@@ -14,12 +14,11 @@
     >
       <CFormSection :columns="2">
         <CFormGroup :label="$t('system.apigw.settings.profiler.label')">
-          <SelectButton
+          <CSegmented
             v-model="profilerSetting"
             :options="profilerOptions"
-            option-label="label"
-            option-value="value"
-            @change="onSettingsChanged"
+            test-id="apigw-profiler"
+            @update:model-value="onSettingsChanged"
           />
         </CFormGroup>
 
