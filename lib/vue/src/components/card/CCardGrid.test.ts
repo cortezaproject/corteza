@@ -48,6 +48,15 @@ describe('CCardGrid', () => {
     expect(skeletons(six)).toHaveLength(6)
   })
 
+  // A placeholder sits on the page's own background, so it is drawn as a card
+  // on the surface with bars in the emphasis tone, never in the page's tone.
+  it('draws each placeholder as a card on the surface', () => {
+    const [card] = skeletons(mount(CCardGrid, { props: { loading: true } }))
+    expect(card.classes()).toEqual(expect.arrayContaining(['bg-surface', 'border', 'rounded-xl']))
+    expect(card.classes()).not.toContain('bg-emphasis')
+    expect(card.findAll('.bg-emphasis').length).toBeGreaterThan(0)
+  })
+
   it('shows the empty slot in an empty state instead of the grid', () => {
     const w = mount(CCardGrid, {
       props: { empty: true },

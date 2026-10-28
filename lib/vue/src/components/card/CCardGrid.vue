@@ -3,9 +3,19 @@
     <div
       v-for="n in skeletons"
       :key="n"
-      class="h-44 rounded-xl bg-emphasis animate-pulse"
+      class="h-44 bg-surface border border-surface rounded-xl p-4 flex flex-col gap-3 shadow-sm animate-pulse"
       data-card-part="skeleton"
-    />
+    >
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 shrink-0 rounded-lg bg-emphasis" />
+        <div class="flex-1 flex flex-col gap-2">
+          <div class="h-3 w-1/2 rounded bg-emphasis" />
+          <div class="h-3 w-1/3 rounded bg-emphasis" />
+        </div>
+      </div>
+      <div class="h-3 w-full rounded bg-emphasis" />
+      <div class="h-3 w-2/3 rounded bg-emphasis" />
+    </div>
   </div>
 
   <CEmptyState v-else-if="empty">
@@ -25,7 +35,7 @@ import CEmptyState from '../CEmptyState.vue'
 // px wide, one on a screen narrower than that, and with `maxColumns` never more
 // than that many, the cards stretching to fill the row. With `cardWidth` every card is
 // exactly that wide instead, and what is left of the row stays empty. While `loading` it shows
-// `skeletons` placeholder cards; when `empty` it shows the `empty` slot in a
+// `skeletons` placeholder cards, drawn as a CCard is; when `empty` it shows the `empty` slot in a
 // CEmptyState. Attributes land on whichever of the three is shown; a
 // `--c-card-gap` set on it spaces the cards (14px by default).
 defineOptions({ name: 'CCardGrid' })
