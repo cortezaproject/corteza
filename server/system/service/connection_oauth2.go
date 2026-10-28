@@ -166,7 +166,7 @@ func (svc *configuredConnection) OAuth2Complete(ctx context.Context, ccID uint64
 	email = fetchIdentityEmail(ctx, app.IdentityURL, app.IdentityEmailField, tok.AccessToken)
 
 	// Model B: find-or-create one credential per (oauthApp, user).
-	rec, err := svc.upsertOAuth2Credential(ctx, userID, auth.OAuthApp, email, tok.RefreshToken)
+	rec, err := svc.upsertOAuth2Credential(ctx, userID, auth.OAuthApp, email, tok.RefreshToken, app.TokenURL)
 	if err != nil {
 		return "", err
 	}
@@ -203,8 +203,9 @@ func (svc *configuredConnection) OAuth2Complete(ctx context.Context, ccID uint64
 // upsertOAuth2Credential returns the single credential for (oauthApp, user),
 // creating it or updating its refresh token/label. The refresh token is only
 // overwritten when the provider returned a new one (Google omits it on re-consent
-// without prompt=consent).
-func (svc *configuredConnection) upsertOAuth2Credential(ctx context.Context, userID uint64, oauthApp, email, refreshToken string) (*types.Credential, error) {
+// without prompt=consent). The token URL is kept on the credential so refreshing
+// it never needs the appstore.
+func (svc *configuredConnection) upsertOAuth2Credential(ctx context.Context, userID uint64, oauthApp, email, refreshToken, tokenURL string) (*types.Credential, error) {
 	kind := "oauth2:" + oauthApp
 	label := oauthApp
 	if email != "" {
@@ -225,6 +226,7 @@ func (svc *configuredConnection) upsertOAuth2Credential(ctx context.Context, use
 		if email != "" {
 			c.Label = label
 		}
+		setCredentialTokenURL(c, tokenURL)
 		c.UpdatedAt = now()
 		if err = store.UpdateCredential(ctx, svc.store, c); err != nil {
 			return nil, err
@@ -240,10 +242,40 @@ func (svc *configuredConnection) upsertOAuth2Credential(ctx context.Context, use
 		Credentials: refreshToken,
 		CreatedAt:   *now(),
 	}
+	setCredentialTokenURL(rec, tokenURL)
 	if err = store.CreateCredential(ctx, svc.store, rec); err != nil {
 		return nil, err
 	}
 	return rec, nil
+}
+
+// credentialTokenURL returns the token URL kept in an OAuth2 credential's meta.
+func credentialTokenURL(c *types.Credential) string {
+	var m map[string]any
+	if len(c.Meta) == 0 || json.Unmarshal(c.Meta, &m) != nil {
+		return ""
+	}
+	s, _ := m["tokenURL"].(string)
+	return s
+}
+
+// setCredentialTokenURL keeps the token URL in an OAuth2 credential's meta,
+// leaving other meta keys as they are. An empty URL changes nothing.
+func setCredentialTokenURL(c *types.Credential, tokenURL string) {
+	if tokenURL == "" {
+		return
+	}
+	m := map[string]any{}
+	if len(c.Meta) > 0 {
+		_ = json.Unmarshal(c.Meta, &m)
+		if m == nil {
+			m = map[string]any{}
+		}
+	}
+	m["tokenURL"] = tokenURL
+	if raw, err := json.Marshal(m); err == nil {
+		c.Meta = raw
+	}
 }
 
 // fetchIdentityEmail calls the blueprint's identity endpoint (when declared) with

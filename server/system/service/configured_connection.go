@@ -441,8 +441,10 @@ func ensureGoogleCredential(ctx context.Context, s store.Storer, cc *types.Confi
 // ensureOAuth2Credential loads a delegated oauth2_authorization_code credential
 // into the registry from durable storage: the refresh token from the Credential
 // store (via cc.Config.CredentialID), the client id/secret from the instance OAuth
-// app registry (keyed by the blueprint's oauthApp), and tokenURL/scopes from the
-// connector blueprint. It is the persisted-state analogue of ensureGoogleCredential
+// app registry (keyed by the blueprint's oauthApp), scopes from the connector
+// blueprint, and the token URL from the credential itself — the settings and the
+// appstore only for a credential that does not hold one yet, which then keeps
+// it. It is the persisted-state analogue of ensureGoogleCredential
 // (which rebuilds from a source secret). It is a no-op when the credential is
 // already loaded or the connection does not use oauth2_authorization_code, and
 // otherwise returns why the credential could not be loaded.
@@ -472,24 +474,31 @@ func ensureOAuth2Credential(ctx context.Context, s store.Storer, cc *types.Confi
 		return fmt.Errorf("stored OAuth credential %d has no refresh token, connect the account again", cc.Config.CredentialID)
 	}
 
-	// Token endpoint comes from the catalog blueprint; settings hold only credentials.
-	var catalogErr error
-	tokenURL := app.TokenURL
-	if DefaultConnection != nil && DefaultConnection.services.catalog != nil {
-		bp, e := DefaultConnection.services.catalog.GetOAuthApp(ctx, auth.OAuthApp)
-		switch {
-		case e != nil:
-			catalogErr = e
-		case bp != nil && bp.TokenURL != "":
-			tokenURL = bp.TokenURL
-		}
-	}
-
+	tokenURL := credentialTokenURL(stored)
 	if tokenURL == "" {
-		if catalogErr != nil {
-			return fmt.Errorf("token URL for OAuth app %q unresolved, appstore lookup failed: %w", auth.OAuthApp, catalogErr)
+		var catalogErr error
+		tokenURL = app.TokenURL
+		if tokenURL == "" && DefaultConnection != nil && DefaultConnection.services.catalog != nil {
+			bp, e := DefaultConnection.services.catalog.GetOAuthApp(ctx, auth.OAuthApp)
+			switch {
+			case e != nil:
+				catalogErr = e
+			case bp != nil:
+				tokenURL = bp.TokenURL
+			}
 		}
-		return fmt.Errorf("token URL for OAuth app %q unresolved: not in the appstore catalog or settings", auth.OAuthApp)
+
+		if tokenURL == "" {
+			if catalogErr != nil {
+				return fmt.Errorf("token URL for OAuth app %q unresolved, appstore lookup failed: %w", auth.OAuthApp, catalogErr)
+			}
+			return fmt.Errorf("token URL for OAuth app %q unresolved: not in the appstore catalog or settings", auth.OAuthApp)
+		}
+
+		setCredentialTokenURL(stored, tokenURL)
+		if err = store.UpdateCredential(ctx, s, stored); err != nil {
+			return fmt.Errorf("could not save the token URL on OAuth credential %d: %w", stored.ID, err)
+		}
 	}
 
 	cred := cred_registry.NewOAuth2AuthCodeCredential(

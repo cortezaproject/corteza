@@ -147,7 +147,7 @@ Writes (`PATCH /settings/`) use the kebab `kv:` name (`ui.main-logo`), reads (`/
 ## Connector library
 
 - A library connector's text (names, descriptions, operations, triggers) is not in this repo: `APPSTORE_URL` serves it from `human-appstore-api`, whose `catalog/` (e.g. `catalog/google/gmail/query-find-email.md`, the JSON block's `meta.description`) is embedded in the binary. A change goes live only by redeploying that service (its `DEPLOY.md`); there is no fetch or webhook. An installed connector then shows Update available and takes the new text only on Update (resync).
-- A delegated-OAuth connection (Google) gets its token URL from the appstore every time its credential loads, unless `connection.oauth.apps.<handle>.token-url` is set: with `APPSTORE_URL` down, every such connection's poll stops. The poll logs `connector poll: connection skipped` once per connection with the cause, then backs off; the old `credential not found` line means the credential never loaded, not that it expired.
+- A delegated-OAuth credential (Google) keeps its token URL in its `meta` (`tokenURL`), saved at connect; one without it asks `connection.oauth.apps.<handle>.token-url`, then the appstore, once, and saves the answer. So an appstore outage stops only credentials that never got a URL, and an update through the credentials API wipes `meta` until the next lookup. The poll logs `connector poll: connection skipped` once per connection with the cause, then backs off; the old `credential not found` line means the credential never loaded, not that it expired.
 - `GET /system/configured-connections/?incTotal=true` returns no `filter.total`, so a configured-connections pager reads "No connections" beside its rows.
 
 ## Codegen

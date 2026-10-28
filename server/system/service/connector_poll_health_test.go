@@ -105,3 +105,86 @@ func TestEnsureOAuth2Credential_NamesTheCause(t *testing.T) {
 	_, err = cred_registry.Default().Get(ok.ID)
 	require.NoError(t, err, "a resolved credential lands in the registry")
 }
+
+// countingAppstore answers OAuth app lookups with a token URL and counts them.
+type countingAppstore struct {
+	oneEntryAppstore
+	calls *int
+}
+
+func (f countingAppstore) GetOAuthApp(_ context.Context, handle string) (*appstore.OAuthApp, error) {
+	*f.calls++
+	return &appstore.OAuthApp{Handle: handle, TokenURL: "https://catalog.example/token"}, nil
+}
+
+// TL;DR: an installed OAuth connection refreshes its token without the
+// appstore. Example: the appstore went down and every Google trigger stopped,
+// because the token URL was fetched from it on every credential load.
+func TestEnsureOAuth2Credential_TokenURLLivesOnTheCredential(t *testing.T) {
+	ctx, s := newScenarioTestStore(t)
+
+	reg, err := cred_registry.New(s, zap.NewNop())
+	require.NoError(t, err)
+	cred_registry.SetDefault(reg)
+	t.Cleanup(func() { _ = reg.Close(); cred_registry.SetDefault(nil) })
+
+	prevSettings, prevConn := CurrentSettings, DefaultConnection
+	t.Cleanup(func() { CurrentSettings, DefaultConnection = prevSettings, prevConn })
+	CurrentSettings = &types.AppSettings{}
+	CurrentSettings.Connection.OAuth.Apps = types.ConnectionOAuthAppSet{{Handle: "google", ClientID: "id", ClientSecret: "secret"}}
+
+	conn := &types.Connection{}
+	conn.Service.Auth = types.ConnectionAuth{Method: "oauth2_authorization_code", OAuthApp: "google"}
+	cc := func(credentialID uint64) *types.ConfiguredConnection {
+		c := &types.ConfiguredConnection{ID: nextID()}
+		c.Config.CredentialID = credentialID
+		return c
+	}
+	loaded := func(c *types.ConfiguredConnection) {
+		t.Helper()
+		_, err := cred_registry.Default().Get(c.ID)
+		require.NoError(t, err)
+	}
+
+	t.Run("connecting keeps the token URL, and refresh needs no appstore", func(t *testing.T) {
+		svc := &configuredConnection{store: s}
+		rec, err := svc.upsertOAuth2Credential(ctx, nextID(), "google", "me@example.com", "refresh-token", "https://oauth2.googleapis.com/token")
+		require.NoError(t, err)
+		require.Equal(t, "https://oauth2.googleapis.com/token", credentialTokenURL(rec))
+
+		DefaultConnection = &connection{services: &connectionServices{catalog: unreachableAppstore{}}}
+		c := cc(rec.ID)
+		require.NoError(t, ensureOAuth2Credential(ctx, s, c, conn))
+		loaded(c)
+	})
+
+	t.Run("an older credential asks the appstore once and keeps the answer", func(t *testing.T) {
+		credID := nextID()
+		require.NoError(t, store.CreateCredential(ctx, s, &types.Credential{ID: credID, Credentials: "refresh-token"}))
+
+		calls := 0
+		DefaultConnection = &connection{services: &connectionServices{catalog: countingAppstore{calls: &calls}}}
+		require.NoError(t, ensureOAuth2Credential(ctx, s, cc(credID), conn))
+		require.Equal(t, 1, calls)
+
+		stored, err := store.LookupCredentialByID(ctx, s, credID)
+		require.NoError(t, err)
+		require.Equal(t, "https://catalog.example/token", credentialTokenURL(stored))
+
+		DefaultConnection = &connection{services: &connectionServices{catalog: unreachableAppstore{}}}
+		c := cc(credID)
+		require.NoError(t, ensureOAuth2Credential(ctx, s, c, conn), "the kept URL works with the appstore down")
+		loaded(c)
+	})
+
+	t.Run("reconnecting keeps other meta and an existing URL when none is given", func(t *testing.T) {
+		svc := &configuredConnection{store: s}
+		owner := nextID()
+		rec, err := svc.upsertOAuth2Credential(ctx, owner, "google", "", "refresh-token", "https://oauth2.googleapis.com/token")
+		require.NoError(t, err)
+
+		rec, err = svc.upsertOAuth2Credential(ctx, owner, "google", "", "", "")
+		require.NoError(t, err)
+		require.Equal(t, "https://oauth2.googleapis.com/token", credentialTokenURL(rec))
+	})
+}
