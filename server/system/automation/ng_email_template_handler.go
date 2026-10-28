@@ -50,7 +50,7 @@ func (h ngTemplatesHandler) SendFromTemplate() atypes.ConstructFunction {
 		Segments: []atypes.ConstructSegment{{
 			Sections: []atypes.ConstructSection{{
 				Elements: []atypes.SectionElement{
-					{Input: atypes.SectionElementInput{Type: "TemplateSelector", Label: "Template", Description: "Pick a template, or drag in a rendered result from an earlier step.", Argument: "template"}},
+					{Input: atypes.SectionElementInput{Type: "TemplateSelector", Label: "Template", Description: "Pick a template, or drag in a rendered result from an earlier step.", Argument: "template", Context: atypes.SectionElementInputContext{ReferenceReadonly: true}}},
 					{Input: atypes.SectionElementInput{Type: "TemplateVariables", Label: "Variables", Argument: "variables", Context: atypes.SectionElementInputContext{DependsOn: map[string]string{"templateId": "template"}, VisibleWhenPicked: []string{"template"}}}},
 					{Input: atypes.SectionElementInput{Type: "Expression", Label: "To", Argument: "to"}},
 					{Input: atypes.SectionElementInput{Type: "Expression", Label: "CC", Argument: "cc"}},
@@ -165,6 +165,7 @@ func (h ngTemplatesHandler) SendFromTemplate() atypes.ConstructFunction {
 					lookup.lookupID = tpl.Get().(uint64)
 				case h.tReg.Type("Handle").Type():
 					lookup.lookupHandle = tpl.Get().(string)
+
 				}
 			}
 

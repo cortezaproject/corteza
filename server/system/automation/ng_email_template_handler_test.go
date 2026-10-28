@@ -138,6 +138,7 @@ func TestNgTemplatesHandler_SendFromTemplateMergedField(t *testing.T) {
 	req.False(hasRendered, "the rendered field is merged into Template")
 
 	req.Contains(inputs, "template")
+	req.True(inputs["template"].Context.ReferenceReadonly, "a template reference is picked, never typed")
 	req.Equal([]string{"template"}, inputs["variables"].Context.VisibleWhenPicked)
 	req.Equal("template", inputs["variables"].Context.DependsOn["templateId"])
 

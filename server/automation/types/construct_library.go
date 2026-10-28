@@ -143,5 +143,9 @@ type (
 		// the form for this input to show; empty or bound to an earlier step's
 		// output, the input hides — e.g. Variables until a template is chosen.
 		VisibleWhenPicked []string `json:"visibleWhenPicked,omitempty"`
+
+		// ReferenceReadonly makes this input's reference chip read-only, so a
+		// reference is picked from the panel and never typed.
+		ReferenceReadonly bool `json:"referenceReadonly,omitempty"`
 	}
 )

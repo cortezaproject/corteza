@@ -12,6 +12,7 @@
       :aggregate="input.isAggregate || false"
       :is-reference="input.isReference"
       :reference-label="input.referenceLabel"
+      :reference-readonly="input.referenceReadonly"
       :show-reference-toggle="showReferenceToggle"
       v-bind="input.contextProps"
       :model-value="input.value"

@@ -4,6 +4,7 @@
     <CReferenceChip
       v-if="isReference && !isAggregate"
       :label="referenceLabel"
+      :readonly="referenceReadonly"
       @click="$emit('toggleReference', argument)"
       @clear="$emit('clearReference', argument)"
       @update:label="$emit('updateReferenceSource', argument, $event)"
@@ -11,7 +12,11 @@
 
     <!-- Normal input mode -->
     <div v-else class="w-full">
-      <div :class="{ 'flex gap-1 items-center': showReferenceToggle && !isAggregate }">
+      <div
+        :class="{ 'flex gap-1 items-center': showReferenceToggle && !isAggregate }"
+        @focusin="onInputFocusOrClick"
+        @click="onInputFocusOrClick"
+      >
         <component
           :is="inputComponent"
           class="w-full"
@@ -23,8 +28,6 @@
           :options="options"
           :complete-on-focus="hasOptions"
           v-bind="$attrs"
-          @focus="onInputFocusOrClick"
-          @click="onInputFocusOrClick"
         />
         <Button
           v-if="showReferenceToggle && !isAggregate"
@@ -87,6 +90,11 @@ const props = defineProps({
   referenceLabel: {
     type: String,
     default: '',
+  },
+  // The reference is picked from the panel only; its path cannot be typed
+  referenceReadonly: {
+    type: Boolean,
+    default: false,
   },
   showReferenceToggle: {
     type: Boolean,
@@ -179,6 +187,8 @@ function onInputClick() {
   emit('toggleReference', props.argument)
 }
 
+// Bound on the wrapper, so a picker whose Select keeps its own listeners opens
+// the reference panel the way a text box does.
 function onInputFocusOrClick() {
   if (props.showReferenceToggle && !isAggregate.value) {
     emit('toggleReference', props.argument)

@@ -5,7 +5,9 @@
       <InputText
         :model-value="label"
         class="w-full"
+        :class="{ 'caret-transparent cursor-pointer': readonly }"
         :size="size === 'small' ? 'small' : undefined"
+        :readonly="readonly"
         @update:model-value="emit('update:label', $event)"
         @focus="emit('click')"
         @click="emit('click')"
@@ -32,6 +34,11 @@ defineProps({
   size: {
     type: String,
     default: 'normal',
+  },
+  // The reference is chosen from the panel only; its path is not typed
+  readonly: {
+    type: Boolean,
+    default: false,
   },
 })
 
