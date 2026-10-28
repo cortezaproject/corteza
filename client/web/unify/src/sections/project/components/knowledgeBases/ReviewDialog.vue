@@ -45,7 +45,7 @@
         :label="$t(`${T}.fields.scope`)"
         class="md:col-span-2"
       >
-        <Textarea
+        <MarkdownTextarea
           :id="`${testId}-scope`"
           v-model="draft.scope"
           rows="2"
@@ -134,6 +134,7 @@ import {
 } from '../../config/knowledgeRegister'
 import OwnerSelect from '../shared/OwnerSelect.vue'
 import TagInput from '../shared/TagInput.vue'
+import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 
 // One review of a knowledge base, new or being edited, in a dialog; the
 // review goes back to the entry on save and is persisted with it.

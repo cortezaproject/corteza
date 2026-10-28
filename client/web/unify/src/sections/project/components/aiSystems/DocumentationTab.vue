@@ -24,7 +24,7 @@
           :label="$t(`${T}.points.${p.key}.label`)"
           :description="$t(`${T}.points.${p.key}.hint`)"
         >
-          <Textarea
+          <MarkdownTextarea
             v-if="p.long"
             :id="`${testId}-${p.key}`"
             :model-value="bag[p.key] || ''"
@@ -55,6 +55,7 @@ import { components } from '@planetcrust/human-vue'
 import { computed } from 'vue'
 import { recorded } from '../../config/aiDocumentation'
 import PanelBody from '../shared/PanelBody.vue'
+import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 
 const { CPanel } = components
 

@@ -116,7 +116,7 @@ test.describe.serial('a knowledge base recorded in Govern › Knowledge Bases', 
     await expect(byTestId(page, 'kr-name')).toHaveValue(NAME)
     await expect(byTestId(page, 'kr-modules')).toContainText('Article')
     await expect(byTestId(page, 'kr-category')).toContainText('Limited')
-    await expect(byTestId(page, 'kr-notes')).toHaveValue('Refreshed every quarter')
+    await expect(byTestId(page, 'kr-notes')).toHaveText('Refreshed every quarter')
     await expect(byTestId(page, 'kr-review-0')).toContainText('Content accuracy, Q4')
     const stored = await api.system('projectKnowledgeRegisterRead', {
       projectID,

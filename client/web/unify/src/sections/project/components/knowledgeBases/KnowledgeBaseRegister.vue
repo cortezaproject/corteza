@@ -484,7 +484,7 @@
           <CPill variant="outline" tone="blue">{{ reviewCount(draft) }}</CPill>
         </template>
         <CFormGroup input-id="kr-notes" :label="$t(`${T}.fields.notes`)">
-          <Textarea
+          <MarkdownTextarea
             id="kr-notes"
             v-model="draft.notes"
             rows="2"
@@ -599,6 +599,7 @@ import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import YesNo from '../shared/YesNo.vue'
 import ReviewDialog from './ReviewDialog.vue'
+import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 
 // Govern › Knowledge Bases: the governance record of every knowledge base
 // the version retrieves from, as cards or a list, searched and filtered by

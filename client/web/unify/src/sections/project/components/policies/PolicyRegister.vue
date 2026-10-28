@@ -81,13 +81,12 @@
         :data-test-id="`policy-card-${p.id}`"
         @click="open(p.id)"
       >
-        <div
+        <MarkdownText
           v-if="p.kind !== 'pdf' && p.body"
-          class="policy-excerpt"
+          excerpt
+          :source="p.body"
           :data-test-id="`policy-excerpt-${p.id}`"
-        >
-          <MarkdownText :source="p.body" />
-        </div>
+        />
         <template v-else>{{ excerpt(p) }}</template>
       </CCard>
     </CCardGrid>
@@ -523,24 +522,3 @@ const remove = () =>
     },
   })
 </script>
-
-<style scoped>
-/* The opening of a policy's text on its card, fading out where it is cut. */
-.policy-excerpt {
-  max-height: 8.5rem;
-  overflow: hidden;
-  mask-image: linear-gradient(to bottom, black 65%, transparent);
-}
-
-.policy-excerpt :deep(h1),
-.policy-excerpt :deep(h2),
-.policy-excerpt :deep(h3) {
-  font-size: inherit;
-  margin-top: 0.5rem;
-  margin-bottom: 0.25rem;
-}
-
-.policy-excerpt :deep(.markdown-text > :first-child) {
-  margin-top: 0;
-}
-</style>

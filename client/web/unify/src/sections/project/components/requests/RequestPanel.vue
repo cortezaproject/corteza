@@ -100,7 +100,7 @@
               />
             </CFormGroup>
           </template>
-          <Textarea
+          <MarkdownTextarea
             v-if="!draft.id || editingDescription"
             v-model="draft.description"
             rows="4"
@@ -108,13 +108,14 @@
             :placeholder="$t(`${T}.description.placeholders.${draft.type}`)"
             data-test-id="request-description-input"
           />
-          <p
-            v-else
-            class="text-sm whitespace-pre-wrap break-words"
-            :class="draft.description ? 'text-color' : 'text-muted-color'"
+          <MarkdownText
+            v-else-if="draft.description"
+            class="text-sm text-color"
+            :source="draft.description"
             data-test-id="request-description-text"
-          >
-            {{ draft.description || $t(`${T}.description.none`) }}
+          />
+          <p v-else class="text-sm text-muted-color" data-test-id="request-description-text">
+            {{ $t(`${T}.description.none`) }}
           </p>
           <span v-if="draft.id" class="text-xs text-muted-color flex items-center gap-1.5">
             <i class="pi pi-inbox text-xs" />
@@ -412,7 +413,7 @@
                 @update:model-value="draft.fields = { ...draft.fields, [regulatoryKey]: $event }"
               />
             </div>
-            <Textarea
+            <MarkdownTextarea
               v-if="resolving"
               v-model="draft.resolution"
               rows="3"
@@ -420,9 +421,11 @@
               :placeholder="$t(`${T}.status.resolutionPlaceholder`)"
               data-test-id="request-resolution"
             />
-            <p v-else-if="draft.resolution" class="text-sm text-color whitespace-pre-wrap">
-              {{ draft.resolution }}
-            </p>
+            <MarkdownText
+              v-else-if="draft.resolution"
+              class="text-sm text-color"
+              :source="draft.resolution"
+            />
             <div class="flex flex-wrap gap-2">
               <Button
                 v-for="a in actions"
@@ -437,9 +440,11 @@
               />
             </div>
           </template>
-          <p v-else-if="draft.resolution" class="text-sm text-color whitespace-pre-wrap">
-            {{ draft.resolution }}
-          </p>
+          <MarkdownText
+            v-else-if="draft.resolution"
+            class="text-sm text-color"
+            :source="draft.resolution"
+          />
           <p v-if="answeredLine" class="text-body" data-test-id="request-regulatory-answer">
             {{ answeredLine }}
           </p>
@@ -504,6 +509,8 @@ import TagInput from '../shared/TagInput.vue'
 import EvidenceModal from '../monitoringRules/EvidenceModal.vue'
 import RequestFieldGroups from './RequestFieldGroups.vue'
 import RequestTimeline from './RequestTimeline.vue'
+import MarkdownText from '@/components/MarkdownText.vue'
+import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 
 // One Manage request as its ticket: where it stands on the steps bar, what
 // happened, the scenario and AI system it concerns, how it came to be raised,

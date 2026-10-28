@@ -294,7 +294,7 @@
           </CFormGroup>
 
           <CFormGroup input-id="mr-notes" :label="$t(`${T}.fields.notes`)">
-            <Textarea
+            <MarkdownTextarea
               id="mr-notes"
               v-model="draft.notes"
               rows="3"
@@ -655,6 +655,7 @@ import StatusPill from '../StatusPill.vue'
 import EventLogReference from './EventLogReference.vue'
 import RuleActions from './RuleActions.vue'
 import RuleFirings from './RuleFirings.vue'
+import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 
 // Govern › Monitoring Rules: the version's rules as cards, each a pattern of
 // logged events that tells the project one of its risk scenarios is

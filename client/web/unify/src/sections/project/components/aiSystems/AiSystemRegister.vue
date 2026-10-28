@@ -52,8 +52,14 @@
                 </span>
                 <StatusPill :tone="stageTone(s)">{{ stageLabel(s) }}</StatusPill>
               </div>
-              <span class="text-caption">
-                {{ s.intendedPurpose || $t('project.console.aiSystems.noPurpose') }}
+              <MarkdownText
+                v-if="s.intendedPurpose"
+                excerpt
+                class="text-caption"
+                :source="s.intendedPurpose"
+              />
+              <span v-else class="text-caption">
+                {{ $t('project.console.aiSystems.noPurpose') }}
               </span>
             </div>
           </template>
@@ -94,7 +100,8 @@
             {{ stageLabel(s) }}
           </StatusPill>
         </template>
-        {{ s.intendedPurpose || $t('project.console.aiSystems.noPurpose') }}
+        <MarkdownText v-if="s.intendedPurpose" excerpt :source="s.intendedPurpose" />
+        <template v-else>{{ $t('project.console.aiSystems.noPurpose') }}</template>
         <template #chips>
           <CPill
             :tone="knowledgeBasesOf(s.entries, registerEntries).length ? 'violet' : 'neutral'"
@@ -204,7 +211,7 @@
               input-id="ais-purpose"
               :label="$t('project.console.aiSystems.fields.purpose')"
             >
-              <Textarea
+              <MarkdownTextarea
                 id="ais-purpose"
                 v-model="draft.intendedPurpose"
                 rows="3"
@@ -443,6 +450,8 @@ import ClassificationTab from './ClassificationTab.vue'
 import ComponentPicker from './ComponentPicker.vue'
 import DocumentationTab from './DocumentationTab.vue'
 import GovernanceCard from './GovernanceCard.vue'
+import MarkdownText from '@/components/MarkdownText.vue'
+import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 
 // Govern › AI Systems: the project's AI systems as cards or a list, each the
 // set of this project's resources that serve one intended purpose. One opens

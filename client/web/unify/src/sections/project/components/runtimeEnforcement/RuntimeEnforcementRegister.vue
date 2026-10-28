@@ -360,7 +360,7 @@
           </CFormGroup>
 
           <CFormGroup input-id="rte-notes" :label="$t(`${T}.fields.notes`)">
-            <Textarea
+            <MarkdownTextarea
               id="rte-notes"
               v-model="draft.notes"
               rows="3"
@@ -434,7 +434,7 @@
         :description="$t(`${T}.message.intro.${draft.action}`)"
         data-test-id="rte-message"
       >
-        <Textarea
+        <MarkdownTextarea
           v-model="draft.message"
           rows="3"
           auto-resize
@@ -683,6 +683,7 @@ import OwnerSelect from '../shared/OwnerSelect.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import StatusPill from '../StatusPill.vue'
+import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 
 // Govern › Runtime Enforcement: the version's blacklists as cards, each
 // checked against every reply of one agent or chatbot of an AI system before

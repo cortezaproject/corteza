@@ -45,7 +45,7 @@
           :label="$t(`${BASE}.editor.body`)"
           :description="$t(`${BASE}.editor.bodyHint`)"
         >
-          <Textarea
+          <MarkdownTextarea
             id="pn-body"
             v-model="form.body"
             rows="14"
@@ -150,6 +150,7 @@ import { formatDay } from '../../utils/time'
 import PanelBody from '../shared/PanelBody.vue'
 import PanelHeader from '../shared/PanelHeader.vue'
 import PanelMissing from '../shared/PanelMissing.vue'
+import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 
 // The project's privacy notice open in the End-users pane, by `item`: `edit`
 // is the draft of the next version, with Save and, once saved, Publish;

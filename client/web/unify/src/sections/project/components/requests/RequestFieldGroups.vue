@@ -23,7 +23,7 @@
         :data-test-id="`${idPrefix}-field-${f.key}`"
         @update:model-value="set(f.key, $event)"
       />
-      <Textarea
+      <MarkdownTextarea
         v-else-if="f.kind === 'longtext'"
         :id="`${idPrefix}-field-${f.key}`"
         :model-value="modelValue[f.key] || ''"
@@ -49,6 +49,7 @@
 <script setup>
 import { computed } from 'vue'
 import { fieldGroups } from '../../config/requests'
+import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 
 // The canonical fields a request type adds to the envelope, group by group,
 // inside the caller's grid. Folded groups show once `showAll` is set, or while

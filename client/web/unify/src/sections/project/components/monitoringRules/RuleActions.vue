@@ -200,7 +200,7 @@
             :input-id="`mr-action-${i}-description`"
             :label="$t(`${A}.fields.description`)"
           >
-            <Textarea
+            <MarkdownTextarea
               :id="`mr-action-${i}-description`"
               :model-value="a.description"
               rows="3"
@@ -343,6 +343,7 @@ import OwnerSelect from '../shared/OwnerSelect.vue'
 import PartHeading from '../shared/PartHeading.vue'
 import RequestFieldGroups from '../requests/RequestFieldGroups.vue'
 import TagInput from '../shared/TagInput.vue'
+import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 
 // A monitoring rule's Related Actions: the Manage requests it files when it
 // fires, each a collapsible template — what it is called, the canonical

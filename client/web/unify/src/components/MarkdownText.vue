@@ -1,14 +1,20 @@
 <template>
-  <div class="markdown-text rt-content whitespace-normal break-words" v-html="html" />
+  <div
+    class="markdown-text rt-content whitespace-normal break-words"
+    :class="{ 'markdown-excerpt': excerpt }"
+    v-html="html"
+  />
 </template>
 
 <script setup>
 import { renderMarkdown } from '@planetcrust/human-js'
 import { computed } from 'vue'
 
-// Text someone wrote in Markdown, shown rendered; the HTML is sanitised.
+// Text someone wrote in Markdown, shown rendered; the HTML is sanitised. As an
+// excerpt it is the opening of the text on a card, fading out where it is cut.
 const props = defineProps({
   source: { type: String, default: '' },
+  excerpt: { type: Boolean, default: false },
 })
 
 const html = computed(() => renderMarkdown(props.source || ''))
@@ -44,5 +50,23 @@ const html = computed(() => renderMarkdown(props.source || ''))
 
 .markdown-text :deep(a) {
   text-decoration: underline;
+}
+
+.markdown-excerpt {
+  max-height: 8.5rem;
+  overflow: hidden;
+  mask-image: linear-gradient(to bottom, black 65%, transparent);
+}
+
+.markdown-excerpt :deep(h1),
+.markdown-excerpt :deep(h2),
+.markdown-excerpt :deep(h3) {
+  font-size: inherit;
+  margin-top: 0.5rem;
+  margin-bottom: 0.25rem;
+}
+
+.markdown-excerpt > :deep(:first-child) {
+  margin-top: 0;
 }
 </style>

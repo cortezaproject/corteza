@@ -162,10 +162,9 @@ test.describe.serial('the service desk', () => {
       await expect(byTestId(page, `section-count-${section}`)).toHaveText('0')
 
       await byTestId(page, 'requests-new').click()
-      await expect(byTestId(page, 'request-description-input')).toHaveAttribute(
-        'placeholder',
-        new RegExp(hint),
-      )
+      await expect(
+        byTestId(page, 'request-description-input').locator('[data-placeholder]'),
+      ).toHaveAttribute('data-placeholder', new RegExp(hint))
       await byTestId(page, 'request-title').fill(`${section} ${STAMP}`)
       await byTestId(page, `request-field-${field}`).click()
       await page.locator('.p-select-option', { hasText: category }).click()
@@ -192,10 +191,9 @@ test.describe.serial('the service desk', () => {
     await expect(byTestId(page, 'requests-new-incident')).toBeVisible()
     await expect(byTestId(page, 'requests-new-feature_request')).toBeVisible()
     await byTestId(page, 'requests-new-task').click()
-    await expect(byTestId(page, 'request-description-input')).toHaveAttribute(
-      'placeholder',
-      /What has to be done/,
-    )
+    await expect(
+      byTestId(page, 'request-description-input').locator('[data-placeholder]'),
+    ).toHaveAttribute('data-placeholder', /What has to be done/)
     await byTestId(page, 'request-title').fill(`from my work ${STAMP}`)
     await byTestId(page, 'panel-save').click()
     await expect(page).toHaveURL(/[?&]panel=\d+/)

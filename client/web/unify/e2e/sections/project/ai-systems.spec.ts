@@ -161,7 +161,7 @@ test.describe.serial('an AI system defined in a project', () => {
     // server's result.
     await page.reload()
     await expect(byTestId(page, 'ais-name')).toHaveValue(NAME)
-    await expect(byTestId(page, 'ais-purpose')).toHaveValue(PURPOSE)
+    await expect(byTestId(page, 'ais-purpose')).toHaveText(PURPOSE)
     await expect(byTestId(page, 'ais-end-users')).toHaveValue('Support agents')
     await expect(byTestId(page, 'ais-panel-stage')).toHaveText('Defined')
     await expect(byTestId(page, `ais-picker-item-agent-${agentID}`)).toHaveAttribute(

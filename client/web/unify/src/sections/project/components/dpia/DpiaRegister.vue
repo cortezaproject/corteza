@@ -49,9 +49,13 @@
               <span class="text-item-title">
                 {{ d.name || $t('project.console.dpia.untitled') }}
               </span>
-              <span class="text-caption">
-                {{ d.purpose.trim() || $t('project.console.dpia.noPurpose') }}
-              </span>
+              <MarkdownText
+                v-if="d.purpose.trim()"
+                excerpt
+                class="text-caption"
+                :source="d.purpose"
+              />
+              <span v-else class="text-caption">{{ $t('project.console.dpia.noPurpose') }}</span>
             </div>
           </template>
         </Column>
@@ -103,7 +107,8 @@
         :data-test-id="`dpia-card-${d.id}`"
         @click="open(d.id)"
       >
-        {{ d.purpose.trim() || $t('project.console.dpia.noPurpose') }}
+        <MarkdownText v-if="d.purpose.trim()" excerpt :source="d.purpose" />
+        <template v-else>{{ $t('project.console.dpia.noPurpose') }}</template>
         <template #chips>
           <StatusPill
             :tone="RESULT_TONE[d.result] || 'neutral'"
@@ -186,7 +191,7 @@
               />
             </CFormGroup>
             <CFormGroup input-id="dpia-purpose" :label="$t('project.console.dpia.fields.purpose')">
-              <Textarea
+              <MarkdownTextarea
                 id="dpia-purpose"
                 v-model="draft.purpose"
                 rows="4"
@@ -294,6 +299,8 @@ import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import StatusPill from '../StatusPill.vue'
 import DpiaClassificationTab from './DpiaClassificationTab.vue'
+import MarkdownText from '@/components/MarkdownText.vue'
+import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 
 // Govern › DPIA: the project's processing operations as cards or a list, each
 // the set of this project's resources that process personal data for one

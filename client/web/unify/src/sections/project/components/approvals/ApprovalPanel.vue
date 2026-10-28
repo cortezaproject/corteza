@@ -161,7 +161,7 @@
               </div>
             </template>
             <template v-else>
-              <Textarea
+              <MarkdownTextarea
                 v-model="note"
                 rows="3"
                 auto-resize
@@ -212,6 +212,7 @@ import PanelBody from '../shared/PanelBody.vue'
 import PanelHeader from '../shared/PanelHeader.vue'
 import StatusPill from '../StatusPill.vue'
 import MarkdownText from '@/components/MarkdownText.vue'
+import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 
 // One gate request open in Manage › Approvals, as a ticket: its facts and
 // where it stands on the steps, the request itself, and every named role
