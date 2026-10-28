@@ -334,11 +334,11 @@ const mayEdit = useAreaCapability(chainProject, area, 'edit')
 const raisesHere = computed(() => (isDesk.value ? !!live.value : bench.value))
 const mayRaise = computed(() => mayEdit.value && raisesHere.value)
 
-// What a work view raises: each desk category's type its matrix lets this
-// person edit.
+// What a work view raises, the board aside: each desk category's type its
+// matrix lets this person edit.
 const newMenu = ref(null)
 const raiseItems = computed(() => {
-  if (!isWorkView.value || !raisesHere.value) return []
+  if (!isWorkView.value || isBoard.value || !raisesHere.value) return []
   const roles = store.rolesFor(chainProject.value)
   return Object.entries(SECTION_TYPES)
     .filter(([section]) => sectionHasViews('manage', section))

@@ -161,6 +161,7 @@ test.describe.serial('the Service Desk', () => {
     await page.goto(`/desk/board?project=${projects[0]}`)
     await expect(card('unassigned')).toBeVisible()
     await expect(byTestId(page, `board-column-${userIDs[0]}`)).toBeVisible()
+    await expect(byTestId(page, 'requests-new')).toHaveCount(0)
     await expect(byTestId(page, `board-card-${live[1]}`)).toHaveCount(0)
     await byTestId(page, `board-move-${live[0]}`).click()
     await page.getByRole('option', { name: OWNER.split('@')[0] }).click()
