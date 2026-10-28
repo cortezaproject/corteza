@@ -108,14 +108,7 @@ func (h *ngScriptHandler) register() {
 	)
 }
 
-const scriptRunDescription = "Run JavaScript in the server. The source defines async function exec(args, ctx): args holds the Arguments, " +
-	"what exec returns is the step's result, and every ctx.log.info/warn/error line is in its logs. " +
-	"The helpers on ctx return promises to await: ctx.Compose.findRecords(module, query?, { limit, sort }), findRecordByID(module, recordID), " +
-	"saveRecord(record) and deleteRecord(record), with records as plain objects ({ recordID, module, values: { field: value } }), " +
-	"and ctx.System.notify(user, { title, description, link }) for a user's ID, handle or email. " +
-	"In a project, modules are named by handle and only the project's own namespace is reachable; " +
-	"outside one, each call names its namespace: { namespace: 'crm' }. " +
-	"There is no require, network, file system or timers. The run stops at its timeout (5 seconds unless set, at most 30); its memory is not limited."
+const scriptRunDescription = "Run JavaScript on the server and return what it returns."
 
 // Run executes the source with the step's arguments
 func (h *ngScriptHandler) Run() atypes.ConstructFunction {
