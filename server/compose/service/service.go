@@ -85,6 +85,9 @@ var (
 	DefaultResourceTranslation ResourceTranslationsManagerService
 	DefaultDataPrivacy         DataPrivacyService
 
+	// DefaultScriptTester test-runs a Script step's source as a dry run
+	DefaultScriptTester automation.ScriptTester
+
 	// wrapper around time.Now() that will aid service testing
 	now = func() *time.Time {
 		c := time.Now().Round(time.Second)
@@ -287,6 +290,18 @@ func Initialize(ctx context.Context, log *zap.Logger, s store.Storer, c Config) 
 		DefaultNamespace,
 		DefaultModule,
 		log,
+	)
+
+	DefaultScriptTester = automation.NgScriptHandler(
+		automationService.ConstructLibrary(),
+		DefaultNamespace,
+		DefaultModule,
+		DefaultRecord,
+		systemService.DefaultNotification,
+		systemService.DefaultUser,
+		func(ctx context.Context, projectID uint64) (*systemTypes.Project, error) {
+			return store.LookupProjectByID(ctx, DefaultStore, projectID)
+		},
 	)
 
 	return nil

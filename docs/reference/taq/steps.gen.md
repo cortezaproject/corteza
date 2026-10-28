@@ -70,24 +70,22 @@ Continue an existing agent conversation.
 
 ## Attachments
 
-### Create Attachment {#attachmentCreate}
+### Create Attachment from Step {#attachmentCreateFromStep}
 
 <div class="env-meta">
 
-`attachmentCreate`
+`attachmentCreateFromStep`
 
 </div>
 
-Upload and create a new attachment.
+Turn an earlier step's content into an attachment.
 
 **Inputs**
 
 | Input | Type | Required |
 | --- | --- | --- |
-| Name | `String` | |
-| Resource | `ComposeRecord` | Yes |
-| Field Name | `String` | |
 | Content | `String`, `Reader`, `Bytes` | Yes |
+| Name | `String` | |
 
 **Outputs**
 
@@ -95,21 +93,27 @@ Upload and create a new attachment.
 | --- | --- |
 | `attachment` | `Attachment` |
 
-### Delete Attachment {#attachmentDelete}
+### Create Attachment from Upload {#attachmentCreate}
 
 <div class="env-meta">
 
-`attachmentDelete`
+`attachmentCreate`
 
 </div>
 
-Delete an attachment.
+Upload a file and output it as an attachment.
 
 **Inputs**
 
 | Input | Type | Required |
 | --- | --- | --- |
-| Attachment | `ID` | Yes |
+| File | `String` | Yes |
+
+**Outputs**
+
+| Output | Type |
+| --- | --- |
+| `attachment` | `Attachment` |
 
 ### Find Attachment {#attachmentLookup}
 
@@ -119,63 +123,22 @@ Delete an attachment.
 
 </div>
 
-Find specific attachment by ID.
+Find the attachment on a record's file field.
 
 **Inputs**
 
 | Input | Type | Required |
 | --- | --- | --- |
-| Attachment | `ID` | Yes |
+| Namespace | `ID`, `ComposeNamespace` | Yes |
+| Module | `ID`, `ComposeModule` | Yes |
+| Record | `ID`, `ComposeRecord` | Yes |
+| Field | `String` | Yes |
 
 **Outputs**
 
 | Output | Type |
 | --- | --- |
 | `attachment` | `Attachment` |
-
-### Open Attachment {#attachmentOpenOriginal}
-
-<div class="env-meta">
-
-`attachmentOpenOriginal`
-
-</div>
-
-Open and read attachment content.
-
-**Inputs**
-
-| Input | Type | Required |
-| --- | --- | --- |
-| Attachment | `ID`, `Attachment` | Yes |
-
-**Outputs**
-
-| Output | Type |
-| --- | --- |
-| `content` | `Reader` |
-
-### Preview Attachment {#attachmentOpenPreview}
-
-<div class="env-meta">
-
-`attachmentOpenPreview`
-
-</div>
-
-Generate a preview of an attachment.
-
-**Inputs**
-
-| Input | Type | Required |
-| --- | --- | --- |
-| Attachment | `ID`, `Attachment` | Yes |
-
-**Outputs**
-
-| Output | Type |
-| --- | --- |
-| `content` | `Reader` |
 
 ## Branches
 
@@ -240,7 +203,7 @@ Send and configure an email message. Combines functionality of Message, Setting 
 | Subject | `String` |
 | Custom Headers (KVV) | `KVV` |
 | Body | `String` |
-| Attach Files | `String` |
+| Attach Files | `String`, `Attachment` |
 | Attachment Content | `Reader`, `String` |
 | Attachment Name | `String` |
 
@@ -252,15 +215,14 @@ Send and configure an email message. Combines functionality of Message, Setting 
 
 </div>
 
-Send an email whose body is a rendered template — either wired in from a Render Template step, or rendered here from a template and variables.
+Send an email whose body is a rendered template — pick a template to render here with variables, or drag in a rendered result from an earlier step.
 
 **Inputs**
 
 | Input | Type | Description |
 | --- | --- | --- |
-| Rendered Template | `RenderedDocument`, `String` | Output of a Render Template step. If set, Template and Variables below are ignored. |
-| Template | `ID`, `Handle`, `Template` | |
-| Variables | `Vars` | |
+| Template | `ID`, `Handle`, `RenderedDocument` | Pick a template, or drag in a rendered result from an earlier step. |
+| Variables | `Vars`, `Any` | |
 | To | `String` | |
 | CC | `String` | |
 | BCC | `String` | |
@@ -269,7 +231,7 @@ Send an email whose body is a rendered template — either wired in from a Rende
 | Subject | `String` | |
 | Attachment Content | `Reader`, `String` | |
 | Attachment Name | `String` | |
-| Attach Files | `String` | |
+| Attach Files | `String`, `Attachment` | |
 
 ## Loops
 
@@ -387,6 +349,32 @@ Sends a notification that links to a specific record.
 | Edit | `Boolean` | | |
 
 ## Records
+
+### Attach File to Record {#composeRecordsAttachFile}
+
+<div class="env-meta">
+
+`composeRecordsAttachFile`
+
+</div>
+
+Put an attachment onto a record's file field.
+
+**Inputs**
+
+| Input | Type | Required |
+| --- | --- | --- |
+| Namespace | `ID`, `Handle`, `ComposeNamespace` | Yes |
+| Module | `ID`, `Handle`, `ComposeModule` | Yes |
+| Record | `ID`, `ComposeRecord` | Yes |
+| Field | `String` | Yes |
+| Attachment | `ID`, `Attachment` | Yes |
+
+**Outputs**
+
+| Output | Type |
+| --- | --- |
+| `record` | `ComposeRecord` |
 
 ### Clone Record {#composeRecordsClone}
 
@@ -549,6 +537,33 @@ Update an existing record.
 | Output | Type |
 | --- | --- |
 | `record` | `ComposeRecord` |
+
+## Script
+
+### Run script {#scriptRun}
+
+<div class="env-meta">
+
+`scriptRun`
+
+</div>
+
+Run JavaScript in the server. The source defines async function exec(args, ctx): args holds the Arguments, what exec returns is the step's result, and every ctx.log.info/warn/error line is in its logs. The helpers on ctx return promises to await: ctx.Compose.findRecords(module, query?, { limit, sort }), findRecordByID(module, recordID), saveRecord(record) and deleteRecord(record), with records as plain objects ({ recordID, module, values: { field: value } }), and ctx.System.notify(user, { title, description, link }) for a user's ID, handle or email. In a project, modules are named by handle and only the project's own namespace is reachable; outside one, each call names its namespace: { namespace: 'crm' }. There is no require, network, file system or timers. The run stops at its timeout (5 seconds unless set, at most 30); its memory is not limited.
+
+**Inputs**
+
+| Input | Type | Required | Description |
+| --- | --- | --- | --- |
+| Script | `String` | Yes | JavaScript defining async function exec(args, ctx) { … }. |
+| Arguments | `Vars` | | Values the script receives as args; a record arrives as { recordID, module, values }. |
+| Timeout (seconds) | `Integer` | | Seconds the script may run, 5 when not set, at most 30. |
+
+**Outputs**
+
+| Output | Type | Description |
+| --- | --- | --- |
+| `result` | `Any` | What exec returned. |
+| `logs` | `Array` | The lines the script logged with ctx.log. |
 
 ## Templates
 
