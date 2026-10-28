@@ -55,20 +55,10 @@
       @create="createFrom"
     />
 
-    <CCardGrid :min-width="CARD_MIN_WIDTH" :max-columns="CARD_COLUMNS" v-if="loading" loading />
-
-    <CEmptyState v-else-if="!shown.length" data-test-id="mr-empty">
-      {{
-        items.length
-          ? $t('project.console.register.none')
-          : $t(`${T}.${editable ? 'empty' : 'emptyReadOnly'}`)
-      }}
-    </CEmptyState>
-
-    <CPanel flush v-else-if="view === 'list'">
+    <CPanel flush v-if="view === 'list'">
       <DataTable
         :pt="LIST_PT"
-        :value="shown"
+        :value="loading ? [] : shown"
         data-key="id"
         row-hover
         :row-class="() => 'cursor-pointer'"
@@ -122,8 +112,25 @@
             </span>
           </template>
         </Column>
+        <template #empty>
+          <CTableSkeleton v-if="loading" />
+          <CEmptyState v-else-if="emptyState" bare :data-test-id="emptyState.id">
+            {{ emptyState.text }}
+          </CEmptyState>
+        </template>
       </DataTable>
     </CPanel>
+
+    <CCardGrid
+      :min-width="CARD_MIN_WIDTH"
+      :max-columns="CARD_COLUMNS"
+      v-else-if="loading"
+      loading
+    />
+
+    <CEmptyState v-else-if="emptyState" :data-test-id="emptyState.id">
+      {{ emptyState.text }}
+    </CEmptyState>
 
     <CCardGrid
       v-else
@@ -673,8 +680,16 @@ const props = defineProps({
 const mayEdit = useAreaCapability(() => props.project, 'govern.monitoringRules', 'edit')
 const editable = computed(() => props.editable && mayEdit.value)
 
-const { CCard, CCardGrid, CEmptyState, CPanel, CSaveConflictDialog, CStepNumber, CTypeChip } =
-  components
+const {
+  CCard,
+  CCardGrid,
+  CEmptyState,
+  CPanel,
+  CSaveConflictDialog,
+  CStepNumber,
+  CTableSkeleton,
+  CTypeChip,
+} = components
 
 const RULE = resourceKind('system:project-monitoring-rule')
 
@@ -893,6 +908,18 @@ const shown = computed(() =>
     )
     .sort((a, b) => (a.name || '').localeCompare(b.name || '')),
 )
+
+// What an empty register says, in the list's table or in place of the cards
+const emptyState = computed(() => {
+  if (!shown.value.length)
+    return {
+      id: 'mr-empty',
+      text: items.value.length
+        ? t('project.console.register.none')
+        : t(`${T}.${editable.value ? 'empty' : 'emptyReadOnly'}`),
+    }
+  return null
+})
 
 const countLine = computed(() =>
   shown.value.length === items.value.length

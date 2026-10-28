@@ -27,20 +27,10 @@
       </template>
     </RegisterToolbar>
 
-    <CCardGrid :min-width="CARD_MIN_WIDTH" :max-columns="CARD_COLUMNS" v-if="loading" loading />
-
-    <CEmptyState v-else-if="failed" data-test-id="eur-failed">
-      {{ $t(`${BASE}.loadFailed`) }}
-    </CEmptyState>
-
-    <CEmptyState v-else-if="!shown.length" data-test-id="eur-empty">
-      {{ roles.length ? $t('project.console.register.none') : $t(`${BASE}.empty`) }}
-    </CEmptyState>
-
-    <CPanel flush v-else-if="view === 'list'">
+    <CPanel flush v-if="view === 'list' && !failed">
       <DataTable
         :pt="LIST_PT"
-        :value="shown"
+        :value="loading ? [] : shown"
         data-key="roleID"
         row-hover
         :row-class="() => 'cursor-pointer'"
@@ -78,8 +68,29 @@
             </span>
           </template>
         </Column>
+        <template #empty>
+          <CTableSkeleton v-if="loading" />
+          <CEmptyState v-else-if="emptyState" bare :data-test-id="emptyState.id">
+            {{ emptyState.text }}
+          </CEmptyState>
+        </template>
       </DataTable>
     </CPanel>
+
+    <CCardGrid
+      :min-width="CARD_MIN_WIDTH"
+      :max-columns="CARD_COLUMNS"
+      v-else-if="loading"
+      loading
+    />
+
+    <CEmptyState v-else-if="failed" data-test-id="eur-failed">
+      {{ $t(`${BASE}.loadFailed`) }}
+    </CEmptyState>
+
+    <CEmptyState v-else-if="emptyState" :data-test-id="emptyState.id">
+      {{ emptyState.text }}
+    </CEmptyState>
 
     <CCardGrid
       :min-width="CARD_MIN_WIDTH"
@@ -233,7 +244,7 @@ const BASE = 'project.console.endUserRoles'
 const ICON = resourceKind('system:role').icon
 const HUE = resourceKind('system:role').hue
 
-const { CCard, CCardGrid, CEmptyState, CEntityLabel, CPanel, CPill } = components
+const { CCard, CCardGrid, CEmptyState, CEntityLabel, CPanel, CPill, CTableSkeleton } = components
 const { t } = useI18n()
 const $toast = inject('$toast', null)
 const store = useConsoleStore()
@@ -249,6 +260,16 @@ const roles = computed(() => store.endUserRolesFor(props.project))
 const shown = computed(() =>
   roles.value.filter(r => textMatches(query.value, r.name, r.description)),
 )
+
+// What an empty register says, in the list's table or in place of the cards
+const emptyState = computed(() => {
+  if (!shown.value.length)
+    return {
+      id: 'eur-empty',
+      text: roles.value.length ? t('project.console.register.none') : t(`${BASE}.empty`),
+    }
+  return null
+})
 
 const countsLabel = computed(() => {
   const n = roles.value.length

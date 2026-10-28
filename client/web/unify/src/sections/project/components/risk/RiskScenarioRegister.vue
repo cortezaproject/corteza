@@ -124,20 +124,10 @@
       </template>
     </RegisterToolbar>
 
-    <CCardGrid :min-width="CARD_MIN_WIDTH" :max-columns="CARD_COLUMNS" v-if="loading" loading />
-
-    <CEmptyState v-else-if="!shown.length" data-test-id="risk-empty">
-      {{
-        inFramework.length
-          ? $t('project.console.register.none')
-          : $t(`project.console.risk.${editable ? 'empty' : 'emptyReadOnly'}`)
-      }}
-    </CEmptyState>
-
-    <CPanel flush v-else-if="view === 'list'">
+    <CPanel flush v-if="view === 'list'">
       <DataTable
         :pt="LIST_PT"
-        :value="shown"
+        :value="loading ? [] : shown"
         data-key="id"
         row-hover
         :row-class="() => 'cursor-pointer'"
@@ -186,8 +176,25 @@
             </span>
           </template>
         </Column>
+        <template #empty>
+          <CTableSkeleton v-if="loading" />
+          <CEmptyState v-else-if="emptyState" bare :data-test-id="emptyState.id">
+            {{ emptyState.text }}
+          </CEmptyState>
+        </template>
       </DataTable>
     </CPanel>
+
+    <CCardGrid
+      :min-width="CARD_MIN_WIDTH"
+      :max-columns="CARD_COLUMNS"
+      v-else-if="loading"
+      loading
+    />
+
+    <CEmptyState v-else-if="emptyState" :data-test-id="emptyState.id">
+      {{ emptyState.text }}
+    </CEmptyState>
 
     <CCardGrid
       :min-width="CARD_MIN_WIDTH"
@@ -562,6 +569,7 @@ const {
   CPanel,
   CSaveConflictDialog,
   CStepNumber,
+  CTableSkeleton,
 } = components
 const { t, locale } = useI18n()
 const route = useRoute()
@@ -734,6 +742,18 @@ const shown = computed(() =>
     .filter(s => scenarioMatches(s, filter.value, query.value))
     .sort((a, b) => SEVERITIES.indexOf(b.severity) - SEVERITIES.indexOf(a.severity)),
 )
+
+// What an empty register says, in the list's table or in place of the cards
+const emptyState = computed(() => {
+  if (!shown.value.length)
+    return {
+      id: 'risk-empty',
+      text: inFramework.value.length
+        ? t('project.console.register.none')
+        : t(`project.console.risk.${editable.value ? 'empty' : 'emptyReadOnly'}`),
+    }
+  return null
+})
 
 const severityLabel = (k, sev) => t(`project.console.risk.severity.${k}.${sev}.label`)
 

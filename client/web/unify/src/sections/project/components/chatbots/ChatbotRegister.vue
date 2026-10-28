@@ -35,22 +35,10 @@
 
     <CompanionBanner :flow="FLOW" :project="project" />
 
-    <CCardGrid :min-width="CARD_MIN_WIDTH" :max-columns="CARD_COLUMNS" v-if="loading" loading />
-
-    <CEmptyState v-else-if="failed" data-test-id="cb-failed">
-      {{ $t('project.console.chatbots.loadFailed') }}
-    </CEmptyState>
-
-    <CEmptyState v-else-if="!rows.length" data-test-id="cb-empty">
-      {{
-        chatbots.length ? $t('project.console.register.none') : $t('project.console.chatbots.empty')
-      }}
-    </CEmptyState>
-
-    <CPanel flush v-else-if="view === 'list'">
+    <CPanel flush v-if="view === 'list' && !failed">
       <DataTable
         :pt="LIST_PT"
-        :value="rows"
+        :value="loading ? [] : rows"
         data-key="chatbotID"
         row-hover
         :row-class="() => 'cursor-pointer'"
@@ -96,8 +84,29 @@
             </span>
           </template>
         </Column>
+        <template #empty>
+          <CTableSkeleton v-if="loading" />
+          <CEmptyState v-else-if="emptyState" bare :data-test-id="emptyState.id">
+            {{ emptyState.text }}
+          </CEmptyState>
+        </template>
       </DataTable>
     </CPanel>
+
+    <CCardGrid
+      :min-width="CARD_MIN_WIDTH"
+      :max-columns="CARD_COLUMNS"
+      v-else-if="loading"
+      loading
+    />
+
+    <CEmptyState v-else-if="failed" data-test-id="cb-failed">
+      {{ $t('project.console.chatbots.loadFailed') }}
+    </CEmptyState>
+
+    <CEmptyState v-else-if="emptyState" :data-test-id="emptyState.id">
+      {{ emptyState.text }}
+    </CEmptyState>
 
     <CCardGrid
       :min-width="CARD_MIN_WIDTH"
@@ -214,7 +223,7 @@ const CHATBOT = resourceKind('system:chatbot')
 const ICON = CHATBOT.icon
 const BASE = 'project.console.chatbots'
 
-const { CCard, CCardGrid, CEmptyState, CEntityLabel, CPanel, CPill } = components
+const { CCard, CCardGrid, CEmptyState, CEntityLabel, CPanel, CPill, CTableSkeleton } = components
 const { t } = useI18n()
 const router = useRouter()
 const $SystemAPI = inject('$SystemAPI')
@@ -258,6 +267,18 @@ const rows = computed(() =>
       textMatches(query.value, r.facts.name, r.facts.journey),
   ),
 )
+
+// What an empty register says, in the list's table or in place of the cards
+const emptyState = computed(() => {
+  if (!rows.value.length)
+    return {
+      id: 'cb-empty',
+      text: chatbots.value.length
+        ? t('project.console.register.none')
+        : t('project.console.chatbots.empty'),
+    }
+  return null
+})
 
 const countsLabel = computed(() => {
   const n = chatbots.value.length

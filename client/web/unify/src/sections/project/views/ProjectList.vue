@@ -69,33 +69,10 @@
         </RegisterToolbar>
 
         <div class="flex-1 min-h-0 overflow-y-auto" data-test-id="landing-scroll">
-          <CCardGrid
-            v-if="loading"
-            :min-width="CARD_MIN_WIDTH"
-            :max-columns="CARD_COLUMNS"
-            loading
-          />
-
-          <CEmptyState v-else-if="!projects.length" data-test-id="landing-empty">
-            <div v-if="!store.scopeCounts.all" class="flex flex-col items-center gap-3">
-              <span class="max-w-md whitespace-normal break-words">
-                {{ $t('project.console.landing.none') }}
-              </span>
-              <Button
-                :label="$t('project.console.landing.add')"
-                icon="pi pi-plus"
-                size="small"
-                data-test-id="landing-empty-add"
-                @click="openCreate"
-              />
-            </div>
-            <template v-else>{{ $t('project.console.landing.empty') }}</template>
-          </CEmptyState>
-
-          <CPanel v-else-if="shownView === 'list'" flush>
+          <CPanel v-if="shownView === 'list'" flush>
             <DataTable
               :pt="LIST_PT"
-              :value="projects"
+              :value="loading ? [] : projects"
               data-key="projectID"
               row-hover
               :row-class="() => 'cursor-pointer'"
@@ -155,8 +132,51 @@
                   />
                 </template>
               </Column>
+              <template #empty>
+                <CTableSkeleton v-if="loading" />
+                <CEmptyState v-else bare data-test-id="landing-empty">
+                  {{
+                    store.scopeCounts.all
+                      ? $t('project.console.landing.empty')
+                      : $t('project.console.landing.none')
+                  }}
+                  <template v-if="!store.scopeCounts.all" #action>
+                    <Button
+                      :label="$t('project.console.landing.add')"
+                      icon="pi pi-plus"
+                      size="small"
+                      data-test-id="landing-empty-add"
+                      @click="openCreate"
+                    />
+                  </template>
+                </CEmptyState>
+              </template>
             </DataTable>
           </CPanel>
+
+          <CCardGrid
+            v-else-if="loading"
+            :min-width="CARD_MIN_WIDTH"
+            :max-columns="CARD_COLUMNS"
+            loading
+          />
+
+          <CEmptyState v-else-if="!projects.length" data-test-id="landing-empty">
+            {{
+              store.scopeCounts.all
+                ? $t('project.console.landing.empty')
+                : $t('project.console.landing.none')
+            }}
+            <template v-if="!store.scopeCounts.all" #action>
+              <Button
+                :label="$t('project.console.landing.add')"
+                icon="pi pi-plus"
+                size="small"
+                data-test-id="landing-empty-add"
+                @click="openCreate"
+              />
+            </template>
+          </CEmptyState>
 
           <CCardGrid
             v-else
@@ -334,6 +354,7 @@ const {
   CEntityLabel,
   CInputIconColor,
   CPanel,
+  CTableSkeleton,
 } = components
 
 const router = useRouter()

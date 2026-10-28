@@ -68,20 +68,10 @@
       </template>
     </RegisterToolbar>
 
-    <CCardGrid :min-width="CARD_MIN_WIDTH" :max-columns="CARD_COLUMNS" v-if="loading" loading />
-
-    <CEmptyState v-else-if="failed" data-test-id="au-failed">
-      {{ $t(`${BASE}.loadFailed`) }}
-    </CEmptyState>
-
-    <CEmptyState v-else-if="!rows.length" data-test-id="au-empty">
-      {{ all.length ? $t('project.console.register.none') : $t(`${BASE}.empty`) }}
-    </CEmptyState>
-
-    <CPanel flush v-else-if="view === 'list'">
+    <CPanel flush v-if="view === 'list' && !failed">
       <DataTable
         :pt="LIST_PT"
-        :value="rows"
+        :value="loading ? [] : rows"
         data-key="id"
         row-hover
         :row-class="a => (editorOpen[a.kind] ? 'cursor-pointer' : '')"
@@ -138,8 +128,29 @@
             </span>
           </template>
         </Column>
+        <template #empty>
+          <CTableSkeleton v-if="loading" />
+          <CEmptyState v-else-if="emptyState" bare :data-test-id="emptyState.id">
+            {{ emptyState.text }}
+          </CEmptyState>
+        </template>
       </DataTable>
     </CPanel>
+
+    <CCardGrid
+      :min-width="CARD_MIN_WIDTH"
+      :max-columns="CARD_COLUMNS"
+      v-else-if="loading"
+      loading
+    />
+
+    <CEmptyState v-else-if="failed" data-test-id="au-failed">
+      {{ $t(`${BASE}.loadFailed`) }}
+    </CEmptyState>
+
+    <CEmptyState v-else-if="emptyState" :data-test-id="emptyState.id">
+      {{ emptyState.text }}
+    </CEmptyState>
 
     <CCardGrid
       :min-width="CARD_MIN_WIDTH"
@@ -253,7 +264,7 @@ defineOptions({ inheritAttrs: false })
 
 const BASE = 'project.console.automations'
 
-const { CCard, CCardGrid, CEmptyState, CEntityLabel, CPanel, CPill } = components
+const { CCard, CCardGrid, CEmptyState, CEntityLabel, CPanel, CPill, CTableSkeleton } = components
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
@@ -368,6 +379,16 @@ const rows = computed(() =>
       textMatches(query.value, nameOf(r), excerptOf(r), t(`${BASE}.types.${r.kind}`)),
   ),
 )
+
+// What an empty register says, in the list's table or in place of the cards
+const emptyState = computed(() => {
+  if (!rows.value.length)
+    return {
+      id: 'au-empty',
+      text: all.value.length ? t('project.console.register.none') : t(`${BASE}.empty`),
+    }
+  return null
+})
 
 const countsLabel = computed(() => {
   const n = all.value.length

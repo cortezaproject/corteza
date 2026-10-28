@@ -23,20 +23,10 @@
       </template>
     </RegisterToolbar>
 
-    <CCardGrid v-if="loading" :min-width="CARD_MIN_WIDTH" :max-columns="CARD_COLUMNS" loading />
-
-    <CEmptyState v-else-if="!shown.length" data-test-id="policy-empty">
-      {{
-        items.length
-          ? $t('project.console.register.none')
-          : $t(`project.console.policies.${editable ? 'empty' : 'emptyReadOnly'}`)
-      }}
-    </CEmptyState>
-
-    <CPanel flush v-else-if="view === 'list'">
+    <CPanel flush v-if="view === 'list'">
       <DataTable
         :pt="LIST_PT"
-        :value="shown"
+        :value="loading ? [] : shown"
         data-key="id"
         row-hover
         :row-class="() => 'cursor-pointer'"
@@ -60,8 +50,25 @@
             <span class="text-xs text-muted-color">{{ updatedLine(p) }}</span>
           </template>
         </Column>
+        <template #empty>
+          <CTableSkeleton v-if="loading" />
+          <CEmptyState v-else-if="emptyState" bare :data-test-id="emptyState.id">
+            {{ emptyState.text }}
+          </CEmptyState>
+        </template>
       </DataTable>
     </CPanel>
+
+    <CCardGrid
+      v-else-if="loading"
+      :min-width="CARD_MIN_WIDTH"
+      :max-columns="CARD_COLUMNS"
+      loading
+    />
+
+    <CEmptyState v-else-if="emptyState" :data-test-id="emptyState.id">
+      {{ emptyState.text }}
+    </CEmptyState>
 
     <CCardGrid
       :min-width="CARD_MIN_WIDTH"
@@ -340,7 +347,8 @@ const props = defineProps({
 const mayEdit = useAreaCapability(() => props.project, 'context.policies', 'edit')
 const editable = computed(() => props.editable && mayEdit.value)
 
-const { CCard, CCardGrid, CEmptyState, CEntityLabel, CPanel, CSaveConflictDialog } = components
+const { CCard, CCardGrid, CEmptyState, CEntityLabel, CPanel, CSaveConflictDialog, CTableSkeleton } =
+  components
 const { t, locale } = useI18n()
 const $toast = inject('$toast', null)
 const { confirmDelete } = useConfirmDelete()
@@ -375,6 +383,18 @@ const shown = computed(() =>
     .filter(p => policyMatches(p, query.value))
     .sort((a, b) => new Date(b.updatedAt || b.createdAt) - new Date(a.updatedAt || a.createdAt)),
 )
+
+// What an empty register says, in the list's table or in place of the cards
+const emptyState = computed(() => {
+  if (!shown.value.length)
+    return {
+      id: 'policy-empty',
+      text: items.value.length
+        ? t('project.console.register.none')
+        : t(`project.console.policies.${editable.value ? 'empty' : 'emptyReadOnly'}`),
+    }
+  return null
+})
 
 const countsLabel = computed(() => {
   const total = items.value.length

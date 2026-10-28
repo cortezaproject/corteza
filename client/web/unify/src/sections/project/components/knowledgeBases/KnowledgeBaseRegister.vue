@@ -29,20 +29,10 @@
       </template>
     </RegisterToolbar>
 
-    <CCardGrid :min-width="CARD_MIN_WIDTH" :max-columns="CARD_COLUMNS" v-if="loading" loading />
-
-    <CEmptyState v-else-if="!shown.length" data-test-id="kr-empty">
-      {{
-        items.length
-          ? $t('project.console.register.none')
-          : $t(`${T}.${editable ? 'empty' : 'emptyReadOnly'}`)
-      }}
-    </CEmptyState>
-
-    <CPanel flush v-else-if="view === 'list'">
+    <CPanel flush v-if="view === 'list'">
       <DataTable
         :pt="LIST_PT"
-        :value="shown"
+        :value="loading ? [] : shown"
         data-key="id"
         row-hover
         :row-class="() => 'cursor-pointer'"
@@ -98,8 +88,25 @@
             </StatusPill>
           </template>
         </Column>
+        <template #empty>
+          <CTableSkeleton v-if="loading" />
+          <CEmptyState v-else-if="emptyState" bare :data-test-id="emptyState.id">
+            {{ emptyState.text }}
+          </CEmptyState>
+        </template>
       </DataTable>
     </CPanel>
+
+    <CCardGrid
+      :min-width="CARD_MIN_WIDTH"
+      :max-columns="CARD_COLUMNS"
+      v-else-if="loading"
+      loading
+    />
+
+    <CEmptyState v-else-if="emptyState" :data-test-id="emptyState.id">
+      {{ emptyState.text }}
+    </CEmptyState>
 
     <CCardGrid
       :min-width="CARD_MIN_WIDTH"
@@ -630,6 +637,7 @@ const {
   CPanel,
   CPill,
   CSaveConflictDialog,
+  CTableSkeleton,
   CUserAvatar,
 } = components
 const { t, te, locale } = useI18n()
@@ -755,6 +763,18 @@ const shown = computed(() =>
     .filter(e => knowledgeRegisterMatches(e, filter.value, query.value))
     .sort((a, b) => a.name.localeCompare(b.name)),
 )
+
+// What an empty register says, in the list's table or in place of the cards
+const emptyState = computed(() => {
+  if (!shown.value.length)
+    return {
+      id: 'kr-empty',
+      text: items.value.length
+        ? t('project.console.register.none')
+        : t(`${T}.${editable.value ? 'empty' : 'emptyReadOnly'}`),
+    }
+  return null
+})
 
 // Status, each option with its count over the whole register.
 const filters = computed(() => [

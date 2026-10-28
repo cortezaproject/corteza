@@ -39,21 +39,9 @@
 
     <CompanionBanner :flow="FLOW" :project="project" />
 
-    <CCardGrid :min-width="CARD_MIN_WIDTH" :max-columns="CARD_COLUMNS" v-if="loading" loading />
-
-    <CEmptyState v-else-if="failed" data-test-id="dl-failed">
-      {{ $t('project.console.dataLayer.loadFailed') }}
-    </CEmptyState>
-
-    <CEmptyState v-else-if="!shown.length" data-test-id="dl-empty">
-      {{
-        modules.length ? $t('project.console.register.none') : $t('project.console.dataLayer.empty')
-      }}
-    </CEmptyState>
-
-    <CPanel flush v-else-if="view === 'list'">
+    <CPanel flush v-if="view === 'list' && !failed">
       <DataTable
-        :value="shown"
+        :value="loading ? [] : shown"
         data-key="moduleID"
         row-hover
         :row-class="() => 'cursor-pointer'"
@@ -114,8 +102,29 @@
             </span>
           </template>
         </Column>
+        <template #empty>
+          <CTableSkeleton v-if="loading" />
+          <CEmptyState v-else-if="emptyState" bare :data-test-id="emptyState.id">
+            {{ emptyState.text }}
+          </CEmptyState>
+        </template>
       </DataTable>
     </CPanel>
+
+    <CCardGrid
+      :min-width="CARD_MIN_WIDTH"
+      :max-columns="CARD_COLUMNS"
+      v-else-if="loading"
+      loading
+    />
+
+    <CEmptyState v-else-if="failed" data-test-id="dl-failed">
+      {{ $t('project.console.dataLayer.loadFailed') }}
+    </CEmptyState>
+
+    <CEmptyState v-else-if="emptyState" :data-test-id="emptyState.id">
+      {{ emptyState.text }}
+    </CEmptyState>
 
     <CCardGrid
       :min-width="CARD_MIN_WIDTH"
@@ -237,7 +246,7 @@ defineOptions({ inheritAttrs: false })
 
 const FLOW = '3.1'
 
-const { CCard, CCardGrid, CEmptyState, CEntityLabel, CPanel } = components
+const { CCard, CCardGrid, CEmptyState, CEntityLabel, CPanel, CTableSkeleton } = components
 const { t, locale } = useI18n()
 const $ComposeAPI = inject('$ComposeAPI')
 const $toast = inject('$toast', null)
@@ -262,6 +271,18 @@ const shown = computed(() =>
     textMatches(query.value, m.name, m.meta?.description, fieldExcerpt(m, Infinity)),
   ),
 )
+
+// What an empty register says, in the list's table or in place of the cards
+const emptyState = computed(() => {
+  if (!shown.value.length)
+    return {
+      id: 'dl-empty',
+      text: modules.value.length
+        ? t('project.console.register.none')
+        : t('project.console.dataLayer.empty'),
+    }
+  return null
+})
 const loading = ref(true)
 const failed = ref(false)
 const creating = ref(false)

@@ -4,7 +4,10 @@ import {
   mountWithContext,
 } from '@planetcrust/human-test-utils'
 import { flushPromises } from '@vue/test-utils'
+import Column from 'primevue/column'
+import PrimeVue from 'primevue/config'
 import ConfirmationService from 'primevue/confirmationservice'
+import DataTable from 'primevue/datatable'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import EndUserRoleRegister from './EndUserRoleRegister.vue'
 
@@ -96,5 +99,44 @@ describe('EndUserRoleRegister', () => {
     expect(api.roleCreate).toHaveBeenCalled()
     expect(router.currentRoute.value.query.panel).toBe('9')
     expect(w.find('[data-test-id="panel-title"]').text()).toBe('Parent')
+  })
+
+  describe('in the list view', () => {
+    const mountList = () =>
+      mountWithContext(
+        EndUserRoleRegister,
+        { systemAPI: api },
+        {
+          attachTo: document.body,
+          props: { project: { projectID: '11', name: 'P' }, editable: true, view: 'list' },
+          global: {
+            plugins: [[PrimeVue, { unstyled: true }], ConfirmationService],
+            components: { Button, InputText, Column, DataTable },
+            directives: { tooltip: {} },
+            stubs: { MarkdownTextarea: true, MarkdownText: true, EndUserRoleHolders: true },
+          },
+        },
+      )
+    const headers = w => w.findAll('[data-test-id="eur-table"] thead th')
+
+    it('shows the table with its columns and placeholder rows while loading', async () => {
+      api.roleList = vi.fn(() => new Promise(() => {}))
+      const w = mountList()
+      await flushPromises()
+
+      expect(headers(w)).toHaveLength(3)
+      expect(w.find('[data-test-id="eur-table"] [data-table-part="skeleton"]').exists()).toBe(true)
+      expect(w.find('[data-card-part="skeleton"]').exists()).toBe(false)
+    })
+
+    it('keeps the columns when there are no roles, and says so in the table', async () => {
+      api.roleList = vi.fn().mockResolvedValue({ set: [] })
+      const w = mountList()
+      await flushPromises()
+
+      expect(headers(w)).toHaveLength(3)
+      expect(w.find('[data-test-id="eur-table"] [data-test-id="eur-empty"]').exists()).toBe(true)
+      expect(w.find('[data-table-part="skeleton"]').exists()).toBe(false)
+    })
   })
 })

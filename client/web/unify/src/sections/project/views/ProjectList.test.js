@@ -108,4 +108,37 @@ describe('ProjectList', () => {
     expect(w.find('[data-test-id="landing-empty"]').exists()).toBe(true)
     expect(w.find('[data-test-id="landing-empty-add"]').exists()).toBe(false)
   })
+
+  describe('in the list view', () => {
+    const headers = w => w.findAll('[data-test-id="project-table"] thead th').map(th => th.text())
+
+    beforeEach(() => {
+      window.localStorage.setItem('project.console.views', JSON.stringify({ landing: 'list' }))
+    })
+
+    it('shows the table with its columns and placeholder rows while loading', async () => {
+      api.projectList = vi.fn(() => new Promise(() => {}))
+      const w = mountList(api)
+      await flushPromises()
+
+      expect(headers(w)).toHaveLength(5)
+      expect(w.find('[data-test-id="project-table"] [data-table-part="skeleton"]').exists()).toBe(
+        true,
+      )
+      expect(w.find('[data-card-part="skeleton"]').exists()).toBe(false)
+      expect(w.find('[data-test-id="landing-empty"]').exists()).toBe(false)
+    })
+
+    it('keeps the columns when there is nothing to list, and says so in the table', async () => {
+      api.projectList = vi.fn().mockResolvedValue({ set: [] })
+      const w = mountList(api)
+      await flushPromises()
+
+      expect(headers(w)).toHaveLength(5)
+      const empty = w.find('[data-test-id="project-table"] [data-test-id="landing-empty"]')
+      expect(empty.exists()).toBe(true)
+      expect(empty.find('[data-test-id="landing-empty-add"]').exists()).toBe(true)
+      expect(w.find('[data-table-part="skeleton"]').exists()).toBe(false)
+    })
+  })
 })

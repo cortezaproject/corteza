@@ -34,164 +34,42 @@
 
     <CompanionBanner :flow="FLOW" :project="project" />
 
-    <CCardGrid
-      :min-width="CARD_MIN_WIDTH"
-      :max-columns="CARD_COLUMNS"
-      v-if="loading"
-      loading
-      :skeletons="6"
-    />
-
-    <CEmptyState v-else-if="failed" data-test-id="roles-failed">
-      {{ $t('project.console.roles.loadFailed') }}
-    </CEmptyState>
-
-    <CEmptyState v-else-if="!roles.length" data-test-id="roles-empty">
-      {{ $t('project.console.roles.empty') }}
-    </CEmptyState>
-
-    <CEmptyState v-else-if="!shownRoles.length" data-test-id="roles-none">
-      {{ $t('project.console.register.none') }}
-    </CEmptyState>
-
-    <template v-else>
-      <CPanel flush v-if="view === 'list'">
-        <DataTable
-          :pt="LIST_PT"
-          :value="shownRoles"
-          data-key="role"
-          row-hover
-          :row-class="rowClass"
-          data-test-id="roles-table"
-          @row-click="open($event.data.role)"
-        >
-          <Column :header="$t('project.console.roles.columns.role')" style="min-width: 13rem">
-            <template #body="{ data: r }">
-              <CEntityLabel
-                size="sm"
-                :icon="roleLook(r.role).icon"
-                :hue="roleLook(r.role).hue"
-                :title="roleName(r.role)"
-                :data-test-id="`role-row-${r.role}`"
-              >
-                <template #subtitle>
-                  <span class="flex items-center gap-2 flex-wrap">
-                    <span v-if="r.implicit" v-tooltip.bottom="$t('project.console.roles.implicit')">
-                      {{ $t('project.console.roles.implicitTag') }}
-                    </span>
-                    <span v-else>{{ $t('project.console.roles.standard') }}</span>
-                    <StatusPill v-if="r.customised" tone="governance" icon="pi pi-sliders-h">
-                      {{ $t('project.console.roles.customised') }}
-                    </StatusPill>
-                  </span>
-                </template>
-              </CEntityLabel>
-            </template>
-          </Column>
-          <Column :header="$t('project.console.roles.columns.capabilities')">
-            <template #body="{ data: r }">
-              <div class="flex flex-wrap gap-1.5" :data-test-id="`role-stages-${r.role}`">
-                <RoleChip
-                  v-for="stage in STAGE_KEYS"
-                  :key="stage"
-                  :chip="chipFor(r.capabilities, stage)"
-                  :label="stageName(stage)"
-                  :icon="stageByKey(stage)?.icon"
-                  :text="chipText(chipFor(r.capabilities, stage))"
-                  :tooltip="chipTooltip(r.capabilities, stage)"
-                  :highlighted="cellMatches(r, stage)"
-                  compact
-                  :test-id="`role-cell-${r.role}-${stage}`"
-                />
-              </div>
-            </template>
-          </Column>
-          <Column :header="$t('project.console.roles.columns.members')">
-            <template #body="{ data: r }">
-              <CAvatarStack
-                v-if="r.userIDs.length"
-                :people="holders(r)"
-                :label="
-                  $t(
-                    'project.console.roles.memberCount',
-                    { count: r.userIDs.length },
-                    r.userIDs.length,
-                  )
-                "
-              />
-              <span
-                v-else
-                class="flex items-center gap-1.5 text-xs whitespace-normal break-words"
-                :class="isRequiredRole(r.role) ? [WARN, 'font-semibold'] : 'text-muted-color'"
-              >
-                <span
-                  v-if="isRequiredRole(r.role)"
-                  class="w-7 h-7 rounded-full grid place-items-center shrink-0"
-                  :class="hue('amber').bg"
-                >
-                  <i class="pi pi-exclamation-triangle text-sm" aria-hidden="true" />
-                </span>
-                {{ nobodyNote(r) }}
-              </span>
-            </template>
-          </Column>
-          <Column :header="$t('project.console.roles.columns.updated')">
-            <template #body="{ data: r }">
-              <span v-if="r.updatedAt" class="text-xs text-muted-color whitespace-nowrap">
-                {{ relativeTime(r.updatedAt, locale) }}
-              </span>
-            </template>
-          </Column>
-        </DataTable>
-      </CPanel>
-
-      <CCardGrid
-        v-else
-        :min-width="CARD_MIN_WIDTH"
-        :max-columns="CARD_COLUMNS"
-        data-test-id="roles-card"
+    <CPanel flush v-if="view === 'list' && !failed">
+      <DataTable
+        :pt="LIST_PT"
+        :value="loading ? [] : shownRoles"
+        data-key="role"
+        row-hover
+        :row-class="rowClass"
+        data-test-id="roles-table"
+        @row-click="open($event.data.role)"
       >
-        <CCard
-          v-for="r in shownRoles"
-          :key="r.role"
-          :title="roleName(r.role)"
-          :icon="roleLook(r.role).icon"
-          :hue="roleLook(r.role).hue"
-          clickable
-          @click="open(r.role)"
-          :data-test-id="`role-row-${r.role}`"
-        >
-          <template #subtitle>
-            <div class="flex items-center gap-2 flex-wrap">
-              <span
-                v-if="r.implicit"
-                v-tooltip.bottom="$t('project.console.roles.implicit')"
-                :data-test-id="`role-implicit-${r.role}`"
-              >
-                {{ $t('project.console.roles.implicitTag') }}
-              </span>
-              <span v-else :data-test-id="`role-kind-${r.role}`">
-                {{ $t('project.console.roles.standard') }}
-              </span>
-              <span
-                v-if="r.customised"
-                v-tooltip.bottom="$t('project.console.roles.customisedHint')"
-                :data-test-id="`role-customised-${r.role}`"
-              >
-                <StatusPill tone="governance" icon="pi pi-sliders-h">
-                  {{ $t('project.console.roles.customised') }}
-                </StatusPill>
-              </span>
-            </div>
-          </template>
-
-          {{ $t(roleBlurbKey(r.role)) }}
-
-          <template #chips>
-            <div
-              class="w-full grid grid-cols-[1fr_1.4fr_1fr] gap-1.5"
-              :data-test-id="`role-stages-${r.role}`"
+        <Column :header="$t('project.console.roles.columns.role')" style="min-width: 13rem">
+          <template #body="{ data: r }">
+            <CEntityLabel
+              size="sm"
+              :icon="roleLook(r.role).icon"
+              :hue="roleLook(r.role).hue"
+              :title="roleName(r.role)"
+              :data-test-id="`role-row-${r.role}`"
             >
+              <template #subtitle>
+                <span class="flex items-center gap-2 flex-wrap">
+                  <span v-if="r.implicit" v-tooltip.bottom="$t('project.console.roles.implicit')">
+                    {{ $t('project.console.roles.implicitTag') }}
+                  </span>
+                  <span v-else>{{ $t('project.console.roles.standard') }}</span>
+                  <StatusPill v-if="r.customised" tone="governance" icon="pi pi-sliders-h">
+                    {{ $t('project.console.roles.customised') }}
+                  </StatusPill>
+                </span>
+              </template>
+            </CEntityLabel>
+          </template>
+        </Column>
+        <Column :header="$t('project.console.roles.columns.capabilities')">
+          <template #body="{ data: r }">
+            <div class="flex flex-wrap gap-1.5" :data-test-id="`role-stages-${r.role}`">
               <RoleChip
                 v-for="stage in STAGE_KEYS"
                 :key="stage"
@@ -201,58 +79,180 @@
                 :text="chipText(chipFor(r.capabilities, stage))"
                 :tooltip="chipTooltip(r.capabilities, stage)"
                 :highlighted="cellMatches(r, stage)"
-                :test-id="`role-chip-${r.role}-${stage}`"
+                compact
+                :test-id="`role-cell-${r.role}-${stage}`"
               />
             </div>
           </template>
-
-          <template #footer>
-            <div class="flex-1 min-w-0 flex flex-col gap-2">
-              <CAvatarStack
-                v-if="r.userIDs.length"
-                :people="holders(r)"
-                :label="
-                  $t(
-                    'project.console.roles.memberCount',
-                    { count: r.userIDs.length },
-                    r.userIDs.length,
-                  )
-                "
-                :data-test-id="`role-holders-${r.role}`"
-              />
-              <p
-                v-else
-                class="min-h-7 flex items-center gap-2"
-                :class="isRequiredRole(r.role) && [WARN, 'font-semibold']"
-                :data-test-id="
-                  isRequiredRole(r.role)
-                    ? `role-nobody-required-${r.role}`
-                    : !r.implicit
-                      ? `role-unused-${r.role}`
-                      : undefined
-                "
-              >
-                <span
-                  v-if="isRequiredRole(r.role)"
-                  class="w-7 h-7 rounded-full grid place-items-center shrink-0"
-                  :class="hue('amber').bg"
-                >
-                  <i class="pi pi-exclamation-triangle text-sm" aria-hidden="true" />
-                </span>
-                {{ nobodyNote(r) }}
-              </p>
-            </div>
+        </Column>
+        <Column :header="$t('project.console.roles.columns.members')">
+          <template #body="{ data: r }">
+            <CAvatarStack
+              v-if="r.userIDs.length"
+              :people="holders(r)"
+              :label="
+                $t(
+                  'project.console.roles.memberCount',
+                  { count: r.userIDs.length },
+                  r.userIDs.length,
+                )
+              "
+            />
             <span
-              v-if="r.updatedAt"
-              class="shrink-0 self-center text-right whitespace-nowrap"
-              :data-test-id="`role-updated-${r.role}`"
+              v-else
+              class="flex items-center gap-1.5 text-xs whitespace-normal break-words"
+              :class="isRequiredRole(r.role) ? [WARN, 'font-semibold'] : 'text-muted-color'"
             >
-              {{ $t('project.console.card.updated', { when: relativeTime(r.updatedAt, locale) }) }}
+              <span
+                v-if="isRequiredRole(r.role)"
+                class="w-7 h-7 rounded-full grid place-items-center shrink-0"
+                :class="hue('amber').bg"
+              >
+                <i class="pi pi-exclamation-triangle text-sm" aria-hidden="true" />
+              </span>
+              {{ nobodyNote(r) }}
             </span>
           </template>
-        </CCard>
-      </CCardGrid>
-    </template>
+        </Column>
+        <Column :header="$t('project.console.roles.columns.updated')">
+          <template #body="{ data: r }">
+            <span v-if="r.updatedAt" class="text-xs text-muted-color whitespace-nowrap">
+              {{ relativeTime(r.updatedAt, locale) }}
+            </span>
+          </template>
+        </Column>
+        <template #empty>
+          <CTableSkeleton v-if="loading" />
+          <CEmptyState v-else-if="emptyState" bare :data-test-id="emptyState.id">
+            {{ emptyState.text }}
+          </CEmptyState>
+        </template>
+      </DataTable>
+    </CPanel>
+
+    <CCardGrid
+      :min-width="CARD_MIN_WIDTH"
+      :max-columns="CARD_COLUMNS"
+      v-else-if="loading"
+      loading
+      :skeletons="6"
+    />
+
+    <CEmptyState v-else-if="failed" data-test-id="roles-failed">
+      {{ $t('project.console.roles.loadFailed') }}
+    </CEmptyState>
+
+    <CEmptyState v-else-if="emptyState" :data-test-id="emptyState.id">
+      {{ emptyState.text }}
+    </CEmptyState>
+
+    <CCardGrid
+      v-else
+      :min-width="CARD_MIN_WIDTH"
+      :max-columns="CARD_COLUMNS"
+      data-test-id="roles-card"
+    >
+      <CCard
+        v-for="r in shownRoles"
+        :key="r.role"
+        :title="roleName(r.role)"
+        :icon="roleLook(r.role).icon"
+        :hue="roleLook(r.role).hue"
+        clickable
+        @click="open(r.role)"
+        :data-test-id="`role-row-${r.role}`"
+      >
+        <template #subtitle>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span
+              v-if="r.implicit"
+              v-tooltip.bottom="$t('project.console.roles.implicit')"
+              :data-test-id="`role-implicit-${r.role}`"
+            >
+              {{ $t('project.console.roles.implicitTag') }}
+            </span>
+            <span v-else :data-test-id="`role-kind-${r.role}`">
+              {{ $t('project.console.roles.standard') }}
+            </span>
+            <span
+              v-if="r.customised"
+              v-tooltip.bottom="$t('project.console.roles.customisedHint')"
+              :data-test-id="`role-customised-${r.role}`"
+            >
+              <StatusPill tone="governance" icon="pi pi-sliders-h">
+                {{ $t('project.console.roles.customised') }}
+              </StatusPill>
+            </span>
+          </div>
+        </template>
+
+        {{ $t(roleBlurbKey(r.role)) }}
+
+        <template #chips>
+          <div
+            class="w-full grid grid-cols-[1fr_1.4fr_1fr] gap-1.5"
+            :data-test-id="`role-stages-${r.role}`"
+          >
+            <RoleChip
+              v-for="stage in STAGE_KEYS"
+              :key="stage"
+              :chip="chipFor(r.capabilities, stage)"
+              :label="stageName(stage)"
+              :icon="stageByKey(stage)?.icon"
+              :text="chipText(chipFor(r.capabilities, stage))"
+              :tooltip="chipTooltip(r.capabilities, stage)"
+              :highlighted="cellMatches(r, stage)"
+              :test-id="`role-chip-${r.role}-${stage}`"
+            />
+          </div>
+        </template>
+
+        <template #footer>
+          <div class="flex-1 min-w-0 flex flex-col gap-2">
+            <CAvatarStack
+              v-if="r.userIDs.length"
+              :people="holders(r)"
+              :label="
+                $t(
+                  'project.console.roles.memberCount',
+                  { count: r.userIDs.length },
+                  r.userIDs.length,
+                )
+              "
+              :data-test-id="`role-holders-${r.role}`"
+            />
+            <p
+              v-else
+              class="min-h-7 flex items-center gap-2"
+              :class="isRequiredRole(r.role) && [WARN, 'font-semibold']"
+              :data-test-id="
+                isRequiredRole(r.role)
+                  ? `role-nobody-required-${r.role}`
+                  : !r.implicit
+                    ? `role-unused-${r.role}`
+                    : undefined
+              "
+            >
+              <span
+                v-if="isRequiredRole(r.role)"
+                class="w-7 h-7 rounded-full grid place-items-center shrink-0"
+                :class="hue('amber').bg"
+              >
+                <i class="pi pi-exclamation-triangle text-sm" aria-hidden="true" />
+              </span>
+              {{ nobodyNote(r) }}
+            </p>
+          </div>
+          <span
+            v-if="r.updatedAt"
+            class="shrink-0 self-center text-right whitespace-nowrap"
+            :data-test-id="`role-updated-${r.role}`"
+          >
+            {{ $t('project.console.card.updated', { when: relativeTime(r.updatedAt, locale) }) }}
+          </span>
+        </template>
+      </CCard>
+    </CCardGrid>
   </div>
 
   <RolePanel
@@ -317,7 +317,8 @@ defineOptions({ inheritAttrs: false })
 
 const FLOW = '1.1'
 
-const { CAvatarStack, CCard, CCardGrid, CEmptyState, CEntityLabel, CPanel } = components
+const { CAvatarStack, CCard, CCardGrid, CEmptyState, CEntityLabel, CPanel, CTableSkeleton } =
+  components
 const { t, locale } = useI18n()
 const $toast = inject('$toast', null)
 const store = useConsoleStore()
@@ -353,6 +354,14 @@ const query = ref('')
 const shownRoles = computed(() =>
   listed.value.filter(r => textMatches(query.value, roleName(r.role), t(roleBlurbKey(r.role)))),
 )
+
+// What an empty register says, in the list's table or in place of the cards
+const emptyState = computed(() => {
+  if (!roles.value.length) return { id: 'roles-empty', text: t('project.console.roles.empty') }
+  if (!shownRoles.value.length)
+    return { id: 'roles-none', text: t('project.console.register.none') }
+  return null
+})
 
 // Who can …, in …: a capability and a stage, each optional. Every role's
 // stage that answers it is ringed, and the stage asked about is marked as a

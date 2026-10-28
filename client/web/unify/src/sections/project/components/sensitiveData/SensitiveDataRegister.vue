@@ -30,20 +30,10 @@
       </template>
     </RegisterToolbar>
 
-    <CCardGrid :min-width="CARD_MIN_WIDTH" :max-columns="CARD_COLUMNS" v-if="loading" loading />
-
-    <CEmptyState v-else-if="!shown.length" data-test-id="sdr-empty">
-      {{
-        items.length
-          ? $t('project.console.register.none')
-          : $t(`project.console.sensitiveData.${editable ? 'empty' : 'emptyReadOnly'}`)
-      }}
-    </CEmptyState>
-
-    <CPanel flush v-else-if="view === 'list'">
+    <CPanel flush v-if="view === 'list'">
       <DataTable
         :pt="LIST_PT"
-        :value="shown"
+        :value="loading ? [] : shown"
         data-key="id"
         row-hover
         :row-class="() => 'cursor-pointer'"
@@ -105,8 +95,25 @@
             <StatusPill :tone="STATUS_TONE[e.status]">{{ label('statuses', e.status) }}</StatusPill>
           </template>
         </Column>
+        <template #empty>
+          <CTableSkeleton v-if="loading" />
+          <CEmptyState v-else-if="emptyState" bare :data-test-id="emptyState.id">
+            {{ emptyState.text }}
+          </CEmptyState>
+        </template>
       </DataTable>
     </CPanel>
+
+    <CCardGrid
+      :min-width="CARD_MIN_WIDTH"
+      :max-columns="CARD_COLUMNS"
+      v-else-if="loading"
+      loading
+    />
+
+    <CEmptyState v-else-if="emptyState" :data-test-id="emptyState.id">
+      {{ emptyState.text }}
+    </CEmptyState>
 
     <CCardGrid
       :min-width="CARD_MIN_WIDTH"
@@ -611,6 +618,7 @@ const {
   CPanel,
   CPill,
   CSaveConflictDialog,
+  CTableSkeleton,
   CUserAvatar,
 } = components
 const { t, te, locale } = useI18n()
@@ -705,6 +713,18 @@ const shown = computed(() =>
     .filter(e => sensitiveDataMatches(e, filter.value, query.value))
     .sort((a, b) => a.name.localeCompare(b.name)),
 )
+
+// What an empty register says, in the list's table or in place of the cards
+const emptyState = computed(() => {
+  if (!shown.value.length)
+    return {
+      id: 'sdr-empty',
+      text: items.value.length
+        ? t('project.console.register.none')
+        : t(`project.console.sensitiveData.${editable.value ? 'empty' : 'emptyReadOnly'}`),
+    }
+  return null
+})
 
 // Category, status and level, each option with its count over the whole
 // register; categories with their icon.

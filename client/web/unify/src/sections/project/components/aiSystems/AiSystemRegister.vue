@@ -23,20 +23,10 @@
       </template>
     </RegisterToolbar>
 
-    <CCardGrid :min-width="CARD_MIN_WIDTH" :max-columns="CARD_COLUMNS" v-if="loading" loading />
-
-    <CEmptyState v-else-if="!shown.length" data-test-id="ais-empty">
-      {{
-        items.length
-          ? $t('project.console.register.none')
-          : $t(`project.console.aiSystems.${editable ? 'empty' : 'emptyReadOnly'}`)
-      }}
-    </CEmptyState>
-
-    <CPanel flush v-else-if="view === 'list'">
+    <CPanel flush v-if="view === 'list'">
       <DataTable
         :pt="LIST_PT"
-        :value="shown"
+        :value="loading ? [] : shown"
         data-key="id"
         row-hover
         :row-class="() => 'cursor-pointer'"
@@ -74,8 +64,25 @@
             <span class="text-xs text-muted-color">{{ updatedLine(s) }}</span>
           </template>
         </Column>
+        <template #empty>
+          <CTableSkeleton v-if="loading" />
+          <CEmptyState v-else-if="emptyState" bare :data-test-id="emptyState.id">
+            {{ emptyState.text }}
+          </CEmptyState>
+        </template>
       </DataTable>
     </CPanel>
+
+    <CCardGrid
+      :min-width="CARD_MIN_WIDTH"
+      :max-columns="CARD_COLUMNS"
+      v-else-if="loading"
+      loading
+    />
+
+    <CEmptyState v-else-if="emptyState" :data-test-id="emptyState.id">
+      {{ emptyState.text }}
+    </CEmptyState>
 
     <CCardGrid
       :min-width="CARD_MIN_WIDTH"
@@ -476,7 +483,8 @@ const readsScenarios = useSectionRead(() => props.project, REGISTER_SECTIONS.ris
 const readsRegister = useSectionRead(() => props.project, REGISTER_SECTIONS.knowledgeRegister)
 const readsData = useSectionRead(() => props.project, REGISTER_SECTIONS.sensitiveData)
 
-const { CCard, CCardGrid, CEmptyState, CPanel, CPill, CSaveConflictDialog } = components
+const { CCard, CCardGrid, CEmptyState, CPanel, CPill, CSaveConflictDialog, CTableSkeleton } =
+  components
 
 const AI_SYSTEM = resourceKind('system:project-ai-system')
 const KB = resourceKind('system:knowledge-base')
@@ -604,6 +612,18 @@ const shown = computed(() =>
     .filter(s => aiSystemMatches(s, query.value))
     .sort((a, b) => (a.name || '').localeCompare(b.name || '')),
 )
+
+// What an empty register says, in the list's table or in place of the cards
+const emptyState = computed(() => {
+  if (!shown.value.length)
+    return {
+      id: 'ais-empty',
+      text: items.value.length
+        ? t('project.console.register.none')
+        : t(`project.console.aiSystems.${editable.value ? 'empty' : 'emptyReadOnly'}`),
+    }
+  return null
+})
 
 const stageTone = s => (aiSystemStage(s) === 'defined' ? 'live' : 'draft')
 const stageLabel = s => t(`project.console.aiSystems.stages.${aiSystemStage(s)}`)

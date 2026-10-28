@@ -35,20 +35,10 @@
 
     <CompanionBanner :flow="FLOW" :project="project" />
 
-    <CCardGrid :min-width="CARD_MIN_WIDTH" :max-columns="CARD_COLUMNS" v-if="loading" loading />
-
-    <CEmptyState v-else-if="failed" data-test-id="ag-failed">
-      {{ $t('project.console.agents.loadFailed') }}
-    </CEmptyState>
-
-    <CEmptyState v-else-if="!rows.length" data-test-id="ag-empty">
-      {{ agents.length ? $t('project.console.register.none') : $t('project.console.agents.empty') }}
-    </CEmptyState>
-
-    <CPanel flush v-else-if="view === 'list'">
+    <CPanel flush v-if="view === 'list' && !failed">
       <DataTable
         :pt="LIST_PT"
-        :value="rows"
+        :value="loading ? [] : rows"
         data-key="agentID"
         row-hover
         :row-class="() => 'cursor-pointer'"
@@ -95,8 +85,29 @@
             <span class="text-sm text-color whitespace-nowrap">{{ toolsOf(a.facts) }}</span>
           </template>
         </Column>
+        <template #empty>
+          <CTableSkeleton v-if="loading" />
+          <CEmptyState v-else-if="emptyState" bare :data-test-id="emptyState.id">
+            {{ emptyState.text }}
+          </CEmptyState>
+        </template>
       </DataTable>
     </CPanel>
+
+    <CCardGrid
+      :min-width="CARD_MIN_WIDTH"
+      :max-columns="CARD_COLUMNS"
+      v-else-if="loading"
+      loading
+    />
+
+    <CEmptyState v-else-if="failed" data-test-id="ag-failed">
+      {{ $t('project.console.agents.loadFailed') }}
+    </CEmptyState>
+
+    <CEmptyState v-else-if="emptyState" :data-test-id="emptyState.id">
+      {{ emptyState.text }}
+    </CEmptyState>
 
     <CCardGrid
       :min-width="CARD_MIN_WIDTH"
@@ -207,7 +218,7 @@ const FLOW = '3.4'
 const AGENT = resourceKind('system:agent')
 const ICON = AGENT.icon
 
-const { CCard, CCardGrid, CEmptyState, CEntityLabel, CPanel, CPill } = components
+const { CCard, CCardGrid, CEmptyState, CEntityLabel, CPanel, CPill, CTableSkeleton } = components
 const { t } = useI18n()
 const router = useRouter()
 const $SystemAPI = inject('$SystemAPI')
@@ -251,6 +262,18 @@ const rows = computed(() =>
       textMatches(query.value, r.facts.name, r.facts.description),
   ),
 )
+
+// What an empty register says, in the list's table or in place of the cards
+const emptyState = computed(() => {
+  if (!rows.value.length)
+    return {
+      id: 'ag-empty',
+      text: agents.value.length
+        ? t('project.console.register.none')
+        : t('project.console.agents.empty'),
+    }
+  return null
+})
 
 const countsLabel = computed(() => {
   const n = agents.value.length

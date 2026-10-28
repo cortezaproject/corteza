@@ -56,28 +56,10 @@
       />
     </div>
 
-    <CCardGrid :min-width="CARD_MIN_WIDTH" :max-columns="CARD_COLUMNS" v-if="loading" loading />
-
-    <CEmptyState v-else-if="failed" data-test-id="eu-failed">
-      {{ $t(`${BASE}.loadFailed`) }}
-    </CEmptyState>
-
-    <CEmptyState v-else-if="!roles.length" data-test-id="eu-no-roles">
-      {{ $t(`${BASE}.noRoles`) }}
-    </CEmptyState>
-
-    <CEmptyState v-else-if="!people.length" data-test-id="eu-empty">
-      {{ $t(`${BASE}.empty`) }}
-    </CEmptyState>
-
-    <CEmptyState v-else-if="!shown.length" data-test-id="eu-none">
-      {{ $t('project.console.register.none') }}
-    </CEmptyState>
-
-    <CPanel flush v-else-if="view === 'list'">
+    <CPanel flush v-if="view === 'list' && !failed">
       <DataTable
         :pt="LIST_PT"
-        :value="shown"
+        :value="loading ? [] : shown"
         data-key="id"
         :row-hover="canManage"
         :row-class="() => (canManage ? 'cursor-pointer' : '')"
@@ -146,8 +128,29 @@
             />
           </template>
         </Column>
+        <template #empty>
+          <CTableSkeleton v-if="loading" />
+          <CEmptyState v-else-if="emptyState" bare :data-test-id="emptyState.id">
+            {{ emptyState.text }}
+          </CEmptyState>
+        </template>
       </DataTable>
     </CPanel>
+
+    <CCardGrid
+      :min-width="CARD_MIN_WIDTH"
+      :max-columns="CARD_COLUMNS"
+      v-else-if="loading"
+      loading
+    />
+
+    <CEmptyState v-else-if="failed" data-test-id="eu-failed">
+      {{ $t(`${BASE}.loadFailed`) }}
+    </CEmptyState>
+
+    <CEmptyState v-else-if="emptyState" :data-test-id="emptyState.id">
+      {{ emptyState.text }}
+    </CEmptyState>
 
     <CCardGrid
       :min-width="CARD_MIN_WIDTH"
@@ -287,7 +290,8 @@ const BASE = 'project.console.endUsers'
 const GREEN = hue('green').text
 const AMBER = hue('amber').text
 
-const { CCard, CCardGrid, CEmptyState, CLoadingState, CPanel, CPill, CUserAvatar } = components
+const { CCard, CCardGrid, CEmptyState, CLoadingState, CPanel, CPill, CTableSkeleton, CUserAvatar } =
+  components
 const { t, locale } = useI18n()
 const $toast = inject('$toast', null)
 const store = useConsoleStore()
@@ -338,6 +342,14 @@ const shown = computed(() =>
       textMatches(query.value, u.name, u.email, ...(u.roles || []).map(r => r.name)),
   ),
 )
+
+// What an empty register says, in the list's table or in place of the cards
+const emptyState = computed(() => {
+  if (!roles.value.length) return { id: 'eu-no-roles', text: t(`${BASE}.noRoles`) }
+  if (!people.value.length) return { id: 'eu-empty', text: t(`${BASE}.empty`) }
+  if (!shown.value.length) return { id: 'eu-none', text: t('project.console.register.none') }
+  return null
+})
 
 const countsLabel = computed(() => {
   const n = people.value.length
