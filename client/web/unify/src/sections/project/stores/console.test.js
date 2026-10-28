@@ -83,26 +83,25 @@ describe('useConsoleStore', () => {
   // Mine is every chain the user is a member of; membership lives on the
   // chain's root, so a revision head is matched through its root.
   it('scopes the landing to chains the user is a member of', async () => {
+    const owner = [{ userID: 'U1', role: 'project-owner' }]
     api.projectList = vi.fn().mockResolvedValue({
-      set: [row('1'), row('2'), row('12', { rootProjectID: '10', revision: 1 })],
+      set: [
+        row('1', { members: owner }),
+        row('2', { members: [{ userID: 'U2', role: 'builder' }] }),
+        row('12', { rootProjectID: '10', revision: 1, members: owner }),
+      ],
     })
-    api.projectListMembers = vi.fn(({ projectID }) =>
-      Promise.resolve({
-        set:
-          projectID === '2'
-            ? [{ userID: 'U2', role: 'builder' }]
-            : [{ userID: 'U1', role: 'project-owner' }],
-      }),
-    )
+    api.projectListMembers = vi.fn()
+    api.actionlogList = vi.fn()
     const store = useConsoleStore()
     await store.load()
 
-    expect(api.projectList).toHaveBeenCalledWith(expect.objectContaining({ headsOnly: true }))
-    expect(api.projectListMembers.mock.calls.map(([a]) => a.projectID).sort()).toEqual([
-      '1',
-      '10',
-      '2',
-    ])
+    expect(api.projectList).toHaveBeenCalledTimes(1)
+    expect(api.projectList).toHaveBeenCalledWith(
+      expect.objectContaining({ headsOnly: true, incMembers: true, incLastAction: true }),
+    )
+    expect(api.projectListMembers).not.toHaveBeenCalled()
+    expect(api.actionlogList).not.toHaveBeenCalled()
     expect(store.scopedProjects).toHaveLength(3)
     store.setScope('mine')
     expect(store.scopedProjects.map(p => p.projectID)).toEqual(['1', '12'])
@@ -166,25 +165,24 @@ describe('useConsoleStore', () => {
   // Members come as one row per user and role; the console shows one person
   // with every role they hold.
   it('groups member rows per user, on the project and across the landing', async () => {
-    api.projectList = vi.fn().mockResolvedValue({ set: [row('1'), row('2')] })
+    api.projectList = vi.fn().mockResolvedValue({
+      set: [
+        row('1', {
+          members: [
+            { userID: 'U1', role: 'builder' },
+            { userID: 'U1', role: 'project-owner' },
+            { userID: 'U2', role: 'builder' },
+          ],
+        }),
+        row('2', { members: [{ userID: 'U1', role: 'governance-owner' }] }),
+      ],
+    })
     api.userList = vi.fn().mockResolvedValue({
       set: [
         { userID: 'U1', name: 'Ana' },
         { userID: 'U2', name: 'Bo' },
       ],
     })
-    api.projectListMembers = vi.fn(({ projectID }) =>
-      Promise.resolve({
-        set:
-          projectID === '1'
-            ? [
-                { userID: 'U1', role: 'builder' },
-                { userID: 'U1', role: 'project-owner' },
-                { userID: 'U2', role: 'builder' },
-              ]
-            : [{ userID: 'U1', role: 'governance-owner' }],
-      }),
-    )
     const store = useConsoleStore()
     await store.load()
 
@@ -195,6 +193,26 @@ describe('useConsoleStore', () => {
     const ana = store.orgMembers.find(m => m.id === 'U1')
     expect(ana.roles).toEqual(['project-owner', 'builder', 'governance-owner'])
     expect(ana.projects).toBe(2)
+  })
+
+  // When an action was last logged comes on the chain's rows; a chain without
+  // one, or a user who cannot read the action log, has none.
+  it('reads when each chain last changed from the landing rows', async () => {
+    api.projectList = vi.fn().mockResolvedValue({
+      set: [
+        row('1', { lastActionAt: '2026-10-27T10:00:00Z' }),
+        row('12', { rootProjectID: '10', revision: 1, lastActionAt: '2026-10-28T09:00:00Z' }),
+        row('2'),
+      ],
+    })
+    const store = useConsoleStore()
+    await store.load()
+
+    expect(store.lastActionOf(store.projectById('1'))).toBe('2026-10-27T10:00:00Z')
+    expect(store.lastActionOf({ projectID: '11', rootProjectID: '10' })).toBe(
+      '2026-10-28T09:00:00Z',
+    )
+    expect(store.lastActionOf(store.projectById('2'))).toBe('')
   })
 
   it("loads a version's roles in the fixed order and names their holders", async () => {
@@ -318,16 +336,16 @@ describe('useConsoleStore', () => {
 
   describe('end-users', () => {
     const project = { projectID: '11', rootProjectID: '10' }
-    const role = (id, userIDs) => ({
+    const role = (id, memberIDs) => ({
       roleID: id,
       name: `Role ${id}`,
       canManageMembersOnRole: true,
-      userIDs,
+      memberIDs,
     })
 
     beforeEach(() => {
       const members = { 1: ['7'], 2: [] }
-      api.roleList = vi.fn().mockResolvedValue({ set: [role('1'), role('2')] })
+      api.roleList = vi.fn().mockResolvedValue({ set: [role('1', ['7']), role('2')] })
       api.roleMemberList = vi.fn(({ roleID }) => Promise.resolve([...members[roleID]]))
       api.roleMemberAdd = vi.fn(({ roleID, userID }) => {
         members[roleID].push(userID)
@@ -404,6 +422,19 @@ describe('useConsoleStore', () => {
       await store.publishPrivacyNotice(project)
       expect(api.projectPublishPrivacyNotice).toHaveBeenCalledWith({ projectID: '11' })
       expect(api.projectPrivacyNotice).toHaveBeenCalledTimes(2)
+    })
+
+    it("reads every role's holders off the role list", async () => {
+      const store = useConsoleStore()
+      await store.loadEndUserRoles(project)
+      expect(api.roleList).toHaveBeenCalledWith(
+        expect.objectContaining({ projectID: '11', incMembers: true }),
+      )
+      expect(api.roleMemberList).not.toHaveBeenCalled()
+      expect(store.endUserRolesFor(project).map(r => [r.roleID, r.userIDs])).toEqual([
+        ['1', ['7']],
+        ['2', []],
+      ])
     })
 
     it('gives and takes roles one holder change at a time', async () => {

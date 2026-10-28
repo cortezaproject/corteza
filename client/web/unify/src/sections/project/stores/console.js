@@ -206,14 +206,13 @@ export const useConsoleStore = defineStore('project-console', () => {
   }
 
   // One row per user and role held on the chain.
+  const toMembers = set => (set || []).map(m => ({ userID: String(m.userID), role: m.role || '' }))
+
   async function loadMembers(rootId) {
     const { set = [] } = await $SystemAPI
       .projectListMembers({ projectID: rootId })
       .catch(() => ({ set: [] }))
-    membersByRoot.value[rootId] = (set || []).map(m => ({
-      userID: String(m.userID),
-      role: m.role || '',
-    }))
+    membersByRoot.value[rootId] = toMembers(set)
   }
 
   async function loadRoles(project) {
@@ -367,16 +366,14 @@ export const useConsoleStore = defineStore('project-console', () => {
 
   async function loadEndUserRoles(project) {
     const id = String(project.projectID)
-    const { set = [] } = await $SystemAPI.roleList({ projectID: id, limit: 1000 })
+    const { set = [] } = await $SystemAPI.roleList({ projectID: id, incMembers: true, limit: 1000 })
     const owners = {}
     for (const r of set || []) {
       const base = ownerRoleBase(r)
       if (base) owners[base] = String(r.roleID)
     }
-    const roles = await Promise.all(
-      sortEndUserRoles((set || []).filter(r => !ownerRoleBase(r))).map(async r =>
-        toEndUserRole(r, await endUserHolders(r.roleID)),
-      ),
+    const roles = sortEndUserRoles((set || []).filter(r => !ownerRoleBase(r))).map(r =>
+      toEndUserRole(r, (r.memberIDs || []).map(String)),
     )
     await ensureUsers(roles.flatMap(r => r.userIDs))
     endUserRolesByVersion.value[id] = roles
@@ -542,32 +539,32 @@ export const useConsoleStore = defineStore('project-console', () => {
     return chain
   }
 
-  // The landing: one row per chain, its members and the user directory.
+  // The landing: one row per chain with its members and when an action was
+  // last logged on it, and the user directory. A chain whose action log the
+  // user cannot read goes by its own row.
   async function load() {
     const [{ set = [] }] = await Promise.all([
-      $SystemAPI.projectList({ headsOnly: true, limit: 500, sort: 'createdAt DESC' }),
+      $SystemAPI.projectList({
+        headsOnly: true,
+        incMembers: true,
+        incLastAction: true,
+        limit: 500,
+        sort: 'createdAt DESC',
+      }),
       loadUsers(),
     ])
-    heads.value = set
-      .map(absorb)
-      .sort((a, b) => new Date(b.updatedAt || b.createdAt) - new Date(a.updatedAt || a.createdAt))
-    await Promise.all([...new Set(heads.value.map(rootOf))].map(loadMembers))
+    const projects = set.map(absorb)
+    const last = {}
+    projects.forEach((project, i) => {
+      const root = rootOf(project)
+      membersByRoot.value[root] = toMembers(set[i].members)
+      if (set[i].lastActionAt) last[root] = set[i].lastActionAt
+    })
+    lastActionByRoot.value = { ...lastActionByRoot.value, ...last }
+    heads.value = projects.sort(
+      (a, b) => new Date(b.updatedAt || b.createdAt) - new Date(a.updatedAt || a.createdAt),
+    )
     loaded.value = true
-    loadLastActions()
-  }
-
-  // When the last action was recorded on each chain, read in the background;
-  // a chain whose action log cannot be read goes by its own row.
-  function loadLastActions() {
-    for (const root of new Set(heads.value.map(rootOf))) {
-      Promise.resolve()
-        .then(() => $SystemAPI.actionlogList({ resourceProjectID: root, limit: 1 }))
-        .then(({ set = [] } = {}) => {
-          const at = set?.[0]?.timestamp
-          if (at) lastActionByRoot.value = { ...lastActionByRoot.value, [root]: at }
-        })
-        .catch(() => {})
-    }
   }
 
   const lastActionOf = project => lastActionByRoot.value[rootOf(project)] || ''

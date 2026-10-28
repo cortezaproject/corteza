@@ -53,16 +53,11 @@ describe('ProjectList', () => {
     window.localStorage.clear()
     api = createMockSystemAPI()
     createTestPinia({ $SystemAPI: api, $Auth: { user: { userID: ME } } })
+    const mine = { members: [{ userID: ME, role: 'builder' }] }
     api.projectList = vi.fn().mockResolvedValue({
-      set: [project('1', 'Alpha'), project('2', 'Bravo'), project('3', 'Charlie')],
+      set: [project('1', 'Alpha', mine), project('2', 'Bravo', mine), project('3', 'Charlie')],
     })
     api.userList = vi.fn().mockResolvedValue({ set: [{ userID: ME, name: 'Kai Tan' }] })
-    api.projectListMembers = vi.fn(({ projectID }) =>
-      Promise.resolve({
-        set: projectID === '3' ? [] : [{ userID: ME, role: 'builder' }],
-      }),
-    )
-    api.actionlogList = vi.fn().mockResolvedValue({ set: [] })
   })
 
   it('shows every project as cards, then only mine once the filter is set', async () => {
