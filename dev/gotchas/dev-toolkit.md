@@ -231,3 +231,7 @@ No docker here, so `github.com/oauth2-proxy/mockoidc` in a throwaway Go module s
 ## Claude Code settings `env` reaches the running session's shell
 
 An `env` edit in `.claude/settings.json` is applied live: the session's Bash children, and any `claude -p` they start, inherit the new values at once. A check that removes a setting to prove it bites must also `env -u` the vars, or the "off" run inherits them and passes for the wrong reason. The subagent caps there are checked headless: two parallel Agent calls with `--output-format stream-json --verbose`, then grep for `Concurrent subagent limit reached`; at spawn depth 1 a subagent has no Agent tool at all rather than a refusal.
+
+## A worktree brought up to a main that changed the lockfile needs `pnpm install` and a restart
+
+Resetting or fast-forwarding a worktree onto a main whose `pnpm-lock.yaml` gained a package leaves `node_modules` behind: vite fails on `Failed to resolve import "<package>"` for every page that pulls it in, and the e2e `auth.setup` times out on the blank webapp, which reads like a server problem. Run `pnpm install --frozen-lockfile` in the worktree, then `worktree.sh down <name>` and `up <name>`; a running vite does not pick up the new package.
