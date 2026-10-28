@@ -1,7 +1,6 @@
 <template>
   <Teleport to="#topbar-title" defer>
     <span class="flex items-center gap-3 min-w-0" data-test-id="topbar-desk">
-      <CIconTile icon="pi pi-inbox" hue="emerald" />
       <span class="text-lg font-semibold leading-tight text-color whitespace-nowrap">
         {{ $t('project.console.desk.title') }}
       </span>
@@ -148,7 +147,7 @@ const DeskRequests = defineAsyncComponent(
 // a chain's root) and to its current versions or one of them (`version`).
 // Gate approvals are a project's, so they wait for one to be picked. A
 // section with no body shows its placeholder.
-const { CEmptyState, CIconTile } = components
+const { CEmptyState } = components
 const D = 'project.console.desk'
 
 const route = useRoute()
