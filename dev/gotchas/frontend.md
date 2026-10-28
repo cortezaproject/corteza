@@ -183,3 +183,7 @@ Some lib/vue blocks (`CFormSection`, `CFormGroup`) are registered globally in `p
 ### usePanelSave copies back only the keys named in `meta`
 
 After a save, `usePanelSave` copies only its `meta` keys from the server's answer onto the draft; the rest of the draft stays as typed. Anything the server rewrites on save (a monitoring rule's new action IDs, which the server gives) must be listed there, or the next save sends the old values and the server rewrites them again (`MonitoringRuleRegister.vue` lists `actions`).
+
+### A test that counts days in milliseconds fails across DST
+
+A local-midnight range spans 30 calendar days but not 30 × 864e5 ms: a day across a DST change is 23 or 25 hours, so `(to - from) / 864e5` passes by day and fails after 23:00, and `at - 864e5` can land on the same local day. Build test dates with `setDate`/`setHours` and compare calendar days (`dayOf`, or the exact local midnight). To reproduce, prepend `vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(…)` to a temporary copy of the test and run it with `TZ=Europe/Ljubljana` at a late hour within 30 days after a DST change.
