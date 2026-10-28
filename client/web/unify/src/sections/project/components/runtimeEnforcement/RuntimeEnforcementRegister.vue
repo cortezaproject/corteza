@@ -466,9 +466,12 @@
           >
             <i class="pi pi-shield mt-0.5 text-sm" :class="ROSE.text" />
             <span class="flex-1 min-w-0 flex flex-col gap-1">
-              <span class="text-sm whitespace-normal break-words" :class="ROSE.text">
-                {{ preview }}
-              </span>
+              <MarkdownText
+                class="text-sm"
+                :class="ROSE.text"
+                :source="preview"
+                data-test-id="rte-message-preview-text"
+              />
               <span class="text-caption">
                 {{
                   $t(`${T}.message.previewMeta.${draft.revealTerm ? 'on' : 'off'}`, {
@@ -683,6 +686,7 @@ import OwnerSelect from '../shared/OwnerSelect.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import StatusPill from '../StatusPill.vue'
+import MarkdownText from '@/components/MarkdownText.vue'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 
 // Govern › Runtime Enforcement: the version's blacklists as cards, each

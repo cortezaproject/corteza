@@ -282,6 +282,16 @@ drive('an enforcement message is written formatted', async page => {
     'with the toolbar',
     (await page.raw.locator(`${tid('rte-message')} ${tid('markdown-toolbar')}`).count()) === 1,
   )
+  const preview = await rendered(page, tid('rte-message-preview'), ['strong', 'a'])
+  check(
+    'what the user sees: bold and the link, not their Markdown',
+    preview.strong === 1 &&
+      preview.a === 1 &&
+      !preview.onerror &&
+      !preview.ran &&
+      !(await page.raw.locator(tid('rte-message-preview')).innerText()).includes('**'),
+    JSON.stringify(preview),
+  )
 })
 
 drive('the privacy notice is edited formatted', async page => {
