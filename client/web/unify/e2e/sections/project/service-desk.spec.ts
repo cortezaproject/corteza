@@ -22,13 +22,12 @@ type Page = import('@playwright/test').Page
 // who is no administrator, sees both live incidents and never the test, narrows
 // the list to one project and to all of its versions, and opens a queue, which
 // says requests are not routed to queues yet. The project picked opens on its
-// live version. Major incidents lists the first project's critical
-// incident alone, and on the Team board the owner moves the first incident
-// from Unassigned to themselves. A builder of the first project only sees that
-// project's incident, only that project to pick, and moves nothing. Gate
-// approvals lists the first project's gate requests on every version, and
-// its version filter narrows them to the draft, which the open button then
-// opens.
+// live version. Major incidents lists the first project's critical incident
+// alone, and on the Team board the owner moves the first incident from
+// Unassigned to themselves and back. A builder of the first project only sees
+// that project's incident, only that project to pick, and moves nothing. Gate
+// approvals lists the first project's gate requests on every version, and its
+// version filter narrows them to the draft, which the open button then opens.
 //
 // The projects and both members are made and removed here, through the API as
 // the e2e administrator; E2E_KEEP=1 keeps them for a demo.
@@ -184,6 +183,10 @@ test.describe.serial('the Service Desk', () => {
 
     await page.reload()
     await expect(card(userIDs[0])).toBeVisible()
+    await byTestId(page, `board-move-${live[0]}`).click()
+    await page.getByRole('option', { name: 'Unassigned' }).click()
+    await expect(card('unassigned')).toBeVisible()
+    await expect(card(userIDs[0])).toHaveCount(0)
   })
 
   test('Gate approvals offers the draft among every version', async ({ page }) => {

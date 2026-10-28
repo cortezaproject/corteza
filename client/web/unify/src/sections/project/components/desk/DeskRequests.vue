@@ -251,6 +251,7 @@ import {
   PRIORITY_TONE,
   requestFromApi,
   requestMatches,
+  requestPayload,
   isOpen,
   SECTION_TYPES,
   STATUS_TONE,
@@ -545,23 +546,40 @@ const boardPeople = computed(() =>
   rootID.value || !isDesk.value ? bulkMembers.value.map(m => ({ id: m.id, name: m.name })) : [],
 )
 
-// A request moves to another member of its own project, when the viewer may
-// change it.
+// A request moves to another member of its own project, or back to nobody,
+// when the viewer may change it.
+const UNASSIGN = 'unassign'
 const moveOptions = r => {
   if (!r.canUpdate || r.archived) return []
   const list = isDesk.value ? store.membersFor({ projectID: r.projectID }) : props.members
-  return list.map(m => ({ id: m.id, name: m.name }))
+  return [
+    ...(r.assigneeID ? [{ id: UNASSIGN, name: t(`${T}.unassigned`) }] : []),
+    ...list.map(m => ({ id: m.id, name: m.name })),
+  ]
 }
 
 // The version a desk request is worked through: its chain's live one.
 const workedOn = r =>
   isDesk.value ? liveVersion(versionsOf(r.projectID))?.id || r.projectID : projectID.value
 
+// Back to nobody is a save of the request as listed, refused when it changed
+// since; it goes back to New.
+const unassign = async r => {
+  const raw = await $SystemAPI.projectRequestUpdate({
+    projectID: workedOn(r),
+    requestID: r.id,
+    ...requestPayload({ ...r, assigneeID: '', status: 'new' }),
+    updatedAt: r.updatedAt || r.createdAt,
+  })
+  onSaved(requestFromApi(raw), false)
+}
+
 const moving = ref('')
 async function move(r, assigneeID) {
   if (!assigneeID || assigneeID === r.assigneeID) return
   moving.value = r.id
   try {
+    if (assigneeID === UNASSIGN) return await unassign(r)
     const { set = [] } = await $SystemAPI.projectRequestAssign({
       projectID: workedOn(r),
       requestID: [r.id],
