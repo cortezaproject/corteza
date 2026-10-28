@@ -111,14 +111,12 @@
         </div>
 
         <CFormGroup :label="$t(`${A}.repeat`)">
-          <SelectButton
+          <CSegmented
             :model-value="a.everyFiring"
             :options="repeatOptions"
-            option-label="label"
-            option-value="value"
-            :allow-empty="false"
             :disabled="!editable"
             :aria-label="$t(`${A}.repeat`)"
+            :test-id="`mr-action-${i}-repeat`"
             :data-test-id="`mr-action-${i}-repeat`"
             @update:model-value="set(i, { everyFiring: $event })"
           />
@@ -324,7 +322,7 @@
 </template>
 
 <script setup>
-import { hue } from '@planetcrust/human-vue'
+import { components, hue } from '@planetcrust/human-vue'
 import { computed, reactive, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { advancedFieldCount, PRIORITIES, typeSection } from '../../config/requests'
@@ -344,6 +342,8 @@ import PartHeading from '../shared/PartHeading.vue'
 import RequestFieldGroups from '../requests/RequestFieldGroups.vue'
 import TagInput from '../shared/TagInput.vue'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
+
+const { CSegmented } = components
 
 // A monitoring rule's Related Actions: the Manage requests it files when it
 // fires, each a collapsible template — what it is called, the canonical

@@ -405,7 +405,8 @@
               <span class="text-body">
                 {{ $t(`${T}.status.regulatory.${regulatoryKey}`) }}
               </span>
-              <ScopeSegment
+              <CSegmented
+                option-value="key"
                 :model-value="draft.fields[regulatoryKey] || ''"
                 :options="answerOptions"
                 class="self-start"
@@ -500,7 +501,6 @@ import { scenarioFromApi } from '../../config/riskFrameworks'
 import { usePanelSave } from '../../composables/usePanelSave'
 import { useConsoleStore } from '../../stores/console'
 import { formatStamp } from '../../utils/time'
-import ScopeSegment from '../ScopeSegment.vue'
 import OwnerSelect from '../shared/OwnerSelect.vue'
 import PanelBody from '../shared/PanelBody.vue'
 import PanelHeader from '../shared/PanelHeader.vue'
@@ -534,7 +534,7 @@ const props = defineProps({
 
 const emit = defineEmits(['saved', 'back'])
 
-const { CPill, CSaveConflictDialog, CTypeChip } = components
+const { CPill, CSaveConflictDialog, CSegmented, CTypeChip } = components
 
 const T = 'project.console.requests'
 const CARD = 'bg-surface border border-surface rounded-xl p-4 flex flex-col gap-3 shadow-sm'

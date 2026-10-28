@@ -25,7 +25,12 @@
     <PanelBody class="flex flex-col gap-4">
       <CPanel>
         <template v-if="!editing">
-          <ScopeSegment v-model="form.tab" :options="tabs" test-id="eu-panel-tab" />
+          <CSegmented
+            option-value="key"
+            v-model="form.tab"
+            :options="tabs"
+            test-id="eu-panel-tab"
+          />
 
           <CFormGroup v-if="form.tab === 'existing'" :label="required($t(`${BASE}.user`))">
             <div v-if="form.user" class="flex items-center gap-2" data-test-id="eu-panel-picked">
@@ -163,7 +168,6 @@ import { components, hue } from '@planetcrust/human-vue'
 import { computed, reactive, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { addFormReady, isEmail, roleChanges } from '../../config/endUsers'
-import ScopeSegment from '../ScopeSegment.vue'
 import HolderPill from '../roles/HolderPill.vue'
 import { pickedPerson } from '../roles/people'
 import PanelBody from '../shared/PanelBody.vue'
@@ -176,7 +180,7 @@ import { useUnsavedGuard } from '../../composables/useUnsavedGuard'
 // for Save; going back asks before dropping them. An acceptance of the
 // current privacy notice version given outside the app can be recorded on
 // their behalf, with a note on how it was given.
-const { CInputUser, CPanel } = components
+const { CInputUser, CPanel, CSegmented } = components
 
 const props = defineProps({
   // Whether the end-user being edited may be removed from the project.

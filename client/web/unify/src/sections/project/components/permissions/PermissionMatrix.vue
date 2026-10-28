@@ -64,7 +64,8 @@
                 <span class="text-xs font-semibold text-muted-color">
                   {{ $t(`${BASE}.switchLabel`) }}
                 </span>
-                <ScopeSegment
+                <CSegmented
+                  option-value="key"
                   :model-value="recordVerb"
                   :options="verbOptions"
                   test-id="perm-verb"
@@ -253,7 +254,6 @@ import {
   writePermissions,
 } from '../../config/permissions'
 import { useConsoleStore } from '../../stores/console'
-import ScopeSegment from '../ScopeSegment.vue'
 import KindChip from '../dataLayer/KindChip.vue'
 import SectionLead from '../shared/SectionLead.vue'
 
@@ -290,7 +290,7 @@ const STATE_TONE = {
   unknown: 'text-muted-color',
 }
 
-const { CEmptyState, CEntityLabel, CPill, CTypeChip, CLoadingState } = components
+const { CEmptyState, CEntityLabel, CPill, CTypeChip, CLoadingState, CSegmented } = components
 const { t } = useI18n()
 const router = useRouter()
 const $toast = inject('$toast', null)

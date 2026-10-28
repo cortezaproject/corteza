@@ -166,6 +166,12 @@ export const UI_RULES: Rule[] = [
     ],
   },
   {
+    id: 'segmented',
+    what: 'PrimeVue SelectButton',
+    use: 'CSegmented',
+    find: tag('SelectButton'),
+  },
+  {
     id: 'dialog',
     what: 'raw PrimeVue Dialog',
     use: 'CDialog, with a title and a size',

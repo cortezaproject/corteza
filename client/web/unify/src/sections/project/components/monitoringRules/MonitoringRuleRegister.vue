@@ -290,7 +290,8 @@
           </CFormGroup>
 
           <CFormGroup :label="$t(`${T}.fields.status`)">
-            <ScopeSegment
+            <CSegmented
+              option-value="key"
               v-model="draft.status"
               :options="statusOptions"
               :disabled="!editable"
@@ -651,7 +652,6 @@ import { usePanelSave } from '../../composables/usePanelSave'
 import { useRecords } from '../../composables/useRecords'
 import { useConsoleStore } from '../../stores/console'
 import { relativeTime } from '../../utils/time'
-import ScopeSegment from '../ScopeSegment.vue'
 import PanelBody from '../shared/PanelBody.vue'
 import PanelHeader from '../shared/PanelHeader.vue'
 import PanelMissing from '../shared/PanelMissing.vue'
@@ -687,6 +687,7 @@ const {
   CEmptyState,
   CPanel,
   CSaveConflictDialog,
+  CSegmented,
   CStepNumber,
   CTableSkeleton,
   CTypeChip,

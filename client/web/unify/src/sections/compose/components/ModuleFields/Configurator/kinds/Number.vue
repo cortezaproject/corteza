@@ -3,11 +3,10 @@
     <CFormSection>
       <!-- Display type -->
       <CFormGroup :label="$t('field.kind.number.displayType.label')">
-        <SelectButton
+        <CSegmented
           :model-value="field.options.display"
           :options="displayOptions"
-          option-label="label"
-          option-value="value"
+          test-id="number-display"
           @update:model-value="field.options.display = $event"
         />
       </CFormGroup>
@@ -231,7 +230,7 @@ import { components } from '@planetcrust/human-vue'
 import DataTable from 'primevue/datatable'
 import Column from 'primevue/column'
 
-const { CFieldViewer } = components
+const { CFieldViewer, CSegmented } = components
 
 const { t } = useI18n()
 

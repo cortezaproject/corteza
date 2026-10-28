@@ -23,7 +23,12 @@
       />
     </div>
     <div class="flex-1 flex items-center justify-end gap-2">
-      <ScopeSegment v-model="viewMode" :options="viewModeOptions" test-id="connection-view" />
+      <CSegmented
+        option-value="key"
+        v-model="viewMode"
+        :options="viewModeOptions"
+        test-id="connection-view"
+      />
       <Divider layout="vertical" class="!mx-1 !my-0 h-6" />
       <Button
         :label="
@@ -54,10 +59,9 @@
 import { components } from '@planetcrust/human-vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import ScopeSegment from '../../../../project/components/ScopeSegment.vue'
 import CInputSearch from '@planetcrust/human-vue/src/components/input/CInputSearch.vue'
 
-const { CPermissionsButton, CRouterLinkButton } = components
+const { CPermissionsButton, CRouterLinkButton, CSegmented } = components
 
 defineProps({
   activeFilters: { type: Number, default: 0 },

@@ -27,17 +27,6 @@ vi.mock('../../Public/Record/Exporter/index.vue', () => ({ default: { template: 
 vi.mock('../../Common/RecordListFilter.vue', () => ({
   default: { name: 'RecordListFilter', emits: ['reset'], template: '<div class="filter" />' },
 }))
-// A native select so a test can pick a segment the way a user does
-vi.mock('@/sections/project/components/ScopeSegment.vue', () => ({
-  default: {
-    name: 'ScopeSegment',
-    props: ['options', 'modelValue', 'testId'],
-    emits: ['update:modelValue'],
-    template: `<select :data-test-id="testId" :value="modelValue" @change="$emit('update:modelValue', $event.target.value)">
-      <option v-for="o in options" :key="o.key" :value="o.key">{{ o.label }}</option>
-    </select>`,
-  },
-}))
 vi.mock('@/sections/compose/stores/reminder', () => ({ useReminderStore: () => ({}) }))
 
 const stores = vi.hoisted(() => ({ modules: {} }))
@@ -61,6 +50,15 @@ vi.mock('@planetcrust/human-vue', () => ({
     CInputSearch: { template: '<input />' },
     CFieldPicker: { template: '<div />' },
     CPager: { template: '<div />' },
+    // A native select so a test can pick a segment the way a user does
+    CSegmented: {
+      name: 'CSegmented',
+      props: ['options', 'modelValue', 'optionValue', 'testId'],
+      emits: ['update:modelValue'],
+      template: `<select :data-test-id="testId" :value="modelValue" @change="$emit('update:modelValue', $event.target.value)">
+        <option v-for="o in options" :key="o[optionValue]" :value="o[optionValue]">{{ o.label }}</option>
+      </select>`,
+    },
   },
   useConfirmDelete: () => ({ confirmDelete: () => {} }),
   useGrowOnlyColumns: () => {},

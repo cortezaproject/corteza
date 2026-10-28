@@ -8,7 +8,10 @@ import { compose } from '@planetcrust/human-js'
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: k => k }) }))
 vi.mock('primevue/useconfirm', () => ({ useConfirm: () => ({ require: () => {} }) }))
 vi.mock('@planetcrust/human-vue', () => ({
-  components: { CFieldEditor: { props: ['field'], template: '<div class="editor" />' } },
+  components: {
+    CFieldEditor: { props: ['field'], template: '<div class="editor" />' },
+    CSegmented: { props: ['modelValue'], template: '<div class="join">{{ modelValue }}</div>' },
+  },
 }))
 
 import RecordListFilter from './RecordListFilter.vue'
@@ -42,10 +45,6 @@ function mountFilter(groups) {
         Button: { props: ['label'], template: '<button class="btn">{{ label }}</button>' },
         Popover: { template: '<div><slot /></div>' },
         Select: true,
-        SelectButton: {
-          props: ['modelValue'],
-          template: '<div class="join">{{ modelValue }}</div>',
-        },
         Divider: true,
         Dialog: true,
         InputText: true,

@@ -7,13 +7,11 @@
     <template v-else>
       <CFormSection :columns="2">
         <CFormGroup :label="$t('automation.scripts.panel.mode.label')" input-id="script-run-mode">
-          <SelectButton
+          <CSegmented
             v-model="mode"
             :options="modeOptions"
-            option-label="label"
-            option-value="value"
-            :allow-empty="false"
             aria-labelledby="script-run-mode-label"
+            test-id="script-run-mode"
             data-test-id="script-run-mode"
           />
           <template #description>{{ modeDescription }}</template>
@@ -23,13 +21,11 @@
           :label="$t('automation.scripts.panel.target.label')"
           input-id="script-run-target"
         >
-          <SelectButton
+          <CSegmented
             v-model="target"
             :options="targetOptions"
-            option-label="label"
-            option-value="value"
-            :allow-empty="false"
             aria-labelledby="script-run-target-label"
+            test-id="script-run-target"
             data-test-id="script-run-target"
           />
         </CFormGroup>
@@ -171,6 +167,7 @@ const {
   CInputNamespace,
   CInputRecord,
   CNotice,
+  CSegmented,
   CValueUnset,
 } = components
 

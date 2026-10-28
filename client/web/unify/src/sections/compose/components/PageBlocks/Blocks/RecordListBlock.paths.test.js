@@ -57,6 +57,7 @@ vi.mock('@planetcrust/human-vue', () => ({
     CInputSearch: { template: '<input />' },
     CFieldPicker: { template: '<div />' },
     CPager: { template: '<div />' },
+    CSegmented: { template: '<div />' },
   },
   useConfirmDelete: () => ({ confirmDelete: () => {} }),
   useGrowOnlyColumns: () => {},

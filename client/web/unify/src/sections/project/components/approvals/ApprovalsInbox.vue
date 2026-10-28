@@ -21,7 +21,12 @@
       test-id="approvals"
     >
       <template #actions>
-        <ScopeSegment v-model="scope" :options="scopeOptions" test-id="approvals-scope" />
+        <CSegmented
+          option-value="key"
+          v-model="scope"
+          :options="scopeOptions"
+          test-id="approvals-scope"
+        />
       </template>
     </RegisterToolbar>
 
@@ -186,7 +191,6 @@ import { stageByKey } from '../../config/stages'
 import { useConsoleStore } from '../../stores/console'
 import { formatDate } from '../../utils/time'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
-import ScopeSegment from '../ScopeSegment.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import StatusPill from '../StatusPill.vue'
 import ApprovalPanel from './ApprovalPanel.vue'
@@ -226,7 +230,8 @@ const ICON = {
   closed: 'pi pi-minus-circle',
 }
 
-const { CCard, CCardGrid, CEmptyState, CEntityLabel, CPanel, CPill, CTypeChip } = components
+const { CCard, CCardGrid, CEmptyState, CEntityLabel, CPanel, CPill, CSegmented, CTypeChip } =
+  components
 const { t, locale } = useI18n()
 const store = useConsoleStore()
 const { roleName, stageName } = useRoleText()

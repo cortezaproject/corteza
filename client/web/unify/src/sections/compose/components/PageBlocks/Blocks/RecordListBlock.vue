@@ -79,7 +79,8 @@
       />
 
       <!-- Existing or soft-deleted records; the filter and search then work on that set -->
-      <ScopeSegment
+      <CSegmented
+        option-value="key"
         v-if="options.showDeletedRecordsOption"
         :model-value="showingDeletedRecords ? 'deleted' : 'existing'"
         :options="recordStateOptions"
@@ -878,6 +879,7 @@ const {
   CPager,
   CSaveConflictDialog,
   CValueUnset,
+  CSegmented,
 } = components
 import { useModuleStore } from '@planetcrust/human-vue'
 import { useRecordStore } from '@planetcrust/human-vue'
@@ -897,7 +899,6 @@ import {
 } from '@/sections/compose/lib/record-errors'
 import AutomationButtons from '../Shared/AutomationButtons.vue'
 import RecordListFilter from '../../Common/RecordListFilter.vue'
-import ScopeSegment from '@/sections/project/components/ScopeSegment.vue'
 import RecordImporter from '../../Public/Record/Importer/index.vue'
 import RecordExporter from '../../Public/Record/Exporter/index.vue'
 import {

@@ -6,57 +6,23 @@
     :data-test-id="testId"
   >
     <template #actions>
-      <div
-        class="flex gap-0.5 rounded-lg bg-emphasis p-1"
-        role="group"
+      <CSegmented
+        v-model="mode"
+        :options="modes"
+        :test-id="`${testId}-mode`"
         :data-test-id="`${testId}-mode`"
-      >
-        <button
-          v-for="o in modes"
-          :key="o.value"
-          type="button"
-          class="inline-flex items-center gap-2 h-8 px-3.5 rounded-md text-sm font-semibold transition-colors"
-          :class="
-            mode === o.value
-              ? 'bg-surface text-color shadow-sm'
-              : 'text-muted-color hover:text-color'
-          "
-          :aria-pressed="mode === o.value"
-          :data-test-id="`${testId}-mode-${o.value}`"
-          @click="mode = o.value"
-        >
-          <i :class="['pi', o.icon, 'text-sm']" />
-          {{ o.label }}
-        </button>
-      </div>
+      />
     </template>
 
     <div
       class="flex flex-wrap items-center gap-3 px-4 py-2.5 border-b border-surface bg-emphasis/40"
     >
-      <div
-        class="flex gap-0.5 rounded-lg bg-emphasis p-1"
-        role="group"
+      <CSegmented
+        v-model="show"
+        :options="shows"
+        :test-id="`${testId}-show`"
         :data-test-id="`${testId}-show`"
-      >
-        <button
-          v-for="o in shows"
-          :key="o.value"
-          type="button"
-          class="inline-flex items-center gap-2 h-8 px-3.5 rounded-md text-sm transition-colors whitespace-nowrap"
-          :class="
-            show === o.value
-              ? 'bg-surface text-color font-semibold shadow-sm'
-              : 'text-muted-color font-medium hover:text-color'
-          "
-          :aria-pressed="show === o.value"
-          :data-test-id="`${testId}-show-${o.value}`"
-          @click="show = o.value"
-        >
-          <i :class="['pi', o.icon, 'text-sm']" />
-          {{ o.label }}
-        </button>
-      </div>
+      />
       <span class="flex-1" />
       <span class="text-xs text-muted-color whitespace-nowrap" :data-test-id="`${testId}-count`">
         {{
@@ -176,7 +142,7 @@ import { REGISTER_SECTIONS } from '../../config/projectRoles'
 import { useSectionReader } from '../../composables/useAreaCapability'
 import ResourceGraph from '../shared/ResourceGraph.vue'
 
-const { CEmptyState, CPanel, CValueUnset } = components
+const { CEmptyState, CPanel, CSegmented, CValueUnset } = components
 
 // The components an AI system is built from, picked from the project's own:
 // checkable rows grouped by kind, or the project's resource diagram, over one
@@ -202,14 +168,18 @@ const mode = ref('checklist')
 const show = ref('all')
 
 const modes = computed(() => [
-  { value: 'checklist', icon: 'pi-list', label: t('project.console.aiSystems.picker.checklist') },
-  { value: 'diagram', icon: 'pi-sitemap', label: t('project.console.aiSystems.picker.diagram') },
+  {
+    value: 'checklist',
+    icon: 'pi pi-list',
+    label: t('project.console.aiSystems.picker.checklist'),
+  },
+  { value: 'diagram', icon: 'pi pi-sitemap', label: t('project.console.aiSystems.picker.diagram') },
 ])
 const shows = computed(() => [
-  { value: 'all', icon: 'pi-circle', label: t('project.console.aiSystems.picker.all') },
+  { value: 'all', icon: 'pi pi-circle', label: t('project.console.aiSystems.picker.all') },
   {
     value: 'selected',
-    icon: 'pi-check-circle',
+    icon: 'pi pi-check-circle',
     label: t('project.console.aiSystems.picker.selectedOnly'),
   },
 ])

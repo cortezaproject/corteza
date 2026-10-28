@@ -123,14 +123,11 @@
                 size="small"
                 data-test-id="template-preview-page-size"
               />
-              <SelectButton
+              <CSegmented
                 v-model="options.orientation"
                 :options="orientations"
-                option-label="label"
-                option-value="value"
-                :allow-empty="false"
                 :aria-label="$t('system.templates.editor.content.preview.pdf.orientation')"
-                size="small"
+                test-id="template-preview-orientation"
               />
               <Select
                 v-model="marginChoice"
@@ -288,7 +285,7 @@ import { useI18n } from 'vue-i18n'
 import { components } from '@planetcrust/human-vue'
 import { fillMissing, getPath, setPath, templateVariables } from './previewVariables'
 
-const { CCodeEditor, CFieldMessage, CNotice, CTypeChip } = components
+const { CCodeEditor, CFieldMessage, CNotice, CSegmented, CTypeChip } = components
 
 const { t } = useI18n()
 const $SystemAPI = inject('$SystemAPI')

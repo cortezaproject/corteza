@@ -312,6 +312,7 @@ editor:
       ask: Needs approval
       custom: Custom
       deny: Blocked
+      row: Permission for this tool
       section: Permission for every tool in this section
     worksIn:
       help: Every tool this agent uses is confined to this namespace. Leave it empty and a

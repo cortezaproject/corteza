@@ -2,11 +2,10 @@
   <div class="flex flex-col gap-6">
     <!-- Input type (date+time / date only / time only) -->
     <CFormGroup :label="$t('field.kind.dateTime.type.label')">
-      <SelectButton
+      <CSegmented
         :model-value="inputType"
         :options="inputTypeOptions"
-        option-label="label"
-        option-value="value"
+        test-id="datetime-input-type"
         @update:model-value="onInputTypeChange"
       />
     </CFormGroup>
@@ -41,7 +40,9 @@
 <script setup>
 import { computed, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { components } from '@planetcrust/human-vue'
 
+const { CSegmented } = components
 const { t } = useI18n()
 
 const field = inject('fieldDraft')

@@ -4,6 +4,7 @@ import { mount, flushPromises } from '@vue/test-utils'
 vi.mock('@planetcrust/human-vue', () => ({
   components: {
     CCodeEditor: { name: 'CCodeEditor', template: '<div />' },
+    CSegmented: { name: 'CSegmented', template: '<div />' },
     CTypeChip: { name: 'CTypeChip', template: '<span />' },
   },
 }))
@@ -60,7 +61,6 @@ function mountPreview() {
       stubs: {
         Select,
         InputNumber,
-        SelectButton: true,
         Button: true,
         Message: true,
         CFormGroup: true,

@@ -54,13 +54,11 @@
             <!-- How this group joins the one above -->
             <div v-if="gi > 0 && group.filter.length" class="flex items-center gap-2">
               <Divider class="flex-1" />
-              <SelectButton
+              <CSegmented
                 v-model="group.groupCondition"
                 :options="groupConditionOptions"
                 option-label="text"
-                option-value="value"
-                :allow-empty="false"
-                size="small"
+                :test-id="`filter-group-${gi}-condition`"
               />
               <Divider class="flex-1" />
             </div>
@@ -299,7 +297,7 @@ import {
   IS_NOT_EMPTY,
 } from '../../lib/record-filter'
 
-const { CFieldEditor } = components
+const { CFieldEditor, CSegmented } = components
 const { t } = useI18n()
 const confirm = useConfirm()
 

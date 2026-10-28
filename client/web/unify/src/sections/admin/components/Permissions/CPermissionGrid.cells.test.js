@@ -17,6 +17,11 @@ vi.mock('@planetcrust/human-vue', () => ({
     CInputRole: { name: 'CInputRole', props: ['modelValue'], template: '<div />' },
     CInputUser: { name: 'CInputUser', props: ['modelValue'], template: '<div />' },
     CLoadingState: { name: 'CLoadingState', template: '<div />' },
+    CSegmented: {
+      name: 'CSegmented',
+      props: ['modelValue', 'options'],
+      template: '<div><slot /></div>',
+    },
     CTypeChip: {
       name: 'CTypeChip',
       props: ['label', 'icon'],
@@ -73,7 +78,6 @@ async function mountGrid(column, role = { roleID: 'R1' }) {
         ProgressSpinner: stub('ProgressSpinner'),
         Message: stub('Message'),
         Button: stub('Button', ['label', 'icon']),
-        SelectButton: stub('SelectButton', ['modelValue', 'options']),
         AutoComplete: stub('AutoComplete', ['modelValue', 'suggestions']),
         Chip: stub('Chip', ['label']),
         CFormGroup: stub('CFormGroup', ['label']),

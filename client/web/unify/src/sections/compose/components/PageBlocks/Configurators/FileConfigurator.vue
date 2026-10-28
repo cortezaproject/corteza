@@ -45,7 +45,12 @@
           :label="$t('block.file.view.modeLabel')"
           :description="$t('block.file.view.modeFootnote')"
         >
-          <SelectButton v-model="mode" :options="modes" option-label="text" option-value="value" />
+          <CSegmented
+            v-model="mode"
+            :options="modes"
+            option-label="text"
+            test-id="file-block-mode"
+          />
         </CFormGroup>
 
         <CFormGroup :label="$t('block.file.view.optionsLabel')">
@@ -121,7 +126,7 @@ import { useI18n } from 'vue-i18n'
 import { components, useFileUpload } from '@planetcrust/human-vue'
 import { NoID } from '@planetcrust/human-js'
 
-const { CInputColorPicker, CFileDropZone } = components
+const { CInputColorPicker, CFileDropZone, CSegmented } = components
 
 const { t } = useI18n()
 const $ComposeAPI = inject('$ComposeAPI')

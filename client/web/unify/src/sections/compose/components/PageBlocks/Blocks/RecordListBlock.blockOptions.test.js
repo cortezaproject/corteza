@@ -53,9 +53,6 @@ vi.mock('../../Public/Record/Exporter/index.vue', () => ({ default: { template: 
 vi.mock('../../Common/RecordListFilter.vue', () => ({
   default: { name: 'RecordListFilter', props: ['presets'], template: '<div class="filter" />' },
 }))
-vi.mock('@/sections/project/components/ScopeSegment.vue', () => ({
-  default: { template: '<div />' },
-}))
 
 const spies = vi.hoisted(() => ({
   startCreate: null,
@@ -90,6 +87,7 @@ vi.mock('@planetcrust/human-vue', () => ({
     CInputSearch: { template: '<input />' },
     CFieldPicker: { template: '<div />' },
     CPager: { name: 'CPager', template: '<div class="pager" />' },
+    CSegmented: { template: '<div />' },
   },
   useConfirmDelete: () => ({ confirmDelete: () => {} }),
   useGrowOnlyColumns: (root, sources, opts) => {

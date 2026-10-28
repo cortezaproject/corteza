@@ -288,7 +288,7 @@ test.describe.serial('the service desk', () => {
     await page.goto(desk(v2))
     await expect(byTestId(page, `approval-card-${v2Request}`)).toBeVisible()
     await byTestId(page, 'approvals-scope-all').click()
-    await expect(byTestId(page, 'approvals-scope-all')).toHaveAttribute('aria-selected', 'true')
+    await expect(byTestId(page, 'approvals-scope-all')).toHaveAttribute('aria-checked', 'true')
     await expect(byTestId(page, `approval-card-${v1Request}`)).toHaveCount(0)
 
     await byTestId(page, 'view-list').click()

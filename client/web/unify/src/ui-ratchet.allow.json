@@ -64,6 +64,10 @@
     "sections/taq/views/Builder.vue": 1,
     "sections/workflow/components/Configurator/Function.vue": 1
   },
+  "segmented": {
+    "sections/admin/views/system/ApiGateway/List.vue": 1,
+    "sections/admin/views/system/Application/Editor.vue": 1
+  },
   "dialog": {},
   "panel": {
     "sections/admin/components/Permissions/CPermissionGrid.vue": 2,

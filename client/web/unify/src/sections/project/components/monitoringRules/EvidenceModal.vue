@@ -84,7 +84,8 @@
               <span class="text-xs font-semibold uppercase tracking-wide text-muted-color">
                 {{ $t(`${E}.all.within`) }}
               </span>
-              <ScopeSegment
+              <CSegmented
+                option-value="key"
                 v-model="relatedMinutes"
                 :options="windowOptions"
                 test-id="mr-evidence-related-window"
@@ -94,7 +95,8 @@
               <span class="text-xs font-semibold uppercase tracking-wide text-muted-color">
                 {{ $t(`${R}.show`) }}
               </span>
-              <ScopeSegment
+              <CSegmented
+                option-value="key"
                 v-model="relatedScope"
                 :options="scopeOptions"
                 test-id="mr-evidence-related-scope"
@@ -197,7 +199,8 @@
               <span class="text-xs font-semibold uppercase tracking-wide text-muted-color">
                 {{ $t(`${E}.all.within`) }}
               </span>
-              <ScopeSegment
+              <CSegmented
+                option-value="key"
                 v-model="minutes"
                 :options="windowOptions"
                 test-id="mr-evidence-window"
@@ -266,7 +269,6 @@ import {
   evidenceFromApi,
 } from '../../config/monitoringRules'
 import { formatStamp } from '../../utils/time'
-import ScopeSegment from '../ScopeSegment.vue'
 import EvidenceRow from './EvidenceRow.vue'
 
 // The evidence behind one firing of a rule: the events that completed its
@@ -281,7 +283,7 @@ const props = defineProps({
 
 defineEmits(['close'])
 
-const { CInputToggleCard } = components
+const { CInputToggleCard, CSegmented } = components
 
 const T = 'project.console.monitoringRules'
 const E = `${T}.evidence`

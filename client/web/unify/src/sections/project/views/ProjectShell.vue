@@ -112,7 +112,8 @@
                 data-test-id="dependency-graph-open"
                 @click="graphOpen = !graphOpen"
               />
-              <ScopeSegment
+              <CSegmented
+                option-value="key"
                 v-if="showViews && !phone"
                 :model-value="view"
                 :options="viewOptions"
@@ -195,7 +196,6 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import BuildGraphPanel from '../components/BuildGraphPanel.vue'
 import PaneHeader from '../components/PaneHeader.vue'
-import ScopeSegment from '../components/ScopeSegment.vue'
 import SectionPlaceholder from '../components/SectionPlaceholder.vue'
 import SectionNav from '../components/SectionNav.vue'
 import StageBar from '../components/StageBar.vue'
@@ -233,7 +233,7 @@ import { landingFor, toVersion, useConsoleStore, workingVersion } from '../store
 // stage the project lands per `landingFor`, an unknown stage falls back to
 // Setup, a missing section to the stage's first. A section with sub-items
 // shows the one the `sub` query names.
-const { CViewContainer, CEmptyState, CLoadingState, CNotice } = components
+const { CViewContainer, CEmptyState, CLoadingState, CNotice, CSegmented } = components
 
 const route = useRoute()
 const router = useRouter()

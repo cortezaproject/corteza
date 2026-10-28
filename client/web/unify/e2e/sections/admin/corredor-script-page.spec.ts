@@ -153,8 +153,8 @@ test.describe.serial('the Corredor script page', () => {
 
     // No manual trigger: Test is the only mode, and the system the default target.
     const mode = byTest(panel, 'script-run-mode')
-    await expect(mode.getByRole('button')).toHaveCount(1)
-    await expect(mode.getByRole('button', { name: 'Test' })).toBeVisible()
+    await expect(mode.getByRole('radio')).toHaveCount(1)
+    await expect(mode.getByRole('radio', { name: 'Test' })).toBeVisible()
 
     await page.locator('#script-run-event').click()
     await page.getByRole('option', { name: 'onInterval', exact: true }).click()
@@ -186,9 +186,9 @@ test.describe.serial('the Corredor script page', () => {
 
     // A manual record trigger offers Run as well as Test.
     const mode = byTest(panel, 'script-run-mode')
-    await expect(mode.getByRole('button', { name: 'Run' })).toBeVisible()
-    await mode.getByRole('button', { name: 'Test' }).click()
-    await byTest(panel, 'script-run-target').getByRole('button', { name: 'A record' }).click()
+    await expect(mode.getByRole('radio', { name: 'Run' })).toBeVisible()
+    await mode.getByRole('radio', { name: 'Test' }).click()
+    await byTest(panel, 'script-run-target').getByRole('radio', { name: 'A record' }).click()
 
     // The trigger's namespace and module constraints start the pickers there.
     await expect(byTest(panel, 'script-run-namespace')).toContainText('Agent Sandbox', {

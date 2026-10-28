@@ -358,28 +358,26 @@
                      is reached for. Three segments carry the whole decision:
                      a second control for on and off would only disagree. -->
                       <div class="tool-mode shrink-0" :data-blocked="!toolOn(tool)">
-                        <SelectButton
+                        <CSegmented
                           :model-value="rowMode(tool)"
                           :options="modeOptions"
-                          option-value="value"
-                          :allow-empty="false"
-                          size="small"
                           :disabled="disabled"
+                          :aria-label="$t('agent.editor.tools.mode.row')"
+                          :test-id="`tool-mode-${tool.name}`"
                           @update:model-value="v => setMode(tool, v)"
                         >
                           <!-- Only the chosen segment is coloured. Colouring all three
                          made every row shout in red about the state it was not
                          in, and left the control unable to show its own. -->
-                          <template #option="{ option }">
+                          <template #option="{ option, selected }">
                             <i
                               v-tooltip.top="option.label"
-                              :class="[
-                                option.icon,
-                                rowMode(tool) === option.value ? option.colour : '',
-                              ]"
+                              :class="[option.icon, selected ? option.colour : '']"
+                              aria-hidden="true"
                             />
+                            <span class="sr-only">{{ option.label }}</span>
                           </template>
-                        </SelectButton>
+                        </CSegmented>
                       </div>
                     </div>
                   </div>
@@ -457,7 +455,7 @@ import {
   tally,
 } from '../toolAccess'
 
-const { CCheckbox, CInputModule, CNotice, CTypeChip } = components
+const { CCheckbox, CInputModule, CNotice, CSegmented, CTypeChip } = components
 
 // The RBAC type whose glyph a row's chip carries.
 const ACTION_RESOURCES = {

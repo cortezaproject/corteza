@@ -61,13 +61,12 @@
     >
       <div class="flex flex-col gap-2 bg-surface backdrop-blur-sm border rounded-lg p-4 shadow-sm">
         <div class="flex justify-end">
-          <SelectButton
+          <CSegmented
             v-model="selectedGroup"
             :options="optionsGroups"
-            optionLabel="text"
-            optionValue="value"
-            :allow-empty="false"
-            @update:modelValue="applySelectedSystemFields"
+            option-label="text"
+            test-id="dal-system-fields-group"
+            @update:model-value="applySelectedSystemFields"
           />
         </div>
 
@@ -90,9 +89,11 @@
 <script setup>
 import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { components } from '@planetcrust/human-vue'
 import { moduleFieldStrategyConfig, systemFieldStrategyConfig, types } from './encoding-strategy'
 import DalFieldStoreEncoding from './DalFieldStoreEncoding.vue'
 
+const { CSegmented } = components
 const { t } = useI18n()
 const $toast = inject('$toast')
 const $SystemAPI = inject('$SystemAPI')

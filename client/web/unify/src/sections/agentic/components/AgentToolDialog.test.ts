@@ -491,7 +491,7 @@ async function mountRendered(grants: any[] = [], extra: Record<string, unknown> 
         Checkbox: true,
         Select: true,
         Message: true,
-        SelectButton: { template: '<div data-testid="mode-toggle" />' },
+        CSegmented: { template: '<div data-testid="mode-toggle" />' },
       },
     },
   })
@@ -778,7 +778,7 @@ describe('AgentToolDialog section control', () => {
         plugins: [PrimeVue],
         components: { CDialog, CCheckbox, CInputChoices, Dialog, Button, Select },
         mocks: { $t: (k: string) => k },
-        stubs: { Checkbox: true, Message: true, SelectButton: true },
+        stubs: { Checkbox: true, Message: true, CSegmented: true },
       },
     })
     await flushPromises()

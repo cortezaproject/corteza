@@ -164,12 +164,11 @@
       size="lg"
     >
       <div class="flex flex-col gap-4">
-        <SelectButton
+        <CSegmented
           v-model="add.mode"
           :options="modeOptions"
-          option-label="label"
-          option-value="value"
           fluid
+          test-id="permissions-add-mode"
         />
 
         <p class="text-sm text-muted-color">
@@ -248,6 +247,7 @@ const {
   CInputUser,
   CLoadingState,
   CNotice,
+  CSegmented,
   CTypeChip,
 } = components
 

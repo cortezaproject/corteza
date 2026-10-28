@@ -1,12 +1,10 @@
 <template>
   <div class="flex flex-col gap-3">
     <CFormGroup :label="$t('block.custom.modeLabel')">
-      <SelectButton
+      <CSegmented
         v-model="mode"
         :options="modes"
-        option-label="label"
-        option-value="value"
-        :allow-empty="false"
+        test-id="custom-block-mode"
         data-test-id="custom-block-mode"
       />
     </CFormGroup>
@@ -119,7 +117,7 @@ import CustomAppSnippets from '@/sections/app/components/CustomAppSnippets.vue'
 import CustomAppPreview from '@/sections/app/components/CustomAppPreview.vue'
 import { bridgeAssist } from '@/sections/app/hints'
 
-const { CCodeEditor } = components
+const { CCodeEditor, CSegmented } = components
 
 const props = defineProps({
   namespace: { type: Object, default: () => ({}) },

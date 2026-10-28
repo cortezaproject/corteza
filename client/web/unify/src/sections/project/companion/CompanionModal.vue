@@ -53,7 +53,8 @@
           />
         </div>
 
-        <ScopeSegment
+        <CSegmented
+          option-value="key"
           :model-value="companion.depth"
           :options="depthOptions"
           :aria-label="$t('project.console.companion.depth.label')"
@@ -259,7 +260,6 @@ import { computed, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { components, hue } from '@planetcrust/human-vue'
-import ScopeSegment from '../components/ScopeSegment.vue'
 import { useRoleText } from '../composables/useRoleText'
 import { useConsoleStore } from '../stores/console'
 import { useCompanionStore } from '../stores/companion'
@@ -280,7 +280,7 @@ import RowsKind from './kinds/RowsKind.vue'
 import SwitchesKind from './kinds/SwitchesKind.vue'
 import { advance, firstGate, isLastStep, railSteps, readableError, whyText } from './shell'
 
-const { CEntityLabel, CStepNumber } = components
+const { CEntityLabel, CSegmented, CStepNumber } = components
 
 // The companion: a flow's steps on a rail, the current step's content by
 // kind under an optional visual, a Why panel at Plain or Technical depth,

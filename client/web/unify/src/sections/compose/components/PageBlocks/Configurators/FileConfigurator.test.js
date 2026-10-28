@@ -8,6 +8,7 @@ const uploadFileRaw = vi.fn()
 vi.mock('@planetcrust/human-vue', () => ({
   components: {
     CInputColorPicker: { name: 'CInputColorPicker', template: '<div />' },
+    CSegmented: { name: 'CSegmented', template: '<div />' },
     CFileDropZone: {
       name: 'CFileDropZone',
       props: ['disabled', 'error'],
@@ -34,7 +35,6 @@ function mountConfigurator(page, options = {}) {
       stubs: {
         CFormSection: stub('CFormSection'),
         CFormGroup: stub('CFormGroup'),
-        SelectButton: true,
         Checkbox: true,
         InputText: true,
         Button: true,

@@ -336,7 +336,8 @@
           </CFormGroup>
 
           <CFormGroup :label="$t(`${T}.fields.matching`)">
-            <ScopeSegment
+            <CSegmented
+              option-value="key"
               v-model="draft.matching"
               :options="matchingOptions"
               :disabled="!editable"
@@ -347,7 +348,8 @@
           </CFormGroup>
 
           <CFormGroup :label="$t(`${T}.fields.status`)">
-            <ScopeSegment
+            <CSegmented
+              option-value="key"
               v-model="draft.status"
               :options="statusOptions"
               :disabled="!editable"
@@ -454,7 +456,8 @@
           <span class="flex-1 min-w-40 text-caption">
             {{ $t(`${T}.message.reveal.${draft.revealTerm ? 'on' : 'off'}`) }}
           </span>
-          <ScopeSegment
+          <CSegmented
+            option-value="key"
             :model-value="draft.revealTerm ? 'on' : 'off'"
             :options="revealOptions"
             :disabled="!editable"
@@ -686,7 +689,6 @@ import { useOpenPanel } from '../../composables/useOpenPanel'
 import { usePanelSave } from '../../composables/usePanelSave'
 import { useRecords } from '../../composables/useRecords'
 import { relativeTime } from '../../utils/time'
-import ScopeSegment from '../ScopeSegment.vue'
 import PanelBody from '../shared/PanelBody.vue'
 import PanelHeader from '../shared/PanelHeader.vue'
 import PanelMissing from '../shared/PanelMissing.vue'
@@ -714,8 +716,16 @@ const editable = computed(() => props.editable && mayEdit.value)
 const mayEditRules = useAreaCapability(() => props.project, 'govern.monitoringRules', 'edit')
 const mayWriteRules = computed(() => props.editable && mayEditRules.value)
 
-const { CCard, CCardGrid, CEmptyState, CPanel, CSaveConflictDialog, CTableSkeleton, CTypeChip } =
-  components
+const {
+  CCard,
+  CCardGrid,
+  CEmptyState,
+  CPanel,
+  CSaveConflictDialog,
+  CSegmented,
+  CTableSkeleton,
+  CTypeChip,
+} = components
 
 const RULE = resourceKind('system:project-monitoring-rule')
 

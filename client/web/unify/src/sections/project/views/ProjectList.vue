@@ -27,7 +27,8 @@
               data-test-id="landing-global-admin"
               @click="router.push('/admin')"
             />
-            <ScopeSegment
+            <CSegmented
+              option-value="key"
               v-if="!phone"
               :model-value="view"
               :options="viewOptions"
@@ -318,7 +319,6 @@ import PaneHeader from '../components/PaneHeader.vue'
 import ProjectCard from '../components/ProjectCard.vue'
 import RegisterToolbar from '../components/shared/RegisterToolbar.vue'
 import SectionLead from '../components/shared/SectionLead.vue'
-import ScopeSegment from '../components/ScopeSegment.vue'
 import { useProjectFace } from '../composables/useProjectFace'
 import { useRoleText } from '../composables/useRoleText'
 import { useViewMode } from '../composables/useViewMode'
@@ -355,6 +355,7 @@ const {
   CInputIconColor,
   CPanel,
   CTableSkeleton,
+  CSegmented,
 } = components
 
 const router = useRouter()

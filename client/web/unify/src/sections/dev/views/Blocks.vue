@@ -31,13 +31,10 @@
             Every lib/vue block with a *.gallery.ts beside it, in the app's own theme. Check here
             before building something by hand.
           </p>
-          <SelectButton
+          <CSegmented
             v-model="theme"
             :options="THEMES"
-            option-label="label"
-            option-value="value"
-            :allow-empty="false"
-            size="small"
+            test-id="dev-blocks-theme"
             data-test-id="dev-blocks-theme"
           />
         </header>
@@ -69,7 +66,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { components, currentTheme, useTheme } from '@planetcrust/human-vue'
 import { loadGallery } from '@planetcrust/human-vue/src/components/gallery'
 
-const { CPanel } = components
+const { CPanel, CSegmented } = components
 
 const THEMES = [
   { label: 'Light', value: 'light' },
