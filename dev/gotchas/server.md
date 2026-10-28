@@ -249,3 +249,15 @@ The cue `byFalseState` filter (`stateFalseComparison`) reads its zero value, `St
 ### devwatch runs an upgrade fix the moment it compiles
 
 The dev server rebuilds and restarts on every Go save, and every start runs all of `upgrade_fixes.go` against the worktree's database. A fix guarded by its own column (`addColumnExists`, returning when the column existed) does its backfill only on the start that adds the column: saved half-written (the column added, the backfill not yet there), it adds the column and is a no-op from then on. Write a fix whole before saving it; to rerun one, drop its column and restart.
+
+### `LOCALE_DEVELOPMENT_MODE` reparses on a file fingerprint
+
+With the flag on, every request compares a fingerprint of the files under `LOCALE_PATH` (count, total size, newest mtime) and reparses all languages under the locale service's write lock only when it changed. A burst of requests right after a locale edit queues once behind that lock; an edit that keeps a file's size and mtime (a `touch -r` restore) is not picked up until the next real change or a restart.
+
+### Batch extras on list endpoints
+
+`projectList` takes `incMembers` (each chain's members, a revision the root's) and `incLastAction` (newest action-log time per chain, only for a caller with `action-log.read`; others get no time, not an error); `roleList` takes `incMembers` (`memberIDs`, users and groups, as `roleMemberList` answers). Each is one grouped query, so a list screen reads them off its rows rather than calling per row. An empty list is omitted from the row (`omitempty`), so read `members || []`.
+
+### A jsonpath filter answers a nested array
+
+In the `tests/system` apitest assertions, `$.response.set[?(@.id=="1")].list` yields `[[…]]`, so `jsonpath.Contains` of one element fails while the data is right. Flatten first: `…list[*]` for values, `…list[*].field` for objects (a partial map does not match an element with more keys).
