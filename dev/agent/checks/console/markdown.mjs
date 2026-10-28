@@ -236,9 +236,16 @@ drive('plain text written before opens unchanged and saves nothing', async page 
   )
 
   // An edit stores what was typed, with the characters as written.
-  await page.raw.locator(tid('ais-purpose')).click()
-  await page.raw.keyboard.press('Control+End')
-  await page.raw.keyboard.type(' Q&A <3')
+  // The editor takes focus a frame after it is asked to, and keys typed
+  // before that are lost.
+  await page.raw.evaluate(sel => document.querySelector(sel).editor.commands.focus('end'), tid('ais-purpose'))
+  await page.raw.waitForFunction(sel => {
+    const el = document.querySelector(sel)
+    const { state } = el.editor
+    return document.activeElement === el && state.selection.from === state.doc.content.size - 1
+  }, tid('ais-purpose'))
+  await page.raw.keyboard.press('Enter')
+  await page.raw.keyboard.type('Q&A <3')
   await page.raw.locator(tid('panel-save')).click()
   let after = ''
   for (let i = 0; i < 20 && !after.includes('Q&A'); i++) {
@@ -246,7 +253,7 @@ drive('plain text written before opens unchanged and saves nothing', async page 
     const r = mcp('system_project_ai_system_lookup', { projectID: S.projectID, aiSystemID: S.aisID })
     after = r.intendedPurpose ?? r.aiSystem?.intendedPurpose ?? r.meta?.intendedPurpose ?? ''
   }
-  check('an edit keeps &, < and > as typed', after === `${PLAIN} Q&A <3`, JSON.stringify(after))
+  check('an edit keeps &, < and > as typed', after === `${PLAIN}\n\nQ&A <3`, JSON.stringify(after))
 })
 
 drive('an incident description shows formatted', async page => {
