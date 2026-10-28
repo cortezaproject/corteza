@@ -198,6 +198,7 @@
 </template>
 
 <script setup>
+import { markdownLine } from '@planetcrust/human-js'
 import { components, hue } from '@planetcrust/human-vue'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -273,16 +274,11 @@ const stage = computed(() => stageByKey(props.item.gate))
 
 const gate = computed(() => view.value?.gates.find(g => g.key === props.item.gate) || null)
 
-const firstLine = note =>
-  String(note || '')
-    .split('\n')
-    .find(Boolean) || ''
-
 const gateLine = computed(() => t(`${BASE}.line.title`, { gate: gateTitle(props.item.gate) }))
 
 // The note's first line, else the gate; the gate goes under a note's title.
-const title = computed(() => firstLine(props.item.note) || gateLine.value)
-const subtitle = computed(() => (firstLine(props.item.note) ? gateLine.value : ''))
+const title = computed(() => markdownLine(props.item.note) || gateLine.value)
+const subtitle = computed(() => (markdownLine(props.item.note) ? gateLine.value : ''))
 
 const versionLabel = computed(() =>
   t(

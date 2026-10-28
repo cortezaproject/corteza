@@ -162,6 +162,7 @@
 </template>
 
 <script setup>
+import { markdownLine } from '@planetcrust/human-js'
 import { components, hue } from '@planetcrust/human-vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -354,11 +355,6 @@ const userName = id => store.userById(id)?.name || String(id)
 const when = iso => formatDate(iso, locale.value)
 const gateTitle = key => stageName(key)
 
-const firstLine = note =>
-  String(note || '')
-    .split('\n')
-    .find(Boolean) || ''
-
 const holders = role => roles.value.find(r => r.role === role)?.userIDs || []
 const { linesOf } = useApprovalLines(holders)
 
@@ -371,8 +367,8 @@ const rows = computed(() =>
     id: r.id,
     state: r.state,
     stage: stageByKey(r.gate),
-    title: firstLine(r.note) || t(`${BASE}.line.title`, { gate: gateTitle(r.gate) }),
-    sub: t(`${INBOX}.sub.${firstLine(r.note) ? 'gate' : 'plain'}`, {
+    title: markdownLine(r.note) || t(`${BASE}.line.title`, { gate: gateTitle(r.gate) }),
+    sub: t(`${INBOX}.sub.${markdownLine(r.note) ? 'gate' : 'plain'}`, {
       gate: t(`${BASE}.line.title`, { gate: gateTitle(r.gate) }),
       version: versionLabel(r),
       name: sentBy(r, store.currentUserID) ? t(`${INBOX}.you`) : userName(r.requestedBy),

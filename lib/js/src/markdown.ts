@@ -108,3 +108,27 @@ export function renderMarkdown(source: string): string {
   if (!source) return ''
   return purify(md.render(source))
 }
+
+// The first line of a Markdown text as the words it shows, for a title: no
+// heading marks, emphasis, list markers or link targets, and `<` or `&` as
+// written.
+export function markdownLine(source: string): string {
+  if (!source) return ''
+  for (const token of md.parse(source, {})) {
+    if (token.type === 'fence' || token.type === 'code_block') {
+      const line = token.content.split('\n').find(l => l.trim())
+      if (line) return line.trim()
+      continue
+    }
+    if (token.type !== 'inline') continue
+    let line = ''
+    for (const child of token.children || []) {
+      if (child.type === 'softbreak' || child.type === 'hardbreak') break
+      if (child.type === 'text' || child.type === 'code_inline' || child.type === 'emoji') {
+        line += child.content
+      }
+    }
+    if (line.trim()) return line.trim()
+  }
+  return ''
+}

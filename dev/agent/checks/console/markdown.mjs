@@ -308,3 +308,25 @@ drive('the privacy notice is edited formatted', async page => {
     JSON.stringify(got),
   )
 })
+
+drive("an approval's title is its note's first line as words", async page => {
+  api('POST', `/system/projects/${S.projectID}/gates/requests`, {
+    gate: 'comply',
+    note: '## Conformity **record** updated\n\nThe [record](https://example.test/r) changed.',
+  })
+  await page.open(`/projects/${S.projectID}/manage/approvals`, { until: tid('approvals-inbox') })
+  await page.click(tid('approvals-scope-all'), { until: '[data-test-id^="approval-card-"]' })
+  const card = page.raw.locator('[data-test-id^="approval-card-"]').first()
+  const cardText = await card.innerText()
+  check(
+    'the card: words, not Markdown',
+    cardText.includes('Conformity record updated') && !/[#*]/.test(cardText),
+    cardText.slice(0, 120),
+  )
+  await card.click()
+  await page.raw.locator(tid('approval-panel-back')).waitFor()
+  check(
+    'the panel title reads the same',
+    (await page.text(tid('panel-title'))).trim() === 'Conformity record updated',
+  )
+})

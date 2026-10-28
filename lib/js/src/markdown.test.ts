@@ -1,6 +1,6 @@
 import { expect } from 'chai'
 import { JSDOM } from 'jsdom'
-import { renderMarkdown, sanitizeHtml } from './markdown'
+import { markdownLine, renderMarkdown, sanitizeHtml } from './markdown'
 
 const g = globalThis as { window?: unknown }
 
@@ -118,5 +118,30 @@ describe('markdown sanitising', () => {
       expect(a.hasAttribute('target')).to.equal(false)
       expect(a.getAttribute('href')).to.equal('/x')
     })
+  })
+})
+
+// TL;DR: a Markdown note's first line reads as words in a title.
+// Example: an approval request noted `## Needs **DPIA** review` showed the
+// hashes and asterisks in the inbox.
+describe('markdownLine', () => {
+  it('drops heading marks, emphasis and link targets', () => {
+    expect(markdownLine('## Needs **DPIA** review\n\nDetails follow.')).to.equal(
+      'Needs DPIA review',
+    )
+    expect(markdownLine('See the [policy](https://example.test/p) _first_')).to.equal(
+      'See the policy first',
+    )
+  })
+
+  it('takes the first item of a list or quote, and only its first line', () => {
+    expect(markdownLine('- one\n- two')).to.equal('one')
+    expect(markdownLine('> quoted\nsecond line')).to.equal('quoted')
+    expect(markdownLine('first\nsecond')).to.equal('first')
+  })
+
+  it('keeps plain text as written', () => {
+    expect(markdownLine('\n\nFees < 50 & VAT > 0')).to.equal('Fees < 50 & VAT > 0')
+    expect(markdownLine('')).to.equal('')
   })
 })

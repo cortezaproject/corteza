@@ -12,7 +12,7 @@ export { NoID } from './cast'
 export { HANDLE_PATTERN, handleFrom, uniqueHandle } from './handle'
 
 // Markdown renderer (shared by chat surfaces — agent chat, chatbot inbox, embeddable widget)
-export { renderMarkdown, sanitizeHtml } from './markdown'
+export { markdownLine, renderMarkdown, sanitizeHtml } from './markdown'
 
 // POST requests answered with a stream of server-sent events (agent runs)
 export { postEventStream, parseEvents, StreamError } from './eventStream'
