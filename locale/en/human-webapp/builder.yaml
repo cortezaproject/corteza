@@ -299,6 +299,68 @@ runModal:
   startFromHint: The trigger this run starts from. The run follows that trigger's lane, and its inputs are the ones that trigger provides.
 save: Save
 saveAndRun: Save & Run
+script:
+  dialog:
+    apply: Apply the script to the step
+    header: Edit the script this step runs
+    tabs:
+      helpers: Helpers
+      script: Script
+  helpers:
+    intro: "The script is an async function named exec. It receives the step's arguments as args and the helpers below as ctx, and what it returns becomes the step's result."
+    items:
+      deleteRecord: Deletes a record, as found by one of the find helpers.
+      findRecordByID: Finds one record of a module by the record's ID.
+      findRecords: Finds the records of a module that match an optional query, with an optional limit and sort order.
+      log: Writes a line to the run's log, at the info, warning or error level.
+      namespace: The namespace the script works in.
+      notify: Sends a notification to a user, with a title and an optional description and link.
+      project: The project the TAQ belongs to, when it belongs to one.
+      saveRecord: Creates or updates a record, from a record that was found or from a module and its values.
+    rules:
+      memory: Memory is not limited, so avoid loops over very large numbers of records.
+      modules: Modules are named by their handle, within the namespace of the project version the TAQ belongs to.
+      namespace: "A TAQ outside a project names the namespace in the helper's options:"
+      timeout: A run stops after its timeout, which is 5 seconds unless the step sets another, and at most 30 seconds.
+      title: Rules
+  input:
+    edit: Edit script
+    empty: No script yet. Write the code this step runs in the script editor.
+    moreLines: '{count} more line | {count} more lines'
+  preview:
+    empty: No script yet
+  test:
+    args:
+      description: A JSON object the script receives as args.
+      invalid: 'The arguments are not valid JSON: {error}'
+      label: Test arguments
+      notAnObject: 'The arguments must be a JSON object, such as {''{''} "name": "value" {''}''}.'
+    dryRun: 'Test is a dry run: nothing was saved, deleted or sent.'
+    duration: Took {ms} ms
+    error: Error
+    failedRequest: 'The test could not be run: {error}'
+    logs: Log lines
+    noLogs: The script wrote nothing to the log.
+    noResult: The script returned nothing.
+    record:
+      argument: Record argument name
+      description: Optional. The argument the picked record is passed to the script under.
+      argumentPlaceholder: For example record
+      module: Record module
+      modulePlaceholder: Select the record's module
+      namespace: Record namespace
+      namespaceFirst: Select a namespace first
+      namespacePlaceholder: Select the record's namespace
+      record: Record
+      recordPlaceholder: Select a record to pass to the script
+    result: Result
+    run: Test
+    status:
+      completed: Completed
+      failed: Failed
+    title: Test the script
+    unavailable: This server does not offer script tests yet.
+    unknownError: The server gave no reason.
 selectTrigger: Select Trigger
 sheetGrid:
   addColumn: + Add column

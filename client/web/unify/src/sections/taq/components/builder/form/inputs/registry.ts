@@ -33,6 +33,7 @@ import CInputCalendarEvent from './CInputCalendarEvent.vue'
 import CInputTimezone from './CInputTimezone.vue'
 import CInputCalendarLocation from './CInputCalendarLocation.vue'
 import CInputCalendarDateTime from './CInputCalendarDateTime.vue'
+import CInputScript from './CInputScript.vue'
 
 /**
  * Maps input.type (from API function definition segments) to Vue component.
@@ -92,6 +93,9 @@ export const INPUT_REGISTRY: Record<string, Component> = {
   // Corredor script selectors (value is the script name)
   CorredorScriptSelector: CInputCorredorScript,
   CorredorScript: CInputCorredorScript,
+
+  // Script source run by the step, edited in the script editor dialog
+  Script: CInputScript,
 
   // Typed values — a plain text box, which is also where an unmapped type lands
   Text: InputText,

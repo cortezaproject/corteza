@@ -23,6 +23,7 @@ import {
   completionStatus,
 } from '@codemirror/autocomplete'
 import { html } from '@codemirror/lang-html'
+import { javascript } from '@codemirror/lang-javascript'
 import { json } from '@codemirror/lang-json'
 import { oneDark, oneDarkHighlightStyle } from '@codemirror/theme-one-dark'
 import {
@@ -39,7 +40,7 @@ const props = defineProps({
   },
   language: {
     type: String,
-    default: 'html', // 'html', 'json', 'text'
+    default: 'html', // 'html', 'json', 'javascript', 'text'
   },
   readOnly: {
     type: Boolean,
@@ -84,6 +85,8 @@ function getLanguageExtension() {
       return html()
     case 'json':
       return json()
+    case 'javascript':
+      return javascript()
     default:
       return []
   }

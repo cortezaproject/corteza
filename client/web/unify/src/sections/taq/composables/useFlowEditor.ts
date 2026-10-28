@@ -95,6 +95,8 @@ export function useFlowEditor() {
   const projectStatus = ref('')
   // The name of the TAQ's project, '' outside a project.
   const projectName = ref('')
+  // The namespace of the TAQ's project revision, '' outside a project.
+  const projectNamespaceID = ref('')
   const loading = ref(false)
   // The server's message when the TAQ could not be loaded, '' otherwise.
   const loadError = ref('')
@@ -210,14 +212,18 @@ export function useFlowEditor() {
     const request = ++projectStatusRequest
     projectStatus.value = ''
     projectName.value = ''
+    projectNamespaceID.value = ''
     if (!projectID || projectID === '0') return
 
     let status = 'unknown'
     let name = ''
+    let namespaceID = ''
     try {
       const project = await $SystemAPI.projectRead({ projectID })
       status = project?.status || 'unknown'
       name = project?.meta?.short || project?.name || ''
+      const ns = String(project?.config?.namespaceID || '')
+      namespaceID = ns === '0' ? '' : ns
     } catch (e) {
       console.error('Failed to load the automation project:', e)
     }
@@ -225,6 +231,7 @@ export function useFlowEditor() {
     if (request === projectStatusRequest) {
       projectStatus.value = status
       projectName.value = name
+      projectNamespaceID.value = namespaceID
     }
   }
 
@@ -1940,6 +1947,7 @@ export function useFlowEditor() {
     isSaved,
     projectStatus,
     projectName,
+    projectNamespaceID,
     readOnly,
     isEmpty,
     canUndo,

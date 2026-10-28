@@ -8,6 +8,7 @@ import CViewSelect from './CViewSelect.vue'
 import CViewFieldValueMap from './CViewFieldValueMap.vue'
 import CViewCorredorScript from './CViewCorredorScript.vue'
 import CViewTemplate from './CViewTemplate.vue'
+import CViewScript from './CViewScript.vue'
 
 /**
  * Maps input.type (from API function definition segments) to a read-only viewer component.
@@ -37,6 +38,9 @@ export const VIEWER_REGISTRY: Record<string, Component> = {
   // Corredor script viewers — the script's own label over the stored name
   CorredorScriptSelector: CViewCorredorScript,
   CorredorScript: CViewCorredorScript,
+
+  // Script source — its first line
+  Script: CViewScript,
 
   // File field picker — shows the stored field name
   FileFieldSelector: CViewText,

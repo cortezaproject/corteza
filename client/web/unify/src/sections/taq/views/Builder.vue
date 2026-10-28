@@ -784,6 +784,17 @@ function focusIssue({ nodeId }) {
 // Provide active reference argument to descendant components (DynamicInput, CInputFieldValueMap)
 provide('activeReferenceArgument', activeReferenceArgument)
 provide('taq-read-only', editor.readOnly)
+// The TAQ's project and its namespace, both '' outside a project
+provide(
+  'taq-project',
+  computed(() => {
+    const id = String(editor.automation.value?.projectID || '')
+    return {
+      projectID: id === '0' ? '' : id,
+      namespaceID: editor.projectNamespaceID.value,
+    }
+  }),
+)
 
 // Trace helpers
 const isTraceActive = computed(() => editor.traceStatus.value !== 'idle')
