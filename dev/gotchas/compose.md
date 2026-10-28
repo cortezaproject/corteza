@@ -48,7 +48,7 @@ Values are JSON arrays even for single fields, so `isMulti: true` reads old rows
 
 ### A block keeps only the option keys its class declares
 
-The builder commits a block through `compose.PageBlockMaker`, and a subclass's `options = cloneDefaults()` field initializer runs after the base constructor's merge, so any key the kind's class does not declare is dropped on save — a shared control (Magnify on AgentChat/ChatbotInbox) or a server-schema key (`Automation.sealed`) included. An empty array guarded by `.length` in `applyOptions` reverts to the default. Probe a class with `npx tsx` in `lib/js` before trusting a saved option.
+The builder commits a block through `compose.PageBlockMaker`, and a subclass's `options = cloneDefaults()` field initializer runs after the base constructor's merge, so any key the kind's class does not declare is dropped on save — a shared control (Magnify on AgentChat/ChatbotInbox) or a key only the server schema lists included. An empty array guarded by `.length` in `applyOptions` reverts to the default. Probe a class with `npx tsx` in `lib/js` before trusting a saved option.
 
 ### Page layouts never adopt blocks
 

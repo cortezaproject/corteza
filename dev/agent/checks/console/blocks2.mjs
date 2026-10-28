@@ -375,7 +375,6 @@ drive('Automation on Overview: a danger button that runs Close site', async page
             scriptType: 'taq',
           },
         ],
-        sealed: false,
         magnifyOption: '',
       }),
     JSON.stringify(block?.options),
