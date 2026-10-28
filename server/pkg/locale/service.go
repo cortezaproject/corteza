@@ -4,9 +4,12 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
+	"path/filepath"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/crusttech/human/server/pkg/options"
 	"go.uber.org/zap"
@@ -55,6 +58,9 @@ type (
 
 		// default language
 		def *Language
+
+		// the state of the files under src when they were last loaded
+		loadedFrom string
 	}
 )
 
@@ -134,14 +140,85 @@ func (svc *service) SupportedLang(tag language.Tag) bool {
 // ReloadStatic all language configurations (as configured via path options) and
 // all translation files
 func (svc *service) ReloadStatic() (err error) {
+	fp := svc.sourceFingerprint()
+
+	svc.l.Lock()
+	defer svc.l.Unlock()
+
+	return svc.loadStatic(fp)
+}
+
+// ReloadChanged reloads the static languages when a file under the configured
+// paths was added, removed or modified since they were last loaded.
+func (svc *service) ReloadChanged() (err error) {
+	fp := svc.sourceFingerprint()
+
+	svc.l.RLock()
+	same := fp == svc.loadedFrom
+	svc.l.RUnlock()
+
+	if same {
+		return nil
+	}
+
+	svc.l.Lock()
+	defer svc.l.Unlock()
+
+	if fp == svc.loadedFrom {
+		return nil
+	}
+
+	return svc.loadStatic(fp)
+}
+
+// sourceFingerprint sums up the files under the configured paths by count,
+// size and newest modification; a path that cannot be read counts as such.
+func (svc *service) sourceFingerprint() string {
+	var b strings.Builder
+	for _, p := range svc.src {
+		var (
+			count, size int64
+			newest      time.Time
+		)
+
+		err := filepath.WalkDir(p, func(_ string, d fs.DirEntry, err error) error {
+			if err != nil || d.IsDir() {
+				return err
+			}
+
+			info, err := d.Info()
+			if err != nil {
+				return err
+			}
+
+			count++
+			size += info.Size()
+			if info.ModTime().After(newest) {
+				newest = info.ModTime()
+			}
+
+			return nil
+		})
+
+		if err != nil {
+			fmt.Fprintf(&b, "%s:unreadable;", p)
+			continue
+		}
+
+		fmt.Fprintf(&b, "%s:%d:%d:%d;", p, count, size, newest.UnixNano())
+	}
+
+	return b.String()
+}
+
+// loadStatic loads the languages and their translation files; the caller
+// holds the write lock.
+func (svc *service) loadStatic(fp string) (err error) {
 	var (
 		ll, aux []*Language
 
 		logFields = make([]zap.Field, 0)
 	)
-
-	svc.l.Lock()
-	defer svc.l.Unlock()
 
 	if len(svc.tags) == 0 {
 		return fmt.Errorf("no supported languages (LOCALE_LANGUAGES is empty)")
@@ -269,6 +346,7 @@ func (svc *service) ReloadStatic() (err error) {
 		svc.def = svc.set[first]
 	}
 
+	svc.loadedFrom = fp
 	return nil
 }
 
