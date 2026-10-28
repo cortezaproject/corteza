@@ -58,7 +58,7 @@ func testProjectRequests(t *testing.T, s store.ProjectRequests) {
 		req.Equal("fixed", fetched.Meta.Resolution)
 	})
 
-	t.Run("search by chain, version, type and status", func(t *testing.T) {
+	t.Run("search by chain, version, type, status and priority", func(t *testing.T) {
 		req := require.New(t)
 		req.NoError(s.TruncateProjectRequests(ctx))
 
@@ -82,6 +82,15 @@ func testProjectRequests(t *testing.T, s store.ProjectRequests) {
 		set, _, err = s.SearchProjectRequests(ctx, types.ProjectRequestFilter{ProjectID: root, Status: types.ProjectRequestOpenStatuses})
 		req.NoError(err)
 		req.Len(set, 2)
+
+		req.NoError(s.UpdateProjectRequest(ctx, func() *types.ProjectRequest {
+			r := set[0].Clone()
+			r.Priority = "critical"
+			return r
+		}()))
+		set, _, err = s.SearchProjectRequests(ctx, types.ProjectRequestFilter{ProjectID: root, Priority: []string{"critical"}})
+		req.NoError(err)
+		req.Len(set, 1)
 
 		f := types.ProjectRequestFilter{ProjectID: root, Type: types.ProjectRequestIncident}
 		f.Sort = filter.SortExprSet{{Column: "refNo", Descending: true}}

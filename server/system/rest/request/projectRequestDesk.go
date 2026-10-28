@@ -59,6 +59,11 @@ type (
 		// Status filter
 		Status []string
 
+		// Priority GET parameter
+		//
+		// Priority filter (critical|high|medium|low)
+		Priority []string
+
 		// AssigneeID GET parameter
 		//
 		// Filter by assignee (user ID)
@@ -99,6 +104,7 @@ func (r ProjectRequestDeskList) Auditable() map[string]interface{} {
 		"query":      r.Query,
 		"type":       r.Type,
 		"status":     r.Status,
+		"priority":   r.Priority,
 		"assigneeID": r.AssigneeID,
 		"limit":      r.Limit,
 		"incTotal":   r.IncTotal,
@@ -130,6 +136,11 @@ func (r ProjectRequestDeskList) GetType() string {
 // Auditable returns all auditable/loggable parameters
 func (r ProjectRequestDeskList) GetStatus() []string {
 	return r.Status
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestDeskList) GetPriority() []string {
+	return r.Priority
 }
 
 // Auditable returns all auditable/loggable parameters
@@ -195,6 +206,17 @@ func (r *ProjectRequestDeskList) Fill(req *http.Request) (err error) {
 			}
 		} else if val, ok := tmp["status"]; ok {
 			r.Status, err = val, nil
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["priority[]"]; ok {
+			r.Priority, err = val, nil
+			if err != nil {
+				return err
+			}
+		} else if val, ok := tmp["priority"]; ok {
+			r.Priority, err = val, nil
 			if err != nil {
 				return err
 			}

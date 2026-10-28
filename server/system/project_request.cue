@@ -186,6 +186,7 @@ project_request: {
 			last_revision_ids: {goType: "[]uint64", ident: "lastRevisionIDs", storeIdent: "rel_last_revision"}
 			type: {goType: "string"}
 			status: {goType: "[]string"}
+			priority: {goType: "[]string"}
 			assignee_id: {goType: "uint64", ident: "assigneeID", storeIdent: "rel_assignee"}
 			rule_id: {goType: "uint64", ident: "ruleID", storeIdent: "rel_rule"}
 			firing_id: {goType: "uint64", ident: "firingID", storeIdent: "rel_firing"}
@@ -193,7 +194,7 @@ project_request: {
 		}
 
 		query: ["title"]
-		byValue: ["project_request_id", "tenant_id", "project_id", "revision_id", "revision_ids", "last_revision_ids", "type", "status", "assignee_id", "rule_id", "firing_id"]
+		byValue: ["project_request_id", "tenant_id", "project_id", "revision_id", "revision_ids", "last_revision_ids", "type", "status", "priority", "assignee_id", "rule_id", "firing_id"]
 		byNilState: ["deleted"]
 	}
 

@@ -6717,6 +6717,7 @@ endpoints:
             - { type: string, name: query, title: Search query (matches the title) }
             - { type: string, name: type, title: 'Request type (incident|feature_request|privacy_request|task|review|issue_backlog)' }
             - { type: '[]string', name: status, title: Status filter }
+            - { type: '[]string', name: priority, title: 'Priority filter (critical|high|medium|low)' }
             - { type: uint64, name: assigneeID, title: Filter by assignee (user ID) }
             - { type: uint, name: limit, title: Limit }
             - { type: bool, name: incTotal, title: Include total count }

@@ -2351,6 +2351,10 @@ func ProjectRequestFilter(d drivers.Dialect, f systemType.ProjectRequestFilter) 
 		ee = append(ee, goqu.C("status").In(ss))
 	}
 
+	if ss := trimStringSlice(f.Priority); len(ss) > 0 {
+		ee = append(ee, goqu.C("priority").In(ss))
+	}
+
 	if f.AssigneeID > 0 {
 		ee = append(ee, goqu.C("rel_assignee").Eq(f.AssigneeID))
 	}

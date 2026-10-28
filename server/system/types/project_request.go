@@ -23,6 +23,7 @@ type (
 		LastRevisionIDs []uint64 `json:"-"`
 		Type            string   `json:"type,omitempty"`
 		Status          []string `json:"status,omitempty"`
+		Priority        []string `json:"priority,omitempty"`
 		AssigneeID      uint64   `json:"assigneeID,string,omitempty"`
 		RuleID          uint64   `json:"ruleID,string,omitempty"`
 		FiringID        uint64   `json:"firingID,string,omitempty"`

@@ -6624,6 +6624,14 @@ paths:
                     type: array
                     items:
                         type: string
+                - name: priority
+                  in: query
+                  required: false
+                  description: Priority filter (critical|high|medium|low)
+                  schema:
+                    type: array
+                    items:
+                        type: string
                 - name: assigneeID
                   in: query
                   required: false

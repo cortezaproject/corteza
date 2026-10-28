@@ -26,6 +26,7 @@ func (ctrl *ProjectRequestDesk) List(ctx context.Context, r *request.ProjectRequ
 			Query:      r.Query,
 			Type:       r.Type,
 			Status:     r.Status,
+			Priority:   r.Priority,
 			AssigneeID: r.AssigneeID,
 		}
 	)
