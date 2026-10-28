@@ -2812,6 +2812,11 @@ export default class GeneratedSystemHelper {
     return this.SystemAPI.projectRequestDeskList(args, extra)
   }
 
+  // List the gate requests the caller may see on every version of every project they may read
+  projectRequestDeskApprovals(extra: AxiosRequestConfig = {}): Promise<KV> {
+    return this.SystemAPI.projectRequestDeskApprovals(extra)
+  }
+
   // List risk frameworks
   // Mirrors SystemAPI.projectRiskFrameworkList.
   async findProjectRiskFrameworks(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {

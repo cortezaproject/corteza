@@ -782,3 +782,37 @@ func TestApprovalsInboxShowsWhatTheCallerMaySee(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, types.GateStateLapsed, gateOf(view, "setup").State)
 }
+
+// TestDeskApprovalsSpanTheCallersProjects — the Service Desk's inbox holds the
+// requests of every project the caller reads, each item naming its chain,
+// and none of a project they are no member of.
+func TestDeskApprovalsSpanTheCallersProjects(t *testing.T) {
+	svc, s, alpha, p := newGateDraft(t, "desk-inbox-alpha")
+	useProjectAccess(t, s)
+	ctx := context.Background()
+
+	beta := seedRevisionProject(t, s, "desk-inbox-beta")
+	betaDraft, err := svc.CreateRevision(ctx, beta.ID)
+	require.NoError(t, err)
+	seedProjectMember(t, s, beta.ID, p.gov, types.ProjectMemberRoleGovernanceOwner)
+
+	gamma := seedRevisionProject(t, s, "desk-inbox-gamma")
+	gammaDraft, err := svc.CreateRevision(ctx, gamma.ID)
+	require.NoError(t, err)
+	q := seedGatePeople(t, s, gamma.ID)
+
+	_, err = svc.RaiseGateRequest(asUser(p.gov), alpha.ID, "context", "alpha drafted")
+	require.NoError(t, err)
+	_, err = svc.RaiseGateRequest(asUser(p.gov), betaDraft.ID, "context", "beta drafted")
+	require.NoError(t, err)
+	_, err = svc.RaiseGateRequest(asUser(q.gov), gammaDraft.ID, "context", "gamma drafted")
+	require.NoError(t, err)
+
+	items, err := svc.DeskApprovals(asUser(p.gov))
+	require.NoError(t, err)
+	got := map[uint64]uint64{}
+	for _, it := range items {
+		got[it.ProjectID] = it.VersionID
+	}
+	require.Equal(t, map[uint64]uint64{alpha.RootProjectID(): alpha.ID, beta.ID: betaDraft.ID}, got)
+}

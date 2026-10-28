@@ -5,16 +5,29 @@ import (
 
 	"github.com/crusttech/human/server/pkg/filter"
 	"github.com/crusttech/human/server/system/rest/request"
+	"github.com/crusttech/human/server/system/service"
 	"github.com/crusttech/human/server/system/types"
 )
 
-// ProjectRequestDesk lists Manage requests across projects: the service desk.
+// ProjectRequestDesk lists Manage requests and gate requests across projects:
+// the service desk.
 type ProjectRequestDesk struct {
 	ProjectRequest
+	projects interface {
+		DeskApprovals(ctx context.Context) ([]*types.ProjectApprovalItem, error)
+	}
 }
 
 func (ProjectRequestDesk) New() *ProjectRequestDesk {
-	return &ProjectRequestDesk{ProjectRequest: *ProjectRequest{}.New()}
+	return &ProjectRequestDesk{ProjectRequest: *ProjectRequest{}.New(), projects: service.DefaultProject}
+}
+
+func (ctrl *ProjectRequestDesk) Approvals(ctx context.Context, _ *request.ProjectRequestDeskApprovals) (interface{}, error) {
+	set, err := ctrl.projects.DeskApprovals(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return map[string]any{"set": set}, nil
 }
 
 func (ctrl *ProjectRequestDesk) List(ctx context.Context, r *request.ProjectRequestDeskList) (interface{}, error) {

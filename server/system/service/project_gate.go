@@ -8,6 +8,7 @@ import (
 
 	a "github.com/crusttech/human/server/pkg/auth"
 	"github.com/crusttech/human/server/pkg/revisions"
+	"github.com/crusttech/human/server/pkg/scope"
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/system/types"
 )
@@ -262,6 +263,7 @@ func (svc *project) Approvals(ctx context.Context, projectID uint64, allVersions
 			out = append(out, &types.ProjectApprovalItem{
 				ProjectApproval: r,
 				State:           state,
+				ProjectID:       p.RootProjectID(),
 				VersionID:       v.ID,
 				Revision:        v.Revision,
 				VersionStatus:   v.Status,
@@ -271,14 +273,55 @@ func (svc *project) Approvals(ctx context.Context, projectID uint64, allVersions
 		}
 	}
 
+	sortApprovals(out)
+	return out, nil
+}
+
+// DeskApprovals lists, newest first, the gate requests the caller may see on
+// every version of every project they may read: the Service Desk's Gate
+// approvals across projects. A project whose roles keep Manage › Approvals
+// from the caller is left out.
+func (svc *project) DeskApprovals(ctx context.Context) ([]*types.ProjectApprovalItem, error) {
+	f := types.ProjectFilter{
+		TenantID: scope.GetScopeFromContext(ctx).TenantID,
+		Check: func(p *types.Project) (bool, error) {
+			return svc.ac.CanReadProject(ctx, p), nil
+		},
+	}
+	set, _, err := store.SearchProjects(ctx, svc.store, f)
+	if err != nil {
+		return nil, err
+	}
+
+	out := make([]*types.ProjectApprovalItem, 0)
+	seen := map[uint64]bool{}
+	for _, p := range set {
+		root := p.RootProjectID()
+		if seen[root] {
+			continue
+		}
+		seen[root] = true
+		if !ReadsProjectChainSection(ctx, root, "manage.approvals") {
+			continue
+		}
+		items, err := svc.Approvals(ctx, root, true)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, items...)
+	}
+
+	sortApprovals(out)
+	return out, nil
+}
+
+func sortApprovals(out []*types.ProjectApprovalItem) {
 	slices.SortStableFunc(out, func(a, b *types.ProjectApprovalItem) int {
 		if a.RequestedAt == nil || b.RequestedAt == nil {
 			return 0
 		}
 		return b.RequestedAt.Compare(*a.RequestedAt)
 	})
-
-	return out, nil
 }
 
 // UpdateGates sets a draft's gate set. Taking edit on Setup's gates section.

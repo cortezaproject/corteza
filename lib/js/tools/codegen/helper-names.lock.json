@@ -399,7 +399,8 @@
       "agent usage": "agentUsage",
       "automation testScript": "automationTestScript",
       "automation runs": "automationRuns",
-      "automation run": "automationRun"
+      "automation run": "automationRun",
+      "projectRequestDesk approvals": "projectRequestDeskApprovals"
     },
     "compose": {
       "namespace list": "findNamespaces",

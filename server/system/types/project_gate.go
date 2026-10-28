@@ -54,7 +54,9 @@ type (
 	ProjectApprovalItem struct {
 		*ProjectApproval
 		// The request's standing: open, signed, sent-back, lapsed or closed.
-		State         string              `json:"state"`
+		State string `json:"state"`
+		// The chain's root project, and the version the request was raised on.
+		ProjectID     uint64              `json:"projectID,string"`
 		VersionID     uint64              `json:"versionID,string"`
 		Revision      int                 `json:"revision"`
 		VersionStatus ProjectStatus       `json:"versionStatus"`

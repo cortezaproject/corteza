@@ -6671,6 +6671,19 @@ paths:
                         application/json:
                             schema:
                                 type: object
+    /system/project-requests/approvals:
+        get:
+            operationId: projectRequestDesk.approvals
+            summary: List the gate requests the caller may see on every version of every project they may read
+            tags:
+                - Service desk
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
     /system/projects:
         post:
             operationId: project.create

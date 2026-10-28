@@ -89,6 +89,9 @@ type (
 		// Sort
 		Sort string
 	}
+
+	ProjectRequestDeskApprovals struct {
+	}
 )
 
 // NewProjectRequestDeskList request
@@ -252,6 +255,22 @@ func (r *ProjectRequestDeskList) Fill(req *http.Request) (err error) {
 			}
 		}
 	}
+
+	return err
+}
+
+// NewProjectRequestDeskApprovals request
+func NewProjectRequestDeskApprovals() *ProjectRequestDeskApprovals {
+	return &ProjectRequestDeskApprovals{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestDeskApprovals) Auditable() map[string]interface{} {
+	return map[string]interface{}{}
+}
+
+// Fill processes request and fills internal variables
+func (r *ProjectRequestDeskApprovals) Fill(req *http.Request) (err error) {
 
 	return err
 }

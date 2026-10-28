@@ -6723,6 +6723,10 @@ endpoints:
             - { type: bool, name: incTotal, title: Include total count }
             - { type: string, name: pageCursor, title: Page cursor }
             - { type: string, name: sort, title: Sort }
+      - name: approvals
+        method: GET
+        title: List the gate requests the caller may see on every version of every project they may read
+        path: '/approvals'
 
   # Custom risk frameworks of a project row. The built-in fundamental-rights
   # framework is implicit (handle "rights") and has no row. Only the scope id
