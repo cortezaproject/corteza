@@ -103,7 +103,7 @@ drive('a policy body is edited formatted and kept as Markdown', async page => {
     'the bold button shows bold is on',
     (await page.raw.locator(tid('markdown-toolbar-bold')).getAttribute('aria-pressed')) === 'true',
   )
-  await body.blur()
+  await page.raw.locator(tid('panel-save')).click()
   let stored = ''
   for (let i = 0; i < 20 && !stored.includes('**typed bold**'); i++) {
     await page.raw.waitForTimeout(500)
