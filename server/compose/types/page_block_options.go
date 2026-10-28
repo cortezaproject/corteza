@@ -37,7 +37,6 @@ type (
 		PerPage   int          `json:"perPage"`
 
 		Selectable       bool              `json:"selectable"`
-		SelectMode       string            `json:"selectMode"`
 		SelectionButtons []SelectionButton `json:"selectionButtons"`
 
 		Editable                      bool         `json:"editable"`
@@ -51,7 +50,6 @@ type (
 		BulkRecordEditEnabled         bool         `json:"bulkRecordEditEnabled"`
 		OpenRecordInEditMode          bool         `json:"openRecordInEditMode"`
 
-		HideHeader                  bool `json:"hideHeader"`
 		HideAddButton               bool `json:"hideAddButton"`
 		HideImportButton            bool `json:"hideImportButton"`
 		HideConfigureFieldsButton   bool `json:"hideConfigureFieldsButton"`
@@ -151,7 +149,6 @@ type (
 
 	AutomationBlockOptions struct {
 		Buttons       []AutomationButton `json:"buttons"`
-		Sealed        bool               `json:"sealed"`
 		MagnifyOption string             `json:"magnifyOption"`
 	}
 
@@ -322,7 +319,6 @@ type (
 
 	GeometryBlockOptions struct {
 		RefreshOptions
-		DefaultView          string         `json:"defaultView"`
 		Center               []float64      `json:"center"`
 		Feeds                []GeometryFeed `json:"feeds"`
 		ZoomStarting         int            `json:"zoomStarting"`

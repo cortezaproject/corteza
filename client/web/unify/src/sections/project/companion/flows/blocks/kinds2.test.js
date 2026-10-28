@@ -225,7 +225,6 @@ describe('Automation', () => {
           scriptType: 'taq',
         },
       ],
-      sealed: false,
       magnifyOption: '',
     })
     valid(automation, r.options)
@@ -236,10 +235,9 @@ describe('Automation', () => {
     expect(R(automation, overview, { target: '42:b' }, { live }).options.buttons[0].label).toBe(
       'remind (Later)',
     )
-    const danger = R(automation, overview, { intents: ['destructive'], sealed: true }, { live })
+    const danger = R(automation, overview, { intents: ['destructive'] }, { live })
     expect(danger.options.buttons).toHaveLength(1)
     expect(danger.options.buttons[0].variant).toBe('danger')
-    expect(danger.options.sealed).toBe(true)
   })
 
   it('offers a switched-off TAQ disabled, and refuses an empty label', () => {
@@ -576,7 +574,6 @@ describe('Geometry', () => {
   it('writes a record feed of the Geometry field, its module inside the feed options', () => {
     const r = R(geometry, overview, { search: false })
     expect(r.options).toEqual({
-      defaultView: '',
       center: [35, -30],
       feeds: [
         {

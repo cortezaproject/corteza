@@ -8,7 +8,6 @@ const kind = 'Geometry'
 type Bounds = number[][]
 
 interface Options {
-  defaultView: string
   center: Array<number>
   feeds: Array<Feed>
   zoomStarting: number
@@ -25,7 +24,6 @@ interface Options {
 }
 
 const defaults: Readonly<Options> = Object.freeze({
-  defaultView: '',
   center: [35, -30],
   feeds: [],
   zoomStarting: 2,

@@ -69,7 +69,6 @@ export default {
       ? []
       : [{ key: 'marker', step: 4, text: r.t(`${K}.problems.nothingDrawn`) }],
   options: r => ({
-    defaultView: '',
     center: [35, -30],
     feeds: [
       {

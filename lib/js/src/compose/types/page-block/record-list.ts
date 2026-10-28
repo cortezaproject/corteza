@@ -37,7 +37,6 @@ export interface Options {
   presort: string
   fields: unknown[]
   inlineEditFields: unknown[]
-  hideHeader: boolean
   hideAddButton: boolean
   hideImportButton: boolean
   hideConfigureFieldsButton: boolean
@@ -83,7 +82,6 @@ export interface Options {
 
   // Are table rows selectable
   selectable: boolean
-  selectMode: 'multi' | 'single' | 'range'
 
   // Ordered list of buttons to display in the block
   selectionButtons: Array<Button>
@@ -112,7 +110,6 @@ const defaults: Readonly<Options> = Object.freeze({
   presort: 'createdAt DESC',
   fields: [],
   inlineEditFields: [],
-  hideHeader: false,
   hideAddButton: false,
   hideImportButton: false,
   hideConfigureFieldsButton: true,
@@ -153,7 +150,6 @@ const defaults: Readonly<Options> = Object.freeze({
   openInNewTab: false,
 
   selectable: true,
-  selectMode: 'multi',
 
   selectionButtons: [],
   refreshRate: 0,
@@ -197,7 +193,6 @@ export class PageBlockRecordList extends PageBlock {
       String,
       'prefilter',
       'presort',
-      'selectMode',
       'positionField',
       'refField',
       'recordDisplayOption',
@@ -237,7 +232,6 @@ export class PageBlockRecordList extends PageBlock {
       this.options,
       o,
       Boolean,
-      'hideHeader',
       'hideAddButton',
       'hideImportButton',
       'hideConfigureFieldsButton',

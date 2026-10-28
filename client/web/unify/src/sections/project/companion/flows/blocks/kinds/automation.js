@@ -39,10 +39,7 @@ export default {
     { key: 'send' },
     { key: 'destructive', seeds: { danger: true } },
   ],
-  switches: [
-    { key: 'danger', on: false },
-    { key: 'sealed', on: false },
-  ],
+  switches: [{ key: 'danger', on: false }],
   deps: ['automations'],
   async load({ project, automationAPI }) {
     const set = automationAPI
@@ -99,7 +96,6 @@ export default {
             },
           ]
         : [],
-      sealed: !!r.a.sealed,
       magnifyOption: '',
     }
   },

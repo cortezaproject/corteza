@@ -22,7 +22,6 @@
         "variant": ""
       }
     ],
-    "sealed": false,
     "magnifyOption": ""
   },
   "Calendar": {
@@ -141,7 +140,6 @@
     "refreshRate": 0,
     "showRefresh": false,
     "magnifyOption": "",
-    "defaultView": "",
     "center": [],
     "feeds": [
       {
@@ -338,7 +336,6 @@
     "presort": "",
     "perPage": 0,
     "selectable": false,
-    "selectMode": "",
     "selectionButtons": [
       {
         "label": "",
@@ -364,7 +361,6 @@
     "inlineValueFiltering": false,
     "bulkRecordEditEnabled": false,
     "openRecordInEditMode": false,
-    "hideHeader": false,
     "hideAddButton": false,
     "hideImportButton": false,
     "hideConfigureFieldsButton": false,

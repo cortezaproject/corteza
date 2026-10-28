@@ -93,9 +93,6 @@
           },
           "type": "array"
         },
-        "sealed": {
-          "type": "boolean"
-        },
         "magnifyOption": {
           "type": "string"
         }
@@ -628,9 +625,6 @@
           "type": "boolean"
         },
         "magnifyOption": {
-          "type": "string"
-        },
-        "defaultView": {
           "type": "string"
         },
         "center": {
@@ -1428,9 +1422,6 @@
         "selectable": {
           "type": "boolean"
         },
-        "selectMode": {
-          "type": "string"
-        },
         "selectionButtons": {
           "items": {
             "$ref": "#/$defs/SelectionButton"
@@ -1471,9 +1462,6 @@
           "type": "boolean"
         },
         "openRecordInEditMode": {
-          "type": "boolean"
-        },
-        "hideHeader": {
           "type": "boolean"
         },
         "hideAddButton": {

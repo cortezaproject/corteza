@@ -4242,9 +4242,6 @@ console:
             danger:
               label: Mark it as destructive
               note: Draws the button in the warning colour, so it is not pressed by habit.
-            sealed:
-              label: Keep the buttons to this one
-              note: Buttons that automations offer to pages later are not added to this block on their own.
           problems:
             target: Pick the automation the button runs.
             label: Give the button a label.

@@ -206,7 +206,6 @@ const situations = {
         'external',
       ],
       danger: true,
-      sealed: true,
       livefilter: true,
       attach: true,
       newest: true,
