@@ -266,8 +266,12 @@ const { view, busy, dialog, userName, gateTitle, holders, actionsFor, confirmAct
   () => isDraft.value,
 )
 
+// Opened from the Service Desk, the version may be one whose roles nothing
+// has read yet.
 onMounted(() => {
-  if (isDraft.value) store.loadGates(version.value).catch(() => {})
+  if (!isDraft.value) return
+  store.loadGates(version.value).catch(() => {})
+  if (!store.rolesFor(version.value).length) store.loadRoles(version.value).catch(() => {})
 })
 
 const stage = computed(() => stageByKey(props.item.gate))
