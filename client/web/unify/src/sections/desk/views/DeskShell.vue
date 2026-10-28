@@ -331,10 +331,6 @@ provide(
       : null,
   ),
 )
-provide(
-  'projectPaneBare',
-  computed(() => !!body.value),
-)
 const paneLead = ref(null)
 provide('projectPaneLead', paneLead)
 provide('projectPaneToolbar', '#pane-toolbar')
