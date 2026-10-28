@@ -21,11 +21,14 @@ type Page = import('@playwright/test').Page
 // the first also has a draft holding a test incident. Their governance owner,
 // who is no administrator, sees both live incidents and never the test, narrows
 // the list to one project and to all of its versions, and opens a queue, which
-// says requests are not routed to queues yet. The project picked opens in its
-// console. Major incidents lists the first project's critical
+// says requests are not routed to queues yet. The project picked opens on its
+// live version. Major incidents lists the first project's critical
 // incident alone, and on the Team board the owner moves the first incident
 // from Unassigned to themselves. A builder of the first project only sees that
-// project's incident, only that project to pick, and moves nothing.
+// project's incident, only that project to pick, and moves nothing. Gate
+// approvals lists the first project's gate requests on every version, and
+// its version filter narrows them to the draft, which the open button then
+// opens.
 //
 // The projects and both members are made and removed here, through the API as
 // the e2e administrator; E2E_KEEP=1 keeps them for a demo.
@@ -42,6 +45,8 @@ test.describe.serial('the Service Desk', () => {
   const projects: string[] = []
   const live: string[] = []
   let critical = ''
+  const gates: string[] = []
+  let draftID = ''
   let testID = ''
   const userIDs: string[] = []
 
@@ -55,6 +60,7 @@ test.describe.serial('the Service Desk', () => {
       note: 'Ready to go live',
     })
     const gate = raised.gates.find((g: any) => g.key === 'comply').request
+    gates.push(String(gate.id))
     await api.system('projectSignGateRequest', { projectID, requestID: gate.id, note: 'Reviewed' })
     await api.system('projectPublish', { projectID, confirm: true })
   }
@@ -101,7 +107,14 @@ test.describe.serial('the Service Desk', () => {
     }
     critical = await incident(owner, projects[0], `Critical Alpha ${STAMP}`, 'critical')
     const draft = (await api.system('projectCreateRevision', { projectID: projects[0] })).projectID
+    draftID = String(draft)
     testID = await incident(owner, draft, `Draft test ${STAMP}`)
+    const raised = await owner.system('projectRaiseGateRequest', {
+      projectID: draft,
+      gate: 'comply',
+      note: 'Draft ready',
+    })
+    gates.push(String(raised.gates.find((g: any) => g.key === 'comply').request.id))
     await context.close()
   })
 
@@ -132,7 +145,7 @@ test.describe.serial('the Service Desk', () => {
     await expect(byTestId(page, `requests-row-${live[1]}`)).toHaveCount(0)
     await expect(byTestId(page, 'requests-new')).toBeVisible()
     await byTestId(page, 'desk-open-project').click()
-    await expect(page).toHaveURL(/\/projects\/\d+/)
+    await expect(page).toHaveURL(new RegExp(`/projects/${projects[0]}/setup`))
 
     await page.goto(`/desk/incidents?project=${projects[0]}&version=all`)
     await expect(byTestId(page, `requests-row-${live[0]}`)).toBeVisible()
@@ -171,6 +184,31 @@ test.describe.serial('the Service Desk', () => {
 
     await page.reload()
     await expect(card(userIDs[0])).toBeVisible()
+  })
+
+  test('Gate approvals offers the draft among every version', async ({ page }) => {
+    const card = (id: string) => byTestId(page, `approval-card-${id}`)
+    const [liveGate, , draftGate] = gates
+    await signIn(page.context(), OWNER, PASSWORD)
+    await open(page, `/desk/approvals?project=${projects[0]}`, `approval-card-${draftGate}`)
+    await expect(card(liveGate)).toBeVisible()
+    await expect(byTestId(page, 'desk-version')).toContainText('All versions')
+
+    await byTestId(page, 'desk-version').click()
+    const options = page.getByRole('option')
+    await expect(options).toHaveText(['All versions', 'v2 · Draft', 'v1 · Live'])
+    await page.getByRole('option', { name: 'v2 · Draft' }).click()
+    await expect(card(draftGate)).toBeVisible()
+    await expect(card(liveGate)).toHaveCount(0)
+    await expect(byTestId(page, 'desk-open-project')).toHaveAttribute(
+      'href',
+      `/projects/${draftID}/setup`,
+    )
+    await shot(page, 'service-desk-approvals-draft')
+
+    await byTestId(page, 'queue-firstLine').click()
+    await expect(page).not.toHaveURL(/[?&]version=/)
+    await expect(byTestId(page, 'desk-version')).toContainText('Live versions')
   })
 
   test('a builder of one project sees only its incident', async ({ page }) => {

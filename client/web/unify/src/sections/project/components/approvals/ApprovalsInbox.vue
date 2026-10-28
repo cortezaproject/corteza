@@ -199,6 +199,8 @@ const props = defineProps({
   view: { type: String, default: 'cards' },
   // Every version's gate requests, as the Service Desk shows them.
   allVersions: { type: Boolean, default: false },
+  // With allVersions, only this version's ('' for every one).
+  version: { type: String, default: '' },
 })
 
 defineOptions({ inheritAttrs: false })
@@ -227,7 +229,9 @@ const store = useConsoleStore()
 const { roleName, stageName } = useRoleText()
 const { openId, open, close } = useOpenPanel()
 
-const deskVersion = computed(() => (props.allVersions ? '' : String(props.project.projectID)))
+const deskVersion = computed(() =>
+  props.allVersions ? props.version : String(props.project.projectID),
+)
 
 const loading = ref(true)
 const failed = ref(false)

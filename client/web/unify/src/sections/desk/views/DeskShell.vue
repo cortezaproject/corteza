@@ -32,41 +32,41 @@
             :lead="paneLead?.text || lead"
           >
             <template #actions>
-              <InputGroup class="w-auto" data-test-id="desk-project-group">
+              <Select
+                :model-value="projectFilter || EVERY"
+                :options="projectOptions"
+                option-label="label"
+                option-value="value"
+                size="small"
+                :aria-label="$t(`${D}.filters.project`)"
+                data-test-id="desk-project"
+                @update:model-value="setFilter({ project: unpicked($event), version: '' })"
+              />
+              <InputGroup class="w-auto" data-test-id="desk-version-group">
                 <Select
-                  :model-value="projectFilter || EVERY"
-                  :options="projectOptions"
+                  :model-value="versionFilter || EVERY"
+                  :options="versionOptions"
                   option-label="label"
                   option-value="value"
                   size="small"
-                  :aria-label="$t(`${D}.filters.project`)"
-                  data-test-id="desk-project"
-                  @update:model-value="setFilter({ project: unpicked($event), version: '' })"
+                  :aria-label="$t(`${D}.filters.version`)"
+                  data-test-id="desk-version"
+                  @update:model-value="setFilter({ version: unpicked($event) })"
                 />
                 <Button
-                  v-if="picked"
-                  v-tooltip.bottom="$t(`${D}.openProject`, { name: picked.name })"
+                  v-if="openTarget"
+                  v-tooltip.bottom="openTarget.title"
                   as="router-link"
-                  :to="{ name: 'project.open', params: { projectId: picked.id } }"
+                  :to="openTarget.to"
                   size="small"
                   severity="secondary"
                   variant="outlined"
-                  :aria-label="$t(`${D}.openProject`, { name: picked.name })"
+                  :aria-label="openTarget.title"
                   data-test-id="desk-open-project"
                 >
                   <i class="pi pi-external-link text-xs" />
                 </Button>
               </InputGroup>
-              <Select
-                :model-value="versionFilter || EVERY"
-                :options="versionOptions"
-                option-label="label"
-                option-value="value"
-                size="small"
-                :aria-label="$t(`${D}.filters.version`)"
-                data-test-id="desk-version"
-                @update:model-value="setFilter({ version: unpicked($event) })"
-              />
               <ScopeSegment
                 v-if="showViews && !phone"
                 :model-value="view"
@@ -93,6 +93,7 @@
                   :project="approvalsProject"
                   :view="phone ? 'cards' : view"
                   all-versions
+                  :version="versionFilter"
                 />
                 <CEmptyState v-else data-test-id="desk-approvals-pick">
                   {{ $t(`${D}.approvalsPick`) }}
@@ -210,7 +211,7 @@ const projectOptions = computed(() => [
   { value: EVERY, label: t(`${D}.filters.allProjects`) },
   ...chains.value.map(c => ({ value: c.root, label: c.name })),
 ])
-// The project picked, which opens in its console.
+// The project picked.
 const picked = computed(() => chains.value.find(c => c.root === projectFilter.value) || null)
 
 const versions = computed(() =>
@@ -224,15 +225,55 @@ watch(
   { immediate: true },
 )
 
+// Gate requests are raised on drafts, so Gate approvals offers every version
+// of the picked project, drafts first.
+const STATE_ORDER = ['draft', 'active', 'archive']
+const STATE_LABEL = { draft: 'draft', active: 'live', archive: 'archive' }
+const approvalVersions = computed(() => [
+  { value: EVERY, label: t(`${D}.filters.everyVersion`) },
+  ...[...versions.value]
+    .sort((a, b) => STATE_ORDER.indexOf(a.state) - STATE_ORDER.indexOf(b.state))
+    .map(v => ({
+      value: v.id,
+      label: t(`project.console.approvals.version.${STATE_LABEL[v.state]}`, {
+        n: v.revision + 1,
+      }),
+    })),
+])
+
 // Live versions, live and archived ones, or, of one project, one archived
-// version.
-const versionOptions = computed(() => [
+// version; on Gate approvals, any version.
+const versionOptions = computed(() =>
+  sectionKey.value === 'approvals' ? approvalVersions.value : requestVersions.value,
+)
+const requestVersions = computed(() => [
   { value: EVERY, label: t(`${D}.filters.current`) },
   { value: 'all', label: t(`${D}.filters.allVersions`) },
   ...versions.value
     .filter(v => v.state === 'archive')
     .map(v => ({ value: v.id, label: t(`${D}.filters.archived`, { version: v.label }) })),
 ])
+
+// The picked project opens on the version picked; with none, on its live
+// version, else its working one.
+const openTarget = computed(() => {
+  if (!picked.value) return null
+  const id = versionFilter.value !== 'all' ? versionFilter.value : ''
+  const v =
+    versions.value.find(x => x.id === id) ||
+    liveVersion(versions.value) ||
+    workingVersion(versions.value)
+  if (!v) return null
+  return {
+    to: { name: 'project.stage', params: { projectId: v.id, stage: 'setup' } },
+    title: t(`${D}.openVersion`, {
+      name: picked.value.name,
+      version: t(`project.console.approvals.version.${STATE_LABEL[v.state]}`, {
+        n: v.revision + 1,
+      }),
+    }),
+  }
+})
 
 // The version a picked project's gate approvals are read through.
 const approvalsProject = computed(() => {
@@ -326,11 +367,18 @@ const filters = () => {
   const { project, version } = route.query
   return { ...(project ? { project } : {}), ...(version ? { version } : {}) }
 }
-const goSection = key => router.push({ name: 'desk', params: { section: key }, query: filters() })
+// A version picked on Gate approvals is not one the request lists offer, nor
+// the other way round, so crossing between them drops it.
+const filtersFor = key => {
+  const { version: _version, ...kept } = filters()
+  return (key === 'approvals') === (sectionKey.value === 'approvals') ? filters() : kept
+}
+const goSection = key =>
+  router.push({ name: 'desk', params: { section: key }, query: filtersFor(key) })
 const goSub = key =>
   router.push({ name: 'desk', params: route.params, query: { ...filters(), sub: key } })
 const goQueue = (key, queue) =>
-  router.push({ name: 'desk', params: { section: key }, query: { ...filters(), sub: queue } })
+  router.push({ name: 'desk', params: { section: key }, query: { ...filtersFor(key), sub: queue } })
 
 // No section, or an unknown one: the first, keeping the filters and any
 // ticket the link opens.
