@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi, afterEach } from 'vitest'
 import { h } from 'vue'
 import { mount } from '@vue/test-utils'
 import CCardGrid from './CCardGrid.vue'
@@ -39,19 +39,19 @@ describe('CCardGrid', () => {
 
   it('shows three placeholder cards while loading, or as many as asked', () => {
     const slot = { default: () => h('div', { class: 'card' }) }
-    const three = mount(CCardGrid, { props: { loading: true }, slots: slot })
+    const three = mount(CCardGrid, { props: { loading: true, delay: 0 }, slots: slot })
     expect(skeletons(three)).toHaveLength(3)
     expect(three.find('.card').exists()).toBe(false)
     expect(three.attributes('aria-busy')).toBe('true')
 
-    const six = mount(CCardGrid, { props: { loading: true, skeletons: 6 } })
+    const six = mount(CCardGrid, { props: { loading: true, skeletons: 6, delay: 0 } })
     expect(skeletons(six)).toHaveLength(6)
   })
 
   // A placeholder sits on the page's own background, so it is drawn as a card
   // on the surface with bars in the emphasis tone, never in the page's tone.
   it('draws each placeholder as a card on the surface', () => {
-    const [card] = skeletons(mount(CCardGrid, { props: { loading: true } }))
+    const [card] = skeletons(mount(CCardGrid, { props: { loading: true, delay: 0 } }))
     expect(card.classes()).toEqual(expect.arrayContaining(['bg-surface', 'border', 'rounded-xl']))
     expect(card.classes()).not.toContain('bg-emphasis')
     expect(card.findAll('.bg-emphasis').length).toBeGreaterThan(0)
@@ -72,10 +72,43 @@ describe('CCardGrid', () => {
 
   it('prefers loading over empty', () => {
     const w = mount(CCardGrid, {
-      props: { loading: true, empty: true },
+      props: { loading: true, empty: true, delay: 0 },
       slots: { empty: () => 'x' },
     })
     expect(skeletons(w)).toHaveLength(3)
     expect(w.text()).toBe('')
+  })
+
+  describe('while loading', () => {
+    afterEach(() => vi.useRealTimers())
+
+    it('shows its placeholders only once loading has lasted the delay', async () => {
+      vi.useFakeTimers()
+      const w = mount(CCardGrid, { props: { loading: true } })
+      expect(w.attributes('aria-busy')).toBe('true')
+      expect(skeletons(w)).toHaveLength(0)
+      vi.advanceTimersByTime(149)
+      await w.vm.$nextTick()
+      expect(skeletons(w)).toHaveLength(0)
+      vi.advanceTimersByTime(1)
+      await w.vm.$nextTick()
+      expect(skeletons(w)).toHaveLength(3)
+    })
+
+    it('never shows them for a load that beats the delay', async () => {
+      vi.useFakeTimers()
+      const w = mount(CCardGrid, { props: { loading: true } })
+      vi.advanceTimersByTime(100)
+      await w.setProps({ loading: false })
+      vi.advanceTimersByTime(500)
+      await w.vm.$nextTick()
+      expect(skeletons(w)).toHaveLength(0)
+    })
+  })
+
+  it('fades its cards and its placeholders in', () => {
+    expect(mount(CCardGrid).classes()).toContain('motion-safe:animate-fadein')
+    const [card] = skeletons(mount(CCardGrid, { props: { loading: true, delay: 0 } }))
+    expect(card.classes()).toContain('motion-safe:animate-fadein')
   })
 })

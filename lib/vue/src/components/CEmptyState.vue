@@ -1,6 +1,6 @@
 <template>
   <div
-    class="flex text-muted-color text-sm text-center"
+    class="flex text-muted-color text-sm text-center motion-safe:animate-fadein"
     :class="[LAYOUT[size], bare ? '' : 'border rounded-lg bg-emphasis']"
     :data-empty-size="size"
   >
@@ -20,7 +20,7 @@
 
 <script setup lang="ts">
 // Shown in place of a list, table or block that has nothing in it: the message,
-// an optional second line, and an optional next step. No icon, so it never
+// an optional second line, and an optional next step, fading in. No icon, so it never
 // repeats one the surrounding header already shows. Callers own the v-if that
 // decides when it shows. `bare` drops the box, for inside a card, a table or a
 // page block that already draws one; `sm` is one line, for a list in a form.
