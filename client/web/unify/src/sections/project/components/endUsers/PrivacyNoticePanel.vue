@@ -31,9 +31,7 @@
     </PanelHeader>
 
     <PanelBody>
-      <section
-        class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4 shadow-sm"
-      >
+      <CPanel>
         <CFormGroup input-id="pn-title" :label="`${$t(`${BASE}.editor.noticeTitle`)} *`">
           <InputText
             id="pn-title"
@@ -58,7 +56,7 @@
             data-test-id="pn-editor-body"
           />
         </CFormGroup>
-      </section>
+      </CPanel>
     </PanelBody>
   </div>
 
@@ -73,38 +71,40 @@
       @back="$emit('close')"
     />
     <PanelBody>
-      <ul class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-2 shadow-sm">
-        <li
-          v-for="v in notice.versions"
-          :key="v.id"
-          class="flex items-center gap-3 rounded-lg border border-surface px-3 py-2"
-          :data-test-id="`pn-history-v${v.number}`"
-        >
-          <CPill
-            :tone="
-              v.publishedAt ? (v.id === notice.current?.id ? 'positive' : 'gray') : 'attention'
-            "
-            variant="outline"
+      <CPanel>
+        <ul class="flex flex-col gap-2">
+          <li
+            v-for="v in notice.versions"
+            :key="v.id"
+            class="flex items-center gap-3 rounded-lg border border-surface px-3 py-2"
+            :data-test-id="`pn-history-v${v.number}`"
           >
-            v{{ v.number }}
-          </CPill>
-          <div class="flex-1 min-w-0">
-            <div class="text-sm font-medium text-color whitespace-normal break-words">
-              {{ v.title }}
+            <CPill
+              :tone="
+                v.publishedAt ? (v.id === notice.current?.id ? 'positive' : 'gray') : 'attention'
+              "
+              variant="outline"
+            >
+              v{{ v.number }}
+            </CPill>
+            <div class="flex-1 min-w-0">
+              <div class="text-body font-medium">
+                {{ v.title }}
+              </div>
+              <div class="text-caption">
+                {{ versionMeta(v) }}
+              </div>
             </div>
-            <div class="text-xs text-muted-color whitespace-normal break-words">
-              {{ versionMeta(v) }}
-            </div>
-          </div>
-          <Button
-            :label="$t(`${BASE}.read`)"
-            severity="secondary"
-            text
-            size="small"
-            @click="$emit('open', String(v.id))"
-          />
-        </li>
-      </ul>
+            <Button
+              :label="$t(`${BASE}.read`)"
+              severity="secondary"
+              text
+              size="small"
+              @click="$emit('open', String(v.id))"
+            />
+          </li>
+        </ul>
+      </CPanel>
     </PanelBody>
   </div>
 
@@ -119,11 +119,13 @@
       @back="$emit('close')"
     />
     <PanelBody>
-      <MarkdownText
-        :source="version.body"
-        class="bg-surface border border-surface rounded-xl p-4 shadow-sm text-sm text-color leading-relaxed"
-        data-test-id="pn-read-body"
-      />
+      <CPanel>
+        <MarkdownText
+          :source="version.body"
+          class="text-sm text-color leading-relaxed"
+          data-test-id="pn-read-body"
+        />
+      </CPanel>
     </PanelBody>
   </div>
 
@@ -163,7 +165,7 @@ defineEmits(['close', 'open'])
 
 const BASE = 'project.console.endUsers.notice'
 
-const { CPill } = components
+const { CPanel, CPill } = components
 const { t, locale } = useI18n()
 const $toast = inject('$toast', null)
 const confirm = useConfirm()

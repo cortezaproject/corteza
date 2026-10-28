@@ -83,7 +83,7 @@
                 <span class="font-medium whitespace-normal break-words">
                   {{ providerLabel(app.handle) }}
                 </span>
-                <span class="text-xs text-muted-color whitespace-normal break-words">
+                <span class="text-caption">
                   {{ $t('system.oauthApps.credentialsSet') }}
                 </span>
               </span>

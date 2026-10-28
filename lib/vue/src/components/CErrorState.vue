@@ -7,11 +7,7 @@
     <span class="font-semibold text-red-700 dark:text-red-300 whitespace-normal break-words">
       {{ message || t('general.loadFailed') }}
     </span>
-    <span
-      v-if="detail"
-      class="text-xs text-muted-color whitespace-normal break-words"
-      data-error-part="detail"
-    >
+    <span v-if="detail" class="text-caption" data-error-part="detail">
       {{ detail }}
     </span>
     <Button

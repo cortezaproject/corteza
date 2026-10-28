@@ -45,10 +45,7 @@
       }}
     </CEmptyState>
 
-    <div
-      v-else-if="view === 'list'"
-      class="bg-surface border border-surface rounded-xl overflow-hidden shadow-sm"
-    >
+    <CPanel flush v-else-if="view === 'list'">
       <DataTable
         :pt="LIST_PT"
         :value="shown"
@@ -62,14 +59,14 @@
           <template #body="{ data: e }">
             <div class="flex flex-col gap-1 min-w-0" :data-test-id="`rte-row-${e.id}`">
               <div class="flex flex-wrap items-center gap-2">
-                <span class="text-sm font-semibold text-color whitespace-normal break-words">
+                <span class="text-item-title">
                   {{ e.title || $t(`${T}.untitled`) }}
                 </span>
                 <StatusPill :tone="STATUS_TONE[e.status]">
                   {{ $t(`${T}.statuses.${e.status}`) }}
                 </StatusPill>
               </div>
-              <span class="text-xs text-muted-color whitespace-normal break-words">
+              <span class="text-caption">
                 {{ targetLine(e) }}
               </span>
             </div>
@@ -103,7 +100,7 @@
               <CTypeChip :icon="ACTION_ICON[e.action]">
                 {{ $t(`${T}.actions.${e.action}.short`) }}
               </CTypeChip>
-              <span class="text-xs text-muted-color whitespace-normal break-words">
+              <span class="text-caption">
                 {{ sourceLine(e) }}
               </span>
             </div>
@@ -131,7 +128,7 @@
           </template>
         </Column>
       </DataTable>
-    </div>
+    </CPanel>
 
     <CCardGrid
       v-else
@@ -181,7 +178,7 @@
           <CTypeChip :icon="ACTION_ICON[e.action]" :data-test-id="`rte-action-${e.id}`">
             {{ $t(`${T}.actions.${e.action}.short`) }}
           </CTypeChip>
-          <span class="text-xs text-muted-color whitespace-normal break-words">
+          <span class="text-caption">
             {{ sourceLine(e) }}
           </span>
           <span class="text-xs font-semibold text-color" :data-test-id="`rte-fires-${e.id}`">
@@ -266,10 +263,7 @@
 
     <PanelBody aside-first class="flex flex-col gap-4">
       <template #aside>
-        <section
-          class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4 shadow-sm"
-          data-test-id="rte-settings"
-        >
+        <CPanel data-test-id="rte-settings">
           <CFormGroup input-id="rte-title" :label="$t(`${T}.fields.title`)">
             <InputText
               id="rte-title"
@@ -394,14 +388,14 @@
           >
             {{ updatedLine(draft) }}
           </div>
-        </section>
+        </CPanel>
       </template>
 
-      <section
-        class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-3 shadow-sm"
+      <CPanel
+        :title="$t(`${T}.whenFound`)"
+        :description="$t(`${T}.whenFoundHint`)"
         data-test-id="rte-action"
       >
-        <PartHeading :title="$t(`${T}.whenFound`)" :text="$t(`${T}.whenFoundHint`)" />
         <div class="flex flex-col gap-2" role="radiogroup">
           <button
             v-for="a in ACTIONS"
@@ -428,21 +422,18 @@
             >
               {{ $t(`${T}.actions.${a}.label`) }}
             </span>
-            <span class="block mt-0.5 text-xs text-muted-color whitespace-normal break-words">
+            <span class="block mt-0.5 text-caption">
               {{ $t(`${T}.actions.${a}.blurb`) }}
             </span>
           </button>
         </div>
-      </section>
+      </CPanel>
 
-      <section
-        class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-3 shadow-sm"
+      <CPanel
+        :title="$t(`${T}.message.title`)"
+        :description="$t(`${T}.message.intro.${draft.action}`)"
         data-test-id="rte-message"
       >
-        <PartHeading
-          :title="$t(`${T}.message.title`)"
-          :text="$t(`${T}.message.intro.${draft.action}`)"
-        />
         <Textarea
           v-model="draft.message"
           rows="3"
@@ -453,7 +444,7 @@
           data-test-id="rte-message-text"
         />
         <div class="flex flex-wrap items-center gap-3">
-          <span class="flex-1 min-w-40 text-xs text-muted-color whitespace-normal break-words">
+          <span class="flex-1 min-w-40 text-caption">
             {{ $t(`${T}.message.reveal.${draft.revealTerm ? 'on' : 'off'}`) }}
           </span>
           <ScopeSegment
@@ -478,7 +469,7 @@
               <span class="text-sm whitespace-normal break-words" :class="ROSE.text">
                 {{ preview }}
               </span>
-              <span class="text-xs text-muted-color whitespace-normal break-words">
+              <span class="text-caption">
                 {{
                   $t(`${T}.message.previewMeta.${draft.revealTerm ? 'on' : 'off'}`, {
                     title: draft.title || $t(`${T}.untitled`),
@@ -488,38 +479,32 @@
             </span>
           </div>
         </div>
-      </section>
+      </CPanel>
 
-      <section
-        class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-3 shadow-sm"
+      <CPanel
+        :title="$t(`${T}.blacklist.title`)"
+        :description="$t(`${T}.blacklist.hint`)"
         data-test-id="rte-blacklist"
       >
-        <div class="flex flex-wrap items-end gap-3">
-          <PartHeading
-            class="flex-1 min-w-48"
-            :title="$t(`${T}.blacklist.title`)"
-            :text="$t(`${T}.blacklist.hint`)"
+        <template v-if="editable" #actions>
+          <Button
+            :label="$t(`${T}.blacklist.attach`)"
+            icon="pi pi-paperclip"
+            size="small"
+            severity="secondary"
+            outlined
+            data-test-id="rte-attach"
+            @click="fileInput?.click()"
           />
-          <template v-if="editable">
-            <Button
-              :label="$t(`${T}.blacklist.attach`)"
-              icon="pi pi-paperclip"
-              size="small"
-              severity="secondary"
-              outlined
-              data-test-id="rte-attach"
-              @click="fileInput?.click()"
-            />
-            <input
-              ref="fileInput"
-              type="file"
-              accept=".txt,.csv,.tsv,text/plain,text/csv,text/tab-separated-values"
-              class="hidden"
-              data-test-id="rte-file"
-              @change="readFile"
-            />
-          </template>
-        </div>
+          <input
+            ref="fileInput"
+            type="file"
+            accept=".txt,.csv,.tsv,text/plain,text/csv,text/tab-separated-values"
+            class="hidden"
+            data-test-id="rte-file"
+            @change="readFile"
+          />
+        </template>
 
         <div
           v-if="draft.source === 'file' && draft.fileName"
@@ -591,7 +576,7 @@
             </button>
           </span>
         </div>
-      </section>
+      </CPanel>
 
       <section
         class="rounded-xl ring-1 p-4 flex flex-col gap-1.5"
@@ -605,11 +590,11 @@
           <i class="pi pi-list text-xs" />
           {{ $t(`${T}.logged.title`) }}
         </span>
-        <span class="text-sm text-color whitespace-normal break-words">
+        <span class="text-body">
           {{ $t(`${T}.logged.category`) }} · {{ draft.title || $t(`${T}.untitled`) }}
         </span>
         <span class="text-xs text-color">{{ $t(`${T}.logged.line.${draft.action}`) }}</span>
-        <span class="text-xs text-muted-color whitespace-normal break-words">
+        <span class="text-caption">
           {{ $t(`${T}.logged.meta`) }}
         </span>
         <div class="mt-2 pt-2 border-t border-surface flex flex-col gap-0.5 text-xs">
@@ -694,7 +679,6 @@ import ScopeSegment from '../ScopeSegment.vue'
 import PanelBody from '../shared/PanelBody.vue'
 import PanelHeader from '../shared/PanelHeader.vue'
 import PanelMissing from '../shared/PanelMissing.vue'
-import PartHeading from '../shared/PartHeading.vue'
 import OwnerSelect from '../shared/OwnerSelect.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
@@ -717,7 +701,7 @@ const editable = computed(() => props.editable && mayEdit.value)
 const mayEditRules = useAreaCapability(() => props.project, 'govern.monitoringRules', 'edit')
 const mayWriteRules = computed(() => props.editable && mayEditRules.value)
 
-const { CCard, CCardGrid, CEmptyState, CSaveConflictDialog, CTypeChip } = components
+const { CCard, CCardGrid, CEmptyState, CPanel, CSaveConflictDialog, CTypeChip } = components
 
 const RULE = resourceKind('system:project-monitoring-rule')
 

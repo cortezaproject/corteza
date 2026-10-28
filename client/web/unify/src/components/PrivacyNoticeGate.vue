@@ -8,9 +8,7 @@
     class="h-full w-full overflow-auto flex justify-center px-4 py-8"
     data-test-id="privacy-gate"
   >
-    <section
-      class="w-full max-w-2xl self-start bg-surface border border-surface rounded-xl p-6 flex flex-col gap-4"
-    >
+    <CPanel class="w-full max-w-2xl self-start">
       <template v-if="declined">
         <div class="flex items-center gap-3">
           <i class="pi pi-lock text-xl text-muted-color" />
@@ -80,7 +78,7 @@
           />
         </div>
       </template>
-    </section>
+    </CPanel>
   </div>
 </template>
 
@@ -90,7 +88,7 @@ import { computed, inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import MarkdownText from './MarkdownText.vue'
 
-const { CLoadingState, CNotice } = components
+const { CLoadingState, CNotice, CPanel } = components
 
 // Holds back a project's application until the signed-in end-user has
 // accepted the project's current privacy notice version. Anyone who holds

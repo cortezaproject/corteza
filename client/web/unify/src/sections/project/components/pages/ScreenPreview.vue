@@ -42,10 +42,7 @@
             <i :class="spec(c.kind).icon" class="text-xs" />
             {{ c.kind }}
           </span>
-          <span
-            class="text-xs text-muted-color whitespace-normal break-words"
-            data-test-id="pgb-cell-sub"
-          >
+          <span class="text-caption" data-test-id="pgb-cell-sub">
             {{ subOf(c) }}
           </span>
         </div>

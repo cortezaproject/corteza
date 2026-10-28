@@ -71,7 +71,7 @@
                   @update:model-value="recordVerb = $event"
                 />
               </div>
-              <span class="text-xs text-muted-color whitespace-normal break-words">
+              <span class="text-caption">
                 {{ $t(`${BASE}.switchHint`) }}
               </span>
             </div>
@@ -143,10 +143,7 @@
                   >
                     <i :class="row.icon" class="text-xs" />
                   </span>
-                  <span
-                    class="text-sm font-semibold text-color whitespace-normal break-words"
-                    data-test-id="perm-row-name"
-                  >
+                  <span class="text-item-title" data-test-id="perm-row-name">
                     {{ rowName(row) }}
                   </span>
                   <CTypeChip v-if="kindLabel(row)" data-test-id="perm-row-kind">
@@ -170,10 +167,7 @@
                     @click.stop="toggleFields(row)"
                   />
                 </div>
-                <span
-                  class="text-xs text-muted-color whitespace-normal break-words"
-                  data-test-id="perm-row-desc"
-                >
+                <span class="text-caption" data-test-id="perm-row-desc">
                   {{ rowDesc(row) }}
                 </span>
               </div>

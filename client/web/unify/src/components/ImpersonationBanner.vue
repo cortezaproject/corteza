@@ -17,7 +17,7 @@
           {{ userLabel }}
         </span>
       </div>
-      <span class="text-xs text-muted-color whitespace-normal break-words">
+      <span class="text-caption">
         {{ $t('navigation.impersonation.recorded', { user: userLabel }) }}
         {{ $t('navigation.impersonation.endsAt', { time: endsAt }) }}
       </span>

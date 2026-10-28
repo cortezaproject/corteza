@@ -34,7 +34,7 @@
 
             <div v-if="item.script" class="flex items-center gap-2 min-w-0">
               <CTypeChip :label="$t('block.automation.badge.script')" class="shrink-0" />
-              <span class="min-w-0 text-sm text-muted-color whitespace-normal break-words">
+              <span class="min-w-0 text-description">
                 {{ item.script }}
               </span>
             </div>

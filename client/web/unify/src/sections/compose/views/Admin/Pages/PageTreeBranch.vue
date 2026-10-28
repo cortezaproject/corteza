@@ -44,7 +44,7 @@
         </span>
         <!-- The title as the sidebar draws a page; a hidden page's, faded -->
         <span
-          class="text-sm text-muted-color whitespace-normal break-words"
+          class="text-description"
           :class="{ 'opacity-60': !node.data.visible }"
           data-test-id="page-tree-title"
         >

@@ -3,7 +3,7 @@
     <!-- Header -->
     <div class="shrink-0 flex items-center justify-between px-3 py-2 border-b border-surface">
       <div class="flex items-center gap-2">
-        <h4 class="text-sm font-semibold text-color min-w-0 whitespace-normal break-words">
+        <h4 class="text-item-title min-w-0">
           {{ stepName || $t('builder.trace.panelTitle') }}
         </h4>
       </div>

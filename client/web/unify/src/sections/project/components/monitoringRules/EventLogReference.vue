@@ -17,7 +17,7 @@
         </span>
         <div class="flex flex-col min-w-0">
           <span class="text-base font-semibold text-color">{{ $t(`${R}.title`) }}</span>
-          <span class="text-sm text-muted-color whitespace-normal break-words">
+          <span class="text-description">
             {{ $t(`${R}.lead`) }}
           </span>
         </div>
@@ -50,9 +50,7 @@
               class="shrink-0 text-sm"
               data-test-id="mr-evr-group-icon"
             />
-            <span
-              class="flex-1 min-w-0 text-sm font-semibold text-color whitespace-normal break-words"
-            >
+            <span class="flex-1 min-w-0 text-item-title">
               {{ g.label }}
             </span>
             <span class="shrink-0 text-xs font-semibold text-muted-color">
@@ -67,7 +65,7 @@
           :data-test-id="`mr-evr-event-${e.value}`"
         >
           <div class="flex-1 basis-56 min-w-0 flex flex-col items-start gap-1.5">
-            <span class="text-sm font-semibold text-color whitespace-normal break-words">
+            <span class="text-item-title">
               {{ e.label }}
             </span>
             <Button

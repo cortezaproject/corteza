@@ -1,35 +1,37 @@
 <template>
   <PanelBody data-test-id="dpia-classification">
     <div class="flex flex-col gap-4">
-      <section
+      <CPanel
         v-for="(step, i) in STEPS"
         :key="step.id"
-        class="bg-surface border border-surface rounded-xl px-[1.125rem] py-4 transition-opacity shadow-sm"
+        class="transition-opacity"
         :class="skipReason(step.id, answers) ? 'opacity-[0.55]' : ''"
         :data-test-id="`dpia-cls-step-${step.id}`"
       >
-        <div class="flex items-center gap-2.5">
-          <CStepNumber :n="i + 1" :state="done(step) ? 'done' : 'todo'" />
-          <span class="flex-1 min-w-0 text-[0.9rem] font-semibold text-color">
+        <template #title>
+          <span class="inline-flex items-center gap-2">
+            <CStepNumber :n="i + 1" :state="done(step) ? 'done' : 'todo'" />
             {{ $t(`${T}.steps.${step.id}.title`) }}
           </span>
+        </template>
+        <template #actions>
           <span
-            class="shrink-0 rounded-full bg-emphasis px-2 py-0.5 text-[0.7rem] font-bold text-muted-color"
+            class="rounded-full bg-emphasis px-2 py-0.5 text-[0.7rem] font-bold text-muted-color"
           >
             {{ step.ref }}
           </span>
-        </div>
-        <p class="mt-1.5 text-[0.8rem] text-muted-color" :data-test-id="`dpia-cls-hint-${step.id}`">
-          {{ hint(step) }}
-        </p>
+        </template>
+        <template #description>
+          <span :data-test-id="`dpia-cls-hint-${step.id}`">{{ hint(step) }}</span>
+        </template>
 
-        <template v-if="skipReason(step.id, answers)">
-          <p class="mt-2 text-[0.8rem] text-muted-color" :data-test-id="`dpia-cls-skip-${step.id}`">
+        <div v-if="skipReason(step.id, answers)" class="flex flex-col gap-2.5">
+          <p class="text-[0.8rem] text-muted-color" :data-test-id="`dpia-cls-skip-${step.id}`">
             {{ $t(`${T}.skip.${skipReason(step.id, answers)}`) }}
           </p>
           <div
             v-if="showsPreview(step.id, answers)"
-            class="mt-2.5 flex flex-col gap-1.5"
+            class="flex flex-col gap-1.5"
             :data-test-id="`dpia-cls-preview-${step.id}`"
           >
             <div
@@ -42,19 +44,16 @@
                 <span class="text-[0.8rem] text-color whitespace-normal break-words">
                   {{ $t(`${T}.steps.${step.id}.options.${o}`) }}
                 </span>
-                <span
-                  v-if="hasDetail(step, o)"
-                  class="text-xs text-muted-color whitespace-normal break-words"
-                >
+                <span v-if="hasDetail(step, o)" class="text-caption">
                   {{ $t(`${T}.steps.${step.id}.details.${o}`) }}
                 </span>
               </span>
             </div>
           </div>
-        </template>
+        </div>
         <div
           v-else
-          class="mt-3 gap-2"
+          class="gap-2"
           :class="
             step.grid
               ? 'grid grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))]'
@@ -94,19 +93,13 @@
             </span>
           </button>
         </div>
-      </section>
+      </CPanel>
     </div>
 
     <template #aside>
       <aside class="flex flex-col gap-3.5 sticky top-4">
-        <section
-          class="bg-surface border border-surface rounded-xl p-4 shadow-sm"
-          data-test-id="dpia-cls-result"
-        >
-          <div class="text-xs font-bold uppercase tracking-wider text-muted-color">
-            {{ $t(`${T}.heading`) }}
-          </div>
-          <CEntityLabel :icon="`pi ${result.icon}`" :hue="result.tone" tile="soft" class="mt-3">
+        <CPanel :title="$t(`${T}.heading`)" data-test-id="dpia-cls-result">
+          <CEntityLabel :icon="`pi ${result.icon}`" :hue="result.tone" tile="soft">
             <template #title>
               <span data-test-id="dpia-cls-result-label">
                 {{ $t(`${T}.results.${result.result || 'pending'}`) }}
@@ -116,27 +109,24 @@
               <span data-test-id="dpia-cls-result-basis">{{ basis }}</span>
             </template>
           </CEntityLabel>
-          <p class="mt-3 text-[0.8rem] text-color">
+          <p class="text-[0.8rem] text-color">
             {{ $t(`${T}.summaries.${result.result || 'pending'}`) }}
           </p>
-          <div class="mt-3 h-1.5 rounded-full bg-emphasis overflow-hidden">
-            <div
-              class="h-full rounded-full bg-surface-900 dark:bg-surface-0 transition-[width]"
-              :style="{ width: `${Math.round((100 * steps.done) / Math.max(1, steps.live))}%` }"
-            />
+          <div class="flex flex-col gap-1.5">
+            <div class="h-1.5 rounded-full bg-emphasis overflow-hidden">
+              <div
+                class="h-full rounded-full bg-surface-900 dark:bg-surface-0 transition-[width]"
+                :style="{ width: `${Math.round((100 * steps.done) / Math.max(1, steps.live))}%` }"
+              />
+            </div>
+            <p class="text-xs text-muted-color">
+              {{ $t(`${T}.progress`, { done: steps.done, live: steps.live }) }}
+            </p>
           </div>
-          <p class="mt-1.5 text-xs text-muted-color">
-            {{ $t(`${T}.progress`, { done: steps.done, live: steps.live }) }}
-          </p>
-        </section>
+        </CPanel>
 
-        <section
-          v-if="dutyList.length"
-          class="bg-surface border border-surface rounded-xl p-4 shadow-sm"
-          data-test-id="dpia-cls-duties"
-        >
-          <div class="text-base font-semibold text-color">{{ $t(`${T}.follows`) }}</div>
-          <ul class="mt-2.5 flex flex-col">
+        <CPanel v-if="dutyList.length" :title="$t(`${T}.follows`)" data-test-id="dpia-cls-duties">
+          <ul class="flex flex-col">
             <li
               v-for="d in dutyList"
               :key="d.key"
@@ -152,7 +142,7 @@
               </span>
             </li>
           </ul>
-        </section>
+        </CPanel>
       </aside>
     </template>
   </PanelBody>
@@ -174,7 +164,7 @@ import {
 } from '../../config/dpiaClassification'
 import PanelBody from '../shared/PanelBody.vue'
 
-const { CEntityLabel, CStepNumber } = components
+const { CEntityLabel, CPanel, CStepNumber } = components
 
 // Govern › DPIA › Classification: the GDPR Art. 35 questions for one
 // processing operation, each skipped once earlier answers settle it, beside

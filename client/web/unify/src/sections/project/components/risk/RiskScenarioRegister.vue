@@ -134,10 +134,7 @@
       }}
     </CEmptyState>
 
-    <div
-      v-else-if="view === 'list'"
-      class="bg-surface border border-surface rounded-xl overflow-hidden shadow-sm"
-    >
+    <CPanel flush v-else-if="view === 'list'">
       <DataTable
         :pt="LIST_PT"
         :value="shown"
@@ -190,7 +187,7 @@
           </template>
         </Column>
       </DataTable>
-    </div>
+    </CPanel>
 
     <CCardGrid
       :min-width="CARD_MIN_WIDTH"
@@ -269,14 +266,13 @@
     </PanelHeader>
 
     <PanelBody class="flex flex-col gap-4">
-      <section
-        class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4 shadow-sm"
-      >
-        <PartHeading
-          :n="1"
-          :title="sectionTitle('description')"
-          :text="sectionText('description')"
-        />
+      <CPanel :description="sectionText('description')">
+        <template #title>
+          <span class="inline-flex items-center gap-2">
+            <CStepNumber :n="1" />
+            {{ sectionTitle('description') }}
+          </span>
+        </template>
         <blockquote
           v-if="framing"
           class="border-l-2 border-primary pl-3 text-sm italic text-muted-color"
@@ -351,12 +347,15 @@
             </button>
           </div>
         </CFormGroup>
-      </section>
+      </CPanel>
 
-      <section
-        class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4 shadow-sm"
-      >
-        <PartHeading :n="2" :title="sectionTitle('trigger')" :text="sectionText('trigger')" />
+      <CPanel :description="sectionText('trigger')">
+        <template #title>
+          <span class="inline-flex items-center gap-2">
+            <CStepNumber :n="2" />
+            {{ sectionTitle('trigger') }}
+          </span>
+        </template>
         <OptionPicker
           v-model="draft.triggerTypes"
           :options="withSelected(options.triggers, draft.triggerTypes)"
@@ -379,12 +378,15 @@
             data-test-id="risk-trigger-description"
           />
         </CFormGroup>
-      </section>
+      </CPanel>
 
-      <section
-        class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4 shadow-sm"
-      >
-        <PartHeading :n="3" :title="sectionTitle('parties')" :text="sectionText('parties')" />
+      <CPanel :description="sectionText('parties')">
+        <template #title>
+          <span class="inline-flex items-center gap-2">
+            <CStepNumber :n="3" />
+            {{ sectionTitle('parties') }}
+          </span>
+        </template>
         <CFormGroup :label="$t(`project.console.risk.fields.parties.${draft.kind}`)">
           <OptionPicker
             v-model="draft.impactedParties"
@@ -419,17 +421,16 @@
             data-test-id="risk-groups-notes"
           />
         </CFormGroup>
-      </section>
+      </CPanel>
 
-      <section
-        class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4 shadow-sm"
-      >
-        <PartHeading
-          :n="4"
-          :title="sectionTitle('values')"
-          :text="sectionText('values')"
-          :count="draft.rights.length"
-        />
+      <CPanel :description="sectionText('values')">
+        <template #title>
+          <span class="inline-flex items-center gap-2">
+            <CStepNumber :n="4" />
+            {{ sectionTitle('values') }}
+            <CCount :value="draft.rights.length" />
+          </span>
+        </template>
         <FilterChips
           v-if="options.chapters.length > 1"
           v-model="chapter"
@@ -445,12 +446,15 @@
           :unknown-hint="$t('project.console.risk.unknownOption')"
           test-id="risk-values"
         />
-      </section>
+      </CPanel>
 
-      <section
-        class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4 shadow-sm"
-      >
-        <PartHeading :n="5" :title="sectionTitle('vectors')" :text="sectionText('vectors')" />
+      <CPanel :description="sectionText('vectors')">
+        <template #title>
+          <span class="inline-flex items-center gap-2">
+            <CStepNumber :n="5" />
+            {{ sectionTitle('vectors') }}
+          </span>
+        </template>
         <OptionPicker
           v-model="draft.harmVectors"
           :options="withSelected(options.vectors, draft.harmVectors)"
@@ -473,7 +477,7 @@
             data-test-id="risk-vectors-description"
           />
         </CFormGroup>
-      </section>
+      </CPanel>
     </PanelBody>
   </div>
 
@@ -516,7 +520,6 @@ import {
 } from '../../config/riskFrameworks'
 import ExplainerSteps from '../shared/ExplainerSteps.vue'
 import FilterChips from '../shared/FilterChips.vue'
-import PartHeading from '../shared/PartHeading.vue'
 import PanelBody from '../shared/PanelBody.vue'
 import PanelHeader from '../shared/PanelHeader.vue'
 import PanelMissing from '../shared/PanelMissing.vue'
@@ -550,7 +553,16 @@ const mayEditGovern = useAreaCapability(() => props.project, 'govern.riskScenari
 const readsAiSystems = useSectionRead(() => props.project, REGISTER_SECTIONS.aiSystems)
 const editable = computed(() => props.editable && (mayEditContext.value || mayEditGovern.value))
 
-const { CCard, CCardGrid, CEmptyState, CEntityLabel, CSaveConflictDialog } = components
+const {
+  CCard,
+  CCardGrid,
+  CCount,
+  CEmptyState,
+  CEntityLabel,
+  CPanel,
+  CSaveConflictDialog,
+  CStepNumber,
+} = components
 const { t, locale } = useI18n()
 const route = useRoute()
 const router = useRouter()

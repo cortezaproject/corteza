@@ -95,10 +95,7 @@
             >
               {{ $t(`federation.nodes.list.status.${node.status}`) }}
             </CPill>
-            <p
-              v-if="statusLook[node.status]"
-              class="text-sm text-muted-color m-0 whitespace-normal break-words"
-            >
+            <p v-if="statusLook[node.status]" class="text-description m-0">
               {{ $t(`federation.nodes.editor.pairing.next.${node.status}`) }}
             </p>
             <Button

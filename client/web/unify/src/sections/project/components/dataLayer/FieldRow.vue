@@ -15,14 +15,11 @@
     @keydown.space.self.prevent="editable && $emit('open')"
   >
     <span class="min-w-0 flex flex-col">
-      <span
-        class="text-sm font-semibold text-color whitespace-normal break-words"
-        data-test-id="dl-field-label"
-      >
+      <span class="text-item-title" data-test-id="dl-field-label">
         {{ label }}
         <span v-if="field.isRequired" class="text-red-500" data-test-id="dl-field-required">*</span>
       </span>
-      <span class="text-xs text-muted-color font-mono whitespace-normal break-words">
+      <span class="text-caption font-mono">
         {{ field.name }}
       </span>
     </span>
@@ -59,10 +56,7 @@
       </template>
     </span>
 
-    <span
-      class="min-w-0 text-sm text-color whitespace-normal break-words"
-      data-test-id="dl-field-default"
-    >
+    <span class="min-w-0 text-body" data-test-id="dl-field-default">
       <span class="md:hidden text-xs text-muted-color">
         {{ $t('project.console.dataLayer.field.columns.default') }}:
       </span>

@@ -35,10 +35,7 @@
       <CTypeChip v-for="role in approverRoles" :key="role" :data-test-id="`approvals-role-${role}`">
         {{ roleName(role) }}
       </CTypeChip>
-      <span
-        v-if="!approverRoles.length"
-        class="text-sm text-muted-color whitespace-normal break-words"
-      >
+      <span v-if="!approverRoles.length" class="text-description">
         {{ $t(`${INBOX}.noRoles`) }}
       </span>
     </div>
@@ -58,63 +55,61 @@
       <template v-else>{{ $t(`${INBOX}.empty`) }}</template>
     </CEmptyState>
 
-    <div
-      v-else-if="view === 'list'"
-      class="bg-surface border border-surface rounded-xl overflow-hidden shadow-sm divide-y divide-surface"
-      data-test-id="approvals-table"
-    >
-      <button
-        v-for="r in rows"
-        :key="r.key"
-        type="button"
-        class="w-full flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 text-left cursor-pointer hover:bg-emphasis"
-        :data-test-id="`approval-row-${r.id}`"
-        :data-state="r.state"
-        @click="open(r.key)"
-      >
-        <CEntityLabel
-          size="sm"
-          :icon="r.stage?.icon"
-          :hue="r.stage?.hue || 'gray'"
-          :subtitle="r.sub"
-          style="flex: 1 1 16rem"
+    <CPanel flush v-else-if="view === 'list'" data-test-id="approvals-table">
+      <div class="divide-y divide-surface">
+        <button
+          v-for="r in rows"
+          :key="r.key"
+          type="button"
+          class="w-full flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 text-left cursor-pointer hover:bg-emphasis"
+          :data-test-id="`approval-row-${r.id}`"
+          :data-state="r.state"
+          @click="open(r.key)"
         >
-          <template #title>
-            {{ r.title }}
-            <span v-if="r.waitsOnMe" class="flex mt-1">
-              <CPill
-                tone="orange"
-                icon="pi pi-exclamation-circle"
-                :data-test-id="`approval-decision-${r.id}`"
-              >
-                {{ $t(`${INBOX}.decisionNeeded`) }}
-              </CPill>
-            </span>
-          </template>
-        </CEntityLabel>
-        <span class="flex flex-col gap-1 min-w-0" style="flex: 2 1 18rem">
-          <span
-            v-for="l in r.lines"
-            :key="l.role"
-            class="flex flex-wrap items-baseline gap-x-2 min-w-0"
-            :data-test-id="`approval-row-${r.id}-role-${l.role}`"
+          <CEntityLabel
+            size="sm"
+            :icon="r.stage?.icon"
+            :hue="r.stage?.hue || 'gray'"
+            :subtitle="r.sub"
+            style="flex: 1 1 16rem"
           >
-            <span class="w-2 h-2 rounded-full shrink-0" :class="l.dot" />
-            <span class="text-xs font-bold uppercase tracking-wider text-muted-color shrink-0">
-              {{ roleName(l.role) }}
-            </span>
-            <span class="text-xs font-semibold whitespace-normal break-words" :class="l.tone">
-              {{ l.text }}
+            <template #title>
+              {{ r.title }}
+              <span v-if="r.waitsOnMe" class="flex mt-1">
+                <CPill
+                  tone="orange"
+                  icon="pi pi-exclamation-circle"
+                  :data-test-id="`approval-decision-${r.id}`"
+                >
+                  {{ $t(`${INBOX}.decisionNeeded`) }}
+                </CPill>
+              </span>
+            </template>
+          </CEntityLabel>
+          <span class="flex flex-col gap-1 min-w-0" style="flex: 2 1 18rem">
+            <span
+              v-for="l in r.lines"
+              :key="l.role"
+              class="flex flex-wrap items-baseline gap-x-2 min-w-0"
+              :data-test-id="`approval-row-${r.id}-role-${l.role}`"
+            >
+              <span class="w-2 h-2 rounded-full shrink-0" :class="l.dot" />
+              <span class="text-xs font-bold uppercase tracking-wider text-muted-color shrink-0">
+                {{ roleName(l.role) }}
+              </span>
+              <span class="text-xs font-semibold whitespace-normal break-words" :class="l.tone">
+                {{ l.text }}
+              </span>
             </span>
           </span>
-        </span>
-        <span class="flex flex-col items-end gap-1 shrink-0">
-          <StatusPill :tone="TONE[r.state]" :icon="ICON[r.state]">{{ r.status }}</StatusPill>
-          <span class="text-xs text-muted-color whitespace-nowrap">{{ r.when }}</span>
-        </span>
-        <i class="pi pi-chevron-right text-xs text-muted-color shrink-0" />
-      </button>
-    </div>
+          <span class="flex flex-col items-end gap-1 shrink-0">
+            <StatusPill :tone="TONE[r.state]" :icon="ICON[r.state]">{{ r.status }}</StatusPill>
+            <span class="text-xs text-muted-color whitespace-nowrap">{{ r.when }}</span>
+          </span>
+          <i class="pi pi-chevron-right text-xs text-muted-color shrink-0" />
+        </button>
+      </div>
+    </CPanel>
 
     <CCardGrid v-else :min-width="CARD_MIN_WIDTH" :max-columns="2">
       <CCard
@@ -226,7 +221,7 @@ const ICON = {
   closed: 'pi pi-minus-circle',
 }
 
-const { CCard, CCardGrid, CEmptyState, CEntityLabel, CPill, CTypeChip } = components
+const { CCard, CCardGrid, CEmptyState, CEntityLabel, CPanel, CPill, CTypeChip } = components
 const { t, locale } = useI18n()
 const store = useConsoleStore()
 const { roleName, stageName } = useRoleText()

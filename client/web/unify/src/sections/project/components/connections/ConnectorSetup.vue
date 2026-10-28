@@ -69,7 +69,7 @@
           <span class="text-sm font-semibold text-color">
             {{ $t(`${BASE}.signInMissing.title`, { provider }) }}
           </span>
-          <span class="text-sm text-muted-color whitespace-normal break-words">
+          <span class="text-description">
             {{
               canRegister
                 ? $t(`${BASE}.signInMissing.admin`, { provider })
@@ -93,10 +93,7 @@
         {{ $t(`${BASE}.loadFailed`) }}
       </CEmptyState>
 
-      <section
-        v-else-if="form"
-        class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4 shadow-sm"
-      >
+      <CPanel v-else-if="form">
         <ConnectionForm
           ref="formRef"
           :connection="entry.connection"
@@ -110,7 +107,7 @@
           @ready="form = null"
           @deleted="onDeleted"
         />
-      </section>
+      </CPanel>
 
       <section v-else data-test-id="cs-connections">
         <CCardGrid :min-width="CARD_MIN_WIDTH" :max-columns="CARD_COLUMNS">
@@ -195,7 +192,7 @@ const BASE = 'project.console.connections.setup'
 
 const STATE_HUE = { connected: 'green', signIn: 'amber', unfinished: 'amber' }
 
-const { CCard, CCardGrid, CEmptyState, CPill, CLoadingState } = components
+const { CCard, CCardGrid, CEmptyState, CLoadingState, CPanel, CPill } = components
 const { t, te } = useI18n()
 const $SystemAPI = inject('$SystemAPI')
 const rbac = useRBACStore()

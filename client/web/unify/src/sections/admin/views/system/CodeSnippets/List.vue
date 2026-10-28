@@ -52,7 +52,7 @@
       </template>
 
       <template #body-description="{ data }">
-        <span class="text-sm text-muted-color whitespace-normal break-words">
+        <span class="text-description">
           {{ data.description }}
         </span>
       </template>

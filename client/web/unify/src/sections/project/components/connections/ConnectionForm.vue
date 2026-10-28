@@ -84,11 +84,7 @@
       </CFormGroup>
     </template>
 
-    <p
-      v-else
-      class="text-sm text-muted-color whitespace-normal break-words"
-      data-test-id="cs-oauth-help"
-    >
+    <p v-else class="text-description" data-test-id="cs-oauth-help">
       {{
         signedIn(cc)
           ? $t(`${BASE}.signedInHelp`, { provider })

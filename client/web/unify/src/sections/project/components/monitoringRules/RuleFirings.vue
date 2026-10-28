@@ -1,16 +1,18 @@
 <template>
-  <section
-    class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-3 shadow-sm"
-    data-test-id="mr-firings"
-  >
-    <PartHeading :title="$t(`${F}.title`)" :count="firings.length || null" />
+  <CPanel data-test-id="mr-firings">
+    <template #title>
+      <span class="inline-flex items-center gap-2">
+        {{ $t(`${F}.title`) }}
+        <CCount v-if="firings.length" :value="firings.length" />
+      </span>
+    </template>
 
     <span v-if="failed" class="text-sm text-muted-color" data-test-id="mr-firings-failed">
       {{ $t(`${F}.loadFailed`) }}
     </span>
     <span
       v-else-if="loaded && !firings.length"
-      class="text-sm text-muted-color whitespace-normal break-words"
+      class="text-description"
       data-test-id="mr-firings-empty"
     >
       {{ $t(`${F}.empty`) }}
@@ -46,7 +48,7 @@
     </ul>
 
     <EvidenceModal :project-id="projectId" :rule="rule" :firing="opened" @close="opened = null" />
-  </section>
+  </CPanel>
 </template>
 
 <script setup>
@@ -54,8 +56,10 @@ import { inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { firingFromApi } from '../../config/monitoringRules'
 import { formatStamp, relativeTime } from '../../utils/time'
-import PartHeading from '../shared/PartHeading.vue'
 import EvidenceModal from './EvidenceModal.vue'
+import { components } from '@planetcrust/human-vue'
+
+const { CCount, CPanel } = components
 
 // A rule's latest firings, newest first, each opening the evidence behind it.
 const props = defineProps({

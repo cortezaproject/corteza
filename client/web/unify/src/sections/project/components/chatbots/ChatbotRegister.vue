@@ -47,10 +47,7 @@
       }}
     </CEmptyState>
 
-    <div
-      v-else-if="view === 'list'"
-      class="bg-surface border border-surface rounded-xl overflow-hidden shadow-sm"
-    >
+    <CPanel flush v-else-if="view === 'list'">
       <DataTable
         :pt="LIST_PT"
         :value="rows"
@@ -100,7 +97,7 @@
           </template>
         </Column>
       </DataTable>
-    </div>
+    </CPanel>
 
     <CCardGrid
       :min-width="CARD_MIN_WIDTH"
@@ -217,7 +214,7 @@ const CHATBOT = resourceKind('system:chatbot')
 const ICON = CHATBOT.icon
 const BASE = 'project.console.chatbots'
 
-const { CCard, CCardGrid, CEmptyState, CEntityLabel, CPill } = components
+const { CCard, CCardGrid, CEmptyState, CEntityLabel, CPanel, CPill } = components
 const { t } = useI18n()
 const router = useRouter()
 const $SystemAPI = inject('$SystemAPI')

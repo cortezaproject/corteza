@@ -1,17 +1,11 @@
 <template>
-  <section
-    class="bg-surface border border-surface rounded-xl overflow-hidden flex flex-col shadow-sm"
+  <CPanel
+    flush
+    :title="$t(`${copy}.title`)"
+    :description="$t(`${copy}.hint.${mode}`)"
     :data-test-id="testId"
   >
-    <div class="flex flex-wrap items-start gap-3 px-4 py-3.5 border-b border-surface">
-      <div class="flex-1 min-w-[12rem]">
-        <div class="text-base font-semibold text-color">
-          {{ $t(`${copy}.title`) }}
-        </div>
-        <p class="text-sm text-muted-color mt-0.5">
-          {{ $t(`${copy}.hint.${mode}`) }}
-        </p>
-      </div>
+    <template #actions>
       <div
         class="flex gap-0.5 rounded-lg bg-emphasis p-1"
         role="group"
@@ -35,7 +29,7 @@
           {{ o.label }}
         </button>
       </div>
-    </div>
+    </template>
 
     <div
       class="flex flex-wrap items-center gap-3 px-4 py-2.5 border-b border-surface bg-emphasis/40"
@@ -144,10 +138,7 @@
           >
             <i v-if="selected.has(nodeKey(n))" class="pi pi-check text-[0.6rem] font-bold" />
           </span>
-          <span
-            class="text-sm whitespace-normal break-words text-color"
-            :class="selected.has(nodeKey(n)) ? 'font-semibold' : ''"
-          >
+          <span class="text-body" :class="selected.has(nodeKey(n)) ? 'font-semibold' : ''">
             {{ n.name || n.id }}
           </span>
         </button>
@@ -166,7 +157,7 @@
       :test-id="`${testId}-graph`"
       @toggle="toggle"
     />
-  </section>
+  </CPanel>
 </template>
 
 <script setup>
@@ -185,7 +176,7 @@ import { REGISTER_SECTIONS } from '../../config/projectRoles'
 import { useSectionReader } from '../../composables/useAreaCapability'
 import ResourceGraph from '../shared/ResourceGraph.vue'
 
-const { CEmptyState, CValueUnset } = components
+const { CEmptyState, CPanel, CValueUnset } = components
 
 // The components an AI system is built from, picked from the project's own:
 // checkable rows grouped by kind, or the project's resource diagram, over one

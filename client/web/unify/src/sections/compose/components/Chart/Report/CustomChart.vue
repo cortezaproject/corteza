@@ -137,7 +137,7 @@
                   <dt class="font-mono">{{ shaper.as }}</dt>
                   <dd class="flex flex-col gap-1 min-w-0">
                     <span>{{ $t(`chart.edit.custom.help.shaper.${shaper.as}`) }}</span>
-                    <code class="font-mono text-xs text-muted-color whitespace-normal break-words">
+                    <code class="font-mono text-caption">
                       {{ shaper.example }}
                     </code>
                   </dd>

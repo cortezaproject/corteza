@@ -57,7 +57,7 @@
               </span>
               <span
                 v-if="app.meta?.description"
-                class="text-xs text-muted-color break-words whitespace-normal"
+                class="text-caption"
                 data-test-id="app-tile-description"
               >
                 {{ app.meta.description }}

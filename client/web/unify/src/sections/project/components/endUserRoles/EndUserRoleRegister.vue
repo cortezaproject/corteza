@@ -37,10 +37,7 @@
       {{ roles.length ? $t('project.console.register.none') : $t(`${BASE}.empty`) }}
     </CEmptyState>
 
-    <div
-      v-else-if="view === 'list'"
-      class="bg-surface border border-surface rounded-xl overflow-hidden shadow-sm"
-    >
+    <CPanel flush v-else-if="view === 'list'">
       <DataTable
         :pt="LIST_PT"
         :value="shown"
@@ -76,16 +73,13 @@
         </Column>
         <Column :header="$t(`${BASE}.columns.holders`)">
           <template #body="{ data: r }">
-            <span
-              class="text-sm text-color whitespace-normal break-words"
-              data-test-id="eur-row-meta"
-            >
+            <span class="text-body" data-test-id="eur-row-meta">
               {{ heldByOf(r) }}
             </span>
           </template>
         </Column>
       </DataTable>
-    </div>
+    </CPanel>
 
     <CCardGrid
       :min-width="CARD_MIN_WIDTH"
@@ -154,9 +148,7 @@
     />
 
     <PanelBody class="flex flex-col gap-4">
-      <section
-        class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4 shadow-sm"
-      >
+      <CPanel>
         <CFormGroup input-id="eur-name" :label="$t(`${BASE}.form.name`)">
           <InputText
             id="eur-name"
@@ -192,7 +184,7 @@
             @remove="removeHolder(formRole, $event)"
           />
         </CFormGroup>
-      </section>
+      </CPanel>
     </PanelBody>
   </div>
 
@@ -241,7 +233,7 @@ const BASE = 'project.console.endUserRoles'
 const ICON = resourceKind('system:role').icon
 const HUE = resourceKind('system:role').hue
 
-const { CCard, CCardGrid, CEmptyState, CEntityLabel, CPill } = components
+const { CCard, CCardGrid, CEmptyState, CEntityLabel, CPanel, CPill } = components
 const { t } = useI18n()
 const $toast = inject('$toast', null)
 const store = useConsoleStore()

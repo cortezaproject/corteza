@@ -26,9 +26,7 @@
     />
 
     <PanelBody class="flex flex-col gap-5" data-test-id="ca-body">
-      <section
-        class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4 shadow-sm"
-      >
+      <CPanel>
         <CFormSection :columns="2">
           <CFormGroup input-id="ca-name" :label="$t(`${BASE}.name`)">
             <InputText id="ca-name" v-model="name" :disabled="!canUpdate" data-test-id="ca-name" />
@@ -55,11 +53,9 @@
             />
           </CFormGroup>
         </CFormSection>
-      </section>
+      </CPanel>
 
-      <section
-        class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4 shadow-sm"
-      >
+      <CPanel>
         <CustomAppBuilder
           v-model:draft="page.draft.value"
           v-model:declaration="page.declaration.value"
@@ -69,7 +65,7 @@
           :editable="canEditSource"
           :namespace="namespace"
         />
-      </section>
+      </CPanel>
     </PanelBody>
   </div>
 </template>
@@ -106,7 +102,7 @@ const APP = resourceKind('system:application')
 const ICON = APP.icon
 const BASE = 'project.console.customApps.editor'
 
-const { CInputToggleCard, CLoadingState } = components
+const { CInputToggleCard, CLoadingState, CPanel } = components
 const { t } = useI18n()
 const { confirmDelete } = useConfirmDelete()
 const $SystemAPI = inject('$SystemAPI')

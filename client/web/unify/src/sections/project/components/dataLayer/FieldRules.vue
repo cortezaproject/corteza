@@ -4,7 +4,7 @@
       <span class="text-xs font-bold tracking-wide uppercase text-muted-color">
         {{ $t(`project.console.dataLayer.rules.${tab}.title`) }}
       </span>
-      <span class="text-xs text-muted-color whitespace-normal break-words">
+      <span class="text-caption">
         {{ $t(`project.console.dataLayer.rules.${tab}.hint`) }}
       </span>
     </div>

@@ -84,10 +84,7 @@
     <CEmptyState v-else-if="!shown.length" data-test-id="requests-empty">
       {{ emptyText }}
     </CEmptyState>
-    <div
-      v-else-if="view === 'list'"
-      class="bg-surface border border-surface rounded-xl overflow-hidden shadow-sm"
-    >
+    <CPanel flush v-else-if="view === 'list'">
       <div
         v-if="selected.length"
         class="flex flex-wrap items-center gap-2 px-3 py-2 bg-highlight border-b border-surface"
@@ -155,14 +152,11 @@
         <Column :header="$t(`${T}.columns.ticket`)">
           <template #body="{ data: r }">
             <div class="flex flex-col gap-1 min-w-0" :data-test-id="`requests-row-${r.id}`">
-              <span class="text-sm text-color whitespace-normal break-words">
+              <span class="text-body">
                 <span class="font-mono text-xs text-muted-color mr-2">{{ r.ref }}</span>
                 <span class="font-semibold">{{ r.title }}</span>
               </span>
-              <span
-                class="text-xs text-muted-color whitespace-normal break-words"
-                :data-test-id="`requests-origin-${r.id}`"
-              >
+              <span class="text-caption" :data-test-id="`requests-origin-${r.id}`">
                 {{ rowLine(r) }}
               </span>
             </div>
@@ -203,7 +197,7 @@
           </template>
         </Column>
       </DataTable>
-    </div>
+    </CPanel>
     <CCardGrid
       :min-width="CARD_MIN_WIDTH"
       :max-columns="CARD_COLUMNS"
@@ -302,7 +296,7 @@ const props = defineProps({
 
 const emit = defineEmits(['select-sub', 'changed'])
 
-const { CCard, CCardGrid, CEmptyState, CNotice, CPill, CUserAvatar } = components
+const { CCard, CCardGrid, CEmptyState, CNotice, CPanel, CPill, CUserAvatar } = components
 const T = 'project.console.requests'
 const D = 'project.console.desk'
 const { t, locale } = useI18n()

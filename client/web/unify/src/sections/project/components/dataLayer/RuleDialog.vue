@@ -6,7 +6,7 @@
     @update:visible="$event || $emit('close')"
   >
     <div v-if="field" class="flex flex-col gap-3">
-      <p class="text-sm text-muted-color whitespace-normal break-words">
+      <p class="text-description">
         {{ $t(`project.console.dataLayer.rules.${tab}.hint`) }}
       </p>
       <div v-if="preset === 'custom'" class="border border-surface rounded-lg overflow-hidden">

@@ -107,7 +107,7 @@
               <button
                 v-else
                 type="button"
-                class="self-start text-xs text-muted-color hover:underline whitespace-normal break-words text-left"
+                class="self-start text-caption hover:underline text-left"
                 data-test-id="dl-field-option-value"
                 @click="o.editValue = true"
               >

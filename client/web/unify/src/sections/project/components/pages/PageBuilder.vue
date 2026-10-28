@@ -152,50 +152,49 @@
           />
         </header>
 
-        <div
-          class="mx-5 mb-4 bg-surface border border-surface rounded-xl p-4 grid gap-4 md:grid-cols-2 shadow-sm"
-          data-test-id="pgb-details"
-        >
-          <CFormGroup input-id="pgb-page-title" :label="$t(`${BASE}.pageTitle`)">
-            <InputText
-              id="pgb-page-title"
-              v-model="draft.title"
+        <CPanel class="mx-5 mb-4" data-test-id="pgb-details">
+          <div class="grid gap-4 md:grid-cols-2">
+            <CFormGroup input-id="pgb-page-title" :label="$t(`${BASE}.pageTitle`)">
+              <InputText
+                id="pgb-page-title"
+                v-model="draft.title"
+                :disabled="!canEdit"
+                :invalid="!draft.title.trim()"
+                data-test-id="pgb-page-title"
+              />
+            </CFormGroup>
+            <CFormGroup
+              input-id="pgb-page-description"
+              :label="$t(`${BASE}.pageDescription`)"
+              class="md:col-span-2"
+            >
+              <Textarea
+                id="pgb-page-description"
+                v-model="draft.description"
+                rows="2"
+                auto-resize
+                :disabled="!canEdit"
+                :placeholder="$t(`${BASE}.pageDescriptionPlaceholder`)"
+                data-test-id="pgb-page-description"
+              />
+            </CFormGroup>
+            <CInputIconColor
+              v-model:icon="draft.icon"
+              v-model:color="draft.hue"
+              :icons="PAGE_ICONS"
+              :icon-label="$t('page.icon.preset')"
+              :color-label="$t('page.icon.color')"
+              allow-none-icon
+              :none-icon-label="$t('page.icon.noIcon')"
+              :none-color-label="$t('page.icon.noColor')"
+              :color-disabled="!draft.icon"
+              :color-disabled-hint="$t('page.icon.colorNeedsPreset')"
               :disabled="!canEdit"
-              :invalid="!draft.title.trim()"
-              data-test-id="pgb-page-title"
+              icon-test-id="pgb-page-icon"
+              color-test-id="pgb-page-color"
             />
-          </CFormGroup>
-          <CFormGroup
-            input-id="pgb-page-description"
-            :label="$t(`${BASE}.pageDescription`)"
-            class="md:col-span-2"
-          >
-            <Textarea
-              id="pgb-page-description"
-              v-model="draft.description"
-              rows="2"
-              auto-resize
-              :disabled="!canEdit"
-              :placeholder="$t(`${BASE}.pageDescriptionPlaceholder`)"
-              data-test-id="pgb-page-description"
-            />
-          </CFormGroup>
-          <CInputIconColor
-            v-model:icon="draft.icon"
-            v-model:color="draft.hue"
-            :icons="PAGE_ICONS"
-            :icon-label="$t('page.icon.preset')"
-            :color-label="$t('page.icon.color')"
-            allow-none-icon
-            :none-icon-label="$t('page.icon.noIcon')"
-            :none-color-label="$t('page.icon.noColor')"
-            :color-disabled="!draft.icon"
-            :color-disabled-hint="$t('page.icon.colorNeedsPreset')"
-            :disabled="!canEdit"
-            icon-test-id="pgb-page-icon"
-            color-test-id="pgb-page-color"
-          />
-        </div>
+          </div>
+        </CPanel>
 
         <div class="flex-1 min-h-0 px-5 pb-5 flex flex-col gap-2">
           <CompanionBanner v-if="bannerFlow" class="mb-2" :flow="bannerFlow" :project="project" />
@@ -281,7 +280,7 @@ const COMPANION_BUTTON = [hue('purple').bg, hue('purple').text, hue('purple').ri
 // block companions.
 const PAGE_FLOWS = ['6.2', ...BLOCK_FLOWS.map(f => f.key)]
 
-const { CEmptyState, CInputIconColor, CLoadingState } = components
+const { CEmptyState, CInputIconColor, CLoadingState, CPanel } = components
 const { t, te } = useI18n()
 const $toast = inject('$toast', null)
 const $ComposeAPI = inject('$ComposeAPI', null)

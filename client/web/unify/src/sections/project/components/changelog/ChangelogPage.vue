@@ -28,48 +28,42 @@
       {{ entries.length ? $t(`${C}.noMatch`) : $t(`${C}.empty`) }}
     </CEmptyState>
 
-    <ol
-      v-else
-      class="bg-surface border border-surface rounded-xl divide-y divide-surface shadow-sm"
-      data-test-id="changelog-list"
-    >
-      <li
-        v-for="e in shown"
-        :key="e.actionID"
-        class="flex items-start gap-4 p-4 flex-wrap sm:flex-nowrap"
-        :data-test-id="`changelog-entry-${e.actionID}`"
-        :data-area="areaKey(e)"
-        :data-action="e.action"
-      >
-        <CTypeChip :icon="areaIcon(e)" class="shrink-0 mt-0.5">{{ areaLabel(e) }}</CTypeChip>
-        <div class="flex-1 min-w-0 flex flex-col gap-1">
-          <span class="text-sm font-medium text-color whitespace-normal break-words">
-            {{ what(e) }}
+    <CPanel flush v-else data-test-id="changelog-list">
+      <ol class="divide-y divide-surface">
+        <li
+          v-for="e in shown"
+          :key="e.actionID"
+          class="flex items-start gap-4 p-4 flex-wrap sm:flex-nowrap"
+          :data-test-id="`changelog-entry-${e.actionID}`"
+          :data-area="areaKey(e)"
+          :data-action="e.action"
+        >
+          <CTypeChip :icon="areaIcon(e)" class="shrink-0 mt-0.5">{{ areaLabel(e) }}</CTypeChip>
+          <div class="flex-1 min-w-0 flex flex-col gap-1">
+            <span class="text-body font-medium">
+              {{ what(e) }}
+            </span>
+            <ul v-if="deltaLines(e).length" class="flex flex-col gap-0.5">
+              <li v-for="d in deltaLines(e)" :key="d.key" class="text-caption">
+                <template v-if="d.field">
+                  {{ $t(`${C}.field.${d.field}`, { name: d.key }) }}
+                </template>
+                <template v-else-if="d.long">{{ $t(`${C}.changed`, { key: d.key }) }}</template>
+                <template v-else>
+                  {{
+                    $t(`${C}.delta`, { key: d.key, before: d.before || '—', after: d.after || '—' })
+                  }}
+                </template>
+              </li>
+            </ul>
+          </div>
+          <span class="shrink-0 text-xs text-muted-color text-right">
+            <span class="block text-color">{{ userName(e.actorID) }}</span>
+            {{ when(e.timestamp) }}
           </span>
-          <ul v-if="deltaLines(e).length" class="flex flex-col gap-0.5">
-            <li
-              v-for="d in deltaLines(e)"
-              :key="d.key"
-              class="text-xs text-muted-color whitespace-normal break-words"
-            >
-              <template v-if="d.field">
-                {{ $t(`${C}.field.${d.field}`, { name: d.key }) }}
-              </template>
-              <template v-else-if="d.long">{{ $t(`${C}.changed`, { key: d.key }) }}</template>
-              <template v-else>
-                {{
-                  $t(`${C}.delta`, { key: d.key, before: d.before || '—', after: d.after || '—' })
-                }}
-              </template>
-            </li>
-          </ul>
-        </div>
-        <span class="shrink-0 text-xs text-muted-color text-right">
-          <span class="block text-color">{{ userName(e.actorID) }}</span>
-          {{ when(e.timestamp) }}
-        </span>
-      </li>
-    </ol>
+        </li>
+      </ol>
+    </CPanel>
 
     <div v-if="more && !loading" class="flex justify-center">
       <Button
@@ -120,7 +114,7 @@ defineOptions({ inheritAttrs: false })
 const C = 'project.console.changeLog'
 const PAGE = 50
 
-const { CEmptyState, CTypeChip, CLoadingState } = components
+const { CEmptyState, CLoadingState, CPanel, CTypeChip } = components
 const { t, te, locale } = useI18n()
 const store = useConsoleStore()
 const { stageName, sectionName, roleName } = useRoleText()

@@ -145,10 +145,7 @@
                   <span class="font-mono text-sm whitespace-normal break-words">
                     {{ data.eventType || '—' }}
                   </span>
-                  <span
-                    v-if="data.resourceType"
-                    class="font-mono text-xs text-muted-color whitespace-normal break-words"
-                  >
+                  <span v-if="data.resourceType" class="font-mono text-caption">
                     {{ data.resourceType }}
                   </span>
                 </div>

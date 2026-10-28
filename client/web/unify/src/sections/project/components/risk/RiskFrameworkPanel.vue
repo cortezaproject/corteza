@@ -23,9 +23,7 @@
     />
 
     <PanelBody class="flex flex-col gap-4">
-      <section
-        class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4 shadow-sm"
-      >
+      <CPanel>
         <div class="grid gap-4 md:grid-cols-2">
           <CFormGroup input-id="fw-name" :label="$t('project.console.risk.framework.fields.name')">
             <InputText
@@ -86,16 +84,13 @@
             @update:icon="form.icon = $event"
           />
         </div>
-      </section>
+      </CPanel>
 
-      <div
+      <CPanel
         v-for="group in GROUPS"
         :key="group.key"
-        class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-3 shadow-sm"
+        :title="$t(`project.console.risk.framework.groups.${group.key}`)"
       >
-        <div class="text-sm font-semibold text-color border-b border-surface pb-1">
-          {{ $t(`project.console.risk.framework.groups.${group.key}`) }}
-        </div>
         <div class="grid gap-4 md:grid-cols-2">
           <CFormGroup
             v-for="field in group.fields"
@@ -115,7 +110,7 @@
             />
           </CFormGroup>
         </div>
-      </div>
+      </CPanel>
     </PanelBody>
   </div>
 </template>
@@ -137,7 +132,7 @@ import PanelBody from '../shared/PanelBody.vue'
 import PanelHeader from '../shared/PanelHeader.vue'
 import { useUnsavedGuard } from '../../composables/useUnsavedGuard'
 
-const { CInputIconColor } = components
+const { CInputIconColor, CPanel } = components
 
 // A custom risk framework open in the Risk Scenarios pane, or one being made:
 // its identity, the icon and colour its tab carries, and every list its

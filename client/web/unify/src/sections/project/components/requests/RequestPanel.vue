@@ -27,11 +27,7 @@
 
     <PanelBody>
       <div class="flex flex-col gap-4 min-w-0">
-        <p
-          v-if="draft.archived"
-          class="text-sm text-muted-color whitespace-normal break-words"
-          data-test-id="request-archived"
-        >
+        <p v-if="draft.archived" class="text-description" data-test-id="request-archived">
           {{ $t(`${T}.archivedNote`) }}
         </p>
 
@@ -53,7 +49,7 @@
           >
             <div v-for="f in facts" :key="f.key" class="flex flex-col gap-0.5 min-w-0">
               <dt :class="LABEL">{{ $t(`${T}.facts.${f.key}`) }}</dt>
-              <dd class="text-sm font-semibold text-color whitespace-normal break-words">
+              <dd class="text-item-title">
                 {{ f.value }}
               </dd>
             </div>
@@ -133,13 +129,13 @@
           >
             <div class="flex flex-col gap-1">
               <span :class="LABEL">{{ $t(`${T}.fields.riskScenario`) }}</span>
-              <span class="text-sm text-color whitespace-normal break-words">
+              <span class="text-body">
                 {{ scenarioName(draft.riskScenarioID) }}
               </span>
             </div>
             <div class="flex flex-col gap-1">
               <span :class="LABEL">{{ $t(`${T}.fields.aiSystem`) }}</span>
-              <span class="text-sm text-color whitespace-normal break-words">
+              <span class="text-body">
                 {{ systemName(draft.aiSystemID) }}
               </span>
             </div>
@@ -191,7 +187,7 @@
               <span :class="LABEL">{{ $t(`${T}.provenance.title`) }}</span>
               <span
                 v-if="draft.ruleID && rule"
-                class="text-sm font-semibold text-color whitespace-normal break-words"
+                class="text-item-title"
                 data-test-id="request-provenance-rule"
               >
                 {{ ruleLine }}
@@ -204,7 +200,7 @@
                 <CPill tone="attention">
                   {{ $t(`${T}.provenance.fired`, { count: draft.repeats + 1 }) }}
                 </CPill>
-                <span class="text-xs text-muted-color whitespace-normal break-words">
+                <span class="text-caption">
                   {{
                     $t(`${T}.provenance.lastFired`, {
                       when: formatStamp(draft.lastFiredAt, locale),
@@ -405,7 +401,7 @@
               data-test-id="request-regulatory"
             >
               <span :class="LABEL">{{ $t(`${T}.status.regulatory.title`) }}</span>
-              <span class="text-sm text-color whitespace-normal break-words">
+              <span class="text-body">
                 {{ $t(`${T}.status.regulatory.${regulatoryKey}`) }}
               </span>
               <ScopeSegment
@@ -444,11 +440,7 @@
           <p v-else-if="draft.resolution" class="text-sm text-color whitespace-pre-wrap">
             {{ draft.resolution }}
           </p>
-          <p
-            v-if="answeredLine"
-            class="text-sm text-color whitespace-normal break-words"
-            data-test-id="request-regulatory-answer"
-          >
+          <p v-if="answeredLine" class="text-body" data-test-id="request-regulatory-answer">
             {{ answeredLine }}
           </p>
         </section>

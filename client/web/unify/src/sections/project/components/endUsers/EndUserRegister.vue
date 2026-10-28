@@ -74,10 +74,7 @@
       {{ $t('project.console.register.none') }}
     </CEmptyState>
 
-    <div
-      v-else-if="view === 'list'"
-      class="bg-surface border border-surface rounded-xl overflow-hidden shadow-sm"
-    >
+    <CPanel flush v-else-if="view === 'list'">
       <DataTable
         :pt="LIST_PT"
         :value="shown"
@@ -92,16 +89,10 @@
             <div class="flex items-center gap-3 min-w-0" :data-test-id="`eu-row-${u.id}`">
               <CUserAvatar :userID="u.id" :name="u.name" size="lg" tooltip="" />
               <div class="min-w-0">
-                <div
-                  class="text-sm font-semibold text-color whitespace-normal break-words"
-                  data-test-id="eu-row-name"
-                >
+                <div class="text-item-title" data-test-id="eu-row-name">
                   {{ u.name }}
                 </div>
-                <div
-                  class="text-xs text-muted-color whitespace-normal break-words"
-                  data-test-id="eu-row-email"
-                >
+                <div class="text-caption" data-test-id="eu-row-email">
                   {{ u.email }}
                 </div>
               </div>
@@ -132,7 +123,7 @@
               </div>
               <div
                 v-if="privacyDetail(u)"
-                class="text-xs text-muted-color whitespace-normal break-words"
+                class="text-caption"
                 data-test-id="eu-row-privacy-detail"
               >
                 {{ privacyDetail(u) }}
@@ -156,7 +147,7 @@
           </template>
         </Column>
       </DataTable>
-    </div>
+    </CPanel>
 
     <CCardGrid
       :min-width="CARD_MIN_WIDTH"
@@ -210,7 +201,7 @@
               </span>
               <span
                 v-if="privacyDetail(u)"
-                class="block text-xs text-muted-color whitespace-normal break-words"
+                class="block text-caption"
                 data-test-id="eu-card-privacy-detail"
               >
                 {{ privacyDetail(u) }}
@@ -296,7 +287,7 @@ const BASE = 'project.console.endUsers'
 const GREEN = hue('green').text
 const AMBER = hue('amber').text
 
-const { CUserAvatar, CCard, CCardGrid, CEmptyState, CPill, CLoadingState } = components
+const { CCard, CCardGrid, CEmptyState, CLoadingState, CPanel, CPill, CUserAvatar } = components
 const { t, locale } = useI18n()
 const $toast = inject('$toast', null)
 const store = useConsoleStore()

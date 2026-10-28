@@ -78,10 +78,7 @@
       {{ all.length ? $t('project.console.register.none') : $t(`${BASE}.empty`) }}
     </CEmptyState>
 
-    <div
-      v-else-if="view === 'list'"
-      class="bg-surface border border-surface rounded-xl overflow-hidden shadow-sm"
-    >
+    <CPanel flush v-else-if="view === 'list'">
       <DataTable
         :pt="LIST_PT"
         :value="rows"
@@ -129,20 +126,20 @@
         </Column>
         <Column :header="$t(`${BASE}.columns.start`)">
           <template #body="{ data: a }">
-            <span class="text-sm text-color whitespace-normal break-words">
+            <span class="text-body">
               {{ startOf(a.facts) }}
             </span>
           </template>
         </Column>
         <Column :header="$t(`${BASE}.columns.runsAs`)">
           <template #body="{ data: a }">
-            <span class="text-sm text-color whitespace-normal break-words">
+            <span class="text-body">
               {{ runsAsOf(a.facts) }}
             </span>
           </template>
         </Column>
       </DataTable>
-    </div>
+    </CPanel>
 
     <CCardGrid
       :min-width="CARD_MIN_WIDTH"
@@ -256,7 +253,7 @@ defineOptions({ inheritAttrs: false })
 
 const BASE = 'project.console.automations'
 
-const { CCard, CCardGrid, CEmptyState, CEntityLabel, CPill } = components
+const { CCard, CCardGrid, CEmptyState, CEntityLabel, CPanel, CPill } = components
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()

@@ -12,7 +12,7 @@
 
     <p
       v-if="!loading && !failed && entries.length && !canEdit"
-      class="flex items-start gap-2 text-sm text-muted-color whitespace-normal break-words"
+      class="flex items-start gap-2 text-description"
       data-test-id="cp-read-only"
     >
       <i class="pi pi-lock mt-0.5" />
@@ -117,78 +117,70 @@
       </CCard>
     </CCardGrid>
 
-    <ul
-      v-else
-      class="bg-surface border border-surface rounded-xl divide-y divide-surface overflow-hidden shadow-sm"
-      data-test-id="cp-list"
-    >
-      <li
-        v-for="e in entries"
-        :key="connectorID(e)"
-        class="flex items-start gap-3 px-4 py-3"
-        :data-test-id="`cp-row-${connectorID(e)}`"
-      >
-        <CCheckbox
-          :model-value="e.permitted"
-          :input-id="`cp-check-${connectorID(e)}`"
-          :disabled="checkDisabled(e)"
-          :class="CHECK_OFFSET"
-          :data-test-id="`cp-check-${connectorID(e)}`"
-          @update:model-value="toggle(e, $event)"
-        />
-        <ConnectorLogo :icon="e.connection?.meta?.icon" :name="connectorName(e)" />
-        <label
-          :for="`cp-check-${connectorID(e)}`"
-          class="flex-1 min-w-0 flex flex-col gap-0.5"
-          :class="canEdit ? 'cursor-pointer' : ''"
+    <CPanel flush v-else data-test-id="cp-list">
+      <ul class="divide-y divide-surface">
+        <li
+          v-for="e in entries"
+          :key="connectorID(e)"
+          class="flex items-start gap-3 px-4 py-3"
+          :data-test-id="`cp-row-${connectorID(e)}`"
         >
-          <span
-            class="text-sm font-semibold text-color whitespace-normal break-words"
-            data-test-id="cp-name"
-          >
-            {{ connectorName(e) }}
-          </span>
-          <span
-            class="text-xs text-muted-color whitespace-normal break-words"
-            :data-test-id="`cp-provider-${connectorID(e)}`"
-          >
-            {{ providerOf(e) }}
-          </span>
-          <span class="text-xs text-muted-color whitespace-normal break-words">
-            {{ connectorMetaLine(e, tagLabel) || $t(`${BASE}.noDescription`) }}
-          </span>
-          <span
-            v-if="noteOf(e)"
-            class="text-xs whitespace-normal break-words"
-            :class="e.missing ? 'text-amber-700 dark:text-amber-400' : 'text-muted-color'"
-            :data-test-id="`cp-${noteOf(e).id}-${connectorID(e)}`"
-          >
-            {{ noteOf(e).text }}
-          </span>
-        </label>
-        <div class="shrink-0 flex flex-col items-end gap-2">
-          <CPill
-            v-if="isDraft(e)"
-            tone="neutral"
-            variant="outline"
-            :data-test-id="`cp-draft-tag-${connectorID(e)}`"
-          >
-            {{ $t(`${BASE}.draftTag`) }}
-          </CPill>
-          <Button
-            v-if="showRestore(e)"
-            :label="$t(`${BASE}.restore`)"
-            icon="pi pi-replay"
-            size="small"
-            outlined
-            :loading="saving"
-            :disabled="saving"
-            :data-test-id="`cp-restore-${connectorID(e)}`"
-            @click="restore(e)"
+          <CCheckbox
+            :model-value="e.permitted"
+            :input-id="`cp-check-${connectorID(e)}`"
+            :disabled="checkDisabled(e)"
+            :class="CHECK_OFFSET"
+            :data-test-id="`cp-check-${connectorID(e)}`"
+            @update:model-value="toggle(e, $event)"
           />
-        </div>
-      </li>
-    </ul>
+          <ConnectorLogo :icon="e.connection?.meta?.icon" :name="connectorName(e)" />
+          <label
+            :for="`cp-check-${connectorID(e)}`"
+            class="flex-1 min-w-0 flex flex-col gap-0.5"
+            :class="canEdit ? 'cursor-pointer' : ''"
+          >
+            <span class="text-item-title" data-test-id="cp-name">
+              {{ connectorName(e) }}
+            </span>
+            <span class="text-caption" :data-test-id="`cp-provider-${connectorID(e)}`">
+              {{ providerOf(e) }}
+            </span>
+            <span class="text-caption">
+              {{ connectorMetaLine(e, tagLabel) || $t(`${BASE}.noDescription`) }}
+            </span>
+            <span
+              v-if="noteOf(e)"
+              class="text-xs whitespace-normal break-words"
+              :class="e.missing ? 'text-amber-700 dark:text-amber-400' : 'text-muted-color'"
+              :data-test-id="`cp-${noteOf(e).id}-${connectorID(e)}`"
+            >
+              {{ noteOf(e).text }}
+            </span>
+          </label>
+          <div class="shrink-0 flex flex-col items-end gap-2">
+            <CPill
+              v-if="isDraft(e)"
+              tone="neutral"
+              variant="outline"
+              :data-test-id="`cp-draft-tag-${connectorID(e)}`"
+            >
+              {{ $t(`${BASE}.draftTag`) }}
+            </CPill>
+            <Button
+              v-if="showRestore(e)"
+              :label="$t(`${BASE}.restore`)"
+              icon="pi pi-replay"
+              size="small"
+              outlined
+              :loading="saving"
+              :disabled="saving"
+              :data-test-id="`cp-restore-${connectorID(e)}`"
+              @click="restore(e)"
+            />
+          </div>
+        </li>
+      </ul>
+    </CPanel>
   </div>
 </template>
 
@@ -227,7 +219,7 @@ defineOptions({ inheritAttrs: false })
 
 const BASE = 'project.console.connections.permits'
 
-const { CCard, CCardGrid, CEmptyState, CPill, CTypeChip, CLoadingState } = components
+const { CCard, CCardGrid, CEmptyState, CLoadingState, CPanel, CPill, CTypeChip } = components
 
 // Puts the list's checkbox level with the middle of the 40px connector logo,
 // and keeps it there, at the top, when the text beside it runs longer.

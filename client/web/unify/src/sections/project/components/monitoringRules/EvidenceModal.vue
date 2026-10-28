@@ -15,7 +15,7 @@
         </span>
         <div class="flex flex-col min-w-0">
           <span class="text-base font-semibold text-color">{{ $t(`${E}.title`) }}</span>
-          <span class="text-sm text-muted-color whitespace-normal break-words">
+          <span class="text-description">
             {{ rule.name || $t(`${T}.untitled`) }}
           </span>
         </div>
@@ -48,14 +48,11 @@
           class="flex flex-wrap items-center gap-2 px-3 py-2.5 bg-emphasis border-b border-surface"
         >
           <div class="flex flex-col min-w-0 flex-1">
-            <span class="text-sm font-semibold text-color whitespace-normal break-words">
+            <span class="text-item-title">
               {{ groupLabel(g) }}
             </span>
           </div>
-          <span
-            v-if="g.scope"
-            class="text-xs text-muted-color whitespace-normal break-words max-w-xs"
-          >
+          <span v-if="g.scope" class="text-caption max-w-xs">
             {{ g.scope }}
           </span>
           <span class="text-xs font-semibold text-muted-color whitespace-nowrap">
@@ -122,10 +119,10 @@
                 class="flex flex-wrap items-center gap-2 px-3 py-2.5 bg-emphasis border-b border-surface"
               >
                 <div class="flex flex-col min-w-0 flex-1">
-                  <span class="text-sm font-semibold text-color whitespace-normal break-words">
+                  <span class="text-item-title">
                     {{ $t(`${R}.system.title`, { system: systemName }) }}
                   </span>
-                  <span class="text-xs text-muted-color whitespace-normal break-words">
+                  <span class="text-caption">
                     {{ $t(`${R}.system.hint`) }}
                   </span>
                 </div>
@@ -154,15 +151,12 @@
               >
                 <div class="flex flex-col min-w-0 flex-1">
                   <span
-                    class="text-sm font-semibold text-color whitespace-normal break-words"
+                    class="text-item-title"
                     :data-test-id="`mr-evidence-related-run-${i}-title`"
                   >
                     {{ runLabel(run) }}
                   </span>
-                  <span
-                    class="text-xs text-muted-color whitespace-normal break-words"
-                    :data-test-id="`mr-evidence-related-run-${i}-hint`"
-                  >
+                  <span class="text-caption" :data-test-id="`mr-evidence-related-run-${i}-hint`">
                     {{ runHint(run) }}
                   </span>
                 </div>

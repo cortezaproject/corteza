@@ -14,7 +14,7 @@
       </span>
     </div>
 
-    <div class="min-w-0 text-sm text-muted-color whitespace-normal break-words">
+    <div class="min-w-0 text-description">
       {{ contentPreview }}
     </div>
   </div>

@@ -22,27 +22,25 @@
       {{ $t(`${P}.loadFailed`) }}
     </CEmptyState>
 
-    <section
-      v-else-if="published"
-      class="bg-surface border border-surface rounded-xl p-6 flex flex-col items-center gap-3 text-center shadow-sm"
-      data-test-id="publish-receipt"
-    >
-      <span class="w-12 h-12 rounded-full grid place-items-center text-xl" :class="LIVE">
-        <i class="pi pi-check" />
-      </span>
-      <span class="text-lg font-semibold text-color">
-        {{ $t(`${P}.receipt.title`, { version: versionLabel }) }}
-      </span>
-      <span class="text-sm text-muted-color">{{ receiptText }}</span>
-      <Button
-        :label="$t(`${P}.receipt.open`)"
-        icon="pi pi-arrow-right"
-        icon-pos="right"
-        size="small"
-        data-test-id="publish-open-live"
-        @click="$router.push(liveRoute)"
-      />
-    </section>
+    <CPanel v-else-if="published" data-test-id="publish-receipt">
+      <div class="flex flex-col items-center gap-3 text-center py-2">
+        <span class="w-12 h-12 rounded-full grid place-items-center text-xl" :class="LIVE">
+          <i class="pi pi-check" />
+        </span>
+        <span class="text-lg font-semibold text-color">
+          {{ $t(`${P}.receipt.title`, { version: versionLabel }) }}
+        </span>
+        <span class="text-sm text-muted-color">{{ receiptText }}</span>
+        <Button
+          :label="$t(`${P}.receipt.open`)"
+          icon="pi pi-arrow-right"
+          icon-pos="right"
+          size="small"
+          data-test-id="publish-open-live"
+          @click="$router.push(liveRoute)"
+        />
+      </div>
+    </CPanel>
 
     <template v-else>
       <div class="flex flex-col gap-4" data-test-id="publish-steps">
@@ -331,7 +329,7 @@ const AUTO_ICON = { copy: 'pi pi-copy', cast: 'pi pi-sync', default: 'pi pi-circ
 const LIVE = [hue('teal').bg, hue('teal').text].join(' ')
 const WARN = hue('red').text
 
-const { CEmptyState, CStepNumber, CTypeChip, CLoadingState } = components
+const { CEmptyState, CLoadingState, CPanel, CStepNumber, CTypeChip } = components
 const { t } = useI18n()
 const $toast = inject('$toast', null)
 const store = useConsoleStore()

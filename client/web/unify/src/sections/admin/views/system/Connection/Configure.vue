@@ -14,10 +14,7 @@
                 :icon="connection.meta?.icon"
                 :name="connection.meta?.short || connection.handle"
               />
-              <span
-                v-if="connection?.meta?.description"
-                class="text-sm text-muted-color whitespace-normal break-words"
-              >
+              <span v-if="connection?.meta?.description" class="text-description">
                 {{ connection.meta.description }}
               </span>
               <CPill
@@ -96,7 +93,7 @@
             <span class="text-sm font-semibold text-color">
               {{ $t('system.connections.signIn.title', { provider: providerName }) }}
             </span>
-            <span class="text-sm text-muted-color whitespace-normal break-words">
+            <span class="text-description">
               {{ $t('system.connections.signIn.body', { provider: providerName }) }}
               <template v-if="hasServiceAccount">
                 {{ $t('system.connections.signIn.serviceAccount') }}

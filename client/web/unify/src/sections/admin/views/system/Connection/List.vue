@@ -53,7 +53,7 @@
       </template>
       <template #body-description="{ data }">
         <div class="flex flex-col gap-2">
-          <span class="text-sm text-muted-color whitespace-normal break-words">
+          <span class="text-description">
             {{ data.meta?.description }}
           </span>
           <span

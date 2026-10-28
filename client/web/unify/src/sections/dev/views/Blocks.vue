@@ -16,7 +16,7 @@
           v-for="entry in group.entries"
           :key="entry.name"
           :href="`#${entry.name}`"
-          class="rounded-lg px-2 py-1 text-sm text-color whitespace-normal break-words hover:bg-emphasis"
+          class="rounded-lg px-2 py-1 text-body hover:bg-emphasis"
           :data-test-id="`dev-blocks-nav-${entry.name}`"
         >
           {{ entry.name }}
@@ -27,7 +27,7 @@
     <div class="flex-1 min-w-0 overflow-y-auto">
       <div class="mx-auto flex max-w-5xl flex-col gap-8 p-4 md:p-6">
         <header class="flex flex-wrap items-start justify-between gap-3">
-          <p class="min-w-0 flex-1 text-sm text-muted-color whitespace-normal break-words">
+          <p class="min-w-0 flex-1 text-description">
             Every lib/vue block with a *.gallery.ts beside it, in the app's own theme. Check here
             before building something by hand.
           </p>
@@ -51,20 +51,13 @@
         >
           <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <h2 class="text-base font-semibold text-color">{{ entry.name }}</h2>
-            <span class="text-sm text-muted-color whitespace-normal break-words">
+            <span class="text-description">
               {{ entry.summary }}
             </span>
           </div>
-          <div
-            v-for="variant in entry.variants"
-            :key="variant.name"
-            class="flex flex-col gap-3 rounded-xl border border-surface bg-surface p-4"
-          >
-            <span class="text-xs font-bold uppercase tracking-wider text-muted-color">
-              {{ variant.name }}
-            </span>
+          <CPanel v-for="variant in entry.variants" :key="variant.name" :title="variant.name">
             <component :is="variant.render" />
-          </div>
+          </CPanel>
         </section>
       </div>
     </div>
@@ -73,8 +66,10 @@
 
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { currentTheme, useTheme } from '@planetcrust/human-vue'
+import { components, currentTheme, useTheme } from '@planetcrust/human-vue'
 import { loadGallery } from '@planetcrust/human-vue/src/components/gallery'
+
+const { CPanel } = components
 
 const THEMES = [
   { label: 'Light', value: 'light' },

@@ -55,10 +55,7 @@
     </CEmptyState>
 
     <template v-else>
-      <div
-        v-if="view === 'list'"
-        class="bg-surface border border-surface rounded-xl overflow-hidden shadow-sm"
-      >
+      <CPanel flush v-if="view === 'list'">
         <DataTable
           :pt="LIST_PT"
           :value="shownRoles"
@@ -146,7 +143,7 @@
             </template>
           </Column>
         </DataTable>
-      </div>
+      </CPanel>
 
       <CCardGrid
         v-else
@@ -320,7 +317,7 @@ defineOptions({ inheritAttrs: false })
 
 const FLOW = '1.1'
 
-const { CAvatarStack, CCard, CCardGrid, CEmptyState, CEntityLabel } = components
+const { CAvatarStack, CCard, CCardGrid, CEmptyState, CEntityLabel, CPanel } = components
 const { t, locale } = useI18n()
 const $toast = inject('$toast', null)
 const store = useConsoleStore()

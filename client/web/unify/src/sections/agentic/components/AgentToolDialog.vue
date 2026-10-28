@@ -168,7 +168,7 @@
                               :label="actionKindLabel(tool.name)"
                               class="shrink-0"
                             />
-                            <span class="text-sm text-color whitespace-normal break-words mt-0.5">
+                            <span class="text-body mt-0.5">
                               {{ tool.title || tool.name }}
                             </span>
                           </span>
@@ -292,9 +292,7 @@
                                     :key="param.name"
                                     class="flex flex-wrap items-center gap-x-3 gap-y-1"
                                   >
-                                    <span
-                                      class="w-40 shrink-0 text-sm text-color whitespace-normal break-words"
-                                    >
+                                    <span class="w-40 shrink-0 text-body">
                                       {{ param.name }}
                                       <span v-if="param.required" class="text-muted-color">*</span>
                                       <span

@@ -33,10 +33,7 @@
       }}
     </CEmptyState>
 
-    <div
-      v-else-if="view === 'list'"
-      class="bg-surface border border-surface rounded-xl overflow-hidden shadow-sm"
-    >
+    <CPanel flush v-else-if="view === 'list'">
       <DataTable
         :pt="LIST_PT"
         :value="shown"
@@ -49,10 +46,10 @@
         <Column :header="$t('project.console.dpia.columns.process')">
           <template #body="{ data: d }">
             <div class="flex flex-col gap-1 min-w-0" :data-test-id="`dpia-row-${d.id}`">
-              <span class="text-sm font-semibold text-color whitespace-normal break-words">
+              <span class="text-item-title">
                 {{ d.name || $t('project.console.dpia.untitled') }}
               </span>
-              <span class="text-xs text-muted-color whitespace-normal break-words">
+              <span class="text-caption">
                 {{ d.purpose.trim() || $t('project.console.dpia.noPurpose') }}
               </span>
             </div>
@@ -75,7 +72,7 @@
         </Column>
         <Column :header="$t('project.console.dpia.columns.subjects')">
           <template #body="{ data: d }">
-            <span class="text-xs text-muted-color whitespace-normal break-words">
+            <span class="text-caption">
               {{ d.subjects.trim() || $t('project.console.dpia.noSubjectsShort') }}
             </span>
           </template>
@@ -86,7 +83,7 @@
           </template>
         </Column>
       </DataTable>
-    </div>
+    </CPanel>
 
     <CCardGrid
       :min-width="CARD_MIN_WIDTH"
@@ -178,13 +175,7 @@
     <PanelBody v-if="tab === 'components'" role="tabpanel" aside-first>
       <template #aside>
         <div class="flex flex-col gap-4 min-w-0">
-          <section
-            class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4 shadow-sm"
-            data-test-id="dpia-operation"
-          >
-            <div class="text-base font-semibold text-color">
-              {{ $t('project.console.dpia.operation') }}
-            </div>
+          <CPanel :title="$t('project.console.dpia.operation')" data-test-id="dpia-operation">
             <CFormGroup input-id="dpia-name" :label="$t('project.console.dpia.fields.name')">
               <InputText
                 id="dpia-name"
@@ -228,30 +219,23 @@
                 data-test-id="dpia-basis"
               />
             </CFormGroup>
-          </section>
+          </CPanel>
 
-          <section
-            class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-2 shadow-sm"
+          <CPanel
+            :icon="AGENT.icon"
+            hue="violet"
+            :title="$t('project.console.dpia.agent.title')"
             data-test-id="dpia-ai"
           >
-            <div class="flex items-center gap-2.5">
-              <span
-                class="w-7 h-7 shrink-0 grid place-items-center rounded-md ring-1"
-                :class="[VIOLET.bg, VIOLET.text, VIOLET.ring]"
-              >
-                <i :class="AGENT.icon" class="text-sm" />
-              </span>
-              <span class="flex-1 min-w-0 text-base font-semibold text-color">
-                {{ $t('project.console.dpia.agent.title') }}
-              </span>
+            <template #actions>
               <CPill :tone="agents ? 'violet' : 'neutral'" data-test-id="dpia-agent-pill">
                 {{ $t('project.console.dpia.agent.count', { count: agents }, agents) }}
               </CPill>
-            </div>
+            </template>
             <p class="text-sm text-muted-color" data-test-id="dpia-agent-note">
               {{ $t(`project.console.dpia.agent.${agents ? 'noteWith' : 'noteWithout'}`) }}
             </p>
-          </section>
+          </CPanel>
         </div>
       </template>
 
@@ -279,13 +263,7 @@
 </template>
 
 <script setup>
-import {
-  components,
-  hue,
-  resourceKind,
-  useConfirmDelete,
-  usePresence,
-} from '@planetcrust/human-vue'
+import { components, resourceKind, useConfirmDelete, usePresence } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { componentCount, pickableNodes } from '../../config/aiSystems'
@@ -334,13 +312,12 @@ const props = defineProps({
 const mayEdit = useAreaCapability(() => props.project, 'govern.dpia', 'edit')
 const editable = computed(() => props.editable && mayEdit.value)
 
-const { CCard, CCardGrid, CEmptyState, CPill, CSaveConflictDialog } = components
+const { CCard, CCardGrid, CEmptyState, CPanel, CPill, CSaveConflictDialog } = components
 
 const AGENT = resourceKind('system:agent')
 
 const DPIA = resourceKind('system:project-dpia')
 
-const VIOLET = hue('violet')
 const T = 'project.console.dpia'
 const { t, locale } = useI18n()
 const $SystemAPI = inject('$SystemAPI')

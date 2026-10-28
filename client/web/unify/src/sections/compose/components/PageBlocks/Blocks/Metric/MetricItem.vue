@@ -7,10 +7,7 @@
   >
     <!-- Top row: label + change badge -->
     <div class="flex items-center gap-2 mb-1">
-      <span
-        v-if="metric.label"
-        class="min-w-0 text-muted-color text-sm font-medium whitespace-normal break-words"
-      >
+      <span v-if="metric.label" class="min-w-0 text-description font-medium">
         {{ metric.label }}
       </span>
 

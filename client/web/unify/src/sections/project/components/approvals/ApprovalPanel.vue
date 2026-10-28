@@ -33,7 +33,7 @@
       <div class="flex flex-col gap-4 min-w-0">
         <p
           v-if="item.state === 'lapsed'"
-          class="flex items-start gap-2 px-3 py-2 rounded-xl border border-surface bg-emphasis text-sm text-color whitespace-normal break-words"
+          class="flex items-start gap-2 px-3 py-2 rounded-xl border border-surface bg-emphasis text-body"
           data-test-id="approval-lapsed"
         >
           <i class="pi pi-lock text-muted-color mt-0.5" aria-hidden="true" />
@@ -52,10 +52,7 @@
           >
             <div v-for="f in facts" :key="f.key" class="flex flex-col gap-0.5 min-w-0">
               <dt :class="LABEL">{{ f.label }}</dt>
-              <dd
-                class="text-sm font-semibold text-color whitespace-normal break-words"
-                :data-test-id="`approval-fact-${f.key}`"
-              >
+              <dd class="text-item-title" :data-test-id="`approval-fact-${f.key}`">
                 {{ f.value }}
               </dd>
             </div>
@@ -124,7 +121,7 @@
                   </blockquote>
                   <span
                     v-if="row.yours"
-                    class="text-xs text-muted-color whitespace-normal break-words"
+                    class="text-caption"
                     :data-test-id="`approval-role-${row.role}-yours`"
                   >
                     {{ row.yours }}
@@ -140,7 +137,7 @@
             data-test-id="approval-decide"
           >
             <template v-if="!deciding">
-              <span class="text-xs text-muted-color whitespace-normal break-words">
+              <span class="text-caption">
                 {{ $t(`${INBOX}.decide.lead`) }}
               </span>
               <div class="flex flex-wrap gap-2">

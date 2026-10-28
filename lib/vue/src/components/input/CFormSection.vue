@@ -35,7 +35,7 @@
         </h3>
         <p
           v-if="isCollapsed && $slots.summary"
-          class="m-0 mt-0.5 text-sm text-color whitespace-normal break-words"
+          class="m-0 mt-0.5 text-body"
           :class="{ 'pl-5': collapsible }"
           data-section-part="summary"
         >
@@ -43,7 +43,7 @@
         </p>
         <p
           v-else-if="description || $slots.description"
-          class="m-0 mt-0.5 text-sm text-muted-color whitespace-normal break-words"
+          class="m-0 mt-0.5 text-description"
           :class="{ 'pl-5': collapsible }"
           data-section-part="description"
         >

@@ -24,7 +24,7 @@
               {{ t('project.console.dataLayer.sensitivity.byDefault', { level: internal }) }}
             </CPill>
           </div>
-          <span class="text-sm text-muted-color whitespace-normal break-words">
+          <span class="text-description">
             {{
               entry
                 ? [label('categories', entry.category), label('statuses', entry.status)].join(' · ')
@@ -40,9 +40,7 @@
         <span class="text-xs font-bold tracking-widest uppercase text-muted-color">
           {{ t('project.console.dataLayer.sensitivity.field') }}
         </span>
-        <span class="text-sm font-semibold text-color whitespace-normal break-words">
-          {{ moduleName }} › {{ field.label || field.name }}
-        </span>
+        <span class="text-item-title">{{ moduleName }} › {{ field.label || field.name }}</span>
         <span class="flex-1" />
         <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-color">
           <i class="pi pi-lock text-xs" />
@@ -67,7 +65,7 @@
             <dt class="text-xs font-bold tracking-wide uppercase text-muted-color pt-0.5">
               {{ t(`project.console.sensitiveData.fields.${f.key}`) }}
             </dt>
-            <dd class="m-0 text-sm text-color whitespace-normal break-words">
+            <dd class="m-0 text-body">
               {{ f.value || t('project.console.dataLayer.sensitivity.none') }}
             </dd>
           </template>

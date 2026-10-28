@@ -33,10 +33,7 @@
       }}
     </CEmptyState>
 
-    <div
-      v-else-if="view === 'list'"
-      class="bg-surface border border-surface rounded-xl overflow-hidden shadow-sm"
-    >
+    <CPanel flush v-else-if="view === 'list'">
       <DataTable
         :pt="LIST_PT"
         :value="shown"
@@ -50,12 +47,12 @@
           <template #body="{ data: s }">
             <div class="flex flex-col gap-1 min-w-0" :data-test-id="`ais-row-${s.id}`">
               <div class="flex flex-wrap items-center gap-2">
-                <span class="text-sm font-semibold text-color whitespace-normal break-words">
+                <span class="text-item-title">
                   {{ s.name || $t('project.console.aiSystems.untitled') }}
                 </span>
                 <StatusPill :tone="stageTone(s)">{{ stageLabel(s) }}</StatusPill>
               </div>
-              <span class="text-xs text-muted-color whitespace-normal break-words">
+              <span class="text-caption">
                 {{ s.intendedPurpose || $t('project.console.aiSystems.noPurpose') }}
               </span>
             </div>
@@ -72,7 +69,7 @@
           </template>
         </Column>
       </DataTable>
-    </div>
+    </CPanel>
 
     <CCardGrid
       :min-width="CARD_MIN_WIDTH"
@@ -193,13 +190,7 @@
     <PanelBody v-if="tab === 'components'" role="tabpanel" aside-first>
       <template #aside>
         <div class="flex flex-col gap-4 min-w-0">
-          <section
-            class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4 shadow-sm"
-            data-test-id="ais-identity"
-          >
-            <div class="text-base font-semibold text-color">
-              {{ $t('project.console.aiSystems.identity') }}
-            </div>
+          <CPanel :title="$t('project.console.aiSystems.identity')" data-test-id="ais-identity">
             <CFormGroup input-id="ais-name" :label="$t('project.console.aiSystems.fields.name')">
               <InputText
                 id="ais-name"
@@ -236,7 +227,7 @@
                 data-test-id="ais-end-users"
               />
             </CFormGroup>
-          </section>
+          </CPanel>
 
           <GovernanceCard
             :title="$t('project.console.aiSystems.governance.knowledgeBases')"
@@ -313,19 +304,14 @@
     />
 
     <PanelBody v-else role="tabpanel" data-test-id="ais-scenarios">
-      <section
-        class="bg-surface border border-surface rounded-xl p-4 flex flex-col w-full shadow-sm"
+      <CPanel
+        class="w-full"
+        icon="pi pi-shield"
+        hue="red"
+        :title="$t('project.console.aiSystems.scenarios.title')"
+        :description="$t('project.console.aiSystems.scenarios.intro')"
       >
-        <div class="flex items-center gap-2.5">
-          <span
-            class="w-7 h-7 shrink-0 grid place-items-center rounded-md ring-1"
-            :class="[RED.bg, RED.text, RED.ring]"
-          >
-            <i class="pi pi-shield text-sm" />
-          </span>
-          <span class="flex-1 min-w-0 text-base font-semibold text-color">
-            {{ $t('project.console.aiSystems.scenarios.title') }}
-          </span>
+        <template #actions>
           <span
             v-if="draft.id"
             class="shrink-0 text-xs font-bold rounded-full px-2 py-0.5"
@@ -359,13 +345,10 @@
               </template>
             </Menu>
           </template>
-        </div>
-        <p class="mt-1 text-sm text-muted-color">
-          {{ $t('project.console.aiSystems.scenarios.intro') }}
-        </p>
+        </template>
         <p
           v-if="!draft.id || !related.length"
-          class="mt-3 rounded-lg border border-surface bg-emphasis/40 p-3.5 text-xs text-muted-color"
+          class="rounded-lg border border-surface bg-emphasis/40 p-3.5 text-xs text-muted-color"
           data-test-id="ais-scenarios-empty"
         >
           {{
@@ -374,7 +357,7 @@
               : $t('project.console.restricted.inline')
           }}
         </p>
-        <ul v-else class="mt-3 flex flex-col gap-2">
+        <ul v-else class="flex flex-col gap-2">
           <li v-for="s in related" :key="s.id">
             <RouterLink
               :to="scenarioLink(s)"
@@ -382,9 +365,7 @@
               :data-test-id="`ais-scenario-${s.id}`"
             >
               <span class="flex items-center gap-2">
-                <span
-                  class="flex-1 min-w-0 text-sm font-semibold text-color whitespace-normal break-words"
-                >
+                <span class="flex-1 min-w-0 text-item-title">
                   {{ s.title || $t('project.console.risk.untitled') }}
                 </span>
                 <CPill
@@ -399,7 +380,7 @@
             </RouterLink>
           </li>
         </ul>
-      </section>
+      </CPanel>
     </PanelBody>
   </div>
 
@@ -486,7 +467,7 @@ const readsScenarios = useSectionRead(() => props.project, REGISTER_SECTIONS.ris
 const readsRegister = useSectionRead(() => props.project, REGISTER_SECTIONS.knowledgeRegister)
 const readsData = useSectionRead(() => props.project, REGISTER_SECTIONS.sensitiveData)
 
-const { CCard, CCardGrid, CEmptyState, CPill, CSaveConflictDialog } = components
+const { CCard, CCardGrid, CEmptyState, CPanel, CPill, CSaveConflictDialog } = components
 
 const AI_SYSTEM = resourceKind('system:project-ai-system')
 const KB = resourceKind('system:knowledge-base')

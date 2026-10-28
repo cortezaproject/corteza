@@ -1,36 +1,38 @@
 <template>
   <PanelBody data-test-id="ais-classification">
     <div class="flex flex-col gap-4">
-      <section
+      <CPanel
         v-for="(step, i) in STEPS"
         :key="step.id"
-        class="bg-surface border border-surface rounded-xl px-[1.125rem] py-4 transition-opacity shadow-sm"
+        class="transition-opacity"
         :class="skipReason(step.id, answers) ? 'opacity-[0.55]' : ''"
+        :description="$t(`${T}.steps.${step.id}.hint`)"
         :data-test-id="`ais-cls-step-${step.id}`"
       >
-        <div class="flex items-center gap-2.5">
-          <CStepNumber :n="i + 1" :state="done(step) ? 'done' : 'todo'" />
-          <span class="flex-1 min-w-0 text-[0.9rem] font-semibold text-color">
+        <template #title>
+          <span class="inline-flex items-center gap-2">
+            <CStepNumber :n="i + 1" :state="done(step) ? 'done' : 'todo'" />
             {{ $t(`${T}.steps.${step.id}.title`) }}
           </span>
+        </template>
+        <template #actions>
           <span
-            class="shrink-0 rounded-full bg-emphasis px-2 py-0.5 text-[0.7rem] font-bold text-muted-color"
+            class="rounded-full bg-emphasis px-2 py-0.5 text-[0.7rem] font-bold text-muted-color"
           >
             {{ step.ref }}
           </span>
-        </div>
-        <p class="mt-1.5 text-[0.8rem] text-muted-color">{{ $t(`${T}.steps.${step.id}.hint`) }}</p>
+        </template>
 
         <p
           v-if="skipReason(step.id, answers)"
-          class="mt-2 text-[0.8rem] text-muted-color"
+          class="text-[0.8rem] text-muted-color"
           :data-test-id="`ais-cls-skip-${step.id}`"
         >
           {{ $t(`${T}.skip.${skipReason(step.id, answers)}`) }}
         </p>
         <div
           v-else
-          class="mt-3 flex gap-2"
+          class="flex gap-2"
           :class="step.kind === 'inline' ? 'flex-wrap' : 'flex-col'"
           role="group"
         >
@@ -55,24 +57,17 @@
             </span>
           </button>
         </div>
-      </section>
+      </CPanel>
     </div>
 
     <template #aside>
       <aside class="flex flex-col gap-3.5 sticky top-4">
-        <section
-          class="bg-surface border border-surface rounded-xl p-4 shadow-sm"
-          data-test-id="ais-cls-result"
-        >
-          <div class="text-xs font-bold uppercase tracking-wider text-muted-color">
-            {{ $t(`${T}.heading`) }}
-          </div>
+        <CPanel :title="$t(`${T}.heading`)" data-test-id="ais-cls-result">
           <CEntityLabel
             :icon="`pi ${result.icon}`"
             :hue="result.tone"
             tile="soft"
             :subtitle="basis"
-            class="mt-3"
           >
             <template #title>
               <span data-test-id="ais-cls-result-label">
@@ -80,26 +75,27 @@
               </span>
             </template>
           </CEntityLabel>
-          <p class="mt-3 text-[0.8rem] text-color">{{ $t(`${T}.summaries.${result.reason}`) }}</p>
-          <div class="mt-3 h-1.5 rounded-full bg-emphasis overflow-hidden">
-            <div
-              class="h-full rounded-full bg-surface-900 dark:bg-surface-0 transition-[width]"
-              :style="{ width: `${Math.round((100 * steps.done) / steps.live)}%` }"
-            />
+          <p class="text-[0.8rem] text-color">{{ $t(`${T}.summaries.${result.reason}`) }}</p>
+          <div class="flex flex-col gap-1.5">
+            <div class="h-1.5 rounded-full bg-emphasis overflow-hidden">
+              <div
+                class="h-full rounded-full bg-surface-900 dark:bg-surface-0 transition-[width]"
+                :style="{ width: `${Math.round((100 * steps.done) / steps.live)}%` }"
+              />
+            </div>
+            <p class="text-xs text-muted-color">
+              {{ $t(`${T}.progress`, { done: steps.done, live: steps.live }) }}
+            </p>
           </div>
-          <p class="mt-1.5 text-xs text-muted-color">
-            {{ $t(`${T}.progress`, { done: steps.done, live: steps.live }) }}
-          </p>
-        </section>
+        </CPanel>
 
-        <section
+        <CPanel
           v-if="dutyList.length"
-          class="bg-surface border border-surface rounded-xl p-4 shadow-sm"
+          :title="$t(`${T}.follows`)"
+          :description="roleNote"
           data-test-id="ais-cls-duties"
         >
-          <div class="text-base font-semibold text-color">{{ $t(`${T}.follows`) }}</div>
-          <p class="mt-1 text-xs text-muted-color">{{ roleNote }}</p>
-          <ul class="mt-2.5 flex flex-col">
+          <ul class="flex flex-col">
             <li
               v-for="d in dutyList"
               :key="d.key"
@@ -115,7 +111,7 @@
               </span>
             </li>
           </ul>
-        </section>
+        </CPanel>
       </aside>
     </template>
   </PanelBody>
@@ -136,7 +132,7 @@ import {
 } from '../../config/aiClassification'
 import PanelBody from '../shared/PanelBody.vue'
 
-const { CEntityLabel, CStepNumber } = components
+const { CEntityLabel, CPanel, CStepNumber } = components
 
 // Govern › AI Systems › Classification: the EU AI Act questions for one
 // system, each skipped once earlier answers settle it, beside the result they

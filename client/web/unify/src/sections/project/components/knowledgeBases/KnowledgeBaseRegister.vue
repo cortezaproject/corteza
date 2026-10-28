@@ -39,10 +39,7 @@
       }}
     </CEmptyState>
 
-    <div
-      v-else-if="view === 'list'"
-      class="bg-surface border border-surface rounded-xl overflow-hidden shadow-sm"
-    >
+    <CPanel flush v-else-if="view === 'list'">
       <DataTable
         :pt="LIST_PT"
         :value="shown"
@@ -102,7 +99,7 @@
           </template>
         </Column>
       </DataTable>
-    </div>
+    </CPanel>
 
     <CCardGrid
       :min-width="CARD_MIN_WIDTH"
@@ -192,11 +189,11 @@
     </PanelHeader>
 
     <PanelBody class="flex flex-col gap-4">
-      <section
-        class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4 shadow-sm"
+      <CPanel
+        :title="$t(`${T}.cards.entry.title`)"
+        :description="$t(`${T}.cards.entry.text`)"
         data-test-id="kr-entry"
       >
-        <PartHeading :title="$t(`${T}.cards.entry.title`)" :text="$t(`${T}.cards.entry.text`)" />
         <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           <CFormGroup input-id="kr-name" :label="$t(`${T}.fields.name`)" class="md:col-span-2">
             <InputText
@@ -255,13 +252,13 @@
             />
           </CFormGroup>
         </div>
-      </section>
+      </CPanel>
 
-      <section
-        class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4 shadow-sm"
+      <CPanel
+        :title="$t(`${T}.cards.use.title`)"
+        :description="$t(`${T}.cards.use.text`)"
         data-test-id="kr-use"
       >
-        <PartHeading :title="$t(`${T}.cards.use.title`)" :text="$t(`${T}.cards.use.text`)" />
         <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           <CFormGroup input-id="kr-doc-types" :label="$t(`${T}.fields.docTypes`)">
             <InputText
@@ -321,13 +318,13 @@
             />
           </CFormGroup>
         </div>
-      </section>
+      </CPanel>
 
-      <section
-        class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4 shadow-sm"
+      <CPanel
+        :title="$t(`${T}.cards.dates.title`)"
+        :description="$t(`${T}.cards.dates.text`)"
         data-test-id="kr-dates"
       >
-        <PartHeading :title="$t(`${T}.cards.dates.title`)" :text="$t(`${T}.cards.dates.text`)" />
         <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           <CFormGroup :label="$t(`${T}.fields.createdOn`)">
             <CInputDateTime
@@ -385,16 +382,13 @@
             </div>
           </CFormGroup>
         </div>
-      </section>
+      </CPanel>
 
-      <section
-        class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4 shadow-sm"
+      <CPanel
+        :title="$t(`${T}.cards.ownership.title`)"
+        :description="$t(`${T}.cards.ownership.text`)"
         data-test-id="kr-ownership"
       >
-        <PartHeading
-          :title="$t(`${T}.cards.ownership.title`)"
-          :text="$t(`${T}.cards.ownership.text`)"
-        />
         <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           <CFormGroup input-id="kr-country" :label="$t(`${T}.fields.country`)">
             <Select
@@ -447,13 +441,13 @@
             />
           </CFormGroup>
         </div>
-      </section>
+      </CPanel>
 
-      <section
-        class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4 shadow-sm"
+      <CPanel
+        :title="$t(`${T}.cards.usedBy.title`)"
+        :description="$t(`${T}.cards.usedBy.text`)"
         data-test-id="kr-used-by"
       >
-        <PartHeading :title="$t(`${T}.cards.usedBy.title`)" :text="$t(`${T}.cards.usedBy.text`)" />
         <ul v-if="draftSystems.length" class="flex flex-col gap-2">
           <li v-for="sys in draftSystems" :key="sys.id">
             <RouterLink
@@ -479,20 +473,16 @@
               : $t('project.console.restricted.inline')
           }}
         </p>
-      </section>
+      </CPanel>
 
-      <section
-        class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4 shadow-sm"
+      <CPanel
+        :title="$t(`${T}.cards.reviews.title`)"
+        :description="$t(`${T}.cards.reviews.text`)"
         data-test-id="kr-reviews"
       >
-        <div class="flex items-start gap-3">
-          <PartHeading
-            class="flex-1"
-            :title="$t(`${T}.cards.reviews.title`)"
-            :text="$t(`${T}.cards.reviews.text`)"
-          />
+        <template #actions>
           <CPill variant="outline" tone="blue">{{ reviewCount(draft) }}</CPill>
-        </div>
+        </template>
         <CFormGroup input-id="kr-notes" :label="$t(`${T}.fields.notes`)">
           <Textarea
             id="kr-notes"
@@ -512,7 +502,7 @@
             :data-test-id="`kr-review-${i}`"
           >
             <div class="flex-1 min-w-0">
-              <div class="text-sm font-semibold text-color whitespace-normal break-words">
+              <div class="text-item-title">
                 {{ r.title }}
               </div>
               <div class="text-xs text-muted-color">{{ reviewMeta(r) }}</div>
@@ -555,7 +545,7 @@
           <i class="pi pi-plus text-xs" />
           {{ $t(`${T}.review.new`) }}
         </button>
-      </section>
+      </CPanel>
     </PanelBody>
 
     <ReviewDialog
@@ -600,7 +590,6 @@ import { aiSystemFromApi, knowledgeBaseFromApi, systemsUsingModules } from '../.
 import { REGISTER_SECTIONS } from '../../config/projectRoles'
 import { formatDay } from '../../utils/time'
 import OwnerSelect from '../shared/OwnerSelect.vue'
-import PartHeading from '../shared/PartHeading.vue'
 import PanelHeader from '../shared/PanelHeader.vue'
 import PanelMissing from '../shared/PanelMissing.vue'
 import StatusPill from '../StatusPill.vue'
@@ -632,14 +621,15 @@ const readsAiSystems = useSectionRead(() => props.project, REGISTER_SECTIONS.aiS
 const editable = computed(() => props.editable && mayEdit.value)
 
 const {
-  CUserAvatar,
   CCard,
   CCardGrid,
   CEmptyState,
   CEntityLabel,
   CInputDateTime,
+  CPanel,
   CPill,
   CSaveConflictDialog,
+  CUserAvatar,
 } = components
 const { t, te, locale } = useI18n()
 const route = useRoute()

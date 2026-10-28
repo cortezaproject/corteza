@@ -51,10 +51,7 @@
       }}
     </CEmptyState>
 
-    <div
-      v-else-if="view === 'list'"
-      class="bg-surface border border-surface rounded-xl overflow-hidden shadow-sm"
-    >
+    <CPanel flush v-else-if="view === 'list'">
       <DataTable
         :value="shown"
         data-key="moduleID"
@@ -128,7 +125,7 @@
           </template>
         </Column>
       </DataTable>
-    </div>
+    </CPanel>
 
     <CCardGrid
       :min-width="CARD_MIN_WIDTH"
@@ -150,11 +147,7 @@
           <span data-test-id="dl-card-name">{{ m.name }}</span>
         </template>
         <div class="h-full flex flex-col gap-3">
-          <p
-            v-if="m.meta?.description"
-            class="text-sm text-muted-color whitespace-normal break-words"
-            data-test-id="dl-card-description"
-          >
+          <p v-if="m.meta?.description" class="text-description" data-test-id="dl-card-description">
             {{ m.meta.description }}
           </p>
           <FieldChips
@@ -255,7 +248,7 @@ defineOptions({ inheritAttrs: false })
 
 const FLOW = '3.1'
 
-const { CCard, CCardGrid, CEmptyState, CEntityLabel } = components
+const { CCard, CCardGrid, CEmptyState, CEntityLabel, CPanel } = components
 const { t, locale } = useI18n()
 const $ComposeAPI = inject('$ComposeAPI')
 const $toast = inject('$toast', null)

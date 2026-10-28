@@ -25,10 +25,7 @@
             <span class="font-medium whitespace-normal break-words">
               {{ item.name || item.email || item.handle || item.userID }}
             </span>
-            <span
-              v-if="(item.name || item.handle) && item.email"
-              class="text-xs text-muted-color block whitespace-normal break-words"
-            >
+            <span v-if="(item.name || item.handle) && item.email" class="text-caption block">
               {{ item.email }}
             </span>
           </div>

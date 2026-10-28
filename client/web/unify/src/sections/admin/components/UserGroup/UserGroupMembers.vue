@@ -37,10 +37,7 @@
           <CUserAvatar :user="item" size="lg" tooltip="" />
           <div class="min-w-0">
             <span class="font-medium whitespace-normal break-words">{{ userName(item) }}</span>
-            <span
-              v-if="(item.name || item.handle) && item.email"
-              class="text-xs text-muted-color block whitespace-normal break-words"
-            >
+            <span v-if="(item.name || item.handle) && item.email" class="text-caption block">
               {{ item.email }}
             </span>
           </div>

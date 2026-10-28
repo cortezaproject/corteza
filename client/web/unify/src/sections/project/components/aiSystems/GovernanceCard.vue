@@ -1,32 +1,21 @@
 <template>
-  <section
-    class="bg-surface border border-surface rounded-xl p-4 flex flex-col shadow-sm"
-    :data-test-id="testId"
-  >
-    <div class="flex items-center gap-2.5">
+  <CPanel :icon="icon" :hue="hue" :title="title" :description="text" :data-test-id="testId">
+    <template #actions>
       <span
-        class="w-7 h-7 shrink-0 grid place-items-center rounded-md ring-1"
-        :class="[tone.bg, tone.text, tone.ring]"
-      >
-        <i :class="[icon, 'text-sm']" />
-      </span>
-      <div class="flex-1 min-w-0 text-base font-semibold text-color">{{ title }}</div>
-      <span
-        class="shrink-0 text-xs font-bold rounded-full px-2 py-0.5"
+        class="text-xs font-bold rounded-full px-2 py-0.5"
         :class="items.length ? tone.pill : 'bg-emphasis text-muted-color'"
         :data-test-id="`${testId}-count`"
       >
         {{ count ?? items.length }}
       </span>
-    </div>
-    <p class="mt-1 text-sm text-muted-color">{{ text }}</p>
+    </template>
     <p
       v-if="!items.length"
-      class="mt-3 rounded-lg border border-surface bg-emphasis/40 p-3.5 text-xs text-muted-color"
+      class="rounded-lg border border-surface bg-emphasis/40 p-3.5 text-xs text-muted-color"
     >
       {{ emptyText }}
     </p>
-    <ul v-else class="mt-3 flex flex-col gap-2">
+    <ul v-else class="flex flex-col gap-2">
       <li
         v-for="item in items"
         :key="item.id"
@@ -35,19 +24,14 @@
       >
         <slot name="item" :item="item">
           <div class="flex items-start gap-2">
-            <div
-              class="flex-1 min-w-0 text-sm font-semibold text-color whitespace-normal break-words"
-            >
+            <div class="flex-1 min-w-0 text-item-title">
               {{ item.name }}
             </div>
             <StatusPill v-if="item.status" :tone="item.status.tone" class="shrink-0">
               {{ item.status.label }}
             </StatusPill>
           </div>
-          <div
-            v-if="item.meta"
-            class="mt-0.5 text-xs text-muted-color whitespace-normal break-words"
-          >
+          <div v-if="item.meta" class="mt-0.5 text-caption">
             {{ item.meta }}
           </div>
           <div v-if="item.detail" class="mt-0.5 text-xs text-color whitespace-normal break-words">
@@ -59,14 +43,16 @@
         </slot>
       </li>
     </ul>
-  </section>
+  </CPanel>
 </template>
 
 <script setup>
-import { hue as hueOf } from '@planetcrust/human-vue'
+import { components, hue as hueOf } from '@planetcrust/human-vue'
 import { computed } from 'vue'
 import ModuleChip from '../shared/ModuleChip.vue'
 import StatusPill from '../StatusPill.vue'
+
+const { CPanel } = components
 
 // One of the governance cards beside an AI system's identity: what of a kind
 // of governed data the system uses, each item with its status, a meta line

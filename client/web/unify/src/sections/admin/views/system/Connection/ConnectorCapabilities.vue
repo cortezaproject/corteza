@@ -18,7 +18,7 @@
         </span>
         <span class="text-xs font-medium text-muted-color">{{ group.items.length }}</span>
       </h3>
-      <p class="text-xs text-muted-color whitespace-normal break-words -mt-1">
+      <p class="text-caption -mt-1">
         {{ $t(`system.connections.capabilities.hints.${group.key}`) }}
       </p>
 
@@ -29,12 +29,12 @@
           class="flex flex-col gap-0.5 rounded-lg border border-surface px-3 py-2 min-w-0 transition-colors hover:bg-emphasis hover:border-primary"
           data-test-id="connector-capability"
         >
-          <span class="text-sm font-medium text-color whitespace-normal break-words">
+          <span class="text-body font-medium">
             {{ item.label }}
           </span>
           <span
             v-if="item.description"
-            class="text-xs text-muted-color whitespace-normal break-words"
+            class="text-caption"
             data-test-id="connector-capability-description"
           >
             {{ item.description }}

@@ -54,7 +54,7 @@
                 @click.stop="toggle"
               />
             </div>
-            <div class="text-sm text-muted-color whitespace-normal break-words mb-1">
+            <div class="text-description mb-1">
               {{ freshNode.data?.description || $t('builder.nodes.splitFlow') }}
             </div>
           </div>

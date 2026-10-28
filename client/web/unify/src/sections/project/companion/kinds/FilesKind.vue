@@ -13,10 +13,7 @@
         <i class="pi text-xs" :class="f.image ? 'pi-image' : 'pi-file'" />
       </span>
       <span class="flex-1 min-w-0">
-        <span
-          class="block text-sm font-semibold text-color whitespace-normal break-words"
-          data-test-id="companion-file-name"
-        >
+        <span class="block text-item-title" data-test-id="companion-file-name">
           {{ f.name }}
         </span>
         <span class="block text-xs text-muted-color mt-0.5" data-test-id="companion-file-note">

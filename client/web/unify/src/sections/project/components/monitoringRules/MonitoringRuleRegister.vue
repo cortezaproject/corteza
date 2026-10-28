@@ -65,10 +65,7 @@
       }}
     </CEmptyState>
 
-    <div
-      v-else-if="view === 'list'"
-      class="bg-surface border border-surface rounded-xl overflow-hidden shadow-sm"
-    >
+    <CPanel flush v-else-if="view === 'list'">
       <DataTable
         :pt="LIST_PT"
         :value="shown"
@@ -82,14 +79,14 @@
           <template #body="{ data: r }">
             <div class="flex flex-col gap-1 min-w-0" :data-test-id="`mr-row-${r.id}`">
               <div class="flex flex-wrap items-center gap-2">
-                <span class="text-sm font-semibold text-color whitespace-normal break-words">
+                <span class="text-item-title">
                   {{ r.name || $t(`${T}.untitled`) }}
                 </span>
                 <StatusPill :tone="STATUS_TONE[r.status]">
                   {{ $t(`${T}.statuses.${r.status}`) }}
                 </StatusPill>
               </div>
-              <span class="text-xs text-muted-color whitespace-normal break-words">
+              <span class="text-caption">
                 {{ scenarioName(r.riskScenarioID) }}
               </span>
               <span
@@ -103,7 +100,7 @@
         </Column>
         <Column :header="$t(`${T}.columns.watches`)">
           <template #body="{ data: r }">
-            <span class="text-sm text-color whitespace-normal break-words">{{ summary(r) }}</span>
+            <span class="text-body">{{ summary(r) }}</span>
           </template>
         </Column>
         <Column :header="$t(`${T}.columns.pattern`)">
@@ -126,7 +123,7 @@
           </template>
         </Column>
       </DataTable>
-    </div>
+    </CPanel>
 
     <CCardGrid
       v-else
@@ -152,7 +149,7 @@
         </template>
 
         <div
-          class="rounded-lg border border-surface bg-emphasis px-3 py-2.5 text-sm text-color whitespace-normal break-words"
+          class="rounded-lg border border-surface bg-emphasis px-3 py-2.5 text-body"
           :data-test-id="`mr-summary-${r.id}`"
         >
           {{ summary(r) }}
@@ -257,10 +254,7 @@
 
     <PanelBody v-else role="tabpanel" aside-first class="flex flex-col gap-4">
       <template #aside>
-        <section
-          class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4 shadow-sm"
-          data-test-id="mr-settings"
-        >
+        <CPanel data-test-id="mr-settings">
           <CFormGroup input-id="mr-name" :label="$t(`${T}.fields.name`)">
             <InputText
               id="mr-name"
@@ -328,14 +322,14 @@
           >
             {{ updatedLine(draft) }}
           </div>
-        </section>
+        </CPanel>
       </template>
 
-      <section
-        class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-3 shadow-sm"
+      <CPanel
+        :title="$t(`${T}.pattern.title`)"
+        :description="$t(`${T}.pattern.hint`)"
         data-test-id="mr-pattern"
       >
-        <PartHeading :title="$t(`${T}.pattern.title`)" :text="$t(`${T}.pattern.hint`)" />
         <div class="flex flex-col gap-2" role="radiogroup">
           <template v-for="g in PATTERN_GROUPS" :key="g.key">
             <span
@@ -370,7 +364,7 @@
                 >
                   {{ $t(`${T}.patterns.${p}.label`) }}
                 </span>
-                <span class="block mt-0.5 text-xs text-muted-color whitespace-normal break-words">
+                <span class="block mt-0.5 text-caption">
                   {{ $t(`${T}.patterns.${p}.blurb`) }}
                 </span>
               </button>
@@ -419,20 +413,15 @@
             <template #description>{{ $t(`${T}.fields.countHint`) }}</template>
           </CFormGroup>
         </div>
-      </section>
+      </CPanel>
 
-      <section
-        class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-3 shadow-sm"
+      <CPanel
+        :title="$t(`${T}.steps.title.${stepsKind}`)"
+        :description="$t(`${T}.steps.hint.${stepsHintKind}`)"
         data-test-id="mr-steps"
       >
-        <div class="flex flex-wrap items-end gap-3">
-          <PartHeading
-            class="flex-1 min-w-48"
-            :title="$t(`${T}.steps.title.${stepsKind}`)"
-            :text="$t(`${T}.steps.hint.${stepsHintKind}`)"
-          />
+        <template v-if="editable && shape.multi" #actions>
           <Button
-            v-if="editable && shape.multi"
             :label="$t(`${T}.steps.add`)"
             icon="pi pi-plus"
             size="small"
@@ -441,7 +430,7 @@
             data-test-id="mr-step-add"
             @click="draft.steps = addStep(draft.steps)"
           />
-        </div>
+        </template>
 
         <div class="flex flex-col gap-2">
           <template v-for="(st, i) in draft.steps" :key="i">
@@ -571,7 +560,7 @@
             </div>
           </template>
         </div>
-      </section>
+      </CPanel>
 
       <section
         class="rounded-xl ring-1 p-4 flex flex-col gap-1.5"
@@ -585,10 +574,7 @@
           <i class="pi pi-clock text-xs" />
           {{ $t(`${T}.summary.lead.${draft.status === 'active' ? 'active' : 'inactive'}`) }}
         </span>
-        <span
-          class="text-sm text-color whitespace-normal break-words"
-          data-test-id="mr-summary-text"
-        >
+        <span class="text-body" data-test-id="mr-summary-text">
           {{ summary(draft) }}
         </span>
         <div class="mt-2 pt-2 border-t border-surface flex flex-col gap-0.5 text-xs">
@@ -662,7 +648,6 @@ import PanelBody from '../shared/PanelBody.vue'
 import PanelHeader from '../shared/PanelHeader.vue'
 import PanelMissing from '../shared/PanelMissing.vue'
 import PanelTabs from '../shared/PanelTabs.vue'
-import PartHeading from '../shared/PartHeading.vue'
 import OwnerSelect from '../shared/OwnerSelect.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
@@ -687,7 +672,8 @@ const props = defineProps({
 const mayEdit = useAreaCapability(() => props.project, 'govern.monitoringRules', 'edit')
 const editable = computed(() => props.editable && mayEdit.value)
 
-const { CCard, CCardGrid, CEmptyState, CSaveConflictDialog, CStepNumber, CTypeChip } = components
+const { CCard, CCardGrid, CEmptyState, CPanel, CSaveConflictDialog, CStepNumber, CTypeChip } =
+  components
 
 const RULE = resourceKind('system:project-monitoring-rule')
 

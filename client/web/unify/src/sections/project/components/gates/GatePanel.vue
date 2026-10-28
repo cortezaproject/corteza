@@ -36,24 +36,23 @@
 
     <PanelBody>
       <div class="flex flex-col gap-4">
-        <section
-          class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-2 shadow-sm"
-        >
-          <PartHeading :title="$t(`${BASE}.panel.covers`)" />
-          <p class="text-sm text-color">{{ $t(`${BASE}.catalogue.${gate.key}.blurb`) }}</p>
-          <p class="text-xs text-muted-color">{{ $t(`${BASE}.catalogue.${gate.key}.basis`) }}</p>
-          <p class="text-xs text-muted-color" data-test-id="gate-panel-meta">{{ metaOf(gate) }}</p>
-        </section>
+        <CPanel :title="$t(`${BASE}.panel.covers`)">
+          <div class="flex flex-col gap-2">
+            <p class="text-sm text-color">{{ $t(`${BASE}.catalogue.${gate.key}.blurb`) }}</p>
+            <p class="text-xs text-muted-color">{{ $t(`${BASE}.catalogue.${gate.key}.basis`) }}</p>
+            <p class="text-xs text-muted-color" data-test-id="gate-panel-meta">
+              {{ metaOf(gate) }}
+            </p>
+          </div>
+        </CPanel>
 
-        <section
-          class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-3 shadow-sm"
-          data-test-id="gate-panel-requests"
-        >
-          <PartHeading
-            :title="$t(`${BASE}.panel.requests`)"
-            :count="requests.length"
-            :text="$t(`${BASE}.panel.requestsLead`)"
-          />
+        <CPanel :description="$t(`${BASE}.panel.requestsLead`)" data-test-id="gate-panel-requests">
+          <template #title>
+            <span class="inline-flex items-center gap-2">
+              {{ $t(`${BASE}.panel.requests`) }}
+              <CCount :value="requests.length" />
+            </span>
+          </template>
           <CEmptyState v-if="!requests.length" data-test-id="gate-panel-no-requests">
             {{ $t(`${BASE}.panel.noRequests`) }}
           </CEmptyState>
@@ -64,15 +63,12 @@
             :needed="gate.needed"
             :faded="n > 0"
           />
-        </section>
+        </CPanel>
       </div>
 
       <template #aside>
         <aside class="flex flex-col gap-4">
-          <section
-            class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-3 shadow-sm"
-          >
-            <PartHeading :title="$t(`${BASE}.panel.signers`)" />
+          <CPanel :title="$t(`${BASE}.panel.signers`)">
             <div
               v-for="role in gate.signatories"
               :key="role"
@@ -98,19 +94,16 @@
                 aria-hidden="true"
               />
             </div>
-          </section>
+          </CPanel>
 
-          <section
-            class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-2 shadow-sm"
-          >
-            <PartHeading :title="$t(`${BASE}.panel.rules`)" />
+          <CPanel :title="$t(`${BASE}.panel.rules`)">
             <dl class="grid grid-cols-1 gap-2 text-sm">
               <div v-for="row in rules" :key="row.key" class="flex flex-col">
                 <dt class="text-xs text-muted-color">{{ row.label }}</dt>
                 <dd class="text-color">{{ row.value }}</dd>
               </div>
             </dl>
-          </section>
+          </CPanel>
         </aside>
       </template>
     </PanelBody>
@@ -140,7 +133,6 @@ import { useRoleText } from '../../composables/useRoleText'
 import { GATE_STATE_ICON, GATE_STATE_TONE } from '../../config/gates'
 import { roleLook } from '../../config/projectRoles'
 import { stageByKey } from '../../config/stages'
-import PartHeading from '../shared/PartHeading.vue'
 import PanelBody from '../shared/PanelBody.vue'
 import PanelHeader from '../shared/PanelHeader.vue'
 import StatusPill from '../StatusPill.vue'
@@ -160,7 +152,7 @@ defineEmits(['close'])
 
 const BASE = 'project.console.gates'
 
-const { CEmptyState, CEntityLabel } = components
+const { CCount, CEmptyState, CEntityLabel, CPanel } = components
 const { t } = useI18n()
 const { roleName } = useRoleText()
 

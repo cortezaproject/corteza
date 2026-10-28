@@ -33,7 +33,7 @@
 
     <div
       v-if="$slots.default"
-      class="flex-1 text-sm text-muted-color leading-relaxed whitespace-normal break-words"
+      class="flex-1 text-description leading-relaxed"
       data-card-part="body"
     >
       <slot />

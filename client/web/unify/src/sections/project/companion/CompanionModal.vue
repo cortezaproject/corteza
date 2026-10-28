@@ -38,7 +38,7 @@
             data-test-id="companion-prev-section"
             @click="goNeighbour(neighbours.prev)"
           />
-          <span class="max-w-48 whitespace-normal break-words text-xs text-muted-color">
+          <span class="max-w-48 text-caption">
             {{ sectionName(neighbours.next) }}
           </span>
           <Button

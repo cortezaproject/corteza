@@ -52,15 +52,13 @@
     </CEmptyState>
 
     <template v-else-if="view">
-      <section
-        class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4 shadow-sm"
+      <CPanel
+        :title="$t(`project.console.gates.readiness.${isDraft ? 'title' : 'titlePublished'}`)"
         data-test-id="gates-readiness"
       >
-        <PartHeading
-          :title="$t(`project.console.gates.readiness.${isDraft ? 'title' : 'titlePublished'}`)"
-          :text="readinessNote"
-          data-test-id="gates-readiness-note"
-        />
+        <template #description>
+          <span data-test-id="gates-readiness-note">{{ readinessNote }}</span>
+        </template>
         <div class="flex items-start w-full" role="list" data-test-id="gates-stepper">
           <template v-for="(c, n) in coverage" :key="c.stage">
             <span
@@ -94,7 +92,7 @@
             </div>
           </template>
         </div>
-      </section>
+      </CPanel>
 
       <section>
         <CCardGrid :min-width="CARD_MIN_WIDTH" :max-columns="CARD_COLUMNS">
@@ -160,7 +158,6 @@ import { STAGE_KEYS } from '../../config/projectRoles'
 import { stageByKey } from '../../config/stages'
 import { useCompanionStore } from '../../stores/companion'
 import { useConsoleStore } from '../../stores/console'
-import PartHeading from '../shared/PartHeading.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import StatusPill from '../StatusPill.vue'
 import { useOpenPanel } from '../../composables/useOpenPanel'
@@ -181,7 +178,7 @@ defineOptions({ inheritAttrs: false })
 const FLOW = '1.2'
 const BASE = 'project.console.gates'
 
-const { CCard, CCardGrid, CEmptyState, CTypeChip } = components
+const { CCard, CCardGrid, CEmptyState, CPanel, CTypeChip } = components
 const { t } = useI18n()
 const store = useConsoleStore()
 const companion = useCompanionStore()

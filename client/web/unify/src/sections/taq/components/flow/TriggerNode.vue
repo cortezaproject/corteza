@@ -51,7 +51,7 @@
                 @click.stop="toggle"
               />
             </div>
-            <div class="text-sm text-muted-color whitespace-normal break-words mb-1">
+            <div class="text-description mb-1">
               {{ freshNode.data?.description || $t('builder.nodes.startAutomation') }}
             </div>
           </div>
@@ -90,7 +90,7 @@
       </span>
       <span class="flex flex-col min-w-0">
         <span class="font-medium text-primary">{{ $t('builder.nodes.addTrigger') }}</span>
-        <span class="text-sm text-muted-color whitespace-normal break-words">
+        <span class="text-description">
           {{ $t('builder.nodes.addTriggerHint') }}
         </span>
       </span>

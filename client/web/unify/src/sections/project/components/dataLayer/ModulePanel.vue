@@ -43,66 +43,60 @@
 
     <PanelBody class="flex flex-col gap-4">
       <CompanionBanner flow="3.1" :project="project" />
-      <section
-        v-if="tab === 'details'"
-        role="tabpanel"
-        class="bg-surface border border-surface rounded-xl p-4 grid gap-4 md:grid-cols-2 shadow-sm"
-        data-test-id="dl-details"
-      >
-        <CFormGroup input-id="dl-module-name" :label="$t('project.console.dataLayer.moduleName')">
-          <InputText
-            id="dl-module-name"
-            v-model="draft.module.name"
-            :disabled="!canEdit"
-            :invalid="!draft.module.name.trim()"
-            data-test-id="dl-module-name"
-          />
-        </CFormGroup>
-        <CFormGroup
-          input-id="dl-module-description"
-          :label="$t('project.console.dataLayer.moduleDescription')"
-          class="md:col-span-2"
-        >
-          <Textarea
-            id="dl-module-description"
-            v-model="description"
-            rows="2"
-            auto-resize
-            :disabled="!canEdit"
-            :placeholder="$t('project.console.dataLayer.moduleDescriptionPlaceholder')"
-            data-test-id="dl-module-description"
-          />
-        </CFormGroup>
-        <div class="md:col-span-2 grid gap-4 md:grid-cols-2" data-test-id="dl-module-identity">
-          <CInputIconColor
-            :icon="identity.icon"
-            :color="identity.hue"
-            :icons="MODULE_ICONS"
-            :icon-label="$t('project.console.dataLayer.moduleIcon')"
-            :color-label="$t('project.console.dataLayer.moduleColor')"
-            :allow-none-color="false"
-            :disabled="!canEdit"
-            icon-test-id="dl-module-icon"
-            color-test-id="dl-module-hue"
-            @update:icon="setUi({ icon: $event })"
-            @update:color="setUi({ hue: $event })"
-          />
-          <div v-if="canEdit && hasStoredUi" class="md:col-span-2">
-            <Button
-              v-if="canEdit && hasStoredUi"
-              :label="$t('project.console.dataLayer.identityReset')"
-              size="small"
-              variant="text"
-              data-test-id="dl-module-identity-reset"
-              @click="setUi({ icon: '', hue: '' })"
+      <CPanel v-if="tab === 'details'" role="tabpanel" data-test-id="dl-details">
+        <div class="grid gap-4 md:grid-cols-2">
+          <CFormGroup input-id="dl-module-name" :label="$t('project.console.dataLayer.moduleName')">
+            <InputText
+              id="dl-module-name"
+              v-model="draft.module.name"
+              :disabled="!canEdit"
+              :invalid="!draft.module.name.trim()"
+              data-test-id="dl-module-name"
             />
+          </CFormGroup>
+          <CFormGroup
+            input-id="dl-module-description"
+            :label="$t('project.console.dataLayer.moduleDescription')"
+            class="md:col-span-2"
+          >
+            <Textarea
+              id="dl-module-description"
+              v-model="description"
+              rows="2"
+              auto-resize
+              :disabled="!canEdit"
+              :placeholder="$t('project.console.dataLayer.moduleDescriptionPlaceholder')"
+              data-test-id="dl-module-description"
+            />
+          </CFormGroup>
+          <div class="md:col-span-2 grid gap-4 md:grid-cols-2" data-test-id="dl-module-identity">
+            <CInputIconColor
+              :icon="identity.icon"
+              :color="identity.hue"
+              :icons="MODULE_ICONS"
+              :icon-label="$t('project.console.dataLayer.moduleIcon')"
+              :color-label="$t('project.console.dataLayer.moduleColor')"
+              :allow-none-color="false"
+              :disabled="!canEdit"
+              icon-test-id="dl-module-icon"
+              color-test-id="dl-module-hue"
+              @update:icon="setUi({ icon: $event })"
+              @update:color="setUi({ hue: $event })"
+            />
+            <div v-if="canEdit && hasStoredUi" class="md:col-span-2">
+              <Button
+                v-if="canEdit && hasStoredUi"
+                :label="$t('project.console.dataLayer.identityReset')"
+                size="small"
+                variant="text"
+                data-test-id="dl-module-identity-reset"
+                @click="setUi({ icon: '', hue: '' })"
+              />
+            </div>
           </div>
         </div>
-      </section>
-      <section
-        v-else
-        class="bg-surface border border-surface rounded-xl overflow-hidden min-h-[28rem] shadow-sm"
-      >
+      </CPanel>
+      <CPanel flush v-else class="min-h-[28rem]">
         <div v-if="tab === 'fields'" role="tabpanel" data-test-id="dl-fields">
           <p v-if="!fields.length" class="px-4 py-3 text-sm text-muted-color">
             {{ $t('project.console.dataLayer.noFields') }}
@@ -156,7 +150,7 @@
           @open="openField"
           @add-rule="(f, start) => (ruleDialog = { field: f, ...start })"
         />
-      </section>
+      </CPanel>
       <RuleDialog
         :field="ruleDialog?.field || null"
         :module="draft.module"
@@ -246,7 +240,7 @@ const props = defineProps({
   sensitiveData: { type: Array, default: () => [] },
 })
 
-const { CInputIconColor, CPill } = components
+const { CInputIconColor, CPanel, CPill } = components
 
 // Whether the viewer's project roles read the Sensitive Data Registry; a
 // field's level shows as restricted when they do not.

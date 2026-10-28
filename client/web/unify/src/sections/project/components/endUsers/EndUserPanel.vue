@@ -23,9 +23,7 @@
     />
 
     <PanelBody class="flex flex-col gap-4">
-      <section
-        class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4 shadow-sm"
-      >
+      <CPanel>
         <template v-if="!editing">
           <ScopeSegment v-model="form.tab" :options="tabs" test-id="eu-panel-tab" />
 
@@ -39,7 +37,7 @@
                 test-id="eu-panel-picked-clear"
                 @remove="form.user = null"
               />
-              <span class="text-xs text-muted-color whitespace-normal break-words">
+              <span class="text-caption">
                 {{ form.user.email }}
               </span>
             </div>
@@ -155,7 +153,7 @@
             </CFormGroup>
           </template>
         </div>
-      </section>
+      </CPanel>
     </PanelBody>
   </div>
 </template>
@@ -178,7 +176,7 @@ import { useUnsavedGuard } from '../../composables/useUnsavedGuard'
 // for Save; going back asks before dropping them. An acceptance of the
 // current privacy notice version given outside the app can be recorded on
 // their behalf, with a note on how it was given.
-const { CInputUser } = components
+const { CInputUser, CPanel } = components
 
 const props = defineProps({
   // Whether the end-user being edited may be removed from the project.

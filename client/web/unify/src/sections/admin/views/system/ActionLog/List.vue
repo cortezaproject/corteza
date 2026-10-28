@@ -111,10 +111,7 @@
               </span>
             </template>
           </div>
-          <span
-            v-if="telling(data.description)"
-            class="text-sm text-muted-color whitespace-normal break-words"
-          >
+          <span v-if="telling(data.description)" class="text-description">
             {{ data.description }}
           </span>
         </div>

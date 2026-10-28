@@ -258,10 +258,7 @@
       </template>
 
       <template #body-description="{ data }">
-        <span
-          class="text-sm text-muted-color whitespace-normal break-words"
-          data-test-id="namespace-row-description"
-        >
+        <span class="text-description" data-test-id="namespace-row-description">
           {{ data.meta?.description }}
         </span>
       </template>

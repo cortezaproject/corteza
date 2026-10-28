@@ -29,7 +29,7 @@
         <div v-if="dataMode === 'fields'" class="flex flex-col gap-3 p-3">
           <p
             v-if="!hasVariables"
-            class="text-muted-color text-sm m-0 whitespace-normal break-words"
+            class="text-description m-0"
             data-test-id="template-preview-no-variables"
           >
             {{ $t('system.templates.editor.content.preview.data.noVariables') }}
@@ -92,7 +92,7 @@
         </div>
       </section>
 
-      <p class="m-0 px-1 text-xs text-muted-color whitespace-normal break-words">
+      <p class="m-0 px-1 text-caption">
         {{ $t('system.templates.editor.content.preview.data.hint') }}
       </p>
     </div>

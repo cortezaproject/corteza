@@ -5,11 +5,7 @@
       :text="$t(`${A}.${actions.length ? 'lead' : 'leadNone'}`)"
     />
 
-    <p
-      v-if="notCurrentNote"
-      class="text-sm text-muted-color whitespace-normal break-words"
-      data-test-id="mr-actions-not-current"
-    >
+    <p v-if="notCurrentNote" class="text-description" data-test-id="mr-actions-not-current">
       {{ notCurrentNote }}
     </p>
 
@@ -54,13 +50,13 @@
             <i :class="sectionOf(a.type).icon" />
           </span>
           <span class="flex-1 min-w-0 flex flex-col gap-0.5">
-            <span class="text-sm font-semibold text-color whitespace-normal break-words">
+            <span class="text-item-title">
               {{ a.title.trim() || $t(`${A}.untitled`) }}
             </span>
             <span class="text-xs text-muted-color">{{ indexLabel(a, i) }}</span>
             <span
               v-if="!opened[a.id]"
-              class="text-xs text-muted-color whitespace-normal break-words"
+              class="text-caption"
               :data-test-id="`mr-action-summary-${i}`"
             >
               {{ summary(a) }}
@@ -175,14 +171,14 @@
         <div :class="GRID">
           <div class="flex flex-col gap-1" :data-test-id="`mr-action-${i}-scenario`">
             <span :class="LABEL">{{ $t(`${A}.inherited.scenario`) }}</span>
-            <span class="text-sm text-color whitespace-normal break-words">
+            <span class="text-body">
               {{ scenarioLabel || $t(`${A}.inherited.none`) }}
             </span>
             <span class="text-xs text-muted-color">{{ $t(`${A}.inherited.scenarioNote`) }}</span>
           </div>
           <div class="flex flex-col gap-1" :data-test-id="`mr-action-${i}-system`">
             <span :class="LABEL">{{ $t(`${A}.inherited.system`) }}</span>
-            <span class="text-sm text-color whitespace-normal break-words">
+            <span class="text-body">
               {{ systemLabel || $t(`${A}.inherited.none`) }}
             </span>
             <span class="text-xs text-muted-color">{{ $t(`${A}.inherited.systemNote`) }}</span>

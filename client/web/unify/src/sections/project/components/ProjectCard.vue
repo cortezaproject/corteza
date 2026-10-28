@@ -1,25 +1,22 @@
 <template>
-  <div
-    class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-3 cursor-pointer transition hover:shadow-md hover:border-surface-hover shadow-sm"
+  <CCard
+    clickable
+    :icon="projectIcon(project)"
+    :hue="projectColor(project)"
+    :title="project.name"
+    :subtitle="versionLabel(project)"
     :data-test-id="`project-card-${project.projectID}`"
     @click="$emit('open', project)"
   >
-    <div class="flex items-start gap-3">
-      <CEntityLabel
-        class="flex-1"
-        :icon="projectIcon(project)"
-        :hue="projectColor(project)"
-        :title="project.name"
-        :subtitle="versionLabel(project)"
-      />
+    <template #aside>
       <StatusPill :tone="tone" data-test-id="project-card-status">{{ statusLabel }}</StatusPill>
-    </div>
+    </template>
 
-    <p class="text-sm text-muted-color leading-relaxed line-clamp-2">
+    <span class="line-clamp-2">
       {{ project.meta.description || $t('project.console.card.noDescription') }}
-    </p>
+    </span>
 
-    <div v-if="project.canUpdateProject" class="flex justify-end">
+    <template v-if="project.canUpdateProject" #buttons>
       <Button
         :label="$t('project.console.card.edit')"
         icon="pi pi-pencil"
@@ -29,27 +26,20 @@
         :data-test-id="`project-edit-${project.projectID}`"
         @click.stop="$emit('edit', project)"
       />
-    </div>
+    </template>
 
-    <div class="flex items-center gap-3 pt-3 mt-auto border-t border-surface text-xs">
+    <template #footer>
       <CAvatarStack
         :people="people"
         :label="$t('project.console.card.members', { count: people.length }, people.length)"
         class="shrink-0"
         data-test-id="project-card-avatars"
       />
-      <span
-        class="flex-1 min-w-0 text-right text-muted-color whitespace-normal"
-        data-test-id="project-card-updated"
-      >
+      <span class="flex-1 min-w-0 text-right whitespace-normal" data-test-id="project-card-updated">
         {{ $t('project.console.card.updated', { when: relativeTime(changedAt, locale) }) }}
       </span>
-      <i
-        class="pi pi-chevron-right text-xs text-muted-color shrink-0"
-        data-test-id="project-card-chevron"
-      />
-    </div>
-  </div>
+    </template>
+  </CCard>
 </template>
 
 <script setup>
@@ -74,7 +64,7 @@ const props = defineProps({
 
 defineEmits(['open', 'edit'])
 
-const { CAvatarStack, CEntityLabel } = components
+const { CAvatarStack, CCard } = components
 
 const { locale } = useI18n()
 const face = useProjectFace()

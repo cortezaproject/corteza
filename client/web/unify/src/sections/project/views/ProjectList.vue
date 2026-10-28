@@ -95,10 +95,7 @@
             <template v-else>{{ $t('project.console.landing.empty') }}</template>
           </CEmptyState>
 
-          <div
-            v-else-if="shownView === 'list'"
-            class="bg-surface border border-surface rounded-xl overflow-hidden shadow-sm"
-          >
+          <CPanel v-else-if="shownView === 'list'" flush>
             <DataTable
               :pt="LIST_PT"
               :value="projects"
@@ -162,7 +159,7 @@
                 </template>
               </Column>
             </DataTable>
-          </div>
+          </CPanel>
 
           <CCardGrid
             v-else
@@ -184,12 +181,12 @@
       </template>
 
       <!-- All members; nothing opens it -->
-      <div v-else class="flex-1 min-h-0 overflow-auto bg-surface border border-surface rounded-xl">
-        <div class="flex items-center gap-3 px-4 py-3 border-b border-surface bg-emphasis">
-          <span class="flex-1 text-sm font-semibold text-color">
-            {{ $t('project.console.members.title') }}
-          </span>
-        </div>
+      <CPanel
+        v-else
+        :title="$t('project.console.members.title')"
+        flush
+        class="flex-1 min-h-0 overflow-auto"
+      >
         <DataTable :pt="LIST_PT" :value="store.orgMembers" data-test-id="members-table">
           <Column :header="$t('project.console.members.columns.name')">
             <template #body="{ data }">
@@ -225,7 +222,7 @@
             </template>
           </Column>
         </DataTable>
-      </div>
+      </CPanel>
     </div>
   </CViewContainer>
 
@@ -339,6 +336,7 @@ const {
   CEmptyState,
   CEntityLabel,
   CInputIconColor,
+  CPanel,
 } = components
 
 const router = useRouter()

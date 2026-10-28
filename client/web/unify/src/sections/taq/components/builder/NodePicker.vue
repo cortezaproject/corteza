@@ -112,7 +112,7 @@
                 </div>
                 <div class="flex-1 min-w-0">
                   <div class="font-medium text-color">{{ node.label }}</div>
-                  <div class="text-sm text-muted-color whitespace-normal break-words">
+                  <div class="text-description">
                     {{ node.description }}
                   </div>
                   <div v-if="node.disabled" class="node-disabled-hint text-xs text-muted-color">

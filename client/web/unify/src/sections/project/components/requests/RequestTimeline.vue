@@ -23,10 +23,7 @@
           <span class="flex-1 w-px bg-surface-200 dark:bg-surface-700" />
         </div>
         <div class="flex flex-col gap-0.5 pb-3 min-w-0">
-          <span
-            class="text-sm text-color whitespace-normal break-words"
-            data-test-id="request-timeline-what"
-          >
+          <span class="text-body" data-test-id="request-timeline-what">
             {{ l.what }}
             <Button
               v-if="l.evidence"

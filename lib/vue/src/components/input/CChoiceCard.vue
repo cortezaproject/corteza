@@ -34,10 +34,10 @@
         @update:model-value="emit('update:modelValue', $event)"
       />
       <span class="flex-1 min-w-0 flex flex-col gap-0.5">
-        <span class="text-sm font-semibold text-color whitespace-normal break-words">
+        <span class="text-item-title">
           <slot>{{ label }}</slot>
         </span>
-        <span v-if="hint" class="text-xs text-muted-color whitespace-normal break-words">
+        <span v-if="hint" class="text-caption">
           {{ hint }}
         </span>
         <slot name="note" />

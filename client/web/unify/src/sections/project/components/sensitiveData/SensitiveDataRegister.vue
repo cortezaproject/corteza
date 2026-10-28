@@ -40,10 +40,7 @@
       }}
     </CEmptyState>
 
-    <div
-      v-else-if="view === 'list'"
-      class="bg-surface border border-surface rounded-xl overflow-hidden shadow-sm"
-    >
+    <CPanel flush v-else-if="view === 'list'">
       <DataTable
         :pt="LIST_PT"
         :value="shown"
@@ -109,7 +106,7 @@
           </template>
         </Column>
       </DataTable>
-    </div>
+    </CPanel>
 
     <CCardGrid
       :min-width="CARD_MIN_WIDTH"
@@ -211,13 +208,10 @@
     </PanelHeader>
 
     <PanelBody class="flex flex-col gap-4">
-      <section
-        class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4 shadow-sm"
+      <CPanel
+        :title="$t('project.console.sensitiveData.cards.entry.title')"
+        :description="$t('project.console.sensitiveData.cards.entry.text')"
       >
-        <PartHeading
-          :title="$t('project.console.sensitiveData.cards.entry.title')"
-          :text="$t('project.console.sensitiveData.cards.entry.text')"
-        />
         <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           <CFormGroup
             input-id="sdr-name"
@@ -349,19 +343,15 @@
             </div>
           </CFormGroup>
         </div>
-      </section>
+      </CPanel>
 
-      <section
-        class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4 shadow-sm"
+      <CPanel
+        :title="$t('project.console.sensitiveData.cards.locations.title')"
+        :description="$t('project.console.sensitiveData.cards.locations.text')"
       >
-        <div class="flex items-start gap-3">
-          <PartHeading
-            class="flex-1"
-            :title="$t('project.console.sensitiveData.cards.locations.title')"
-            :text="$t('project.console.sensitiveData.cards.locations.text')"
-          />
+        <template #actions>
           <CPill variant="outline" tone="blue">{{ locationCount(draft) }}</CPill>
-        </div>
+        </template>
         <div
           v-for="(loc, i) in draft.locations"
           :key="loc.id"
@@ -492,15 +482,12 @@
           <i class="pi pi-plus text-xs" />
           {{ $t('project.console.sensitiveData.addLocation') }}
         </button>
-      </section>
+      </CPanel>
 
-      <section
-        class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4 shadow-sm"
+      <CPanel
+        :title="$t('project.console.sensitiveData.cards.handling.title')"
+        :description="$t('project.console.sensitiveData.cards.handling.text')"
       >
-        <PartHeading
-          :title="$t('project.console.sensitiveData.cards.handling.title')"
-          :text="$t('project.console.sensitiveData.cards.handling.text')"
-        />
         <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           <CFormGroup
             v-for="group in TAG_GROUPS"
@@ -542,7 +529,7 @@
             />
           </CFormGroup>
         </div>
-      </section>
+      </CPanel>
     </PanelBody>
   </div>
 
@@ -589,7 +576,6 @@ import { formatDay } from '../../utils/time'
 import ExplainerSteps from '../shared/ExplainerSteps.vue'
 import IconSelect from '../shared/IconSelect.vue'
 import OwnerSelect from '../shared/OwnerSelect.vue'
-import PartHeading from '../shared/PartHeading.vue'
 import PanelBody from '../shared/PanelBody.vue'
 import PanelHeader from '../shared/PanelHeader.vue'
 import PanelMissing from '../shared/PanelMissing.vue'
@@ -617,8 +603,16 @@ const mayEditContext = useAreaCapability(() => props.project, 'context.sensitive
 const mayEditGovern = useAreaCapability(() => props.project, 'govern.sensitiveData', 'edit')
 const editable = computed(() => props.editable && (mayEditContext.value || mayEditGovern.value))
 
-const { CUserAvatar, CCard, CCardGrid, CEmptyState, CEntityLabel, CPill, CSaveConflictDialog } =
-  components
+const {
+  CCard,
+  CCardGrid,
+  CEmptyState,
+  CEntityLabel,
+  CPanel,
+  CPill,
+  CSaveConflictDialog,
+  CUserAvatar,
+} = components
 const { t, te, locale } = useI18n()
 const $toast = inject('$toast', null)
 const { confirmDelete } = useConfirmDelete()

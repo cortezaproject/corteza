@@ -13,7 +13,7 @@
           <i v-if="i < flow.length - 1" class="pi pi-angle-right text-xs text-muted-color" />
         </li>
       </ol>
-      <p class="text-sm text-muted-color whitespace-normal break-words">
+      <p class="text-description">
         {{ $t(`project.console.dataLayer.rules.${tab}.intro`) }}
       </p>
     </div>
@@ -49,13 +49,13 @@
       @keydown.space.self.prevent="editable && $emit('open', row.field)"
     >
       <span class="min-w-0 flex flex-col">
-        <span class="text-sm font-semibold text-color whitespace-normal break-words">
+        <span class="text-item-title">
           {{ label(row.field) }}
           <span v-if="row.field.isRequired" class="text-red-500" data-test-id="dl-rules-required">
             *
           </span>
         </span>
-        <span class="text-xs text-muted-color font-mono whitespace-normal break-words">
+        <span class="text-caption font-mono">
           {{ row.field.name }}
         </span>
       </span>

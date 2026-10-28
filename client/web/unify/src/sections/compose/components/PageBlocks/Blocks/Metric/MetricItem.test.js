@@ -46,7 +46,8 @@ describe('MetricItem label', () => {
   it('wraps a long label rather than cutting it off', () => {
     const label = mountItem({ label: 'Open opportunities in the northern region' }, '3').get('span')
 
-    expect(label.classes()).toEqual(expect.arrayContaining(['whitespace-normal', 'break-words']))
+    // text-description carries whitespace-normal and break-words.
+    expect(label.classes()).toContain('text-description')
     expect(label.classes()).not.toContain('text-ellipsis')
     expect(label.classes()).not.toContain('whitespace-nowrap')
   })

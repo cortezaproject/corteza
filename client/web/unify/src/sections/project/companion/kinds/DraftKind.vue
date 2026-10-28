@@ -2,10 +2,7 @@
   <div class="flex flex-col gap-3">
     <div class="border border-surface rounded-lg overflow-hidden bg-surface">
       <div class="flex items-center gap-2.5 px-3 py-2.5 border-b border-surface" :class="HEAD">
-        <span
-          class="flex-1 min-w-0 whitespace-normal break-words text-sm font-semibold text-color"
-          data-test-id="companion-draft-head"
-        >
+        <span class="flex-1 min-w-0 text-item-title" data-test-id="companion-draft-head">
           {{ head }}
         </span>
         <span

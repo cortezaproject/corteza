@@ -43,9 +43,7 @@
     </PanelHeader>
 
     <PanelBody class="flex flex-col gap-4">
-      <section
-        class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4 shadow-sm"
-      >
+      <CPanel>
         <CFormGroup
           :label="$t('project.console.roles.panel.members', { count: holders.length })"
           data-test-id="role-panel-members"
@@ -78,11 +76,9 @@
             />
           </div>
         </CFormGroup>
-      </section>
+      </CPanel>
 
-      <section
-        class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-4 shadow-sm"
-      >
+      <CPanel>
         <CFormGroup
           :label="$t('project.console.roles.panel.matrix')"
           data-test-id="role-panel-matrix"
@@ -116,7 +112,7 @@
             @reset="reset"
           />
         </CFormGroup>
-      </section>
+      </CPanel>
     </PanelBody>
   </div>
 </template>
@@ -165,7 +161,7 @@ defineEmits(['close'])
 
 const FLOW = '1.1'
 
-const { CInputUser } = components
+const { CInputUser, CPanel } = components
 const { t, locale } = useI18n()
 const $toast = inject('$toast', null)
 const store = useConsoleStore()

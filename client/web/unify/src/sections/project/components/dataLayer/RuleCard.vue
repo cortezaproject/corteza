@@ -6,14 +6,14 @@
   >
     <div class="flex flex-col gap-1.5 flex-1 min-w-0">
       <div v-if="!compact" class="flex items-center gap-2 flex-wrap">
-        <span class="text-sm font-semibold text-color whitespace-normal break-words">
+        <span class="text-item-title">
           {{ fieldLabel }}
         </span>
         <KindChip :kind="rule.field.kind" />
       </div>
 
       <template v-if="!editing">
-        <p class="text-sm text-color whitespace-normal break-words" data-test-id="dl-rule-says">
+        <p class="text-body" data-test-id="dl-rule-says">
           {{ says }}
         </p>
         <div

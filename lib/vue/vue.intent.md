@@ -37,7 +37,8 @@ provide/inject (`$SystemAPI`, `$ComposeAPI`, `$Auth`, `$Settings`, `$toast`,
   page and scrolls rail, cards and page padding together, the toolbar sticky
   above the cards and level with the rail; a card jumped to lands below the
   toolbar whatever its height, and the section in view has its title in the
-  primary colour on both the rail and its card. Given `views`, the rail adds
+  primary colour on both the rail and its card. Each section is a
+  `CEditorSection`: a `CPanel` that also registers its rail entry. Given `views`, the rail adds
   an Operate group under the sections' Configure group, each entry swapping
   the cards and toolbar for its `view-<id>` slot (`v-model:view`, null for
   the sections). The rail then always shows: from a 720px stack the rail and
@@ -47,7 +48,7 @@ provide/inject (`$SystemAPI`, `$ComposeAPI`, `$Auth`, `$Settings`, `$toast`,
   cards narrowed only to clear that column; below 720px a wrapping row above
   the cards. Beside it, `CSaveConflictDialog`: the one view of a `useSaveConflict` conflict (Keep editing / Overwrite with mine / Reload), mounted by every screen whose save carries an `updatedAt` stamp.
 - `components/dialog/` — `CDialog`, the dialog shell: a modal titled by `title` at one of five widths (`dialogSizes.ts`: `sm` 32rem, `md` 42rem, `lg` 56rem, `xl` 72rem, never wider than 95% of the screen; `full` 90vw × 90vh). Everything else — v-model:visible, `@hide`, `pt`, `closable`, the `#header` and `#footer` slots, the footer of small buttons with cancel before the primary action — passes through to PrimeVue's Dialog.
-- `components/card/` — `CCard` (one item in a grid) and `CCardGrid`; `CIconTile`, the icon tile alone in its hue (`solid` or `soft`, `md` or `sm`), for a page or dialog heading that keeps its own structure; `CEntityLabel`, how a thing is named in a row, card, banner or menu — a `CIconTile`, a title and an optional caption, `md` for a card header and `sm` for a row — which `CCard` draws its header with.
+- `components/card/` — `CPanel`, a titled card of related content: a header strip (optional icon tile, title, one-line description, `#actions`), a hairline, then a body whose children stack with a gap; untitled it is just the card, `flush` runs a table or tabs edge to edge; `CCard` (one item in a grid) and `CCardGrid`; `CIconTile`, the icon tile alone in its hue (`solid` or `soft`, `md` or `sm`), for a page or dialog heading that keeps its own structure; `CEntityLabel`, how a thing is named in a row, card, banner or menu — a `CIconTile`, a title and an optional caption, `md` for a card header and `sm` for a row — which `CCard` draws its header with.
 - `components/chip/` — `CCount` (how many of something: a pill holding a number, neutral unless the count is itself a state), `CStepNumber` (a step's number: `todo`, `current`, `done` as a tick, or `care` — done with something to look at — in amber), `CPill` (a state: rounded; `tone` is a meaning — positive, info, attention, negative, neutral — that `pillTones.ts` draws in one hue each, or a hue name), `CTypeChip` (a kind: square; `filled` tints the whole chip in its `hue`, for a link to another thing beside plain chips), `CChip`; `pillTones.ts` also reads a PrimeVue severity as a meaning (`severityMeaning`) for callers that still pass one
 - `components/{card,chip,editor}/*.gallery.ts` — block gallery entries for families without a doc of their own (`components/gallery.ts`)
 - `composables/` — reusable composition fns (useResourceList, usePermissions, useTheme, ...)
@@ -60,6 +61,7 @@ provide/inject (`$SystemAPI`, `$ComposeAPI`, `$Auth`, `$Settings`, `$toast`,
 - `utils/` — app icons, app urls, internal navigation helpers, user avatars, mention chips
 - `assets/`, `test/` — static assets, test setup
 - `index.ts` — package entry re-exporting the public surface; `vue.d.ts` — ambient types
+- `tailwind.config.shared.js` (at the repo root) — the Tailwind preset every app extends; it adds the four text roles: `text-item-title` (a thing's name in a row or card), `text-body` (running text), `text-description` (a muted lead or explanation) and `text-caption` (the small line under a name), each wrapping rather than truncating
 
 Subfolders carrying their own `*.intent.md` override this doc for their
 subtree. `components/components.intent.md` covers only its direct children, so

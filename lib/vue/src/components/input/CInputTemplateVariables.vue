@@ -1,9 +1,6 @@
 <template>
   <div class="flex flex-col gap-3">
-    <p
-      v-if="!fields.length && !listNames.length"
-      class="text-sm text-muted-color m-0 whitespace-normal break-words"
-    >
+    <p v-if="!fields.length && !listNames.length" class="text-description m-0">
       {{ t('builder.templateVariables.none') }}
     </p>
 
@@ -16,11 +13,7 @@
       @toggle-row-reference="$emit('toggleRowReference', $event)"
     />
 
-    <p
-      v-for="name in listNames"
-      :key="name"
-      class="text-sm text-muted-color m-0 whitespace-normal break-words"
-    >
+    <p v-for="name in listNames" :key="name" class="text-description m-0">
       {{ t('builder.templateVariables.listNote', { name }) }}
     </p>
   </div>

@@ -64,5 +64,22 @@
     "sections/taq/views/Builder.vue": 1,
     "sections/workflow/components/Configurator/Function.vue": 1
   },
-  "dialog": {}
+  "dialog": {},
+  "panel": {
+    "sections/admin/components/Permissions/CPermissionGrid.vue": 2,
+    "sections/agentic/views/Editor.vue": 1,
+    "sections/chatbot/views/Editor.vue": 1,
+    "sections/compose/components/Reminders/ReminderToastHost.vue": 1,
+    "sections/desk/views/DeskShell.vue": 1,
+    "sections/project/components/BuildGraphPanel.vue": 1,
+    "sections/project/components/SectionNav.vue": 1,
+    "sections/project/components/pages/PageBuilder.vue": 1,
+    "sections/project/components/permissions/PermissionMatrix.vue": 1,
+    "sections/project/components/publish/PublishPage.vue": 1,
+    "sections/project/components/shared/PanelHeader.vue": 1,
+    "sections/project/views/ProjectList.vue": 1,
+    "sections/project/views/ProjectShell.vue": 1,
+    "sections/workflow/components/WorkflowEditor.vue": 1
+  },
+  "text-roles": {}
 }

@@ -4,7 +4,7 @@
       <span class="shrink-0 font-mono text-xs text-muted-color">
         {{ formatClock(row.at, locale) }}
       </span>
-      <span class="flex-1 min-w-0 text-sm text-color whitespace-normal break-words">
+      <span class="flex-1 min-w-0 text-body">
         {{ row.description || eventLabel(row.event, titles) }}
       </span>
       <CTypeChip

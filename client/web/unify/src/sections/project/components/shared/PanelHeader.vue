@@ -36,11 +36,7 @@
           >
             <slot name="title">{{ title }}</slot>
           </div>
-          <div
-            v-if="subtitle"
-            class="max-sm:hidden text-sm text-muted-color whitespace-normal break-words"
-            data-test-id="panel-subtitle"
-          >
+          <div v-if="subtitle" class="max-sm:hidden text-description" data-test-id="panel-subtitle">
             {{ subtitle }}
           </div>
         </div>

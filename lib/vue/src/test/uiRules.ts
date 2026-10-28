@@ -2,6 +2,14 @@ import { classToken, pattern, tag, type Rule } from './ratchet'
 
 // The UI ratchet's rules, shared by the lib/vue and webapp sweeps. Each bans
 // something a lib block or a written convention already replaces.
+// The four text roles and the hand-written bundles each one names.
+const TEXT_ROLES = [
+  ['text-sm', 'font-semibold', 'text-color', 'whitespace-normal', 'break-words'],
+  ['text-sm', 'text-color', 'whitespace-normal', 'break-words'],
+  ['text-sm', 'text-muted-color', 'whitespace-normal', 'break-words'],
+  ['text-xs', 'text-muted-color', 'whitespace-normal', 'break-words'],
+]
+
 export const UI_RULES: Rule[] = [
   {
     id: 'tag',
@@ -68,8 +76,9 @@ export const UI_RULES: Rule[] = [
     what: 'hand-built icon tile',
     use: 'CIconTile, CEntityLabel with a title, or CCard for a card',
     find: classToken('grid', 'place-items-center', 'rounded-lg'),
-    // The icon picker's swatches are buttons, not a name.
-    wrappers: ['card/CIconTile.vue', 'input/CInputIconColor.vue'],
+    // The icon picker's swatches are buttons, not a name; a panel's tile takes
+    // an editor rail's current colour.
+    wrappers: ['card/CIconTile.vue', 'input/CInputIconColor.vue', 'card/CPanel.vue'],
   },
   {
     id: 'step-number',
@@ -90,6 +99,27 @@ export const UI_RULES: Rule[] = [
     use: 'CFormSection columns="2" for controls, CCardGrid for cards',
     find: classToken('grid', 'grid-cols-1', 'md', 'grid-cols-2'),
     wrappers: ['input/CFormSection.vue'],
+  },
+  {
+    id: 'panel',
+    what: 'hand-written surface card',
+    use: 'CPanel (flush around a table), CCard for a card that names one thing',
+    find: classToken('bg-surface', 'border', 'rounded-xl'),
+    // An editor's section rail and toolbar are chrome around the panels; a
+    // card grid's loading skeletons stand in for its cards.
+    wrappers: [
+      'card/CPanel.vue',
+      'card/CCard.vue',
+      'card/CCardGrid.vue',
+      'editor/CEditorSections.vue',
+      'editor/CEditorToolbar.vue',
+    ],
+  },
+  {
+    id: 'text-roles',
+    what: 'text bundle spelled out by hand',
+    use: 'text-item-title, text-body, text-description or text-caption',
+    find: text => [...new Set(TEXT_ROLES.flatMap(tokens => classToken(...tokens)(text)))],
   },
   {
     id: 'checkbox',

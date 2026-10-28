@@ -33,10 +33,7 @@
       }}
     </CEmptyState>
 
-    <div
-      v-else-if="view === 'list'"
-      class="bg-surface border border-surface rounded-xl overflow-hidden shadow-sm"
-    >
+    <CPanel flush v-else-if="view === 'list'">
       <DataTable
         :pt="LIST_PT"
         :value="shown"
@@ -64,7 +61,7 @@
           </template>
         </Column>
       </DataTable>
-    </div>
+    </CPanel>
 
     <CCardGrid
       :min-width="CARD_MIN_WIDTH"
@@ -182,49 +179,50 @@
 
     <PanelBody>
       <div class="flex flex-col gap-4">
-        <section
-          class="bg-surface border border-surface rounded-xl p-4 grid gap-4 md:grid-cols-2 shadow-sm"
-        >
-          <CFormGroup input-id="policy-title" :label="$t('project.console.policies.fields.title')">
-            <InputText
-              id="policy-title"
-              v-model="draft.title"
-              :placeholder="$t('project.console.policies.titlePlaceholder')"
-              :disabled="!editable"
-              data-test-id="policy-title"
-            />
-          </CFormGroup>
-          <CFormGroup
-            input-id="policy-category"
-            :label="$t('project.console.policies.fields.category')"
-          >
-            <Select
-              v-model="draft.category"
+        <CPanel>
+          <div class="grid gap-4 md:grid-cols-2">
+            <CFormGroup
+              input-id="policy-title"
+              :label="$t('project.console.policies.fields.title')"
+            >
+              <InputText
+                id="policy-title"
+                v-model="draft.title"
+                :placeholder="$t('project.console.policies.titlePlaceholder')"
+                :disabled="!editable"
+                data-test-id="policy-title"
+              />
+            </CFormGroup>
+            <CFormGroup
               input-id="policy-category"
-              :options="categoryChoices"
-              option-label="label"
-              option-value="value"
-              :disabled="!editable"
-              data-test-id="policy-category-select"
-            />
-          </CFormGroup>
-          <CFormGroup input-id="policy-owner" :label="$t('project.console.policies.fields.owner')">
-            <OwnerSelect
-              v-model="draft.ownerID"
+              :label="$t('project.console.policies.fields.category')"
+            >
+              <Select
+                v-model="draft.category"
+                input-id="policy-category"
+                :options="categoryChoices"
+                option-label="label"
+                option-value="value"
+                :disabled="!editable"
+                data-test-id="policy-category-select"
+              />
+            </CFormGroup>
+            <CFormGroup
               input-id="policy-owner"
-              :members="members"
-              :disabled="!editable"
-              test-id="policy-owner"
-            />
-          </CFormGroup>
-        </section>
-
-        <section
-          class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-3 shadow-sm"
-        >
-          <div class="text-base font-semibold text-color">
-            {{ $t('project.console.policies.fields.body') }}
+              :label="$t('project.console.policies.fields.owner')"
+            >
+              <OwnerSelect
+                v-model="draft.ownerID"
+                input-id="policy-owner"
+                :members="members"
+                :disabled="!editable"
+                test-id="policy-owner"
+              />
+            </CFormGroup>
           </div>
+        </CPanel>
+
+        <CPanel :title="$t('project.console.policies.fields.body')">
           <template v-if="draft.kind === 'pdf'">
             <div
               class="flex items-center gap-3 p-3 rounded-lg bg-emphasis"
@@ -232,7 +230,7 @@
             >
               <i :class="policyKindIcon('pdf')" class="text-xl text-red-600 dark:text-red-400" />
               <div class="min-w-0">
-                <div class="text-sm font-medium text-color whitespace-normal break-words">
+                <div class="text-body font-medium">
                   {{ draft.fileName || '—' }}
                 </div>
                 <div class="text-xs text-muted-color">{{ draft.fileSize }}</div>
@@ -251,17 +249,12 @@
               data-test-id="policy-body"
             />
           </template>
-        </section>
+        </CPanel>
       </div>
 
       <template #aside>
         <aside class="flex flex-col gap-4">
-          <section
-            class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-3 shadow-sm"
-          >
-            <div class="text-base font-semibold text-color">
-              {{ $t('project.console.policies.history') }}
-            </div>
+          <CPanel :title="$t('project.console.policies.history')">
             <div v-if="!draft.history.length" class="text-sm text-muted-color">
               {{ $t('project.console.policies.noHistory') }}
             </div>
@@ -285,7 +278,7 @@
                 </div>
               </li>
             </ol>
-          </section>
+          </CPanel>
         </aside>
       </template>
     </PanelBody>
@@ -348,7 +341,7 @@ const props = defineProps({
 const mayEdit = useAreaCapability(() => props.project, 'context.policies', 'edit')
 const editable = computed(() => props.editable && mayEdit.value)
 
-const { CCard, CCardGrid, CEmptyState, CEntityLabel, CSaveConflictDialog } = components
+const { CCard, CCardGrid, CEmptyState, CEntityLabel, CPanel, CSaveConflictDialog } = components
 const { t, locale } = useI18n()
 const $toast = inject('$toast', null)
 const { confirmDelete } = useConfirmDelete()

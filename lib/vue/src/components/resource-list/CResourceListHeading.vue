@@ -15,11 +15,7 @@
       >
         {{ title }}
       </h2>
-      <p
-        v-if="description"
-        class="text-sm text-muted-color mt-0.5 whitespace-normal break-words"
-        data-list-part="description"
-      >
+      <p v-if="description" class="text-description mt-0.5" data-list-part="description">
         {{ description }}
       </p>
     </div>

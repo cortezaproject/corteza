@@ -22,7 +22,7 @@
       <!-- The compiled prompt exactly as the model got it: plain text, never
            rendered, so nothing in it is hidden or reformatted. -->
       <div v-if="tab === 'prompt'" class="flex-1 overflow-y-auto p-3 flex flex-col gap-2">
-        <p class="text-xs text-muted-color whitespace-normal break-words">
+        <p class="text-caption">
           {{ $t('agent.editor.inspect.promptHelp') }}
         </p>
         <pre

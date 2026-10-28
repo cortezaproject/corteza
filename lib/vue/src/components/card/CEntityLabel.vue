@@ -22,11 +22,7 @@
       >
         <slot name="title">{{ title }}</slot>
       </div>
-      <div
-        v-if="hasSubtitle"
-        class="text-xs text-muted-color mt-0.5 whitespace-normal break-words"
-        data-entity-part="subtitle"
-      >
+      <div v-if="hasSubtitle" class="text-caption mt-0.5" data-entity-part="subtitle">
         <slot name="subtitle">{{ subtitle }}</slot>
       </div>
     </div>

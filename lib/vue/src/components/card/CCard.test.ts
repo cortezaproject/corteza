@@ -72,7 +72,9 @@ describe('CCard', () => {
     })
     for (const name of ['title', 'body']) {
       const classes = part(w, name).classes()
-      expect(classes).toContain('break-words')
+      // A text role carries whitespace-normal and break-words.
+      const roles = ['text-item-title', 'text-body', 'text-description', 'text-caption']
+      expect(classes.some(c => c === 'break-words' || roles.includes(c))).toBe(true)
       expect(classes.some(c => c === 'truncate' || c.startsWith('line-clamp'))).toBe(false)
     }
     expect(w.html()).not.toContain('truncate')

@@ -30,7 +30,7 @@
 
     <p
       v-if="!loading && !failed && entries.length && !canEdit"
-      class="flex items-start gap-2 text-sm text-muted-color whitespace-normal break-words"
+      class="flex items-start gap-2 text-description"
       data-test-id="ap-read-only"
     >
       <i class="pi pi-lock mt-0.5" />

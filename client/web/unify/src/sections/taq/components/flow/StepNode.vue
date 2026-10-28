@@ -54,10 +54,7 @@
                 @click.stop="toggle"
               />
             </div>
-            <div
-              v-if="freshNode.data?.description"
-              class="text-sm text-muted-color whitespace-normal break-words mb-1"
-            >
+            <div v-if="freshNode.data?.description" class="text-description mb-1">
               {{ freshNode.data.description }}
             </div>
           </div>

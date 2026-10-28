@@ -163,10 +163,10 @@
                 :disabled="!placed.nodeId"
                 @click="focusIssue(placed)"
               >
-                <span class="text-xs font-medium text-muted-color whitespace-normal break-words">
+                <span class="text-caption font-medium">
                   {{ issueNodeLabel(placed) }}
                 </span>
-                <span class="text-sm text-color whitespace-normal break-words">
+                <span class="text-body">
                   {{ placed.issue.message }}
                 </span>
               </button>
@@ -212,11 +212,7 @@
           data-test-id="taq-trace-status"
         >
           <CPill :tone="runBadge.tone" :icon="runBadge.icon">{{ $t(runBadge.label) }}</CPill>
-          <span
-            v-if="runStartedBy"
-            class="text-xs text-muted-color whitespace-normal break-words"
-            data-test-id="taq-trace-started-by"
-          >
+          <span v-if="runStartedBy" class="text-caption" data-test-id="taq-trace-started-by">
             {{ $t('builder.trace.startedBy', { trigger: runStartedBy }) }}
           </span>
           <span

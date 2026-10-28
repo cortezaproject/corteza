@@ -58,10 +58,7 @@
                         <div class="flex items-center justify-between w-full gap-2">
                           <div class="flex flex-col gap-0.5 min-w-0">
                             <span class="text-sm text-color capitalize">{{ result.name }}</span>
-                            <span
-                              v-if="result.availability"
-                              class="text-xs text-muted-color font-normal whitespace-normal break-words"
-                            >
+                            <span v-if="result.availability" class="text-caption font-normal">
                               {{ result.availability }}
                             </span>
                           </div>
@@ -286,10 +283,7 @@
                     >
                       {{ result.name }}
                     </span>
-                    <span
-                      v-if="result.availability"
-                      class="text-xs text-muted-color whitespace-normal break-words"
-                    >
+                    <span v-if="result.availability" class="text-caption">
                       {{ result.availability }}
                     </span>
                   </span>

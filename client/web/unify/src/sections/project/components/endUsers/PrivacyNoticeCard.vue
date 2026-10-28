@@ -1,16 +1,11 @@
 <template>
-  <section
-    class="bg-surface border border-surface rounded-xl p-4 flex flex-col gap-3 shadow-sm"
+  <CPanel
+    icon="pi pi-shield"
+    hue="green"
+    :title="$t(`${BASE}.heading`)"
+    :description="$t(`${BASE}.lead`)"
     data-test-id="pn-panel"
   >
-    <div class="flex items-start gap-3">
-      <i class="pi pi-shield text-lg mt-0.5" :class="GREEN" />
-      <div class="flex-1 min-w-0">
-        <div class="text-base font-semibold text-color">{{ $t(`${BASE}.heading`) }}</div>
-        <p class="text-xs text-muted-color mt-0.5">{{ $t(`${BASE}.lead`) }}</p>
-      </div>
-    </div>
-
     <p
       v-if="!notice.current && !notice.draft"
       class="text-sm text-muted-color"
@@ -27,16 +22,10 @@
       <CPill tone="positive" icon="pi pi-check-circle" data-test-id="pn-current-version">
         {{ $t(`${BASE}.currentPill`, { number: notice.current.number }) }}
       </CPill>
-      <span
-        class="text-sm font-semibold text-color whitespace-normal break-words"
-        data-test-id="pn-current-title"
-      >
+      <span class="text-item-title" data-test-id="pn-current-title">
         {{ notice.current.title }}
       </span>
-      <span
-        class="text-xs text-muted-color whitespace-normal break-words"
-        data-test-id="pn-current-meta"
-      >
+      <span class="text-caption" data-test-id="pn-current-meta">
         {{ publishedLabel(notice.current) }}
       </span>
       <span class="text-xs text-muted-color" data-test-id="pn-current-accepted">
@@ -62,10 +51,10 @@
       <CPill tone="attention" icon="pi pi-pencil" data-test-id="pn-draft-version">
         {{ $t(`${BASE}.draftPill`, { number: notice.draft.number }) }}
       </CPill>
-      <span class="text-sm font-semibold text-color whitespace-normal break-words">
+      <span class="text-item-title">
         {{ notice.draft.title }}
       </span>
-      <span class="text-xs text-muted-color whitespace-normal break-words">
+      <span class="text-caption">
         {{ $t(`${BASE}.draftMeta`, { date: formatDay(notice.draft.editedAt, locale) }) }}
       </span>
       <Button
@@ -101,11 +90,11 @@
         @click="openNotice('history')"
       />
     </div>
-  </section>
+  </CPanel>
 </template>
 
 <script setup>
-import { components, hue } from '@planetcrust/human-vue'
+import { components } from '@planetcrust/human-vue'
 import { useConfirm } from 'primevue/useconfirm'
 import { computed, inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -126,9 +115,8 @@ const props = defineProps({
 })
 
 const BASE = 'project.console.endUsers.notice'
-const GREEN = hue('green').text
 
-const { CPill } = components
+const { CPanel, CPill } = components
 const { t, locale } = useI18n()
 const $toast = inject('$toast', null)
 const confirm = useConfirm()
