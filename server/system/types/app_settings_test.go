@@ -170,3 +170,11 @@ func Test_settingsConnectionOAuthAppAccessor(t *testing.T) {
 	_, _, ok = as.ConnectionOAuthApp("missing")
 	require.False(t, ok)
 }
+
+// The Service Desk's queue settings are one stored value.
+func Test_settingsDeskQueuesDecode(t *testing.T) {
+	var aux AppSettings
+	kv := SettingsKV{"desk.queues": sqlTypes.JSONText(`{"first_line":{"ownerID":"7","reviewOn":"2026-12"}}`)}
+	require.NoError(t, DecodeKV(kv, &aux))
+	require.Equal(t, map[string]DeskQueueSettings{"first_line": {OwnerID: "7", ReviewOn: "2026-12"}}, aux.Desk.Queues)
+}

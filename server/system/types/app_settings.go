@@ -14,6 +14,13 @@ const (
 )
 
 type (
+	// DeskQueueSettings is who owns a Service Desk queue and the month its
+	// handling is next reviewed ("2026-12").
+	DeskQueueSettings struct {
+		OwnerID  string `json:"ownerID"`
+		ReviewOn string `json:"reviewOn"`
+	}
+
 	// AppSettings type is structured representation of all application settings
 	//
 	// Raw settings keys are hyphen (kebab) case, separated with a dot (.) that indicates sub-level
@@ -29,6 +36,12 @@ type (
 				Name bool
 			}
 		} `json:"-"`
+
+		// Service Desk settings
+		Desk struct {
+			// Each queue's owner and next review, by the queue ("first_line").
+			Queues map[string]DeskQueueSettings `kv:"queues,final" json:"queues"`
+		} `kv:"desk" json:"desk"`
 
 		Notification struct {
 			// Minutes a mention notification stays unread before it is emailed
