@@ -74,6 +74,7 @@ import { EditorContent, useEditor } from '@tiptap/vue-3'
 import StarterKit from '@tiptap/starter-kit'
 import Placeholder from '@tiptap/extension-placeholder'
 import { Markdown } from '@tiptap/markdown'
+import { KeepCharacters } from './keepCharacters'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import {
   faBold,
@@ -121,6 +122,7 @@ const editor = useEditor({
     }),
     Placeholder.configure({ placeholder: () => props.placeholder }),
     Markdown,
+    KeepCharacters,
   ],
   content: props.modelValue || '',
   contentType: 'markdown',
@@ -133,7 +135,7 @@ const editor = useEditor({
   },
   editable: !props.disabled,
   onUpdate: ({ editor: e }) => {
-    sent = e.isEmpty ? '' : e.getMarkdown()
+    sent = e.isEmpty ? '' : e.getMarkdown().replace(/\n+$/, '')
     emit('update:modelValue', sent)
   },
 })

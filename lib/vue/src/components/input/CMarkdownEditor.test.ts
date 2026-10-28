@@ -5,6 +5,7 @@ import StarterKit from '@tiptap/starter-kit'
 import { Markdown } from '@tiptap/markdown'
 import { renderMarkdown } from '@planetcrust/human-js'
 import CMarkdownEditor from './CMarkdownEditor.vue'
+import { KeepCharacters } from './keepCharacters'
 
 const editorOf = (w: ReturnType<typeof mount>) => (w.vm as any).$.setupState.editor
 
@@ -75,6 +76,72 @@ describe('CMarkdownEditor', () => {
         contentType: 'markdown',
       })
       expect(words(e.getMarkdown()), md).toBe(words(md))
+      e.destroy()
+    }
+  })
+
+  // TL;DR: plain text saved here is stored as it was typed.
+  // Example: `Fees < 50 & VAT` came back as `Fees &lt; 50 &amp; VAT` to
+  // Claude and the API after one edit of the field.
+  it('stores plain text as typed', () => {
+    const PLAIN = [
+      'Fees < 50 & VAT > 0',
+      'Line one\nline two\nline three',
+      'Para one\n\nPara two',
+      'Q&A: R&D, a<b, x > y',
+    ]
+    for (const md of PLAIN) {
+      const e = new Editor({
+        extensions: [StarterKit, Markdown, KeepCharacters],
+        content: md,
+        contentType: 'markdown',
+      })
+      expect(e.getMarkdown(), md).toBe(md)
+      e.destroy()
+    }
+  })
+
+  it('sends no trailing blank lines', async () => {
+    const w = mount(CMarkdownEditor, { props: { modelValue: '' }, attachTo: document.body })
+    await flushPromises()
+    editorOf(w).commands.setContent('Intro\n\n- one\n- two', { contentType: 'markdown' })
+    expect(w.emitted('update:modelValue')?.at(-1)?.[0]).toBe('Intro\n\n- one\n- two')
+    w.unmount()
+  })
+
+  it('stores a line break as a newline', () => {
+    const e = new Editor({ extensions: [StarterKit, Markdown, KeepCharacters] })
+    e.commands.setContent({
+      type: 'doc',
+      content: [
+        {
+          type: 'paragraph',
+          content: [
+            { type: 'text', text: 'Line one' },
+            { type: 'hardBreak' },
+            { type: 'text', text: 'line two' },
+          ],
+        },
+      ],
+    })
+    expect(e.getMarkdown()).toBe('Line one\nline two')
+    e.destroy()
+  })
+
+  // Typed characters that would read back as markup stay text.
+  it('escapes only what would turn into markup', () => {
+    const TYPED = ['<b>not bold</b>', '&copy; spelled out', '> not a quote', 'a *b* c']
+    for (const typed of TYPED) {
+      const e = new Editor({ extensions: [StarterKit, Markdown, KeepCharacters] })
+      e.commands.setContent({
+        type: 'doc',
+        content: [{ type: 'paragraph', content: [{ type: 'text', text: typed }] }],
+      })
+      const stored = e.getMarkdown()
+      const div = document.createElement('div')
+      div.innerHTML = renderMarkdown(stored)
+      expect(div.textContent?.trim(), stored).toBe(typed)
+      expect(div.querySelector('b, strong, em, blockquote'), stored).toBeNull()
       e.destroy()
     }
   })
