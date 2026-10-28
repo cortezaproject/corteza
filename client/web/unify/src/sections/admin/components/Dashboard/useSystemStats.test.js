@@ -38,10 +38,12 @@ describe('useSystemStats', () => {
 
     expect(calls).toHaveLength(1)
     expect(calls[0].bucket).toBe('day')
-    // from is local midnight 30 days back, so the span is 30 days plus today so far
-    const days = (new Date(calls[0].to) - new Date(calls[0].from)) / 86400000
-    expect(days).toBeGreaterThanOrEqual(30)
-    expect(days).toBeLessThan(31)
+    // from is local midnight 30 calendar days before to
+    const from = new Date(calls[0].from)
+    const start = new Date(calls[0].to)
+    start.setDate(start.getDate() - 30)
+    start.setHours(0, 0, 0, 0)
+    expect(from.getTime()).toBe(start.getTime())
     expect(stats.value.range.bucket).toBe('day')
 
     range.value = '90d'

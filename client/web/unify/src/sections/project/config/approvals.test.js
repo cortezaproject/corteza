@@ -17,12 +17,20 @@ const roles = [
   { role: 'builder', userIDs: ['4'] },
 ]
 
+// Local noon, the given number of calendar days ago
+const daysAgo = days => {
+  const d = new Date()
+  d.setDate(d.getDate() - days)
+  d.setHours(12, 0, 0, 0)
+  return d
+}
+
 const item = over => ({
   gate: 'setup',
   state: 'open',
   requestedBy: '4',
   versionID: '100',
-  requestedAt: new Date(Date.now() - 2 * 864e5).toISOString(),
+  requestedAt: daysAgo(2).toISOString(),
   signatories: ['executive-authority', 'governance-owner'],
   signatures: [],
   ...over,
@@ -73,7 +81,7 @@ describe('approvals filters', () => {
     const day = dayOf(at)
     expect(passes(item(), { from: day, to: day })).toBe(true)
     expect(passes(item(), { from: dayOf(Date.now()) })).toBe(false)
-    expect(passes(item(), { to: dayOf(new Date(at).getTime() - 864e5) })).toBe(false)
+    expect(passes(item(), { to: dayOf(daysAgo(3)) })).toBe(false)
     expect(passes(item({ requestedAt: '' }), { from: day })).toBe(false)
   })
 })
