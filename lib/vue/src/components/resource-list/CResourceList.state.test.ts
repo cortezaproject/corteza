@@ -140,23 +140,23 @@ describe('CResourceList heading', () => {
       icon: 'pi pi-users',
       title: 'Users',
       description: 'Every account that can sign in.',
-    }).find('[data-test-id="resource-list-intro"]')
-    expect(intro.find('[data-list-part="icon"] i').classes()).toContain('pi-users')
-    expect(intro.find('[data-list-part="title"]').text()).toBe('Users')
-    expect(intro.find('[data-list-part="description"]').text()).toBe(
+    }).find('[data-page-part="head"]')
+    expect(intro.find('[data-page-part="icon"] i').classes()).toContain('pi-users')
+    expect(intro.find('[data-page-part="title"]').text()).toBe('Users')
+    expect(intro.find('[data-page-part="description"]').text()).toBe(
       'Every account that can sign in.',
     )
     // The tile stays at the top while a wrapped description runs below it; a
     // title shorter than the tile centers on it.
     expect(intro.classes()).toContain('items-start')
-    expect(intro.find('[data-list-part="title"]').element.parentElement?.classList).toContain(
+    expect(intro.find('[data-page-part="title"]').element.parentElement?.classList).toContain(
       'self-center',
     )
   })
 
   it('has no heading without a title', () => {
     const list = mountHeaded({ icon: 'pi pi-users', description: 'Unused' })
-    expect(list.find('[data-test-id="resource-list-intro"]').exists()).toBe(false)
+    expect(list.find('[data-page-part="head"]').exists()).toBe(false)
     expect(list.find('input').exists()).toBe(true)
   })
 })

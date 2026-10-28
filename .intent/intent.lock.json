@@ -832,7 +832,7 @@
       "t": "2026-10-27"
     },
     "client/web/unify/src/sections/admin/views/system/Connection/List.vue": {
-      "h": "0f57dac1a556",
+      "h": "8c7337ed9f5a",
       "doc": "client/web/unify/src/sections/admin/views/system/Connection/List.intent.md",
       "t": "2026-10-28"
     },
@@ -2152,9 +2152,9 @@
       "t": "2026-10-27"
     },
     "client/web/unify/src/sections/compose/views/Admin/Pages/List.vue": {
-      "h": "a186dddb3ed6",
+      "h": "8b3a9b2527d2",
       "doc": "client/web/unify/src/sections/compose/views/Admin/Pages/List.intent.md",
-      "t": "2026-10-27"
+      "t": "2026-10-28"
     },
     "client/web/unify/src/sections/compose/views/Admin/Pages/PageTreeBranch.vue": {
       "h": "ca95cde7eff0",
@@ -2177,7 +2177,7 @@
       "t": "2026-10-27"
     },
     "client/web/unify/src/sections/compose/views/Namespace/List.vue": {
-      "h": "f966613312cf",
+      "h": "928872c77f42",
       "doc": "client/web/unify/src/sections/compose/views/Namespace/List.intent.md",
       "t": "2026-10-28"
     },
@@ -4042,12 +4042,12 @@
       "t": "2026-10-28"
     },
     "lib/vue/src/components/card/CPanel.test.ts": {
-      "h": "8ccc526672d1",
+      "h": "b054b2b854a4",
       "doc": "lib/vue/vue.intent.md",
       "t": "2026-10-28"
     },
     "lib/vue/src/components/card/CPanel.vue": {
-      "h": "99d1be794a96",
+      "h": "b30c2e832012",
       "doc": "lib/vue/vue.intent.md",
       "t": "2026-10-28"
     },
@@ -4567,9 +4567,9 @@
       "t": "2026-10-27"
     },
     "lib/vue/src/components/index.ts": {
-      "h": "dda585b7667d",
+      "h": "47d60478180f",
       "doc": "lib/vue/src/components/components.intent.md",
-      "t": "2026-10-27"
+      "t": "2026-10-28"
     },
     "lib/vue/src/components/input/CCheckbox.gallery.ts": {
       "h": "0c5b3cc1c012",
@@ -5086,6 +5086,26 @@
       "doc": "lib/vue/src/components/notifications/notifications.intent.md",
       "t": "2026-10-20"
     },
+    "lib/vue/src/components/page/CPageHeader.gallery.ts": {
+      "h": "42d24f9ac208",
+      "doc": "lib/vue/vue.intent.md",
+      "t": "2026-10-28"
+    },
+    "lib/vue/src/components/page/CPageHeader.test.ts": {
+      "h": "d499fd09a446",
+      "doc": "lib/vue/vue.intent.md",
+      "t": "2026-10-28"
+    },
+    "lib/vue/src/components/page/CPageHeader.vue": {
+      "h": "1eb50287eddb",
+      "doc": "lib/vue/vue.intent.md",
+      "t": "2026-10-28"
+    },
+    "lib/vue/src/components/page/index.ts": {
+      "h": "7a1abbae4791",
+      "doc": "lib/vue/vue.intent.md",
+      "t": "2026-10-28"
+    },
     "lib/vue/src/components/permissions/CPermissionsButton.vue": {
       "h": "c65f3ebafac1",
       "doc": "lib/vue/src/components/permissions/permissions.intent.md",
@@ -5182,17 +5202,12 @@
       "t": "2026-08-13"
     },
     "lib/vue/src/components/resource-list/CResourceList.state.test.ts": {
-      "h": "4d08ebcdc493",
+      "h": "1e9566384838",
       "doc": "lib/vue/src/components/resource-list/resource-list.intent.md",
-      "t": "2026-10-27"
+      "t": "2026-10-28"
     },
     "lib/vue/src/components/resource-list/CResourceList.vue": {
-      "h": "40c9a1d6e02b",
-      "doc": "lib/vue/src/components/resource-list/resource-list.intent.md",
-      "t": "2026-10-27"
-    },
-    "lib/vue/src/components/resource-list/CResourceListHeading.vue": {
-      "h": "817e0ed81146",
+      "h": "01589b75c1f2",
       "doc": "lib/vue/src/components/resource-list/resource-list.intent.md",
       "t": "2026-10-28"
     },
@@ -5207,9 +5222,9 @@
       "t": "2026-09-25"
     },
     "lib/vue/src/components/resource-list/index.ts": {
-      "h": "b62ad0d2d8d7",
+      "h": "3d413213deec",
       "doc": "lib/vue/src/components/resource-list/resource-list.intent.md",
-      "t": "2026-08-13"
+      "t": "2026-10-28"
     },
     "lib/vue/src/components/resource-table/CResourceTable.vue": {
       "h": "3836e99c7a69",
@@ -5767,7 +5782,7 @@
       "t": "2026-09-23"
     },
     "lib/vue/src/test/uiRules.ts": {
-      "h": "77b9a01297d2",
+      "h": "5d956856f847",
       "doc": "lib/vue/src/test/test.intent.md",
       "t": "2026-10-28"
     },

@@ -1,6 +1,7 @@
 <template>
   <section
     class="bg-surface border border-surface rounded-xl min-w-0"
+    :class="{ 'flex flex-col min-h-0': fill }"
     :aria-labelledby="hasHeader ? titleId : undefined"
     data-panel
   >
@@ -53,11 +54,12 @@
     </header>
 
     <div
-      :class="
+      :class="[
         flush
           ? ['overflow-hidden', hasHeader ? 'rounded-b-xl' : 'rounded-xl']
-          : 'p-4 flex flex-col gap-4'
-      "
+          : 'p-4 flex flex-col gap-4',
+        { 'flex-1 min-h-0 flex flex-col': fill },
+      ]"
       data-section-part="body"
     >
       <slot />
@@ -73,7 +75,8 @@ import CIconTile from './CIconTile.vue'
 // tile, the title, a one-line description and actions, a hairline, then the
 // body, whose children stack with a gap. Without a title it is just the
 // card. `flush` drops the body padding, for a table or tabs running edge to
-// edge. `hue` tints the icon tile in a thing's own colour, muted without
+// edge. `fill` stretches the panel to its container's height and makes the
+// body a column, for a table that scrolls inside it. `hue` tints the icon tile in a thing's own colour, muted without
 // one. `current` takes the primary colour on the icon and title, the way an
 // editor rail marks the section in view. A step number or count beside the
 // title goes in the `#title` slot.
@@ -85,6 +88,7 @@ const props = defineProps({
   icon: { type: String, default: '' },
   hue: { type: String, default: '' },
   flush: { type: Boolean, default: false },
+  fill: { type: Boolean, default: false },
   current: { type: Boolean, default: false },
   headingId: { type: String, default: '' },
 })

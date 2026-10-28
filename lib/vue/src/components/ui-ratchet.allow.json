@@ -26,9 +26,7 @@
     "components/input/CInputFile.vue": 1
   },
   "message": {},
-  "icon-tile": {
-    "components/resource-list/CResourceListHeading.vue": 1
-  },
+  "icon-tile": {},
   "step-number": {},
   "count-pill": {},
   "two-column-grid": {}

@@ -1,50 +1,40 @@
 <template>
-  <Card
-    :pt="{
-      root: { class: 'overflow-hidden h-full flex flex-col min-w-0' },
-      header: {
-        class: 'flex flex-col w-full border-b shrink-0',
-      },
-      body: {
-        class: 'p-0 flex flex-col flex-1 min-h-0 min-w-0',
-      },
-      content: {
-        class: 'flex-1 overflow-auto min-h-0 min-w-0',
-      },
-    }"
-  >
-    <template v-if="title || $slots.header || $slots.filter || !hideSearch" #header>
-      <CResourceListHeading
-        v-if="title"
-        :icon="icon"
-        :resource="resource"
-        :title="title"
-        :description="description"
-      />
-      <div
-        v-if="$slots.header || $slots.filter || !hideSearch"
-        class="flex flex-wrap items-center justify-between gap-3 p-3 w-full"
-      >
-        <div class="flex-1 min-w-0">
-          <slot name="header" />
-        </div>
-        <div v-if="!hideSearch || $slots.filter" class="flex-1 flex items-center justify-end gap-2">
-          <div class="flex min-w-0">
-            <slot v-if="$slots.filter" name="filter" />
+  <div class="h-full flex flex-col gap-4 min-w-0" data-resource-list>
+    <CPageHeader
+      v-if="title || $slots.header || $slots.filter || !hideSearch"
+      :icon="icon"
+      :resource="resource"
+      :title="title"
+      :description="description"
+      class="shrink-0"
+      data-test-id="resource-list-intro"
+    >
+      <template v-if="$slots.header || $slots.filter || !hideSearch" #toolbar>
+        <div class="flex flex-wrap items-center justify-between gap-3 p-3 w-full">
+          <div class="flex-1 min-w-0">
+            <slot name="header" />
           </div>
-          <CInputSearch
-            v-if="!hideSearch"
-            :model-value="filter[queryField]"
-            :placeholder="translations.searchPlaceholder"
-            size="small"
-            class="flex-1 min-w-0 max-w-xl"
-            @update:model-value="$emit('update:filter', { ...filter, [queryField]: $event })"
-          />
+          <div
+            v-if="!hideSearch || $slots.filter"
+            class="flex-1 flex items-center justify-end gap-2"
+          >
+            <div class="flex min-w-0">
+              <slot v-if="$slots.filter" name="filter" />
+            </div>
+            <CInputSearch
+              v-if="!hideSearch"
+              :model-value="filter[queryField]"
+              :placeholder="translations.searchPlaceholder"
+              size="small"
+              class="flex-1 min-w-0 max-w-xl"
+              @update:model-value="$emit('update:filter', { ...filter, [queryField]: $event })"
+            />
+          </div>
         </div>
-      </div>
-    </template>
+      </template>
+    </CPageHeader>
 
-    <template #content>
+    <CPanel flush fill class="flex-1">
       <div class="flex-1 overflow-auto min-h-0 min-w-0 flex flex-col h-full w-full">
         <div
           v-if="filterChips.length"
@@ -255,8 +245,8 @@
           </a>
         </template>
       </Menu>
-    </template>
-  </Card>
+    </CPanel>
+  </div>
 </template>
 
 <script setup>
@@ -266,7 +256,8 @@ import { severityMeaning } from '../chip/pillTones'
 import { useI18n } from 'vue-i18n'
 import CInputSearch from '../input/CInputSearch.vue'
 import CPager from './CPager.vue'
-import CResourceListHeading from './CResourceListHeading.vue'
+import CPageHeader from '../page/CPageHeader.vue'
+import CPanel from '../card/CPanel.vue'
 import { CHANGED_AT_KEY, changedAtTitle, resourceState } from '../../composables/useChangedAt'
 import { statusFilter, statusOf } from '../../composables/useResourceStatus'
 import { useTableBusy } from '../../composables/useTableBusy'

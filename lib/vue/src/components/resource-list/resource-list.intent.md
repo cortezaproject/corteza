@@ -18,7 +18,7 @@ tests:
 ## Intention
 
 The one list-screen shell: every admin/chatbot List view is `useResourceList`
-(state + fetching) wired into `CResourceList.vue` (card, search, lazy DataTable,
+(state + fetching) wired into `CResourceList.vue` (header card, search, lazy DataTable,
 cursor pagination, row actions). New list screens follow this pairing instead of
 composing a DataTable by hand.
 
@@ -71,10 +71,13 @@ composing a DataTable by hand.
 - Screens must not call `filterList` from a radio's `@change`: the route write
   it makes lands after the next change and restores the old values; the filter
   watcher already refetches.
-- The heading band (`CResourceListHeading`: icon tile, title, description) uses
-  the console's header tile, `w-10 h-10 text-lg`, the size the project headers
-  and register cards use. The tile stays at the top of the band while a wrapped
-  description runs below it; a title shorter than the tile centers on it.
+- The list is two cards: a `CPageHeader` holding the heading (icon tile, title,
+  description, from `title`) and the toolbar (`header` and `filter` slots, the
+  search), then a flush `CPanel` that fills the rest of the height with the
+  filter chips, the table and the pager, the table scrolling inside it. Without
+  a title the header card holds the toolbar alone; with no toolbar either there
+  is none. A list rendered another way, such as a card grid, opens with the same
+  `CPageHeader` and puts its cards on the page below it.
 - Row navigation is NOT part of the pairing: every list screen binds its own
   `@row-click`, because the target route is per-resource. (The composable also
   returns a `handleRowClick`, but it is hardcoded to `namespace.edit` and no

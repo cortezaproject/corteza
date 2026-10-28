@@ -77,8 +77,14 @@ export const UI_RULES: Rule[] = [
     use: 'CIconTile, CEntityLabel with a title, or CCard for a card',
     find: classToken('grid', 'place-items-center', 'rounded-lg'),
     // The icon picker's swatches are buttons, not a name; a panel's tile takes
-    // an editor rail's current colour.
-    wrappers: ['card/CIconTile.vue', 'input/CInputIconColor.vue', 'card/CPanel.vue'],
+    // an editor rail's current colour, and a page header's is muted without a
+    // hue.
+    wrappers: [
+      'card/CIconTile.vue',
+      'input/CInputIconColor.vue',
+      'card/CPanel.vue',
+      'page/CPageHeader.vue',
+    ],
   },
   {
     id: 'step-number',
@@ -111,6 +117,7 @@ export const UI_RULES: Rule[] = [
       'card/CPanel.vue',
       'card/CCard.vue',
       'card/CCardGrid.vue',
+      'page/CPageHeader.vue',
       'editor/CEditorSections.vue',
       'editor/CEditorToolbar.vue',
     ],

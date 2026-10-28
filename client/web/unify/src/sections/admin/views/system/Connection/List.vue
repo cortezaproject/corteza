@@ -74,13 +74,13 @@
       </template>
     </CResourceList>
     <div v-else class="h-full w-full flex flex-col min-w-0 overflow-hidden gap-4">
-      <Card :pt="{ body: { class: 'p-0' } }" class="shrink-0 overflow-hidden">
-        <template #content>
-          <CResourceListHeading
-            resource="corteza::system:connection"
-            :title="$t('system.connections.list.title')"
-            :description="$t('system.connections.list.description')"
-          />
+      <CPageHeader
+        resource="corteza::system:connection"
+        :title="$t('system.connections.list.title')"
+        :description="$t('system.connections.list.description')"
+        class="shrink-0"
+      >
+        <template #toolbar>
           <div class="p-3">
             <ConnectorListToolbar
               v-model:view-mode="viewMode"
@@ -92,7 +92,7 @@
             />
           </div>
         </template>
-      </Card>
+      </CPageHeader>
 
       <div class="flex-1 overflow-auto min-h-0 min-w-0">
         <CLoadingState v-if="loading" size="sm" />
@@ -291,10 +291,10 @@ const {
   CCardGrid,
   CEmptyState,
   CInputDelete,
+  CPageHeader,
   CLoadingState,
   CPill,
   CResourceList,
-  CResourceListHeading,
   CTypeChip,
   CViewContainer,
 } = components

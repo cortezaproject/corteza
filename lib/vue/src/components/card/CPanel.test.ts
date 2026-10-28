@@ -49,4 +49,12 @@ describe('CPanel', () => {
     })
     expect(current.find('[data-section-part="icon"]').classes()).toContain('bg-primary')
   })
+
+  it('fills its container as a column when asked', () => {
+    const w = mount(CPanel, { props: { flush: true, fill: true }, slots: { default: '<table />' } })
+    expect(w.classes()).toEqual(expect.arrayContaining(['flex', 'flex-col', 'min-h-0']))
+    expect(w.find('[data-section-part="body"]').classes()).toEqual(
+      expect.arrayContaining(['flex-1', 'min-h-0', 'flex-col']),
+    )
+  })
 })

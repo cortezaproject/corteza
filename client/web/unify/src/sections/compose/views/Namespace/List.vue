@@ -8,13 +8,13 @@
       v-if="viewMode === 'cards'"
       class="h-full w-full max-w-7xl mx-auto flex flex-col min-w-0 overflow-hidden gap-4"
     >
-      <Card :pt="{ body: { class: 'p-0' } }" class="shrink-0 overflow-hidden">
-        <template #content>
-          <CResourceListHeading
-            resource="corteza::compose:namespace"
-            :title="$t('namespace.title')"
-            :description="$t('namespace.manage.description')"
-          />
+      <CPageHeader
+        resource="corteza::compose:namespace"
+        :title="$t('namespace.title')"
+        :description="$t('namespace.manage.description')"
+        class="shrink-0"
+      >
+        <template #toolbar>
           <div class="p-3 flex flex-wrap items-center justify-between gap-3">
             <div class="flex-1 min-w-0 flex items-center gap-2">
               <CRouterLinkButton
@@ -68,7 +68,7 @@
             </div>
           </div>
         </template>
-      </Card>
+      </CPageHeader>
 
       <div
         v-if="projectsReady && !areNamespacesVisible"
@@ -319,10 +319,10 @@ const {
   CCard,
   CCardGrid,
   CInputSearch,
+  CPageHeader,
   CPermissionsButton,
   CPill,
   CResourceList,
-  CResourceListHeading,
   CResourceStatusFilter,
   CRouterLinkButton,
   CViewContainer,

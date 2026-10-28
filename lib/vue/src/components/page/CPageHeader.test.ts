@@ -1,0 +1,48 @@
+import { describe, expect, it } from 'vitest'
+import { mount } from '@vue/test-utils'
+import CPageHeader from './CPageHeader.vue'
+
+const tileOf = (props: Record<string, string>) =>
+  mount(CPageHeader, { props: { title: 'List', ...props } }).find('[data-page-part="icon"]')
+
+describe('CPageHeader', () => {
+  it('heads the screen with the title and description, the tile beside them', () => {
+    const w = mount(CPageHeader, {
+      props: {
+        title: 'Users',
+        description: 'Every account that can sign in.',
+        icon: 'pi pi-users',
+      },
+      slots: { actions: '<button>New</button>' },
+    })
+    const head = w.find('[data-page-part="head"]')
+    expect(head.classes()).toContain('items-start')
+    expect(w.find('[data-page-part="title"]').text()).toBe('Users')
+    expect(w.find('[data-page-part="title"]').element.parentElement?.classList).toContain(
+      'self-center',
+    )
+    expect(w.find('[data-page-part="description"]').text()).toBe('Every account that can sign in.')
+    expect(w.find('[data-page-part="actions"] button').text()).toBe('New')
+  })
+
+  it("draws a resource's kind glyph on a neutral tile, or none without one", () => {
+    const t = tileOf({ resource: 'corteza::automation:workflow' })
+    expect(t.classes()).toEqual(expect.arrayContaining(['bg-emphasis', 'text-muted-color']))
+    expect(t.find('i').classes()).toContain('pi-sitemap')
+    expect(tileOf({ icon: 'pi pi-envelope' }).classes()).toContain('bg-emphasis')
+    expect(tileOf({}).exists()).toBe(false)
+    expect(tileOf({ resource: 'compose:widget' }).exists()).toBe(false)
+  })
+
+  it('tints the tile in its hue', () => {
+    expect(tileOf({ icon: 'pi pi-file', hue: 'blue' }).attributes('data-icon-tile')).toBeDefined()
+  })
+
+  it('puts the toolbar under a hairline, and holds it alone without a title', () => {
+    const titled = mount(CPageHeader, { props: { title: 'T' }, slots: { toolbar: '<input />' } })
+    expect(titled.find('[data-page-part="head"]').classes()).toContain('border-b')
+    const bare = mount(CPageHeader, { slots: { toolbar: '<input />' } })
+    expect(bare.find('[data-page-part="head"]').exists()).toBe(false)
+    expect(bare.find('[data-page-part="toolbar"] input').exists()).toBe(true)
+  })
+})

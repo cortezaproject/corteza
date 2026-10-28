@@ -4,15 +4,15 @@
   </Teleport>
 
   <CViewContainer scroll width="list">
-    <Card class="min-w-0 w-full" :pt="{ body: { class: 'p-0' } }">
-      <template #header>
-        <CResourceListHeading
-          resource="corteza::compose:page"
-          :title="$t('page.navigation.page')"
-          :description="$t('page.list.description')"
-        />
+    <CPageHeader
+      resource="corteza::compose:page"
+      :title="$t('page.navigation.page')"
+      :description="$t('page.list.description')"
+      class="shrink-0"
+    >
+      <template #toolbar>
         <!-- Header: Create + permissions on the left, search on the right -->
-        <div class="flex items-center justify-between gap-3 p-3 border-b">
+        <div class="flex items-center justify-between gap-3 p-3">
           <div class="flex items-center gap-2">
             <CRouterLinkButton
               v-if="namespace?.canCreatePage"
@@ -36,7 +36,7 @@
           />
         </div>
       </template>
-    </Card>
+    </CPageHeader>
 
     <div
       v-if="treeNodes.length"
@@ -145,13 +145,8 @@ import PageTreeHidden from './PageTreeHidden.vue'
 import PageTreeMenu from './PageTreeMenu.vue'
 import { findNode, PAGE_TREE_CARD, splitHidden, usePageTreeDrag } from './usePageTreeDrag'
 
-const {
-  CInputSearch,
-  CPermissionsButton,
-  CResourceListHeading,
-  CRouterLinkButton,
-  CViewContainer,
-} = components
+const { CInputSearch, CPageHeader, CPermissionsButton, CRouterLinkButton, CViewContainer } =
+  components
 const { t } = useI18n()
 const router = useRouter()
 const $toast = inject('$toast')
