@@ -131,6 +131,11 @@ test.describe.serial('the corredor step in the TAQ builder', () => {
     await scriptField(page).fill(TYPED_SCRIPT)
     await scriptField(page).press('Enter')
 
+    // Focusing the field opened the step results over the canvas; close them
+    const closeResults = page.getByRole('button', { name: 'Close the step results' })
+    await expect(closeResults).toBeVisible()
+    await closeResults.click()
+
     // Away from the step and back: `vue-flow__node` is the canvas library's own
     // node class, and selecting a node is what opens its configuration.
     await page.locator('.vue-flow__node-trigger').first().click()
