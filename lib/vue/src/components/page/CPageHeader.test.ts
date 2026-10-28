@@ -46,4 +46,23 @@ describe('CPageHeader', () => {
     expect(bare.find('[data-page-part="head"]').exists()).toBe(false)
     expect(bare.find('[data-page-part="toolbar"] input').exists()).toBe(true)
   })
+
+  it('puts a back arrow before the tile only when given a label, and emits back', async () => {
+    const tooltip = {}
+    expect(
+      mount(CPageHeader, { props: { title: 'T' }, global: { directives: { tooltip } } })
+        .find('[data-page-part="back"]')
+        .exists(),
+    ).toBe(false)
+    const w = mount(CPageHeader, {
+      props: { title: 'Customer', icon: 'pi pi-box', back: 'All modules', backTestId: 'dl-back' },
+      global: { directives: { tooltip } },
+    })
+    const back = w.get('[data-page-part="back"]')
+    expect(back.attributes('aria-label')).toBe('All modules')
+    expect(back.attributes('data-test-id')).toBe('dl-back')
+    expect(back.element.nextElementSibling?.getAttribute('data-page-part')).toBe('icon')
+    await back.trigger('click')
+    expect(w.emitted('back')).toHaveLength(1)
+  })
 })

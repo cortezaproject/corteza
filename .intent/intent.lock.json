@@ -5092,17 +5092,17 @@
       "t": "2026-10-20"
     },
     "lib/vue/src/components/page/CPageHeader.gallery.ts": {
-      "h": "a65ae6f2ca89",
+      "h": "b726c992cfd0",
       "doc": "lib/vue/vue.intent.md",
       "t": "2026-10-28"
     },
     "lib/vue/src/components/page/CPageHeader.test.ts": {
-      "h": "4c37e08d782c",
+      "h": "09bdbbc9f773",
       "doc": "lib/vue/vue.intent.md",
       "t": "2026-10-28"
     },
     "lib/vue/src/components/page/CPageHeader.vue": {
-      "h": "735c79281a8b",
+      "h": "ad30de97a182",
       "doc": "lib/vue/vue.intent.md",
       "t": "2026-10-28"
     },

@@ -49,5 +49,31 @@ export default {
           resource: 'corteza::system:user',
         }),
     },
+    {
+      name: 'An item opened from a list: back arrow, Save at the right',
+      render: () =>
+        h(
+          CPageHeader,
+          {
+            title: 'Acceptable use of AI',
+            description: 'Use & conduct · Rev 0.1',
+            icon: 'pi pi-file',
+            hue: 'blue',
+            back: 'All policies',
+          },
+          {
+            actions: () => [
+              h(Button, { label: 'Save', icon: 'pi pi-check', size: 'small' }),
+              h(Button, {
+                icon: 'pi pi-trash',
+                size: 'small',
+                severity: 'danger',
+                variant: 'outlined',
+                'aria-label': 'Delete',
+              }),
+            ],
+          },
+        ),
+    },
   ],
 } satisfies GalleryEntry

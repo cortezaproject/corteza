@@ -5,6 +5,19 @@
       class="flex flex-wrap items-start gap-3 px-3 py-3 lg:px-5 lg:py-4"
       data-page-part="head"
     >
+      <Button
+        v-if="back"
+        v-tooltip.bottom="back"
+        :aria-label="back"
+        icon="pi pi-arrow-left"
+        severity="secondary"
+        variant="text"
+        rounded
+        class="-ml-3 shrink-0"
+        data-page-part="back"
+        :data-test-id="backTestId"
+        @click="$emit('back')"
+      />
       <slot name="tile">
         <CIconTile v-if="glyph && hue" :icon="glyph" :hue="hue" data-page-part="icon" />
         <span
@@ -50,6 +63,7 @@
 
 <script setup lang="ts">
 import { computed, useSlots } from 'vue'
+import Button from 'primevue/button'
 import CIconTile from '../card/CIconTile.vue'
 import { resourceKind } from '../../utils/resourceKinds'
 
@@ -59,7 +73,9 @@ import { resourceKind } from '../../utils/resourceKinds'
 // table as a flush CPanel or cards on the page. The tile is muted, or soft in
 // `hue`; a `resource` (RBAC type) gives it its kind's glyph and `icon`
 // overrides that. When the title would get narrower than its basis the
-// actions wrap below it. Without a title it holds the toolbar alone.
+// actions wrap below it. Without a title it holds the toolbar alone. A `back`
+// label puts an arrow before the tile that emits `back`, for an item opened
+// from a list.
 defineOptions({ name: 'CPageHeader' })
 
 const props = withDefaults(
@@ -69,9 +85,21 @@ const props = withDefaults(
     icon?: string
     hue?: string
     resource?: string
+    back?: string
+    backTestId?: string
   }>(),
-  { title: '', description: '', icon: '', hue: '', resource: '' },
+  {
+    title: '',
+    description: '',
+    icon: '',
+    hue: '',
+    resource: '',
+    back: '',
+    backTestId: 'page-back',
+  },
 )
+
+defineEmits<{ back: [] }>()
 
 const slots = useSlots()
 const kind = computed(() => resourceKind(props.resource))
