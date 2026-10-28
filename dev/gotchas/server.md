@@ -144,6 +144,8 @@ The listener is up while a first boot on an old database is still migrating, so 
 
 Writes (`PATCH /settings/`) use the kebab `kv:` name (`ui.main-logo`), reads (`/settings/current`, `$Settings.get`) the camel `json:` name (`ui.mainLogo`); a write under the read name stores a row nothing decodes and reports success.
 
+A `final` map (`desk.queues`) is unmarshalled into the map already in `CurrentSettings`, so a key a write leaves out lingers there until the server restarts while the stored row lost it. Clear an entry by writing it empty, never by omitting it.
+
 ## Connector library
 
 - A library connector's text (names, descriptions, operations, triggers) is not in this repo: `APPSTORE_URL` serves it from `human-appstore-api`, whose `catalog/` (e.g. `catalog/google/gmail/query-find-email.md`, the JSON block's `meta.description`) is embedded in the binary. A change goes live only by redeploying that service (its `DEPLOY.md`); there is no fetch or webhook. An installed connector then shows Update available and takes the new text only on Update (resync).
