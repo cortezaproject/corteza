@@ -241,9 +241,10 @@ describe('readableStage', () => {
     expect(govern.sections.length).toBeGreaterThan(1)
   })
 
-  it('leaves Gate approvals to the Service Desk', () => {
+  it('leaves Gate approvals and the desk settings to the Service Desk', () => {
     const manage = stageByKey('manage')
     expect(readableStage(manage, () => true).sections.map(s => s.key)).not.toContain('approvals')
+    expect(readableStage(manage, () => true).sections.map(s => s.key)).not.toContain('deskSettings')
     expect(manage.sections.map(s => s.key)).toContain('approvals')
     expect(DESK.sections.map(s => s.key)).toContain('approvals')
   })

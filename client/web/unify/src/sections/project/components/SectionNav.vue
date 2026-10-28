@@ -151,8 +151,8 @@
                     </template>
                   </CEntityLabel>
                   <CCount
-                    v-if="counts[section.key] != null"
-                    :value="counts[section.key]"
+                    v-if="queueCount(section, sub) != null"
+                    :value="queueCount(section, sub)"
                     :data-test-id="`queue-count-${sub.key}`"
                   />
                 </button>
@@ -240,6 +240,10 @@ const selectQueue = (section, queue) => {
 const isCurrent = section => props.current === section.key
 
 const isCurrentQueue = (section, i, sub) => isCurrent(section) && isCurrentSub(section, i, sub)
+
+// A queue's own count; a category's only queue counts the category.
+const queueCount = (section, sub) =>
+  section.subs.length > 1 ? props.counts[`${section.key}.${sub.key}`] : props.counts[section.key]
 
 const queueClass = (section, i, sub) =>
   isCurrentQueue(section, i, sub)

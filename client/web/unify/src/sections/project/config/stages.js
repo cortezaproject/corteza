@@ -106,7 +106,7 @@ const MANAGE_SECTIONS = [
   category('tasks', 'pi-check-square', 'green'),
   category('reviews', 'pi-refresh', 'orange'),
   category('backlog', 'pi-list', 'amber'),
-  deskView('deskSettings', 'pi-cog', 'slate', 'settings'),
+  { ...deskView('deskSettings', 'pi-cog', 'slate', 'settings'), deskOnly: true },
 ]
 
 // A queue's key as a request stores it: 'firstLine' is 'first_line'.
@@ -274,14 +274,16 @@ export const readsSectionOf = (stage, section, reads) =>
     ? stage.sections.some(s => !s.view && reads(sectionAreaOf(stage, s)))
     : reads(sectionAreaOf(stage, section)))
 
-// `stage` with only the sections `reads` allows; Publish and the change log
-// keep theirs.
+// `stage` with only the sections `reads` allows, those of the Service Desk
+// alone kept to it; Publish and the change log keep theirs.
 export const readableStage = (stage, reads) =>
   !stage || stage === PUBLISH || stage === CHANGELOG
     ? stage
     : {
         ...stage,
-        sections: stage.sections.filter(s => !s.deskOnly && readsSectionOf(stage, s, reads)),
+        sections: stage.sections.filter(
+          s => (!s.deskOnly || stage === DESK) && readsSectionOf(stage, s, reads),
+        ),
       }
 
 // Sections that moved, by the one that now holds what they did.

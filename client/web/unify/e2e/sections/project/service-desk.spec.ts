@@ -1,4 +1,5 @@
 import {
+  BASE_URL,
   byTestId,
   contextAs,
   expect as baseExpect,
@@ -6,6 +7,7 @@ import {
   shot,
   signIn,
   SIGNED_OUT,
+  STORAGE_STATE,
   test,
   type Api,
 } from '../../fixtures'
@@ -29,7 +31,9 @@ type Page = import('@playwright/test').Page
 // that project's incident, only that project to pick, and moves nothing. Gate
 // approvals lists the gate requests of both projects, each naming its project;
 // with the first picked, its requests on every version, and its version
-// filter narrows them to the draft, which the open button then opens.
+// filter narrows them to the draft, which the open button then opens. An
+// administrator sets who owns AI behaviour and when it is next reviewed; the
+// owner reads that in Desk settings and on the queue's page.
 //
 // The projects and both members are made and removed here, through the API as
 // the e2e administrator; E2E_KEEP=1 keeps them for a demo.
@@ -169,7 +173,8 @@ test.describe.serial('the Service Desk', () => {
     await expect(byTestId(page, `requests-row-${live[0]}`)).toHaveCount(0)
 
     await byTestId(page, 'section-deskSettings').click()
-    await expect(byTestId(page, 'section-placeholder')).toBeVisible()
+    await expect(byTestId(page, 'desk-settings-read-only')).toBeVisible()
+    await expect(byTestId(page, 'desk-project')).toHaveCount(0)
   })
 
   test('Major incidents lists the critical one, and the board moves work', async ({ page }) => {
@@ -234,6 +239,52 @@ test.describe.serial('the Service Desk', () => {
     await byTestId(page, 'queue-firstLine').click()
     await expect(page).not.toHaveURL(/[?&]version=/)
     await expect(byTestId(page, 'desk-version')).toContainText('Live versions')
+  })
+
+  test('an administrator sets who owns a queue, and its page says so', async ({
+    api,
+    browser,
+    page,
+  }) => {
+    const name = OWNER.split('@')[0]
+    const now = new Date()
+    const month = new Date(now.getFullYear(), now.getMonth() + 2, 1).toLocaleDateString('en', {
+      month: 'short',
+      year: 'numeric',
+    })
+    const original = (await api.system('settingsCurrent')).desk?.queues || {}
+    try {
+      const admin = await browser.newContext({ baseURL: BASE_URL, storageState: STORAGE_STATE })
+      const adminPage = await admin.newPage()
+      await open(adminPage, '/desk/deskSettings', 'desk-queue-ai_behaviour-owner')
+      await expect(byTestId(adminPage, 'desk-settings-read-only')).toHaveCount(0)
+      await byTestId(adminPage, 'desk-queue-ai_behaviour-owner').click()
+      await adminPage.getByRole('option', { name }).click()
+      await byTestId(adminPage, 'desk-queue-ai_behaviour-review').click()
+      await adminPage.getByRole('option', { name: month }).click()
+      await expect
+        .poll(async () => (await api.system('settingsCurrent')).desk?.queues?.ai_behaviour)
+        .toMatchObject({ ownerID: userIDs[0] })
+      await admin.close()
+
+      await signIn(page.context(), OWNER, PASSWORD)
+      await open(page, '/desk/deskSettings', 'desk-settings-read-only')
+      await expect(byTestId(page, 'desk-queue-ai_behaviour')).toContainText(name)
+      await expect(byTestId(page, 'desk-queue-ai_behaviour')).toContainText(month)
+      await expect(byTestId(page, 'desk-queue-ai_behaviour-owner')).toHaveCount(0)
+      await shot(page, 'service-desk-settings')
+      await page.goto('/desk/incidents?sub=aiBehaviour')
+      await expect(byTestId(page, 'pane-top')).toContainText(
+        `Owned by ${name}; next reviewed ${month}.`,
+      )
+    } finally {
+      // A key left out lingers in the server's settings; clear it instead.
+      const value = {
+        ...original,
+        ai_behaviour: original.ai_behaviour || { ownerID: '', reviewOn: '' },
+      }
+      await api.system('settingsUpdate', { values: [{ name: 'desk.queues', value }] })
+    }
   })
 
   test('a builder of one project sees only its incident', async ({ page }) => {

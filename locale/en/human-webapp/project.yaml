@@ -1679,6 +1679,21 @@ console:
     empty: 'No open {kinds} in the projects you can see.'
     emptyResolved: Nothing here has been resolved yet.
     openVersion: 'Open {name}, {version}'
+    queueFacts:
+      both: 'Owned by {owner}; next reviewed {review}.'
+      owner: 'Owned by {owner}.'
+      review: 'Next reviewed {review}.'
+    settings:
+      readOnly: Only an administrator who manages the organisation's settings can change the desk settings. You can view them.
+      saveFailed: The desk settings could not be saved.
+      queues:
+        lead: Who owns each queue, and when the way it is worked is next reviewed. The queue's page shows both.
+        queue: Queue
+        owner: Owner
+        review: Next review
+        reviewOf: 'Next review of {queue}'
+        noOwner: No owner
+        noReview: Not scheduled
     filters:
       project: Project
       version: Version

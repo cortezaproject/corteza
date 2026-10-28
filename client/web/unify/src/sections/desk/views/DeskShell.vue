@@ -29,9 +29,9 @@
             :icon="section.icon"
             :tint="section.hue"
             :title="$t(section.labelKey)"
-            :lead="paneLead?.text || lead"
+            :lead="paneLead?.text || paneText"
           >
-            <template #actions>
+            <template v-if="!isSettings" #actions>
               <Select
                 :model-value="projectFilter || EVERY"
                 :options="projectOptions"
@@ -82,7 +82,11 @@
         <div class="relative flex-1 min-h-0 flex flex-col">
           <div
             class="flex-1 min-h-0 overflow-auto"
-            :class="body ? '[--c-card-gap:16px]' : 'border border-surface rounded-xl body-bg'"
+            :class="
+              body || isSettings
+                ? '[--c-card-gap:16px]'
+                : 'border border-surface rounded-xl body-bg'
+            "
             data-test-id="pane-body"
           >
             <template v-if="section && body">
@@ -102,13 +106,14 @@
                 :desk="{ projectID: projectFilter, versionID: versionFilter }"
                 :section="sectionKey"
                 v-bind="sectionFilter(sectionKey)"
-                :lead="lead"
+                :lead="paneText"
                 :view="phone ? 'cards' : view"
                 :sub="subKey"
                 @select-sub="goSub"
                 @changed="loadCounts"
               />
             </template>
+            <DeskSettings v-else-if="isSettings" />
             <SectionPlaceholder
               v-else-if="section"
               :icon="section.icon"
@@ -143,14 +148,17 @@ import ScopeSegment from '../../project/components/ScopeSegment.vue'
 import SectionNav from '../../project/components/SectionNav.vue'
 import SectionPlaceholder from '../../project/components/SectionPlaceholder.vue'
 import { useViewMode } from '../../project/composables/useViewMode'
-import { filterQuery, sectionFilter } from '../../project/config/desk'
+import { filterQuery, monthLabel, queueCounts, sectionFilter } from '../../project/config/desk'
 import { OPEN_STATUSES, SECTION_TYPES } from '../../project/config/requests'
 import { itemIsOpen, sectionBody, sectionHasViews } from '../../project/config/sectionBodies'
-import { DESK, landingSection, subOf } from '../../project/config/stages'
+import { DESK, landingSection, queueValue, subOf } from '../../project/config/stages'
 import { liveVersion, useConsoleStore, workingVersion } from '../../project/stores/console'
 
 const ApprovalsInbox = defineAsyncComponent(
   () => import('../../project/components/approvals/ApprovalsInbox.vue'),
+)
+const DeskSettings = defineAsyncComponent(
+  () => import('../../project/components/desk/DeskSettings.vue'),
 )
 const DeskRequests = defineAsyncComponent(
   () => import('../../project/components/desk/DeskRequests.vue'),
@@ -164,7 +172,7 @@ const D = 'project.console.desk'
 
 const route = useRoute()
 const router = useRouter()
-const { t, te } = useI18n()
+const { t, te, locale } = useI18n()
 const store = useConsoleStore()
 const $SystemAPI = inject('$SystemAPI')
 
@@ -191,6 +199,7 @@ const setFilter = ({ project = projectFilter.value, version = versionFilter.valu
 
 onMounted(() => {
   if (!store.loaded) store.load().catch(() => {})
+  store.loadDeskSettings().catch(() => {})
 })
 
 // Each project the viewer may see, by its chain's root.
@@ -296,6 +305,7 @@ async function loadCounts() {
     ['my', { assigneeID: store.currentUserID }],
     ['major', filterQuery(sectionFilter('major'))],
     ...Object.entries(SECTION_TYPES).map(([key, type]) => [key, { type }]),
+    ...queueCounts(),
   ]
   const entries = await Promise.all(
     views.map(([key, params]) =>
@@ -318,6 +328,21 @@ const lead = computed(() => {
   return own && te(own) ? t(own, { project: '' }) : ''
 })
 const placeholderText = computed(() => lead.value)
+
+const isSettings = computed(() => sectionKey.value === 'deskSettings')
+
+// A queue's owner and next review, as Desk settings sets them.
+const queueFacts = computed(() => {
+  if (!section.value?.subs?.length || itemOpen.value) return ''
+  const sub = subOf(section.value, subKey.value)
+  const { ownerID = '', reviewOn = '' } = store.deskQueues[queueValue(sub.key)] || {}
+  const owner = ownerID ? store.userById(ownerID)?.name || ownerID : ''
+  const review = monthLabel(reviewOn, locale.value)
+  const key = owner && review ? 'both' : owner ? 'owner' : review ? 'review' : ''
+  return key ? t(`${D}.queueFacts.${key}`, { owner, review }) : ''
+})
+
+const paneText = computed(() => [lead.value, queueFacts.value].filter(Boolean).join(' '))
 
 provide(
   'projectPaneSection',

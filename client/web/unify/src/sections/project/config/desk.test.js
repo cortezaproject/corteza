@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { deskQuery, deskTabs, inTab } from './desk'
+import { deskQuery, deskTabs, inTab, monthLabel, monthsFrom } from './desk'
 
 describe('deskQuery', () => {
   it('filters to the version shown, a type and an assignee when given', () => {
@@ -30,5 +30,16 @@ describe('desk tabs', () => {
     expect([open, taken, done].filter(r => inTab('open', r))).toEqual([open, taken])
     expect([open, taken, done].filter(r => inTab('unassigned', r))).toEqual([open])
     expect([open, taken, done].filter(r => inTab('resolved', r))).toEqual([done])
+  })
+})
+
+describe('queue review months', () => {
+  it('runs from the current month across a year end', () => {
+    expect(monthsFrom(new Date(2026, 10, 28), 3)).toEqual(['2026-11', '2026-12', '2027-01'])
+  })
+
+  it('words a stored month and nothing for none', () => {
+    expect(monthLabel('2026-12', 'en-GB')).toBe('Dec 2026')
+    expect(monthLabel('', 'en-GB')).toBe('')
   })
 })

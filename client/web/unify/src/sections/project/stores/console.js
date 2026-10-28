@@ -17,7 +17,7 @@ import {
 } from '../config/endUsers'
 import { ownerRoleBase, ownerRolePayload } from '../config/permissions'
 import { groupMembers, orderRoles, sortRoles } from '../config/projectRoles'
-import { deskQuery, sectionFilter } from '../config/desk'
+import { deskQuery, queueCounts, sectionFilter } from '../config/desk'
 import { OPEN_STATUSES, SECTION_TYPES } from '../config/requests'
 
 // Version state a revision's status reads as in the picker: the live one is
@@ -363,6 +363,27 @@ export const useConsoleStore = defineStore('project-console', () => {
     return keepApprovals(DESK_APPROVALS, set)
   }
 
+  // The Service Desk's queue settings: each queue's owner and the month its
+  // handling is next reviewed, by the queue as a request stores it.
+  const deskQueues = ref({})
+
+  async function loadDeskSettings() {
+    const { desk = {} } = (await $SystemAPI.settingsCurrent()) || {}
+    deskQueues.value = desk.queues || {}
+    const owners = Object.values(deskQueues.value).map(q => q.ownerID)
+    await ensureUsers(owners.filter(Boolean)).catch(() => {})
+    return deskQueues.value
+  }
+
+  async function saveDeskQueue(queue, patch) {
+    const queues = {
+      ...deskQueues.value,
+      [queue]: { ownerID: '', reviewOn: '', ...deskQueues.value[queue], ...patch },
+    }
+    await $SystemAPI.settingsUpdate({ values: [{ name: 'desk.queues', value: queues }] })
+    deskQueues.value = queues
+  }
+
   // End-user roles: system roles of one version (not the chain), each with
   // the IDs of the people who hold it.
   const endUserRolesFor = computed(
@@ -637,6 +658,7 @@ export const useConsoleStore = defineStore('project-console', () => {
       ['my', { assigneeID: currentUserID.value }],
       ['major', deskQuery({ projectID: id, ...sectionFilter('major') })],
       ...Object.entries(SECTION_TYPES).map(([key, type]) => [key, { type }]),
+      ...queueCounts(),
     ]
     const entries = await Promise.all(
       views.map(([key, params]) =>
@@ -680,6 +702,7 @@ export const useConsoleStore = defineStore('project-console', () => {
     gatesFor,
     approvalsFor,
     deskApprovals,
+    deskQueues,
     endUserRolesFor,
     ownerRolesFor,
     ownerRoleOf,
@@ -706,6 +729,8 @@ export const useConsoleStore = defineStore('project-console', () => {
     loadGates,
     loadApprovals,
     loadDeskApprovals,
+    loadDeskSettings,
+    saveDeskQueue,
     loadPlan,
     loadChangelog,
     publish,

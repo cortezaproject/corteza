@@ -275,14 +275,23 @@ describe('useConsoleStore', () => {
     expect(api.projectResetRole).toHaveBeenCalledWith({ projectID: '11', role: 'builder' })
   })
 
-  it("counts My work, Major incidents and each Manage category's open requests on the version shown", async () => {
-    api.projectRequestDeskList = vi.fn(({ type, priority, assigneeID }) =>
-      type === 'task'
+  it("counts My work, Major incidents, each Manage category's and each queue's open requests on the version shown", async () => {
+    const total = ({ type, priority, queue, assigneeID }) =>
+      assigneeID
+        ? 1
+        : priority
+          ? 3
+          : queue
+            ? queue === 'first_line'
+              ? 5
+              : 0
+            : type === 'incident'
+              ? 2
+              : 0
+    api.projectRequestDeskList = vi.fn(params =>
+      params.type === 'task'
         ? Promise.reject(new Error('nope'))
-        : Promise.resolve({
-            filter: { total: assigneeID ? 1 : priority ? 3 : type === 'incident' ? 2 : 0 },
-            set: [{}],
-          }),
+        : Promise.resolve({ filter: { total: total(params) }, set: [{}] }),
     )
     const store = useConsoleStore()
     const project = { projectID: '11', rootProjectID: '10' }
@@ -314,6 +323,15 @@ describe('useConsoleStore', () => {
       limit: 1,
       incTotal: true,
     })
+    expect(api.projectRequestDeskList).toHaveBeenCalledWith({
+      projectID: '11',
+      versionID: '11',
+      type: 'incident',
+      queue: 'first_line',
+      status: open,
+      limit: 1,
+      incTotal: true,
+    })
     expect(store.manageCounts(project)).toEqual({
       my: 1,
       major: 3,
@@ -322,6 +340,17 @@ describe('useConsoleStore', () => {
       privacy: 0,
       reviews: 0,
       backlog: 0,
+      'incidents.firstLine': 5,
+      'incidents.aiBehaviour': 0,
+      'incidents.problems': 0,
+      'privacy.subjectAccess': 0,
+      'privacy.erasure': 0,
+      'privacy.breach': 0,
+      'reviews.oversightReviews': 0,
+      'reviews.postIncidentReviews': 0,
+      'backlog.correctiveActions': 0,
+      'backlog.fixes': 0,
+      'backlog.workItems': 0,
     })
     expect(store.manageCounts({ projectID: '10' }), 'another version counts its own').toEqual({})
   })
