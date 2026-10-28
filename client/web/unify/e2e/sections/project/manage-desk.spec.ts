@@ -21,9 +21,11 @@ type Page = import('@playwright/test').Page
 // task, a privacy request, a review and a backlog item), each with its own
 // type's category and a text field, then another task from My work by
 // picking its type; the project is a draft, so each is a test numbered by
-// its type (TEST-FR-0001) and counted on its own category. Under Approvals
-// they see the approver role they hold, and the gate requests of the version
-// the console shows: the draft's on the draft, the Current version's on it.
+// its type (TEST-FR-0001) and counted on its own category. Manage has no
+// Approvals: its link opens the Service Desk's Gate approvals on that project
+// and version, where they see the approver role they hold and the gate
+// requests of the version picked: the draft's on the draft, the live one's on
+// it.
 // A request waiting on them is marked as their decision and its role line
 // awaits them; a signed one names the signer, and a sent-from day past every
 // request leaves nothing. From a request's page
@@ -61,6 +63,9 @@ test.describe.serial('the service desk', () => {
     return String(raised.gates.find((g: any) => g.key === 'comply').request.id)
   }
 
+  // The Service Desk's Gate approvals, on one version of the project.
+  const desk = (version: string) => `/desk/approvals?project=${projectID}&version=${version}`
+
   // A first load can end on the home page; go again until `marker` shows.
   const open = async (page: Page, path: string, marker: string) => {
     await expect(async () => {
@@ -95,6 +100,7 @@ test.describe.serial('the service desk', () => {
     for (const key of ['triage', 'nearBreach', 'major', 'board', 'overview']) {
       await expect(byTestId(page, `section-${key}`)).toBeVisible()
     }
+    await expect(byTestId(page, 'section-approvals')).toHaveCount(0)
     await byTestId(page, 'section-major').click()
     await expect(byTestId(page, 'requests-register')).toBeVisible()
     await expect(byTestId(page, 'section-placeholder')).toHaveCount(0)
@@ -246,7 +252,7 @@ test.describe.serial('the service desk', () => {
 
   test('a builder holds no approver role', async ({ page }) => {
     await signIn(page.context(), BUILDER, PASSWORD)
-    await open(page, `/projects/${projectID}/manage/approvals`, 'approvals-roles')
+    await open(page, desk(projectID), 'approvals-roles')
     await expect(byTestId(page, 'approvals-roles')).toContainText('None')
 
     await open(page, `/projects/${projectID}/manage/tasks`, 'requests-register')
@@ -255,11 +261,15 @@ test.describe.serial('the service desk', () => {
     await expect(byTestId(page, 'requests-select-all')).toHaveCount(0)
   })
 
-  test("approvals follow the console's version", async ({ page, api }) => {
+  test('approvals follow the version picked in the Service Desk', async ({ page, api }) => {
     await signIn(page.context(), OWNER, PASSWORD)
     const v1Request = await raise(api, projectID, `v1 sign-off ${STAMP}`)
 
-    await open(page, `/projects/${projectID}/manage/approvals`, 'approvals-role-governance-owner')
+    await page.goto(`/projects/${projectID}/manage/approvals`)
+    await expect(page).toHaveURL(
+      new RegExp(`/desk/approvals\\?project=${projectID}&version=${projectID}$`),
+    )
+    await open(page, desk(projectID), 'approvals-role-governance-owner')
     await expect(byTestId(page, `approval-card-${v1Request}`)).toBeVisible()
     await expect(byTestId(page, `approval-decision-${v1Request}`)).toBeVisible()
     await expect(byTestId(page, `approval-card-${v1Request}-role-governance-owner`)).toContainText(
@@ -275,12 +285,11 @@ test.describe.serial('the service desk', () => {
     v2 = (await api.system('projectCreateRevision', { projectID })).projectID
     v2Request = await raise(api, v2, `v2 sign-off ${STAMP}`)
 
-    await page.goto(`/projects/${v2}/manage/approvals`)
+    await page.goto(desk(v2))
     await expect(byTestId(page, `approval-card-${v2Request}`)).toBeVisible()
     await byTestId(page, 'approvals-scope-all').click()
     await expect(byTestId(page, 'approvals-scope-all')).toHaveAttribute('aria-selected', 'true')
     await expect(byTestId(page, `approval-card-${v1Request}`)).toHaveCount(0)
-    await expect(byTestId(page, 'section-count-approvals')).toHaveText('1')
 
     await byTestId(page, 'view-list').click()
     await expect(byTestId(page, `approval-row-${v2Request}`)).toBeVisible()
@@ -289,7 +298,7 @@ test.describe.serial('the service desk', () => {
       AWAITING_ME,
     )
 
-    await page.goto(`/projects/${projectID}/manage/approvals`)
+    await page.goto(desk(projectID))
     await byTestId(page, 'approvals-scope-all').click()
     await expect(byTestId(page, `approval-row-${v1Request}`)).toBeVisible()
     await expect(byTestId(page, `approval-row-${v2Request}`)).toHaveCount(0)
@@ -319,7 +328,7 @@ test.describe.serial('the service desk', () => {
     api,
   }) => {
     await signIn(page.context(), OWNER, PASSWORD)
-    const approvals = `/projects/${v2}/manage/approvals`
+    const approvals = desk(v2)
     const openRequest = async (id: string) => {
       await open(page, approvals, 'approvals-inbox')
       await page

@@ -567,7 +567,11 @@ const changelogRoute = computed(() => ({
 }))
 
 const inboxRoute = computed(() => ({
-  name: 'project.stage',
-  params: { projectId: String(props.project.projectID), stage: 'manage', section: 'approvals' },
+  name: 'desk',
+  params: { section: 'approvals' },
+  query: {
+    project: String(props.project.rootProjectID || props.project.projectID),
+    version: String(props.project.projectID),
+  },
 }))
 </script>

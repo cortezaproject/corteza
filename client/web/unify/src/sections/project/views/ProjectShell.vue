@@ -508,6 +508,12 @@ watch(
       const landing = landingFor(versions.value)
       return landing && go(landing.stage, undefined, true, landing.id)
     }
+    if (section.value?.deskOnly)
+      return router.replace({
+        name: 'desk',
+        params: { section: sectionKey.value },
+        query: { ...deskRoute.value.query, version: projectId.value },
+      })
     if (stageKey.value === 'operations')
       return router.replace({
         ...deskRoute.value,

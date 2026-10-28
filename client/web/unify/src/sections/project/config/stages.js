@@ -97,7 +97,9 @@ const MANAGE_SECTIONS = [
   deskView('major', 'pi-megaphone', 'red'),
   deskView('board', 'pi-objects-column', 'blue'),
   deskView('overview', 'pi-gauge', 'teal'),
-  category('approvals', 'pi-check-circle', 'green'),
+  // Gate requests are signed, not tested, so they are worked only in the
+  // Service Desk; the project's roles still say who reads them.
+  { ...category('approvals', 'pi-check-circle', 'green'), deskOnly: true },
   category('incidents', 'pi-exclamation-triangle', 'red'),
   category('features', 'pi-lightbulb', 'blue'),
   category('privacy', 'pi-shield', 'purple'),
@@ -270,7 +272,10 @@ export const readsSectionOf = (stage, section, reads) =>
 export const readableStage = (stage, reads) =>
   !stage || stage === PUBLISH || stage === CHANGELOG
     ? stage
-    : { ...stage, sections: stage.sections.filter(s => readsSectionOf(stage, s, reads)) }
+    : {
+        ...stage,
+        sections: stage.sections.filter(s => !s.deskOnly && readsSectionOf(stage, s, reads)),
+      }
 
 // Sections that moved, by the one that now holds what they did.
 const RETIRED = { govern: { dataGovernance: 'knowledgeBases' } }
