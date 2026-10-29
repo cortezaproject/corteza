@@ -100,3 +100,9 @@ The server numbers blocks 1, 2, 3… per page (`server/compose/service/page.go`,
 ### A generated Update loads by ID alone
 
 The generated module, page, chart and page-layout `Update` (`compose/service/*.gen.go`) loads the row by ID and copies `NamespaceID` (and a layout's `PageID`) from the request path. The lookup's namespace check does not run on it, so each hand-written `onUpdate` refuses a path that names another namespace or page; a new resource on that template needs the same line. Translation lists (`…/translation`) load through the locale service, which checks nothing, so the REST handler looks the item up first. A namespace export carries role rules only for a holder of compose `grant`, the right that reading rules takes everywhere else.
+
+### Envoy YAML reads a module's config in lowercase keys
+
+A module's `config:` in an envoy YAML fixture is decoded by yaml.v3 straight into `types.Module`, whose config structs carry only `json` tags, so a key matches the lowercased Go field name: `recordrevisions:`, not `recordRevisions:`. A camel-case key is dropped without an error and the module imports with the default.
+
+**How to apply:** write config keys lowercase in fixtures under `server/tests/envoy/testdata/`, and assert the setting landed before testing what it drives.
