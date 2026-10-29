@@ -36,7 +36,9 @@ var (
 // fileMonitoringActions files what a fired rule's actions describe; a failed
 // action does not keep the others from being filed. The live version's rule
 // files live requests and the draft's test ones; an archived version's files
-// nothing: its firing stays on the rule as evidence.
+// nothing: its firing stays on the rule as evidence. A backlog action is filed
+// after the others, under the request its parent action filed or added the
+// firing to; one whose parent filed nothing is filed nowhere.
 // What filing logs is of origin monitoring, which no rule watches.
 var fileMonitoringActions = func(ctx context.Context, r *types.ProjectMonitoringRule, firingID uint64) {
 	if DefaultProjectRequest == nil || len(r.Meta.Actions) == 0 {
@@ -50,10 +52,27 @@ var fileMonitoringActions = func(ctx context.Context, r *types.ProjectMonitoring
 		}
 		return
 	}
-	for _, act := range r.Meta.Actions {
-		if _, err := DefaultProjectRequest.FileFromRule(ctx, r, act, firingID); err != nil && DefaultLogger != nil {
-			DefaultLogger.Error("could not file a monitoring rule action",
-				zap.Uint64("ruleID", r.ID), zap.String("actionID", act.ID), zap.Error(err))
+	filed := map[string]*types.ProjectRequest{}
+	for _, backlog := range []bool{false, true} {
+		for _, act := range r.Meta.Actions {
+			if (act.Type == types.ProjectRequestBacklog) != backlog {
+				continue
+			}
+			var parent *types.ProjectRequest
+			if backlog {
+				if parent = filed[act.ParentActionID]; parent == nil {
+					continue
+				}
+			}
+			res, err := DefaultProjectRequest.fileFromRule(ctx, r, act, firingID, parent)
+			if err != nil {
+				if DefaultLogger != nil {
+					DefaultLogger.Error("could not file a monitoring rule action",
+						zap.Uint64("ruleID", r.ID), zap.String("actionID", act.ID), zap.Error(err))
+				}
+				continue
+			}
+			filed[act.ID] = res
 		}
 	}
 }
@@ -70,7 +89,17 @@ var fileMonitoringActions = func(ctx context.Context, r *types.ProjectMonitoring
 // While a request act filed is open anywhere in the chain, the firing is added
 // to that one instead, unless act files on every firing. A test request takes
 // only test firings, a live one only live firings.
-func (svc *projectRequest) FileFromRule(ctx context.Context, r *types.ProjectMonitoringRule, act types.ProjectMonitoringRuleAction, firingID uint64) (res *types.ProjectRequest, err error) {
+//
+// A backlog action is filed only under a parent; FileFromRule has none to give.
+func (svc *projectRequest) FileFromRule(ctx context.Context, r *types.ProjectMonitoringRule, act types.ProjectMonitoringRuleAction, firingID uint64) (*types.ProjectRequest, error) {
+	return svc.fileFromRule(ctx, r, act, firingID, nil)
+}
+
+// fileFromRule is FileFromRule with the parent a backlog action is filed
+// under: the request filed, or added to, by the same firing. The backlog item
+// blocks its parent from resolving unless act is optional, and the firing is
+// added only to an open one under the same parent.
+func (svc *projectRequest) fileFromRule(ctx context.Context, r *types.ProjectMonitoringRule, act types.ProjectMonitoringRuleAction, firingID uint64, parent *types.ProjectRequest) (res *types.ProjectRequest, err error) {
 	new := &types.ProjectRequest{
 		Type:        act.Type,
 		Title:       act.Title,
@@ -91,6 +120,13 @@ func (svc *projectRequest) FileFromRule(ctx context.Context, r *types.ProjectMon
 		if _, ok := types.ProjectRequestTypes[new.Type]; !ok {
 			return ProjectRequestErrInvalidValue()
 		}
+		if (new.Type == types.ProjectRequestBacklog) != (parent != nil) {
+			return ProjectRequestErrInvalidValue()
+		}
+		if parent != nil {
+			new.ParentID = parent.ID
+			new.Meta.BlocksParent = !act.Optional
+		}
 		if p, err = loadProject(ctx, svc.store, r.ProjectID); err != nil {
 			return err
 		}
@@ -104,7 +140,7 @@ func (svc *projectRequest) FileFromRule(ctx context.Context, r *types.ProjectMon
 		}
 		new.Test = test
 		if !act.EveryFiring {
-			if folded, err = svc.openFiledBy(ctx, new.ProjectID, act.ID, test); err != nil || folded != nil {
+			if folded, err = svc.openFiledBy(ctx, new.ProjectID, act.ID, new.ParentID, test); err != nil || folded != nil {
 				return err
 			}
 		}
@@ -169,9 +205,9 @@ func (svc *projectRequest) FileFromRule(ctx context.Context, r *types.ProjectMon
 }
 
 // openFiledBy is the latest request of the chain root that the rule action
-// actionID filed and that is still open, a test one when test is set; nil when
-// there is none.
-func (svc *projectRequest) openFiledBy(ctx context.Context, root uint64, actionID string, test bool) (*types.ProjectRequest, error) {
+// actionID filed under parentID and that is still open, a test one when test
+// is set; nil when there is none.
+func (svc *projectRequest) openFiledBy(ctx context.Context, root uint64, actionID string, parentID uint64, test bool) (*types.ProjectRequest, error) {
 	if actionID == "" {
 		return nil, nil
 	}
@@ -180,7 +216,7 @@ func (svc *projectRequest) openFiledBy(ctx context.Context, root uint64, actionI
 		Status:    types.ProjectRequestOpenStatuses,
 		Test:      filter.StateExcluded,
 		Check: func(r *types.ProjectRequest) (bool, error) {
-			return r.Source == "monitoring" && r.Meta.ActionID == actionID, nil
+			return r.Source == "monitoring" && r.Meta.ActionID == actionID && r.ParentID == parentID, nil
 		},
 	}
 	if test {

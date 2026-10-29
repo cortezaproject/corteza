@@ -713,6 +713,26 @@ func TestProjectMonitoringRule_Actions(t *testing.T) {
 	} {
 		require.Error(t, svc.beforeCreate(ctx, withActions(bad)), name)
 	}
+	// A backlog action's parent follows its action to the ID the server
+	// gives it; one naming no action, or a backlog one, is dropped, and no
+	// other action keeps one.
+	blg := func(id, parent string) types.ProjectMonitoringRuleAction {
+		return types.ProjectMonitoringRuleAction{ID: id, Type: types.ProjectRequestBacklog, Title: "Guard", ParentActionID: parent, Optional: true}
+	}
+	r = withActions(
+		blg("b1", " c1 "),
+		inc(func(a *types.ProjectMonitoringRuleAction) { a.ID = "c1" }),
+		blg("b2", "gone"),
+		inc(func(a *types.ProjectMonitoringRuleAction) { a.ParentActionID, a.Optional = "c1", true }),
+		blg("b3", "b1"),
+		blg("b4", ""),
+	)
+	require.NoError(t, svc.beforeCreate(ctx, r))
+	got = r.Meta.Actions
+	require.Equal(t, []string{got[1].ID, "", "", "", ""},
+		[]string{got[0].ParentActionID, got[2].ParentActionID, got[3].ParentActionID, got[4].ParentActionID, got[5].ParentActionID})
+	require.Equal(t, []bool{true, false}, []bool{got[0].Optional, got[3].Optional})
+
 	many := make([]types.ProjectMonitoringRuleAction, monitoringRuleActionsMax+1)
 	for i := range many {
 		many[i] = inc(nil)

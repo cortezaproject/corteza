@@ -5,6 +5,8 @@ import {
   actionPayload,
   blankAction,
   duplicateAction,
+  parentCandidates,
+  parentIndex,
   recipientCount,
 } from './ruleActions'
 
@@ -47,7 +49,30 @@ describe('an action', () => {
       notifyBy: ['app'],
       message: '',
       everyFiring: false,
+      parentActionID: '',
+      optional: false,
     })
+  })
+
+  it('files a backlog item under another action, required unless optional', () => {
+    const blg = actionFromApi({
+      id: 'b1',
+      type: 'issue_backlog',
+      parentActionID: 'a1',
+      optional: true,
+    })
+    expect(actionPayload(blg)).toMatchObject({ parentActionID: 'a1', optional: true })
+    expect(blankAction('issue_backlog')).toMatchObject({ parentActionID: '', optional: false })
+    expect(
+      actionPayload(actionFromApi({ ...raw, parentActionID: 'b1', optional: true })),
+    ).toMatchObject({ parentActionID: '', optional: false })
+
+    const actions = [blg, actionFromApi(raw), actionFromApi({ id: 'b2', type: 'issue_backlog' })]
+    expect(parentCandidates(actions).map(c => [c.action.id, c.index])).toEqual([['a1', 1]])
+    expect(parentIndex(actions, blg)).toBe(1)
+    expect(parentIndex(actions, actions[2])).toBe(-1)
+    expect(parentIndex(actions, { ...blg, parentActionID: 'b2' })).toBe(-1)
+    expect(parentIndex([blg], blg)).toBe(-1)
   })
 
   it('adds a repeat firing to its open request unless it files on every firing', () => {

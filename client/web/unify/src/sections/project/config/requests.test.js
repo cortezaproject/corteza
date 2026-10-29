@@ -77,6 +77,17 @@ describe('requestFromApi', () => {
     expect(r.versions).toEqual([])
     expect(r.archived).toBe(false)
     expect(r.canUpdate).toBe(false)
+    expect([r.parentID, r.blocksParent]).toEqual(['', false])
+  })
+
+  it('reads the request a backlog item belongs to, and whether it blocks it', () => {
+    const r = requestFromApi({
+      requestID: '2',
+      type: 'issue_backlog',
+      parentID: '41',
+      meta: { blocksParent: true },
+    })
+    expect([r.parentID, r.blocksParent]).toEqual(['41', true])
   })
 })
 

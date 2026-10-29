@@ -19,6 +19,7 @@ errors:
   notAllowedToUpdate: You don't have permission to change this request.
   notCurrentVersion: Requests are raised on the project's current version only — the live one, or the draft while nothing is published.
   notFound: This request doesn't exist or has been deleted.
+  openBacklogItems: Finish or resolve this request's required backlog items first — they are listed on the ticket under Backlog items. An optional item doesn't block it.
   revisionNotInProject: The version must be one of this project's own.
   riskScenarioNotInProject: The risk scenario must be one of this version's own.
   staleData: Someone else changed this request after you opened it. Refresh to see the latest version.

@@ -214,6 +214,78 @@ func TestProjectRequest_FiledByARuleWithTagsDueAndEmail(t *testing.T) {
 	require.Empty(t, mails)
 }
 
+// A rule's backlog action is filed under the request its parent action filed
+// by the same firing, wherever it stands among the actions, and blocks that
+// parent unless it is optional; one with no parent is filed nowhere. A firing
+// while the backlog item is open is added to it only under the same parent.
+func TestMonitoringFiring_FilesBacklogUnderItsParent(t *testing.T) {
+	ctx := context.Background()
+	s := newTestWorkItemStore(t)
+	_, rev := seedRevisionChain(t, s)
+
+	rule := &types.ProjectMonitoringRule{
+		ID: nextID(), ProjectID: rev.ID, Name: "Bulk ticket deletion", Status: "active", Pattern: "single", CreatedAt: time.Now(),
+		Meta: types.ProjectMonitoringRuleMeta{Actions: []types.ProjectMonitoringRuleAction{
+			{ID: "b1", Type: types.ProjectRequestBacklog, Title: "Guard bulk deletes", ParentActionID: "a1"},
+			{ID: "a1", Type: types.ProjectRequestIncident, Title: "Tickets deleted"},
+			{ID: "b2", Type: types.ProjectRequestBacklog, Title: "Orphan"},
+			{ID: "b3", Type: types.ProjectRequestBacklog, Title: "Review the logs", ParentActionID: "a1", Optional: true},
+		}},
+	}
+	require.NoError(t, store.CreateProjectMonitoringRule(ctx, s, rule))
+
+	was := DefaultProjectRequest
+	DefaultProjectRequest = &projectRequest{store: s, ac: &requestAC{}}
+	t.Cleanup(func() { DefaultProjectRequest = was })
+
+	rules := &projectMonitoringRule{store: s, ac: &mrReadAC{read: true}, actionlog: &mrLog{}}
+	fire := func() {
+		rules.fired(ctx, rule, []types.ProjectMonitoringRuleFiringMatch{{Step: 0, ActionID: nextID(), At: time.Now()}})
+	}
+	filed := func() map[string]*types.ProjectRequest {
+		set, _, err := store.SearchProjectRequests(ctx, s, types.ProjectRequestFilter{RuleID: rule.ID})
+		require.NoError(t, err)
+		out := map[string]*types.ProjectRequest{}
+		for _, r := range set {
+			out[r.Ref()] = r
+		}
+		return out
+	}
+
+	fire()
+	got := filed()
+	require.Len(t, got, 3, "the orphan is filed nowhere")
+	inc, guard, review := got["INC-0001"], got["BLG-0001"], got["BLG-0002"]
+	require.NotNil(t, inc)
+	require.Equal(t, []string{"Guard bulk deletes", "Review the logs"}, []string{guard.Title, review.Title})
+	require.Equal(t, []uint64{inc.ID, inc.ID}, []uint64{guard.ParentID, review.ParentID}, "under the incident the firing filed")
+	require.Equal(t, []bool{true, false}, []bool{guard.Meta.BlocksParent, review.Meta.BlocksParent}, "required unless optional")
+	require.Zero(t, inc.ParentID)
+
+	fire()
+	got = filed()
+	require.Len(t, got, 3, "a second firing is added to all three")
+	for _, r := range got {
+		require.Equal(t, 1, r.Meta.Repeats, r.Ref())
+	}
+
+	// Once the incident and its required item are closed, the next firing
+	// files a new incident; the optional item still open belongs to the
+	// closed one, so both items are filed again under the new incident.
+	for _, r := range []*types.ProjectRequest{inc, got["BLG-0001"]} {
+		r = got[r.Ref()]
+		r.Status = types.ProjectRequestStatusClosed
+		require.NoError(t, store.UpdateProjectRequest(ctx, s, r))
+	}
+	fire()
+	got = filed()
+	require.Len(t, got, 6)
+	next := got["INC-0002"]
+	require.NotNil(t, next)
+	require.Equal(t, []uint64{next.ID, next.ID}, []uint64{got["BLG-0003"].ParentID, got["BLG-0004"].ParentID})
+	require.Equal(t, 1, got["BLG-0002"].Meta.Repeats, "the closed incident's item takes no more firings")
+}
+
 // A rule that fires files what its actions describe; one that cannot be
 // filed leaves the others filed, and a firing while they are open is added to
 // them.

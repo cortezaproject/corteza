@@ -76,6 +76,36 @@
           </div>
         </section>
 
+        <section v-if="draft.parentID" :class="CARD" data-test-id="request-parent">
+          <span :class="LABEL">{{ $t(`${T}.family.belongsTo`) }}</span>
+          <RouterLink
+            v-if="parent"
+            :to="requestRoute(parent)"
+            class="flex flex-wrap items-center gap-2 rounded-lg border border-surface px-3 py-2 text-sm transition-colors hover:bg-emphasis"
+            data-test-id="request-parent-link"
+          >
+            <i class="pi pi-arrow-up text-muted-color" />
+            <span class="flex-1 min-w-0 flex flex-col">
+              <span class="text-color font-semibold whitespace-normal break-words">
+                {{ parent.title }}
+              </span>
+              <span class="text-caption">
+                {{ parent.ref }} · {{ $t(`${T}.kinds.${parent.type}`) }}
+              </span>
+            </span>
+            <CPill :tone="STATUS_TONE[parent.status]">{{ statusLabel(parent.status) }}</CPill>
+          </RouterLink>
+          <p v-else class="text-sm text-muted-color" data-test-id="request-parent-gone">
+            {{ $t(`${T}.family.parentGone`) }}
+          </p>
+          <div class="flex flex-col gap-0.5" data-test-id="request-parent-required">
+            <span :class="LABEL">{{ $t(`${T}.family.required`) }}</span>
+            <span class="text-item-title">
+              {{ $t(`${T}.family.${draft.blocksParent ? 'blocks' : 'blocksNot'}`) }}
+            </span>
+          </div>
+        </section>
+
         <section :class="CARD" data-test-id="request-description">
           <div class="flex items-center gap-2">
             <span :class="LABEL" class="flex-1">{{ $t(`${T}.description.title`) }}</span>
@@ -121,6 +151,33 @@
             <i class="pi pi-inbox text-xs" />
             {{ fromLine }}
           </span>
+        </section>
+
+        <section v-if="backlog.length" :class="CARD" data-test-id="request-backlog">
+          <div class="flex flex-wrap items-center gap-2">
+            <span :class="LABEL" class="flex-1">{{ $t(`${T}.family.backlog`) }}</span>
+            <span class="text-caption" data-test-id="request-backlog-progress">
+              {{ $t(`${T}.family.progress`, { done: backlogDone, count: backlog.length }) }}
+            </span>
+          </div>
+          <ul class="flex flex-col gap-1.5">
+            <li v-for="r in backlog" :key="r.id">
+              <RouterLink
+                :to="requestRoute(r)"
+                class="flex flex-wrap items-center gap-2 rounded-lg border border-surface px-3 py-2 text-sm transition-colors hover:bg-emphasis"
+                :data-test-id="`request-backlog-${r.id}`"
+              >
+                <span class="font-semibold text-color">{{ r.ref }}</span>
+                <span class="flex-1 min-w-0 text-color whitespace-normal break-words">
+                  {{ r.title }}
+                </span>
+                <CPill v-if="r.blocksParent" tone="attention" icon="pi pi-lock">
+                  {{ $t(`${T}.family.requiredPill`) }}
+                </CPill>
+                <CPill :tone="STATUS_TONE[r.status]">{{ statusLabel(r.status) }}</CPill>
+              </RouterLink>
+            </li>
+          </ul>
         </section>
 
         <section v-if="draft.ruleID" :class="CARD" data-test-id="request-inherited">
@@ -503,6 +560,7 @@ import {
   advancedFieldCount,
   blankRequest,
   CATEGORY_FIELD,
+  isResolved,
   PRIORITIES,
   PRIORITY_TONE,
   regulatoryCheck,
@@ -884,6 +942,41 @@ const requestRoute = r =>
         params: { ...route.params, stage: 'manage', section: typeSection(r.type) },
         query: { panel: r.id },
       }
+
+// --- parent and backlog -------------------------------------------------------------
+
+// The request a backlog item belongs to, while it is readable, and the backlog
+// items of any other request.
+const parent = ref(null)
+const backlog = ref([])
+const backlogDone = computed(() => backlog.value.filter(r => isResolved(r.status)).length)
+
+const loadFamily = async () => {
+  parent.value = null
+  backlog.value = []
+  const d = draft.value
+  if (!d?.id) return
+  if (d.parentID) {
+    parent.value = await $SystemAPI
+      .projectRequestRead({ projectID: projectID.value, requestID: d.parentID })
+      .then(requestFromApi)
+      .catch(() => null)
+    return
+  }
+  const list = await $SystemAPI.projectRequestList({
+    projectID: projectID.value,
+    versionID: String(d.revisionID),
+    parentID: d.id,
+    limit: 100,
+  })
+  backlog.value = (list?.set || []).map(requestFromApi)
+}
+
+watch(
+  () => draft.value?.id && `${draft.value.id}:${draft.value.parentID}:${draft.value.updatedAt}`,
+  (key, was) => key !== was && loadFamily().catch(() => {}),
+  { immediate: true },
+)
 
 // --- the record -----------------------------------------------------------------
 

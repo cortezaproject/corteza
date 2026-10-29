@@ -10,18 +10,23 @@
     </p>
 
     <div v-if="editable" class="flex flex-wrap gap-2">
-      <Button
+      <span
         v-for="type in ACTION_TYPES"
         :key="type"
-        :label="$t(`${A}.add.${type}`)"
-        :icon="sectionOf(type).icon"
-        size="small"
-        severity="secondary"
-        outlined
-        :class="addClass(type)"
-        :data-test-id="`mr-action-add-${type}`"
-        @click="add(type)"
-      />
+        v-tooltip.top="type === BACKLOG && !candidates.length ? $t(`${A}.backlog.addNone`) : ''"
+      >
+        <Button
+          :label="$t(`${A}.add.${type}`)"
+          :icon="sectionOf(type).icon"
+          size="small"
+          severity="secondary"
+          outlined
+          :disabled="type === BACKLOG && !candidates.length"
+          :class="addClass(type)"
+          :data-test-id="`mr-action-add-${type}`"
+          @click="add(type)"
+        />
+      </span>
     </div>
 
     <p v-if="!actions.length" class="text-sm text-muted-color" data-test-id="mr-actions-none">
@@ -54,6 +59,14 @@
               {{ a.title.trim() || $t(`${A}.untitled`) }}
             </span>
             <span class="text-xs text-muted-color">{{ indexLabel(a, i) }}</span>
+            <CPill
+              v-if="parentMissing(a)"
+              tone="negative"
+              class="self-start"
+              :data-test-id="`mr-action-${i}-parent-missing`"
+            >
+              {{ $t(`${A}.backlog.missing`) }}
+            </CPill>
             <span
               v-if="!opened[a.id]"
               class="text-caption"
@@ -91,6 +104,46 @@
       </div>
 
       <div v-if="opened[a.id]" class="border-t border-surface p-3 flex flex-col gap-4">
+        <div v-if="a.type === BACKLOG" :class="GRID">
+          <CFormGroup :input-id="`mr-action-${i}-parent`" :label="$t(`${A}.backlog.parent`)">
+            <Select
+              :model-value="parentIndex(actions, a) < 0 ? null : a.parentActionID"
+              :input-id="`mr-action-${i}-parent`"
+              :options="parentOptions"
+              option-label="label"
+              option-value="value"
+              :placeholder="$t(`${A}.backlog.parentPlaceholder`)"
+              :invalid="parentMissing(a)"
+              :disabled="!editable"
+              :pt="SELECT_WRAP"
+              :data-test-id="`mr-action-${i}-parent`"
+              @update:model-value="set(i, { parentActionID: $event || '' })"
+            />
+            <template #description>{{ $t(`${A}.backlog.parentNote`) }}</template>
+          </CFormGroup>
+          <CFormGroup :label="$t(`${A}.backlog.onParent`)">
+            <CSegmented
+              :model-value="a.optional"
+              :options="requiredOptions"
+              :disabled="!editable"
+              :aria-label="$t(`${A}.backlog.onParent`)"
+              :test-id="`mr-action-${i}-required`"
+              :data-test-id="`mr-action-${i}-required`"
+              @update:model-value="set(i, { optional: $event })"
+            />
+            <template #description>
+              {{ $t(`${A}.backlog.onParentNote.${a.optional ? 'optional' : 'required'}`) }}
+            </template>
+          </CFormGroup>
+          <CNotice
+            v-if="parentMissing(a)"
+            tone="negative"
+            class="col-span-full"
+            :data-test-id="`mr-action-${i}-parent-missing-note`"
+          >
+            {{ $t(`${A}.backlog.missingNote.${candidates.length ? 'pick' : 'none'}`) }}
+          </CNotice>
+        </div>
         <div :class="GRID">
           <CFormGroup :label="$t(`${A}.when`)">
             <span class="text-sm font-semibold text-color">{{ $t(`${A}.whenImmediately`) }}</span>
@@ -328,25 +381,30 @@ import { useI18n } from 'vue-i18n'
 import { advancedFieldCount, PRIORITIES, typeSection } from '../../config/requests'
 import {
   ACTION_TYPES,
+  BACKLOG,
   blankAction,
   DUE_MAX,
   DUE_UNITS,
   duplicateAction,
   NOTIFY_CHANNELS,
   NOTIFY_ROLES,
+  parentCandidates,
+  parentIndex,
   recipientCount,
 } from '../../config/ruleActions'
 import { stageByKey } from '../../config/stages'
 import PartHeading from '../shared/PartHeading.vue'
+import { WRAP as SELECT_WRAP } from './useRuleRegister'
 import RequestFieldGroups from '../requests/RequestFieldGroups.vue'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 
-const { CInputTags, CInputUser, CSegmented } = components
+const { CInputTags, CInputUser, CNotice, CPill, CSegmented } = components
 
 // A monitoring rule's Related Actions: the Manage requests it files when it
 // fires, each a collapsible template — what it is called, the canonical
 // fields of its type, who it is assigned to and who is told. The scenario and
-// AI system come from the rule.
+// AI system come from the rule. A backlog action names the action whose
+// request it is filed under, and is filed nowhere until it does.
 const props = defineProps({
   modelValue: { type: Array, default: () => [] },
   ruleName: { type: String, default: '' },
@@ -401,7 +459,30 @@ const addClass = type => {
 }
 const sectionLabel = type => t(sectionOf(type).labelKey)
 
-const indexLabel = (a, i) => t(`${A}.index`, { n: i + 1, section: sectionLabel(a.type) })
+const indexLabel = (a, i) => {
+  const label = t(`${A}.index`, { n: i + 1, section: sectionLabel(a.type) })
+  const parent = parentIndex(actions.value, a)
+  return parent < 0 ? label : `${label} · ${t(`${A}.backlog.under`, { n: parent + 1 })}`
+}
+
+const candidates = computed(() => parentCandidates(actions.value))
+const parentMissing = a => a.type === BACKLOG && parentIndex(actions.value, a) < 0
+
+const parentOptions = computed(() =>
+  candidates.value.map(({ action, index }) => ({
+    value: action.id,
+    label: t(`${A}.backlog.parentOption`, {
+      n: index + 1,
+      kind: t(`project.console.requests.kinds.${action.type}`),
+      title: action.title.trim() || t(`${A}.untitled`),
+    }),
+  })),
+)
+
+const requiredOptions = computed(() => [
+  { value: false, label: t(`${A}.backlog.required`) },
+  { value: true, label: t(`${A}.backlog.optional`) },
+])
 
 const dueLabel = a => t(`${A}.dueUnits.${a.dueUnit}`, { count: a.dueN }, a.dueN)
 

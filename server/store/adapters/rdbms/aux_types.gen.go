@@ -1091,6 +1091,7 @@ type (
 		AiSystemID     uint64                        `db:"ai_system_id"`
 		RuleID         uint64                        `db:"rule_id"`
 		FiringID       uint64                        `db:"firing_id"`
+		ParentID       uint64                        `db:"parent_id"`
 		DueAt          *time.Time                    `db:"due_at"`
 		ResolvedAt     *time.Time                    `db:"resolved_at"`
 		Meta           systemType.ProjectRequestMeta `db:"meta"`
@@ -5217,6 +5218,7 @@ func (aux *auxProjectRequest) encode(res *systemType.ProjectRequest) (_ error) {
 	aux.AiSystemID = res.AiSystemID
 	aux.RuleID = res.RuleID
 	aux.FiringID = res.FiringID
+	aux.ParentID = res.ParentID
 	aux.DueAt = res.DueAt
 	aux.ResolvedAt = res.ResolvedAt
 	aux.Meta = res.Meta
@@ -5253,6 +5255,7 @@ func (aux auxProjectRequest) decode() (res *systemType.ProjectRequest, _ error) 
 	res.AiSystemID = aux.AiSystemID
 	res.RuleID = aux.RuleID
 	res.FiringID = aux.FiringID
+	res.ParentID = aux.ParentID
 	res.DueAt = aux.DueAt
 	res.ResolvedAt = aux.ResolvedAt
 	res.Meta = aux.Meta
@@ -5289,6 +5292,7 @@ func (aux *auxProjectRequest) scan(row scanner) error {
 		&aux.AiSystemID,
 		&aux.RuleID,
 		&aux.FiringID,
+		&aux.ParentID,
 		&aux.DueAt,
 		&aux.ResolvedAt,
 		&aux.Meta,

@@ -5485,6 +5485,14 @@ var ProjectRequest = &dal.Model{
 		},
 
 		&dal.Attribute{
+			Ident: "ParentID",
+			Type: &dal.TypeID{HasDefault: true,
+				DefaultValue: 0,
+			},
+			Store: &dal.CodecAlias{Ident: "rel_parent"},
+		},
+
+		&dal.Attribute{
 			Ident: "DueAt", Sortable: true,
 			Type:  &dal.TypeTimestamp{Nullable: true, Timezone: true, Precision: -1},
 			Store: &dal.CodecAlias{Ident: "due_at"},

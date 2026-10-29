@@ -9835,6 +9835,14 @@ paths:
                     type: string
                     format: uint64
                     description: 64-bit integer as a string
+                - name: parentID
+                  in: query
+                  required: false
+                  description: Only the backlog items of this request
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
                 - name: deleted
                   in: query
                   required: false

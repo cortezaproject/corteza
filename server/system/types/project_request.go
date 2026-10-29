@@ -28,7 +28,9 @@ type (
 		AssigneeID      uint64   `json:"assigneeID,string,omitempty"`
 		RuleID          uint64   `json:"ruleID,string,omitempty"`
 		FiringID        uint64   `json:"firingID,string,omitempty"`
-		Query           string   `json:"query,omitempty"`
+		// Only the backlog items of this request.
+		ParentID uint64 `json:"parentID,string,omitempty"`
+		Query    string `json:"query,omitempty"`
 
 		Deleted filter.State `json:"deleted"`
 		// Test requests: left out by default, the only ones when exclusive.

@@ -2371,6 +2371,10 @@ func ProjectRequestFilter(d drivers.Dialect, f systemType.ProjectRequestFilter) 
 		ee = append(ee, goqu.C("rel_firing").Eq(f.FiringID))
 	}
 
+	if f.ParentID > 0 {
+		ee = append(ee, goqu.C("rel_parent").Eq(f.ParentID))
+	}
+
 	if f.Query != "" {
 		qq := make([]goqu.Expression, 0, 1)
 		qq = append(qq, goqu.C("title").ILike("%"+f.Query+"%"))

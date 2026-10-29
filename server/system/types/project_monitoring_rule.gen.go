@@ -44,21 +44,23 @@ type (
 	}
 
 	ProjectMonitoringRuleAction struct {
-		ID            string            `json:"id"`
-		Type          string            `json:"type"`
-		Title         string            `json:"title,omitempty"`
-		Description   string            `json:"description,omitempty"`
-		Priority      string            `json:"priority,omitempty"`
-		Fields        map[string]string `json:"fields,omitempty"`
-		Tags          []string          `json:"tags,omitempty"`
-		DueN          int               `json:"dueN,omitempty"`
-		DueUnit       string            `json:"dueUnit,omitempty"`
-		EveryFiring   bool              `json:"everyFiring,omitempty"`
-		AssigneeID    string            `json:"assigneeID,omitempty"`
-		NotifyUserIDs []string          `json:"notifyUserIDs,omitempty"`
-		NotifyRoles   []string          `json:"notifyRoles,omitempty"`
-		NotifyBy      []string          `json:"notifyBy,omitempty"`
-		Message       string            `json:"message,omitempty"`
+		ID             string            `json:"id"`
+		Type           string            `json:"type"`
+		Title          string            `json:"title,omitempty"`
+		Description    string            `json:"description,omitempty"`
+		Priority       string            `json:"priority,omitempty"`
+		Fields         map[string]string `json:"fields,omitempty"`
+		Tags           []string          `json:"tags,omitempty"`
+		DueN           int               `json:"dueN,omitempty"`
+		DueUnit        string            `json:"dueUnit,omitempty"`
+		EveryFiring    bool              `json:"everyFiring,omitempty"`
+		AssigneeID     string            `json:"assigneeID,omitempty"`
+		NotifyUserIDs  []string          `json:"notifyUserIDs,omitempty"`
+		NotifyRoles    []string          `json:"notifyRoles,omitempty"`
+		NotifyBy       []string          `json:"notifyBy,omitempty"`
+		Message        string            `json:"message,omitempty"`
+		ParentActionID string            `json:"parentActionID,omitempty"`
+		Optional       bool              `json:"optional,omitempty"`
 	}
 
 	ProjectMonitoringRuleStep struct {
@@ -305,6 +307,14 @@ func (r ProjectMonitoringRuleAction) Diff(cmp *ProjectMonitoringRuleAction) []*r
 
 	if r.Message != cmp.Message {
 		out = append(out, &revisions.Change{Key: "message", Old: []any{cmp.Message}, New: []any{r.Message}})
+	}
+
+	if r.ParentActionID != cmp.ParentActionID {
+		out = append(out, &revisions.Change{Key: "parentActionID", Old: []any{cmp.ParentActionID}, New: []any{r.ParentActionID}})
+	}
+
+	if r.Optional != cmp.Optional {
+		out = append(out, &revisions.Change{Key: "optional", Old: []any{cmp.Optional}, New: []any{r.Optional}})
 	}
 
 	return out

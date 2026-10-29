@@ -259,7 +259,9 @@ func normalizeMonitoringRule(r, existing *types.ProjectMonitoringRule) {
 // not one of the stored rule's an ID of its own, and drops empty fields, empty
 // or repeated tags, unset or repeated people and channels, and the unit of no
 // due date. An action's ID is what its open request is found by, so it is
-// always one the server gave.
+// always one the server gave. A backlog action's parent follows its action to
+// the ID it is given, and is dropped unless it names another action of the
+// rule that is no backlog one; no other action has a parent.
 func normalizeMonitoringActions(r, existing *types.ProjectMonitoringRule) {
 	stored := map[string]bool{}
 	if existing != nil {
@@ -269,13 +271,18 @@ func normalizeMonitoringActions(r, existing *types.ProjectMonitoringRule) {
 	}
 
 	seen := map[string]bool{}
+	given := map[string]string{}
 	for i := range r.Meta.Actions {
 		act := &r.Meta.Actions[i]
 		act.ID = strings.TrimSpace(act.ID)
+		sent := act.ID
 		if !stored[act.ID] || seen[act.ID] {
 			act.ID = strconv.FormatUint(nextID(), 10)
 		}
 		seen[act.ID] = true
+		if _, ok := given[sent]; !ok && sent != "" {
+			given[sent] = act.ID
+		}
 
 		act.Type = strings.TrimSpace(act.Type)
 		act.Title = strings.TrimSpace(act.Title)
@@ -311,6 +318,23 @@ func normalizeMonitoringActions(r, existing *types.ProjectMonitoringRule) {
 		act.NotifyUserIDs = monitoringActionIDs(act.NotifyUserIDs)
 		act.NotifyRoles = monitoringActionIDs(act.NotifyRoles)
 		act.NotifyBy = monitoringActionIDs(act.NotifyBy)
+	}
+
+	parents := map[string]bool{}
+	for _, act := range r.Meta.Actions {
+		if act.Type != types.ProjectRequestBacklog {
+			parents[act.ID] = true
+		}
+	}
+	for i := range r.Meta.Actions {
+		act := &r.Meta.Actions[i]
+		if act.Type != types.ProjectRequestBacklog {
+			act.ParentActionID, act.Optional = "", false
+			continue
+		}
+		if act.ParentActionID = given[strings.TrimSpace(act.ParentActionID)]; !parents[act.ParentActionID] {
+			act.ParentActionID = ""
+		}
 	}
 }
 

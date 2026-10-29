@@ -1063,6 +1063,39 @@ func ProjectRequestErrMissingRegulatoryAnswer(mm ...*projectRequestActionProps) 
 	return e
 }
 
+// ProjectRequestErrOpenBacklogItems returns "system:project-request.openBacklogItems" as *errors.Error
+//
+// This function is auto-generated.
+func ProjectRequestErrOpenBacklogItems(mm ...*projectRequestActionProps) *errors.Error {
+	var p = &projectRequestActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("resolving this request needs its required backlog items done first", nil),
+
+		errors.Meta("type", "openBacklogItems"),
+		errors.Meta("resource", "system:project-request"),
+
+		errors.Meta(projectRequestPropsMetaKey{}, p),
+		errors.Meta(projectRequestSeverityMetaKey{}, actionlog.Warning),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "project-request.errors.openBacklogItems"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
 // ProjectRequestErrStaleData returns "system:project-request.staleData" as *errors.Error
 //
 // This function is auto-generated.

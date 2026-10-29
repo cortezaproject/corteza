@@ -117,6 +117,7 @@ var (
 		fix_2026_10_27_addSystemPromptOnAiConversations,
 		fix_2026_10_27_addTestOnProjectRequests,
 		fix_2026_10_28_addQueueOnProjectRequests,
+		fix_2026_10_29_addParentOnProjectRequests,
 	}, actionlogFixes...)
 
 	// actionlog-only additive column fixes. Shared here so both the main Upgrade
@@ -727,6 +728,13 @@ func fix_2026_10_28_addQueueOnProjectRequests(ctx context.Context, s *Store) err
 		" WHEN type = 'review' THEN 'oversight_reviews'"+
 		" WHEN type = 'issue_backlog' THEN 'work_items'"+
 		" ELSE '' END")
+	return err
+}
+
+// A backlog item belongs to the request it was filed under; existing ones
+// belong to none.
+func fix_2026_10_29_addParentOnProjectRequests(ctx context.Context, s *Store) error {
+	err, _ := addColumnExists(ctx, s, systemModel.ProjectRequest.Ident, systemModel.ProjectRequest.Attributes.FindByIdent("ParentID"))
 	return err
 }
 

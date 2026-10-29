@@ -280,6 +280,13 @@ func (svc *projectRequest) Update(ctx context.Context, upd *types.ProjectRequest
 		if upd.Resolved() && !res.Resolved() && !regulatoryAnswered(upd) {
 			return ProjectRequestErrMissingRegulatoryAnswer()
 		}
+		if upd.Resolved() && !res.Resolved() {
+			if blocked, err := svc.blockedByBacklog(ctx, res); err != nil {
+				return err
+			} else if blocked {
+				return ProjectRequestErrOpenBacklogItems()
+			}
+		}
 
 		switch {
 		case upd.Resolved() && !res.Resolved():
@@ -298,8 +305,10 @@ func (svc *projectRequest) Update(ctx context.Context, upd *types.ProjectRequest
 		res.RiskScenarioID = upd.RiskScenarioID
 		res.AiSystemID = upd.AiSystemID
 		res.DueAt = upd.DueAt
-		// The action that filed it and its repeat firings are the rule's.
+		// The action that filed it, its repeat firings and whether it blocks
+		// its parent are the rule's.
 		upd.Meta.ActionID, upd.Meta.Repeats, upd.Meta.LastFiredAt = res.Meta.ActionID, res.Meta.Repeats, res.Meta.LastFiredAt
+		upd.Meta.BlocksParent = res.Meta.BlocksParent
 		res.Meta = upd.Meta
 		res.UpdatedBy = a.GetIdentityFromContext(ctx).Identity()
 		res.UpdatedAt = now()
@@ -397,6 +406,21 @@ func (svc *projectRequest) check(ctx context.Context, p *types.Project, r *types
 	}
 
 	return nil
+}
+
+// blockedByBacklog reports whether r has a backlog item that blocks it from
+// resolving and is still open.
+func (svc *projectRequest) blockedByBacklog(ctx context.Context, r *types.ProjectRequest) (bool, error) {
+	set, _, err := store.SearchProjectRequests(ctx, svc.store, types.ProjectRequestFilter{
+		ProjectID: r.ProjectID,
+		ParentID:  r.ID,
+		Status:    types.ProjectRequestOpenStatuses,
+		Test:      filter.StateInclusive,
+		Check: func(c *types.ProjectRequest) (bool, error) {
+			return c.Meta.BlocksParent, nil
+		},
+	})
+	return len(set) > 0, err
 }
 
 // regulatoryAnswered reports whether the request has answered the

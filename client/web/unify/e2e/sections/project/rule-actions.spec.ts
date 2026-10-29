@@ -24,7 +24,10 @@ import { addOwnerAndBuilder, removeProject } from './_members'
 // one. A privacy request action added beside the incident, saved twice in one
 // sitting under the same ID, is filed by the next firing: TEST-PRV-0001, in
 // Manage › Privacy; that firing is added to the still open TEST-INC-0001, whose
-// ticket shows it fired twice.
+// ticket shows it fired twice. A backlog action can be added only once the
+// rule files something else, and is filed nowhere until it names that parent:
+// filed under TEST-INC-0001 by the next firing, required, it keeps the
+// incident from being resolved, and each ticket links to the other.
 //
 // The project, its AI system, scenario and both members are made and removed
 // here, through the API as the e2e administrator; the members sign in through
@@ -38,6 +41,7 @@ const RULE = `Repeated reads ${STAMP}`
 const TITLE = `Support assistant read twice ${STAMP}`
 const SCENARIO = `Unfair refusals ${STAMP}`
 const PRIVACY = `Check the repeated reads ${STAMP}`
+const BACKLOG = `Rate-limit lookups ${STAMP}`
 const LOOKUP = 'system:project-ai-system.lookup'
 
 test.describe.serial("a rule's Related Actions file incidents in Manage", () => {
@@ -115,8 +119,10 @@ test.describe.serial("a rule's Related Actions file incidents in Manage", () => 
     await expect(byTestId(page, 'mr-panel-tab-actions-count')).toHaveText('0')
     await byTestId(page, 'mr-panel-tab-actions').click()
     await expect(byTestId(page, 'mr-actions-none')).toBeVisible()
+    await expect(byTestId(page, 'mr-action-add-issue_backlog')).toBeDisabled()
 
     await byTestId(page, 'mr-action-add-incident').click()
+    await expect(byTestId(page, 'mr-action-add-issue_backlog')).toBeEnabled()
     await expect(byTestId(page, 'mr-action-0-title')).toHaveValue(RULE)
     await expect(byTestId(page, 'mr-action-0-scenario')).toContainText(SCENARIO)
     await expect(byTestId(page, 'mr-action-0-system')).toContainText('Support assistant')
@@ -135,7 +141,14 @@ test.describe.serial("a rule's Related Actions file incidents in Manage", () => 
     await page.keyboard.press('Enter')
     await byTestId(page, 'mr-action-0-by-email').click()
     await expect(byTestId(page, 'mr-action-0-by-app')).toBeVisible()
-    for (const type of ['incident', 'feature_request', 'privacy_request', 'task', 'review'])
+    for (const type of [
+      'incident',
+      'feature_request',
+      'privacy_request',
+      'task',
+      'review',
+      'issue_backlog',
+    ])
       await expect(byTestId(page, `mr-action-add-${type}`)).toBeVisible()
     await expect(byTestId(page, 'mr-action-0-create')).toHaveCount(0)
 
@@ -293,5 +306,74 @@ test.describe.serial("a rule's Related Actions file incidents in Manage", () => 
     await open(page, `/projects/${projectID}/manage/incidents?panel=${requestID}`, 'request-panel')
     await expect(byTestId(page, 'request-repeats')).toContainText('Fired 2 times')
     await expect(byTestId(page, 'request-timeline-evidence')).toHaveCount(1)
+  })
+  test('a backlog action files under the incident and keeps it open', async ({ page, api }) => {
+    test.skip(!requestID, 'the incident was not filed')
+    await signIn(page.context(), OWNER, PASSWORD)
+    await openRule(page)
+    await byTestId(page, 'mr-panel-tab-actions').click()
+    await byTestId(page, 'mr-action-add-issue_backlog').click()
+    await expect(byTestId(page, 'mr-action-2-parent-missing')).toHaveText(
+      'No parent request — will not be created',
+    )
+    await expect(byTestId(page, 'mr-action-2-parent-missing-note')).toBeVisible()
+    await byTestId(page, 'mr-action-2-title').fill(BACKLOG)
+    await byTestId(page, 'mr-action-2-parent').click()
+    await page.locator('.p-select-option', { hasText: `Action 1 · Incident — ${TITLE}` }).click()
+    await expect(byTestId(page, 'mr-action-2-parent-missing')).toHaveCount(0)
+    await expect(byTestId(page, 'mr-action-2-required')).toBeVisible()
+    await shot(page, 'rule-actions-backlog')
+    await byTestId(page, 'panel-save').click()
+    await expect(byTestId(page, 'panel-save')).toBeDisabled()
+
+    const stored = await api.system('projectMonitoringRuleRead', {
+      projectID,
+      projectMonitoringRuleID: ruleID,
+    })
+    expect(stored.meta.actions[2]).toMatchObject({
+      type: 'issue_backlog',
+      title: BACKLOG,
+      parentActionID: stored.meta.actions[0].id,
+    })
+    expect(stored.meta.actions[2].optional).toBeFalsy()
+
+    await expect
+      .poll(async () => {
+        await api.system('projectAiSystemRead', { projectID, projectAiSystemID: aiSystemID })
+        return (await filed(api)).map((r: any) => r.ref).sort()
+      })
+      .toEqual(['TEST-BLG-0001', 'TEST-INC-0001', 'TEST-PRV-0001'])
+    const item = (await filed(api)).find((r: any) => r.ref === 'TEST-BLG-0001')
+    expect(item).toMatchObject({ parentID: requestID, meta: { blocksParent: true } })
+
+    await expect(
+      api.system('projectRequestUpdate', {
+        projectID,
+        requestID,
+        title: TITLE,
+        status: 'resolved',
+        priority: 'high',
+        source: 'monitoring',
+        resolution: 'Rate-limited',
+        fields: { serious_incident_art73: 'no' },
+      }),
+    ).rejects.toThrow(/required backlog items/)
+
+    await open(page, `/projects/${projectID}/manage/incidents?panel=${requestID}`, 'request-panel')
+    await expect(byTestId(page, 'request-backlog-progress')).toHaveText('0 of 1 done')
+    const row = byTestId(page, `request-backlog-${item.requestID}`)
+    await expect(row).toContainText(BACKLOG)
+    await expect(row).toContainText('Required')
+    await shot(page, 'rule-actions-backlog-parent')
+
+    await row.click()
+    await expect(page).toHaveURL(new RegExp(`/manage/backlog\\?panel=${item.requestID}`))
+    await expect(byTestId(page, 'request-parent-link')).toContainText('TEST-INC-0001')
+    await expect(byTestId(page, 'request-parent-required')).toContainText('Yes')
+    await shot(page, 'rule-actions-backlog-item')
+
+    await byTestId(page, 'request-parent-link').click()
+    await expect(page).toHaveURL(new RegExp(`/manage/incidents\\?panel=${requestID}`))
+    await expect(byTestId(page, 'request-backlog')).toBeVisible()
   })
 })

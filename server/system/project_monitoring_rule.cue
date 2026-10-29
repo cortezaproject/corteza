@@ -49,6 +49,11 @@ _project_monitoring_ruleDefs: {
 		// How they are told: "app" (in @Human) and "email"; empty means in-app.
 		{name: "NotifyBy", slice: true, type: "string", json: "notifyBy,omitempty"},
 		{name: "Message", type: "string", json: "message,omitempty"},
+		// A backlog action's parent: the ID of the rule's other action whose
+		// request it is filed under; filed nowhere without one.
+		{name: "ParentActionID", type: "string", json: "parentActionID,omitempty"},
+		// A backlog item that does not keep its parent from being resolved.
+		{name: "Optional", type: "bool", json: "optional,omitempty"},
 	]}
 	// One event of a rule: what happened, optionally to which resource.
 	ProjectMonitoringRuleStep: {name: "ProjectMonitoringRuleStep", fields: [

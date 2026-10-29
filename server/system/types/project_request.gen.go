@@ -36,6 +36,7 @@ type (
 		AiSystemID     uint64             `json:"aiSystemID,string"`
 		RuleID         uint64             `json:"ruleID,string"`
 		FiringID       uint64             `json:"firingID,string"`
+		ParentID       uint64             `json:"parentID,string"`
 		DueAt          *time.Time         `json:"dueAt,omitempty"`
 		ResolvedAt     *time.Time         `json:"resolvedAt,omitempty"`
 		Meta           ProjectRequestMeta `json:"meta"`
@@ -48,12 +49,13 @@ type (
 	}
 
 	ProjectRequestMeta struct {
-		Tags        []string          `json:"tags,omitempty"`
-		Fields      map[string]string `json:"fields,omitempty"`
-		Resolution  string            `json:"resolution,omitempty"`
-		ActionID    string            `json:"actionID,omitempty"`
-		Repeats     int               `json:"repeats,omitempty"`
-		LastFiredAt *time.Time        `json:"lastFiredAt,omitempty"`
+		Tags         []string          `json:"tags,omitempty"`
+		Fields       map[string]string `json:"fields,omitempty"`
+		Resolution   string            `json:"resolution,omitempty"`
+		ActionID     string            `json:"actionID,omitempty"`
+		Repeats      int               `json:"repeats,omitempty"`
+		LastFiredAt  *time.Time        `json:"lastFiredAt,omitempty"`
+		BlocksParent bool              `json:"blocksParent,omitempty"`
 	}
 )
 
@@ -165,6 +167,10 @@ func (r ProjectRequest) Diff(cmp *ProjectRequest) []*revisions.Change {
 		out = append(out, &revisions.Change{Key: "firingID", Old: []any{cmp.FiringID}, New: []any{r.FiringID}})
 	}
 
+	if r.ParentID != cmp.ParentID {
+		out = append(out, &revisions.Change{Key: "parentID", Old: []any{cmp.ParentID}, New: []any{r.ParentID}})
+	}
+
 	if !reflect.DeepEqual(r.DueAt, cmp.DueAt) {
 		out = append(out, &revisions.Change{Key: "dueAt", Old: []any{cmp.DueAt}, New: []any{r.DueAt}})
 	}
@@ -254,6 +260,10 @@ func (r ProjectRequestMeta) Diff(cmp *ProjectRequestMeta) []*revisions.Change {
 
 	if !reflect.DeepEqual(r.LastFiredAt, cmp.LastFiredAt) {
 		out = append(out, &revisions.Change{Key: "lastFiredAt", Old: []any{cmp.LastFiredAt}, New: []any{r.LastFiredAt}})
+	}
+
+	if r.BlocksParent != cmp.BlocksParent {
+		out = append(out, &revisions.Change{Key: "blocksParent", Old: []any{cmp.BlocksParent}, New: []any{r.BlocksParent}})
 	}
 
 	return out

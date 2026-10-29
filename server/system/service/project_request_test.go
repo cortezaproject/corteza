@@ -204,6 +204,52 @@ func TestProjectRequest_Resolving(t *testing.T) {
 	require.Nil(t, r.ResolvedAt, "reopened")
 }
 
+// A request is resolved only once its required backlog items are done; an
+// optional one does not keep it open, and an update keeps whether an item is
+// required as the rule filed it.
+func TestProjectRequest_BlockedByItsBacklog(t *testing.T) {
+	ctx := context.Background()
+	s := newTestWorkItemStore(t)
+	_, rev := seedRevisionChain(t, s)
+	svc := &projectRequest{store: s, ac: &requestAC{edit: true, areas: []string{"manage.backlog"}}}
+
+	inc, err := svc.Create(ctx, &types.ProjectRequest{ProjectID: rev.ID, Type: types.ProjectRequestIncident, Title: "Override rate"})
+	require.NoError(t, err)
+	item := func(title string, blocks bool) *types.ProjectRequest {
+		r := &types.ProjectRequest{
+			ID: nextID(), ProjectID: inc.ProjectID, RevisionID: rev.ID, Type: types.ProjectRequestBacklog, Title: title,
+			Status: types.ProjectRequestStatusNew, Priority: "medium", Source: "monitoring", ParentID: inc.ID, CreatedAt: time.Now(),
+			Meta: types.ProjectRequestMeta{BlocksParent: blocks},
+		}
+		require.NoError(t, store.CreateProjectRequest(ctx, s, r))
+		return r
+	}
+	item("Optional", false)
+	required := item("Required", true)
+
+	resolve := func() error {
+		upd := *inc
+		upd.Status, upd.Meta.Resolution = "resolved", "Rolled back"
+		upd.Meta.Fields = map[string]string{"serious_incident_art73": "no"}
+		_, err := svc.Update(ctx, &upd)
+		return err
+	}
+	requireErrMessage(t, resolve(), "resolving this request needs its required backlog items done first")
+
+	upd := *required
+	upd.Title, upd.Meta.BlocksParent = "Still required", false
+	required, err = svc.Update(ctx, &upd)
+	require.NoError(t, err)
+	require.True(t, required.Meta.BlocksParent, "kept as the rule filed it")
+	requireErrMessage(t, resolve(), "resolving this request needs its required backlog items done first")
+
+	upd = *required
+	upd.Status, upd.Meta.Resolution = "resolved", "Guarded"
+	_, err = svc.Update(ctx, &upd)
+	require.NoError(t, err)
+	require.NoError(t, resolve(), "the optional item still open does not block")
+}
+
 // An incident is resolved only once the Art. 73 question is answered, and a
 // breach assessment only once the Art. 33 one is; other requests ask neither.
 func TestProjectRequest_RegulatoryCheck(t *testing.T) {

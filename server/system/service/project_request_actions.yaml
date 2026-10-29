@@ -135,6 +135,10 @@ errors:
     message: "resolving this request needs its regulatory question answered"
     severity: warning
 
+  - error: openBacklogItems
+    message: "resolving this request needs its required backlog items done first"
+    severity: warning
+
   - error: staleData
     message: "request was modified by someone else after you've opened it. Please refresh to see the latest updated version"
     severity: warning

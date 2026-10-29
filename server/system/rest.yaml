@@ -6598,6 +6598,7 @@ endpoints:
             - { type: uint64, name: assigneeID, title: Filter by assignee (user ID) }
             - { type: uint64, name: ruleID, title: Only those a monitoring rule opened }
             - { type: uint64, name: firingID, title: Only those one firing opened }
+            - { type: uint64, name: parentID, title: Only the backlog items of this request }
             - { type: uint, name: deleted, title: 'Deleted filter (0=exclude 1=only 2=include)' }
             - { type: uint, name: limit, title: Limit }
             - { type: bool, name: incTotal, title: Include total count }

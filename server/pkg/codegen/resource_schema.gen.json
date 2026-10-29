@@ -1312,7 +1312,9 @@
   "notifyUserIDs": "string",
   "notifyRoles": "string",
   "notifyBy": "string",
-  "message": "string"
+  "message": "string",
+  "parentActionID": "string",
+  "optional": "bool"
 }
 },
   "createdAt": "time.Time",
@@ -1423,6 +1425,7 @@
   "aiSystemID": "uint64",
   "ruleID": "uint64",
   "firingID": "uint64",
+  "parentID": "uint64",
   "dueAt": "time.Time",
   "resolvedAt": "time.Time",
   "meta": {
@@ -1431,7 +1434,8 @@
   "resolution": "string",
   "actionID": "string",
   "repeats": "int",
-  "lastFiredAt": "time.Time"
+  "lastFiredAt": "time.Time",
+  "blocksParent": "bool"
 },
   "createdAt": "time.Time",
   "updatedAt": "time.Time",

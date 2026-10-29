@@ -1601,6 +1601,24 @@ console:
         privacy_request: Create a privacy request
         task: Create a task
         review: Create a review
+        issue_backlog: Create a backlog item
+      backlog:
+        addNone: A backlog item belongs to another request this rule files. Add an incident, task, review or other request first.
+        parent: Parent request
+        parentPlaceholder: Choose the parent request…
+        parentOption: 'Action {n} · {kind} — {title}'
+        parentNote: Filed by the same firing and linked to it.
+        under: 'under Action {n}'
+        onParent: On the parent
+        required: Required
+        optional: Optional
+        onParentNote:
+          required: The parent cannot be resolved until this backlog item is done.
+          optional: Tracked on the parent, but does not keep it from being resolved.
+        missing: No parent request — will not be created
+        missingNote:
+          pick: A backlog item must belong to a request. Choose the incident, task, review or other request this rule files that it belongs to — until then it will not be created.
+          none: This rule files nothing a backlog item can belong to. Add an incident, task, review or other request first — until then this backlog item will not be created.
       none: No actions on this rule yet. Pick one above — a rule may file as many requests as it needs.
       noneReadOnly: This rule files nothing in Manage when it fires.
       index: 'Action {n} · Manage › {section}'
@@ -1795,6 +1813,15 @@ console:
       task: Task
       review: Review
       issue_backlog: Backlog item
+    family:
+      belongsTo: Belongs to
+      parentGone: The request this backlog item belongs to is no longer available.
+      required: Required
+      blocks: Yes — the request it belongs to cannot be resolved until this item is done
+      blocksNot: No — tracked on the request, but does not keep it from being resolved
+      backlog: Backlog
+      progress: '{done} of {count} done'
+      requiredPill: Required
     tabs:
       open: Open
       unassigned: Unassigned

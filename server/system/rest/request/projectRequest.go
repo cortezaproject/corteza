@@ -86,6 +86,11 @@ type (
 		// Only those one firing opened
 		FiringID uint64 `json:",string"`
 
+		// ParentID GET parameter
+		//
+		// Only the backlog items of this request
+		ParentID uint64 `json:",string"`
+
 		// Deleted GET parameter
 		//
 		// Deleted filter (0=exclude 1=only 2=include)
@@ -348,6 +353,7 @@ func (r ProjectRequestList) Auditable() map[string]interface{} {
 		"assigneeID": r.AssigneeID,
 		"ruleID":     r.RuleID,
 		"firingID":   r.FiringID,
+		"parentID":   r.ParentID,
 		"deleted":    r.Deleted,
 		"limit":      r.Limit,
 		"incTotal":   r.IncTotal,
@@ -404,6 +410,11 @@ func (r ProjectRequestList) GetRuleID() uint64 {
 // Auditable returns all auditable/loggable parameters
 func (r ProjectRequestList) GetFiringID() uint64 {
 	return r.FiringID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectRequestList) GetParentID() uint64 {
+	return r.ParentID
 }
 
 // Auditable returns all auditable/loggable parameters
@@ -493,6 +504,12 @@ func (r *ProjectRequestList) Fill(req *http.Request) (err error) {
 		}
 		if val, ok := tmp["firingID"]; ok && len(val) > 0 {
 			r.FiringID, err = payload.ParseUint64(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["parentID"]; ok && len(val) > 0 {
+			r.ParentID, err = payload.ParseUint64(val[0]), nil
 			if err != nil {
 				return err
 			}

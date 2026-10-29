@@ -76,6 +76,7 @@ func (ctrl *ProjectRequest) List(ctx context.Context, r *request.ProjectRequestL
 			AssigneeID: r.AssigneeID,
 			RuleID:     r.RuleID,
 			FiringID:   r.FiringID,
+			ParentID:   r.ParentID,
 			Deleted:    filter.State(r.Deleted),
 		}
 	)

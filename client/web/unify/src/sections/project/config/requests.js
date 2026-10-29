@@ -431,6 +431,10 @@ export const requestFromApi = raw => ({
   aiSystemID: id(raw.aiSystemID),
   ruleID: id(raw.ruleID),
   firingID: id(raw.firingID),
+  // The request a backlog item belongs to, and whether it keeps it from
+  // being resolved while open.
+  parentID: id(raw.parentID),
+  blocksParent: !!raw.meta?.blocksParent,
   repeats: Number(raw.meta?.repeats) || 0,
   lastFiredAt: raw.meta?.lastFiredAt || '',
   dueAt: raw.dueAt || '',

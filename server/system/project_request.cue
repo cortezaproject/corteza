@@ -19,6 +19,8 @@ _project_requestDefs: {
 		// Times the rule fired again while it was open, and when it last did.
 		{name: "Repeats", type: "int", json: "repeats,omitempty"},
 		{name: "LastFiredAt", type: "time.Time", ptr: true, json: "lastFiredAt,omitempty"},
+		// A backlog item its parent cannot be resolved without, while open.
+		{name: "BlocksParent", type: "bool", json: "blocksParent,omitempty"},
 	]}
 }
 
@@ -161,6 +163,15 @@ project_request: {
 				dal: {type: "ID", default: 0}
 				json: {field: "firingID", string: true}
 			}
+			// The request a backlog item belongs to; 0 for none.
+			parent_id: {
+				ident:      "parentID"
+				expIdent:   "ParentID"
+				goType:     "uint64"
+				storeIdent: "rel_parent"
+				dal: {type: "ID", default: 0}
+				json: {field: "parentID", string: true}
+			}
 			due_at:      schema.SortableTimestampNilField
 			resolved_at: schema.SortableTimestampNilField
 			meta: {
@@ -198,11 +209,12 @@ project_request: {
 			assignee_id: {goType: "uint64", ident: "assigneeID", storeIdent: "rel_assignee"}
 			rule_id: {goType: "uint64", ident: "ruleID", storeIdent: "rel_rule"}
 			firing_id: {goType: "uint64", ident: "firingID", storeIdent: "rel_firing"}
+			parent_id: {goType: "uint64", ident: "parentID", storeIdent: "rel_parent"}
 			deleted: {goType: "filter.State", storeIdent: "deleted_at"}
 		}
 
 		query: ["title"]
-		byValue: ["project_request_id", "tenant_id", "project_id", "revision_id", "revision_ids", "last_revision_ids", "type", "status", "priority", "queue", "assignee_id", "rule_id", "firing_id"]
+		byValue: ["project_request_id", "tenant_id", "project_id", "revision_id", "revision_ids", "last_revision_ids", "type", "status", "priority", "queue", "assignee_id", "rule_id", "firing_id", "parent_id"]
 		byNilState: ["deleted"]
 	}
 
