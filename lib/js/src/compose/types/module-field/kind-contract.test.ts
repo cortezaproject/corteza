@@ -41,9 +41,10 @@ describe('server field kinds match the webapp field classes', () => {
   it('every webapp field class is advertised', () => {
     const unadvertised = registered.filter(kind => !advertised.includes(kind))
 
-    expect(unadvertised, 'field kinds the webapp registers that the server never names').to.deep.equal(
-      [],
-    )
+    expect(
+      unadvertised,
+      'field kinds the webapp registers that the server never names',
+    ).to.deep.equal([])
   })
 
   it('names each kind exactly once', () => {

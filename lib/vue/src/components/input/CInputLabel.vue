@@ -33,7 +33,6 @@
     <CDialog v-model:visible="dialogVisible" :title="createDialogLabel" size="sm">
       <Form
         ref="dialogFormRef"
-        v-slot="$form"
         :resolver="dialogResolver"
         :initialValues="dialogInitialValues"
         @submit="onDialogSubmit"

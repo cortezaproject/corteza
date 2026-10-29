@@ -65,6 +65,8 @@ function dismiss() {
   dismissed.value = true
   try {
     localStorage.setItem(DISMISSED_KEY, 'true')
-  } catch {}
+  } catch {
+    // storage blocked: the prompt returns next session
+  }
 }
 </script>

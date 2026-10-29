@@ -45,7 +45,9 @@ function trackFocus() {
   const write = () => {
     try {
       localStorage.setItem(FOCUSED_TAB_KEY, JSON.stringify({ id: tabID, at: Date.now() }))
-    } catch {}
+    } catch {
+      // storage blocked: no tab holds the claim
+    }
   }
   const claim = () => {
     write()
@@ -58,7 +60,9 @@ function trackFocus() {
     if (focusedTab() !== tabID) return
     try {
       localStorage.removeItem(FOCUSED_TAB_KEY)
-    } catch {}
+    } catch {
+      // storage blocked: nothing was claimed
+    }
   }
 
   window.addEventListener('focus', claim)

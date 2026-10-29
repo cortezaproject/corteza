@@ -84,6 +84,7 @@ describe('HumanID', () => {
   })
 
   it('refuses a number past 2^53, which is already a different ID', () => {
+    // eslint-disable-next-line no-loss-of-precision -- the lost precision is the case under test
     expect(() => HumanID(516687706987429889)).to.throw('pass IDs as strings')
   })
 })
