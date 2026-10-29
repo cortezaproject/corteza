@@ -29,13 +29,14 @@
             </div>
             <p class="mt-0.5 text-description whitespace-normal break-words">{{ m.note }}</p>
           </div>
-          <CPill
-            :tone="m.on ? 'positive' : 'neutral'"
-            class="shrink-0 mt-1"
+          <span
+            class="shrink-0 mt-0.5"
+            :title="m.state"
             :data-test-id="`auth-signIn-${m.key}-state`"
           >
-            {{ m.state }}
-          </CPill>
+            <i class="pi text-lg" :class="m.on ? ON : OFF" aria-hidden="true" />
+            <span class="sr-only">{{ m.state }}</span>
+          </span>
         </div>
       </section>
 
@@ -58,25 +59,13 @@
               {{ $t(`${BASE}.passwords.minLength.hint`) }}
             </span>
           </div>
-          <div class="flex flex-col gap-2 pt-4 border-t border-surface">
+          <div class="flex flex-col border-t border-surface">
             <div
               v-for="r in rules"
               :key="r.key"
-              class="flex items-start gap-2.5 p-3 rounded-lg border"
-              :class="
-                r.on ? 'border-blue-200 dark:border-blue-800/60 bg-emphasis' : 'border-surface'
-              "
+              class="flex items-start gap-3 py-3 border-b border-surface last:border-b-0 last:pb-0"
               :data-test-id="`auth-passwords-${r.key}`"
             >
-              <i
-                class="pi mt-0.5 text-sm"
-                :class="
-                  r.on
-                    ? 'pi-check-square text-blue-600 dark:text-blue-400'
-                    : 'pi-stop text-muted-color'
-                "
-                aria-hidden="true"
-              />
               <div class="flex-1 min-w-0">
                 <span class="block text-sm font-semibold">
                   {{ $t(`${BASE}.passwords.${r.key}.label`) }}
@@ -85,7 +74,10 @@
                   {{ r.note }}
                 </span>
               </div>
-              <CPill :tone="r.on ? 'positive' : 'neutral'" class="shrink-0">{{ r.state }}</CPill>
+              <span class="shrink-0 mt-0.5" :title="r.state">
+                <i class="pi text-lg" :class="r.on ? ON : OFF" aria-hidden="true" />
+                <span class="sr-only">{{ r.state }}</span>
+              </span>
             </div>
           </div>
         </div>
@@ -164,6 +156,9 @@ const BASE = 'project.console.auth'
 const CARD = 'bg-surface border border-surface rounded-xl shadow-sm overflow-hidden'
 const HEAD = 'flex items-center gap-2.5 px-4 py-3 border-b border-surface'
 const LABEL = 'text-xs font-bold uppercase tracking-wide text-muted-color'
+// Whether a method or rule is on: a check, or a muted cross.
+const ON = 'pi-check-circle text-green-600 dark:text-green-400'
+const OFF = 'pi-times-circle text-muted-color'
 
 const $SystemAPI = inject('$SystemAPI')
 const { t } = useI18n()
