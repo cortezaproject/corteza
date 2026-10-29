@@ -83,14 +83,7 @@ test.describe.serial('code snippets', () => {
     // The handle column appears once the user's rights are known.
     const handle = list(page).nth(1).locator('[data-pc-section="reorderablerowhandle"]')
     await expect(handle).toBeVisible()
-    await page.waitForLoadState('networkidle')
-    const from = await handle.boundingBox()
-    const to = await list(page).nth(0).boundingBox()
-    await page.mouse.move(from!.x + from!.width / 2, from!.y + from!.height / 2)
-    await page.mouse.down()
-    await page.mouse.move(to!.x + 40, to!.y + 5, { steps: 12 })
-    await page.mouse.move(to!.x + 40, to!.y + 3, { steps: 4 })
-    await page.mouse.up()
+    await handle.dragTo(list(page).nth(0), { targetPosition: { x: 40, y: 3 } })
 
     await expect.poll(async () => (await stored(api)).map(s => s.name)).toEqual([SECOND, FIRST])
   })
