@@ -1,6 +1,6 @@
 <template>
   <CDialog
-    v-model:visible="showModal"
+    :visible="showModal"
     size="full"
     :draggable="false"
     :dismissableMask="true"

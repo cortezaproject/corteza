@@ -34,11 +34,13 @@
         <CInputToggleCard
           v-model="autoOpenFirst"
           :label="$t('block.chatbotInbox.config.autoOpen')"
+          :description="$t('block.chatbotInbox.config.autoOpenDescription')"
         />
 
         <CInputToggleCard
           v-model="showFilter"
           :label="$t('block.chatbotInbox.config.showFilter')"
+          :description="$t('block.chatbotInbox.config.showFilterDescription')"
         />
       </div>
     </CFormSection>

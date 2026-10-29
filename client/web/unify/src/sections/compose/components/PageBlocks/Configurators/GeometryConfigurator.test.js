@@ -6,7 +6,12 @@ import { compose } from '@planetcrust/human-js'
 vi.mock('@planetcrust/human-vue', async () => ({
   components: {
     CInputColorPicker: { name: 'CInputColorPicker', props: ['modelValue'], template: '<div />' },
-    CInputToggleCard: { name: 'CInputToggleCard', props: ['modelValue'], template: '<div />' },
+    CInputToggleCard: {
+      name: 'CInputToggleCard',
+      props: ['modelValue', 'label'],
+      emits: ['update:modelValue'],
+      template: '<div />',
+    },
     CMap: { name: 'CMap', props: ['center'], template: '<div />' },
   },
   mapGeo: await vi.importActual('@planetcrust/human-vue/src/components/map/geo'),
@@ -102,5 +107,25 @@ describe('GeometryConfigurator center', () => {
         ...compose.PageBlockGeometry.defaultCenter,
       ])
     })
+  })
+})
+
+describe('geometry configurator navigation', () => {
+  const toggle = w =>
+    w
+      .findAllComponents({ name: 'CInputToggleCard' })
+      .find(c => c.props('label') === 'block.geometry.enableRecordPageNavigation')
+
+  it('shows navigation on unless the block switches it off', () => {
+    expect(toggle(mountConfigurator({}).wrapper).props('modelValue')).toBe(true)
+    expect(
+      toggle(mountConfigurator({ enableRecordPageNavigation: false }).wrapper).props('modelValue'),
+    ).toBe(false)
+  })
+
+  it('writes the navigation option when switched', async () => {
+    const { blockDraft, wrapper } = mountConfigurator({})
+    await toggle(wrapper).vm.$emit('update:modelValue', false)
+    expect(blockDraft.value.options.enableRecordPageNavigation).toBe(false)
   })
 })

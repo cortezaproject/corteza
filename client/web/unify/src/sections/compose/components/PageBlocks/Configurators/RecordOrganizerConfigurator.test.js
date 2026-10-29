@@ -30,7 +30,12 @@ const MODULE = {
 
 // Hoisted: vi.mock's factory is lifted above the file, so the stub it hands
 // back has to exist by then.
-const { FieldEditor } = vi.hoisted(() => ({
+const { FieldEditor, InputSelect } = vi.hoisted(() => ({
+  InputSelect: {
+    name: 'CInputSelect',
+    props: { modelValue: {}, options: {}, disabled: { type: Boolean, default: false } },
+    template: '<div />',
+  },
   FieldEditor: {
     name: 'CFieldEditor',
     props: ['field', 'modelValue', 'namespace'],
@@ -39,7 +44,7 @@ const { FieldEditor } = vi.hoisted(() => ({
 }))
 
 vi.mock('@planetcrust/human-vue', () => ({
-  components: { CFieldEditor: FieldEditor },
+  components: { CFieldEditor: FieldEditor, CInputSelect: InputSelect },
   useModuleStore: () => ({
     set: [MODULE],
     getByID: id => (id === MODULE_ID ? MODULE : undefined),
@@ -107,7 +112,17 @@ function mountConfigurator(options) {
           props: { modelValue: {}, disabled: { type: Boolean, default: false } },
           template: '<input />',
         },
-        Select: { name: 'Select', props: ['modelValue', 'options'], template: '<div />' },
+        Select: {
+          name: 'Select',
+          props: { modelValue: {}, options: {}, disabled: { type: Boolean, default: false } },
+          template: '<div />',
+        },
+        CInputToggleCard: {
+          name: 'CInputToggleCard',
+          props: ['modelValue', 'label', 'description'],
+          emits: ['update:modelValue'],
+          template: '<div />',
+        },
         CInputExpression: passthrough('CInputExpression', ['modelValue']),
         CExpressionHint: passthrough('CExpressionHint'),
       },
@@ -265,5 +280,89 @@ describe('record organizer configurator', () => {
 
     await nextTick()
     expect(blockDraft.value.options).toMatchObject({ labelField: 'title', positionField: 'weight' })
+  })
+})
+
+describe('record organizer configurator add button', () => {
+  const toggle = w =>
+    w
+      .findAllComponents({ name: 'CInputToggleCard' })
+      .find(c => c.props('label') === 'block.recordOrganizer.showAddButton.label')
+  const addSelect = w =>
+    w
+      .findAllComponents({ name: 'CInputSelect' })
+      .find(s =>
+        s.props('options')?.[0]?.label?.startsWith('block.recordOrganizer.addRecordDisplayOption'),
+      )
+
+  it('shows the add button unless the block hides it', () => {
+    expect(toggle(mountConfigurator({ moduleID: MODULE_ID }).w).props('modelValue')).toBe(true)
+    expect(
+      toggle(mountConfigurator({ moduleID: MODULE_ID, hideAddButton: true }).w).props('modelValue'),
+    ).toBe(false)
+  })
+
+  it('writes hideAddButton when the add button is switched off', async () => {
+    const { w, blockDraft } = mountConfigurator({ moduleID: MODULE_ID })
+    await toggle(w).vm.$emit('update:modelValue', false)
+    expect(blockDraft.value.options.hideAddButton).toBe(true)
+  })
+
+  it('offers same tab, new tab and modal for a new record', () => {
+    const { w } = mountConfigurator({ moduleID: MODULE_ID })
+    expect(
+      addSelect(w)
+        .props('options')
+        .map(o => o.value),
+    ).toEqual(['sameTab', 'newTab', 'modal'])
+  })
+
+  it('shows where a clicked card opens while the add option is unset, without writing it', () => {
+    const { w, blockDraft } = mountConfigurator({ moduleID: MODULE_ID, displayOption: 'modal' })
+    expect(addSelect(w).props('modelValue')).toBe('modal')
+    expect(blockDraft.value.options.addRecordDisplayOption).toBe('')
+  })
+
+  it('shows and writes the add option once set', async () => {
+    const { w, blockDraft } = mountConfigurator({
+      moduleID: MODULE_ID,
+      displayOption: 'modal',
+      addRecordDisplayOption: 'newTab',
+    })
+    expect(addSelect(w).props('modelValue')).toBe('newTab')
+
+    await addSelect(w).vm.$emit('update:modelValue', 'sameTab')
+    expect(blockDraft.value.options.addRecordDisplayOption).toBe('sameTab')
+  })
+
+  it('disables the add option while the add button is hidden', () => {
+    expect(addSelect(mountConfigurator({ moduleID: MODULE_ID }).w).props('disabled')).toBe(false)
+    expect(
+      addSelect(mountConfigurator({ moduleID: MODULE_ID, hideAddButton: true }).w).props(
+        'disabled',
+      ),
+    ).toBe(true)
+  })
+})
+
+describe('record organizer configurator navigation', () => {
+  const toggle = w =>
+    w
+      .findAllComponents({ name: 'CInputToggleCard' })
+      .find(c => c.props('label') === 'block.recordOrganizer.enableRecordPageNavigation.label')
+
+  it('shows navigation on unless the block switches it off', () => {
+    expect(toggle(mountConfigurator({ moduleID: MODULE_ID }).w).props('modelValue')).toBe(true)
+    expect(
+      toggle(mountConfigurator({ moduleID: MODULE_ID, enableRecordPageNavigation: false }).w).props(
+        'modelValue',
+      ),
+    ).toBe(false)
+  })
+
+  it('writes the navigation option when switched', async () => {
+    const { w, blockDraft } = mountConfigurator({ moduleID: MODULE_ID })
+    await toggle(w).vm.$emit('update:modelValue', false)
+    expect(blockDraft.value.options.enableRecordPageNavigation).toBe(false)
   })
 })

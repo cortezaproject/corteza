@@ -19,6 +19,7 @@ vi.mock('vue-router', () => ({
   useRoute: () => route,
   useRouter: () => router,
   onBeforeRouteLeave: () => {},
+  onBeforeRouteUpdate: () => {},
 }))
 
 vi.mock('vue-i18n', () => ({

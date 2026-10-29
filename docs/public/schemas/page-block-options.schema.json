@@ -222,6 +222,9 @@
         },
         "openRecordInEditMode": {
           "type": "boolean"
+        },
+        "enableRecordPageNavigation": {
+          "type": "boolean"
         }
       },
       "additionalProperties": false,
@@ -664,6 +667,9 @@
           "type": "string"
         },
         "openRecordInEditMode": {
+          "type": "boolean"
+        },
+        "enableRecordPageNavigation": {
           "type": "boolean"
         },
         "hideGeoSearch": {
@@ -1623,7 +1629,13 @@
         "addRecordDisplayOption": {
           "type": "string"
         },
+        "hideAddButton": {
+          "type": "boolean"
+        },
         "openRecordInEditMode": {
+          "type": "boolean"
+        },
+        "enableRecordPageNavigation": {
           "type": "boolean"
         }
       },

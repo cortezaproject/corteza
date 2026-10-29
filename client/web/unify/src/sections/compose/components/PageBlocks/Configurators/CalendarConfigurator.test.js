@@ -11,6 +11,12 @@ vi.mock('@planetcrust/human-vue', () => ({
   components: {
     CInputSelect: { name: 'CInputSelect', template: '<div />' },
     CInputColorPicker: { name: 'CInputColorPicker', props: ['modelValue'], template: '<div />' },
+    CInputToggleCard: {
+      name: 'CInputToggleCard',
+      props: ['modelValue', 'label'],
+      emits: ['update:modelValue'],
+      template: '<div />',
+    },
   },
   useModuleStore: () => ({
     set: MODULES,
@@ -53,11 +59,11 @@ const ListDetailStub = {
     '<div><template v-for="(item, index) in modelValue" :key="index"><slot name="detail" :item="item" :index="index" /></template></div>',
 }
 
-function mountConfigurator(feed = {}) {
+function mountConfigurator(feed = {}, options = {}) {
   const blockDraft = ref(
     new compose.PageBlockCalendar({
       kind: 'Calendar',
-      options: { feeds: [compose.PageBlockCalendar.makeFeed(feed)] },
+      options: { feeds: [compose.PageBlockCalendar.makeFeed(feed)], ...options },
     }),
   )
 
@@ -141,5 +147,27 @@ describe('CalendarConfigurator event source', () => {
     expect(placeholders(reminder.wrapper)).not.toContain(
       'block.calendar.recordFeed.modulePlaceholder',
     )
+  })
+})
+
+describe('calendar configurator navigation', () => {
+  const toggle = w =>
+    w
+      .findAllComponents({ name: 'CInputToggleCard' })
+      .find(c => c.props('label') === 'block.calendar.view.enableRecordPageNavigation')
+
+  it('shows navigation on unless the block switches it off', () => {
+    expect(toggle(mountConfigurator().wrapper).props('modelValue')).toBe(true)
+    expect(
+      toggle(mountConfigurator({}, { enableRecordPageNavigation: false }).wrapper).props(
+        'modelValue',
+      ),
+    ).toBe(false)
+  })
+
+  it('writes the navigation option when switched', async () => {
+    const { blockDraft, wrapper } = mountConfigurator()
+    await toggle(wrapper).vm.$emit('update:modelValue', false)
+    expect(blockDraft.value.options.enableRecordPageNavigation).toBe(false)
   })
 })

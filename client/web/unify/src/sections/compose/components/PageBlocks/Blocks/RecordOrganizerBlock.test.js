@@ -9,6 +9,7 @@ import { mount, flushPromises } from '@vue/test-utils'
 // one — where the helper spells it IS NULL, the ungrouped column.
 
 const list = vi.fn(() => Promise.resolve({ set: [] }))
+const setNavigationIDs = vi.fn()
 
 const { push, pages } = vi.hoisted(() => ({ push: vi.fn(), pages: [] }))
 
@@ -33,7 +34,7 @@ const moduleStore = {
 }
 
 vi.mock('@planetcrust/human-vue', () => ({
-  useRecordStore: () => ({ list }),
+  useRecordStore: () => ({ list, setNavigationIDs }),
   useModuleStore: () => moduleStore,
   usePageStore: () => ({ set: pages }),
   components: {
@@ -443,5 +444,57 @@ describe('RecordOrganizerBlock card fields', () => {
     const viewer = w.findComponent({ name: 'CFieldViewer' })
     expect(viewer.exists()).toBe(true)
     expect(viewer.props('field')).toMatchObject({ name: 'createdAt', isSystem: true })
+  })
+})
+
+describe('RecordOrganizerBlock add button', () => {
+  const addButton = w => w.findComponent({ name: 'Button' })
+
+  beforeEach(() => {
+    push.mockClear()
+    pages.splice(0, pages.length, { pageID: 'P1', moduleID: 'M1' })
+  })
+
+  it('hides Add when the block asks for it', async () => {
+    expect(addButton(await mountWith({ hideAddButton: false })).exists()).toBe(true)
+    expect(addButton(await mountWith({ hideAddButton: true })).exists()).toBe(false)
+  })
+
+  it('opens a new record where the add option says, not where a card opens', async () => {
+    const w = await mountWith({ displayOption: 'sameTab', addRecordDisplayOption: 'modal' })
+    w.vm.createNewRecord()
+    expect(push.mock.calls[0][0].query).toMatchObject({ recordPageID: 'P1', recordID: '0' })
+  })
+
+  it('opens a new record where a card opens while the add option is unset', async () => {
+    const w = await mountWith({ displayOption: 'modal' })
+    w.vm.createNewRecord()
+    expect(push.mock.calls[0][0].query).toMatchObject({ recordPageID: 'P1', recordID: '0' })
+  })
+})
+
+describe('RecordOrganizerBlock previous/next navigation', () => {
+  const cards = [
+    { recordID: 'R1', values: { title: 'One' } },
+    { recordID: 'R2', values: { title: 'Two' } },
+    { recordID: 'R3', values: { title: 'Three' } },
+  ]
+
+  beforeEach(() => {
+    push.mockClear()
+    setNavigationIDs.mockClear()
+    pages.splice(0, pages.length, { pageID: 'P1', moduleID: 'M1' })
+  })
+
+  it('steps the opened record through the column, in the order shown', async () => {
+    const w = await mountWith({}, cards)
+    w.vm.handleRecordClick(cards[1])
+    expect(setNavigationIDs).toHaveBeenCalledWith(['R1', 'R2', 'R3'])
+  })
+
+  it('clears the navigation when the block switches it off', async () => {
+    const w = await mountWith({ enableRecordPageNavigation: false }, cards)
+    w.vm.handleRecordClick(cards[1])
+    expect(setNavigationIDs).toHaveBeenCalledWith([])
   })
 })

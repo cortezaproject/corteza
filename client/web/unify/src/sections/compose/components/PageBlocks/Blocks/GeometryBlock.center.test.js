@@ -11,6 +11,7 @@ vi.mock('@planetcrust/human-vue', async () => ({
   mapGeo: await vi.importActual('@planetcrust/human-vue/src/components/map/geo'),
   useModuleStore: () => ({ getByID: () => null }),
   usePageStore: () => ({ set: [] }),
+  useRecordStore: () => ({ setNavigationIDs: () => {} }),
 }))
 
 vi.mock('vue-router', () => ({

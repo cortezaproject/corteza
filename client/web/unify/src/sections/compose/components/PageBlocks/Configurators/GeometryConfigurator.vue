@@ -92,6 +92,13 @@
           :description="$t('block.geometry.openRecordInEditModeDescription')"
           class="col-span-6 col-start-1"
         />
+
+        <CInputToggleCard
+          v-model="enableRecordPageNavigation"
+          :label="$t('block.geometry.enableRecordPageNavigation')"
+          :description="$t('block.geometry.enableRecordPageNavigationDescription')"
+          class="col-span-6"
+        />
       </div>
 
       <CFormGroup :label="$t('block.geometry.feeds')">
@@ -259,6 +266,11 @@ const displayOption = computed({
 const openRecordInEditMode = computed({
   get: () => !!block.value.options?.openRecordInEditMode,
   set: v => updateOptions({ openRecordInEditMode: v }),
+})
+
+const enableRecordPageNavigation = computed({
+  get: () => block.value.options?.enableRecordPageNavigation !== false,
+  set: v => updateOptions({ enableRecordPageNavigation: v }),
 })
 
 // center: [lat, lng]

@@ -1,38 +1,53 @@
 <template>
-  <!-- Multi-value: MultiSelect mode (selectType === 'multiple') -->
-  <MultiSelect
-    v-if="isMultipleType"
-    :model-value="multiValue"
-    :options="recordOptions"
-    :option-label="getOptionLabel"
-    option-value="recordID"
-    :placeholder="$t('field.kind.record.suggestionPlaceholder')"
-    :disabled="disabled"
-    :loading="loading"
-    filter
-    class="w-full"
-    @filter="onFilter"
-    @update:model-value="onMultiSelectChange"
-  >
-    <template #option="{ option }">
-      {{ getOptionLabel(option) }}
-    </template>
-  </MultiSelect>
+  <div class="flex items-center gap-2 w-full">
+    <!-- Multi-value: MultiSelect mode (selectType === 'multiple') -->
+    <MultiSelect
+      v-if="isMultipleType"
+      :model-value="multiValue"
+      :options="recordOptions"
+      :option-label="getOptionLabel"
+      option-value="recordID"
+      :placeholder="$t('field.kind.record.suggestionPlaceholder')"
+      :disabled="disabled"
+      :loading="loading"
+      filter
+      class="flex-1 min-w-0"
+      @filter="onFilter"
+      @update:model-value="onMultiSelectChange"
+    >
+      <template #option="{ option }">
+        {{ getOptionLabel(option) }}
+      </template>
+    </MultiSelect>
 
-  <!-- Single-value or default/each multi: CInputRecord per slot -->
-  <CInputRecord
-    v-else
-    :model-value="modelValue"
-    :namespace-i-d="namespaceID"
-    :module-i-d="field.options.moduleID"
-    :label-field="field.options.labelField"
-    :record-label-field="field.options.recordLabelField || ''"
-    :prefilter="field.options.prefilter || ''"
-    :query-fields="field.options.queryFields || []"
-    placeholder=""
-    :disabled="disabled"
-    @update:model-value="$emit('update:modelValue', $event)"
-  />
+    <!-- Single-value or default/each multi: CInputRecord per slot -->
+    <div v-else class="flex-1 min-w-0">
+      <CInputRecord
+        :model-value="modelValue"
+        :namespace-i-d="namespaceID"
+        :module-i-d="field.options.moduleID"
+        :label-field="field.options.labelField"
+        :record-label-field="field.options.recordLabelField || ''"
+        :prefilter="field.options.prefilter || ''"
+        :query-fields="field.options.queryFields || []"
+        placeholder=""
+        :disabled="disabled"
+        @update:model-value="$emit('update:modelValue', $event)"
+      />
+    </div>
+
+    <Button
+      v-if="canAddRecord"
+      v-tooltip.top="$t('field.kind.record.addRecord')"
+      :aria-label="$t('field.kind.record.addRecord')"
+      icon="pi pi-plus"
+      severity="secondary"
+      outlined
+      :disabled="disabled"
+      data-test-id="record-editor-add"
+      @click="$emit('add-record')"
+    />
+  </div>
 </template>
 
 <script setup>
@@ -62,9 +77,14 @@ const props = defineProps({
     type: Object,
     default: () => ({}),
   },
+  // Offers a button that asks the host to create a new related record.
+  canAddRecord: {
+    type: Boolean,
+    default: false,
+  },
 })
 
-const emit = defineEmits(['update:modelValue'])
+const emit = defineEmits(['update:modelValue', 'add-record'])
 
 const $ComposeAPI = inject('$ComposeAPI')
 const $namespace = inject('$namespace', null)

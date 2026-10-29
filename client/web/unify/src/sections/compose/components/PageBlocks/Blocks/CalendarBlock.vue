@@ -68,7 +68,12 @@
 import { ref, computed, watch, onMounted, onBeforeUnmount, inject, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { compose } from '@planetcrust/human-js'
-import { components, localeFirstDayOfWeek, useModuleStore } from '@planetcrust/human-vue'
+import {
+  components,
+  localeFirstDayOfWeek,
+  useModuleStore,
+  useRecordStore,
+} from '@planetcrust/human-vue'
 import { usePageStore } from '@planetcrust/human-vue'
 import { useReminderStore } from '@/sections/compose/stores/reminder'
 import PageBlock from './PageBlock.vue'
@@ -95,6 +100,7 @@ const route = useRoute()
 const router = useRouter()
 const moduleStore = useModuleStore()
 const pageStore = usePageStore()
+const recordStore = useRecordStore()
 const reminderStore = useReminderStore()
 
 const calendarRef = ref(null)
@@ -145,6 +151,18 @@ const calendarOptions = computed(() => ({
   datesSet: onDatesSet,
   eventClick: handleEventClick,
 }))
+
+// The records of one module among the events on screen, earliest first and
+// each once, for the opened record's previous/next arrows.
+function navigationIDs(moduleID) {
+  const shown = events.value
+    .filter(e => e.extendedProps?.moduleID === moduleID && e.extendedProps?.recordID)
+    .sort(
+      (a, b) =>
+        new Date(a.start) - new Date(b.start) || String(a.title).localeCompare(String(b.title)),
+    )
+  return [...new Set(shown.map(e => e.extendedProps.recordID))]
+}
 
 /**
  * Called when the calendar date range changes (navigation, view change).
@@ -293,6 +311,10 @@ function handleEventClick({ event }) {
   const pages = pageStore.set || []
   const recordPage = pages.find(p => p.moduleID === moduleID)
   if (!recordPage) return
+
+  recordStore.setNavigationIDs(
+    options.value.enableRecordPageNavigation !== false ? navigationIDs(moduleID) : [],
+  )
 
   const displayOption = options.value.eventDisplayOption || 'sameTab'
   const isEditMode = options.value.openRecordInEditMode && canUpdateRecord

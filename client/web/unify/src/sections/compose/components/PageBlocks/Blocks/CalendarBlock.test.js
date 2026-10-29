@@ -1,7 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mount } from '@vue/test-utils'
 
-const { push, pages, modules } = vi.hoisted(() => ({ push: vi.fn(), pages: [], modules: {} }))
+const { push, pages, setNavigationIDs } = vi.hoisted(() => ({
+  push: vi.fn(),
+  pages: [],
+  setNavigationIDs: vi.fn(),
+}))
 
 vi.stubGlobal(
   'ResizeObserver',
@@ -15,6 +19,7 @@ vi.stubGlobal(
 vi.mock('@planetcrust/human-vue', () => ({
   useModuleStore: () => ({ getByID: id => modules[id] || null, findByID: vi.fn() }),
   usePageStore: () => ({ set: pages }),
+  useRecordStore: () => ({ setNavigationIDs }),
   localeFirstDayOfWeek: () => 1,
   components: { CLoadingState: { name: 'CLoadingState', template: '<div />' } },
 }))
@@ -41,7 +46,7 @@ vi.mock('./PageBlock.vue', () => ({ default: { template: '<div><slot /></div>' }
 
 import CalendarBlock from './CalendarBlock.vue'
 
-function clickEvent(options, extendedProps) {
+function clickEvent(options, extendedProps, shown = []) {
   const w = mount(CalendarBlock, {
     props: {
       block: { options: { feeds: [], header: { hide: true }, ...options } },
@@ -53,6 +58,7 @@ function clickEvent(options, extendedProps) {
     },
   })
 
+  w.vm.events = shown
   const calendar = w.findComponent({ name: 'FullCalendar' })
   calendar.props('options').eventClick({
     event: { extendedProps: { moduleID: '301', recordID: '401', ...extendedProps } },
@@ -96,42 +102,37 @@ describe('CalendarBlock opening a record from its event', () => {
   })
 })
 
-describe('CalendarBlock loading record feeds', () => {
-  beforeEach(() => {
-    modules['301'] = { moduleID: '301', fields: [] }
+describe('CalendarBlock previous/next navigation', () => {
+  const event = (recordID, start, title, moduleID = '301') => ({
+    start,
+    title,
+    extendedProps: { moduleID, recordID },
   })
 
-  it('queries only the feeds that name a start field', async () => {
-    const recordList = vi.fn().mockResolvedValue({ set: [] })
-    const feed = startField => ({
-      resource: 'compose:record',
-      startField,
-      options: { moduleID: '301' },
-    })
+  beforeEach(() => {
+    setNavigationIDs.mockClear()
+    pages.splice(0, pages.length, { pageID: '501', moduleID: '301' })
+  })
 
-    const w = mount(CalendarBlock, {
-      props: {
-        block: { options: { feeds: [feed(''), feed('due')], header: { hide: true } } },
-        namespace: { namespaceID: '201' },
-      },
-      global: {
-        stubs: { Button: true, ProgressSpinner: true },
-        mocks: { $t: k => k },
-        provide: { $ComposeAPI: { recordList } },
-      },
-    })
+  it('steps through the shown events of the module, earliest first, each record once', () => {
+    clickEvent({}, {}, [
+      event('403', '2026-11-05', 'Set up CI'),
+      event('401', '2026-11-02', 'Write copy'),
+      event('499', '2026-11-03', 'Other module', '399'),
+      event('402', '2026-11-04', 'Design logo'),
+      event('401', '2026-11-09', 'Write copy'),
+      { start: '2026-11-01', title: 'Reminder', extendedProps: {} },
+    ])
+    expect(setNavigationIDs).toHaveBeenCalledWith(['401', '402', '403'])
+  })
 
-    w.findComponent({ name: 'FullCalendar' })
-      .props('options')
-      .datesSet({
-        start: new Date('2026-11-01T00:00:00Z'),
-        end: new Date('2026-12-01T00:00:00Z'),
-        view: { title: 'November 2026', type: 'dayGridMonth' },
-      })
-    await vi.waitFor(() => expect(recordList).toHaveBeenCalled())
-    await new Promise(r => setTimeout(r, 0))
+  it('orders events on the same day by title', () => {
+    clickEvent({}, {}, [event('402', '2026-11-02', 'Beta'), event('401', '2026-11-02', 'Alpha')])
+    expect(setNavigationIDs).toHaveBeenCalledWith(['401', '402'])
+  })
 
-    expect(recordList).toHaveBeenCalledTimes(1)
-    expect(recordList.mock.calls[0][0].query).toContain('date(due)')
+  it('clears the navigation when the block switches it off', () => {
+    clickEvent({ enableRecordPageNavigation: false }, {}, [event('401', '2026-11-02', 'One')])
+    expect(setNavigationIDs).toHaveBeenCalledWith([])
   })
 })

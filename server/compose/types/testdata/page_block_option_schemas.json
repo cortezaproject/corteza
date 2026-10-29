@@ -52,7 +52,8 @@
     },
     "locale": "",
     "eventDisplayOption": "",
-    "openRecordInEditMode": false
+    "openRecordInEditMode": false,
+    "enableRecordPageNavigation": false
   },
   "Chart": {
     "refreshRate": 0,
@@ -162,6 +163,7 @@
     "lockBounds": false,
     "displayOption": "",
     "openRecordInEditMode": false,
+    "enableRecordPageNavigation": false,
     "hideGeoSearch": false
   },
   "IFrame": {
@@ -424,7 +426,9 @@
     "filter": "",
     "displayOption": "",
     "addRecordDisplayOption": "",
-    "openRecordInEditMode": false
+    "hideAddButton": false,
+    "openRecordInEditMode": false,
+    "enableRecordPageNavigation": false
   },
   "RecordRevisions": {
     "refreshRate": 0,

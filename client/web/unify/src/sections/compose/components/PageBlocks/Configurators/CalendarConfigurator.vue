@@ -45,6 +45,13 @@
             :description="$t('block.calendar.view.openRecordInEditModeDescription')"
             @update:model-value="updateOption('openRecordInEditMode', $event)"
           />
+
+          <CInputToggleCard
+            :model-value="localOptions.enableRecordPageNavigation !== false"
+            :label="$t('block.calendar.view.enableRecordPageNavigation')"
+            :description="$t('block.calendar.view.enableRecordPageNavigationDescription')"
+            @update:model-value="updateOption('enableRecordPageNavigation', $event)"
+          />
         </div>
 
         <CFormGroup :label="$t('block.calendar.calendarHeader')">

@@ -28,7 +28,13 @@
 import { ref, computed, watch, inject, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { compose } from '@planetcrust/human-js'
-import { components, mapGeo, useModuleStore, usePageStore } from '@planetcrust/human-vue'
+import {
+  components,
+  mapGeo,
+  useModuleStore,
+  usePageStore,
+  useRecordStore,
+} from '@planetcrust/human-vue'
 import PageBlock from './PageBlock.vue'
 import { evaluatePrefilter, usesRecordVariables } from '../../../lib/record-filter'
 
@@ -48,6 +54,7 @@ const route = useRoute()
 const router = useRouter()
 const moduleStore = useModuleStore()
 const pageStore = usePageStore()
+const recordStore = useRecordStore()
 
 const processing = ref(false)
 const markers = ref([])
@@ -191,6 +198,15 @@ async function loadFeeds() {
   }
 }
 
+// The records of one module among the markers, by title and each once, for the
+// opened record's previous/next arrows.
+function navigationIDs(moduleID) {
+  const own = markers.value
+    .filter(m => m.moduleID === moduleID && m.recordID)
+    .sort((a, b) => String(a.title ?? '').localeCompare(String(b.title ?? '')))
+  return [...new Set(own.map(m => m.recordID))]
+}
+
 /**
  * Marker click → navigate to the record page (same pattern as CalendarBlock).
  */
@@ -200,6 +216,10 @@ function onMarkerClick({ marker }) {
 
   const recordPage = (pageStore.set || []).find(p => p.moduleID === moduleID)
   if (!recordPage) return
+
+  recordStore.setNavigationIDs(
+    options.value.enableRecordPageNavigation !== false ? navigationIDs(moduleID) : [],
+  )
 
   const displayOption = options.value.displayOption || 'sameTab'
   const isEditMode = options.value.openRecordInEditMode && canUpdateRecord

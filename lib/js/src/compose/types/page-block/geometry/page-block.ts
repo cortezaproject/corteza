@@ -20,6 +20,7 @@ interface Options {
   magnifyOption: string
   displayOption: string
   openRecordInEditMode: boolean
+  enableRecordPageNavigation: boolean
   hideGeoSearch: boolean
 }
 
@@ -36,6 +37,7 @@ const defaults: Readonly<Options> = Object.freeze({
   magnifyOption: '',
   displayOption: 'sameTab',
   openRecordInEditMode: false,
+  enableRecordPageNavigation: true,
   hideGeoSearch: true,
 })
 
@@ -71,6 +73,7 @@ export class PageBlockGeometry extends PageBlock {
       'lockBounds',
       'showRefresh',
       'openRecordInEditMode',
+      'enableRecordPageNavigation',
       'hideGeoSearch',
     )
   }

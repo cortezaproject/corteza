@@ -116,7 +116,10 @@ const isConfigured = computed(() => !!options.value.moduleID)
 const organizerModule = computed(() => moduleStore.getByID(options.value.moduleID))
 
 const canAddRecord = computed(
-  () => !!options.value.moduleID && !!organizerModule.value?.canCreateRecord,
+  () =>
+    !options.value.hideAddButton &&
+    !!options.value.moduleID &&
+    !!organizerModule.value?.canCreateRecord,
 )
 
 // A prefilter reading the page record lists nothing where there is no record.
@@ -236,6 +239,11 @@ async function pullRecords({ silent = false } = {}) {
 // symptom was only ever the add button.
 function handleRecordClick(record) {
   if (!recordPageID.value) return
+
+  // The opened record steps through this column's cards, in the order shown.
+  recordStore.setNavigationIDs(
+    options.value.enableRecordPageNavigation !== false ? records.value.map(r => r.recordID) : [],
+  )
 
   const { displayOption } = options.value
   const isEditMode = options.value.openRecordInEditMode && record.canUpdateRecord

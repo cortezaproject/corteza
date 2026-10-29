@@ -41,6 +41,7 @@ interface Options {
   magnifyOption: string
   eventDisplayOption: string
   openRecordInEditMode: boolean
+  enableRecordPageNavigation: boolean
 }
 
 const defaults: Readonly<Options> = Object.freeze({
@@ -53,6 +54,7 @@ const defaults: Readonly<Options> = Object.freeze({
   magnifyOption: '',
   eventDisplayOption: 'sameTab',
   openRecordInEditMode: false,
+  enableRecordPageNavigation: true,
 })
 
 /**
@@ -76,7 +78,14 @@ export class PageBlockCalendar extends PageBlock {
     if (!o) return
     Apply(this.options, o, Number, 'refreshRate')
 
-    Apply(this.options, o, Boolean, 'showRefresh', 'openRecordInEditMode')
+    Apply(
+      this.options,
+      o,
+      Boolean,
+      'showRefresh',
+      'openRecordInEditMode',
+      'enableRecordPageNavigation',
+    )
 
     Apply(this.options, o, String, 'magnifyOption', 'eventDisplayOption')
 

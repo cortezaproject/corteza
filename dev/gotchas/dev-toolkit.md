@@ -259,3 +259,11 @@ It prefixes the primary's URL (`http://localhost:5173`) to `path`, so a worktree
 ## `dev_commit_create` with named files drops a `git mv`'s old path
 
 A file moved with `git mv` is staged as a rename, but `dev_commit_create` stages and commits only the paths it is given: name the new path alone and the commit adds the copy while the old path stays staged as `D` and in HEAD, so the commit holds the file twice. Naming the old path fails with `pathspec … did not match any files`, since it is gone from disk. Check `git status --short` after the commit; a leftover `D` goes in with `git commit --amend --no-edit` while the commit is local.
+
+## `dev_test_run` calls run side by side fail on load, not on the code
+
+Four `dev_test_run` calls sent at once (lib/js, two unify folders, a Go package) came back with a mocha `Timeout of 5000ms exceeded` in an unrelated corredor test, which stopped the bailing lib/js run, and two vitest runs "passed but exited 1". Each run on its own was clean: 1088 compose tests exit 0, and lib/js page-block 533 passing via `npx mocha 'src/compose/types/page-block/**/*.test.ts'`. A `lib/js <folder>` target also runs far more than the folder (120 packages). Run suites one at a time, and re-run any such failure alone before reading anything into it.
+
+## Teeth-check `.bak` copies named by basename collide
+
+Two files with one basename (`calendar/page-block.ts` and `geometry/page-block.ts`) copied to `$SCRATCH/$(basename f).bak` share one backup: the second copy overwrites the first, and the restore writes the geometry class into the calendar file, which then fails tests that have nothing to do with the mutation. Name a backup after its path (`${f//\//_}.bak`), or check `git diff --stat` after a restore before reading the re-run.

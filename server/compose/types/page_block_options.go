@@ -329,7 +329,9 @@ type (
 		LockBounds           bool           `json:"lockBounds"`
 		DisplayOption        string         `json:"displayOption"`
 		OpenRecordInEditMode bool           `json:"openRecordInEditMode"`
-		HideGeoSearch        bool           `json:"hideGeoSearch"`
+		// Unset reads as on, as for a record list.
+		EnableRecordPageNavigation bool `json:"enableRecordPageNavigation"`
+		HideGeoSearch              bool `json:"hideGeoSearch"`
 	}
 
 	GeometryFeed struct {
@@ -453,6 +455,8 @@ type (
 		Locale               string         `json:"locale"`
 		EventDisplayOption   string         `json:"eventDisplayOption"`
 		OpenRecordInEditMode bool           `json:"openRecordInEditMode"`
+		// Unset reads as on, as for a record list.
+		EnableRecordPageNavigation bool `json:"enableRecordPageNavigation"`
 	}
 
 	CalendarHeader struct {
@@ -492,7 +496,10 @@ type (
 		Filter                 string `json:"filter"`
 		DisplayOption          string `json:"displayOption"`
 		AddRecordDisplayOption string `json:"addRecordDisplayOption"`
+		HideAddButton          bool   `json:"hideAddButton"`
 		OpenRecordInEditMode   bool   `json:"openRecordInEditMode"`
+		// Unset reads as on, as for a record list.
+		EnableRecordPageNavigation bool `json:"enableRecordPageNavigation"`
 	}
 
 	ChatbotInboxBlockOptions struct {

@@ -101,7 +101,9 @@
                       :namespace="namespace"
                       :model-value="getFieldValue(field)"
                       rich-text-min-height="min(8rem, 25vh)"
+                      :can-add-record="canAddRelatedRecord(field)"
                       @update:model-value="setFieldValue(field, $event)"
+                      @add-record="addRelatedRecord(field)"
                     />
                     <CFieldMessage v-if="invalid">
                       {{ error?.message }}
@@ -178,7 +180,9 @@
                     :namespace="namespace"
                     :model-value="getFieldValue(field)"
                     rich-text-min-height="min(8rem, 25vh)"
+                    :can-add-record="canAddRelatedRecord(field)"
                     @update:model-value="setFieldValue(field, $event)"
+                    @add-record="addRelatedRecord(field)"
                   />
                   <CFieldMessage v-if="invalid">
                     {{ error?.message }}
@@ -228,7 +232,7 @@ import {
   partitionSaveErrors,
   saveWarnings,
 } from '@/sections/compose/lib/record-errors'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { components, usePresence, useSaveConflict, useUserResolver } from '@planetcrust/human-vue'
 import { compose } from '@planetcrust/human-js'
@@ -244,6 +248,7 @@ const {
 import { useDeferredBusy } from '@planetcrust/human-vue'
 import { useModuleStore } from '@planetcrust/human-vue'
 import { useRecordStore } from '@planetcrust/human-vue'
+import { usePageStore } from '@planetcrust/human-vue'
 import PageBlock from './PageBlock.vue'
 
 const props = defineProps({
@@ -263,8 +268,11 @@ const props = defineProps({
 
 const { t } = useI18n()
 const route = useRoute()
+const router = useRouter()
 const moduleStore = useModuleStore()
 const recordStore = useRecordStore()
+const pageStore = usePageStore()
+const $recordRoutes = inject('$recordRoutes', null)
 const { formatUser, findCached } = useUserResolver()
 const $ComposeAPI = inject('$ComposeAPI')
 const $SystemAPI = inject('$SystemAPI', null)
@@ -329,6 +337,45 @@ const recordLinkOptions = computed(() => ({
   recordSelectorDisplayOption: options.value.recordSelectorDisplayOption || 'sameTab',
   openRecordInEditMode: !!options.value.openRecordInEditMode,
 }))
+
+// The record page of a Record field's module; custom routes need none.
+function relatedRecordPageID(field) {
+  if ($recordRoutes) return 'admin'
+  const moduleID = field.options?.moduleID
+  if (!moduleID) return null
+  return (pageStore.set || []).find(p => p.moduleID === moduleID)?.pageID || null
+}
+
+// A Record field offers to create a related record when the block asks for it
+// and the user may create one where it would open.
+function canAddRelatedRecord(field) {
+  if (!options.value.recordSelectorShowAddRecordButton || field.kind !== 'Record') return false
+  if (isBuilder.value) return false
+  const moduleID = field.options?.moduleID
+  return !!relatedRecordPageID(field) && !!moduleStore.getByID(moduleID)?.canCreateRecord
+}
+
+function addRelatedRecord(field) {
+  const recordPageID = relatedRecordPageID(field)
+  if (!recordPageID) return
+
+  const displayMode = options.value.recordSelectorAddRecordDisplayOption || 'sameTab'
+
+  if (displayMode === 'modal' && !$recordRoutes) {
+    router.push({ query: { ...route.query, recordPageID, recordID: '0' } })
+    return
+  }
+
+  const recordRoute = $recordRoutes
+    ? $recordRoutes.create(field.options.moduleID)
+    : { name: 'page.record', params: { pageID: recordPageID, recordID: '0' } }
+
+  if (displayMode === 'newTab') {
+    window.open(router.resolve(recordRoute).href)
+  } else {
+    router.push(recordRoute)
+  }
+}
 
 // Builder mode detection
 const isBuilder = computed(() => route.name === 'admin.pages.builder')

@@ -8,7 +8,7 @@ import { ref, computed, toValue } from 'vue'
 
 const route = { name: 'page.record', params: { recordID: 'P-rec' } }
 
-vi.mock('vue-router', () => ({ useRoute: () => route }))
+vi.mock('vue-router', () => ({ useRoute: () => route, useRouter: () => ({ push: () => {} }) }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: k => k }) }))
 vi.mock('./PageBlock.vue', () => ({
   default: { props: ['block', 'namespace'], template: '<div><slot /></div>' },
@@ -49,6 +49,7 @@ vi.mock('@planetcrust/human-vue', () => ({
   useDeferredBusy: src => computed(() => !!toValue(src)),
   useModuleStore: () => moduleStore,
   useRecordStore: () => recordStore,
+  usePageStore: () => ({ set: [] }),
   components: {
     CSaveConflictDialog: { name: 'CSaveConflictDialog', template: '<div />' },
     CPresencePill: { name: 'CPresencePill', template: '<div />' },

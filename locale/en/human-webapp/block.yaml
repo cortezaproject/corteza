@@ -133,6 +133,8 @@ calendar:
   view:
     dayGridMonth: Month
     default: Default view
+    enableRecordPageNavigation: Previous and next record navigation
+    enableRecordPageNavigationDescription: Show previous/next arrows on a record's page, stepping through the shown events by date.
     enabled: Enabled views
     footnote: Make sure default is one of the available views
     listMonth: Agenda
@@ -186,7 +188,7 @@ chart:
         year: YEAR
     label: Edit chart
   enableLiveFilter: Enable live filter
-  enableLiveFilterDescription: Shows a filter button on the chart so viewers can narrow the data it displays
+  enableLiveFilterDescription: Shows a filter button on the chart so viewers can narrow the data it displays.
   filter:
     modal:
       filterPreview:
@@ -227,11 +229,13 @@ chatbotInbox:
   composerPlaceholder: Reply as operator…
   config:
     autoOpen: Auto-open the most recent pending session
+    autoOpenDescription: Open the first session in the list as soon as the inbox loads, without a click.
     chatbots: Chatbots
     chatbotsHint: Sessions from these chatbots show up in the inbox.
     chatbotsPlaceholder: Select chatbots to monitor
     display: What the inbox shows
     showFilter: Show filter
+    showFilterDescription: Show a filter button that narrows the sessions by status, chatbot or source.
     status: Status filter
   confirmAcceptHeader: Accept handoff
   confirmAcceptMessage: Take over this conversation as the operator? The visitor will see your replies in real time.
@@ -504,6 +508,8 @@ geometry:
     newTab: Open in a new tab
     sameTab: Open in the same tab
   displayPolygon: Display polygon
+  enableRecordPageNavigation: Previous and next record navigation
+  enableRecordPageNavigationDescription: Show previous/next arrows on a record's page, stepping through the map's records by title.
   feed: Feed
   feedColor: Marker color
   feedGeometryField: Location field
@@ -516,7 +522,7 @@ geometry:
   feeds: Feeds
   feedsEmpty: No feeds yet. Add one to get started.
   hideGeoSearch: Hide location search
-  hideGeoSearchDescription: Hide the address search bar shown above the map
+  hideGeoSearchDescription: Hide the address search bar shown above the map.
   label: Map
   lock: Lock
   lockBounds: Lock bounds
@@ -594,6 +600,7 @@ metric:
   comparison:
     customFilter: Custom comparison filter
     enabled: Enable change indicator
+    enabledDescription: Show a badge beside the value with how much it changed since the comparison period.
     label: Change Indicator
     period: Comparison period
     periodDay: Day
@@ -608,6 +615,7 @@ metric:
     blockIDPlaceholder: Select a record list block
     description: If a record list is selected, it will be used to display the drill down data. If no record list is selected, the drill down data will be shown in a modal.
     enabled: Enable drill down
+    enabledDescription: Clicking the metric shows the records behind it, in a record list or a modal.
     label: Drill down
     openInModal: Open in modal
   edit:
@@ -679,7 +687,7 @@ navigation:
   composePage: Compose page
   danger: Danger
   defaultLayout: Default Layout
-  delimiter: Delimiter
+  delimiter: Divider
   delimiterDescription: Draw a divider line below this dropdown entry, separating it from the entries after it.
   disabled: Disabled
   displayOptions: Display options
@@ -1042,7 +1050,7 @@ recordList:
     filterName: Filter name
     saveFilterAsPreset: Save filter as preset
   hideConfigureFieldsButton: Show configure fields button
-  hideConfigureFieldsButtonDescription: Display a 'Configure fields' button so end users can pick which columns are visible.
+  hideConfigureFieldsButtonDescription: Display a 'Configure Fields' button so end users can pick which columns are visible.
   hideRecordCloneButton: Hide clone record button
   hideRecordDeleteButton: Hide delete record button
   hideRecordEditButton: Hide edit record button
@@ -1196,7 +1204,7 @@ recordList:
     fullPageNavigationHint: Full page navigation may impact performance on very large record sets
     generalLabel: General Settings
     hideAddButton: Show add record button
-    hideAddButtonDescription: Display the 'Add Record' button in the list toolbar.
+    hideAddButtonDescription: Display the 'New Record' button in the list toolbar.
     hideCloneButton: Hide clone button
     hideDeleteButton: Hide delete button
     hideEditButton: Hide edit button
@@ -1212,7 +1220,7 @@ recordList:
     inlineEditLabel: Inline editing
     inlineEditor: Inline Options
     inlineEditorAllow: Editable
-    inlineEditorAllowDescription: Records in the list can be edited.
+    inlineEditorAllowDescription: Add and edit the list's records in place, row by row; column sorting is turned off.
     inlineRecordCopyEnabled: Inline value copy
     inlineRecordCopyEnabledDescription: Show a copy icon on hover for each cell so users can copy the value to the clipboard with one click.
     inlineRecordEditAllowAddField: Allow adding new fields
@@ -1350,6 +1358,11 @@ recordList:
   unselectAllRecords: Clear selection
 recordOrganizer:
   addNewRecord: + Add
+  addRecordDisplayOption:
+    label: On add record click
+    modal: Create the new record in a modal
+    newTab: Create the new record in a new tab
+    sameTab: Create the new record in the same tab
   behaviour: Behaviour
   cardFields: Card fields
   descriptionField:
@@ -1357,6 +1370,9 @@ recordOrganizer:
     label: Description field
   displayOption:
     label: Record display mode
+  enableRecordPageNavigation:
+    description: Show previous/next arrows on a record's page, stepping through this column's cards in order.
+    label: Previous and next record navigation
   group:
     footnote: Value that will be set to the key field. The records will be filtered based on this value, if it's defined.
     label: Key value
@@ -1390,6 +1406,9 @@ recordOrganizer:
   preview:
     label: 'Record Organizer block for module {0}. Label field {1}, Description field {2}. Value setting field: {3}, Sorted by position field: {4}.'
     moduleNotSelected: Record Organizer module not selected
+  showAddButton:
+    description: Display the '+ Add' button above the records of this column.
+    label: Show add record button
 recordRevisions:
   configurator:
     displayedFields: Fields to display in record revisions changes
@@ -1399,7 +1418,7 @@ recordRevisions:
       label: Fields to display in record revisions changes
     label: Record revisions
     preload: Preload record revisions
-    preloadDescription: Load the revisions with the record; when off, a Load button fetches them.
+    preloadDescription: Load the revisions with the record; when off, a 'Show record revisions' button fetches them.
     sortDirection:
       asc: Oldest first
       desc: Newest first

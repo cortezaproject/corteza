@@ -182,6 +182,7 @@ kind:
     suffixLabel: Suffix
     suffixPlaceholder: Suffix
   record:
+    addRecord: Add a new related record
     currentUnnamedModule: (Current unnamed module)
     fieldFromModuleField: Label field from related module field
     label: Record

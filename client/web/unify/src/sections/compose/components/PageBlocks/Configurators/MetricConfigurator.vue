@@ -192,6 +192,7 @@
                 <CInputToggleCard
                   :model-value="metric.comparison?.enabled || false"
                   :label="$t('block.metric.comparison.enabled')"
+                  :description="$t('block.metric.comparison.enabledDescription')"
                   @update:model-value="onComparisonChange(metric, 'enabled', $event)"
                 />
 
@@ -233,6 +234,7 @@
                 <CInputToggleCard
                   :model-value="metric.drillDown?.enabled || false"
                   :label="$t('block.metric.drillDown.enabled')"
+                  :description="$t('block.metric.drillDown.enabledDescription')"
                   @update:model-value="onDrillDownChange(metric, 'enabled', $event)"
                 />
 

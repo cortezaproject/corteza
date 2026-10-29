@@ -76,9 +76,32 @@
           </CFormGroup>
 
           <CInputToggleCard
+            v-model="showAddButton"
+            :label="$t('block.recordOrganizer.showAddButton.label')"
+            :description="$t('block.recordOrganizer.showAddButton.description')"
+          />
+
+          <CFormGroup :label="$t('block.recordOrganizer.addRecordDisplayOption.label')">
+            <CInputSelect
+              v-model="addRecordDisplayOption"
+              :options="addRecordDisplayOptions"
+              option-label="label"
+              option-value="value"
+              class="w-full"
+              :disabled="!showAddButton"
+            />
+          </CFormGroup>
+
+          <CInputToggleCard
             v-model="openRecordInEditMode"
             :label="$t('block.recordOrganizer.openRecordInEditMode')"
             :description="$t('block.recordOrganizer.openRecordInEditModeDescription')"
+          />
+
+          <CInputToggleCard
+            v-model="enableRecordPageNavigation"
+            :label="$t('block.recordOrganizer.enableRecordPageNavigation.label')"
+            :description="$t('block.recordOrganizer.enableRecordPageNavigation.description')"
           />
 
           <CFormGroup
@@ -206,6 +229,28 @@ const displayOptions = [
 const displayOption = computed({
   get: () => block.value.options?.displayOption || 'sameTab',
   set: v => updateOptions('displayOption', v),
+})
+
+const showAddButton = computed({
+  get: () => !block.value.options?.hideAddButton,
+  set: v => updateOptions('hideAddButton', !v),
+})
+
+const addRecordDisplayOptions = [
+  { value: 'sameTab', label: t('block.recordOrganizer.addRecordDisplayOption.sameTab') },
+  { value: 'newTab', label: t('block.recordOrganizer.addRecordDisplayOption.newTab') },
+  { value: 'modal', label: t('block.recordOrganizer.addRecordDisplayOption.modal') },
+]
+
+// Unset, "+ Add" opens where a clicked card does.
+const addRecordDisplayOption = computed({
+  get: () => block.value.options?.addRecordDisplayOption || displayOption.value,
+  set: v => updateOptions('addRecordDisplayOption', v),
+})
+
+const enableRecordPageNavigation = computed({
+  get: () => block.value.options?.enableRecordPageNavigation !== false,
+  set: v => updateOptions('enableRecordPageNavigation', v),
 })
 
 const openRecordInEditMode = computed({

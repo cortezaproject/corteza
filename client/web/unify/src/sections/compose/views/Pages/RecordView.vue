@@ -231,7 +231,7 @@ import { usePageEditFlag } from '@/sections/compose/lib/record-modal'
 import { components, useHistoryBack, usePresence, useSaveConflict } from '@planetcrust/human-vue'
 import { computed, inject, nextTick, onBeforeUnmount, provide, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
+import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
 import {
   mergeAttachmentIDs,
   uploadRecordAttachment,
@@ -1108,6 +1108,7 @@ async function handleSave() {
       if (isNew.value) {
         // Update query to new recordID instead of '0'; drop the clone/prefill
         // params so the resulting view URL doesn't leak them into later actions.
+        navigatingAfterSave.value = true
         const q = { ...route.query }
         delete q.cloneFromID
         delete q.refField
@@ -1373,6 +1374,37 @@ onBeforeRouteLeave(() => {
     return true
   }
   if (mode.value !== 'view' && !isSaving.value) return leaveConfirm.ask()
+})
+
+// The values the record was shown with in edit or create mode, taken once its
+// field editors have settled the defaults they fill in on their own.
+let shownValues = null
+const valuesOf = rec => JSON.stringify(rec?.values ?? null)
+watch(
+  [mode, record],
+  async ([m, rec]) => {
+    shownValues = null
+    if (m === 'view' || !rec) return
+    await nextTick()
+    await new Promise(resolve => setTimeout(resolve))
+    if (mode.value === m && record.value === rec) shownValues = valuesOf(rec)
+  },
+  { flush: 'post' },
+)
+const recordChanged = () => shownValues !== null && valuesOf(record.value) !== shownValues
+
+// Another record on the same route is no route leave: a page swaps it by its
+// params, a modal by its query.
+onBeforeRouteUpdate((to, from) => {
+  if (navigatingAfterSave.value) {
+    navigatingAfterSave.value = false
+    return true
+  }
+  if (mode.value === 'view' || isSaving.value || !recordChanged()) return
+  const swapped = props.inModal
+    ? to.query.recordID !== from.query.recordID || to.query.recordPageID !== from.query.recordPageID
+    : to.params.recordID !== from.params.recordID || to.params.pageID !== from.params.pageID
+  if (swapped) return leaveConfirm.ask()
 })
 
 // Handle view↔edit transitions in-place without reloading

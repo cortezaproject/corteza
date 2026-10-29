@@ -7,6 +7,7 @@
     :namespace="namespace"
     :model-value="modelValue"
     :disabled="disabled"
+    v-bind="recordEditorProps"
     @update:model-value="$emit('update:modelValue', $event)"
   />
 
@@ -18,7 +19,7 @@
         :namespace="namespace"
         :model-value="entry.value"
         :disabled="disabled"
-        v-bind="stringEditorProps"
+        v-bind="{ ...stringEditorProps, ...recordEditorProps }"
         class="flex-1"
         @update:model-value="updateValue(entry.id, $event)"
       />
@@ -50,7 +51,7 @@
     :namespace="namespace"
     :model-value="singleValue"
     :disabled="disabled"
-    v-bind="stringEditorProps"
+    v-bind="{ ...stringEditorProps, ...recordEditorProps }"
     @update:model-value="$emit('update:modelValue', $event)"
   />
 </template>
@@ -99,9 +100,14 @@ const props = defineProps({
     type: String,
     default: '',
   },
+  // A Record field offers a button that emits add-record.
+  canAddRecord: {
+    type: Boolean,
+    default: false,
+  },
 })
 
-const emit = defineEmits(['update:modelValue'])
+const emit = defineEmits(['update:modelValue', 'add-record'])
 
 const editorComponent = computed(() => resolveFieldEditor(props.field.kind))
 
@@ -110,6 +116,13 @@ const editorComponent = computed(() => resolveFieldEditor(props.field.kind))
 const stringEditorProps = computed(() =>
   props.field.kind === 'String' && props.richTextMinHeight
     ? { richTextMinHeight: props.richTextMinHeight }
+    : {},
+)
+
+// Only the Record editor knows canAddRecord and add-record.
+const recordEditorProps = computed(() =>
+  props.field.kind === 'Record' && props.canAddRecord
+    ? { canAddRecord: true, onAddRecord: () => emit('add-record') }
     : {},
 )
 

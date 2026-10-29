@@ -7,10 +7,10 @@ import CFieldEditor from './CFieldEditor.vue'
 vi.mock('./registry', () => ({
   resolveFieldEditor: () =>
     defineComponent({
-      props: ['field', 'modelValue', 'disabled', 'namespace', 'richTextMinHeight'],
-      emits: ['update:modelValue'],
+      props: ['field', 'modelValue', 'disabled', 'namespace', 'richTextMinHeight', 'canAddRecord'],
+      emits: ['update:modelValue', 'add-record'],
       template:
-        '<input data-testid="sub-editor" :data-min-height="richTextMinHeight" :value="modelValue" :disabled="disabled || undefined" @input="$emit(\'update:modelValue\', $event.target.value)"/>',
+        '<input data-testid="sub-editor" :data-min-height="richTextMinHeight" :data-can-add="canAddRecord" :value="modelValue" :disabled="disabled || undefined" @input="$emit(\'update:modelValue\', $event.target.value)" @click="$emit(\'add-record\')"/>',
     }),
 }))
 
@@ -174,5 +174,38 @@ describe('CFieldEditor rich text height', () => {
   it('passes nothing when the form asks for nothing', async () => {
     const w = await mountEditor({ field: field() })
     expect(heights(w)).toEqual([undefined])
+  })
+
+  describe('adding a related record', () => {
+    const record = (overrides: Record<string, unknown> = {}) =>
+      field({ kind: 'Record', options: { moduleID: 'M2' }, ...overrides })
+
+    it('tells a Record editor it may offer to add a record, and relays its request', async () => {
+      const wrapper = await mountEditor({ field: record(), modelValue: '', canAddRecord: true })
+      const sub = wrapper.find('[data-testid="sub-editor"]')
+      expect(sub.attributes('data-can-add')).toBe('true')
+
+      await sub.trigger('click')
+      expect(wrapper.emitted('add-record')).toHaveLength(1)
+    })
+
+    it('offers it on each entry of a multi-value Record field', async () => {
+      const wrapper = await mountEditor({
+        field: record({ isMulti: true }),
+        modelValue: ['a', 'b'],
+        canAddRecord: true,
+      })
+      const subs = wrapper.findAll('[data-testid="sub-editor"]')
+      expect(subs.map(s => s.attributes('data-can-add'))).toEqual(['true', 'true'])
+    })
+
+    it('does not hand it to an editor of another kind', async () => {
+      const wrapper = await mountEditor({ field: field(), modelValue: '', canAddRecord: true })
+      const sub = wrapper.find('[data-testid="sub-editor"]')
+      expect(sub.attributes('data-can-add')).toBeUndefined()
+
+      await sub.trigger('click')
+      expect(wrapper.emitted('add-record')).toBeUndefined()
+    })
   })
 })

@@ -14,6 +14,7 @@ vi.mock(import('@planetcrust/human-vue'), async importOriginal => ({
   ...(await importOriginal()),
   useModuleStore: () => ({ getByID: () => null }),
   usePageStore: () => ({ set: [] }),
+  useRecordStore: () => ({ setNavigationIDs: () => {} }),
 }))
 
 vi.mock('vue-router', () => ({
