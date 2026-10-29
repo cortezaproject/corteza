@@ -20,6 +20,19 @@ class ResizeObserverStub {
 }
 globalThis.ResizeObserver ??= ResizeObserverStub as unknown as typeof ResizeObserver
 
+// jsdom has no matchMedia; PrimeVue's Select listens for orientation with it.
+window.matchMedia ??= (query: string) =>
+  ({
+    matches: false,
+    media: query,
+    onchange: null,
+    addEventListener() {},
+    removeEventListener() {},
+    addListener() {},
+    removeListener() {},
+    dispatchEvent: () => false,
+  }) as unknown as MediaQueryList
+
 config.global.plugins = [i18n, [PrimeVue, { unstyled: true }], PrimeVueComponentsPlugin]
 
 // A component left mounted keeps its timers; the expression editor's linter

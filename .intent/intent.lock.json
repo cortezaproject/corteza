@@ -4896,10 +4896,20 @@
       "doc": "lib/vue/src/components/input/input.intent.md",
       "t": "2026-08-13"
     },
-    "lib/vue/src/components/input/CInputSelect.vue": {
-      "h": "7376f01b2f2b",
+    "lib/vue/src/components/input/CInputSelect.gallery.ts": {
+      "h": "6cf0309af898",
       "doc": "lib/vue/src/components/input/input.intent.md",
-      "t": "2026-07-23"
+      "t": "2026-10-29"
+    },
+    "lib/vue/src/components/input/CInputSelect.test.ts": {
+      "h": "412aa26e2ab1",
+      "doc": "lib/vue/src/components/input/input.intent.md",
+      "t": "2026-10-29"
+    },
+    "lib/vue/src/components/input/CInputSelect.vue": {
+      "h": "628094e32dfe",
+      "doc": "lib/vue/src/components/input/input.intent.md",
+      "t": "2026-10-29"
     },
     "lib/vue/src/components/input/CInputSwitch.vue": {
       "h": "d46cb86a724a",
@@ -5862,9 +5872,9 @@
       "t": "2026-10-27"
     },
     "lib/vue/src/test/setup.ts": {
-      "h": "290281674ff6",
+      "h": "ffd2c3b98b7c",
       "doc": "lib/vue/src/test/test.intent.md",
-      "t": "2026-09-23"
+      "t": "2026-10-29"
     },
     "lib/vue/src/test/uiRules.ts": {
       "h": "ffbd317879fb",
