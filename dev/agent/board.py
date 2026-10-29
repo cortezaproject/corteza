@@ -1,5 +1,5 @@
-"""The peer board: what every checkout on this machine is doing, and mail
-between the sessions driving them.
+"""The peer board: the work open on this machine right now, and mail between
+the sessions doing it.
 
 Three kinds of fact, kept apart because they age differently:
 
@@ -7,11 +7,18 @@ Three kinds of fact, kept apart because they age differently:
             anyone reporting it. A worktree's are everything since its
             merge-base with main, committed or not; the primary's are its
             uncommitted files, whoever made them.
-  declared  a checkout's task line and intended files (`set`), the issues a
-            session raises for everybody (`issue`), and backlog claims
-            (`backlog.sh claim`). Only as true as the last session to write.
+  declared  a task line and intended files (`set`), the issues a session
+            raises for everybody (`issue`), and backlog claims (`backlog.sh
+            claim`). A worktree has one declaration, kept while the worktree
+            exists; the primary has one per session, shown while that session
+            runs. `done` takes a declaration off the board.
   mail      `send` appends to the addressee's inbox; the hook delivers it into
             that session's context once.
+
+A worktree no live session drives is idle: listed apart with its open task,
+never compared for overlaps. Session start prunes what nothing can show any
+more and reaps idle worktrees that hold nothing — clean, merged, not serving,
+no open task or quiet for days — through `worktree.sh rm`.
 
 Everything lives under the shared .state/board, so every worktree reads and
 writes the same board. Writes are single appended lines or whole-file renames,
@@ -29,10 +36,13 @@ import glob
 import hashlib
 import json
 import os
+import re
 import secrets
+import socket
 import subprocess
 import sys
 import time
+from datetime import datetime
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
@@ -47,6 +57,13 @@ MAIN = os.environ.get("BOARD_MAIN", "main")
 # prompt and every edit; a git walk of each checkout per call is seconds.
 CACHE_TTL = float(os.environ.get("BOARD_CACHE_TTL", 30))
 ISSUE_TTL = 4 * 3600
+# An ended session's primary row, inbox and seen state wait this long for a
+# --resume before prune drops them.
+SESSION_KEEP = 7 * 86400
+# Reaping: an idle worktree is left alone for its first hour, and one with an
+# open task until it has been quiet this long.
+REAP_MIN_AGE = 3600
+REAP_QUIET = 2 * 86400
 
 
 def now():
@@ -119,6 +136,28 @@ def die(msg):
 # --- sessions ----------------------------------------------------------------
 
 
+def parse_stamp(s):
+    try:
+        return datetime.strptime(s, "%Y-%m-%dT%H:%M:%S%z").timestamp()
+    except (TypeError, ValueError):
+        return None
+
+
+def mtime(path):
+    try:
+        return os.path.getmtime(path)
+    except OSError:
+        return 0
+
+
+def remove(path):
+    try:
+        os.remove(path)
+        return True
+    except OSError:
+        return False
+
+
 def alive(pid):
     try:
         os.kill(int(pid), 0)
@@ -146,6 +185,10 @@ def sessions():
     return out
 
 
+def live(sess, sid):
+    return bool(sid and (sess.get(sid) or {}).get("live"))
+
+
 # --- checkouts ---------------------------------------------------------------
 
 
@@ -156,36 +199,72 @@ def primary_path():
     return REPO
 
 
+def registry():
+    return [m for m in (read_json(f) or {} for f in sorted(glob.glob(os.path.join(WT_DIR, "*.json")))) if m.get("name")]
+
+
 def checkouts():
     """The primary, then every registered worktree whose checkout exists."""
-    out = [{"name": "primary", "path": primary_path(), "session": None, "created": None}]
-    for f in sorted(glob.glob(os.path.join(WT_DIR, "*.json"))):
-        m = read_json(f) or {}
-        if m.get("name") and m.get("path") and os.path.isdir(m["path"]):
+    out = [{"name": "primary", "path": primary_path(), "session": None, "created": None, "meta": {}}]
+    for m in registry():
+        if m.get("path") and os.path.isdir(m["path"]):
+            sid = m.get("session")
             out.append(
                 {
                     "name": m["name"],
                     "path": m["path"],
-                    "session": m.get("session"),
+                    "session": sid if sid and sid != "unknown" else None,
                     "created": m.get("created"),
+                    "meta": m,
                 }
             )
     return out
 
 
+def status_path(name):
+    return os.path.join(BOARD, "status", name + ".json")
+
+
+def row_path(sid):
+    return os.path.join(BOARD, "status", "primary", sid + ".json")
+
+
 def entry(co):
-    """A checkout's declared state, or None when it was written for an earlier
-    worktree of the same name."""
-    e = read_json(os.path.join(BOARD, "status", co["name"] + ".json"))
-    if not e or (co["name"] != "primary" and e.get("created") != co["created"]):
+    """A worktree's declaration, or None when it was written for an earlier
+    worktree of the same name. The primary's are per session: rows()."""
+    if co["name"] == "primary":
+        return None
+    e = read_json(status_path(co["name"]))
+    if not e or e.get("created") != co["created"]:
         return None
     return e
+
+
+def rows(sess):
+    """The primary's declarations whose session is running, oldest first."""
+    out = []
+    for f in glob.glob(os.path.join(BOARD, "status", "primary", "*.json")):
+        sid = os.path.basename(f)[: -len(".json")]
+        e = read_json(f)
+        if e and live(sess, sid):
+            out.append(dict(e, session=sid))
+    return sorted(out, key=lambda r: r.get("ts", 0))
+
+
+def is_done(task):
+    return bool(re.match(r"\s*done\b", task or "", re.I))
 
 
 def owner(co, e):
     if e and e.get("session"):
         return e["session"]
     return co.get("session")
+
+
+def active(co, sess, my=()):
+    """The primary, a checkout this session drives, or a worktree whose
+    session is running."""
+    return co["name"] == "primary" or co in my or live(sess, owner(co, entry(co)))
 
 
 def work(co, fresh=False):
@@ -209,12 +288,39 @@ def work(co, fresh=False):
                 commits[sha].append(line)
     dirty = set(git(p, "diff", "--name-only", "HEAD").split("\n"))
     dirty |= set(git(p, "ls-files", "--others", "--exclude-standard").split("\n"))
-    w = {"commits": commits, "dirty": sorted(f for f in dirty if f)}
+    w = {"commits": commits, "dirty": sorted(f for f in dirty if f and f != "dev/agent/.state")}
     try:
         write_json(cache, {"path": p, "ts": now(), "work": w})
     except OSError:
         pass
     return w
+
+
+def unmerged(co):
+    """Commits on co that main does not carry by patch — a rebased or landed
+    copy is not unmerged work. Cached against both heads."""
+    p = co["path"]
+    head, base = git(p, "rev-parse", "HEAD").strip(), git(p, "rev-parse", MAIN).strip()
+    cache = os.path.join(BOARD, "cache", co["name"] + ".cherry.json")
+    c = read_json(cache) or {}
+    if c.get("head") == head and c.get("main") == base:
+        return c["n"]
+    n = sum(1 for line in git(p, "cherry", MAIN, "HEAD").splitlines() if line.startswith("+"))
+    try:
+        write_json(cache, {"head": head, "main": base, "n": n})
+    except OSError:
+        pass
+    return n
+
+
+def last_active(co, e):
+    """The newest of its creation, its declaration and its last commit."""
+    t = [parse_stamp(co["created"]) or 0, (e or {}).get("ts", 0)]
+    try:
+        t.append(int(git(co["path"], "log", "-1", "--format=%ct", "HEAD").strip()))
+    except ValueError:
+        pass
+    return max(t)
 
 
 def changed(co, fresh=False):
@@ -268,11 +374,12 @@ def declared_match(rel, globs):
     return any(rel == g or fnmatch.fnmatch(rel, g) or rel.startswith(g.rstrip("/") + "/") for g in globs)
 
 
-def touching(cos, co_of_file, rel):
-    """Other checkouts whose diff or declared files hold rel."""
+def touching(cos, co_of_file, rel, sess, me):
+    """Other active checkouts whose diff or declared files hold rel, and other
+    sessions' primary rows that declared it."""
     hits = []
     for co in cos:
-        if co["name"] == co_of_file["name"]:
+        if co["name"] == co_of_file["name"] or not active(co, sess):
             continue
         e = entry(co)
         why = []
@@ -282,6 +389,9 @@ def touching(cos, co_of_file, rel):
             why.append("declared")
         if why:
             hits.append((co, e, why))
+    for r in rows(sess):
+        if r["session"] != me and declared_match(rel, r.get("files") or []):
+            hits.append((cos[0], r, ["declared"]))
     return hits
 
 
@@ -358,6 +468,138 @@ def mark_read(addr, n):
     write_json(inbox_path(addr) + ".read", {"n": n, "ts": now()})
 
 
+# --- housekeeping ------------------------------------------------------------
+
+
+def prune(me, sess):
+    """Drop what nothing can show any more: declarations, caches and mail of
+    worktrees no longer registered, the leftover single primary declaration,
+    an ended session's row, inbox and seen state once it is past resuming,
+    and closed issues. Returns the paths removed, or rewritten for issues."""
+    names = {m["name"] for m in registry()}
+    created = {m["name"]: m.get("created") for m in registry()}
+    running = {sid for sid, s in sess.items() if s["live"]} | ({me} if me else set())
+    cutoff = now() - SESSION_KEEP
+    gone = []
+
+    def drop(path):
+        if remove(path):
+            gone.append(path)
+
+    def past_resuming(sid, *paths):
+        # With no running session in sight the session files are unreadable,
+        # not empty: never prune on that.
+        return running and sid not in running and max(mtime(p) for p in paths) < cutoff
+
+    st = os.path.join(BOARD, "status")
+    drop(os.path.join(st, "primary.json"))
+    for f in glob.glob(os.path.join(st, "*.json")):
+        name = os.path.basename(f)[: -len(".json")]
+        if name not in names or (read_json(f) or {}).get("created") != created[name]:
+            drop(f)
+    for f in glob.glob(os.path.join(st, "primary", "*.json")):
+        if past_resuming(os.path.basename(f)[: -len(".json")], f):
+            drop(f)
+    for f in glob.glob(os.path.join(BOARD, "cache", "*.json")):
+        name = os.path.basename(f).split(".")[0]
+        if name != "primary" and name not in names:
+            drop(f)
+    for f in glob.glob(os.path.join(BOARD, "inbox", "*.jsonl")):
+        addr = os.path.basename(f)[: -len(".jsonl")]
+        if (addr.startswith("wt-") and addr[3:] not in names) or (
+            addr.startswith("s-") and past_resuming(addr[2:], f, f + ".read")
+        ):
+            drop(f)
+            drop(f + ".read")
+    for f in glob.glob(os.path.join(BOARD, "inbox", "*.jsonl.read")):
+        if not os.path.exists(f[: -len(".read")]):
+            drop(f)
+    for f in glob.glob(os.path.join(BOARD, "seen", "*.json")):
+        if past_resuming(os.path.basename(f).split(".")[0], f):
+            drop(f)
+
+    path = os.path.join(BOARD, "issues.jsonl")
+    lines = read_lines(path)
+    still = issues()
+    if lines and len(lines) != len(still):
+        tmp = "%s.%s.tmp" % (path, secrets.token_hex(3))
+        with open(tmp, "w") as fh:
+            for i in still:
+                fh.write(json.dumps(i) + "\n")
+        os.replace(tmp, path)
+        gone.append(path)
+    return gone
+
+
+def forget(name):
+    """A removed worktree's declaration, caches and mail."""
+    for f in (
+        status_path(name),
+        os.path.join(BOARD, "cache", name + ".json"),
+        os.path.join(BOARD, "cache", name + ".cherry.json"),
+        inbox_path("wt-" + name),
+        inbox_path("wt-" + name) + ".read",
+    ):
+        remove(f)
+
+
+def serving(port):
+    try:
+        with socket.create_connection(("127.0.0.1", int(port)), timeout=0.2):
+            return True
+    except (OSError, ValueError, TypeError):
+        return False
+
+
+def reapable(co, sess):
+    """An idle worktree that holds nothing: past its first hour, clean, fully
+    merged, not serving, and without an open task unless quiet for days."""
+    if co["name"] == "primary":
+        return False
+    e = entry(co)
+    if live(sess, owner(co, e)):
+        return False
+    created, quiet = parse_stamp(co["created"]), now() - last_active(co, e)
+    if not created or now() - created < REAP_MIN_AGE or quiet < REAP_MIN_AGE:
+        return False
+    if e and e.get("task") and not is_done(e["task"]) and quiet < REAP_QUIET:
+        return False
+    if work(co, fresh=True)["dirty"] or git(co["path"], "rev-list", "--count", MAIN + "..HEAD").strip() != "0":
+        return False
+    m = co["meta"]
+    return not any(serving(m.get(k)) for k in ("api", "vite", "corredor") if m.get(k))
+
+
+def reap(cos, sess):
+    """Remove the reapable worktrees through worktree.sh rm, detached so
+    session start does not wait on a dropped database. One reaper at a time."""
+    names = [co["name"] for co in cos if reapable(co, sess)]
+    if not names:
+        return []
+    lock = os.path.join(BOARD, "reap.lock")
+    if now() - mtime(lock) < 900:
+        return []
+    try:
+        os.makedirs(BOARD, exist_ok=True)
+        with open(lock, "w") as fh:
+            fh.write(stamp())
+        wt = os.environ.get("BOARD_WORKTREE_SH") or os.path.join(primary_path(), "dev", "agent", "worktree.sh")
+        with open(os.path.join(BOARD, "reap.log"), "a") as log:
+            log.write("%s reaping %s\n" % (stamp(), " ".join(names)))
+            log.flush()
+            subprocess.Popen(
+                ["bash", "-c", 'l=$1 w=$2; shift 2; for n; do "$w" rm "$n"; done; rm -f "$l"', "_", lock, wt] + names,
+                cwd=primary_path(),
+                stdin=subprocess.DEVNULL,
+                stdout=log,
+                stderr=log,
+                start_new_session=True,
+            )
+    except OSError:
+        return []
+    return names
+
+
 # --- rendering ---------------------------------------------------------------
 
 
@@ -370,18 +612,52 @@ def who(sid, sess):
     return "%s %s" % (s["name"], s["status"] if s["live"] else "(ended)")
 
 
-def peer_lines(cos, me, sess, cl):
-    """One line per checkout other than mine, plus the overlaps with mine.
-    Returns (lines, stable) — stable is what the change detector hashes:
-    no clocks, no busy/idle flicker, no file counts."""
+def idle_line(co, sess, reaping=()):
+    """One line for a worktree nobody drives: who left it, its open task, how
+    long it has been quiet, and what it still holds."""
+    e = entry(co)
+    w = work(co)
+    n = unmerged(co)
+    task = (e or {}).get("task")
+    task = task if task and not is_done(task) else None
+    held = []
+    if n:
+        held.append("%d unmerged commit%s" % (n, "" if n == 1 else "s"))
+    if w["dirty"]:
+        held.append("%d uncommitted file%s" % (len(w["dirty"]), "" if len(w["dirty"]) == 1 else "s"))
+    if not held:
+        held.append("merged, clean")
+        if co["name"] in reaping:
+            held[0] += " — being reaped"
+        elif not task:
+            held[0] += " — nothing open"
+    line = "%s · %s · last active %s · %s" % (
+        co["name"],
+        who(owner(co, e), sess),
+        ago(last_active(co, e)),
+        ", ".join(held),
+    )
+    if task:
+        line += ' · "%s"' % task
+    return line, [co["name"], task, n, bool(w["dirty"])]
+
+
+def peer_lines(cos, me, sess, cl, reaping=()):
+    """The other active checkouts and primary rows, with their overlaps with
+    mine, then the idle worktrees. Returns (lines, stable) — stable is what the
+    change detector hashes: no clocks, no busy/idle flicker, no file counts."""
     my = mine(cos, me)
-    lines, stable = [], []
+    lines, stable, idle = [], [], []
     for co in cos:
+        if not active(co, sess, my):
+            idle.append(co)
+            continue
         if co in my:
             continue
         e = entry(co)
         files = changed(co)
-        if not files and not e and co["name"] == "primary":
+        cs = cl.get(co["name"], [])
+        if co["name"] == "primary" and not files and not cs:
             continue
         sid = owner(co, e)
         task = (e or {}).get("task")
@@ -400,21 +676,36 @@ def peer_lines(cos, me, sess, cl):
             lines.append("    intends: %s" % ", ".join(e["files"]))
         if hits:
             lines.append("    OVERLAPS YOURS: %s" % ", ".join(hits[:8]) + (" …" if len(hits) > 8 else ""))
-        cs = cl.get(co["name"], [])
         if cs:
             lines.append("    claimed: %s" % ", ".join("%s %s" % (i["id"], i["text"][:60]) for i in cs))
         name = (sess.get(sid) or {}).get("name") if sid else None
         stable.append([co["name"], name, task, (e or {}).get("files"), hits, [i["id"] for i in cs]])
+    for r in rows(sess):
+        if r["session"] == me:
+            continue
+        hits = sorted({f for c in my for f in changed(c) if declared_match(f, r.get("files") or [])})
+        lines.append('- primary · %s · "%s"' % (who(r["session"], sess), r.get("task") or "(no task)"))
+        if r.get("files"):
+            lines.append("    intends: %s" % ", ".join(r["files"]))
+        if hits:
+            lines.append("    OVERLAPS YOURS: %s" % ", ".join(hits[:8]) + (" …" if len(hits) > 8 else ""))
+        stable.append(["primary", (sess.get(r["session"]) or {}).get("name"), r.get("task"), r.get("files"), hits])
+    if idle:
+        lines.append("Idle — no live session, never compared for overlaps:")
+        for co in idle:
+            line, st = idle_line(co, sess, reaping)
+            lines.append("- " + line)
+            stable.append(["idle"] + st)
     return lines, stable
 
 
-def digest(me, always=False, consume=True):
+def digest(me, always=False, consume=True, reaping=()):
     """What the prompt hook injects: peers, issues, unread mail. Empty when
     none of it changed since this session last saw it, unless always."""
     cos = checkouts()
     sess = sessions()
     cl = claims(cos, sess)
-    peers, stable = peer_lines(cos, me, sess, cl)
+    peers, stable = peer_lines(cos, me, sess, cl, reaping)
     iss = issues()
     mail = []
     for addr in my_inboxes(cos, me):
@@ -434,7 +725,7 @@ def digest(me, always=False, consume=True):
 
     my = mine(cos, me)
     out = ["Peer board (dev/agent/board.sh) — you drive: %s" % ", ".join(c["name"] for c in my)]
-    out += peers or ["- no other checkout is changing anything"]
+    out += peers or ["- nothing else is open on this machine"]
     if iss:
         out.append("Issues raised by sessions:")
         for i in iss:
@@ -485,55 +776,93 @@ def cmd_show(argv):
     sess = sessions()
     cl = claims(cos, sess)
     my = mine(cos, me)
-    rows = []
+    act = [co for co in cos if active(co, sess, my)]
+    idle = [co for co in cos if co not in act]
+    prim = rows(sess)
+    out = []
     for co in cos:
         work(co, kv.get("--fresh"))
         e = entry(co)
         sid = owner(co, e)
-        rows.append(
-            {
-                "checkout": co["name"],
-                "path": co["path"],
-                "session": sid,
-                "sessionName": (sess.get(sid) or {}).get("name") if sid else None,
-                "sessionLive": bool((sess.get(sid) or {}).get("live")) if sid else False,
-                "task": (e or {}).get("task"),
-                "intends": (e or {}).get("files") or [],
-                "changed": changed(co),
-                "claims": [i["id"] for i in cl.get(co["name"], [])],
-                "mine": co in my,
-            }
-        )
+        r = {
+            "checkout": co["name"],
+            "path": co["path"],
+            "session": sid,
+            "sessionName": (sess.get(sid) or {}).get("name") if sid else None,
+            "sessionLive": live(sess, sid),
+            "task": (e or {}).get("task"),
+            "intends": (e or {}).get("files") or [],
+            "changed": changed(co),
+            "claims": [i["id"] for i in cl.get(co["name"], [])],
+            "mine": co in my,
+            "idle": co in idle,
+        }
+        if co["name"] == "primary":
+            r["sessions"] = [
+                {
+                    "session": p["session"],
+                    "sessionName": (sess.get(p["session"]) or {}).get("name"),
+                    "task": p.get("task"),
+                    "intends": p.get("files") or [],
+                    "mine": p["session"] == me,
+                }
+                for p in prim
+            ]
+        if co in idle:
+            r["unmerged"] = unmerged(co)
+        out.append(r)
     if kv.get("--json"):
-        print(json.dumps({"checkouts": rows, "issues": issues()}, indent=2))
+        print(json.dumps({"checkouts": out, "issues": issues()}, indent=2))
         return
-    for n, r in enumerate(rows):
-        co = cos[n]
-        tag = "  ← you" if r["mine"] else ""
-        if r["checkout"] == "primary":
-            by = "shared, uncommitted"
+    for co in act:
+        r = out[cos.index(co)]
+        if co["name"] == "primary":
+            mine_row = any(p["session"] == me for p in prim)
+            tag = "  ← you" if r["mine"] and not mine_row else ""
+            print("primary · shared, uncommitted · %d changed%s" % (len(r["changed"]), tag))
+            for p in prim:
+                print(
+                    '    %s · "%s"%s'
+                    % (who(p["session"], sess), p.get("task") or "(no task)", "  ← you" if p["session"] == me else "")
+                )
+                if p.get("files"):
+                    print("        intends: %s" % ", ".join(p["files"]))
         else:
-            by = who(r["session"], sess)
-        print("%s · %s · %d changed%s" % (r["checkout"], by, len(r["changed"]), tag))
-        if r["task"]:
-            print("    task:    %s" % r["task"])
-        if r["intends"]:
-            print("    intends: %s" % ", ".join(r["intends"]))
+            tag = "  ← you" if r["mine"] else ""
+            print("%s · %s · %d changed%s" % (r["checkout"], who(r["session"], sess), len(r["changed"]), tag))
+            if r["task"]:
+                print("    task:    %s" % r["task"])
+            if r["intends"]:
+                print("    intends: %s" % ", ".join(r["intends"]))
         if r["claims"]:
             print("    claimed: %s" % ", ".join(r["claims"]))
         mine_c = work(co)["commits"]
-        for other in cos[n + 1 :]:
+        for other in act[act.index(co) + 1 :]:
             shared = len(set(mine_c) & set(work(other)["commits"]))
             if shared:
                 print("    shares %d commit%s with %s" % (shared, "" if shared == 1 else "s", other["name"]))
             both = overlap(co, other)
             if both:
                 print("    overlaps %s: %s%s" % (other["name"], ", ".join(both[:6]), " …" if len(both) > 6 else ""))
+    if idle:
+        print("idle — no live session:")
+        for co in idle:
+            print("  " + idle_line(co, sess)[0])
     iss = issues()
     if iss:
         print("issues:")
         for i in iss:
             print("  [%s] %s — %s, %s" % (i["id"], i["text"], i.get("by"), ago(i["at"])))
+
+
+def declaration(co, me):
+    """Where co's declaration for this session lives: a worktree's one file,
+    or this session's row on the primary."""
+    if co["name"] != "primary":
+        return status_path(co["name"]), entry(co) or {}
+    if not me:
+        die("the primary keeps one row per session — run this from a Claude session, or pass --wt for a worktree")
+    return row_path(me), read_json(row_path(me)) or {}
 
 
 def cmd_set(argv):
@@ -542,24 +871,44 @@ def cmd_set(argv):
         die("usage: board.sh set --task T [--files GLOB,GLOB] [--wt NAME]")
     me = me_env()
     co = pick(checkouts(), me, kv.get("--wt"))
-    e = entry(co) or {}
+    path, e = declaration(co, me)
     if "--task" in kv:
         e["task"] = kv["--task"]
     if "--files" in kv:
         e["files"] = csv(kv["--files"])
+    if is_done(e.get("task")):
+        remove(path)
+        print("%s: done — off the board" % co["name"])
+        return
     e.update({"session": me or e.get("session"), "created": co["created"], "ts": now()})
-    write_json(os.path.join(BOARD, "status", co["name"] + ".json"), e)
+    write_json(path, e)
     print("%s: %s" % (co["name"], e.get("task") or "(no task)"))
 
 
-def cmd_clear(argv):
+def cmd_done(argv):
     _, kv = opts(argv, ("--wt",))
-    co = pick(checkouts(), me_env(), kv.get("--wt"))
-    try:
-        os.remove(os.path.join(BOARD, "status", co["name"] + ".json"))
-    except OSError:
-        pass
-    print("%s: cleared" % co["name"])
+    me = me_env()
+    co = pick(checkouts(), me, kv.get("--wt"))
+    path, _ = declaration(co, me)
+    remove(path)
+    print("%s: done — off the board" % co["name"])
+
+
+def cmd_forget(argv):
+    pos, _ = opts(argv, ())
+    if len(pos) != 1 or pos[0] == "primary":
+        die("usage: board.sh forget WORKTREE")
+    forget(pos[0])
+    print("%s: forgotten" % pos[0])
+
+
+def cmd_prune(argv):
+    opts(argv, ())
+    gone = prune(me_env(), sessions())
+    for g in gone:
+        print("removed %s" % os.path.relpath(g, STATE))
+    if not gone:
+        print("nothing to prune")
 
 
 def cmd_issue(argv):
@@ -667,7 +1016,12 @@ def cmd_hook(argv):
         data = hook_input()
         me = data.get("session_id") or me_env()
         if kind in ("start", "prompt"):
-            text = digest(me, always=(kind == "start"))
+            reaping = ()
+            if kind == "start":
+                sess = sessions()
+                prune(me, sess)
+                reaping = reap(checkouts(), sess)
+            text = digest(me, always=(kind == "start"), reaping=reaping)
             if text:
                 print(text)
         elif kind == "edit":
@@ -680,29 +1034,43 @@ def cmd_hook(argv):
             if not co:
                 return
             rel = os.path.relpath(os.path.realpath(path), os.path.realpath(co["path"]))
-            hits = touching(cos, co, rel)
-            if not hits:
-                return
             sess = sessions()
-            key = "%s:%s:%s" % (co["name"], rel, ",".join(sorted(h[0]["name"] for h in hits)))
+            hits = touching(cos, co, rel, sess, me)
             seen_path = os.path.join(BOARD, "seen", (me or "anon") + ".edits.json")
             seen = read_json(seen_path, []) or []
-            if key in seen:
+            notes, keys = [], []
+
+            if co["name"] == "primary":
+                declared = bool(me) and os.path.exists(row_path(me))
+            else:
+                declared = bool((entry(co) or {}).get("task"))
+            if me and not declared and "nudge:" + co["name"] not in seen:
+                keys.append("nudge:" + co["name"])
+                notes.append(
+                    "Peer board: nothing is declared for your work in %s. Run "
+                    '`dev/agent/board.sh set --task "<outcome>" --files <globs>` so peers see it, '
+                    "and `board.sh done` once nothing is open." % co["name"]
+                )
+
+            key = "%s:%s:%s" % (co["name"], rel, ",".join(sorted(h[0]["name"] for h in hits)))
+            if hits and key not in seen:
+                keys.append(key)
+                parts = []
+                for peer, e, why in hits:
+                    desc = peer["name"]
+                    if peer["name"] != "primary" or (e and e.get("session")):
+                        desc += " (%s)" % who(e["session"] if peer["name"] == "primary" else owner(peer, e), sess)
+                    if e and e.get("task"):
+                        desc += ' "%s"' % e["task"]
+                    parts.append("%s — %s" % (desc, " and ".join(why)))
+                notes.append(
+                    "Peer board: %s in %s is also touched by %s. Expect a conflict at land, "
+                    "or coordinate (SendMessage / board.sh send)." % (rel, co["name"], "; ".join(parts))
+                )
+            if not notes:
                 return
-            write_json(seen_path, (seen + [key])[-500:])
-            parts = []
-            for peer, e, why in hits:
-                desc = peer["name"]
-                if peer["name"] != "primary":
-                    desc += " (%s)" % who(owner(peer, e), sess)
-                if e and e.get("task"):
-                    desc += ' "%s"' % e["task"]
-                parts.append("%s — %s" % (desc, " and ".join(why)))
-            note = "Peer board: %s in %s is also touched by %s. Expect a conflict at land, or coordinate (SendMessage / board.sh send)." % (
-                rel,
-                co["name"],
-                "; ".join(parts),
-            )
+            write_json(seen_path, (seen + keys)[-500:])
+            note = "\n".join(notes)
             print(
                 json.dumps(
                     {
@@ -719,7 +1087,10 @@ def cmd_hook(argv):
 COMMANDS = {
     "show": cmd_show,
     "set": cmd_set,
-    "clear": cmd_clear,
+    "done": cmd_done,
+    "clear": cmd_done,
+    "forget": cmd_forget,
+    "prune": cmd_prune,
     "issue": cmd_issue,
     "resolve": cmd_resolve,
     "send": cmd_send,
@@ -733,7 +1104,7 @@ def main(argv):
         return cmd_show(argv)
     fn = COMMANDS.get(argv[0])
     if not fn:
-        die("unknown command %s — board.sh show|set|clear|issue|resolve|send|inbox" % argv[0])
+        die("unknown command %s — board.sh show|set|done|issue|resolve|send|inbox|prune|forget" % argv[0])
     fn(argv[1:])
 
 

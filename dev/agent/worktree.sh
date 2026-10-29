@@ -747,6 +747,9 @@ cmd_gc() {
 
   report_orphans
 
+  # Board files of worktrees and sessions that are gone.
+  [[ -n "$reap" ]] && "$primary/dev/agent/board.sh" prune || true
+
   if [[ "$found" -eq 0 && "$held" -eq 0 ]]; then
     ok "nothing to collect"
   elif [[ -z "$reap" && "$found" -gt 0 ]]; then
@@ -806,6 +809,8 @@ cmd_rm() {
   pg dropdb --if-exists "$db"
   rm -f "$(meta "$name")"
   release_slot "$slot"
+  # Its board declaration, caches and mail: nothing is open there any more.
+  "$primary/dev/agent/board.sh" forget "$name" >/dev/null 2>&1 || true
 
   # The ledger entry and the slot are the two things a removal can silently not
   # do. Check them at the primary's real path rather than through $WT_DIR: if
