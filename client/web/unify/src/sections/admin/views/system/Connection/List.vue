@@ -22,9 +22,16 @@
       data-test-id="connection-table"
       @row-click="handleRowClick"
     >
+      <template #actions>
+        <CSegmented
+          v-model="viewMode"
+          :options="viewModeOptions"
+          option-value="key"
+          test-id="connection-view"
+        />
+      </template>
       <template #header>
         <ConnectorListToolbar
-          v-model:view-mode="viewMode"
           v-model:search="search"
           :active-filters="activeFilters"
           :can-create="canCreate"
@@ -80,10 +87,17 @@
         :description="$t('system.connections.list.description')"
         class="shrink-0"
       >
+        <template #actions>
+          <CSegmented
+            v-model="viewMode"
+            :options="viewModeOptions"
+            option-value="key"
+            test-id="connection-view"
+          />
+        </template>
         <template #toolbar>
           <div class="px-3 py-3 lg:px-5 border-t border-surface">
             <ConnectorListToolbar
-              v-model:view-mode="viewMode"
               v-model:search="search"
               :active-filters="activeFilters"
               :can-create="canCreate"
@@ -295,6 +309,7 @@ const {
   CLoadingState,
   CPill,
   CResourceList,
+  CSegmented,
   CTypeChip,
   CViewContainer,
 } = components
@@ -316,6 +331,10 @@ const search = ref('')
 const installing = ref(null)
 
 const viewMode = ref('cards')
+const viewModeOptions = computed(() => [
+  { key: 'cards', icon: 'pi pi-th-large', label: t('system.connections.list.viewMode.cards') },
+  { key: 'list', icon: 'pi pi-list', label: t('system.connections.list.viewMode.list') },
+])
 
 const {
   items: connectionList,

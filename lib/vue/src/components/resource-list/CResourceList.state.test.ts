@@ -160,3 +160,22 @@ describe('CResourceList heading', () => {
     expect(list.find('input').exists()).toBe(true)
   })
 })
+
+describe('CResourceList header actions', () => {
+  it('puts the actions slot in the header, apart from the toolbar', () => {
+    const w = mount(CResourceList, {
+      props: {
+        primaryKey: 'id',
+        title: 'Things',
+        fields: [{ key: 'name', header: 'Name' }],
+        items,
+        filter: {},
+        sorting: {},
+        pagination: { total: items.length, limit: 10, page: 1 },
+      },
+      slots: { actions: '<button data-test-id="view-switch">Cards</button>' },
+    })
+    expect(w.find('[data-page-part="actions"] [data-test-id="view-switch"]').exists()).toBe(true)
+    expect(w.find('[data-page-part="toolbar"] [data-test-id="view-switch"]').exists()).toBe(false)
+  })
+})

@@ -1,7 +1,7 @@
 <template>
   <div class="h-full flex flex-col gap-4 min-w-0" data-resource-list>
     <CPageHeader
-      v-if="title || $slots.header || $slots.filter || !hideSearch"
+      v-if="title || $slots.actions || $slots.header || $slots.filter || !hideSearch"
       :icon="icon"
       :resource="resource"
       :title="title"
@@ -9,6 +9,9 @@
       class="shrink-0"
       data-test-id="resource-list-intro"
     >
+      <template v-if="$slots.actions" #actions>
+        <slot name="actions" />
+      </template>
       <template v-if="$slots.header || $slots.filter || !hideSearch" #toolbar>
         <div
           class="flex flex-wrap items-center justify-between gap-3 px-3 py-3 lg:px-5 w-full border-t border-surface"

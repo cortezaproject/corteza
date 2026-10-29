@@ -23,13 +23,6 @@
       />
     </div>
     <div class="flex-1 flex items-center justify-end gap-2">
-      <CSegmented
-        option-value="key"
-        v-model="viewMode"
-        :options="viewModeOptions"
-        test-id="connection-view"
-      />
-      <Divider layout="vertical" class="!mx-1 !my-0 h-6" />
       <Button
         :label="
           activeFilters
@@ -57,11 +50,9 @@
 <script setup>
 // The connector library's toolbar, shared by the cards and the list view.
 import { components } from '@planetcrust/human-vue'
-import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
 import CInputSearch from '@planetcrust/human-vue/src/components/input/CInputSearch.vue'
 
-const { CPermissionsButton, CRouterLinkButton, CSegmented } = components
+const { CPermissionsButton, CRouterLinkButton } = components
 
 defineProps({
   activeFilters: { type: Number, default: 0 },
@@ -70,12 +61,5 @@ defineProps({
 })
 defineEmits(['filter'])
 
-const viewMode = defineModel('viewMode', { type: String, default: 'cards' })
 const search = defineModel('search', { type: String, default: '' })
-
-const { t } = useI18n()
-const viewModeOptions = computed(() => [
-  { key: 'cards', icon: 'pi pi-th-large', label: t('system.connections.list.viewMode.cards') },
-  { key: 'list', icon: 'pi pi-list', label: t('system.connections.list.viewMode.list') },
-])
 </script>

@@ -14,6 +14,15 @@
         :description="$t('namespace.manage.description')"
         class="shrink-0"
       >
+        <template #actions>
+          <CSegmented
+            :model-value="viewMode"
+            :options="viewModeOptions"
+            option-value="key"
+            test-id="namespace-view"
+            @update:model-value="viewMode = $event"
+          />
+        </template>
         <template #toolbar>
           <div
             class="px-3 py-3 lg:px-5 flex flex-wrap items-center justify-between gap-3 border-t border-surface"
@@ -44,14 +53,6 @@
               />
             </div>
             <div class="flex-1 flex items-center justify-end gap-2">
-              <CSegmented
-                :model-value="viewMode"
-                :options="viewModeOptions"
-                option-value="key"
-                test-id="namespace-view"
-                @update:model-value="viewMode = $event"
-              />
-              <Divider layout="vertical" class="!mx-1 !my-0 h-6" />
               <Button
                 :label="$t('general.filter.label')"
                 icon="pi pi-filter"
@@ -188,16 +189,18 @@
       @page-change="handlePageChange"
       @update:filter="onFilterUpdate"
     >
+      <template #actions>
+        <CSegmented
+          :model-value="viewMode"
+          :options="viewModeOptions"
+          option-value="key"
+          test-id="namespace-view"
+          @update:model-value="viewMode = $event"
+        />
+      </template>
+
       <template #filter>
         <div class="flex items-center gap-2">
-          <CSegmented
-            :model-value="viewMode"
-            :options="viewModeOptions"
-            option-value="key"
-            test-id="namespace-view"
-            @update:model-value="viewMode = $event"
-          />
-          <Divider layout="vertical" class="!mx-1 !my-0 h-6" />
           <Button
             :label="$t('general.filter.label')"
             icon="pi pi-filter"
