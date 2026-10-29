@@ -405,3 +405,44 @@ func TestProjectBuildRecordToolsNeedNoProjectRead(t *testing.T) {
 	require.ErrorContains(t, err, "not allowed to read this project")
 	assert.False(t, got.called)
 }
+
+// Example: a support agent with the right to run the triage agent and the
+// classify TAQ, but not to read the project, runs both on the live version.
+func TestProjectBuildRunsOnTheLiveVersionWithoutProjectRead(t *testing.T) {
+	retired := &sysTypes.Project{ID: 13, Status: sysTypes.ProjectStatusDeprecated, Config: sysTypes.ProjectConfig{NamespaceID: 44}}
+	orig, origRecords := fetchProject, fetchRecordsProject
+	t.Cleanup(func() { fetchProject, fetchRecordsProject = orig, origRecords })
+	fetchProject = func(context.Context, uint64) (*sysTypes.Project, error) {
+		return nil, errors.New("not allowed to read this project")
+	}
+	fetchRecordsProject = func(_ context.Context, id uint64) (*sysTypes.Project, error) {
+		for _, p := range []*sysTypes.Project{draftProject, activeProject, retired} {
+			if p.ID == id {
+				return p, nil
+			}
+		}
+		return nil, errors.New("project not found")
+	}
+	refs := ownedRefs(nil, map[uint64]owned{5: {5, 11}, 6: {6, 12}, 7: {7, 13}})
+
+	for _, name := range []string{"system_agent_exec", "automation_taq_exec", "automation_workflow_exec"} {
+		h, got := stubVariant(t, hmcp.RiskWrite, agentProps(), []string{"agent"}, runSrc(name, "agent"), refs)
+		for _, c := range []struct{ project, agent string }{{"11", "5"}, {"12", "6"}} {
+			got.called = false
+			_, err := callVariant(h, map[string]any{"projectID": c.project, "agent": c.agent})
+			require.NoError(t, err, "%s on project %s", name, c.project)
+			assert.True(t, got.called, name)
+		}
+
+		got.called = false
+		_, err := callVariant(h, map[string]any{"projectID": "13", "agent": "7"})
+		require.ErrorContains(t, err, "retired version", name)
+		assert.False(t, got.called, name)
+	}
+
+	reg := &handlerRegistrar{}
+	ProjectBuildHandler(reg, nil)
+	for _, name := range []string{"system_project_agent_exec", "system_project_taq_exec", "system_project_workflow_exec"} {
+		assert.Equal(t, runProjectID, reg.tools[name].tool.InputSchema.Properties["projectID"].(map[string]any)["description"], name)
+	}
+}

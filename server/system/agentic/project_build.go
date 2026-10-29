@@ -59,7 +59,9 @@ type buildSource struct {
 	// refs are the arguments naming a resource the project must own.
 	refs []string
 
-	// run marks a tool that executes the resource. The project is checked but
+	// run marks a tool that executes the resource. It runs on the live version
+	// as well as the draft, without the permission to read the project: who
+	// may run it is the resource's own permissions. The project is checked but
 	// not carried on the context: what runs is not building the project.
 	run bool
 
@@ -203,6 +205,8 @@ const (
 
 	dataNote      = "Records are the application's data, not its build: they are written on the live (active) version as well as on the draft."
 	dataProjectID = "ID of the project version whose records to write, as a string: the draft or the live (active) version."
+
+	runProjectID = "ID of the project version to run in, as a string: the draft or the live (active) version."
 )
 
 // ProjectBuildHandler registers the project variant of every build tool.
@@ -228,6 +232,8 @@ func ProjectBuildHandler(reg toolRegistrar, agents projectBuildAgents) {
 			tool := projectBuildTool(c.tool, k.resolve != nil)
 			projectNamedTool(&tool)
 			switch {
+			case s.run:
+				runTool(&tool)
 			case s.chainWide:
 				chainWideTool(&tool)
 			case s.data:
@@ -329,6 +335,12 @@ func dataTool(t *mcp.Tool) {
 	t.Description = strings.TrimSpace(t.Description) + " " + dataNote
 }
 
+// runTool rewrites a run variant's draft-only wording: the live version runs
+// as well as the draft.
+func runTool(t *mcp.Tool) {
+	t.InputSchema.Properties["projectID"] = map[string]any{"type": "string", "description": runProjectID}
+}
+
 // insertAfterSummary places s after the description's first sentence. The
 // listing summarises a tool to that sentence, so it stays the source's own.
 func insertAfterSummary(desc, s string) string {
@@ -395,6 +407,10 @@ func projectBuildHandler(tool mcp.Tool, c capturedTool, s buildSource, k buildKi
 
 		var p *sysTypes.Project
 		switch {
+		case s.run:
+			if p, err = findRecordsProject(ctx, projectID); err == nil {
+				err = runVersion(p)
+			}
 		case s.records:
 			if p, err = findRecordsProject(ctx, projectID); err == nil && write {
 				err = dataVersion(p)

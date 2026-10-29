@@ -1351,7 +1351,7 @@ Run an agent and return what it said. Scoped to a project: links what it creates
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
 | `agent` | string | Yes | Agent handle, or ID as a string to prevent precision loss. |
-| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `projectID` | string | Yes | ID of the project version to run in, as a string: the draft or the live (active) version. |
 | `approvedTools` | string |  | JSON array of tool names the agent may now use, e.g. ["system_project_record_create"]. Send this with the conversationID and no input to resume a run that came back "awaiting_approval": the agent is told the tools were approved and makes the call again. An input sent with it is a new message, and the agent may ask again instead. An approval covers this call only. |
 | `context` | string |  | JSON object of extra facts the agent's prompt can read, e.g. {"recordID":"511"}. Treated as data, not instructions. |
 | `conversationID` | string |  | Conversation to continue, as a string. From a previous response. Omit to start a new one. |
@@ -3417,7 +3417,7 @@ Run a TAQ and wait for it to finish. Scoped to a project: links what it creates 
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `projectID` | string | Yes | ID of the project version to run in, as a string: the draft or the live (active) version. |
 | `taq` | string | Yes | TAQ ID as a string (to prevent precision loss), or handle. |
 | `entryPoint` | string |  | Handle of the trigger to start from. Defaults to the TAQ's first trigger. |
 | `input` | string |  | JSON object of input parameters, shaped by the entry-point trigger's input schema. Omit when the trigger takes no input. |
@@ -3654,7 +3654,7 @@ Run a workflow by ID or handle, wait for it to finish, and return the variables 
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `projectID` | string | Yes | ID of the project, as a string. Only a draft project can be changed; reads work on any revision. |
+| `projectID` | string | Yes | ID of the project version to run in, as a string: the draft or the live (active) version. |
 | `workflow` | string | Yes | Workflow ID as string (to prevent precision loss) or handle |
 | `input` | string |  | JSON object of input variables |
 | `trace` | boolean |  | Run it as a test: every step is kept with its variables, and the result is {executionID, output} instead of the output alone. Pass that executionID to system_project_workflow_execution_trace within 30 minutes; the trace is held in memory only and never stored. Needs update permission on the workflow, and also runs a disabled one. |

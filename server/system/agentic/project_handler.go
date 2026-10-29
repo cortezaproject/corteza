@@ -128,6 +128,18 @@ func dataVersion(p *sysTypes.Project) error {
 	)
 }
 
+// runVersion refuses a run on a retired version.
+func runVersion(p *sysTypes.Project) error {
+	switch p.Status {
+	case sysTypes.ProjectStatusDraft, sysTypes.ProjectStatusActive:
+		return nil
+	}
+	return fmt.Errorf(
+		"project %s (%s) is a retired version; run on the live (active) version or the draft — system_project_lookup with chain=true lists them",
+		projectName(p), p.Status,
+	)
+}
+
 // draftOnly is the draft rule on an already loaded project.
 func draftOnly(p *sysTypes.Project) error {
 	if p.Status == sysTypes.ProjectStatusDraft {
