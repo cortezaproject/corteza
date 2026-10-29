@@ -288,11 +288,6 @@ import {
 const { t } = useI18n()
 
 const props = defineProps({
-  // The report, edited in place.
-  report: {
-    type: Object,
-    required: true,
-  },
   index: {
     type: Number,
     required: true,
@@ -307,6 +302,9 @@ const props = defineProps({
     default: () => [],
   },
 })
+
+// The report, edited in place.
+const report = defineModel('report', { type: Object, required: true })
 
 const metricAggregates = compose.chartUtil.aggregateFunctions.map(af => ({
   ...af,
@@ -326,23 +324,23 @@ const predefinedFilters = compose.chartUtil.predefinedFilters.map(pf => ({
 const filterInput = ref(null)
 const { scope } = useExpressionScope({ hasRecord: true })
 
-const module = computed(() => props.modules.find(m => m.moduleID === props.report.moduleID))
+const module = computed(() => props.modules.find(m => m.moduleID === report.value.moduleID))
 
 // A report still as it was added gets an empty dimension row once it has a
 // module, for the author to pick the field it groups by.
 watch(
-  () => props.report.moduleID,
+  () => report.value.moduleID,
   (moduleID, previous) => {
     if (!moduleID || moduleID === previous) return
-    if (isUntouchedReport(props.report)) addDimension()
+    if (isUntouchedReport(report.value)) addDimension()
   },
 )
 
 // Whether the chart is missing something at this path, so its input shows it.
 const missing = path => props.issues.some(issue => issue.path === `reports.${props.index}.${path}`)
 
-const dimensions = computed(() => props.report.dimensions || [])
-const metrics = computed(() => props.report.metrics || [])
+const dimensions = computed(() => report.value.dimensions || [])
+const metrics = computed(() => report.value.metrics || [])
 
 const metricFields = computed(() => {
   if (!module.value) return []
@@ -389,13 +387,13 @@ function onMetricFieldChange(field, m) {
 }
 
 function addDimension() {
-  props.report.dimensions ??= []
-  props.report.dimensions.push(newCustomDimension())
+  report.value.dimensions ??= []
+  report.value.dimensions.push(newCustomDimension())
 }
 
 function addMetric() {
-  props.report.metrics ??= []
-  props.report.metrics.push({ field: undefined })
+  report.value.metrics ??= []
+  report.value.metrics.push({ field: undefined })
 }
 
 const dimensionColumns = computed(() => [
@@ -416,7 +414,7 @@ const reportRows = computed(() => chartRows.value?.[props.index] || [])
 const sampleRows = computed(() => reportRows.value.slice(0, 5))
 
 const columnLabels = computed(() =>
-  customChartColumnLabels(t, props.report, customChartFields(t, module.value)),
+  customChartColumnLabels(t, report.value, customChartFields(t, module.value)),
 )
 
 // Dimension values as the rows hold them; counts and metrics as the chart prints them.

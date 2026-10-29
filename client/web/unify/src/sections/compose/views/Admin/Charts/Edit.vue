@@ -185,7 +185,7 @@
             <component
               :is="reportEditor"
               v-if="chart && editReport"
-              :chart="chart"
+              v-model:chart="chart"
               :modules="modules"
             />
 

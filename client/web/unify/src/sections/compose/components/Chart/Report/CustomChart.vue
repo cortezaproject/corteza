@@ -34,8 +34,13 @@
             </span>
           </template>
 
-          <template #detail="{ item: r, index: i }">
-            <CustomReport :report="r" :index="i" :modules="modules" :issues="issues" />
+          <template #detail="{ index: i }">
+            <CustomReport
+              v-model:report="reports[i]"
+              :index="i"
+              :modules="modules"
+              :issues="issues"
+            />
           </template>
         </CListDetail>
       </CFormGroup>
@@ -184,16 +189,14 @@ const { t } = useI18n()
 const confirm = useConfirm()
 
 const props = defineProps({
-  // A compose.CustomChart, edited in place.
-  chart: {
-    type: Object,
-    required: true,
-  },
   modules: {
     type: Array,
     required: true,
   },
 })
+
+// A compose.CustomChart, edited in place.
+const chart = defineModel('chart', { type: Object, required: true })
 
 // What the parser said about the text, shared with the editor view, which
 // holds the save until it parses.
@@ -203,10 +206,10 @@ const stringify = option => JSON.stringify(option ?? {}, null, 2)
 
 // The text being edited. The option is written only when the text parses, so
 // the chart always holds the last option that did.
-const text = ref(stringify(props.chart.config.custom?.option))
+const text = ref(stringify(chart.value.config.custom?.option))
 
 // The text a starter last put there: replacing it asks nothing.
-let starterText = props.chart.chartID && props.chart.chartID !== '0' ? undefined : text.value
+let starterText = chart.value.chartID && chart.value.chartID !== '0' ? undefined : text.value
 // The starter that wrote starterText; a new chart begins with the bar starter.
 let lastStarter =
   starterText === undefined ? undefined : customChartStarters.find(s => s.id === 'barLine')
@@ -215,26 +218,23 @@ watch(text, value => {
   const { option, error } = parseCustomOption(value)
   jsonError.value = error
   if (!error) {
-    props.chart.config.custom ??= {}
-    props.chart.config.custom.option = option
+    chart.value.config.custom ??= {}
+    chart.value.config.custom.option = option
   }
 })
 
 // A saved chart comes back as a new instance: the editor shows what it holds.
-watch(
-  () => props.chart,
-  chart => {
-    text.value = stringify(chart.config.custom?.option)
-    jsonError.value = undefined
-  },
-)
+watch(chart, next => {
+  text.value = stringify(next.config.custom?.option)
+  jsonError.value = undefined
+})
 
-const reports = computed(() => props.chart.config.reports || [])
+const reports = computed(() => chart.value.config.reports || [])
 
 const reportsModel = computed({
   get: () => reports.value,
   set: v => {
-    props.chart.config.reports = v
+    chart.value.config.reports = v
   },
 })
 
@@ -273,7 +273,7 @@ watch(
   },
 )
 
-const issues = computed(() => customChartIssues(props.chart.config, jsonError.value))
+const issues = computed(() => customChartIssues(chart.value.config, jsonError.value))
 
 // One example per shape, as it is written in the option.
 const shaperHelp = [
@@ -383,8 +383,8 @@ function addStarterRows(s, report) {
 }
 
 function addReport() {
-  props.chart.config.reports ??= []
-  props.chart.config.reports.push(newCustomReport())
-  selectedReport.value = props.chart.config.reports.length - 1
+  chart.value.config.reports ??= []
+  chart.value.config.reports.push(newCustomReport())
+  selectedReport.value = chart.value.config.reports.length - 1
 }
 </script>
