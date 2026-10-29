@@ -196,3 +196,7 @@ A local-midnight range spans 30 calendar days but not 30 × 864e5 ms: a day acro
 ### The Markdown editor is a contenteditable, and Tiptap's serializer rewrites plain text
 
 `MarkdownTextarea` / `CMarkdownEditor` put `data-test-id` on the ProseMirror element: `fill()` works, but `toHaveValue`, `inputValue()` and `toBeDisabled()` fail with "Not an input element". Assert with `toHaveText`. The placeholder is `data-placeholder` on the empty `<p>` inside, and a disabled field renders `MarkdownText` under `<id>-preview` with no editor at all. To set Markdown from a check, run `document.querySelector(sel).editor.commands.setContent(md, { contentType: 'markdown' })`, because `fill()` types the syntax as literal text. Left alone, `@tiptap/markdown` stores `&`, `<` and `>` as entities, a line break as `"  \n"`, and a trailing `"\n\n"` after a list. `keepCharacters.ts` and the trim in `CMarkdownEditor` keep plain text byte-for-byte; the raw round trip in `CMarkdownEditor.test.ts` holds that, while the words-only round trip test does not catch it.
+
+### TAQ and workflow lists hide disabled ones
+
+`CResourceList` with `:states="['disabled', 'deleted']"` (the TAQ and workflow lists, admin and section alike) shows only enabled rows until the Filter popover adds Disabled. A check that makes a TAQ or workflow through the API and then looks for its row must create it `enabled: true`, or the row never appears and the wait times out with nothing on screen to say why. The agent list has only `deleted` among its states and shows an inactive agent.
