@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/spf13/cast"
@@ -58,6 +59,9 @@ type (
 		ns      *composeTypes.Namespace
 		module  *composeTypes.Module
 		records []*migratedRecord
+
+		// failures are the first records the import refused, each with why.
+		failures []string
 	}
 
 	// migratedRecord is the part of a source record that survives the create
@@ -136,11 +140,15 @@ func (m *Migration) Run(ctx context.Context, mappingID uint64) error {
 	// Failing here is safe: migration runs before the status flip, so the old
 	// namespace is still live and still holds every record.
 	if run.Failed > 0 {
+		var why string
+		if len(m.modules) > 0 {
+			why = m.modules[len(m.modules)-1].failed(int(run.Failed))
+		}
 		return fmt.Errorf(
 			"%d of %d records could not be migrated for module %q; nothing was "+
-				"published. Drop the offending field from the module's mapping to "+
-				"migrate the rest",
-			run.Failed, run.Failed+run.Processed, mp.ModuleHandle,
+				"published. %s. Fix those records on the live version, or the module "+
+				"change in the draft that rejects them, and publish again",
+			run.Failed, run.Failed+run.Processed, mp.ModuleHandle, why,
 		)
 	}
 
@@ -180,6 +188,61 @@ func (m *Migration) track(ns *composeTypes.Namespace, module *composeTypes.Modul
 	mm := &migratedModule{ns: ns, module: module}
 	m.modules = append(m.modules, mm)
 	return mm
+}
+
+// maxFailures is how many refused records a failed migration names.
+const maxFailures = 3
+
+// fail records why the import refused the source record srcID; 0 is a row
+// that could not be read.
+func (mm *migratedModule) fail(srcID uint64, reason string) {
+	if len(mm.failures) >= maxFailures {
+		return
+	}
+	if srcID == 0 {
+		mm.failures = append(mm.failures, "A source row: "+reason)
+		return
+	}
+	mm.failures = append(mm.failures, fmt.Sprintf("Record %d: %s", srcID, reason))
+}
+
+// failed names the refused records out of total.
+func (mm *migratedModule) failed(total int) string {
+	if len(mm.failures) == 0 {
+		return "No reason was reported"
+	}
+	out := strings.Join(mm.failures, "; ")
+	if more := total - len(mm.failures); more > 0 {
+		out += fmt.Sprintf(" (and %d more)", more)
+	}
+	return out
+}
+
+// bulkFailure is why Bulk refused a record.
+func bulkFailure(r composeTypes.RecordBulkOperationResult) string {
+	switch {
+	case r.Error != nil:
+		return r.Error.Error()
+	case !r.ValueError.IsValid():
+		return valueErrors(r.ValueError)
+	default:
+		return valueErrors(r.DuplicationError)
+	}
+}
+
+func valueErrors(set *composeTypes.RecordValueErrorSet) string {
+	parts := make([]string, 0, len(set.Set))
+	for _, e := range set.Set {
+		msg := e.Message
+		if msg == "" {
+			msg = e.Kind
+		}
+		if f, ok := e.Meta["field"]; ok {
+			msg = fmt.Sprintf("field %q: %s", cast.ToString(f), msg)
+		}
+		parts = append(parts, msg)
+	}
+	return strings.Join(parts, "; ")
 }
 
 // readRow lifts the identity and provenance the internal connection attached to

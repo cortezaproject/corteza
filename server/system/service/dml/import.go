@@ -262,6 +262,9 @@ func (im *Importer) importTable(
 			switch {
 			case r.Error != nil, !r.ValueError.IsValid(), r.DuplicationError.HasStrictErrors():
 				run.Failed++
+				if mig != nil {
+					mm.fail(pending[i].srcID, bulkFailure(r))
+				}
 				continue
 			}
 			run.Processed++
@@ -284,6 +287,9 @@ func (im *Importer) importTable(
 		row.reset()
 		if err := iter.Scan(row); err != nil {
 			run.Failed++
+			if mig != nil {
+				mm.fail(0, err.Error())
+			}
 			continue
 		}
 
