@@ -4921,6 +4921,21 @@
       "doc": "lib/vue/src/components/input/input.intent.md",
       "t": "2026-07-23"
     },
+    "lib/vue/src/components/input/CInputTags.gallery.ts": {
+      "h": "2320a812d87b",
+      "doc": "lib/vue/src/components/input/input.intent.md",
+      "t": "2026-10-29"
+    },
+    "lib/vue/src/components/input/CInputTags.test.ts": {
+      "h": "e232046b58ed",
+      "doc": "lib/vue/src/components/input/input.intent.md",
+      "t": "2026-10-29"
+    },
+    "lib/vue/src/components/input/CInputTags.vue": {
+      "h": "64fe90a590f6",
+      "doc": "lib/vue/src/components/input/input.intent.md",
+      "t": "2026-10-29"
+    },
     "lib/vue/src/components/input/CInputTAQ.vue": {
       "h": "23394d908018",
       "doc": "lib/vue/src/components/input/input.intent.md",
@@ -4951,10 +4966,15 @@
       "doc": "lib/vue/src/components/input/input.intent.md",
       "t": "2026-10-20"
     },
-    "lib/vue/src/components/input/CInputUser.vue": {
-      "h": "70457213a4e5",
+    "lib/vue/src/components/input/CInputUser.users.test.ts": {
+      "h": "a3ab84a87daf",
       "doc": "lib/vue/src/components/input/input.intent.md",
-      "t": "2026-10-20"
+      "t": "2026-10-29"
+    },
+    "lib/vue/src/components/input/CInputUser.vue": {
+      "h": "8ec72b75b52b",
+      "doc": "lib/vue/src/components/input/input.intent.md",
+      "t": "2026-10-29"
     },
     "lib/vue/src/components/input/CInputUserGroup.exclude.test.ts": {
       "h": "cc955c197fb7",
