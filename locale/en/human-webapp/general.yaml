@@ -273,6 +273,7 @@ label:
   remove: Remove
   removeAll: Remove all
   removeDefault: Remove default
+  removeTag: Remove {tag}
   request:
     plural: Requests
     single: Request

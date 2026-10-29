@@ -1,6 +1,7 @@
 export { default as CCodeEditor } from './CCodeEditor.vue'
 export { default as CInputSearch } from './CInputSearch.vue'
 export { default as CInputSelect } from './CInputSelect.vue'
+export { default as CInputTags } from './CInputTags.vue'
 export { default as CInputUser } from './CInputUser.vue'
 export { default as CInputNamespace } from './CInputNamespace.vue'
 export { default as CInputModule } from './CInputModule.vue'

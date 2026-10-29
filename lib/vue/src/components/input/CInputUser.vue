@@ -158,6 +158,12 @@ const props = defineProps({
     type: Array,
     default: () => [],
   },
+  // The IDs of the only users offered; an empty list offers nobody. Every
+  // user, searched on the server, when not given.
+  users: {
+    type: Array,
+    default: null,
+  },
   // Each option and picked user with their avatar; a caller's own `option`
   // slot renders the options instead.
   showAvatar: {
@@ -210,6 +216,8 @@ async function fetchUsers(query = '', pageCursor = '') {
     cancelCurrentRequest = null
   }
 
+  if (props.users) return listGivenUsers()
+
   loading.value = true
   try {
     const params = {
@@ -257,6 +265,22 @@ async function fetchUsers(query = '', pageCursor = '') {
     loading.value = false
     cancelCurrentRequest = null
   }
+}
+
+// The given users, each read on its own and filtered as typed in the browser:
+// a project member may read the people they work with but not search everyone.
+async function listGivenUsers() {
+  loading.value = true
+  try {
+    const found = await Promise.all(props.users.map(id => resolveUser(String(id))))
+    options.value = found.filter(Boolean).map(u => ({ ...u, label: formatUser(u) }))
+  } finally {
+    loading.value = false
+  }
+  nextPage.value = prevPage.value = ''
+  hasNextPage.value = hasPrevPage.value = false
+  if (props.multiple) loadUsersByIds(selectedUsers.value)
+  else if (props.modelValue) loadUserById(props.modelValue)
 }
 
 function onFilter(event) {
