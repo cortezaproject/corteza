@@ -246,6 +246,11 @@ export default class GeneratedSystemHelper {
     return this.SystemAPI.settingsCurrent(extra)
   }
 
+  // How the server protects data in transit and at rest, as configured when it started
+  settingsEncryption(extra: AxiosRequestConfig = {}): Promise<KV> {
+    return this.SystemAPI.settingsEncryption(extra)
+  }
+
   // List the chart colour schemes a chart may use
   // Mirrors SystemAPI.chartColorSchemeList.
   findChartColorSchemes(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {

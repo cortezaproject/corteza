@@ -310,6 +310,10 @@ endpoints:
         method: GET
         title: Current compose settings
         path: '/current'
+      - name: encryption
+        method: GET
+        title: How the server protects data in transit and at rest, as configured when it started
+        path: '/encryption'
   - title: Chart colour schemes
     description: The instance's own chart palettes. One tied to a project is offered only to that project's charts.
     path: '/chart-color-schemes'

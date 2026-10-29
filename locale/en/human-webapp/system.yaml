@@ -1340,6 +1340,30 @@ settings:
         title: Multi-factor authentication
       title: Authentication
       url: URL
+    encryption:
+      title: Encryption
+      description: How data is protected where the server cannot see it for itself — at the proxy in front of it, in backups and in key handling. Every project's Setup › Encryption shows what you enter here, marked as declared by your organisation; a field left empty shows as not known.
+      cipherSuites:
+        label: Cipher suites
+        placeholder: e.g. AES-256-GCM, forward secrecy only
+      hsts:
+        label: Strict transport (HSTS)
+        placeholder: e.g. max-age 31536000, includeSubDomains
+      internalTraffic:
+        label: Internal service traffic
+        placeholder: e.g. mutual TLS between services
+      backups:
+        label: Backups
+        placeholder: e.g. nightly, AES-256, kept 35 days
+      keyRotation:
+        label: Key rotation
+        placeholder: e.g. disk keys every 12 months
+      secrets:
+        label: Secrets and credentials
+        placeholder: e.g. held in a vault
+      deletion:
+        label: Deletion
+        placeholder: e.g. purged from backups within 35 days
     bgScreen:
       description: The background image and custom CSS styles shown behind the sign-in and other authentication screens.
       image:

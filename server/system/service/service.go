@@ -66,6 +66,9 @@ type (
 		NamespaceLookup agenticKnowledge.NamespaceLookup
 		ModuleLookup    agenticKnowledge.ModuleLookup
 		Corredor        options.CorredorOpt
+		HTTPServer      options.HttpServerOpt
+		HTTPClient      options.HTTPClientOpt
+		SMTP            options.SMTPOpt
 	}
 
 	eventDispatcher interface {
@@ -245,6 +248,14 @@ func Initialize(ctx context.Context, log *zap.Logger, s store.Storer, ws websock
 	DefaultAccessControl = AccessControl(s)
 
 	DefaultSettings = Settings(ctx, DefaultStore, DefaultLogger, DefaultAccessControl, DefaultActionlog, CurrentSettings, c.Webapps)
+	encryptionFacts = encryptionReport(encryptionConfig{
+		HTTPServer: c.HTTPServer,
+		HTTPClient: c.HTTPClient,
+		SMTP:       c.SMTP,
+		Auth:       c.Auth,
+		DB:         c.DB,
+		Storage:    c.Storage,
+	}, *now())
 	DefaultChartColorScheme = ChartColorScheme(DefaultAccessControl, DefaultStore, DefaultSettings)
 	DefaultStylesheet = Stylesheet(sassTranspiler, log)
 

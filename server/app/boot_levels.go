@@ -453,6 +453,9 @@ func (app *HumanApp) InitServices(ctx context.Context) (err error) {
 		Appstore:       app.Opt.Appstore,
 		ObsBus:         obs,
 		Corredor:       app.Opt.Corredor,
+		HTTPServer:     app.Opt.HTTPServer,
+		HTTPClient:     app.Opt.HTTPClient,
+		SMTP:           app.Opt.SMTP,
 	})
 	if err != nil {
 		return

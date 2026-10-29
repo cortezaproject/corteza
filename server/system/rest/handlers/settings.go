@@ -24,15 +24,17 @@ type (
 		Get(context.Context, *request.SettingsGet) (interface{}, error)
 		Set(context.Context, *request.SettingsSet) (interface{}, error)
 		Current(context.Context, *request.SettingsCurrent) (interface{}, error)
+		Encryption(context.Context, *request.SettingsEncryption) (interface{}, error)
 	}
 
 	// HTTP API interface
 	Settings struct {
-		List    func(http.ResponseWriter, *http.Request)
-		Update  func(http.ResponseWriter, *http.Request)
-		Get     func(http.ResponseWriter, *http.Request)
-		Set     func(http.ResponseWriter, *http.Request)
-		Current func(http.ResponseWriter, *http.Request)
+		List       func(http.ResponseWriter, *http.Request)
+		Update     func(http.ResponseWriter, *http.Request)
+		Get        func(http.ResponseWriter, *http.Request)
+		Set        func(http.ResponseWriter, *http.Request)
+		Current    func(http.ResponseWriter, *http.Request)
+		Encryption func(http.ResponseWriter, *http.Request)
 	}
 )
 
@@ -118,6 +120,22 @@ func NewSettings(h SettingsAPI) *Settings {
 
 			api.Send(w, r, value)
 		},
+		Encryption: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewSettingsEncryption()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.Encryption(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
 	}
 }
 
@@ -129,5 +147,6 @@ func (h Settings) MountRoutes(r chi.Router, middlewares ...func(http.Handler) ht
 		r.Get("/settings/{key}", h.Get)
 		r.Post("/settings/{key}", h.Set)
 		r.Get("/settings/current", h.Current)
+		r.Get("/settings/encryption", h.Encryption)
 	})
 }

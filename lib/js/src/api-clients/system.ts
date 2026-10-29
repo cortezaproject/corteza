@@ -784,6 +784,38 @@ export default class System {
     return '/settings/current'
   }
 
+  // How the server protects data in transit and at rest, as configured when it started
+  async settingsEncryption(extra: AxiosRequestConfig = {}): Promise<KV> {
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.settingsEncryptionEndpoint(),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  settingsEncryptionCancellable(extra: AxiosRequestConfig = {}): {
+    response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>
+    cancel: () => void
+  } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.settingsEncryption(options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  settingsEncryptionEndpoint(): string {
+    return '/settings/encryption'
+  }
+
   // List the chart colour schemes a chart may use
   async chartColorSchemeList(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
     const { projectID } = (a as KV) || {}

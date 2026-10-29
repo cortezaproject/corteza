@@ -192,6 +192,18 @@ type (
 			} `kv:"ui" json:"ui"`
 		} `json:"auth"`
 
+		// What the organisation declares of how its data is protected, where
+		// the server cannot see it for itself
+		Encryption struct {
+			CipherSuites    string `kv:"cipher-suites" json:"cipherSuites"`
+			HSTS            string `kv:"hsts" json:"hsts"`
+			InternalTraffic string `kv:"internal-traffic" json:"internalTraffic"`
+			Backups         string `kv:"backups" json:"backups"`
+			KeyRotation     string `kv:"key-rotation" json:"keyRotation"`
+			Secrets         string `kv:"secrets" json:"secrets"`
+			Deletion        string `kv:"deletion" json:"deletion"`
+		} `json:"encryption"`
+
 		Connection struct {
 			// OAuth apps used by catalog connections' oauth2_authorization_code flow.
 			// A separate registry from auth.external.providers (SSO login): keyed by the

@@ -12845,6 +12845,19 @@ paths:
                         application/json:
                             schema:
                                 type: object
+    /system/settings/encryption:
+        get:
+            operationId: settings.encryption
+            summary: How the server protects data in transit and at rest, as configured when it started
+            tags:
+                - Settings
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
     /system/smtp/configuration-checker/:
         post:
             operationId: smtpConfigurationChecker.check

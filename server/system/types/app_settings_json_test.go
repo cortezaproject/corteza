@@ -59,3 +59,25 @@ func Test_settingsSignInPolicyIsReadable(t *testing.T) {
 	require.NotContains(t, string(raw), "noreply@acme.test")
 	require.NotContains(t, string(raw), "smtp")
 }
+
+// What the organisation declares of its encryption is kept under
+// encryption.* and read by every signed-in user.
+func Test_settingsEncryptionDeclarations(t *testing.T) {
+	var s AppSettings
+	vv := SettingValueSet{
+		MakeSettingValue("encryption.backups", "Nightly, AES-256, kept 35 days"),
+		MakeSettingValue("encryption.key-rotation", "Every 90 days"),
+		MakeSettingValue("encryption.hsts", "max-age 31536000"),
+	}
+	require.NoError(t, DecodeKV(vv.KV(), &s))
+
+	raw, err := json.Marshal(s)
+	require.NoError(t, err)
+	var out struct {
+		Encryption map[string]string `json:"encryption"`
+	}
+	require.NoError(t, json.Unmarshal(raw, &out))
+	require.Equal(t, "Nightly, AES-256, kept 35 days", out.Encryption["backups"])
+	require.Equal(t, "Every 90 days", out.Encryption["keyRotation"])
+	require.Equal(t, "max-age 31536000", out.Encryption["hsts"])
+}

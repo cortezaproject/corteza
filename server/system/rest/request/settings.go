@@ -79,6 +79,9 @@ type (
 
 	SettingsCurrent struct {
 	}
+
+	SettingsEncryption struct {
+	}
 )
 
 // NewSettingsList request
@@ -335,6 +338,22 @@ func (r SettingsCurrent) Auditable() map[string]interface{} {
 
 // Fill processes request and fills internal variables
 func (r *SettingsCurrent) Fill(req *http.Request) (err error) {
+
+	return err
+}
+
+// NewSettingsEncryption request
+func NewSettingsEncryption() *SettingsEncryption {
+	return &SettingsEncryption{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r SettingsEncryption) Auditable() map[string]interface{} {
+	return map[string]interface{}{}
+}
+
+// Fill processes request and fills internal variables
+func (r *SettingsEncryption) Fill(req *http.Request) (err error) {
 
 	return err
 }

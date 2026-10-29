@@ -5615,6 +5615,96 @@ console:
       seconds: '{count} second | {count} second | {count} seconds'
       minutes: '{count} minute | {count} minute | {count} minutes'
       hours: '{count} hour | {count} hour | {count} hours'
+  encryption:
+    loadFailed: The encryption report could not be loaded.
+    admin: Declare in Admin › Settings
+    source: "Reported by the {'@'}Human server as configured when it started, {at}. What the server cannot see is declared by your organisation in Admin › Settings, the same for every project; a row nobody declared shows as not known."
+    declared: Declared by your organisation
+    unknown: Not known to {'@'}Human
+    groups:
+      transit:
+        title: Data in Transit
+        blurb: Traffic between people, the platform and anything it connects to.
+      rest:
+        title: Data at Rest
+        blurb: Stored records, files, backups and the keys that protect them.
+    chips:
+      https: HTTPS
+      noHttps: No HTTPS declared
+      filesEncrypted: Files encrypted
+      notEncrypted: "Not encrypted by {'@'}Human"
+    rows:
+      protocol:
+        label: Protocol
+        says:
+          https: "HTTPS, ended in front of {'@'}Human"
+          http: 'Plain HTTP — the server is not told that HTTPS ends in front of it'
+        notes:
+          https: "The TLS version is set where HTTPS ends, which {'@'}Human does not see."
+      cipherSuites:
+        label: Cipher suites
+      certificate:
+        label: Certificate
+        says:
+          letsEncrypt: "Issued by Let's Encrypt"
+      hsts:
+        label: Strict transport
+      internalTraffic:
+        label: Internal service traffic
+      database:
+        label: Database connections
+        says:
+          'off': Not encrypted — the connection has TLS turned off
+          optional: Encrypted only when the database offers it
+          unverified: TLS required, the database's certificate is not checked
+          authority: TLS required, the certificate authority is checked
+          verified: TLS required, the database's certificate is checked
+          local: 'A database file on the server itself — no network connection'
+          other: 'Set by the database driver ({mode})'
+        notes:
+          'off': Anyone on the network between the server and the database can read the traffic.
+      outbound:
+        label: Outbound connections
+        says:
+          verified: Certificates are checked on every outbound HTTPS connection
+          unverified: Certificate checks are turned off for outbound connections
+        notes:
+          emailVerified: The mail server's certificate is checked too.
+          emailUnverified: The mail server's certificate is not checked.
+      records:
+        label: Record storage
+        says:
+          notEncrypted: "Not encrypted by {'@'}Human"
+        notes:
+          notEncrypted: Records are only as protected as the database's own disk or storage encryption.
+      files:
+        label: File and object storage
+        says:
+          disk: "On the server's disk, not encrypted by {'@'}Human"
+          store: "In the object store, not encrypted by {'@'}Human"
+          encrypted: Encrypted by the object store with a key the server provides
+        notes:
+          tls: The object store is reached over TLS.
+          noTls: The object store is reached without TLS.
+      backups:
+        label: Backups
+      keys:
+        label: Key management
+        says:
+          fileKey: "The file key is set in the server's environment"
+          none: "{'@'}Human holds no encryption keys"
+      keyRotation:
+        label: Key rotation
+      secrets:
+        label: Secrets and credentials
+      passwords:
+        label: Password storage
+        says:
+          bcrypt: bcrypt, salted per password
+        notes:
+          bcrypt: A password is never stored in a form that can be read back.
+      deletion:
+        label: Deletion
   infraProviders:
     blurb: The infrastructure this project runs on, and where its backups are held. Every entry is this project's own declaration; a backup on the same environment as production is not continuity.
     count: 'No environment runs production | {count} environment runs production | {count} environments run production'
@@ -5831,7 +5921,7 @@ console:
     members: The roles a person can hold on {project}, what each one may do, and who holds it. One person may hold several roles here, and a different role on another project.
     gates: Which changes need a sign-off before they take effect, and from whom.
     auth: How people prove who they are on this project — the organisation's sign-in policy, which every project shares.
-    encryption: How the data this project holds is encrypted at rest and in transit.
+    encryption: "How this project's data is protected in transit and at rest — reported by the {'@'}Human server, or declared by your organisation where the server cannot see it."
     aiProviders: The AI providers this project's agents may run on, and the Project AI a new agent starts on.
     infraProviders: The infrastructure this project runs on, and where its backups are held.
     clients: The external clients that may call this project.

@@ -355,6 +355,29 @@
           </div>
         </CEditorSection>
 
+        <!-- Encryption the server cannot see, declared for every project -->
+        <CEditorSection
+          id="encryption"
+          icon="pi pi-lock"
+          :title="$t('system.settings.editor.encryption.title')"
+          :description="$t('system.settings.editor.encryption.description')"
+        >
+          <CFormSection :columns="2">
+            <CFormGroup
+              v-for="d in ENCRYPTION"
+              :key="d.key"
+              :label="$t(`system.settings.editor.encryption.${d.label}.label`)"
+            >
+              <InputText
+                v-model="settings[`encryption.${d.key}`]"
+                :placeholder="$t(`system.settings.editor.encryption.${d.label}.placeholder`)"
+                class="w-full"
+                :data-test-id="`settings-encryption-${d.key}`"
+              />
+            </CFormGroup>
+          </CFormSection>
+        </CEditorSection>
+
         <!-- Auth background -->
         <CEditorSection
           id="background"
@@ -449,6 +472,17 @@ const $Settings = inject('$Settings')
 const loading = ref(false)
 const saving = ref(false)
 const settings = reactive({})
+
+// The encryption an organisation declares, by setting key and label key.
+const ENCRYPTION = [
+  { key: 'cipher-suites', label: 'cipherSuites' },
+  { key: 'hsts', label: 'hsts' },
+  { key: 'internal-traffic', label: 'internalTraffic' },
+  { key: 'backups', label: 'backups' },
+  { key: 'key-rotation', label: 'keyRotation' },
+  { key: 'secrets', label: 'secrets' },
+  { key: 'deletion', label: 'deletion' },
+]
 const passwordSecurityEnabled = ref(true)
 
 // Auth background image upload state
@@ -860,8 +894,9 @@ async function loadSettings() {
   try {
     const authResult = await $SystemAPI.settingsList({ prefix: 'auth.' })
     const allSettings = authResult || []
+    const declared = (await $SystemAPI.settingsList({ prefix: 'encryption.' })) || []
 
-    for (const s of allSettings) {
+    for (const s of [...allSettings, ...declared]) {
       settings[s.name] = parseValue(s.value)
     }
 

@@ -400,7 +400,8 @@
       "automation testScript": "automationTestScript",
       "automation runs": "automationRuns",
       "automation run": "automationRun",
-      "projectRequestDesk approvals": "projectRequestDeskApprovals"
+      "projectRequestDesk approvals": "projectRequestDeskApprovals",
+      "settings encryption": "settingsEncryption"
     },
     "compose": {
       "namespace list": "findNamespaces",
