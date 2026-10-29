@@ -15,15 +15,15 @@ import { addOwnerAndBuilder, removeProject } from './_members'
 // a governance owner of a project, who is no administrator, gives a paused
 // rule an incident to file, assigned to themselves, due three days after
 // filing, tagged, and telling the project's builder in-app and by email, and
-// activates it. Tripping the rule files INC-0001 on the version,
+// activates it. Tripping the rule files TEST-INC-0001 on the draft,
 // with the rule's scenario and AI system; its ticket names the rule, opens the
 // events behind the firing and leads back to the rule. The builder, who only
 // reads Govern and Manage, is told in-app and lands on the ticket from the
 // notification, and cannot change the actions. Nobody files an action by
 // hand: the editor offers the five request types to add and no way to file
 // one. A privacy request action added beside the incident, saved twice in one
-// sitting under the same ID, is filed by the next firing: PRV-0001, in
-// Manage › Privacy; that firing is added to the still open INC-0001, whose
+// sitting under the same ID, is filed by the next firing: TEST-PRV-0001, in
+// Manage › Privacy; that firing is added to the still open TEST-INC-0001, whose
 // ticket shows it fired twice.
 //
 // The project, its AI system, scenario and both members are made and removed
@@ -51,7 +51,8 @@ test.describe.serial("a rule's Related Actions file incidents in Manage", () => 
   const userIDs: string[] = []
 
   const filed = async (api: Api) =>
-    (await api.system('projectRequestList', { projectID, ruleID, limit: 10 })).set || []
+    (await api.system('projectRequestList', { projectID, versionID: projectID, ruleID, limit: 10 }))
+      .set || []
 
   // A first load can end on the home page; go again until the panel shows.
   const open = async (page: Page, path: string, panel: string) => {
@@ -180,7 +181,8 @@ test.describe.serial("a rule's Related Actions file incidents in Manage", () => 
     const [request] = await filed(api)
     requestID = request.requestID
     expect(request).toMatchObject({
-      ref: 'INC-0001',
+      ref: 'TEST-INC-0001',
+      test: true,
       type: 'incident',
       title: TITLE,
       status: 'assigned',
@@ -222,7 +224,7 @@ test.describe.serial("a rule's Related Actions file incidents in Manage", () => 
     await openRule(page)
 
     const { set = [] } = await clientsOn(page).system('notificationList', { limit: 20 })
-    const told = set.filter((n: any) => n.config?.simple?.title === `INC-0001 · ${TITLE}`)
+    const told = set.filter((n: any) => n.config?.simple?.title === `TEST-INC-0001 · ${TITLE}`)
     expect(told).toHaveLength(1)
     expect(told[0].config.simple.description).toBe(`Filed by the monitoring rule “${RULE}”.`)
 
@@ -235,7 +237,7 @@ test.describe.serial("a rule's Related Actions file incidents in Manage", () => 
     await expect(byTestId(page, 'mr-action-0-create')).toHaveCount(0)
 
     await page.getByTestId('notification-bell').click()
-    await page.getByText(`INC-0001 · ${TITLE}`).first().click()
+    await page.getByText(`TEST-INC-0001 · ${TITLE}`).first().click()
     await expect(page).toHaveURL(new RegExp(`/manage/incidents\\?panel=${requestID}`))
     await expect(byTestId(page, 'request-panel')).toBeVisible()
     await expect(byTestId(page, 'request-provenance-rule')).toHaveText(`Created by rule · ${RULE}`)
@@ -276,10 +278,10 @@ test.describe.serial("a rule's Related Actions file incidents in Manage", () => 
         await api.system('projectAiSystemRead', { projectID, projectAiSystemID: aiSystemID })
         return (await filed(api)).map((r: any) => r.ref).sort()
       })
-      .toEqual(['INC-0001', 'PRV-0001'])
-    const incident = (await filed(api)).find((r: any) => r.ref === 'INC-0001')
+      .toEqual(['TEST-INC-0001', 'TEST-PRV-0001'])
+    const incident = (await filed(api)).find((r: any) => r.ref === 'TEST-INC-0001')
     expect(incident.meta.repeats).toBe(1)
-    const privacy = (await filed(api)).find((r: any) => r.ref === 'PRV-0001')
+    const privacy = (await filed(api)).find((r: any) => r.ref === 'TEST-PRV-0001')
     expect(privacy).toMatchObject({
       type: 'privacy_request',
       title: PRIVACY,
