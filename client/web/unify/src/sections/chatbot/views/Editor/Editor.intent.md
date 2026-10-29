@@ -17,8 +17,9 @@ tests: []
 ## Intention
 
 The config panels and live preview composed by `views/Editor.vue`. Data flows by
-in-place mutation: each panel receives the shared chatbot object (Scenarios and
-Styling take just their slice) and edits it directly, so the parent's dirty check
+in-place mutation: each panel is bound with `v-model:<name>` to a `defineModel` of
+the shared chatbot object (General the whole object, Scenarios `scenarios` and
+`handoff`, Styling `styling`) and edits it directly, so the parent's dirty check
 and preview remount react automatically. Emits carry actions, never data — the
 only one is General's `regenerate-key`.
 
@@ -36,7 +37,7 @@ only one is General's `regenerate-key`.
 
 ## When changing this
 
-- Preserve the mutate-the-prop contract — switching a panel to emit-based flow silently breaks dirty tracking and live preview.
+- Preserve in-place editing of the bound model — switching a panel to emitted copies silently breaks dirty tracking and live preview.
 - Scenario id uniqueness/non-emptiness is the parent's save gate; keep ids stable across reorder (selection re-maps by id).
 - The automation resource-ref prefix must match the backend's ng-automation resource type.
 - Preview drops empty-string numeric IDs before POSTing — the server's `uint64,string,omitempty` decoding rejects `""`.

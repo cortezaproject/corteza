@@ -147,10 +147,11 @@ import { useI18n } from 'vue-i18n'
 const { CEditorSection, CInputToggleCard } = components
 
 const props = defineProps({
-  chatbot: { type: Object, required: true },
   isCreate: { type: Boolean, default: false },
   disabled: { type: Boolean, default: false },
 })
+
+const chatbot = defineModel('chatbot', { type: Object, required: true })
 
 const emit = defineEmits(['regenerate-key'])
 
@@ -158,20 +159,21 @@ const { t } = useI18n()
 const $toast = inject('$toast')
 const confirm = useConfirm()
 
-const canRegenerate = computed(() => !props.isCreate && !!props.chatbot.widgetKey)
+const canRegenerate = computed(() => !props.isCreate && !!chatbot.value.widgetKey)
 
 const embedSnippet = computed(() => {
-  if (!props.chatbot.widgetKey) return ''
+  if (!chatbot.value.widgetKey) return ''
   const origin = typeof window !== 'undefined' ? window.location.origin : ''
-  return `<script src="${origin}/chatbot/widget.js" data-widget-key="${props.chatbot.widgetKey}" async><\/script>`
+  // eslint-disable-next-line no-useless-escape -- an unescaped closing tag ends the SFC script block
+  return `<script src="${origin}/chatbot/widget.js" data-widget-key="${chatbot.value.widgetKey}" async><\/script>`
 })
 
 function addOrigin() {
-  props.chatbot.allowedOrigins.push('')
+  chatbot.value.allowedOrigins.push('')
 }
 
 async function copyKey() {
-  await navigator.clipboard.writeText(props.chatbot.widgetKey)
+  await navigator.clipboard.writeText(chatbot.value.widgetKey)
   $toast?.toastSuccess(t('chatbot.editor.widgetKey.copied'))
 }
 

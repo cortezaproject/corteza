@@ -23,14 +23,14 @@
           </template>
 
           <CListDetail
-            :model-value="props.scenarios"
+            :model-value="scenarios"
             v-model:selected="selectedIdx"
             :empty-message="$t('chatbot.editor.scenarios.empty')"
             draggable
             :disabled="disabled"
             class="min-h-80"
             data-test-id="scenario-steps"
-            @update:model-value="next => props.scenarios.splice(0, props.scenarios.length, ...next)"
+            @update:model-value="next => scenarios.splice(0, scenarios.length, ...next)"
           >
             <template #item="{ item, selected }">
               <span
@@ -398,21 +398,22 @@ function emptyAutomation() {
 }
 
 const props = defineProps({
-  scenarios: { type: Array, required: true },
   agents: { type: Array, default: () => [] },
-  handoff: { type: Object, required: true },
   disabled: { type: Boolean, default: false },
 })
 
+const scenarios = defineModel('scenarios', { type: Array, required: true })
+const handoff = defineModel('handoff', { type: Object, required: true })
+
 function setHandoffAutomation(phase, id) {
-  if (!props.handoff.automation) {
-    props.handoff.automation = {
+  if (!handoff.value.automation) {
+    handoff.value.automation = {
       onRequested: { automation: '', async: false },
       onAccepted: { automation: '', async: false },
     }
   }
-  const prev = props.handoff.automation[phase] || { automation: '', async: false }
-  props.handoff.automation[phase] = {
+  const prev = handoff.value.automation[phase] || { automation: '', async: false }
+  handoff.value.automation[phase] = {
     automation: id ? `${AUTOMATION_PREFIX}${id}` : '',
     async: !!prev.async,
   }
@@ -425,9 +426,9 @@ const agentOptions = computed(() =>
   })),
 )
 
-const selectedIdx = ref(props.scenarios.length ? 0 : -1)
+const selectedIdx = ref(scenarios.value.length ? 0 : -1)
 
-const current = computed(() => (selectedIdx.value >= 0 ? props.scenarios[selectedIdx.value] : null))
+const current = computed(() => (selectedIdx.value >= 0 ? scenarios.value[selectedIdx.value] : null))
 
 const scenarioTypes = computed(() => [
   { label: t('chatbot.editor.scenarios.types.static_message'), value: 'static_message' },
@@ -499,27 +500,27 @@ watch(
 )
 
 function nextStepNumber() {
-  const taken = new Set(props.scenarios.map(s => s.id))
-  let n = props.scenarios.length + 1
+  const taken = new Set(scenarios.value.map(s => s.id))
+  let n = scenarios.value.length + 1
   while (taken.has(`step_${n}`)) n++
   return n
 }
 
 function addScenario() {
   const n = nextStepNumber()
-  props.scenarios.push({
+  scenarios.value.push({
     id: `step_${n}`,
     name: t('chatbot.editor.scenarios.stepName', { n }),
     type: 'static_message',
     config: defaultScenarioConfig('static_message'),
     automation: emptyAutomation(),
   })
-  selectedIdx.value = props.scenarios.length - 1
+  selectedIdx.value = scenarios.value.length - 1
 }
 
 const handleIsDuplicate = computed(() => {
   if (!current.value?.id) return false
-  return props.scenarios.some((s, i) => i !== selectedIdx.value && s.id === current.value.id)
+  return scenarios.value.some((s, i) => i !== selectedIdx.value && s.id === current.value.id)
 })
 
 function openAgent(agentID) {

@@ -237,10 +237,11 @@ import { components, useBrandLogo, useFileUpload } from '@planetcrust/human-vue'
 const { CEditorSection, CFileDropZone, CInputColorPicker, CInputToggleCard } = components
 
 const props = defineProps({
-  styling: { type: Object, required: true },
   chatbotId: { type: String, default: '' },
   disabled: { type: Boolean, default: false },
 })
+
+const styling = defineModel('styling', { type: Object, required: true })
 
 const $SystemAPI = inject('$SystemAPI')
 const { t } = useI18n()
@@ -272,9 +273,9 @@ function pxModel(target, key) {
   })
 }
 
-const fontHeadingPx = pxModel(props.styling.fontSizes, 'heading')
-const fontBasePx = pxModel(props.styling.fontSizes, 'base')
-const launcherSizePx = pxModel(props.styling.launcher, 'size')
+const fontHeadingPx = pxModel(styling.value.fontSizes, 'heading')
+const fontBasePx = pxModel(styling.value.fontSizes, 'base')
+const launcherSizePx = pxModel(styling.value.launcher, 'size')
 
 const contentColorSlots = [
   'header',
@@ -301,15 +302,15 @@ function absolutize(u) {
   return u
 }
 
-const logoPreviewUrl = computed(() => absolutize(props.styling.logoURL))
+const logoPreviewUrl = computed(() => absolutize(styling.value.logoURL))
 
 // Without an upload of its own the chat window shows the theme's logo
 const themeLogo = useBrandLogo('main', { scheme: 'light' })
 
 const logoVisible = computed({
-  get: () => !props.styling.logoHidden,
+  get: () => !styling.value.logoHidden,
   set: v => {
-    props.styling.logoHidden = !v
+    styling.value.logoHidden = !v
   },
 })
 
@@ -319,7 +320,7 @@ async function onLogoSelect(files) {
   if (!file || !canUpload.value) return
   if (logoBlobUrl) URL.revokeObjectURL(logoBlobUrl)
   logoBlobUrl = URL.createObjectURL(file)
-  props.styling.logoURL = logoBlobUrl
+  styling.value.logoURL = logoBlobUrl
   try {
     const results = await uploadLogoFiles([file], {
       api: $SystemAPI,
@@ -327,8 +328,8 @@ async function onLogoSelect(files) {
     })
     const rsp = results[0]
     if (rsp) {
-      props.styling.logoAttachmentID = rsp.attachmentID
-      props.styling.logoURL = apiOrigin() + rsp.url
+      styling.value.logoAttachmentID = rsp.attachmentID
+      styling.value.logoURL = apiOrigin() + rsp.url
     }
   } catch {
     /* error set by composable */
@@ -340,8 +341,8 @@ function onLogoClear() {
     URL.revokeObjectURL(logoBlobUrl)
     logoBlobUrl = ''
   }
-  props.styling.logoAttachmentID = ''
-  props.styling.logoURL = ''
+  styling.value.logoAttachmentID = ''
+  styling.value.logoURL = ''
   resetLogoUpload()
 }
 
@@ -353,7 +354,7 @@ const {
 } = useFileUpload()
 
 const iconError = computed(() => iconUploadError.value)
-const iconPreviewUrl = computed(() => absolutize(props.styling.launcher.iconURL))
+const iconPreviewUrl = computed(() => absolutize(styling.value.launcher.iconURL))
 
 let iconBlobUrl = ''
 async function onIconSelect(files) {
@@ -361,7 +362,7 @@ async function onIconSelect(files) {
   if (!file || !canUpload.value) return
   if (iconBlobUrl) URL.revokeObjectURL(iconBlobUrl)
   iconBlobUrl = URL.createObjectURL(file)
-  props.styling.launcher.iconURL = iconBlobUrl
+  styling.value.launcher.iconURL = iconBlobUrl
   try {
     const results = await uploadIconFiles([file], {
       api: $SystemAPI,
@@ -369,8 +370,8 @@ async function onIconSelect(files) {
     })
     const rsp = results[0]
     if (rsp) {
-      props.styling.launcher.iconAttachmentID = rsp.attachmentID
-      props.styling.launcher.iconURL = apiOrigin() + rsp.url
+      styling.value.launcher.iconAttachmentID = rsp.attachmentID
+      styling.value.launcher.iconURL = apiOrigin() + rsp.url
     }
   } catch {
     /* error set by composable */
@@ -382,8 +383,8 @@ function onIconClear() {
     URL.revokeObjectURL(iconBlobUrl)
     iconBlobUrl = ''
   }
-  props.styling.launcher.iconAttachmentID = ''
-  props.styling.launcher.iconURL = ''
+  styling.value.launcher.iconAttachmentID = ''
+  styling.value.launcher.iconURL = ''
   resetIconUpload()
 }
 </script>

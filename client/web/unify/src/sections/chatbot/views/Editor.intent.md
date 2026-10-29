@@ -20,7 +20,7 @@ sits beside a live, fully functional widget preview.
 
 ## UX capabilities
 
-- One `CEditorSections` stack, no outer card or tabs: its rail lists the `Editor/` panels (General, Scenarios, Styling) under Configure, all mutating one shared `system.Chatbot` instance in place, and Sessions under Operate.
+- One `CEditorSections` stack, no outer card or tabs: its rail lists the `Editor/` panels (General, Scenarios, Styling) under Configure, each bound with `v-model:<name>` to one shared `system.Chatbot` instance and mutating it in place, and Sessions under Operate.
 - Sessions (edit mode only), opened from the rail in place of the panels: `CChatbotInbox` scoped to this chatbot, 5s refresh, as wide as the panels.
 - Right-hand live Preview column beside the panels (hidden below `md`), kept while Sessions is open.
 - Toolbar above the panels (edit mode, hidden while Sessions is open): an Enabled/Disabled status pill and the permissions button (`canGrant`).
@@ -34,6 +34,6 @@ sits beside a live, fully functional widget preview.
 
 ## When changing this
 
-- Sub-panels mutate the passed chatbot object directly — the dirty check and the Preview's remount watcher both rely on that single shared reference.
+- Sub-panels mutate the chatbot object their `v-model` binds directly — the dirty check and the Preview's remount watcher both rely on that single shared reference.
 - Save strips derived styling fields (`logoURL`, `launcher.iconURL`, empty attachment IDs) before submit; any new derived/display-only field must be stripped there too.
 - The agent list loaded here feeds the Scenarios panel's agent picker.

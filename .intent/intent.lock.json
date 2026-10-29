@@ -1222,14 +1222,14 @@
       "t": "2026-07-23"
     },
     "client/web/unify/src/sections/chatbot/views/Editor.vue": {
-      "h": "6ff7f1d7383c",
+      "h": "9c93cda37cca",
       "doc": "client/web/unify/src/sections/chatbot/views/Editor.intent.md",
-      "t": "2026-10-27"
+      "t": "2026-10-29"
     },
     "client/web/unify/src/sections/chatbot/views/Editor/General.vue": {
-      "h": "1cded8857b08",
+      "h": "6003b31510da",
       "doc": "client/web/unify/src/sections/chatbot/views/Editor/Editor.intent.md",
-      "t": "2026-08-21"
+      "t": "2026-10-29"
     },
     "client/web/unify/src/sections/chatbot/views/Editor/Preview.vue": {
       "h": "01e3aa93c9ed",
@@ -1237,14 +1237,14 @@
       "t": "2026-07-23"
     },
     "client/web/unify/src/sections/chatbot/views/Editor/Scenarios.vue": {
-      "h": "a4673b834485",
+      "h": "2d0232736c67",
       "doc": "client/web/unify/src/sections/chatbot/views/Editor/Editor.intent.md",
-      "t": "2026-10-27"
+      "t": "2026-10-29"
     },
     "client/web/unify/src/sections/chatbot/views/Editor/Styling.vue": {
-      "h": "d6cd67efadeb",
+      "h": "578f5fab3e58",
       "doc": "client/web/unify/src/sections/chatbot/views/Editor/Editor.intent.md",
-      "t": "2026-08-21"
+      "t": "2026-10-29"
     },
     "client/web/unify/src/sections/chatbot/views/List.vue": {
       "h": "5496caf26573",

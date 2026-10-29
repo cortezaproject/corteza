@@ -33,19 +33,19 @@
           </template>
 
           <General
-            :chatbot="chatbot"
+            v-model:chatbot="chatbot"
             :is-create="isCreate"
             :disabled="!canEdit"
             @regenerate-key="handleRegenerateKey"
           />
           <Scenarios
-            :scenarios="chatbot.scenarios"
+            v-model:scenarios="chatbot.scenarios"
             :agents="agents"
-            :handoff="chatbot.handoff"
+            v-model:handoff="chatbot.handoff"
             :disabled="!canEdit"
           />
           <Styling
-            :styling="chatbot.styling"
+            v-model:styling="chatbot.styling"
             :chatbot-id="chatbot.chatbotID"
             :disabled="!canEdit"
           />
