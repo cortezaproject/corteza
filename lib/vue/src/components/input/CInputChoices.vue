@@ -5,7 +5,7 @@
       :aria-labelledby="label ? `${groupId}-label` : undefined"
       :class="direction"
       :style="
-        layout === 'grid'
+        layout === 'grid' && !columns
           ? { gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 16rem), 1fr))' }
           : undefined
       "
@@ -136,7 +136,8 @@ import CChoiceCard from './CChoiceCard.vue'
 // option as a CChoiceCard instead of a plain row. `buttons` draws each as a
 // bordered answer button, the chosen ones outlined and tinted like a chosen
 // card, in a wrapping row unless `layout` is 'column' or 'grid' (columns at
-// least 16rem wide); a pick-one list of them has nothing chosen while its
+// least 16rem wide, or `columns` of them side by side from md up and one on a
+// phone, for a short scale read across); a pick-one list of them has nothing chosen while its
 // value matches no option, moves its choice with the arrow keys and,
 // `clearable`, clears to null on a second press of the chosen one. Options are objects (read through optionLabel / optionValue /
 // optionHint / optionIcon / optionDisabled / optionTestId) or plain values
@@ -165,6 +166,7 @@ const props = withDefaults(
     required?: boolean
     disabled?: boolean
     layout?: 'column' | 'row' | 'grid'
+    columns?: 2 | 3 | 4
     inputId?: string
   }>(),
   {
@@ -182,9 +184,16 @@ const emit = defineEmits<{ 'update:modelValue': [value: unknown] }>()
 const generated = useId()
 const groupId = computed(() => props.inputId || generated)
 
+// Fixed grid columns, written out so the stylesheet keeps them.
+const COLUMNS: Record<number, string> = {
+  2: 'grid-cols-1 md:grid-cols-2',
+  3: 'grid-cols-1 md:grid-cols-3',
+  4: 'grid-cols-1 md:grid-cols-4',
+}
+
 const direction = computed(() => {
   const layout = props.layout ?? (props.buttons ? 'row' : 'column')
-  if (layout === 'grid') return 'grid gap-2'
+  if (layout === 'grid') return ['grid gap-2', COLUMNS[props.columns ?? 0] ?? '']
   if (layout === 'column') return 'flex flex-col gap-2'
   return props.buttons ? 'flex flex-row flex-wrap gap-2' : 'flex flex-row flex-wrap gap-x-6 gap-y-2'
 })

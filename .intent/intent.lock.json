@@ -4777,19 +4777,19 @@
       "t": "2026-08-24"
     },
     "lib/vue/src/components/input/CInputChoices.gallery.ts": {
-      "h": "de3d6332830c",
+      "h": "9b2678e95ba0",
       "doc": "lib/vue/src/components/input/input.intent.md",
-      "t": "2026-10-28"
+      "t": "2026-10-29"
     },
     "lib/vue/src/components/input/CInputChoices.test.ts": {
-      "h": "b1197cbe0ff3",
+      "h": "a5f41c392b8f",
       "doc": "lib/vue/src/components/input/input.intent.md",
-      "t": "2026-10-28"
+      "t": "2026-10-29"
     },
     "lib/vue/src/components/input/CInputChoices.vue": {
-      "h": "a577bff521a7",
+      "h": "61d87c633def",
       "doc": "lib/vue/src/components/input/input.intent.md",
-      "t": "2026-10-28"
+      "t": "2026-10-29"
     },
     "lib/vue/src/components/input/CInputColorPicker.vue": {
       "h": "b1e37ab379ff",

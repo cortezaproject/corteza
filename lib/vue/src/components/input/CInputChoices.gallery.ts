@@ -83,6 +83,29 @@ const ButtonsColumn = defineComponent(() => {
     })
 })
 
+const SEVERITY = [
+  { value: 'low', label: 'Low', hint: 'Minor inconvenience; easily remedied.' },
+  { value: 'medium', label: 'Medium', hint: 'Moderate impact; remediable.' },
+  { value: 'high', label: 'High', hint: 'Significant harm; lasting effects.' },
+  { value: 'critical', label: 'Critical', hint: 'Severe or irreversible harm.' },
+]
+
+// A short scale read across: four columns, a second press clears.
+const ButtonsScale = defineComponent(() => {
+  const v = ref<unknown>('high')
+  return () =>
+    h(CInputChoices, {
+      label: 'Potential severity',
+      buttons: true,
+      clearable: true,
+      layout: 'grid',
+      columns: 4,
+      options: SEVERITY,
+      modelValue: v.value,
+      'onUpdate:modelValue': (x: unknown) => (v.value = x),
+    })
+})
+
 const Multiple = defineComponent(() => {
   const v = ref<unknown>(['month', 'week'])
   return () =>
@@ -121,6 +144,7 @@ export default {
     { name: 'Pick one, as cards', render: () => h(Cards) },
     { name: 'Answer buttons, unanswered', render: () => h(Buttons) },
     { name: 'Answer buttons in a column, with icons and hints', render: () => h(ButtonsColumn) },
+    { name: 'Answer buttons across fixed columns, clearable', render: () => h(ButtonsScale) },
     {
       name: 'Answer buttons, disabled',
       render: () =>

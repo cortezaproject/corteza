@@ -205,4 +205,15 @@ describe('CInputChoices', () => {
     expect(group.classes()).not.toContain('flex')
     expect(group.attributes('style')).toContain('auto-fill')
   })
+
+  it('lays a grid in a fixed number of columns from md up, one on a phone', () => {
+    const w = mount(CInputChoices, {
+      props: { options: OPTIONS, buttons: true, layout: 'grid', columns: 4 },
+    })
+    const group = w.find('[data-choices]')
+    expect(group.classes()).toEqual(
+      expect.arrayContaining(['grid', 'grid-cols-1', 'md:grid-cols-4']),
+    )
+    expect(group.attributes('style') || '').not.toContain('auto-fill')
+  })
 })
