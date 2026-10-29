@@ -228,7 +228,7 @@
     </CCardGrid>
   </div>
   <RequestPanel
-    v-else-if="panelProject"
+    v-else-if="panelProject && !reading"
     :project="panelProject"
     :type="openRequest?.type || raiseType"
     :priority="priority"
@@ -449,6 +449,23 @@ const listed = computed(() => items.value.filter(inView))
 
 const byId = id => items.value.find(r => r.id === String(id)) || null
 const openRequest = computed(() => (openId.value === 'new' ? null : byId(openId.value)))
+
+// A request opened by its link that the list does not hold, as one in a
+// queue other than the one shown, is read on its own; the panel waits for it.
+const reading = ref(false)
+watch([openId, loaded, items], async ([id, ready]) => {
+  const chain = isDesk.value ? rootID.value : projectID.value
+  if (!ready || !id || id === 'new' || byId(id) || !chain) return
+  reading.value = true
+  try {
+    const raw = await $SystemAPI.projectRequestRead({ projectID: chain, requestID: id })
+    if (!byId(raw.requestID)) items.value.push(requestFromApi(raw))
+  } catch {
+    // Not one of the chain's: the panel opens as it would without it.
+  } finally {
+    reading.value = false
+  }
+})
 
 // The version a ticket is worked on, and the members who may be assigned it:
 // in the Service Desk, those of the ticket's own project.
