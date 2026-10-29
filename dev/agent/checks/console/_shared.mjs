@@ -190,7 +190,7 @@ export const gone = (page, sel) =>
  *  nothing is in flight. */
 export async function saved(page) {
   const save = page.raw.locator(
-    '[data-test-id="panel-header"] [data-test-id="panel-save"]:not([disabled])',
+    '[data-test-id="panel-head"] [data-test-id="panel-save"]:not([disabled])',
   )
   if (await save.count()) await save.click()
   await page.raw
@@ -354,6 +354,6 @@ export async function newInTab(page, newSel, dialog, { name, description } = {},
 /** New module or New page from `newSel`: it opens in the pane, and back
  *  returns to the overview (`until`). */
 export async function newThenBack(page, newSel, back, until) {
-  await page.click(newSel, { until: '[data-test-id="panel-header"]' })
+  await page.click(newSel, { until: '[data-test-id="panel-head"]' })
   await page.click(`[data-test-id="${back}"]`, { until })
 }
