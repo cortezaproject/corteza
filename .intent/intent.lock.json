@@ -4782,12 +4782,12 @@
       "t": "2026-10-29"
     },
     "lib/vue/src/components/input/CInputChoices.test.ts": {
-      "h": "a5f41c392b8f",
+      "h": "c8c5bc3d4246",
       "doc": "lib/vue/src/components/input/input.intent.md",
       "t": "2026-10-29"
     },
     "lib/vue/src/components/input/CInputChoices.vue": {
-      "h": "61d87c633def",
+      "h": "15730ff89edd",
       "doc": "lib/vue/src/components/input/input.intent.md",
       "t": "2026-10-29"
     },

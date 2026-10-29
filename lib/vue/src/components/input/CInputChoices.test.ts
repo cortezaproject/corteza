@@ -215,5 +215,7 @@ describe('CInputChoices', () => {
       expect.arrayContaining(['grid', 'grid-cols-1', 'md:grid-cols-4']),
     )
     expect(group.attributes('style') || '').not.toContain('auto-fill')
+    // Cells stretch to the tallest, so each answer reads from the top.
+    expect(w.find('[data-choice-button]').classes()).toContain('items-start')
   })
 })
