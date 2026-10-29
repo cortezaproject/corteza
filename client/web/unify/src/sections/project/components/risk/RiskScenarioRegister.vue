@@ -349,15 +349,33 @@
             {{ sectionTitle('trigger') }}
           </span>
         </template>
-        <OptionPicker
+        <CInputChoices
           v-model="draft.triggerTypes"
           :options="withSelected(options.triggers, draft.triggerTypes)"
-          cards
+          buttons
+          multiple
+          layout="grid"
+          :columns="3"
+          option-hint="blurb"
+          option-value="key"
           :disabled="!editable"
-          :empty-text="$t('project.console.risk.noOptions')"
-          :unknown-hint="$t('project.console.risk.unknownOption')"
-          test-id="risk-triggers"
-        />
+          data-test-id="risk-triggers"
+        >
+          <template #option="{ option }">
+            {{ option.label }}
+            <i
+              v-if="option.unknown"
+              v-tooltip.bottom="$t('project.console.risk.unknownOption')"
+              class="pi pi-question-circle text-xs"
+            />
+          </template>
+        </CInputChoices>
+        <span
+          v-if="!options.triggers.length && !draft.triggerTypes?.length"
+          class="text-sm text-muted-color"
+        >
+          {{ $t('project.console.risk.noOptions') }}
+        </span>
         <CFormGroup
           input-id="risk-trigger-desc"
           :label="$t(`project.console.risk.fields.triggerDescription.${draft.kind}`)"
@@ -380,27 +398,59 @@
             {{ sectionTitle('parties') }}
           </span>
         </template>
-        <CFormGroup :label="$t(`project.console.risk.fields.parties.${draft.kind}`)">
-          <OptionPicker
-            v-model="draft.impactedParties"
-            :options="withSelected(options.parties, draft.impactedParties)"
-            :disabled="!editable"
-            :empty-text="$t('project.console.risk.noOptions')"
-            :unknown-hint="$t('project.console.risk.unknownOption')"
-            test-id="risk-parties"
-          />
-        </CFormGroup>
-        <CFormGroup :label="$t('project.console.risk.fields.groups')">
-          <OptionPicker
-            v-model="draft.vulnerableGroups"
-            :options="withSelected(options.groups, draft.vulnerableGroups)"
-            cards
-            :disabled="!editable"
-            :empty-text="$t('project.console.risk.noOptions')"
-            :unknown-hint="$t('project.console.risk.unknownOption')"
-            test-id="risk-groups"
-          />
-        </CFormGroup>
+        <CInputChoices
+          v-model="draft.impactedParties"
+          :options="withSelected(options.parties, draft.impactedParties)"
+          :label="$t(`project.console.risk.fields.parties.${draft.kind}`)"
+          buttons
+          multiple
+          option-value="key"
+          :disabled="!editable"
+          data-test-id="risk-parties"
+        >
+          <template #option="{ option }">
+            {{ option.label }}
+            <i
+              v-if="option.unknown"
+              v-tooltip.bottom="$t('project.console.risk.unknownOption')"
+              class="pi pi-question-circle text-xs"
+            />
+          </template>
+        </CInputChoices>
+        <span
+          v-if="!options.parties.length && !draft.impactedParties?.length"
+          class="text-sm text-muted-color"
+        >
+          {{ $t('project.console.risk.noOptions') }}
+        </span>
+        <CInputChoices
+          v-model="draft.vulnerableGroups"
+          :options="withSelected(options.groups, draft.vulnerableGroups)"
+          :label="$t('project.console.risk.fields.groups')"
+          buttons
+          multiple
+          layout="grid"
+          :columns="3"
+          option-hint="blurb"
+          option-value="key"
+          :disabled="!editable"
+          data-test-id="risk-groups"
+        >
+          <template #option="{ option }">
+            {{ option.label }}
+            <i
+              v-if="option.unknown"
+              v-tooltip.bottom="$t('project.console.risk.unknownOption')"
+              class="pi pi-question-circle text-xs"
+            />
+          </template>
+        </CInputChoices>
+        <span
+          v-if="!options.groups.length && !draft.vulnerableGroups?.length"
+          class="text-sm text-muted-color"
+        >
+          {{ $t('project.console.risk.noOptions') }}
+        </span>
         <CFormGroup
           input-id="risk-groups-notes"
           :label="$t('project.console.risk.fields.groupsNotes')"
@@ -430,15 +480,30 @@
           :options="chapterOptions"
           test-id="risk-chapter"
         />
-        <OptionPicker
+        <CInputChoices
           v-model="draft.rights"
           :options="valueOptions"
-          cards
+          buttons
+          multiple
+          layout="grid"
+          :columns="3"
+          option-hint="blurb"
+          option-value="key"
           :disabled="!editable"
-          :empty-text="$t('project.console.risk.noOptions')"
-          :unknown-hint="$t('project.console.risk.unknownOption')"
-          test-id="risk-values"
-        />
+          data-test-id="risk-values"
+        >
+          <template #option="{ option }">
+            {{ option.label }}
+            <i
+              v-if="option.unknown"
+              v-tooltip.bottom="$t('project.console.risk.unknownOption')"
+              class="pi pi-question-circle text-xs"
+            />
+          </template>
+        </CInputChoices>
+        <span v-if="!valueOptions.length" class="text-sm text-muted-color">
+          {{ $t('project.console.risk.noOptions') }}
+        </span>
       </CPanel>
 
       <CPanel :description="sectionText('vectors')">
@@ -448,15 +513,33 @@
             {{ sectionTitle('vectors') }}
           </span>
         </template>
-        <OptionPicker
+        <CInputChoices
           v-model="draft.harmVectors"
           :options="withSelected(options.vectors, draft.harmVectors)"
-          cards
+          buttons
+          multiple
+          layout="grid"
+          :columns="3"
+          option-hint="blurb"
+          option-value="key"
           :disabled="!editable"
-          :empty-text="$t('project.console.risk.noOptions')"
-          :unknown-hint="$t('project.console.risk.unknownOption')"
-          test-id="risk-vectors"
-        />
+          data-test-id="risk-vectors"
+        >
+          <template #option="{ option }">
+            {{ option.label }}
+            <i
+              v-if="option.unknown"
+              v-tooltip.bottom="$t('project.console.risk.unknownOption')"
+              class="pi pi-question-circle text-xs"
+            />
+          </template>
+        </CInputChoices>
+        <span
+          v-if="!options.vectors.length && !draft.harmVectors?.length"
+          class="text-sm text-muted-color"
+        >
+          {{ $t('project.console.risk.noOptions') }}
+        </span>
         <CFormGroup
           input-id="risk-vectors-desc"
           :label="$t('project.console.risk.fields.vectorsDescription')"
@@ -524,7 +607,6 @@ import PanelMissing from '../shared/PanelMissing.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import StatusPill from '../StatusPill.vue'
-import OptionPicker from './OptionPicker.vue'
 import RiskFrameworkPanel from './RiskFrameworkPanel.vue'
 
 // Risk Scenarios: the project's one register of harm and benefit scenarios,
