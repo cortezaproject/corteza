@@ -153,15 +153,16 @@ func (h *moduleHandler) register() {
 					"Fields are the exception to the usual replace-wholesale rule: they are MERGED by field "+
 					"name — fields you pass are added or updated, existing fields you do not mention are kept, "+
 					"and passing an empty array removes nothing. To drop fields, name them in 'removeFields'. "+
-					"A field you pass replaces the stored one, except its 'expressions': leave the key out and "+
-					"its sanitizers, validators and formatters are kept; send it and it replaces them. "+
+					"A field you pass changes only the keys it carries: {\"name\":\"body\",\"isRequired\":true} "+
+					"makes body required and leaves the rest of it as stored, and each key sent replaces that "+
+					"key's whole value ('expressions' all four slots, 'options' every option). "+
 					"'config', by contrast, replaces the whole module config when provided.",
 			),
 			mcp.WithString("namespace", mcp.Required(), mcp.Description("Namespace name, handle, slug, or ID (as string to prevent precision loss)")),
 			mcp.WithString("module", mcp.Required(), mcp.Description("Module name, handle, or ID (as string to prevent precision loss)")),
 			mcp.WithString("name", mcp.Description("New display name for the module")),
 			mcp.WithString("handle", mcp.Description("New handle for the module. Use snake_case (lowercase letters, digits, underscores); a hyphen is the subtraction operator wherever an identifier is parsed.")),
-			mcp.WithString("fields", mcp.Description("JSON array of fields to add or update. Same format as compose_module_create. Existing fields not listed are preserved. "+expressionsDoc)),
+			mcp.WithString("fields", mcp.Description("JSON array of fields to add or update. Same format as compose_module_create; kind is needed only for a new field. Existing fields not listed are preserved. The keys a module lookup shows a field with (required, multi, valueExpression, sanitizers, validators, formatters) are taken too, so its fields can be sent back as they are; a key no field has is refused. "+expressionsDoc)),
 			mcp.WithString("removeFields", mcp.Description("JSON array of field names to remove, e.g. [\"fieldA\",\"fieldB\"]")),
 			mcp.WithString("config", mcp.Description(`JSON object for module-level configuration. Replaces the existing config. Supports: recordDeDup (duplicate detection), recordRevisions (audit trail), privacy (data sensitivity). Example: {"recordDeDup":{"rules":[{"name":"unique-email","strict":true,"constraints":[{"attribute":"email","modifier":"ignore-case"}]}]},"recordRevisions":{"enabled":true},"privacy":{"usageDisclosure":"Used for customer contact only"}}`)),
 			mcp.WithString("detail", mcp.Enum("summary", "full"), mcp.Description(writeDetailDoc)),

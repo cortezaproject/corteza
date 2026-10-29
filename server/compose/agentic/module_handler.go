@@ -4,7 +4,9 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"reflect"
 	"slices"
+	"sort"
 	"strconv"
 	"strings"
 
@@ -256,18 +258,17 @@ func (h *moduleHandler) update(ctx context.Context, req mcp.CallToolRequest) (*m
 	// name against the existing set instead of replacing it, and removeFields is
 	// the escape hatch that makes deletion expressible.
 	if rawFields, ok := args["fields"]; ok && rawFields != nil {
-		incoming, err := parseModuleFields(rawFields)
+		incoming, err := parseFieldEntries(rawFields)
 		if err != nil {
 			return nil, fmt.Errorf("invalid fields: %w", err)
 		}
-		withExpr, err := fieldsCarrying(rawFields, "expressions")
-		if err != nil {
+		var listed cmpTypes.ModuleFieldSet
+		if mod.Fields, listed, err = mergeModuleFields(mod.Fields, incoming); err != nil {
 			return nil, fmt.Errorf("invalid fields: %w", err)
 		}
-		if err = resolveOwnRecordTargets(ctx, mod, incoming); err != nil {
+		if err = resolveOwnRecordTargets(ctx, mod, listed); err != nil {
 			return nil, err
 		}
-		mod.Fields = mergeModuleFields(mod.Fields, incoming, withExpr)
 	}
 
 	if rawRemove, ok := args["removeFields"]; ok && rawRemove != nil {
@@ -437,36 +438,35 @@ func (h *moduleHandler) pruneModuleFromAgents(ctx context.Context, moduleID uint
 }
 
 // mergeModuleFields merges incoming fields into existing ones by name.
-// Existing fields not present in incoming are kept. New fields are appended.
-// An existing field keeps its stored expressions unless its incoming entry is
-// one of withExpr, the names that carried an "expressions" key.
-func mergeModuleFields(existing, incoming cmpTypes.ModuleFieldSet, withExpr map[string]bool) cmpTypes.ModuleFieldSet {
-	result := make(cmpTypes.ModuleFieldSet, len(existing))
+// Existing fields not present in incoming are kept and new fields are
+// appended. An existing field changes only the keys its entry carries; listed
+// is every field an entry named, as merged.
+func mergeModuleFields(existing cmpTypes.ModuleFieldSet, incoming []fieldEntry) (result, listed cmpTypes.ModuleFieldSet, err error) {
+	result = make(cmpTypes.ModuleFieldSet, len(existing))
 	copy(result, existing)
 
 	for _, in := range incoming {
-		found := false
-		for _, ex := range result {
-			if ex.Name == in.Name {
-				// Preserve IDs and timestamps — update everything else
-				in.ID = ex.ID
-				in.ModuleID = ex.ModuleID
-				in.NamespaceID = ex.NamespaceID
-				in.CreatedAt = ex.CreatedAt
-				if !withExpr[in.Name] {
-					in.Expressions = ex.Expressions
-				}
-				*ex = *in
-				found = true
-				break
+		if ex := result.FindByName(in.field.Name); ex != nil {
+			merged := *ex
+			for k := range in.keys {
+				fieldWritable[k](&merged, in.field)
 			}
+			if merged.Options == nil {
+				merged.Options = cmpTypes.ModuleFieldOptions{}
+			}
+			*ex = merged
+			listed = append(listed, ex)
+			continue
 		}
-		if !found {
-			result = append(result, in)
+
+		if in.field.Kind == "" {
+			return nil, nil, toolkit.Requiredf("field %q is new: kind is required", in.field.Name)
 		}
+		result = append(result, in.field)
+		listed = append(listed, in.field)
 	}
 
-	return result
+	return result, listed, nil
 }
 
 // removeModuleFields drops fields whose names are in the remove list.
@@ -519,9 +519,25 @@ func parseModuleConfig(raw interface{}) (cmpTypes.ModuleConfig, error) {
 	return cfg, nil
 }
 
-// fieldsCarrying names the fields of a JSON string or array of fields whose
-// object has the key.
-func fieldsCarrying(raw interface{}, key string) (map[string]bool, error) {
+// parseModuleFields reads the fields of a new module: every one needs a kind.
+func parseModuleFields(raw interface{}) (cmpTypes.ModuleFieldSet, error) {
+	entries, err := parseFieldEntries(raw)
+	if err != nil {
+		return nil, err
+	}
+	fields := make(cmpTypes.ModuleFieldSet, 0, len(entries))
+	for i, e := range entries {
+		if e.field.Kind == "" {
+			return nil, toolkit.Requiredf("field[%d] %q: kind is required", i, e.field.Name)
+		}
+		fields = append(fields, e.field)
+	}
+	return fields, nil
+}
+
+// parseFieldEntries reads a JSON string or array of field objects. Place is
+// set from the array index since it has json:"-".
+func parseFieldEntries(raw interface{}) ([]fieldEntry, error) {
 	var data []byte
 	switch v := raw.(type) {
 	case string:
@@ -538,52 +554,23 @@ func fieldsCarrying(raw interface{}, key string) (map[string]bool, error) {
 		return nil, fmt.Errorf("fields must be a JSON array: %w", err)
 	}
 
-	out := make(map[string]bool, len(objs))
-	for _, o := range objs {
-		if _, ok := o[key]; !ok {
-			continue
+	out := make([]fieldEntry, 0, len(objs))
+	for i, obj := range objs {
+		e, err := parseFieldEntry(obj)
+		if err != nil {
+			return nil, fmt.Errorf("field[%d]: %w", i, err)
 		}
-		var name string
-		if err := json.Unmarshal(o["name"], &name); err == nil {
-			out[name] = true
-		}
-	}
-	return out, nil
-}
-
-// parseModuleFields unmarshals a JSON string or array directly into ModuleFieldSet.
-// Place is set from the array index since it has json:"-".
-func parseModuleFields(raw interface{}) (cmpTypes.ModuleFieldSet, error) {
-	var data []byte
-	switch v := raw.(type) {
-	case string:
-		data = []byte(v)
-	default:
-		var err error
-		if data, err = json.Marshal(v); err != nil {
-			return nil, fmt.Errorf("cannot encode fields: %w", err)
-		}
-	}
-
-	var fields cmpTypes.ModuleFieldSet
-	if err := json.Unmarshal(data, &fields); err != nil {
-		return nil, fmt.Errorf("fields must be a JSON array: %w", err)
-	}
-
-	for i, f := range fields {
-		if f.Name == "" {
+		if e.field.Name == "" {
 			return nil, toolkit.Requiredf("field[%d]: name is required", i)
 		}
-		if f.Kind == "" {
-			return nil, toolkit.Requiredf("field[%d] %q: kind is required", i, f.Name)
+		e.field.Place = i
+		if e.field.Options == nil {
+			e.field.Options = cmpTypes.ModuleFieldOptions{}
 		}
-		f.Place = i
-		if f.Options == nil {
-			f.Options = cmpTypes.ModuleFieldOptions{}
-		}
+		out = append(out, e)
 	}
 
-	return fields, nil
+	return out, nil
 }
 
 // moduleSummary is a module as something reading its data needs it.
@@ -665,4 +652,161 @@ func moduleSummary(m *cmpTypes.Module) map[string]any {
 		out["updatedAt"] = m.UpdatedAt
 	}
 	return out
+}
+
+// fieldEntry is one field of a fields argument: the field, and the keys its
+// object carried.
+type fieldEntry struct {
+	field *cmpTypes.ModuleField
+	keys  map[string]bool
+}
+
+// fieldWritable copies each key a field entry may carry onto a stored field.
+var fieldWritable = map[string]func(dst, src *cmpTypes.ModuleField){
+	"kind":         func(d, s *cmpTypes.ModuleField) { d.Kind = s.Kind },
+	"label":        func(d, s *cmpTypes.ModuleField) { d.Label = s.Label },
+	"options":      func(d, s *cmpTypes.ModuleField) { d.Options = s.Options },
+	"config":       func(d, s *cmpTypes.ModuleField) { d.Config = s.Config },
+	"isRequired":   func(d, s *cmpTypes.ModuleField) { d.Required = s.Required },
+	"isMulti":      func(d, s *cmpTypes.ModuleField) { d.Multi = s.Multi },
+	"defaultValue": func(d, s *cmpTypes.ModuleField) { d.DefaultValue = s.DefaultValue },
+	"labels":       func(d, s *cmpTypes.ModuleField) { d.Labels = s.Labels },
+	"expressions":  func(d, s *cmpTypes.ModuleField) { d.Expressions = s.Expressions },
+
+	"expressions.value":      func(d, s *cmpTypes.ModuleField) { d.Expressions.ValueExpr = s.Expressions.ValueExpr },
+	"expressions.sanitizers": func(d, s *cmpTypes.ModuleField) { d.Expressions.Sanitizers = s.Expressions.Sanitizers },
+	"expressions.validators": func(d, s *cmpTypes.ModuleField) { d.Expressions.Validators = s.Expressions.Validators },
+	"expressions.formatters": func(d, s *cmpTypes.ModuleField) { d.Expressions.Formatters = s.Expressions.Formatters },
+}
+
+// fieldAliases are the keys a module lookup's summary shows a field with,
+// each with the write key it stands for.
+var fieldAliases = map[string]string{
+	"required":        "isRequired",
+	"multi":           "isMulti",
+	"valueExpression": "expressions.value",
+	"sanitizers":      "expressions.sanitizers",
+	"validators":      "expressions.validators",
+	"formatters":      "expressions.formatters",
+}
+
+// fieldReadOnly are the keys of a stored field (detail=full) that a write
+// ignores: the server owns them.
+var fieldReadOnly = map[string]bool{
+	"fieldID": true, "tenantID": true, "projectID": true, "namespaceID": true, "moduleID": true,
+	"createdAt": true, "updatedAt": true, "deletedAt": true, "createdByAgent": true,
+}
+
+// parseFieldEntry decodes one field object, mapping lookup's summary keys to
+// the write keys and refusing a key no field has.
+func parseFieldEntry(obj map[string]json.RawMessage) (fieldEntry, error) {
+	var (
+		e     = fieldEntry{field: &cmpTypes.ModuleField{}, keys: map[string]bool{}}
+		write = make(map[string]json.RawMessage, len(obj))
+		expr  = map[string]json.RawMessage{}
+	)
+
+	for k, v := range obj {
+		switch {
+		case k == "name":
+			write[k] = v
+		case fieldReadOnly[k]:
+		case fieldWritable[k] != nil && !strings.HasPrefix(k, "expressions."):
+			write[k] = v
+			e.keys[k] = true
+		case fieldAliases[k] != "":
+			to := fieldAliases[k]
+			if sub, ok := strings.CutPrefix(to, "expressions."); ok {
+				if _, both := obj["expressions"]; both {
+					return e, fmt.Errorf("%q and \"expressions\" both set the field's expressions; send one of them", k)
+				}
+				expr[sub] = v
+				e.keys[to] = true
+				continue
+			}
+			if other, both := obj[to]; both && !jsonEqual(other, v) {
+				return e, fmt.Errorf("%q and %q disagree; send one of them", k, to)
+			}
+			write[to] = v
+			e.keys[to] = true
+		default:
+			return e, fmt.Errorf("%q is not a field key%s", k, nearestFieldKey(k))
+		}
+	}
+
+	if len(expr) > 0 {
+		raw, err := json.Marshal(expr)
+		if err != nil {
+			return e, err
+		}
+		write["expressions"] = raw
+	}
+
+	raw, err := json.Marshal(write)
+	if err != nil {
+		return e, err
+	}
+	if err = json.Unmarshal(raw, e.field); err != nil {
+		return e, err
+	}
+	return e, nil
+}
+
+func jsonEqual(a, b json.RawMessage) bool {
+	var x, y any
+	if json.Unmarshal(a, &x) != nil || json.Unmarshal(b, &y) != nil {
+		return false
+	}
+	return reflect.DeepEqual(x, y)
+}
+
+// nearestFieldKey suggests the field key k is closest to, when one is close.
+func nearestFieldKey(k string) string {
+	var (
+		best string
+		dist = 4
+	)
+	for _, cand := range fieldKeyNames() {
+		if d := editDistance(strings.ToLower(k), strings.ToLower(cand)); d < dist {
+			best, dist = cand, d
+		}
+	}
+	if best == "" {
+		return "; a field takes " + strings.Join(fieldKeyNames(), ", ")
+	}
+	return fmt.Sprintf("; did you mean %q?", best)
+}
+
+func fieldKeyNames() []string {
+	out := []string{"name"}
+	for k := range fieldWritable {
+		if !strings.HasPrefix(k, "expressions.") {
+			out = append(out, k)
+		}
+	}
+	for k := range fieldAliases {
+		out = append(out, k)
+	}
+	sort.Strings(out)
+	return out
+}
+
+func editDistance(a, b string) int {
+	prev := make([]int, len(b)+1)
+	for j := range prev {
+		prev[j] = j
+	}
+	for i := 1; i <= len(a); i++ {
+		cur := make([]int, len(b)+1)
+		cur[0] = i
+		for j := 1; j <= len(b); j++ {
+			cost := 1
+			if a[i-1] == b[j-1] {
+				cost = 0
+			}
+			cur[j] = min(prev[j]+1, cur[j-1]+1, prev[j-1]+cost)
+		}
+		prev = cur
+	}
+	return prev[len(b)]
 }
