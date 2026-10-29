@@ -27,7 +27,7 @@ import {
 
 // The instance's one active LLM provider, by the name the picker shows; the
 // models below are Mistral's, so it must be a Mistral provider.
-const PROVIDER = (() => {
+const ACTIVE_PROVIDER = (() => {
   const set = api('GET', '/system/llm-providers/').set || []
   const active = set.filter(p => p.status === 'active' && !p.deletedAt)
   if (active.length !== 1 || active[0].provider !== 'mistral') {
@@ -35,8 +35,9 @@ const PROVIDER = (() => {
       `agents.mjs needs exactly one active Mistral LLM provider; found ${active.map(p => `${p.meta?.short} (${p.provider})`).join(', ') || 'none'}`,
     )
   }
-  return active[0].meta?.short || active[0].provider
+  return active[0]
 })()
+const PROVIDER = ACTIVE_PROVIDER.meta?.short || ACTIVE_PROVIDER.provider
 
 const SP = checkDir()
 mkdirSync(SP, { recursive: true })
@@ -77,6 +78,10 @@ drive('a new draft project is made through the API', async () => {
     'Advise students and the counselors who look after them',
   )
   check('the project exists', !!projectID, projectID)
+  // Agents run only on providers the project switches on in Setup.
+  api('PUT', `/system/projects/${projectID}/ai-providers`, {
+    providers: [String(ACTIVE_PROVIDER.llmProviderID)],
+  })
   save({ projectID })
 })
 
@@ -117,7 +122,7 @@ drive('an empty Agents page; New agent makes an inactive, not invocable Agent 1'
   )
   check(
     'meta',
-    (await text(page, inCard(id, 'meta'))) === 'No guardrails set · no tool grants',
+    (await text(page, inCard(id, 'meta'))) === 'No rules set · no tool grants',
     await text(page, inCard(id, 'meta')),
   )
   check('no description', (await text(page, inCard(id, 'description'))) === 'No description yet.')
@@ -210,7 +215,7 @@ drive('two modules and a TAQ to offer', async page => {
   check('two modules', modules.join() === 'Module 1,Module 2', modules.join())
   const taq = api('POST', '/automation/ng-automation/', {
     projectID: state().projectID,
-    handle: `sweep-${Date.now().toString(36)}`,
+    handle: `sweep_${Date.now().toString(36)}`,
     meta: { short: 'Nightly sweep' },
     enabled: false,
   })
@@ -288,7 +293,7 @@ drive(
     check('default name', (await page.raw.locator(input('name')).inputValue()) === 'Case Agent')
     check(
       'handle follows the name',
-      (await page.raw.locator(input('handle')).inputValue()) === 'case-agent',
+      (await page.raw.locator(input('handle')).inputValue()) === 'case_agent',
     )
     check(
       'description defaults to the brief',
@@ -297,10 +302,10 @@ drive(
     )
     check('status Active', (await selectText(page, 'status')) === 'Active')
     await page.raw.locator(input('name')).fill('Student Helper')
-    await inputIs(page, 'handle', 'student-helper')
+    await inputIs(page, 'handle', 'student_helper')
     check(
       'handle follows a new name',
-      (await page.raw.locator(input('handle')).inputValue()) === 'student-helper',
+      (await page.raw.locator(input('handle')).inputValue()) === 'student_helper',
     )
     await page.raw.locator(input('handle')).fill('1bad')
     await errorHas(page, 'handle', 'A handle starts with a letter')
@@ -316,14 +321,14 @@ drive(
       (await hint(page)).startsWith('A handle starts with a letter') &&
         (await title(page)) === 'Name it',
     )
-    await page.raw.locator(input('handle')).fill('Agent-1')
+    await page.raw.locator(input('handle')).fill('Agent_1')
     await errorHas(page, 'handle', 'Another agent')
     check(
       'a taken handle errors',
       (await text(page, `${field('handle')} ${tid('companion-field-error')}`)) ===
         'Another agent of this project already has this handle.',
     )
-    await page.raw.locator(input('handle')).fill('student-helper')
+    await page.raw.locator(input('handle')).fill('student_helper')
     await page.raw.locator(input('name')).fill('')
     await forceNext(page)
     check('gate on the name', (await hint(page)) === 'Give the agent a name.')
@@ -388,7 +393,7 @@ drive(
     check('no LIMITS block', !prompt.includes('LIMITS'))
     check(
       'meta counts guardrails',
-      (await text(page, tid('companion-draft-meta'))).endsWith('· 3 guardrails'),
+      (await text(page, tid('companion-draft-meta'))).endsWith('· 3 rules'),
       await text(page, tid('companion-draft-meta')),
     )
     check(
@@ -418,7 +423,7 @@ drive(
     )
     check(
       'still 3 guardrails',
-      (await text(page, tid('companion-draft-meta'))).endsWith('· 3 guardrails'),
+      (await text(page, tid('companion-draft-meta'))).endsWith('· 3 rules'),
     )
     await page.raw.locator(tid('companion-revise')).fill('Keep every answer to one paragraph.')
     await page.click(tid('companion-redraft'), { settle: 0 })
@@ -470,12 +475,7 @@ drive(
     // Access.
     await next(page)
     check('step 6 title', (await title(page)) === 'What it may reach')
-    check(
-      'workflows note',
-      (await text(page, tid('companion-fields-note'))).startsWith(
-        'Workflows cannot be granted here yet',
-      ),
-    )
+    check('a workflow can be granted beside the TAQ', (await count(page, field('workflow'))) === 1)
     check(
       'confirmation note under tools',
       (await text(page, field('tools'))).includes('a write that needs confirmation is refused'),
@@ -526,7 +526,7 @@ drive(
     check(
       'identity',
       (await reviewValue(page, 'identity')) ===
-        'Student Helper · student-helper · active · support',
+        'Student Helper · student_helper · active · support',
       await reviewValue(page, 'identity'),
     )
     check(
@@ -538,7 +538,7 @@ drive(
     check(
       'ceilings',
       (await reviewValue(page, 'ceilings')) ===
-        '10 iterations · 1,000,000 tokens · 1,000 per reply · 2m',
+        '10 iterations · 50,000 tokens · 1,000 per reply · 2m',
       await reviewValue(page, 'ceilings'),
     )
     check(
@@ -552,7 +552,7 @@ drive(
     check(
       'access',
       (await reviewValue(page, 'access')) ===
-        'Read-only — may look records up · this project, read-only · TAQ: Nightly sweep',
+        'Read-only — may look records up · this project, read-only · TAQ: Nightly sweep · Workflow: None',
       await reviewValue(page, 'access'),
     )
     check('apply button', (await text(page, tid('companion-apply'))) === 'Create the agent')
@@ -606,7 +606,7 @@ drive(
     check(
       'banner',
       banner ===
-        `Student Helper created · ${PROVIDER} mistral-small-latest · 3 guardrails · active · tools granted.`,
+        `Student Helper created · ${PROVIDER} mistral-small-latest · 3 rules · active · tools granted.`,
       banner,
     )
     const ids = await cardIds(page)
@@ -618,7 +618,7 @@ drive(
     check('card Invocable', (await text(page, inCard(created, 'invocable'))) === 'Invocable')
     check(
       'card meta',
-      (await text(page, inCard(created, 'meta'))) === '3 guardrails · tools granted',
+      (await text(page, inCard(created, 'meta'))) === '3 rules · tools granted',
       await text(page, inCard(created, 'meta')),
     )
     await still(page)
@@ -645,7 +645,7 @@ drive(
     )
     check(
       'kb handle and title',
-      kb.handle?.startsWith('student-helper-topics') && kb.title === 'Student Helper topics',
+      kb.handle?.startsWith('student_helper_topics') && kb.title === 'Student Helper topics',
       `${kb.handle} ${kb.title}`,
     )
     const listed = api('GET', `/system/knowledge-bases/?projectID=${state().projectID}`)
@@ -663,30 +663,33 @@ drive(
     )
     check(
       'payload: read-only tools',
-      JSON.stringify(agent.access?.tools?.map(g => [g.group, g.maxRisk, g.permission || ''])) ===
-        JSON.stringify([['usage', 'read', '']]),
+      JSON.stringify(
+        agent.access?.tools
+          ?.filter(g => g.group)
+          .map(g => [g.group, g.maxRisk, g.permission || '']),
+      ) === JSON.stringify([['usage', 'read', '']]),
       JSON.stringify(agent.access?.tools),
     )
     check(
-      'payload: TAQ always',
-      agent.access?.taqs?.[0]?.id === state().taq && agent.access.taqs[0].permission === 'always',
-      JSON.stringify(agent.access?.taqs),
+      'payload: the TAQ granted as its tool, always',
+      agent.access?.tools?.some(g => g.name === `taq_${state().taq}` && g.permission === 'always'),
+      JSON.stringify(agent.access?.tools),
     )
     check(
       'payload: limits',
       agent.execution?.limits?.maxIterations === 10 &&
         agent.execution.limits.outputTokens === 1000 &&
-        agent.execution.limits.contextWindow === 1000000 &&
+        agent.execution.limits.budget === 50000 &&
         agent.execution.limits.timeout === '2m' &&
         agent.execution.limits.softLimitRatio === 0.8,
       JSON.stringify(agent.execution?.limits),
     )
     check(
-      'payload: guardrails are rule lines',
-      (agent.behavior?.guardrails || []).length === 3 &&
-        agent.behavior.guardrails[2] ===
+      'payload: rules are rule lines',
+      (agent.behavior?.rules || []).length === 3 &&
+        agent.behavior.rules[2] ===
           'Say that you are an AI agent the first time you reply in a conversation.',
-      JSON.stringify(agent.behavior?.guardrails),
+      JSON.stringify(agent.behavior?.rules),
     )
     check(
       'payload: edited prompt kept',
@@ -713,10 +716,10 @@ drive('a name already taken gets 2, and a handle that follows it moves with it',
   check('no banner on a fresh page', (await count(page, tid('companion-banner'))) === 0)
   await step(page, 2)
   await page.raw.locator(input('name')).fill('Student Helper')
-  await inputIs(page, 'handle', 'student-helper-2')
+  await inputIs(page, 'handle', 'student_helper_2')
   check(
     'the derived handle skips the taken one',
-    (await page.raw.locator(input('handle')).inputValue()) === 'student-helper-2',
+    (await page.raw.locator(input('handle')).inputValue()) === 'student_helper_2',
   )
   await step(page, 3)
   await page.click(tid('companion-field-model-select'), { until: '.p-select-option' })
@@ -728,7 +731,7 @@ drive('a name already taken gets 2, and a handle that follows it moves with it',
   await step(page, 7)
   check(
     'name gets 2',
-    (await reviewValue(page, 'identity')).startsWith('Student Helper 2 · student-helper-2 ·'),
+    (await reviewValue(page, 'identity')).startsWith('Student Helper 2 · student_helper_2 ·'),
     await reviewValue(page, 'identity'),
   )
   check('no topics', (await reviewValue(page, 'knowledge')) === 'No topics attached')
@@ -737,7 +740,7 @@ drive('a name already taken gets 2, and a handle that follows it moves with it',
   check(
     'banner names Student Helper 2',
     banner ===
-      `Student Helper 2 created · ${PROVIDER} mistral-small-latest · 3 guardrails · active · no tools.`,
+      `Student Helper 2 created · ${PROVIDER} mistral-small-latest · 3 rules · active · no tools.`,
     banner,
   )
   const listed = api('GET', `/system/knowledge-bases/?projectID=${state().projectID}`)
