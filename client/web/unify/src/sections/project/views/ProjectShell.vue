@@ -209,7 +209,6 @@ import {
   sectionBody,
   sectionHasGraph,
   sectionHasViews,
-  sectionIsBare,
   sectionIsChainWide,
 } from '../config/sectionBodies'
 import { rolesHeldBy, waitsOn } from '../config/approvals'
@@ -265,11 +264,9 @@ watch(
 // An item open in the pane brings its own header card in place of the
 // section's, naming the section under the item; see PanelHeader.
 const itemOpen = computed(() => itemIsOpen(route.query))
-// A bare pane lays its cards on the page with no frame round them; an open
-// item is always bare.
-const bare = computed(
-  () => !!body.value && (itemOpen.value || sectionIsBare(stageKey.value, sectionKey.value)),
-)
+// A built section lays its cards on the page with no frame round them; only
+// a placeholder sits in the pane's frame.
+const bare = computed(() => !!body.value)
 // The section's sub-item, from the `sub` query; its first when none is named.
 const subKey = computed(() => subOf(section.value, String(route.query.sub || ''))?.key || '')
 

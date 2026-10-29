@@ -157,38 +157,6 @@ const GRAPH = {
 
 export const sectionHasGraph = (stage, section) => !!GRAPH[stage]?.includes(section)
 
-// Sections whose body is its own card, shown without the pane's frame.
-const BARE = {
-  setup: ['members', 'gates', 'aiProviders', 'infraProviders', 'connections'],
-  context: ['policies', 'sensitiveData', 'riskScenarios'],
-  build: [
-    'dataLayer',
-    'connections',
-    'automations',
-    'agents',
-    'chatbots',
-    'roles',
-    'permissions',
-    'users',
-    'pages',
-    'customApp',
-  ],
-  govern: [
-    'sensitiveData',
-    'dpia',
-    'knowledgeBases',
-    'aiSystems',
-    'riskScenarios',
-    'runtimeEnforcement',
-    'monitoringRules',
-  ],
-  manage: ['my', 'approvals', 'incidents', 'features', 'privacy', 'tasks', 'reviews', 'backlog'],
-  publish: ['publish'],
-  changelog: ['changelog'],
-}
-
-export const sectionIsBare = (stage, section) => !!BARE[stage]?.includes(section)
-
 // Sections whose content every version shares, editable on any version. Who
 // holds a project role is chain-wide; what a role may do stays draft-only.
 // Manage requests belong to the chain and are worked on any version.
