@@ -338,14 +338,17 @@ claim next to its checkout.
 
 ## Who else is working: `board.sh`
 
-Every checkout on this machine, the session driving it, what it changes and
-where that overlaps yours — plus issues raised for everybody, and mail.
+The work open on this machine right now: every checkout, the session driving
+it, what it changes and where that overlaps yours — plus issues raised for
+everybody, and mail. It holds live work only; nothing on it is history.
 
 ```
 board.sh [--json] [--fresh]                 every checkout, its session, overlaps
-board.sh set --task T [--files G,G]         declare this checkout's task and files
+board.sh set --task T [--files G,G]         declare your task and files
+board.sh done                               take the declaration off the board
 board.sh issue TEXT [--ttl 4h]  /  resolve ID      something is wrong for everyone
 board.sh send TO TEXT  /  inbox [--all]     mail a worktree or session by name
+board.sh prune  /  forget WORKTREE          drop what nothing can show any more
 ```
 
 **What a checkout changes is read from git**, not reported: a worktree's
@@ -353,15 +356,35 @@ commits since main plus its uncommitted files, the primary's uncommitted files.
 It is kept per commit, so a branch stacked on another shows `shares N commits`
 rather than an overlap on every file the two have in common.
 
+**A declaration belongs to the work, not the session.** A worktree has one,
+kept while the worktree exists, whoever drives it. The primary has one row per
+session, shown while that session runs and back on `--resume`. `done` — or a
+`set` whose task starts with "Done" — takes it off; declare again when the
+session takes up something new. The first edit by a session with nothing
+declared for that checkout adds one note asking it to.
+
 **Which session drives a worktree** is the one that made it (the registry's
 `session`) or the last to `set` it, named the way `ListAgents` names it — read
-from `~/.claude/sessions/<pid>.json`, which also says whether it still runs.
+from `~/.claude/sessions/<pid>.json`, which also says whether it still runs. A
+worktree no running session drives is **idle**: listed apart with its open
+task, how long it has been quiet and what it still holds (commits main lacks
+by patch, uncommitted files), and never compared for overlaps or warned about.
 
 **Three hooks in `.claude/settings.json` put this in front of every session.**
-Session start prints the board; each prompt prints it again only when a peer's
-task, declared files, overlap with yours, claims or the issue list changed, and
-delivers unread mail once; an edit to a file a peer changes or declared adds
-one warning to the context. Nothing blocks — conflicts are settled at `land`.
+Session start prunes, reaps and prints the board; each prompt prints it again
+only when a peer's task, declared files, overlap with yours, claims, the idle
+list or the issue list changed, and delivers unread mail once; an edit to a
+file a peer changes or declared adds one warning to the context. Nothing
+blocks — conflicts are settled at `land`.
+
+**What cleans itself up.** `worktree.sh rm` (and so `land`) forgets the
+worktree's declaration, caches and mail. Session start runs `prune` — entries
+of worktrees no longer registered, closed issues, and an ended session's row,
+inbox and seen state once 7 days have passed without a resume — then reaps,
+through `worktree.sh rm` in the background, each idle worktree that holds
+nothing: over an hour old, clean, no commits ahead of main, not serving, and
+with no open task unless quiet for 2 days. `.state/board/reap.log` says what
+went.
 
 **Messaging:** `SendMessage` reaches a running peer at once. `board.sh send`
 is the durable form — to a worktree name, or a session name whose session

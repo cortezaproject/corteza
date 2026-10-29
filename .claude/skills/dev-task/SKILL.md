@@ -74,7 +74,8 @@ out HEAD, and its first `up` takes minutes.
 **Declare it on the board**: `dev/agent/board.sh set --task "<outcome in one
 line>" --files <globs>` — the files you expect to change, before you have
 changed them. A peer's edit hook warns on those from now on, and the board
-shows the task next to your session. Read what the start hook printed: a peer
+shows the task next to your session; `board.sh done` takes it off once
+nothing is open. Read what the start hook printed: a peer
 already in your files, or an issue somebody raised, changes the plan before it
 is made. A bug from the pool gets `backlog.sh claim <id>`.
 

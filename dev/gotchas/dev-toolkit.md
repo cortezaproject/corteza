@@ -108,6 +108,10 @@ An interrupted `land` or `rm` can leave the database, slot file, registry JSON o
 
 macOS has bash 3.2, where `"${arr[@]}"` on an empty array is an unbound-variable error under `set -u` (write `${arr[@]+"${arr[@]}"}`), and no `setsid` or `ss`, which fail quietly behind `2>/dev/null`. Use `port_busy`, `port_holder` and `new_session` from `common.sh`; rewrite files with `sed … >f.tmp && mv f.tmp f` (BSD `sed -i -E` takes `-E` as a suffix); list processes with `ps -axo args=`. `docker run --rm -v "$PWD":/w -w /w bash:3.2 bash <script>` checks a script.
 
+### A cherry-pick in a pinned-date fixture can be a no-op
+
+A test repo whose commits pin `GIT_AUTHOR_DATE` and `GIT_COMMITTER_DATE` gives a cherry-pick onto the commit it was branched from the very same SHA, so "landed by patch" and "already an ancestor" look alike and a check meant to tell them apart passes either way. Move the target branch with another commit first (`board.test.mjs`, idle worktrees).
+
 ### `git apply --3way` stages what it applies
 
 A patch applied with `--3way` lands in the index, so a following `git commit -m ...` without pathspecs commits every file the earlier patches staged under the one subject. Commit each concern with its paths (`git commit -m ... -- <files>`) or `dev_commit_create` with `files`, and check `git show --stat HEAD` before landing.
@@ -238,7 +242,7 @@ Resetting or fast-forwarding a worktree onto a main whose `pnpm-lock.yaml` gaine
 
 ## `dev_ui_verify` only drives the primary's webapp
 
-It prefixes the primary's URL (`http://localhost:5173`) to `path`, so a worktree's page can't be reached through it, and a full URL comes out as `5173http://…`. In a worktree, run `node dev/agent/verify-ui.mjs --out <dir> '<path>'` from the worktree checkout, which targets that checkout's own webapp. `board.sh clear` run from the primary cleared the worktree's board entry rather than the primary's stale one, so run board commands from the checkout they are about.
+It prefixes the primary's URL (`http://localhost:5173`) to `path`, so a worktree's page can't be reached through it, and a full URL comes out as `5173http://…`. In a worktree, run `node dev/agent/verify-ui.mjs --out <dir> '<path>'` from the worktree checkout, which targets that checkout's own webapp. `board.sh set` and `done` act on the worktree a session owns before its primary row, so run board commands from the checkout they are about, or pass `--wt primary`.
 
 ## Acting as another user over MCP
 
