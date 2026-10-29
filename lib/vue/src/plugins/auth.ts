@@ -186,6 +186,11 @@ export class Auth {
    */
   private impersonationRevoker?: () => Promise<unknown>
 
+  /**
+   * The refresh exchange in flight, shared by every caller of refresh()
+   */
+  private refreshing?: Promise<boolean>
+
   private $emit?: (_event: string, ..._args: unknown[]) => unknown
   private listeners = new Map<string, Set<(..._args: unknown[]) => void>>()
 
@@ -381,6 +386,37 @@ export class Auth {
         this.sessionStorage.removeItem(key)
       }
     }
+  }
+
+  /**
+   * Exchanges the stored refresh token for a new access token, once for every
+   * caller that asks while an exchange runs. Resolves false when there is
+   * nothing to refresh with (an impersonated tab, no refresh token) or the
+   * exchange failed.
+   */
+  refresh(): Promise<boolean> {
+    if (this.refreshing) {
+      return this.refreshing
+    }
+
+    const refreshToken = this.sessionStorage.getItem(storeKeyRefreshToken)
+    if (this.impersonation || !refreshToken) {
+      return Promise.resolve(false)
+    }
+
+    this.refreshing = this.exchangeRefresh(refreshToken)
+      .then(
+        () => true,
+        err => {
+          this.log.error('refresh token exchange failed', err)
+          return false
+        },
+      )
+      .finally(() => {
+        this.refreshing = undefined
+      })
+
+    return this.refreshing
   }
 
   /**
