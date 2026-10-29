@@ -642,3 +642,45 @@ func TestCloneNamespace_RepointsReferencesInsideTheNamespace(t *testing.T) {
 	req.NoError(err)
 	req.Equal(str(lead.ID), src.Blocks[0].Options["moduleID"])
 }
+
+// TestCloneNamespace_RegistersTheRevisionsModel: a cloned module with record
+// revisions enabled gets both its records and its revisions model in the DAL,
+// so the clone's records can be written before the server restarts.
+func TestCloneNamespace_RegistersTheRevisionsModel(t *testing.T) {
+	ctx := context.Background()
+	req := require.New(t)
+	cleanup(t)
+
+	srcNs := &composeTypes.Namespace{ID: id.Next(), Name: "clone-rev-src", Slug: "clone-rev-src", Enabled: true}
+	req.NoError(store.CreateComposeNamespace(ctx, defaultStore, srcNs))
+
+	mod := &composeTypes.Module{ID: id.Next(), NamespaceID: srcNs.ID, Handle: "ticket", Name: "Ticket"}
+	mod.Config.RecordRevisions.Enabled = true
+	req.NoError(store.CreateComposeModule(ctx, defaultStore, mod))
+	req.NoError(store.CreateComposeModuleField(ctx, defaultStore, &composeTypes.ModuleField{
+		ID: id.Next(), NamespaceID: srcNs.ID, ModuleID: mod.ID, Kind: "String", Name: "subject",
+	}))
+
+	clonedNs := cloneNamespaceViaStore(t, req, srcNs, "clone-rev-src-rev1", "clone-rev-src (revision 1)")
+
+	cloned, err := store.LookupComposeModuleByNamespaceIDHandle(ctx, defaultStore, clonedNs.ID, mod.Handle)
+	req.NoError(err)
+	req.True(cloned.Config.RecordRevisions.Enabled)
+
+	models, err := defaultDal.SearchModels(ctx)
+	req.NoError(err)
+
+	var records, revisions int
+	for _, m := range models {
+		if m.Resource != cloned.RbacResource() {
+			continue
+		}
+		if m.ResourceID == cloned.ID {
+			records++
+		} else {
+			revisions++
+		}
+	}
+	req.Equal(1, records, "the cloned module's records model")
+	req.Equal(1, revisions, "the cloned module's revisions model")
+}
