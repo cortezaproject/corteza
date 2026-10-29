@@ -227,7 +227,7 @@ drive('an unsaved change asks before it is dropped', async page => {
   await page.click(tid(`dl-card-${first}`), { until: tid('dl-panel') })
   check(
     'the old description stands',
-    (await page.raw.locator(tid('dl-module-description')).inputValue()) ===
+    (await page.raw.locator(tid('dl-module-description')).textContent()).trim() ===
       'One row per enrolled student',
   )
 })

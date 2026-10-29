@@ -306,7 +306,7 @@ drive(
     const body = await page.raw.locator(tid('ca-body')).boundingBox()
     check('the form keeps to 72rem', !!body && body.width <= 1152, JSON.stringify(body))
 
-    const was = await page.raw.locator(tid('ca-description')).inputValue()
+    const was = (await page.raw.locator(tid('ca-description')).textContent()).trim()
     await page.fill(tid('ca-description'), 'Tickets for the front desk')
     check('Save is on', !(await page.raw.locator(tid('ca-save')).isDisabled()))
     await page.click(tid('panel-back'), { until: tid('leave-discard') })
