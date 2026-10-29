@@ -104,7 +104,7 @@ test.beforeAll(async ({ api }) => {
   lanesID = lanes.automationID
 
   const users = await api.system('userList', { email: process.env.E2E_USER })
-  const me = (users.set || users.response?.set)[0].userID
+  const me = (users.set ?? users.response.set)[0].userID
   const tellMe = (stepID: string, short: string) => ({
     stepID,
     handle: `step_${stepID}`,

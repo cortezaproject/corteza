@@ -69,7 +69,7 @@ const taq = (name: string, second: ReturnType<typeof notify>) => ({
 
 test.beforeAll(async ({ api }) => {
   const users = await api.system('userList', { email: process.env.E2E_USER })
-  me = (users.set || users.response?.set)[0].userID
+  me = (users.set ?? users.response.set)[0].userID
   const taqs = [
     taq(NAMES[0], notify('3', 'Tell nobody', '1')),
     taq(NAMES[1], notify('3', 'Tell me again', me)),

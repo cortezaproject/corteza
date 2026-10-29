@@ -13,6 +13,7 @@ import {
 const duplicateValue = {
   kind: 'duplicateValue',
   message: 'The value "{{value}}" already exists in another record',
+  // eslint-disable-next-line no-loss-of-precision -- the server sends this ID as a JSON number
   meta: { field: 'sku', id: 'parent:0', recordID: 509864056697061377, value: 'SKU-1' },
 }
 

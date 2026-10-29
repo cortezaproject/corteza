@@ -107,7 +107,7 @@ const frameHeight = ref('100%')
 
 // What the source declares it may reach, resolved to the IDs the compose
 // endpoints take.
-const sourceMeta = ref({})
+const frameMeta = ref({})
 const namespaceID = ref('')
 // The project the declared namespace belongs to, '0' for a standalone one: an
 // automation or chatbot handle is unique within a project, not across them.
@@ -211,13 +211,13 @@ function confirmed(options) {
 // records has agreed neither to it starting workflows nor to it removing
 // records — and each as often as the declaration says.
 const askToChangeRecords = consentGate(
-  () => sourceMeta.value.askWrites,
+  () => frameMeta.value.askWrites,
   () =>
     confirmed({
       header: t('app.consent.header'),
       message: t('app.consent.message', {
         name: props.name,
-        modules: moduleList(sourceMeta.value.writes),
+        modules: moduleList(frameMeta.value.writes),
       }),
       icon: 'pi pi-pencil',
       acceptProps: { label: t('app.consent.accept') },
@@ -225,13 +225,13 @@ const askToChangeRecords = consentGate(
 )
 
 const askToRun = consentGate(
-  () => sourceMeta.value.askAutomations,
+  () => frameMeta.value.askAutomations,
   () =>
     confirmed({
       header: t('app.consent.runHeader'),
       message: t('app.consent.runMessage', {
         name: props.name,
-        automations: (sourceMeta.value.automations || []).join(', '),
+        automations: (frameMeta.value.automations || []).join(', '),
       }),
       icon: 'pi pi-bolt',
       acceptProps: { label: t('app.consent.runAccept') },
@@ -239,13 +239,13 @@ const askToRun = consentGate(
 )
 
 const askToDelete = consentGate(
-  () => sourceMeta.value.askDeletes,
+  () => frameMeta.value.askDeletes,
   () =>
     confirmed({
       header: t('app.consent.deleteHeader'),
       message: t('app.consent.deleteMessage', {
         name: props.name,
-        modules: moduleList(sourceMeta.value.deletes),
+        modules: moduleList(frameMeta.value.deletes),
       }),
       icon: 'pi pi-trash',
       acceptProps: { label: t('app.consent.deleteAccept'), severity: 'danger' },
@@ -327,7 +327,7 @@ const TOASTS = {
 // record modal, when the app is shown on a page of that namespace; on its own
 // page otherwise.
 async function openRecord({ module, recordID, edit }) {
-  const slug = sourceMeta.value.namespace
+  const slug = frameMeta.value.namespace
   const moduleID = moduleIDs.value[module] || (await moduleIDByHandle(module))
   const { set = [] } = moduleID
     ? await $ComposeAPI
@@ -363,7 +363,7 @@ async function openLink({ url, kind }) {
     return true
   }
 
-  if (kind === 'site' && sourceMeta.value.askLinks !== 'never') {
+  if (kind === 'site' && frameMeta.value.askLinks !== 'never') {
     const agreed = await confirmed({
       header: t('app.link.header'),
       message: t('app.link.message', { name: props.name || t('app.title'), url }),
@@ -396,7 +396,7 @@ function call(op, args) {
   return $SystemAPI.applicationBridge({
     op,
     args,
-    meta: { ...sourceMeta.value, namespaceID: namespaceID.value, moduleIDs: moduleIDs.value },
+    meta: { ...frameMeta.value, namespaceID: namespaceID.value, moduleIDs: moduleIDs.value },
     where: moduleID && recordID ? { moduleID, recordID } : undefined,
   })
 }
@@ -405,7 +405,7 @@ const ctx = {
   call,
   consent: askToChangeRecords,
   get meta() {
-    return sourceMeta.value
+    return frameMeta.value
   },
   get namespaceID() {
     return namespaceID.value
@@ -477,7 +477,7 @@ async function onMessage(event) {
   // A link the app's viewer clicked: nothing, unless the app allows links;
   // nobody is waiting on the answer, so a refusal is said over the page.
   if (data.type === 'human:link') {
-    if (!sourceMeta.value.links) return
+    if (!frameMeta.value.links) return
     dispatchRemote('open', { url: data.url }, ctx).catch(error =>
       TOASTS.warn(error?.message || String(error)),
     )
@@ -560,7 +560,7 @@ async function moduleIDByHandle(handle) {
 // Opens a page of the namespace the app reads, in the shell, as the viewer:
 // the page itself still asks its own permissions.
 async function navigate({ page, module, recordID }) {
-  const slug = sourceMeta.value.namespace
+  const slug = frameMeta.value.namespace
   if (!namespaceID.value || !slug) {
     throw new Error('this app reads no namespace, so there is no page for it to open')
   }
@@ -599,7 +599,7 @@ async function build() {
   failure.value = ''
   outerDocument.value = ''
   frameHeight.value = '100%'
-  sourceMeta.value = props.sourceMeta || {}
+  frameMeta.value = props.sourceMeta || {}
   askToChangeRecords.reset()
   askToRun.reset()
   askToDelete.reset()
@@ -609,7 +609,7 @@ async function build() {
   moduleNames.value = {}
   version.value = bridgeVersion(props.source)
 
-  await resolveDeclared(sourceMeta.value)
+  await resolveDeclared(frameMeta.value)
 
   // A new page reads its modules afresh.
   ctx.modules = null
@@ -617,7 +617,7 @@ async function build() {
     source: props.source,
     bridgeScript: BRIDGE_SCRIPT,
     hostScript: hostScriptSource({ origin: window.location.origin }),
-    cspInner: cspInner(sourceMeta.value.origins),
+    cspInner: cspInner(frameMeta.value.origins),
     theme: themeInfo(),
   })
 }

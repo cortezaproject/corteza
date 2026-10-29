@@ -40,7 +40,6 @@ vi.mock('@planetcrust/human-vue', () => ({
     busy: ref(false),
   }),
   usePresence: () => ({ others: ref([]), count: ref(0) }),
-  components: {},
   components: {
     CSaveConflictDialog: { name: 'CSaveConflictDialog', template: '<div />' },
     CPresencePill: { name: 'CPresencePill', template: '<div />' },
