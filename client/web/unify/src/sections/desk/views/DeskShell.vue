@@ -67,10 +67,11 @@
                   <i class="pi pi-external-link text-xs" />
                 </Button>
               </InputGroup>
-              <ScopeSegment
+              <CSegmented
                 v-if="showViews && !phone"
                 :model-value="view"
                 :options="viewOptions"
+                option-value="key"
                 test-id="view"
                 @update:model-value="setView"
               />
@@ -141,10 +142,10 @@ import {
   ref,
   watch,
 } from 'vue'
+import { components } from '@planetcrust/human-vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import PaneHeader from '../../project/components/PaneHeader.vue'
-import ScopeSegment from '../../project/components/ScopeSegment.vue'
 import SectionNav from '../../project/components/SectionNav.vue'
 import SectionPlaceholder from '../../project/components/SectionPlaceholder.vue'
 import { useViewMode } from '../../project/composables/useViewMode'
@@ -153,6 +154,8 @@ import { OPEN_STATUSES, SECTION_TYPES } from '../../project/config/requests'
 import { itemIsOpen, sectionBody, sectionHasViews } from '../../project/config/sectionBodies'
 import { DESK, landingSection, queueValue, subOf } from '../../project/config/stages'
 import { liveVersion, useConsoleStore, workingVersion } from '../../project/stores/console'
+
+const { CSegmented } = components
 
 const ApprovalsInbox = defineAsyncComponent(
   () => import('../../project/components/approvals/ApprovalsInbox.vue'),

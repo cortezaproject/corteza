@@ -44,9 +44,10 @@
               />
             </div>
             <div class="flex-1 flex items-center justify-end gap-2">
-              <ScopeSegment
+              <CSegmented
                 :model-value="viewMode"
                 :options="viewModeOptions"
+                option-value="key"
                 test-id="namespace-view"
                 @update:model-value="viewMode = $event"
               />
@@ -189,9 +190,10 @@
     >
       <template #filter>
         <div class="flex items-center gap-2">
-          <ScopeSegment
+          <CSegmented
             :model-value="viewMode"
             :options="viewModeOptions"
+            option-value="key"
             test-id="namespace-view"
             @update:model-value="viewMode = $event"
           />
@@ -312,7 +314,6 @@ import {
   useRBACStore,
   useResourceList,
 } from '@planetcrust/human-vue'
-import ScopeSegment from '@/sections/project/components/ScopeSegment.vue'
 import { relativeTime } from '@/sections/project/utils/time'
 import { computed, inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -328,6 +329,7 @@ const {
   CResourceList,
   CResourceStatusFilter,
   CRouterLinkButton,
+  CSegmented,
   CViewContainer,
 } = components
 

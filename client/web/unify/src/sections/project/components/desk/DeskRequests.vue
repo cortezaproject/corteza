@@ -49,7 +49,13 @@
             </template>
           </Menu>
         </template>
-        <ScopeSegment v-if="!isBoard" v-model="tab" :options="tabs" test-id="requests-tab" />
+        <CSegmented
+          v-if="!isBoard"
+          v-model="tab"
+          :options="tabs"
+          option-value="key"
+          test-id="requests-tab"
+        />
       </template>
     </RegisterToolbar>
     <CEmptyState v-if="benchClosed" data-test-id="requests-desk-empty">
@@ -262,7 +268,6 @@ import { useAreaCapability } from '../../composables/useAreaCapability'
 import { useOpenPanel } from '../../composables/useOpenPanel'
 import { liveVersion, useConsoleStore } from '../../stores/console'
 import { relativeTime } from '../../utils/time'
-import ScopeSegment from '../ScopeSegment.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import DeskBoard from './DeskBoard.vue'
@@ -296,7 +301,7 @@ const props = defineProps({
 
 const emit = defineEmits(['select-sub', 'changed'])
 
-const { CCard, CCardGrid, CEmptyState, CPanel, CPill, CUserAvatar } = components
+const { CCard, CCardGrid, CEmptyState, CPanel, CPill, CSegmented, CUserAvatar } = components
 const T = 'project.console.requests'
 const D = 'project.console.desk'
 const { t, locale } = useI18n()
