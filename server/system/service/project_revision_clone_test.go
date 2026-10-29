@@ -871,3 +871,56 @@ func TestCreateRevision_KnowledgeBasesFollowTheDraft(t *testing.T) {
 	agent := loadCopiedAgent(t, s, rev.ID)
 	require.Equal(t, types.KnowledgeBaseIDList{cp.ID, shared.ID}, agent.Behavior.KnowledgeBases)
 }
+
+// TL;DR: an agent's own access scope follows the draft, and a scope an earlier
+// branch left on an older version's namespace heals onto the draft's.
+// Example: the triage agent of a branched support desk answered that the
+// draft's tickets were outside its scope: its access.allow still named the
+// namespace of the version it was first built in.
+func TestCreateRevision_AgentScopeFollowsTheDraft(t *testing.T) {
+	svc, s := newTestProjectRevisionService(t)
+	ctx := context.Background()
+
+	parent := seedRevisionProject(t, s, "project-revision-agent-scope")
+	parentNs := parent.Config.NamespaceID
+	customers := seedCloneModule(t, s, parent.ID, parentNs, "customers", "Customers")
+
+	retiredNs := nextID()
+	require.NoError(t, store.CreateComposeNamespace(ctx, s, &composeTypes.Namespace{ID: retiredNs, Slug: "ns-" + strconv.FormatUint(retiredNs, 10), Name: "retired"}))
+	retired := &types.Project{ID: nextID(), ProjectID: parent.ID, Handle: "project-revision-agent-scope-old",
+		Status: types.ProjectStatusDeprecated, Config: types.ProjectConfig{NamespaceID: retiredNs}}
+	require.NoError(t, store.CreateProject(ctx, s, retired))
+	oldCustomers := seedCloneModule(t, s, retired.ID, retiredNs, "customers", "Customers")
+	oldGone := seedCloneModule(t, s, retired.ID, retiredNs, "gone", "Gone")
+
+	foreignNs := nextID()
+
+	require.NoError(t, store.CreateAgent(ctx, s, &types.Agent{
+		ID: nextID(), ProjectID: parent.ID, Handle: "clone-scope-agent", Status: "active",
+		Access: types.AgentAccess{
+			Allow: []types.AgentAccessAllow{
+				{NamespaceID: parentNs, ModuleIDs: types.AgentAccessIDList{customers.ID}},
+				{NamespaceID: retiredNs},
+				{NamespaceID: retiredNs, ModuleIDs: types.AgentAccessIDList{oldCustomers.ID, oldGone.ID}},
+				{NamespaceID: foreignNs},
+			},
+			Tools: []types.AgentAccessTool{{Name: "compose_record_search", Allow: []types.AgentAccessAllow{{NamespaceID: retiredNs}}}},
+		},
+		CreatedAt: time.Now(),
+	}))
+
+	rev, err := svc.CreateRevision(ctx, parent.ID)
+	require.NoError(t, err)
+	draftNs := rev.Config.NamespaceID
+	draftCustomers, err := store.LookupComposeModuleByNamespaceIDHandle(ctx, s, draftNs, "customers")
+	require.NoError(t, err)
+
+	cp := loadCopiedAgent(t, s, rev.ID)
+	require.Equal(t, []types.AgentAccessAllow{
+		{NamespaceID: draftNs, ModuleIDs: types.AgentAccessIDList{draftCustomers.ID}},
+		{NamespaceID: draftNs, ModuleIDs: types.AgentAccessIDList{}},
+		{NamespaceID: draftNs, ModuleIDs: types.AgentAccessIDList{draftCustomers.ID}},
+		{NamespaceID: foreignNs, ModuleIDs: types.AgentAccessIDList{}},
+	}, cp.Access.Allow, "the parent's and older versions' namespaces move to the draft; a module with no counterpart drops; a foreign namespace stays")
+	require.Equal(t, draftNs, cp.Access.Tools[0].Allow[0].NamespaceID, "a tool's scope heals the same way")
+}

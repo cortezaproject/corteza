@@ -156,6 +156,9 @@ type (
 		// The workflow copies, kept so their references to kinds copied after
 		// them (agents, roles, other workflows) are repointed at the end.
 		copiedWorkflows []*automationTypes.Workflow
+
+		// The namespaces of the chain's other versions, loaded on first use.
+		chainNs map[uint64]bool
 	}
 
 	// droppedRef is a reference the copy could not carry into the draft.
@@ -1617,6 +1620,102 @@ func (c *projectClone) remapRbacResource(res string) string {
 	return strings.Join(pp, "/")
 }
 
+// remapAllowList repoints one access scope list at the draft. An entry on the
+// namespace of another version of the chain is the same application's, an
+// earlier branch's leftover, and moves to the draft's namespace with its
+// modules matched by handle.
+func (c *projectClone) remapAllowList(ctx context.Context, s store.Storer, list []types.AgentAccessAllow) (kept []types.AgentAccessAllow, dropped []droppedRef, err error) {
+	draftNs, _ := c.ids.get(resourceref.KindComposeNamespace, c.parent.Config.NamespaceID)
+
+	kept = list[:0]
+	for _, allow := range list {
+		older, err := c.olderVersionNamespace(ctx, s, allow.NamespaceID)
+		if err != nil {
+			return nil, nil, err
+		}
+		if older {
+			allow.NamespaceID = draftNs
+		} else {
+			allow.NamespaceID, _ = c.ids.get(resourceref.KindComposeNamespace, allow.NamespaceID)
+		}
+
+		mods := make(types.AgentAccessIDList, 0, len(allow.ModuleIDs))
+		for _, id := range allow.ModuleIDs {
+			var (
+				mapped uint64
+				keep   bool
+			)
+			if older {
+				mapped, keep, err = c.moduleByHandle(ctx, s, id, draftNs)
+			} else {
+				mapped, keep, err = c.carryRef(ctx, s, resourceref.KindComposeModule, id)
+			}
+			if err != nil {
+				return nil, nil, err
+			}
+			if !keep {
+				dropped = append(dropped, droppedRef{resourceref.KindComposeModule, id})
+				continue
+			}
+			mods = append(mods, mapped)
+		}
+
+		// An allow entry with an EMPTY module list covers every module in
+		// its namespace (checkAllow, system/agentic/policy), so emptying a
+		// scoped entry would silently WIDEN it from three modules to the
+		// whole namespace. Drop the entry instead. With no entries left the
+		// tool denies outright, which is the fail-closed end of this.
+		if len(mods) == 0 && len(allow.ModuleIDs) > 0 {
+			continue
+		}
+
+		allow.ModuleIDs = mods
+		kept = append(kept, allow)
+	}
+	return kept, dropped, nil
+}
+
+// olderVersionNamespace reports whether nsID is the namespace of a version of
+// the parent's chain other than the parent itself.
+func (c *projectClone) olderVersionNamespace(ctx context.Context, s store.Storer, nsID uint64) (bool, error) {
+	if nsID == 0 || nsID == c.parent.Config.NamespaceID {
+		return false, nil
+	}
+	if c.chainNs == nil {
+		vv, err := chainVersions(ctx, s, c.parent.RootProjectID())
+		if err != nil {
+			return false, err
+		}
+		c.chainNs = make(map[uint64]bool, len(vv))
+		for _, v := range vv {
+			if v.ID != c.parent.ID && v.ID != c.draft.ID && v.Config.NamespaceID != 0 {
+				c.chainNs[v.Config.NamespaceID] = true
+			}
+		}
+	}
+	return c.chainNs[nsID], nil
+}
+
+// moduleByHandle finds the draft namespace's module of the same handle as
+// module id; keep is false when there is none.
+func (c *projectClone) moduleByHandle(ctx context.Context, s store.Storer, id, draftNs uint64) (uint64, bool, error) {
+	mod, err := store.LookupComposeModuleByID(ctx, s, id)
+	if errors.IsNotFound(err) {
+		return id, false, nil
+	}
+	if err != nil {
+		return id, false, err
+	}
+	same, err := store.LookupComposeModuleByNamespaceIDHandle(ctx, s, draftNs, mod.Handle)
+	if errors.IsNotFound(err) {
+		return id, false, nil
+	}
+	if err != nil {
+		return id, false, err
+	}
+	return same.ID, true, nil
+}
+
 // remapAgentAccess repoints one copied agent's access model at the draft, and
 // reports the references it could not carry.
 func (c *projectClone) remapAgentAccess(ctx context.Context, s store.Storer, cp *types.Agent) (dropped []droppedRef, err error) {
@@ -1630,42 +1729,17 @@ func (c *projectClone) remapAgentAccess(ctx context.Context, s store.Storer, cp 
 		cp.Behavior.KnowledgeBases = kbs
 	}
 
+	var lost []droppedRef
+	if cp.Access.Allow, lost, err = c.remapAllowList(ctx, s, cp.Access.Allow); err != nil {
+		return nil, err
+	}
+	dropped = append(dropped, lost...)
 	for i := range cp.Access.Tools {
 		tool := &cp.Access.Tools[i]
-
-		kept := tool.Allow[:0]
-		for _, allow := range tool.Allow {
-			allow.NamespaceID, _ = c.ids.get(resourceref.KindComposeNamespace, allow.NamespaceID)
-
-			mods := make(types.AgentAccessIDList, 0, len(allow.ModuleIDs))
-			for _, id := range allow.ModuleIDs {
-				var (
-					mapped uint64
-					keep   bool
-				)
-				if mapped, keep, err = c.carryRef(ctx, s, resourceref.KindComposeModule, id); err != nil {
-					return nil, err
-				}
-				if !keep {
-					dropped = append(dropped, droppedRef{resourceref.KindComposeModule, id})
-					continue
-				}
-				mods = append(mods, mapped)
-			}
-
-			// An allow entry with an EMPTY module list covers every module in
-			// its namespace (checkAllow, system/agentic/policy), so emptying a
-			// scoped entry would silently WIDEN it from three modules to the
-			// whole namespace. Drop the entry instead. With no entries left the
-			// tool denies outright, which is the fail-closed end of this.
-			if len(mods) == 0 && len(allow.ModuleIDs) > 0 {
-				continue
-			}
-
-			allow.ModuleIDs = mods
-			kept = append(kept, allow)
+		if tool.Allow, lost, err = c.remapAllowList(ctx, s, tool.Allow); err != nil {
+			return nil, err
 		}
-		tool.Allow = kept
+		dropped = append(dropped, lost...)
 	}
 
 	// TAQs and workflows are copied before agents, so a "taq_<id>" /
