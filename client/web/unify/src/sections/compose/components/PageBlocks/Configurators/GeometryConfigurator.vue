@@ -77,7 +77,7 @@
     <CFormSection>
       <div class="grid grid-cols-12 gap-3">
         <CFormGroup :label="$t('block.geometry.displayOption.label')" class="col-span-6">
-          <Select
+          <CInputSelect
             v-model="displayOption"
             :options="displayOptions"
             option-label="label"
@@ -204,7 +204,7 @@ import { compose } from '@planetcrust/human-js'
 import { useI18n } from 'vue-i18n'
 import { useExpressionScope } from '@/sections/compose/composables/useExpressionScope'
 
-const { CInputColorPicker, CInputToggleCard, CMap } = components
+const { CInputColorPicker, CInputSelect, CInputToggleCard, CMap } = components
 
 const { t } = useI18n()
 const moduleStore = useModuleStore()

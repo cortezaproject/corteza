@@ -126,7 +126,7 @@
           </CFormGroup>
 
           <CFormGroup v-if="showSearch" :label="$t('block.recordList.record.searchSubmitMode')">
-            <Select
+            <CInputSelect
               v-model="searchSubmitMode"
               :options="searchSubmitModeOptions"
               option-label="text"
@@ -249,7 +249,7 @@
                   :placeholder="$t('block.recordList.record.presortPlaceholder')"
                   @update:model-value="updatePresortItem(i, 'field', $event)"
                 />
-                <Select
+                <CInputSelect
                   :model-value="item.descending"
                   :options="sortDirections"
                   option-label="label"
@@ -339,7 +339,7 @@
                   @update:model-value="updateSummary(i, 'label', $event)"
                 />
                 <div class="grid grid-cols-2 gap-2">
-                  <Select
+                  <CInputSelect
                     :model-value="summary.field || ''"
                     :options="moduleFieldOptions"
                     option-label="text"
@@ -348,7 +348,7 @@
                     class="w-full"
                     @update:model-value="updateSummary(i, 'field', $event)"
                   />
-                  <Select
+                  <CInputSelect
                     :model-value="summary.metric || ''"
                     :options="summaryMetrics"
                     option-label="label"
@@ -376,7 +376,7 @@
         <div class="flex flex-col gap-3">
           <CFormSection :columns="2">
             <CFormGroup :label="$t('block.recordList.record.recordDisplayOptions')">
-              <Select
+              <CInputSelect
                 v-model="recordDisplayOption"
                 :options="recordDisplayOptions"
                 option-label="text"
@@ -385,7 +385,7 @@
               />
             </CFormGroup>
             <CFormGroup :label="$t('block.recordList.record.recordSelectorDisplayOptions')">
-              <Select
+              <CInputSelect
                 v-model="recordSelectorDisplayOption"
                 :options="recordDisplayOptions"
                 option-label="text"
@@ -399,7 +399,7 @@
               :description="$t('block.recordList.record.hideAddButtonDescription')"
             />
             <CFormGroup :label="$t('block.recordList.record.addRecordDisplayOption')">
-              <Select
+              <CInputSelect
                 v-model="addRecordDisplayOption"
                 :options="recordCreateOptions"
                 option-label="text"
@@ -532,11 +532,13 @@
 <script setup>
 import { computed, inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useModuleStore } from '@planetcrust/human-vue'
+import { components, useModuleStore } from '@planetcrust/human-vue'
 import RecordListFilter from '@/sections/compose/components/Common/RecordListFilter.vue'
 import { useExpressionScope } from '@/sections/compose/composables/useExpressionScope'
 import { parseSortExpression } from '@/sections/compose/lib/record-sort'
 import { pathPickerFields } from '@/sections/compose/lib/record-paths'
+
+const { CInputSelect } = components
 
 const { t } = useI18n()
 

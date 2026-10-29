@@ -1487,14 +1487,14 @@
       "t": "2026-08-14"
     },
     "client/web/unify/src/sections/compose/components/ModuleFields/Configurator/kinds/Number.vue": {
-      "h": "0eaa965fbf9e",
+      "h": "815ea81b972c",
       "doc": "client/web/unify/src/sections/compose/components/ModuleFields/ModuleFields.intent.md",
-      "t": "2026-10-28"
+      "t": "2026-10-29"
     },
     "client/web/unify/src/sections/compose/components/ModuleFields/Configurator/kinds/Record.vue": {
-      "h": "f5cc0c5f4bbc",
+      "h": "3d8ebbfa51d8",
       "doc": "client/web/unify/src/sections/compose/components/ModuleFields/ModuleFields.intent.md",
-      "t": "2026-10-27"
+      "t": "2026-10-29"
     },
     "client/web/unify/src/sections/compose/components/ModuleFields/Configurator/kinds/Select.vue": {
       "h": "d5b1452ee1c2",
@@ -1512,9 +1512,9 @@
       "t": "2026-10-27"
     },
     "client/web/unify/src/sections/compose/components/ModuleFields/Configurator/kinds/User.vue": {
-      "h": "4fc51e4a9639",
+      "h": "40ce05c4842a",
       "doc": "client/web/unify/src/sections/compose/components/ModuleFields/ModuleFields.intent.md",
-      "t": "2026-10-27"
+      "t": "2026-10-29"
     },
     "client/web/unify/src/sections/compose/components/Modules/ModuleImporter.vue": {
       "h": "6a8ffdb9abc0",
@@ -1747,34 +1747,49 @@
       "t": "2026-10-27"
     },
     "client/web/unify/src/sections/compose/components/PageBlocks/Configurators/AgentChatConfigurator.vue": {
-      "h": "f650006caeeb",
+      "h": "c4dc2ef2b976",
       "doc": "client/web/unify/src/sections/compose/components/PageBlocks/PageBlocks.intent.md",
-      "t": "2026-08-13"
+      "t": "2026-10-29"
     },
     "client/web/unify/src/sections/compose/components/PageBlocks/Configurators/AutomationConfigurator.vue": {
       "h": "ec0630756d63",
       "doc": "client/web/unify/src/sections/compose/components/PageBlocks/PageBlocks.intent.md",
       "t": "2026-09-22"
     },
-    "client/web/unify/src/sections/compose/components/PageBlocks/Configurators/CalendarConfigurator.vue": {
-      "h": "284c042fe21d",
+    "client/web/unify/src/sections/compose/components/PageBlocks/Configurators/CalendarConfigurator.test.js": {
+      "h": "b4115fcafb97",
       "doc": "client/web/unify/src/sections/compose/components/PageBlocks/PageBlocks.intent.md",
-      "t": "2026-10-27"
+      "t": "2026-10-29"
+    },
+    "client/web/unify/src/sections/compose/components/PageBlocks/Configurators/CalendarConfigurator.vue": {
+      "h": "c688938390a1",
+      "doc": "client/web/unify/src/sections/compose/components/PageBlocks/PageBlocks.intent.md",
+      "t": "2026-10-29"
+    },
+    "client/web/unify/src/sections/compose/components/PageBlocks/Configurators/ChartConfigurator.test.js": {
+      "h": "bf3ec1828fa5",
+      "doc": "client/web/unify/src/sections/compose/components/PageBlocks/PageBlocks.intent.md",
+      "t": "2026-10-29"
     },
     "client/web/unify/src/sections/compose/components/PageBlocks/Configurators/ChartConfigurator.vue": {
-      "h": "883d3471fe3c",
+      "h": "e5dcc39b412a",
       "doc": "client/web/unify/src/sections/compose/components/PageBlocks/PageBlocks.intent.md",
-      "t": "2026-08-13"
+      "t": "2026-10-29"
     },
     "client/web/unify/src/sections/compose/components/PageBlocks/Configurators/ChatbotInboxConfigurator.vue": {
-      "h": "7a6870db054c",
+      "h": "80472cc512c3",
       "doc": "client/web/unify/src/sections/compose/components/PageBlocks/PageBlocks.intent.md",
-      "t": "2026-10-27"
+      "t": "2026-10-29"
+    },
+    "client/web/unify/src/sections/compose/components/PageBlocks/Configurators/CommentConfigurator.test.js": {
+      "h": "cf605d54b2ce",
+      "doc": "client/web/unify/src/sections/compose/components/PageBlocks/PageBlocks.intent.md",
+      "t": "2026-10-29"
     },
     "client/web/unify/src/sections/compose/components/PageBlocks/Configurators/CommentConfigurator.vue": {
-      "h": "3a2a19f1905e",
+      "h": "313cc1ce4e39",
       "doc": "client/web/unify/src/sections/compose/components/PageBlocks/PageBlocks.intent.md",
-      "t": "2026-10-27"
+      "t": "2026-10-29"
     },
     "client/web/unify/src/sections/compose/components/PageBlocks/Configurators/ContentConfigurator.vue": {
       "h": "5a420c4c114d",
@@ -1782,9 +1797,9 @@
       "t": "2026-07-27"
     },
     "client/web/unify/src/sections/compose/components/PageBlocks/Configurators/CustomConfigurator.vue": {
-      "h": "680d0fd345f9",
+      "h": "4fb6888d1ac6",
       "doc": "client/web/unify/src/sections/compose/components/PageBlocks/PageBlocks.intent.md",
-      "t": "2026-10-28"
+      "t": "2026-10-29"
     },
     "client/web/unify/src/sections/compose/components/PageBlocks/Configurators/FileConfigurator.test.js": {
       "h": "c873a9601878",
@@ -1797,44 +1812,59 @@
       "t": "2026-10-28"
     },
     "client/web/unify/src/sections/compose/components/PageBlocks/Configurators/GeometryConfigurator.vue": {
-      "h": "d23e870ce724",
+      "h": "3404dd71f2ee",
       "doc": "client/web/unify/src/sections/compose/components/PageBlocks/PageBlocks.intent.md",
-      "t": "2026-10-27"
+      "t": "2026-10-29"
     },
     "client/web/unify/src/sections/compose/components/PageBlocks/Configurators/IFrameConfigurator.vue": {
       "h": "2ce382e8f365",
       "doc": "client/web/unify/src/sections/compose/components/PageBlocks/PageBlocks.intent.md",
       "t": "2026-07-27"
     },
-    "client/web/unify/src/sections/compose/components/PageBlocks/Configurators/MetricConfigurator.vue": {
-      "h": "f7f6992e016c",
+    "client/web/unify/src/sections/compose/components/PageBlocks/Configurators/MetricConfigurator.test.js": {
+      "h": "829407deaae5",
       "doc": "client/web/unify/src/sections/compose/components/PageBlocks/PageBlocks.intent.md",
-      "t": "2026-10-27"
+      "t": "2026-10-29"
+    },
+    "client/web/unify/src/sections/compose/components/PageBlocks/Configurators/MetricConfigurator.vue": {
+      "h": "366e418eaa55",
+      "doc": "client/web/unify/src/sections/compose/components/PageBlocks/PageBlocks.intent.md",
+      "t": "2026-10-29"
+    },
+    "client/web/unify/src/sections/compose/components/PageBlocks/Configurators/NavigationConfigurator.test.js": {
+      "h": "c1760248095d",
+      "doc": "client/web/unify/src/sections/compose/components/PageBlocks/PageBlocks.intent.md",
+      "t": "2026-10-29"
     },
     "client/web/unify/src/sections/compose/components/PageBlocks/Configurators/NavigationConfigurator.vue": {
-      "h": "8a4df8d50c2f",
+      "h": "3980af120e96",
       "doc": "client/web/unify/src/sections/compose/components/PageBlocks/PageBlocks.intent.md",
-      "t": "2026-10-27"
+      "t": "2026-10-29"
     },
     "client/web/unify/src/sections/compose/components/PageBlocks/Configurators/ProgressConfigurator.test.js": {
-      "h": "493490c8f0c8",
+      "h": "0a0cfd3ace0c",
       "doc": "client/web/unify/src/sections/compose/components/PageBlocks/PageBlocks.intent.md",
-      "t": "2026-10-27"
+      "t": "2026-10-29"
     },
     "client/web/unify/src/sections/compose/components/PageBlocks/Configurators/ProgressConfigurator.vue": {
-      "h": "5e2619bc26c1",
+      "h": "b0049cc62688",
       "doc": "client/web/unify/src/sections/compose/components/PageBlocks/PageBlocks.intent.md",
-      "t": "2026-10-27"
+      "t": "2026-10-29"
     },
     "client/web/unify/src/sections/compose/components/PageBlocks/Configurators/RecordConfigurator.vue": {
-      "h": "5804dee8ebec",
+      "h": "b312f4a06d94",
       "doc": "client/web/unify/src/sections/compose/components/PageBlocks/PageBlocks.intent.md",
-      "t": "2026-10-27"
+      "t": "2026-10-29"
+    },
+    "client/web/unify/src/sections/compose/components/PageBlocks/Configurators/RecordListConfigurator.test.js": {
+      "h": "e9d7a5772c70",
+      "doc": "client/web/unify/src/sections/compose/components/PageBlocks/PageBlocks.intent.md",
+      "t": "2026-10-29"
     },
     "client/web/unify/src/sections/compose/components/PageBlocks/Configurators/RecordListConfigurator.vue": {
-      "h": "eb3e2597449e",
+      "h": "963c2e4e89d4",
       "doc": "client/web/unify/src/sections/compose/components/PageBlocks/PageBlocks.intent.md",
-      "t": "2026-10-27"
+      "t": "2026-10-29"
     },
     "client/web/unify/src/sections/compose/components/PageBlocks/Configurators/RecordOrganizerConfigurator.test.js": {
       "h": "ba745ebda6f8",
@@ -1842,24 +1872,29 @@
       "t": "2026-10-27"
     },
     "client/web/unify/src/sections/compose/components/PageBlocks/Configurators/RecordOrganizerConfigurator.vue": {
-      "h": "457fb083a861",
+      "h": "a3e410741ff6",
       "doc": "client/web/unify/src/sections/compose/components/PageBlocks/PageBlocks.intent.md",
-      "t": "2026-10-27"
+      "t": "2026-10-29"
+    },
+    "client/web/unify/src/sections/compose/components/PageBlocks/Configurators/RecordRevisionsConfigurator.test.js": {
+      "h": "f6c837f646af",
+      "doc": "client/web/unify/src/sections/compose/components/PageBlocks/PageBlocks.intent.md",
+      "t": "2026-10-29"
     },
     "client/web/unify/src/sections/compose/components/PageBlocks/Configurators/RecordRevisionsConfigurator.vue": {
-      "h": "f6873e740eda",
+      "h": "927babe5457a",
       "doc": "client/web/unify/src/sections/compose/components/PageBlocks/PageBlocks.intent.md",
-      "t": "2026-10-27"
+      "t": "2026-10-29"
     },
     "client/web/unify/src/sections/compose/components/PageBlocks/Configurators/TabsConfigurator.test.js": {
-      "h": "952aa4ab1feb",
+      "h": "a33886648584",
       "doc": "client/web/unify/src/sections/compose/components/PageBlocks/PageBlocks.intent.md",
-      "t": "2026-08-18"
+      "t": "2026-10-29"
     },
     "client/web/unify/src/sections/compose/components/PageBlocks/Configurators/TabsConfigurator.vue": {
-      "h": "99fccc64722e",
+      "h": "fb91b0328798",
       "doc": "client/web/unify/src/sections/compose/components/PageBlocks/PageBlocks.intent.md",
-      "t": "2026-10-27"
+      "t": "2026-10-29"
     },
     "client/web/unify/src/sections/compose/components/PageBlocks/Grid.vue": {
       "h": "9d0a90e94620",

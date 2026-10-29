@@ -4,6 +4,7 @@ import { ref } from 'vue'
 import { compose } from '@planetcrust/human-js'
 
 vi.mock('@planetcrust/human-vue', () => ({
+  components: { CInputSelect: { name: 'CInputSelect', template: '<div />' } },
   useModuleStore: () => ({ getByID: () => null }),
 }))
 
@@ -47,7 +48,7 @@ function mountConfigurator(options = {}) {
         CFormGroup: stub('CFormGroup', ['label']),
         CFormList: stub('CFormList'),
         Button: stub('Button'),
-        Select: stub('Select'),
+        CInputSelect: stub('CInputSelect'),
         InputNumber: InputNumberStub,
         Checkbox: CheckboxStub,
         CInputModule: stub('CInputModule', ['modelValue']),

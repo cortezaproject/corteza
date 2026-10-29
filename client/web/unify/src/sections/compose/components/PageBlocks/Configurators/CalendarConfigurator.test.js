@@ -9,6 +9,7 @@ const stub = (name, props = []) => ({ name, props, template: '<div><slot /></div
 
 vi.mock('@planetcrust/human-vue', () => ({
   components: {
+    CInputSelect: { name: 'CInputSelect', template: '<div />' },
     CInputColorPicker: { name: 'CInputColorPicker', props: ['modelValue'], template: '<div />' },
   },
   useModuleStore: () => ({
@@ -26,7 +27,7 @@ vi.mock('@/sections/compose/composables/useExpressionScope', () => ({
 import CalendarConfigurator from './CalendarConfigurator.vue'
 
 const SelectStub = {
-  name: 'Select',
+  name: 'CInputSelect',
   props: ['modelValue', 'options', 'placeholder', 'disabled'],
   template: '<div />',
 }
@@ -66,7 +67,7 @@ function mountConfigurator(feed = {}) {
       provide: { blockDraft },
       mocks: { $t: k => k },
       stubs: {
-        Select: SelectStub,
+        CInputSelect: SelectStub,
         CFormSection: stub('CFormSection', ['title']),
         CListDetail: ListDetailStub,
         Divider: stub('Divider'),

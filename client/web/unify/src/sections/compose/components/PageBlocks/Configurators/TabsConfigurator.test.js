@@ -10,6 +10,7 @@ const SCOPE = [{ name: 'recordID' }]
 
 vi.mock('@planetcrust/human-vue', () => ({
   components: {
+    CInputSelect: { name: 'CInputSelect', template: '<div />' },
     CResourceTable: {
       name: 'CResourceTable',
       props: ['items', 'fields', 'primaryKey', 'emptyMessage'],
@@ -62,7 +63,7 @@ function mountConfigurator(tabs = [{ title: '', blockID: 'B2', lazy: true }]) {
       mocks: { $t: k => k },
       directives: { tooltip: {} },
       stubs: {
-        Select: stub('Select', ['modelValue', 'options', 'placeholder', 'disabled']),
+        CInputSelect: stub('CInputSelect', ['modelValue', 'options', 'placeholder', 'disabled']),
         CFormSection: stub('CFormSection', ['title']),
         Divider: stub('Divider'),
         Column: stub('Column', ['field']),
@@ -140,7 +141,7 @@ describe('TabsConfigurator block picker', () => {
   it('names each block by its title rather than its ID', () => {
     const { wrapper } = mountConfigurator()
     const picker = wrapper
-      .findAllComponents({ name: 'Select' })
+      .findAllComponents({ name: 'CInputSelect' })
       .find(s => s.props('placeholder') === 'block.tabs.selectBlock')
 
     expect(picker.props('options')).toEqual([{ value: 'B2', label: 'Inner' }])

@@ -17,7 +17,7 @@
           :label="$t('block.calendar.view.default')"
           :description="$t('block.calendar.view.footnote')"
         >
-          <Select
+          <CInputSelect
             :model-value="localOptions.defaultView"
             :options="viewOptions"
             option-label="label"
@@ -29,7 +29,7 @@
 
         <div class="flex flex-col gap-3">
           <CFormGroup :label="$t('block.calendar.view.onEventClick')">
-            <Select
+            <CInputSelect
               :model-value="localOptions.eventDisplayOption || 'sameTab'"
               :options="eventDisplayOptions"
               option-label="label"
@@ -106,7 +106,7 @@
           <template #detail="{ item: feed, index: i }">
             <CFormSection :columns="2">
               <CFormGroup :label="$t('block.calendar.eventSource')" class="md:col-span-2">
-                <Select
+                <CInputSelect
                   :model-value="feed.resource || feedResources.record"
                   :options="feedSourceOptions"
                   option-label="label"
@@ -212,7 +212,7 @@ import { useModuleStore } from '@planetcrust/human-vue'
 import { useI18n } from 'vue-i18n'
 import { useExpressionScope } from '@/sections/compose/composables/useExpressionScope'
 
-const { CInputColorPicker, CInputToggleCard } = components
+const { CInputColorPicker, CInputSelect, CInputToggleCard } = components
 
 const { t } = useI18n()
 const moduleStore = useModuleStore()

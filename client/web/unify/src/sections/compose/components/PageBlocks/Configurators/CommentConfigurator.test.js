@@ -22,6 +22,7 @@ const SECOND = {
 }
 
 vi.mock('@planetcrust/human-vue', () => ({
+  components: { CInputSelect: { name: 'CInputSelect', template: '<div />' } },
   useModuleStore: () => ({ set: [FIRST, SECOND], getByID: () => undefined }),
 }))
 
@@ -62,7 +63,7 @@ function mountConfigurator(options) {
         CInputExpression: true,
         CExpressionHint: true,
         CInputToggleCard: true,
-        Select: true,
+        CInputSelect: true,
       },
     },
   })

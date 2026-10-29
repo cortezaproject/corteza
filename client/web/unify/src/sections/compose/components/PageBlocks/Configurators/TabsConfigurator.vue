@@ -3,7 +3,7 @@
     <CFormSection :title="$t('block.tabs.style.label')">
       <CFormSection :columns="2">
         <CFormGroup :label="$t('block.tabs.style.appearance')">
-          <Select
+          <CInputSelect
             v-model="appearance"
             :options="appearanceOptions"
             option-label="label"
@@ -13,7 +13,7 @@
         </CFormGroup>
 
         <CFormGroup :label="$t('block.tabs.style.justify')">
-          <Select
+          <CInputSelect
             v-model="justify"
             :options="justifyOptions"
             option-label="label"
@@ -23,7 +23,7 @@
         </CFormGroup>
 
         <CFormGroup :label="$t('block.tabs.style.orientation')">
-          <Select
+          <CInputSelect
             v-model="orientation"
             :options="orientationOptions"
             option-label="label"
@@ -33,7 +33,7 @@
         </CFormGroup>
 
         <CFormGroup :label="$t('block.tabs.style.position')">
-          <Select
+          <CInputSelect
             v-model="position"
             :options="positionOptions"
             option-label="label"
@@ -43,7 +43,7 @@
         </CFormGroup>
 
         <CFormGroup :label="$t('block.tabs.style.alignment')">
-          <Select
+          <CInputSelect
             v-model="alignment"
             :options="alignmentOptions"
             :disabled="justify === 'justify'"
@@ -121,7 +121,7 @@
 
         <template #body-blockID="{ data }">
           <div class="flex items-center gap-1 min-w-0">
-            <Select
+            <CInputSelect
               :model-value="data.blockID || ''"
               :options="getBlockOptions(data.blockID)"
               option-label="label"
@@ -220,7 +220,7 @@ import { components } from '@planetcrust/human-vue'
 import { useExpressionScope } from '@/sections/compose/composables/useExpressionScope'
 
 const { t } = useI18n()
-const { CResourceTable } = components
+const { CInputSelect, CResourceTable } = components
 
 const props = defineProps({
   namespace: { type: Object, default: () => ({}) },

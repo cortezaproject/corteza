@@ -22,7 +22,7 @@
         </CFormGroup>
 
         <CFormGroup :label="$t('block.record.fieldsLayoutMode.label')">
-          <Select
+          <CInputSelect
             v-model="layoutMode"
             :options="fieldLayoutOptions"
             option-label="text"
@@ -73,7 +73,7 @@
         <CFormSection :columns="2">
           <div class="flex flex-col gap-3">
             <CFormGroup :label="$t('block.record.recordSelectorDisplayOptions')">
-              <Select
+              <CInputSelect
                 v-model="recordSelectorDisplayOption"
                 :options="displayOptions"
                 option-label="text"
@@ -97,7 +97,7 @@
           />
 
           <CFormGroup :label="$t('block.record.recordSelectorAddRecordDisplayOption')">
-            <Select
+            <CInputSelect
               v-model="recordSelectorAddRecordDisplayOption"
               :options="displayOptions"
               option-label="text"
@@ -191,8 +191,10 @@
 <script setup>
 import { computed, inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useModuleStore } from '@planetcrust/human-vue'
+import { components, useModuleStore } from '@planetcrust/human-vue'
 import { useExpressionScope } from '@/sections/compose/composables/useExpressionScope'
+
+const { CInputSelect } = components
 
 const { t } = useI18n()
 

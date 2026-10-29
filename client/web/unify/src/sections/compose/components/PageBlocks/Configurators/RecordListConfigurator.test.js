@@ -25,6 +25,7 @@ const module = (moduleID, names) => ({
 const MODULES = { [DEALS]: module(DEALS, ['name', 'stage']), [LEADS]: module(LEADS, ['email']) }
 
 vi.mock('@planetcrust/human-vue', () => ({
+  components: { CInputSelect: { name: 'CInputSelect', template: '<div />' } },
   useModuleStore: () => ({ getByID: id => MODULES[id] }),
 }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: k => k }) }))
@@ -65,7 +66,7 @@ function mountConfigurator(options, { plain = false } = {}) {
         CInputRole: passthrough('CInputRole'),
         InputNumber: passthrough('InputNumber', ['modelValue', 'min']),
         InputText: passthrough('InputText'),
-        Select: passthrough('Select', ['modelValue', 'options']),
+        CInputSelect: passthrough('CInputSelect', ['modelValue', 'options']),
         Checkbox: passthrough('Checkbox'),
         Button: passthrough('Button'),
       },

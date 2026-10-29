@@ -40,7 +40,7 @@
 
           <!-- Preset format + Custom format -->
           <CFormGroup :label="$t('field.kind.number.presetFormats.label')">
-            <Select
+            <CInputSelect
               v-model="field.options.presetFormat"
               :options="formatOptions"
               option-label="label"
@@ -83,7 +83,7 @@
           <!-- Variant + Display options (two columns) -->
           <!-- Variant (left) -->
           <CFormGroup :label="$t('field.kind.number.progress.variants.default')">
-            <Select
+            <CInputSelect
               v-model="field.options.variant"
               :options="variantOptions"
               option-label="label"
@@ -108,7 +108,7 @@
                   class="pointer-events-none !py-0.5 !px-2 !text-xs"
                 />
               </template>
-            </Select>
+            </CInputSelect>
           </CFormGroup>
 
           <!-- Display options (right) -->
@@ -161,7 +161,7 @@
           >
             <template #row="{ item: t }">
               <InputNumber v-model="t.value" :min="0" :max="100" suffix="%" fluid size="small" />
-              <Select
+              <CInputSelect
                 v-model="t.variant"
                 :options="variantOptions"
                 option-label="label"
@@ -187,7 +187,7 @@
                     class="pointer-events-none !py-0.5 !px-2 !text-xs"
                   />
                 </template>
-              </Select>
+              </CInputSelect>
             </template>
           </CFormList>
         </CFormGroup>
@@ -230,7 +230,7 @@ import { components } from '@planetcrust/human-vue'
 import DataTable from 'primevue/datatable'
 import Column from 'primevue/column'
 
-const { CFieldViewer, CSegmented } = components
+const { CFieldViewer, CInputSelect, CSegmented } = components
 
 const { t } = useI18n()
 

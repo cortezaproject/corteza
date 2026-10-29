@@ -17,6 +17,7 @@ const CHARTS = {
 }
 
 vi.mock('@planetcrust/human-vue', () => ({
+  components: { CInputSelect: { name: 'CInputSelect', template: '<div />' } },
   useModuleStore: () => ({ getByID: id => (id === MODULE.moduleID ? MODULE : null) }),
   useChartStore: () => ({ findByID: ({ chartID }) => Promise.resolve(CHARTS[chartID]) }),
 }))
@@ -32,7 +33,7 @@ import ChartConfigurator from './ChartConfigurator.vue'
 
 const stub = (name, props = []) => ({ name, props, template: '<div><slot /></div>' })
 
-const SelectStub = { name: 'Select', props: ['modelValue', 'options'], template: '<div />' }
+const SelectStub = { name: 'CInputSelect', props: ['modelValue', 'options'], template: '<div />' }
 const FieldPickerStub = {
   name: 'CFieldPicker',
   props: ['modelValue', 'allFields'],
@@ -56,7 +57,7 @@ function mountConfigurator(options, { blocks, page = {} } = {}) {
         CFormSection: stub('CFormSection', ['title']),
         CFormGroup: stub('CFormGroup', ['label']),
         Button: stub('Button'),
-        Select: SelectStub,
+        CInputSelect: SelectStub,
         CFieldPicker: FieldPickerStub,
         CInputToggleCard: ToggleStub,
       },

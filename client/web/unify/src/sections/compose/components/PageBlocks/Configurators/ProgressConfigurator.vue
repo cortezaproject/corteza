@@ -45,7 +45,7 @@
                 :extra-options="countOption"
                 :placeholder="$t('block.progress.value.fieldPlaceholder')"
               />
-              <Select
+              <CInputSelect
                 v-model="valueOperation"
                 :options="operationOptions"
                 option-label="label"
@@ -112,7 +112,7 @@
                 :extra-options="countOption"
                 :placeholder="$t('block.progress.value.fieldPlaceholder')"
               />
-              <Select
+              <CInputSelect
                 v-model="minValueOperation"
                 :options="operationOptions"
                 option-label="label"
@@ -179,7 +179,7 @@
                 :extra-options="countOption"
                 :placeholder="$t('block.progress.value.fieldPlaceholder')"
               />
-              <Select
+              <CInputSelect
                 v-model="maxValueOperation"
                 :options="operationOptions"
                 option-label="label"
@@ -206,7 +206,7 @@
       <CFormSection>
         <CFormSection :columns="2">
           <CFormGroup :label="$t('block.progress.variant.label')">
-            <Select
+            <CInputSelect
               v-model="variant"
               :options="variantOptions"
               option-label="label"
@@ -231,7 +231,7 @@
                   class="pointer-events-none !py-0.5 !px-2 !text-sm"
                 />
               </template>
-            </Select>
+            </CInputSelect>
           </CFormGroup>
 
           <CFormGroup :label="$t('block.progress.display-options')">
@@ -295,7 +295,7 @@
                 size="small"
                 @update:model-value="updateThreshold(i, 'value', $event)"
               />
-              <Select
+              <CInputSelect
                 :model-value="threshold.variant"
                 :options="variantOptions"
                 option-label="label"
@@ -322,7 +322,7 @@
                     class="pointer-events-none !py-0.5 !px-2 !text-xs"
                   />
                 </template>
-              </Select>
+              </CInputSelect>
             </template>
           </CFormList>
         </CFormGroup>
@@ -343,9 +343,11 @@
 <script setup>
 import { computed, inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useModuleStore } from '@planetcrust/human-vue'
+import { components, useModuleStore } from '@planetcrust/human-vue'
 import ProgressBlock from '../Blocks/ProgressBlock.vue'
 import { useExpressionScope } from '@/sections/compose/composables/useExpressionScope'
+
+const { CInputSelect } = components
 
 const { t } = useI18n()
 const moduleStore = useModuleStore()

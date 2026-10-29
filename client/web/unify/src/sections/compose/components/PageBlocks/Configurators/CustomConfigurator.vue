@@ -15,14 +15,14 @@
       :description="$t('block.custom.applicationDesc')"
       required
     >
-      <Select
+      <CInputSelect
         v-model="applicationID"
         :options="applications"
         option-label="label"
         option-value="applicationID"
         :placeholder="$t('block.custom.pickApplication')"
         :loading="loadingApps"
-        filter
+        :hide-search="false"
         class="w-full"
         data-test-id="custom-block-application"
       />
@@ -117,7 +117,7 @@ import CustomAppSnippets from '@/sections/app/components/CustomAppSnippets.vue'
 import CustomAppPreview from '@/sections/app/components/CustomAppPreview.vue'
 import { bridgeAssist } from '@/sections/app/hints'
 
-const { CCodeEditor, CSegmented } = components
+const { CCodeEditor, CInputSelect, CSegmented } = components
 
 const props = defineProps({
   namespace: { type: Object, default: () => ({}) },

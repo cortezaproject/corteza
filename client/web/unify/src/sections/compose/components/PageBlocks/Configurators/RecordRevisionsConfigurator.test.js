@@ -16,6 +16,7 @@ const MODULE = {
 }
 
 vi.mock('@planetcrust/human-vue', () => ({
+  components: { CInputSelect: { name: 'CInputSelect', template: '<div />' } },
   useModuleStore: () => ({ getByID: id => (id === '100001' ? MODULE : undefined) }),
 }))
 
@@ -34,7 +35,7 @@ function mountConfigurator(options = {}) {
         CFormSection: { template: '<div><slot /></div>' },
         CFormGroup: { template: '<div><slot /></div>' },
         Checkbox: true,
-        Select: true,
+        CInputSelect: true,
         CFieldPicker: {
           name: 'CFieldPicker',
           props: ['allFields', 'modelValue'],

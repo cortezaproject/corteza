@@ -66,7 +66,7 @@
           </CFormGroup>
 
           <CFormGroup :label="$t('block.recordOrganizer.displayOption.label')">
-            <Select
+            <CInputSelect
               v-model="displayOption"
               :options="displayOptions"
               option-label="label"
@@ -108,7 +108,7 @@ import { useI18n } from 'vue-i18n'
 import { components, useModuleStore } from '@planetcrust/human-vue'
 import { useExpressionScope } from '@/sections/compose/composables/useExpressionScope'
 
-const { CFieldEditor } = components
+const { CFieldEditor, CInputSelect } = components
 
 const { t } = useI18n()
 const moduleStore = useModuleStore()

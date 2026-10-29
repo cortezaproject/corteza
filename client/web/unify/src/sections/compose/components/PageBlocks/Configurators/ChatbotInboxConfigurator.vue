@@ -6,15 +6,15 @@
         :description="$t('block.chatbotInbox.config.chatbotsHint')"
         required
       >
-        <MultiSelect
+        <CInputSelect
+          multiple
           v-model="chatbotIDs"
           :options="chatbots"
           option-label="name"
           option-value="chatbotID"
           :placeholder="$t('block.chatbotInbox.config.chatbotsPlaceholder')"
           :loading="loading"
-          filter
-          display="chip"
+          :hide-search="false"
           class="w-full"
         />
       </CFormGroup>
@@ -46,8 +46,11 @@
 </template>
 
 <script setup>
+import { components } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+
+const { CInputSelect } = components
 
 const block = inject('blockDraft')
 const $SystemAPI = inject('$SystemAPI', null)

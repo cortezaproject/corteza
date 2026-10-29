@@ -12,6 +12,7 @@ const stub = (name, props = []) => ({ name, props, template: '<div><slot /></div
 
 vi.mock('@planetcrust/human-vue', () => ({
   components: {
+    CInputSelect: { name: 'CInputSelect', template: '<div />' },
     CInputColorPicker: { name: 'CInputColorPicker', props: ['modelValue'], template: '<div />' },
     CInputToggleCard: {
       name: 'CInputToggleCard',
@@ -40,7 +41,7 @@ const ListDetailStub = {
 }
 
 const SelectStub = {
-  name: 'Select',
+  name: 'CInputSelect',
   props: ['modelValue', 'options', 'placeholder', 'disabled'],
   template: '<div />',
 }
@@ -54,7 +55,7 @@ function mountConfigurator(navItem) {
       provide: { blockDraft },
       mocks: { $t: k => k },
       stubs: {
-        Select: SelectStub,
+        CInputSelect: SelectStub,
         CFormSection: stub('CFormSection', ['title']),
         Divider: stub('Divider'),
         CListDetail: ListDetailStub,
@@ -171,7 +172,7 @@ describe('NavigationConfigurator alignment', () => {
         provide: { blockDraft },
         mocks: { $t: k => k },
         stubs: {
-          Select: SelectStub,
+          CInputSelect: SelectStub,
           CFormSection: stub('CFormSection', ['title']),
           CListDetail: ListDetailStub,
           Button: stub('Button', ['label', 'icon']),

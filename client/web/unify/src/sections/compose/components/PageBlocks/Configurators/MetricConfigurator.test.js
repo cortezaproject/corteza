@@ -5,6 +5,7 @@ import { compose } from '@planetcrust/human-js'
 
 vi.mock('@planetcrust/human-vue', () => ({
   components: {
+    CInputSelect: { name: 'CInputSelect', template: '<div />' },
     CInputColorPicker: { name: 'CInputColorPicker', props: ['modelValue'], template: '<div />' },
   },
   useModuleStore: () => ({ getByID: () => null }),
@@ -21,7 +22,7 @@ import MetricConfigurator from './MetricConfigurator.vue'
 const stub = (name, props = []) => ({ name, props, template: '<div><slot /></div>' })
 
 const SelectStub = {
-  name: 'Select',
+  name: 'CInputSelect',
   props: ['modelValue', 'options', 'placeholder'],
   template: '<div />',
 }
@@ -63,7 +64,7 @@ function mountConfigurator(metric, { blocks, page = {} } = {}) {
         Checkbox: { name: 'Checkbox', props: ['modelValue'], template: '<input />' },
         InputText: { name: 'InputText', props: ['modelValue'], template: '<input />' },
         InputNumber: InputNumberStub,
-        Select: SelectStub,
+        CInputSelect: SelectStub,
         CInputModule: stub('CInputModule', ['modelValue']),
         CInputModuleField: stub('CInputModuleField', ['modelValue']),
         CInputExpression: stub('CInputExpression', ['modelValue']),

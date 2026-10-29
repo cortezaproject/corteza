@@ -14,14 +14,16 @@
 
     <!-- Role filter -->
     <CFormGroup :label="$t('field.kind.user.roles.label')">
-      <MultiSelect
+      <CInputSelect
+        multiple
+        display="comma"
         v-model="selectedRoles"
         :options="roleOptions"
         option-label="name"
         option-value="roleID"
         :placeholder="$t('field.kind.user.roles.placeholder')"
         :loading="loadingRoles"
-        filter
+        :hide-search="false"
         class="w-full"
         @update:model-value="field.options.roles = $event"
       />
@@ -48,8 +50,11 @@
 </template>
 
 <script setup>
+import { components } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+
+const { CInputSelect } = components
 
 const { t } = useI18n()
 

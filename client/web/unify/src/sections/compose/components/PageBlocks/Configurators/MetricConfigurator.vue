@@ -58,7 +58,7 @@
               </CFormGroup>
 
               <CFormGroup :label="$t('block.metric.edit.metricAggregateLabel')">
-                <Select
+                <CInputSelect
                   v-model="metric.operation"
                   :options="aggregationOperations"
                   option-label="label"
@@ -98,7 +98,7 @@
               </CFormGroup>
 
               <CFormGroup :label="$t('block.metric.edit.recordsLabel')">
-                <Select
+                <CInputSelect
                   :model-value="metric.deleted || 0"
                   :options="recordStates"
                   option-label="label"
@@ -198,7 +198,7 @@
                 <template v-if="metric.comparison?.enabled">
                   <CFormSection :columns="2">
                     <CFormGroup :label="$t('block.metric.comparison.period')">
-                      <Select
+                      <CInputSelect
                         :model-value="metric.comparison?.period || 'month'"
                         :options="comparisonPeriods"
                         option-label="label"
@@ -241,7 +241,7 @@
                     :label="$t('block.metric.drillDown.blockID')"
                     :description="$t('block.metric.drillDown.blockIDFootnote')"
                   >
-                    <Select
+                    <CInputSelect
                       :model-value="metric.drillDown?.blockID || null"
                       :options="drillDownOptions(metric)"
                       option-label="label"
@@ -270,7 +270,7 @@ import { useI18n } from 'vue-i18n'
 import { useExpressionScope } from '@/sections/compose/composables/useExpressionScope'
 import { NoID } from '@planetcrust/human-js'
 
-const { CInputColorPicker } = components
+const { CInputColorPicker, CInputSelect } = components
 
 const { t } = useI18n()
 const moduleStore = useModuleStore()

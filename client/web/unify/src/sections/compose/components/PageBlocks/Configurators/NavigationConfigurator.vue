@@ -3,7 +3,7 @@
     <CFormSection :title="$t('block.navigation.appearance')">
       <CFormSection :columns="2">
         <CFormGroup :label="$t('block.navigation.appearance')">
-          <Select
+          <CInputSelect
             v-model="appearance"
             :options="appearanceOptions"
             option-label="label"
@@ -13,7 +13,7 @@
         </CFormGroup>
 
         <CFormGroup :label="$t('block.navigation.alignment')">
-          <Select
+          <CInputSelect
             v-model="alignment"
             :options="alignmentOptions"
             :disabled="justify === 'justify'"
@@ -24,7 +24,7 @@
         </CFormGroup>
 
         <CFormGroup :label="$t('block.navigation.justify')">
-          <Select
+          <CInputSelect
             v-model="justify"
             :options="justifyOptions"
             option-label="label"
@@ -73,7 +73,7 @@
               </CFormGroup>
 
               <CFormGroup :label="$t('block.navigation.type')">
-                <Select
+                <CInputSelect
                   :model-value="item.type"
                   :options="typeOptions"
                   option-label="label"
@@ -96,7 +96,7 @@
                   <CExpressionHint :scope="scope" @insert="urlInputs[index]?.insert($event)" />
                 </CFormGroup>
                 <CFormGroup :label="$t('block.navigation.target')">
-                  <Select
+                  <CInputSelect
                     :model-value="item.options?.item?.target || 'sameTab'"
                     :options="targetOptions"
                     option-label="label"
@@ -109,20 +109,20 @@
 
               <template v-else-if="item.type === 'compose'">
                 <CFormGroup :label="$t('block.navigation.composePage')">
-                  <Select
+                  <CInputSelect
                     :model-value="item.options?.item?.pageID || null"
                     :options="pageOptions"
                     option-label="label"
                     option-value="value"
                     :placeholder="$t('block.navigation.selectPage')"
-                    filter
+                    :hide-search="false"
                     show-clear
                     class="w-full"
                     @update:model-value="selectComposePage(index, $event)"
                   />
                 </CFormGroup>
                 <CFormGroup :label="$t('block.navigation.pageLayout')">
-                  <Select
+                  <CInputSelect
                     :model-value="item.options?.item?.pageLayoutID || null"
                     :options="layoutOptions(item.options?.item?.pageID)"
                     option-label="label"
@@ -135,7 +135,7 @@
                   />
                 </CFormGroup>
                 <CFormGroup :label="$t('block.navigation.target')">
-                  <Select
+                  <CInputSelect
                     :model-value="item.options?.item?.target || 'sameTab'"
                     :options="targetOptions"
                     option-label="label"
@@ -155,7 +155,7 @@
 
               <template v-else-if="item.type === 'dropdown'">
                 <CFormGroup :label="$t('block.navigation.drop')">
-                  <Select
+                  <CInputSelect
                     :model-value="item.options?.item?.align || 'bottom'"
                     :options="alignOptions"
                     option-label="label"
@@ -218,7 +218,7 @@
                       :scope="scope"
                       @insert="dropdownUrlInputs[`${index}-${dIndex}`]?.insert($event)"
                     />
-                    <Select
+                    <CInputSelect
                       :model-value="dItem.target || 'sameTab'"
                       :options="targetOptions"
                       option-label="label"
@@ -270,7 +270,7 @@ import { usePageLayoutStore, usePageStore } from '@planetcrust/human-vue'
 import { NoID } from '@planetcrust/human-js'
 import { useExpressionScope } from '@/sections/compose/composables/useExpressionScope'
 
-const { CInputColorPicker, CInputToggleCard } = components
+const { CInputColorPicker, CInputSelect, CInputToggleCard } = components
 
 const { t } = useI18n()
 

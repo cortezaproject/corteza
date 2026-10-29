@@ -10,7 +10,7 @@
         :label="$t('block.recordRevisions.configurator.sortDirection.label')"
         :description="$t('block.recordRevisions.configurator.sortDirection.footnote')"
       >
-        <Select
+        <CInputSelect
           v-model="sortDirection"
           :options="sortOptions"
           option-label="label"
@@ -41,7 +41,9 @@
 <script setup>
 import { computed, inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useModuleStore } from '@planetcrust/human-vue'
+import { components, useModuleStore } from '@planetcrust/human-vue'
+
+const { CInputSelect } = components
 
 const { t } = useI18n()
 const moduleStore = useModuleStore()

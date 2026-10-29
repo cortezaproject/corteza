@@ -96,7 +96,7 @@
             :label="$t('block.comment.sortDirection.label')"
             :description="$t('block.comment.sortDirection.footnote')"
           >
-            <Select
+            <CInputSelect
               v-model="options.sortDirection"
               :options="sortDirections"
               option-label="label"
@@ -142,8 +142,10 @@
 <script setup>
 import { computed, inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useModuleStore } from '@planetcrust/human-vue'
+import { components, useModuleStore } from '@planetcrust/human-vue'
 import { useExpressionScope } from '@/sections/compose/composables/useExpressionScope'
+
+const { CInputSelect } = components
 
 const { t } = useI18n()
 

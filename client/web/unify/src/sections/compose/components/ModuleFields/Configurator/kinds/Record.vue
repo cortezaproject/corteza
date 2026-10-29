@@ -2,13 +2,13 @@
   <div class="flex flex-col gap-6">
     <!-- Module selector -->
     <CFormGroup :label="$t('field.kind.record.moduleLabel')" required>
-      <Select
+      <CInputSelect
         v-model="field.options.moduleID"
         :options="moduleOptions"
         option-label="name"
         option-value="moduleID"
         :placeholder="$t('field.kind.record.modulePlaceholder')"
-        filter
+        :hide-search="false"
         class="w-full"
         @update:model-value="onModuleChange"
       />
@@ -16,7 +16,7 @@
 
     <template v-if="selectedModule">
       <CFormGroup :label="$t('field.kind.record.moduleField')">
-        <Select
+        <CInputSelect
           v-model="field.options.labelField"
           :options="fieldOptions"
           option-label="text"
@@ -33,7 +33,7 @@
         :label="$t('field.kind.record.fieldFromModuleField')"
         v-if="labelField && labelField.kind === 'Record'"
       >
-        <Select
+        <CInputSelect
           v-model="field.options.recordLabelField"
           :options="labelFieldOptions"
           option-label="text"
@@ -47,13 +47,15 @@
 
       <!-- Query fields -->
       <CFormGroup :label="$t('field.kind.record.queryFieldsLabel')">
-        <MultiSelect
+        <CInputSelect
+          multiple
+          display="comma"
           v-model="field.options.queryFields"
           :options="queryFieldOptions"
           option-label="text"
           option-value="value"
           :placeholder="$t('field.kind.record.queryFieldsPlaceholder')"
-          filter
+          :hide-search="false"
           class="w-full"
         />
       </CFormGroup>
@@ -95,7 +97,9 @@
 <script setup>
 import { computed, inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { buildScope, useModuleStore } from '@planetcrust/human-vue'
+import { buildScope, components, useModuleStore } from '@planetcrust/human-vue'
+
+const { CInputSelect } = components
 
 const { t } = useI18n()
 

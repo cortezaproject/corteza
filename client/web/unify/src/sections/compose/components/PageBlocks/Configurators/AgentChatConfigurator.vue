@@ -5,15 +5,15 @@
       :description="$t('block.agentChat.config.allowedAgentsHint')"
       required
     >
-      <MultiSelect
+      <CInputSelect
+        multiple
         v-model="allowedAgentIDs"
         :options="agents"
         :option-label="agentLabel"
         option-value="agentID"
         :placeholder="$t('block.agentChat.config.allowedAgentsPlaceholder')"
         :loading="loading"
-        filter
-        display="chip"
+        :hide-search="false"
         class="w-full"
       />
     </CFormGroup>
@@ -22,7 +22,7 @@
       :label="$t('block.agentChat.config.defaultAgent')"
       :description="$t('block.agentChat.config.defaultAgentHint')"
     >
-      <Select
+      <CInputSelect
         v-model="defaultAgentID"
         :options="allowedAgents"
         :option-label="agentLabel"
@@ -44,7 +44,10 @@
 </template>
 
 <script setup>
+import { components } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref } from 'vue'
+
+const { CInputSelect } = components
 
 const block = inject('blockDraft')
 const $SystemAPI = inject('$SystemAPI', null)

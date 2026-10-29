@@ -34,7 +34,7 @@
               :label="$t('block.chart.drillDown.blockID')"
               :description="$t('block.chart.drillDown.blockIDFootnote')"
             >
-              <Select
+              <CInputSelect
                 v-model="drillDownBlockID"
                 :options="drillDownOptions"
                 option-label="label"
@@ -78,9 +78,11 @@ import { computed, inject, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import CInputChart from '@planetcrust/human-vue/src/components/input/CInputChart.vue'
-import { useModuleStore } from '@planetcrust/human-vue'
+import { components, useModuleStore } from '@planetcrust/human-vue'
 import { useChartStore } from '@planetcrust/human-vue'
 import { NoID } from '@planetcrust/human-js'
+
+const { CInputSelect } = components
 
 const router = useRouter()
 const { t } = useI18n()
