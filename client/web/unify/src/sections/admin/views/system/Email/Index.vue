@@ -130,13 +130,13 @@
                   :description="$t('system.email.editor.mentions.template.description')"
                 >
                   <div class="flex items-center gap-2">
-                    <Select
+                    <CInputSelect
                       v-model="shownTemplateID"
                       :options="templateOptions"
                       option-label="label"
                       option-value="value"
                       :placeholder="$t('system.email.editor.mentions.template.builtIn')"
-                      filter
+                      :hide-search="false"
                       input-id="mention-email-template"
                       class="flex-1 min-w-0"
                     />
@@ -179,6 +179,8 @@ import { computed, inject, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { components } from '@planetcrust/human-vue'
 import { serverFromSetting, serverToSetting, trimServer } from './trimServer'
+
+const { CInputSelect } = components
 
 const { CEditorSection, CEditorSections, CEditorToolbar, CLoadingState, CViewContainer } =
   components

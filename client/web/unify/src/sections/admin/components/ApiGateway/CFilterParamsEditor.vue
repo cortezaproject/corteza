@@ -26,7 +26,7 @@
       <CCheckbox v-if="param.type === 'bool'" v-model="param.value" :aria-label="param.label" />
 
       <!-- Workflow picker -->
-      <Select
+      <CInputSelect
         v-else-if="param.label === 'workflow'"
         v-model="param.value"
         :options="workflows"
@@ -35,11 +35,11 @@
         :placeholder="$t('system.apigw.editor.filters.placeholders.workflow')"
         :loading="loadingWorkflows"
         showClear
-        filter
+        :hide-search="false"
       />
 
       <!-- HTTP Status -->
-      <Select
+      <CInputSelect
         v-else-if="param.label === 'status'"
         v-model="param.value"
         :options="httpStatusOptions"
@@ -50,7 +50,11 @@
 
       <!-- Response filter: input type -->
       <template v-else-if="filter.ref === 'response' && param.type === 'input'">
-        <Select v-model="getInputValue(param).type" :options="inputTypeOptions" class="mb-2" />
+        <CInputSelect
+          v-model="getInputValue(param).type"
+          :options="inputTypeOptions"
+          class="mb-2"
+        />
         <InputGroup>
           <InputGroupAddon>ƒ</InputGroupAddon>
           <InputText
@@ -109,8 +113,11 @@
 </template>
 
 <script setup>
+import { components } from '@planetcrust/human-vue'
 import { inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+
+const { CInputSelect } = components
 
 const { t, te } = useI18n()
 const $AutomationAPI = inject('$AutomationAPI')

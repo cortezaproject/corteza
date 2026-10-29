@@ -12,6 +12,12 @@ vi.mock('@planetcrust/human-vue', () => ({
     CEditorSection: { template: '<section><slot /></section>' },
     CEditorSections: { template: '<div><slot name="toolbar" /><slot /></div>' },
     CEditorToolbar: { template: '<div><slot /></div>' },
+    CInputSelect: {
+      props: { modelValue: [String, null], options: Array, inputId: String },
+      emits: ['update:modelValue'],
+      template:
+        '<select :id="inputId" :value="modelValue" @change="$emit(\'update:modelValue\', $event.target.value)"><option v-for="o in options" :key="o.value" :value="o.value">{{ o.label }}</option></select>',
+    },
     CViewContainer: { template: '<div><slot /></div>' },
   },
 }))
@@ -29,12 +35,6 @@ const CInputToggleCard = {
   emits: ['update:modelValue'],
   template:
     '<input type="checkbox" :data-label="label" :checked="modelValue" @change="$emit(\'update:modelValue\', $event.target.checked)" />',
-}
-const Select = {
-  props: { modelValue: [String, null], options: Array, inputId: String },
-  emits: ['update:modelValue'],
-  template:
-    '<select :id="inputId" :value="modelValue" @change="$emit(\'update:modelValue\', $event.target.value)"><option v-for="o in options" :key="o.value" :value="o.value">{{ o.label }}</option></select>',
 }
 const Button = {
   props: { label: String, to: Object },
@@ -61,7 +61,7 @@ function setup(settings) {
     global: {
       provide: { $SystemAPI: api, $toast: toast },
       stubs: { Teleport: true },
-      components: { InputNumber, Button, CInputToggleCard, Select, Divider: true },
+      components: { InputNumber, Button, CInputToggleCard, Divider: true },
       mocks: { $t: k => k },
       directives: { tooltip: {} },
     },

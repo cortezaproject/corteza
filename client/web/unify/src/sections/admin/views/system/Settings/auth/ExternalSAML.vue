@@ -40,7 +40,7 @@
       :label="$t('system.settings.editor.external.saml.requests.sign-method')"
       :description="$t('system.settings.editor.external.saml.desc.requests.sign-method')"
     >
-      <Select
+      <CInputSelect
         v-model="model['sign-method']"
         :options="signMethods"
         option-label="text"
@@ -54,7 +54,7 @@
       :label="$t('system.settings.editor.external.saml.requests.binding')"
       :description="$t('system.settings.editor.external.saml.desc.requests.binding')"
     >
-      <Select
+      <CInputSelect
         v-model="model['binding']"
         :options="httpBindings"
         option-label="text"
@@ -99,8 +99,11 @@
 </template>
 
 <script setup>
+import { components } from '@planetcrust/human-vue'
 import { useI18n } from 'vue-i18n'
 import ExternalSecurity from './ExternalSecurity.vue'
+
+const { CInputSelect } = components
 
 const { t } = useI18n()
 

@@ -163,7 +163,7 @@
       </div>
 
       <CFormGroup :label="$t('system.oauthApps.editor.handle')" required>
-        <Select
+        <CInputSelect
           v-if="editing.isNew && availableProviders.length"
           v-model="editing.handle"
           :options="availableProviders"
@@ -237,7 +237,7 @@ import { useI18n } from 'vue-i18n'
 import { components } from '@planetcrust/human-vue'
 import { connectorTagLabel } from './tags'
 
-const { CEmptyState, CInputDelete, CLoadingState, CViewContainer } = components
+const { CEmptyState, CInputDelete, CInputSelect, CLoadingState, CViewContainer } = components
 
 const { t, te } = useI18n()
 

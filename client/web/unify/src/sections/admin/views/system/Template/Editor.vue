@@ -45,7 +45,7 @@
             </CFormGroup>
 
             <CFormGroup :label="$t('system.templates.editor.info.type')" input-id="type">
-              <Select
+              <CInputSelect
                 id="type"
                 v-model="template.type"
                 :options="typeOptions"
@@ -91,13 +91,13 @@
               :description="$t('system.templates.editor.info.headerTemplateDescription')"
               input-id="headerTemplateID"
             >
-              <Select
+              <CInputSelect
                 id="headerTemplateID"
                 v-model="headerTemplateID"
                 :options="partialOptions"
                 option-label="label"
                 option-value="value"
-                filter
+                :hide-search="false"
                 show-clear
                 :placeholder="$t('system.templates.editor.info.headerTemplatePlaceholder')"
                 :disabled="!canEdit"
@@ -109,13 +109,13 @@
               :description="$t('system.templates.editor.info.footerTemplateDescription')"
               input-id="footerTemplateID"
             >
-              <Select
+              <CInputSelect
                 id="footerTemplateID"
                 v-model="footerTemplateID"
                 :options="partialOptions"
                 option-label="label"
                 option-value="value"
-                filter
+                :hide-search="false"
                 show-clear
                 :placeholder="$t('system.templates.editor.info.footerTemplatePlaceholder')"
                 :disabled="!canEdit"
@@ -218,6 +218,7 @@ const {
   CEditorSections,
   CEditorToolbar,
   CInputDelete,
+  CInputSelect,
   CInputToggleCard,
   CLoadingState,
   CNotice,

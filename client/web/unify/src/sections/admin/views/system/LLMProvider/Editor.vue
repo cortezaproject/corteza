@@ -98,7 +98,7 @@
               :label="$t('system.llmProviders.editor.info.provider')"
               required
             >
-              <Select
+              <CInputSelect
                 id="provider"
                 name="provider"
                 v-model="llmProvider.provider"
@@ -208,6 +208,7 @@ const {
   CEditorSections,
   CEditorToolbar,
   CInputDelete,
+  CInputSelect,
   CLoadingState,
   CNotice,
   CPill,

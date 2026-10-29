@@ -85,8 +85,10 @@
           :description="$t('automation.scripts.view.runs.description')"
         >
           <template #actions>
-            <MultiSelect
+            <CInputSelect
               v-model="runFilter.kind"
+              multiple
+              display="comma"
               :options="kindOptions"
               option-label="label"
               option-value="value"
@@ -97,8 +99,10 @@
               data-test-id="script-runs-kind"
               :pt="{ overlay: { class: 'max-w-lg' } }"
             />
-            <MultiSelect
+            <CInputSelect
               v-model="runFilter.status"
+              multiple
+              display="comma"
               :options="statusOptions"
               option-label="label"
               option-value="value"
@@ -231,6 +235,7 @@ const {
   CEditorSections,
   CEmptyState,
   CErrorState,
+  CInputSelect,
   CLoadingState,
   CNotice,
   CPager,

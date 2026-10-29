@@ -19,7 +19,7 @@
               :label="$t('ui.settings.editor.location.geosearch.provider.label')"
               :description="$t('ui.settings.editor.location.geosearch.provider.description')"
             >
-              <Select
+              <CInputSelect
                 v-model="location.geoSearchProvider"
                 :options="providerOptions"
                 option-label="text"
@@ -60,7 +60,7 @@ import { computed, inject, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { components } from '@planetcrust/human-vue'
 
-const { CEditorSection, CEditorSections, CLoadingState, CViewContainer } = components
+const { CEditorSection, CEditorSections, CInputSelect, CLoadingState, CViewContainer } = components
 const { t } = useI18n()
 
 const $toast = inject('$toast')

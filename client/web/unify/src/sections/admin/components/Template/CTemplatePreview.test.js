@@ -4,6 +4,12 @@ import { mount, flushPromises } from '@vue/test-utils'
 vi.mock('@planetcrust/human-vue', () => ({
   components: {
     CCodeEditor: { name: 'CCodeEditor', template: '<div />' },
+    CInputSelect: {
+      name: 'CInputSelect',
+      props: ['modelValue', 'options'],
+      emits: ['update:modelValue'],
+      template: '<div />',
+    },
     CSegmented: { name: 'CSegmented', template: '<div />' },
     CTypeChip: { name: 'CTypeChip', template: '<span />' },
   },
@@ -20,13 +26,6 @@ const TEMPLATE = {
   type: 'text/pdf',
   template: '<p>{{.name}}</p>',
   canUpdateTemplate: true,
-}
-
-const Select = {
-  name: 'Select',
-  props: ['modelValue', 'options'],
-  emits: ['update:modelValue'],
-  template: '<div />',
 }
 
 const InputNumber = {
@@ -59,7 +58,6 @@ function mountPreview() {
       provide: { $SystemAPI: api },
       directives: { tooltip: {} },
       stubs: {
-        Select,
         InputNumber,
         Button: true,
         Message: true,
@@ -101,8 +99,8 @@ describe('CTemplatePreview PDF page controls', () => {
     const wrapper = mountPreview()
     await settle()
 
-    const margin = byTestId(wrapper, 'Select', 'template-preview-margin')
-    const scale = byTestId(wrapper, 'Select', 'template-preview-scale')
+    const margin = byTestId(wrapper, 'CInputSelect', 'template-preview-margin')
+    const scale = byTestId(wrapper, 'CInputSelect', 'template-preview-scale')
 
     expect(margin.props('modelValue')).toBe(0.3)
     expect(margin.props('options').map(o => o.value)).toEqual([0, 0.3, 0.5, 1, 'custom'])
@@ -116,8 +114,8 @@ describe('CTemplatePreview PDF page controls', () => {
     const wrapper = mountPreview()
     await settle()
 
-    byTestId(wrapper, 'Select', 'template-preview-margin').vm.$emit('update:modelValue', 1)
-    byTestId(wrapper, 'Select', 'template-preview-scale').vm.$emit('update:modelValue', 150)
+    byTestId(wrapper, 'CInputSelect', 'template-preview-margin').vm.$emit('update:modelValue', 1)
+    byTestId(wrapper, 'CInputSelect', 'template-preview-scale').vm.$emit('update:modelValue', 150)
     await settle()
 
     expect(lastOptions()).toMatchObject({ margin: '1', contentScale: '1.5' })
@@ -127,7 +125,10 @@ describe('CTemplatePreview PDF page controls', () => {
     const wrapper = mountPreview()
     await settle()
 
-    byTestId(wrapper, 'Select', 'template-preview-margin').vm.$emit('update:modelValue', 'custom')
+    byTestId(wrapper, 'CInputSelect', 'template-preview-margin').vm.$emit(
+      'update:modelValue',
+      'custom',
+    )
     await settle()
 
     const field = byTestId(wrapper, 'InputNumber', 'template-preview-margin-custom')
@@ -136,12 +137,15 @@ describe('CTemplatePreview PDF page controls', () => {
     // A preset value typed into Custom keeps Custom picked
     field.vm.$emit('update:modelValue', 0.5)
     await settle()
-    expect(byTestId(wrapper, 'Select', 'template-preview-margin').props('modelValue')).toBe(
+    expect(byTestId(wrapper, 'CInputSelect', 'template-preview-margin').props('modelValue')).toBe(
       'custom',
     )
     expect(lastOptions().margin).toBe('0.5')
 
-    byTestId(wrapper, 'Select', 'template-preview-scale').vm.$emit('update:modelValue', 'custom')
+    byTestId(wrapper, 'CInputSelect', 'template-preview-scale').vm.$emit(
+      'update:modelValue',
+      'custom',
+    )
     await settle()
     byTestId(wrapper, 'InputNumber', 'template-preview-scale-custom').vm.$emit(
       'update:modelValue',
@@ -159,13 +163,15 @@ describe('CTemplatePreview PDF page controls', () => {
     const wrapper = mountPreview()
     await settle()
 
-    expect(byTestId(wrapper, 'Select', 'template-preview-margin').props('modelValue')).toBe(
+    expect(byTestId(wrapper, 'CInputSelect', 'template-preview-margin').props('modelValue')).toBe(
       'custom',
     )
     expect(
       byTestId(wrapper, 'InputNumber', 'template-preview-margin-custom').props('modelValue'),
     ).toBe(0.7)
-    expect(byTestId(wrapper, 'Select', 'template-preview-scale').props('modelValue')).toBe('custom')
+    expect(byTestId(wrapper, 'CInputSelect', 'template-preview-scale').props('modelValue')).toBe(
+      'custom',
+    )
     expect(
       byTestId(wrapper, 'InputNumber', 'template-preview-scale-custom').props('modelValue'),
     ).toBe(80)

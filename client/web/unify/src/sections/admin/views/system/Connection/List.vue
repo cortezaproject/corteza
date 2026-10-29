@@ -226,7 +226,7 @@
         <label class="text-sm font-medium" for="cf-state">
           {{ $t('system.connections.list.filter.state') }}
         </label>
-        <Select
+        <CInputSelect
           v-model="stateFilter"
           input-id="cf-state"
           :options="stateOptions"
@@ -240,12 +240,12 @@
         <label class="text-sm font-medium" for="cf-provider">
           {{ $t('system.connections.list.filter.provider') }}
         </label>
-        <MultiSelect
+        <CInputSelect
           v-model="providerFilter"
+          multiple
           input-id="cf-provider"
           :options="providerOptions"
           :placeholder="$t('system.connections.list.filter.any')"
-          display="chip"
           size="small"
           class="w-full"
         />
@@ -254,14 +254,14 @@
         <label class="text-sm font-medium" for="cf-category">
           {{ $t('system.connections.list.filter.category') }}
         </label>
-        <MultiSelect
+        <CInputSelect
           v-model="categoryFilter"
+          multiple
           input-id="cf-category"
           :options="categoryOptions"
           option-label="label"
           option-value="value"
           :placeholder="$t('system.connections.list.filter.any')"
-          display="chip"
           size="small"
           class="w-full"
         />
@@ -306,6 +306,7 @@ const {
   CCardGrid,
   CEmptyState,
   CInputDelete,
+  CInputSelect,
   CLoadingState,
   CMarkdownLine,
   CPageHeader,

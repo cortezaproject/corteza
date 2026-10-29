@@ -115,7 +115,7 @@
               data-test-id="template-preview-page-controls"
             >
               <span class="h-5 border-l border-surface" aria-hidden="true" />
-              <Select
+              <CInputSelect
                 v-model="options.documentSize"
                 v-tooltip.bottom="$t('system.templates.editor.content.preview.pdf.documentSize')"
                 :aria-label="$t('system.templates.editor.content.preview.pdf.documentSize')"
@@ -129,7 +129,7 @@
                 :aria-label="$t('system.templates.editor.content.preview.pdf.orientation')"
                 test-id="template-preview-orientation"
               />
-              <Select
+              <CInputSelect
                 v-model="marginChoice"
                 :aria-label="$t('system.templates.editor.content.preview.pdf.margin')"
                 :options="marginOptions"
@@ -145,7 +145,7 @@
                     })
                   }}
                 </template>
-              </Select>
+              </CInputSelect>
               <InputNumber
                 v-if="marginChoice === CUSTOM"
                 v-model="options.margin"
@@ -161,7 +161,7 @@
                 input-class="!w-24"
                 data-test-id="template-preview-margin-custom"
               />
-              <Select
+              <CInputSelect
                 v-model="scaleChoice"
                 :aria-label="$t('system.templates.editor.content.preview.pdf.contentScale')"
                 :options="scaleOptions"
@@ -178,7 +178,7 @@
                       : $t('system.templates.editor.content.preview.pdf.scaleValue', { value })
                   }}
                 </template>
-              </Select>
+              </CInputSelect>
               <InputNumber
                 v-if="scaleChoice === CUSTOM"
                 v-model="scalePercent"
@@ -285,7 +285,7 @@ import { useI18n } from 'vue-i18n'
 import { components } from '@planetcrust/human-vue'
 import { fillMissing, getPath, setPath, templateVariables } from './previewVariables'
 
-const { CCodeEditor, CFieldMessage, CNotice, CSegmented, CTypeChip } = components
+const { CCodeEditor, CFieldMessage, CInputSelect, CNotice, CSegmented, CTypeChip } = components
 
 const { t } = useI18n()
 const $SystemAPI = inject('$SystemAPI')

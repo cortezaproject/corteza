@@ -52,7 +52,7 @@
             </CFormGroup>
 
             <CFormGroup :label="$t('system.apigw.editor.info.method')" input-id="method">
-              <Select
+              <CInputSelect
                 id="method"
                 v-model="route_.method"
                 :options="methodOptions"
@@ -240,6 +240,7 @@ const {
   CEditorSections,
   CEditorToolbar,
   CInputDelete,
+  CInputSelect,
   CInputToggleCard,
   CLoadingState,
   CNotice,

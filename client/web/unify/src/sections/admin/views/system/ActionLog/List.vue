@@ -26,7 +26,7 @@
     >
       <template #header>
         <div class="flex flex-wrap items-center gap-2">
-          <Select
+          <CInputSelect
             v-model="filter.range"
             :options="rangeOptions"
             option-label="label"
@@ -200,12 +200,12 @@
         </CFormGroup>
 
         <CFormGroup :label="$t('system.actionlog.list.filter.resource')">
-          <Select
+          <CInputSelect
             v-model="filter.resource"
             :options="resourceOptions"
             option-label="label"
             option-value="value"
-            filter
+            :hide-search="false"
             show-clear
             size="small"
             data-test-id="filter-resource"
@@ -219,13 +219,13 @@
             filter.resource ? $t('system.actionlog.list.filter.actionsOfType') : undefined
           "
         >
-          <Select
+          <CInputSelect
             v-model="filter.action"
             :options="actionOptions"
             option-label="label"
             option-value="value"
             :loading="loadingActions"
-            filter
+            :hide-search="false"
             show-clear
             size="small"
             data-test-id="filter-action"
@@ -234,7 +234,7 @@
         </CFormGroup>
 
         <CFormGroup :label="$t('system.actionlog.list.filter.severity')">
-          <Select
+          <CInputSelect
             v-model="filter.severity"
             :options="severityOptions"
             option-label="label"
@@ -246,12 +246,12 @@
         </CFormGroup>
 
         <CFormGroup :label="$t('system.actionlog.list.filter.origin')">
-          <Select
+          <CInputSelect
             v-model="filter.origin"
             :options="ORIGINS"
             option-label="label"
             option-value="value"
-            filter
+            :hide-search="false"
             show-clear
             size="small"
             @update:model-value="reload"
@@ -284,7 +284,8 @@ import { PAGE_SIZE, RANGES, buildParams } from './params'
 import EntryDetails from './EntryDetails.vue'
 import ChainTree from './ChainTree.vue'
 
-const { CUserAvatar, CInputDateTime, CInputUser, CResourceList, CViewContainer } = components
+const { CInputDateTime, CInputSelect, CInputUser, CResourceList, CUserAvatar, CViewContainer } =
+  components
 const { locFullDateTime } = filters
 
 const { t, locale } = useI18n()

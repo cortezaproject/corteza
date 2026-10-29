@@ -174,7 +174,7 @@
             :required="param.required"
             :input-id="`param-${param.name}`"
           >
-            <Select
+            <CInputSelect
               v-if="fieldKind(param) === 'select'"
               :input-id="`param-${param.name}`"
               v-model="paramValues[param.name]"
@@ -327,7 +327,7 @@ import {
   useRBACStore,
 } from '@planetcrust/human-vue'
 
-const { CEmptyState, CInputDelete, CPill, CResourceList } = components
+const { CEmptyState, CInputDelete, CInputSelect, CPill, CResourceList } = components
 
 // The configured connections of one connector. With a `projectID` they are
 // that project's: listed and saved with it, no permissions button, and a

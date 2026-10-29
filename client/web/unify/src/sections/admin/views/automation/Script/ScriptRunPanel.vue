@@ -34,7 +34,7 @@
           :label="$t('automation.scripts.panel.eventType.label')"
           input-id="script-run-event"
         >
-          <Select
+          <CInputSelect
             v-model="eventType"
             :options="events"
             input-id="script-run-event"
@@ -166,6 +166,7 @@ const {
   CInputModule,
   CInputNamespace,
   CInputRecord,
+  CInputSelect,
   CNotice,
   CSegmented,
   CValueUnset,

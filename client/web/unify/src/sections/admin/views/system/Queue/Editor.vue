@@ -40,7 +40,7 @@
             </CFormGroup>
 
             <CFormGroup name="consumer" :label="$t('system.queues.editor.info.consumer')" required>
-              <Select
+              <CInputSelect
                 id="consumer"
                 v-model="queue.consumer"
                 :options="consumerOptions"
@@ -115,6 +115,7 @@ const {
   CEditorSections,
   CEditorToolbar,
   CInputDelete,
+  CInputSelect,
   CLoadingState,
   CNotice,
   CViewContainer,
