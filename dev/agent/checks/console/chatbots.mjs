@@ -215,7 +215,7 @@ drive('an empty Chatbots page; New chatbot makes a disabled, unreachable Chatbot
   )
   check(
     'toolbar now holds New chatbot then Companion',
-    (await page.raw.locator(`${tid('cb-toolbar')} > *`).count()) === 2,
+    (await page.raw.locator(`${tid('cb-toolbar-actions')} button`).count()) === 2,
   )
   await page.raw.locator(inCard(id, 'meta')).hover()
   await page.raw
@@ -242,7 +242,7 @@ drive('an empty Chatbots page; New chatbot makes a disabled, unreachable Chatbot
   check(
     'stored disabled, with a handle and the launcher icon shown',
     stored.enabled === false &&
-      stored.handle === 'chatbot-1' &&
+      stored.handle === 'chatbot_1' &&
       stored.styling?.launcher?.iconVisible === true,
     JSON.stringify({
       enabled: stored.enabled,
@@ -289,16 +289,19 @@ drive('with no agent in the project, a Conversation step cannot go on', async pa
 drive('an agent and a TAQ to offer', async page => {
   const agent = api('POST', '/system/agents', {
     projectID: state().projectID,
-    handle: `orders-${Date.now().toString(36)}`,
+    handle: `orders_${Date.now().toString(36)}`,
     status: 'active',
     meta: { short: 'Order Agent' },
   })
   check('an agent of the project', !!agent?.agentID, JSON.stringify(agent).slice(0, 200))
+  // A handoff hook runs as its TAQ's user.
+  const me = (api('GET', '/system/users/?handle=agent_dev').set || [])[0]
   const taq = api('POST', '/automation/ng-automation/', {
     projectID: state().projectID,
-    handle: `open-case-${Date.now().toString(36)}`,
+    handle: `open_case_${Date.now().toString(36)}`,
     meta: { short: 'Open a case' },
     enabled: false,
+    runAs: String(me?.userID || ''),
   })
   check('a TAQ of the project', !!taq?.automationID)
   save({ agent: agent.agentID, taq: taq.automationID })
@@ -367,7 +370,7 @@ drive(
     check('default name', (await page.raw.locator(input('name')).inputValue()) === 'Front desk')
     check(
       'handle follows the name',
-      (await page.raw.locator(input('handle')).inputValue()) === 'front-desk',
+      (await page.raw.locator(input('handle')).inputValue()) === 'front_desk',
     )
     check('Qualify seeds 2h', (await selectText(page, 'ttl')) === '2h')
     check('enabled on save', (await selectText(page, 'enabled')) === 'Enabled on save')
@@ -393,14 +396,14 @@ drive(
       (await hint(page)).startsWith('A handle starts with a letter') &&
         (await title(page)) === 'Name it and set the widget',
     )
-    await page.raw.locator(input('handle')).fill('Chatbot-1')
+    await page.raw.locator(input('handle')).fill('Chatbot_1')
     await errorHas(page, 'handle', 'Another chatbot')
     check(
       'a taken handle errors',
       (await text(page, `${field('handle')} ${tid('companion-field-error')}`)) ===
         'Another chatbot of this project already has this handle.',
     )
-    await page.raw.locator(input('handle')).fill('front-desk')
+    await page.raw.locator(input('handle')).fill('front_desk')
     await page.raw.locator(input('name')).fill('')
     await forceNext(page)
     check('gate on the name', (await hint(page)) === 'Give the chatbot a name.')
@@ -431,7 +434,7 @@ drive(
       (await hint(page)).startsWith('Not an origin: shop.example.com/cart'),
     )
     await page.raw
-      .locator(`${tid('companion-field-originList-tags')} button`)
+      .locator(`${tid('companion-field-originList-tags')} .p-chip-remove-icon`)
       .first()
       .click()
     await page.raw.locator(tid('companion-field-originList-tags-input')).fill('Shop.Example.com')
@@ -626,7 +629,7 @@ drive(
     )
     check(
       'identity',
-      (await reviewValue(page, 'identity')) === 'Front desk · front-desk · enabled',
+      (await reviewValue(page, 'identity')) === 'Front desk · front_desk · enabled',
       await reviewValue(page, 'identity'),
     )
     check(
@@ -841,7 +844,7 @@ drive(
       'enabled, named, handled',
       cb.enabled === true &&
         cb.name === 'Front desk' &&
-        cb.handle === 'front-desk' &&
+        cb.handle === 'front_desk' &&
         cb.projectID === state().projectID,
     )
   },
@@ -855,10 +858,10 @@ drive('a name already taken gets 2; a chatbot no site may load is not reachable'
   await page.click(tid('companion-preset-answer'), { until: on('companion-preset-answer') })
   await step(page, 2)
   await page.raw.locator(input('name')).fill('Front desk')
-  await valueIs(page, `${field('handle')} input`, 'front-desk-2')
+  await valueIs(page, `${field('handle')} input`, 'front_desk_2')
   check(
     'the derived handle skips the taken one',
-    (await page.raw.locator(input('handle')).inputValue()) === 'front-desk-2',
+    (await page.raw.locator(input('handle')).inputValue()) === 'front_desk_2',
   )
   await pickField(page, 'origins', 'None yet — add them later')
   await step(page, 4)
@@ -868,7 +871,7 @@ drive('a name already taken gets 2; a chatbot no site may load is not reachable'
   await step(page, 7)
   check(
     'name gets 2',
-    (await reviewValue(page, 'identity')).startsWith('Front desk 2 · front-desk-2 ·'),
+    (await reviewValue(page, 'identity')).startsWith('Front desk 2 · front_desk_2 ·'),
     await reviewValue(page, 'identity'),
   )
   check(
