@@ -40,7 +40,6 @@
               option-group-children="items"
               :hide-search="false"
               :filter-fields="['label', 'value', 'log', 'category']"
-              :pt="WRAP"
               class="flex-1 min-w-56"
               :disabled="!editable"
               :aria-label="$t(`${T}.steps.event`)"
@@ -91,7 +90,6 @@
                 :options="targetOptions(st)"
                 option-label="label"
                 option-value="value"
-                :pt="WRAP"
                 class="flex-1 min-w-48"
                 :disabled="!editable"
                 :aria-label="$t(`${T}.steps.target`)"
@@ -104,7 +102,6 @@
                 :options="fieldOptions(st)"
                 option-label="label"
                 option-value="value"
-                :pt="WRAP"
                 class="flex-1 min-w-40"
                 :disabled="!editable || !takesField(st)"
                 :aria-label="$t(`${T}.steps.field`)"
@@ -165,7 +162,7 @@ import {
   targetID,
   targetKind,
 } from '../../config/monitoringRules'
-import { NONE, T, unNone, useRuleRegisterContext, WRAP } from './useRuleRegister'
+import { NONE, T, unNone, useRuleRegisterContext } from './useRuleRegister'
 
 // The events a monitoring rule is made of, in the order its pattern reads
 // them, each with what it is on: a module and its field or record, or an

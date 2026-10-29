@@ -207,7 +207,7 @@
             class="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))]"
           >
             <CFormGroup input-id="request-scenario" :label="$t(`${T}.fields.riskScenario`)">
-              <Select
+              <CInputSelect
                 v-model="draft.riskScenarioID"
                 input-id="request-scenario"
                 :options="scenarioOptions"
@@ -215,14 +215,14 @@
                 option-value="value"
                 :placeholder="$t(`${T}.upstream.none`)"
                 show-clear
-                filter
+                :hide-search="false"
                 :disabled="!editable"
                 data-test-id="request-scenario"
                 @update:model-value="draft.riskScenarioID = $event || ''"
               />
             </CFormGroup>
             <CFormGroup input-id="request-system" :label="$t(`${T}.fields.aiSystem`)">
-              <Select
+              <CInputSelect
                 v-model="draft.aiSystemID"
                 input-id="request-system"
                 :options="systemOptions"
@@ -230,7 +230,7 @@
                 option-value="value"
                 :placeholder="$t(`${T}.upstream.none`)"
                 show-clear
-                filter
+                :hide-search="false"
                 :disabled="!editable"
                 data-test-id="request-system"
                 @update:model-value="draft.aiSystemID = $event || ''"
@@ -362,7 +362,7 @@
           >
             <span :class="[LABEL, GROUP]">{{ $t(`${T}.groups.envelope`) }}</span>
             <CFormGroup input-id="request-priority" :label="$t(`${T}.fields.priority`)">
-              <Select
+              <CInputSelect
                 v-model="draft.priority"
                 input-id="request-priority"
                 :options="priorityOptions"
@@ -377,7 +377,7 @@
               input-id="request-queue"
               :label="$t(`${T}.fields.queue`)"
             >
-              <Select
+              <CInputSelect
                 v-model="draft.queue"
                 input-id="request-queue"
                 :options="queueOptions"
@@ -397,7 +397,7 @@
               />
             </CFormGroup>
             <CFormGroup input-id="request-source" :label="$t(`${T}.fields.source`)">
-              <Select
+              <CInputSelect
                 v-model="draft.source"
                 input-id="request-source"
                 :options="sourceOptions"
@@ -608,7 +608,8 @@ const props = defineProps({
 
 const emit = defineEmits(['saved', 'back'])
 
-const { CInputTags, CInputUser, CPill, CSaveConflictDialog, CSegmented, CTypeChip } = components
+const { CInputSelect, CInputTags, CInputUser, CPill, CSaveConflictDialog, CSegmented, CTypeChip } =
+  components
 
 const T = 'project.console.requests'
 const CARD = 'bg-surface border border-surface rounded-xl p-4 flex flex-col gap-3 shadow-sm'

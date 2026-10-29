@@ -27,12 +27,6 @@ export const T = 'project.console.monitoringRules'
 export const NONE = '\u0000none'
 export const unNone = v => (v === NONE || v == null ? '' : v)
 
-// Long option labels wrap instead of ending in an ellipsis.
-export const WRAP = {
-  label: { class: 'whitespace-normal break-words' },
-  option: { class: 'whitespace-normal break-words' },
-}
-
 const RULE_REGISTER = Symbol('ruleRegister')
 
 // The register's parts read what the register holds through this.

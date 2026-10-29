@@ -10,7 +10,7 @@
       :label="$t(`${T}.fields.${f.key}`)"
       :class="{ 'col-span-full': f.kind === 'longtext' }"
     >
-      <Select
+      <CInputSelect
         v-if="f.options"
         :model-value="modelValue[f.key] || null"
         :input-id="`${idPrefix}-field-${f.key}`"
@@ -47,9 +47,12 @@
 </template>
 
 <script setup>
+import { components } from '@planetcrust/human-vue'
 import { computed } from 'vue'
 import { fieldGroups } from '../../config/requests'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
+
+const { CInputSelect } = components
 
 // The canonical fields a request type adds to the envelope, group by group,
 // inside the caller's grid. Folded groups show once `showAll` is set, or while

@@ -106,7 +106,7 @@
       <div v-if="opened[a.id]" class="border-t border-surface p-3 flex flex-col gap-4">
         <div v-if="a.type === BACKLOG" :class="GRID">
           <CFormGroup :input-id="`mr-action-${i}-parent`" :label="$t(`${A}.backlog.parent`)">
-            <Select
+            <CInputSelect
               :model-value="parentIndex(actions, a) < 0 ? null : a.parentActionID"
               :input-id="`mr-action-${i}-parent`"
               :options="parentOptions"
@@ -115,7 +115,6 @@
               :placeholder="$t(`${A}.backlog.parentPlaceholder`)"
               :invalid="parentMissing(a)"
               :disabled="!editable"
-              :pt="SELECT_WRAP"
               :data-test-id="`mr-action-${i}-parent`"
               @update:model-value="set(i, { parentActionID: $event || '' })"
             />
@@ -150,7 +149,7 @@
             <template #description>{{ $t(`${A}.whenNote`) }}</template>
           </CFormGroup>
           <CFormGroup :input-id="`mr-action-${i}-priority`" :label="$t(`${A}.fields.priority`)">
-            <Select
+            <CInputSelect
               :model-value="a.priority"
               :input-id="`mr-action-${i}-priority`"
               :options="priorityOptions"
@@ -194,7 +193,7 @@
                   @update:model-value="set(i, { dueN: $event || null })"
                 />
               </div>
-              <Select
+              <CInputSelect
                 :model-value="a.dueUnit"
                 :options="dueUnitOptions"
                 option-label="label"
@@ -314,32 +313,30 @@
           <span :class="LABEL">{{ $t(`${A}.notify`) }}</span>
           <div :class="GRID">
             <CFormGroup :input-id="`mr-action-${i}-users`" :label="$t(`${A}.notifyUsers`)">
-              <MultiSelect
+              <CInputSelect
+                multiple
                 :model-value="a.notifyUserIDs"
                 :input-id="`mr-action-${i}-users`"
                 :options="userOptions(a)"
                 option-label="label"
                 option-value="value"
-                display="chip"
-                filter
+                :hide-search="false"
                 :placeholder="$t(`${A}.notifyUsersPlaceholder`)"
                 :disabled="!editable"
-                :pt="WRAP"
                 :data-test-id="`mr-action-${i}-users`"
                 @update:model-value="set(i, { notifyUserIDs: $event || [] })"
               />
             </CFormGroup>
             <CFormGroup :input-id="`mr-action-${i}-roles`" :label="$t(`${A}.notifyRoles`)">
-              <MultiSelect
+              <CInputSelect
+                multiple
                 :model-value="a.notifyRoles"
                 :input-id="`mr-action-${i}-roles`"
                 :options="roleOptions"
                 option-label="label"
                 option-value="value"
-                display="chip"
                 :placeholder="$t(`${A}.notifyRolesPlaceholder`)"
                 :disabled="!editable"
-                :pt="WRAP"
                 :data-test-id="`mr-action-${i}-roles`"
                 @update:model-value="set(i, { notifyRoles: $event || [] })"
               />
@@ -394,11 +391,10 @@ import {
 } from '../../config/ruleActions'
 import { stageByKey } from '../../config/stages'
 import PartHeading from '../shared/PartHeading.vue'
-import { WRAP as SELECT_WRAP } from './useRuleRegister'
 import RequestFieldGroups from '../requests/RequestFieldGroups.vue'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 
-const { CInputTags, CInputUser, CNotice, CPill, CSegmented } = components
+const { CInputSelect, CInputTags, CInputUser, CNotice, CPill, CSegmented } = components
 
 // A monitoring rule's Related Actions: the Manage requests it files when it
 // fires, each a collapsible template — what it is called, the canonical
@@ -423,7 +419,6 @@ const CARD = 'bg-surface border border-surface rounded-xl p-4 flex flex-col gap-
 const LABEL = 'text-xs font-bold uppercase tracking-wide text-muted-color'
 const GRID =
   'grid gap-x-4 gap-y-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))]'
-const WRAP = { option: { class: 'whitespace-normal break-words' } }
 
 const { t } = useI18n()
 

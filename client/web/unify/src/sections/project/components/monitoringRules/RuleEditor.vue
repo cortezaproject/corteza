@@ -82,7 +82,6 @@
               :options="scenarioOptions"
               option-label="label"
               option-value="value"
-              :pt="WRAP"
               :disabled="!editable"
               data-test-id="mr-scenario"
               @update:model-value="draft.riskScenarioID = unNone($event)"
@@ -289,7 +288,7 @@ import StatusPill from '../StatusPill.vue'
 import RuleActions from './RuleActions.vue'
 import RuleFirings from './RuleFirings.vue'
 import RuleSteps from './RuleSteps.vue'
-import { NONE, T, unNone, useRuleRegisterContext, WRAP } from './useRuleRegister'
+import { NONE, T, unNone, useRuleRegisterContext } from './useRuleRegister'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 
 // One monitoring rule in a panel: its scenario and state, the pattern and its
