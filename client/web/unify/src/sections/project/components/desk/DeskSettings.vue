@@ -30,15 +30,14 @@
             <template #title>{{ q.name }}</template>
           </CEntityLabel>
           <span class="min-w-0" style="flex: 1 1 12rem">
-            <OwnerSelect
+            <CInputUser
               v-if="canEdit"
               :model-value="q.ownerID"
-              :members="people"
               :placeholder="$t(`${S}.queues.noOwner`)"
               :disabled="saving === q.value"
-              :test-id="`desk-queue-${q.value}-owner`"
+              :data-test-id="`desk-queue-${q.value}-owner`"
               class="w-full"
-              @update:model-value="save(q.value, { ownerID: $event })"
+              @update:model-value="save(q.value, { ownerID: $event || '' })"
             />
             <CUserAvatar
               v-else-if="q.ownerID"
@@ -80,16 +79,14 @@ import { useI18n } from 'vue-i18n'
 import { monthLabel, monthsFrom } from '../../config/desk'
 import { queuesOf, stageByKey } from '../../config/stages'
 import { useConsoleStore } from '../../stores/console'
-import OwnerSelect from '../shared/OwnerSelect.vue'
 import SectionLead from '../shared/SectionLead.vue'
 
 // Desk settings › Queues: who owns each queue and when its handling is next
 // reviewed. Whoever may manage the organisation's settings changes them; the
 // rest of the desk reads them.
-const { CEntityLabel, CNotice, CPanel, CUserAvatar } = components
+const { CEntityLabel, CInputUser, CNotice, CPanel, CUserAvatar } = components
 const S = 'project.console.desk.settings'
 const { t, locale } = useI18n()
-const $SystemAPI = inject('$SystemAPI')
 const $toast = inject('$toast', null)
 const store = useConsoleStore()
 const rbac = useRBACStore()
@@ -113,16 +110,6 @@ const rows = computed(() =>
 
 const userName = id => store.userById(id)?.name || id
 
-// The organisation's people, for an owner to be picked from.
-const people = ref([])
-const loadPeople = async () => {
-  const { set = [] } = await $SystemAPI.userList({ limit: 500 })
-  people.value = set.map(u => ({
-    id: String(u.userID),
-    name: u.name || u.handle || u.email,
-  }))
-}
-
 const MONTHS = monthsFrom(new Date(), 18)
 const reviewOptions = current =>
   [...new Set([...(current && !MONTHS.includes(current) ? [current] : []), ...MONTHS])].map(
@@ -143,6 +130,5 @@ const save = async (queue, patch) => {
 
 onMounted(() => {
   store.loadDeskSettings().catch(() => {})
-  if (canEdit.value) loadPeople().catch(() => {})
 })
 </script>

@@ -364,7 +364,7 @@
               />
             </CFormGroup>
             <CFormGroup input-id="request-tags" :label="$t(`${T}.fields.tags`)">
-              <TagInput
+              <CInputTags
                 v-model="draft.tags"
                 :placeholder="$t(`${T}.fields.tagsPlaceholder`)"
                 :disabled="!editable"
@@ -383,13 +383,14 @@
 
         <section :class="CARD" data-test-id="request-assignee">
           <span :class="LABEL">{{ $t(`${T}.assignee.title`) }}</span>
-          <OwnerSelect
-            v-model="draft.assigneeID"
+          <CInputUser
+            :model-value="draft.assigneeID"
             input-id="request-assignee"
-            :members="members"
+            :users="members.map(m => m.id)"
             :placeholder="$t(`${T}.unassigned`)"
             :disabled="!editable"
-            test-id="request-assignee-select"
+            data-test-id="request-assignee-select"
+            @update:model-value="draft.assigneeID = $event || ''"
           />
           <Button
             v-if="editable && isMember && draft.assigneeID !== me"
@@ -517,11 +518,9 @@ import { scenarioFromApi } from '../../config/riskFrameworks'
 import { usePanelSave } from '../../composables/usePanelSave'
 import { useConsoleStore } from '../../stores/console'
 import { formatStamp } from '../../utils/time'
-import OwnerSelect from '../shared/OwnerSelect.vue'
 import PanelBody from '../shared/PanelBody.vue'
 import PanelHeader from '../shared/PanelHeader.vue'
 import PanelMissing from '../shared/PanelMissing.vue'
-import TagInput from '../shared/TagInput.vue'
 import EvidenceModal from '../monitoringRules/EvidenceModal.vue'
 import RequestFieldGroups from './RequestFieldGroups.vue'
 import RequestTimeline from './RequestTimeline.vue'
@@ -551,7 +550,7 @@ const props = defineProps({
 
 const emit = defineEmits(['saved', 'back'])
 
-const { CPill, CSaveConflictDialog, CSegmented, CTypeChip } = components
+const { CInputTags, CInputUser, CPill, CSaveConflictDialog, CSegmented, CTypeChip } = components
 
 const T = 'project.console.requests'
 const CARD = 'bg-surface border border-surface rounded-xl p-4 flex flex-col gap-3 shadow-sm'

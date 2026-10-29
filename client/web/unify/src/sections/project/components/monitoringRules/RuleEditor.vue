@@ -117,12 +117,13 @@
           </CFormGroup>
 
           <CFormGroup input-id="mr-owner" :label="$t(`${T}.fields.owner`)">
-            <OwnerSelect
+            <CInputUser
+              :placeholder="$t('project.console.panel.noOwner')"
               v-model="draft.ownerID"
               input-id="mr-owner"
-              :members="members"
+              :users="members.map(m => m.id)"
               :disabled="!editable"
-              test-id="mr-owner"
+              data-test-id="mr-owner"
             />
           </CFormGroup>
 
@@ -284,7 +285,6 @@ import PanelBody from '../shared/PanelBody.vue'
 import PanelHeader from '../shared/PanelHeader.vue'
 import PanelMissing from '../shared/PanelMissing.vue'
 import PanelTabs from '../shared/PanelTabs.vue'
-import OwnerSelect from '../shared/OwnerSelect.vue'
 import StatusPill from '../StatusPill.vue'
 import RuleActions from './RuleActions.vue'
 import RuleFirings from './RuleFirings.vue'
@@ -295,7 +295,7 @@ import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 // One monitoring rule in a panel: its scenario and state, the pattern and its
 // period, the events it is made of, and what it watches for in words; beside
 // the rule, the requests it files in Manage when it fires.
-const { CPanel, CSaveConflictDialog, CSegmented } = components
+const { CInputUser, CPanel, CSaveConflictDialog, CSegmented } = components
 
 const RULE = resourceKind('system:project-monitoring-rule')
 const BLUE = hue('blue')

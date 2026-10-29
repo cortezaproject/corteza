@@ -55,11 +55,12 @@
         />
       </CFormGroup>
       <CFormGroup :input-id="`${testId}-reviewer`" :label="$t(`${T}.fields.reviewer`)" required>
-        <OwnerSelect
+        <CInputUser
+          :placeholder="$t('project.console.panel.noOwner')"
           v-model="draft.reviewerID"
           :input-id="`${testId}-reviewer`"
-          :members="members"
-          :test-id="`${testId}-reviewer`"
+          :users="members.map(m => m.id)"
+          :data-test-id="`${testId}-reviewer`"
         />
       </CFormGroup>
       <CFormGroup :input-id="`${testId}-status`" :label="$t(`${T}.fields.status`)">
@@ -76,11 +77,12 @@
         <CInputDateTime v-model="draft.due" only-date :data-test-id="`${testId}-due`" />
       </CFormGroup>
       <CFormGroup :input-id="`${testId}-approver`" :label="$t(`${T}.fields.approver`)">
-        <OwnerSelect
+        <CInputUser
+          :placeholder="$t('project.console.panel.noOwner')"
           v-model="draft.approverID"
           :input-id="`${testId}-approver`"
-          :members="members"
-          :test-id="`${testId}-approver`"
+          :users="members.map(m => m.id)"
+          :data-test-id="`${testId}-approver`"
         />
       </CFormGroup>
       <CFormGroup :input-id="`${testId}-revision`" :label="$t(`${T}.fields.revision`)">
@@ -94,7 +96,7 @@
         />
       </CFormGroup>
       <CFormGroup :label="$t(`${T}.fields.backlog`)" class="md:col-span-2">
-        <TagInput
+        <CInputTags
           v-model="draft.backlog"
           :placeholder="$t(`${T}.placeholders.backlog`)"
           :test-id="`${testId}-backlog`"
@@ -132,8 +134,6 @@ import {
   REVIEW_TYPES,
   withValue,
 } from '../../config/knowledgeRegister'
-import OwnerSelect from '../shared/OwnerSelect.vue'
-import TagInput from '../shared/TagInput.vue'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 
 // One review of a knowledge base, new or being edited, in a dialog; the
@@ -147,7 +147,7 @@ const props = defineProps({
 
 defineEmits(['save', 'close'])
 
-const { CInputDateTime } = components
+const { CInputDateTime, CInputTags, CInputUser } = components
 
 const T = 'project.console.knowledgeRegister.review'
 const { t, te } = useI18n()

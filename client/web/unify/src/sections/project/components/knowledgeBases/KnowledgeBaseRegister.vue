@@ -419,12 +419,13 @@
             />
           </CFormGroup>
           <CFormGroup input-id="kr-owner" :label="$t(`${T}.fields.owner`)">
-            <OwnerSelect
+            <CInputUser
+              :placeholder="$t('project.console.panel.noOwner')"
               v-model="draft.ownerID"
               input-id="kr-owner"
-              :members="members"
+              :users="members.map(m => m.id)"
               :disabled="!editable"
-              test-id="kr-owner"
+              data-test-id="kr-owner"
             />
           </CFormGroup>
           <CFormGroup input-id="kr-legal" :label="$t(`${T}.fields.legalDomain`)">
@@ -603,7 +604,6 @@ import {
 import { aiSystemFromApi, knowledgeBaseFromApi, systemsUsingModules } from '../../config/aiSystems'
 import { REGISTER_SECTIONS } from '../../config/projectRoles'
 import { formatDay } from '../../utils/time'
-import OwnerSelect from '../shared/OwnerSelect.vue'
 import PanelHeader from '../shared/PanelHeader.vue'
 import PanelMissing from '../shared/PanelMissing.vue'
 import StatusPill from '../StatusPill.vue'
@@ -641,6 +641,7 @@ const {
   CEntityLabel,
   CInputChoices,
   CInputDateTime,
+  CInputUser,
   CPanel,
   CPill,
   CSaveConflictDialog,

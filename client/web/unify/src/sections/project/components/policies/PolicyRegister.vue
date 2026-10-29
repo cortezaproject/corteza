@@ -217,12 +217,13 @@
               input-id="policy-owner"
               :label="$t('project.console.policies.fields.owner')"
             >
-              <OwnerSelect
+              <CInputUser
+                :placeholder="$t('project.console.panel.noOwner')"
                 v-model="draft.ownerID"
                 input-id="policy-owner"
-                :members="members"
+                :users="members.map(m => m.id)"
                 :disabled="!editable"
-                test-id="policy-owner"
+                data-test-id="policy-owner"
               />
             </CFormGroup>
           </div>
@@ -323,7 +324,6 @@ import {
 } from '../../config/policies'
 import { toVersion, useConsoleStore } from '../../stores/console'
 import { formatDate, relativeTime } from '../../utils/time'
-import OwnerSelect from '../shared/OwnerSelect.vue'
 import PanelBody from '../shared/PanelBody.vue'
 import PanelHeader from '../shared/PanelHeader.vue'
 import PanelMissing from '../shared/PanelMissing.vue'
@@ -347,8 +347,16 @@ const props = defineProps({
 const mayEdit = useAreaCapability(() => props.project, 'context.policies', 'edit')
 const editable = computed(() => props.editable && mayEdit.value)
 
-const { CCard, CCardGrid, CEmptyState, CEntityLabel, CPanel, CSaveConflictDialog, CTableSkeleton } =
-  components
+const {
+  CCard,
+  CCardGrid,
+  CEmptyState,
+  CEntityLabel,
+  CInputUser,
+  CPanel,
+  CSaveConflictDialog,
+  CTableSkeleton,
+} = components
 const { t, locale } = useI18n()
 const $toast = inject('$toast', null)
 const { confirmDelete } = useConfirmDelete()

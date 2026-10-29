@@ -321,12 +321,13 @@
             input-id="sdr-owner"
             :label="$t('project.console.sensitiveData.fields.owner')"
           >
-            <OwnerSelect
+            <CInputUser
+              :placeholder="$t('project.console.panel.noOwner')"
               v-model="draft.ownerID"
               input-id="sdr-owner"
-              :members="members"
+              :users="members.map(m => m.id)"
               :disabled="!editable"
-              test-id="sdr-owner"
+              data-test-id="sdr-owner"
             />
           </CFormGroup>
           <CFormGroup
@@ -509,7 +510,7 @@
             :key="group"
             :label="$t(`project.console.sensitiveData.fields.${group}`)"
           >
-            <TagInput
+            <CInputTags
               v-model="draft[group]"
               :placeholder="$t(`project.console.sensitiveData.placeholders.${group}`)"
               :disabled="!editable"
@@ -595,13 +596,11 @@ import {
 } from '../../config/sensitiveData'
 import { formatDay } from '../../utils/time'
 import ExplainerSteps from '../shared/ExplainerSteps.vue'
-import OwnerSelect from '../shared/OwnerSelect.vue'
 import PanelBody from '../shared/PanelBody.vue'
 import PanelHeader from '../shared/PanelHeader.vue'
 import PanelMissing from '../shared/PanelMissing.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
-import TagInput from '../shared/TagInput.vue'
 import StatusPill from '../StatusPill.vue'
 
 // Policies and Risk › Sensitive Data Registry, shown under Govern too: one entry per kind of
@@ -629,6 +628,8 @@ const {
   CEmptyState,
   CEntityLabel,
   CInputSelect,
+  CInputTags,
+  CInputUser,
   CPanel,
   CPill,
   CSaveConflictDialog,

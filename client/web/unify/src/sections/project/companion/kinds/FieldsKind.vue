@@ -62,7 +62,7 @@
             data-test-id="companion-field-multiselect"
             @update:model-value="change(f, $event)"
           />
-          <TagInput
+          <CInputTags
             v-else-if="f.type === 'tags'"
             :model-value="f.value"
             :placeholder="f.placeholder"
@@ -128,7 +128,6 @@
 
 <script setup>
 import { components, hue } from '@planetcrust/human-vue'
-import TagInput from '../../components/shared/TagInput.vue'
 import ModelField from './ModelField.vue'
 
 // Step kind `fields`: labelled inputs on a three-column grid, each a `text`,
@@ -147,7 +146,7 @@ defineProps({
 
 const emit = defineEmits(['change'])
 
-const { CInputUser } = components
+const { CInputTags, CInputUser } = components
 
 const ERROR = hue('red').text
 const WARN = hue('amber')

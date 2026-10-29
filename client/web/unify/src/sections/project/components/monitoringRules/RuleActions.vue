@@ -156,7 +156,7 @@
             <template #description>{{ $t(`${A}.dueNote`) }}</template>
           </CFormGroup>
           <CFormGroup :input-id="`mr-action-${i}-tags`" :label="$t(`${A}.tags`)">
-            <TagInput
+            <CInputTags
               :model-value="a.tags"
               :placeholder="$t(`${A}.tagsPlaceholder`)"
               :disabled="!editable"
@@ -244,14 +244,14 @@
 
         <div :class="GRID" class="border-t border-surface pt-3">
           <CFormGroup :input-id="`mr-action-${i}-assignee`" :label="$t(`${A}.assignee`)">
-            <OwnerSelect
+            <CInputUser
               :model-value="a.assigneeID"
               :input-id="`mr-action-${i}-assignee`"
-              :members="members"
+              :users="members.map(m => m.id)"
               :placeholder="$t('project.console.requests.unassigned')"
               :disabled="!editable"
-              :test-id="`mr-action-${i}-assignee`"
-              @update:model-value="set(i, { assigneeID: $event })"
+              :data-test-id="`mr-action-${i}-assignee`"
+              @update:model-value="set(i, { assigneeID: $event || '' })"
             />
             <template #description>{{ $t(`${A}.assigneeNote`) }}</template>
           </CFormGroup>
@@ -337,13 +337,11 @@ import {
   recipientCount,
 } from '../../config/ruleActions'
 import { stageByKey } from '../../config/stages'
-import OwnerSelect from '../shared/OwnerSelect.vue'
 import PartHeading from '../shared/PartHeading.vue'
 import RequestFieldGroups from '../requests/RequestFieldGroups.vue'
-import TagInput from '../shared/TagInput.vue'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 
-const { CSegmented } = components
+const { CInputTags, CInputUser, CSegmented } = components
 
 // A monitoring rule's Related Actions: the Manage requests it files when it
 // fires, each a collapsible template — what it is called, the canonical

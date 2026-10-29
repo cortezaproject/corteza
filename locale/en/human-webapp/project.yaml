@@ -664,7 +664,6 @@ console:
     notFoundTitle: Not found
     notFound: This record does not exist, or it has been deleted.
     noOwner: No owner
-    removeTag: Remove {tag}
   register:
     all: All
     allStatuses: All statuses

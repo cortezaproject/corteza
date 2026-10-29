@@ -381,12 +381,13 @@
           </CFormGroup>
 
           <CFormGroup input-id="rte-owner" :label="$t(`${T}.fields.owner`)">
-            <OwnerSelect
+            <CInputUser
+              :placeholder="$t('project.console.panel.noOwner')"
               v-model="draft.ownerID"
               input-id="rte-owner"
-              :members="members"
+              :users="members.map(m => m.id)"
               :disabled="!editable"
-              test-id="rte-owner"
+              data-test-id="rte-owner"
             />
           </CFormGroup>
 
@@ -692,7 +693,6 @@ import { relativeTime } from '../../utils/time'
 import PanelBody from '../shared/PanelBody.vue'
 import PanelHeader from '../shared/PanelHeader.vue'
 import PanelMissing from '../shared/PanelMissing.vue'
-import OwnerSelect from '../shared/OwnerSelect.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import StatusPill from '../StatusPill.vue'
@@ -720,6 +720,7 @@ const {
   CCard,
   CCardGrid,
   CEmptyState,
+  CInputUser,
   CPanel,
   CSaveConflictDialog,
   CSegmented,

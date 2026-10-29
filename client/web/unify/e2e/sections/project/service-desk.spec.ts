@@ -259,6 +259,7 @@ test.describe.serial('the Service Desk', () => {
       await open(adminPage, '/desk/deskSettings', 'desk-queue-ai_behaviour-owner')
       await expect(byTestId(adminPage, 'desk-settings-read-only')).toHaveCount(0)
       await byTestId(adminPage, 'desk-queue-ai_behaviour-owner').click()
+      await adminPage.locator('.p-select-filter').fill(name)
       await adminPage.getByRole('option', { name }).click()
       await byTestId(adminPage, 'desk-queue-ai_behaviour-review').click()
       await adminPage.getByRole('option', { name: month }).click()

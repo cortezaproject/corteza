@@ -112,7 +112,7 @@
         />
         <div v-if="r.kind === 'Select'" class="basis-full flex flex-col gap-1">
           <span class="text-xs font-semibold text-muted-color">{{ labels.options }}</span>
-          <TagInput
+          <CInputTags
             :model-value="r.options || []"
             :placeholder="labels.optionsPlaceholder"
             test-id="companion-row-options"
@@ -135,7 +135,6 @@
 
 <script setup>
 import { components, hue } from '@planetcrust/human-vue'
-import TagInput from '../../components/shared/TagInput.vue'
 import AddRow from './AddRow.vue'
 
 // Step kind `rows`: one editable row per item — its name (read-only when
@@ -158,7 +157,7 @@ defineProps({
 
 defineEmits(['prev', 'next', 'label', 'kind', 'target', 'multi', 'options', 'remove', 'add'])
 
-const { CInputSelect } = components
+const { CInputSelect, CInputTags } = components
 
 const PAGER = [hue('purple').bg, hue('purple').ring].join(' ')
 const ACCENT = hue('purple').text
