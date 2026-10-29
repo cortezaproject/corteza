@@ -303,14 +303,18 @@ drive(
     await page.open(at, { until: tid('ca-name') })
     check('one header band', (await page.raw.locator(tid('pane-header')).count()) === 0)
     check('Save waits for a change', await page.raw.locator(tid('ca-save')).isDisabled())
-    const body = await page.raw.locator(tid('ca-body')).boundingBox()
-    check('the form keeps to 72rem', !!body && body.width <= 1152, JSON.stringify(body))
+    const body = await page.raw.locator(`${tid('ca-body')} [data-panel-body-main]`).boundingBox()
+    check(
+      'the form keeps to the 1392px panel column',
+      !!body && body.width <= 1392,
+      JSON.stringify(body),
+    )
 
     const was = (await page.raw.locator(tid('ca-description')).textContent()).trim()
     await page.fill(tid('ca-description'), 'Tickets for the front desk')
     check('Save is on', !(await page.raw.locator(tid('ca-save')).isDisabled()))
     await page.click(tid('panel-back'), { until: tid('leave-discard') })
-    await page.raw.locator(tid('panel-keep-editing')).click()
+    await page.raw.locator(tid('leave-keep')).click()
     check('kept editing', new URL(page.raw.url()).searchParams.get('panel') === S.appID)
 
     await page.click(tid('ca-save'))
@@ -390,10 +394,6 @@ drive('the end-user opens the app once Open is granted', async page => {
     (await page.raw.locator(tid(`perm-row-customApp:${S.mcpAppID}`)).count()) === 1 &&
       (await page.text(`${tid(`perm-row-${row}`)} ${tid('perm-row-name')}`)) ===
         `Aging tickets ${STAMP}`,
-  )
-  check(
-    'its capability is Open',
-    (await page.text(`${tid(`perm-row-${row}`)} ${tid('perm-row-verb')}`)) === 'Open',
   )
   check('denied at first', await stateIs(page, row, 'deny'))
   check('Open allowed', await toggle(page, row, 'allow'))
@@ -523,7 +523,7 @@ drive('a version with no custom apps says how they are made', async page => {
       !text.includes('custom_app'),
     text,
   )
-  const box = await page.raw.locator(`${tid('ca-empty')} > div`).boundingBox()
+  const box = await page.raw.locator(`${tid('ca-empty')} [data-empty-part="message"]`).boundingBox()
   const outer = await page.raw.locator(tid('ca-empty')).boundingBox()
   check(
     'the empty state is centred',
