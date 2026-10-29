@@ -267,6 +267,15 @@ const ACTIONS: Action[] = [
   text-decoration: underline;
 }
 
+/* Inline code as rendered Markdown shows it (rt-content.css). */
+.c-markdown-editor-content .tiptap code {
+  background-color: var(--p-content-hover-background);
+  border-radius: 0.4rem;
+  color: var(--p-text-color, #1e293b);
+  font-size: 0.85rem;
+  padding: 0.25em 0.3em;
+}
+
 .c-markdown-editor-content .tiptap p.is-editor-empty:first-child::before {
   color: var(--p-text-muted-color);
   content: attr(data-placeholder);
