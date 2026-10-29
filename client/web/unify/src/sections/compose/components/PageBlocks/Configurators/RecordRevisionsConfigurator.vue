@@ -4,6 +4,7 @@
       <CInputToggleCard
         v-model="preload"
         :label="$t('block.recordRevisions.configurator.preload')"
+        :description="$t('block.recordRevisions.configurator.preloadDescription')"
       />
 
       <CFormGroup

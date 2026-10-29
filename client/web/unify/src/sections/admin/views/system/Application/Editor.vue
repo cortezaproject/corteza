@@ -148,6 +148,7 @@
               v-model="application.unify.home"
               :label="$t('system.applications.editor.unify.home')"
               :description="$t('system.applications.editor.unify.homeDescription')"
+              :hint="$t('system.applications.editor.unify.homeHint')"
               class="self-start"
               :disabled="!canEdit || !canSetHome"
             />

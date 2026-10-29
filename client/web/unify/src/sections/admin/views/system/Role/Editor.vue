@@ -113,6 +113,7 @@
               :disabled="!canEdit"
               :label="$t('system.roles.editor.info.context.label')"
               :description="$t('system.roles.editor.info.context.description')"
+              :hint="$t('system.roles.editor.info.context.hint')"
               class="self-start"
             />
           </CFormSection>

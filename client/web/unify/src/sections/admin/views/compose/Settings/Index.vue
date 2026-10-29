@@ -20,6 +20,7 @@
             v-model="settings['compose.namespace.governed-only']"
             :label="$t('compose.settings.editor.governance.governed-only.label')"
             :description="$t('compose.settings.editor.governance.governed-only.description')"
+            :hint="$t('compose.settings.editor.governance.governed-only.hint')"
             data-test-id="compose-settings-governed-only"
           />
         </CEditorSection>

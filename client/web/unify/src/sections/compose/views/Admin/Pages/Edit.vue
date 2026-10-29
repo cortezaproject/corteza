@@ -413,6 +413,7 @@
         v-model="configLayout.config.useTitle"
         :label="$t('page.page-layout.useTitle')"
         :description="$t('page.page-layout.useTitleDescription')"
+        :hint="$t('page.page-layout.useTitleHint')"
         class="mb-4"
       />
 

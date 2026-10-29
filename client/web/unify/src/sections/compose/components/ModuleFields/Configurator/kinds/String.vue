@@ -17,6 +17,7 @@
         <CInputToggleCard
           v-model="field.options.sanitizeXSS"
           :label="$t('field.kind.string.sanitizeXSS.label')"
+          :description="$t('field.kind.string.sanitizeXSS.description')"
         />
         <small v-if="!field.options.sanitizeXSS" class="text-orange-600">
           {{ $t('field.kind.string.sanitizeXSS.warning') }}

@@ -3,6 +3,7 @@
     <CInputToggleCard
       v-model="module.config.recordRevisions.enabled"
       :label="$t('module.edit.config.record-revisions.enabled')"
+      :description="$t('module.edit.config.record-revisions.enabledDescription')"
     />
 
     <CFormGroup

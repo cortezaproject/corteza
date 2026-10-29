@@ -135,6 +135,7 @@
               v-model="llmProvider.config.default"
               :label="$t('system.llmProviders.editor.info.default')"
               :description="$t('system.llmProviders.editor.info.defaultHelp')"
+              :hint="$t('system.llmProviders.editor.info.defaultHint')"
               :disabled="!canEdit"
               class="md:col-span-2"
             />

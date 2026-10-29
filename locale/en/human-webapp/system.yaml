@@ -312,7 +312,8 @@ applications:
         label: Configuration
       description: 'How the application appears in the app selector and what it opens: a built-in section, a link or a custom app.'
       home: Home page for everyone
-      homeDescription: Opens this application instead of the application list when someone signs in or selects Home, unless they picked their own home page. Only one application can be the home page; turning it on here turns it off on the one that had it.
+      homeDescription: Opens this application on sign-in and on Home, unless someone picked their own home page.
+      homeHint: Only one application can be the home page; turning it on here turns it off on the one that had it.
       kind:
         custom: Custom app (its own HTML page)
         description: A custom app shows its own HTML page; anything else opens a built-in section or a link.
@@ -886,7 +887,8 @@ email:
   editor:
     mentions:
       enabled:
-        description: When off, nobody gets an email about a comment mention, whatever a comment block or a profile says. Mentions still show up in the notification bell.
+        description: When off, nobody gets an email about a comment mention.
+        hint: This holds whatever a comment block or a profile says. Mentions still show up in the notification bell.
         label: Send mention emails
       template:
         builtIn: Built-in mention template
@@ -999,7 +1001,8 @@ llmProviders:
       apiKeyOptional: Leave empty for a self-hosted server that needs no key, such as Ollama.
       checkAgain: Check again
       default: Default for new agents
-      defaultHelp: A new agent that names no provider is given this one when it is created. Existing agents keep the provider they have; an agent with none does not run. Only one provider can be the default.
+      defaultHelp: A new agent that names no provider is given this one.
+      defaultHint: Existing agents keep the provider they have; an agent with none does not run. Only one provider can be the default.
       delete: Delete
       description: Description
       handle: Handle
@@ -1138,7 +1141,8 @@ roles:
       archiveConfirm: Are you sure you want to archive this role?
       archivedAt: Archived at
       context:
-        description: Contextual roles grant permissions only when the runtime expression matches the selected resource types, instead of being assigned to specific members.
+        description: Grants permissions when an expression matches, instead of to members assigned to the role.
+        hint: The expression is checked at runtime against the resource types selected for the role.
         expression-label: Expression
         label: Contextual role
         resource-types-label: Resource type
@@ -1307,7 +1311,8 @@ settings:
           email-confirmation-required: Signup email confirmation required
           enabled: Signup enabled
           split-credentials-check:
-            description: 'Split login into two steps: collect the email input first and show the input for the password on the 2nd screen. Automatically forward user to external identity provider when user does not have his password set and there is only one IdP present'
+            description: Ask for the email first and the password on a second screen.
+            hint: A user with no password set goes straight to the external identity provider when only one is configured.
             label: Enable split-credentials check
         title: Internal
       mail:
@@ -1321,12 +1326,14 @@ settings:
         TOTP:
           enabled: Enable TOTP (time-based one-time password via mobile app)
           enforced: Require all users to use TOTP
+          enforcedDescription: Users set up an authenticator app at their next sign-in and cannot remove it.
           issuer:
             description: Issuer name will be sent to authenticator app when user configures it
             label: Issuer
         emailOTP:
           enabled: Enable email OTP (one-time password sent to email)
           enforced: Require all users to use email OTP
+          enforcedDescription: Every sign-in asks for a code sent by email, and users cannot turn it off.
           expires:
             description: How long will password be valid before it expires
             label: Valid for
@@ -1360,6 +1367,7 @@ settings:
     external:
       description: Sign-in through outside identity providers such as SAML, OpenID Connect, Google, GitHub, Facebook and LinkedIn.
       enabled: Enable external authentication
+      enabledDescription: Offers sign-in through the identity providers below; when off, none is shown or accepted.
       oidc:
         add: Add an OIDC provider
         clientKey: Client key
@@ -1531,7 +1539,7 @@ templates:
         description: Description
         short: Short name
       partial: Partial template
-      partialDescription: Partial templates may be used inside other templates such as headers and footers. Partial templates may not be used on their own.
+      partialDescription: Used inside other templates, such as a header or footer, and never on its own.
       placeholder-handle: handle (a - z, 0 - 9, underscore, dash)
       title: Basic information
       type: Template type

@@ -100,6 +100,7 @@
           <CInputToggleCard
             v-model="forTimezone"
             :label="$t('block.recordList.export.specifyTimezone')"
+            :description="$t('block.recordList.export.specifyTimezoneDescription')"
           />
           <CInputSelect
             v-if="forTimezone"

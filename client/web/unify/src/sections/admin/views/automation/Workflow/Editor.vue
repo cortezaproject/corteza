@@ -61,6 +61,7 @@
             <CInputToggleCard
               v-model="workflow.enabled"
               :label="$t('automation.workflows.editor.info.enabled')"
+              :description="$t('automation.workflows.editor.info.enabledDescription')"
             />
           </CFormSection>
         </CEditorSection>

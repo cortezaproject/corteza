@@ -17,7 +17,8 @@ link:
 publicAccess:
   title: Public access
   enabled: Anyone with the link can open this app
-  enabledDescription: Visitors do not sign in. Everything they do runs as the user chosen below, within what the page declares.
+  enabledDescription: Visitors do not sign in; what they do runs as the user chosen below.
+  enabledHint: They can only do what the page declares.
   runAs: Visitors run as
   runAsDescription: Every visitor gets exactly this user's permissions on the modules the page declares. Pick a user made for this, with only the rights the page needs; you must be allowed to impersonate them.
   runAsPlaceholder: Choose the user visitors run as

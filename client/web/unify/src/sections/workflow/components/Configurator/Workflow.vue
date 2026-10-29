@@ -86,6 +86,7 @@
       <CInputToggleCard
         v-model="localWorkflow.enabled"
         :label="$t('general.enabled')"
+        :description="$t('automation.workflows.editor.info.enabledDescription')"
         data-test-id="checkbox-enable-workflow"
       />
 

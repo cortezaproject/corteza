@@ -104,6 +104,7 @@
               v-model="mentionEmailsEnabled"
               :label="$t('system.email.editor.mentions.enabled.label')"
               :description="$t('system.email.editor.mentions.enabled.description')"
+              :hint="$t('system.email.editor.mentions.enabled.hint')"
             />
 
             <template v-if="mentionEmailsEnabled">

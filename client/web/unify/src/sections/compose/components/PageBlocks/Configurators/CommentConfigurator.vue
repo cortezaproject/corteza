@@ -126,6 +126,7 @@
             v-model="options.mentions"
             :label="$t('block.comment.mentions.label')"
             :description="$t('block.comment.mentions.description')"
+            :hint="$t('block.comment.mentions.hint')"
           />
           <CInputToggleCard
             v-model="options.mentionEmails"

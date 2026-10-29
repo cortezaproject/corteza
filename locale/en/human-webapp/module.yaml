@@ -88,6 +88,7 @@ edit:
         label: Sensitive data usage disclosure (visible on data-privacy console)
     record-revisions:
       enabled: Enable record revisions
+      enabledDescription: Keep a revision of every change made to this module's records.
       ident:
         description: 'Name of the database table or collection where revisions records can be accessed and stored. Supports partitioning placeholders: {module} for module handle and {namespace} for namespace handle'
         label: Identifier

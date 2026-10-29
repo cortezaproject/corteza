@@ -88,6 +88,7 @@
         v-if="showAllowDuplicates"
         :model-value="!field.options.isUniqueMultiValue"
         :label="$t('field.kind.select.allow-duplicates')"
+        :description="$t('field.kind.select.allow-duplicates-description')"
         @update:model-value="field.options.isUniqueMultiValue = !$event"
       />
     </template>

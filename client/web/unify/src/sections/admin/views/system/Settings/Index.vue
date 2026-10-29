@@ -51,6 +51,7 @@
                   'system.settings.editor.auth.internal.signup.split-credentials-check.description',
                 )
               "
+              :hint="$t('system.settings.editor.auth.internal.signup.split-credentials-check.hint')"
             />
           </CFormSection>
         </CEditorSection>
@@ -190,6 +191,7 @@
               v-if="settings['auth.multi-factor.email-otp.enabled']"
               v-model="settings['auth.multi-factor.email-otp.enforced']"
               :label="$t('system.settings.editor.auth.mfa.emailOTP.enforced')"
+              :description="$t('system.settings.editor.auth.mfa.emailOTP.enforcedDescription')"
             />
           </CFormSection>
 
@@ -217,6 +219,7 @@
               v-if="settings['auth.multi-factor.totp.enabled']"
               v-model="settings['auth.multi-factor.totp.enforced']"
               :label="$t('system.settings.editor.auth.mfa.TOTP.enforced')"
+              :description="$t('system.settings.editor.auth.mfa.TOTP.enforcedDescription')"
             />
           </CFormSection>
         </CEditorSection>
@@ -319,6 +322,7 @@
               <CInputToggleCard
                 v-model="external.enabled"
                 :label="$t('system.settings.editor.external.enabled')"
+                :description="$t('system.settings.editor.external.enabledDescription')"
               />
             </div>
 

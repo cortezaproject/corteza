@@ -202,6 +202,7 @@ kind:
     variantField: Variant field
   select:
     allow-duplicates: Allow duplicates
+    allow-duplicates-description: The same value can be picked more than once in this multi-value field.
     displayType:
       badge: Badge
       label: Display value as
@@ -232,6 +233,7 @@ kind:
     multiLine: Multi line
     richText: Use Rich Text Editor
     sanitizeXSS:
+      description: Strip scripts and unsafe HTML from the value when the record is saved.
       label: XSS Sanitization
       warning: Disabling XSS sanitization is dangerous and may expose your application to security vulnerabilities. The value is stored as entered and is unsafe wherever it is rendered as HTML (content blocks, workflow email bodies, prompts). Only disable it if you fully trust the data source and understand the risks. Rich text fields are always sanitized.
   url:
@@ -247,6 +249,7 @@ kind:
     label: User
     na: N/A
     presetWithCurrentUser: Preset with current user
+    presetWithCurrentUserDescription: Fills in the signed-in user when the field is empty in the editor.
     showAvatar: Show user avatars
     roles:
       label: User roles
@@ -333,6 +336,7 @@ validators:
   # vue-i18n reads a bare | as the plural separator, so the operator is a literal
   description: "Each expression names the condition under which the value is rejected, not the rule the value has to satisfy. To allow 0 to 5, write value < 0 {'||'} value > 5. The message beside it is shown when the expression comes out true."
   disableBuiltIn: Disable built-in validators
+  disableBuiltInDescription: Check values only with the validators above, not the field type's own checks.
   empty: No validators yet. Add one to get started.
   error:
     placeholder: Message shown when the expression beside it is true

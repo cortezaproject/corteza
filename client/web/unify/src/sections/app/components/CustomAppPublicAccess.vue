@@ -4,6 +4,7 @@
       v-model="draft.enabled"
       :label="$t('app.publicAccess.enabled')"
       :description="$t('app.publicAccess.enabledDescription')"
+      :hint="$t('app.publicAccess.enabledHint')"
       :disabled="busy"
       data-test-id="custom-app-public-enabled"
     />

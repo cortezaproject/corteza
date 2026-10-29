@@ -86,6 +86,7 @@
           v-model="disableDefaultValidators"
           class="mt-1"
           :label="$t('field.validators.disableBuiltIn')"
+          :description="$t('field.validators.disableBuiltInDescription')"
         />
       </CFormGroup>
     </CFormSection>

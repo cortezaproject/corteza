@@ -155,6 +155,7 @@
               v-model="customFilterPresets"
               :label="$t('block.recordList.record.customFilterPresets')"
               :description="$t('block.recordList.record.customFilterPresetsDescription')"
+              :hint="$t('block.recordList.record.customFilterPresetsHint')"
             />
             <CFormGroup :label="$t('block.recordList.record.presetsList')">
               <template #actions>
@@ -305,6 +306,7 @@
             v-model="customSummaries"
             :label="$t('block.recordList.record.customSummaries')"
             :description="$t('block.recordList.record.customSummariesDescription')"
+            :hint="$t('block.recordList.record.customSummariesHint')"
           />
           <CFormGroup :label="$t('block.recordList.record.summariesList')">
             <template #actions>

@@ -168,7 +168,7 @@ chart:
     blockIDFootnote: Select a record list block to display the drill down data
     blockIDPlaceholder: Select a record list block
     configureColumns: Choose the default fields
-    description: If a record list is selected, it will be used to display the drill down data. If no record list is selected, the drill down data will be shown in a modal.
+    description: Shows the records behind a value in the record list picked below, or in a dialog if none is.
     enabled: Enable drill down
     fields: Fields
     label: Drill down
@@ -293,7 +293,8 @@ comment:
     newer: Load newer comments
     older: Load older comments
   mentions:
-    description: Let people type @ in a comment to mention someone who can read these comments. Everyone mentioned gets a notification that opens this comment.
+    description: Let people type @ in a comment to mention someone who can read it.
+    hint: Everyone mentioned gets a notification that opens this comment.
     emails:
       description: Also email each mentioned person. The email is sent only if they have not read the notification within a few minutes, and everyone can turn these emails off in their profile.
       disabled: Turn on mentions first; only mentioned people can be emailed.
@@ -816,7 +817,7 @@ record:
   deleteRecord: Delete record
   fieldConditions:
     clearAllOnHide: Clear hidden conditional fields
-    clearAllOnHideDescription: When enabled, all conditional fields will be cleared when they become hidden, overriding individual field settings
+    clearAllOnHideDescription: Clear every conditional field when it is hidden, whatever the field's own setting says.
     clearOnHide: Clear On Hide
     clearOnHideTooltip: Automatically clear this field's value when it becomes hidden
     condition: Condition
@@ -848,7 +849,7 @@ record:
   inlineEdit:
     button:
       title: Edit value
-    description: Show a pencil icon next to each field so users can edit values inline without entering full edit mode.
+    description: Show a pencil next to each field to edit its value without entering edit mode.
     enabled: Inline editing
     label: Inline Editing
     modal:
@@ -955,10 +956,11 @@ recordList:
     rangeBy: Set range by
     recordCount: '{count} records ready for export'
     resolveRefs: Include record selector values
-    resolveRefsNote: When include record selector values is checked, all record fields include the record label next to the identifier.
+    resolveRefsNote: Each record field also gets the record's label next to its ID.
     selectFields: 'Select fields you want to export:'
     selection: Selected records
     specifyTimezone: Export to timezone
+    specifyTimezoneDescription: Write dates and times in the time zone picked below.
     timezonePlaceholder: Select timezone
   federated: Federated
   fields: Module fields
@@ -1165,9 +1167,11 @@ recordList:
     createInNewTab: Create record in a new tab
     createInSameTab: Create record in the same tab
     customFilterPresets: Users can save their own filter presets
-    customFilterPresetsDescription: Lets users save the filter they built as a named preset of their own, kept in their browser. The presets configured below are offered to users either way.
+    customFilterPresetsDescription: Let users save their own filters as named presets, kept in their browser.
+    customFilterPresetsHint: The presets configured below are offered either way.
     customSummaries: Users can add their own summaries
-    customSummariesDescription: Lets users add summaries of their own under the list, kept in their browser. The summaries configured below are shown either way.
+    customSummariesDescription: Let users add their own summaries under the list, kept in their browser.
+    customSummariesHint: The summaries configured below are shown either way.
     descending: Descending
     doNothing: Do nothing
     draggable: Can drag & drop records to order them
@@ -1208,9 +1212,9 @@ recordList:
     inlineRecordCopyEnabled: Inline value copy
     inlineRecordCopyEnabledDescription: Show a copy icon on hover for each cell so users can copy the value to the clipboard with one click.
     inlineRecordEditAllowAddField: Allow adding new fields
-    inlineRecordEditAllowAddFieldDescription: When inline-editing a row, also allow adding values to fields that aren't currently shown as columns.
+    inlineRecordEditAllowAddFieldDescription: While editing a row inline, also fill in fields that are not shown as columns.
     inlineRecordEditEnabled: Inline cell editing
-    inlineRecordEditEnabledDescription: Show a pencil icon on hover for each cell so users can edit a single value inline without entering row-edit mode.
+    inlineRecordEditEnabledDescription: Show a pencil on each cell to edit one value without entering row edit.
     inlineValueFiltering: Inline value filtering
     inlineValueFilteringDescription: Show a filter icon on hover for each cell so users can filter the list by that value with one click.
     moreOptions: More Options
@@ -1391,6 +1395,7 @@ recordRevisions:
       label: Fields to display in record revisions changes
     label: Record revisions
     preload: Preload record revisions
+    preloadDescription: Load the revisions with the record; when off, a Load button fetches them.
     sortDirection:
       asc: Oldest first
       desc: Newest first
