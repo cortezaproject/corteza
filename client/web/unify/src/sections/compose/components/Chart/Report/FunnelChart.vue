@@ -6,14 +6,16 @@
           :label="$t('chart.edit.dimension.options.label')"
           :input-id="`funnelOptions${index}`"
         >
-          <MultiSelect
+          <CInputSelect
+            multiple
+            display="comma"
             :id="`funnelOptions${index}`"
             :model-value="getOptions(dimension)"
             :options="field.options.options"
             option-label="value"
             option-value="value"
             class="w-full"
-            filter
+            :hide-search="false"
             @update:model-value="v => setOptions(index, field, v)"
           />
         </CFormGroup>
@@ -45,9 +47,12 @@
 </template>
 
 <script setup>
+import { components } from '@planetcrust/human-vue'
 import { inject } from 'vue'
 import ReportEdit from './ReportEdit.vue'
 import NumberFormatting from './NumberFormatting.vue'
+
+const { CInputSelect } = components
 
 defineProps({
   chart: {

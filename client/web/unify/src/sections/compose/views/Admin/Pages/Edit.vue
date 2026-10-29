@@ -594,7 +594,7 @@
             <template #row="{ item }">
               <InputText v-model="item.meta.label" class="w-full" size="small" />
 
-              <Select
+              <CInputSelect
                 v-model="item.kind"
                 :options="actionKindOptions"
                 option-label="label"
@@ -604,7 +604,7 @@
                 @change="onActionKindChange(item)"
               />
 
-              <Select
+              <CInputSelect
                 v-model="item.meta.style.variant"
                 :options="actionVariantOptions"
                 option-label="label"
@@ -613,7 +613,7 @@
                 size="small"
               />
 
-              <Select
+              <CInputSelect
                 v-model="item.placement"
                 :options="actionPlacementOptions"
                 option-label="label"
@@ -640,7 +640,7 @@
                   v-if="item.kind === 'toLayout'"
                   :label="$t('page.page-layout.recordToolbar.actions.toLayout.label')"
                 >
-                  <Select
+                  <CInputSelect
                     v-model="item.params.pageLayoutID"
                     :options="actionLayoutOptions"
                     option-label="label"
@@ -659,7 +659,7 @@
                     />
                   </CFormGroup>
                   <CFormGroup :label="$t('page.page-layout.recordToolbar.actions.openIn.label')">
-                    <Select
+                    <CInputSelect
                       v-model="item.params.openIn"
                       :options="actionOpenInOptions"
                       option-label="label"
@@ -813,13 +813,14 @@ const {
   CEditorSections,
   CEditorToolbar,
   CFieldMessage,
+  CFileDropZone,
   CInputDelete,
   CInputIconColor,
+  CInputSelect,
   CInputToggleCard,
-  CFileDropZone,
   CLoadingState,
-  CViewContainer,
   CSaveConflictDialog,
+  CViewContainer,
 } = components
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'

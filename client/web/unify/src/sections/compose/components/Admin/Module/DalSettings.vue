@@ -6,7 +6,7 @@
         :description="$t('module.edit.config.dal.connection.description')"
         input-id="connectionID"
       >
-        <Select
+        <CInputSelect
           id="connectionID"
           v-model="connectionID"
           :options="connections"
@@ -93,7 +93,7 @@ import { components } from '@planetcrust/human-vue'
 import { moduleFieldStrategyConfig, systemFieldStrategyConfig, types } from './encoding-strategy'
 import DalFieldStoreEncoding from './DalFieldStoreEncoding.vue'
 
-const { CSegmented } = components
+const { CInputSelect, CSegmented } = components
 const { t } = useI18n()
 const $toast = inject('$toast')
 const $SystemAPI = inject('$SystemAPI')

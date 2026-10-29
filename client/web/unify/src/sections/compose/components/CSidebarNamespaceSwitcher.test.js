@@ -20,7 +20,11 @@ const namespaceStore = {
   ],
 }
 
-vi.mock('@planetcrust/human-vue', () => ({
+vi.mock('@planetcrust/human-vue', async () => ({
+  components: {
+    CInputSelect: (await import('@planetcrust/human-vue/src/components/input/CInputSelect.vue'))
+      .default,
+  },
   useNamespaceStore: () => namespaceStore,
 }))
 

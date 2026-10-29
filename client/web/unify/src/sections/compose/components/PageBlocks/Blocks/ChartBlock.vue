@@ -55,7 +55,7 @@
         </CFormGroup>
 
         <CFormGroup :label="$t('chart.filter.modal.liveFilter.label')">
-          <Select
+          <CInputSelect
             v-model="liveFilterModalValue"
             :options="predefinedFilterOptions"
             option-label="text"
@@ -121,7 +121,7 @@ const RecordListBlock = defineAsyncComponent(() => import('./RecordListBlock.vue
 import { components, useChartStore } from '@planetcrust/human-vue'
 import { evaluatePlacementFilter, interpolateDisplayString } from '../../../lib/record-filter'
 
-const { CEmptyState, CLoadingState } = components
+const { CEmptyState, CInputSelect, CLoadingState } = components
 
 const { t } = useI18n()
 

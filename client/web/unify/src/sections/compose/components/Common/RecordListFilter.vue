@@ -22,7 +22,7 @@
         <!-- Presets dropdown -->
         <div v-if="presets.length" class="flex items-center gap-2 p-3 border-b">
           <i class="pi pi-bookmark text-muted-color" />
-          <Select
+          <CInputSelect
             :model-value="null"
             :options="presetsWithDelete"
             option-label="name"
@@ -45,7 +45,7 @@
                 />
               </div>
             </template>
-          </Select>
+          </CInputSelect>
         </div>
 
         <!-- Filter rows -->
@@ -104,7 +104,7 @@
                   />
 
                   <!-- Operator -->
-                  <Select
+                  <CInputSelect
                     v-if="f.name"
                     v-model="f.operator"
                     :options="getOperators(f.kind, getField(f.name))"

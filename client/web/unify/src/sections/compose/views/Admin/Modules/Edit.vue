@@ -255,7 +255,7 @@
                       </div>
 
                       <InputGroup v-tooltip.top="fieldLockedReason(field)">
-                        <Select
+                        <CInputSelect
                           v-model="field.kind"
                           :options="fieldKinds"
                           option-label="label"
@@ -451,10 +451,11 @@ import {
 const {
   CFieldMessage,
   CInputDelete,
+  CInputSelect,
   CLoadingState,
   CRouterLinkButton,
-  CViewContainer,
   CSaveConflictDialog,
+  CViewContainer,
 } = components
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'

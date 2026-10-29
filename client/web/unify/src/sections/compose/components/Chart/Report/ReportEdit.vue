@@ -8,7 +8,7 @@
     >
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <CFormGroup name="moduleID" :label="$t('chart.edit.module.label')" required>
-          <Select
+          <CInputSelect
             id="moduleID"
             name="moduleID"
             v-model="moduleID"
@@ -18,12 +18,12 @@
             :placeholder="$t('chart.edit.module.placeholder')"
             :invalid="missing.moduleID"
             class="w-full"
-            filter
+            :hide-search="false"
           />
         </CFormGroup>
 
         <CFormGroup v-if="module" :label="$t('chart.edit.filter.preset')" input-id="presetFilter">
-          <Select
+          <CInputSelect
             id="presetFilter"
             v-model="reportFilter"
             :options="predefinedFilters"
@@ -73,7 +73,7 @@
         <template v-if="usesDimensionsField">
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <CFormGroup :label="$t('chart.edit.dimension.fieldLabel')" input-id="dimensionField">
-              <Select
+              <CInputSelect
                 id="dimensionField"
                 v-model="d.field"
                 :options="dimensionFields"
@@ -82,7 +82,7 @@
                 :placeholder="$t('chart.edit.dimension.fieldPlaceholder')"
                 :invalid="!!missing.dimensions[i]?.field"
                 class="w-full"
-                filter
+                :hide-search="false"
                 @change="e => onDimFieldChange(e.value, d)"
               />
             </CFormGroup>
@@ -91,7 +91,7 @@
               :label="$t('chart.edit.dimension.function.label')"
               input-id="dimensionModifier"
             >
-              <Select
+              <CInputSelect
                 id="dimensionModifier"
                 v-model="d.modifier"
                 :options="dimensionModifiers"
@@ -174,7 +174,7 @@
           <template #detail="{ item: m, index: i }">
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
               <CFormGroup :label="$t('chart.edit.metric.fieldLabel')" :input-id="`metricField${i}`">
-                <Select
+                <CInputSelect
                   :id="`metricField${i}`"
                   v-model="m.field"
                   :options="metricFields"
@@ -183,7 +183,7 @@
                   :placeholder="$t('chart.edit.metric.fieldPlaceholder')"
                   :invalid="!!missing.metrics[i]?.field"
                   class="w-full"
-                  filter
+                  :hide-search="false"
                   @change="e => onMetricFieldChange(e.value, m)"
                 />
               </CFormGroup>
@@ -192,7 +192,7 @@
                 :label="$t('chart.edit.metric.function.label')"
                 :input-id="`metricAggregate${i}`"
               >
-                <Select
+                <CInputSelect
                   :id="`metricAggregate${i}`"
                   v-model="m.aggregate"
                   :options="metricAggregates"
@@ -241,7 +241,7 @@
           :label="$t('chart.edit.additionalConfig.legend.orientation.label')"
           input-id="legendOrientation"
         >
-          <Select
+          <CInputSelect
             id="legendOrientation"
             v-model="report.legend.orientation"
             :options="orientations"
@@ -255,7 +255,7 @@
           :label="$t('chart.edit.additionalConfig.legend.align.label')"
           input-id="legendAlign"
         >
-          <Select
+          <CInputSelect
             id="legendAlign"
             v-model="report.legend.align"
             :options="alignments"
@@ -286,7 +286,7 @@ import { components } from '@planetcrust/human-vue'
 import { useExpressionScope } from '@/sections/compose/composables/useExpressionScope'
 import { missingChartInputs } from '../../../lib/charts'
 
-const { CEditorSection, CPill } = components
+const { CEditorSection, CInputSelect, CPill } = components
 
 const { t } = useI18n()
 

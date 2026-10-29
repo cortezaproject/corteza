@@ -6,7 +6,7 @@
           :label="$t('chart.edit.metric.radar.shape.label')"
           :input-id="`radarShape${index}`"
         >
-          <Select
+          <CInputSelect
             :id="`radarShape${index}`"
             v-model="dimension.shape"
             :options="radarShapes"
@@ -36,9 +36,12 @@
 </template>
 
 <script setup>
+import { components } from '@planetcrust/human-vue'
 import { useI18n } from 'vue-i18n'
 import ReportEdit from './ReportEdit.vue'
 import NumberFormatting from './NumberFormatting.vue'
+
+const { CInputSelect } = components
 
 const { t } = useI18n()
 

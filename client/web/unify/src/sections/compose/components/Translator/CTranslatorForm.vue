@@ -21,7 +21,7 @@
             <i class="pi pi-times text-[10px]" />
           </button>
         </span>
-        <Select
+        <CInputSelect
           v-if="hiddenLanguages.length"
           v-model="pendingAdd"
           :options="hiddenLanguages"
@@ -113,9 +113,12 @@
 </template>
 
 <script setup lang="ts">
+import { components } from '@planetcrust/human-vue'
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import type { Language } from '@/sections/compose/stores/languages'
 import type { ResourceTranslation, TranslationTarget } from '@/sections/compose/stores/translator'
+
+const { CInputSelect } = components
 
 const LS_KEY = 'compose:resource-translator:languages'
 

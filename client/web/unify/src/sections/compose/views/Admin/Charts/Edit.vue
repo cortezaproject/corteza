@@ -92,7 +92,7 @@
 
                 <CFormGroup :label="$t('chart.colorScheme.label')" input-id="colorScheme">
                   <div class="flex items-center gap-2">
-                    <Select
+                    <CInputSelect
                       id="colorScheme"
                       v-model="chart.config.colorScheme"
                       :options="colorSchemes"
@@ -148,7 +148,7 @@
                           />
                         </div>
                       </template>
-                    </Select>
+                    </CInputSelect>
 
                     <Button
                       v-if="showEditColorSchemeButton"
@@ -389,11 +389,12 @@ const {
   CEditorSection,
   CEditorSections,
   CEditorToolbar,
-  CInputDelete,
   CInputColorPicker,
+  CInputDelete,
+  CInputSelect,
   CLoadingState,
-  CViewContainer,
   CSaveConflictDialog,
+  CViewContainer,
 } = components
 
 const { t } = useI18n()

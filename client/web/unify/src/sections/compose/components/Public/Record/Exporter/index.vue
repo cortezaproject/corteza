@@ -39,7 +39,7 @@
         <!-- Date range (only when rangeType = range) -->
         <CFormSection v-if="rangeType === 'range'" :columns="2">
           <CFormGroup :label="$t('block.recordList.export.rangeBy')">
-            <Select
+            <CInputSelect
               v-model="rangeBy"
               :options="rangeByOptions"
               option-label="label"
@@ -50,7 +50,7 @@
           </CFormGroup>
 
           <CFormGroup :label="$t('block.recordList.export.dateRange')">
-            <Select
+            <CInputSelect
               v-model="rangePreset"
               :options="dateRangeOptions"
               option-label="label"
@@ -101,11 +101,11 @@
             v-model="forTimezone"
             :label="$t('block.recordList.export.specifyTimezone')"
           />
-          <Select
+          <CInputSelect
             v-if="forTimezone"
             v-model="exportTimezone"
             :options="timezones"
-            filter
+            :hide-search="false"
             :placeholder="$t('block.recordList.export.timezonePlaceholder')"
             class="w-full"
           />
@@ -116,7 +116,7 @@
           :label="$t('block.recordList.export.multiValueDelimiter.label')"
           v-if="hasMultiValueField"
         >
-          <Select
+          <CInputSelect
             v-model="multiValueDelimiter"
             :options="delimiterOptions"
             option-label="label"
@@ -175,7 +175,7 @@ import moment from 'moment'
 import { components } from '@planetcrust/human-vue'
 import { getFieldFilter } from '../../../../lib/record-filter'
 
-const { CInputDateTime } = components
+const { CInputDateTime, CInputSelect } = components
 
 const { t } = useI18n()
 const $ComposeAPI = inject('$ComposeAPI')

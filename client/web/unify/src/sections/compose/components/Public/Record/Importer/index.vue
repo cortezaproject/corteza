@@ -28,7 +28,7 @@
 
         <CFormSection :columns="2">
           <CFormGroup :label="$t('block.recordList.import.onError')">
-            <Select
+            <CInputSelect
               v-model="onError"
               :options="onErrorOptions"
               option-label="label"
@@ -38,7 +38,7 @@
           </CFormGroup>
 
           <CFormGroup :label="$t('block.recordList.import.multiValueDelimiter.label')">
-            <Select
+            <CInputSelect
               v-model="multiValueDelimiter"
               :options="delimiterOptions"
               option-label="label"
@@ -69,7 +69,7 @@
           <Column :header="$t('block.recordList.import.fileColumns')" field="fileColumn" />
           <Column :header="$t('block.recordList.import.moduleFields')" style="width: 55%">
             <template #body="{ data }">
-              <Select
+              <CInputSelect
                 v-model="data.moduleField"
                 :options="mappableFields"
                 option-label="label"
@@ -218,7 +218,7 @@ import { useI18n } from 'vue-i18n'
 import moment from 'moment'
 import { components, useFileUpload } from '@planetcrust/human-vue'
 
-const { CFileDropZone } = components
+const { CFileDropZone, CInputSelect } = components
 
 const { t } = useI18n()
 const $ComposeAPI = inject('$ComposeAPI')

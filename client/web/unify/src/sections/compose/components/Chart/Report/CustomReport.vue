@@ -17,7 +17,7 @@
         :input-id="`customReportModule${index}`"
         required
       >
-        <Select
+        <CInputSelect
           :id="`customReportModule${index}`"
           :name="index === 0 ? 'moduleID' : undefined"
           v-model="report.moduleID"
@@ -28,7 +28,7 @@
           :invalid="missing('moduleID')"
           :pt="{ overlay: { class: 'max-w-lg' } }"
           class="w-full"
-          filter
+          :hide-search="false"
           data-testid="custom-report-module"
         />
       </CFormGroup>
@@ -38,7 +38,7 @@
         :label="$t('chart.edit.filter.preset')"
         :input-id="`customReportPreset${index}`"
       >
-        <Select
+        <CInputSelect
           :id="`customReportPreset${index}`"
           v-model="report.filter"
           :options="predefinedFilters"
@@ -96,7 +96,7 @@
         >
           <template #row="{ item: d, index: i }">
             <div class="contents" :data-testid="`custom-report-dimension-${i}`">
-              <Select
+              <CInputSelect
                 v-model="d.field"
                 :options="dimensionFields"
                 option-label="text"
@@ -107,11 +107,11 @@
                 :pt="{ overlay: { class: 'max-w-lg' } }"
                 size="small"
                 class="w-full min-w-0"
-                filter
+                :hide-search="false"
                 data-testid="custom-report-dimension-field"
                 @change="e => onDimFieldChange(e.value, d)"
               />
-              <Select
+              <CInputSelect
                 v-model="d.modifier"
                 :options="dimensionModifiers"
                 option-label="text"
@@ -163,7 +163,7 @@
           fit-width
         >
           <template #row="{ item: m, index: i }">
-            <Select
+            <CInputSelect
               v-model="m.field"
               :options="metricFields"
               option-label="text"
@@ -174,10 +174,10 @@
               :pt="{ overlay: { class: 'max-w-lg' } }"
               size="small"
               class="w-full min-w-0"
-              filter
+              :hide-search="false"
               @change="e => onMetricFieldChange(e.value, m)"
             />
-            <Select
+            <CInputSelect
               v-model="m.aggregate"
               :options="metricAggregates"
               option-label="text"
@@ -273,6 +273,7 @@
 </template>
 
 <script setup>
+import { components } from '@planetcrust/human-vue'
 import { computed, inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { compose } from '@planetcrust/human-js'
@@ -284,6 +285,8 @@ import {
   isUntouchedReport,
   newCustomDimension,
 } from '../../../lib/custom-chart'
+
+const { CInputSelect } = components
 
 const { t } = useI18n()
 

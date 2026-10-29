@@ -669,7 +669,7 @@
             <span class="text-muted-color">
               {{ $t('block.recordList.pagination.recordsPerPage') }}
             </span>
-            <Select
+            <CInputSelect
               v-model="currentPerPage"
               :options="pageSizeOptions"
               option-label="label"
@@ -727,18 +727,18 @@
           />
         </CFormGroup>
         <CFormGroup :label="$t('block.recordList.summaries.param.field.label')">
-          <Select
+          <CInputSelect
             v-model="customSummaryDraft.field"
             :options="summaryFieldOptions"
             option-label="label"
             option-value="name"
             :placeholder="$t('block.recordList.summaries.param.field.placeholder')"
-            filter
+            :hide-search="false"
             class="w-full"
           />
         </CFormGroup>
         <CFormGroup :label="$t('block.recordList.summaries.param.metric.label')">
-          <Select
+          <CInputSelect
             v-model="customSummaryDraft.metric"
             :options="summaryMetrics"
             option-label="label"
@@ -873,13 +873,14 @@ import {
 } from '@planetcrust/human-vue'
 const {
   CEmptyState,
+  CFieldPicker,
   CFieldViewer,
   CInputSearch,
-  CFieldPicker,
+  CInputSelect,
   CPager,
   CSaveConflictDialog,
-  CValueUnset,
   CSegmented,
+  CValueUnset,
 } = components
 import { useModuleStore } from '@planetcrust/human-vue'
 import { useRecordStore } from '@planetcrust/human-vue'

@@ -5,7 +5,7 @@
 
   <Teleport to="#topbar-tools" defer>
     <div v-if="page" class="flex items-center gap-2">
-      <Select
+      <CInputSelect
         v-if="layouts.length > 1"
         :key="layoutSelectKey"
         :model-value="pageLayout?.pageLayoutID"
@@ -348,7 +348,7 @@
               <CFormSection :columns="2">
                 <!-- Header style -->
                 <CFormGroup :label="$t('block.general.headerStyle')">
-                  <Select
+                  <CInputSelect
                     v-model="editingBlock.style.variants.headerText"
                     :options="headerTextVariantOptions"
                     option-label="label"
@@ -359,7 +359,7 @@
 
                 <!-- Magnify option -->
                 <CFormGroup :label="$t('block.general.magnifyLabel')">
-                  <Select
+                  <CInputSelect
                     v-model="magnifyOption"
                     :options="magnifyOptions"
                     option-label="label"
@@ -546,7 +546,7 @@ import { useResourceTranslations } from '@/sections/compose/composables/useResou
 import { useTranslatorStore } from '@/sections/compose/stores/translator'
 import { applyPageTranslations, pageKeyLabel } from '@/sections/compose/lib/resource-translations'
 
-const { CEmptyState, CLoadingState, CSaveConflictDialog } = components
+const { CEmptyState, CInputSelect, CLoadingState, CSaveConflictDialog } = components
 
 const { t } = useI18n()
 const confirm = useConfirm()

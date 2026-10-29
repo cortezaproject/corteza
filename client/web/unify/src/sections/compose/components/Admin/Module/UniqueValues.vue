@@ -36,7 +36,7 @@
       <template #detail="{ item: rule, index }">
         <div class="flex flex-wrap items-end justify-between gap-4 mb-4">
           <CFormGroup :name="`rule_${index}_field`" class="flex-grow max-w-sm">
-            <Select
+            <CInputSelect
               v-model="rule.currentField"
               :placeholder="$t('module.edit.config.uniqueValues.searchFields')"
               :options="filterFieldOptions(rule)"
@@ -52,7 +52,7 @@
                 <span v-if="value">{{ getOptionLabel(getField(value)) }}</span>
                 <span v-else class="text-muted-color">{{ placeholder }}</span>
               </template>
-            </Select>
+            </CInputSelect>
           </CFormGroup>
 
           <FormField :name="`rule_${index}_strict`" class="flex items-center gap-3">
@@ -91,7 +91,7 @@
 
           <Column :header="$t('module.edit.config.uniqueValues.valueModifiers')">
             <template #body="{ data }">
-              <Select
+              <CInputSelect
                 v-model="data.modifier"
                 :options="modifierOptions"
                 optionLabel="text"
@@ -104,7 +104,7 @@
 
           <Column :header="$t('module.edit.config.uniqueValues.multiValues')">
             <template #body="{ data }">
-              <Select
+              <CInputSelect
                 v-model="data.multiValue"
                 :options="multiValueOptions"
                 optionLabel="text"
@@ -134,8 +134,11 @@
 </template>
 
 <script setup>
+import { components } from '@planetcrust/human-vue'
 import { computed, inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+
+const { CInputSelect } = components
 
 const module = inject('moduleDraft')
 

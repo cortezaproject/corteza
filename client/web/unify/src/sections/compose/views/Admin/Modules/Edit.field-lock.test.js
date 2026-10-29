@@ -57,6 +57,7 @@ vi.mock('@planetcrust/human-vue', () => ({
   }),
   usePresence: () => ({ others: ref([]), count: ref(0) }),
   components: {
+    CInputSelect: { name: 'CInputSelect', template: '<div />' },
     CPresencePill: { name: 'CPresencePill', template: '<div />' },
     CSaveConflictDialog: { name: 'CSaveConflictDialog', template: '<div />' },
     CViewContainer: { name: 'CViewContainer', template: '<div><slot /></div>' },
@@ -163,7 +164,7 @@ async function mountEdit() {
           props: ['modelValue', 'size', 'disabled'],
           template: '<input class="name-input" :disabled="disabled" />',
         },
-        Select: {
+        CInputSelect: {
           props: ['modelValue', 'options', 'size', 'disabled'],
           template: '<select class="kind-select" :disabled="disabled" />',
         },

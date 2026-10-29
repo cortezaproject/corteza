@@ -81,6 +81,7 @@ vi.mock('@planetcrust/human-vue', () => ({
   }),
   usePresence: () => ({ others: ref([]), count: ref(0) }),
   components: {
+    CInputSelect: { name: 'CInputSelect', template: '<div />' },
     CSaveConflictDialog: { name: 'CSaveConflictDialog', template: '<div />' },
     CPresencePill: { name: 'CPresencePill', template: '<div />' },
     CViewContainer: { name: 'CViewContainer', template: '<div><slot /></div>' },
@@ -132,7 +133,7 @@ const passthrough = name => ({ name, template: '<div><slot /></div>' })
 // The picker, cut down to the two things these tests read off it — the option
 // list it was handed, and the header slot the add control lives in.
 const SelectStub = {
-  name: 'Select',
+  name: 'CInputSelect',
   props: { options: { type: Array, default: () => [] }, modelValue: { default: undefined } },
   template: '<div class="select"><slot name="header" /></div>',
 }
@@ -178,7 +179,7 @@ function mountEditor(namespace = { namespaceID: 'N1', slug: 'ns' }) {
         CFormGroup: passthrough('CFormGroup'),
         CEditorActions: passthrough('CEditorActions'),
         ButtonGroup: passthrough('ButtonGroup'),
-        Select: SelectStub,
+        CInputSelect: SelectStub,
         Dialog: DialogStub,
         Button: ButtonStub,
         InputText: InputStub,

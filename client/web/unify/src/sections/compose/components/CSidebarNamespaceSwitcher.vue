@@ -1,13 +1,13 @@
 <template>
   <div class="flex items-center gap-1 my-1">
     <FloatLabel variant="on" class="flex-1 min-w-0">
-      <Select
+      <CInputSelect
         id="namespace-selector"
         :model-value="currentNamespaceObject"
         :options="selectOptions"
         option-label="name"
         data-key="namespaceID"
-        filter
+        :hide-search="false"
         :filter-fields="['name', 'slug']"
         auto-filter-focus
         reset-filter-on-hide
@@ -32,7 +32,7 @@
             {{ $t('sidebar.namespaceSelector.allNamespaces') }}
           </RouterLink>
         </template>
-      </Select>
+      </CInputSelect>
       <label for="namespace-selector">{{ $t('sidebar.namespaceSelector.label') }}</label>
     </FloatLabel>
 
@@ -50,9 +50,11 @@
 </template>
 
 <script setup>
-import { useNamespaceStore } from '@planetcrust/human-vue'
+import { components, useNamespaceStore } from '@planetcrust/human-vue'
 import { computed, inject } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+
+const { CInputSelect } = components
 
 const route = useRoute()
 const router = useRouter()

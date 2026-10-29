@@ -23,7 +23,7 @@
         :label="$t('chart.edit.formatting.presetFormats.label')"
         :input-id="`${idPrefix}PresetFormat`"
       >
-        <Select
+        <CInputSelect
           :id="`${idPrefix}PresetFormat`"
           v-model="model.presetFormat"
           :options="formatOptions"
@@ -52,7 +52,10 @@
 </template>
 
 <script setup>
+import { components } from '@planetcrust/human-vue'
 import { useI18n } from 'vue-i18n'
+
+const { CInputSelect } = components
 
 const { t } = useI18n()
 

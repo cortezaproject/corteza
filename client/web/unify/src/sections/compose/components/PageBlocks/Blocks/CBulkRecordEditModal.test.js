@@ -7,7 +7,10 @@ import { compose } from '@planetcrust/human-js'
 
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: k => k }) }))
 vi.mock('@planetcrust/human-vue', () => ({
-  components: { CFieldEditor: { name: 'CFieldEditor', props: ['field'], template: '<div />' } },
+  components: {
+    CInputSelect: { name: 'CInputSelect', template: '<div />' },
+    CFieldEditor: { name: 'CFieldEditor', props: ['field'], template: '<div />' },
+  },
 }))
 
 import CBulkRecordEditModal from './CBulkRecordEditModal.vue'
@@ -35,7 +38,7 @@ function mountModal(props = {}) {
       stubs: {
         Dialog: { template: '<div><slot /><slot name="footer" /></div>' },
         CFormGroup: { template: '<div class="group"><slot name="actions" /><slot /></div>' },
-        Select: { name: 'Select', template: '<div class="field-select" />' },
+        CInputSelect: { name: 'CInputSelect', template: '<div class="field-select" />' },
         Button: { props: ['icon'], template: '<button :data-icon="icon" />' },
         Divider: true,
       },

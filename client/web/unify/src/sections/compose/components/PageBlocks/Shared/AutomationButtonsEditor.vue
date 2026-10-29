@@ -51,7 +51,7 @@
             </CFormGroup>
 
             <CFormGroup :label="$t('block.automation.buttonVariant')">
-              <Select
+              <CInputSelect
                 :model-value="item.variant"
                 :options="variantOptions"
                 option-label="label"
@@ -77,7 +77,7 @@
                     class="pointer-events-none !py-0.5 !px-2 !text-xs"
                   />
                 </template>
-              </Select>
+              </CInputSelect>
             </CFormGroup>
 
             <CFormGroup :description="visibilityDescription">
@@ -209,7 +209,7 @@ import { useI18n } from 'vue-i18n'
 import { components, constraintChips } from '@planetcrust/human-vue'
 import { pageFitsResourceType, triggerCanApply } from '@/sections/compose/lib/script-events'
 
-const { CFieldMessage, CLoadingState, CMarkdownLine, CPill, CTypeChip } = components
+const { CFieldMessage, CInputSelect, CLoadingState, CMarkdownLine, CPill, CTypeChip } = components
 
 const { t } = useI18n()
 

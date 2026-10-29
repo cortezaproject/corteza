@@ -15,7 +15,7 @@
     </div>
 
     <div class="col-span-3">
-      <Select
+      <CInputSelect
         v-show="strategy !== types.Omit"
         :modelValue="strategy"
         :options="strategies"
@@ -51,9 +51,12 @@
 </template>
 
 <script setup>
+import { components } from '@planetcrust/human-vue'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { defaultConfigDraft, types } from './encoding-strategy'
+
+const { CInputSelect } = components
 
 const props = defineProps({
   config: { type: Object, required: true },

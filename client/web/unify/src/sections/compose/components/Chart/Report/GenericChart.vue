@@ -32,7 +32,7 @@
             :label="$t('chart.edit.yAxis.labelPosition.label')"
             input-id="yAxisLabelPosition"
           >
-            <Select
+            <CInputSelect
               id="yAxisLabelPosition"
               v-model="r.yAxis.labelPosition"
               :options="axisLabelPositions"
@@ -105,7 +105,7 @@
         </CFormGroup>
 
         <CFormGroup :label="$t('chart.edit.metric.output.label')" :input-id="`metricType${index}`">
-          <Select
+          <CInputSelect
             :id="`metricType${index}`"
             v-model="metric.type"
             :options="chartTypes"
@@ -153,7 +153,7 @@
           :label="$t('chart.edit.metric.lineStyle.label')"
           :input-id="`metricLineStyle${index}`"
         >
-          <Select
+          <CInputSelect
             :id="`metricLineStyle${index}`"
             :model-value="getLineStyle(metric)"
             :options="lineStyleOptions"
@@ -169,7 +169,7 @@
           :label="$t('chart.edit.metric.symbol.label')"
           :input-id="`metricSymbol${index}`"
         >
-          <Select
+          <CInputSelect
             :id="`metricSymbol${index}`"
             v-model="metric.symbol"
             :options="scatterSymbolOptions"
@@ -257,11 +257,14 @@
 </template>
 
 <script setup>
+import { components } from '@planetcrust/human-vue'
 import { computed, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { compose } from '@planetcrust/human-js'
 import ReportEdit from './ReportEdit.vue'
 import NumberFormatting from './NumberFormatting.vue'
+
+const { CInputSelect } = components
 
 const { t } = useI18n()
 

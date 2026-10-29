@@ -53,7 +53,7 @@
                   <label class="font-medium whitespace-nowrap">
                     {{ $t('module.edit.federationSettings.upstream.copyFrom') }}
                   </label>
-                  <Select
+                  <CInputSelect
                     :key="upstream.active"
                     v-model="upstream[upstream.active].copy"
                     :options="upstream[upstream.active].options"
@@ -121,7 +121,7 @@
             <CLoadingState v-if="downstream.processing" fill />
 
             <div v-else-if="downstream[downstream.active]" class="flex flex-col gap-4">
-              <Select
+              <CInputSelect
                 :key="downstream.active"
                 v-model="downstream[downstream.active].module"
                 :options="downstream[downstream.active].options"
@@ -159,7 +159,7 @@
                       @change="checkChange($event, 'downstream')"
                     />
 
-                    <Select
+                    <CInputSelect
                       v-show="sharedModuleFields.map"
                       :key="`${downstream.active}_${sharedModuleFields.name}`"
                       v-model="sharedModuleFields.mapped"
@@ -207,7 +207,7 @@ import { computed, inject, ref, watch, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { components } from '@planetcrust/human-vue'
 
-const { CEmptyState, CLoadingState } = components
+const { CEmptyState, CInputSelect, CLoadingState } = components
 
 const props = defineProps({
   modal: {

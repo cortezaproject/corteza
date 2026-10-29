@@ -33,7 +33,7 @@
 
       <Divider v-if="allowAddField && fields.length" class="!m-0" />
 
-      <Select
+      <CInputSelect
         v-if="allowAddField"
         v-model="selectedField"
         :options="availableModuleFields"
@@ -42,12 +42,12 @@
         :placeholder="getFieldSelectorPlaceholder"
         class="w-full"
         @update:model-value="addField"
-        filter
+        :hide-search="false"
       >
         <template #option="{ option }">
           {{ option.label || option.name }}
         </template>
-      </Select>
+      </CInputSelect>
     </div>
 
     <template #footer>
@@ -90,7 +90,7 @@ import { compose, NoID } from '@planetcrust/human-js'
 import { components } from '@planetcrust/human-vue'
 import { useI18n } from 'vue-i18n'
 
-const { CFieldEditor } = components
+const { CFieldEditor, CInputSelect } = components
 
 const props = defineProps({
   visible: { type: Boolean, required: true },

@@ -102,7 +102,7 @@
     @update:visible="v => !v && (moveUnder = null)"
   >
     <CFormGroup v-if="moveUnder" :label="$t('page.list.parentPage')">
-      <Select
+      <CInputSelect
         v-model="moveUnder.targetID"
         :options="moveUnder.targets"
         option-label="label"
@@ -146,6 +146,8 @@ import PageTreeDragLayer from './PageTreeDragLayer.vue'
 import PageTreeHidden from './PageTreeHidden.vue'
 import PageTreeMenu from './PageTreeMenu.vue'
 import { findNode, PAGE_TREE_CARD, splitHidden, usePageTreeDrag } from './usePageTreeDrag'
+
+const { CInputSelect } = components
 
 const { CInputSearch, CPageHeader, CPermissionsButton, CRouterLinkButton, CViewContainer } =
   components
