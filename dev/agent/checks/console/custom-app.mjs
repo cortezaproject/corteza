@@ -330,7 +330,13 @@ drive(
       api('GET', `/system/application/${S.appID}`).meta?.description ===
         'Tickets for the front desk',
     )
-    await page.fill(tid('ca-description'), was)
+    // An empty fill on the Markdown editor can select its text and leave it.
+    if (was) await page.fill(tid('ca-description'), was)
+    else {
+      await page.raw.locator(tid('ca-description')).click()
+      await page.raw.keyboard.press('ControlOrMeta+a')
+      await page.raw.keyboard.press('Backspace')
+    }
     await page.click(tid('ca-save'))
     await page.raw
       .locator(`${tid('panel-status')}[data-status="saved"]`)

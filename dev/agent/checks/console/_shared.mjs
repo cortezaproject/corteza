@@ -192,7 +192,8 @@ export async function saved(page) {
   const save = page.raw.locator(
     '[data-test-id="panel-head"] [data-test-id="panel-save"]:not([disabled])',
   )
-  if (await save.count()) await save.click()
+  // Save turns off once a save is under way, so a miss here is not a failure.
+  if (await save.count()) await save.click({ timeout: 2000 }).catch(() => {})
   await page.raw
     .locator('[data-test-id="panel-status"][data-status="saving"]')
     .waitFor({ state: 'detached', timeout: 10000 })
