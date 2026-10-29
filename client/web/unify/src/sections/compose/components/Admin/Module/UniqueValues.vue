@@ -55,12 +55,10 @@
             </CInputSelect>
           </CFormGroup>
 
-          <FormField :name="`rule_${index}_strict`" class="flex items-center gap-3">
-            <label class="font-medium text-color mb-0">
-              {{ $t('module.edit.config.uniqueValues.preventRecordsSave') }}
-            </label>
-            <ToggleSwitch v-model="rule.strict" />
-          </FormField>
+          <CInputToggleCard
+            v-model="rule.strict"
+            :label="$t('module.edit.config.uniqueValues.preventRecordsSave')"
+          />
         </div>
 
         <p
@@ -138,7 +136,7 @@ import { components } from '@planetcrust/human-vue'
 import { computed, inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-const { CInputSelect } = components
+const { CInputSelect, CInputToggleCard } = components
 
 const module = inject('moduleDraft')
 
