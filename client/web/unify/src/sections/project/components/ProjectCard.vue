@@ -13,7 +13,8 @@
     </template>
 
     <span class="line-clamp-2">
-      {{ project.meta.description || $t('project.console.card.noDescription') }}
+      <CMarkdownLine v-if="project.meta.description" :source="project.meta.description" />
+      <template v-else>{{ $t('project.console.card.noDescription') }}</template>
     </span>
 
     <template v-if="project.canUpdateProject" #buttons>
@@ -64,7 +65,7 @@ const props = defineProps({
 
 defineEmits(['open', 'edit'])
 
-const { CAvatarStack, CCard } = components
+const { CAvatarStack, CCard, CMarkdownLine } = components
 
 const { locale } = useI18n()
 const face = useProjectFace()

@@ -52,9 +52,13 @@
               :icon="ICON"
               :hue="hueOf(a.facts)"
               :title="a.facts.name"
-              :subtitle="a.facts.description || $t('project.console.agents.noDescription')"
+              :subtitle="$t('project.console.agents.noDescription')"
               :data-test-id="`ag-row-${a.agentID}`"
-            />
+            >
+              <template v-if="a.facts.description" #subtitle>
+                <CMarkdownLine :source="a.facts.description" />
+              </template>
+            </CEntityLabel>
           </template>
         </Column>
         <Column :header="$t('project.console.agents.columns.status')">
@@ -138,7 +142,8 @@
           </CPill>
         </template>
         <span data-test-id="ag-card-description">
-          {{ a.facts.description || $t('project.console.agents.noDescription') }}
+          <CMarkdownLine v-if="a.facts.description" :source="a.facts.description" />
+          <template v-else>{{ $t('project.console.agents.noDescription') }}</template>
         </span>
         <template #chips>
           <CPill
@@ -218,7 +223,16 @@ const FLOW = '3.4'
 const AGENT = resourceKind('system:agent')
 const ICON = AGENT.icon
 
-const { CCard, CCardGrid, CEmptyState, CEntityLabel, CPanel, CPill, CTableSkeleton } = components
+const {
+  CCard,
+  CCardGrid,
+  CEmptyState,
+  CEntityLabel,
+  CMarkdownLine,
+  CPanel,
+  CPill,
+  CTableSkeleton,
+} = components
 const { t } = useI18n()
 const router = useRouter()
 const $SystemAPI = inject('$SystemAPI')

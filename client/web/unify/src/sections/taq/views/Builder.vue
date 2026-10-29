@@ -67,12 +67,12 @@
       </CNotice>
 
       <!-- Optional Description -->
-      <div
+      <MarkdownText
         v-if="editor.automation.value.meta?.description"
-        class="text-sm text-muted-color whitespace-pre-wrap px-1"
-      >
-        {{ editor.automation.value.meta.description }}
-      </div>
+        :source="editor.automation.value.meta.description"
+        :html="false"
+        class="text-sm text-muted-color px-1"
+      />
 
       <div class="flex items-center gap-2">
         <!-- Main toggle/run card -->
@@ -615,6 +615,7 @@ import { computed, inject, nextTick, onMounted, onUnmounted, provide, ref, watch
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 
+import MarkdownText from '@/components/MarkdownText.vue'
 import ConfigSidebar from '@/sections/taq/components/builder/ConfigSidebar.vue'
 import NodePicker from '@/sections/taq/components/builder/NodePicker.vue'
 import ReferencePanel from '@/sections/taq/components/builder/ReferencePanel.vue'

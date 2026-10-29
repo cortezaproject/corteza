@@ -28,12 +28,13 @@
       </CFormGroup>
 
       <CFormGroup :label="$t('list.dialog.create.description')" input-id="automation-description">
-        <Textarea
+        <MarkdownTextarea
           id="automation-description"
+          :html="false"
           v-model="form.description"
           :placeholder="$t('list.dialog.create.descriptionPlaceholder')"
           class="w-full"
-          rows="3"
+          :rows="3"
         />
       </CFormGroup>
 
@@ -86,6 +87,7 @@
 </template>
 
 <script setup>
+import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 import { inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'

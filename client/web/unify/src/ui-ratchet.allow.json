@@ -19,7 +19,7 @@
     "sections/workflow/components/Configurator/Function.vue": 6,
     "sections/workflow/components/Configurator/Trigger.vue": 2,
     "sections/workflow/components/ExpressionTable.vue": 3,
-    "sections/workflow/components/WorkflowEditor.vue": 4
+    "sections/workflow/components/WorkflowEditor.vue": 3
   },
   "progress-spinner": {
     "sections/compose/components/Admin/Module/DalSchemaAlterations.vue": 1,

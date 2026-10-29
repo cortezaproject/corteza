@@ -6,7 +6,7 @@
   <div v-else class="flex flex-col" data-test-id="ca-panel">
     <PanelHeader
       :title="app.name || $t(`${BASE}.untitled`)"
-      :subtitle="app.meta.description?.trim() || $t(`${BASE}.kind`)"
+      :subtitle="markdownLine(app.meta.description) || $t(`${BASE}.kind`)"
       :icon="ICON"
       :tint="app.enabled ? APP.hue : 'gray'"
       :back-label="$t(`${BASE}.back`)"
@@ -43,11 +43,11 @@
             :label="$t(`${BASE}.description`)"
             class="md:col-span-2"
           >
-            <Textarea
+            <MarkdownTextarea
               id="ca-description"
+              :html="false"
               v-model="app.meta.description"
-              rows="2"
-              auto-resize
+              :rows="2"
               :disabled="!canUpdate"
               data-test-id="ca-description"
             />
@@ -71,8 +71,9 @@
 </template>
 
 <script setup>
+import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 import { cloneDeep, isEqual } from 'lodash-es'
-import { system } from '@planetcrust/human-js'
+import { markdownLine, system } from '@planetcrust/human-js'
 import { components, resourceKind, useConfirmDelete } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'

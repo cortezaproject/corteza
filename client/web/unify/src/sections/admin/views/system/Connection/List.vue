@@ -61,7 +61,7 @@
       <template #body-description="{ data }">
         <div class="flex flex-col gap-2">
           <span class="text-description">
-            {{ data.meta?.description }}
+            <CMarkdownLine :source="data.meta?.description" />
           </span>
           <span
             v-if="isCatalog(data) && tagsOf(data).length"
@@ -149,7 +149,8 @@
               </template>
               <span class="flex flex-col gap-3">
                 <span>
-                  {{ c.meta?.description || $t('system.connections.list.noDescription') }}
+                  <CMarkdownLine v-if="c.meta?.description" :source="c.meta.description" />
+                  <template v-else>{{ $t('system.connections.list.noDescription') }}</template>
                 </span>
                 <span v-if="tagsOf(c).length" class="flex items-center gap-2 flex-wrap">
                   <CTypeChip v-for="tag in tagsOf(c)" :key="tag" :label="tagLabel(tag)" />
@@ -202,7 +203,7 @@
                     {{ $t(`system.connections.editor.statusValues.${c.status || 'draft'}`) }}
                   </CPill>
                 </template>
-                <template v-if="c.meta?.description">{{ c.meta.description }}</template>
+                <CMarkdownLine v-if="c.meta?.description" :source="c.meta.description" />
                 <template v-if="c.canDeleteConnection" #buttons>
                   <CInputDelete
                     :message="$t('system.connections.list.deleteConfirm')"
@@ -305,8 +306,9 @@ const {
   CCardGrid,
   CEmptyState,
   CInputDelete,
-  CPageHeader,
   CLoadingState,
+  CMarkdownLine,
+  CPageHeader,
   CPill,
   CResourceList,
   CSegmented,

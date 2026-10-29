@@ -65,14 +65,13 @@
           {{ $t('editor.readOnly') }}
         </CNotice>
 
-        <p
+        <MarkdownText
           v-if="workflow.meta.description"
+          :source="workflow.meta.description"
+          :html="false"
+          excerpt
           :class="{ 'mb-2': getRunAs }"
-          class="mb-0 truncate"
-          style="white-space: pre-line; max-height: 48px"
-        >
-          {{ workflow.meta.description }}
-        </p>
+        />
 
         <p v-if="getRunAs" class="mb-0 truncate">
           <b>{{ $t('editor.run-as') }}</b>
@@ -516,6 +515,7 @@ import {
 } from '@planetcrust/human-vue'
 const { CInputDelete, CNotice, CPill, CResizeHandle, CTypeChip } = components
 
+import MarkdownText from '@/components/MarkdownText.vue'
 import Configurator from './Configurator/index.vue'
 import WorkflowConfigurator from './Configurator/Workflow.vue'
 import Help from './Help.vue'

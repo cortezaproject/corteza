@@ -90,11 +90,11 @@
                 :description="$t('agent.editor.description.help')"
                 input-id="description"
               >
-                <Textarea
+                <MarkdownTextarea
                   id="description"
+                  :html="false"
                   v-model="agent.meta.description"
-                  rows="3"
-                  autoResize
+                  :rows="3"
                   :disabled="!canEditDefinition"
                 />
               </CFormGroup>
@@ -863,6 +863,7 @@
 </template>
 
 <script setup>
+import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 import { computed, inject, nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 

@@ -86,6 +86,9 @@
               :subtitle="excerptOf(a)"
               :data-test-id="`au-row-${a.id}`"
             >
+              <template v-if="a.facts.description" #subtitle>
+                <CMarkdownLine :source="a.facts.description" />
+              </template>
               <template #icon>
                 <i
                   v-tooltip.top="$t(`${BASE}.types.${a.kind}`)"
@@ -186,7 +189,10 @@
             {{ statusOf(a.facts) }}
           </CPill>
         </template>
-        <span data-test-id="au-card-excerpt">{{ excerptOf(a) }}</span>
+        <span data-test-id="au-card-excerpt">
+          <CMarkdownLine v-if="a.facts.description" :source="a.facts.description" />
+          <template v-else>{{ excerptOf(a) }}</template>
+        </span>
         <template v-if="a.facts.subWorkflow" #chips>
           <CPill variant="outline" data-test-id="au-card-sub">
             {{ $t(`${BASE}.subWorkflow`) }}
@@ -269,7 +275,16 @@ defineOptions({ inheritAttrs: false })
 
 const BASE = 'project.console.automations'
 
-const { CCard, CCardGrid, CEmptyState, CEntityLabel, CPanel, CPill, CTableSkeleton } = components
+const {
+  CCard,
+  CCardGrid,
+  CEmptyState,
+  CEntityLabel,
+  CMarkdownLine,
+  CPanel,
+  CPill,
+  CTableSkeleton,
+} = components
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()

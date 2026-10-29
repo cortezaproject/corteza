@@ -139,7 +139,7 @@
           class="block whitespace-normal break-words"
           data-test-id="cb-card-description"
         >
-          {{ c.facts.description }}
+          <CMarkdownLine :source="c.facts.description" />
         </span>
         <span data-test-id="cb-card-excerpt">{{ excerptOf(c.facts) }}</span>
         <template #chips>
@@ -223,7 +223,16 @@ const CHATBOT = resourceKind('system:chatbot')
 const ICON = CHATBOT.icon
 const BASE = 'project.console.chatbots'
 
-const { CCard, CCardGrid, CEmptyState, CEntityLabel, CPanel, CPill, CTableSkeleton } = components
+const {
+  CCard,
+  CCardGrid,
+  CEmptyState,
+  CEntityLabel,
+  CMarkdownLine,
+  CPanel,
+  CPill,
+  CTableSkeleton,
+} = components
 const { t } = useI18n()
 const router = useRouter()
 const $SystemAPI = inject('$SystemAPI')

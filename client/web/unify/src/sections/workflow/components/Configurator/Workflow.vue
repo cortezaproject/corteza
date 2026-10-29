@@ -53,12 +53,12 @@
       </CFormGroup>
 
       <CFormGroup :label="$t('configurator.description.label')">
-        <Textarea
+        <MarkdownTextarea
+          :html="false"
           v-model="localWorkflow.meta.description"
           data-test-id="input-description"
           :placeholder="$t('configurator.description.placeholder')"
-          rows="3"
-          autoResize
+          :rows="3"
         />
       </CFormGroup>
 
@@ -213,6 +213,7 @@ import { automation } from '@planetcrust/human-js'
 import Import from '../Import.vue'
 import Export from '../Export.vue'
 import NamespaceModuleSelector from '../NamespaceModuleSelector.vue'
+import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 
 const { CInputUser } = components
 
@@ -236,6 +237,7 @@ export default {
     CInputUser,
     Import,
     Export,
+    MarkdownTextarea,
     NamespaceModuleSelector,
   },
 

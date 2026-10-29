@@ -67,7 +67,7 @@
             v-if="data.meta?.description"
             class="text-xs text-muted-color whitespace-normal [overflow-wrap:anywhere] mr-10"
           >
-            {{ data.meta.description }}
+            <CMarkdownLine :source="data.meta.description" />
           </span>
         </div>
       </template>
@@ -121,6 +121,7 @@ import { useRouter } from 'vue-router'
 import { useAgentStore } from '@planetcrust/human-vue'
 
 const {
+  CMarkdownLine,
   CPill,
   CResourceList,
   CResourceStatusFilter,

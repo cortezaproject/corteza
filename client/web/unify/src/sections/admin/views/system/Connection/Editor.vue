@@ -81,10 +81,11 @@
                       input-id="description"
                       class="md:col-span-2"
                     >
-                      <Textarea
+                      <MarkdownTextarea
                         id="description"
+                        :html="false"
                         v-model="connection.meta.description"
-                        rows="3"
+                        :rows="3"
                         :disabled="!canEdit"
                       />
                     </CFormGroup>
@@ -192,6 +193,7 @@
 </template>
 
 <script setup>
+import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 import { computed, inject, nextTick, onMounted, ref, watch, reactive } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'

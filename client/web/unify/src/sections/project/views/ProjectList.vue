@@ -87,9 +87,13 @@
                     :icon="projectIcon(p)"
                     :hue="projectColor(p)"
                     :title="p.name"
-                    :subtitle="p.meta.description || $t('project.console.card.noDescription')"
+                    :subtitle="$t('project.console.card.noDescription')"
                     :data-test-id="`project-row-${p.projectID}`"
-                  />
+                  >
+                    <template v-if="p.meta.description" #subtitle>
+                      <CMarkdownLine :source="p.meta.description" />
+                    </template>
+                  </CEntityLabel>
                 </template>
               </Column>
               <Column :header="$t('project.console.landing.columns.status')">
@@ -267,11 +271,11 @@
         input-id="project-description"
         :label="$t('project.console.newProject.description')"
       >
-        <Textarea
+        <MarkdownTextarea
           id="project-description"
+          :html="false"
           v-model.trim="dialog.description"
-          rows="3"
-          auto-resize
+          :rows="3"
           data-test-id="project-description"
         />
       </CFormGroup>
@@ -311,6 +315,7 @@
 </template>
 
 <script setup>
+import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 import { components, resourceKind, useHeldLoading } from '@planetcrust/human-vue'
 import { computed, inject, onBeforeUnmount, onMounted, provide, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -353,6 +358,7 @@ const {
   CEmptyState,
   CEntityLabel,
   CInputIconColor,
+  CMarkdownLine,
   CPanel,
   CTableSkeleton,
   CSegmented,

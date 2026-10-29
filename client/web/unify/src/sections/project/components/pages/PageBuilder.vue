@@ -168,11 +168,11 @@
               :label="$t(`${BASE}.pageDescription`)"
               class="md:col-span-2"
             >
-              <Textarea
+              <MarkdownTextarea
                 id="pgb-page-description"
+                :html="false"
                 v-model="draft.description"
-                rows="2"
-                auto-resize
+                :rows="2"
                 :disabled="!canEdit"
                 :placeholder="$t(`${BASE}.pageDescriptionPlaceholder`)"
                 data-test-id="pgb-page-description"
@@ -229,6 +229,7 @@
 </template>
 
 <script setup>
+import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 import { PAGE_ICONS, components, hue, pageIconImage, pagePreset } from '@planetcrust/human-vue'
 import { computed, inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'

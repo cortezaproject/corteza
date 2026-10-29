@@ -20,7 +20,7 @@ const agentSectionDoc = "An agent's configuration is four objects — meta, beha
 
 const (
 	agentMetaDoc = `JSON object: the agent's labels. {"short":"Support triage","description":"Reads new tickets and files them","sidebarRoles":["<roleID>"]}. ` +
-		`'short' is the name a person sees and is required — an agent has no separate name field. 'sidebarRoles' names the roles whose members are offered the agent in the webapp's assistant drawer; an agent listing none is offered to nobody, except a shipped one, which is then offered to everyone signed in. ` +
+		`'short' is the name a person sees and is required — an agent has no separate name field. 'description' is Markdown, shown formatted. 'sidebarRoles' names the roles whose members are offered the agent in the webapp's assistant drawer; an agent listing none is offered to nobody, except a shipped one, which is then offered to everyone signed in. ` +
 		`It offers, it does not authorize: a member still needs permission to read the agent and to start a conversation.`
 
 	agentBehaviorDoc = `JSON object: what the agent is told and what it may draw on. ` +

@@ -59,7 +59,9 @@
             >
               <template #title>{{ m.name }}</template>
               <template v-if="m.meta?.description" #subtitle>
-                <span data-test-id="dl-row-description">{{ m.meta.description }}</span>
+                <span data-test-id="dl-row-description">
+                  <CMarkdownLine :source="m.meta.description" />
+                </span>
               </template>
             </CEntityLabel>
           </template>
@@ -146,7 +148,7 @@
         </template>
         <div class="h-full flex flex-col gap-3">
           <p v-if="m.meta?.description" class="text-description" data-test-id="dl-card-description">
-            {{ m.meta.description }}
+            <CMarkdownLine :source="m.meta.description" />
           </p>
           <FieldChips
             v-if="userFields(m).length"
@@ -246,7 +248,8 @@ defineOptions({ inheritAttrs: false })
 
 const FLOW = '3.1'
 
-const { CCard, CCardGrid, CEmptyState, CEntityLabel, CPanel, CTableSkeleton } = components
+const { CCard, CCardGrid, CEmptyState, CEntityLabel, CMarkdownLine, CPanel, CTableSkeleton } =
+  components
 const { t, locale } = useI18n()
 const $ComposeAPI = inject('$ComposeAPI')
 const $toast = inject('$toast', null)

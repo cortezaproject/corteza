@@ -22,11 +22,11 @@
         :input-id="`${testId}-description`"
         :label="$t('project.console.newItem.description')"
       >
-        <Textarea
+        <MarkdownTextarea
           :id="`${testId}-description`"
+          :html="false"
           v-model="description"
-          rows="3"
-          auto-resize
+          :rows="3"
           :data-test-id="`${testId}-description`"
         />
       </CFormGroup>
@@ -59,6 +59,7 @@
 </template>
 
 <script setup>
+import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 import { ref, watch } from 'vue'
 
 // The few things a new item outside the project's panes is made with: its

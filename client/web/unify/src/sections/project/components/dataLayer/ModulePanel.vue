@@ -59,11 +59,11 @@
             :label="$t('project.console.dataLayer.moduleDescription')"
             class="md:col-span-2"
           >
-            <Textarea
+            <MarkdownTextarea
               id="dl-module-description"
+              :html="false"
               v-model="description"
-              rows="2"
-              auto-resize
+              :rows="2"
               :disabled="!canEdit"
               :placeholder="$t('project.console.dataLayer.moduleDescriptionPlaceholder')"
               data-test-id="dl-module-description"
@@ -183,6 +183,7 @@
 </template>
 
 <script setup>
+import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 import { compose, NoID } from '@planetcrust/human-js'
 import { components, isHue, useConfirmDelete } from '@planetcrust/human-vue'
 import { computed, inject, ref, toRaw, watch } from 'vue'

@@ -28,11 +28,11 @@
         input-id="description"
         class="lg:col-span-2"
       >
-        <Textarea
+        <MarkdownTextarea
           id="description"
+          :html="false"
           v-model="chatbot.description"
-          rows="2"
-          auto-resize
+          :rows="2"
           :disabled="disabled"
         />
       </CFormGroup>
@@ -139,6 +139,7 @@
 </template>
 
 <script setup>
+import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 import { components } from '@planetcrust/human-vue'
 import { computed, inject } from 'vue'
 import { useConfirm } from 'primevue/useconfirm'

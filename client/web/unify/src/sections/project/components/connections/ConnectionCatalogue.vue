@@ -88,11 +88,12 @@
         </template>
         <span class="flex flex-col gap-3">
           <span data-test-id="cc-card-description">
-            {{
-              e.missing
-                ? $t(`${BASE}.missing`)
-                : e.connection?.meta?.description || $t(`${BASE}.noDescription`)
-            }}
+            <template v-if="e.missing">{{ $t(`${BASE}.missing`) }}</template>
+            <CMarkdownLine
+              v-else-if="e.connection?.meta?.description"
+              :source="e.connection.meta.description"
+            />
+            <template v-else>{{ $t(`${BASE}.noDescription`) }}</template>
           </span>
           <span class="flex items-center gap-2 flex-wrap">
             <CPill
@@ -161,7 +162,7 @@ defineOptions({ inheritAttrs: false })
 
 const BASE = 'project.console.connections.catalogue'
 
-const { CCard, CCardGrid, CEmptyState, CPill, CTypeChip, CLoadingState } = components
+const { CCard, CCardGrid, CEmptyState, CMarkdownLine, CPill, CTypeChip, CLoadingState } = components
 const { t, te } = useI18n()
 const $SystemAPI = inject('$SystemAPI')
 const $toast = inject('$toast', null)

@@ -73,7 +73,7 @@
             v-if="data.meta?.description"
             class="text-xs text-muted-color whitespace-normal [overflow-wrap:anywhere] mr-10"
           >
-            {{ data.meta.description }}
+            <CMarkdownLine :source="data.meta.description" />
           </span>
           <div
             v-for="group in getWorkflowLabels(data)"
@@ -170,6 +170,7 @@ import Export from '../components/Export.vue'
 import NamespaceModuleSelector from '../components/NamespaceModuleSelector.vue'
 
 const {
+  CMarkdownLine,
   CPill,
   CResourceList,
   CResourceStatusFilter,

@@ -85,7 +85,7 @@
             v-if="data.meta?.description"
             class="text-xs text-muted-color whitespace-normal [overflow-wrap:anywhere] mr-10"
           >
-            {{ data.meta.description }}
+            <CMarkdownLine :source="data.meta.description" />
           </span>
         </div>
       </template>
@@ -145,7 +145,8 @@ import {
 import { useAutomationStore } from '@planetcrust/human-vue'
 import TriggerChips from '@/sections/admin/components/Automation/TriggerChips.vue'
 
-const { CUserAvatar, CPill, CResourceList, CResourceStatusFilter, CViewContainer } = components
+const { CMarkdownLine, CPill, CResourceList, CResourceStatusFilter, CUserAvatar, CViewContainer } =
+  components
 
 const { t } = useI18n()
 const { confirmDelete } = useConfirmDelete()

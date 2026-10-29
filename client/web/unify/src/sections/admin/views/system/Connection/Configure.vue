@@ -15,7 +15,7 @@
                 :name="connection.meta?.short || connection.handle"
               />
               <span v-if="connection?.meta?.description" class="text-description">
-                {{ connection.meta.description }}
+                <CMarkdownLine :source="connection.meta.description" />
               </span>
               <CPill
                 v-if="connection?.updateAvailable"
@@ -184,8 +184,15 @@ import ConnectorSetupSteps from './ConnectorSetupSteps.vue'
 import { connectorTagLabel } from './tags'
 import { useConnectorUpdate } from './useConnectorUpdate'
 
-const { CEditorSection, CEditorSections, CEditorToolbar, CInputDelete, CPill, CViewContainer } =
-  components
+const {
+  CEditorSection,
+  CEditorSections,
+  CEditorToolbar,
+  CInputDelete,
+  CMarkdownLine,
+  CPill,
+  CViewContainer,
+} = components
 
 const route = useRoute()
 const router = useRouter()

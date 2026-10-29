@@ -14,6 +14,11 @@ vi.mock('@planetcrust/human-vue', async () => {
     changedAtText: () => '',
     components: {
       CViewContainer: { name: 'CViewContainer', template: '<div><slot /></div>' },
+      CMarkdownLine: {
+        name: 'CMarkdownLine',
+        props: ['source'],
+        template: '<span>{{ source }}</span>',
+      },
       CResourceList: {
         name: 'CResourceList',
         props: {

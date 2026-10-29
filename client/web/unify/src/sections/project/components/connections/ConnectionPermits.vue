@@ -54,7 +54,13 @@
           <span :data-test-id="`cp-provider-${connectorID(e)}`">{{ providerOf(e) }}</span>
         </template>
         <span class="flex flex-col gap-3">
-          <span>{{ e.connection?.meta?.description || $t(`${BASE}.noDescription`) }}</span>
+          <span>
+            <CMarkdownLine
+              v-if="e.connection?.meta?.description"
+              :source="e.connection.meta.description"
+            />
+            <template v-else>{{ $t(`${BASE}.noDescription`) }}</template>
+          </span>
           <span
             v-if="noteOf(e)"
             :class="e.missing ? 'text-amber-700 dark:text-amber-400' : ''"
@@ -219,7 +225,8 @@ defineOptions({ inheritAttrs: false })
 
 const BASE = 'project.console.connections.permits'
 
-const { CCard, CCardGrid, CEmptyState, CLoadingState, CPanel, CPill, CTypeChip } = components
+const { CCard, CCardGrid, CEmptyState, CLoadingState, CMarkdownLine, CPanel, CPill, CTypeChip } =
+  components
 
 // Puts the list's checkbox level with the middle of the 40px connector logo,
 // and keeps it there, at the top, when the text beside it runs longer.

@@ -143,7 +143,7 @@
                   <template #default="{ item }">
                     <span class="font-medium text-sm">{{ item.label }}</span>
                     <p v-if="item.description" class="text-sm text-muted-color mt-1 mb-0">
-                      {{ item.description }}
+                      <CMarkdownLine :source="item.description" />
                     </p>
                   </template>
                 </CFormItemList>
@@ -159,7 +159,7 @@
                   <template #default="{ item }">
                     <span class="font-medium text-sm">{{ item.label }}</span>
                     <p v-if="item.description" class="text-sm text-muted-color mt-1 mb-0">
-                      {{ item.description }}
+                      <CMarkdownLine :source="item.description" />
                     </p>
                   </template>
                 </CFormItemList>
@@ -209,7 +209,7 @@ import { useI18n } from 'vue-i18n'
 import { components, constraintChips } from '@planetcrust/human-vue'
 import { pageFitsResourceType, triggerCanApply } from '@/sections/compose/lib/script-events'
 
-const { CFieldMessage, CLoadingState, CPill, CTypeChip } = components
+const { CFieldMessage, CLoadingState, CMarkdownLine, CPill, CTypeChip } = components
 
 const { t } = useI18n()
 

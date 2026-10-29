@@ -50,11 +50,11 @@
               :label="$t('automation.workflows.editor.info.description')"
               class="md:col-span-2"
             >
-              <Textarea
+              <MarkdownTextarea
                 id="description"
-                name="description"
+                :html="false"
                 v-model="workflow.meta.description"
-                rows="3"
+                :rows="3"
               />
             </CFormGroup>
 
@@ -117,6 +117,7 @@
 </template>
 
 <script setup>
+import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 import { computed, inject, nextTick, onMounted, ref, watch } from 'vue'
 import WorkflowTriggers from '@/sections/admin/components/Workflow/WorkflowTriggers.vue'
 import { useRoute, useRouter } from 'vue-router'
