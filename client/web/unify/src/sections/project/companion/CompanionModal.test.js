@@ -215,7 +215,7 @@ describe('CompanionModal — flow 3.1', () => {
     template:
       '<textarea v-bind="$attrs" :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)" />',
   }
-  const IconSelect = {
+  const CInputSelect = {
     props: ['modelValue', 'options'],
     template: '<div v-bind="$attrs" :data-value="modelValue" />',
   }
@@ -252,7 +252,7 @@ describe('CompanionModal — flow 3.1', () => {
         props: { project: dlProject },
         global: {
           components: { CDialog, CCheckbox, CInputChoices },
-          stubs: { Dialog, Button, InputText, Textarea, IconSelect, ToggleSwitch: true },
+          stubs: { Dialog, Button, InputText, Textarea, CInputSelect, ToggleSwitch: true },
           directives: { tooltip: {} },
         },
       },

@@ -89,36 +89,19 @@
                   class="grid grid-cols-1 sm:grid-cols-[13rem_10rem_minmax(0,1fr)] gap-2 flex-1 min-w-0"
                 >
                   <!-- Field picker -->
-                  <Select
+                  <CInputSelect
                     v-model="f.name"
                     :options="filterableFields"
-                    option-label="label"
+                    :option-label="fieldLabel"
                     option-value="name"
+                    :option-icon="o => kindIcon(o.kind)"
                     :placeholder="$t('block.recordList.filter.fieldPlaceholder')"
-                    filter
+                    :hide-search="false"
+                    :show-clear="false"
                     class="min-w-0"
                     size="small"
                     @change="onFieldChange(gi, fi)"
-                  >
-                    <template #value="{ value, placeholder }">
-                      <span v-if="getField(value)" class="flex items-center gap-2 min-w-0">
-                        <i
-                          :class="kindIcon(getField(value).kind)"
-                          class="text-xs text-muted-color"
-                        />
-                        <span class="whitespace-normal break-words">
-                          {{ getField(value).label || value }}
-                        </span>
-                      </span>
-                      <span v-else>{{ placeholder }}</span>
-                    </template>
-                    <template #option="{ option }">
-                      <span class="flex items-center gap-2">
-                        <i :class="kindIcon(option.kind)" class="text-xs text-muted-color" />
-                        <span>{{ option.label || option.name }}</span>
-                      </span>
-                    </template>
-                  </Select>
+                  />
 
                   <!-- Operator -->
                   <Select
@@ -297,7 +280,7 @@ import {
   IS_NOT_EMPTY,
 } from '../../lib/record-filter'
 
-const { CFieldEditor, CSegmented } = components
+const { CFieldEditor, CInputSelect, CSegmented } = components
 const { t } = useI18n()
 const confirm = useConfirm()
 
@@ -376,6 +359,8 @@ const filterableFields = computed(() => {
 
   return [...regular, ...system, ...paths]
 })
+
+const fieldLabel = f => f.label || f.name
 
 function getField(name) {
   return filterableFields.value.find(f => f.name === name)

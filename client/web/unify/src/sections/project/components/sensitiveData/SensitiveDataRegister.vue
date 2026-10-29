@@ -252,10 +252,14 @@
             input-id="sdr-category"
             :label="$t('project.console.sensitiveData.fields.category')"
           >
-            <IconSelect
+            <CInputSelect
               v-model="draft.category"
               input-id="sdr-category"
               :options="choices('categories', SD_CATEGORIES, draft.category, categoryIcon)"
+              option-value="value"
+              option-look="tile"
+              :option-hue="() => ROW_HUE"
+              :show-clear="false"
               :disabled="!editable"
               data-test-id="sdr-category"
             />
@@ -396,9 +400,13 @@
               :label="$t('project.console.sensitiveData.location.kind')"
               class="xl:col-span-2"
             >
-              <IconSelect
+              <CInputSelect
                 v-model="loc.kind"
                 :options="choices('locationKinds', LOCATION_KIND_KEYS, loc.kind, kindIcon)"
+                option-value="value"
+                option-look="tile"
+                :option-hue="() => 'blue'"
+                :show-clear="false"
                 :disabled="!editable"
                 :data-test-id="`sdr-location-${i}-kind`"
               />
@@ -587,7 +595,6 @@ import {
 } from '../../config/sensitiveData'
 import { formatDay } from '../../utils/time'
 import ExplainerSteps from '../shared/ExplainerSteps.vue'
-import IconSelect from '../shared/IconSelect.vue'
 import OwnerSelect from '../shared/OwnerSelect.vue'
 import PanelBody from '../shared/PanelBody.vue'
 import PanelHeader from '../shared/PanelHeader.vue'
@@ -621,6 +628,7 @@ const {
   CCardGrid,
   CEmptyState,
   CEntityLabel,
+  CInputSelect,
   CPanel,
   CPill,
   CSaveConflictDialog,

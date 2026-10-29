@@ -150,36 +150,17 @@
               <label for="runs-filter-automation" class="font-medium text-sm text-primary">
                 {{ $t('automation.sessions.list.columns.automation') }}
               </label>
-              <Select
+              <CInputSelect
                 v-model="filter.automationID"
                 input-id="runs-filter-automation"
                 :options="automationOptions"
-                option-label="label"
                 option-value="value"
+                :option-icon="o => runKindIcon(o.kind)"
                 :placeholder="$t('automation.sessions.list.filter.anyAutomation')"
                 :loading="automationsLoading"
-                filter
-                show-clear
+                :hide-search="false"
                 size="small"
-                class="w-full"
-              >
-                <template #value="{ value, placeholder }">
-                  <span v-if="value" class="inline-flex items-center gap-2">
-                    <i
-                      v-if="automationKind(value)"
-                      :class="[runKindIcon(automationKind(value)), 'text-xs text-muted-color']"
-                    />
-                    {{ automationOptions.find(o => o.value === value)?.label || value }}
-                  </span>
-                  <span v-else>{{ placeholder }}</span>
-                </template>
-                <template #option="{ option }">
-                  <span class="inline-flex items-center gap-2 whitespace-normal break-words">
-                    <i :class="[runKindIcon(option.kind), 'text-xs text-muted-color']" />
-                    {{ option.label }}
-                  </span>
-                </template>
-              </Select>
+              />
             </div>
           </div>
         </Popover>
@@ -205,7 +186,7 @@ import {
 import RunKindChip from './RunKindChip.vue'
 import RunStatusPill from './RunStatusPill.vue'
 
-const { CUserAvatar, CResourceList, CViewContainer } = components
+const { CInputSelect, CUserAvatar, CResourceList, CViewContainer } = components
 const { locDateTime } = filters
 
 const { t } = useI18n()

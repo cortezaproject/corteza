@@ -121,30 +121,16 @@
         />
 
         <CFormGroup :label="$t('system.roles.list.columns.kind')" input-id="role-kind-filter">
-          <Select
-            v-model="kindFilter"
+          <CInputSelect
+            :model-value="filter.kind"
             input-id="role-kind-filter"
             :options="kindOptions"
-            option-label="label"
             option-value="value"
+            option-look="chip"
+            :placeholder="$t('system.roles.list.kindFilter.any')"
             size="small"
-            class="w-full"
-          >
-            <template #value="{ value, placeholder }">
-              <span class="flex items-center gap-2">
-                <i v-if="kindOption(value)?.icon" :class="kindOption(value).icon" class="text-xs" />
-                {{ kindOption(value)?.label ?? placeholder }}
-              </span>
-            </template>
-            <template #option="{ option }">
-              <span class="flex items-center gap-2">
-                <span class="w-3 shrink-0 inline-flex justify-center">
-                  <i v-if="option.icon" :class="option.icon" class="text-xs text-muted-color" />
-                </span>
-                {{ option.label }}
-              </span>
-            </template>
-          </Select>
+            @update:model-value="filter.kind = $event || ''"
+          />
         </CFormGroup>
       </div>
     </Popover>
@@ -166,6 +152,7 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 
 const {
+  CInputSelect,
   CMarkdownLine,
   CResourceList,
   CResourceStatusFilter,
@@ -235,9 +222,9 @@ function kindsOf(role) {
   }))
 }
 
-// Kinds the list can be filtered by; the value is the API's.
+// Kinds the list can be filtered by, as the kind column's chips; the value is
+// the API's.
 const kindOptions = [
-  { value: 'any', label: t('system.roles.list.kindFilter.any') },
   { value: 'system', label: t('system.roles.list.kind.system'), icon: KIND_ICONS.system },
   { value: 'bypass', label: t('system.roles.list.kind.bypass'), icon: KIND_ICONS.bypass },
   {
@@ -252,17 +239,6 @@ const kindOptions = [
   },
   { value: 'plain', label: t('system.roles.list.kindFilter.plain') },
 ]
-
-// The kind filter as the select shows it: 'any' while none is set, since
-// the select reads an empty value as nothing selected.
-const kindFilter = computed({
-  get: () => filter.kind || 'any',
-  set: value => (filter.kind = value === 'any' ? '' : value),
-})
-
-function kindOption(value) {
-  return kindOptions.find(o => o.value === value)
-}
 
 const filterLabels = {
   kind: {

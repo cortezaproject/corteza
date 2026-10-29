@@ -25,9 +25,11 @@
             data-test-id="companion-journey-name"
             @update:model-value="$emit('name', i, $event)"
           />
-          <IconSelect
+          <CInputSelect
             :model-value="r.type"
             :options="types"
+            option-value="value"
+            :show-clear="false"
             size="small"
             class="w-48"
             :aria-label="labels.type"
@@ -158,8 +160,7 @@
 </template>
 
 <script setup>
-import { hue } from '@planetcrust/human-vue'
-import IconSelect from '../../components/shared/IconSelect.vue'
+import { components, hue } from '@planetcrust/human-vue'
 import AddRow from './AddRow.vue'
 
 // Step kind `journey`: one editable row per step — its name, its type and
@@ -193,6 +194,8 @@ defineEmits([
   'field',
   'removeField',
 ])
+
+const { CInputSelect } = components
 
 const ERROR = hue('red').text
 </script>

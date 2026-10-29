@@ -9,7 +9,13 @@ import { pathColumn } from '../../lib/record-paths'
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: k => k }) }))
 vi.mock('primevue/useconfirm', () => ({ useConfirm: () => ({ require: () => {} }) }))
 vi.mock('@planetcrust/human-vue', () => ({
-  components: { CFieldEditor: { props: ['field'], template: '<div class="editor" />' } },
+  components: {
+    CFieldEditor: { props: ['field'], template: '<div class="editor" />' },
+    CInputSelect: {
+      props: ['options', 'modelValue', 'optionValue'],
+      template: `<div class="select" :data-options="JSON.stringify((options || []).map(o => optionValue ? o[optionValue] : o))" />`,
+    },
+  },
 }))
 
 import RecordListFilter from './RecordListFilter.vue'
@@ -35,7 +41,7 @@ const contacts = new compose.Module({
 const find = id => ({ 100: accounts, 200: contacts })[id]
 const column = name => pathColumn(compose.resolveFieldPath(contacts, name, find), k => k)
 
-// Select as a plain element carrying what it was handed
+// A select as a plain element carrying what it was handed
 const SelectStub = {
   props: ['options', 'modelValue', 'optionValue'],
   template: `<div class="select" :data-options="JSON.stringify((options || []).map(o => optionValue ? o[optionValue] : o))" />`,

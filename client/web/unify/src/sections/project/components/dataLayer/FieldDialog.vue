@@ -20,10 +20,13 @@
           />
         </CFormGroup>
         <CFormGroup :input-id="`${uid}-kind`" :label="$t('project.console.dataLayer.field.kind')">
-          <IconSelect
+          <CInputSelect
             v-model="d.kind"
             :input-id="`${uid}-kind`"
             :options="kindOptions"
+            option-value="value"
+            option-look="chip"
+            :show-clear="false"
             data-test-id="dl-field-kind"
           />
         </CFormGroup>
@@ -33,10 +36,13 @@
           :label="$t('project.console.dataLayer.field.module')"
           class="md:col-span-2"
         >
-          <IconSelect
+          <CInputSelect
             v-model="d.moduleID"
             :input-id="`${uid}-module`"
             :options="targetOptions"
+            option-value="value"
+            option-look="chip"
+            :show-clear="false"
             :placeholder="$t('project.console.dataLayer.field.noModule')"
             data-test-id="dl-field-module"
           />
@@ -236,7 +242,7 @@
 </template>
 
 <script setup>
-import { components } from '@planetcrust/human-vue'
+import { components, isHue } from '@planetcrust/human-vue'
 import { computed, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
@@ -247,12 +253,12 @@ import {
   FIELD_KINDS,
   kindIcon,
   kindLabelKey,
+  moduleIdentity,
   optionValueFor,
   selectOptions,
   targetModuleID,
 } from '../../config/dataLayer'
 import { RULE_TABS, ruleListsOf, UNIQUE_MODES } from '../../config/dataLayerRules'
-import IconSelect from '../shared/IconSelect.vue'
 import FieldRules from './FieldRules.vue'
 
 // One field of a module in a dialog: label, kind, target module, required,
@@ -273,7 +279,7 @@ const props = defineProps({
 
 const emit = defineEmits(['apply', 'delete', 'close'])
 
-const { CInputToggleCard } = components
+const { CInputSelect, CInputToggleCard } = components
 
 const { t } = useI18n()
 const uid = `dl-field-${useId()}`
@@ -340,7 +346,7 @@ const kindOptions = computed(() =>
 )
 
 const targetOptions = computed(() =>
-  props.modules.map(m => ({ value: m.moduleID, label: m.name, icon: 'pi pi-database' })),
+  props.modules.map(m => ({ value: m.moduleID, label: m.name, ...moduleIdentity(m, isHue) })),
 )
 
 const uniqueOptions = computed(() => [

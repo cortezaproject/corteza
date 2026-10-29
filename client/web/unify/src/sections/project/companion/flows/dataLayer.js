@@ -1,4 +1,5 @@
 import { compose, NoID } from '@planetcrust/human-js'
+import { isHue } from '@planetcrust/human-vue'
 import {
   allowsMulti,
   FIELD_KINDS,
@@ -8,6 +9,7 @@ import {
   kindIcon,
   kindLabelKey,
   moduleHandleFor,
+  moduleIdentity,
   moduleSnapshot,
   nameFieldOf,
   selectValues,
@@ -496,7 +498,10 @@ const fieldRows = (t, draft, entry) => {
   const targets = targetEntries(draft).map(e => ({
     value: e.key,
     label: e.name,
-    icon: 'pi pi-database',
+    ...moduleIdentity(
+      (draft.live || []).find(m => m.moduleID === e.moduleID) || { name: e.name },
+      isHue,
+    ),
   }))
   return entry.rows.map((r, i) => ({
     key: r.key,

@@ -65,19 +65,25 @@
             @update:model-value="$emit('label', i, $event)"
           />
         </span>
-        <IconSelect
+        <CInputSelect
           :model-value="r.kind"
           :options="kinds"
+          option-value="value"
+          option-look="chip"
+          :show-clear="false"
           size="small"
           class="w-48"
           :aria-label="labels.kind"
           data-test-id="companion-row-kind"
           @update:model-value="$event && $emit('kind', i, $event)"
         />
-        <IconSelect
+        <CInputSelect
           v-if="r.kind === 'Record'"
           :model-value="r.target"
           :options="r.targets"
+          option-value="value"
+          option-look="chip"
+          :show-clear="false"
           :placeholder="labels.noTarget"
           size="small"
           class="w-48"
@@ -128,8 +134,7 @@
 </template>
 
 <script setup>
-import { hue } from '@planetcrust/human-vue'
-import IconSelect from '../../components/shared/IconSelect.vue'
+import { components, hue } from '@planetcrust/human-vue'
 import TagInput from '../../components/shared/TagInput.vue'
 import AddRow from './AddRow.vue'
 
@@ -143,7 +148,7 @@ defineProps({
   note: { type: String, default: '' },
   // [{ key, tag, label, locked, kind, target, targets, options, multi, multiAllowed, removable }]
   rows: { type: Array, required: true },
-  // [{ value, label, icon }]
+  // Field kinds as type chips: [{ value, label, icon }]
   kinds: { type: Array, default: () => [] },
   // { placeholder, label }
   add: { type: Object, default: null },
@@ -152,6 +157,8 @@ defineProps({
 })
 
 defineEmits(['prev', 'next', 'label', 'kind', 'target', 'multi', 'options', 'remove', 'add'])
+
+const { CInputSelect } = components
 
 const PAGER = [hue('purple').bg, hue('purple').ring].join(' ')
 const ACCENT = hue('purple').text
