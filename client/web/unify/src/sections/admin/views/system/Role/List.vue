@@ -127,6 +127,7 @@
             :options="kindOptions"
             option-value="value"
             option-look="chip"
+            show-clear
             :placeholder="$t('system.roles.list.kindFilter.any')"
             size="small"
             @update:model-value="filter.kind = $event || ''"

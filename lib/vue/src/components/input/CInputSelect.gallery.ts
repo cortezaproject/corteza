@@ -21,6 +21,7 @@ const KINDS = [
 const MODULES = [
   { value: '1', label: 'Customer', icon: 'pi pi-users', hue: 'teal' },
   { value: '2', label: 'Invoice', icon: 'pi pi-file', hue: 'amber' },
+  { value: '3', label: 'Knowledge base article', icon: 'pi pi-book', hue: 'violet' },
 ]
 
 const STATUSES = [
@@ -31,7 +32,7 @@ const STATUSES = [
 ]
 
 // A select holding its own value, in one look.
-const Picker = (look: string, options: unknown[], start: string, extra = {}) =>
+const Picker = (look: string, options: unknown[], start: unknown, extra = {}) =>
   defineComponent(() => {
     const v = ref<unknown>(start)
     return () =>
@@ -49,7 +50,7 @@ export default {
   name: 'CInputSelect',
   family: 'input',
   summary:
-    'One value from a list, each option and the chosen value drawn the way the item looks elsewhere: plain glyph, icon tile, type chip or status pill.',
+    'One value or several from a list, each option and each chosen value drawn the way the item looks elsewhere: plain glyph, icon tile, type chip or status pill.',
   variants: [
     {
       name: 'Plain: glyph and label, counts in the list',
@@ -71,6 +72,22 @@ export default {
     {
       name: 'Pill: a status pill in its tone',
       render: () => h(Picker('pill', STATUSES, 'review')),
+    },
+    {
+      name: 'Clearable',
+      render: () => h(Picker('pill', STATUSES, 'active', { showClear: true })),
+    },
+    {
+      name: 'Multiple: chosen values in the look, each removable',
+      render: () => h(Picker('chip', MODULES, ['1', '3'], { multiple: true })),
+    },
+    {
+      name: 'Multiple, plain: PrimeVue chips',
+      render: () => h(Picker('plain', PLACES, ['db', 'file'], { multiple: true })),
+    },
+    {
+      name: 'Multiple statuses as pills',
+      render: () => h(Picker('pill', STATUSES, ['review', 'active'], { multiple: true })),
     },
     {
       name: 'Placeholder, nothing chosen',

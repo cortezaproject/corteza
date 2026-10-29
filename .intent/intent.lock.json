@@ -602,7 +602,7 @@
       "t": "2026-10-28"
     },
     "client/web/unify/src/sections/admin/views/automation/Session/List.vue": {
-      "h": "94c0ac5c8342",
+      "h": "c7da0026ce52",
       "doc": "client/web/unify/src/sections/admin/views/automation/Session/List.intent.md",
       "t": "2026-10-29"
     },
@@ -957,7 +957,7 @@
       "t": "2026-10-27"
     },
     "client/web/unify/src/sections/admin/views/system/Role/List.vue": {
-      "h": "8e3ad1e950b5",
+      "h": "f7c0895463dc",
       "doc": "client/web/unify/src/sections/admin/views/system/Role/List.intent.md",
       "t": "2026-10-29"
     },
@@ -4902,17 +4902,17 @@
       "t": "2026-08-13"
     },
     "lib/vue/src/components/input/CInputSelect.gallery.ts": {
-      "h": "6cf0309af898",
+      "h": "4c2bd870100f",
       "doc": "lib/vue/src/components/input/input.intent.md",
       "t": "2026-10-29"
     },
     "lib/vue/src/components/input/CInputSelect.test.ts": {
-      "h": "412aa26e2ab1",
+      "h": "06bc00e83128",
       "doc": "lib/vue/src/components/input/input.intent.md",
       "t": "2026-10-29"
     },
     "lib/vue/src/components/input/CInputSelect.vue": {
-      "h": "628094e32dfe",
+      "h": "d3c5536a2b72",
       "doc": "lib/vue/src/components/input/input.intent.md",
       "t": "2026-10-29"
     },
@@ -5902,9 +5902,9 @@
       "t": "2026-10-29"
     },
     "lib/vue/src/test/uiRules.ts": {
-      "h": "ffbd317879fb",
+      "h": "efa23a3ee27e",
       "doc": "lib/vue/src/test/test.intent.md",
-      "t": "2026-10-28"
+      "t": "2026-10-29"
     },
     "lib/vue/src/utils/appIcons.ts": {
       "h": "f83f1709abdf",

@@ -121,4 +121,87 @@ describe('CInputSelect', () => {
     })
     expect(option(w, OPTIONS[0]).html()).toContain('<b>custom</b>')
   })
+
+  it('offers no clear button unless asked', () => {
+    expect(mountSelect().findComponent({ name: 'Select' }).props('showClear')).toBe(false)
+    expect(
+      mountSelect({ showClear: true }).findComponent({ name: 'Select' }).props('showClear'),
+    ).toBe(true)
+  })
+
+  it('hands other attributes to the PrimeVue select and merges its pt with the wrapping', () => {
+    const w = mount(CInputSelect, {
+      props: { options: OPTIONS },
+      attrs: {
+        size: 'small',
+        inputId: 'place',
+        pt: { label: { class: 'mine' }, root: { id: 'r' } },
+      },
+    })
+    const select = w.findComponent({ name: 'Select' })
+    expect(select.props('size')).toBe('small')
+    expect(select.props('inputId')).toBe('place')
+    const pt = select.props('pt') as Record<string, { class?: unknown; id?: string }>
+    expect(pt.label.class).toEqual(['whitespace-normal break-words', 'mine'])
+    expect(pt.option.class).toBe('whitespace-normal break-words')
+    expect(pt.root.id).toBe('r')
+  })
+
+  it('passes the value, header, footer and empty slots through', () => {
+    const w = mount(CInputSelect, {
+      props: { options: OPTIONS, optionValue: 'value', modelValue: 'db' },
+      slots: { value: '<i>mine</i>', footer: '<u>foot</u>' },
+    })
+    const slots = w.findComponent({ name: 'Select' }).vm.$slots
+    expect(w.html()).toContain('<i>mine</i>')
+    expect(value(w).exists()).toBe(false)
+    expect(Object.keys(slots)).toEqual(expect.arrayContaining(['footer']))
+    expect(Object.keys(slots)).not.toContain('header')
+  })
+
+  describe('multiple', () => {
+    const mountMany = (props: Props = {}) =>
+      mount(CInputSelect, {
+        props: { options: OPTIONS, optionValue: 'value', multiple: true, ...props },
+      })
+
+    it('is a PrimeVue MultiSelect showing chips, its model an array', () => {
+      const w = mountMany({ modelValue: ['db'] })
+      const many = w.findComponent({ name: 'MultiSelect' })
+      expect(many.exists()).toBe(true)
+      expect(many.props('display')).toBe('chip')
+      many.vm.$emit('update:modelValue', ['db', 'file'])
+      expect(w.emitted('update:modelValue')?.[0]).toEqual([['db', 'file']])
+    })
+
+    it('keeps a caller-chosen display, and PrimeVue chips for the plain look', () => {
+      const w = mountMany({ modelValue: ['db'] })
+      expect(w.findComponent({ name: 'MultiSelect' }).vm.$slots.chip).toBeUndefined()
+      const comma = mount(CInputSelect, {
+        props: { options: OPTIONS, multiple: true },
+        attrs: { display: 'comma' },
+      })
+      expect(comma.findComponent({ name: 'MultiSelect' }).props('display')).toBe('comma')
+    })
+
+    it('draws each chosen value in its look with a remove button', async () => {
+      const w = mountMany({ optionLook: 'chip', modelValue: ['db', 'file'] })
+      const chips = w.findAll('[data-option-part="value"]')
+      expect(chips).toHaveLength(2)
+      expect(chips[0].classes()).toContain('rounded-md')
+      expect(chips[0].text()).toBe('Database field')
+      expect(chips[0].find('i.pi-database').exists()).toBe(true)
+      const x = chips[0].find('[data-option-part="remove"]')
+      expect(x.attributes('aria-label')).toBe('general.label.removeTag')
+      await x.trigger('click')
+      expect(w.emitted('update:modelValue')?.[0]).toEqual([['file']])
+    })
+
+    it('draws a chosen pill in its tone, and no remove button when disabled', () => {
+      const w = mountMany({ optionLook: 'pill', modelValue: ['db'], disabled: true })
+      const pill = w.find('[data-option-part="value"]')
+      expect(pill.attributes('data-tone')).toBe('green')
+      expect(pill.find('[data-option-part="remove"]').exists()).toBe(false)
+    })
+  })
 })

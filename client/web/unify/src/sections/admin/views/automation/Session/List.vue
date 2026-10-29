@@ -160,6 +160,7 @@
                 :loading="automationsLoading"
                 :hide-search="false"
                 size="small"
+                show-clear
               />
             </div>
           </div>

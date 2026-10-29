@@ -166,6 +166,13 @@ export const UI_RULES: Rule[] = [
     ],
   },
   {
+    id: 'select',
+    what: 'raw PrimeVue Select or MultiSelect',
+    use: 'CInputSelect, `multiple` for several',
+    find: tag('Select', 'MultiSelect'),
+    wrappers: ['input/CInputSelect.vue'],
+  },
+  {
     id: 'segmented',
     what: 'PrimeVue SelectButton',
     use: 'CSegmented',
