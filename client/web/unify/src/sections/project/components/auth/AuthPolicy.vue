@@ -18,7 +18,7 @@
         <div
           v-for="m in methods"
           :key="m.key"
-          class="flex items-start gap-3 px-4 py-3 border-b border-surface last:border-b-0"
+          class="flex items-start gap-3 px-4 py-3 border-b border-surface last:border-b-0 transition-colors hover:bg-emphasis"
           :data-test-id="`auth-signIn-${m.key}`"
         >
           <CIconTile :icon="m.icon" :hue="m.on ? 'blue' : 'gray'" tile="soft" size="sm" />
@@ -44,39 +44,37 @@
             {{ $t(`${BASE}.passwords.${meetsBaseline(policy) ? 'meets' : 'below'}`) }}
           </CPill>
         </header>
-        <div class="flex flex-col gap-4 p-4">
-          <div class="flex flex-col gap-2">
+        <div class="flex flex-col gap-2 p-4">
+          <div
+            class="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr))]"
+          >
             <div
-              class="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr))]"
+              v-for="c in constraints"
+              :key="c.key"
+              class="flex flex-col gap-1.5 min-w-0"
+              :data-test-id="`auth-passwords-${c.key}`"
             >
-              <div
-                v-for="c in constraints"
-                :key="c.key"
-                class="flex flex-col gap-1.5 min-w-0"
-                :data-test-id="`auth-passwords-${c.key}`"
-              >
-                <span :class="LABEL">{{ c.label }}</span>
-                <span class="text-item-title whitespace-normal break-words">{{ c.value }}</span>
-              </div>
+              <span :class="LABEL">{{ c.label }}</span>
+              <span class="text-item-title whitespace-normal break-words">{{ c.value }}</span>
             </div>
-            <span class="text-caption whitespace-normal break-words">
-              {{ $t(`${BASE}.passwords.minLength.hint`) }}
+          </div>
+          <span class="text-caption whitespace-normal break-words">
+            {{ $t(`${BASE}.passwords.minLength.hint`) }}
+          </span>
+        </div>
+        <div
+          class="flex items-start gap-3 px-4 py-3 border-t border-surface transition-colors hover:bg-emphasis"
+          data-test-id="auth-passwords-enforced"
+        >
+          <div class="flex-1 min-w-0">
+            <span class="block text-sm font-semibold">
+              {{ $t(`${BASE}.passwords.enforced.label`) }}
+            </span>
+            <span class="block mt-0.5 text-description whitespace-normal break-words">
+              {{ $t(`${BASE}.passwords.enforced.${policy.rules.enforced ? 'on' : 'off'}`) }}
             </span>
           </div>
-          <div
-            class="flex items-start gap-3 pt-4 border-t border-surface"
-            data-test-id="auth-passwords-enforced"
-          >
-            <div class="flex-1 min-w-0">
-              <span class="block text-sm font-semibold">
-                {{ $t(`${BASE}.passwords.enforced.label`) }}
-              </span>
-              <span class="block mt-0.5 text-description whitespace-normal break-words">
-                {{ $t(`${BASE}.passwords.enforced.${policy.rules.enforced ? 'on' : 'off'}`) }}
-              </span>
-            </div>
-            <StateMark :on="policy.rules.enforced" data-test-id="auth-passwords-enforced-state" />
-          </div>
+          <StateMark :on="policy.rules.enforced" data-test-id="auth-passwords-enforced-state" />
         </div>
       </section>
 
@@ -88,7 +86,7 @@
         <div
           v-for="a in accounts"
           :key="a.key"
-          class="flex items-start gap-3 px-4 py-3 border-b border-surface last:border-b-0"
+          class="flex items-start gap-3 px-4 py-3 border-b border-surface last:border-b-0 transition-colors hover:bg-emphasis"
           :data-test-id="`auth-accounts-${a.key}`"
         >
           <div class="flex-1 min-w-0">
@@ -193,18 +191,22 @@ onMounted(async () => {
 // Whether something is on: a green check or a muted cross, named for screen
 // readers. Attributes fall through to it.
 const StateMark = props =>
-  h('span', { class: 'shrink-0 mt-0.5', title: t(`${BASE}.${props.on ? 'on' : 'off'}`) }, [
-    h('i', {
-      class: [
-        'pi text-lg',
-        props.on
-          ? 'pi-check-circle text-green-600 dark:text-green-400'
-          : 'pi-times-circle text-muted-color',
-      ],
-      'aria-hidden': 'true',
-    }),
-    h('span', { class: 'sr-only' }, t(`${BASE}.${props.on ? 'on' : 'off'}`)),
-  ])
+  h(
+    'span',
+    { class: 'shrink-0 self-center flex', title: t(`${BASE}.${props.on ? 'on' : 'off'}`) },
+    [
+      h('i', {
+        class: [
+          'pi text-xl leading-none',
+          props.on
+            ? 'pi-check-circle text-green-600 dark:text-green-400'
+            : 'pi-times-circle text-muted-color',
+        ],
+        'aria-hidden': 'true',
+      }),
+      h('span', { class: 'sr-only' }, t(`${BASE}.${props.on ? 'on' : 'off'}`)),
+    ],
+  )
 StateMark.props = { on: Boolean }
 
 // A period in its largest whole unit.
