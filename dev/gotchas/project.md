@@ -58,3 +58,15 @@ Giving a project-scoped kind to the editors of a console section (`DictOfSection
 ## A project's handle is also a namespace slug
 
 Creating a project creates its namespace with the handle as slug, and refuses with "Another project already uses this handle" when any namespace has that slug (`system/service/project.go`). A spec that names its namespace and its project from the same stamp (`e2e_x_${STAMP}` for both) fails on the project; give them different prefixes.
+
+## A branched module with record revisions cannot store records
+
+A draft branched from a version whose module has `recordRevisions.enabled` answers every record write on that module with "cannot create data entry: model 0 does not exist" — the row is stored anyway — and publishing it fails with "N of N records could not be migrated". The migration keeps no per-row reason; switching revisions off on the draft module clears it.
+
+## Publishing re-creates end-user roles
+
+Each version has its own end-user roles, so a publish moves end-users to new role IDs. A token minted before the publish still carries the old ones and reads "namespace … not found" on the live version until the person signs in again; mint a fresh token before checking end-user access after a publish.
+
+## Project exec tools are draft-only and members-only
+
+`system_project_agent_exec`, `_taq_exec` and `_workflow_exec` go through the build wrapper, which treats any non-read tool as a write: the live version is refused as "not a draft", and an end-user is refused "not allowed to read this project". To run the live app, or run as an end-user, use `system_agent_exec` / `automation_taq_exec`.

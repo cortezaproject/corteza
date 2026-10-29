@@ -239,3 +239,7 @@ Resetting or fast-forwarding a worktree onto a main whose `pnpm-lock.yaml` gaine
 ## `dev_ui_verify` only drives the primary's webapp
 
 It prefixes the primary's URL (`http://localhost:5173`) to `path`, so a worktree's page can't be reached through it, and a full URL comes out as `5173http://…`. In a worktree, run `node dev/agent/verify-ui.mjs --out <dir> '<path>'` from the worktree checkout, which targets that checkout's own webapp. `board.sh clear` run from the primary cleared the worktree's board entry rather than the primary's stale one, so run board commands from the checkout they are about.
+
+## Acting as another user over MCP
+
+`mcp.py` always speaks as `agent@local.dev`. To call as a member or end-user, mint that user's token with `server_cli auth jwt <email> --scope profile --scope api` (from `common.sh`) and hand it to `mcp.py` in place of `token.sh`'s; the token carries the user's roles at minting time.
