@@ -328,32 +328,18 @@
             data-test-id="risk-ai-system"
           />
         </CFormGroup>
-        <CFormGroup :label="$t(`project.console.risk.fields.severity.${draft.kind}`)">
-          <div class="grid gap-2 md:grid-cols-4" data-test-id="risk-severity-pick">
-            <button
-              v-for="sev in SEVERITIES"
-              :key="sev"
-              type="button"
-              :disabled="!editable"
-              class="text-left border rounded-lg p-3 flex flex-col gap-0.5 transition-colors disabled:cursor-default"
-              :class="
-                draft.severity === sev
-                  ? 'border-primary bg-emphasis'
-                  : 'border-surface hover:bg-emphasis'
-              "
-              :aria-pressed="draft.severity === sev"
-              :data-test-id="`risk-severity-${sev}`"
-              @click="pickSeverity(sev)"
-            >
-              <span class="text-sm font-semibold text-color">
-                {{ severityLabel(draft.kind, sev) }}
-              </span>
-              <span class="text-xs text-muted-color">
-                {{ $t(`project.console.risk.severity.${draft.kind}.${sev}.blurb`) }}
-              </span>
-            </button>
-          </div>
-        </CFormGroup>
+        <CInputChoices
+          :label="$t(`project.console.risk.fields.severity.${draft.kind}`)"
+          :model-value="draft.severity || null"
+          :options="severityOptions"
+          buttons
+          clearable
+          layout="grid"
+          :columns="4"
+          :disabled="!editable"
+          data-test-id="risk-severity-pick"
+          @update:model-value="draft.severity = $event || ''"
+        />
       </CPanel>
 
       <CPanel :description="sectionText('trigger')">
@@ -572,6 +558,7 @@ const {
   CEmptyState,
   CEntityLabel,
   CFilterChips,
+  CInputChoices,
   CPanel,
   CSaveConflictDialog,
   CStepNumber,
@@ -914,9 +901,15 @@ watch(
   { immediate: true },
 )
 
-const pickSeverity = sev => {
-  draft.value.severity = draft.value.severity === sev ? '' : sev
-}
+// The severity scale as answers, worded for the scenario's kind.
+const severityOptions = computed(() =>
+  SEVERITIES.map(sev => ({
+    value: sev,
+    label: severityLabel(draft.value.kind, sev),
+    hint: t(`project.console.risk.severity.${draft.value.kind}.${sev}.blurb`),
+    testId: `risk-severity-${sev}`,
+  })),
+)
 
 const options = computed(() =>
   frameworkOptions(framework.value.builtin ? null : framework.value, draft.value?.kind, t),
