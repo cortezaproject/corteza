@@ -3112,7 +3112,11 @@ console:
           none: None
           hint: The TAQ this agent may run. It is granted without a confirmation step, so a run nobody is watching is not refused.
           empty: This project has no TAQs yet.
-        workflows: Workflows cannot be granted here yet, because they do not belong to a project. Grant one in the agent editor.
+        workflows:
+          label: Workflows
+          none: None
+          hint: The workflow this agent may trigger. It is granted without a confirmation step, so a run nobody is watching is not refused.
+          empty: This project has no workflows yet.
       review:
         purpose: Purpose
         identity: Name and handle
@@ -3136,6 +3140,7 @@ console:
           noRules: no rules
           noTopics: No topics attached
           taq: 'TAQ: {name}'
+          workflow: 'Workflow: {name}'
           none: None
       kb:
         title: '{name} topics'

@@ -58,6 +58,7 @@ const live = (extra = {}) => ({
     { moduleID: '102', name: 'Counselor' },
   ],
   taqs: [{ automationID: '700', meta: { short: 'Nightly sweep' } }],
+  workflows: [{ workflowID: '800', meta: { name: 'Escalate case' } }],
   ...extra,
 })
 
@@ -72,6 +73,7 @@ describe('seeding', () => {
     expect(d.topics).toEqual([])
     expect(d.providers).toEqual([{ id: '50', name: 'Mistral', model: '' }])
     expect(d.taqs).toEqual([{ id: '700', name: 'Nightly sweep' }])
+    expect(d.workflows).toEqual([{ id: '800', name: 'Escalate case' }])
   })
 
   it('picks no provider when there are several, and keeps an earlier pick that still exists', () => {
@@ -86,10 +88,15 @@ describe('seeding', () => {
     expect([kept.providerID, kept.model]).toEqual(['51', 'qwen'])
   })
 
-  it('drops ticked modules and a TAQ that no longer exist', () => {
-    const d = seedDraft(live({ taqs: [] }), { topics: ['101', '999'], taq: '700' })
+  it('drops ticked modules, a TAQ and a workflow that no longer exist', () => {
+    const d = seedDraft(live({ taqs: [], workflows: [] }), {
+      topics: ['101', '999'],
+      taq: '700',
+      workflow: '800',
+    })
     expect(d.topics).toEqual(['101'])
     expect(d.taq).toBeUndefined()
+    expect(d.workflow).toBeUndefined()
   })
 
   it('forgets a knowledge base an agent already links, keeps one that is not linked', () => {
@@ -308,6 +315,25 @@ describe('access', () => {
     expect(tools.hint).toMatch(/^It works in this project read-only/)
   })
 
+  it('offers the project’s workflows to grant, None clearing the pick', () => {
+    const set = vi.fn()
+    const step = buildStep(6, { draft: draftOf({}), set, t })
+    const workflow = step.props.fields.find(f => f.key === 'workflow')
+    expect(workflow.options.map(o => [o.value, o.label])).toEqual([
+      ['none', 'None'],
+      ['800', 'Escalate case'],
+    ])
+    expect(workflow.value).toBe('none')
+    expect(step.props.notes).toBeUndefined()
+    step.on.change('workflow', '800')
+    step.on.change('workflow', 'none')
+    expect(set.mock.calls).toEqual([[{ workflow: '800' }], [{ workflow: '' }]])
+    const empty = buildStep(6, { draft: draftOf({}, { workflows: [] }), set, t })
+    expect(empty.props.fields.find(f => f.key === 'workflow').hint).toBe(
+      'This project has no workflows yet.',
+    )
+  })
+
   it('offers only the invoker’s reach without a namespace', () => {
     const d = draftOf({}, { namespaceID: '' })
     const worksIn = buildStep(6, { draft: d, set: vi.fn(), t }).props.fields[0]
@@ -327,7 +353,13 @@ describe('the create payload', () => {
     )
 
   it('maps every choice onto the agent', () => {
-    const r = ready({ worksIn: 'project', tools: 'write', taq: '700', topics: ['101'] })
+    const r = ready({
+      worksIn: 'project',
+      tools: 'write',
+      taq: '700',
+      workflow: '800',
+      topics: ['101'],
+    })
     const p = agentPayload(t, r, {
       projectID: 9,
       name: 'Question Agent',
@@ -364,6 +396,7 @@ describe('the create payload', () => {
         tools: [
           { group: 'usage', maxRisk: 'write' },
           { name: 'taq_700', description: 'Nightly sweep', permission: 'always' },
+          { name: 'workflow_800', description: 'Escalate case', permission: 'always' },
         ],
       },
     })
@@ -382,7 +415,7 @@ describe('the create payload', () => {
       allow: [{ namespaceID: '900', moduleIDs: [] }],
       tools: [{ group: 'usage', maxRisk: 'read' }],
     })
-    expect(access({ taq: '' }).tools.filter(g => g.name)).toEqual([])
+    expect(access({ taq: '', workflow: '' }).tools.filter(g => g.name)).toEqual([])
     expect(access({ taq: '' })).not.toHaveProperty('taqs')
     expect(access({ taq: '' })).not.toHaveProperty('workflows')
   })
@@ -509,7 +542,7 @@ describe('review', () => {
     expect(value('identity')).toBe('Question Agent · question_agent · active')
     expect(value('ceilings')).toBe('1 iteration · 50,000 tokens · 500 per reply · 30s')
     expect(value('access')).toBe(
-      'None — answers from what it knows · every namespace the invoker can reach · TAQ: None',
+      'None — answers from what it knows · every namespace the invoker can reach · TAQ: None · Workflow: None',
     )
   })
 })
@@ -533,7 +566,10 @@ describe('the flow', () => {
       projectListAiProviders: vi.fn().mockResolvedValue({ set: [] }),
     }
     const composeAPI = { moduleList: vi.fn().mockResolvedValue({ set: live().modules }) }
-    const automationAPI = { ngAutomationList: vi.fn().mockResolvedValue({ set: live().taqs }) }
+    const automationAPI = {
+      ngAutomationList: vi.fn().mockResolvedValue({ set: live().taqs }),
+      workflowList: vi.fn().mockResolvedValue({ set: live().workflows }),
+    }
     const d = await flow.seed(
       {
         project: { projectID: '9', config: { namespaceID: '900' } },
@@ -549,12 +585,18 @@ describe('the flow', () => {
       disabled: 1,
       limit: 1000,
     })
-    expect([d.providersFailed, d.providers, d.modules.length, d.taqs.length]).toEqual([
-      true,
-      [],
-      2,
-      1,
-    ])
+    expect(automationAPI.workflowList).toHaveBeenCalledWith({
+      projectID: '9',
+      disabled: 1,
+      limit: 1000,
+    })
+    expect([
+      d.providersFailed,
+      d.providers,
+      d.modules.length,
+      d.taqs.length,
+      d.workflows.length,
+    ]).toEqual([true, [], 2, 1, 1])
   })
 
   it('offers only the chat providers the project permits, its Project AI picked', async () => {

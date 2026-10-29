@@ -121,6 +121,7 @@ const CHOICES = [
   'worksIn',
   'tools',
   'taq',
+  'workflow',
   'kbID',
 ]
 
@@ -148,6 +149,7 @@ export const liveOf = ({
   providers = [],
   modules = [],
   taqs = [],
+  workflows = [],
   namespaceID = '',
 }) => ({
   namespaceID: hasID(namespaceID) ? String(namespaceID) : '',
@@ -169,6 +171,10 @@ export const liveOf = ({
   taqs: taqs.map(a => ({
     id: String(a.automationID),
     name: String(a.meta?.short || a.handle || a.automationID),
+  })),
+  workflows: workflows.map(w => ({
+    id: String(w.workflowID),
+    name: String(w.meta?.name || w.handle || w.workflowID),
   })),
 })
 
@@ -200,6 +206,8 @@ export const seedDraft = (
   const moduleIDs = data.modules.map(m => m.moduleID)
   draft.topics = (draft.topics || []).filter(id => moduleIDs.includes(id))
   if (draft.taq && !data.taqs.some(a => a.id === draft.taq)) draft.taq = undefined
+  if (draft.workflow && !data.workflows.some(w => w.id === draft.workflow))
+    draft.workflow = undefined
   return draft
 }
 
@@ -246,6 +254,7 @@ export const resolve = (draft, t) => {
   const clamped = worksIn === 'projectRead' && toolRank(toolsChoice) > toolRank('read')
   const taqs = draft.taqs || []
   const taq = draft.taq !== undefined ? taqs.find(a => a.id === draft.taq) || null : null
+  const workflow = (draft.workflows || []).find(w => w.id === draft.workflow) || null
   const guards = GUARDS.filter(g => (draft.guards || preset.guards).includes(g))
   const promptText =
     draft.prompt !== undefined && draft.prompt !== null
@@ -279,6 +288,7 @@ export const resolve = (draft, t) => {
     tools: clamped ? 'read' : toolsChoice,
     clamped,
     taq,
+    workflow,
     namespaceID: draft.namespaceID || '',
   }
 }
@@ -337,11 +347,20 @@ export const agentPayload = (t, r, { projectID, name, handle, kbID }) => ({
   access: {
     allow:
       r.worksIn === 'any' || !r.namespaceID ? [] : [{ namespaceID: r.namespaceID, moduleIDs: [] }],
-    // The routine's TAQ is granted as the tool that runs it, by name.
+    // The TAQ and the workflow are granted as the tools that run them, by name.
     tools: [
       ...TOOL_GRANTS[r.tools].map(g => ({ ...g })),
       ...(r.taq
         ? [{ name: `taq_${r.taq.id}`, description: r.taq.name, permission: 'always' }]
+        : []),
+      ...(r.workflow
+        ? [
+            {
+              name: `workflow_${r.workflow.id}`,
+              description: r.workflow.name,
+              permission: 'always',
+            },
+          ]
         : []),
     ],
   },
@@ -375,6 +394,7 @@ export const pickPreset = key => ({
   timeout: undefined,
   tools: undefined,
   taq: undefined,
+  workflow: undefined,
   prompt: undefined,
 })
 
@@ -688,11 +708,13 @@ const knowledgeStep = (t, draft, r, set) => {
   }
 }
 
-// The TAQ select's "None"; an empty value would read as no choice at all.
+// The TAQ and workflow selects' "None"; an empty value would read as no
+// choice at all.
 const NO_TAQ = 'none'
 
 const accessStep = (t, draft, r, set) => {
   const taqs = draft.taqs || []
+  const workflows = draft.workflows || []
   const noNamespace = !r.namespaceID
   return {
     kind: 'fields',
@@ -740,12 +762,27 @@ const accessStep = (t, draft, r, set) => {
           ],
           hint: taqs.length ? t(`${BASE}.access.taqs.hint`) : t(`${BASE}.access.taqs.empty`),
         },
+        {
+          key: 'workflow',
+          type: 'select',
+          label: t(`${BASE}.access.workflows.label`),
+          value: r.workflow ? r.workflow.id : NO_TAQ,
+          options: [
+            { value: NO_TAQ, label: t(`${BASE}.access.workflows.none`) },
+            ...workflows.map(w => ({ value: w.id, label: w.name })),
+          ],
+          hint: workflows.length
+            ? t(`${BASE}.access.workflows.hint`)
+            : t(`${BASE}.access.workflows.empty`),
+        },
       ],
-      notes: [t(`${BASE}.access.workflows`)],
     },
     on: {
       change: (key, value) =>
-        set({ [key]: key === 'taq' ? (value === NO_TAQ ? '' : value || '') : value }),
+        set({
+          [key]:
+            key === 'taq' || key === 'workflow' ? (value === NO_TAQ ? '' : value || '') : value,
+        }),
     },
   }
 }
@@ -818,6 +855,9 @@ export const reviewRows = (t, draft, r) => {
         t(`${BASE}.access.tools.${r.tools}`),
         t(`${BASE}.access.worksIn.${r.worksIn}`).toLowerCase(),
         t(`${BASE}.review.values.taq`, { name: r.taq ? r.taq.name : value('none') }),
+        t(`${BASE}.review.values.workflow`, {
+          name: r.workflow ? r.workflow.name : value('none'),
+        }),
       ].join(' · '),
       step: 6,
     },
@@ -941,7 +981,7 @@ export default {
       providersFailed = true
       return []
     }
-    const [agents, all, permits, modules, taqs] = await Promise.all([
+    const [agents, all, permits, modules, taqs, workflows] = await Promise.all([
       systemAPI.agentList({ projectID, limit: 1000 }).then(r => r?.set || []),
       systemAPI
         .llmProviderList({ status: 'active' })
@@ -960,9 +1000,15 @@ export default {
             .then(r => r?.set || [])
             .catch(() => [])
         : [],
+      automationAPI
+        ? automationAPI
+            .workflowList({ projectID, disabled: 1, limit: 1000 })
+            .then(r => r?.set || [])
+            .catch(() => [])
+        : [],
     ])
     const providers = pickableProviders(all, permittedAiProviders(permits))
-    return seedDraft({ agents, providers, modules, taqs, namespaceID }, previous, {
+    return seedDraft({ agents, providers, modules, taqs, workflows, namespaceID }, previous, {
       providersFailed,
       defaultProviderID: defaultAiProviderID(permits),
     })
