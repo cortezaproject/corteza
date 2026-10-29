@@ -5,7 +5,7 @@
     :model-value="modelValue"
     @update:model-value="onSelect"
     :options="options"
-    :option-label="optionLabel"
+    :option-label="primeLabel"
     :option-value="optionValue"
     :placeholder="placeholder"
     :disabled="disabled"
@@ -59,8 +59,7 @@
 </template>
 
 <script setup>
-import { computed, h, resolveComponent, useAttrs, useSlots } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { computed, getCurrentInstance, h, resolveComponent, useAttrs, useSlots } from 'vue'
 import CEntityLabel from '../card/CEntityLabel.vue'
 import CPill from '../chip/CPill.vue'
 import CTypeChip from '../chip/CTypeChip.vue'
@@ -144,7 +143,8 @@ const MultiSelect = resolveComponent('MultiSelect')
 
 const attrs = useAttrs()
 const slots = useSlots()
-const { t } = useI18n()
+const vm = getCurrentInstance()
+const t = (key, params) => vm.proxy.$t(key, params)
 
 const passed = computed(() => {
   const { pt, ...rest } = attrs
@@ -163,6 +163,11 @@ const pt = computed(() => {
 })
 
 const forwarded = computed(() => FORWARDED.filter(name => slots[name]))
+
+// PrimeVue reads a label off object options only; plain values are their own.
+const primeLabel = computed(() =>
+  props.options.some(o => o !== null && typeof o === 'object') ? props.optionLabel : undefined,
+)
 
 // How the chosen value sits in the closed select so it keeps a text input's
 // height: a tile or chip taller than a line overlaps the label's padding.

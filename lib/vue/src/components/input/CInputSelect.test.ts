@@ -159,6 +159,15 @@ describe('CInputSelect', () => {
     expect(Object.keys(slots)).not.toContain('header')
   })
 
+  it('hands PrimeVue no option label for plain values, so they read as themselves', () => {
+    const plain = mount(CInputSelect, {
+      props: { options: ['English', 'Irish'], modelValue: 'Irish' },
+    })
+    expect(plain.findComponent({ name: 'Select' }).props('optionLabel')).toBeUndefined()
+    expect(value(plain).text()).toBe('Irish')
+    expect(mountSelect().findComponent({ name: 'Select' }).props('optionLabel')).toBe('label')
+  })
+
   describe('multiple', () => {
     const mountMany = (props: Props = {}) =>
       mount(CInputSelect, {
