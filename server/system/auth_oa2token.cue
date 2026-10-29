@@ -62,7 +62,7 @@ auth_oa2token: {
 
 	filter: {
 		struct: {
-			user_id: { goType: "uint64", ident: "userID" }
+			user_id: { goType: "uint64", ident: "userID", storeIdent: "rel_user" }
 		}
 
 		byValue: ["user_id"]

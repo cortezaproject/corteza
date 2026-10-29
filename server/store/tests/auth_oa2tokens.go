@@ -85,4 +85,15 @@ func testAuthOa2tokens(t *testing.T, s store.AuthOa2tokens) {
 			req.NoError(err)
 		})
 	})
+	t.Run("search by user", func(t *testing.T) {
+		req, mine := truncAndCreate(t)
+		mine.UserID = id.Next()
+		req.NoError(s.UpdateAuthOa2token(ctx, mine))
+		req.NoError(s.CreateAuthOa2token(ctx, makeNew()))
+
+		set, _, err := s.SearchAuthOa2tokens(ctx, types.AuthOa2tokenFilter{UserID: mine.UserID})
+		req.NoError(err)
+		req.Len(set, 1)
+		req.Equal(mine.ID, set[0].ID)
+	})
 }
