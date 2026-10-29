@@ -38,6 +38,19 @@ export const authPolicy = settings => {
   }
 }
 
+// The sign-in methods on, of the three: email and password, single sign-on
+// through a provider, and a second factor required of everyone.
+export const methodsOn = p =>
+  [p.password, p.providers.length > 0, p.secondFactor === 'required'].filter(Boolean).length
+
+// The password rules that set a least count of some kind of character.
+export const CLASSES = ['minNumCount', 'minUpperCase', 'minLowerCase', 'minSpecialCount']
+
+// The high-risk baseline: password rules checked, twelve characters at least,
+// and a second factor required of everyone.
+export const meetsBaseline = p =>
+  p.rules.enforced && p.rules.minLength >= 12 && p.secondFactor === 'required'
+
 // An idle period in its largest whole unit, for a plural label.
 export const idlePeriod = seconds =>
   seconds % 3600 === 0

@@ -5532,51 +5532,70 @@ console:
   auth:
     change: Change in Admin › Settings
     loadFailed: The sign-in policy could not be loaded.
+    inherit: These are your organisation's settings, the same for every project. They are changed in Admin › Settings, along with the identity providers and how a forgotten password is recovered.
     none: None
     signIn:
       title: Sign-in methods
-      lead: How people sign in to {'@'}Human, this project's members and end-users alike.
-      password: Email and password
-      providers: Single sign-on providers
-      'on': Allowed
-      'off': Not allowed
+      count: '{count} of 3 enabled | {count} of 3 enabled | {count} of 3 enabled'
+      'on': 'On'
+      'off': 'Off'
+      password:
+        label: Email and password
+        note: The built-in method. People sign in with their email address and a password kept on the platform.
+      sso:
+        label: Single sign-on
+        tag: Recommended
+        note: Delegates sign-in to an identity provider. An account is made on a person's first sign-in.
+        through: 'Through {providers}.'
+        noProvider: No identity provider is set up.
+      mfa:
+        label: Require a second factor
+        tag: Required for high-risk
+        required: Everyone confirms a sign-in with {factors}, whichever method they signed in with.
+        optional: Not required. People may set up {factors} for themselves.
+        'off': No second factor is offered.
+        standing:
+          required: Required
+          optional: Optional
+          'off': 'Off'
+        or: ' or '
+        factor:
+          totp: an authenticator app
+          emailOTP: a code sent by email
     passwords:
-      title: Password rules
-      lead: The same rules hold for every user's password; no project sets its own.
-      enforced: Checked when a password is set
-      notEnforced: Not checked in this environment — the server runs with password security off
-      minLength: Minimum length
-      minNumCount: Digits
-      minUpperCase: Upper-case letters
-      minLowerCase: Lower-case letters
-      minSpecialCount: Special characters
-      counts:
-        characters: 'at least {count} character | at least {count} character | at least {count} characters'
-        digits: 'at least {count} digit | at least {count} digit | at least {count} digits'
-        letters: 'at least {count} letter | at least {count} letter | at least {count} letters'
-    secondFactor:
-      title: Second factor
-      lead: Whether people confirm a sign-in with a second factor after their password.
-      who: Who needs one
-      totp: Authenticator app
-      emailOTP: Code sent by email
-      standing:
-        required: Everyone — every user must set one up to sign in
-        optional: Nobody — people may set one up for themselves
-        'off': Nobody — no second factor is offered
-      factor:
+      title: Password policy
+      meets: Meets high-risk baseline
+      below: Below high-risk baseline
+      minLength:
+        label: Minimum length
+        value: '{count} character | {count} character | {count} characters'
+        hint: Length beats complexity. Twelve is the shortest that meets the high-risk baseline.
+      enforced:
+        label: Rules checked when a password is set
+        'on': A new password that breaks these rules is refused.
+        'off': The server runs with password security off, so no rule here is checked.
+        checked: Checked
+        unchecked: Not checked
+      classes:
+        label: Require mixed character classes
+        some: 'At least {classes}.'
+        none: No digit, upper-case, lower-case or special character is required.
         required: Required
-        optional: Offered
-        'off': Not offered
+        notRequired: Not required
+        minNumCount: '{count} digit | {count} digit | {count} digits'
+        minUpperCase: '{count} upper-case letter | {count} upper-case letter | {count} upper-case letters'
+        minLowerCase: '{count} lower-case letter | {count} lower-case letter | {count} lower-case letters'
+        minSpecialCount: '{count} special character | {count} special character | {count} special characters'
     session:
-      title: Idle sessions
-      lead: When a signed-in person who does nothing is signed out.
-      idle: Signed out after
-      never: Never — idle sessions stay signed in
+      title: Sessions
+      idle:
+        label: Idle timeout
+        hint: How long a session survives with no activity before the person is signed out.
+        never: Never
       after:
-        seconds: '{count} second of inactivity | {count} second of inactivity | {count} seconds of inactivity'
-        minutes: '{count} minute of inactivity | {count} minute of inactivity | {count} minutes of inactivity'
-        hours: '{count} hour of inactivity | {count} hour of inactivity | {count} hours of inactivity'
+        seconds: '{count} second | {count} second | {count} seconds'
+        minutes: '{count} minute | {count} minute | {count} minutes'
+        hours: '{count} hour | {count} hour | {count} hours'
   infraProviders:
     blurb: The infrastructure this project runs on, and where its backups are held. Every entry is this project's own declaration; a backup on the same environment as production is not continuity.
     count: 'No environment runs production | {count} environment runs production | {count} environments run production'
@@ -5792,7 +5811,7 @@ console:
   leads:
     members: The roles a person can hold on {project}, what each one may do, and who holds it. One person may hold several roles here, and a different role on another project.
     gates: Which changes need a sign-off before they take effect, and from whom.
-    auth: How people sign in to this project. It is the organisation's sign-in policy, the same for every project, read here and set in Admin › Settings.
+    auth: How people prove who they are on this project — the organisation's sign-in policy, which every project shares.
     encryption: How the data this project holds is encrypted at rest and in transit.
     aiProviders: The AI providers this project's agents may run on, and the Project AI a new agent starts on.
     infraProviders: The infrastructure this project runs on, and where its backups are held.

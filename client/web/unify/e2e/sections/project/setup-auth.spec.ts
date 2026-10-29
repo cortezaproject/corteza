@@ -4,9 +4,9 @@ import { addOwnerAndBuilder, removeProject } from './_members'
 
 // Setup › Authentication and Passwords (components/auth/AuthPolicy): the
 // organisation's sign-in policy, read-only. A builder of the project, who is
-// no administrator, reads the same policy the current settings carry — how
-// people sign in, the password rules, who needs a second factor, when an idle
-// session ends — and has no way to change it. The e2e administrator, who may
+// no administrator, reads the same policy the current settings carry — the
+// sign-in methods, the password policy, when an idle session ends — and has
+// no way to change it. The e2e administrator, who may
 // manage settings, is linked to Admin › Settings.
 //
 // The project and its members are made and removed here, through the API.
@@ -28,13 +28,13 @@ test.describe.serial('Setup › Authentication and Passwords', () => {
     }).toPass({ timeout: 60000 })
   }
 
-  // What the page should say of who needs a second factor.
+  // What the page should say of the second factor.
   const standing = async (api: Api) => {
     const mf = (await api.system('settingsCurrent')).auth?.multiFactor || {}
     const all = [mf.totp, mf.emailOTP].map((f: any) =>
       !f?.enabled ? 'off' : f.enforced ? 'required' : 'optional',
     )
-    return all.includes('required') ? 'Everyone' : 'Nobody'
+    return all.includes('required') ? 'Required' : all.includes('optional') ? 'Optional' : 'Off'
   }
 
   test.beforeAll(async ({ api }) => {
@@ -64,14 +64,15 @@ test.describe.serial('Setup › Authentication and Passwords', () => {
       await open(page)
 
       await expect(byTestId(page, 'section-placeholder')).toHaveCount(0)
-      await expect(byTestId(page, 'auth-signIn-password')).toContainText(
-        current.internal.enabled ? 'Allowed' : 'Not allowed',
+      await expect(byTestId(page, 'auth-signIn-password-state')).toHaveText(
+        current.internal.enabled ? 'On' : 'Off',
       )
+      await expect(byTestId(page, 'auth-signIn-mfa-state')).toHaveText(await standing(api))
       const minLength = current.internal.passwordConstraints?.minLength || 0
       await expect(byTestId(page, 'auth-passwords-minLength')).toContainText(
-        minLength ? `at least ${minLength}` : 'None',
+        minLength ? `${minLength} characters` : 'None',
       )
-      await expect(byTestId(page, 'auth-secondFactor-who')).toContainText(await standing(api))
+      await expect(byTestId(page, 'auth-passwords-baseline')).toBeVisible()
       await expect(byTestId(page, 'auth-session-idle')).toBeVisible()
       await expect(byTestId(page, 'auth-admin-link')).toHaveCount(0)
       await shot(page, 'setup-auth-builder')

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { authPolicy, idlePeriod } from './authPolicy'
+import { authPolicy, idlePeriod, meetsBaseline, methodsOn } from './authPolicy'
 
 const settings = {
   auth: {
@@ -68,5 +68,26 @@ describe('the sign-in policy', () => {
     expect(idlePeriod(7200)).toEqual({ unit: 'hours', count: 2 })
     expect(idlePeriod(1800)).toEqual({ unit: 'minutes', count: 30 })
     expect(idlePeriod(90)).toEqual({ unit: 'seconds', count: 90 })
+  })
+})
+
+describe('the sign-in summary', () => {
+  const policy = authPolicy(settings)
+
+  it('counts the methods on of the three', () => {
+    expect(methodsOn(policy)).toBe(3)
+    expect(methodsOn(authPolicy({ auth: { internal: { enabled: true } } }))).toBe(1)
+  })
+
+  it('meets the high-risk baseline only with checked rules, twelve characters and a required second factor', () => {
+    expect(meetsBaseline(policy)).toBe(true)
+    const without = (path, value) => {
+      const s = structuredClone(settings)
+      path.reduce((o, k, i) => (i === path.length - 1 ? (o[k] = value) : o[k]), s.auth)
+      return meetsBaseline(authPolicy(s))
+    }
+    expect(without(['internal', 'passwordConstraints', 'passwordSecurity'], false)).toBe(false)
+    expect(without(['internal', 'passwordConstraints', 'minLength'], 11)).toBe(false)
+    expect(without(['multiFactor', 'totp', 'enforced'], false)).toBe(false)
   })
 })
