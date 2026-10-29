@@ -136,7 +136,7 @@
       <div v-if="node.type === 'branch' && !readOnly" class="mb-4">
         <!-- Gateway type -->
         <CFormGroup :label="$t('builder.branch.gatewayType')" class="mb-4">
-          <Select
+          <CInputSelect
             :model-value="gatewayType"
             :options="gatewayOptions"
             option-label="label"
@@ -153,7 +153,7 @@
                 <span class="text-xs text-muted-color">{{ option.description }}</span>
               </div>
             </template>
-          </Select>
+          </CInputSelect>
         </CFormGroup>
 
         <!-- Branch outputs -->
@@ -246,7 +246,7 @@ import FunctionForm from './form/FunctionForm.vue'
 import InputSchemaEditor from './form/InputSchemaEditor.vue'
 import TriggerForm from './form/TriggerForm.vue'
 
-const { CInputDelete } = components
+const { CInputDelete, CInputSelect } = components
 
 const { t } = useI18n()
 

@@ -37,19 +37,19 @@
     :label="$t('system.applications.editor.custom.writes')"
     :description="$t('system.applications.editor.custom.writesDescription')"
   >
-    <MultiSelect
+    <CInputSelect
+      multiple
       v-model="writeIDs"
       data-test-id="custom-writes"
       :options="writeOptions"
       option-label="label"
       option-value="value"
-      display="chip"
       :pt="CHIPS_WRAP"
       class="w-full"
       :placeholder="$t('system.applications.editor.custom.readOnly')"
       :disabled="disabled || !moduleIDs.length"
     />
-    <Select
+    <CInputSelect
       v-model="ask.askWrites"
       data-test-id="custom-writes-ask"
       :options="askOptions"
@@ -65,19 +65,19 @@
     :label="$t('app.declaration.deletes')"
     :description="$t('app.declaration.deletesDescription')"
   >
-    <MultiSelect
+    <CInputSelect
+      multiple
       v-model="deleteIDs"
       data-test-id="custom-deletes"
       :options="writeOptions"
       option-label="label"
       option-value="value"
-      display="chip"
       :pt="CHIPS_WRAP"
       class="w-full"
       :placeholder="$t('app.declaration.noDeletes')"
       :disabled="disabled || !moduleIDs.length"
     />
-    <Select
+    <CInputSelect
       v-model="ask.askDeletes"
       data-test-id="custom-deletes-ask"
       :options="askOptions"
@@ -93,21 +93,21 @@
     :label="$t('app.declaration.automations')"
     :description="$t('app.declaration.automationsDescription')"
   >
-    <MultiSelect
+    <CInputSelect
+      multiple
       v-model="automations"
       data-test-id="custom-automations"
       :options="automationOptions"
       option-label="label"
       option-value="value"
-      display="chip"
       :pt="CHIPS_WRAP"
-      filter
+      :hide-search="false"
       class="w-full"
       :loading="loadingAutomations"
       :placeholder="$t('app.declaration.noAutomations')"
       :disabled="disabled"
     />
-    <Select
+    <CInputSelect
       v-model="ask.askAutomations"
       data-test-id="custom-automations-ask"
       :options="askOptions"
@@ -123,15 +123,15 @@
     :label="$t('app.declaration.chatbots')"
     :description="$t('app.declaration.chatbotsDescription')"
   >
-    <MultiSelect
+    <CInputSelect
+      multiple
       v-model="chatbots"
       data-test-id="custom-chatbots"
       :options="chatbotOptions"
       option-label="label"
       option-value="value"
-      display="chip"
       :pt="CHIPS_WRAP"
-      filter
+      :hide-search="false"
       class="w-full"
       :loading="loadingChatbots"
       :placeholder="$t('app.declaration.noChatbots')"
@@ -208,7 +208,7 @@ import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { components } from '@planetcrust/human-vue'
 
-const { CInputModule, CInputNamespace, CInputToggleCard } = components
+const { CInputModule, CInputNamespace, CInputSelect, CInputToggleCard } = components
 
 // Chips wrap onto further lines rather than cutting a long name short.
 const CHIPS_WRAP = {

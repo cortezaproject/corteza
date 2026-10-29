@@ -3,12 +3,12 @@
     <div class="configurator-section">
       <div class="flex flex-col gap-4">
         <CFormGroup :label="$t('steps.trigger.configurator.resource')" required>
-          <Select
+          <CInputSelect
             v-model="item.triggers.resourceType"
             :options="resourceTypeOptions"
             optionLabel="text"
             optionValue="value"
-            filter
+            :hide-search="false"
             :placeholder="$t('steps.trigger.configurator.select-resource-type')"
             class="w-full"
             @change="resourceChanged"
@@ -20,12 +20,12 @@
           :label="$t('steps.trigger.configurator.event')"
           required
         >
-          <Select
+          <CInputSelect
             v-model="item.triggers.eventType"
             :options="eventTypeOptions"
             :optionLabel="getEventTypeLabel"
             optionValue="eventType"
-            filter
+            :hide-search="false"
             :placeholder="$t('steps.trigger.configurator.select-event-type')"
             class="w-full"
             @change="eventChanged"
@@ -92,12 +92,12 @@
               class="px-3 py-3 border-t border-surface bg-emphasis flex flex-col gap-3"
             >
               <CFormGroup :label="$t('steps.trigger.configurator.resource')">
-                <Select
+                <CInputSelect
                   v-model="c.name"
                   :options="constraintNameTypes"
                   optionLabel="text"
                   optionValue="value"
-                  filter
+                  :hide-search="false"
                   :placeholder="$t('steps.trigger.configurator.select-constraint-type')"
                   class="w-full"
                   @change="emitChange"
@@ -105,7 +105,7 @@
               </CFormGroup>
 
               <CFormGroup :label="$t('steps.trigger.configurator.operator')">
-                <Select
+                <CInputSelect
                   v-model="c.op"
                   :options="constraintOperatorTypes"
                   optionLabel="text"
@@ -196,10 +196,11 @@ import { components } from '@planetcrust/human-vue'
 import { getConstraintNameLabel } from '../../lib/constraint'
 import { camelToTitle } from '../../lib/string'
 import eventBus from '../../lib/eventBus'
-const { CInputDateTime, CInputDelete } = components
+const { CInputDateTime, CInputDelete, CInputSelect } = components
 
 export default {
   components: {
+    CInputSelect,
     CInputDateTime,
     CInputDelete,
   },

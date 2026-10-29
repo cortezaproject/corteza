@@ -6,7 +6,7 @@
       class="rounded-lg border bg-[--p-content-background] p-3"
     >
       <div class="flex items-center gap-1 mb-2">
-        <Select
+        <CInputSelect
           v-model="row.field"
           :options="getAvailableFields(index)"
           option-label="label"
@@ -78,7 +78,7 @@ import { CFieldEditor } from '@planetcrust/human-vue/src/components/field'
 import { components, useModuleStore } from '@planetcrust/human-vue'
 import { systemFields as moduleSystemFields } from '@planetcrust/human-js/src/compose/types/module'
 
-const { CInputDelete } = components
+const { CInputDelete, CInputSelect } = components
 
 const props = defineProps({
   modelValue: {

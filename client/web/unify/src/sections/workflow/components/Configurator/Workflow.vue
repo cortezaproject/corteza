@@ -135,7 +135,7 @@
               size="small"
               :placeholder="$t('configurator.io.columns.label')"
             />
-            <Select
+            <CInputSelect
               v-model="item.types[0]"
               :options="ioTypeOptions"
               option-label="label"
@@ -215,7 +215,7 @@ import Export from '../Export.vue'
 import NamespaceModuleSelector from '../NamespaceModuleSelector.vue'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 
-const { CInputUser } = components
+const { CInputSelect, CInputUser } = components
 
 const handleRe = /^[A-Za-z][0-9A-Za-z_\-.]*[A-Za-z0-9]$/
 
@@ -234,6 +234,7 @@ export default {
   },
 
   components: {
+    CInputSelect,
     CInputUser,
     Import,
     Export,

@@ -42,7 +42,7 @@
         </CFormGroup>
 
         <CFormGroup :label="$t('builder.inputSchema.type')" class="w-32 shrink-0">
-          <Select
+          <CInputSelect
             :model-value="row.type"
             :options="typeOptions"
             option-label="label"
@@ -91,7 +91,7 @@ import { computed } from 'vue'
 import { components } from '@planetcrust/human-vue'
 import { useI18n } from 'vue-i18n'
 
-const { CEmptyState } = components
+const { CEmptyState, CInputSelect } = components
 
 const { t } = useI18n()
 

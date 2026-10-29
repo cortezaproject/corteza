@@ -35,7 +35,7 @@
       </div>
 
       <!-- Row 2: operator -->
-      <Select
+      <CInputSelect
         :model-value="node.ref || 'eq'"
         :options="operatorOptions"
         option-label="label"
@@ -100,7 +100,9 @@ import { computed, inject, ref as vueRef, watch, watchEffect } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CReferenceChip from '../form/CReferenceChip.vue'
 import { CFieldEditor } from '@planetcrust/human-vue/src/components/field'
-import { useModuleStore } from '@planetcrust/human-vue'
+import { components, useModuleStore } from '@planetcrust/human-vue'
+
+const { CInputSelect } = components
 
 const { t } = useI18n()
 const $ComposeAPI = inject('$ComposeAPI')

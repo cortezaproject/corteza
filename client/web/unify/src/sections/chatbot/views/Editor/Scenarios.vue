@@ -61,7 +61,7 @@
 
                 <div class="grid grid-cols-1 xl:grid-cols-2 gap-3">
                   <CFormGroup :label="$t('chatbot.editor.scenarios.type')">
-                    <Select
+                    <CInputSelect
                       v-model="current.type"
                       :options="scenarioTypes"
                       optionLabel="label"
@@ -103,13 +103,13 @@
                       required
                     >
                       <div class="flex gap-2 items-start">
-                        <Select
+                        <CInputSelect
                           v-model="current.agentID"
                           :options="agentOptions"
                           optionLabel="label"
                           optionValue="value"
                           :placeholder="$t('chatbot.editor.scenarios.agent.placeholder')"
-                          filter
+                          :hide-search="false"
                           class="flex-1"
                           :disabled="disabled"
                         />
@@ -218,7 +218,7 @@
                             class="w-full"
                             :disabled="disabled"
                           />
-                          <Select
+                          <CInputSelect
                             v-model="item.type"
                             :options="fieldTypeOptions"
                             optionLabel="label"
@@ -368,7 +368,8 @@ import { components } from '@planetcrust/human-vue'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-const { CEditorSection, CInputTAQ, CInputToggleCard, CInputUser, CRichTextInput } = components
+const { CEditorSection, CInputSelect, CInputTAQ, CInputToggleCard, CInputUser, CRichTextInput } =
+  components
 const { t } = useI18n()
 
 const AUTOMATION_PREFIX = 'corteza::automation:ng-automation/'

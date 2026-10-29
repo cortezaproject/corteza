@@ -79,28 +79,5 @@
     "sections/workflow/components/WorkflowEditor.vue": 1
   },
   "text-roles": {},
-  "select": {
-    "sections/agentic/components/AgentToolDialog.vue": 1,
-    "sections/agentic/components/TokenLimitInput.vue": 1,
-    "sections/agentic/views/Editor.vue": 1,
-    "sections/app/components/CustomAppDeclaration.vue": 7,
-    "sections/chatbot/views/Editor/Scenarios.vue": 3,
-    "sections/chatbot/views/Editor/Styling.vue": 2,
-    "sections/desk/views/DeskShell.vue": 2,
-    "sections/taq/components/builder/ConfigSidebar.vue": 1,
-    "sections/taq/components/builder/condition/ConditionRow.vue": 1,
-    "sections/taq/components/builder/form/InputSchemaEditor.vue": 1,
-    "sections/taq/components/builder/form/inputs/CInputCalendarEvent.vue": 1,
-    "sections/taq/components/builder/form/inputs/CInputFieldValueMap.vue": 1,
-    "sections/taq/components/builder/form/inputs/CInputSheetGrid.vue": 1,
-    "sections/taq/components/builder/form/inputs/CInputSheetRow.vue": 1,
-    "sections/taq/components/builder/form/inputs/CInputTimezone.vue": 1,
-    "sections/taq/components/builder/form/inputs/CInputWorksheet.vue": 1,
-    "sections/taq/components/builder/form/inputs/CInputWorksheetName.vue": 1,
-    "sections/workflow/components/Configurator/Function.vue": 4,
-    "sections/workflow/components/Configurator/Trigger.vue": 4,
-    "sections/workflow/components/Configurator/Workflow.vue": 1,
-    "sections/workflow/components/ExpressionTable.vue": 1,
-    "sections/workflow/components/NamespaceModuleSelector.vue": 2
-  }
+  "select": {}
 }

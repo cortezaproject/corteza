@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col gap-1 w-full">
-    <Select
+    <CInputSelect
       :model-value="modelValue"
       :options="events"
       option-label="label"
@@ -8,7 +8,7 @@
       :placeholder="loading ? t('builder.calendarEvent.loading') : t('builder.calendarEvent.pick')"
       :disabled="disabled"
       :loading="loading"
-      filter
+      :hide-search="false"
       show-clear
       class="w-full"
       @update:model-value="emit('update:modelValue', $event)"
@@ -18,8 +18,11 @@
 </template>
 
 <script setup>
+import { components } from '@planetcrust/human-vue'
 import { useI18n } from 'vue-i18n'
 import { useCalendarEvents } from '@/sections/taq/composables/useCalendarEvents'
+
+const { CInputSelect } = components
 
 // DynamicInput's empty server `options` + generic placeholder would fall through
 // and clobber our own fetched event list; keep them off the inner Select.

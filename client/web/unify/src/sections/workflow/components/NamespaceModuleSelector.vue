@@ -1,7 +1,9 @@
 <template>
   <div class="flex flex-col gap-4">
     <CFormGroup :label="$t('general.filter.namespace.label')">
-      <MultiSelect
+      <CInputSelect
+        multiple
+        display="comma"
         class="namespace-selector w-full"
         :options="namespace.options"
         :modelValue="namespace.values"
@@ -9,14 +11,16 @@
         :optionValue="n => `corteza::compose:namespace/${n.namespaceID}`"
         :placeholder="$t('general.filter.namespace.placeholder')"
         :loading="namespace.processing"
-        filter
+        :hide-search="false"
         @filter="searchNamespaces($event.value)"
         @update:modelValue="updateNamespaces"
       />
     </CFormGroup>
 
     <CFormGroup v-for="ns in namespace.values" :key="ns" :label="getModuleLabel(ns)">
-      <MultiSelect
+      <CInputSelect
+        multiple
+        display="comma"
         class="module-selector w-full"
         :options="getModulesForNamespace(ns.split('/')[1])"
         :modelValue="getModuleValuesForNamespace(ns.split('/')[1])"
@@ -24,7 +28,7 @@
         :optionValue="m => `corteza::compose:module/${m.namespaceID}/${m.moduleID}`"
         :placeholder="$t('general.filter.module.placeholder')"
         :loading="module.processing"
-        filter
+        :hide-search="false"
         @filter="e => searchModulesForNamespace(e.value, ns.split('/')[1])"
         @update:modelValue="modules => updateModulesForNamespace(modules, ns.split('/')[1])"
       />
@@ -33,11 +37,13 @@
 </template>
 
 <script>
+import { components } from '@planetcrust/human-vue'
 import { debounce } from 'lodash-es'
+
 export default {
   name: 'NamespaceModuleSelector',
 
-  components: {},
+  components: { CInputSelect: components.CInputSelect },
 
   i18nOptions: {
     namespaces: 'general',

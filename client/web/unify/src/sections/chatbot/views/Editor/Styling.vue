@@ -101,7 +101,7 @@
               :label="$t('chatbot.editor.styling.button.position.label')"
               :description="$t('chatbot.editor.styling.button.position.help')"
             >
-              <Select
+              <CInputSelect
                 v-model="styling.launcher.position"
                 :options="[
                   {
@@ -149,7 +149,7 @@
               :label="$t('chatbot.editor.styling.button.shape.label')"
               :description="$t('chatbot.editor.styling.button.shape.help')"
             >
-              <Select
+              <CInputSelect
                 v-model="styling.launcher.shape"
                 :options="[
                   { label: $t('chatbot.editor.styling.button.shape.circle'), value: 'circle' },
@@ -234,7 +234,8 @@ import { computed, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { components, useBrandLogo, useFileUpload } from '@planetcrust/human-vue'
 
-const { CEditorSection, CFileDropZone, CInputColorPicker, CInputToggleCard } = components
+const { CEditorSection, CFileDropZone, CInputColorPicker, CInputSelect, CInputToggleCard } =
+  components
 
 const props = defineProps({
   chatbotId: { type: String, default: '' },

@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col gap-2">
-    <Select
+    <CInputSelect
       :id="inputId"
       :model-value="choice"
       :options="options"
@@ -19,7 +19,7 @@
           <span class="text-xs text-muted-color">{{ option.description }}</span>
         </div>
       </template>
-    </Select>
+    </CInputSelect>
     <InputNumber
       v-if="choice === CUSTOM"
       :input-id="`${inputId}-custom`"
@@ -35,10 +35,13 @@
 </template>
 
 <script setup>
+import { components } from '@planetcrust/human-vue'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { CUSTOM, presetFor } from '../tokenLimits'
+
+const { CInputSelect } = components
 
 const props = defineProps({
   modelValue: { type: Number, default: 0 },

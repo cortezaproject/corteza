@@ -2,7 +2,11 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('@planetcrust/human-vue', () => ({
-  components: { CInputModule: true, CInputNamespace: true },
+  components: {
+    CInputModule: true,
+    CInputNamespace: true,
+    CInputSelect: { name: 'CInputSelect', template: '<div />' },
+  },
 }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: k => k }) }))
 
@@ -13,7 +17,7 @@ const MODULES = [
   { moduleID: '12', handle: 'contact', name: '' },
 ]
 
-const MultiSelect = { props: ['options'], template: '<div v-bind="$attrs" />' }
+const CInputSelect = { props: ['options'], template: '<div v-bind="$attrs" />' }
 const passthrough = { template: '<div><slot /></div>' }
 
 const mountDeclaration = () =>
@@ -32,9 +36,8 @@ const mountDeclaration = () =>
         $SystemAPI: { chatbotList: async () => ({ set: [] }) },
       },
       stubs: {
-        MultiSelect,
+        CInputSelect,
         CFormGroup: passthrough,
-        Select: true,
         Button: true,
         CInputGrid: true,
         InputText: true,

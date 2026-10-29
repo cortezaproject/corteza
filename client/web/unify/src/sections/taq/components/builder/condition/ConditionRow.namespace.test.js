@@ -21,6 +21,7 @@ const seenNamespaces = vi.hoisted(() => [])
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: k => k }) }))
 
 vi.mock('@planetcrust/human-vue', () => ({
+  components: { CInputSelect: { name: 'CInputSelect', template: '<div />' } },
   useModuleStore: () => ({ findByID: vi.fn(async () => activities) }),
 }))
 
@@ -86,7 +87,7 @@ async function mountRow(symbol) {
         'taq-upstream-results': upstreamRef,
         $ComposeAPI: {},
       },
-      stubs: { Select: true, Button: true, CInputExpression: true, InputText: true },
+      stubs: { Button: true, CInputExpression: true, InputText: true },
       mocks: { $t: k => k },
     },
   })

@@ -77,7 +77,7 @@
             <!-- One statement about the whole section: what every tool in it
                  should do. It reads back as Custom when they disagree, which is
                  the normal state once anything has been set by hand. -->
-            <Select
+            <CInputSelect
               :model-value="sectionMode(d)"
               :options="modeOptions"
               option-label="label"
@@ -112,7 +112,7 @@
                   {{ option.label }}
                 </span>
               </template>
-            </Select>
+            </CInputSelect>
           </div>
 
           <!-- PrimeVue's own collapse, the one Panel and Fieldset use, so a
@@ -455,7 +455,7 @@ import {
   tally,
 } from '../toolAccess'
 
-const { CCheckbox, CInputModule, CNotice, CSegmented, CTypeChip } = components
+const { CCheckbox, CInputModule, CInputSelect, CNotice, CSegmented, CTypeChip } = components
 
 // The RBAC type whose glyph a row's chip carries.
 const ACTION_RESOURCES = {

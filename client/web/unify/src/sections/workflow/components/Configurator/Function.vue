@@ -3,12 +3,12 @@
     <div v-if="showFunctionList">
       <div v-if="functionTypes.length" class="flex flex-col gap-3">
         <CFormGroup :label="$t('steps.function.configurator.type')">
-          <Select
+          <CInputSelect
             v-model="functionRef"
             :options="functionTypes"
             optionLabel="text"
             optionValue="value"
-            filter
+            :hide-search="false"
             :optionDisabled="f => f.disabled"
             :placeholder="$t('steps.function.configurator.select-function')"
             class="w-full"
@@ -75,10 +75,10 @@
             v-if="(paramTypes[functionRef][a.target] || []).length > 1"
             class="flex flex-col gap-1"
           >
-            <Select
+            <CInputSelect
               v-model="a.type"
               :options="paramTypes[functionRef][a.target] || []"
-              filter
+              :hide-search="false"
               class="w-full"
               @change="emitChange"
             />
@@ -86,13 +86,13 @@
 
           <div class="flex flex-col gap-1">
             <div v-if="a.valueType === 'value'">
-              <Select
+              <CInputSelect
                 v-if="a.target === 'workflow'"
                 v-model="a.value"
                 :options="workflowOptions"
                 :optionLabel="getWorkflowLabel"
                 :optionValue="wf => (a.type === 'ID' ? wf.workflowID : wf.handle)"
-                filter
+                :hide-search="false"
                 :placeholder="$t('steps.function.configurator.search-workflow')"
                 class="w-full"
                 @filter="searchWorkflows"
@@ -106,13 +106,13 @@
                 @update:modelValue="emitChange"
               />
 
-              <Select
+              <CInputSelect
                 v-else-if="a.input.type === 'select'"
                 v-model="a.value"
                 :options="a.input.properties.options"
                 optionLabel="text"
                 optionValue="value"
-                filter
+                :hide-search="false"
                 :placeholder="$t('steps.function.configurator.option-select')"
                 class="w-full"
                 @change="emitChange"
@@ -279,10 +279,11 @@ import ExpressionTable from '../ExpressionTable.vue'
 import ExpressionEditor from '../ExpressionEditor.vue'
 import eventBus from '../../lib/eventBus'
 import { components } from '@planetcrust/human-vue'
-const { CInputAgent, CRichTextInput } = components
+const { CInputAgent, CInputSelect, CRichTextInput } = components
 
 export default {
   components: {
+    CInputSelect,
     CInputAgent,
     CRichTextInput,
     ExpressionEditor,

@@ -507,7 +507,7 @@
                 :description="$t('agent.editor.effort.help')"
                 input-id="effort"
               >
-                <Select
+                <CInputSelect
                   id="effort"
                   v-model="agent.execution.model.effort"
                   :options="effortOptions"
@@ -901,25 +901,26 @@ import {
 } from '../toolAccess'
 
 const {
-  CInputLLM,
-  CInputModel,
-  CInputDelete,
-  CInputKnowledgeBase,
-  CInputToggleCard,
-  CInputRole,
-  CNotice,
-  CResourceList,
-  CInputNamespace,
-  CInputLabel,
   CConversationTabs,
   CEditorSection,
   CEditorSections,
   CEditorToolbar,
+  CInputDelete,
+  CInputKnowledgeBase,
+  CInputLLM,
+  CInputLabel,
+  CInputModel,
+  CInputNamespace,
+  CInputRole,
+  CInputSelect,
+  CInputToggleCard,
   CLoadingState,
+  CNotice,
   CPill,
+  CResourceList,
+  CSaveConflictDialog,
   CTypeChip,
   CViewContainer,
-  CSaveConflictDialog,
 } = components
 
 const route = useRoute()

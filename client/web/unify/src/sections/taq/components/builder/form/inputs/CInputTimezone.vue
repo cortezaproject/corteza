@@ -1,12 +1,12 @@
 <template>
-  <Select
+  <CInputSelect
     :model-value="modelValue || browserZone"
     :options="zones"
     option-label="label"
     option-value="value"
     :placeholder="t('builder.timezone.pick')"
     :disabled="disabled"
-    filter
+    :hide-search="false"
     show-clear
     class="w-full"
     @update:model-value="emit('update:modelValue', $event)"
@@ -14,9 +14,12 @@
 </template>
 
 <script setup>
+import { components } from '@planetcrust/human-vue'
 import { onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { IANA_TIMEZONES } from '@/sections/taq/composables/timezones'
+
+const { CInputSelect } = components
 
 // DynamicInput passes a server-side `options` list (empty here) and a generic
 // placeholder that would otherwise fall through and clobber our own zone list.

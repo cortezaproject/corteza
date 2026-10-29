@@ -52,7 +52,7 @@
       </div>
 
       <!-- Add another column -->
-      <Select
+      <CInputSelect
         v-if="available.length"
         :model-value="null"
         :options="available"
@@ -79,11 +79,14 @@
 </template>
 
 <script setup>
+import { components } from '@planetcrust/human-vue'
 import { computed, inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CInputArray from './CInputArray.vue'
 import CReferenceChip from '../CReferenceChip.vue'
 import { useSheetColumns } from '@/sections/taq/composables/useSheetColumns'
+
+const { CInputSelect } = components
 
 const props = defineProps({
   modelValue: { type: Object, default: () => ({}) },

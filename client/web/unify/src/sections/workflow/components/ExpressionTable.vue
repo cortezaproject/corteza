@@ -34,10 +34,10 @@
             </CFormGroup>
 
             <CFormGroup label="Type">
-              <Select
+              <CInputSelect
                 v-model="item.type"
                 :options="types"
-                filter
+                :hide-search="false"
                 class="w-full"
                 @change="emitChange"
               />
@@ -79,10 +79,11 @@ import ExpressionEditor from './ExpressionEditor.vue'
 import eventBus from '../lib/eventBus'
 import { components } from '@planetcrust/human-vue'
 
-const { CInputDelete, CDraggableList } = components
+const { CDraggableList, CInputDelete, CInputSelect } = components
 
 export default {
   components: {
+    CInputSelect,
     ExpressionEditor,
     CInputDelete,
     CDraggableList,

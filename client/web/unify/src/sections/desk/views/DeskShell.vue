@@ -32,7 +32,7 @@
             :lead="paneLead?.text || paneText"
           >
             <template v-if="!isSettings" #actions>
-              <Select
+              <CInputSelect
                 :model-value="projectFilter || EVERY"
                 :options="projectOptions"
                 option-label="label"
@@ -43,7 +43,7 @@
                 @update:model-value="setFilter({ project: unpicked($event), version: '' })"
               />
               <InputGroup class="w-auto" data-test-id="desk-version-group">
-                <Select
+                <CInputSelect
                   :model-value="versionFilter || EVERY"
                   :options="versionOptions"
                   option-label="label"
@@ -155,7 +155,7 @@ import { itemIsOpen, sectionBody, sectionHasViews } from '../../project/config/s
 import { DESK, landingSection, queueValue, subOf } from '../../project/config/stages'
 import { liveVersion, useConsoleStore, workingVersion } from '../../project/stores/console'
 
-const { CSegmented } = components
+const { CInputSelect, CSegmented } = components
 
 const ApprovalsInbox = defineAsyncComponent(
   () => import('../../project/components/approvals/ApprovalsInbox.vue'),

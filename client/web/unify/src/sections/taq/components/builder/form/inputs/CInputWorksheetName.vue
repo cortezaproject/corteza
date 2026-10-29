@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col gap-1">
-    <Select
+    <CInputSelect
       :model-value="modelValue"
       :options="tabs"
       option-label="label"
@@ -21,8 +21,11 @@
 </template>
 
 <script setup>
+import { components } from '@planetcrust/human-vue'
 import { useI18n } from 'vue-i18n'
 import { useSheetTabs } from '@/sections/taq/composables/useSheetTabs'
+
+const { CInputSelect } = components
 
 defineProps({
   modelValue: { type: [String, Number], default: null },
