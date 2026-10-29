@@ -1,7 +1,11 @@
 <template>
   <div
-    class="flex gap-3 p-3 border border-surface rounded-lg transition-colors max-w-2xl"
-    :class="[disabled ? 'cursor-not-allowed' : 'cursor-pointer hover:bg-emphasis']"
+    class="flex gap-3 h-fit border border-surface rounded-lg transition-colors max-w-2xl"
+    :class="[
+      described ? 'p-3' : 'items-center min-h-10 px-3 py-2',
+      disabled ? 'cursor-not-allowed' : 'cursor-pointer hover:bg-emphasis',
+    ]"
+    :data-look="described ? 'card' : 'row'"
     @pointerdown="onPointerDown"
     @click="onClick"
   >
@@ -23,7 +27,7 @@
           @click.stop
         />
       </div>
-      <small v-if="description || $slots.description" class="text-muted-color">
+      <small v-if="described" class="text-muted-color">
         <slot name="description">{{ description }}</slot>
       </small>
     </div>
@@ -38,7 +42,12 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, useSlots } from 'vue'
+
+// One setting that changes how something behaves. With a description it is a
+// card: label, description and switch. Without one it is a single row the
+// height of an input. Either way it is as tall as its content, never stretched
+// to a neighbour in a grid row.
 
 const props = defineProps({
   modelValue: {
@@ -92,6 +101,9 @@ function onClick(event) {
   if (props.disabled || (from && from !== event.target)) return
   emit('update:modelValue', !props.modelValue)
 }
+
+const slots = useSlots()
+const described = computed(() => Boolean(props.description || slots.description))
 
 const textOpacityClass = computed(() => {
   if (props.dim) return 'opacity-50'

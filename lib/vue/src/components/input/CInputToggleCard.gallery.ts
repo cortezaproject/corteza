@@ -20,8 +20,22 @@ const Live = defineComponent({
 export default {
   name: 'CInputToggleCard',
   family: 'input',
-  summary: 'A setting that changes behaviour: label, description and a switch.',
+  summary:
+    'A setting that changes behaviour: a card with its description, or one row the height of an input without one.',
   variants: [
+    {
+      name: 'Row and card beside a field',
+      render: () =>
+        h('div', { class: 'grid grid-cols-1 md:grid-cols-2 gap-4' }, [
+          h(Live, { label: 'Signup enabled', start: true }),
+          h(Live, { label: 'Password reset enabled' }),
+          h(Live, { label: 'Profile avatar enabled', start: true }),
+          h(Live, {
+            label: 'Split-credentials check',
+            description: 'Ask for the email first and the password on a second screen.',
+          }),
+        ]),
+    },
     {
       name: 'On and off',
       render: () =>

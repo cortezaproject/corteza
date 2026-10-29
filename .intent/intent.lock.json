@@ -5042,14 +5042,19 @@
       "t": "2026-10-28"
     },
     "lib/vue/src/components/input/CInputToggleCard.gallery.ts": {
-      "h": "2fb1941eb291",
+      "h": "55b3efafef13",
       "doc": "lib/vue/src/components/input/input.intent.md",
-      "t": "2026-10-27"
+      "t": "2026-10-29"
+    },
+    "lib/vue/src/components/input/CInputToggleCard.look.test.ts": {
+      "h": "39f5b2cc816d",
+      "doc": "lib/vue/src/components/input/input.intent.md",
+      "t": "2026-10-29"
     },
     "lib/vue/src/components/input/CInputToggleCard.vue": {
-      "h": "f4c740801ab5",
+      "h": "2f0966af99f6",
       "doc": "lib/vue/src/components/input/input.intent.md",
-      "t": "2026-08-13"
+      "t": "2026-10-29"
     },
     "lib/vue/src/components/input/CInputUser.multiple.test.ts": {
       "h": "079a475ec0cc",
