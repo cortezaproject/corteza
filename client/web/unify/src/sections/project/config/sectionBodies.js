@@ -44,6 +44,7 @@ const BODIES = {
   setup: {
     members: defineAsyncComponent(() => import('../components/roles/RoleRegister.vue')),
     gates: defineAsyncComponent(() => import('../components/gates/GateRegister.vue')),
+    auth: defineAsyncComponent(() => import('../components/auth/AuthPolicy.vue')),
     aiProviders: defineAsyncComponent(
       () => import('../components/aiProviders/AiProviderPermits.vue'),
     ),

@@ -5529,6 +5529,54 @@ console:
           technical: One save of the permit list and the default provider. If it fails, nothing changes.
   # Setup › Infrastructure Providers: what a project declares it runs on and
   # where its backups are held.
+  auth:
+    change: Change in Admin › Settings
+    loadFailed: The sign-in policy could not be loaded.
+    none: None
+    signIn:
+      title: Sign-in methods
+      lead: How people sign in to {'@'}Human, this project's members and end-users alike.
+      password: Email and password
+      providers: Single sign-on providers
+      'on': Allowed
+      'off': Not allowed
+    passwords:
+      title: Password rules
+      lead: The same rules hold for every user's password; no project sets its own.
+      enforced: Checked when a password is set
+      notEnforced: Not checked in this environment — the server runs with password security off
+      minLength: Minimum length
+      minNumCount: Digits
+      minUpperCase: Upper-case letters
+      minLowerCase: Lower-case letters
+      minSpecialCount: Special characters
+      counts:
+        characters: 'at least {count} character | at least {count} character | at least {count} characters'
+        digits: 'at least {count} digit | at least {count} digit | at least {count} digits'
+        letters: 'at least {count} letter | at least {count} letter | at least {count} letters'
+    secondFactor:
+      title: Second factor
+      lead: Whether people confirm a sign-in with a second factor after their password.
+      who: Who needs one
+      totp: Authenticator app
+      emailOTP: Code sent by email
+      standing:
+        required: Everyone — every user must set one up to sign in
+        optional: Nobody — people may set one up for themselves
+        'off': Nobody — no second factor is offered
+      factor:
+        required: Required
+        optional: Offered
+        'off': Not offered
+    session:
+      title: Idle sessions
+      lead: When a signed-in person who does nothing is signed out.
+      idle: Signed out after
+      never: Never — idle sessions stay signed in
+      after:
+        seconds: '{count} second of inactivity | {count} second of inactivity | {count} seconds of inactivity'
+        minutes: '{count} minute of inactivity | {count} minute of inactivity | {count} minutes of inactivity'
+        hours: '{count} hour of inactivity | {count} hour of inactivity | {count} hours of inactivity'
   infraProviders:
     blurb: The infrastructure this project runs on, and where its backups are held. Every entry is this project's own declaration; a backup on the same environment as production is not continuity.
     count: 'No environment runs production | {count} environment runs production | {count} environments run production'
@@ -5744,7 +5792,7 @@ console:
   leads:
     members: The roles a person can hold on {project}, what each one may do, and who holds it. One person may hold several roles here, and a different role on another project.
     gates: Which changes need a sign-off before they take effect, and from whom.
-    auth: How members of this project sign in. Organisation-wide defaults, identity-provider metadata and account recovery live in Global Admin.
+    auth: How people sign in to this project. It is the organisation's sign-in policy, the same for every project, read here and set in Admin › Settings.
     encryption: How the data this project holds is encrypted at rest and in transit.
     aiProviders: The AI providers this project's agents may run on, and the Project AI a new agent starts on.
     infraProviders: The infrastructure this project runs on, and where its backups are held.

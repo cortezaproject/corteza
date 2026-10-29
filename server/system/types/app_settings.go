@@ -62,7 +62,7 @@ type (
 		Auth struct {
 			Internal struct {
 				// Is internal authentication (username + password) enabled
-				Enabled bool `json:"-"`
+				Enabled bool `json:"enabled"`
 
 				Signup struct {
 					// Can users register
@@ -152,31 +152,31 @@ type (
 			MultiFactor struct {
 				EmailOTP struct {
 					// Can users use email for MFA
-					Enabled bool
+					Enabled bool `json:"enabled"`
 
 					// Is MFA with email enforced?
-					Enforced bool
+					Enforced bool `json:"enforced"`
 
 					// Require fresh Email OTP on every client authorization
 					// Strict bool
 
-					Expires uint
-				} `kv:"email-otp"`
+					Expires uint `json:"-"`
+				} `kv:"email-otp" json:"emailOTP"`
 
 				TOTP struct {
 					// Can users use TOTP for MFA
-					Enabled bool
+					Enabled bool `json:"enabled"`
 
 					// Is MFA with TOTP enforced?
-					Enforced bool
+					Enforced bool `json:"enforced"`
 
 					// Require fresh TOTP on every client authorization
 					// Strict bool
 
 					// TOTP issuer, defaults to "Human"
-					Issuer string
-				} `kv:"totp"`
-			} `json:"-" kv:"multi-factor"`
+					Issuer string `json:"-"`
+				} `kv:"totp" json:"totp"`
+			} `json:"multiFactor" kv:"multi-factor"`
 
 			Mail struct {
 				FromAddress string `kv:"from-address"`
