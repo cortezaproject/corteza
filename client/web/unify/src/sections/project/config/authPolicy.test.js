@@ -1,10 +1,22 @@
 import { describe, expect, it } from 'vitest'
-import { authPolicy, idlePeriod, meetsBaseline, methodsOn } from './authPolicy'
+import {
+  authPolicy,
+  EMAIL_CODE_SECONDS,
+  idlePeriod,
+  INVITE_HOURS,
+  meetsBaseline,
+  methodsOn,
+} from './authPolicy'
 
 const settings = {
   auth: {
     internal: {
       enabled: true,
+      splitCredentialsCheck: true,
+      signup: { enabled: true, emailConfirmationRequired: true },
+      passwordReset: { enabled: false },
+      sendUserInviteEmail: { Enabled: true, Expires: 0 },
+      'profile-avatar': { Enabled: true },
       passwordConstraints: {
         passwordSecurity: true,
         minLength: 12,
@@ -19,20 +31,21 @@ const settings = {
         { handle: 'github', label: '', enabled: true },
         { handle: 'okta', label: 'Okta', enabled: false },
       ],
+      saml: { enabled: true, name: 'Acme IdP' },
     },
     multiFactor: {
       totp: { enabled: true, enforced: true },
-      emailOTP: { enabled: true, enforced: false },
+      emailOTP: { enabled: true, enforced: false, expires: 300 },
     },
     autoLogout: { enabled: true, timeout: 1800 },
   },
 }
 
 describe('the sign-in policy', () => {
-  it('reads how people sign in, the password rules and the second factors', () => {
+  it('reads how people sign in, the password rules, the second factors and the accounts', () => {
     expect(authPolicy(settings)).toEqual({
       password: true,
-      providers: ['Google', 'github'],
+      providers: ['Google', 'github', 'Acme IdP'],
       rules: {
         enforced: true,
         minLength: 12,
@@ -43,8 +56,24 @@ describe('the sign-in policy', () => {
       },
       factors: { totp: 'required', emailOTP: 'optional' },
       secondFactor: 'required',
+      emailCodeSeconds: 300,
+      accounts: {
+        signup: true,
+        confirmEmail: true,
+        passwordReset: false,
+        invite: true,
+        avatar: true,
+        emailFirst: true,
+      },
+      inviteHours: INVITE_HOURS,
       idleSeconds: 1800,
     })
+  })
+
+  it('falls back to the server defaults for the email code and the invitation link', () => {
+    const p = authPolicy({ auth: {} })
+    expect([p.emailCodeSeconds, p.inviteHours]).toEqual([EMAIL_CODE_SECONDS, INVITE_HOURS])
+    expect(Object.values(p.accounts).some(Boolean)).toBe(false)
   })
 
   it('requires a second factor of everyone only when one is enforced', () => {
@@ -74,8 +103,8 @@ describe('the sign-in policy', () => {
 describe('the sign-in summary', () => {
   const policy = authPolicy(settings)
 
-  it('counts the methods on of the three', () => {
-    expect(methodsOn(policy)).toBe(3)
+  it('counts the methods on of the four', () => {
+    expect(methodsOn(policy)).toBe(4)
     expect(methodsOn(authPolicy({ auth: { internal: { enabled: true } } }))).toBe(1)
   })
 

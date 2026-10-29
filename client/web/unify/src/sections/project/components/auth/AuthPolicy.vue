@@ -29,14 +29,7 @@
             </div>
             <p class="mt-0.5 text-description whitespace-normal break-words">{{ m.note }}</p>
           </div>
-          <span
-            class="shrink-0 mt-0.5"
-            :title="m.state"
-            :data-test-id="`auth-signIn-${m.key}-state`"
-          >
-            <i class="pi text-lg" :class="m.on ? ON : OFF" aria-hidden="true" />
-            <span class="sr-only">{{ m.state }}</span>
-          </span>
+          <StateMark :on="m.on" :data-test-id="`auth-signIn-${m.key}-state`" />
         </div>
       </section>
 
@@ -52,34 +45,61 @@
           </CPill>
         </header>
         <div class="flex flex-col gap-4 p-4">
-          <div class="flex flex-col gap-1.5" data-test-id="auth-passwords-minLength">
-            <span :class="LABEL">{{ $t(`${BASE}.passwords.minLength.label`) }}</span>
-            <CPill class="self-start" variant="outline">{{ minLength }}</CPill>
+          <div class="flex flex-col gap-2">
+            <div
+              class="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr))]"
+            >
+              <div
+                v-for="c in constraints"
+                :key="c.key"
+                class="flex flex-col gap-1.5 min-w-0"
+                :data-test-id="`auth-passwords-${c.key}`"
+              >
+                <span :class="LABEL">{{ c.label }}</span>
+                <CPill class="self-start" variant="outline">{{ c.value }}</CPill>
+              </div>
+            </div>
             <span class="text-caption whitespace-normal break-words">
               {{ $t(`${BASE}.passwords.minLength.hint`) }}
             </span>
           </div>
-          <div class="flex flex-col border-t border-surface">
-            <div
-              v-for="r in rules"
-              :key="r.key"
-              class="flex items-start gap-3 py-3 border-b border-surface last:border-b-0 last:pb-0"
-              :data-test-id="`auth-passwords-${r.key}`"
-            >
-              <div class="flex-1 min-w-0">
-                <span class="block text-sm font-semibold">
-                  {{ $t(`${BASE}.passwords.${r.key}.label`) }}
-                </span>
-                <span class="block mt-0.5 text-description whitespace-normal break-words">
-                  {{ r.note }}
-                </span>
-              </div>
-              <span class="shrink-0 mt-0.5" :title="r.state">
-                <i class="pi text-lg" :class="r.on ? ON : OFF" aria-hidden="true" />
-                <span class="sr-only">{{ r.state }}</span>
+          <div
+            class="flex items-start gap-3 pt-4 border-t border-surface"
+            data-test-id="auth-passwords-enforced"
+          >
+            <div class="flex-1 min-w-0">
+              <span class="block text-sm font-semibold">
+                {{ $t(`${BASE}.passwords.enforced.label`) }}
+              </span>
+              <span class="block mt-0.5 text-description whitespace-normal break-words">
+                {{ $t(`${BASE}.passwords.enforced.${policy.rules.enforced ? 'on' : 'off'}`) }}
               </span>
             </div>
+            <StateMark :on="policy.rules.enforced" data-test-id="auth-passwords-enforced-state" />
           </div>
+        </div>
+      </section>
+
+      <section :class="CARD" data-test-id="auth-accounts">
+        <header :class="HEAD">
+          <CIconTile icon="pi pi-users" hue="teal" tile="soft" size="sm" />
+          <h3 class="flex-1 min-w-0 text-item-title">{{ $t(`${BASE}.accounts.title`) }}</h3>
+        </header>
+        <div
+          v-for="a in accounts"
+          :key="a.key"
+          class="flex items-start gap-3 px-4 py-3 border-b border-surface last:border-b-0"
+          :data-test-id="`auth-accounts-${a.key}`"
+        >
+          <div class="flex-1 min-w-0">
+            <span class="block text-sm font-semibold">
+              {{ $t(`${BASE}.accounts.${a.key}.label`) }}
+            </span>
+            <span class="block mt-0.5 text-description whitespace-normal break-words">
+              {{ a.note }}
+            </span>
+          </div>
+          <StateMark :on="a.on" :data-test-id="`auth-accounts-${a.key}-state`" />
         </div>
       </section>
 
@@ -128,22 +148,16 @@
 
 <script setup>
 import { components, useRBACStore } from '@planetcrust/human-vue'
-import { computed, inject, onMounted, ref } from 'vue'
+import { computed, h, inject, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import {
-  authPolicy,
-  CLASSES,
-  FACTORS,
-  idlePeriod,
-  meetsBaseline,
-  methodsOn,
-} from '../../config/authPolicy'
+import { authPolicy, CLASSES, idlePeriod, meetsBaseline, methodsOn } from '../../config/authPolicy'
 import PanelBody from '../shared/PanelBody.vue'
 
 // Setup › Authentication and Passwords: the organisation's sign-in policy as
-// it applies to the project — the sign-in methods, the password policy and
-// how long an idle session lasts. It is read here and set in Admin ›
-// Settings, which whoever may manage settings is linked to.
+// it applies to the project — the sign-in methods and second factors, the
+// password policy, what accounts may do and how long an idle session lasts.
+// It is read here and set in Admin › Settings, which whoever may manage
+// settings is linked to.
 defineProps({
   project: { type: Object, required: true },
 })
@@ -156,9 +170,6 @@ const BASE = 'project.console.auth'
 const CARD = 'bg-surface border border-surface rounded-xl shadow-sm overflow-hidden'
 const HEAD = 'flex items-center gap-2.5 px-4 py-3 border-b border-surface'
 const LABEL = 'text-xs font-bold uppercase tracking-wide text-muted-color'
-// Whether a method or rule is on: a check, or a muted cross.
-const ON = 'pi-check-circle text-green-600 dark:text-green-400'
-const OFF = 'pi-times-circle text-muted-color'
 
 const $SystemAPI = inject('$SystemAPI')
 const { t } = useI18n()
@@ -179,27 +190,54 @@ onMounted(async () => {
   }
 })
 
-const onOff = on => t(`${BASE}.signIn.${on ? 'on' : 'off'}`)
+// Whether something is on: a green check or a muted cross, named for screen
+// readers. Attributes fall through to it.
+const StateMark = props =>
+  h('span', { class: 'shrink-0 mt-0.5', title: t(`${BASE}.${props.on ? 'on' : 'off'}`) }, [
+    h('i', {
+      class: [
+        'pi text-lg',
+        props.on
+          ? 'pi-check-circle text-green-600 dark:text-green-400'
+          : 'pi-times-circle text-muted-color',
+      ],
+      'aria-hidden': 'true',
+    }),
+    h('span', { class: 'sr-only' }, t(`${BASE}.${props.on ? 'on' : 'off'}`)),
+  ])
+StateMark.props = { on: Boolean }
+
+// A period in its largest whole unit.
+const period = seconds => {
+  const { unit, count } = idlePeriod(seconds)
+  return t(`${BASE}.period.${unit}`, { count }, count)
+}
 
 const methods = computed(() => {
   const p = policy.value
   const sso = p.providers.length > 0
-  const offered = FACTORS.filter(k => p.factors[k] !== 'off')
-    .map(k => t(`${BASE}.signIn.mfa.factor.${k}`))
-    .join(t(`${BASE}.signIn.mfa.or`))
+  const factor = (key, icon, extra = {}) => ({
+    key,
+    icon,
+    on: p.factors[key] !== 'off',
+    tag: p.factors[key] === 'off' ? '' : t(`${BASE}.signIn.${p.factors[key]}`),
+    tagTone: p.factors[key] === 'required' ? 'positive' : 'neutral',
+    note: [
+      t(`${BASE}.signIn.${key}.note`, extra),
+      t(`${BASE}.signIn.${key}.${p.factors[key]}`),
+    ].join(' '),
+  })
   return [
     {
       key: 'password',
       icon: 'pi pi-shield',
       on: p.password,
-      state: onOff(p.password),
       note: t(`${BASE}.signIn.password.note`),
     },
     {
       key: 'sso',
       icon: 'pi pi-building',
       on: sso,
-      state: onOff(sso),
       tag: t(`${BASE}.signIn.sso.tag`),
       tagTone: 'neutral',
       note: [
@@ -209,50 +247,39 @@ const methods = computed(() => {
           : t(`${BASE}.signIn.sso.noProvider`),
       ].join(' '),
     },
-    {
-      key: 'mfa',
-      icon: 'pi pi-mobile',
-      on: p.secondFactor === 'required',
-      state: t(`${BASE}.signIn.mfa.standing.${p.secondFactor}`),
-      tag: t(`${BASE}.signIn.mfa.tag`),
-      tagTone: 'negative',
-      note: t(`${BASE}.signIn.mfa.${p.secondFactor}`, { factors: offered }),
-    },
+    factor('totp', 'pi pi-mobile'),
+    factor('emailOTP', 'pi pi-envelope', { valid: period(p.emailCodeSeconds) }),
   ]
 })
 
-const minLength = computed(() => {
-  const n = policy.value.rules.minLength
-  return n ? t(`${BASE}.passwords.minLength.value`, { count: n }, n) : t(`${BASE}.none`)
-})
-
-const rules = computed(() => {
+const constraints = computed(() => {
   const r = policy.value.rules
-  const classes = CLASSES.filter(k => r[k]).map(k =>
-    t(`${BASE}.passwords.classes.${k}`, { count: r[k] }, r[k]),
-  )
+  const atLeast = n => (n ? t(`${BASE}.passwords.atLeast`, { count: n }) : t(`${BASE}.none`))
   return [
     {
-      key: 'enforced',
-      on: r.enforced,
-      state: t(`${BASE}.passwords.enforced.${r.enforced ? 'checked' : 'unchecked'}`),
-      note: t(`${BASE}.passwords.enforced.${r.enforced ? 'on' : 'off'}`),
+      key: 'minLength',
+      label: t(`${BASE}.passwords.minLength.label`),
+      value: r.minLength
+        ? t(`${BASE}.passwords.minLength.value`, { count: r.minLength }, r.minLength)
+        : t(`${BASE}.none`),
     },
-    {
-      key: 'classes',
-      on: classes.length > 0,
-      state: t(`${BASE}.passwords.classes.${classes.length ? 'required' : 'notRequired'}`),
-      note: classes.length
-        ? t(`${BASE}.passwords.classes.some`, { classes: classes.join(', ') })
-        : t(`${BASE}.passwords.classes.none`),
-    },
+    ...CLASSES.map(k => ({ key: k, label: t(`${BASE}.passwords.${k}`), value: atLeast(r[k]) })),
   ]
+})
+
+const accounts = computed(() => {
+  const p = policy.value
+  return Object.entries(p.accounts).map(([key, on]) => ({
+    key,
+    on,
+    note: t(`${BASE}.accounts.${key}.${on ? 'on' : 'off'}`, {
+      hours: t(`${BASE}.period.hours`, { count: p.inviteHours }, p.inviteHours),
+    }),
+  }))
 })
 
 const idle = computed(() => {
   const s = policy.value.idleSeconds
-  if (!s) return t(`${BASE}.session.idle.never`)
-  const { unit, count } = idlePeriod(s)
-  return t(`${BASE}.session.after.${unit}`, { count }, count)
+  return s ? period(s) : t(`${BASE}.session.idle.never`)
 })
 </script>

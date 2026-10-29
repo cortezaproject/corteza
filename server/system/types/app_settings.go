@@ -66,14 +66,16 @@ type (
 
 				Signup struct {
 					// Can users register
-					Enabled bool
+					Enabled bool `json:"enabled"`
 
 					// Users must confirm their emails when signing-up
-					EmailConfirmationRequired bool `kv:"email-confirmation-required"`
-				} `json:"-"`
+					EmailConfirmationRequired bool `kv:"email-confirmation-required" json:"emailConfirmationRequired"`
+				} `json:"signup"`
 
 				// Can users reset their passwords
-				PasswordReset struct{ Enabled bool } `json:"-" kv:"password-reset"`
+				PasswordReset struct {
+					Enabled bool `json:"enabled"`
+				} `json:"passwordReset" kv:"password-reset"`
 
 				// When enabled, users added via CLI will receive an email with a link to reset their password.
 				SendUserInviteEmail struct {
@@ -94,7 +96,7 @@ type (
 				// If user has password credentials it offers him to enter the password
 				// Otherwise we offer the user to choose among the enabled external providers
 				// If only one ext. provider is enabled, user is automatically redirected there
-				SplitCredentialsCheck bool `json:"-" kv:"split-credentials-check"`
+				SplitCredentialsCheck bool `json:"splitCredentialsCheck" kv:"split-credentials-check"`
 
 				PasswordConstraints PasswordConstraints `kv:"password-constraints" json:"passwordConstraints"`
 
@@ -107,25 +109,25 @@ type (
 
 				// Saml
 				Saml struct {
-					Enabled bool
+					Enabled bool `json:"enabled"`
 
 					// IdP name used on the login form
-					Name string `kv:"name"`
+					Name string `kv:"name" json:"name"`
 
 					// SAML certificate
-					Cert string `kv:"cert"`
+					Cert string `kv:"cert" json:"-"`
 
 					// SAML certificate private key
-					Key string `kv:"key"`
+					Key string `kv:"key" json:"-"`
 
 					// Sign AuthNRequest and assertion
-					SignRequests bool `kv:"sign-requests"`
+					SignRequests bool `kv:"sign-requests" json:"-"`
 
 					// Signature method for signing
-					SignMethod string `kv:"sign-method"`
+					SignMethod string `kv:"sign-method" json:"-"`
 
 					// Post or redirect binding
-					Binding string `kv:"binding"`
+					Binding string `kv:"binding" json:"-"`
 
 					// Identity provider settings
 					IDP struct {
@@ -135,10 +137,10 @@ type (
 						IdentName       string `kv:"ident-name"`
 						IdentHandle     string `kv:"ident-handle"`
 						IdentIdentifier string `kv:"ident-identifier"`
-					} `kv:"idp"`
+					} `kv:"idp" json:"-"`
 
 					Security ExternalAuthProviderSecurity `json:"-" kv:"security,final"`
-				} `json:"-"`
+				} `json:"saml"`
 
 				// all external providers we know
 				Providers ExternalAuthProviderSet `json:"providers"`
@@ -160,7 +162,7 @@ type (
 					// Require fresh Email OTP on every client authorization
 					// Strict bool
 
-					Expires uint `json:"-"`
+					Expires uint `json:"expires"`
 				} `kv:"email-otp" json:"emailOTP"`
 
 				TOTP struct {

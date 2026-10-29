@@ -5532,13 +5532,13 @@ console:
   auth:
     change: Change in Admin › Settings
     loadFailed: The sign-in policy could not be loaded.
-    inherit: These are your organisation's settings, the same for every project. They are changed in Admin › Settings, along with the identity providers and how a forgotten password is recovered.
+    inherit: These are your organisation's settings, the same for every project. They are changed in Admin › Settings, along with the identity providers and the emails sent when people sign in.
     none: None
+    'on': 'On'
+    'off': 'Off'
     signIn:
       title: Sign-in methods
-      count: '{count} of 3 enabled | {count} of 3 enabled | {count} of 3 enabled'
-      'on': 'On'
-      'off': 'Off'
+      count: '{count} of 4 enabled | {count} of 4 enabled | {count} of 4 enabled'
       password:
         label: Email and password
         note: The built-in method. People sign in with their email address and a password kept on the platform.
@@ -5548,54 +5548,73 @@ console:
         note: Delegates sign-in to an identity provider. An account is made on a person's first sign-in.
         through: 'Through {providers}.'
         noProvider: No identity provider is set up.
-      mfa:
-        label: Require a second factor
-        tag: Required for high-risk
-        required: Everyone confirms a sign-in with {factors}, whichever method they signed in with.
-        optional: Not required. People may set up {factors} for themselves.
-        'off': No second factor is offered.
-        standing:
-          required: Required
-          optional: Optional
-          'off': 'Off'
-        or: ' or '
-        factor:
-          totp: an authenticator app
-          emailOTP: a code sent by email
+      required: Required of everyone
+      optional: Optional
+      totp:
+        label: Authenticator app
+        note: A second factor — a code from an app on the person's phone, asked after the password.
+        required: Everyone must set one up to sign in.
+        optional: People may set one up for themselves.
+        'off': Not offered.
+      emailOTP:
+        label: Code sent by email
+        note: 'A second factor — a code sent to the person''s email address, valid for {valid}.'
+        required: Everyone must enter one to sign in.
+        optional: People may turn it on for themselves.
+        'off': Not offered.
     passwords:
       title: Password policy
       meets: Meets high-risk baseline
       below: Below high-risk baseline
+      atLeast: At least {count}
       minLength:
         label: Minimum length
         value: '{count} character | {count} character | {count} characters'
         hint: Length beats complexity. Twelve is the shortest that meets the high-risk baseline.
+      minNumCount: Digits
+      minUpperCase: Upper-case letters
+      minLowerCase: Lower-case letters
+      minSpecialCount: Special characters
       enforced:
         label: Rules checked when a password is set
         'on': A new password that breaks these rules is refused.
-        'off': The server runs with password security off, so no rule here is checked.
-        checked: Checked
-        unchecked: Not checked
-      classes:
-        label: Require mixed character classes
-        some: 'At least {classes}.'
-        none: No digit, upper-case, lower-case or special character is required.
-        required: Required
-        notRequired: Not required
-        minNumCount: '{count} digit | {count} digit | {count} digits'
-        minUpperCase: '{count} upper-case letter | {count} upper-case letter | {count} upper-case letters'
-        minLowerCase: '{count} lower-case letter | {count} lower-case letter | {count} lower-case letters'
-        minSpecialCount: '{count} special character | {count} special character | {count} special characters'
+        'off': The server runs with password security off, so none of these rules is checked.
+    accounts:
+      title: Accounts
+      signup:
+        label: Anyone may sign up
+        'on': A person can make their own account from the sign-in page.
+        'off': The sign-in page offers no sign-up; accounts are added for people.
+      confirmEmail:
+        label: New accounts confirm their email
+        'on': A new account works only once its email address is confirmed through a link.
+        'off': A new account works without confirming its email address.
+      passwordReset:
+        label: Forgotten passwords can be reset
+        'on': The sign-in page sends a reset link to the person's email address.
+        'off': The sign-in page offers no password reset.
+      invite:
+        label: New users get an invitation email
+        'on': 'A user added from the command line gets a link to set their password, valid for {hours}.'
+        'off': A user added from the command line gets no email.
+      avatar:
+        label: Profile pictures
+        'on': People may upload a picture to their profile.
+        'off': People cannot upload a profile picture.
+      emailFirst:
+        label: Email first, then password or provider
+        'on': Sign-in asks for the email address first, then the password or the person's identity provider.
+        'off': Sign-in asks for the email address and password together.
     session:
       title: Sessions
       idle:
         label: Idle timeout
         hint: How long a session survives with no activity before the person is signed out.
         never: Never
-      after:
-        seconds: '{count} second | {count} second | {count} seconds'
-        minutes: '{count} minute | {count} minute | {count} minutes'
-        hours: '{count} hour | {count} hour | {count} hours'
+    period:
+      seconds: '{count} second | {count} second | {count} seconds'
+      minutes: '{count} minute | {count} minute | {count} minutes'
+      hours: '{count} hour | {count} hour | {count} hours'
   infraProviders:
     blurb: The infrastructure this project runs on, and where its backups are held. Every entry is this project's own declaration; a backup on the same environment as production is not continuity.
     count: 'No environment runs production | {count} environment runs production | {count} environments run production'
