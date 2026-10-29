@@ -90,7 +90,7 @@ func TestProjectStageSectionsMatchTheConsole(t *testing.T) {
 
 	sectionKeys := func(s string) []string {
 		var out []string
-		for _, m := range regexp.MustCompile(`section\('(\w+)'`).FindAllStringSubmatch(s, -1) {
+		for _, m := range regexp.MustCompile(`\b(?:section|kindSection|category)\('(\w+)'`).FindAllStringSubmatch(s, -1) {
 			out = append(out, m[1])
 		}
 		return out
