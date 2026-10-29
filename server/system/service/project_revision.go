@@ -695,6 +695,7 @@ func (svc *project) publish(ctx context.Context, projectID uint64, req types.Pub
 
 	syncProjectTAQs(ctx, parent.ID, draft.ID)
 	syncProjectWorkflows(ctx, parent.ID, draft.ID)
+	revokeRetiredRoleTokens(ctx, svc.store, parent.ID)
 
 	return draft, nil
 }
