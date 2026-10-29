@@ -38,7 +38,7 @@
         :required="p.required"
         :input-id="`cs-param-${p.name}`"
       >
-        <Select
+        <CInputSelect
           v-if="fieldKind(p) === 'select'"
           v-model="values[p.name]"
           :input-id="`cs-param-${p.name}`"
@@ -95,7 +95,7 @@
 </template>
 
 <script setup>
-import { useConfirmDelete } from '@planetcrust/human-vue'
+import { components, useConfirmDelete } from '@planetcrust/human-vue'
 import { computed, inject, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
@@ -109,6 +109,8 @@ import {
   paramsToSave,
   signedIn,
 } from '../../config/connectionSetup'
+
+const { CInputSelect } = components
 
 // The fields of one of this project's connections of a connector, new or
 // saved: its name, how it signs in, and the parameters that way needs. Its

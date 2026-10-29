@@ -31,14 +31,14 @@
         >
           <div class="flex flex-wrap items-center gap-2">
             <CStepNumber :n="shape.ordered ? i + 1 : '•'" />
-            <Select
+            <CInputSelect
               :model-value="st.event"
               :options="eventOptions"
               option-label="label"
               option-value="value"
               option-group-label="label"
               option-group-children="items"
-              filter
+              :hide-search="false"
               :filter-fields="['label', 'value', 'log', 'category']"
               :pt="WRAP"
               class="flex-1 min-w-56"
@@ -46,7 +46,7 @@
               :aria-label="$t(`${T}.steps.event`)"
               :data-test-id="`mr-step-event-${i}`"
               @update:model-value="steps[i] = pickEvent(st, $event)"
-            ></Select>
+            />
             <template v-if="editable && shape.ordered && steps.length > 1">
               <Button
                 v-tooltip.top="$t(`${T}.steps.up`)"
@@ -86,7 +86,7 @@
 
           <div v-if="targetKind(st.event)" class="flex flex-col gap-1">
             <div class="flex flex-wrap gap-2">
-              <Select
+              <CInputSelect
                 :model-value="st.target || NONE"
                 :options="targetOptions(st)"
                 option-label="label"
@@ -98,7 +98,7 @@
                 :data-test-id="`mr-step-target-${i}`"
                 @update:model-value="steps[i] = pickTarget(st, unNone($event))"
               />
-              <Select
+              <CInputSelect
                 v-if="fieldEvent(st)"
                 :model-value="st.field || NONE"
                 :options="fieldOptions(st)"
@@ -176,7 +176,7 @@ const props = defineProps({
 
 const steps = defineModel({ type: Array, required: true })
 
-const { CPanel, CStepNumber } = components
+const { CInputSelect, CPanel, CStepNumber } = components
 
 const { t } = useI18n()
 const { editable, catalogue, enforcements, modules, fields, held, titles, targetName, fieldLabel } =

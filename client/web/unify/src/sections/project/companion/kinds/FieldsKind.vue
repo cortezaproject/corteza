@@ -30,7 +30,7 @@
             data-test-id="companion-field-input"
             @update:model-value="change(f, $event)"
           />
-          <Select
+          <CInputSelect
             v-else-if="f.type === 'select'"
             :model-value="f.value === '' ? NONE : f.value"
             :options="selectOptions(f)"
@@ -46,8 +46,9 @@
             data-test-id="companion-field-select"
             @update:model-value="change(f, $event === NONE ? '' : $event)"
           />
-          <MultiSelect
+          <CInputSelect
             v-else-if="f.type === 'multiselect'"
+            multiple
             :model-value="f.value"
             :options="f.options"
             option-label="label"
@@ -55,7 +56,6 @@
             :placeholder="f.placeholder"
             :input-id="inputId(f)"
             :invalid="!!f.error"
-            display="chip"
             size="small"
             fluid
             class="w-full"
@@ -146,7 +146,7 @@ defineProps({
 
 const emit = defineEmits(['change'])
 
-const { CInputTags, CInputUser } = components
+const { CInputSelect, CInputTags, CInputUser } = components
 
 const ERROR = hue('red').text
 const WARN = hue('amber')

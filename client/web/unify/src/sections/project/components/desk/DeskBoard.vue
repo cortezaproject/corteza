@@ -53,7 +53,7 @@
             <span class="text-xs font-bold uppercase tracking-wide text-muted-color">
               {{ $t(`${D}.board.moveTo`) }}
             </span>
-            <Select
+            <CInputSelect
               :model-value="r.assigneeID || null"
               :options="optionsFor(r)"
               option-label="name"
@@ -96,7 +96,7 @@ const props = defineProps({
 
 defineEmits(['open', 'move'])
 
-const { CPill, CUserAvatar } = components
+const { CInputSelect, CPill, CUserAvatar } = components
 const T = 'project.console.requests'
 const D = 'project.console.desk'
 const { t } = useI18n()

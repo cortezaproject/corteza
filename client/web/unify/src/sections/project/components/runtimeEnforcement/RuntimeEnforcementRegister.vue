@@ -283,7 +283,7 @@
           </CFormGroup>
 
           <CFormGroup input-id="rte-system" :label="$t(`${T}.fields.aiSystem`)">
-            <Select
+            <CInputSelect
               :model-value="draft.aiSystemID || NONE"
               input-id="rte-system"
               :options="systemOptions"
@@ -297,7 +297,7 @@
           </CFormGroup>
 
           <CFormGroup input-id="rte-target" :label="$t(`${T}.fields.target`)">
-            <Select
+            <CInputSelect
               :model-value="draft.resourceRef || NONE"
               input-id="rte-target"
               :options="targetOptions"
@@ -321,7 +321,7 @@
           </CFormGroup>
 
           <CFormGroup input-id="rte-scenario" :label="$t(`${T}.fields.scenario`)">
-            <Select
+            <CInputSelect
               :model-value="draft.riskScenarioID || NONE"
               input-id="rte-scenario"
               :options="scenarioOptions"
@@ -720,6 +720,7 @@ const {
   CCard,
   CCardGrid,
   CEmptyState,
+  CInputSelect,
   CInputUser,
   CPanel,
   CSaveConflictDialog,

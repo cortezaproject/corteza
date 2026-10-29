@@ -19,7 +19,7 @@
       :input-id="`${uid}-other`"
       :label="$t(`project.console.dataLayer.rules.validation.params.${preset}`)"
     >
-      <Select
+      <CInputSelect
         v-model="values.other"
         :input-id="`${uid}-other`"
         :options="otherOptions"
@@ -51,6 +51,7 @@
 </template>
 
 <script setup>
+import { components } from '@planetcrust/human-vue'
 import { computed, reactive, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
@@ -59,6 +60,8 @@ import {
   presetParams,
   validatorTest,
 } from '../../config/dataLayerRules'
+
+const { CInputSelect } = components
 
 // The values a validator preset needs (a range's bounds, the field it is
 // compared with), then Add, which hands back the finished `{ test, error }`.

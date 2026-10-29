@@ -268,7 +268,7 @@
             input-id="sdr-level"
             :label="$t('project.console.sensitiveData.fields.level')"
           >
-            <Select
+            <CInputSelect
               v-model="draft.level"
               input-id="sdr-level"
               :options="choices('levels', SD_LEVELS, draft.level)"
@@ -414,12 +414,12 @@
             </CFormGroup>
             <template v-if="isFieldKind(loc.kind)">
               <CFormGroup :label="$t('project.console.sensitiveData.location.module')">
-                <Select
+                <CInputSelect
                   :model-value="loc.moduleID || null"
                   :options="moduleOptions"
                   option-label="label"
                   option-value="value"
-                  filter
+                  :hide-search="false"
                   :placeholder="
                     loc.place || $t('project.console.sensitiveData.location.pickModule')
                   "
@@ -429,12 +429,12 @@
                 />
               </CFormGroup>
               <CFormGroup :label="$t('project.console.sensitiveData.location.moduleField')">
-                <Select
+                <CInputSelect
                   v-model="loc.field"
                   :options="fieldOptions(loc)"
                   option-label="label"
                   option-value="value"
-                  filter
+                  :hide-search="false"
                   :placeholder="
                     loc.moduleID
                       ? $t('project.console.sensitiveData.location.pickField')
@@ -465,7 +465,7 @@
               />
             </CFormGroup>
             <CFormGroup :label="$t('project.console.sensitiveData.location.region')">
-              <Select
+              <CInputSelect
                 v-model="loc.region"
                 :options="withValue(REGIONS, loc.region)"
                 editable
@@ -474,7 +474,7 @@
               />
             </CFormGroup>
             <CFormGroup :label="$t('project.console.sensitiveData.location.persistence')">
-              <Select
+              <CInputSelect
                 v-model="loc.persistence"
                 :options="choices('persistence', PERSISTENCE, loc.persistence)"
                 option-label="label"
@@ -533,7 +533,7 @@
             input-id="sdr-deletion"
             :label="$t('project.console.sensitiveData.fields.deletion')"
           >
-            <Select
+            <CInputSelect
               v-model="draft.deletion"
               input-id="sdr-deletion"
               :options="choices('deletion', DELETION, draft.deletion)"

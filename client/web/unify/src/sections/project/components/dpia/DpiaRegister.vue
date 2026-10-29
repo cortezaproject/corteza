@@ -221,7 +221,7 @@
               />
             </CFormGroup>
             <CFormGroup input-id="dpia-basis" :label="$t('project.console.dpia.fields.basis')">
-              <Select
+              <CInputSelect
                 v-model="draft.basis"
                 input-id="dpia-basis"
                 :options="basisOptions"
@@ -314,6 +314,8 @@ import StatusPill from '../StatusPill.vue'
 import DpiaClassificationTab from './DpiaClassificationTab.vue'
 import MarkdownText from '@/components/MarkdownText.vue'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
+
+const { CInputSelect } = components
 
 // Govern › DPIA: the project's processing operations as cards or a list, each
 // the set of this project's resources that process personal data for one

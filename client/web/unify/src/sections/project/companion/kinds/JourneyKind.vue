@@ -84,7 +84,7 @@
               data-test-id="companion-journey-field-label"
               @update:model-value="$emit('field', i, k, { label: $event })"
             />
-            <Select
+            <CInputSelect
               :model-value="f.type"
               :options="fieldTypes"
               option-label="label"

@@ -90,24 +90,22 @@
                 <IconLabel :icon="option.icon" :label="option.label" :count="option.count" />
               </template>
             </CInputChoices>
-            <MultiSelect
+            <CInputSelect
               v-else-if="f.multiple"
+              multiple
               :model-value="filter[f.key]"
               :input-id="`${testId}-filter-${f.key}`"
               :options="f.options"
               option-label="label"
               option-value="value"
               :placeholder="f.all"
-              :filter="!!f.filter"
+              :hide-search="!f.filter"
+              display="comma"
               size="small"
               class="w-full"
               :data-test-id="`${testId}-filter-${f.key}`"
               @update:model-value="set(f.key, $event)"
-            >
-              <template #option="{ option }">
-                <IconLabel :icon="option.icon" :label="option.label" :count="option.count" />
-              </template>
-            </MultiSelect>
+            />
             <CInputChoices
               v-else-if="f.radio"
               :model-value="filter[f.key] || RADIO_ALL"
@@ -180,7 +178,7 @@ const props = defineProps({
 
 const emit = defineEmits(['update:filter', 'update:query'])
 
-const { CInputSearch } = components
+const { CInputSearch, CInputSelect } = components
 
 const panel = ref(null)
 

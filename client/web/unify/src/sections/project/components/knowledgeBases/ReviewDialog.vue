@@ -21,7 +21,7 @@
         />
       </CFormGroup>
       <CFormGroup :input-id="`${testId}-type`" :label="$t(`${T}.fields.type`)" required>
-        <Select
+        <CInputSelect
           v-model="draft.type"
           :input-id="`${testId}-type`"
           :options="choices('types', REVIEW_TYPES, draft.type)"
@@ -31,7 +31,7 @@
         />
       </CFormGroup>
       <CFormGroup :input-id="`${testId}-frequency`" :label="$t(`${T}.fields.frequency`)">
-        <Select
+        <CInputSelect
           v-model="draft.frequency"
           :input-id="`${testId}-frequency`"
           :options="choices('frequencies', REVIEW_FREQUENCIES, draft.frequency)"
@@ -64,7 +64,7 @@
         />
       </CFormGroup>
       <CFormGroup :input-id="`${testId}-status`" :label="$t(`${T}.fields.status`)">
-        <Select
+        <CInputSelect
           v-model="draft.status"
           :input-id="`${testId}-status`"
           :options="choices('statuses', REVIEW_STATUSES, draft.status)"
@@ -86,7 +86,7 @@
         />
       </CFormGroup>
       <CFormGroup :input-id="`${testId}-revision`" :label="$t(`${T}.fields.revision`)">
-        <Select
+        <CInputSelect
           v-model="draft.revision"
           :input-id="`${testId}-revision`"
           :options="choices('revisions', REVIEW_REVISIONS, draft.revision)"
@@ -147,7 +147,7 @@ const props = defineProps({
 
 defineEmits(['save', 'close'])
 
-const { CInputDateTime, CInputTags, CInputUser } = components
+const { CInputDateTime, CInputSelect, CInputTags, CInputUser } = components
 
 const T = 'project.console.knowledgeRegister.review'
 const { t, te } = useI18n()

@@ -212,7 +212,7 @@
             />
           </CFormGroup>
           <CFormGroup input-id="kr-status" :label="$t(`${T}.fields.status`)">
-            <Select
+            <CInputSelect
               v-model="draft.status"
               input-id="kr-status"
               :options="choices('statuses', KR_STATUSES, draft.status)"
@@ -227,7 +227,7 @@
             :label="$t(`${T}.fields.knowledgeBase`)"
             :description="$t(`${T}.fields.knowledgeBaseHint`)"
           >
-            <Select
+            <CInputSelect
               v-model="draft.knowledgeBaseID"
               input-id="kr-knowledge-base"
               :options="knowledgeBaseOptions"
@@ -245,14 +245,15 @@
             :label="$t(`${T}.fields.modules`)"
             class="md:col-span-2"
           >
-            <MultiSelect
+            <CInputSelect
               v-model="draft.moduleIDs"
+              multiple
               input-id="kr-modules"
               :options="moduleOptions"
               option-label="label"
               option-value="value"
-              display="chip"
-              filter
+              option-look="chip"
+              :hide-search="false"
               :placeholder="$t(`${T}.placeholders.modules`)"
               :disabled="!editable"
               data-test-id="kr-modules"
@@ -290,7 +291,7 @@
             />
           </CFormGroup>
           <CFormGroup input-id="kr-use" :label="$t(`${T}.fields.intendedUse`)">
-            <Select
+            <CInputSelect
               v-model="draft.intendedUse"
               input-id="kr-use"
               :options="choices('uses', KR_USES, draft.intendedUse)"
@@ -313,7 +314,7 @@
             input-id="kr-category"
             :label="$t(`${T}.fields.thirdPartyCategory`)"
           >
-            <Select
+            <CInputSelect
               v-model="draft.thirdPartyCategory"
               input-id="kr-category"
               :options="choices('categories', KR_CATEGORIES, draft.thirdPartyCategory)"
@@ -398,7 +399,7 @@
       >
         <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           <CFormGroup input-id="kr-country" :label="$t(`${T}.fields.country`)">
-            <Select
+            <CInputSelect
               v-model="draft.country"
               input-id="kr-country"
               :options="withValue(KR_COUNTRIES, draft.country)"
@@ -438,11 +439,11 @@
             />
           </CFormGroup>
           <CFormGroup input-id="kr-languages" :label="$t(`${T}.fields.languages`)">
-            <MultiSelect
+            <CInputSelect
               v-model="draft.languages"
+              multiple
               input-id="kr-languages"
               :options="languageOptions"
-              display="chip"
               :placeholder="$t(`${T}.placeholders.languages`)"
               :disabled="!editable"
               data-test-id="kr-languages"
@@ -572,6 +573,7 @@
 import { CARD_COLUMNS, CARD_MIN_WIDTH, LIST_PT } from '../../config/projects'
 import {
   components,
+  isHue,
   resourceKind,
   useConfirmDelete,
   usePresence,
@@ -603,6 +605,7 @@ import {
 } from '../../config/knowledgeRegister'
 import { aiSystemFromApi, knowledgeBaseFromApi, systemsUsingModules } from '../../config/aiSystems'
 import { REGISTER_SECTIONS } from '../../config/projectRoles'
+import { moduleIdentity } from '../../config/dataLayer'
 import { formatDay } from '../../utils/time'
 import PanelHeader from '../shared/PanelHeader.vue'
 import PanelMissing from '../shared/PanelMissing.vue'
@@ -641,6 +644,7 @@ const {
   CEntityLabel,
   CInputChoices,
   CInputDateTime,
+  CInputSelect,
   CInputUser,
   CPanel,
   CPill,
@@ -710,7 +714,9 @@ onMounted(() =>
   ),
 )
 
-const moduleOptions = computed(() => modules.value.map(m => ({ value: m.id, label: m.name })))
+const moduleOptions = computed(() =>
+  modules.value.map(m => ({ value: m.id, label: m.name, ...moduleIdentity(m, isHue) })),
+)
 const knowledgeBaseOptions = computed(() =>
   knowledgeBases.value.map(kb => ({ value: kb.id, label: kb.name })),
 )

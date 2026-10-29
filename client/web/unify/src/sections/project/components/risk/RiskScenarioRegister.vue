@@ -317,7 +317,7 @@
             <i class="pi pi-lock" />
             {{ $t('project.console.restricted.inline') }}
           </p>
-          <Select
+          <CInputSelect
             v-else
             v-model="draft.aiSystemID"
             input-id="risk-ai-system"
@@ -559,6 +559,7 @@ const {
   CEntityLabel,
   CFilterChips,
   CInputChoices,
+  CInputSelect,
   CPanel,
   CSaveConflictDialog,
   CStepNumber,

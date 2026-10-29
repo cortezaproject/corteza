@@ -74,7 +74,7 @@
             data-test-id="dl-field-unique"
             @update:model-value="d.unique = $event ? 'exact' : NONE"
           />
-          <Select
+          <CInputSelect
             v-if="d.unique !== NONE"
             v-model="d.unique"
             :options="uniqueOptions"
@@ -161,7 +161,7 @@
             :label="$t('project.console.dataLayer.field.defaultValue')"
             :description="$t('project.console.dataLayer.field.defaultHint')"
           >
-            <Select
+            <CInputSelect
               v-if="d.kind === 'Bool' || d.kind === 'Select'"
               v-model="d.default"
               :input-id="`${uid}-default`"

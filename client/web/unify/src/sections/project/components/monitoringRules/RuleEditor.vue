@@ -76,7 +76,7 @@
           </CFormGroup>
 
           <CFormGroup input-id="mr-scenario" :label="$t(`${T}.fields.scenario`)">
-            <Select
+            <CInputSelect
               :model-value="draft.riskScenarioID || NONE"
               input-id="mr-scenario"
               :options="scenarioOptions"
@@ -196,7 +196,7 @@
                 input-class="w-20"
                 data-test-id="mr-window"
               />
-              <Select
+              <CInputSelect
                 v-model="draft.windowUnit"
                 :options="unitOptions"
                 option-label="label"
@@ -295,7 +295,7 @@ import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 // One monitoring rule in a panel: its scenario and state, the pattern and its
 // period, the events it is made of, and what it watches for in words; beside
 // the rule, the requests it files in Manage when it fires.
-const { CInputUser, CPanel, CSaveConflictDialog, CSegmented } = components
+const { CInputSelect, CInputUser, CPanel, CSaveConflictDialog, CSegmented } = components
 
 const RULE = resourceKind('system:project-monitoring-rule')
 const BLUE = hue('blue')

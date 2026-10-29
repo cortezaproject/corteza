@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col gap-1">
-    <Select
+    <CInputSelect
       v-if="!typed"
       :model-value="modelValue || null"
       :options="options"
@@ -8,7 +8,7 @@
       :loading="loading"
       :disabled="!providerId || loading"
       :input-id="inputId"
-      filter
+      :hide-search="false"
       fluid
       size="small"
       class="w-full"
@@ -36,7 +36,10 @@
 </template>
 
 <script setup>
+import { components } from '@planetcrust/human-vue'
 import { computed, inject, ref, watch } from 'vue'
+
+const { CInputSelect } = components
 
 // The model of an LLM provider: picked from the models the provider lists,
 // or typed when that list cannot be read or is empty.

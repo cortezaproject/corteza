@@ -155,7 +155,7 @@
                   <span class="flex-1 min-w-48 text-sm text-color">
                     {{ lostText(c) }}
                   </span>
-                  <Select
+                  <CInputSelect
                     :model-value="decisions[decisionKey(c)] || null"
                     :options="decisionOptions(c)"
                     option-label="label"
@@ -329,7 +329,7 @@ const AUTO_ICON = { copy: 'pi pi-copy', cast: 'pi pi-sync', default: 'pi pi-circ
 const LIVE = [hue('teal').bg, hue('teal').text].join(' ')
 const WARN = hue('red').text
 
-const { CEmptyState, CLoadingState, CPanel, CStepNumber, CTypeChip } = components
+const { CEmptyState, CInputSelect, CLoadingState, CPanel, CStepNumber, CTypeChip } = components
 const { t } = useI18n()
 const $toast = inject('$toast', null)
 const store = useConsoleStore()

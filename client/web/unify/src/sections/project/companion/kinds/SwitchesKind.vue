@@ -27,7 +27,7 @@
       </label>
       <div v-if="s.input" class="max-w-md" :data-test-id="`companion-switch-${s.key}-input`">
         <CFormGroup :input-id="`companion-switch-${s.input.key}`" :label="s.input.label">
-          <Select
+          <CInputSelect
             v-if="s.input.type === 'select'"
             :model-value="s.input.value"
             :options="s.input.options"
@@ -83,7 +83,7 @@ defineProps({
 
 defineEmits(['toggle', 'change'])
 
-const { CPill } = components
+const { CInputSelect, CPill } = components
 
 const ON = [hue('purple').bg, hue('purple').ring].join(' ')
 const ERROR = hue('red').text

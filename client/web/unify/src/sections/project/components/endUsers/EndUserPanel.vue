@@ -93,13 +93,13 @@
         </template>
 
         <CFormGroup input-id="eu-roles" :label="required($t(`${BASE}.roles`))">
-          <MultiSelect
+          <CInputSelect
             v-model="form.roleIDs"
+            multiple
             input-id="eu-roles"
             :options="roleOptions"
             option-label="name"
             option-value="roleID"
-            display="chip"
             :placeholder="$t(`${BASE}.rolesPlaceholder`)"
             :pt="{ overlay: { class: 'max-w-lg' } }"
             data-test-id="eu-panel-roles"
@@ -112,7 +112,7 @@
                 {{ option.name }}
               </span>
             </template>
-          </MultiSelect>
+          </CInputSelect>
         </CFormGroup>
 
         <div
@@ -180,7 +180,7 @@ import { useUnsavedGuard } from '../../composables/useUnsavedGuard'
 // for Save; going back asks before dropping them. An acceptance of the
 // current privacy notice version given outside the app can be recorded on
 // their behalf, with a note on how it was given.
-const { CInputUser, CPanel, CSegmented } = components
+const { CInputSelect, CInputUser, CPanel, CSegmented } = components
 
 const props = defineProps({
   // Whether the end-user being edited may be removed from the project.

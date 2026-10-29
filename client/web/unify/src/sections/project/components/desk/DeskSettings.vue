@@ -48,7 +48,7 @@
             <span v-else class="text-sm text-muted-color">{{ $t(`${S}.queues.noOwner`) }}</span>
           </span>
           <span class="min-w-0" style="flex: 1 1 10rem">
-            <Select
+            <CInputSelect
               v-if="canEdit"
               :model-value="q.reviewOn || null"
               :options="reviewOptions(q.reviewOn)"
@@ -84,7 +84,7 @@ import SectionLead from '../shared/SectionLead.vue'
 // Desk settings › Queues: who owns each queue and when its handling is next
 // reviewed. Whoever may manage the organisation's settings changes them; the
 // rest of the desk reads them.
-const { CEntityLabel, CInputUser, CNotice, CPanel, CUserAvatar } = components
+const { CEntityLabel, CInputSelect, CInputUser, CNotice, CPanel, CUserAvatar } = components
 const S = 'project.console.desk.settings'
 const { t, locale } = useI18n()
 const $toast = inject('$toast', null)

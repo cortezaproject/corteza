@@ -203,7 +203,7 @@
               input-id="policy-category"
               :label="$t('project.console.policies.fields.category')"
             >
-              <Select
+              <CInputSelect
                 v-model="draft.category"
                 input-id="policy-category"
                 :options="categoryChoices"
@@ -352,6 +352,7 @@ const {
   CCardGrid,
   CEmptyState,
   CEntityLabel,
+  CInputSelect,
   CInputUser,
   CPanel,
   CSaveConflictDialog,
