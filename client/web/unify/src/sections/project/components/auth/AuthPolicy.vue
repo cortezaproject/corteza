@@ -56,7 +56,7 @@
                 :data-test-id="`auth-passwords-${c.key}`"
               >
                 <span :class="LABEL">{{ c.label }}</span>
-                <CPill class="self-start" variant="outline">{{ c.value }}</CPill>
+                <span class="text-item-title whitespace-normal break-words">{{ c.value }}</span>
               </div>
             </div>
             <span class="text-caption whitespace-normal break-words">
@@ -110,7 +110,7 @@
         </header>
         <div class="flex flex-col gap-1.5 p-4" data-test-id="auth-session-idle">
           <span :class="LABEL">{{ $t(`${BASE}.session.idle.label`) }}</span>
-          <CPill class="self-start" variant="outline">{{ idle }}</CPill>
+          <span class="text-item-title whitespace-normal break-words">{{ idle }}</span>
           <span class="text-caption whitespace-normal break-words">
             {{ $t(`${BASE}.session.idle.hint`) }}
           </span>
