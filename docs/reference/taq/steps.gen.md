@@ -193,19 +193,19 @@ Send and configure an email message. Combines functionality of Message, Setting 
 
 **Inputs**
 
-| Input | Type |
-| --- | --- |
-| To | `String` |
-| CC | `String` |
-| BCC | `String` |
-| Reply-To | `String` |
-| From | `String` |
-| Subject | `String` |
-| Custom Headers (KVV) | `KVV` |
-| Body | `String` |
-| Attach Files | `String`, `Attachment` |
-| Attachment Content | `Reader`, `String` |
-| Attachment Name | `String` |
+| Input | Type | Required |
+| --- | --- | --- |
+| To | `String` | Yes |
+| CC | `String` | |
+| BCC | `String` | |
+| Reply-To | `String` | |
+| From | `String` | |
+| Subject | `String` | |
+| Custom Headers (KVV) | `KVV` | |
+| Body | `String` | |
+| Attach Files | `String`, `Attachment` | |
+| Attachment Content | `Reader`, `String` | |
+| Attachment Name | `String` | |
 
 ### Send Email from Template {#ngEmailSendFromTemplate}
 
@@ -219,19 +219,19 @@ Send an email whose body is a rendered template — pick a template to render he
 
 **Inputs**
 
-| Input | Type | Description |
-| --- | --- | --- |
-| Template | `ID`, `Handle`, `RenderedDocument` | Pick a template, or drag in a rendered result from an earlier step. |
-| Variables | `Vars`, `Any` | |
-| To | `String` | |
-| CC | `String` | |
-| BCC | `String` | |
-| Reply-To | `String` | |
-| From | `String` | |
-| Subject | `String` | |
-| Attachment Content | `Reader`, `String` | |
-| Attachment Name | `String` | |
-| Attach Files | `String`, `Attachment` | |
+| Input | Type | Required | Description |
+| --- | --- | --- | --- |
+| Template | `ID`, `Handle`, `RenderedDocument` | Yes | Pick a template, or drag in a rendered result from an earlier step. |
+| Variables | `Vars`, `Any` | | |
+| To | `String` | Yes | |
+| CC | `String` | | |
+| BCC | `String` | | |
+| Reply-To | `String` | | |
+| From | `String` | | |
+| Subject | `String` | | |
+| Attachment Content | `Reader`, `String` | | |
+| Attachment Name | `String` | | |
+| Attach Files | `String`, `Attachment` | | |
 
 ## Loops
 
