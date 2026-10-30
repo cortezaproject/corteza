@@ -1,8 +1,9 @@
 // The project privacy notice, end to end on a throwaway draft project made
 // through the API: a Tickets module with two records, a list page, the
 // default End user role allowed into the namespace and the page, and an
-// end-user holding it. An admin writes and publishes v1 in Build › End-users;
-// the end-user opens the namespace, is held at the notice, declines, then
+// end-user holding it. An admin writes and publishes v1 in Policies and
+// Risk › Privacy Notice, which Govern shows too and Build › End-users no
+// longer does; the end-user opens the namespace, is held at the notice, declines, then
 // accepts and reaches the records; the admin sees "Accepted v1". Publishing
 // v2 asks the end-user again. An acceptance of v3 recorded on their behalf
 // lets them straight in, and a builder is never asked. The notice is written
@@ -45,6 +46,8 @@ const madeUsers = []
 const shot = (page, name) => page.raw.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: true })
 const text = async (page, sel) => (await page.text(sel)).replace(/\s+/g, ' ').trim()
 const usersURL = () => `/projects/${S.projectID}/build/users`
+const noticeURL = (stage = 'context') => `/projects/${S.projectID}/${stage}/privacyNotice`
+const openUsers = page => page.open(usersURL(), { until: tid(`eu-card-${S.userID}`) })
 const appURL = () => `${HUMAN_WEBAPP}/compose/namespace/${HANDLE}/pages/${S.pageID}`
 const inCard = (id, part) => `${tid(`eu-card-${id}`)} ${tid(`eu-card-${part}`)}`
 
@@ -157,12 +160,13 @@ const editorMarkdown = (page, sel) =>
   page.raw.evaluate(s => document.querySelector(s).editor.getMarkdown(), sel)
 const setEditorMarkdown = (page, sel, md) =>
   page.raw.evaluate(
-    ([s, m]) => document.querySelector(s).editor.commands.setContent(m, { contentType: 'markdown' }),
+    ([s, m]) =>
+      document.querySelector(s).editor.commands.setContent(m, { contentType: 'markdown' }),
     [sel, md],
   )
 
 async function publishInConsole(page, body, { fresh }) {
-  await page.open(usersURL(), { until: tid('pn-panel') })
+  await page.open(noticeURL(), { until: tid('pn-panel') })
   await page.click(tid('pn-edit'), { until: tid('pn-editor-title') })
   await still(page)
   check(
@@ -307,13 +311,11 @@ drive('a draft project with records, a page and an end-user allowed into it', as
   )
 })
 
-drive('the admin writes and publishes v1 from Build › End-users', async page => {
+drive('the admin writes and publishes v1 from Policies and Risk', async page => {
   await page.raw.setViewportSize({ width: 1440, height: 900 })
-  await page.open(usersURL(), { until: tid('pn-panel') })
-  check(
-    'the panel says there is no notice yet',
-    (await text(page, tid('pn-none'))).startsWith('No privacy notice yet.'),
-  )
+  await openUsers(page)
+  await still(page)
+  check('End-users holds no notice panel', (await page.raw.locator(tid('pn-panel')).count()) === 0)
   check(
     'the person reads as no notice published',
     await textIs(page, inCard(S.userID, 'privacy-text'), 'No privacy notice published yet'),
@@ -321,6 +323,12 @@ drive('the admin writes and publishes v1 from Build › End-users', async page =
   check(
     'no filter while nothing is published',
     (await page.raw.locator(tid('eu-filter')).count()) === 0,
+  )
+
+  await page.open(noticeURL(), { until: tid('pn-panel') })
+  check(
+    'the panel says there is no notice yet',
+    (await text(page, tid('pn-none'))).startsWith('No privacy notice yet.'),
   )
 
   await publishInConsole(page, NOTICE.v1, { fresh: true })
@@ -340,6 +348,13 @@ drive('the admin writes and publishes v1 from Build › End-users', async page =
     n.current?.number === 1 && !n.draft && n.current.body === NOTICE.v1,
     JSON.stringify(n),
   )
+  await page.open(noticeURL('govern'), { until: tid('pn-current-version') })
+  check(
+    'Govern shows the same notice',
+    (await textIs(page, tid('pn-current-version'), 'Current · v1')) &&
+      (await text(page, tid('pn-current-title'))) === NOTICE.title,
+  )
+  await openUsers(page)
   check(
     'the end-user has to accept it',
     await textIs(page, inCard(S.userID, 'privacy-text'), "Hasn't accepted the current notice (v1)"),
@@ -432,10 +447,6 @@ drive('the admin sees the acceptance and the filter drops Needs to accept', asyn
     (await text(page, inCard(S.userID, 'privacy-detail'))) ===
       'Accepted by themselves in the application',
   )
-  check(
-    'the panel counts it',
-    (await text(page, tid('pn-current-accepted'))) === '1 of 1 end-user accepted it',
-  )
   const options = await filterOptions(page, 'eu')
   check(
     'the filter no longer offers Needs to accept: nobody does',
@@ -444,11 +455,17 @@ drive('the admin sees the acceptance and the filter drops Needs to accept', asyn
     options.join(' | '),
   )
   await shot(page, '04-accepted-v1')
+  await page.open(noticeURL(), { until: tid('pn-current-accepted') })
+  check(
+    'the notice counts it',
+    (await text(page, tid('pn-current-accepted'))) === '1 of 1 end-user accepted it',
+  )
 })
 
 drive('publishing v2 asks the end-user again', async page => {
   await publishInConsole(page, NOTICE.v2, { fresh: false })
   check('v2 is current', await textIs(page, tid('pn-current-version'), 'Current · v2'))
+  await openUsers(page)
   check(
     'the end-user has to accept it',
     await textIs(page, inCard(S.userID, 'privacy-text'), "Hasn't accepted the current notice (v2)"),
@@ -506,19 +523,19 @@ drive('an acceptance of v3 recorded on their behalf lets them straight in', asyn
   await still(page)
   check(
     'the end-user offers to record it on their behalf, for v3',
-    (await text(page, tid('eu-panel-privacy-box'))).includes(
-      'Record acceptance on their behalf',
-    ) &&
-      (await text(page, tid('eu-panel-privacy-hint'))).startsWith(
+    (await text(page, tid('eu-panel-privacy-box')))
+      .toLowerCase()
+      .includes('record acceptance on their behalf') &&
+      (await text(page, tid('eu-panel-privacy'))).includes(
         'Only for an acceptance of version 3 given outside the application',
       ),
   )
   check(
     'and opens clean',
-    !(await page.raw.locator('#eu-privacy').isChecked()) &&
+    !(await page.raw.locator(`${tid('eu-panel-privacy')} input`).isChecked()) &&
       (await page.raw.locator(tid('eu-panel-submit')).isDisabled()),
   )
-  await page.raw.locator('#eu-privacy').click()
+  await page.raw.locator(tid('eu-panel-privacy')).click()
   await page.raw.locator(tid('eu-panel-privacy-note')).fill('signed paper copy')
   await shot(page, '06-record-on-behalf')
   await page.click(tid('eu-panel-submit'), { settle: 0 })
@@ -554,13 +571,14 @@ drive('an acceptance of v3 recorded on their behalf lets them straight in', asyn
   await page.click(inCard(S.userID, 'name'), { until: tid('eu-panel-privacy-accepted') })
   check(
     'reopened, the end-user states the acceptance instead of offering it',
-    (await page.raw.locator('#eu-privacy').count()) === 0,
+    (await page.raw.locator(tid('eu-panel-privacy')).count()) === 0,
   )
   await page.click(tid('eu-back'), { until: tid('eu-register') })
 
   const p = await openAsEndUser(page)
   check('the end-user goes straight to the app', !(await gated(p)) && (await recordsShown(p)))
 
+  await page.open(noticeURL(), { until: tid('pn-history') })
   await page.click(tid('pn-history'), { until: tid('pn-history-dialog') })
   check(
     'the history opens in the pane',

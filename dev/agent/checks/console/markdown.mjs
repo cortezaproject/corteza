@@ -22,7 +22,6 @@ const XSS = '<img src="x" onerror="window.__mdXss = 1">'
 // something in HTML, and nothing formatted.
 const PLAIN = 'Routes tickets by topic.\nFees < 50 & VAT > 0 stay with billing.'
 
-
 const mcp = (tool, args) => {
   const out = execFileSync(
     'python3',
@@ -223,7 +222,8 @@ drive('plain text written before opens unchanged and saves nothing', async page 
     projectID: S.projectID,
     aiSystemID: S.aisID,
   })
-  const purpose = stored.intendedPurpose ?? stored.aiSystem?.intendedPurpose ?? stored.meta?.intendedPurpose
+  const purpose =
+    stored.intendedPurpose ?? stored.aiSystem?.intendedPurpose ?? stored.meta?.intendedPurpose
   check(
     'the line break and the characters show as written',
     shown.includes('Routes tickets by topic.\nFees < 50 & VAT > 0 stay with billing.'),
@@ -238,7 +238,10 @@ drive('plain text written before opens unchanged and saves nothing', async page 
   // An edit stores what was typed, with the characters as written.
   // The editor takes focus a frame after it is asked to, and keys typed
   // before that are lost.
-  await page.raw.evaluate(sel => document.querySelector(sel).editor.commands.focus('end'), tid('ais-purpose'))
+  await page.raw.evaluate(
+    sel => document.querySelector(sel).editor.commands.focus('end'),
+    tid('ais-purpose'),
+  )
   await page.raw.waitForFunction(sel => {
     const el = document.querySelector(sel)
     const { state } = el.editor
@@ -250,7 +253,10 @@ drive('plain text written before opens unchanged and saves nothing', async page 
   let after = ''
   for (let i = 0; i < 20 && !after.includes('Q&A'); i++) {
     await page.raw.waitForTimeout(500)
-    const r = mcp('system_project_ai_system_lookup', { projectID: S.projectID, aiSystemID: S.aisID })
+    const r = mcp('system_project_ai_system_lookup', {
+      projectID: S.projectID,
+      aiSystemID: S.aisID,
+    })
     after = r.intendedPurpose ?? r.aiSystem?.intendedPurpose ?? r.meta?.intendedPurpose ?? ''
   }
   check('an edit keeps &, < and > as typed', after === `${PLAIN}\n\nQ&A <3`, JSON.stringify(after))
@@ -295,7 +301,7 @@ drive('an enforcement message is written formatted', async page => {
 })
 
 drive('the privacy notice is edited formatted', async page => {
-  await page.open(`/projects/${S.projectID}/build/users?notice=edit`, {
+  await page.open(`/projects/${S.projectID}/context/privacyNotice?notice=edit`, {
     until: tid('pn-editor-body'),
   })
   const got = await rendered(page, tid('pn-editor-body'), ['h2', 'strong'])
