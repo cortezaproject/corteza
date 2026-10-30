@@ -264,11 +264,19 @@ func (svc *project) repointPageReferences(ctx context.Context, s store.Storer, c
 
 	for _, l := range ll {
 		roles, changed := c.remapIDStrings(resourceref.KindRole, l.Config.Visibility.Roles)
+		l.Config.Visibility.Roles = roles
+
+		for i, r := range l.Config.Validation.RequiredFields {
+			if v, ok := c.remapIDValue(composeTypes.ModuleFieldResourceType, r.Field); ok {
+				l.Config.Validation.RequiredFields[i].Field = v
+				changed = true
+			}
+		}
+
 		if !changed {
 			continue
 		}
 
-		l.Config.Visibility.Roles = roles
 		if err = store.UpdateComposePageLayout(ctx, s, l); err != nil {
 			return err
 		}
@@ -309,7 +317,34 @@ func (c *projectClone) repointBlock(b *composeTypes.PageBlock) (changed bool) {
 		set(btn, "workflowID", resourceref.KindAutomationWorkflow)
 	}
 
+	// The fields a drill-down lists: names, objects with a name, or field IDs
+	// as Corteza stored them.
+	drillDownFields := func() {
+		dd, _ := b.Options["drillDown"].(map[string]interface{})
+		rl, _ := dd["recordListOptions"].(map[string]interface{})
+		raw, _ := rl["fields"].([]interface{})
+		for i, f := range raw {
+			if o, ok := f.(map[string]interface{}); ok {
+				set(o, "name", composeTypes.ModuleFieldResourceType)
+				continue
+			}
+			if v, ok := c.remapIDValue(composeTypes.ModuleFieldResourceType, f); ok {
+				raw[i] = v
+				changed = true
+			}
+		}
+	}
+
 	switch b.Kind {
+	case "Record":
+		set(b.Options, "referenceField", composeTypes.ModuleFieldResourceType)
+		eachObject(b.Options, "fieldConditions", func(o map[string]interface{}) {
+			set(o, "field", composeTypes.ModuleFieldResourceType)
+		})
+
+	case "Chart", "Metric":
+		drillDownFields()
+
 	case "Automation":
 		eachObject(b.Options, "buttons", button)
 
