@@ -5307,7 +5307,7 @@ console:
     noNamespace: This project version has no data namespace yet, so it has no modules to show.
     loadFailed: The modules of this project version could not be loaded
     createFailed: The module could not be created
-    saveFailed: The module could not be saved, so it is shown again as it was last saved
+    saveFailed: 'The module could not be saved. Your changes are still here: correct them and save again, or leave to discard them.'
     newModuleName: Module {n}
     firstField: Name
     newField: New field
