@@ -127,17 +127,24 @@
             {{ $t(`${BASE}.privacyNoNotice`) }}
           </p>
 
-          <p
-            v-else-if="acceptedCurrent"
-            class="text-sm flex items-center gap-1.5"
-            :class="GREEN"
-            data-test-id="eu-panel-privacy-accepted"
-          >
-            <i class="pi pi-check-circle text-xs" />
-            {{ describeAcceptance(user) }}
-          </p>
+          <div v-else-if="acceptedCurrent" class="flex flex-col gap-0.5">
+            <p
+              class="text-sm flex items-center gap-1.5"
+              :class="GREEN"
+              data-test-id="eu-panel-privacy-accepted"
+            >
+              <i class="pi pi-check-circle text-xs" />
+              {{ describeAcceptance(user) }}
+            </p>
+            <p v-if="detail" class="text-caption" data-test-id="eu-panel-privacy-detail">
+              {{ detail }}
+            </p>
+          </div>
 
           <template v-else>
+            <p v-if="detail" class="text-sm text-muted-color" data-test-id="eu-panel-privacy-last">
+              {{ detail }}
+            </p>
             <CInputToggleCard
               v-model="form.privacy"
               :label="$t(`${BASE}.recordOnBehalf`)"
@@ -198,6 +205,9 @@ const props = defineProps({
   notice: { type: Object, default: null },
   // How the person's acceptance of the current version reads.
   describeAcceptance: { type: Function, default: () => '' },
+  // How it was given, or for someone yet to accept the current version, what
+  // they accepted last.
+  describeDetail: { type: Function, default: () => '' },
 })
 
 const emit = defineEmits(['back', 'submit', 'remove'])
@@ -226,6 +236,7 @@ const saved = () => ({
 })
 
 const acceptedCurrent = computed(() => props.user?.privacy?.state === 'accepted')
+const detail = computed(() => (props.user ? props.describeDetail(props.user) : ''))
 
 watch(
   () => props.user?.id,

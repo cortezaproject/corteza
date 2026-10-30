@@ -200,21 +200,12 @@
             :data-state="u.privacy?.state"
           >
             <i :class="privacyIcon(u)" class="text-xs mt-1" />
-            <span class="min-w-0">
-              <span
-                class="block whitespace-normal break-words"
-                :class="privacyTone(u)"
-                data-test-id="eu-card-privacy-text"
-              >
-                {{ privacyOf(u) }}
-              </span>
-              <span
-                v-if="privacyDetail(u)"
-                class="block text-caption"
-                data-test-id="eu-card-privacy-detail"
-              >
-                {{ privacyDetail(u) }}
-              </span>
+            <span
+              class="min-w-0 whitespace-normal break-words"
+              :class="privacyTone(u)"
+              data-test-id="eu-card-privacy-text"
+            >
+              {{ privacyOf(u) }}
             </span>
           </span>
         </template>
@@ -236,6 +227,7 @@
     :user="openUser"
     :notice="notice.current"
     :describe-acceptance="privacyOf"
+    :describe-detail="privacyDetail"
     :roles="manageableRoles"
     :exclude="people.map(u => u.id)"
     :can-create-users="canCreateUsers"
