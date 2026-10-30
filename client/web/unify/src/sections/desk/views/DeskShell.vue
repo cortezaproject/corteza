@@ -17,11 +17,29 @@
             option-label="label"
             option-value="value"
             size="small"
-            class="w-52 md:w-80"
+            class="w-52 md:w-[22rem]"
             :aria-label="$t(`${D}.filters.project`)"
             data-test-id="desk-project"
             @update:model-value="setFilter({ project: unpicked($event), version: '' })"
-          />
+          >
+            <template #option="{ option }">
+              <span class="flex items-center gap-2 min-w-0">
+                <CIconTile :icon="option.icon" :hue="option.hue" :tile="option.tile" size="xs" />
+                <span class="text-body">{{ option.label }}</span>
+              </span>
+            </template>
+            <template #value="{ value }">
+              <span v-if="optionOf(value)" class="flex items-center gap-2 min-w-0">
+                <CIconTile
+                  :icon="optionOf(value).icon"
+                  :hue="optionOf(value).hue"
+                  :tile="optionOf(value).tile"
+                  size="xs"
+                />
+                <span class="text-body">{{ optionOf(value).label }}</span>
+              </span>
+            </template>
+          </CInputSelect>
           <Button
             v-if="openTarget"
             v-tooltip.bottom="openTarget.title"
@@ -168,12 +186,13 @@ import SectionNav from '../../project/components/SectionNav.vue'
 import SectionPlaceholder from '../../project/components/SectionPlaceholder.vue'
 import { useViewMode } from '../../project/composables/useViewMode'
 import { filterQuery, monthLabel, queueCounts, sectionFilter } from '../../project/config/desk'
+import { projectColor, projectIcon } from '../../project/config/projects'
 import { OPEN_STATUSES, SECTION_TYPES } from '../../project/config/requests'
 import { itemIsOpen, sectionBody, sectionHasViews } from '../../project/config/sectionBodies'
 import { DESK, landingSection, queueValue, subOf } from '../../project/config/stages'
 import { liveVersion, useConsoleStore, workingVersion } from '../../project/stores/console'
 
-const { CEmptyState, CInputSelect, CSegmented } = components
+const { CEmptyState, CIconTile, CInputSelect, CSegmented } = components
 
 const ApprovalsInbox = defineAsyncComponent(
   () => import('../../project/components/approvals/ApprovalsInbox.vue'),
@@ -232,12 +251,22 @@ const chains = computed(() =>
     root: store.rootOf(p),
     id: String(p.projectID),
     name: p.name || p.handle,
+    icon: projectIcon(p),
+    hue: projectColor(p),
   })),
 )
+// Each project in its own icon and colour, as its console's top bar shows it.
 const projectOptions = computed(() => [
-  { value: EVERY, label: t(`${D}.filters.allProjects`) },
-  ...chains.value.map(c => ({ value: c.root, label: c.name })),
+  {
+    value: EVERY,
+    label: t(`${D}.filters.allProjects`),
+    icon: 'pi pi-folder',
+    hue: 'gray',
+    tile: 'soft',
+  },
+  ...chains.value.map(c => ({ value: c.root, label: c.name, icon: c.icon, hue: c.hue })),
 ])
+const optionOf = value => projectOptions.value.find(o => o.value === value)
 // The project picked.
 const picked = computed(() => chains.value.find(c => c.root === projectFilter.value) || null)
 
