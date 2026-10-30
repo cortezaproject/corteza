@@ -217,6 +217,7 @@ import { projectIcon, projectTile } from '../config/projects'
 import { userReads } from '../config/projectRoles'
 import {
   landingSection,
+  movedSection,
   readableStage,
   readsSectionOf,
   STAGES,
@@ -522,6 +523,8 @@ watch(
         params: { section: sectionKey.value || undefined },
       })
     if (!stage.value) return go('setup', undefined, true)
+    const moved = !section.value && movedSection(stage.value.key, sectionKey.value)
+    if (moved) return go(moved[0], moved[1], true, projectId.value, route.query)
     if (!section.value) {
       const landing = landingSection(navStage.value, sectionKey.value)
       if (landing) return go(stage.value.key, landing, true, projectId.value, route.query)

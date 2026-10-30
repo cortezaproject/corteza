@@ -153,3 +153,14 @@ func TestProjectRoleMatrixReadsRetiredAreas(t *testing.T) {
 	got, _ := cfg.RoleMatrix(ProjectMemberRoleBuilder)
 	require.True(t, got.Allows("govern.knowledgeBases", ProjectCapabilityEdit))
 }
+
+// TestProjectRoleMatrixFollowsClientsToBuild reads a rule stored for Setup's
+// Clients as one for Build's, where the section moved.
+func TestProjectRoleMatrixFollowsClientsToBuild(t *testing.T) {
+	var m ProjectRoleMatrix
+	require.NoError(t, json.Unmarshal([]byte(`{"setup.clients": ["read"]}`), &m))
+	require.NotContains(t, m, "setup.clients")
+	require.True(t, m.Allows("build.clients", ProjectCapabilityRead))
+	require.True(t, ValidProjectArea("build.clients"))
+	require.False(t, ValidProjectArea("setup.clients"))
+}

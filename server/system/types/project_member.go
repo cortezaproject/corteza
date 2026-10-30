@@ -99,13 +99,13 @@ var (
 	// config/stages.js lists them; an area names a stage or one of these.
 	ProjectStageSections = map[string][]string{
 		ProjectStageSetup: {
-			"members", "gates", "auth", "encryption", "aiProviders", "infraProviders", "clients", "cdn",
+			"members", "gates", "auth", "encryption", "aiProviders", "infraProviders", "cdn",
 			"connections", "history",
 		},
 		ProjectStageContext: {"policies", "sensitiveData", "riskScenarios", "privacyNotice"},
 		ProjectStageBuild: {
-			"dataLayer", "connections", "automations", "agents", "roles", "permissions", "users", "pages",
-			"customApp", "chatbots", "externalForms", "pwa", "other", "guide",
+			"dataLayer", "connections", "automations", "agents", "roles", "permissions", "users", "clients",
+			"pages", "customApp", "chatbots", "externalForms", "pwa", "other", "guide",
 		},
 		ProjectStageGovern: {
 			"sensitiveData", "dpia", "knowledgeBases", "aiSystems", "riskScenarios", "privacyNotice",
@@ -219,6 +219,7 @@ func ValidProjectArea(area string) bool {
 // that moved, by the area that now holds it, or one that is gone, by "".
 var retiredProjectAreas = map[string]string{
 	"govern.dataGovernance": "govern.knowledgeBases",
+	"setup.clients":         "build.clients",
 	"govern.foundation":     "",
 	"manage.overview":       "",
 	"manage.board":          "",

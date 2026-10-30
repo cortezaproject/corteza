@@ -3,6 +3,7 @@ import { HUES } from '@planetcrust/human-vue'
 import {
   CHANGELOG,
   landingSection,
+  movedSection,
   DESK,
   QUEUES,
   queuesOf,
@@ -42,7 +43,6 @@ describe('STAGES', () => {
         'encryption',
         'aiProviders',
         'infraProviders',
-        'clients',
         'cdn',
         'connections',
         'history',
@@ -59,6 +59,7 @@ describe('STAGES', () => {
         'roles',
         'permissions',
         'users',
+        'clients',
         'pages',
         'customApp',
         'chatbots',
@@ -246,6 +247,15 @@ describe('landingSection', () => {
     expect(landingSection(govern, 'dataGovernance')).toBe('knowledgeBases')
     expect(landingSection(govern, 'foundation')).toBe('sensitiveData')
     expect(landingSection(stageByKey('build'), 'dataGovernance')).toBe('dataLayer')
+  })
+})
+
+describe('movedSection', () => {
+  it("sends Setup's Clients to Build's, where it is now, and nothing else anywhere", () => {
+    expect(movedSection('setup', 'clients')).toEqual(['build', 'clients'])
+    expect(stageByKey('build').sections.map(s => s.key)).toContain('clients')
+    expect(movedSection('setup', 'members')).toBeNull()
+    expect(movedSection('build', 'clients')).toBeNull()
   })
 })
 

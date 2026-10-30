@@ -137,7 +137,6 @@ export const STAGES = [
       section('encryption', 'pi-lock', 'teal'),
       kindSection('aiProviders', 'system:llm-provider'),
       section('infraProviders', 'pi-server', 'orange'),
-      kindSection('clients', 'system:auth-client'),
       section('cdn', 'pi-globe', 'teal'),
       kindSection('connections', 'system:connection'),
       section('history', 'pi-history', 'gray'),
@@ -171,6 +170,7 @@ export const STAGES = [
       kindSection('roles', 'system:role', 'backend'),
       section('permissions', 'pi-lock', 'slate', 'backend'),
       kindSection('users', 'system:user', 'backend'),
+      kindSection('clients', 'system:auth-client', 'backend'),
       navLabel(kindSection('pages', 'compose:page', 'interface')),
       kindSection('customApp', 'system:application', 'interface'),
       kindSection('chatbots', 'system:chatbot', 'interface'),
@@ -293,6 +293,11 @@ export const readableStage = (stage, reads) =>
 
 // Sections that moved, by the one that now holds what they did.
 const RETIRED = { govern: { dataGovernance: 'knowledgeBases' } }
+
+// Sections that moved to another stage, by [stage, section] they are now.
+const MOVED = { setup: { clients: ['build', 'clients'] } }
+
+export const movedSection = (stageKey, key) => MOVED[stageKey]?.[key] || null
 
 // The section an unknown `key` of `stage` lands on: its heir when it moved,
 // else the stage's first.
