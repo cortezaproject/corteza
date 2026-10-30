@@ -102,13 +102,13 @@ var (
 			"members", "gates", "auth", "encryption", "aiProviders", "infraProviders", "clients", "cdn",
 			"connections", "history",
 		},
-		ProjectStageContext: {"policies", "sensitiveData", "privacyNotice", "riskScenarios"},
+		ProjectStageContext: {"policies", "sensitiveData", "riskScenarios", "privacyNotice"},
 		ProjectStageBuild: {
 			"dataLayer", "connections", "automations", "agents", "roles", "permissions", "users", "pages",
 			"customApp", "chatbots", "externalForms", "pwa", "other", "guide",
 		},
 		ProjectStageGovern: {
-			"sensitiveData", "privacyNotice", "dpia", "knowledgeBases", "aiSystems", "riskScenarios",
+			"sensitiveData", "dpia", "knowledgeBases", "aiSystems", "riskScenarios", "privacyNotice",
 			"runtimeEnforcement", "monitoringRules", "residualRisk",
 		},
 		ProjectStageManage: {
