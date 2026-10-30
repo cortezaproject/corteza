@@ -15,7 +15,7 @@ describe('CIconTile', () => {
   })
 
   it('shrinks only the xs glyph, below the icon font own 1rem', () => {
-    expect(tile('xs').find('i').classes()).toContain('text-[0.5rem]')
+    expect(tile('xs').find('i').classes()).toContain('text-[0.6rem]')
     expect(tile('md').find('i').classes()).toEqual(['pi', 'pi-folder'])
   })
 })

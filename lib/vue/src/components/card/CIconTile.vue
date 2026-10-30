@@ -27,9 +27,9 @@ const SIZE = {
   xs: 'w-5 h-5 rounded-md',
 }
 
-// The glyph's size where the icon font's own 1rem would crowd the tile; it
-// keeps the larger tiles' proportion, about two fifths of the tile.
-const GLYPH = { md: '', sm: '', xs: 'text-[0.5rem]' }
+// The glyph's size where the icon font's own 1rem would crowd the tile, about
+// half of it.
+const GLYPH = { md: '', sm: '', xs: 'text-[0.6rem]' }
 
 const tileClass = computed(() => {
   const h = hueOf(props.hue)
