@@ -58,14 +58,14 @@
           <span>{{ chip.value }}</span>
         </Chip>
         <Button
-          v-if="chips.length"
+          v-if="ownChips.length"
           :label="$t('general.resourceList.filter.reset')"
           icon="pi pi-filter-slash"
           severity="secondary"
           text
           size="small"
           :data-test-id="`${testId}-reset`"
-          @click="clear(chips.map(c => c.key))"
+          @click="clear(ownChips.map(c => c.key))"
         />
       </div>
 
@@ -191,6 +191,8 @@ const values = computed(() => ({ ...props.filter, ...(scope?.value?.filter || {}
 const scoped = key => scopeSpecs.value.some(s => s.key === key)
 
 const chips = computed(() => filterChips(specs.value, values.value))
+// Reset clears the register's own filters; a scope chip goes by its own remove.
+const ownChips = computed(() => chips.value.filter(c => !scoped(c.key)))
 
 // A radio spec's choices: `all` as the unset value, then its options.
 const radioChoices = spec => [
