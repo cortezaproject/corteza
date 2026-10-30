@@ -251,3 +251,7 @@ It prefixes the primary's URL (`http://localhost:5173`) to `path`, so a worktree
 ## Acting as another user over MCP
 
 `mcp.py` always speaks as `agent@local.dev`. To call as a member or end-user, mint that user's token with `server_cli auth jwt <email> --scope profile --scope api` (from `common.sh`) and hand it to `mcp.py` in place of `token.sh`'s; the token carries the user's roles at minting time.
+
+## `dev_commit_create` with named files drops a `git mv`'s old path
+
+A file moved with `git mv` is staged as a rename, but `dev_commit_create` stages and commits only the paths it is given: name the new path alone and the commit adds the copy while the old path stays staged as `D` and in HEAD, so the commit holds the file twice. Naming the old path fails with `pathspec … did not match any files`, since it is gone from disk. Check `git status --short` after the commit; a leftover `D` goes in with `git commit --amend --no-edit` while the commit is local.
