@@ -6,7 +6,7 @@
         <div class="text-item-title whitespace-normal break-words">
           {{ $t(`${BASE}.title`, { name }) }}
         </div>
-        <p class="text-sm text-muted-color whitespace-normal break-words">
+        <p class="text-description whitespace-normal break-words">
           {{ $t(`${BASE}.hint`) }}
         </p>
       </div>

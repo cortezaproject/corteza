@@ -84,10 +84,7 @@
             test-id="ac-grant"
           />
         </CFormGroup>
-        <p
-          class="text-sm text-muted-color whitespace-normal break-words"
-          data-test-id="ac-grant-hint"
-        >
+        <p class="text-description whitespace-normal break-words" data-test-id="ac-grant-hint">
           {{ $t(`${F}.grantHints.${form.grant}`) }}
         </p>
 
@@ -151,13 +148,10 @@
 
         <div class="grid gap-3 sm:grid-cols-2">
           <CFormGroup input-id="ac-valid-from" :label="$t(`${F}.validFrom`)">
-            <DatePicker
+            <CInputDateTime
               v-model="form.validFrom"
+              value-type="date"
               input-id="ac-valid-from"
-              show-icon
-              show-button-bar
-              show-time
-              fluid
               :disabled="!editable"
               data-test-id="ac-valid-from"
             />
@@ -167,13 +161,10 @@
             :label="$t(`${F}.expiresAt`)"
             :description="problems.includes('expiresAt') ? $t(`${F}.expiresAtInvalid`) : ''"
           >
-            <DatePicker
+            <CInputDateTime
               v-model="form.expiresAt"
+              value-type="date"
               input-id="ac-expires-at"
-              show-icon
-              show-button-bar
-              show-time
-              fluid
               :invalid="problems.includes('expiresAt')"
               :disabled="!editable"
               data-test-id="ac-expires-at"
@@ -265,7 +256,7 @@ import AuthClientSecret from './AuthClientSecret.vue'
 // sign in through it by the version's end-user roles. Changes wait for Save;
 // going back asks before dropping them. A new client's secret, or one
 // Regenerate made, shows on top this once.
-const { CInputSelect, CPanel, CSegmented } = components
+const { CInputDateTime, CInputSelect, CPanel, CSegmented } = components
 
 const props = defineProps({
   // The client being edited; none while making one.
