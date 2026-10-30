@@ -482,12 +482,16 @@ func projectBuildHandler(tool mcp.Tool, c capturedTool, s buildSource, k buildKi
 // projectEquivalents maps a tool the project group does not list, and that has
 // no project variant, to the project tool that does its job there.
 var projectEquivalents = map[string]string{
-	"compose_namespace_lookup": "system_project_lookup",
-	"system_user_lookup":       "system_project_user_lookup",
-	"system_user_create":       "system_project_end_user_create",
-	"system_permission_lookup": "system_project_permission_lookup",
-	"system_permission_grant":  "system_project_permission_allow",
-	"system_permission_revoke": "system_project_permission_revoke",
+	"compose_namespace_lookup":  "system_project_lookup",
+	"system_user_lookup":        "system_project_user_lookup",
+	"system_user_create":        "system_project_end_user_create",
+	"system_permission_lookup":  "system_project_permission_lookup",
+	"system_permission_grant":   "system_project_permission_allow",
+	"system_permission_revoke":  "system_project_permission_revoke",
+	"system_auth_client_lookup": "system_project_auth_client_lookup",
+	"system_auth_client_create": "system_project_auth_client_create",
+	"system_auth_client_update": "system_project_auth_client_update",
+	"system_auth_client_delete": "system_project_auth_client_delete",
 }
 
 var (

@@ -42,6 +42,11 @@ func TestProjectHandlerRegistersTools(t *testing.T) {
 		"system_project_end_user_update": hmcp.RiskWrite,
 		"system_project_end_user_remove": hmcp.RiskDestructive,
 
+		"system_project_auth_client_lookup": hmcp.RiskRead,
+		"system_project_auth_client_create": hmcp.RiskWrite,
+		"system_project_auth_client_update": hmcp.RiskWrite,
+		"system_project_auth_client_delete": hmcp.RiskDestructive,
+
 		"system_project_end_user_notice_lookup":  hmcp.RiskRead,
 		"system_project_end_user_notice_update":  hmcp.RiskWrite,
 		"system_project_end_user_notice_publish": hmcp.RiskWrite,
