@@ -933,7 +933,7 @@ async function handleSubmit({ valid }) {
         action: 'save',
       })
       if (!decision.go) return
-      if (decision.kept.length) await restoreFields(decision.kept)
+      await settle(decision)
       payload.fields = module.value.fields
       payload.confirmConsequences = decision.confirmed
       pendingPayload = payload
@@ -1028,18 +1028,40 @@ async function handleClone() {
 // What saving or deleting the module costs, asked before either.
 const consequences = useModuleConsequences()
 
-// Puts fields kept in the consequences dialog back where the stored module
-// has them.
-async function restoreFields(ids) {
-  const stored = await moduleStore.findByID({
-    namespaceID: module.value.namespaceID,
-    moduleID: module.value.moduleID,
-    force: true,
-  })
-  stored.fields.forEach((f, at) => {
-    if (!ids.includes(f.fieldID)) return
-    module.value.fields.splice(Math.min(at, module.value.fields.length), 0, f)
-  })
+// Carries out the consequences dialog's choice on the draft: fields and
+// options kept go back where the stored module has them, and each field
+// records where its removed options' values go.
+async function settle({ kept, keptOptions, moves }) {
+  if (kept.length || Object.keys(keptOptions).length) {
+    const stored = await moduleStore.findByID({
+      namespaceID: module.value.namespaceID,
+      moduleID: module.value.moduleID,
+      force: true,
+    })
+    stored.fields.forEach((f, at) => {
+      if (kept.includes(f.fieldID)) {
+        module.value.fields.splice(Math.min(at, module.value.fields.length), 0, f)
+      }
+      const options = keptOptions[f.fieldID]
+      const draft = module.value.fields.find(d => d.fieldID === f.fieldID)
+      if (!options || !draft) return
+      const value = o => (typeof o === 'string' ? o : o.value)
+      const list = [...(draft.options.options || [])]
+      f.options.options.forEach((o, i) => {
+        if (options.includes(value(o))) list.splice(Math.min(i, list.length), 0, o)
+      })
+      draft.options = { ...draft.options, options: list }
+    })
+  }
+
+  for (const [fieldID, moved] of Object.entries(moves)) {
+    const draft = module.value.fields.find(d => d.fieldID === fieldID)
+    if (!draft) continue
+    draft.options = {
+      ...draft.options,
+      optionMoves: { ...(draft.options.optionMoves || {}), ...moved },
+    }
+  }
 }
 
 // Deleting asks what it costs: a module nothing uses and without records

@@ -643,6 +643,10 @@ func (svc *project) publish(ctx context.Context, projectID uint64, req types.Pub
 			return e
 		}
 
+		if e := clearOptionMoves(ctx, s, newNs.ID); e != nil {
+			return e
+		}
+
 		// The draft's TAQs and workflow triggers follow their namespace to the
 		// live slug.
 		if e := retargetTAQNamespaceSlug(ctx, s, draft.ID, draftSlug, newNs.Slug); e != nil {
@@ -1276,6 +1280,36 @@ func buildSuggestedMappingFromFields(
 	}
 
 	return mm
+}
+
+// clearOptionMoves takes the option moves off the namespace's module fields,
+// once publish has moved the values they name.
+func clearOptionMoves(ctx context.Context, s store.Storer, namespaceID uint64) error {
+	mm, _, err := store.SearchComposeModules(ctx, s, composeTypes.ModuleFilter{NamespaceID: namespaceID})
+	if err != nil || len(mm) == 0 {
+		return err
+	}
+
+	ids := make([]uint64, len(mm))
+	for i, m := range mm {
+		ids[i] = m.ID
+	}
+	ff, _, err := store.SearchComposeModuleFields(ctx, s, composeTypes.ModuleFieldFilter{ModuleID: ids})
+	if err != nil {
+		return err
+	}
+
+	for _, f := range ff {
+		if _, has := f.Options[composeTypes.ModuleFieldOptionMoves]; !has {
+			continue
+		}
+		delete(f.Options, composeTypes.ModuleFieldOptionMoves)
+		if err = store.UpdateComposeModuleField(ctx, s, f); err != nil {
+			return err
+		}
+	}
+
+	return nil
 }
 
 // namespaceBaseName is a namespace's name without the " (revision N)" a branch

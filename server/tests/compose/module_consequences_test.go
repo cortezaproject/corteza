@@ -2,6 +2,7 @@ package compose
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"sort"
@@ -341,4 +342,150 @@ func TestModuleConsequencesGateMCP(t *testing.T) {
 	_, err = call("compose_module_delete", map[string]any{"confirmConsequences": true})
 	h.a.NoError(err)
 	h.a.NotNil(h.lookupModuleByID(m.ID).DeletedAt)
+}
+
+// Removing a Select option records hold costs their values unless the save
+// says where they go; a draft keeps the moves for publish, any other module
+// moves its records' values on save.
+func TestModuleConsequencesOptionRemoved(t *testing.T) {
+	h := newHelper(t)
+	h.clearModules()
+
+	helpers.AllowMe(h, types.NamespaceRbacResource(0), "read", "modules.search")
+	helpers.AllowMe(h, types.ModuleRbacResource(0, 0), "read", "update")
+	helpers.AllowMe(h, types.RecordRbacResource(0, 0, 0), "read")
+
+	ctx := auth.SetIdentityToContext(context.Background(), auth.ServiceUser())
+	s := service.DefaultStore
+
+	statusOptions := `[{"value":"open","text":"Open"},{"value":"hold","text":"On hold"},{"value":"spam","text":"Spam"}]`
+	var options []interface{}
+	h.noError(json.Unmarshal([]byte(statusOptions), &options))
+	status := func() *types.ModuleField {
+		return &types.ModuleField{Kind: "Select", Name: "status", Label: "Status", Options: types.ModuleFieldOptions{"options": options}}
+	}
+
+	// A live project whose ticket holds "hold", and its draft.
+	live := &sysTypes.Project{ID: id.Next(), Handle: "options_" + rs(), Status: sysTypes.ProjectStatusActive}
+	liveNs := &types.Namespace{ID: id.Next(), Name: "Options", Slug: live.Handle, Enabled: true, ProjectID: live.ID, CreatedAt: time.Now()}
+	h.noError(store.CreateComposeNamespace(ctx, s, liveNs))
+	live.Config.NamespaceID = liveNs.ID
+	h.noError(store.CreateProject(ctx, s, live))
+	lm := h.createModule(liveNs, &types.Module{Name: "Ticket", Handle: "ticket", NamespaceID: liveNs.ID, ProjectID: live.ID, Fields: types.ModuleFieldSet{status()}})
+	h.makeRecord(lm, &types.RecordValue{Name: "status", Value: "hold"})
+
+	draft, err := sysService.DefaultProject.CreateRevision(ctx, live.ID)
+	h.noError(err)
+	dns := draft.Config.NamespaceID
+	mm, _, err := store.SearchComposeModules(ctx, s, types.ModuleFilter{NamespaceID: dns})
+	h.noError(err)
+	dm := mm[0]
+	h.noError(store.CreateComposePage(ctx, s, &types.Page{ID: id.Next(), NamespaceID: dns, ProjectID: draft.ID, Title: "Waiting", Blocks: types.PageBlocks{
+		{Kind: "RecordList", Options: map[string]interface{}{"moduleID": fmt.Sprint(dm.ID), "prefilter": "status = 'hold'"}},
+		{Kind: "RecordList", Options: map[string]interface{}{"moduleID": fmt.Sprint(dm.ID), "prefilter": "status = 'open'"}},
+	}}))
+	ff, _, err := store.SearchComposeModuleFields(ctx, s, types.ModuleFieldFilter{ModuleID: []uint64{dm.ID}})
+	h.noError(err)
+	fieldID := ff[0].ID
+
+	without := func(moves string) string {
+		return fmt.Sprintf(`[{"fieldID":"%d","name":"status","kind":"Select","options":{"options":[{"value":"open","text":"Open"}],"optionMoves":%s}}]`, fieldID, moves)
+	}
+
+	type change struct {
+		Kind        string  `json:"kind"`
+		Option      string  `json:"option"`
+		OptionLabel string  `json:"optionLabel"`
+		LiveRecords uint64  `json:"liveRecords"`
+		MovedTo     *string `json:"movedTo"`
+		Remaining   []struct {
+			Value string `json:"value"`
+		} `json:"remaining"`
+		Uses []struct {
+			Name string `json:"name"`
+			Path string `json:"path"`
+		} `json:"uses"`
+	}
+	consequences := func(t *testing.T, fields string) []change {
+		var aux struct {
+			Response struct {
+				Changes []change `json:"changes"`
+			} `json:"response"`
+		}
+		h.apiInit().
+			Post(fmt.Sprintf("/namespace/%d/module/%d/consequences", dns, dm.ID)).
+			Header("Accept", "application/json").
+			JSON(`{"fields":` + fields + `}`).
+			Expect(t).
+			Status(http.StatusOK).
+			Assert(helpers.AssertNoErrors).
+			End().
+			JSON(&aux)
+		return aux.Response.Changes
+	}
+	save := func(t *testing.T, fields string, confirm bool) *apitest.Response {
+		return h.apiInit().
+			Post(fmt.Sprintf("/namespace/%d/module/%d", dns, dm.ID)).
+			Header("Accept", "application/json").
+			JSON(fmt.Sprintf(`{"name":"Ticket","handle":"ticket","confirmConsequences":%t,"fields":%s}`, confirm, fields)).
+			Expect(t).
+			Status(http.StatusOK)
+	}
+
+	t.Run("each removed option the live records hold is a change, with its uses", func(t *testing.T) {
+		cc := consequences(t, without("null"))
+		h.a.Len(cc, 1, "spam is held by nothing and used nowhere")
+		c := cc[0]
+		h.a.Equal(types.ModuleConsequenceOptionRemoved, c.Kind)
+		h.a.Equal("hold", c.Option)
+		h.a.Equal("On hold", c.OptionLabel)
+		h.a.Equal(uint64(1), c.LiveRecords)
+		h.a.Nil(c.MovedTo)
+		h.a.Len(c.Remaining, 1)
+		h.a.Equal("open", c.Remaining[0].Value)
+		h.a.Len(c.Uses, 1)
+		h.a.Equal("Blocks.0.Options.prefilter", c.Uses[0].Path)
+	})
+
+	t.Run("the move a save carries is reported", func(t *testing.T) {
+		c := consequences(t, without(`{"hold":"open"}`))[0]
+		h.a.NotNil(c.MovedTo)
+		h.a.Equal("open", *c.MovedTo)
+	})
+
+	t.Run("a save not saying where the values go is refused, confirmed or not", func(t *testing.T) {
+		save(t, without("null"), true).Assert(helpers.AssertError("module.errors.optionValuesUnmoved")).End()
+	})
+
+	t.Run("a move to an option the field does not keep is refused", func(t *testing.T) {
+		save(t, without(`{"hold":"spam"}`), true).Assert(helpers.AssertError("module.errors.optionMoveInvalid")).End()
+	})
+
+	t.Run("a draft keeps the move for publish", func(t *testing.T) {
+		save(t, without(`{"hold":"open"}`), true).Assert(helpers.AssertNoErrors).End()
+		f := h.lookupModuleByID(dm.ID).Fields[0]
+		h.a.Equal(map[string]string{"hold": "open"}, f.OptionMoves())
+		h.a.Equal([]string{"open"}, f.SelectOptions())
+	})
+
+	t.Run("a module without a live version moves its records on save", func(t *testing.T) {
+		ns := h.makeNamespace("options-plain-" + rs())
+		m := h.createModule(ns, &types.Module{Name: "Ticket", Handle: "ticket", NamespaceID: ns.ID, Fields: types.ModuleFieldSet{status()}})
+		held := h.makeRecord(m, &types.RecordValue{Name: "status", Value: "hold"})
+		spam := h.makeRecord(m, &types.RecordValue{Name: "status", Value: "spam"})
+
+		h.apiInit().
+			Post(fmt.Sprintf("/namespace/%d/module/%d", ns.ID, m.ID)).
+			Header("Accept", "application/json").
+			JSON(fmt.Sprintf(`{"name":"Ticket","handle":"ticket","confirmConsequences":true,"fields":[{"fieldID":"%d","name":"status","kind":"Select","options":{"options":[{"value":"open","text":"Open"}],"optionMoves":{"hold":"open","spam":""}}}]}`, m.Fields[0].ID)).
+			Expect(t).
+			Status(http.StatusOK).
+			Assert(helpers.AssertNoErrors).
+			End()
+
+		m = h.lookupModuleByID(m.ID)
+		h.a.Nil(m.Fields[0].OptionMoves(), "nothing is left for a publish to do")
+		h.a.Equal("open", h.lookupRecordByID(m, held.ID).Values.Get("status", 0).Value)
+		h.a.Nil(h.lookupRecordByID(m, spam.ID).Values.Get("status", 0))
+	})
 }

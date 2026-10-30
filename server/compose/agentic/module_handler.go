@@ -277,9 +277,10 @@ func (h *moduleHandler) update(ctx context.Context, req mcp.CallToolRequest) (*m
 			return nil, fmt.Errorf("invalid removeFields: %w", err)
 		}
 		mod.Fields = removeModuleFields(mod.Fields, toRemove)
-		if err = refuseConsequences(ctx, args, mod, false); err != nil {
-			return nil, err
-		}
+	}
+
+	if err = refuseConsequences(ctx, args, mod, false); err != nil {
+		return nil, err
 	}
 
 	// Config replaces wholesale: present-and-empty clears it.
@@ -388,23 +389,28 @@ func (h *moduleHandler) del(ctx context.Context, req mcp.CallToolRequest) (*mcp.
 // would lose data or break what uses the module, naming each cost, unless the
 // call confirms them.
 func refuseConsequences(ctx context.Context, args map[string]any, mod *cmpTypes.Module, deleting bool) error {
-	if toolkit.Bool(args, confirmConsequencesArg) {
-		return nil
-	}
-
 	cc, err := cmpService.DefaultModule.Consequences(ctx, mod.NamespaceID, mod.ID, mod.Fields, deleting)
 	if err != nil {
 		return toolkit.Errf("module consequences", err)
 	}
-	if len(cc.Changes) == 0 {
+	if c := cc.Unmoved(); c != nil {
+		return fmt.Errorf("nothing was changed: %d records hold the option %q of field %q, which this removes. "+
+			"Say where their values go in the field's options.%s, e.g. {%q: %q} to move them to another option "+
+			"the field keeps, or {%q: \"\"} to clear them",
+			c.Records+c.LiveRecords, c.Option, c.Field, cmpTypes.ModuleFieldOptionMoves, c.Option, "<option>", c.Option)
+	}
+	if len(cc.Changes) == 0 || toolkit.Bool(args, confirmConsequencesArg) {
 		return nil
 	}
 
 	lines := make([]string, 0, len(cc.Changes))
 	for _, c := range cc.Changes {
 		what := "the module"
-		if c.Kind == cmpTypes.ModuleConsequenceFieldDeleted {
+		switch c.Kind {
+		case cmpTypes.ModuleConsequenceFieldDeleted:
 			what = fmt.Sprintf("field %q", c.Field)
+		case cmpTypes.ModuleConsequenceOptionRemoved:
+			what = fmt.Sprintf("option %q of field %q", c.Option, c.Field)
 		}
 		line := fmt.Sprintf("%s: %d records hold values here, %d in the live version", what, c.Records, c.LiveRecords)
 		if len(c.Uses) > 0 {

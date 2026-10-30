@@ -46,6 +46,30 @@ const note: ModuleConsequence = {
   uses: [],
 }
 
+const hold: ModuleConsequence = {
+  kind: 'optionRemoved',
+  fieldID: '21',
+  field: 'status',
+  label: 'Status',
+  option: 'hold',
+  optionLabel: 'On hold',
+  remaining: [
+    { value: 'open', text: 'Open' },
+    { value: 'closed', text: 'Closed' },
+  ],
+  records: 0,
+  liveRecords: 37,
+  uses: [
+    {
+      resourceType: 'corteza::compose:page',
+      resourceID: '5',
+      name: 'Tickets on hold',
+      path: 'Blocks.0.Options.prefilter',
+      form: 'filter',
+    },
+  ],
+}
+
 // A button that opens the dialog with the given changes.
 const opener = (label: string, props: Record<string, unknown>) =>
   defineComponent(() => {
@@ -72,7 +96,7 @@ export default {
   name: 'CConsequencesDialog',
   family: 'editor',
   summary:
-    'What deleting a field or module, or saving one that drops fields, costs: records whose values go and every configuration using what goes.',
+    'What deleting a field or module, or saving one that drops fields or Select options, costs: records whose values go or move and every configuration using what goes.',
   variants: [
     {
       name: 'Deleting a used field',
@@ -88,6 +112,17 @@ export default {
             changes: [amount, note],
             keepable: true,
             action: 'save',
+          }),
+        ),
+    },
+    {
+      name: 'Removing an option live records hold',
+      render: () =>
+        h(
+          opener('Apply the field', {
+            title: 'Apply the changes to "Status"?',
+            changes: [hold],
+            action: 'apply',
           }),
         ),
     },

@@ -59,7 +59,10 @@ const saveOn = page => page.raw.locator(`${tid('panel-head')} ${tid('panel-save'
 const saves = async (page, what) => {
   const resp = page.raw
     .waitForResponse(
-      r => r.request().method() === 'POST' && /\/namespace\/\d+\/module\//.test(r.url()),
+      r =>
+        r.request().method() === 'POST' &&
+        /\/namespace\/\d+\/module\//.test(r.url()) &&
+        !r.url().includes('/consequences'),
       { timeout: 10000 },
     )
     .catch(() => null)
@@ -961,7 +964,10 @@ drive("a draft locks a saved field's type when its live module holds records", a
   await page.open(url(draftID, draftMod.moduleID), { until: fieldRow('Amount') })
   await openField(page, 'Amount')
   check('the type is locked', await kindLocked(page))
-  check('the reason is shown', (await text(page, dialog)).includes("so its type can't be changed"))
+  check(
+    'the reason is shown',
+    (await text(page, dialog)).includes('so its type and the module it links to'),
+  )
   await page.fill(inDialog('dl-field-label-input'), 'Total amount')
   await applyField(page)
   await saves(page, 'the relabelled field')
@@ -1055,3 +1061,98 @@ drive('deleting a used field on a draft shows its live values and uses first', a
   await saves(page, 'the module without the unused field')
   check('the unused field is dropped', !storedFields().includes('note'), storedFields().join(','))
 })
+
+drive(
+  'removing an option live records hold asks where they go, and a link target locks',
+  async page => {
+    const live = throwawayProject(`Options ${Date.now().toString(36)}`)
+    const account = api('POST', `/compose/namespace/${live.namespaceID}/module/`, {
+      name: 'Account',
+      handle: 'account',
+      meta: {},
+      fields: [{ name: 'name', label: 'Name', kind: 'String', options: {} }],
+    })
+    const mod = api('POST', `/compose/namespace/${live.namespaceID}/module/`, {
+      name: 'Ticket',
+      handle: 'ticket',
+      meta: {},
+      fields: [
+        {
+          name: 'status',
+          label: 'Status',
+          kind: 'Select',
+          options: {
+            options: [
+              { value: 'open', text: 'Open' },
+              { value: 'hold', text: 'On hold' },
+            ],
+          },
+        },
+        {
+          name: 'customer',
+          label: 'Customer',
+          kind: 'Record',
+          options: { moduleID: account.moduleID },
+        },
+      ],
+    })
+    api('POST', `/compose/namespace/${live.namespaceID}/module/${mod.moduleID}/record/`, {
+      values: [{ name: 'status', value: 'hold' }],
+    })
+    setLive(live.projectID)
+    const draftID = draftRevision(live.projectID)
+    const ns = api('GET', `/system/projects/${draftID}`).config.namespaceID
+    const draftMod = api('GET', `/compose/namespace/${ns}/module/?handle=ticket`).set[0]
+    const stored = () =>
+      api('GET', `/compose/namespace/${ns}/module/${draftMod.moduleID}`).fields.find(
+        f => f.name === 'status',
+      ).options
+
+    await page.open(url(draftID, draftMod.moduleID), { until: fieldRow('Status') })
+    await openField(page, 'Customer')
+    check(
+      "a saved link field's module is locked",
+      await page.raw
+        .locator(`${inDialog('dl-field-module')}`)
+        .evaluate(e =>
+          Boolean(
+            e.closest('[data-p-disabled="true"], .p-disabled') ||
+            e.querySelector('[data-p-disabled="true"]'),
+          ),
+        ),
+    )
+    await cancelField(page)
+
+    await openField(page, 'Status')
+    const values = await texts(page, inDialog('dl-field-option-value'))
+    await page.raw
+      .locator(inDialog('dl-field-option'))
+      .nth(values.indexOf('hold'))
+      .locator(tid('dl-field-option-remove'))
+      .click()
+    await page.click(inDialog('dl-field-apply'), { until: consequences })
+    await still(page)
+    check(
+      'the live record holding it is counted',
+      (await text(page, inConsequences('consequences-live-records'))).startsWith(
+        'One record in the live version holds this option',
+      ),
+    )
+    await page.raw.locator(`${inConsequences('consequences-move')} input`).check()
+    check(
+      'moving them loses nothing',
+      (await text(page, inConsequences('consequences-confirm'))) === 'Apply',
+    )
+    await page.click(inConsequences('consequences-confirm'), { settle: 0 })
+    await gone(page, consequences)
+    await gone(page, dialog)
+    await saves(page, 'the module without the option')
+    const options = stored()
+    check('the option is gone', options.options.map(o => o.value).join(',') === 'open')
+    check(
+      'the draft keeps where its records go',
+      JSON.stringify(options.optionMoves) === '{"hold":"open"}',
+      JSON.stringify(options.optionMoves),
+    )
+  },
+)

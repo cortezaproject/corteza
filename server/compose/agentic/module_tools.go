@@ -163,6 +163,9 @@ func (h *moduleHandler) register() {
 					"and passing an empty array removes nothing. To drop fields, name them in 'removeFields'; "+
 					"a removal that loses values or breaks what uses the field is refused with the list, until "+
 					"it is called again with confirmConsequences. "+
+					"Removing a Select option that records hold also needs the field's options.optionMoves to say "+
+					"where their values go: {\"<removed value>\": \"<kept value>\"} moves them, \"\" clears them; "+
+					"on a draft they move when it is published. "+
 					"A field you pass changes only the keys it carries: {\"name\":\"body\",\"isRequired\":true} "+
 					"makes body required and leaves the rest of it as stored, and each key sent replaces that "+
 					"key's whole value ('expressions' all four slots, 'options' every option). "+

@@ -801,7 +801,7 @@ func ModuleErrFieldLocked(mm ...*moduleActionProps) *errors.Error {
 	var e = errors.New(
 		errors.KindInternal,
 
-		p.Format("field name and kind can not be changed once the module has records", nil),
+		p.Format("field name, kind and linked module can not be changed once the module has records", nil),
 
 		errors.Meta("type", "fieldLocked"),
 		errors.Meta("resource", "compose:module"),
@@ -845,6 +845,72 @@ func ModuleErrHandleLocked(mm ...*moduleActionProps) *errors.Error {
 		// translation namespace & key
 		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
 		errors.Meta(locale.ErrorMetaKey{}, "module.errors.handleLocked"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ModuleErrOptionValuesUnmoved returns "compose:module.optionValuesUnmoved" as *errors.Error
+//
+// This function is auto-generated.
+func ModuleErrOptionValuesUnmoved(mm ...*moduleActionProps) *errors.Error {
+	var p = &moduleActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("records hold a removed option; say where their values go: another option, or cleared", nil),
+
+		errors.Meta("type", "optionValuesUnmoved"),
+		errors.Meta("resource", "compose:module"),
+
+		errors.Meta(modulePropsMetaKey{}, p),
+		errors.Meta(moduleSeverityMetaKey{}, actionlog.Error),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
+		errors.Meta(locale.ErrorMetaKey{}, "module.errors.optionValuesUnmoved"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// ModuleErrOptionMoveInvalid returns "compose:module.optionMoveInvalid" as *errors.Error
+//
+// This function is auto-generated.
+func ModuleErrOptionMoveInvalid(mm ...*moduleActionProps) *errors.Error {
+	var p = &moduleActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("a removed option's values can only move to an option the field keeps", nil),
+
+		errors.Meta("type", "optionMoveInvalid"),
+		errors.Meta("resource", "compose:module"),
+
+		errors.Meta(modulePropsMetaKey{}, p),
+		errors.Meta(moduleSeverityMetaKey{}, actionlog.Error),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
+		errors.Meta(locale.ErrorMetaKey{}, "module.errors.optionMoveInvalid"),
 
 		errors.StackSkip(1),
 	)

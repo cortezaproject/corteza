@@ -32,13 +32,21 @@ editor:
       field: Delete the field "{label}"?
       module: Delete the module "{name}"?
       save: Save the module "{name}"?
+      options: Remove options from "{label}"?
     field: The field "{label}"
+    option: The option "{option}" of "{label}"
     module: The module
     data: Data
     records: No record here holds a value in it | One record here holds a value in it | {count} records here hold a value in it
     liveRecords: No record in the live version holds a value in it | One record in the live version holds a value in it; the value goes when this draft is published | {count} records in the live version hold a value in it; the values go when this draft is published
     recordsModule: No record here | One record is saved in this module | {count} records are saved in this module
     liveRecordsModule: No record in the live version | One record is saved in the live version of this module; it goes when this draft is published | {count} records are saved in the live version of this module; they go when this draft is published
+    recordsOption: No record here holds this option | One record here holds this option | {count} records here hold this option
+    liveRecordsOption: No record in the live version holds this option | One record in the live version holds this option; it moves when this draft is published | {count} records in the live version hold this option; they move when this draft is published
+    move: Move them to another option
+    moveTo: The option they move to
+    clear: Clear their value
+    keepOption: Keep the option
     drop: Drop the values
     keep: Keep the field
     failed: What this change would affect could not be checked, so nothing was changed. Try again.
@@ -52,6 +60,8 @@ editor:
     deleteAnyway: Delete anyway
     save: Save
     saveAnyway: Save anyway
+    apply: Apply
+    applyAnyway: Apply anyway
     stillBroken: Nothing uses it any more. | One use will stay broken until it is fixed by hand. Go ahead anyway? | {count} uses will stay broken until they are fixed by hand. Go ahead anyway?
     kinds:
       compose:

@@ -38,6 +38,21 @@ const amount: ModuleConsequence = {
     { resourceType: 'corteza::system:agent', resourceID: '2', name: 'Clerk', form: 'mention' },
   ],
 }
+const hold: ModuleConsequence = {
+  kind: 'optionRemoved',
+  fieldID: '21',
+  field: 'status',
+  label: 'Status',
+  option: 'hold',
+  optionLabel: 'On hold',
+  remaining: [
+    { value: 'open', text: 'Open' },
+    { value: 'closed', text: 'Closed' },
+  ],
+  records: 0,
+  liveRecords: 3,
+  uses: [],
+}
 const note: ModuleConsequence = {
   kind: 'fieldDeleted',
   fieldID: '12',
@@ -104,7 +119,7 @@ describe('CConsequencesDialog', () => {
     confirmButton().click()
     await flushPromises()
     confirmButton().click()
-    expect(w.emitted('confirm')).toEqual([[[]]])
+    expect(w.emitted('confirm')).toEqual([[{ kept: [], keptOptions: {}, moves: {} }]])
     w.unmount()
   })
 
@@ -117,7 +132,7 @@ describe('CConsequencesDialog', () => {
 
     confirmButton().click()
     expect(q('consequences-still-broken')).toBeNull()
-    expect(w.emitted('confirm')).toEqual([[[]]])
+    expect(w.emitted('confirm')).toEqual([[{ kept: [], keptOptions: {}, moves: {} }]])
     w.unmount()
   })
 
@@ -142,7 +157,7 @@ describe('CConsequencesDialog', () => {
     expect(confirmButton().textContent).not.toContain('anyway')
 
     confirmButton().click()
-    expect(w.emitted('confirm')).toEqual([[['11']]])
+    expect(w.emitted('confirm')).toEqual([[{ kept: ['11'], keptOptions: {}, moves: {} }]])
     w.unmount()
   })
 
@@ -151,6 +166,59 @@ describe('CConsequencesDialog', () => {
     q('consequences-discard')?.click()
     expect(w.emitted('discard')).toHaveLength(1)
     expect(w.emitted('confirm')).toBeUndefined()
+    w.unmount()
+  })
+
+  it("moves a removed option's records to a kept one without calling it a loss", async () => {
+    const w = await mountDialog({ changes: [hold], action: 'apply' })
+    expect(text('consequences-live-records')).toBe(
+      '3 records in the live version hold this option; they move when this draft is published',
+    )
+    expect(q('consequences-keepOption')).toBeNull()
+    expect(confirmButton().disabled).toBe(true)
+
+    q('consequences-move')?.querySelector('input')?.click()
+    await flushPromises()
+    expect(q('consequences-move-to')).not.toBeNull()
+    expect(confirmButton().disabled).toBe(false)
+    expect(confirmButton().textContent?.trim()).toBe('Apply')
+    expect(confirmButton().dataset.pSeverity).not.toBe('danger')
+
+    confirmButton().click()
+    expect(w.emitted('confirm')).toEqual([
+      [{ kept: [], keptOptions: {}, moves: { '21': { hold: 'open' } } }],
+    ])
+    w.unmount()
+  })
+
+  it('clears a removed option as a loss, and keeps it on a save that can', async () => {
+    const w = await mountDialog({ changes: [hold], action: 'apply' })
+    q('consequences-clear')?.querySelector('input')?.click()
+    await flushPromises()
+    expect(confirmButton().dataset.pSeverity).toBe('danger')
+    confirmButton().click()
+    expect(w.emitted('confirm')).toEqual([
+      [{ kept: [], keptOptions: {}, moves: { '21': { hold: '' } } }],
+    ])
+    w.unmount()
+
+    const s = await mountDialog({ changes: [hold], keepable: true, action: 'save' })
+    q('consequences-keepOption')?.querySelector('input')?.click()
+    await flushPromises()
+    confirmButton().click()
+    expect(s.emitted('confirm')).toEqual([
+      [{ kept: [], keptOptions: { '21': ['hold'] }, moves: {} }],
+    ])
+    s.unmount()
+  })
+
+  it('starts from the move a save already carries', async () => {
+    const w = await mountDialog({ changes: [{ ...hold, movedTo: 'closed' }], action: 'save' })
+    expect(confirmButton().disabled).toBe(false)
+    confirmButton().click()
+    expect(w.emitted('confirm')).toEqual([
+      [{ kept: [], keptOptions: {}, moves: { '21': { hold: 'closed' } } }],
+    ])
     w.unmount()
   })
 })

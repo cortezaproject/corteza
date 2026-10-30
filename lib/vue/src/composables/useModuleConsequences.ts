@@ -1,13 +1,14 @@
 import { inject, reactive } from 'vue'
-import type { ModuleConsequence } from '../components/editor/CConsequencesDialog.vue'
+import type {
+  ConsequencesChoice,
+  ModuleConsequence,
+} from '../components/editor/CConsequencesDialog.vue'
 
-export interface ConsequencesDecision {
+export interface ConsequencesDecision extends ConsequencesChoice {
   /** Whether the save or delete goes ahead. */
   go: boolean
   /** Whether it goes ahead over costs the person confirmed. */
   confirmed: boolean
-  /** The IDs of fields the person kept instead of dropping. */
-  kept: string[]
 }
 
 export interface ConsequencesQuestion {
@@ -18,8 +19,10 @@ export interface ConsequencesQuestion {
   deleting?: boolean
   title: string
   keepable?: boolean
-  action?: 'delete' | 'save'
+  action?: 'delete' | 'save' | 'apply'
 }
+
+const nothingKept = (): ConsequencesChoice => ({ kept: [], keptOptions: {}, moves: {} })
 
 // Asks the server what a module save or delete costs and, when it costs
 // something, holds the decision in CConsequencesDialog: bind `dialog` to it
@@ -32,7 +35,7 @@ export function useModuleConsequences() {
     title: '',
     changes: [] as ModuleConsequence[],
     keepable: false,
-    action: 'delete' as 'delete' | 'save',
+    action: 'delete' as 'delete' | 'save' | 'apply',
   })
 
   let settle: ((d: ConsequencesDecision) => void) | null = null
@@ -47,7 +50,7 @@ export function useModuleConsequences() {
     const { namespaceID, moduleID, fields, deleting = false } = q
     const { changes = [] } =
       (await $ComposeAPI.moduleConsequences({ namespaceID, moduleID, fields, deleting })) || {}
-    if (!changes.length) return { go: true, confirmed: false, kept: [] }
+    if (!changes.length) return { go: true, confirmed: false, ...nothingKept() }
 
     Object.assign(dialog, {
       visible: true,
@@ -62,7 +65,7 @@ export function useModuleConsequences() {
   return {
     dialog,
     ask,
-    onConfirm: (kept: string[]) => close({ go: true, confirmed: true, kept }),
-    onDiscard: () => close({ go: false, confirmed: false, kept: [] }),
+    onConfirm: (choice: ConsequencesChoice) => close({ go: true, confirmed: true, ...choice }),
+    onDiscard: () => close({ go: false, confirmed: false, ...nothingKept() }),
   }
 }

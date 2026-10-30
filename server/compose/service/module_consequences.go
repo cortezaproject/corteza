@@ -2,7 +2,10 @@ package service
 
 import (
 	"context"
+	"encoding/json"
+	"reflect"
 	"regexp"
+	"strconv"
 	"strings"
 
 	automationTypes "github.com/crusttech/human/server/automation/types"
@@ -19,6 +22,7 @@ import (
 // fields: the fields it names, the modules it names as a whole, and text a
 // field's name may appear in.
 type consequenceHolder struct {
+	resource     any
 	resourceType string
 	id           uint64
 	name         string
@@ -68,8 +72,10 @@ func (svc *module) Consequences(ctx context.Context, namespaceID, moduleID uint6
 		}
 	}
 
+	removals := removedOptions(m.Fields, fields)
+
 	out := &types.ModuleConsequences{Changes: []*types.ModuleConsequence{}}
-	if !deleting && len(dropped) == 0 {
+	if !deleting && len(dropped) == 0 && len(removals) == 0 {
 		return out, nil
 	}
 
@@ -94,8 +100,8 @@ func (svc *module) Consequences(ctx context.Context, namespaceID, moduleID uint6
 	if deleting {
 		keep(&types.ModuleConsequence{
 			Kind:        types.ModuleConsequenceModuleDeleted,
-			Records:     svc.countValues(ctx, m, ""),
-			LiveRecords: svc.countValues(ctx, live, ""),
+			Records:     svc.countRecords(ctx, m, ""),
+			LiveRecords: svc.countRecords(ctx, live, ""),
 			Uses:        usesOfModule(holders, m),
 		})
 		return out, nil
@@ -112,19 +118,81 @@ func (svc *module) Consequences(ctx context.Context, namespaceID, moduleID uint6
 			FieldID:     f.ID,
 			Field:       f.Name,
 			Label:       f.Label,
-			Records:     svc.countValues(ctx, m, f.Name),
-			LiveRecords: svc.countValues(ctx, live, f.Name),
+			Records:     svc.countRecords(ctx, m, f.Name+" IS NOT NULL"),
+			LiveRecords: svc.countRecords(ctx, live, f.Name+" IS NOT NULL"),
 			Uses:        usesOfField(append(holders, self), m, f),
 		})
+	}
+
+	for _, r := range removals {
+		holding := r.stored.Name + " = " + qlString(r.option.Value)
+		c := &types.ModuleConsequence{
+			Kind:        types.ModuleConsequenceOptionRemoved,
+			FieldID:     r.stored.ID,
+			Field:       r.stored.Name,
+			Label:       r.stored.Label,
+			Option:      r.option.Value,
+			OptionLabel: r.option.Text,
+			Remaining:   r.saved.SelectOptionTexts(),
+			Records:     svc.countRecords(ctx, m, holding),
+			LiveRecords: svc.countRecords(ctx, live, holding),
+			Uses:        usesOfValue(append(holders, self), m, r.stored, r.option.Value),
+		}
+		if to, ok := r.saved.OptionMoves()[r.option.Value]; ok {
+			c.MovedTo = &to
+		}
+		keep(c)
 	}
 
 	return out, nil
 }
 
-// countValues is how many of a module's records hold a value in field, or,
-// with no field, how many records it has. A module whose records can not be
-// counted reports none.
-func (svc *module) countValues(ctx context.Context, m *types.Module, field string) uint64 {
+// optionRemoval is one option a save takes off a Select field it keeps.
+type optionRemoval struct {
+	stored, saved *types.ModuleField
+	option        types.ModuleFieldOption
+}
+
+// removedOptions are the options the fields as saved take off the stored
+// Select fields they keep.
+func removedOptions(stored, saved types.ModuleFieldSet) (out []optionRemoval) {
+	for _, f := range stored {
+		if f == nil || f.DeletedAt != nil || f.Kind != "Select" {
+			continue
+		}
+		var s *types.ModuleField
+		for _, n := range saved {
+			if n != nil && n.ID == f.ID && n.DeletedAt == nil {
+				s = n
+			}
+		}
+		if s == nil || s.Kind != "Select" {
+			continue
+		}
+
+		keeps := make(map[string]bool)
+		for _, v := range s.SelectOptions() {
+			keeps[v] = true
+		}
+		for _, o := range f.SelectOptionTexts() {
+			if !keeps[o.Value] {
+				out = append(out, optionRemoval{stored: f, saved: s, option: o})
+			}
+		}
+	}
+
+	return
+}
+
+// qlString is v as a record filter's string literal.
+func qlString(v string) string {
+	return "'" + strings.NewReplacer(`\`, `\\`, `'`, `\'`).Replace(v) + "'"
+}
+
+// countRecords is how many of a module's records match the record filter
+// query, or, with none, how many records it has. A module whose records can
+// not be counted reports none.
+func (svc *module) countRecords(ctx context.Context, m *types.Module, query string) uint64 {
 	if svc.services.dal == nil || m == nil || m.ID == 0 {
 		return 0
 	}
@@ -137,9 +205,7 @@ func (svc *module) countValues(ctx context.Context, m *types.Module, field strin
 		NamespaceID: m.NamespaceID,
 		Paging:      filter.Paging{Limit: 1, IncTotal: true},
 	}
-	if field != "" {
-		f.Query = field + " IS NOT NULL"
-	}
+	f.Query = query
 
 	_, out, err := dalutils.ComposeRecordsList(ctx, svc.services.dal, m, f)
 	if err != nil {
@@ -170,6 +236,73 @@ func usesOfField(holders []*consequenceHolder, m *types.Module, f *types.ModuleF
 	}
 
 	return
+}
+
+// usesOfValue are the places the holders use value of field f of module m:
+// a filter or expression on f quoting it, or a setting naming f beside it
+// (a trigger constraint's values, a step's value for f).
+func usesOfValue(holders []*consequenceHolder, m *types.Module, f *types.ModuleField, value string) (out []*types.ModuleConsequenceUse) {
+	out = []*types.ModuleConsequenceUse{}
+
+	for _, h := range holders {
+		for _, r := range h.fields {
+			if !r.Names(m.ID, m.Handle, f.Name, f.ID) {
+				continue
+			}
+			at := r.Path
+			if r.Form == resourceref.FieldInSetting {
+				at = at[:max(strings.LastIndex(at, "."), 0)]
+			}
+			if mentionsValue(valueAt(h.resource, at), value) {
+				out = append(out, h.use(r.Path, r.Form))
+			}
+		}
+	}
+
+	return
+}
+
+// mentionsValue reports whether text holds value as a quoted string.
+func mentionsValue(text, value string) bool {
+	return strings.Contains(text, "'"+value+"'") || strings.Contains(text, `"`+value+`"`)
+}
+
+// valueAt is what sits at path in v (struct fields by name, map keys, slice
+// indexes, dotted): a string as it is, anything else as JSON.
+func valueAt(v any, path string) string {
+	rv := reflect.ValueOf(v)
+	for _, seg := range strings.Split(path, ".") {
+		for rv.Kind() == reflect.Pointer || rv.Kind() == reflect.Interface {
+			if rv.IsNil() {
+				return ""
+			}
+			rv = rv.Elem()
+		}
+
+		switch rv.Kind() {
+		case reflect.Struct:
+			rv = rv.FieldByName(seg)
+		case reflect.Map:
+			rv = rv.MapIndex(reflect.ValueOf(seg).Convert(rv.Type().Key()))
+		case reflect.Slice, reflect.Array:
+			i, err := strconv.Atoi(seg)
+			if err != nil || i < 0 || i >= rv.Len() {
+				return ""
+			}
+			rv = rv.Index(i)
+		default:
+			return ""
+		}
+		if !rv.IsValid() {
+			return ""
+		}
+	}
+
+	if s, ok := rv.Interface().(string); ok {
+		return s
+	}
+	raw, _ := json.Marshal(rv.Interface())
+	return string(raw)
 }
 
 // usesOfModule are the places the holders use module m: as a whole, or any
@@ -228,7 +361,7 @@ func consequenceHolders(ctx context.Context, s store.Storer, ns *types.Namespace
 	for _, p := range pages {
 		pageModule[p.ID], pageTitle[p.ID] = p.ModuleID, p.Title
 		out = append(out, &consequenceHolder{
-			resourceType: types.PageResourceType, id: p.ID, name: p.Title,
+			resource: p, resourceType: types.PageResourceType, id: p.ID, name: p.Title,
 			fields: p.FieldRefs(), modules: p.ResourceRefs(),
 		})
 	}
@@ -243,7 +376,7 @@ func consequenceHolders(ctx context.Context, s store.Storer, ns *types.Namespace
 			name = pageTitle[l.PageID]
 		}
 		out = append(out, &consequenceHolder{
-			resourceType: types.PageLayoutResourceType, id: l.ID, name: name,
+			resource: l, resourceType: types.PageLayoutResourceType, id: l.ID, name: name,
 			fields: l.FieldRefs(pageModule[l.PageID]),
 		})
 	}
@@ -254,7 +387,7 @@ func consequenceHolders(ctx context.Context, s store.Storer, ns *types.Namespace
 	}
 	for _, c := range charts {
 		out = append(out, &consequenceHolder{
-			resourceType: types.ChartResourceType, id: c.ID, name: c.Name,
+			resource: c, resourceType: types.ChartResourceType, id: c.ID, name: c.Name,
 			fields: c.FieldRefs(), modules: c.ResourceRefs(),
 		})
 	}
@@ -282,7 +415,7 @@ func consequenceHolders(ctx context.Context, s store.Storer, ns *types.Namespace
 			name = a.Meta.Short
 		}
 		h := &consequenceHolder{
-			resourceType: automationTypes.NgAutomationResourceType, id: a.ID, name: name,
+			resource: a, resourceType: automationTypes.NgAutomationResourceType, id: a.ID, name: name,
 			fields: a.FieldRefs(), modules: a.ResourceRefs(),
 		}
 		for _, st := range a.Steps {
@@ -303,7 +436,7 @@ func consequenceHolders(ctx context.Context, s store.Storer, ns *types.Namespace
 			name = w.Meta.Name
 		}
 		out = append(out, &consequenceHolder{
-			resourceType: automationTypes.WorkflowResourceType, id: w.ID, name: name,
+			resource: w, resourceType: automationTypes.WorkflowResourceType, id: w.ID, name: name,
 			fields: w.FieldRefs(), modules: w.ResourceRefs(),
 		})
 	}
@@ -314,7 +447,7 @@ func consequenceHolders(ctx context.Context, s store.Storer, ns *types.Namespace
 	}
 	for _, t := range triggers {
 		out = append(out, &consequenceHolder{
-			resourceType: automationTypes.TriggerResourceType, id: t.ID, name: t.EventType,
+			resource: t, resourceType: automationTypes.TriggerResourceType, id: t.ID, name: t.EventType,
 			fields: t.FieldRefs(), modules: t.ResourceRefs(),
 		})
 	}
@@ -325,7 +458,7 @@ func consequenceHolders(ctx context.Context, s store.Storer, ns *types.Namespace
 	}
 	for _, a := range agents {
 		out = append(out, &consequenceHolder{
-			resourceType: systemTypes.AgentResourceType, id: a.ID, name: a.Meta.Short,
+			resource: a, resourceType: systemTypes.AgentResourceType, id: a.ID, name: a.Meta.Short,
 			modules: a.ResourceRefs(),
 			text:    append([]string{a.Behavior.SystemPrompt}, a.Behavior.Rules...),
 		})
@@ -341,7 +474,7 @@ func consequenceHolders(ctx context.Context, s store.Storer, ns *types.Namespace
 	}
 	for _, r := range rules {
 		out = append(out, &consequenceHolder{
-			resourceType: systemTypes.ProjectMonitoringRuleResourceType, id: r.ID, name: r.Name,
+			resource: r, resourceType: systemTypes.ProjectMonitoringRuleResourceType, id: r.ID, name: r.Name,
 			fields: r.FieldRefs(),
 		})
 	}
@@ -352,7 +485,7 @@ func consequenceHolders(ctx context.Context, s store.Storer, ns *types.Namespace
 	}
 	for _, d := range entries {
 		out = append(out, &consequenceHolder{
-			resourceType: systemTypes.ProjectSensitiveDataResourceType, id: d.ID, name: d.Name,
+			resource: d, resourceType: systemTypes.ProjectSensitiveDataResourceType, id: d.ID, name: d.Name,
 			fields: d.FieldRefs(),
 		})
 	}
@@ -362,7 +495,7 @@ func consequenceHolders(ctx context.Context, s store.Storer, ns *types.Namespace
 
 func moduleHolder(m *types.Module) *consequenceHolder {
 	return &consequenceHolder{
-		resourceType: types.ModuleResourceType, id: m.ID, name: m.Name,
+		resource: m, resourceType: types.ModuleResourceType, id: m.ID, name: m.Name,
 		fields: m.FieldRefs(), modules: m.ResourceRefs(),
 	}
 }

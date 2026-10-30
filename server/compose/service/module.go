@@ -258,8 +258,15 @@ func (svc *module) onUpdate(ctx context.Context, s store.Storer, upd *types.Modu
 		return ModuleErrHandleLocked()
 	}
 
-	if f := renamedOrRetypedField(res.Fields, old.Fields); f != nil && svc.HasRecords(ctx, old) {
+	if f := lockedFieldChange(res.Fields, old.Fields); f != nil && svc.HasRecords(ctx, old) {
 		return ModuleErrFieldLocked().Apply(errors.Meta("field", f.Name))
+	}
+
+	// A draft over a live version keeps its option moves for publish, which
+	// moves the live records' values as it copies them.
+	moves, err := settleOptionMoves(res, svc.parentModule(ctx, old) != nil)
+	if err != nil {
+		return err
 	}
 
 	if err := updateModuleFields(ctx, s, res, old); err != nil {
@@ -286,9 +293,87 @@ func (svc *module) onUpdate(ctx context.Context, s store.Storer, upd *types.Modu
 		return err
 	}
 
+	for field, mv := range moves {
+		if err := svc.moveOptionValues(ctx, res, field, mv); err != nil {
+			return err
+		}
+	}
+
 	_ = svc.services.eventbus.WaitForEach(ctx, event.ModuleAfterUpdate(res, old, ns))
 
 	svc.procDal(res)
+	return nil
+}
+
+// settleOptionMoves are the option moves of the module's Select fields, by
+// field name, without moves of options the field has again; a move to an
+// option the field does not have is refused. The moves stay on the fields
+// only when keep says so.
+func settleOptionMoves(m *types.Module, keep bool) (map[string]map[string]string, error) {
+	out := make(map[string]map[string]string)
+	for _, f := range m.Fields {
+		moves := f.OptionMoves()
+		if f.Kind != "Select" || moves == nil {
+			continue
+		}
+
+		has := make(map[string]bool)
+		for _, v := range f.SelectOptions() {
+			has[v] = true
+		}
+
+		settled := make(map[string]string, len(moves))
+		for from, to := range moves {
+			if has[from] {
+				continue
+			}
+			if to != "" && !has[to] {
+				return nil, ModuleErrOptionMoveInvalid().Apply(errors.Meta("field", f.Name), errors.Meta("option", from))
+			}
+			settled[from] = to
+		}
+
+		delete(f.Options, types.ModuleFieldOptionMoves)
+		if len(settled) == 0 {
+			continue
+		}
+		if keep {
+			f.Options[types.ModuleFieldOptionMoves] = settled
+		}
+		out[f.Name] = settled
+	}
+
+	return out, nil
+}
+
+// moveOptionValues moves the values of removed options the module's records
+// hold in field where moves say.
+func (svc *module) moveOptionValues(ctx context.Context, m *types.Module, field string, moves map[string]string) error {
+	if svc.services.dal == nil {
+		return nil
+	}
+
+	for from, to := range moves {
+		set, _, err := dalutils.ComposeRecordsList(ctx, svc.services.dal, m, types.RecordFilter{
+			ModuleID:    m.ID,
+			NamespaceID: m.NamespaceID,
+			Query:       field + " = " + qlString(from),
+		})
+		if err != nil {
+			return err
+		}
+		if len(set) == 0 {
+			continue
+		}
+
+		for _, r := range set {
+			r.Values = r.Values.MoveOption(field, from, to)
+		}
+		if err = dalutils.ComposeRecordUpdate(ctx, svc.services.dal, m, set...); err != nil {
+			return err
+		}
+	}
+
 	return nil
 }
 
@@ -534,20 +619,32 @@ func (svc *module) storesRecords(ctx context.Context, m *types.Module) bool {
 	return err == nil && len(set) > 0
 }
 
-// renamedOrRetypedField returns the first stored field whose name or kind the
-// incoming set changes.
-func renamedOrRetypedField(new, old types.ModuleFieldSet) *types.ModuleField {
+// lockedFieldChange returns the first stored field whose name, kind or, for a
+// Record field, linked module the incoming set changes.
+func lockedFieldChange(new, old types.ModuleFieldSet) *types.ModuleField {
 	for _, f := range new {
 		if f.DeletedAt != nil {
 			continue
 		}
 
-		if of := old.FindByID(f.ID); of != nil && (of.Name != f.Name || of.Kind != f.Kind) {
+		of := old.FindByID(f.ID)
+		if of == nil {
+			continue
+		}
+		if of.Name != f.Name || of.Kind != f.Kind {
+			return of
+		}
+		if of.Kind == "Record" && linkTarget(of) != 0 && linkTarget(of) != linkTarget(f) {
 			return of
 		}
 	}
 
 	return nil
+}
+
+// linkTarget is the module a Record field links to.
+func linkTarget(f *types.ModuleField) uint64 {
+	return cast.ToUint64(f.Options["moduleID"])
 }
 
 func (svc *module) createModule(ctx context.Context, new *types.Module) (*types.Module, error) {

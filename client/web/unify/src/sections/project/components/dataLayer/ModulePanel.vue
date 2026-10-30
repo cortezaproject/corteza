@@ -295,11 +295,10 @@ const tabs = computed(() => [
 // assigned, so the next save updates them rather than adding them again.
 const write = async ({ module: m }) => {
   const saved = new compose.Module(
-    await $ComposeAPI.moduleUpdate(
-      Object.assign(m.clone(), { confirmConsequences: removed.size > 0 }),
-    ),
+    await $ComposeAPI.moduleUpdate(Object.assign(m.clone(), { confirmConsequences: confirmed })),
   )
   removed.clear()
+  confirmed = false
   for (const f of m.fields) {
     if (f.fieldID && f.fieldID !== NoID) continue
     f.fieldID = saved.fields.find(s => s.name === f.name)?.fieldID || f.fieldID
@@ -370,6 +369,7 @@ watch(
   () => {
     draft.value = wrap(props.module)
     removed.clear()
+    confirmed = false
     editing.value = ''
     tab.value = 'fields'
     saving.reset()
@@ -432,10 +432,13 @@ const editingField = computed(
 const isSaved = f => !!f?.fieldID && f.fieldID !== NoID
 
 // Writes what the dialog applied onto the field; a new kind remakes the field
-// first, so everything after lands on the remade one.
-const applyField = (field, d) => {
+// first, so everything after lands on the remade one. A saved Select field
+// losing options asks what happens to their records first.
+const applyField = async (field, d) => {
   let f = field
   if (!f) return
+  const moves = await movesOfRemovedOptions(f, d)
+  if (!moves) return
   if (d.kind !== f.kind) {
     const at = indexOf(f)
     setKind(f, d.kind)
@@ -449,15 +452,56 @@ const applyField = (field, d) => {
   if (allowsMulti(f.kind)) setMulti(f, d.isMulti)
   f.isRequired = d.isRequired
   if (d.unique !== uniqueMode(draft.value.module, f)) setUnique(f, d.unique)
-  if (f.kind === 'Select') f.options.options = withSelectOptions(f, d.options)
+  if (f.kind === 'Select') {
+    f.options.options = withSelectOptions(f, d.options)
+    if (Object.keys(moves).length) {
+      f.options.optionMoves = { ...(f.options.optionMoves || {}), ...moves }
+    }
+  }
   if (DEFAULT_KINDS.includes(f.kind)) f.defaultValue = defaultValueFor(d.default)
   fresh.value = ''
   editing.value = ''
 }
 
-// Saved fields removed from the draft, by ID; the next save drops them, over
-// whatever their removal was confirmed to cost.
+// Saved fields removed from the draft, by ID; the next save drops them.
 const removed = new Map()
+
+// Whether the draft holds a change whose cost was confirmed, which the next
+// save carries.
+let confirmed = false
+
+// Where the values of the options an Apply removes from saved Select field f
+// go, by option, once the person said; {} when none is removed or nothing
+// holds them, null when they discarded.
+const movesOfRemovedOptions = async (f, d) => {
+  if (!isSaved(f) || f.kind !== 'Select' || d.kind !== 'Select') return {}
+  const next = withSelectOptions(f, d.options)
+  const keeps = new Set(next.map(o => o.value))
+  if ((f.options.options || []).every(o => keeps.has(o.value))) return {}
+
+  const { namespaceID, moduleID } = draft.value.module
+  const candidate = { ...toRaw(f), options: { ...f.options, options: next } }
+  const fields = [
+    ...draft.value.module.fields.map(o => (o === f ? candidate : o)),
+    ...removed.values(),
+  ]
+  let decision
+  try {
+    decision = await consequences.ask({
+      namespaceID,
+      moduleID,
+      fields,
+      title: t('general.editor.consequences.title.options', { label: f.label || f.name }),
+      action: 'apply',
+    })
+  } catch (err) {
+    $toast?.toastErrorHandler(t('general.editor.consequences.failed'))(err)
+    return null
+  }
+  if (!decision.go) return null
+  if (decision.confirmed) confirmed = true
+  return decision.moves[f.fieldID] || {}
+}
 
 // What removing a field costs, asked before it goes.
 const consequences = useModuleConsequences()
@@ -489,7 +533,10 @@ const removeField = async f => {
       $toast?.toastErrorHandler(t('general.editor.consequences.failed'))(err)
       return
     }
-    if (decision.confirmed) return dropField(f)
+    if (decision.confirmed) {
+      confirmed = true
+      return dropField(f)
+    }
     if (!decision.go) return
   }
 

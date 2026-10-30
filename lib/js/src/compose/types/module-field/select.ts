@@ -21,6 +21,9 @@ interface SelectOptions extends Options {
   displayType: 'text' | 'badge'
   multiDelimiter: string
   isUniqueMultiValue: boolean
+  // Where the stored values of removed options go, by removed value: another
+  // option's value, or '' to clear them.
+  optionMoves?: Record<string, string>
 }
 
 const defaults = (): Readonly<SelectOptions> =>
@@ -49,6 +52,10 @@ export class ModuleFieldSelect extends ModuleField {
 
     Apply(this.options, o, String, 'selectType', 'multiDelimiter', 'displayType')
     Apply(this.options, o, Boolean, 'isUniqueMultiValue')
+
+    if (o.optionMoves && Object.keys(o.optionMoves).length) {
+      this.options.optionMoves = { ...o.optionMoves }
+    }
 
     if (o.options) {
       let opt: Array<SelectOption> = []

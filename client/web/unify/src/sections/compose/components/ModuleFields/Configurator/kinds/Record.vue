@@ -1,9 +1,14 @@
 <template>
   <div class="flex flex-col gap-6">
     <!-- Module selector -->
-    <CFormGroup :label="$t('field.kind.record.moduleLabel')" required>
+    <CFormGroup
+      :label="$t('field.kind.record.moduleLabel')"
+      :description="targetLocked ? $t('field.disabled.lockedByRecords') : ''"
+      required
+    >
       <CInputSelect
         v-model="field.options.moduleID"
+        :disabled="targetLocked"
         :options="moduleOptions"
         option-label="name"
         option-value="moduleID"
@@ -113,6 +118,14 @@ const moduleStore = useModuleStore()
 // points at.
 const fieldModule = inject('fieldModule', null)
 const prefilterInput = ref(null)
+
+// A saved field of a module with records keeps the module it links to; the
+// server refuses the change too.
+const targetLocked = computed(() => {
+  const f = field.value
+  const target = String(f?.options?.moduleID || '0')
+  return !!fieldModule?.value?.hasRecords && !!f?.fieldID && f.fieldID !== '0' && target !== '0'
+})
 const scope = computed(() =>
   buildScope({ recordModule: fieldModule?.value || null, hasRecord: true }),
 )

@@ -39,6 +39,7 @@
           v-if="d.kind === 'Record'"
           :input-id="`${uid}-module`"
           :label="$t('project.console.dataLayer.field.module')"
+          :description="targetLocked ? $t('project.console.dataLayer.field.kindLocked') : ''"
           class="md:col-span-2"
         >
           <CInputSelect
@@ -48,6 +49,7 @@
             option-value="value"
             option-look="chip"
             :show-clear="false"
+            :disabled="targetLocked"
             :placeholder="$t('project.console.dataLayer.field.noModule')"
             data-test-id="dl-field-module"
           />
@@ -281,6 +283,8 @@ const props = defineProps({
   // A field just added: no Delete, and Cancel drops it.
   isNew: { type: Boolean, default: false },
   // A saved field whose records fix its type.
+  // A saved field of a module with records: its type, and the module a
+  // Record field links to once it links to one, are fixed.
   kindLocked: { type: Boolean, default: false },
 })
 
@@ -351,6 +355,8 @@ const addOption = () => {
 const kindOptions = computed(() =>
   FIELD_KINDS.map(value => ({ value, label: t(kindLabelKey(value)), icon: kindIcon(value) })),
 )
+
+const targetLocked = computed(() => props.kindLocked && !!targetModuleID(props.field))
 
 const targetOptions = computed(() =>
   props.modules.map(m => ({ value: m.moduleID, label: m.name, ...moduleIdentity(m, isHue) })),

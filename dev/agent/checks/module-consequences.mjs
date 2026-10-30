@@ -8,7 +8,16 @@
 // The module lives in a throwaway draft project made through the API and
 // deleted after the run.
 import { check, drive } from '../drive.mjs'
-import { api, gone, still, throwawayProject, tid } from './console/_shared.mjs'
+import {
+  api,
+  draftRevision,
+  gone,
+  publishSigned,
+  setLive,
+  still,
+  throwawayProject,
+  tid,
+} from './console/_shared.mjs'
 
 const consequences = tid('consequences-dialog')
 const inConsequences = id => `${consequences} ${tid(id)}`
@@ -149,4 +158,166 @@ drive('the module editor asks what dropping fields and deleting cost', async pag
   await gone(page, consequences)
   const after = api('GET', `/compose/namespace/${p.namespaceID}/module/${mod.moduleID}`)
   check('Discard keeps the module', !after.deletedAt)
+})
+
+drive("publishing a draft moves the live records' values of removed options", async () => {
+  const live = throwawayProject(`Option moves ${Date.now().toString(36)}`)
+  const options = [
+    { value: 'open', text: 'Open' },
+    { value: 'hold', text: 'On hold' },
+    { value: 'spam', text: 'Spam' },
+  ]
+  const mod = api('POST', `/compose/namespace/${live.namespaceID}/module/`, {
+    name: 'Ticket',
+    handle: 'ticket',
+    meta: {},
+    fields: [{ name: 'status', label: 'Status', kind: 'Select', options: { options } }],
+  })
+  for (const value of ['hold', 'spam', 'open'])
+    api('POST', `/compose/namespace/${live.namespaceID}/module/${mod.moduleID}/record/`, {
+      values: [{ name: 'status', value }],
+    })
+  setLive(live.projectID)
+  const draftID = draftRevision(live.projectID)
+  const ns = api('GET', `/system/projects/${draftID}`).config.namespaceID
+  const dm = api('GET', `/compose/namespace/${ns}/module/?handle=ticket`).set[0]
+  const status = dm.fields.find(f => f.name === 'status')
+  status.options = {
+    ...status.options,
+    options: [options[0]],
+    optionMoves: { hold: 'open', spam: '' },
+  }
+  api('POST', `/compose/namespace/${ns}/module/${dm.moduleID}`, {
+    ...dm,
+    confirmConsequences: true,
+  })
+
+  let published = ''
+  try {
+    publishSigned(draftID)
+  } catch (e) {
+    published = e.message.slice(0, 300)
+  }
+  check('the draft publishes', !published, published)
+
+  const records = api('GET', `/compose/namespace/${ns}/module/${dm.moduleID}/record/?limit=10`).set
+  const statuses = records
+    .map(r => (r.values || []).find(v => v.name === 'status')?.value ?? '')
+    .sort()
+  check('held options moved, spam cleared', statuses.join(',') === ',open,open', statuses.join(','))
+  const field = api('GET', `/compose/namespace/${ns}/module/${dm.moduleID}`).fields[0]
+  check('the live field keeps no moves', !field.options.optionMoves, JSON.stringify(field.options))
+})
+
+drive('removing options the records hold asks where their values go', async page => {
+  const p = throwawayProject(`Option consequences ${Date.now().toString(36)}`)
+  const ns = api('GET', `/compose/namespace/${p.namespaceID}`)
+  const mod = api('POST', `/compose/namespace/${p.namespaceID}/module/`, {
+    name: 'Ticket',
+    handle: 'ticket',
+    meta: {},
+    fields: [
+      {
+        name: 'status',
+        label: 'Status',
+        kind: 'Select',
+        options: {
+          options: [
+            { value: 'open', text: 'Open' },
+            { value: 'hold', text: 'On hold' },
+            { value: 'spam', text: 'Spam' },
+          ],
+        },
+      },
+    ],
+  })
+  const account = api('POST', `/compose/namespace/${p.namespaceID}/module/`, {
+    name: 'Account',
+    handle: 'account',
+    meta: {},
+    fields: [{ name: 'name', label: 'Name', kind: 'String' }],
+  })
+  api('POST', `/compose/namespace/${p.namespaceID}/module/${mod.moduleID}`, {
+    ...mod,
+    fields: [
+      ...mod.fields,
+      {
+        name: 'customer',
+        label: 'Customer',
+        kind: 'Record',
+        options: { moduleID: account.moduleID },
+      },
+    ],
+  })
+  for (const value of ['hold', 'spam', 'open'])
+    api('POST', `/compose/namespace/${p.namespaceID}/module/${mod.moduleID}/record/`, {
+      values: [{ name: 'status', value }],
+    })
+
+  await page.open(`/compose/namespace/${ns.slug}/admin/modules/${mod.moduleID}/edit`, {
+    until: '[data-drag-item]',
+  })
+  await still(page)
+
+  const configure = async name => {
+    const at = (await rowNames(page)).indexOf(name)
+    await page.raw.locator('[data-drag-item]').nth(at).locator('button:has(.pi-cog)').click()
+    const dialog = page.raw.locator('.p-dialog').last()
+    await dialog.getByRole('tab', { name: /Select|Record/ }).click()
+    await still(page)
+    return dialog
+  }
+
+  const link = await configure('customer')
+  check(
+    "a saved link field's module is locked",
+    await link
+      .locator('.p-select')
+      .first()
+      .evaluate(e => e.matches('.p-disabled, [data-p-disabled="true"]')),
+  )
+  await link.locator('.p-dialog-footer button').first().click()
+  await gone(page, '.p-dialog')
+
+  const configurator = await configure('status')
+  for (const value of ['spam', 'hold']) {
+    const rows = configurator.locator('[data-drag-item]')
+    const values = await rows.evaluateAll(rs => rs.map(r => r.querySelector('input')?.value))
+    await rows.nth(values.indexOf(value)).locator('button:has(.pi-trash)').click()
+    await still(page)
+  }
+  await configurator.locator('.p-dialog-footer button').last().click()
+  await still(page)
+
+  await saveAsks(page)
+  check(
+    'each removed option the records hold is listed',
+    (await page.raw.locator(tid('consequences-change-status-hold')).count()) === 1 &&
+      (await page.raw.locator(tid('consequences-change-status-spam')).count()) === 1,
+  )
+  const holdIn = s => `${tid('consequences-change-status-hold')} ${tid(s)}`
+  const spamIn = s => `${tid('consequences-change-status-spam')} ${tid(s)}`
+  const records = squash(await page.text(holdIn('consequences-records')))
+  check('its record is counted', records.startsWith('One record here'), records)
+  await page.raw.locator(`${holdIn('consequences-keepOption')} input`).check()
+  await page.raw.locator(`${spamIn('consequences-clear')} input`).check()
+  await confirmSaves(page, 'the save keeping one option and clearing the other')
+
+  const stored = api(
+    'GET',
+    `/compose/namespace/${p.namespaceID}/module/${mod.moduleID}`,
+  ).fields.find(f => f.name === 'status')
+  check(
+    'the kept option stays, the cleared one goes',
+    stored.options.options.map(o => o.value).join(',') === 'open,hold',
+    JSON.stringify(stored.options.options),
+  )
+  check('the module keeps no moves', !stored.options.optionMoves, JSON.stringify(stored.options))
+  const statuses = api(
+    'GET',
+    `/compose/namespace/${p.namespaceID}/module/${mod.moduleID}/record/?limit=10`,
+  )
+    .set.map(r => (r.values || []).find(v => v.name === 'status')?.value ?? '')
+    .sort()
+  check('the spam record is cleared', statuses.join(',') === ',hold,open', statuses.join(','))
 })

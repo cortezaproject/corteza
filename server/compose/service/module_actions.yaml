@@ -92,10 +92,16 @@ errors:
     message: "field storage would need the shared record table altered"
 
   - error: fieldLocked
-    message: "field name and kind can not be changed once the module has records"
+    message: "field name, kind and linked module can not be changed once the module has records"
 
   - error: handleLocked
     message: "module handle can not be changed on a draft once the live module has records"
+
+  - error: optionValuesUnmoved
+    message: "records hold a removed option; say where their values go: another option, or cleared"
+
+  - error: optionMoveInvalid
+    message: "a removed option's values can only move to an option the field keeps"
 
   - error: consequencesUnconfirmed
     message: "saving or deleting the module would lose data or break what uses it; confirm the consequences to go ahead"

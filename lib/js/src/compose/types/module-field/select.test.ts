@@ -17,4 +17,13 @@ describe('select module field options', () => {
 
     expect(f.createSelectOption()).to.deep.include({ value: '', text: '' })
   })
+
+  it('keeps where removed options move, through a copy', () => {
+    const f = new ModuleFieldSelect({
+      options: { options: [{ value: 'open' }], optionMoves: { hold: 'open', spam: '' } },
+    } as never)
+
+    expect(new ModuleFieldSelect(f).options.optionMoves).to.deep.equal({ hold: 'open', spam: '' })
+    expect(new ModuleFieldSelect().options.optionMoves).to.equal(undefined)
+  })
 })

@@ -9,6 +9,7 @@ import { after, check } from '../../drive.mjs'
 const API = fileURLToPath(new URL('../../api.sh', import.meta.url))
 const MCP = fileURLToPath(new URL('../../mcp.py', import.meta.url))
 const ENV = fileURLToPath(new URL('../../../../server/.env', import.meta.url))
+const AGENT = fileURLToPath(new URL('../../', import.meta.url))
 
 export const tid = id => `[data-test-id="${id}"]`
 
@@ -76,6 +77,45 @@ export function setLive(projectID) {
     .match(/^DB_DSN=(.*)$/m)?.[1]
     .trim()
   execFileSync('psql', [dsn, '-tAc', `update projects set status='active' where id=${projectID}`])
+}
+
+/** One call to this checkout's API as the user with `email`, through a token
+ *  minted for them; throws on an API error. */
+export function asUser(email, method, path, body) {
+  const script = `
+    source "${AGENT}common.sh"
+    tok=$(server_cli auth jwt "$1" --scope profile --scope api 2>&1 | grep -Eom1 'ey[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+')
+    curl -s -X "$2" -H "Authorization: Bearer $tok" -H 'Content-Type: application/json' "$HUMAN_API$3" -d "$4"`
+  const raw = execFileSync(
+    'bash',
+    ['-c', script, '_', email, method, path, JSON.stringify(body || {})],
+    {
+      encoding: 'utf8',
+    },
+  )
+  const out = JSON.parse(raw)
+  if (out.error) throw new Error(`${method} ${path} as ${email}: ${JSON.stringify(out.error)}`)
+  return out.response
+}
+
+/** Publishes a draft through its one comply gate, requested by the dev agent
+ *  and signed by suite user `n` made a Governance owner of the project. */
+export function publishSigned(projectID, n = 0) {
+  const person = suiteUser(n)
+  const email = api('GET', `/system/users/${person.id}`).email
+  api('POST', `/system/projects/${projectID}/members`, {
+    userID: person.id,
+    role: 'governance-owner',
+  })
+  api('PUT', `/system/projects/${projectID}/gates`, { keys: ['comply'], quorum: 'one' })
+  api('POST', `/system/projects/${projectID}/gates/requests`, { gate: 'comply', note: 'Ready' })
+  const r = api('GET', `/system/projects/${projectID}/gates`).gates.find(
+    g => g.key === 'comply',
+  ).request
+  asUser(email, 'POST', `/system/projects/${projectID}/gates/requests/${r.id}/sign`, {
+    note: 'Reviewed',
+  })
+  return api('POST', `/system/projects/${projectID}/publish`, { confirm: true })
 }
 
 /** A draft revision branched off a live project, deleted after the suite. */

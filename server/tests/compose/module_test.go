@@ -16,6 +16,7 @@ import (
 	labelTypes "github.com/crusttech/human/server/pkg/label/types"
 	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/tests/helpers"
+	"github.com/spf13/cast"
 	"github.com/steinfletcher/apitest"
 	jsonpath "github.com/steinfletcher/apitest-jsonpath"
 	"github.com/stretchr/testify/require"
@@ -1207,5 +1208,56 @@ func TestModuleLabels(t *testing.T) {
 			Assert(helpers.AssertNoErrors).
 			Assert(jsonpath.Equal(`$.response.fields[0].labels.fldfoo`, "fldbaz")).
 			End()
+	})
+}
+
+// A Record field's linked module locks with its name and kind once the module
+// holds records.
+func TestModuleFieldsUpdate_linkTargetLocked(t *testing.T) {
+	h := newHelper(t)
+	h.clearModules()
+
+	helpers.AllowMe(h, types.NamespaceRbacResource(0), "read", "modules.search")
+	helpers.AllowMe(h, types.ModuleRbacResource(0, 0), "read", "update")
+	ns := h.makeNamespace("link-target-" + rs())
+	account := h.makeModule(ns, "account")
+	contact := h.makeModule(ns, "contact")
+
+	setup := func(records bool) (*types.Module, *types.ModuleField) {
+		m := h.makeModule(ns, fmt.Sprintf("deal-%d", id.Next()), &types.ModuleField{
+			Kind: "Record", Name: "customer", Options: types.ModuleFieldOptions{"moduleID": fmt.Sprint(account.ID)},
+		})
+		if records {
+			h.makeRecord(m)
+		}
+		return m, m.Fields[0]
+	}
+	repoint := func(t *testing.T, m *types.Module, f *types.ModuleField, target uint64) *apitest.Response {
+		return h.apiInit().
+			Post(fmt.Sprintf("/namespace/%d/module/%d", ns.ID, m.ID)).
+			Header("Accept", "application/json").
+			JSON(fmt.Sprintf(`{ "name": "%s", "fields": [{ "fieldID": "%d", "name": "customer", "kind": "Record", "options": { "moduleID": "%d" } }] }`, m.Name, f.ID, target)).
+			Expect(t).
+			Status(http.StatusOK)
+	}
+	target := func(m *types.Module) uint64 {
+		return cast.ToUint64(h.lookupModuleByID(m.ID).Fields[0].Options["moduleID"])
+	}
+
+	t.Run("refused once the module has records", func(t *testing.T) {
+		m, f := setup(true)
+		repoint(t, m, f, contact.ID).Assert(helpers.AssertError("module.errors.fieldLocked")).End()
+		h.a.Equal(account.ID, target(m))
+	})
+
+	t.Run("free without records", func(t *testing.T) {
+		m, f := setup(false)
+		repoint(t, m, f, contact.ID).Assert(helpers.AssertNoErrors).End()
+		h.a.Equal(contact.ID, target(m))
+	})
+
+	t.Run("the same target saves with records", func(t *testing.T) {
+		m, f := setup(true)
+		repoint(t, m, f, account.ID).Assert(helpers.AssertNoErrors).End()
 	})
 }

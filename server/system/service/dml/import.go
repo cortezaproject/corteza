@@ -210,18 +210,31 @@ func (im *Importer) importTable(
 	// migration's second pass, once every module has an old->new id for its
 	// targets. Sending them now would have the row rejected outright: the id
 	// they carry belongs to the previous namespace.
+	//
+	// A Select field's option moves say where the values of options the
+	// revision removed go; they move as the records are copied, or the
+	// removed values would be refused.
 	var (
 		linkFields map[string]bool
+		moves      map[string]map[string]string
 		mm         *migratedModule
 	)
 	if mig != nil {
 		linkFields = make(map[string]bool)
+		moves = make(map[string]map[string]string)
 		for _, col := range mp.Columns {
 			if col.Skip {
 				continue
 			}
-			if f := module.Fields.FindByName(col.FieldName); f != nil && f.Kind == "Record" {
+			f := module.Fields.FindByName(col.FieldName)
+			if f == nil {
+				continue
+			}
+			if f.Kind == "Record" {
 				linkFields[col.FieldName] = true
+			}
+			if mv := f.OptionMoves(); f.Kind == "Select" && mv != nil {
+				moves[col.FieldName] = mv
 			}
 		}
 
@@ -320,6 +333,12 @@ func (im *Importer) importTable(
 					continue
 				}
 				values = append(values, rv)
+			}
+		}
+
+		for field, mv := range moves {
+			for from, to := range mv {
+				values = values.MoveOption(field, from, to)
 			}
 		}
 

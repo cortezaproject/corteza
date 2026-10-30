@@ -6,4 +6,8 @@ export { useEditorSection } from './context'
 export type { EditorSectionsView } from './context'
 export { default as CSaveConflictDialog } from './CSaveConflictDialog.vue'
 export { default as CConsequencesDialog } from './CConsequencesDialog.vue'
-export type { ModuleConsequence, ModuleConsequenceUse } from './CConsequencesDialog.vue'
+export type {
+  ConsequencesChoice,
+  ModuleConsequence,
+  ModuleConsequenceUse,
+} from './CConsequencesDialog.vue'

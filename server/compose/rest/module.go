@@ -9,6 +9,7 @@ import (
 	"github.com/crusttech/human/server/compose/types"
 	"github.com/crusttech/human/server/pkg/api"
 	"github.com/crusttech/human/server/pkg/corredor"
+	"github.com/crusttech/human/server/pkg/errors"
 	"github.com/crusttech/human/server/pkg/filter"
 )
 
@@ -121,31 +122,30 @@ func (ctrl Module) beforeUpdate(ctx context.Context, res *types.Module, r *reque
 	res.Meta = r.Meta
 	res.Fields = r.Fields
 
-	if r.ConfirmConsequences {
-		return nil
-	}
-	return ctrl.refuseConsequences(ctx, r.NamespaceID, r.ModuleID, r.Fields, false)
+	return ctrl.refuseConsequences(ctx, r.NamespaceID, r.ModuleID, r.Fields, false, r.ConfirmConsequences)
 }
 
 // Delete deletes the module once what it costs is confirmed, or costs nothing.
 func (ctrl *Module) Delete(ctx context.Context, r *request.ModuleDelete) (interface{}, error) {
-	if !r.ConfirmConsequences {
-		if err := ctrl.refuseConsequences(ctx, r.NamespaceID, r.ModuleID, nil, true); err != nil {
-			return nil, err
-		}
+	if err := ctrl.refuseConsequences(ctx, r.NamespaceID, r.ModuleID, nil, true, r.ConfirmConsequences); err != nil {
+		return nil, err
 	}
 
 	return api.OK(), ctrl.module.DeleteByID(ctx, r.NamespaceID, r.ModuleID)
 }
 
 // refuseConsequences refuses a save or delete that would lose data or break
-// what uses the module.
-func (ctrl Module) refuseConsequences(ctx context.Context, namespaceID, moduleID uint64, fields types.ModuleFieldSet, deleting bool) error {
+// what uses the module unless confirmed, and one removing an option records
+// hold without saying where their values go.
+func (ctrl Module) refuseConsequences(ctx context.Context, namespaceID, moduleID uint64, fields types.ModuleFieldSet, deleting, confirmed bool) error {
 	cc, err := ctrl.module.Consequences(ctx, namespaceID, moduleID, fields, deleting)
 	if err != nil {
 		return err
 	}
-	if len(cc.Changes) > 0 {
+	if c := cc.Unmoved(); c != nil {
+		return service.ModuleErrOptionValuesUnmoved().Apply(errors.Meta("field", c.Field), errors.Meta("option", c.Option))
+	}
+	if len(cc.Changes) > 0 && !confirmed {
 		return service.ModuleErrConsequencesUnconfirmed()
 	}
 
