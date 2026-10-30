@@ -5206,6 +5206,97 @@ console:
         bodyHint: 'Markdown: # for a heading, - for a list item, **bold**, [a link](https://…). Leave a blank line between paragraphs. End-users see it formatted.'
         bodyPlaceholder: Say what personal data the application collects, why, how long it is kept, who it is shared with and whom to contact.
         save: Save draft
+  authClients:
+    search: Search auth clients…
+    new: New auth client
+    count: 'No auth clients of its own | 1 auth client of its own | {count} auth clients of its own'
+    empty: This project has no auth clients of its own yet. Pages and Custom apps sign people in through the platform's shared client; add one here for an External Form, a Progressive web app or an outside system that calls the project.
+    loadFailed: The auth clients of this project could not be loaded
+    createFailed: The auth client could not be created
+    saveFailed: The auth client could not be saved
+    deleteFailed: The auth client could not be deleted
+    regenerateFailed: A new secret could not be made for the auth client
+    back: Back to Auth clients
+    delete: Delete auth client
+    deleteHeader: Delete this auth client?
+    deleteConfirm: Everything that signs in through {name} stops working. Every version of the project shares the client, so it goes from all of them.
+    regenerate: Regenerate secret
+    regenerateHeader: Make a new secret?
+    regenerateConfirm: The secret {name} uses now stops working at once, and whatever signs in with it has to be given the new one, which is shown only once.
+    actsAs: Acts as {name}
+    noRedirect: No redirect URI yet
+    redirectsTo: 'Sends people back to {uri} | Sends people back to {uri} | Sends people back to {uri} and {count} more'
+    columns:
+      client: Auth client
+      grant: How it signs in
+      status: Status
+      signsIn: Where it signs in
+    grants:
+      authorization_code: Signs people in
+      client_credentials: Outside system
+      none: No grant set
+    status:
+      enabled: Enabled
+      disabled: Disabled
+      scheduled: Not valid yet
+      expired: Expired
+    shared:
+      name: '{''@''}Human web app'
+      subtitle: The platform's shared client
+      description: Pages and Custom apps sign people in through the platform's own client. Every project shares it, so only platform admins change it.
+      status: Shared
+      where: Managed by platform admins
+    secret:
+      title: The secret of {name}
+      hint: This is the only time the secret is shown. Copy it to where the client is configured now; if it is lost, regenerate it from the client's pane.
+      copy: Copy secret
+      copied: Copied
+      dismiss: I've stored it
+    form:
+      newTitle: New auth client
+      create: Create auth client
+      save: Save auth client
+      back: Back to Auth clients
+      delete: Delete auth client
+      regenerate: Regenerate secret
+      name: Name
+      namePlaceholder: e.g. Intake form
+      handle: Handle
+      handleHint: A short identifier the client is named by in sign-in requests, e.g. intake_form.
+      description: Description
+      grant: How it signs in
+      grantHints:
+        authorization_code: People sign in on the {'@'}Human sign-in page and are sent back to one of the redirect URIs below. For External Forms and Progressive web apps.
+        client_credentials: No person signs in. The outside system signs in as the client itself and acts as one of the project's people, with that person's permissions.
+      redirectURIs: Redirect URIs
+      redirectURIsHint: One per line. Only these addresses may receive people after they sign in.
+      actsAs: Acts as
+      actsAsHint: One of the project's end-users or members. Everything the outside system does is done with their permissions, so pick the narrowest account that can do the job.
+      actsAsPlaceholder: Pick a person…
+      scope: Scope
+      scopeHint: What the client's tokens may be used for, separated by spaces. "profile api" unless there is a reason otherwise; without "api" every call is refused.
+      validFrom: Valid from
+      expiresAt: Expires at
+      expiresAtInvalid: The client has to expire after it becomes valid.
+      enabled: Enabled
+      enabledHint: Turn off to stop the client working without deleting it.
+      trusted: Trusted
+      trustedHint: People signing in through a trusted client skip the consent screen. Only for clients the project itself runs.
+      who: Who may sign in
+      whoHint: By the project's end-user roles. Roles are those of the live version, or of the draft until the first publish; publishing moves the client to the new version's roles.
+      permittedRoles: Permitted roles
+      permittedRolesHint: Only people holding one of these roles may sign in. Leave empty to let anyone sign in.
+      prohibitedRoles: Prohibited roles
+      prohibitedRolesHint: People holding one of these roles may not sign in.
+      forcedRoles: Forced roles
+      forcedRolesHint: Everyone signing in through the client holds these roles for that session.
+      rolesPlaceholder: No roles
+      userGroup: Sign-up group
+      userGroupHint: The user group people who sign up through the client are put in.
+      defaultGroup: The platform's default sign-up group
+      missingRole: A role no longer in the project ({id})
+      missingUser: A person no longer in the project ({id})
+      missingGroup: A group the project can no longer use ({id})
   automations:
     search: Search automations…
     new: New automation

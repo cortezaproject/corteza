@@ -83,6 +83,7 @@ const BODIES = {
       () => import('../components/permissions/PermissionMatrix.vue'),
     ),
     users: defineAsyncComponent(() => import('../components/endUsers/EndUserRegister.vue')),
+    clients: defineAsyncComponent(() => import('../components/authClients/AuthClientRegister.vue')),
     customApp: defineAsyncComponent(() => import('../components/customApps/CustomAppRegister.vue')),
   },
   govern: {
@@ -123,7 +124,7 @@ export const prefetchSectionBodies = () =>
 const VIEWS = {
   setup: ['members', 'gates', 'connections'],
   context: ['policies', 'sensitiveData', 'riskScenarios'],
-  build: ['dataLayer', 'automations', 'agents', 'chatbots', 'roles', 'users'],
+  build: ['dataLayer', 'automations', 'agents', 'chatbots', 'roles', 'users', 'clients'],
   govern: [
     'sensitiveData',
     'knowledgeBases',
@@ -167,12 +168,12 @@ export const sectionHasGraph = (stage, section) => !!GRAPH[stage]?.includes(sect
 
 // Sections whose content every version shares, editable on any version. Who
 // holds a project role and the privacy notice are chain-wide; what a role may
-// do stays draft-only. Manage requests belong to the chain and are worked on
-// any version.
+// do stays draft-only. Manage requests and the auth clients belong to the
+// chain and are worked on any version.
 const CHAIN_WIDE = {
   setup: ['members'],
   context: ['privacyNotice'],
-  build: ['users'],
+  build: ['users', 'clients'],
   govern: ['privacyNotice'],
   manage: ['my', 'major', 'board', ...Object.keys(SECTION_TYPES)],
 }
