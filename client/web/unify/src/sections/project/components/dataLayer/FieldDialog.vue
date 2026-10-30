@@ -39,7 +39,7 @@
           v-if="d.kind === 'Record'"
           :input-id="`${uid}-module`"
           :label="$t('project.console.dataLayer.field.module')"
-          :description="targetLocked ? $t('project.console.dataLayer.field.kindLocked') : ''"
+          :description="targetLocked ? $t('project.console.dataLayer.field.targetLocked') : ''"
           class="md:col-span-2"
         >
           <CInputSelect

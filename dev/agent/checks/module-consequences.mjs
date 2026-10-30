@@ -276,6 +276,12 @@ drive('removing options the records hold asks where their values go', async page
       .first()
       .evaluate(e => e.matches('.p-disabled, [data-p-disabled="true"]')),
   )
+  check(
+    'and says why',
+    squash(await link.innerText()).includes(
+      'so the module a saved field links to cannot be changed',
+    ),
+  )
   await link.locator('.p-dialog-footer button').first().click()
   await gone(page, '.p-dialog')
 

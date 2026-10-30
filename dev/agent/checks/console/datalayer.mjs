@@ -964,10 +964,7 @@ drive("a draft locks a saved field's type when its live module holds records", a
   await page.open(url(draftID, draftMod.moduleID), { until: fieldRow('Amount') })
   await openField(page, 'Amount')
   check('the type is locked', await kindLocked(page))
-  check(
-    'the reason is shown',
-    (await text(page, dialog)).includes('so its type and the module it links to'),
-  )
+  check('the reason is shown', (await text(page, dialog)).includes("so its type can't be changed"))
   await page.fill(inDialog('dl-field-label-input'), 'Total amount')
   await applyField(page)
   await saves(page, 'the relabelled field')
@@ -1121,13 +1118,19 @@ drive(
           ),
         ),
     )
+    check(
+      'and says why',
+      (await text(page, dialog)).includes("so the module it links to can't be changed"),
+    )
     await cancelField(page)
 
     await openField(page, 'Status')
     const values = await texts(page, inDialog('dl-field-option-value'))
+    const hold = values.findIndex(v => /\bas hold\b/.test(v))
+    check('the option is listed by its stored value', hold >= 0, values.join(' | '))
     await page.raw
       .locator(inDialog('dl-field-option'))
-      .nth(values.indexOf('hold'))
+      .nth(hold)
       .locator(tid('dl-field-option-remove'))
       .click()
     await page.click(inDialog('dl-field-apply'), { until: consequences })

@@ -3,7 +3,7 @@
     <!-- Module selector -->
     <CFormGroup
       :label="$t('field.kind.record.moduleLabel')"
-      :description="targetLocked ? $t('field.disabled.lockedByRecords') : ''"
+      :description="targetLocked ? $t('field.disabled.targetLockedByRecords') : ''"
       required
     >
       <CInputSelect
