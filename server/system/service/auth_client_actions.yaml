@@ -115,6 +115,18 @@ errors:
     message: "not allowed to force the selected roles"
     log: "failed to set forced roles on authClient; insufficient permissions"
 
+  - error: roleNotInProject
+    message: "a project's auth client may permit, prohibit or force only the project's own end-user roles"
+    log: "failed to save {{authClient}}; a role is not one of the project's end-user roles"
+
+  - error: userGroupNotInProject
+    message: "a project's auth client may put people only in the default sign-up group or one of the project's own user groups"
+    log: "failed to save {{authClient}}; the user group is not one the project may use"
+
+  - error: impersonateUserNotInProject
+    message: "a project's auth client may act only as one of the project's end-users or members"
+    log: "failed to save {{authClient}}; the user it acts as is not one of the project's end-users or members"
+
   - error: notAllowedToUpdate
     message: "not allowed to update this auth client"
     log: "failed to update {{authClient}}; insufficient permissions"

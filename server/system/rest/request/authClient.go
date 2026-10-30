@@ -43,6 +43,11 @@ type (
 		// Client handle
 		Handle string
 
+		// ProjectID GET parameter
+		//
+		// Only the clients of this project's chain
+		ProjectID uint64 `json:",string"`
+
 		// Query GET parameter
 		//
 		// Search query
@@ -84,6 +89,11 @@ type (
 		//
 		// Client handle
 		Handle string
+
+		// ProjectID POST parameter
+		//
+		// Project whose chain the client belongs to; 0 for a platform client
+		ProjectID uint64 `json:",string"`
 
 		// Meta POST parameter
 		//
@@ -248,6 +258,7 @@ func NewAuthClientList() *AuthClientList {
 func (r AuthClientList) Auditable() map[string]interface{} {
 	return map[string]interface{}{
 		"handle":     r.Handle,
+		"projectID":  r.ProjectID,
 		"query":      r.Query,
 		"deleted":    r.Deleted,
 		"labels":     r.Labels,
@@ -261,6 +272,11 @@ func (r AuthClientList) Auditable() map[string]interface{} {
 // Auditable returns all auditable/loggable parameters
 func (r AuthClientList) GetHandle() string {
 	return r.Handle
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r AuthClientList) GetProjectID() uint64 {
+	return r.ProjectID
 }
 
 // Auditable returns all auditable/loggable parameters
@@ -307,6 +323,12 @@ func (r *AuthClientList) Fill(req *http.Request) (err error) {
 
 		if val, ok := tmp["handle"]; ok && len(val) > 0 {
 			r.Handle, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["projectID"]; ok && len(val) > 0 {
+			r.ProjectID, err = payload.ParseUint64(val[0]), nil
 			if err != nil {
 				return err
 			}
@@ -372,6 +394,7 @@ func NewAuthClientCreate() *AuthClientCreate {
 func (r AuthClientCreate) Auditable() map[string]interface{} {
 	return map[string]interface{}{
 		"handle":      r.Handle,
+		"projectID":   r.ProjectID,
 		"meta":        r.Meta,
 		"validGrant":  r.ValidGrant,
 		"redirectURI": r.RedirectURI,
@@ -388,6 +411,11 @@ func (r AuthClientCreate) Auditable() map[string]interface{} {
 // Auditable returns all auditable/loggable parameters
 func (r AuthClientCreate) GetHandle() string {
 	return r.Handle
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r AuthClientCreate) GetProjectID() uint64 {
+	return r.ProjectID
 }
 
 // Auditable returns all auditable/loggable parameters
@@ -463,6 +491,13 @@ func (r *AuthClientCreate) Fill(req *http.Request) (err error) {
 
 			if val, ok := req.MultipartForm.Value["handle"]; ok && len(val) > 0 {
 				r.Handle, err = val[0], nil
+				if err != nil {
+					return err
+				}
+			}
+
+			if val, ok := req.MultipartForm.Value["projectID"]; ok && len(val) > 0 {
+				r.ProjectID, err = payload.ParseUint64(val[0]), nil
 				if err != nil {
 					return err
 				}
@@ -564,6 +599,13 @@ func (r *AuthClientCreate) Fill(req *http.Request) (err error) {
 
 		if val, ok := req.Form["handle"]; ok && len(val) > 0 {
 			r.Handle, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["projectID"]; ok && len(val) > 0 {
+			r.ProjectID, err = payload.ParseUint64(val[0]), nil
 			if err != nil {
 				return err
 			}

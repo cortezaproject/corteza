@@ -32,6 +32,8 @@ type (
 		CanImpersonateUser(context.Context, *types.User) bool
 		CanManageMembersOnRole(context.Context, *types.Role) bool
 		CanDeleteAuthClient(context.Context, *types.AuthClient) bool
+		CanEditChainSection(context.Context, uint64, ...string) bool
+		CanReadInProject(context.Context, uint64) bool
 	}
 )
 
@@ -48,7 +50,11 @@ func AuthClient(s store.Storer, ac authClientAccessController, al actionlog.Reco
 	}
 }
 
-func (svc *authClient) validate(_ context.Context, new *types.AuthClient) error {
+// validate also puts a project's client on its chain's root, which the whole
+// chain shares it from.
+func (svc *authClient) validate(ctx context.Context, new *types.AuthClient) error {
+	new.ProjectID = rootProjectID(ctx, svc.store, new.ProjectID)
+
 	if new.Meta == nil || new.Meta.Name == "" {
 		return AuthClientErrMissingName()
 	}
@@ -74,6 +80,10 @@ func (svc *authClient) beforeCreate(ctx context.Context, new *types.AuthClient) 
 	}
 
 	if err := svc.checkSecurity(ctx, nil, new.Security); err != nil {
+		return err
+	}
+
+	if err := svc.checkProject(ctx, new); err != nil {
 		return err
 	}
 
@@ -200,7 +210,10 @@ func (svc *authClient) Search(ctx context.Context, af types.AuthClientFilter) (a
 	}
 
 	err = func() error {
-		if !svc.ac.CanSearchAuthClients(ctx) {
+		// A project's clients are listed to whoever reads the project; each
+		// is still checked on its own.
+		af.ProjectID = rootProjectID(ctx, svc.store, af.ProjectID)
+		if !svc.ac.CanSearchAuthClients(ctx) && !svc.ac.CanReadInProject(ctx, af.ProjectID) {
 			return AuthClientErrNotAllowedToSearch()
 		}
 
@@ -303,6 +316,10 @@ func (svc *authClient) Update(ctx context.Context, upd *types.AuthClient) (res *
 		}
 
 		if err = svc.checkSecurity(ctx, res.Security, upd.Security); err != nil {
+			return
+		}
+
+		if err = svc.checkProject(ctx, &types.AuthClient{ProjectID: res.ProjectID, Security: upd.Security}); err != nil {
 			return
 		}
 

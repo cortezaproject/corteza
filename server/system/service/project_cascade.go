@@ -230,6 +230,11 @@ func cascadeVersion(ctx context.Context, s store.Storer, v *types.Project, linke
 			return stamp(set, err, func(x *types.ProjectRequest) **time.Time { return &x.DeletedAt },
 				func(x *types.ProjectRequest) error { return store.UpdateProjectRequest(ctx, s, x) }, at, was)
 		},
+		func() error {
+			set, _, err := store.SearchAuthClients(ctx, s, types.AuthClientFilter{ProjectID: id, Deleted: all})
+			return stamp(set, err, func(x *types.AuthClient) **time.Time { return &x.DeletedAt },
+				func(x *types.AuthClient) error { return store.UpdateAuthClient(ctx, s, x) }, at, was)
+		},
 	}
 
 	for _, step := range steps {

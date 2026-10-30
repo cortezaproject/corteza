@@ -49,6 +49,9 @@ type {{ .ident }}AccessController interface {
 {{- if .projectSections }}
 	CanEditSectionInProject(context.Context, uint64, ...string) bool
 {{- end }}
+{{- if .projectChainSections }}
+	CanEditChainSection(context.Context, uint64, ...string) bool
+{{- end }}
 {{- end }}
 {{- if .search }}
 	{{ .ac.search }}(context.Context) bool
@@ -234,7 +237,7 @@ func (svc *{{ .ident }}) Create(ctx context.Context, new *{{ .goType }}) (res *{
 
 {{- if has "create" .customBodyOps }}
 {{- if not (has "create" .customAccessOps) }}
-		if !svc.ac.{{ .ac.create }}(ctx){{ if .projectBuild }} && !svc.ac.CanBuildInProject(ctx, new.ProjectID){{ end }}{{ if .projectMember }} && !svc.ac.CanReadInProject(ctx, new.ProjectID){{ end }}{{ if .projectSections }} && !svc.ac.CanEditSectionInProject(ctx, new.ProjectID{{ range .projectSections }}, "{{ . }}"{{ end }}){{ end }} {
+		if !svc.ac.{{ .ac.create }}(ctx){{ if .projectBuild }} && !svc.ac.CanBuildInProject(ctx, new.ProjectID){{ end }}{{ if .projectMember }} && !svc.ac.CanReadInProject(ctx, new.ProjectID){{ end }}{{ if .projectSections }} && !svc.ac.CanEditSectionInProject(ctx, new.ProjectID{{ range .projectSections }}, "{{ . }}"{{ end }}){{ end }}{{ if .projectChainSections }} && !svc.ac.CanEditChainSection(ctx, new.ProjectID{{ range .projectChainSections }}, "{{ . }}"{{ end }}){{ end }} {
 			return {{ .expIdent }}ErrNotAllowedToCreate()
 		}
 {{- end }}
@@ -247,7 +250,7 @@ func (svc *{{ .ident }}) Create(ctx context.Context, new *{{ .goType }}) (res *{
 		}
 
 {{- end }}
-		if !svc.ac.{{ .ac.create }}(ctx){{ if .projectBuild }} && !svc.ac.CanBuildInProject(ctx, new.ProjectID){{ end }}{{ if .projectMember }} && !svc.ac.CanReadInProject(ctx, new.ProjectID){{ end }}{{ if .projectSections }} && !svc.ac.CanEditSectionInProject(ctx, new.ProjectID{{ range .projectSections }}, "{{ . }}"{{ end }}){{ end }} {
+		if !svc.ac.{{ .ac.create }}(ctx){{ if .projectBuild }} && !svc.ac.CanBuildInProject(ctx, new.ProjectID){{ end }}{{ if .projectMember }} && !svc.ac.CanReadInProject(ctx, new.ProjectID){{ end }}{{ if .projectSections }} && !svc.ac.CanEditSectionInProject(ctx, new.ProjectID{{ range .projectSections }}, "{{ . }}"{{ end }}){{ end }}{{ if .projectChainSections }} && !svc.ac.CanEditChainSection(ctx, new.ProjectID{{ range .projectChainSections }}, "{{ . }}"{{ end }}){{ end }} {
 			return {{ .expIdent }}ErrNotAllowedToCreate()
 		}
 {{- if .hooks.beforeCreate }}

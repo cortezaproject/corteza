@@ -47,6 +47,7 @@ var (
 	ConfiguredConnectionSections = []string{"build.connections", "setup.connections"}
 	RoleSections                 = []string{"build.roles", "build.users", "build.permissions"}
 	AutomationSections           = []string{"build.automations"}
+	AuthClientSections           = []string{"build.clients"}
 )
 
 // ProjectResourceSections are, by RBAC resource type, the console sections a
@@ -69,6 +70,7 @@ var ProjectResourceSections = map[string][]string{
 	ProjectRuntimeEnforcementResourceType: ProjectRuntimeEnforcementSections,
 	ProjectMonitoringRuleResourceType:     ProjectMonitoringRuleSections,
 	ProjectRequestResourceType:            ProjectRequestSections,
+	AuthClientResourceType:                AuthClientSections,
 }
 
 func (r ProjectKnowledgeRegister) Dict() map[string]interface{} {

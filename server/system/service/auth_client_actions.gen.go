@@ -985,6 +985,111 @@ func AuthClientErrNotAllowedToForceRoles(mm ...*authClientActionProps) *errors.E
 	return e
 }
 
+// AuthClientErrRoleNotInProject returns "system:auth-client.roleNotInProject" as *errors.Error
+//
+// This function is auto-generated.
+func AuthClientErrRoleNotInProject(mm ...*authClientActionProps) *errors.Error {
+	var p = &authClientActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("a project's auth client may permit, prohibit or force only the project's own end-user roles", nil),
+
+		errors.Meta("type", "roleNotInProject"),
+		errors.Meta("resource", "system:auth-client"),
+
+		// action log entry; no formatting, it will be applied inside recordAction fn.
+		errors.Meta(authClientLogMetaKey{}, "failed to save {{authClient}}; a role is not one of the project's end-user roles"),
+		errors.Meta(authClientPropsMetaKey{}, p),
+		errors.Meta(authClientSeverityMetaKey{}, actionlog.Error),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "auth-client.errors.roleNotInProject"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// AuthClientErrUserGroupNotInProject returns "system:auth-client.userGroupNotInProject" as *errors.Error
+//
+// This function is auto-generated.
+func AuthClientErrUserGroupNotInProject(mm ...*authClientActionProps) *errors.Error {
+	var p = &authClientActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("a project's auth client may put people only in the default sign-up group or one of the project's own user groups", nil),
+
+		errors.Meta("type", "userGroupNotInProject"),
+		errors.Meta("resource", "system:auth-client"),
+
+		// action log entry; no formatting, it will be applied inside recordAction fn.
+		errors.Meta(authClientLogMetaKey{}, "failed to save {{authClient}}; the user group is not one the project may use"),
+		errors.Meta(authClientPropsMetaKey{}, p),
+		errors.Meta(authClientSeverityMetaKey{}, actionlog.Error),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "auth-client.errors.userGroupNotInProject"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
+// AuthClientErrImpersonateUserNotInProject returns "system:auth-client.impersonateUserNotInProject" as *errors.Error
+//
+// This function is auto-generated.
+func AuthClientErrImpersonateUserNotInProject(mm ...*authClientActionProps) *errors.Error {
+	var p = &authClientActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("a project's auth client may act only as one of the project's end-users or members", nil),
+
+		errors.Meta("type", "impersonateUserNotInProject"),
+		errors.Meta("resource", "system:auth-client"),
+
+		// action log entry; no formatting, it will be applied inside recordAction fn.
+		errors.Meta(authClientLogMetaKey{}, "failed to save {{authClient}}; the user it acts as is not one of the project's end-users or members"),
+		errors.Meta(authClientPropsMetaKey{}, p),
+		errors.Meta(authClientSeverityMetaKey{}, actionlog.Error),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "system"),
+		errors.Meta(locale.ErrorMetaKey{}, "auth-client.errors.impersonateUserNotInProject"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
 // AuthClientErrNotAllowedToUpdate returns "system:auth-client.notAllowedToUpdate" as *errors.Error
 //
 // This function is auto-generated.

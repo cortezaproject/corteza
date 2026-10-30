@@ -72,6 +72,7 @@ func (ctrl UserGroup) makeFilter(ctx context.Context, r *request.UserGroupList) 
 			Query:       r.Query,
 			Labels:      r.Labels,
 			MemberID:    r.MemberID,
+			ProjectID:   r.ProjectID,
 			UserGroupID: userGroupIDs(r.UserGroupID),
 
 			Archived: filter.State(r.Archived),

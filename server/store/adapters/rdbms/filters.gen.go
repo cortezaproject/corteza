@@ -545,6 +545,10 @@ func AuthClientFilter(d drivers.Dialect, f systemType.AuthClientFilter) (ee []go
 		ee = append(ee, goqu.C("handle").Eq(f.Handle))
 	}
 
+	if f.ProjectID > 0 {
+		ee = append(ee, goqu.C("rel_project").Eq(f.ProjectID))
+	}
+
 	if len(f.LabeledIDs) > 0 {
 		ee = append(ee, goqu.I("id").In(f.LabeledIDs))
 	}
@@ -2937,6 +2941,10 @@ func UserGroupFilter(d drivers.Dialect, f systemType.UserGroupFilter) (ee []goqu
 
 	if val := strings.TrimSpace(f.Handle); len(val) > 0 {
 		ee = append(ee, goqu.C("handle").Eq(f.Handle))
+	}
+
+	if f.ProjectID > 0 {
+		ee = append(ee, goqu.C("rel_project").Eq(f.ProjectID))
 	}
 
 	if len(f.LabeledIDs) > 0 {

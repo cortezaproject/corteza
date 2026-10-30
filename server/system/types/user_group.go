@@ -9,6 +9,8 @@ type (
 	UserGroupFilter struct {
 		UserGroupID []string `json:"userGroupID"`
 		MemberID    uint64   `json:"memberID,string"`
+		// ProjectID narrows to the groups of one project chain, by its root.
+		ProjectID uint64 `json:"projectID,string"`
 
 		Query string `json:"query"`
 

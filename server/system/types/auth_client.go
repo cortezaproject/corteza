@@ -6,11 +6,14 @@ import (
 
 	"github.com/crusttech/human/server/pkg/filter"
 	labelTypes "github.com/crusttech/human/server/pkg/label/types"
+	"github.com/crusttech/human/server/pkg/projectaccess"
 )
 
 type (
 	AuthClientFilter struct {
 		AuthClientID []string `json:"authClientID"`
+		// ProjectID narrows to the clients of one project chain, by its root.
+		ProjectID uint64 `json:"projectID,string"`
 
 		Handle string `json:"handle"`
 		Query  string `json:"query"`
@@ -74,7 +77,7 @@ func (r AuthClient) Dict() map[string]interface{} {
 		"deletedBy":   r.DeletedBy,
 	}
 
-	return dict
+	return projectaccess.DictOfChainSections(r.ProjectID, dict, AuthClientSections...)
 }
 
 // FindByHandle finds authClient by it's handle

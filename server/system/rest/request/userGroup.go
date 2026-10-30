@@ -49,6 +49,11 @@ type (
 		// Search roles for member
 		MemberID uint64 `json:",string"`
 
+		// ProjectID GET parameter
+		//
+		// Only the groups of this project's chain
+		ProjectID uint64 `json:",string"`
+
 		// UserGroupID GET parameter
 		//
 		// Search roles by ID
@@ -205,6 +210,7 @@ func (r UserGroupList) Auditable() map[string]interface{} {
 	return map[string]interface{}{
 		"query":       r.Query,
 		"memberID":    r.MemberID,
+		"projectID":   r.ProjectID,
 		"userGroupID": r.UserGroupID,
 		"deleted":     r.Deleted,
 		"archived":    r.Archived,
@@ -224,6 +230,11 @@ func (r UserGroupList) GetQuery() string {
 // Auditable returns all auditable/loggable parameters
 func (r UserGroupList) GetMemberID() uint64 {
 	return r.MemberID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r UserGroupList) GetProjectID() uint64 {
+	return r.ProjectID
 }
 
 // Auditable returns all auditable/loggable parameters
@@ -281,6 +292,12 @@ func (r *UserGroupList) Fill(req *http.Request) (err error) {
 		}
 		if val, ok := tmp["memberID"]; ok && len(val) > 0 {
 			r.MemberID, err = payload.ParseUint64(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["projectID"]; ok && len(val) > 0 {
+			r.ProjectID, err = payload.ParseUint64(val[0]), nil
 			if err != nil {
 				return err
 			}

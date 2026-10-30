@@ -199,7 +199,8 @@ export default class System {
 
   // List clients
   async authClientList(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const { handle, query, deleted, labels, limit, incTotal, pageCursor, sort } = (a as KV) || {}
+    const { handle, projectID, query, deleted, labels, limit, incTotal, pageCursor, sort } =
+      (a as KV) || {}
     const cfg: AxiosRequestConfig = {
       ...extra,
       method: 'get',
@@ -207,6 +208,7 @@ export default class System {
     }
     cfg.params = {
       handle,
+      projectID,
       query,
       deleted,
       labels,
@@ -244,6 +246,7 @@ export default class System {
   async authClientCreate(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
     const {
       handle,
+      projectID,
       meta,
       validGrant,
       redirectURI,
@@ -262,6 +265,7 @@ export default class System {
     }
     cfg.data = {
       handle,
+      projectID,
       meta,
       validGrant,
       redirectURI,
@@ -1728,6 +1732,7 @@ export default class System {
     const {
       query,
       memberID,
+      projectID,
       userGroupID,
       deleted,
       archived,
@@ -1745,6 +1750,7 @@ export default class System {
     cfg.params = {
       query,
       memberID,
+      projectID,
       userGroupID,
       deleted,
       archived,

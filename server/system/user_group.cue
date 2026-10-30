@@ -110,7 +110,7 @@ user_group: {
 		}
 
 		query: ["handle", "name"]
-		byValue: ["user_group_id", "handle"]
+		byValue: ["user_group_id", "handle", "project_id"]
 		byNilState: ["deleted", "archived"]
 	}
 

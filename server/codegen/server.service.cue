@@ -271,6 +271,7 @@ _ServiceResource: {
 		projectBuild:  res.service.projectBuild
 		projectMember: res.service.projectMember
 		projectSections: res.service.projectSections
+		projectChainSections: res.service.projectChainSections
 		projectSearch: res.service.projectSearch
 
 		// per-op custom handler overrides

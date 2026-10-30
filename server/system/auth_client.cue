@@ -128,7 +128,7 @@ auth_client: {
 		}
 
 		query: ["handle", "name"]
-		byValue: ["handle"]
+		byValue: ["handle", "project_id"]
 		byNilState: ["deleted"]
 	}
 
@@ -184,6 +184,10 @@ auth_client: {
 		update:   false
 		delete:   false
 		undelete: true
+
+		// A project's clients belong to its whole chain: Build › Auth clients
+		// editors make them on any version.
+		projectChainSections: ["build.clients"]
 
 		hooks: {
 			validate:     true

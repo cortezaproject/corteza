@@ -55,6 +55,12 @@ package schema
 	// create.
 	projectSections: [...string] | *[]
 
+	// projectChainSections: Create also admits whoever may edit one of these
+	// console sections ("build.clients") of what belongs to the new resource's
+	// whole project chain, on any of its versions, by the matrices of the
+	// chain's live version, in place of the component-wide create.
+	projectChainSections: [...string] | *[]
+
 	// projectMember: Create also admits whoever reads the new resource's
 	// project (corteza::system:project/<ProjectID>), which its members do.
 	projectMember: bool | *false

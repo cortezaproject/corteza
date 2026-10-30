@@ -2309,6 +2309,14 @@ paths:
                   description: Client handle
                   schema:
                     type: string
+                - name: projectID
+                  in: query
+                  required: false
+                  description: Only the clients of this project's chain
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
                 - name: query
                   in: query
                   required: false
@@ -2387,6 +2395,10 @@ paths:
                                 meta:
                                     type: object
                                     description: Additional info
+                                projectID:
+                                    type: string
+                                    format: uint64
+                                    description: Project whose chain the client belongs to; 0 for a platform client
                                 redirectURI:
                                     type: string
                                     description: Space delimited list of redirect URIs
@@ -13941,6 +13953,14 @@ paths:
                   in: query
                   required: false
                   description: Search roles for member
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: projectID
+                  in: query
+                  required: false
+                  description: Only the groups of this project's chain
                   schema:
                     type: string
                     format: uint64

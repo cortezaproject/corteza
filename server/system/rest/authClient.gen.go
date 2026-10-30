@@ -28,6 +28,7 @@ func (ctrl *AuthClient) List(ctx context.Context, r *request.AuthClientList) (in
 func (ctrl *AuthClient) Create(ctx context.Context, r *request.AuthClientCreate) (interface{}, error) {
 	res := &types.AuthClient{
 		Handle:      r.Handle,
+		ProjectID:   r.ProjectID,
 		ValidGrant:  r.ValidGrant,
 		RedirectURI: r.RedirectURI,
 		Scope:       r.Scope,

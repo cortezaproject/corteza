@@ -11,6 +11,9 @@ errors:
   notAllowedToUndelete: not allowed to undelete this auth client
   notAllowedToUpdate: not allowed to update this auth client
   notFound: auth client not found
+  roleNotInProject: A project's auth client can permit, prohibit or force only the project's own end-user roles.
+  userGroupNotInProject: A project's auth client can put people only in the default sign-up group or in one of the project's own user groups.
+  impersonateUserNotInProject: A project's auth client can act only as one of the project's end-users or members.
   staleData: Someone else, or a workflow, changed this auth client after you opened it. Refresh to see the latest version.
   unableToChangeDefaultClientHandle: unable to change the handle of the default auth client
   unableToDeleteDefaultClient: unable to delete the default auth client

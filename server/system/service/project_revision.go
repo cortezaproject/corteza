@@ -688,8 +688,12 @@ func (svc *project) publish(ctx context.Context, projectID uint64, req types.Pub
 		if carried, e = carryOverProjectRequests(ctx, s, root.ID, parent.ID, draft.ID); e != nil {
 			return e
 		}
-		cleared, e = clearTestProjectRequests(ctx, s, root.ID, draft.ID)
-		return e
+		if cleared, e = clearTestProjectRequests(ctx, s, root.ID, draft.ID); e != nil {
+			return e
+		}
+
+		// The chain's auth clients name the end-user roles of the live version.
+		return repointAuthClientRoles(ctx, s, root.ID, parent.ID, draft.ID)
 	})
 	if err != nil {
 		return nil, err

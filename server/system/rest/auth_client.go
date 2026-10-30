@@ -64,10 +64,11 @@ func (ctrl AuthClient) makeFilter(ctx context.Context, r *request.AuthClientList
 	var (
 		err error
 		f   = types.AuthClientFilter{
-			Handle:  r.Handle,
-			Query:   r.Query,
-			Labels:  r.Labels,
-			Deleted: filter.State(r.Deleted),
+			Handle:    r.Handle,
+			ProjectID: r.ProjectID,
+			Query:     r.Query,
+			Labels:    r.Labels,
+			Deleted:   filter.State(r.Deleted),
 		}
 	)
 

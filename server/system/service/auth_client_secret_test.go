@@ -20,6 +20,8 @@ func (clientEditor) CanReadAuthClient(context.Context, *types.AuthClient) bool  
 func (clientEditor) CanUpdateAuthClient(context.Context, *types.AuthClient) bool { return true }
 func (clientEditor) CanManageMembersOnRole(context.Context, *types.Role) bool    { return false }
 func (clientEditor) CanDeleteAuthClient(context.Context, *types.AuthClient) bool { return true }
+func (clientEditor) CanEditChainSection(context.Context, uint64, ...string) bool { return false }
+func (clientEditor) CanReadInProject(context.Context, uint64) bool               { return false }
 func (c clientEditor) CanImpersonateUser(_ context.Context, u *types.User) bool {
 	return c.impersonate[u.ID]
 }

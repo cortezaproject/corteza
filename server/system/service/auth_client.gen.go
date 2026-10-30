@@ -38,7 +38,7 @@ func (svc *authClient) Create(ctx context.Context, new *types.AuthClient) (res *
 		if err = svc.validate(ctx, new); err != nil {
 			return err
 		}
-		if !svc.ac.CanCreateAuthClient(ctx) {
+		if !svc.ac.CanCreateAuthClient(ctx) && !svc.ac.CanEditChainSection(ctx, new.ProjectID, "build.clients") {
 			return AuthClientErrNotAllowedToCreate()
 		}
 
