@@ -74,7 +74,8 @@ test.describe.serial('the event log', () => {
     expect(nav.at(-1)).toBe('section-eventLog')
 
     await expect(recordEntry(page)).toHaveCount(1)
-    await expect(recordEntry(page)).toContainText('created a record')
+    await expect(recordEntry(page)).toContainText('Record created')
+    await expect(recordEntry(page).locator('[data-test-id="event-log-by"]')).toContainText('by')
     await expect(recordEntry(page)).toContainText('Build › Data Layer')
     await expect(failedEntry(page)).toHaveCount(1)
     await expect(failedEntry(page).locator('[data-test-id="event-log-failed-pill"]')).toBeVisible()

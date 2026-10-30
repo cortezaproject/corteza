@@ -154,11 +154,10 @@ console:
     failed: Failed
     showChanges: Show the field changes
     changed: changed (too long to show)
-    system: The system
+    system: the system
     noArea: Project
     object: '{kind} "{name}"'
-    objectNoName: 'a {kind}'
-    objectNoNameAn: 'an {kind}'
+    by: by
     span: '{from} – {to}'
     stats:
       events: 'Events | Event | Events'
@@ -188,7 +187,7 @@ console:
     outcomes:
       failed: Failed
       succeeded: Went through
-    verbs:
+    done:
       create: created
       update: updated
       delete: deleted
@@ -196,10 +195,10 @@ console:
       archive: archived
       unarchive: unarchived
       publish: published
-      run: ran
-      memberAdd: added a member to
-      memberRemove: removed a member from
-      regenerateKey: regenerated the widget key of
+      run: run
+      memberAdd: got a member
+      memberRemove: lost a member
+      regenerateKey: got a new widget key
     types:
       compose:
         record: record

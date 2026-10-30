@@ -1,12 +1,27 @@
 <template>
   <div class="flex flex-col gap-3 lg:gap-4" data-test-id="event-log">
     <SectionLead :text="$t(`${E}.lead`, { version: versionLabel })">
-      <span
-        v-if="counts"
-        class="text-xs text-muted-color whitespace-nowrap"
-        data-test-id="event-log-count"
-      >
-        {{ $t(`${E}.count`, { count: counts.events }, counts.events) }}
+      <span class="flex items-center gap-1">
+        <span
+          v-if="counts"
+          class="text-xs text-muted-color whitespace-nowrap"
+          data-test-id="event-log-count"
+        >
+          {{ $t(`${E}.count`, { count: counts.events }, counts.events) }}
+        </span>
+        <Button
+          icon="pi pi-refresh"
+          severity="secondary"
+          size="small"
+          text
+          rounded
+          class="!w-7 !h-7"
+          :aria-label="$t(`${E}.refresh`)"
+          v-tooltip.top="$t(`${E}.refresh`)"
+          :loading="loading"
+          data-test-id="event-log-refresh"
+          @click="load"
+        />
       </span>
     </SectionLead>
 
@@ -16,21 +31,7 @@
       :filters="filterSpecs"
       :search-placeholder="$t(`${E}.search`)"
       test-id="event-log"
-    >
-      <template #tools>
-        <Button
-          icon="pi pi-refresh"
-          severity="secondary"
-          size="small"
-          text
-          :aria-label="$t(`${E}.refresh`)"
-          v-tooltip.top="$t(`${E}.refresh`)"
-          :loading="loading"
-          data-test-id="event-log-refresh"
-          @click="load"
-        />
-      </template>
-    </RegisterToolbar>
+    />
 
     <CEmptyState v-if="failed" data-test-id="event-log-failed">
       {{ $t(`${E}.loadFailed`) }}
@@ -125,26 +126,26 @@
                 <i :class="e.error ? 'pi pi-times' : areaIcon(e)" />
               </span>
               <div class="flex-1 min-w-0 flex flex-col gap-1.5">
-                <div class="flex items-center gap-2 flex-wrap text-body">
-                  <CUserAvatar
-                    v-if="Number(e.actorID)"
-                    :userID="String(e.actorID)"
-                    :name="userName(e.actorID)"
-                    size="sm"
-                    tooltip=""
-                  />
-                  <span
-                    v-else
-                    class="w-5 h-5 rounded-full grid place-items-center bg-emphasis text-muted-color text-[10px]"
-                    aria-hidden="true"
-                  >
-                    <i class="pi pi-cog text-[10px]" />
-                  </span>
+                <div class="flex items-center gap-x-2 gap-y-1 flex-wrap text-body">
                   <span class="whitespace-normal break-words">
-                    {{ who(e) }} {{ words(e).verb }}
                     <span class="font-semibold text-color" data-test-id="event-log-object">
                       {{ words(e).object }}
                     </span>
+                    {{ words(e).done }}
+                  </span>
+                  <span
+                    class="inline-flex items-center gap-1.5 text-muted-color"
+                    data-test-id="event-log-by"
+                  >
+                    {{ $t(`${E}.by`) }}
+                    <CUserAvatar
+                      v-if="Number(e.actorID)"
+                      :userID="String(e.actorID)"
+                      :name="who(e)"
+                      size="sm"
+                      tooltip=""
+                    />
+                    <span class="whitespace-normal break-words">{{ who(e) }}</span>
                   </span>
                   <CPill v-if="e.error" tone="negative" data-test-id="event-log-failed-pill">
                     {{ $t(`${E}.failed`) }}
@@ -335,28 +336,29 @@ const areaIcon = e => {
   return s?.sections.find(x => x.key === section)?.icon || s?.icon || 'pi pi-circle'
 }
 
-// Who did what: the project's own actions by name, a known action as a verb
-// and the kind and name of what it was on, anything else as the log wrote it.
+// What happened, the thing first: the project's own actions by name, a known
+// action as the kind and name of what it was on and what was done to it,
+// anything else as the log wrote it. Who did it follows.
 const kindOf = e => {
   const type = typeOf(e.resource).replace(':', '.')
   for (const key of [`${E}.types.${type}`, `${C}.types.${type}`]) if (te(key)) return t(key)
   return ''
 }
 
+const capital = text => text.charAt(0).toUpperCase() + text.slice(1)
+
 const words = e => {
   if (isProjectAction(e)) {
     const key = `${C}.project.${e.action}`
-    return { verb: '', object: te(key) ? t(key) : e.description }
+    return { object: te(key) ? t(key) : capital(e.description), done: '' }
   }
-  const verbKey = `${E}.verbs.${e.action}`
+  const doneKey = `${E}.done.${e.action}`
   const kind = kindOf(e)
-  if (!te(verbKey) || !kind) return { verb: '', object: e.description }
+  if (!te(doneKey) || !kind) return { object: capital(e.description), done: '' }
   const name = nameOf(e)
   return {
-    verb: t(verbKey),
-    object: name
-      ? t(`${E}.object`, { kind, name })
-      : t(`${E}.${/^[aeiou]/i.test(kind) ? 'objectNoNameAn' : 'objectNoName'}`, { kind }),
+    object: capital(name ? t(`${E}.object`, { kind, name }) : kind),
+    done: t(doneKey),
   }
 }
 
@@ -367,7 +369,7 @@ const groups = computed(() => dayGroups(shown.value))
 const shown = computed(() =>
   entries.value.filter(e => {
     const w = words(e)
-    return textMatches(query.value, who(e), w.verb, w.object, areaLabel(e), e.error || '')
+    return textMatches(query.value, who(e), w.object, w.done, areaLabel(e), e.error || '')
   }),
 )
 
