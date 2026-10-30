@@ -178,10 +178,13 @@ var ModuleFieldKinds = []string{
 // ModuleReservedFieldNames are the names a module field may not take: the
 // record's system fields as the API names them, the idents of the system
 // attributes in the record's storage model, which a same-named field displaces,
-// and the whole-record names a value expression sees.
+// the whole-record names a value expression sees, its nil constant, and the
+// name a record's values object answers JSON serialisation with.
 var ModuleReservedFieldNames = []string{
 	"new",
 	"old",
+	"nil",
+	"toJSON",
 	"id",
 	"ID",
 	"recordID",
@@ -201,11 +204,28 @@ var ModuleReservedFieldNames = []string{
 	"deletedBy",
 }
 
+// ModuleReservedFieldNamesAnyCase are reserved in any casing: count is the
+// record count a chart or report reads, which a field so named would shadow.
+var ModuleReservedFieldNamesAnyCase = []string{
+	"count",
+}
+
 // IsReservedModuleFieldName reports whether a module field may not take the
-// name: a reserved name, or a query keyword in any casing, which record
-// filters could never refer to.
+// name: a reserved name, or one reserved or a query keyword in any casing,
+// which record filters and reports could never refer to.
 func IsReservedModuleFieldName(name string) bool {
-	return slices.Contains(ModuleReservedFieldNames, name) || slices.Contains(ql.Keywords, strings.ToUpper(name))
+	if slices.Contains(ModuleReservedFieldNames, name) || slices.Contains(ql.Keywords, strings.ToUpper(name)) {
+		return true
+	}
+
+	return slices.ContainsFunc(ModuleReservedFieldNamesAnyCase, func(r string) bool { return strings.EqualFold(r, name) })
+}
+
+// IsValidModuleFieldNameChars reports whether a field name keeps to what a
+// record filter can name: no dash or dot, which the query language reads as
+// an operator or a path.
+func IsValidModuleFieldNameChars(name string) bool {
+	return !strings.ContainsAny(name, "-.")
 }
 
 // IsValidModuleFieldKind reports whether kind is one the platform implements.

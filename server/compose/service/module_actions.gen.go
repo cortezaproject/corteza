@@ -756,6 +756,39 @@ func ModuleErrFieldNameReserved(mm ...*moduleActionProps) *errors.Error {
 	return e
 }
 
+// ModuleErrFieldNameInvalid returns "compose:module.fieldNameInvalid" as *errors.Error
+//
+// This function is auto-generated.
+func ModuleErrFieldNameInvalid(mm ...*moduleActionProps) *errors.Error {
+	var p = &moduleActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("field name can not hold a dash or a dot", nil),
+
+		errors.Meta("type", "fieldNameInvalid"),
+		errors.Meta("resource", "compose:module"),
+
+		errors.Meta(modulePropsMetaKey{}, p),
+		errors.Meta(moduleSeverityMetaKey{}, actionlog.Error),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
+		errors.Meta(locale.ErrorMetaKey{}, "module.errors.fieldNameInvalid"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
 // ModuleErrDefaultSchemaAlteration returns "compose:module.defaultSchemaAlteration" as *errors.Error
 //
 // This function is auto-generated.

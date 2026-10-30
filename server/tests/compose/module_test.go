@@ -446,7 +446,7 @@ func TestModuleCreateWithSystemAttributeFieldName(t *testing.T) {
 	ns := h.makeNamespace("some-namespace")
 	helpers.AllowMe(h, types.ModuleRbacResource(0, 0), "update")
 
-	for _, name := range []string{"id", "ID", "tenantID", "projectID", "createdByAgent", "namespaceID", "moduleID", "new", "old", "or", "Or", "NULL", "desc"} {
+	for _, name := range []string{"id", "ID", "tenantID", "projectID", "createdByAgent", "namespaceID", "moduleID", "new", "old", "or", "Or", "NULL", "desc", "nil", "toJSON", "count", "Count", "COUNT"} {
 		t.Run(name, func(t *testing.T) {
 			h.apiInit().
 				Post(fmt.Sprintf("/namespace/%d/module/", ns.ID)).
@@ -458,6 +458,54 @@ func TestModuleCreateWithSystemAttributeFieldName(t *testing.T) {
 				End()
 		})
 	}
+}
+
+func TestModuleFieldNameWithDashOrDot(t *testing.T) {
+	h := newHelper(t)
+	h.clearModules()
+
+	helpers.AllowMe(h, types.NamespaceRbacResource(0), "read", "modules.search")
+	ns := h.makeNamespace("some-namespace")
+	helpers.AllowMe(h, types.NamespaceRbacResource(0), "module.create")
+	helpers.AllowMe(h, types.ModuleRbacResource(0, 0), "read", "update")
+
+	for _, name := range []string{"due-date", "due.date"} {
+		t.Run("a new field named "+name, func(t *testing.T) {
+			h.apiInit().
+				Post(fmt.Sprintf("/namespace/%d/module/", ns.ID)).
+				Header("Accept", "application/json").
+				JSON(fmt.Sprintf(`{ "name": "foo", "fields": [{ "name": "%s", "kind": "String" }]}`, name)).
+				Expect(t).
+				Status(http.StatusOK).
+				Assert(helpers.AssertError("module.errors.fieldNameInvalid")).
+				End()
+		})
+	}
+
+	m := h.makeModule(ns, "saved dotted", &types.ModuleField{Name: "due.date", Kind: "String"})
+	f := m.Fields[0]
+
+	t.Run("a saved field keeps its name", func(t *testing.T) {
+		h.apiInit().
+			Post(fmt.Sprintf("/namespace/%d/module/%d", ns.ID, m.ID)).
+			Header("Accept", "application/json").
+			JSON(fmt.Sprintf(`{ "name": "%s", "fields": [{ "fieldID": "%d", "name": "due.date", "kind": "String" }]}`, m.Name, f.ID)).
+			Expect(t).
+			Status(http.StatusOK).
+			Assert(helpers.AssertNoErrors).
+			End()
+	})
+
+	t.Run("a field added beside it may not", func(t *testing.T) {
+		h.apiInit().
+			Post(fmt.Sprintf("/namespace/%d/module/%d", ns.ID, m.ID)).
+			Header("Accept", "application/json").
+			JSON(fmt.Sprintf(`{ "name": "%s", "fields": [{ "fieldID": "%d", "name": "due.date", "kind": "String" }, { "name": "end-date", "kind": "String" }]}`, m.Name, f.ID)).
+			Expect(t).
+			Status(http.StatusOK).
+			Assert(helpers.AssertError("module.errors.fieldNameInvalid")).
+			End()
+	})
 }
 
 func TestModuleRefusesDefaultSchemaAlteration(t *testing.T) {

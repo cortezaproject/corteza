@@ -9,7 +9,8 @@ import (
 )
 
 func TestFieldsParamDocNamesReservedFieldNames(t *testing.T) {
-	for _, name := range append(cmpTypes.ModuleReservedFieldNames, ql.Keywords...) {
+	names := append(append(cmpTypes.ModuleReservedFieldNames, cmpTypes.ModuleReservedFieldNamesAnyCase...), ql.Keywords...)
+	for _, name := range names {
 		if !strings.Contains(fieldsParamDoc, name) {
 			t.Errorf("fields documentation does not name reserved field %q", name)
 		}

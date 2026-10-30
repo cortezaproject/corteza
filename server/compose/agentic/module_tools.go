@@ -37,11 +37,14 @@ var fieldsParamDoc = fmt.Sprintf(
 		`"defaultValue" fills the field when a record is created without it; the "name" key is `+
 		`optional and is stored empty, because the field already says which field it is for. `+
 		`Reserved field names, refused because the record already carries them as system `+
-		`fields: %s; so are the query keywords %s in any casing, which record filters could `+
-		`never refer to — name an identifier field for what it identifies instead, e.g. IssueID. `+
+		`fields: %s; so are %s and the query keywords %s in any casing, which record filters `+
+		`and reports could never refer to — name an identifier field for what it identifies `+
+		`instead, e.g. IssueID. A field name holds letters, digits and underscores; a dash or `+
+		`a dot is refused. `+
 		expressionsDoc,
 	strings.Join(cmpTypes.ModuleFieldKinds, ", "),
 	strings.Join(cmpTypes.ModuleReservedFieldNames, ", "),
+	strings.Join(cmpTypes.ModuleReservedFieldNamesAnyCase, ", "),
 	strings.Join(ql.Keywords, ", "),
 )
 

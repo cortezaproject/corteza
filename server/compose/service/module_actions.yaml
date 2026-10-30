@@ -88,6 +88,9 @@ errors:
   - error: fieldNameReserved
     message: "field name is reserved for system fields"
 
+  - error: fieldNameInvalid
+    message: "field name can not hold a dash or a dot"
+
   - error: defaultSchemaAlteration
     message: "field storage would need the shared record table altered"
 

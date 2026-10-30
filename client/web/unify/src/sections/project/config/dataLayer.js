@@ -154,11 +154,14 @@ export const fieldExcerpt = (module, max = 5) => {
   return labels.length > max ? `${shown}, …` : shown
 }
 
-// Names the server refuses for a field: the record's system fields and the
-// record query language's keywords (any case).
+// Names the server refuses for a field: the record's system fields, the
+// value expression's names, and, in any case, count and the record query
+// language's keywords.
 const RESERVED_FIELD_NAMES = [
   'new',
   'old',
+  'nil',
+  'toJSON',
   'id',
   'ID',
   'recordID',
@@ -194,8 +197,10 @@ const QL_KEYWORDS = [
   'INTERVAL',
 ]
 
+const RESERVED_ANY_CASE = ['COUNT', ...QL_KEYWORDS]
+
 export const isReservedFieldName = name =>
-  RESERVED_FIELD_NAMES.includes(name) || QL_KEYWORDS.includes(name.toUpperCase())
+  RESERVED_FIELD_NAMES.includes(name) || RESERVED_ANY_CASE.includes(name.toUpperCase())
 
 // `base`, or `base2`, `base3`, … — the first one not `taken` (compared
 // without case) and not refused by `reserved`.

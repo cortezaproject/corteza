@@ -147,6 +147,8 @@ describe('identifiers', () => {
     expect(fieldNameFor('ID', { fields: [] })).toBe('id_2')
     expect(fieldNameFor('in', { fields: [] })).toBe('in_2')
     expect(fieldNameFor('Meta', { fields: [] })).toBe('meta_2')
+    expect(fieldNameFor('Count', { fields: [] })).toBe('count_2')
+    expect(fieldNameFor('Nil', { fields: [] })).toBe('nil_2')
     expect(fieldNameFor('Created at', { fields: [] })).toBe('created_at')
   })
 

@@ -736,6 +736,10 @@ func (svc *module) createModule(ctx context.Context, new *types.Module) (*types.
 					return ModuleErrInvalidHandle()
 				}
 
+				if !types.IsValidModuleFieldNameChars(f.Name) {
+					return ModuleErrFieldNameInvalid().Apply(errors.Meta("field", f.Name))
+				}
+
 				return nil
 			})
 			if err != nil {
@@ -949,6 +953,10 @@ func updateModuleFields(ctx context.Context, s store.Storer, new, old *types.Mod
 		// if a field already existed and the handle is invalid we ignore the error.
 		if !handle.IsValid(f.Name) && old.Fields.FindByName(f.Name) == nil {
 			return ModuleErrInvalidHandle()
+		}
+
+		if !types.IsValidModuleFieldNameChars(f.Name) && old.Fields.FindByName(f.Name) == nil {
+			return ModuleErrFieldNameInvalid().Apply(errors.Meta("field", f.Name))
 		}
 
 		if f.ModuleID != new.ID {
