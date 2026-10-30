@@ -166,6 +166,7 @@
         :unique-mode="editingField ? uniqueMode(draft.module, editingField) : ''"
         @apply="applyField(editingField, $event)"
         :is-new="!!editingField && fresh === editing"
+        :kind-locked="hasRecords && isSaved(editingField)"
         @delete="removeField(editingField)"
         @close="closeField"
       />
@@ -337,16 +338,16 @@ const subtitle = computed(
     t('project.console.dataLayer.handle', { handle: draft.value.module.handle }),
 )
 
-// Whether the module holds records; taken to until the count is read.
+// Whether the module holds records, or on a draft its live version does, as
+// the server reports it; taken to until it is read.
 const hasRecords = ref(true)
 
 const readHasRecords = async () => {
   hasRecords.value = true
   const { namespaceID, moduleID } = props.module
   try {
-    const { set = [] } =
-      (await $ComposeAPI.recordList({ namespaceID, moduleID, limit: 1, deleted: 1 })) || {}
-    if (props.module.moduleID === moduleID) hasRecords.value = !!(set || []).length
+    const read = (await $ComposeAPI.moduleRead({ namespaceID, moduleID })) || {}
+    if (props.module.moduleID === moduleID) hasRecords.value = !!read.hasRecords
   } catch {
     hasRecords.value = true
   }
@@ -415,6 +416,9 @@ const setUnique = (f, mode) => {
 const editingField = computed(
   () => (editing.value && fields.value.find(f => keyOf(f) === editing.value)) || null,
 )
+
+// Whether a field has been written to the server.
+const isSaved = f => !!f?.fieldID && f.fieldID !== NoID
 
 // Writes what the dialog applied onto the field; a new kind remakes the field
 // first, so everything after lands on the remade one.

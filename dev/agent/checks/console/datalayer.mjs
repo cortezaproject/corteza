@@ -1,7 +1,18 @@
 import { check, drive } from '../../drive.mjs'
 import { checkDir } from './_state.mjs'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { api, gone, liveProject, pick, saved, still, throwawayProject, tid } from './_shared.mjs'
+import {
+  api,
+  draftRevision,
+  gone,
+  liveProject,
+  pick,
+  saved,
+  setLive,
+  still,
+  throwawayProject,
+  tid,
+} from './_shared.mjs'
 
 // Build › Data Layer, end to end on a throwaway draft project made through the
 // API; read-only checks on a throwaway live project (never written). A field
@@ -922,4 +933,42 @@ drive('a published version shows its modules with no write controls', async page
     (await count(page, '[data-test-id^="dl-rules-row-"][role="button"]')) === 0,
   )
   await page.raw.screenshot({ path: `${SP}/dl-panel-readonly.png` })
+})
+
+// Whether the open dialog's type select is disabled.
+const kindLocked = async page =>
+  (await count(
+    page,
+    `${inDialog('dl-field-kind')}.p-disabled, ${inDialog('dl-field-kind')} .p-disabled`,
+  )) > 0
+
+drive("a draft locks a saved field's type when its live module holds records", async page => {
+  const live = throwawayProject(`Locked ${Date.now().toString(36)}`)
+  const mod = api('POST', `/compose/namespace/${live.namespaceID}/module/`, {
+    name: 'Invoice',
+    handle: 'invoice',
+    meta: {},
+    fields: [{ name: 'amount', label: 'Amount', kind: 'String', options: {} }],
+  })
+  api('POST', `/compose/namespace/${live.namespaceID}/module/${mod.moduleID}/record/`, {
+    values: [{ name: 'amount', value: '120.00' }],
+  })
+  setLive(live.projectID)
+  const draftID = draftRevision(live.projectID)
+  const ns = api('GET', `/system/projects/${draftID}`).config.namespaceID
+  const draftMod = api('GET', `/compose/namespace/${ns}/module/?handle=invoice`).set[0]
+
+  await page.open(url(draftID, draftMod.moduleID), { until: fieldRow('Amount') })
+  await openField(page, 'Amount')
+  check('the type is locked', await kindLocked(page))
+  check('the reason is shown', (await text(page, dialog)).includes("so its type can't be changed"))
+  await page.fill(inDialog('dl-field-label-input'), 'Total amount')
+  await applyField(page)
+  await saves(page, 'the relabelled field')
+  check('the label saved', (await rowLabel(page, 'Amount')) === 'Total amount')
+
+  await page.click(tid('dl-add-field'), { until: dialog })
+  await still(page)
+  check("a new field's type is free", !(await kindLocked(page)))
+  await cancelField(page)
 })

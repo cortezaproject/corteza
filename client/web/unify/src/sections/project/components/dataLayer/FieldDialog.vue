@@ -19,7 +19,11 @@
             data-test-id="dl-field-label-input"
           />
         </CFormGroup>
-        <CFormGroup :input-id="`${uid}-kind`" :label="$t('project.console.dataLayer.field.kind')">
+        <CFormGroup
+          :input-id="`${uid}-kind`"
+          :label="$t('project.console.dataLayer.field.kind')"
+          :description="kindLocked ? $t('project.console.dataLayer.field.kindLocked') : ''"
+        >
           <CInputSelect
             v-model="d.kind"
             :input-id="`${uid}-kind`"
@@ -27,6 +31,7 @@
             option-value="value"
             option-look="chip"
             :show-clear="false"
+            :disabled="kindLocked"
             data-test-id="dl-field-kind"
           />
         </CFormGroup>
@@ -275,6 +280,8 @@ const props = defineProps({
   module: { type: Object, default: () => ({ fields: [] }) },
   // A field just added: no Delete, and Cancel drops it.
   isNew: { type: Boolean, default: false },
+  // A saved field whose records fix its type.
+  kindLocked: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['apply', 'delete', 'close'])

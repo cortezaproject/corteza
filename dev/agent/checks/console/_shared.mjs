@@ -66,11 +66,16 @@ export const mcp = (tool, args) =>
  *  checkout's database, read only in the console, deleted after the suite. */
 export function liveProject(name) {
   const p = throwawayProject(name)
+  setLive(p.projectID)
+  return p
+}
+
+/** Sets a project live straight in this checkout's database. */
+export function setLive(projectID) {
   const dsn = readFileSync(ENV, 'utf8')
     .match(/^DB_DSN=(.*)$/m)?.[1]
     .trim()
-  execFileSync('psql', [dsn, '-tAc', `update projects set status='active' where id=${p.projectID}`])
-  return p
+  execFileSync('psql', [dsn, '-tAc', `update projects set status='active' where id=${projectID}`])
 }
 
 /** A draft revision branched off a live project, deleted after the suite. */

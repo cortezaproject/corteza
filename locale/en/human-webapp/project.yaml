@@ -5321,6 +5321,7 @@ console:
     field:
       label: Label
       kind: Type
+      kindLocked: This field already holds records, here or in the project's live version, so its type can't be changed. Add a new field instead.
       module: Related module
       noModule: No module chosen
       multiple: Multiple
