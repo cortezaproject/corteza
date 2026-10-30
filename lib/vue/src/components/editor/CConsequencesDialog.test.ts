@@ -171,6 +171,9 @@ describe('CConsequencesDialog', () => {
 
   it("moves a removed option's records to a kept one without calling it a loss", async () => {
     const w = await mountDialog({ changes: [hold], action: 'apply' })
+    expect(
+      document.body.querySelector('[data-test-id="consequences-dialog"] h3')?.textContent?.trim(),
+    ).toBe('The option "On hold" of "Status"')
     expect(text('consequences-live-records')).toBe(
       '3 records in the live version hold this option; they move when this draft is published',
     )

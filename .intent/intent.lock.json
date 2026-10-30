@@ -4462,12 +4462,12 @@
       "t": "2026-10-30"
     },
     "lib/vue/src/components/editor/CConsequencesDialog.test.ts": {
-      "h": "edb622c30946",
+      "h": "d76f9c5b0318",
       "doc": "lib/vue/vue.intent.md",
       "t": "2026-10-30"
     },
     "lib/vue/src/components/editor/CConsequencesDialog.vue": {
-      "h": "138c6530bfaa",
+      "h": "86e1ed67a431",
       "doc": "lib/vue/vue.intent.md",
       "t": "2026-10-30"
     },

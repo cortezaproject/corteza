@@ -1141,6 +1141,13 @@ drive(
         'One record in the live version holds this option',
       ),
     )
+    const asked = await text(page, consequences)
+    check(
+      'it asks about the one option, by name',
+      asked.includes('Remove an option from "Status"?') &&
+        asked.includes('The option "On hold" of "Status"'),
+      asked.slice(0, 160),
+    )
     await page.raw.locator(`${inConsequences('consequences-move')} input`).check()
     check(
       'moving them loses nothing',

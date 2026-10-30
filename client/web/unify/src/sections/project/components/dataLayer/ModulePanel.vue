@@ -477,7 +477,8 @@ const movesOfRemovedOptions = async (f, d) => {
   if (!isSaved(f) || f.kind !== 'Select' || d.kind !== 'Select') return {}
   const next = withSelectOptions(f, d.options)
   const keeps = new Set(next.map(o => o.value))
-  if ((f.options.options || []).every(o => keeps.has(o.value))) return {}
+  const gone = (f.options.options || []).filter(o => !keeps.has(o.value)).length
+  if (!gone) return {}
 
   const { namespaceID, moduleID } = draft.value.module
   const candidate = { ...toRaw(f), options: { ...f.options, options: next } }
@@ -491,7 +492,11 @@ const movesOfRemovedOptions = async (f, d) => {
       namespaceID,
       moduleID,
       fields,
-      title: t('general.editor.consequences.title.options', { label: f.label || f.name }),
+      title: t(
+        'general.editor.consequences.title.options',
+        { label: f.label || f.name, count: gone },
+        gone,
+      ),
       action: 'apply',
     })
   } catch (err) {

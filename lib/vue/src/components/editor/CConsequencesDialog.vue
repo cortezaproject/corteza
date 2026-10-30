@@ -16,7 +16,7 @@
         :data-test-id="`consequences-change-${[c.field || 'module', c.option].filter(Boolean).join('-')}`"
       >
         <h3
-          v-if="changes.length > 1 || action === 'save'"
+          v-if="changes.length > 1 || action === 'save' || c.kind === 'optionRemoved'"
           class="m-0 text-base font-semibold whitespace-normal break-words"
         >
           {{ changeTitle(c) }}

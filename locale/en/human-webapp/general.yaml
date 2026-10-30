@@ -32,7 +32,7 @@ editor:
       field: Delete the field "{label}"?
       module: Delete the module "{name}"?
       save: Save the module "{name}"?
-      options: Remove options from "{label}"?
+      options: Remove an option from "{label}"? | Remove {count} options from "{label}"?
     field: The field "{label}"
     option: The option "{option}" of "{label}"
     module: The module
