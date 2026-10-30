@@ -52,3 +52,14 @@ func NormalizeAttrNames(name string) string {
 	return name
 
 }
+
+// NormalizeAttrNamesFor is NormalizeAttrNames against a model's attributes:
+// a name the model has an attribute for, exactly, is that attribute, so a
+// user field named like an alias (module, created_at) is the field.
+func NormalizeAttrNamesFor(name string, has func(string) bool) string {
+	if has != nil && has(name) {
+		return name
+	}
+
+	return NormalizeAttrNames(name)
+}

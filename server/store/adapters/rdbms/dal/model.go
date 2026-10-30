@@ -117,11 +117,16 @@ func (d *model) QueryParser() queryParser {
 	)
 }
 
+// hasAttr reports whether the model has an attribute named exactly ident.
+func (d *model) hasAttr(ident string) bool {
+	return d.model.Attributes.FindByIdent(ident) != nil
+}
+
 func (d *model) qlConverterGenericSymHandler() func(node *ql.ASTNode) (exp.Expression, error) {
 	return func(node *ql.ASTNode) (exp.Expression, error) {
 		// @note normalize system idents on the RDBMS level for filters
 		//       offloaded to the database.
-		sym := dal.NormalizeAttrNames(node.Symbol)
+		sym := dal.NormalizeAttrNamesFor(node.Symbol, d.hasAttr)
 		if d.model.ResourceType == "corteza::compose:module" {
 			// temporary solution
 			//
@@ -643,7 +648,7 @@ func (m *model) aggregateSql(f filter.Filter, groupBy []dal.AggregateAttr, out [
 				// we need a more specialized symbol handler for the HAVING clause
 				// since it can contain aggregation expressions
 				ql.SymHandler(func(node *ql.ASTNode) (exp.Expression, error) {
-					sym := dal.NormalizeAttrNames(node.Symbol)
+					sym := dal.NormalizeAttrNamesFor(node.Symbol, m.hasAttr)
 
 					if a2expr[sym] != nil {
 						if m.dialect.Nuances().HavingClauseMustUseAlias {
