@@ -1,5 +1,26 @@
 <template>
   <div v-if="!openId" class="flex flex-col gap-3 lg:gap-4" data-test-id="requests-register">
+    <CNotice v-if="bench" tone="attention" data-test-id="requests-test-bench">
+      <span class="font-semibold">{{ $t(`${T}.testBenchTitle`) }}:</span>
+      {{ $t(`${T}.testBenchLine`) }}
+      <template #action>
+        <Button
+          :label="$t(`${T}.testBenchMore`)"
+          size="small"
+          text
+          data-test-id="requests-test-bench-more"
+          @click="benchHelp.toggle($event)"
+        />
+        <Popover ref="benchHelp">
+          <p
+            class="m-0 w-72 text-sm whitespace-normal break-words"
+            data-test-id="requests-test-bench-help"
+          >
+            {{ $t(`${T}.testBench`) }}
+          </p>
+        </Popover>
+      </template>
+    </CNotice>
     <SectionLead :text="lead">
       <span
         v-if="!benchClosed"
@@ -58,8 +79,19 @@
         />
       </template>
     </RegisterToolbar>
-    <CEmptyState v-if="benchClosed" data-test-id="requests-desk-empty">
-      {{ $t(`${T}.inDeskEmpty`) }}
+    <CEmptyState v-if="benchClosed" data-test-id="requests-in-desk">
+      {{ $t(`${T}.liveInDesk`, { kinds: liveKinds }) }}
+      <template #detail>{{ $t(`${T}.liveInDeskDetail`) }}</template>
+      <template #action>
+        <Button
+          as="router-link"
+          :to="deskRoute"
+          :label="$t(`${T}.openDeskAt`, { place: deskPlace })"
+          icon="pi pi-inbox"
+          size="small"
+          data-test-id="requests-open-desk"
+        />
+      </template>
     </CEmptyState>
     <CCardGrid
       :min-width="CARD_MIN_WIDTH"
@@ -301,7 +333,8 @@ const props = defineProps({
 
 const emit = defineEmits(['select-sub', 'changed'])
 
-const { CCard, CCardGrid, CEmptyState, CPanel, CPill, CSegmented, CUserAvatar } = components
+const { CCard, CCardGrid, CEmptyState, CNotice, CPanel, CPill, CSegmented, CUserAvatar } =
+  components
 const T = 'project.console.requests'
 const D = 'project.console.desk'
 const { t, locale } = useI18n()
@@ -332,6 +365,29 @@ const live = computed(() => liveVersion(versions.value))
 const shownState = computed(() => versions.value.find(v => v.id === projectID.value)?.state)
 const bench = computed(() => !isDesk.value && shownState.value === 'draft')
 const benchClosed = computed(() => !isDesk.value && !!shownState.value && !bench.value)
+const benchHelp = ref(null)
+
+// Where a version that is not the draft sends you: this section, and its
+// queue, in the Service Desk.
+const deskSub = computed(() =>
+  subOf(
+    MANAGE.find(s => s.key === props.section),
+    props.sub,
+  ),
+)
+const deskRoute = computed(() => ({
+  name: 'desk',
+  params: { section: props.section },
+  query: { project: rootID.value, ...(deskSub.value ? { sub: deskSub.value.key } : {}) },
+}))
+const deskPlace = computed(() =>
+  t(deskSub.value?.labelKey || `project.console.sections.${props.section}`),
+)
+const liveKinds = computed(() =>
+  isWorkView.value
+    ? t(`${T}.liveRequests`)
+    : t(`project.console.sections.${props.section}`).toLowerCase(),
+)
 
 // The matrix a chain's requests are worked by: the live version's, else the
 // root's while nothing is published.
