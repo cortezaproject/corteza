@@ -1,0 +1,21 @@
+import { describe, expect, it } from 'vitest'
+import { mount } from '@vue/test-utils'
+import CIconTile from './CIconTile.vue'
+
+const tile = (size?: 'xs' | 'sm' | 'md') =>
+  mount(CIconTile, { props: { icon: 'pi pi-folder', hue: 'blue', ...(size ? { size } : {}) } })
+
+describe('CIconTile', () => {
+  it('sizes the tile, the xs one to sit inline with a line of text', () => {
+    expect(tile().classes()).toEqual(expect.arrayContaining(['w-10', 'h-10', 'rounded-lg']))
+    expect(tile('sm').classes()).toEqual(expect.arrayContaining(['w-8', 'h-8', 'rounded-lg']))
+    const xs = tile('xs').classes()
+    expect(xs).toEqual(expect.arrayContaining(['w-5', 'h-5', 'rounded-md']))
+    expect(xs).not.toContain('rounded-lg')
+  })
+
+  it('shrinks only the xs glyph, below the icon font own 1rem', () => {
+    expect(tile('xs').find('i').classes()).toContain('text-[0.5rem]')
+    expect(tile('md').find('i').classes()).toEqual(['pi', 'pi-folder'])
+  })
+})
