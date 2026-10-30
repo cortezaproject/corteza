@@ -166,11 +166,25 @@ func usesOfField(holders []*consequenceHolder, m *types.Module, f *types.ModuleF
 }
 
 // usesOfModule are the places the holders use module m: as a whole, or any
-// of its fields.
+// of its fields, and, as mentions, text that has its handle or name as a word.
 func usesOfModule(holders []*consequenceHolder, m *types.Module) (out []*types.ModuleConsequenceUse) {
 	out = []*types.ModuleConsequenceUse{}
 
+	var names []string
+	for _, n := range []string{m.Handle, m.Name} {
+		if n != "" {
+			names = append(names, regexp.QuoteMeta(n))
+		}
+	}
+	word := regexp.MustCompile(`(?i)\b(` + strings.Join(names, "|") + `)\b`)
+
 	for _, h := range holders {
+		for _, t := range h.text {
+			if len(names) > 0 && word.MatchString(t) {
+				out = append(out, h.use("", resourceref.FieldInMention))
+				break
+			}
+		}
 		for _, r := range h.modules {
 			if r.Kind() != resourceref.KindComposeModule {
 				continue

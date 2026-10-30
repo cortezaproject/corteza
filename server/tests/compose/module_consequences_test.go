@@ -165,6 +165,7 @@ func TestModuleConsequences(t *testing.T) {
 			kinds[u.ResourceType] = true
 		}
 		h.a.Contains(c.Uses, use{"corteza::compose:page", "Invoice", "", "module"}, "the record page, which names no field")
+		h.a.Contains(c.Uses, use{"corteza::system:agent", "Clerk", "", "mention"}, "the agent whose prompt speaks of invoices")
 		h.a.True(kinds["corteza::compose:page"], "the list block")
 		h.a.True(kinds["corteza::compose:chart"], "the chart report")
 		h.a.True(kinds["corteza::automation:ng-automation"], "the TAQ step")
