@@ -8,6 +8,10 @@ Traps in the Go backend: store and DAL, RBAC and auth, the REST surface, envoy a
 
 `store.Search<X>(ctx, s, filter)` does not apply the project/tenant scope from the context; that is a service-layer concern. The generated filters (`store/adapters/rdbms/filters.gen.go`, `filter.go` for roles) apply `ProjectID` and `NamespaceID` only when `> 0`. Direct store calls set them on the filter explicitly.
 
+### A module update's `old` shares its fields
+
+In `module.onUpdate`, `old := res.Clone()` copies the field pointers, and `updateModuleFields` stamps `DeletedAt` on the dropped ones. Anything that needs the dropped fields (consequences, the fix pass) takes them from `old.Fields` before that call; afterwards they look deleted and are skipped.
+
 ### A record filter reads system aliases, unless the model has the name
 
 `dal.NormalizeAttrNames` turns `module`, `created_at`, `owned_by`, `record_id` and their kin into the system attributes (`moduleID`, `createdAt`, …). Record searches, a report's datasource filter and its dimensions use `NormalizeAttrNamesFor` against the model, so a user field named exactly so is the field. Join and link filters, and the cached gval converter, still alias without looking. A new alias in the normalizer shadows every field already named like it.
