@@ -8,6 +8,10 @@ Traps in the Go backend: store and DAL, RBAC and auth, the REST surface, envoy a
 
 `store.Search<X>(ctx, s, filter)` does not apply the project/tenant scope from the context; that is a service-layer concern. The generated filters (`store/adapters/rdbms/filters.gen.go`, `filter.go` for roles) apply `ProjectID` and `NamespaceID` only when `> 0`. Direct store calls set them on the filter explicitly.
 
+### A record filter reads system aliases, unless the model has the name
+
+`dal.NormalizeAttrNames` turns `module`, `created_at`, `owned_by`, `record_id` and their kin into the system attributes (`moduleID`, `createdAt`, …). Record searches, a report's datasource filter and its dimensions use `NormalizeAttrNamesFor` against the model, so a user field named exactly so is the field. Join and link filters, and the cached gval converter, still alias without looking. A new alias in the normalizer shadows every field already named like it.
+
 ### An external model is registered, never created
 
 `dal.SearchExternalData` registers the external table's model with `RegisterModelCache`, which only fills the connection's model cache: the table exists on the source and must not be created or altered. `CreateModel` and `ReplaceModel` issue DDL on the connection they are given, so a DML source connection must never see them; `dml/internal_conn.go` wires `RegisterModelCache` as a no-op for the internal connection for the same reason.
