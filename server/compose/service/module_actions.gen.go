@@ -822,6 +822,39 @@ func ModuleErrFieldLocked(mm ...*moduleActionProps) *errors.Error {
 	return e
 }
 
+// ModuleErrHandleLocked returns "compose:module.handleLocked" as *errors.Error
+//
+// This function is auto-generated.
+func ModuleErrHandleLocked(mm ...*moduleActionProps) *errors.Error {
+	var p = &moduleActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("module handle can not be changed on a draft once the live module has records", nil),
+
+		errors.Meta("type", "handleLocked"),
+		errors.Meta("resource", "compose:module"),
+
+		errors.Meta(modulePropsMetaKey{}, p),
+		errors.Meta(moduleSeverityMetaKey{}, actionlog.Error),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
+		errors.Meta(locale.ErrorMetaKey{}, "module.errors.handleLocked"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
 // ModuleErrStaleData returns "compose:module.staleData" as *errors.Error
 //
 // This function is auto-generated.

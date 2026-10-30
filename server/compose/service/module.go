@@ -253,6 +253,10 @@ func (svc *module) onUpdate(ctx context.Context, s store.Storer, upd *types.Modu
 		return err
 	}
 
+	if res.Handle != old.Handle && svc.storesRecords(ctx, svc.parentModule(ctx, old)) {
+		return ModuleErrHandleLocked()
+	}
+
 	if f := renamedOrRetypedField(res.Fields, old.Fields); f != nil && svc.HasRecords(ctx, old) {
 		return ModuleErrFieldLocked().Apply(errors.Meta("field", f.Name))
 	}
@@ -473,9 +477,46 @@ func (svc module) procDal(m *types.Module) {
 }
 
 // HasRecords reports whether the module stores any record, deleted ones
-// included. A module whose DAL model has issues, or whose records can not be
-// listed, reports none.
+// included, or on a draft revision whether the module its publish migrates
+// records from does.
 func (svc *module) HasRecords(ctx context.Context, m *types.Module) bool {
+	return svc.storesRecords(ctx, m) || svc.storesRecords(ctx, svc.parentModule(ctx, m))
+}
+
+// parentModule is, for a module on a draft revision, the module of the same
+// handle in the revision the draft publishes over; nil anywhere else.
+func (svc *module) parentModule(ctx context.Context, m *types.Module) *types.Module {
+	if m == nil || m.Handle == "" {
+		return nil
+	}
+
+	ns, err := store.LookupComposeNamespaceByID(ctx, svc.store, m.NamespaceID)
+	if err != nil || ns.ProjectID == 0 {
+		return nil
+	}
+
+	p, err := store.LookupProjectByID(ctx, svc.store, ns.ProjectID)
+	if err != nil || p.Status != systemTypes.ProjectStatusDraft || p.ParentRevisionID == 0 {
+		return nil
+	}
+
+	parent, err := store.LookupProjectByID(ctx, svc.store, p.ParentRevisionID)
+	if err != nil || parent.Config.NamespaceID == 0 {
+		return nil
+	}
+
+	pm, err := store.LookupComposeModuleByNamespaceIDHandle(ctx, svc.store, parent.Config.NamespaceID, m.Handle)
+	if err != nil {
+		return nil
+	}
+
+	return pm
+}
+
+// storesRecords reports whether the module itself stores any record, deleted
+// ones included. A module whose DAL model has issues, or whose records can not
+// be listed, reports none.
+func (svc *module) storesRecords(ctx context.Context, m *types.Module) bool {
 	if svc.services.dal == nil || m == nil || m.ID == 0 {
 		return false
 	}
