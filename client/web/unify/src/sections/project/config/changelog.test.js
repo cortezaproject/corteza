@@ -17,6 +17,12 @@ describe('change log entries', () => {
     expect(
       areaKey(entry({ resource: 'corteza::system:project/1', action: 'signGateRequest' })),
     ).toBe('setup.gates')
+    expect(
+      areaKey(entry({ resource: 'corteza::system:project/1', action: 'publishPrivacyNotice' })),
+    ).toBe('context.privacyNotice')
+    expect(
+      areaKey(entry({ resource: 'corteza::system:project/1', action: 'recordPrivacyAcceptance' })),
+    ).toBe('build.users')
     expect(areaKey(entry({ resource: 'corteza::system:project/1', action: 'update' }))).toBe(
       'setup',
     )

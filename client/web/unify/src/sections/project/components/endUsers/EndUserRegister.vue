@@ -1,15 +1,5 @@
 <template>
-  <CLoadingState v-if="noticeItem && loading" />
-  <PrivacyNoticePanel
-    v-else-if="noticeItem"
-    :project="project"
-    :item="noticeItem"
-    :can-manage="canManage"
-    @close="closeNotice"
-    @open="openNotice"
-  />
-
-  <div v-else-if="!openId" class="flex flex-col gap-3 lg:gap-4" data-test-id="eu-register">
+  <div v-if="!openId" class="flex flex-col gap-3 lg:gap-4" data-test-id="eu-register">
     <SectionLead :text="lead">
       <span
         v-if="!loading && !failed"
@@ -19,13 +9,6 @@
         {{ countsLabel }}
       </span>
     </SectionLead>
-
-    <PrivacyNoticeCard
-      v-if="!loading && !failed"
-      :project="project"
-      :people="people"
-      :can-manage="canManage"
-    />
 
     <RegisterToolbar
       v-if="!failed && (loading || (roles.length && people.length))"
@@ -262,7 +245,6 @@ import {
 } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRoute, useRouter } from 'vue-router'
 import { endUsersOf, needsToAccept } from '../../config/endUsers'
 import { statusFilter, textMatches } from '../../config/registerFilters'
 import { useOpenPanel } from '../../composables/useOpenPanel'
@@ -273,17 +255,15 @@ import PanelMissing from '../shared/PanelMissing.vue'
 import RegisterToolbar from '../shared/RegisterToolbar.vue'
 import SectionLead from '../shared/SectionLead.vue'
 import EndUserPanel from './EndUserPanel.vue'
-import PrivacyNoticeCard from './PrivacyNoticeCard.vue'
-import PrivacyNoticePanel from './PrivacyNoticePanel.vue'
 
-// Build › End-users: the project's privacy notice, then the people who hold
-// one of the version's end-user roles, each with the roles they hold and the
-// notice version they accepted, as cards or a list, searchable and narrowed
-// by whether they accepted the current version. One opens in the pane,
-// where their roles are changed and they are removed; so does the privacy
-// notice's draft, history and versions. Who holds a role and
-// the notice are shared by every version, so both are managed on any version
-// by whoever may manage the roles' members.
+// Build › End-users: the people who hold one of the version's end-user
+// roles, each with the roles they hold and the privacy notice version they
+// accepted, as cards or a list, searchable and narrowed by whether they
+// accepted the current version. One opens in the pane, where their roles are
+// changed, an acceptance is recorded on their behalf and they are removed.
+// Who holds a role is shared by every version, so it is managed on any
+// version by whoever may manage the roles' members. The notice itself is
+// Policies and Risk's.
 const props = defineProps({
   project: { type: Object, required: true },
   lead: { type: String, default: '' },
@@ -296,8 +276,7 @@ const BASE = 'project.console.endUsers'
 const GREEN = hue('green').text
 const AMBER = hue('amber').text
 
-const { CCard, CCardGrid, CEmptyState, CLoadingState, CPanel, CPill, CTableSkeleton, CUserAvatar } =
-  components
+const { CCard, CCardGrid, CEmptyState, CPanel, CPill, CTableSkeleton, CUserAvatar } = components
 const { t, locale } = useI18n()
 const $toast = inject('$toast', null)
 const store = useConsoleStore()
@@ -449,18 +428,6 @@ const unmanaged = u =>
   (u.roles || []).map(r => r.roleID).filter(id => !manageableRoles.value.some(r => r.roleID === id))
 
 const { openId, open, replace, close } = useOpenPanel()
-
-// A view of the privacy notice open in the pane: `edit`, `history` or a
-// version's id.
-const route = useRoute()
-const router = useRouter()
-const noticeItem = computed(() => String(route.query.notice || ''))
-const withNotice = item => {
-  const { notice: _n, ...query } = route.query
-  return item ? { ...query, notice: item } : query
-}
-const openNotice = item => router.push({ query: withNotice(item) })
-const closeNotice = () => router.push({ query: withNotice(null) })
 
 // The person open in the pane; none while adding.
 const openUser = computed(() =>

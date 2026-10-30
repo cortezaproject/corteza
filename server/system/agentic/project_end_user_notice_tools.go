@@ -23,7 +23,7 @@ func (h *projectHandler) registerEndUserNotice() {
 					"draft of the next one if there is one, and the history of versions with when and by whom each "+
 					"was published. Version text is returned for the current version and the draft; pass 'version' "+
 					"to read an older one. Not the privacy work items (system_project_privacy_*). Who accepted which "+
-					"version is on system_project_end_user_lookup. The console's Build › Users › Privacy notice.",
+					"version is on system_project_end_user_lookup. The console's Policies and Risk › Privacy Notice, also shown in Govern.",
 			),
 			mcp.WithString("projectID", mcp.Required(), mcp.Description(noticeProjectIDDoc)),
 			mcp.WithString("version", mcp.Description("A version number (\"2\") to read that version's text as well.")),

@@ -5090,8 +5090,6 @@ console:
       add: Add
       save: Save
     notice:
-      heading: Privacy notice
-      lead: The notice every end-user reads and accepts before they use the application. Publishing a new version asks everyone to accept it again.
       none: No privacy notice yet. Write the notice end-users must accept before they use the application, then publish it.
       currentPill: Current · v{number}
       draftPill: Draft · v{number}
@@ -5113,6 +5111,7 @@ console:
       cancel: Cancel
       saveFailed: The privacy notice draft could not be saved
       publishFailed: The privacy notice version could not be published
+      loadFailed: The privacy notice of this project could not be loaded
       editor:
         title: Privacy notice · draft of version {number}
         subtitle: What you save here is the draft of version {number}. End-users see it only once you publish it.
@@ -5874,6 +5873,7 @@ console:
     history: MCP sessions
     policies: Policies
     sensitiveData: Sensitive Data Registry
+    privacyNotice: Privacy Notice
     riskScenarios: Risk Registry
     agents: Agents
     dataLayer: Data Layer
@@ -5930,6 +5930,7 @@ console:
     history: "Every session an MCP client — Claude Desktop, Claude Code, a Claude.ai connector — opened against the {'@'}Human MCP server for this project: who authorised it, which tools it called, what changed, and where it is recorded. The server records tool calls, not the chat around them. Each new session opens a new card."
     policies: The written policies this project is governed by. Draft them here, number their clauses, and keep each one tied to the project version it applies to.
     sensitiveData: One entry per kind of sensitive data this project touches — what it is, whose it is, why it is processed, every place it appears, and how it is handled.
+    privacyNotice: The notice every end-user reads and accepts before they use the application, written from the sensitive data register. Publishing a new version asks everyone to accept it again. One notice, shared by Policies and Risk and Govern and by every version of the project.
     riskScenarios: What could go wrong, or go right, for the people this project affects. Drafted here from the policies and the project's purpose, re-evaluated in Govern; one shared register.
     agents: Add the AI agents that act within this project. Name each one here, then configure its behaviour, model and access in the agent builder.
     dataLayer: Define the modules (data tables) that hold your project's data, along with the fields on each. Everything in Build, Govern and Manage resolves back to what is defined here.

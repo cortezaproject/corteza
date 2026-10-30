@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	"github.com/crusttech/human/server/pkg/actionlog"
@@ -197,4 +198,21 @@ func TestBranchAndPublishAreLoggedOnTheirVersion(t *testing.T) {
 	for _, a := range []*actionlog.Action{log.recorded[0], log.recorded[len(log.recorded)-1]} {
 		require.Equal(t, draft.ID, a.ResourceRevisionID, a.Action)
 	}
+}
+
+// TestChangelogProjectSectionsAreConsoleSections holds every section a
+// project action is shown in to one the console has, so a reader's section
+// rule can reach it, and the privacy notice to its own section.
+func TestChangelogProjectSectionsAreConsoleSections(t *testing.T) {
+	for action, areas := range changelogProjectSections {
+		for _, area := range areas {
+			stage, section, _ := strings.Cut(area, ".")
+			require.Contains(t, types.ProjectStageSections[stage], section, "%s: %s", action, area)
+		}
+	}
+
+	notice := []string{"context.privacyNotice", "govern.privacyNotice"}
+	require.Equal(t, notice, changelogProjectSections["savePrivacyNotice"])
+	require.Equal(t, notice, changelogProjectSections["publishPrivacyNotice"])
+	require.Equal(t, []string{"build.users"}, changelogProjectSections["recordPrivacyAcceptance"])
 }

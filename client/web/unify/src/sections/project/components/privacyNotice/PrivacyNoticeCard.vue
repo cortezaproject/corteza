@@ -1,11 +1,5 @@
 <template>
-  <CPanel
-    icon="pi pi-shield"
-    hue="green"
-    :title="$t(`${BASE}.heading`)"
-    :description="$t(`${BASE}.lead`)"
-    data-test-id="pn-panel"
-  >
+  <CPanel data-test-id="pn-panel">
     <p
       v-if="!notice.current && !notice.draft"
       class="text-sm text-muted-color"
@@ -102,11 +96,10 @@ import { useRoute, useRouter } from 'vue-router'
 import { useConsoleStore } from '../../stores/console'
 import { formatDay } from '../../utils/time'
 
-// Build › End-users › Privacy notice: the notice the project's end-users
-// accept before they use its application. The current version and the draft
-// of the next one with its Publish; reading a version, editing the draft and
-// the history of versions open in the pane (`notice` in the query). Shared by
-// every version of the project.
+// The privacy notice's card in its section: the current version and the
+// draft of the next one with its Publish; reading a version, editing the
+// draft and the history of versions open in the pane (`notice` in the
+// query). Shared by every version of the project.
 const props = defineProps({
   project: { type: Object, required: true },
   // The end-users, each with where they stand with the notice.

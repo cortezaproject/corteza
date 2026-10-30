@@ -149,6 +149,7 @@ export const STAGES = [
     sections: [
       kindSection('policies', 'system:project-policy'),
       kindSection('sensitiveData', 'system:project-sensitive-data'),
+      kindSection('privacyNotice', 'system:project-privacy-notice'),
       kindSection('riskScenarios', 'system:project-fria-scenario'),
     ],
   },
@@ -184,6 +185,7 @@ export const STAGES = [
     nav: 'steps',
     sections: [
       kindSection('sensitiveData', 'system:project-sensitive-data'),
+      kindSection('privacyNotice', 'system:project-privacy-notice'),
       kindSection('dpia', 'system:project-dpia'),
       kindSection('knowledgeBases', 'system:knowledge-base'),
       kindSection('aiSystems', 'system:project-ai-system'),

@@ -152,7 +152,7 @@ import PanelHeader from '../shared/PanelHeader.vue'
 import PanelMissing from '../shared/PanelMissing.vue'
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 
-// The project's privacy notice open in the End-users pane, by `item`: `edit`
+// The project's privacy notice open in its section's pane, by `item`: `edit`
 // is the draft of the next version, with Save and, once saved, Publish;
 // `history` lists every version; any other value is one version to read.
 // Shared by every version of the project.

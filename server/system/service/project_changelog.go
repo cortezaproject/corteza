@@ -76,8 +76,8 @@ var changelogProjectSections = map[string][]string{
 	"signGateRequest":         {"setup.gates"},
 	"sendBackGateRequest":     {"setup.gates"},
 	"createEndUser":           {"build.users"},
-	"savePrivacyNotice":       {"build.users"},
-	"publishPrivacyNotice":    {"build.users"},
+	"savePrivacyNotice":       {"context.privacyNotice", "govern.privacyNotice"},
+	"publishPrivacyNotice":    {"context.privacyNotice", "govern.privacyNotice"},
 	"recordPrivacyAcceptance": {"build.users"},
 }
 

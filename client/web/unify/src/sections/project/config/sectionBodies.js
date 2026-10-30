@@ -12,6 +12,10 @@ const sensitiveData = defineAsyncComponent(
   () => import('../components/sensitiveData/SensitiveDataRegister.vue'),
 )
 
+const privacyNotice = defineAsyncComponent(
+  () => import('../components/privacyNotice/PrivacyNoticeSection.vue'),
+)
+
 const DeskRequests = defineAsyncComponent(() => import('../components/desk/DeskRequests.vue'))
 
 // A desk view's requests: a work view's across categories, a category's of
@@ -38,8 +42,8 @@ export const DESK_BODIES = {
 }
 
 // Built section bodies, by stage and section key. A section missing here
-// renders its placeholder. Govern's Risk Scenarios and Sensitive Data
-// Registry are the same registers as Policies and Risk's.
+// renders its placeholder. Govern's Risk Scenarios, Sensitive Data Registry
+// and Privacy Notice are the same as Policies and Risk's.
 const BODIES = {
   setup: {
     members: defineAsyncComponent(() => import('../components/roles/RoleRegister.vue')),
@@ -59,6 +63,7 @@ const BODIES = {
   context: {
     policies: defineAsyncComponent(() => import('../components/policies/PolicyRegister.vue')),
     sensitiveData,
+    privacyNotice,
     riskScenarios,
   },
   build: {
@@ -81,6 +86,7 @@ const BODIES = {
   },
   govern: {
     sensitiveData,
+    privacyNotice,
     knowledgeBases: defineAsyncComponent(
       () => import('../components/knowledgeBases/KnowledgeBaseRegister.vue'),
     ),
@@ -159,11 +165,14 @@ const GRAPH = {
 export const sectionHasGraph = (stage, section) => !!GRAPH[stage]?.includes(section)
 
 // Sections whose content every version shares, editable on any version. Who
-// holds a project role is chain-wide; what a role may do stays draft-only.
-// Manage requests belong to the chain and are worked on any version.
+// holds a project role and the privacy notice are chain-wide; what a role may
+// do stays draft-only. Manage requests belong to the chain and are worked on
+// any version.
 const CHAIN_WIDE = {
   setup: ['members'],
+  context: ['privacyNotice'],
   build: ['users'],
+  govern: ['privacyNotice'],
   manage: ['my', 'major', 'board', ...Object.keys(SECTION_TYPES)],
 }
 

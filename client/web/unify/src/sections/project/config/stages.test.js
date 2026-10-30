@@ -48,7 +48,7 @@ describe('STAGES', () => {
         'history',
       ],
     ],
-    ['context', ['policies', 'sensitiveData', 'riskScenarios']],
+    ['context', ['policies', 'sensitiveData', 'privacyNotice', 'riskScenarios']],
     [
       'build',
       [
@@ -72,6 +72,7 @@ describe('STAGES', () => {
       'govern',
       [
         'sensitiveData',
+        'privacyNotice',
         'dpia',
         'knowledgeBases',
         'aiSystems',

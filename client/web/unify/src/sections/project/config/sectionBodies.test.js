@@ -46,6 +46,11 @@ describe('sectionIsChainWide', () => {
     )
   })
 
+  it('holds for the privacy notice in Policies and Risk and in Govern', () => {
+    expect(sectionIsChainWide('context', 'privacyNotice')).toBe(true)
+    expect(sectionIsChainWide('govern', 'privacyNotice')).toBe(true)
+  })
+
   it('does not hold for a section of the version', () => {
     expect(sectionIsChainWide('manage', 'approvals')).toBe(false)
     expect(sectionIsChainWide('govern', 'monitoringRules')).toBe(false)
