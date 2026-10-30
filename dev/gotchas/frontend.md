@@ -149,9 +149,9 @@ The `@planetcrust/human-test-utils` user fixture returns only `userID`, `name`, 
 
 Vitest compiles only the SFCs some test imports, so a template syntax error in any other file — a stray `\'` inside a binding, an unclosed tag — leaves `dev_test_run` green and shows up only as vite's error overlay in the browser. After an edit made by script, compile the touched files: `parse` and `compileTemplate` from `node_modules/.pnpm/@vue+compiler-sfc@*/node_modules/@vue/compiler-sfc` report the same error vite would.
 
-### A PrimeIcons glyph is the size of the text around it
+### A PrimeIcons glyph ignores the text size around it
 
-`.pi` sets no `font-size`, so an icon in a tile without a text class renders at the body's 15px (the root is 15px, `styles.css`). The console's header tile is `w-10 h-10 rounded-lg text-lg` (project card and headers, resource list heading, register card, editor section); a tile that leaves `text-lg` off is visibly smaller even at the same box size.
+PrimeVue's theme layer sets `.pi { font-size: var(--p-icon-size) }` (1rem, 15px at the 15px root), so a text class on a tile or button never reaches the glyph: `CIconTile`'s `md` tile carries `text-lg` and its glyph still measures 15px. Size a glyph with a class on the `<i>` itself, as `CIconTile`'s `xs` size does. `primeicons.css` has no font size, so searching the source finds nothing; in the browser, walk `document.styleSheets` into grouped rules (`@layer primevue`) to see it.
 
 ### Vite can miss an edit
 
