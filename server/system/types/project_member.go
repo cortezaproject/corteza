@@ -112,7 +112,7 @@ var (
 			"runtimeEnforcement", "monitoringRules", "residualRisk",
 		},
 		ProjectStageManage: {
-			"approvals", "incidents", "features", "privacy", "tasks", "reviews", "backlog",
+			"approvals", "incidents", "features", "privacy", "tasks", "reviews", "backlog", "eventLog",
 		},
 		ProjectStageComply: {"euAiAct", "iso42001", "uk", "gdpr"},
 	}

@@ -45,7 +45,8 @@ const BUILD_GROUPS = [
 ]
 
 // Manage and the Service Desk share one sidebar: the work views, then each
-// category as a heading over the design's queues, then the desk's settings.
+// category as a heading over the design's queues, then the desk's settings,
+// then the event log.
 // A work view (`view`) lists across categories, so it is no area of the role
 // matrix and is read whenever a category is. Requests carry no queue yet, so
 // each of a category's queues lists the whole category; the first is shown
@@ -54,6 +55,7 @@ const MANAGE_GROUPS = [
   { key: 'work', labelKey: 'project.console.groups.work' },
   { key: 'categories', queues: true },
   { key: 'settings' },
+  { key: 'log' },
 ]
 
 const deskView = (key, icon, hue, group = 'work') => ({
@@ -107,6 +109,7 @@ const MANAGE_SECTIONS = [
   category('reviews', 'pi-refresh', 'orange'),
   category('backlog', 'pi-list', 'amber'),
   { ...deskView('deskSettings', 'pi-cog', 'slate', 'settings'), deskOnly: true },
+  section('eventLog', 'pi-history', 'slate', 'log'),
 ]
 
 // A queue's key as a request stores it: 'firstLine' is 'first_line'.

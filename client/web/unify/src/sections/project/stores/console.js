@@ -297,6 +297,28 @@ export const useConsoleStore = defineStore('project-console', () => {
 
   // The configuration changes recorded against a version, newest first; a
   // page older than `before` (an action ID) when given.
+  // A page of the version's event log under `query` (see config/eventLog),
+  // its actors' names loaded.
+  async function loadEventLog(project, query = {}, before = '') {
+    const { set = [] } = await $SystemAPI.projectEventLog({
+      projectID: project.projectID,
+      ...query,
+      ...(before ? { beforeActionID: before } : {}),
+      limit: 50,
+    })
+    await ensureUsers(set.map(e => String(e.actorID)).filter(id => id && id !== '0'))
+    return set
+  }
+
+  async function loadEventLogCounts(project, query = {}) {
+    const counts = await $SystemAPI.projectEventLogCounts({
+      projectID: project.projectID,
+      ...query,
+    })
+    await ensureUsers(counts.actors || [])
+    return counts
+  }
+
   async function loadChangelog(project, before = '') {
     const { set = [] } = await $SystemAPI.projectChangelog({
       projectID: project.projectID,
@@ -749,6 +771,8 @@ export const useConsoleStore = defineStore('project-console', () => {
     saveDeskQueue,
     loadPlan,
     loadChangelog,
+    loadEventLog,
+    loadEventLogCounts,
     publish,
     updateGates,
     raiseGate,

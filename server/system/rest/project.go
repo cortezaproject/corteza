@@ -2,6 +2,7 @@ package rest
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	"github.com/crusttech/human/server/pkg/actionlog"
@@ -90,6 +91,8 @@ type (
 		Gates(ctx context.Context, projectID uint64) (*types.ProjectGateView, error)
 		Approvals(ctx context.Context, projectID uint64, allVersions bool) ([]*types.ProjectApprovalItem, error)
 		Changelog(ctx context.Context, projectID, beforeActionID uint64, limit uint) ([]*service.ProjectChangelogEntry, error)
+		EventLog(ctx context.Context, projectID uint64, f service.ProjectEventLogFilter) ([]*service.ProjectEventLogEntry, error)
+		EventLogCounts(ctx context.Context, projectID uint64, f service.ProjectEventLogFilter) (*service.ProjectEventLogCounts, error)
 		UpdateGates(ctx context.Context, projectID uint64, g types.ProjectGates) (*types.ProjectGateView, error)
 		RaiseGateRequest(ctx context.Context, projectID uint64, gate, note string) (*types.ProjectGateView, error)
 		SignGateRequest(ctx context.Context, projectID uint64, requestID, note string) (*types.ProjectGateView, error)
@@ -339,6 +342,42 @@ func (ctrl *Project) Changelog(ctx context.Context, r *request.ProjectChangelog)
 		return nil, err
 	}
 	return map[string]any{"set": set}, nil
+}
+
+func (ctrl *Project) EventLog(ctx context.Context, r *request.ProjectEventLog) (interface{}, error) {
+	f, err := eventLogFilter(r.From, r.To, r.Stage, r.Outcome, r.ActorID)
+	if err != nil {
+		return nil, err
+	}
+	f.BeforeActionID, f.Limit = r.BeforeActionID, r.Limit
+	set, err := ctrl.svc.EventLog(ctx, r.ProjectID, f)
+	if err != nil {
+		return nil, err
+	}
+	return map[string]any{"set": set}, nil
+}
+
+func (ctrl *Project) EventLogCounts(ctx context.Context, r *request.ProjectEventLogCounts) (interface{}, error) {
+	f, err := eventLogFilter(r.From, r.To, r.Stage, r.Outcome, r.ActorID)
+	if err != nil {
+		return nil, err
+	}
+	return ctrl.svc.EventLogCounts(ctx, r.ProjectID, f)
+}
+
+// eventLogFilter reads the event log's query; outcome is "failed",
+// "succeeded" or empty for both.
+func eventLogFilter(from, to *time.Time, stage, outcome string, actorID uint64) (service.ProjectEventLogFilter, error) {
+	f := service.ProjectEventLogFilter{From: from, To: to, Stage: stage, ActorID: actorID}
+	switch outcome {
+	case "":
+	case "failed", "succeeded":
+		failed := outcome == "failed"
+		f.Failed = &failed
+	default:
+		return f, fmt.Errorf("unknown outcome %q (failed or succeeded)", outcome)
+	}
+	return f, nil
 }
 
 func (ctrl *Project) Approvals(ctx context.Context, r *request.ProjectApprovals) (interface{}, error) {

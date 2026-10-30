@@ -401,7 +401,9 @@
       "automation runs": "automationRuns",
       "automation run": "automationRun",
       "projectRequestDesk approvals": "projectRequestDeskApprovals",
-      "settings encryption": "settingsEncryption"
+      "settings encryption": "settingsEncryption",
+      "project eventLog": "projectEventLog",
+      "project eventLogCounts": "projectEventLogCounts"
     },
     "compose": {
       "namespace list": "findNamespaces",

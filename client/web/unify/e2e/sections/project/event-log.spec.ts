@@ -1,0 +1,115 @@
+import { byTestId, expect as baseExpect, shot, test, type Api } from '../../fixtures'
+import { removeProject } from './_members'
+
+// The steps wait on a shared dev stack, often under a peer's build.
+const expect = baseExpect.configure({ timeout: 20000 })
+
+type Page = import('@playwright/test').Page
+
+// The event log (sections/project/components/eventLog): the last entry of
+// Manage's sidebar and of the Service Desk's, listing what was recorded
+// against the version. A record created in the project's data layer shows
+// under Build › Data layer, and a refused sign-off request as a failure, with
+// the totals counting both; picking only failures leaves the failure. The
+// desk asks for a project before it shows one's log, then shows the same
+// entries.
+//
+// The project is made and removed here through the API as the e2e
+// administrator, who also makes the record and the refused request.
+
+const STAMP = Date.now()
+
+test.describe.serial('the event log', () => {
+  test.describe.configure({ timeout: 180000 })
+
+  let projectID = ''
+
+  // A first load can end on the home page; go again until `marker` shows.
+  const open = async (page: Page, path: string, marker: string) => {
+    await expect(async () => {
+      if (!page.url().includes(path)) await page.goto(path)
+      await expect(byTestId(page, marker)).toBeVisible({ timeout: 10000 })
+    }).toPass({ timeout: 60000 })
+  }
+
+  const recordEntry = (page: Page) =>
+    page.locator('[data-kind="compose:record"][data-action="create"]')
+  const failedEntry = (page: Page) =>
+    page.locator('[data-failed="true"][data-action="raiseGateRequest"]')
+
+  test.beforeAll(async ({ api }: { api: Api }) => {
+    const project = await api.system('projectCreate', {
+      handle: `e2e_eventlog_${STAMP}`,
+      meta: { name: `e2e Event log ${STAMP}` },
+    })
+    projectID = project.projectID
+
+    const module = await api.compose('moduleCreate', {
+      namespaceID: project.config.namespaceID,
+      name: 'Ticket',
+      handle: 'ticket',
+      fields: [{ name: 'title', kind: 'String' }],
+      meta: {},
+    })
+    await api.compose('recordCreate', {
+      namespaceID: project.config.namespaceID,
+      moduleID: module.moduleID,
+      values: [{ name: 'title', value: 'Printer on fire' }],
+    })
+    await baseExpect(
+      api.system('projectRaiseGateRequest', { projectID, gate: 'nope', note: 'e2e' }),
+    ).rejects.toThrow()
+  })
+
+  test.afterAll(async ({ api }: { api: Api }) => {
+    await removeProject(api, projectID, [])
+  })
+
+  test("Manage's last entry lists records and failures, with their totals", async ({ page }) => {
+    await open(page, `/projects/${projectID}/manage/eventLog`, 'event-log-list')
+
+    const nav = await byTestId(page, 'section-nav')
+      .locator('[data-test-id^="section-"]:not([data-test-id^="section-count"])')
+      .evaluateAll(els => els.map(el => el.getAttribute('data-test-id')))
+    expect(nav.at(-1)).toBe('section-eventLog')
+
+    await expect(recordEntry(page)).toHaveCount(1)
+    await expect(recordEntry(page)).toContainText('created a record')
+    await expect(recordEntry(page)).toContainText('Build › Data Layer')
+    await expect(failedEntry(page)).toHaveCount(1)
+    await expect(failedEntry(page).locator('[data-test-id="event-log-failed-pill"]')).toBeVisible()
+    await expect(failedEntry(page)).toContainText('this version does not carry that gate')
+
+    await expect(
+      byTestId(page, 'event-log-stat-errors').locator('[data-test-id="stat-value"]'),
+    ).toHaveText('1')
+    const events = Number(
+      await byTestId(page, 'event-log-stat-events')
+        .locator('[data-test-id="stat-value"]')
+        .innerText(),
+    )
+    expect(events).toBeGreaterThanOrEqual(4)
+    await shot(page, 'event-log-manage')
+
+    await byTestId(page, 'event-log-filter').click()
+    await byTestId(page, 'event-log-filter-outcome-failed').locator('label').click()
+    await expect(recordEntry(page)).toHaveCount(0)
+    await expect(failedEntry(page)).toHaveCount(1)
+    await expect(
+      byTestId(page, 'event-log-stat-events').locator('[data-test-id="stat-value"]'),
+    ).toHaveText('1')
+  })
+
+  test('the Service Desk asks for a project, then shows its log', async ({ page }) => {
+    await open(page, '/desk/eventLog', 'desk-event-log-pick')
+    const nav = await byTestId(page, 'section-nav')
+      .locator('[data-test-id^="section-"]:not([data-test-id^="section-count"])')
+      .evaluateAll(els => els.map(el => el.getAttribute('data-test-id')))
+    expect(nav.at(-1)).toBe('section-eventLog')
+
+    await open(page, `/desk/eventLog?project=${projectID}`, 'event-log-list')
+    await expect(recordEntry(page)).toHaveCount(1)
+    await expect(failedEntry(page)).toHaveCount(1)
+    await shot(page, 'event-log-desk')
+  })
+})

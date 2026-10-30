@@ -100,6 +100,7 @@ describe('STAGES', () => {
         'reviews',
         'backlog',
         'deskSettings',
+        'eventLog',
       ],
     ],
     ['comply', ['euAiAct', 'iso42001', 'uk', 'gdpr']],
@@ -140,7 +141,7 @@ describe('STAGES', () => {
   })
 
   // The Service Desk shows Manage's sidebar: the work views, each category as
-  // a heading over the design's queues, then the desk's settings.
+  // a heading over the design's queues, the desk's settings, the event log.
   it('gives the Service Desk the grouped Manage sections', () => {
     const manage = stageByKey('manage')
     expect(DESK.nav).toBe('groups')
@@ -150,7 +151,26 @@ describe('STAGES', () => {
       ['work', 'project.console.groups.work', false],
       ['categories', '', true],
       ['settings', '', false],
+      ['log', '', false],
     ])
+  })
+
+  // The event log is the sidebar's last entry, an area of the role matrix
+  // (not a work view), read in a project's Manage and in the desk alike.
+  it('ends the Manage sidebar with the event log', () => {
+    const manage = stageByKey('manage')
+    const last = manage.sections[manage.sections.length - 1]
+    expect(last).toMatchObject({ key: 'eventLog', group: 'log', icon: 'pi pi-history' })
+    expect(last.view).toBeUndefined()
+    expect(last.deskOnly).toBeUndefined()
+    const reads = area => area !== 'manage.eventLog'
+    expect(readableStage(manage, reads).sections.map(s => s.key)).not.toContain('eventLog')
+    expect(readableStage(manage, () => true).sections.at(-1).key).toBe('eventLog')
+    expect(
+      readableStage(DESK, () => true)
+        .sections.slice(-2)
+        .map(s => s.key),
+    ).toEqual(['deskSettings', 'eventLog'])
   })
 
   it("lists the design's queues under each category", () => {

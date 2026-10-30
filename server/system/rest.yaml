@@ -5157,6 +5157,34 @@ endpoints:
           get:
             - { type: uint64, name: beforeActionID, title: Only changes older than this action }
             - { type: uint, name: limit, title: 'How many changes to return (default 50, at most 200)' }
+      - name: eventLog
+        method: GET
+        title: List what was recorded against a project version, newest first, reads left out
+        path: '/{projectID}/event-log'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+          get:
+            - { type: uint64, name: beforeActionID, title: Only events older than this action }
+            - { type: uint, name: limit, title: 'How many events to return (default 50, at most 200)' }
+            - { type: '*time.Time', name: from, title: Only events at or after this time }
+            - { type: '*time.Time', name: to, title: Only events before this time }
+            - { type: string, name: stage, title: Only events shown in this stage's sections }
+            - { type: string, name: outcome, title: 'Only events that failed (failed) or went through (succeeded)' }
+            - { type: uint64, name: actorID, title: Only events of this user }
+      - name: eventLogCounts
+        method: GET
+        title: Count what was recorded against a project version, by day, as the event log lists it
+        path: '/{projectID}/event-log/counts'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+          get:
+            - { type: '*time.Time', name: from, title: Only events at or after this time }
+            - { type: '*time.Time', name: to, title: Only events before this time }
+            - { type: string, name: stage, title: Only events shown in this stage's sections }
+            - { type: string, name: outcome, title: 'Only events that failed (failed) or went through (succeeded)' }
+            - { type: uint64, name: actorID, title: Only events of this user }
       - name: approvals
         method: GET
         title: List the gate requests the caller may see, on one version or every version of the project

@@ -91,7 +91,17 @@
             data-test-id="pane-body"
           >
             <template v-if="section && body">
-              <template v-if="sectionKey === 'approvals'">
+              <template v-if="sectionKey === 'eventLog'">
+                <EventLogPage
+                  v-if="eventLogProject"
+                  :key="eventLogProject.projectID"
+                  :project="eventLogProject"
+                />
+                <CEmptyState v-else data-test-id="desk-event-log-pick">
+                  {{ $t(`${D}.eventLogPick`) }}
+                </CEmptyState>
+              </template>
+              <template v-else-if="sectionKey === 'approvals'">
                 <ApprovalsInbox
                   v-if="!projectFilter || approvalsProject"
                   :key="approvalsProject?.projectID || 'every'"
@@ -155,7 +165,7 @@ import { itemIsOpen, sectionBody, sectionHasViews } from '../../project/config/s
 import { DESK, landingSection, queueValue, subOf } from '../../project/config/stages'
 import { liveVersion, useConsoleStore, workingVersion } from '../../project/stores/console'
 
-const { CInputSelect, CSegmented } = components
+const { CEmptyState, CInputSelect, CSegmented } = components
 
 const ApprovalsInbox = defineAsyncComponent(
   () => import('../../project/components/approvals/ApprovalsInbox.vue'),
@@ -165,6 +175,9 @@ const DeskSettings = defineAsyncComponent(
 )
 const DeskRequests = defineAsyncComponent(
   () => import('../../project/components/desk/DeskRequests.vue'),
+)
+const EventLogPage = defineAsyncComponent(
+  () => import('../../project/components/eventLog/EventLogPage.vue'),
 )
 
 // The Service Desk: Manage's sidebar and request list over the live requests
@@ -247,10 +260,20 @@ const approvalVersions = computed(() => [
     })),
 ])
 
+// The event log reads one version: the current one, or any picked.
+const eventLogVersions = computed(() => [
+  { value: EVERY, label: t(`${D}.filters.currentVersion`) },
+  ...approvalVersions.value.slice(1),
+])
+
 // Live versions, live and archived ones, or, of one project, one archived
-// version; on Gate approvals, any version.
+// version; on Gate approvals and the event log, any version.
 const versionOptions = computed(() =>
-  sectionKey.value === 'approvals' ? approvalVersions.value : requestVersions.value,
+  sectionKey.value === 'approvals'
+    ? approvalVersions.value
+    : sectionKey.value === 'eventLog'
+      ? eventLogVersions.value
+      : requestVersions.value,
 )
 const requestVersions = computed(() => [
   { value: EVERY, label: t(`${D}.filters.current`) },
@@ -286,6 +309,17 @@ const openTarget = computed(() => {
 const approvalsProject = computed(() => {
   if (!projectFilter.value) return null
   const v = liveVersion(versions.value) || workingVersion(versions.value)
+  return v ? store.projectById(v.id) : null
+})
+
+// The version the event log reads: the one picked, else the picked project's
+// live version, else its working one; none without a project.
+const eventLogProject = computed(() => {
+  if (!projectFilter.value) return null
+  const v =
+    versions.value.find(x => x.id === versionFilter.value) ||
+    liveVersion(versions.value) ||
+    workingVersion(versions.value)
   return v ? store.projectById(v.id) : null
 })
 

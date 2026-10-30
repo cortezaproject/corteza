@@ -122,6 +122,7 @@ func TestProjectStageSectionsMatchTheConsole(t *testing.T) {
 	require.Equal(t, ProjectStageSections, got)
 	require.True(t, ValidProjectArea("build.dataLayer"))
 	require.True(t, ValidProjectArea("manage"))
+	require.True(t, ValidProjectArea("manage.eventLog"))
 	require.False(t, ValidProjectArea("context.bogusSection"))
 	require.False(t, ValidProjectArea("publish"))
 }

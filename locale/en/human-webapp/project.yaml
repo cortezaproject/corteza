@@ -142,6 +142,74 @@ console:
     roleMember:
       memberAdd: 'Added "{name}" to the end-user role "{role}"'
       memberRemove: 'Removed "{name}" from the end-user role "{role}"'
+  eventLog:
+    lead: 'Everything recorded against {version} of this project, most recent first: configuration and operations alike, failures included.'
+    search: Search the loaded events…
+    refresh: Load the latest events
+    loadFailed: The event log could not be loaded.
+    count: 'No events | 1 event | {count} events'
+    empty: Nothing has been recorded against this version yet.
+    noMatch: No events match these filters.
+    more: Show older events
+    failed: Failed
+    showChanges: Show the field changes
+    changed: changed (too long to show)
+    system: The system
+    noArea: Project
+    object: '{kind} "{name}"'
+    objectNoName: 'a {kind}'
+    objectNoNameAn: 'an {kind}'
+    span: '{from} – {to}'
+    stats:
+      events: 'Events | Event | Events'
+      people: 'People | Person | People'
+      errors: 'Errors | Error | Errors'
+    bar:
+      day: 'No events on {day} | 1 event on {day} | {count} events on {day}'
+      week: 'No events in the week of {day} | 1 event in the week of {day} | {count} events in the week of {day}'
+      month: 'No events in {day} | 1 event in {day} | {count} events in {day}'
+    filters:
+      range: Period
+      allTime: All time
+      stage: Stage
+      anyStage: Any stage
+      outcome: Outcome
+      anyOutcome: Failed or went through
+      actor: Done by
+      anyone: Anyone
+    ranges:
+      1D: Today
+      5D: Last 5 days
+      1M: Last month
+      6M: Last 6 months
+      YTD: This year so far
+      1Y: Last year
+      5Y: Last 5 years
+    outcomes:
+      failed: Failed
+      succeeded: Went through
+    verbs:
+      create: created
+      update: updated
+      delete: deleted
+      undelete: restored
+      archive: archived
+      unarchive: unarchived
+      publish: published
+      run: ran
+      memberAdd: added a member to
+      memberRemove: removed a member from
+      regenerateKey: regenerated the widget key of
+    types:
+      compose:
+        record: record
+      system:
+        ai-conversation: AI conversation
+        project-request: request
+        project-monitoring-rule: monitoring rule
+        project-runtime-enforcement: runtime enforcement rule
+        project-ai-system: AI system
+        project-dpia: DPIA
   publishFlow:
     lead: '{version} replaces {live} as the live project. Check what changes, decide what happens to the live data, get every gate signed, then put it live.'
     leadFirst: '{version} is the first version of this project. Get every gate signed, then put it live.'
@@ -1719,6 +1787,8 @@ console:
       allVersions: Live and archived versions
       everyVersion: All versions
       archived: '{version} · Archived'
+      currentVersion: Current version
+    eventLogPick: Pick a project above to see its event log.
     leads:
       my: Everything assigned to you, across the projects and categories you can see, newest first.
       approvals: Gate requests raised on the picked project, on every version, and where each one stands.
@@ -5914,6 +5984,7 @@ console:
     board: Team board
     overview: Service overview
     deskSettings: Desk settings
+    eventLog: Event log
     incidents: Incidents
     features: Features
     privacy: Privacy
@@ -5971,6 +6042,7 @@ console:
     board: Every open request, by who is working it. Move one to another member of its project to rebalance the load; the move is logged on the request.
     overview: Every queue on the desk, how it is holding against its service level, and what has been escalated to the service manager.
     deskSettings: "How the desk runs: its service levels, its queues and who works each one, the approval matrix, the channels requests arrive by, the projects it serves, its members, and the change log of all of it."
+    eventLog: Everything recorded against this version of the project, configuration and operations alike, failures included.
     incidents: Something went wrong in production and somebody has to respond.
     features: Requested changes to what the system does.
     privacy: Requests and obligations about personal data.

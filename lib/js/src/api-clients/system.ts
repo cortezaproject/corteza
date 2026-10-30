@@ -12889,6 +12889,100 @@ export default class System {
     return `/projects/${projectID}/changelog`
   }
 
+  // List what was recorded against a project version, newest first, reads left out
+  async projectEventLog(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID, beforeActionID, limit, from, to, stage, outcome, actorID } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.projectEventLogEndpoint({
+        projectID,
+      }),
+    }
+    cfg.params = {
+      beforeActionID,
+      limit,
+      from,
+      to,
+      stage,
+      outcome,
+      actorID,
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectEventLogCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectEventLog(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectEventLogEndpoint(a: KV): string {
+    const { projectID } = a || {}
+    return `/projects/${projectID}/event-log`
+  }
+
+  // Count what was recorded against a project version, by day, as the event log lists it
+  async projectEventLogCounts(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID, from, to, stage, outcome, actorID } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.projectEventLogCountsEndpoint({
+        projectID,
+      }),
+    }
+    cfg.params = {
+      from,
+      to,
+      stage,
+      outcome,
+      actorID,
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectEventLogCountsCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectEventLogCounts(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectEventLogCountsEndpoint(a: KV): string {
+    const { projectID } = a || {}
+    return `/projects/${projectID}/event-log/counts`
+  }
+
   // List the gate requests the caller may see, on one version or every version of the project
   async projectApprovals(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
     const { projectID, allVersions } = (a as KV) || {}

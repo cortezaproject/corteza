@@ -39,6 +39,7 @@ export const DESK_BODIES = {
   tasks: requests('tasks'),
   reviews: requests('reviews'),
   backlog: requests('backlog'),
+  eventLog: defineAsyncComponent(() => import('../components/eventLog/EventLogPage.vue')),
 }
 
 // Built section bodies, by stage and section key. A section missing here

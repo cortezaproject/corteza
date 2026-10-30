@@ -503,6 +503,80 @@ type (
 		Limit uint
 	}
 
+	ProjectEventLog struct {
+		// ProjectID PATH parameter
+		//
+		// Project ID
+		ProjectID uint64 `json:",string"`
+
+		// BeforeActionID GET parameter
+		//
+		// Only events older than this action
+		BeforeActionID uint64 `json:",string"`
+
+		// Limit GET parameter
+		//
+		// How many events to return (default 50, at most 200)
+		Limit uint
+
+		// From GET parameter
+		//
+		// Only events at or after this time
+		From *time.Time
+
+		// To GET parameter
+		//
+		// Only events before this time
+		To *time.Time
+
+		// Stage GET parameter
+		//
+		// Only events shown in this stage's sections
+		Stage string
+
+		// Outcome GET parameter
+		//
+		// Only events that failed (failed) or went through (succeeded)
+		Outcome string
+
+		// ActorID GET parameter
+		//
+		// Only events of this user
+		ActorID uint64 `json:",string"`
+	}
+
+	ProjectEventLogCounts struct {
+		// ProjectID PATH parameter
+		//
+		// Project ID
+		ProjectID uint64 `json:",string"`
+
+		// From GET parameter
+		//
+		// Only events at or after this time
+		From *time.Time
+
+		// To GET parameter
+		//
+		// Only events before this time
+		To *time.Time
+
+		// Stage GET parameter
+		//
+		// Only events shown in this stage's sections
+		Stage string
+
+		// Outcome GET parameter
+		//
+		// Only events that failed (failed) or went through (succeeded)
+		Outcome string
+
+		// ActorID GET parameter
+		//
+		// Only events of this user
+		ActorID uint64 `json:",string"`
+	}
+
 	ProjectApprovals struct {
 		// ProjectID PATH parameter
 		//
@@ -2936,6 +3010,232 @@ func (r *ProjectChangelog) Fill(req *http.Request) (err error) {
 		}
 		if val, ok := tmp["limit"]; ok && len(val) > 0 {
 			r.Limit, err = payload.ParseUint(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+	}
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "projectID")
+		r.ProjectID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewProjectEventLog request
+func NewProjectEventLog() *ProjectEventLog {
+	return &ProjectEventLog{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectEventLog) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"projectID":      r.ProjectID,
+		"beforeActionID": r.BeforeActionID,
+		"limit":          r.Limit,
+		"from":           r.From,
+		"to":             r.To,
+		"stage":          r.Stage,
+		"outcome":        r.Outcome,
+		"actorID":        r.ActorID,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectEventLog) GetProjectID() uint64 {
+	return r.ProjectID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectEventLog) GetBeforeActionID() uint64 {
+	return r.BeforeActionID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectEventLog) GetLimit() uint {
+	return r.Limit
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectEventLog) GetFrom() *time.Time {
+	return r.From
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectEventLog) GetTo() *time.Time {
+	return r.To
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectEventLog) GetStage() string {
+	return r.Stage
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectEventLog) GetOutcome() string {
+	return r.Outcome
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectEventLog) GetActorID() uint64 {
+	return r.ActorID
+}
+
+// Fill processes request and fills internal variables
+func (r *ProjectEventLog) Fill(req *http.Request) (err error) {
+
+	{
+		// GET params
+		tmp := req.URL.Query()
+
+		if val, ok := tmp["beforeActionID"]; ok && len(val) > 0 {
+			r.BeforeActionID, err = payload.ParseUint64(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["limit"]; ok && len(val) > 0 {
+			r.Limit, err = payload.ParseUint(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["from"]; ok && len(val) > 0 {
+			r.From, err = payload.ParseISODatePtrWithErr(val[0])
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["to"]; ok && len(val) > 0 {
+			r.To, err = payload.ParseISODatePtrWithErr(val[0])
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["stage"]; ok && len(val) > 0 {
+			r.Stage, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["outcome"]; ok && len(val) > 0 {
+			r.Outcome, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["actorID"]; ok && len(val) > 0 {
+			r.ActorID, err = payload.ParseUint64(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+	}
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "projectID")
+		r.ProjectID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewProjectEventLogCounts request
+func NewProjectEventLogCounts() *ProjectEventLogCounts {
+	return &ProjectEventLogCounts{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectEventLogCounts) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"projectID": r.ProjectID,
+		"from":      r.From,
+		"to":        r.To,
+		"stage":     r.Stage,
+		"outcome":   r.Outcome,
+		"actorID":   r.ActorID,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectEventLogCounts) GetProjectID() uint64 {
+	return r.ProjectID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectEventLogCounts) GetFrom() *time.Time {
+	return r.From
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectEventLogCounts) GetTo() *time.Time {
+	return r.To
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectEventLogCounts) GetStage() string {
+	return r.Stage
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectEventLogCounts) GetOutcome() string {
+	return r.Outcome
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectEventLogCounts) GetActorID() uint64 {
+	return r.ActorID
+}
+
+// Fill processes request and fills internal variables
+func (r *ProjectEventLogCounts) Fill(req *http.Request) (err error) {
+
+	{
+		// GET params
+		tmp := req.URL.Query()
+
+		if val, ok := tmp["from"]; ok && len(val) > 0 {
+			r.From, err = payload.ParseISODatePtrWithErr(val[0])
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["to"]; ok && len(val) > 0 {
+			r.To, err = payload.ParseISODatePtrWithErr(val[0])
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["stage"]; ok && len(val) > 0 {
+			r.Stage, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["outcome"]; ok && len(val) > 0 {
+			r.Outcome, err = val[0], nil
+			if err != nil {
+				return err
+			}
+		}
+		if val, ok := tmp["actorID"]; ok && len(val) > 0 {
+			r.ActorID, err = payload.ParseUint64(val[0]), nil
 			if err != nil {
 				return err
 			}

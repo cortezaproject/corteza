@@ -1,0 +1,174 @@
+package service
+
+import (
+	"context"
+	"strconv"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/crusttech/human/server/pkg/actionlog"
+	"github.com/crusttech/human/server/pkg/projectaccess"
+	"github.com/stretchr/testify/require"
+)
+
+// reportingActionlog is memoryActionlog that also groups its actions the way
+// the store's report does for the event log: by day, resource type, action
+// and actor, counting actions and failures.
+type reportingActionlog struct{ memoryActionlog }
+
+func (m *reportingActionlog) Report(_ context.Context, rr actionlog.ReportRequest) (actionlog.ReportRowSet, error) {
+	typeOf := func(resource string) string {
+		for _, t := range rr.ResourceTypes {
+			r := strings.TrimPrefix(resource, "corteza::")
+			if r == t || strings.HasPrefix(r, t+"/") {
+				return t
+			}
+		}
+		return ""
+	}
+	rows := map[string]*actionlog.ReportRow{}
+	out := actionlog.ReportRowSet{}
+	for _, a := range m.actions {
+		if rr.ResourceRevisionID != 0 && a.ResourceRevisionID != rr.ResourceRevisionID {
+			continue
+		}
+		dims := map[string]any{
+			"day":          a.Timestamp.Format("2006-01-02"),
+			"resourceType": typeOf(a.Resource),
+			"action":       a.Action,
+			"actor":        strconv.FormatUint(a.ActorID, 10),
+		}
+		key := dims["day"].(string) + dims["resourceType"].(string) + a.Action + dims["actor"].(string)
+		row := rows[key]
+		if row == nil {
+			row = &actionlog.ReportRow{Dimensions: dims, Metrics: map[string]float64{}}
+			rows[key] = row
+			out = append(out, row)
+		}
+		row.Metrics["count"]++
+		if a.Error != "" {
+			row.Metrics["errors"]++
+		}
+	}
+	return out, nil
+}
+
+// TestEventLogListsWhatHappened — everything recorded against the version,
+// records and failures included and reads left out, newest first; each entry
+// only for those who read the section showing it, the log only for those who
+// read Manage › Event log.
+func TestEventLogListsWhatHappened(t *testing.T) {
+	svc, s := newTestProjectRevisionService(t)
+	log := &reportingActionlog{}
+	svc.actionlog = log
+	p := seedRevisionProject(t, s, "eventlog")
+	other := seedRevisionProject(t, s, "eventlog-other")
+
+	reader, noData, noLog := nextID(), nextID(), nextID()
+	projectaccess.SetLookup(func(id uint64) projectaccess.Access {
+		return projectaccess.Access{
+			Members: []uint64{reader, noData, noLog},
+			SectionReaders: map[string][]uint64{
+				"manage.eventLog":  {reader, noData},
+				"build.dataLayer":  {reader, noLog},
+				"build.agents":     {reader, noData, noLog},
+				"context.policies": {reader, noData, noLog},
+			},
+		}
+	})
+	t.Cleanup(func() { projectaccess.SetLookup(nil) })
+
+	day1 := time.Date(2026, 10, 22, 12, 0, 0, 0, time.UTC)
+	day2 := day1.Add(24 * time.Hour)
+	add := func(id, rev, actor uint64, at time.Time, resource, action, errText string) {
+		log.actions = append(log.actions, &actionlog.Action{
+			ID: id, ResourceRevisionID: rev, ActorID: actor, Timestamp: at,
+			Resource: resource, Action: action, Error: errText, Description: action + " " + resource,
+		})
+	}
+	add(1, p.ID, reader, day1, "corteza::system:project-policy/2", "create", "")
+	add(2, p.ID, reader, day1, "corteza::compose:record/4/5/6", "create", "")
+	add(3, p.ID, reader, day1, "corteza::compose:record/4/5/6", "lookup", "")
+	add(4, p.ID, noData, day1, "system:agent/7", "run", "agent execution timed out")
+	add(5, other.ID, reader, day1, "corteza::compose:record/4/5/9", "create", "")
+	add(6, p.ID, 0, day2, "corteza::system:project/1", "update", "")
+	add(7, p.ID, reader, day2, "corteza::compose:record/4/5/6", "delete", "")
+
+	ids := func(entries []*ProjectEventLogEntry) []uint64 {
+		out := make([]uint64, len(entries))
+		for i, e := range entries {
+			out[i] = e.ID
+		}
+		return out
+	}
+
+	all, err := svc.EventLog(asUser(reader), p.ID, ProjectEventLogFilter{})
+	require.NoError(t, err)
+	require.Equal(t, []uint64{7, 6, 4, 2, 1}, ids(all), "records and failures kept; no read, no other version")
+	require.Equal(t, "agent execution timed out", all[2].Error)
+	require.Equal(t, "build.dataLayer", all[0].Area)
+	require.Equal(t, "setup", all[1].Area, "the project's own actions are shown under Setup")
+
+	page, err := svc.EventLog(asUser(reader), p.ID, ProjectEventLogFilter{BeforeActionID: 6, Limit: 2})
+	require.NoError(t, err)
+	require.Equal(t, []uint64{4, 2}, ids(page), "the next page starts below the last entry")
+
+	theirs, err := svc.EventLog(asUser(noData), p.ID, ProjectEventLogFilter{})
+	require.NoError(t, err)
+	require.Equal(t, []uint64{6, 4, 1}, ids(theirs), "records are hidden without the data layer")
+
+	_, err = svc.EventLog(asUser(noLog), p.ID, ProjectEventLogFilter{})
+	require.Error(t, err, "a member who does not read the event log is refused")
+	_, err = svc.EventLogCounts(asUser(noLog), p.ID, ProjectEventLogFilter{})
+	require.Error(t, err)
+
+	failed, succeeded := true, false
+	onlyFailed, err := svc.EventLog(asUser(reader), p.ID, ProjectEventLogFilter{Failed: &failed})
+	require.NoError(t, err)
+	require.Equal(t, []uint64{4}, ids(onlyFailed))
+	wentThrough, err := svc.EventLog(asUser(reader), p.ID, ProjectEventLogFilter{Failed: &succeeded})
+	require.NoError(t, err)
+	require.Equal(t, []uint64{7, 6, 2, 1}, ids(wentThrough))
+
+	build, err := svc.EventLog(asUser(reader), p.ID, ProjectEventLogFilter{Stage: "build"})
+	require.NoError(t, err)
+	require.Equal(t, []uint64{7, 4, 2}, ids(build))
+
+	counts, err := svc.EventLogCounts(asUser(reader), p.ID, ProjectEventLogFilter{})
+	require.NoError(t, err)
+	require.Equal(t, uint(5), counts.Events, "the counts leave out what the list does")
+	require.Equal(t, uint(1), counts.Errors)
+	require.ElementsMatch(t, actorIDs(reader, noData), counts.Actors, "the system is no one")
+	require.Len(t, counts.Days, 2)
+	require.Equal(t, ProjectEventLogDay{Day: "2026-10-22", Events: 3, Errors: 1}, *counts.Days[0])
+	require.Equal(t, ProjectEventLogDay{Day: "2026-10-23", Events: 2}, *counts.Days[1])
+
+	theirCounts, err := svc.EventLogCounts(asUser(noData), p.ID, ProjectEventLogFilter{})
+	require.NoError(t, err)
+	require.Equal(t, uint(3), theirCounts.Events, "hidden records are not counted")
+
+	failedCounts, err := svc.EventLogCounts(asUser(reader), p.ID, ProjectEventLogFilter{Failed: &failed})
+	require.NoError(t, err)
+	require.Equal(t, uint(1), failedCounts.Events)
+	require.Equal(t, []string{strconv.FormatUint(noData, 10)}, failedCounts.Actors)
+
+	buildCounts, err := svc.EventLogCounts(asUser(reader), p.ID, ProjectEventLogFilter{Stage: "build"})
+	require.NoError(t, err)
+	require.Equal(t, uint(3), buildCounts.Events)
+}
+
+func actorIDs(ids ...uint64) []string {
+	out := make([]string, len(ids))
+	for i, id := range ids {
+		out[i] = strconv.FormatUint(id, 10)
+	}
+	return out
+}
+
+// The counts tell apart every kind a section gates, and the project itself.
+func TestEventLogCountsTellKindsApart(t *testing.T) {
+	require.Contains(t, eventLogTypes(), "compose:record")
+	require.Contains(t, eventLogTypes(), "system:project")
+	require.Contains(t, eventLogTypes(), "system:agent")
+}
