@@ -170,6 +170,12 @@ func actorIDs(ids ...uint64) []string {
 }
 
 // The counts tell apart every kind a section gates, and the project itself.
+func TestEventAreaPutsTheProjectsOwnUnderSetup(t *testing.T) {
+	require.Equal(t, "setup", eventArea("corteza::system:project", nil))
+	require.Equal(t, "setup", eventArea("corteza::compose:namespace", nil), "the namespace a draft is copied into")
+	require.Equal(t, "", eventArea("corteza::system:user", nil))
+}
+
 func TestEventLogCountsTellKindsApart(t *testing.T) {
 	require.Contains(t, eventLogTypes(), "compose:record")
 	require.Contains(t, eventLogTypes(), "system:project")

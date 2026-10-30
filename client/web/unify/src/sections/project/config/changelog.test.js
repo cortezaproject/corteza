@@ -32,6 +32,7 @@ describe('change log entries', () => {
     expect(nameOf(entry())).toBe('Acceptable use')
     expect(nameOf(entry({ description: 'created 517741277992583169' }))).toBe('')
     expect(nameOf(entry({ description: 'created proj_517741277990748161_tenant' }))).toBe('')
+    expect(nameOf(entry({ description: 'failed: raised Careers helper' }))).toBe('Careers helper')
   })
 
   it('lists what changed, leaving out bookkeeping and long values', () => {

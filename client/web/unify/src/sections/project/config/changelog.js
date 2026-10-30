@@ -62,10 +62,12 @@ export const areaOf = entry =>
 
 export const areaKey = entry => areaOf(entry).filter(Boolean).join('.')
 
-// The name the action log gave the resource: its description after the verb.
-// Empty when that is only an ID or a handle the console made up.
+// The name the action log gave the resource: its description after the verb,
+// and after the "failed: " a failed action's description starts with. Empty
+// when that is only an ID or a handle the console made up.
 export const nameOf = entry => {
   const rest = String(entry.description || '')
+    .replace(/^failed: /, '')
     .split(' ')
     .slice(1)
     .join(' ')
