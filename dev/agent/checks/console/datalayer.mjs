@@ -972,3 +972,86 @@ drive("a draft locks a saved field's type when its live module holds records", a
   check("a new field's type is free", !(await kindLocked(page)))
   await cancelField(page)
 })
+
+const consequences = tid('consequences-dialog')
+const inConsequences = id => `${consequences} ${tid(id)}`
+
+drive('deleting a used field on a draft shows its live values and uses first', async page => {
+  const live = throwawayProject(`Consequences ${Date.now().toString(36)}`)
+  const mod = api('POST', `/compose/namespace/${live.namespaceID}/module/`, {
+    name: 'Invoice',
+    handle: 'invoice',
+    meta: {},
+    fields: [
+      { name: 'amount', label: 'Amount', kind: 'String', options: {} },
+      { name: 'note', label: 'Note', kind: 'String', options: {} },
+    ],
+  })
+  api('POST', `/compose/namespace/${live.namespaceID}/module/${mod.moduleID}/record/`, {
+    values: [{ name: 'amount', value: '120.00' }],
+  })
+  setLive(live.projectID)
+  const draftID = draftRevision(live.projectID)
+  const ns = api('GET', `/system/projects/${draftID}`).config.namespaceID
+  const draftMod = api('GET', `/compose/namespace/${ns}/module/?handle=invoice`).set[0]
+  api('POST', `/compose/namespace/${ns}/page/`, {
+    title: 'Invoices',
+    blocks: [
+      {
+        kind: 'RecordList',
+        title: 'Invoices',
+        options: { moduleID: draftMod.moduleID, fields: ['amount'] },
+        xywh: [0, 0, 48, 24],
+      },
+    ],
+  })
+  const storedFields = () =>
+    api('GET', `/compose/namespace/${ns}/module/${draftMod.moduleID}`).fields.map(f => f.name)
+
+  await page.open(url(draftID, draftMod.moduleID), { until: fieldRow('Amount') })
+  await openField(page, 'Amount')
+  await page.click(inDialog('dl-field-delete'), { until: consequences })
+  await still(page)
+  check(
+    'the live record holding a value is counted',
+    (await text(page, inConsequences('consequences-live-records'))).startsWith(
+      'One record in the live version holds a value in it',
+    ),
+  )
+  const uses = await texts(page, inConsequences('consequences-use'))
+  check(
+    'the list page using it is named',
+    uses.some(u => u.includes('Invoices')),
+    uses.join(' | '),
+  )
+  check(
+    'nothing goes before the values are dropped',
+    !(await page.raw.locator(inConsequences('consequences-confirm')).isEnabled()),
+  )
+
+  await page.click(inConsequences('consequences-discard'), { settle: 0 })
+  await gone(page, consequences)
+  check('Discard keeps the field', (await count(page, fieldRow('Amount'))) === 1)
+  check("Discard leaves the field's dialog open", (await count(page, dialog)) === 1)
+
+  await page.click(inDialog('dl-field-delete'), { until: consequences })
+  await still(page)
+  await page.raw.locator(`${inConsequences('consequences-drop')} input`).check()
+  await page.click(inConsequences('consequences-confirm'), {
+    until: inConsequences('consequences-still-broken'),
+  })
+  check('Delete anyway asks once more', (await count(page, consequences)) === 1)
+  await page.click(inConsequences('consequences-confirm'), { settle: 0 })
+  await gone(page, consequences)
+  check('the field leaves the draft', (await count(page, fieldRow('Amount'))) === 0)
+  await saves(page, 'the module without the used field')
+  check('the save dropped it', !storedFields().includes('amount'), storedFields().join(','))
+
+  await openField(page, 'Note')
+  await page.click(inDialog('dl-field-delete'), { until: tid('dl-field-delete-confirm') })
+  check('an unused field takes the plain confirm', (await count(page, consequences)) === 0)
+  await page.click(tid('dl-field-delete-confirm'), { settle: 0 })
+  await gone(page, dialog)
+  await saves(page, 'the module without the unused field')
+  check('the unused field is dropped', !storedFields().includes('note'), storedFields().join(','))
+})

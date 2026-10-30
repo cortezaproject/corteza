@@ -29,6 +29,12 @@ vi.mock('@planetcrust/human-vue', () => ({
   changedAtField: header => ({ key: 'changedAt', header }),
   changedAtText: () => '',
   useConfirmDelete: () => ({ confirmDelete: vi.fn() }),
+  useModuleConsequences: () => ({
+    dialog: { visible: false, title: '', changes: [] },
+    ask: vi.fn(() => Promise.resolve({ go: true, confirmed: false, kept: [] })),
+    onConfirm: vi.fn(),
+    onDiscard: vi.fn(),
+  }),
   usePermissions: () => ({ open: openPermissions }),
   useResourceList: () => ({
     items: ref([]),
@@ -42,6 +48,7 @@ vi.mock('@planetcrust/human-vue', () => ({
   }),
   useModuleStore: () => ({ delete: vi.fn() }),
   components: {
+    CConsequencesDialog: { name: 'CConsequencesDialog', template: '<div />' },
     CViewContainer: { name: 'CViewContainer', template: '<div><slot /></div>' },
     CResourceList: {
       name: 'CResourceList',

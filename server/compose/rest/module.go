@@ -121,6 +121,34 @@ func (ctrl Module) beforeUpdate(ctx context.Context, res *types.Module, r *reque
 	res.Meta = r.Meta
 	res.Fields = r.Fields
 
+	if r.ConfirmConsequences {
+		return nil
+	}
+	return ctrl.refuseConsequences(ctx, r.NamespaceID, r.ModuleID, r.Fields, false)
+}
+
+// Delete deletes the module once what it costs is confirmed, or costs nothing.
+func (ctrl *Module) Delete(ctx context.Context, r *request.ModuleDelete) (interface{}, error) {
+	if !r.ConfirmConsequences {
+		if err := ctrl.refuseConsequences(ctx, r.NamespaceID, r.ModuleID, nil, true); err != nil {
+			return nil, err
+		}
+	}
+
+	return api.OK(), ctrl.module.DeleteByID(ctx, r.NamespaceID, r.ModuleID)
+}
+
+// refuseConsequences refuses a save or delete that would lose data or break
+// what uses the module.
+func (ctrl Module) refuseConsequences(ctx context.Context, namespaceID, moduleID uint64, fields types.ModuleFieldSet, deleting bool) error {
+	cc, err := ctrl.module.Consequences(ctx, namespaceID, moduleID, fields, deleting)
+	if err != nil {
+		return err
+	}
+	if len(cc.Changes) > 0 {
+		return service.ModuleErrConsequencesUnconfirmed()
+	}
+
 	return nil
 }
 

@@ -277,6 +277,9 @@ func (h *moduleHandler) update(ctx context.Context, req mcp.CallToolRequest) (*m
 			return nil, fmt.Errorf("invalid removeFields: %w", err)
 		}
 		mod.Fields = removeModuleFields(mod.Fields, toRemove)
+		if err = refuseConsequences(ctx, args, mod, false); err != nil {
+			return nil, err
+		}
 	}
 
 	// Config replaces wholesale: present-and-empty clears it.
@@ -366,6 +369,10 @@ func (h *moduleHandler) del(ctx context.Context, req mcp.CallToolRequest) (*mcp.
 		return nil, err
 	}
 
+	if err = refuseConsequences(ctx, args, mod, true); err != nil {
+		return nil, err
+	}
+
 	if err = cmpService.DefaultModule.DeleteByID(ctx, mod.NamespaceID, mod.ID); err != nil {
 		return nil, toolkit.Errf("module delete", err)
 	}
@@ -375,6 +382,48 @@ func (h *moduleHandler) del(ctx context.Context, req mcp.CallToolRequest) (*mcp.
 	}
 
 	return toolkit.TextResult("module %d deleted", mod.ID), nil
+}
+
+// refuseConsequences refuses saving mod's fields, or deleting it, when that
+// would lose data or break what uses the module, naming each cost, unless the
+// call confirms them.
+func refuseConsequences(ctx context.Context, args map[string]any, mod *cmpTypes.Module, deleting bool) error {
+	if toolkit.Bool(args, confirmConsequencesArg) {
+		return nil
+	}
+
+	cc, err := cmpService.DefaultModule.Consequences(ctx, mod.NamespaceID, mod.ID, mod.Fields, deleting)
+	if err != nil {
+		return toolkit.Errf("module consequences", err)
+	}
+	if len(cc.Changes) == 0 {
+		return nil
+	}
+
+	lines := make([]string, 0, len(cc.Changes))
+	for _, c := range cc.Changes {
+		what := "the module"
+		if c.Kind == cmpTypes.ModuleConsequenceFieldDeleted {
+			what = fmt.Sprintf("field %q", c.Field)
+		}
+		line := fmt.Sprintf("%s: %d records hold values here, %d in the live version", what, c.Records, c.LiveRecords)
+		if len(c.Uses) > 0 {
+			uses := make([]string, 0, len(c.Uses))
+			for _, u := range c.Uses {
+				at := u.Path
+				if at == "" {
+					at = u.Form
+				}
+				uses = append(uses, fmt.Sprintf("%s %q (%s)", u.ResourceType, u.Name, at))
+			}
+			line += "; used by " + strings.Join(uses, ", ")
+		}
+		lines = append(lines, line)
+	}
+
+	return fmt.Errorf("nothing was changed: this would lose data or break what uses it. %s. "+
+		"Fix those uses first, or call again with %s=true to go ahead anyway",
+		strings.Join(lines, ". "), confirmConsequencesArg)
 }
 
 func (h *moduleHandler) undelete(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {

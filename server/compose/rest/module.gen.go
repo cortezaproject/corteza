@@ -12,7 +12,6 @@ import (
 	"context"
 	"github.com/crusttech/human/server/compose/rest/request"
 	"github.com/crusttech/human/server/compose/types"
-	"github.com/crusttech/human/server/pkg/api"
 )
 
 func (ctrl *Module) List(ctx context.Context, r *request.ModuleList) (interface{}, error) {
@@ -63,8 +62,4 @@ func (ctrl *Module) Update(ctx context.Context, r *request.ModuleUpdate) (interf
 
 	res, err := ctrl.module.Update(ctx, res)
 	return ctrl.makePayload(ctx, res, err)
-}
-
-func (ctrl *Module) Delete(ctx context.Context, r *request.ModuleDelete) (interface{}, error) {
-	return api.OK(), ctrl.module.DeleteByID(ctx, r.NamespaceID, r.ModuleID)
 }

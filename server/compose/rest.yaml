@@ -1036,16 +1036,29 @@ endpoints:
                 parser: label.ParseStrings,
               }
             - { type: '*time.Time', name: updatedAt, title: Last update (or creation) date }
+            - {
+                type: 'bool',
+                name: confirmConsequences,
+                title: Save even though the save loses data or breaks what uses the module,
+                genHook: true,
+              }
       - name: delete
         method: DELETE
         title: Delete module
         path: '/{moduleID}'
+        genSkip: true
         parameters:
           path:
             - type: uint64
               name: moduleID
               required: true
               title: Module ID
+          get:
+            - {
+                type: 'bool',
+                name: confirmConsequences,
+                title: Delete even though it loses records or breaks what uses the module,
+              }
       - name: consequences
         method: POST
         title: What saving or deleting the module would cost

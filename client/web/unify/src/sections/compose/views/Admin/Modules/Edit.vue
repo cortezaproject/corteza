@@ -353,6 +353,12 @@
       </Card>
     </CViewContainer>
 
+    <CConsequencesDialog
+      v-bind="consequences.dialog"
+      @confirm="consequences.onConfirm"
+      @discard="consequences.onDiscard"
+    />
+
     <CSaveConflictDialog
       :visible="conflict.open.value"
       :subject="$t('general.editor.conflict.subject.module')"
@@ -367,13 +373,14 @@
       :back-to="true"
       @back="goBack({ name: 'admin.modules', params: { slug: route.params.slug } })"
     >
-      <CInputDelete
+      <Button
         v-if="isEdit && module.canDeleteModule"
         :label="$t('general.label.delete')"
-        :message="$t('module.edit.deleteConfirm')"
-        :header="module.name"
-        :disabled="deleting"
-        @confirm="handleDelete"
+        icon="pi pi-trash"
+        severity="danger"
+        :loading="deleting"
+        data-test-id="module-delete"
+        @click="onDelete"
       />
       <Button
         v-if="isEdit"
@@ -427,6 +434,7 @@ import {
   useDraftGuard,
   useSaveConflict,
   usePresence,
+  useModuleConsequences,
 } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, provide, ref, watch, nextTick } from 'vue'
 import CFieldConfigurator from '@/sections/compose/components/ModuleFields/Configurator/index.vue'
@@ -449,8 +457,8 @@ import {
 } from '@/sections/compose/lib/resource-translations'
 
 const {
+  CConsequencesDialog,
   CFieldMessage,
-  CInputDelete,
   CInputSelect,
   CLoadingState,
   CRouterLinkButton,
@@ -918,6 +926,16 @@ async function handleSubmit({ valid }) {
 
     if (isEdit.value) {
       payload.moduleID = module.value.moduleID
+      const decision = await consequences.ask({
+        ...payload,
+        title: t('general.editor.consequences.title.save', { name: module.value.name }),
+        keepable: true,
+        action: 'save',
+      })
+      if (!decision.go) return
+      if (decision.kept.length) await restoreFields(decision.kept)
+      payload.fields = module.value.fields
+      payload.confirmConsequences = decision.confirmed
       pendingPayload = payload
       const updated = await conflict.run()
       if (!updated) return
@@ -1007,7 +1025,52 @@ async function handleClone() {
   }
 }
 
-async function handleDelete() {
+// What saving or deleting the module costs, asked before either.
+const consequences = useModuleConsequences()
+
+// Puts fields kept in the consequences dialog back where the stored module
+// has them.
+async function restoreFields(ids) {
+  const stored = await moduleStore.findByID({
+    namespaceID: module.value.namespaceID,
+    moduleID: module.value.moduleID,
+    force: true,
+  })
+  stored.fields.forEach((f, at) => {
+    if (!ids.includes(f.fieldID)) return
+    module.value.fields.splice(Math.min(at, module.value.fields.length), 0, f)
+  })
+}
+
+// Deleting asks what it costs: a module nothing uses and without records
+// takes the plain confirm, any other the consequences dialog.
+async function onDelete() {
+  deleting.value = true
+  let decision
+  try {
+    decision = await consequences.ask({
+      namespaceID: module.value.namespaceID,
+      moduleID: module.value.moduleID,
+      deleting: true,
+      title: t('general.editor.consequences.title.module', { name: module.value.name }),
+    })
+  } catch (e) {
+    $toast.toastErrorHandler(t('notification.module.deleteFailed'))(e)
+    return
+  } finally {
+    deleting.value = false
+  }
+
+  if (decision.confirmed) return handleDelete(true)
+  if (!decision.go) return
+  confirmDelete({
+    message: t('module.edit.deleteConfirm'),
+    header: module.value.name,
+    onConfirm: () => handleDelete(false),
+  })
+}
+
+async function handleDelete(confirmConsequences) {
   deleting.value = true
   try {
     // namespaceID is required: the API client refuses the call before it
@@ -1017,6 +1080,7 @@ async function handleDelete() {
     await moduleStore.delete({
       namespaceID: module.value.namespaceID,
       moduleID: module.value.moduleID,
+      confirmConsequences,
     })
     capture()
     $toast.toastSuccess(t('notification.module.deleted'))

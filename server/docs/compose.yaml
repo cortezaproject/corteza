@@ -1315,6 +1315,12 @@ paths:
                     type: string
                     format: uint64
                     description: 64-bit integer as a string
+                - name: confirmConsequences
+                  in: query
+                  required: false
+                  description: Delete even though it loses records or breaks what uses the module
+                  schema:
+                    type: boolean
             responses:
                 "200":
                     description: The result under "response", or the failure under "error".
@@ -1383,6 +1389,9 @@ paths:
                                 config:
                                     type: object
                                     description: Configuration
+                                confirmConsequences:
+                                    type: boolean
+                                    description: Save even though the save loses data or breaks what uses the module
                                 fields:
                                     type: object
                                     description: Fields

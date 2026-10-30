@@ -378,7 +378,7 @@ func TestModuleFieldsUpdate_invalidHandle(t *testing.T) {
 
 	h.apiInit().
 		Post(fmt.Sprintf("/namespace/%d/module/%d", ns.ID, mod.ID)).
-		JSON(`{ "name": "mod", "fields": [{ "name": "a", "kind": "String" }] }`).
+		JSON(`{ "name": "mod", "confirmConsequences": true, "fields": [{ "name": "a", "kind": "String" }] }`).
 		Header("Accept", "application/json").
 		Expect(t).
 		Status(http.StatusOK).
@@ -755,7 +755,7 @@ func TestModuleFieldsUpdate_removedHasRecords(t *testing.T) {
 	helpers.AllowMe(h, types.ModuleRbacResource(0, 0), "update")
 
 	f := m.Fields[0]
-	fjs := fmt.Sprintf(`{ "name": "%s", "fields": [{ "fieldID": "%d", "name": "a", "kind": "String" }] }`, m.Name, f.ID)
+	fjs := fmt.Sprintf(`{ "name": "%s", "confirmConsequences": true, "fields": [{ "fieldID": "%d", "name": "a", "kind": "String" }] }`, m.Name, f.ID)
 	h.apiInit().
 		Post(fmt.Sprintf("/namespace/%d/module/%d", ns.ID, m.ID)).
 		JSON(fjs).

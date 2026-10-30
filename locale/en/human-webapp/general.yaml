@@ -27,6 +27,46 @@ editor:
     message: You have changes here that have not been saved. Leaving drops them.
     discard: Discard changes
     keep: Keep editing
+  consequences:
+    title:
+      field: Delete the field "{label}"?
+      module: Delete the module "{name}"?
+      save: Save the module "{name}"?
+    field: The field "{label}"
+    module: The module
+    data: Data
+    records: No record here holds a value in it | One record here holds a value in it | {count} records here hold a value in it
+    liveRecords: No record in the live version holds a value in it | One record in the live version holds a value in it; the value goes when this draft is published | {count} records in the live version hold a value in it; the values go when this draft is published
+    recordsModule: No record here | One record is saved in this module | {count} records are saved in this module
+    liveRecordsModule: No record in the live version | One record is saved in the live version of this module; it goes when this draft is published | {count} records are saved in the live version of this module; they go when this draft is published
+    drop: Drop the values
+    keep: Keep the field
+    failed: What this change would affect could not be checked, so nothing was changed. Try again.
+    usedBy: Used by · {count}
+    places: in one place | in one place | in {count} places
+    fixByHand: Fix by hand
+    mayUse: May use it
+    discard: Discard
+    back: Back
+    delete: Delete
+    deleteAnyway: Delete anyway
+    save: Save
+    saveAnyway: Save anyway
+    stillBroken: Nothing uses it any more. | One use will stay broken until it is fixed by hand. Go ahead anyway? | {count} uses will stay broken until they are fixed by hand. Go ahead anyway?
+    kinds:
+      compose:
+        page: Page
+        page-layout: Page layout
+        chart: Chart
+        module: Module
+      automation:
+        ng-automation: TAQ
+        workflow: Workflow
+        trigger: Workflow trigger
+      system:
+        agent: Agent
+        project-monitoring-rule: Monitoring rule
+        project-sensitive-data: Sensitive data
   conflict:
     title: This {subject} was changed while you were editing
     body: Someone else saved this {subject} after you opened it. Your save was not applied.

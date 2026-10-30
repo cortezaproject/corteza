@@ -50,6 +50,14 @@ var fieldsParamDoc = fmt.Sprintf(
 // configuration per call — every field's DAL encoding strategy, privacy block
 // and revision flag — and a caller that has just written the module wants
 // confirmation of what it asked for, not the storage it did not.
+// confirmConsequencesArg goes ahead with a save or delete that loses data or
+// breaks what uses the module.
+const confirmConsequencesArg = "confirmConsequences"
+
+const confirmConsequencesDoc = `Go ahead although the change loses stored values or breaks pages, charts, ` +
+	`automations or other configuration that use what goes. Leave it out first: a change with such costs is ` +
+	`refused with the list, so they can be fixed or confirmed.`
+
 const writeDetailDoc = `How much of the stored module to echo back. "summary" (the default) ` +
 	`confirms what was written — handle, name, and each field's name, kind, label, ` +
 	`required/multi, select options and value expression. "full" adds every field's ID, ` +
@@ -152,7 +160,9 @@ func (h *moduleHandler) register() {
 					"left unchanged. "+
 					"Fields are the exception to the usual replace-wholesale rule: they are MERGED by field "+
 					"name — fields you pass are added or updated, existing fields you do not mention are kept, "+
-					"and passing an empty array removes nothing. To drop fields, name them in 'removeFields'. "+
+					"and passing an empty array removes nothing. To drop fields, name them in 'removeFields'; "+
+					"a removal that loses values or breaks what uses the field is refused with the list, until "+
+					"it is called again with confirmConsequences. "+
 					"A field you pass changes only the keys it carries: {\"name\":\"body\",\"isRequired\":true} "+
 					"makes body required and leaves the rest of it as stored, and each key sent replaces that "+
 					"key's whole value ('expressions' all four slots, 'options' every option). "+
@@ -166,6 +176,7 @@ func (h *moduleHandler) register() {
 			mcp.WithString("removeFields", mcp.Description("JSON array of field names to remove, e.g. [\"fieldA\",\"fieldB\"]")),
 			mcp.WithString("config", mcp.Description(`JSON object for module-level configuration. Replaces the existing config. Supports: recordDeDup (duplicate detection), recordRevisions (audit trail), privacy (data sensitivity). Example: {"recordDeDup":{"rules":[{"name":"unique-email","strict":true,"constraints":[{"attribute":"email","modifier":"ignore-case"}]}]},"recordRevisions":{"enabled":true},"privacy":{"usageDisclosure":"Used for customer contact only"}}`)),
 			mcp.WithString("detail", mcp.Enum("summary", "full"), mcp.Description(writeDetailDoc)),
+			mcp.WithBoolean(confirmConsequencesArg, mcp.Description(confirmConsequencesDoc)),
 			moduleKeywords,
 			hmcp.InGroup(hmcp.GroupConfiguring),
 			hmcp.WithRisk(hmcp.RiskWrite),
@@ -182,11 +193,14 @@ func (h *moduleHandler) register() {
 					"stops appearing in lookups and its records become unreachable through it, but both are "+
 					"retained. "+
 					"Pages, charts and record fields that point at this module will no longer resolve it, so "+
-					"check what references it before deleting. compose_module_undelete reverses this, but note "+
+					"check what references it before deleting: a delete that loses records or breaks what uses "+
+					"the module is refused with the list, until it is called again with confirmConsequences. "+
+					"compose_module_undelete reverses this, but note "+
 					"the module ID first — a deleted module can no longer be found by name or handle.",
 			),
 			mcp.WithString("namespace", mcp.Required(), mcp.Description("Namespace name, handle, slug, or ID (as string to prevent precision loss)")),
 			mcp.WithString("module", mcp.Required(), mcp.Description("Module name, handle, or ID (as string to prevent precision loss)")),
+			mcp.WithBoolean(confirmConsequencesArg, mcp.Description(confirmConsequencesDoc)),
 			hmcp.InGroup(hmcp.GroupConfiguring),
 			hmcp.WithRisk(hmcp.RiskDestructive),
 		),

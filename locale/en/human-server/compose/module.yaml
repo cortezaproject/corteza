@@ -8,6 +8,7 @@ errors:
   fieldNameReserved: field name reserved
   defaultSchemaAlteration: "The fields {{fields}} would need their own columns in the shared record table, which can't be added. Leave their data store encoding at the default (JSON), or move the module to its own data store."
   fieldLocked: The field {{field}} already has records saved in it, here or in the project's live version, so its name and type can't be changed. Add a new field instead.
+  consequencesUnconfirmed: This change would lose saved values or break pages, charts, automations or other configuration that use it. Review the consequences and confirm them to go ahead.
   handleLocked: This module's live version already has records saved in it, so its handle can't be changed on a draft. Add a new module instead.
   namespaceNotFound: namespace does not exist
   notAllowedToCreate: not allowed to create modules

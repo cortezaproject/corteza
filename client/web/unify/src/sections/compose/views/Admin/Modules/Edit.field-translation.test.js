@@ -46,6 +46,12 @@ vi.mock('@planetcrust/human-vue', () => ({
   usePageStore: () => ({ set: [], create: vi.fn(), update: vi.fn() }),
   useHistoryBack: () => vi.fn(),
   useConfirmDelete: () => ({ confirmDelete: vi.fn() }),
+  useModuleConsequences: () => ({
+    dialog: { visible: false, title: '', changes: [] },
+    ask: vi.fn(() => Promise.resolve({ go: true, confirmed: false, kept: [] })),
+    onConfirm: vi.fn(),
+    onDiscard: vi.fn(),
+  }),
   usePermissions: () => ({ open: vi.fn() }),
   useRBACStore: () => ({ can: () => true, canGlobal: () => true }),
   useDraftGuard: () => ({ capture: vi.fn(), markSaved: vi.fn(), isDirty: { value: false } }),
@@ -61,6 +67,7 @@ vi.mock('@planetcrust/human-vue', () => ({
   }),
   usePresence: () => ({ others: ref([]), count: ref(0) }),
   components: {
+    CConsequencesDialog: { name: 'CConsequencesDialog', template: '<div />' },
     CPresencePill: { name: 'CPresencePill', template: '<div />' },
     CSaveConflictDialog: { name: 'CSaveConflictDialog', template: '<div />' },
     CViewContainer: { name: 'CViewContainer', template: '<div><slot /></div>' },

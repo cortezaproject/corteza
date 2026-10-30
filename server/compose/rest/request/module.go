@@ -190,6 +190,11 @@ type (
 		//
 		// Last update (or creation) date
 		UpdatedAt *time.Time
+
+		// ConfirmConsequences POST parameter
+		//
+		// Save even though the save loses data or breaks what uses the module
+		ConfirmConsequences bool
 	}
 
 	ModuleDelete struct {
@@ -202,6 +207,11 @@ type (
 		//
 		// Module ID
 		ModuleID uint64 `json:",string"`
+
+		// ConfirmConsequences GET parameter
+		//
+		// Delete even though it loses records or breaks what uses the module
+		ConfirmConsequences bool
 	}
 
 	ModuleConsequences struct {
@@ -703,15 +713,16 @@ func NewModuleUpdate() *ModuleUpdate {
 // Auditable returns all auditable/loggable parameters
 func (r ModuleUpdate) Auditable() map[string]interface{} {
 	return map[string]interface{}{
-		"namespaceID": r.NamespaceID,
-		"moduleID":    r.ModuleID,
-		"name":        r.Name,
-		"handle":      r.Handle,
-		"config":      r.Config,
-		"meta":        r.Meta,
-		"fields":      r.Fields,
-		"labels":      r.Labels,
-		"updatedAt":   r.UpdatedAt,
+		"namespaceID":         r.NamespaceID,
+		"moduleID":            r.ModuleID,
+		"name":                r.Name,
+		"handle":              r.Handle,
+		"config":              r.Config,
+		"meta":                r.Meta,
+		"fields":              r.Fields,
+		"labels":              r.Labels,
+		"updatedAt":           r.UpdatedAt,
+		"confirmConsequences": r.ConfirmConsequences,
 	}
 }
 
@@ -758,6 +769,11 @@ func (r ModuleUpdate) GetLabels() map[string]labelTypes.LabelValue {
 // Auditable returns all auditable/loggable parameters
 func (r ModuleUpdate) GetUpdatedAt() *time.Time {
 	return r.UpdatedAt
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ModuleUpdate) GetConfirmConsequences() bool {
+	return r.ConfirmConsequences
 }
 
 // Fill processes request and fills internal variables
@@ -832,6 +848,13 @@ func (r *ModuleUpdate) Fill(req *http.Request) (err error) {
 					return err
 				}
 			}
+
+			if val, ok := req.MultipartForm.Value["confirmConsequences"]; ok && len(val) > 0 {
+				r.ConfirmConsequences, err = payload.ParseBool(val[0]), nil
+				if err != nil {
+					return err
+				}
+			}
 		}
 	}
 
@@ -900,6 +923,13 @@ func (r *ModuleUpdate) Fill(req *http.Request) (err error) {
 				return err
 			}
 		}
+
+		if val, ok := req.Form["confirmConsequences"]; ok && len(val) > 0 {
+			r.ConfirmConsequences, err = payload.ParseBool(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
 	}
 
 	{
@@ -931,8 +961,9 @@ func NewModuleDelete() *ModuleDelete {
 // Auditable returns all auditable/loggable parameters
 func (r ModuleDelete) Auditable() map[string]interface{} {
 	return map[string]interface{}{
-		"namespaceID": r.NamespaceID,
-		"moduleID":    r.ModuleID,
+		"namespaceID":         r.NamespaceID,
+		"moduleID":            r.ModuleID,
+		"confirmConsequences": r.ConfirmConsequences,
 	}
 }
 
@@ -946,8 +977,25 @@ func (r ModuleDelete) GetModuleID() uint64 {
 	return r.ModuleID
 }
 
+// Auditable returns all auditable/loggable parameters
+func (r ModuleDelete) GetConfirmConsequences() bool {
+	return r.ConfirmConsequences
+}
+
 // Fill processes request and fills internal variables
 func (r *ModuleDelete) Fill(req *http.Request) (err error) {
+
+	{
+		// GET params
+		tmp := req.URL.Query()
+
+		if val, ok := tmp["confirmConsequences"]; ok && len(val) > 0 {
+			r.ConfirmConsequences, err = payload.ParseBool(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+	}
 
 	{
 		var val string

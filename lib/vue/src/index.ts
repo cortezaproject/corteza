@@ -56,6 +56,11 @@ export { useRecordStore } from './stores/useRecordStore'
 export { useUserStore } from './stores/useUserStore'
 export { useRightSidebarStore } from './stores/useRightSidebarStore'
 export { useConfirmDelete } from './composables/useConfirmDelete'
+export { useModuleConsequences } from './composables/useModuleConsequences'
+export type {
+  ConsequencesDecision,
+  ConsequencesQuestion,
+} from './composables/useModuleConsequences'
 export { useAgentTurn } from './composables/useAgentTurn'
 export { useResourceList } from './composables/useResourceList'
 export {

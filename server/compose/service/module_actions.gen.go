@@ -855,6 +855,39 @@ func ModuleErrHandleLocked(mm ...*moduleActionProps) *errors.Error {
 	return e
 }
 
+// ModuleErrConsequencesUnconfirmed returns "compose:module.consequencesUnconfirmed" as *errors.Error
+//
+// This function is auto-generated.
+func ModuleErrConsequencesUnconfirmed(mm ...*moduleActionProps) *errors.Error {
+	var p = &moduleActionProps{}
+	if len(mm) > 0 {
+		p = mm[0]
+	}
+
+	var e = errors.New(
+		errors.KindInternal,
+
+		p.Format("saving or deleting the module would lose data or break what uses it; confirm the consequences to go ahead", nil),
+
+		errors.Meta("type", "consequencesUnconfirmed"),
+		errors.Meta("resource", "compose:module"),
+
+		errors.Meta(modulePropsMetaKey{}, p),
+		errors.Meta(moduleSeverityMetaKey{}, actionlog.Error),
+
+		// translation namespace & key
+		errors.Meta(locale.ErrorMetaNamespace{}, "compose"),
+		errors.Meta(locale.ErrorMetaKey{}, "module.errors.consequencesUnconfirmed"),
+
+		errors.StackSkip(1),
+	)
+
+	if len(mm) > 0 {
+	}
+
+	return e
+}
+
 // ModuleErrStaleData returns "compose:module.staleData" as *errors.Error
 //
 // This function is auto-generated.

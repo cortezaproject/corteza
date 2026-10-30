@@ -97,6 +97,9 @@ errors:
   - error: handleLocked
     message: "module handle can not be changed on a draft once the live module has records"
 
+  - error: consequencesUnconfirmed
+    message: "saving or deleting the module would lose data or break what uses it; confirm the consequences to go ahead"
+
   - error: staleData
     message: "module was modified by someone else or by a workflow after you've opened it. Please refresh to see the latest updated version"
     severity: warning

@@ -2115,8 +2115,18 @@ export default class Compose {
 
   // Update module
   async moduleUpdate(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const { namespaceID, moduleID, name, handle, config, meta, fields, labels, updatedAt } =
-      (a as KV) || {}
+    const {
+      namespaceID,
+      moduleID,
+      name,
+      handle,
+      config,
+      meta,
+      fields,
+      labels,
+      updatedAt,
+      confirmConsequences,
+    } = (a as KV) || {}
     if (!namespaceID) {
       throw Error('field namespaceID is empty')
     }
@@ -2148,6 +2158,7 @@ export default class Compose {
       fields,
       labels,
       updatedAt,
+      confirmConsequences,
     }
     return this.api()
       .request(cfg)
@@ -2176,7 +2187,7 @@ export default class Compose {
 
   // Delete module
   async moduleDelete(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
-    const { namespaceID, moduleID } = (a as KV) || {}
+    const { namespaceID, moduleID, confirmConsequences } = (a as KV) || {}
     if (!namespaceID) {
       throw Error('field namespaceID is empty')
     }
@@ -2190,6 +2201,9 @@ export default class Compose {
         namespaceID,
         moduleID,
       }),
+    }
+    cfg.params = {
+      confirmConsequences,
     }
 
     return this.api()

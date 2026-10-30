@@ -614,7 +614,7 @@ func TestRecordUpdate_missingField(t *testing.T) {
 	// delete f2
 	api.
 		Post(fmt.Sprintf("/namespace/%d/module/%d", module.NamespaceID, module.ID)).
-		JSON(fmt.Sprintf(`{"name": "%s", "handle": "%s", "fields": [{ "name": "f1", "kind": "String" }]}`, module.Name, module.Handle)).
+		JSON(fmt.Sprintf(`{"name": "%s", "handle": "%s", "confirmConsequences": true, "fields": [{ "name": "f1", "kind": "String" }]}`, module.Name, module.Handle)).
 		Expect(t).
 		Status(http.StatusOK).
 		Assert(helpers.AssertNoErrors).

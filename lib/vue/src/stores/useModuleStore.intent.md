@@ -28,7 +28,9 @@ namespace) and cross-namespace pickers, without either disturbing the other.
 
 ## API surface consumed
 
-`$ComposeAPI.moduleList/Read/Create/Update/Delete`.
+`$ComposeAPI.moduleList/Read/Create/Update/Delete`. `update` and `delete` pass
+the caller's `confirmConsequences` through: the server refuses a save or
+delete that loses data or breaks what uses the module without it.
 
 ## Consumers
 

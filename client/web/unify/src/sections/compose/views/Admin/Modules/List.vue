@@ -100,6 +100,12 @@
         {{ changedAtText(data) }}
       </template>
     </CResourceList>
+
+    <CConsequencesDialog
+      v-bind="consequences.dialog"
+      @confirm="consequences.onConfirm"
+      @discard="consequences.onDiscard"
+    />
   </CViewContainer>
 </template>
 
@@ -109,6 +115,7 @@ import {
   changedAtField,
   components,
   useConfirmDelete,
+  useModuleConsequences,
   useModuleStore,
   usePermissions,
   useResourceList,
@@ -118,7 +125,14 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import ModuleImporter from '@/sections/compose/components/Modules/ModuleImporter.vue'
 
-const { CMarkdownLine, CPill, CResourceList, CRouterLinkButton, CViewContainer } = components
+const {
+  CConsequencesDialog,
+  CMarkdownLine,
+  CPill,
+  CResourceList,
+  CRouterLinkButton,
+  CViewContainer,
+} = components
 
 const props = defineProps({
   namespace: {
@@ -278,20 +292,41 @@ function getActionsMenuItems(module) {
   return items
 }
 
-function onConfirmDelete(module) {
+// What deleting a module costs, asked before the delete.
+const consequences = useModuleConsequences()
+
+// A module nothing uses and without records takes the plain confirm, any
+// other the consequences dialog.
+async function onConfirmDelete(module) {
+  let decision
+  try {
+    decision = await consequences.ask({
+      namespaceID: props.namespace.namespaceID,
+      moduleID: module.moduleID,
+      deleting: true,
+      title: t('general.editor.consequences.title.module', { name: module.name }),
+    })
+  } catch (e) {
+    $toast.toastErrorHandler(t('notification.module.deleteFailed'))(e)
+    return
+  }
+
+  if (decision.confirmed) return handleDelete(module, true)
+  if (!decision.go) return
   confirmDelete({
     message: t('module.list.delete'),
     header: module.name,
-    onConfirm: () => handleDelete(module),
+    onConfirm: () => handleDelete(module, false),
   })
 }
 
-async function handleDelete(module) {
+async function handleDelete(module, confirmConsequences) {
   resourceListRef.value.hideActionsMenu()
   try {
     await moduleStore.delete({
       namespaceID: props.namespace.namespaceID,
       moduleID: module.moduleID,
+      confirmConsequences,
     })
     $toast.toastSuccess(t('notification.module.deleted'))
     filterList()

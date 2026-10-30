@@ -10,6 +10,7 @@ import (
 	"time"
 
 	automationTypes "github.com/crusttech/human/server/automation/types"
+	"github.com/crusttech/human/server/compose/agentic"
 	"github.com/crusttech/human/server/compose/service"
 	"github.com/crusttech/human/server/compose/types"
 	"github.com/crusttech/human/server/pkg/auth"
@@ -18,6 +19,8 @@ import (
 	sysService "github.com/crusttech/human/server/system/service"
 	sysTypes "github.com/crusttech/human/server/system/types"
 	"github.com/crusttech/human/server/tests/helpers"
+	"github.com/mark3labs/mcp-go/mcp"
+	"github.com/steinfletcher/apitest"
 )
 
 // On a draft, a field's consequences count the records of the live version it
@@ -206,4 +209,136 @@ func TestModuleConsequences(t *testing.T) {
 			Assert(helpers.AssertError("module.errors.notAllowedToUpdate")).
 			End()
 	})
+}
+
+// A save or delete that would lose data or break what uses the module is
+// refused until the caller confirms it; one that costs nothing goes through.
+func TestModuleConsequencesGate(t *testing.T) {
+	h := newHelper(t)
+	h.clearModules()
+
+	helpers.AllowMe(h, types.NamespaceRbacResource(0), "read", "modules.search")
+	helpers.AllowMe(h, types.ModuleRbacResource(0, 0), "read", "update", "delete")
+
+	ns := h.makeNamespace("gate-" + rs())
+	m := h.makeModule(ns, "gate",
+		&types.ModuleField{ID: id.Next(), Kind: "String", Name: "amount"},
+		&types.ModuleField{ID: id.Next(), Kind: "String", Name: "note"},
+		&types.ModuleField{ID: id.Next(), Kind: "String", Name: "spare"},
+	)
+	h.makeRecord(m, &types.RecordValue{Name: "amount", Value: "12"})
+
+	byName := map[string]*types.ModuleField{}
+	for _, f := range m.Fields {
+		byName[f.Name] = f
+	}
+	save := func(confirm bool, names ...string) *apitest.Response {
+		var ff []string
+		for _, n := range names {
+			ff = append(ff, fmt.Sprintf(`{"fieldID":"%d","name":"%s","kind":"String"}`, byName[n].ID, n))
+		}
+		return h.apiInit().
+			Post(fmt.Sprintf("/namespace/%d/module/%d", ns.ID, m.ID)).
+			Header("Accept", "application/json").
+			JSON(fmt.Sprintf(`{"name":"gate","confirmConsequences":%t,"fields":[%s]}`, confirm, strings.Join(ff, ","))).
+			Expect(t).
+			Status(http.StatusOK)
+	}
+	fieldNames := func() (out []string) {
+		for _, f := range h.lookupModuleByID(m.ID).Fields {
+			out = append(out, f.Name)
+		}
+		sort.Strings(out)
+		return
+	}
+
+	t.Run("a save dropping nothing goes through", func(t *testing.T) {
+		save(false, "amount", "note", "spare").Assert(helpers.AssertNoErrors).End()
+	})
+
+	t.Run("a save dropping a field without values or uses goes through", func(t *testing.T) {
+		save(false, "amount", "note").Assert(helpers.AssertNoErrors).End()
+		h.a.Equal([]string{"amount", "note"}, fieldNames())
+	})
+
+	t.Run("a save dropping a field with values is refused", func(t *testing.T) {
+		save(false, "note").Assert(helpers.AssertError("module.errors.consequencesUnconfirmed")).End()
+		h.a.Equal([]string{"amount", "note"}, fieldNames())
+	})
+
+	t.Run("a confirmed save drops it", func(t *testing.T) {
+		save(true, "note").Assert(helpers.AssertNoErrors).End()
+		h.a.Equal([]string{"note"}, fieldNames())
+	})
+
+	del := func(confirm bool) *apitest.Response {
+		return h.apiInit().
+			Delete(fmt.Sprintf("/namespace/%d/module/%d", ns.ID, m.ID)).
+			QueryParams(map[string]string{"confirmConsequences": fmt.Sprint(confirm)}).
+			Header("Accept", "application/json").
+			Expect(t).
+			Status(http.StatusOK)
+	}
+
+	t.Run("deleting a module with records is refused", func(t *testing.T) {
+		del(false).Assert(helpers.AssertError("module.errors.consequencesUnconfirmed")).End()
+		h.a.Nil(h.lookupModuleByID(m.ID).DeletedAt)
+	})
+
+	t.Run("a confirmed delete deletes it", func(t *testing.T) {
+		del(true).Assert(helpers.AssertNoErrors).End()
+		h.a.NotNil(h.lookupModuleByID(m.ID).DeletedAt)
+	})
+}
+
+// The MCP module tools refuse a removal or delete that would lose data, naming
+// what, until the call confirms it.
+func TestModuleConsequencesGateMCP(t *testing.T) {
+	h := newHelper(t)
+	h.clearModules()
+
+	helpers.AllowMe(h, types.ComponentRbacResource(), "namespaces.search")
+	helpers.AllowMe(h, types.NamespaceRbacResource(0), "read", "modules.search")
+	helpers.AllowMe(h, types.ModuleRbacResource(0, 0), "read", "update", "delete")
+
+	ns := h.makeNamespace("gate-mcp-" + rs())
+	m := h.makeModule(ns, "gate",
+		&types.ModuleField{ID: id.Next(), Kind: "String", Name: "amount"},
+		&types.ModuleField{ID: id.Next(), Kind: "String", Name: "note"},
+	)
+	h.makeRecord(m, &types.RecordValue{Name: "amount", Value: "12"})
+
+	tools := toolCapture{}
+	agentic.ModuleHandler(tools, nil)
+	call := func(tool string, args map[string]any) (*mcp.CallToolResult, error) {
+		args["namespace"] = fmt.Sprint(ns.ID)
+		args["module"] = fmt.Sprint(m.ID)
+		req := mcp.CallToolRequest{}
+		req.Params.Name = tool
+		req.Params.Arguments = args
+		return tools[tool](h.secCtx(), req)
+	}
+	fieldNames := func() (out []string) {
+		for _, f := range h.lookupModuleByID(m.ID).Fields {
+			out = append(out, f.Name)
+		}
+		sort.Strings(out)
+		return
+	}
+
+	_, err := call("compose_module_update", map[string]any{"removeFields": `["amount"]`})
+	h.a.ErrorContains(err, `field "amount": 1 records hold values here`)
+	h.a.Equal([]string{"amount", "note"}, fieldNames())
+
+	_, err = call("compose_module_update", map[string]any{"removeFields": `["amount"]`, "confirmConsequences": true})
+	h.a.NoError(err)
+	h.a.Equal([]string{"note"}, fieldNames())
+
+	_, err = call("compose_module_delete", map[string]any{})
+	h.a.ErrorContains(err, "the module: 1 records hold values here")
+	h.a.Nil(h.lookupModuleByID(m.ID).DeletedAt)
+
+	_, err = call("compose_module_delete", map[string]any{"confirmConsequences": true})
+	h.a.NoError(err)
+	h.a.NotNil(h.lookupModuleByID(m.ID).DeletedAt)
 }

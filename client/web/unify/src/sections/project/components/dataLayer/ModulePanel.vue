@@ -179,6 +179,11 @@
         :members="members"
         @close="sensitivityField = null"
       />
+      <CConsequencesDialog
+        v-bind="consequences.dialog"
+        @confirm="consequences.onConfirm"
+        @discard="consequences.onDiscard"
+      />
     </PanelBody>
   </div>
 </template>
@@ -186,7 +191,7 @@
 <script setup>
 import MarkdownTextarea from '@/components/MarkdownTextarea.vue'
 import { compose, NoID } from '@planetcrust/human-js'
-import { components, isHue, useConfirmDelete } from '@planetcrust/human-vue'
+import { components, isHue, useConfirmDelete, useModuleConsequences } from '@planetcrust/human-vue'
 import { computed, inject, ref, toRaw, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { usePanelSave } from '../../composables/usePanelSave'
@@ -242,7 +247,7 @@ const props = defineProps({
   sensitiveData: { type: Array, default: () => [] },
 })
 
-const { CInputIconColor, CPanel, CPill } = components
+const { CConsequencesDialog, CInputIconColor, CPanel, CPill } = components
 
 // Whether the viewer's project roles read the Sensitive Data Registry; a
 // field's level shows as restricted when they do not.
@@ -289,7 +294,12 @@ const tabs = computed(() => [
 // Saves the module, then gives fields that were new the IDs the server
 // assigned, so the next save updates them rather than adding them again.
 const write = async ({ module: m }) => {
-  const saved = new compose.Module(await $ComposeAPI.moduleUpdate(m.clone()))
+  const saved = new compose.Module(
+    await $ComposeAPI.moduleUpdate(
+      Object.assign(m.clone(), { confirmConsequences: removed.size > 0 }),
+    ),
+  )
+  removed.clear()
   for (const f of m.fields) {
     if (f.fieldID && f.fieldID !== NoID) continue
     f.fieldID = saved.fields.find(s => s.name === f.name)?.fieldID || f.fieldID
@@ -359,6 +369,7 @@ watch(
   () => props.module.moduleID,
   () => {
     draft.value = wrap(props.module)
+    removed.clear()
     editing.value = ''
     tab.value = 'fields'
     saving.reset()
@@ -444,18 +455,50 @@ const applyField = (field, d) => {
   editing.value = ''
 }
 
-const removeField = f =>
+// Saved fields removed from the draft, by ID; the next save drops them, over
+// whatever their removal was confirmed to cost.
+const removed = new Map()
+
+// What removing a field costs, asked before it goes.
+const consequences = useModuleConsequences()
+
+const dropField = f => {
+  const at = indexOf(f)
+  if (at < 0) return
+  if (isSaved(f)) removed.set(f.fieldID, f)
+  setUniqueMode(draft.value.module, f, '')
+  draft.value.module.fields.splice(at, 1)
+  editing.value = ''
+}
+
+// A saved field whose removal loses values or breaks what uses it opens the
+// consequences dialog; any other takes the plain confirm.
+const removeField = async f => {
+  if (isSaved(f)) {
+    const { namespaceID, moduleID } = draft.value.module
+    const others = [...draft.value.module.fields, ...removed.values()].filter(o => o !== f)
+    let decision
+    try {
+      decision = await consequences.ask({
+        namespaceID,
+        moduleID,
+        fields: others,
+        title: t('general.editor.consequences.title.field', { label: f.label || f.name }),
+      })
+    } catch (err) {
+      $toast?.toastErrorHandler(t('general.editor.consequences.failed'))(err)
+      return
+    }
+    if (decision.confirmed) return dropField(f)
+    if (!decision.go) return
+  }
+
   confirmDelete({
     message: t('project.console.dataLayer.deleteFieldConfirm', { label: f.label || f.name }),
     acceptProps: { 'data-test-id': 'dl-field-delete-confirm' },
-    onConfirm: () => {
-      const at = indexOf(f)
-      if (at < 0) return
-      setUniqueMode(draft.value.module, f, '')
-      draft.value.module.fields.splice(at, 1)
-      editing.value = ''
-    },
+    onConfirm: () => dropField(f),
   })
+}
 
 // The row key of a field just added and not applied yet; closing its dialog
 // without Apply drops it.

@@ -54,6 +54,25 @@ func (svc *module) Consequences(ctx context.Context, namespaceID, moduleID uint6
 		return nil, err
 	}
 
+	kept := make(map[uint64]bool, len(fields))
+	for _, f := range fields {
+		if f != nil && f.ID != 0 && f.DeletedAt == nil {
+			kept[f.ID] = true
+		}
+	}
+
+	var dropped types.ModuleFieldSet
+	for _, f := range m.Fields {
+		if f != nil && f.DeletedAt == nil && !kept[f.ID] {
+			dropped = append(dropped, f)
+		}
+	}
+
+	out := &types.ModuleConsequences{Changes: []*types.ModuleConsequence{}}
+	if !deleting && len(dropped) == 0 {
+		return out, nil
+	}
+
 	live := svc.parentModule(ctx, m)
 	if live != nil {
 		if err = loadModuleFields(ctx, svc.store, live); err != nil {
@@ -66,7 +85,6 @@ func (svc *module) Consequences(ctx context.Context, namespaceID, moduleID uint6
 		return nil, err
 	}
 
-	out := &types.ModuleConsequences{Changes: []*types.ModuleConsequence{}}
 	keep := func(c *types.ModuleConsequence) {
 		if c.Records+c.LiveRecords > 0 || len(c.Uses) > 0 {
 			out.Changes = append(out.Changes, c)
@@ -88,18 +106,7 @@ func (svc *module) Consequences(ctx context.Context, namespaceID, moduleID uint6
 	saved.Fields = fields
 	self := moduleHolder(&saved)
 
-	kept := make(map[uint64]bool, len(fields))
-	for _, f := range fields {
-		if f != nil && f.ID != 0 && f.DeletedAt == nil {
-			kept[f.ID] = true
-		}
-	}
-
-	for _, f := range m.Fields {
-		if f == nil || f.DeletedAt != nil || kept[f.ID] {
-			continue
-		}
-
+	for _, f := range dropped {
 		keep(&types.ModuleConsequence{
 			Kind:        types.ModuleConsequenceFieldDeleted,
 			FieldID:     f.ID,
