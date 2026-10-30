@@ -63,6 +63,7 @@ type (
 		UndeleteByID(ctx context.Context, namespaceID, moduleID uint64) error
 
 		HasRecords(ctx context.Context, m *types.Module) bool
+		Consequences(ctx context.Context, namespaceID, moduleID uint64, fields types.ModuleFieldSet, deleting bool) (*types.ModuleConsequences, error)
 
 		// @note probably temporary just so tests are easier
 		ReloadDALModels(ctx context.Context) error

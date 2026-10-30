@@ -155,6 +155,12 @@ func (ctrl *Module) UpdateTranslations(ctx context.Context, r *request.ModuleUpd
 	return api.OK(), ctrl.locale.Upsert(ctx, r.Translations)
 }
 
+// Consequences is what saving the module with the given fields, or deleting
+// it, would cost; nothing is changed.
+func (ctrl *Module) Consequences(ctx context.Context, r *request.ModuleConsequences) (interface{}, error) {
+	return ctrl.module.Consequences(ctx, r.NamespaceID, r.ModuleID, r.Fields, r.Deleting)
+}
+
 func (ctrl *Module) TriggerScript(ctx context.Context, r *request.ModuleTriggerScript) (rsp interface{}, err error) {
 	var (
 		module    *types.Module

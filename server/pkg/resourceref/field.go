@@ -20,6 +20,10 @@ const (
 	// FieldInExpression is an expression whose identifiers include the
 	// field's name; a variable of the same name reads the same.
 	FieldInExpression = "expression"
+
+	// FieldInMention is code or prose that has the field's name as a word: a
+	// script or an agent's prompt that may use it.
+	FieldInMention = "mention"
 )
 
 // FieldRef is one place a configuration uses a module field.

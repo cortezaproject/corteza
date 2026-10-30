@@ -1046,6 +1046,23 @@ endpoints:
               name: moduleID
               required: true
               title: Module ID
+      - name: consequences
+        method: POST
+        title: What saving or deleting the module would cost
+        description: |
+          For each field the save would drop, or for the module when deleting it,
+          the records holding values that would be lost and every configuration
+          using what goes. Nothing is changed.
+        path: '/{moduleID}/consequences'
+        parameters:
+          path:
+            - type: uint64
+              name: moduleID
+              required: true
+              title: Module ID
+          post:
+            - { type: 'bool', name: deleting, title: The module is to be deleted }
+            - { type: 'types.ModuleFieldSet', name: fields, title: The fields as they would be saved }
       - name: triggerScript
         method: POST
         title: Fire compose:module trigger

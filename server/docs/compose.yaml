@@ -1413,6 +1413,49 @@ paths:
                         application/json:
                             schema:
                                 type: object
+    /compose/namespace/{namespaceID}/module/{moduleID}/consequences:
+        post:
+            operationId: module.consequences
+            summary: What saving or deleting the module would cost
+            tags:
+                - Modules
+            parameters:
+                - name: namespaceID
+                  in: path
+                  required: true
+                  description: Namespace ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: moduleID
+                  in: path
+                  required: true
+                  description: Module ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            requestBody:
+                required: false
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                deleting:
+                                    type: boolean
+                                    description: The module is to be deleted
+                                fields:
+                                    type: object
+                                    description: The fields as they would be saved
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
     /compose/namespace/{namespaceID}/module/{moduleID}/record/:
         delete:
             operationId: record.bulkDelete

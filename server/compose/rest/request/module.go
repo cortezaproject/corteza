@@ -204,6 +204,28 @@ type (
 		ModuleID uint64 `json:",string"`
 	}
 
+	ModuleConsequences struct {
+		// NamespaceID PATH parameter
+		//
+		// Namespace ID
+		NamespaceID uint64 `json:",string"`
+
+		// ModuleID PATH parameter
+		//
+		// Module ID
+		ModuleID uint64 `json:",string"`
+
+		// Deleting POST parameter
+		//
+		// The module is to be deleted
+		Deleting bool
+
+		// Fields POST parameter
+		//
+		// The fields as they would be saved
+		Fields types.ModuleFieldSet
+	}
+
 	ModuleTriggerScript struct {
 		// NamespaceID PATH parameter
 		//
@@ -926,6 +948,115 @@ func (r ModuleDelete) GetModuleID() uint64 {
 
 // Fill processes request and fills internal variables
 func (r *ModuleDelete) Fill(req *http.Request) (err error) {
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "namespaceID")
+		r.NamespaceID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+		val = chi.URLParam(req, "moduleID")
+		r.ModuleID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewModuleConsequences request
+func NewModuleConsequences() *ModuleConsequences {
+	return &ModuleConsequences{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ModuleConsequences) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"namespaceID": r.NamespaceID,
+		"moduleID":    r.ModuleID,
+		"deleting":    r.Deleting,
+		"fields":      r.Fields,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ModuleConsequences) GetNamespaceID() uint64 {
+	return r.NamespaceID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ModuleConsequences) GetModuleID() uint64 {
+	return r.ModuleID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ModuleConsequences) GetDeleting() bool {
+	return r.Deleting
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ModuleConsequences) GetFields() types.ModuleFieldSet {
+	return r.Fields
+}
+
+// Fill processes request and fills internal variables
+func (r *ModuleConsequences) Fill(req *http.Request) (err error) {
+
+	if strings.HasPrefix(strings.ToLower(req.Header.Get("content-type")), "application/json") {
+		err = json.NewDecoder(req.Body).Decode(r)
+
+		switch {
+		case err == io.EOF:
+			err = nil
+		case err != nil:
+			return fmt.Errorf("error parsing http request body: %w", err)
+		}
+	}
+
+	{
+		// Caching 32MB to memory, the rest to disk
+		if err = req.ParseMultipartForm(32 << 20); err != nil && err != http.ErrNotMultipart {
+			return err
+		} else if err == nil {
+			// Multipart params
+
+			if val, ok := req.MultipartForm.Value["deleting"]; ok && len(val) > 0 {
+				r.Deleting, err = payload.ParseBool(val[0]), nil
+				if err != nil {
+					return err
+				}
+			}
+
+		}
+	}
+
+	{
+		if err = req.ParseForm(); err != nil {
+			return err
+		}
+
+		// POST params
+
+		if val, ok := req.Form["deleting"]; ok && len(val) > 0 {
+			r.Deleting, err = payload.ParseBool(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+
+		//if val, ok := req.Form["fields[]"]; ok && len(val) > 0  {
+		//    r.Fields, err = types.ModuleFieldSet(val), nil
+		//    if err != nil {
+		//        return err
+		//    }
+		//}
+	}
 
 	{
 		var val string

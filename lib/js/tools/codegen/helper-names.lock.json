@@ -497,7 +497,8 @@
       "automation triggerScript": "automationTriggerScript",
       "notification mention/notify": "notificationMentionNotify",
       "notification mention/users": "notificationMentionUsers",
-      "record testScript": "recordTestScript"
+      "record testScript": "recordTestScript",
+      "module consequences": "moduleConsequences"
     },
     "automation": {
       "workflow list": "findWorkflows",

@@ -24,6 +24,7 @@ type (
 		Read(context.Context, *request.ModuleRead) (interface{}, error)
 		Update(context.Context, *request.ModuleUpdate) (interface{}, error)
 		Delete(context.Context, *request.ModuleDelete) (interface{}, error)
+		Consequences(context.Context, *request.ModuleConsequences) (interface{}, error)
 		TriggerScript(context.Context, *request.ModuleTriggerScript) (interface{}, error)
 		ListTranslations(context.Context, *request.ModuleListTranslations) (interface{}, error)
 		UpdateTranslations(context.Context, *request.ModuleUpdateTranslations) (interface{}, error)
@@ -36,6 +37,7 @@ type (
 		Read               func(http.ResponseWriter, *http.Request)
 		Update             func(http.ResponseWriter, *http.Request)
 		Delete             func(http.ResponseWriter, *http.Request)
+		Consequences       func(http.ResponseWriter, *http.Request)
 		TriggerScript      func(http.ResponseWriter, *http.Request)
 		ListTranslations   func(http.ResponseWriter, *http.Request)
 		UpdateTranslations func(http.ResponseWriter, *http.Request)
@@ -124,6 +126,22 @@ func NewModule(h ModuleAPI) *Module {
 
 			api.Send(w, r, value)
 		},
+		Consequences: func(w http.ResponseWriter, r *http.Request) {
+			defer r.Body.Close()
+			params := request.NewModuleConsequences()
+			if err := params.Fill(r); err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			value, err := h.Consequences(r.Context(), params)
+			if err != nil {
+				api.Send(w, r, err)
+				return
+			}
+
+			api.Send(w, r, value)
+		},
 		TriggerScript: func(w http.ResponseWriter, r *http.Request) {
 			defer r.Body.Close()
 			params := request.NewModuleTriggerScript()
@@ -183,6 +201,7 @@ func (h Module) MountRoutes(r chi.Router, middlewares ...func(http.Handler) http
 		r.Get("/namespace/{namespaceID}/module/{moduleID}", h.Read)
 		r.Post("/namespace/{namespaceID}/module/{moduleID}", h.Update)
 		r.Delete("/namespace/{namespaceID}/module/{moduleID}", h.Delete)
+		r.Post("/namespace/{namespaceID}/module/{moduleID}/consequences", h.Consequences)
 		r.Post("/namespace/{namespaceID}/module/{moduleID}/trigger", h.TriggerScript)
 		r.Get("/namespace/{namespaceID}/module/{moduleID}/translation", h.ListTranslations)
 		r.Patch("/namespace/{namespaceID}/module/{moduleID}/translation", h.UpdateTranslations)

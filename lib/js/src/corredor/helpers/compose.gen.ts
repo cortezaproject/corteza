@@ -341,6 +341,17 @@ export default class GeneratedComposeHelper {
     return this.ComposeAPI.moduleDelete(args, extra)
   }
 
+  // What saving or deleting the module would cost
+  // For each field the save would drop, or for the module when deleting it,
+  // the records holding values that would be lost and every configuration
+  // using what goes. Nothing is changed.
+  async moduleConsequences(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    args.namespaceID = await this.resolveRef('namespace', args.namespaceID, args)
+    args.moduleID = await this.resolveRef('module', args.moduleID, args)
+    return this.ComposeAPI.moduleConsequences(args, extra)
+  }
+
   // Fire compose:module trigger
   async moduleTriggerScript(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
     const args = argsOf(a)
