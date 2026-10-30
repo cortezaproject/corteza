@@ -152,6 +152,8 @@ test.describe.serial('the Service Desk', () => {
     await expect(byTestId(page, 'requests-new')).toBeVisible()
     await byTestId(page, 'requests-filter').click()
     await byTestId(page, 'requests-filter-project').click()
+    // The top bar's dropdown fades out while this one opens
+    await expect(page.locator('.p-select-overlay')).toHaveCount(1)
     await page.getByRole('option', { name: `e2e Desk Beta ${STAMP}` }).click()
     await expect(page).toHaveURL(new RegExp(`[?&]project=${projects[1]}`))
     await expect(byTestId(page, 'desk-project')).toContainText(`e2e Desk Beta ${STAMP}`)

@@ -10,49 +10,45 @@
         data-title-exclude
         data-test-id="desk-scope"
       >
-        <DeskScopeMenu
-          :model-value="projectFilter || EVERY"
-          :options="projectOptions"
-          :label="$t(`${D}.filters.project`)"
-          compact
-          test-id="desk-project"
-          @update:model-value="setFilter({ project: unpicked($event), version: '' })"
-        >
-          <template #icon>
-            <span
-              v-if="pickedHead"
-              class="w-5 h-5 rounded grid place-items-center shrink-0 text-xs"
-              :class="projectTile(pickedHead)"
-            >
-              <i :class="projectIcon(pickedHead)" />
-            </span>
-            <i v-else class="pi pi-folder text-xs md:hidden" />
-          </template>
-        </DeskScopeMenu>
-        <!-- Below md the version is picked in the Filter popover only -->
-        <span v-if="versionOptions.length > 1" class="hidden md:inline-flex">
-          <DeskScopeMenu
-            :model-value="versionFilter || EVERY"
-            :options="versionOptions"
-            :label="$t(`${D}.filters.version`)"
-            :primary="!!picked"
-            test-id="desk-version"
-            @update:model-value="setFilter({ version: unpicked($event) })"
+        <InputGroup class="w-auto" data-test-id="desk-project-group">
+          <CInputSelect
+            :model-value="projectFilter || EVERY"
+            :options="projectOptions"
+            option-label="label"
+            option-value="value"
+            size="small"
+            class="w-52 md:w-80"
+            :aria-label="$t(`${D}.filters.project`)"
+            data-test-id="desk-project"
+            @update:model-value="setFilter({ project: unpicked($event), version: '' })"
           />
-        </span>
-        <Button
-          v-if="openTarget"
-          v-tooltip.bottom="openTarget.title"
-          as="router-link"
-          :to="openTarget.to"
+          <Button
+            v-if="openTarget"
+            v-tooltip.bottom="openTarget.title"
+            as="router-link"
+            :to="openTarget.to"
+            size="small"
+            severity="secondary"
+            variant="outlined"
+            :aria-label="openTarget.title"
+            data-test-id="desk-open-project"
+          >
+            <i class="pi pi-external-link text-xs" />
+          </Button>
+        </InputGroup>
+        <!-- Below md the version is picked in the Filter popover only -->
+        <CInputSelect
+          v-if="versionOptions.length > 1"
+          :model-value="versionFilter || EVERY"
+          :options="versionOptions"
+          option-label="label"
+          option-value="value"
           size="small"
-          severity="secondary"
-          variant="outlined"
-          :aria-label="openTarget.title"
-          data-test-id="desk-open-project"
-        >
-          <i class="pi pi-external-link text-xs" />
-        </Button>
+          class="hidden md:flex w-44"
+          :aria-label="$t(`${D}.filters.version`)"
+          data-test-id="desk-version"
+          @update:model-value="setFilter({ version: unpicked($event) })"
+        />
       </span>
     </span>
   </Teleport>
@@ -167,19 +163,17 @@ import {
 import { components } from '@planetcrust/human-vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import DeskScopeMenu from '../components/DeskScopeMenu.vue'
 import PaneHeader from '../../project/components/PaneHeader.vue'
 import SectionNav from '../../project/components/SectionNav.vue'
 import SectionPlaceholder from '../../project/components/SectionPlaceholder.vue'
 import { useViewMode } from '../../project/composables/useViewMode'
 import { filterQuery, monthLabel, queueCounts, sectionFilter } from '../../project/config/desk'
-import { projectIcon, projectTile } from '../../project/config/projects'
 import { OPEN_STATUSES, SECTION_TYPES } from '../../project/config/requests'
 import { itemIsOpen, sectionBody, sectionHasViews } from '../../project/config/sectionBodies'
 import { DESK, landingSection, queueValue, subOf } from '../../project/config/stages'
 import { liveVersion, useConsoleStore, workingVersion } from '../../project/stores/console'
 
-const { CEmptyState, CSegmented } = components
+const { CEmptyState, CInputSelect, CSegmented } = components
 
 const ApprovalsInbox = defineAsyncComponent(
   () => import('../../project/components/approvals/ApprovalsInbox.vue'),
@@ -244,11 +238,8 @@ const projectOptions = computed(() => [
   { value: EVERY, label: t(`${D}.filters.allProjects`) },
   ...chains.value.map(c => ({ value: c.root, label: c.name })),
 ])
-// The project picked, and its head for the pill's tile.
+// The project picked.
 const picked = computed(() => chains.value.find(c => c.root === projectFilter.value) || null)
-const pickedHead = computed(() =>
-  picked.value ? store.heads.find(p => store.rootOf(p) === picked.value.root) || null : null,
-)
 
 const versions = computed(() =>
   projectFilter.value ? store.versionsFor({ projectID: projectFilter.value }) : [],
