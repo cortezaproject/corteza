@@ -18,7 +18,7 @@
           class="w-full sm:w-auto sm:min-w-80 flex-1 flex items-center justify-end gap-2"
           :data-test-id="`${testId}-toolbar-tools`"
         >
-          <div v-if="filters.length" class="flex min-w-0">
+          <div v-if="specs.length" class="flex min-w-0">
             <Button
               :label="$t('general.filter.label')"
               icon="pi pi-filter"
@@ -72,14 +72,14 @@
       <Popover ref="panel">
         <div class="flex flex-col gap-4 p-2 w-72" :data-test-id="`${testId}-filter-panel`">
           <CFormGroup
-            v-for="f in filters"
+            v-for="f in specs"
             :key="f.key"
             :label="f.label"
             :input-id="`${testId}-filter-${f.key}`"
           >
             <CInputChoices
               v-if="f.multiple && f.checkbox"
-              :model-value="filter[f.key] || []"
+              :model-value="values[f.key] || []"
               :options="testedOptions(f, f.options)"
               multiple
               :input-id="`${testId}-filter-${f.key}`"
@@ -93,7 +93,7 @@
             <CInputSelect
               v-else-if="f.multiple"
               multiple
-              :model-value="filter[f.key]"
+              :model-value="values[f.key]"
               :input-id="`${testId}-filter-${f.key}`"
               :options="f.options"
               option-label="label"
@@ -108,7 +108,7 @@
             />
             <CInputChoices
               v-else-if="f.radio"
-              :model-value="filter[f.key] || RADIO_ALL"
+              :model-value="values[f.key] || RADIO_ALL"
               :options="testedOptions(f, radioChoices(f), RADIO_ALL)"
               :input-id="`${testId}-filter-${f.key}`"
               :data-test-id="`${testId}-filter-${f.key}`"
@@ -120,7 +120,7 @@
             </CInputChoices>
             <DatePicker
               v-else-if="f.date"
-              :model-value="filter[f.key] ? new Date(`${filter[f.key]}T00:00:00`) : null"
+              :model-value="values[f.key] ? new Date(`${values[f.key]}T00:00:00`) : null"
               :input-id="`${testId}-filter-${f.key}`"
               :placeholder="f.all"
               show-icon
@@ -132,7 +132,7 @@
             />
             <IconSelect
               v-else
-              :model-value="filter[f.key]"
+              :model-value="values[f.key]"
               :input-id="`${testId}-filter-${f.key}`"
               :options="f.options"
               :placeholder="f.all"
@@ -165,8 +165,11 @@ import IconSelect from './IconSelect.vue'
 // options; a multiple `checkbox` spec lists its options as checkboxes, and a
 // multiple `filter` spec searches its list; a `date` spec picks a day. Below
 // sm the actions and the tools take a row each. Inside the project shell it renders into the pane's header card, so it
-// stays put while the register scrolls.
+// stays put while the register scrolls. A `registerScope` provided above it
+// (the Service Desk's project and version) adds its specs before the
+// register's own and owns their values.
 const paneToolbar = inject('projectPaneToolbar', null)
+const scope = inject('registerScope', null)
 
 const props = defineProps({
   filters: { type: Array, default: () => [] },
@@ -182,7 +185,12 @@ const { CInputSearch, CInputSelect } = components
 
 const panel = ref(null)
 
-const chips = computed(() => filterChips(props.filters, props.filter))
+const scopeSpecs = computed(() => scope?.value?.specs || [])
+const specs = computed(() => [...scopeSpecs.value, ...props.filters])
+const values = computed(() => ({ ...props.filter, ...(scope?.value?.filter || {}) }))
+const scoped = key => scopeSpecs.value.some(s => s.key === key)
+
+const chips = computed(() => filterChips(specs.value, values.value))
 
 // A radio spec's choices: `all` as the unset value, then its options.
 const radioChoices = spec => [
@@ -203,7 +211,15 @@ const testedOptions = (f, options, empty = '') =>
     testId: `${props.testId}-filter-${f.key}-${o.value || 'all'}`,
   }))
 
-const set = (key, value) => emit('update:filter', { ...props.filter, [key]: value ?? '' })
+const set = (key, value) =>
+  scoped(key)
+    ? scope.value.set({ [key]: value ?? '' })
+    : emit('update:filter', { ...props.filter, [key]: value ?? '' })
 
-const clear = keys => emit('update:filter', clearKeys(props.filters, props.filter, keys))
+const clear = keys => {
+  const own = keys.filter(k => !scoped(k))
+  const mine = keys.filter(scoped)
+  if (mine.length) scope.value.set(Object.fromEntries(mine.map(k => [k, ''])))
+  if (own.length) emit('update:filter', clearKeys(props.filters, props.filter, own))
+}
 </script>

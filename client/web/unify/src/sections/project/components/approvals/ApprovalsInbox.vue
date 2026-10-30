@@ -170,7 +170,7 @@
 <script setup>
 import { markdownLine } from '@planetcrust/human-js'
 import { components, hue } from '@planetcrust/human-vue'
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useApprovalLines } from '../../composables/useApprovalLines'
 import { useOpenPanel } from '../../composables/useOpenPanel'
@@ -316,6 +316,9 @@ const filter = ref({ gate: '', version: '', status: '', window: '', from: '', to
 
 const uniq = list => list.filter((v, i) => list.indexOf(v) === i)
 
+// The Service Desk offers the version itself, before these.
+const deskScope = inject('registerScope', null)
+
 const filterSpecs = computed(() =>
   [
     {
@@ -328,7 +331,8 @@ const filterSpecs = computed(() =>
       })),
     },
     props.allVersions &&
-      props.project && {
+      props.project &&
+      !deskScope && {
         key: 'version',
         label: t(`${INBOX}.columns.version`),
         all: t(`${INBOX}.any.version`),

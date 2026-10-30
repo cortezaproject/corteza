@@ -4,6 +4,56 @@
       <span class="text-lg font-semibold leading-tight text-color whitespace-nowrap">
         {{ $t('project.console.desk.title') }}
       </span>
+      <span
+        v-if="!isSettings"
+        class="ml-2 flex items-center gap-2 leading-normal"
+        data-title-exclude
+        data-test-id="desk-scope"
+      >
+        <DeskScopeMenu
+          :model-value="projectFilter || EVERY"
+          :options="projectOptions"
+          :label="$t(`${D}.filters.project`)"
+          compact
+          test-id="desk-project"
+          @update:model-value="setFilter({ project: unpicked($event), version: '' })"
+        >
+          <template #icon>
+            <span
+              v-if="pickedHead"
+              class="w-5 h-5 rounded grid place-items-center shrink-0 text-xs"
+              :class="projectTile(pickedHead)"
+            >
+              <i :class="projectIcon(pickedHead)" />
+            </span>
+            <i v-else class="pi pi-folder text-xs md:hidden" />
+          </template>
+        </DeskScopeMenu>
+        <!-- Below md the version is picked in the Filter popover only -->
+        <span v-if="versionOptions.length > 1" class="hidden md:inline-flex">
+          <DeskScopeMenu
+            :model-value="versionFilter || EVERY"
+            :options="versionOptions"
+            :label="$t(`${D}.filters.version`)"
+            :primary="!!picked"
+            test-id="desk-version"
+            @update:model-value="setFilter({ version: unpicked($event) })"
+          />
+        </span>
+        <Button
+          v-if="openTarget"
+          v-tooltip.bottom="openTarget.title"
+          as="router-link"
+          :to="openTarget.to"
+          size="small"
+          severity="secondary"
+          variant="outlined"
+          :aria-label="openTarget.title"
+          data-test-id="desk-open-project"
+        >
+          <i class="pi pi-external-link text-xs" />
+        </Button>
+      </span>
     </span>
   </Teleport>
 
@@ -28,44 +78,8 @@
           :title="$t(section.labelKey)"
           :lead="paneLead?.text || paneText"
         >
-          <template v-if="!isSettings" #actions>
-            <CInputSelect
-              :model-value="projectFilter || EVERY"
-              :options="projectOptions"
-              option-label="label"
-              option-value="value"
-              size="small"
-              :aria-label="$t(`${D}.filters.project`)"
-              data-test-id="desk-project"
-              @update:model-value="setFilter({ project: unpicked($event), version: '' })"
-            />
-            <InputGroup class="w-auto" data-test-id="desk-version-group">
-              <CInputSelect
-                :model-value="versionFilter || EVERY"
-                :options="versionOptions"
-                option-label="label"
-                option-value="value"
-                size="small"
-                :aria-label="$t(`${D}.filters.version`)"
-                data-test-id="desk-version"
-                @update:model-value="setFilter({ version: unpicked($event) })"
-              />
-              <Button
-                v-if="openTarget"
-                v-tooltip.bottom="openTarget.title"
-                as="router-link"
-                :to="openTarget.to"
-                size="small"
-                severity="secondary"
-                variant="outlined"
-                :aria-label="openTarget.title"
-                data-test-id="desk-open-project"
-              >
-                <i class="pi pi-external-link text-xs" />
-              </Button>
-            </InputGroup>
+          <template v-if="!isSettings && showViews && !phone" #actions>
             <CSegmented
-              v-if="showViews && !phone"
               :model-value="view"
               :options="viewOptions"
               option-value="key"
@@ -153,17 +167,19 @@ import {
 import { components } from '@planetcrust/human-vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
+import DeskScopeMenu from '../components/DeskScopeMenu.vue'
 import PaneHeader from '../../project/components/PaneHeader.vue'
 import SectionNav from '../../project/components/SectionNav.vue'
 import SectionPlaceholder from '../../project/components/SectionPlaceholder.vue'
 import { useViewMode } from '../../project/composables/useViewMode'
 import { filterQuery, monthLabel, queueCounts, sectionFilter } from '../../project/config/desk'
+import { projectIcon, projectTile } from '../../project/config/projects'
 import { OPEN_STATUSES, SECTION_TYPES } from '../../project/config/requests'
 import { itemIsOpen, sectionBody, sectionHasViews } from '../../project/config/sectionBodies'
 import { DESK, landingSection, queueValue, subOf } from '../../project/config/stages'
 import { liveVersion, useConsoleStore, workingVersion } from '../../project/stores/console'
 
-const { CEmptyState, CInputSelect, CSegmented } = components
+const { CEmptyState, CSegmented } = components
 
 const ApprovalsInbox = defineAsyncComponent(
   () => import('../../project/components/approvals/ApprovalsInbox.vue'),
@@ -228,8 +244,11 @@ const projectOptions = computed(() => [
   { value: EVERY, label: t(`${D}.filters.allProjects`) },
   ...chains.value.map(c => ({ value: c.root, label: c.name })),
 ])
-// The project picked.
+// The project picked, and its head for the pill's tile.
 const picked = computed(() => chains.value.find(c => c.root === projectFilter.value) || null)
+const pickedHead = computed(() =>
+  picked.value ? store.heads.find(p => store.rootOf(p) === picked.value.root) || null : null,
+)
 
 const versions = computed(() =>
   projectFilter.value ? store.versionsFor({ projectID: projectFilter.value }) : [],
@@ -390,6 +409,29 @@ provide(
 const paneLead = ref(null)
 provide('projectPaneLead', paneLead)
 provide('projectPaneToolbar', '#pane-toolbar')
+
+// The top bar's project and version, offered again first in each register's
+// Filter popover and chips; the first option of each is its unset value.
+provide(
+  'registerScope',
+  computed(() => {
+    if (isSettings.value) return null
+    const spec = (key, options) => ({
+      key,
+      label: t(`${D}.filters.${key}`),
+      all: options[0].label,
+      options: options.slice(1),
+    })
+    return {
+      specs: [
+        spec('project', projectOptions.value),
+        ...(versionOptions.value.length > 1 ? [spec('version', versionOptions.value)] : []),
+      ],
+      filter: { project: projectFilter.value, version: versionFilter.value },
+      set: patch => setFilter('project' in patch ? { project: patch.project, version: '' } : patch),
+    }
+  }),
+)
 provide(
   'projectReadOnly',
   computed(() => ''),
