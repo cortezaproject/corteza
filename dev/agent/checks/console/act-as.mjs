@@ -1,7 +1,8 @@
 // Acting as an end-user from Build › End-users, end to end on a throwaway draft
 // project made through the API: a Tickets page, the default End user role
 // allowed into the namespace, an end-user holding it and a published privacy
-// notice they have not accepted. The admin picks Act as on the end-user, which
+// notice they have not accepted. The admin picks Act as from the end-user's
+// three-dot menu, which
 // opens a new tab on the project's namespace as them, under the impersonation
 // banner, held at the notice. Accept lets them in for that tab, a reload
 // included, without recording an acceptance; ending it closes the tab.
@@ -124,9 +125,19 @@ drive(
   'Act as opens the namespace as the end-user, and Accept lets them in unrecorded',
   async page => {
     await page.raw.setViewportSize({ width: 1440, height: 900 })
-    await page.open(usersURL(), { until: inCard(S.userID, 'act-as') })
+    await page.open(usersURL(), { until: inCard(S.userID, 'menu') })
+    check(
+      'the card has no Act as button of its own',
+      (await page.raw.locator(inCard(S.userID, 'act-as')).count()) === 0,
+    )
 
-    await page.raw.locator(inCard(S.userID, 'act-as')).click()
+    await page.raw.locator(inCard(S.userID, 'menu')).click()
+    await page.raw.locator(tid('eu-menu-actAs')).waitFor({ timeout: 10000 })
+    check(
+      'the menu stays on the register, without opening the end-user',
+      !new URL(page.raw.url()).searchParams.get('panel'),
+    )
+    await page.raw.locator(tid('eu-menu-actAs')).click()
     const dialog = page.raw.getByRole('alertdialog')
     await dialog.waitFor({ timeout: 10000 })
     check(
@@ -206,15 +217,17 @@ drive(
   },
 )
 
-drive('the list view offers Act as on the row too', async page => {
+drive('the list view offers Act as in the row menu too', async page => {
   await page.raw.setViewportSize({ width: 1440, height: 900 })
   await page.open(usersURL(), { until: tid('view-list') })
   await page.raw.locator(tid('view-list')).click()
-  const act = page.raw.locator(tid('eu-row-act-as'))
-  await act.first().waitFor({ timeout: 10000 })
-  check('one Act as per end-user row', (await act.count()) === 1)
+  const menu = page.raw.locator(tid('eu-row-menu'))
+  await menu.first().waitFor({ timeout: 10000 })
+  check('one menu per end-user row', (await menu.count()) === 1)
+  check('no Act as column', (await page.raw.locator(tid('eu-row-act-as')).count()) === 0)
 
-  await act.first().click()
+  await menu.first().click()
+  await page.raw.locator(tid('eu-menu-actAs')).click()
   const dialog = page.raw.getByRole('alertdialog')
   await dialog.waitFor({ timeout: 10000 })
   check(

@@ -1,6 +1,7 @@
 // Build › End-users, end to end on a throwaway draft project made through the
 // API: an existing user added to a role, a new platform user created with the
-// privacy notice recorded on their behalf, roles and privacy edited, the list view, removal,
+// privacy notice recorded on their behalf, roles and privacy edited, the list view, the
+// three-dot menu suspending and unsuspending an account and removing from the project,
 // and the published pass. Publishing is stood in for by setting the project's
 // status to active in this checkout's database and branching a draft from it
 // through the API; the status goes back to draft at the end so both versions
@@ -44,6 +45,20 @@ const count = (page, sel) => page.raw.locator(sel).count()
 const text = async (page, sel) => (await page.text(sel)).replace(/\s+/g, ' ').trim()
 const shot = (page, name) => page.raw.screenshot({ path: `${SHOTS}/${name}.png` })
 const inCard = (id, part) => `${tid(`eu-card-${id}`)} ${tid(`eu-card-${part}`)}`
+const toggle = tid('eu-panel-privacy')
+const toggleInput = `${toggle} input`
+const LEAD = `${tid('pane-header')} [data-page-part="description"]`
+
+// The keys of the items the open three-dot menu offers.
+const menuItems = page =>
+  page.raw.$$eval('[data-test-id^="eu-menu-"]', els =>
+    els.map(e => e.dataset.testId.replace('eu-menu-', '')),
+  )
+const openMenu = async (page, id) => {
+  await page.raw.locator(inCard(id, 'menu')).click()
+  await page.raw.locator('[data-test-id^="eu-menu-"]').first().waitFor({ timeout: 10000 })
+}
+const suspendedAt = id => api('GET', `/system/users/${id}`).suspendedAt || null
 
 const holdersOf = roleID => (api('GET', `/system/roles/${roleID}/members`) || []).map(String)
 const noticesOf = projectID => api('GET', `/system/projects/${projectID}/privacy-notices`).set || []
@@ -119,7 +134,7 @@ drive('an empty project offers New user', async page => {
   await page.open(url(), { until: tid('eu-empty') })
   check(
     'the lead',
-    (await text(page, tid('section-lead'))).startsWith(
+    (await text(page, LEAD)).startsWith(
       'The people who use this application, and the access role each one holds.',
     ),
   )
@@ -145,7 +160,7 @@ drive('an existing user is added to a role', async page => {
     'with no notice published there is nothing to record',
     (await text(page, tid('eu-panel-privacy-none'))).startsWith(
       'No privacy notice is published yet.',
-    ) && !(await count(page, '#eu-privacy')),
+    ) && !(await count(page, toggle)),
   )
 
   await pickUser(page, tid('eu-panel-search'), KB.name)
@@ -188,12 +203,12 @@ drive('a new platform user is created with the privacy notice accepted', async p
   await pickRoles(page, [S.field])
   check(
     'recording on their behalf names the version',
-    (await text(page, tid('eu-panel-privacy-hint'))).startsWith(
+    (await text(page, toggle)).includes(
       'Only for an acceptance of version 1 given outside the application',
     ),
   )
-  await page.raw.locator('#eu-privacy').click()
-  check('and is on', await page.raw.locator('#eu-privacy').isChecked())
+  await page.raw.locator(toggle).click()
+  check('and is on', await page.raw.locator(toggleInput).isChecked())
   await page.raw.locator(tid('eu-panel-privacy-note')).fill('Signed paper copy')
   await still(page)
   await shot(page, '02-add-new')
@@ -248,8 +263,9 @@ drive('edit opens clean and saves roles and the privacy notice', async page => {
     await page.raw.locator(tid('eu-panel-submit')).isDisabled(),
   )
   check('the held role is picked', (await text(page, tid('eu-panel-roles'))).includes('End user'))
+  check('the pane still offers removing them', (await count(page, tid('panel-delete'))) === 1)
   await pickRoles(page, [S.field])
-  await page.raw.locator('#eu-privacy').click()
+  await page.raw.locator(toggle).click()
   await page.click(tid('eu-panel-submit'), { settle: 0 })
   await savedThenBack(page)
 
@@ -283,7 +299,7 @@ drive('edit opens clean and saves roles and the privacy notice', async page => {
   check(
     'reopened, it says they accepted and nothing is left to record',
     (await text(page, tid('eu-panel-privacy-accepted'))).startsWith('Accepted v1 on') &&
-      !(await count(page, '#eu-privacy')),
+      !(await count(page, toggle)),
   )
   await back(page)
 })
@@ -300,18 +316,59 @@ drive('the list view shows the same people', async page => {
     (await text(page, `${row} ${tid('eu-row-privacy')}`)).startsWith('Accepted v1 on'),
   )
   check(
-    'no row edit or remove: the row opens the user',
-    (await count(page, `${row} ${tid('eu-row-edit')}, ${row} ${tid('eu-row-remove')}`)) === 0,
+    'one three-dot menu, no separate edit, remove or act as: the row opens the user',
+    (await count(page, `${row} ${tid('eu-row-menu')}`)) === 1 &&
+      (await count(
+        page,
+        `${row} ${tid('eu-row-edit')}, ${row} ${tid('eu-row-remove')}, ${row} ${tid('eu-row-act-as')}`,
+      )) === 0,
   )
   await shot(page, '04-list')
   await page.click(tid('view-cards'), { until: tid('eu-grid') })
 })
 
-drive('remove, from the open user, asks first and takes every role away', async page => {
-  await page.open(url(), { until: tid(`eu-card-${S.newUser}`) })
-  check('no remove on the card', (await count(page, inCard(S.newUser, 'remove'))) === 0)
-  await page.click(inCard(S.newUser, 'name'), { until: tid('panel-delete') })
-  await page.click(tid('panel-delete'), { until: tid('eu-remove-confirm') })
+drive('the menu suspends an account, marks it, and unsuspends it', async page => {
+  await page.open(url(), { until: inCard(S.newUser, 'menu') })
+  check('no Act as button on the card', (await count(page, inCard(S.newUser, 'act-as'))) === 0)
+  await openMenu(page, S.newUser)
+  const items = await menuItems(page)
+  check(
+    'it offers suspending and removing, in that order',
+    items.filter(k => k !== 'actAs').join() === 'suspend,remove',
+    items.join(),
+  )
+  check('the menu leaves the user closed', !new URL(page.raw.url()).searchParams.get('panel'))
+  await page.click(tid('eu-menu-suspend'), { until: tid('eu-suspend-confirm') })
+  const dialog = await text(page, '.p-confirmdialog')
+  check(
+    'the confirm says it is the whole account',
+    dialog.includes(`${NEW.name} will not be able to sign in anywhere in @Human`),
+    dialog,
+  )
+  await page.click(tid('eu-suspend-confirm'), { until: inCard(S.newUser, 'suspended') })
+  check(
+    'the card says Suspended',
+    (await text(page, inCard(S.newUser, 'suspended'))) === 'Suspended',
+  )
+  check('the account is suspended', !!suspendedAt(S.newUser))
+  await shot(page, '05-suspended')
+
+  await openMenu(page, S.newUser)
+  check(
+    'suspended, it offers unsuspending and removing, never acting as them',
+    (await menuItems(page)).join() === 'unsuspend,remove',
+    (await menuItems(page)).join(),
+  )
+  await page.raw.locator(tid('eu-menu-unsuspend')).click()
+  await gone(page, inCard(S.newUser, 'suspended'))
+  check('the pill left', (await count(page, inCard(S.newUser, 'suspended'))) === 0)
+  check('the account is active again', !suspendedAt(S.newUser))
+})
+
+drive('remove, from the menu, asks first and takes every role away', async page => {
+  await page.open(url(), { until: inCard(S.newUser, 'menu') })
+  await openMenu(page, S.newUser)
+  await page.click(tid('eu-menu-remove'), { until: tid('eu-remove-confirm') })
   const dialog = await text(page, '.p-confirmdialog')
   check(
     'names the user and what is kept',
@@ -370,7 +427,7 @@ drive('on the published version a user is added and the draft has them too', asy
       .map(r => String(r.roleID))
       .filter(id => id === S.endUser || id === S.draftEndUser).length === 2,
   )
-  await shot(page, '05-published')
+  await shot(page, '06-published')
 
   await page.open(url(S.draft), { until: tid(`eu-card-${TU.id}`) })
   check(
