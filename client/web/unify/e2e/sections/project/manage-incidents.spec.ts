@@ -111,7 +111,7 @@ test.describe.serial('incidents on the test bench and in the Service Desk', () =
     await expect(byTestId(page, 'requests-empty')).toContainText(
       'No open incidents on this version',
     )
-    await expect(byTestId(page, 'section-count-incidents')).toHaveText('0')
+    await expect(byTestId(page, 'queue-count-firstLine')).toHaveText('0')
 
     await byTestId(page, 'requests-new').click()
     await expect(byTestId(page, 'request-panel')).toBeVisible()
@@ -127,7 +127,7 @@ test.describe.serial('incidents on the test bench and in the Service Desk', () =
     await expect(page).toHaveURL(/[?&]panel=\d+/)
     requestID = new URL(page.url()).searchParams.get('panel') || ''
     await expect(byTestId(page, 'panel-save')).toBeDisabled()
-    await expect(byTestId(page, 'section-count-incidents')).toHaveText('1')
+    await expect(byTestId(page, 'queue-count-firstLine')).toHaveText('1')
     expect(await stored(api)).toMatchObject({
       ref: 'TEST-INC-0001',
       test: true,
@@ -157,7 +157,7 @@ test.describe.serial('incidents on the test bench and in the Service Desk', () =
     await byTestId(page, 'request-action-resolve').click()
     await expect(byTestId(page, 'request-status-pill')).toHaveText('Resolved')
     await expect(byTestId(page, 'request-action-close')).toBeVisible()
-    await expect(byTestId(page, 'section-count-incidents')).toHaveText('0')
+    await expect(byTestId(page, 'queue-count-firstLine')).toHaveText('0')
     await expect(byTestId(page, 'section-count-my')).toHaveText('0')
     await expect.poll(async () => (await stored(api)).status).toBe('resolved')
     const resolved = await stored(api)
@@ -306,7 +306,7 @@ test.describe.serial('incidents on the test bench and in the Service Desk', () =
     await page.goto(`/desk/incidents?project=${projectID}`)
     await expect(byTestId(page, `requests-card-${liveID}`)).toContainText(LIVE_TITLE)
     await expect(byTestId(page, `requests-card-${testID}`)).toHaveCount(0)
-    await expect(byTestId(page, 'section-count-incidents')).toHaveText('1')
+    await expect(byTestId(page, 'queue-count-firstLine')).toHaveText('1')
 
     await page.goto(`/desk/incidents?project=${projectID}&panel=${liveID}`)
     await expect(byTestId(page, 'request-facts')).toContainText('v1 · Archived + v2 · Current')

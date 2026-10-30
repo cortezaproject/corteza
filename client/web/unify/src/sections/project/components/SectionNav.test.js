@@ -131,7 +131,9 @@ describe('SectionNav', () => {
     expect(wrapper.get('[data-test-id="nav-category-tasks"]').text()).toContain(
       'project.console.sections.tasks',
     )
-    expect(wrapper.get('[data-test-id="section-count-tasks"]').text()).toBe('4')
+    // A category heading names it without a count; its queues carry theirs
+    expect(wrapper.find('[data-test-id="section-count-tasks"]').exists()).toBe(false)
+    expect(wrapper.get('[data-test-id="nav-category-tasks"]').text()).not.toContain('4')
     const queue = wrapper.get('[data-test-id="queue-operationalTasks"]')
     expect(queue.text()).toContain('project.console.subs.tasks.operationalTasks')
     expect(queue.attributes('aria-current')).toBe('page')

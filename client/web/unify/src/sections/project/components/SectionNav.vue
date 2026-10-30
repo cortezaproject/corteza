@@ -96,7 +96,7 @@
         </template>
       </template>
 
-      <!-- Grouped, with counts -->
+      <!-- Grouped; sections and queues carry counts, category headings none -->
       <template v-else>
         <div v-for="group in groups" :key="group.key" class="mb-3">
           <div
@@ -109,17 +109,10 @@
           <template v-if="group.queues">
             <div v-for="section in group.sections" :key="section.key" class="mb-2">
               <div
-                class="flex items-center justify-between gap-2 px-3 pt-3 pb-2 text-xs font-bold tracking-widest uppercase text-muted-color"
+                class="px-3 pt-3 pb-2 text-xs font-bold tracking-widest uppercase text-muted-color"
                 :data-test-id="`nav-category-${section.key}`"
               >
                 <span class="whitespace-normal break-words">{{ $t(section.labelKey) }}</span>
-                <span
-                  v-if="counts[section.key] != null"
-                  class="tabular-nums"
-                  :data-test-id="`section-count-${section.key}`"
-                >
-                  {{ counts[section.key] }}
-                </span>
               </div>
               <template v-for="(sub, j) in section.subs" :key="sub.key">
                 <button

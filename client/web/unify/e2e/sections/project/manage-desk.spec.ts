@@ -111,6 +111,14 @@ test.describe.serial('the service desk', () => {
 
   test('each category raises and counts its own type', async ({ page, api }) => {
     await signIn(page.context(), OWNER, PASSWORD)
+    // A request raised on a category's page starts in the queue shown, its first
+    const QUEUE = {
+      features: 'featureRequests',
+      tasks: 'operationalTasks',
+      privacy: 'subjectAccess',
+      reviews: 'oversightReviews',
+      backlog: 'correctiveActions',
+    }
 
     for (const [section, type, ref, hint, field, category, value, longField] of [
       [
@@ -165,7 +173,7 @@ test.describe.serial('the service desk', () => {
       ],
     ]) {
       await open(page, `/projects/${projectID}/manage/${section}`, 'requests-empty')
-      await expect(byTestId(page, `section-count-${section}`)).toHaveText('0')
+      await expect(byTestId(page, `queue-count-${QUEUE[section]}`)).toHaveText('0')
 
       await byTestId(page, 'requests-new').click()
       await expect(
@@ -178,7 +186,7 @@ test.describe.serial('the service desk', () => {
       await byTestId(page, 'panel-save').click()
       await expect(page).toHaveURL(/[?&]panel=\d+/)
       const requestID = new URL(page.url()).searchParams.get('panel') || ''
-      await expect(byTestId(page, `section-count-${section}`)).toHaveText('1')
+      await expect(byTestId(page, `queue-count-${QUEUE[section]}`)).toHaveText('1')
       await expect(byTestId(page, 'panel-subtitle')).toHaveText(`${ref} · ${category}`)
       expect(await api.system('projectRequestRead', { projectID, requestID })).toMatchObject({
         ref,
@@ -189,7 +197,7 @@ test.describe.serial('the service desk', () => {
         },
       })
     }
-    await expect(byTestId(page, 'section-count-incidents')).toHaveText('0')
+    await expect(byTestId(page, 'queue-count-firstLine')).toHaveText('0')
     await expect(byTestId(page, 'section-count-my')).toHaveText('0')
 
     await page.goto(`/projects/${projectID}/manage/my`)
@@ -204,7 +212,7 @@ test.describe.serial('the service desk', () => {
     await byTestId(page, 'panel-save').click()
     await expect(page).toHaveURL(/[?&]panel=\d+/)
     const fromMyWork = new URL(page.url()).searchParams.get('panel') || ''
-    await expect(byTestId(page, 'section-count-tasks')).toHaveText('2')
+    await expect(byTestId(page, 'queue-count-operationalTasks')).toHaveText('2')
     expect(
       await api.system('projectRequestRead', { projectID, requestID: fromMyWork }),
     ).toMatchObject({ ref: 'TEST-TSK-0002', type: 'task' })
