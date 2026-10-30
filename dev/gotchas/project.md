@@ -66,3 +66,7 @@ Each version has its own end-user roles, so a publish moves end-users to new rol
 ## Deleting a project deletes its whole chain
 
 `DELETE /system/projects/<id>` on any version, a draft included, deletes every version of the chain; `POST /system/projects/<id>/undelete` brings them back. There is no endpoint that discards only a draft. A publish that fails partway leaves the records it did migrate in the draft.
+
+## A draft version starts with no records
+
+Branching a draft clones the namespace without its records; publish migrates them across. A check that asks whether a module holds data must ask the live version too on a draft: `module.HasRecords` (`compose/service/module.go`) does, through `parentModule`, which matches the live module by handle.
