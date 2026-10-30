@@ -232,6 +232,21 @@ test.describe.serial('the Service Desk', () => {
     await expect(card(draftGate)).toBeVisible()
     await shot(page, 'service-desk-approvals-every')
 
+    // Picked after load, the project's versions arrive late
+    await byTestId(page, 'desk-project').click()
+    await page.getByRole('option', { name: `e2e Desk Alpha ${STAMP}` }).click()
+    await expect(page).toHaveURL(new RegExp(`[?&]project=${projects[0]}`))
+    await expect(page.locator('.p-select-overlay')).toHaveCount(0)
+    await byTestId(page, 'desk-version').click()
+    await expect(page.getByRole('option')).toHaveText(['All versions', 'v2 · Draft', 'v1 · Live'])
+    await page.keyboard.press('Escape')
+    await expect(page.locator('.p-select-overlay')).toHaveCount(0)
+    await byTestId(page, 'approvals-filter').click()
+    await byTestId(page, 'approvals-filter-version').click()
+    await expect(page.getByRole('option')).toHaveText(['v2 · Draft', 'v1 · Live'])
+    await page.keyboard.press('Escape')
+    await page.keyboard.press('Escape')
+
     await page.goto(`/desk/approvals?project=${projects[0]}`)
     await expect(card(draftGate)).toBeVisible()
     await expect(card(liveGate)).toBeVisible()
