@@ -147,6 +147,31 @@ func TestActionlogReport(t *testing.T) {
 		}
 	})
 
+	t.Run("resource type dimension names the kind, with or without the prefix", func(t *testing.T) {
+		req.NoError(store.CreateActionlog(ctx, s,
+			mkAction(5, day2, "system:agent/7", "run", "", 101),
+			mkAction(6, day2, "corteza::system:agent", "update", "", 101),
+			mkAction(7, day2, "corteza::system:agentic/1", "run", "", 101),
+		))
+		t.Cleanup(func() {
+			for _, id := range []uint64{5, 6, 7} {
+				req.NoError(store.DeleteActionlogByID(ctx, s, id))
+			}
+		})
+
+		set := report(actionlog.ReportRequest{
+			Dimensions:    []string{"resourceType"},
+			ResourceTypes: []string{"compose:module", "system:agent"},
+		})
+		req.Len(set, 3)
+		got := map[any]float64{}
+		for _, row := range set {
+			got[row.Dimensions["resourceType"]] = row.Metrics["count"]
+		}
+		req.Equal(map[any]float64{"": 1, "compose:module": 4, "system:agent": 2}, got,
+			"system:agentic is not system:agent")
+	})
+
 	t.Run("unknown dimension errors", func(t *testing.T) {
 		_, err := svc.Report(ctx, actionlog.ReportRequest{Dimensions: []string{"bogus"}})
 		require.ErrorContains(t, err, `unknown report dimension "bogus"`)

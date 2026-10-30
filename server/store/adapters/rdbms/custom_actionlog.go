@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/crusttech/human/server/pkg/actionlog"
@@ -32,7 +33,7 @@ func (s *Store) ActionlogReport(ctx context.Context, rr actionlog.ReportRequest)
 
 		dims = append(dims, d)
 
-		e, err := s.actionlogDimensionExpr(d)
+		e, err := s.actionlogDimensionExpr(d, rr.ResourceTypes)
 		if err != nil {
 			return nil, err
 		}
@@ -114,8 +115,11 @@ func (s *Store) ActionlogReport(ctx context.Context, rr actionlog.ReportRequest)
 	return set, rows.Err()
 }
 
-func (s *Store) actionlogDimensionExpr(d actionlog.ReportDimension) (exp.Expression, error) {
+func (s *Store) actionlogDimensionExpr(d actionlog.ReportDimension, types []string) (exp.Expression, error) {
 	switch d.Kind {
+	case actionlog.ReportDimensionResourceType:
+		return actionlogResourceTypeExpr(goqu.C(d.Column), types), nil
+
 	case actionlog.ReportDimensionColumn, actionlog.ReportDimensionRef:
 		return goqu.C(d.Column), nil
 
@@ -126,6 +130,30 @@ func (s *Store) actionlogDimensionExpr(d actionlog.ReportDimension) (exp.Express
 	}
 
 	return nil, fmt.Errorf("unsupported report dimension kind %q", d.Kind)
+}
+
+// actionlogResourceTypeExpr names which of types a resource is of, with or
+// without its "corteza::" prefix and IDs, as a CASE over LIKE so it reads the
+// same on every database; any other resource is "". The values are inlined,
+// not bound, so the grouped and the selected expression are the same text.
+func actionlogResourceTypeExpr(col exp.IdentifierExpression, types []string) exp.Expression {
+	str := func(v string) exp.LiteralExpression {
+		return goqu.L("'" + strings.ReplaceAll(v, "'", "''") + "'")
+	}
+	if len(types) == 0 {
+		return str("")
+	}
+
+	c := goqu.Case()
+	for _, t := range types {
+		c = c.When(goqu.Or(
+			col.Eq(str(t)),
+			col.Like(str(t+"/%")),
+			col.Eq(str("corteza::"+t)),
+			col.Like(str("corteza::"+t+"/%")),
+		), str(t))
+	}
+	return c.Else(str(""))
 }
 
 func actionlogMetricExpr(m actionlog.ReportMetric) (exp.Expression, error) {

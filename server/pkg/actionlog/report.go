@@ -12,6 +12,10 @@ type (
 		Dimensions []string
 		Metrics    []string
 
+		// ResourceTypes are the kinds the resourceType dimension names, such
+		// as "compose:record"; a resource of any other kind groups under "".
+		ResourceTypes []string
+
 		Filter
 	}
 
@@ -56,6 +60,8 @@ const (
 	ReportDimensionRef ReportDimensionKind = "ref"
 	// group by a timestamp column truncated to date
 	ReportDimensionDate ReportDimensionKind = "date"
+	// group by which of the request's ResourceTypes the resource column is of
+	ReportDimensionResourceType ReportDimensionKind = "resourceType"
 
 	// COUNT(*)
 	ReportMetricCount ReportMetricKind = "count"
@@ -76,6 +82,8 @@ var (
 		"severity": {Key: "severity", Kind: ReportDimensionColumn, Column: "severity"},
 		"actor":    {Key: "actor", Kind: ReportDimensionRef, Column: "actor_id"},
 		"day":      {Key: "day", Kind: ReportDimensionDate, Column: "ts"},
+
+		"resourceType": {Key: "resourceType", Kind: ReportDimensionResourceType, Column: "resource"},
 	}
 
 	reportMetrics = map[string]ReportMetric{
