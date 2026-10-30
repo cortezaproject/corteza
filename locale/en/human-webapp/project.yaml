@@ -5053,6 +5053,17 @@ console:
     privacyLastAccepted: Last accepted v{number} on {date}
     noRoles: This version has no end-user roles yet. Define one under End-user roles, then add the people who hold it here.
     empty: Nobody holds an end-user role of this project yet. Add a user to give them access to the application.
+    suspended: Suspended
+    menu:
+      open: Actions for {name}
+      actAs: Act as this person
+      suspend: Suspend account
+      unsuspend: Unsuspend account
+      remove: Remove from project
+    suspendHeader: Suspend this account?
+    suspendConfirm: "{name} will not be able to sign in anywhere in {'@'}Human — not only to this application — until their account is unsuspended. Their roles and data stay as they are."
+    suspendFailed: The account could not be suspended
+    unsuspendFailed: The account could not be unsuspended
     loadFailed: The end-users of this project version could not be loaded
     addFailed: The user could not be added to the project
     saveFailed: The user's roles or privacy notice acceptance could not be saved

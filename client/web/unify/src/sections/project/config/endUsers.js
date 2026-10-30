@@ -131,3 +131,18 @@ export const needsToAccept = person => person?.privacy?.state === 'pending'
 export const noticeChanged = (form, from) =>
   String(form?.title || '').trim() !== String(from?.title || '').trim() ||
   String(form?.body || '') !== String(from?.body || '')
+
+// The items of a person's menu, in order: act as them, suspend or unsuspend
+// their account, remove them from the project. `user` is their directory
+// entry; `self` is whether they are the viewer, `canAct` whether acting as
+// someone is available here, `canRemove` whether the viewer manages one of
+// the roles they hold. Nobody suspends or acts as themselves.
+export const menuItemsOf = (user, { self = false, canAct = false, canRemove = false } = {}) => {
+  const u = user || {}
+  const items = []
+  if (!self && canAct && u.canImpersonate && !u.suspended) items.push('actAs')
+  if (!self && u.suspended && u.canUnsuspend) items.push('unsuspend')
+  if (!self && !u.suspended && u.canSuspend) items.push('suspend')
+  if (canRemove) items.push('remove')
+  return items
+}

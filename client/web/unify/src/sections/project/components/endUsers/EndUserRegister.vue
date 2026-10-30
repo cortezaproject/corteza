@@ -54,8 +54,16 @@
             <div class="flex items-center gap-3 min-w-0" :data-test-id="`eu-row-${u.id}`">
               <CUserAvatar :userID="u.id" :name="u.name" size="lg" tooltip="" />
               <div class="min-w-0">
-                <div class="text-item-title" data-test-id="eu-row-name">
-                  {{ u.name }}
+                <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <span class="text-item-title" data-test-id="eu-row-name">{{ u.name }}</span>
+                  <CPill
+                    v-if="isSuspended(u)"
+                    tone="negative"
+                    icon="pi pi-ban"
+                    data-test-id="eu-row-suspended"
+                  >
+                    {{ $t(`${BASE}.suspended`) }}
+                  </CPill>
                 </div>
                 <div class="text-caption" data-test-id="eu-row-email">
                   {{ u.email }}
@@ -96,18 +104,17 @@
             </div>
           </template>
         </Column>
-        <Column v-if="people.some(canActAs)" :header="$t('system.users.editor.info.impersonate')">
+        <Column v-if="people.some(hasMenu)" class="w-12">
           <template #body="{ data: u }">
             <Button
-              v-if="canActAs(u)"
-              v-tooltip.bottom="$t('system.users.editor.info.impersonate')"
-              icon="pi pi-user"
+              v-if="hasMenu(u)"
+              icon="pi pi-ellipsis-v"
               severity="secondary"
               text
               size="small"
-              :aria-label="$t('system.users.editor.info.impersonate')"
-              data-test-id="eu-row-act-as"
-              @click.stop="actAs($event, u)"
+              :aria-label="$t(`${BASE}.menu.open`, { name: u.name })"
+              data-test-id="eu-row-menu"
+              @click.stop="showMenu($event, u)"
             />
           </template>
         </Column>
@@ -158,6 +165,22 @@
             {{ u.email }}
           </span>
         </template>
+        <template v-if="isSuspended(u)" #aside>
+          <CPill tone="negative" icon="pi pi-ban" data-test-id="eu-card-suspended">
+            {{ $t(`${BASE}.suspended`) }}
+          </CPill>
+        </template>
+        <template v-if="hasMenu(u)" #menu>
+          <Button
+            icon="pi pi-ellipsis-v"
+            severity="secondary"
+            text
+            size="small"
+            :aria-label="$t(`${BASE}.menu.open`, { name: u.name })"
+            data-test-id="eu-card-menu"
+            @click="showMenu($event, u)"
+          />
+        </template>
         <template #chips>
           <CPill
             v-for="r in u.roles"
@@ -194,20 +217,18 @@
               </span>
             </span>
           </span>
-          <Button
-            v-if="canActAs(u)"
-            v-tooltip.bottom="$t('system.users.editor.info.impersonate')"
-            icon="pi pi-user"
-            severity="secondary"
-            text
-            size="small"
-            :aria-label="$t('system.users.editor.info.impersonate')"
-            data-test-id="eu-card-act-as"
-            @click.stop="actAs($event, u)"
-          />
         </template>
       </CCard>
     </CCardGrid>
+
+    <Menu ref="menuRef" :model="menuModel" popup data-test-id="eu-menu">
+      <template #item="{ item, props: menuProps }">
+        <a v-bind="menuProps.action" :class="item.class" :data-test-id="`eu-menu-${item.key}`">
+          <span :class="item.icon" />
+          <span class="ml-2">{{ item.label }}</span>
+        </a>
+      </template>
+    </Menu>
   </div>
 
   <EndUserPanel
@@ -245,7 +266,7 @@ import {
 } from '@planetcrust/human-vue'
 import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { endUsersOf, needsToAccept } from '../../config/endUsers'
+import { endUsersOf, menuItemsOf, needsToAccept } from '../../config/endUsers'
 import { statusFilter, textMatches } from '../../config/registerFilters'
 import { useOpenPanel } from '../../composables/useOpenPanel'
 import { useConsoleStore } from '../../stores/console'
@@ -353,16 +374,68 @@ const countsLabel = computed(() => {
 const day = iso => formatDay(iso, locale.value)
 const nameOf = id => store.userById(id)?.name || id
 
-// Acting as an end user takes the impersonate permission on them, not the
-// right to manage the roles they hold.
-const canActAs = u => {
-  const user = store.userById(u.id)
-  return (
-    !!user?.canImpersonate &&
-    !user.suspended &&
-    u.id !== String($Auth?.user?.userID) &&
-    impersonate.available()
-  )
+const isSuspended = u => !!store.userById(u.id)?.suspended
+
+// What the viewer may do to a person from their menu (menuItemsOf). Acting as
+// them and suspending their account take the permissions on the user, not
+// the right to manage the roles they hold; removing takes the latter.
+const menuOf = u =>
+  menuItemsOf(store.userById(u.id), {
+    self: u.id === String($Auth?.user?.userID),
+    canAct: impersonate.available(),
+    canRemove: (u.roles || []).some(r => manageableRoles.value.some(m => m.roleID === r.roleID)),
+  })
+
+const hasMenu = u => menuOf(u).length > 0
+
+const MENU_ICONS = {
+  actAs: 'pi pi-user',
+  suspend: 'pi pi-ban',
+  unsuspend: 'pi pi-check-circle',
+  remove: 'pi pi-trash',
+}
+
+// One popup serves every card and row; show() re-anchors it on the button
+// clicked rather than closing it.
+const menuRef = ref(null)
+const menuModel = ref([])
+const showMenu = (event, u) => {
+  const run = {
+    actAs: e => actAs(e, u),
+    suspend: () => suspend(u),
+    unsuspend: () => unsuspend(u),
+    remove: () => remove(u),
+  }
+  menuModel.value = menuOf(u).map(key => ({
+    key,
+    label: t(`${BASE}.menu.${key}`),
+    icon: MENU_ICONS[key],
+    class: key === 'remove' ? 'text-red-600' : undefined,
+    command: ({ originalEvent }) => run[key](originalEvent),
+  }))
+  menuRef.value?.show(event, event.currentTarget)
+}
+
+const suspend = u =>
+  confirmDelete({
+    header: t(`${BASE}.suspendHeader`),
+    message: t(`${BASE}.suspendConfirm`, { name: u.name }),
+    acceptProps: { label: t(`${BASE}.menu.suspend`), 'data-test-id': 'eu-suspend-confirm' },
+    onConfirm: async () => {
+      try {
+        await store.suspendUser(u.id)
+      } catch (err) {
+        $toast?.toastErrorHandler(t(`${BASE}.suspendFailed`))(err)
+      }
+    },
+  })
+
+const unsuspend = async u => {
+  try {
+    await store.unsuspendUser(u.id)
+  } catch (err) {
+    $toast?.toastErrorHandler(t(`${BASE}.unsuspendFailed`))(err)
+  }
 }
 
 // Opens on the version's namespace, the application its end users work in.

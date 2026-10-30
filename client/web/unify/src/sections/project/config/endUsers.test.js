@@ -4,6 +4,7 @@ import {
   addFormReady,
   endUsersOf,
   isEmail,
+  menuItemsOf,
   needsToAccept,
   newEndUserPayload,
   noticeChanged,
@@ -176,5 +177,29 @@ describe('end-users', () => {
       expect(noticeChanged({ title: 'Privacy notice ', body: 'text' }, from)).toBe(false)
       expect(noticeChanged({ title: 'Privacy notice', body: 'text.' }, from)).toBe(true)
     })
+  })
+})
+
+describe('menuItemsOf', () => {
+  const active = { canImpersonate: true, canSuspend: true, canUnsuspend: true, suspended: false }
+  const all = { canAct: true, canRemove: true }
+
+  it('offers acting as, suspending and removing someone active', () => {
+    expect(menuItemsOf(active, all)).toEqual(['actAs', 'suspend', 'remove'])
+  })
+
+  it('offers unsuspending, never acting as, someone suspended', () => {
+    expect(menuItemsOf({ ...active, suspended: true }, all)).toEqual(['unsuspend', 'remove'])
+  })
+
+  it('offers only what the viewer may do', () => {
+    expect(menuItemsOf({ suspended: false }, all)).toEqual(['remove'])
+    expect(menuItemsOf(active, { canAct: false, canRemove: false })).toEqual(['suspend'])
+    expect(menuItemsOf({ ...active, canUnsuspend: false, suspended: true }, {})).toEqual([])
+    expect(menuItemsOf(null, {})).toEqual([])
+  })
+
+  it('never acts as or suspends the viewer themselves', () => {
+    expect(menuItemsOf(active, { ...all, self: true })).toEqual(['remove'])
   })
 })

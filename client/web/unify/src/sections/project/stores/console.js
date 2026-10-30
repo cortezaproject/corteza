@@ -66,6 +66,8 @@ const toUser = u => ({
   meta: u.meta || {},
   suspended: !!u.suspendedAt,
   canImpersonate: !!u.canImpersonateUser,
+  canSuspend: !!u.canSuspendUser,
+  canUnsuspend: !!u.canUnsuspendUser,
 })
 
 // Console state over the backend: the chain heads the landing lists, every
@@ -547,6 +549,18 @@ export const useConsoleStore = defineStore('project-console', () => {
 
   // Gives `userID` exactly the roles `roleIDs` among the version's end-user
   // roles, one holder change at a time.
+  // Suspends or unsuspends a person's account, everywhere in @Human, and
+  // marks them so in the directory.
+  async function setSuspended(userID, suspended) {
+    const id = String(userID)
+    if (suspended) await $SystemAPI.userSuspend({ userID: id })
+    else await $SystemAPI.userUnsuspend({ userID: id })
+    users.value = users.value.map(u => (u.id === id ? { ...u, suspended } : u))
+  }
+
+  const suspendUser = userID => setSuspended(userID, true)
+  const unsuspendUser = userID => setSuspended(userID, false)
+
   async function setEndUserRoles(project, userID, roleIDs) {
     const roles = endUserRolesFor.value(project)
     const held = roles.filter(r => r.userIDs.includes(String(userID))).map(r => r.roleID)
@@ -722,6 +736,8 @@ export const useConsoleStore = defineStore('project-console', () => {
     loadRoles,
     ensureUsers,
     rememberUsers,
+    suspendUser,
+    unsuspendUser,
     addMember,
     removeMember,
     updateRole,
