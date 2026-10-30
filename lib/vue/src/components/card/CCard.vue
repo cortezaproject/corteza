@@ -29,6 +29,15 @@
         <template v-if="$slots.subtitle" #subtitle><slot name="subtitle" /></template>
       </CEntityLabel>
       <slot name="aside" />
+      <div
+        v-if="$slots.menu"
+        class="shrink-0 -my-1 -mr-1"
+        data-card-part="menu"
+        @click.stop
+        @keydown.stop
+      >
+        <slot name="menu" />
+      </div>
     </div>
 
     <div
@@ -87,8 +96,10 @@ import CEntityLabel from './CEntityLabel.vue'
 // button role instead, since a button cannot hold other controls; the actions'
 // own clicks and keys do not reach the card. A `buttons` slot is a
 // right-aligned row of controls above the footer and makes it a div the same
-// way. A clickable card ends its footer with a chevron, after the actions and
-// after a footer of its own.
+// way, and so does a `menu` slot: a control at the top right, after the
+// pills, typically a three-dot button opening the item's menu. A clickable
+// card ends its footer with a chevron, after the actions and after a footer
+// of its own.
 defineOptions({ name: 'CCard' })
 
 export type CardTile = 'solid' | 'soft'
@@ -130,7 +141,7 @@ CardRoot.props = ['tag']
 
 const tag = computed(() => {
   if (!props.clickable) return 'article'
-  return slots.actions || slots.buttons ? 'div' : 'button'
+  return slots.actions || slots.buttons || slots.menu ? 'div' : 'button'
 })
 
 const hasFooter = computed(

@@ -202,6 +202,28 @@ describe('CCard', () => {
     w.unmount()
   })
 
+  it('puts a menu at the top right, after the pills, as a div card whose menu clicks stay its own', async () => {
+    const w = mount(CCard, {
+      props: { title: 'Sales', clickable: true },
+      slots: {
+        aside: () => h('span', { 'data-test-id': 'pill' }, 'Suspended'),
+        menu: () => h('button', { 'data-test-id': 'menu' }, '⋮'),
+      },
+      attachTo: document.body,
+    })
+    expect(w.element.tagName).toBe('DIV')
+    expect(w.attributes('role')).toBe('button')
+    const header = w.find('[data-test-id="pill"]').element.parentElement
+    expect(header?.lastElementChild?.getAttribute('data-card-part')).toBe('menu')
+    const menu = part(w, 'menu').find('[data-test-id="menu"]')
+    await menu.trigger('click')
+    await menu.trigger('keydown', { key: 'Enter' })
+    expect(w.emitted('click')).toBeUndefined()
+    await w.trigger('click')
+    expect(w.emitted('click')).toHaveLength(1)
+    w.unmount()
+  })
+
   it('marks the active card', () => {
     const w = mount(CCard, { props: { title: 't', active: true } })
     expect(w.attributes('aria-current')).toBe('true')
