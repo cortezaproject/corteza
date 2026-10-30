@@ -275,7 +275,7 @@ test.describe.serial('the Service Desk', () => {
       await expect(byTestId(page, 'desk-queue-ai_behaviour-owner')).toHaveCount(0)
       await shot(page, 'service-desk-settings')
       await page.goto('/desk/incidents?sub=aiBehaviour')
-      await expect(byTestId(page, 'pane-top')).toContainText(
+      await expect(byTestId(page, 'pane-header')).toContainText(
         `Owned by ${name}; next reviewed ${month}.`,
       )
     } finally {

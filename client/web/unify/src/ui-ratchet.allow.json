@@ -69,7 +69,6 @@
     "sections/agentic/views/Editor.vue": 1,
     "sections/chatbot/views/Editor.vue": 1,
     "sections/compose/components/Reminders/ReminderToastHost.vue": 1,
-    "sections/desk/views/DeskShell.vue": 1,
     "sections/project/components/BuildGraphPanel.vue": 1,
     "sections/project/components/SectionNav.vue": 1,
     "sections/project/components/pages/PageBuilder.vue": 1,

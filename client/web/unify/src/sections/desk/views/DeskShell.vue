@@ -20,65 +20,63 @@
       />
 
       <div class="flex-1 min-w-0 min-h-0 flex flex-col gap-3 lg:gap-4" data-test-id="section-pane">
-        <div
+        <PaneHeader
           v-if="section && !itemOpen"
-          class="shrink-0 bg-surface border border-surface rounded-xl rounded-t-none lg:rounded-t-xl overflow-hidden"
-          data-test-id="pane-top"
+          class="shrink-0 rounded-t-none lg:rounded-t-xl overflow-hidden"
+          :icon="section.icon"
+          :tint="section.hue"
+          :title="$t(section.labelKey)"
+          :lead="paneLead?.text || paneText"
         >
-          <PaneHeader
-            :icon="section.icon"
-            :tint="section.hue"
-            :title="$t(section.labelKey)"
-            :lead="paneLead?.text || paneText"
-          >
-            <template v-if="!isSettings" #actions>
+          <template v-if="!isSettings" #actions>
+            <CInputSelect
+              :model-value="projectFilter || EVERY"
+              :options="projectOptions"
+              option-label="label"
+              option-value="value"
+              size="small"
+              :aria-label="$t(`${D}.filters.project`)"
+              data-test-id="desk-project"
+              @update:model-value="setFilter({ project: unpicked($event), version: '' })"
+            />
+            <InputGroup class="w-auto" data-test-id="desk-version-group">
               <CInputSelect
-                :model-value="projectFilter || EVERY"
-                :options="projectOptions"
+                :model-value="versionFilter || EVERY"
+                :options="versionOptions"
                 option-label="label"
                 option-value="value"
                 size="small"
-                :aria-label="$t(`${D}.filters.project`)"
-                data-test-id="desk-project"
-                @update:model-value="setFilter({ project: unpicked($event), version: '' })"
+                :aria-label="$t(`${D}.filters.version`)"
+                data-test-id="desk-version"
+                @update:model-value="setFilter({ version: unpicked($event) })"
               />
-              <InputGroup class="w-auto" data-test-id="desk-version-group">
-                <CInputSelect
-                  :model-value="versionFilter || EVERY"
-                  :options="versionOptions"
-                  option-label="label"
-                  option-value="value"
-                  size="small"
-                  :aria-label="$t(`${D}.filters.version`)"
-                  data-test-id="desk-version"
-                  @update:model-value="setFilter({ version: unpicked($event) })"
-                />
-                <Button
-                  v-if="openTarget"
-                  v-tooltip.bottom="openTarget.title"
-                  as="router-link"
-                  :to="openTarget.to"
-                  size="small"
-                  severity="secondary"
-                  variant="outlined"
-                  :aria-label="openTarget.title"
-                  data-test-id="desk-open-project"
-                >
-                  <i class="pi pi-external-link text-xs" />
-                </Button>
-              </InputGroup>
-              <CSegmented
-                v-if="showViews && !phone"
-                :model-value="view"
-                :options="viewOptions"
-                option-value="key"
-                test-id="view"
-                @update:model-value="setView"
-              />
-            </template>
-          </PaneHeader>
-          <div id="pane-toolbar" class="empty:hidden" />
-        </div>
+              <Button
+                v-if="openTarget"
+                v-tooltip.bottom="openTarget.title"
+                as="router-link"
+                :to="openTarget.to"
+                size="small"
+                severity="secondary"
+                variant="outlined"
+                :aria-label="openTarget.title"
+                data-test-id="desk-open-project"
+              >
+                <i class="pi pi-external-link text-xs" />
+              </Button>
+            </InputGroup>
+            <CSegmented
+              v-if="showViews && !phone"
+              :model-value="view"
+              :options="viewOptions"
+              option-value="key"
+              test-id="view"
+              @update:model-value="setView"
+            />
+          </template>
+          <template #toolbar>
+            <div id="pane-toolbar" class="empty:hidden" />
+          </template>
+        </PaneHeader>
 
         <div class="relative flex-1 min-h-0 flex flex-col">
           <div
