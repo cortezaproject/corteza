@@ -263,3 +263,7 @@ With the flag on, every request compares a fingerprint of the files under `LOCAL
 ### A jsonpath filter answers a nested array
 
 In the `tests/system` apitest assertions, `$.response.set[?(@.id=="1")].list` yields `[[…]]`, so `jsonpath.Contains` of one element fails while the data is right. Flatten first: `…list[*]` for values, `…list[*].field` for objects (a partial map does not match an element with more keys).
+
+### Some component searches are denied to `authenticated`
+
+`provision/000_base/system_access_control.yaml` ends in a `deny:` block that takes back `auth-clients.search`, `users.search` and `roles.search` from every logged-in user, so a project kind built on one of them cannot copy the "authenticated may search, each result filtered by read" pattern the other project kinds use: the deny wins for members too. Project auth clients admit the search in the service instead (`CanReadInProject` on the filter's project, `system/service/auth_client.go` Search) and keep the per-client read check.
