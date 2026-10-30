@@ -114,17 +114,12 @@
               :data-action="e.action"
               :data-failed="e.error ? 'true' : undefined"
             >
-              <span
-                class="shrink-0 w-[30px] h-[30px] rounded-lg border grid place-items-center text-sm"
-                :class="
-                  e.error
-                    ? 'bg-red-50 border-red-200 text-red-700 dark:bg-red-950 dark:border-red-900 dark:text-red-300'
-                    : 'bg-blue-50 border-blue-200 text-blue-700 dark:bg-blue-950 dark:border-blue-900 dark:text-blue-300'
-                "
-                aria-hidden="true"
-              >
-                <i :class="e.error ? 'pi pi-times' : areaIcon(e)" />
-              </span>
+              <CIconTile
+                :icon="e.error ? 'pi pi-times' : areaIcon(e)"
+                :hue="e.error ? 'red' : 'blue'"
+                tile="soft"
+                size="sm"
+              />
               <div class="flex-1 min-w-0 flex flex-col gap-1.5">
                 <div class="flex items-center gap-x-2 gap-y-1 flex-wrap text-body">
                   <span class="whitespace-normal break-words">
@@ -260,7 +255,7 @@ const E = 'project.console.eventLog'
 const C = 'project.console.changeLog'
 const PAGE = 50
 
-const { CEmptyState, CLoadingState, CPanel, CPill, CUserAvatar } = components
+const { CEmptyState, CIconTile, CLoadingState, CPanel, CPill, CUserAvatar } = components
 const { t, te, locale } = useI18n()
 const store = useConsoleStore()
 const { stageName, sectionName } = useRoleText()
