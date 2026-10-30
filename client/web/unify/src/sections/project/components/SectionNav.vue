@@ -98,12 +98,7 @@
 
       <!-- Grouped, with counts -->
       <template v-else>
-        <div
-          v-for="group in groups"
-          :key="group.key"
-          class="mb-3"
-          :class="{ 'pt-3 border-t border-surface': !group.labelKey && !group.queues }"
-        >
+        <div v-for="group in groups" :key="group.key" class="mb-3">
           <div
             v-if="group.labelKey"
             class="px-3 pt-3 pb-2 text-xs font-bold tracking-widest uppercase text-muted-color"

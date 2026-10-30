@@ -46,7 +46,7 @@ const BUILD_GROUPS = [
 
 // Manage and the Service Desk share one sidebar: the work views, then each
 // category as a heading over the design's queues, then the desk's settings,
-// then the event log under its own heading.
+// then the event log, each under its own heading.
 // A work view (`view`) lists across categories, so it is no area of the role
 // matrix and is read whenever a category is. Requests carry no queue yet, so
 // each of a category's queues lists the whole category; the first is shown
@@ -54,7 +54,7 @@ const BUILD_GROUPS = [
 const MANAGE_GROUPS = [
   { key: 'work', labelKey: 'project.console.groups.work' },
   { key: 'categories', queues: true },
-  { key: 'settings' },
+  { key: 'settings', labelKey: 'project.console.groups.settings' },
   { key: 'log', labelKey: 'project.console.groups.log' },
 ]
 

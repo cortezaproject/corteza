@@ -618,6 +618,7 @@ console:
     backend: Backend
     interface: User interface
     guides: Guides
+    settings: Settings
     log: Activity
   navLabels:
     pages: Namespace
