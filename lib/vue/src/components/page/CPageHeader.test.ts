@@ -18,9 +18,10 @@ describe('CPageHeader', () => {
     const head = w.find('[data-page-part="head"]')
     expect(head.classes()).toContain('items-start')
     expect(w.find('[data-page-part="title"]').text()).toBe('Users')
-    expect(w.find('[data-page-part="title"]').element.parentElement?.classList).toContain(
-      'self-center',
-    )
+    const text = w.find('[data-page-part="title"]').element.parentElement!.classList
+    // Centred on the tile's 40px, never on a row the wrapped actions make taller
+    expect([...text]).toEqual(expect.arrayContaining(['min-h-10', 'justify-center']))
+    expect(text).not.toContain('self-center')
     expect(w.find('[data-page-part="description"]').text()).toBe('Every account that can sign in.')
     expect(w.find('[data-page-part="actions"] button').text()).toBe('New')
   })

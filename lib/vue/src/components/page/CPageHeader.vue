@@ -28,7 +28,7 @@
           <i :class="glyph" />
         </span>
       </slot>
-      <div class="flex-1 basis-48 min-w-0 self-center">
+      <div class="flex-1 basis-48 min-w-0 min-h-10 flex flex-col justify-center">
         <h2
           class="text-lg font-semibold leading-tight text-color whitespace-normal break-words"
           data-page-part="title"
@@ -69,13 +69,14 @@ import { resourceKind } from '../../utils/resourceKinds'
 
 // The card a screen opens with: an icon tile, the title and a one-line
 // description, `#actions` at its right (a count, a view switch, buttons), and
-// under them the `#toolbar` bands, each drawing its own top hairline. A list puts its content below it, a
-// table as a flush CPanel or cards on the page. The tile is muted, or soft in
-// `hue`; a `resource` (RBAC type) gives it its kind's glyph and `icon`
-// overrides that. When the title would get narrower than its basis the
-// actions wrap below it. Without a title it holds the toolbar alone. A `back`
-// label puts an arrow before the tile that emits `back`, for an item opened
-// from a list.
+// under them the `#toolbar` bands, each drawing its own top hairline. A list
+// puts its content below it, a table as a flush CPanel or cards on the page.
+// The tile is muted, or soft in `hue`; a `resource` (RBAC type) gives it its
+// kind's glyph and `icon` overrides that. When the title would get narrower
+// than its basis the actions wrap below it. The title centres on the tile's
+// height, not the row's, so actions wrapping onto several rows leave it beside
+// the tile. Without a title it holds the toolbar alone. A `back` label puts an
+// arrow before the tile that emits `back`, for an item opened from a list.
 defineOptions({ name: 'CPageHeader' })
 
 const props = withDefaults(

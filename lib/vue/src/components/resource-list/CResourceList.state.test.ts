@@ -147,10 +147,10 @@ describe('CResourceList heading', () => {
       'Every account that can sign in.',
     )
     // The tile stays at the top while a wrapped description runs below it; a
-    // title shorter than the tile centers on it.
+    // title shorter than the tile centers on the tile's height.
     expect(intro.classes()).toContain('items-start')
-    expect(intro.find('[data-page-part="title"]').element.parentElement?.classList).toContain(
-      'self-center',
+    expect([...intro.find('[data-page-part="title"]').element.parentElement!.classList]).toEqual(
+      expect.arrayContaining(['min-h-10', 'justify-center']),
     )
   })
 
