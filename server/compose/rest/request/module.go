@@ -195,6 +195,11 @@ type (
 		//
 		// Save even though the save loses data or breaks what uses the module
 		ConfirmConsequences bool
+
+		// FixUses POST parameter
+		//
+		// With confirmConsequences, take the dropped fields out of the lists naming them where you may update what holds them
+		FixUses bool
 	}
 
 	ModuleDelete struct {
@@ -723,6 +728,7 @@ func (r ModuleUpdate) Auditable() map[string]interface{} {
 		"labels":              r.Labels,
 		"updatedAt":           r.UpdatedAt,
 		"confirmConsequences": r.ConfirmConsequences,
+		"fixUses":             r.FixUses,
 	}
 }
 
@@ -774,6 +780,11 @@ func (r ModuleUpdate) GetUpdatedAt() *time.Time {
 // Auditable returns all auditable/loggable parameters
 func (r ModuleUpdate) GetConfirmConsequences() bool {
 	return r.ConfirmConsequences
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ModuleUpdate) GetFixUses() bool {
+	return r.FixUses
 }
 
 // Fill processes request and fills internal variables
@@ -855,6 +866,13 @@ func (r *ModuleUpdate) Fill(req *http.Request) (err error) {
 					return err
 				}
 			}
+
+			if val, ok := req.MultipartForm.Value["fixUses"]; ok && len(val) > 0 {
+				r.FixUses, err = payload.ParseBool(val[0]), nil
+				if err != nil {
+					return err
+				}
+			}
 		}
 	}
 
@@ -926,6 +944,13 @@ func (r *ModuleUpdate) Fill(req *http.Request) (err error) {
 
 		if val, ok := req.Form["confirmConsequences"]; ok && len(val) > 0 {
 			r.ConfirmConsequences, err = payload.ParseBool(val[0]), nil
+			if err != nil {
+				return err
+			}
+		}
+
+		if val, ok := req.Form["fixUses"]; ok && len(val) > 0 {
+			r.FixUses, err = payload.ParseBool(val[0]), nil
 			if err != nil {
 				return err
 			}

@@ -44,6 +44,19 @@ type FieldRef struct {
 	// Path locates the reference inside the resource that holds it, in the
 	// dotted form of Ref.Path.
 	Path string
+
+	// Entry is the list entry holding the reference, located like Path, when
+	// taking it out of its list leaves the configuration working: a column,
+	// a required field, a sort term. Empty when nothing can be taken out.
+	Entry string
+}
+
+// AsEntries are rr, each the entry of its list at its own path.
+func AsEntries(rr []FieldRef) []FieldRef {
+	for i := range rr {
+		rr[i].Entry = rr[i].Path
+	}
+	return rr
 }
 
 // Names reports whether r is a use of the field called name, or with ID id,

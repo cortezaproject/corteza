@@ -29,6 +29,10 @@ type consequenceHolder struct {
 	fields       []resourceref.FieldRef
 	modules      []resourceref.Ref
 	text         []string
+
+	// fixable is whether the list entries it holds may be taken out: it is a
+	// page, layout or other module the person may update.
+	fixable bool
 }
 
 // Consequences is what saving the module with fields, or deleting it, would
@@ -58,19 +62,7 @@ func (svc *module) Consequences(ctx context.Context, namespaceID, moduleID uint6
 		return nil, err
 	}
 
-	kept := make(map[uint64]bool, len(fields))
-	for _, f := range fields {
-		if f != nil && f.ID != 0 && f.DeletedAt == nil {
-			kept[f.ID] = true
-		}
-	}
-
-	var dropped types.ModuleFieldSet
-	for _, f := range m.Fields {
-		if f != nil && f.DeletedAt == nil && !kept[f.ID] {
-			dropped = append(dropped, f)
-		}
-	}
+	dropped := droppedFields(m.Fields, fields)
 
 	removals := removedOptions(m.Fields, fields)
 
@@ -89,6 +81,9 @@ func (svc *module) Consequences(ctx context.Context, namespaceID, moduleID uint6
 	holders, err := consequenceHolders(ctx, svc.store, ns, m.ID)
 	if err != nil {
 		return nil, err
+	}
+	for _, h := range holders {
+		h.fixable = svc.mayFix(ctx, h)
 	}
 
 	keep := func(c *types.ModuleConsequence) {
@@ -224,7 +219,9 @@ func usesOfField(holders []*consequenceHolder, m *types.Module, f *types.ModuleF
 	for _, h := range holders {
 		for _, r := range h.fields {
 			if r.Names(m.ID, m.Handle, f.Name, f.ID) {
-				out = append(out, h.use(r.Path, r.Form))
+				u := h.use(r.Path, r.Form)
+				u.Fixable = h.fixable && r.Entry != ""
+				out = append(out, u)
 			}
 		}
 		for _, t := range h.text {
@@ -345,6 +342,23 @@ func usesOfModule(holders []*consequenceHolder, m *types.Module) (out []*types.M
 
 func (h *consequenceHolder) use(path, form string) *types.ModuleConsequenceUse {
 	return &types.ModuleConsequenceUse{ResourceType: h.resourceType, ResourceID: h.id, Name: h.name, Path: path, Form: form}
+}
+
+// droppedFields are the stored fields a save of fields leaves out.
+func droppedFields(stored, fields types.ModuleFieldSet) (out types.ModuleFieldSet) {
+	kept := make(map[uint64]bool, len(fields))
+	for _, f := range fields {
+		if f != nil && f.ID != 0 && f.DeletedAt == nil {
+			kept[f.ID] = true
+		}
+	}
+
+	for _, f := range stored {
+		if f != nil && f.DeletedAt == nil && !kept[f.ID] {
+			out = append(out, f)
+		}
+	}
+	return
 }
 
 // consequenceHolders are the configurations that may use a module of the

@@ -61,6 +61,14 @@ const confirmConsequencesDoc = `Go ahead although the change loses stored values
 	`automations or other configuration that use what goes. Leave it out first: a change with such costs is ` +
 	`refused with the list, so they can be fixed or confirmed.`
 
+// fixUsesArg takes the fields an update removes out of the lists naming them.
+const fixUsesArg = "fixUses"
+
+const fixUsesDoc = `With confirmConsequences, also take the removed fields out of the lists that name them ` +
+	`(record list columns, a Record block's fields, layout required fields, a Record field's queryFields, sort ` +
+	`terms, filter preset rows) in pages, layouts and other modules you may update. Uses marked "fixUses takes ` +
+	`it out" in a refusal are those; the rest stay to fix by hand.`
+
 const writeDetailDoc = `How much of the stored module to echo back. "summary" (the default) ` +
 	`confirms what was written — handle, name, and each field's name, kind, label, ` +
 	`required/multi, select options and value expression. "full" adds every field's ID, ` +
@@ -183,6 +191,7 @@ func (h *moduleHandler) register() {
 			mcp.WithString("config", mcp.Description(`JSON object for module-level configuration. Replaces the existing config. Supports: recordDeDup (duplicate detection), recordRevisions (audit trail), privacy (data sensitivity). Example: {"recordDeDup":{"rules":[{"name":"unique-email","strict":true,"constraints":[{"attribute":"email","modifier":"ignore-case"}]}]},"recordRevisions":{"enabled":true},"privacy":{"usageDisclosure":"Used for customer contact only"}}`)),
 			mcp.WithString("detail", mcp.Enum("summary", "full"), mcp.Description(writeDetailDoc)),
 			mcp.WithBoolean(confirmConsequencesArg, mcp.Description(confirmConsequencesDoc)),
+			mcp.WithBoolean(fixUsesArg, mcp.Description(fixUsesDoc)),
 			moduleKeywords,
 			hmcp.InGroup(hmcp.GroupConfiguring),
 			hmcp.WithRisk(hmcp.RiskWrite),

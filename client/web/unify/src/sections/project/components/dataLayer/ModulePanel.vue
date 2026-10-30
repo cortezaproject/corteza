@@ -295,10 +295,13 @@ const tabs = computed(() => [
 // assigned, so the next save updates them rather than adding them again.
 const write = async ({ module: m }) => {
   const saved = new compose.Module(
-    await $ComposeAPI.moduleUpdate(Object.assign(m.clone(), { confirmConsequences: confirmed })),
+    await $ComposeAPI.moduleUpdate(
+      Object.assign(m.clone(), { confirmConsequences: confirmed, fixUses: !!fixUses }),
+    ),
   )
   removed.clear()
   confirmed = false
+  fixUses = null
   for (const f of m.fields) {
     if (f.fieldID && f.fieldID !== NoID) continue
     f.fieldID = saved.fields.find(s => s.name === f.name)?.fieldID || f.fieldID
@@ -370,6 +373,7 @@ watch(
     draft.value = wrap(props.module)
     removed.clear()
     confirmed = false
+    fixUses = null
     editing.value = ''
     tab.value = 'fields'
     saving.reset()
@@ -470,6 +474,11 @@ const removed = new Map()
 // save carries.
 let confirmed = false
 
+// Whether the next save takes its dropped fields out of the lists naming them:
+// only when every field removal that offered it asked for it, null before any
+// offered it.
+let fixUses = null
+
 // Where the values of the options an Apply removes from saved Select field f
 // go, by option, once the person said; {} when none is removed or nothing
 // holds them, null when they discarded.
@@ -540,6 +549,7 @@ const removeField = async f => {
     }
     if (decision.confirmed) {
       confirmed = true
+      if (decision.fix !== undefined) fixUses = (fixUses ?? true) && decision.fix
       return dropField(f)
     }
     if (!decision.go) return

@@ -1042,6 +1042,12 @@ endpoints:
                 title: Save even though the save loses data or breaks what uses the module,
                 genHook: true,
               }
+            - {
+                type: 'bool',
+                name: fixUses,
+                title: 'With confirmConsequences, take the dropped fields out of the lists naming them where you may update what holds them',
+                genHook: true,
+              }
       - name: delete
         method: DELETE
         title: Delete module

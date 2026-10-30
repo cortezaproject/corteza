@@ -17,6 +17,7 @@ const amount: ModuleConsequence = {
       name: 'Invoices',
       path: 'Blocks.0.Options.fields.0',
       form: 'setting',
+      fixable: true,
     },
     {
       resourceType: 'corteza::compose:chart',

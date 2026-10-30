@@ -2202,7 +2202,7 @@
       "t": "2026-10-30"
     },
     "client/web/unify/src/sections/compose/views/Admin/Modules/Edit.vue": {
-      "h": "396d8213f395",
+      "h": "99e7bd190470",
       "doc": "client/web/unify/src/sections/compose/views/Admin/Modules/Edit.intent.md",
       "t": "2026-10-30"
     },
@@ -4457,17 +4457,17 @@
       "t": "2026-10-27"
     },
     "lib/vue/src/components/editor/CConsequencesDialog.gallery.ts": {
-      "h": "fc96862aadeb",
+      "h": "cd845d37de43",
       "doc": "lib/vue/vue.intent.md",
       "t": "2026-10-30"
     },
     "lib/vue/src/components/editor/CConsequencesDialog.test.ts": {
-      "h": "d76f9c5b0318",
+      "h": "000e7e7b3c35",
       "doc": "lib/vue/vue.intent.md",
       "t": "2026-10-30"
     },
     "lib/vue/src/components/editor/CConsequencesDialog.vue": {
-      "h": "86e1ed67a431",
+      "h": "38c6509adf84",
       "doc": "lib/vue/vue.intent.md",
       "t": "2026-10-30"
     },
@@ -5937,7 +5937,7 @@
       "t": "2026-07-23"
     },
     "lib/vue/src/stores/useModuleStore.js": {
-      "h": "9cf607d04e6e",
+      "h": "30b6f04de7b5",
       "doc": "lib/vue/src/stores/useModuleStore.intent.md",
       "t": "2026-10-30"
     },

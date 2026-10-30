@@ -282,6 +282,7 @@ func (h *moduleHandler) update(ctx context.Context, req mcp.CallToolRequest) (*m
 	if err = refuseConsequences(ctx, args, mod, false); err != nil {
 		return nil, err
 	}
+	mod.FixUses = toolkit.Bool(args, confirmConsequencesArg) && toolkit.Bool(args, fixUsesArg)
 
 	// Config replaces wholesale: present-and-empty clears it.
 	if rawCfg, ok := args["config"]; ok && rawCfg != nil {
@@ -420,7 +421,11 @@ func refuseConsequences(ctx context.Context, args map[string]any, mod *cmpTypes.
 				if at == "" {
 					at = u.Form
 				}
-				uses = append(uses, fmt.Sprintf("%s %q (%s)", u.ResourceType, u.Name, at))
+				use := fmt.Sprintf("%s %q (%s)", u.ResourceType, u.Name, at)
+				if u.Fixable && !deleting {
+					use += " — " + fixUsesArg + " takes it out"
+				}
+				uses = append(uses, use)
 			}
 			line += "; used by " + strings.Join(uses, ", ")
 		}

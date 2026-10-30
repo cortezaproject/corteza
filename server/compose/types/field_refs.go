@@ -14,6 +14,9 @@ func (p Page) FieldRefs() (out []resourceref.FieldRef) {
 	for i, b := range p.Blocks {
 		for _, r := range b.fieldRefs(p.ModuleID) {
 			r.Path = fmt.Sprintf("Blocks.%d.%s", i, r.Path)
+			if r.Entry != "" {
+				r.Entry = fmt.Sprintf("Blocks.%d.%s", i, r.Entry)
+			}
 			out = append(out, r)
 		}
 	}
@@ -51,7 +54,7 @@ func (b PageBlock) fieldRefs(pageModuleID uint64) (out []resourceref.FieldRef) {
 		}
 		out = append(out, fieldSettings(mid, mh, opt, "Options", "positionField", "refField")...)
 		blockOptEach(opt, "summaries", func(i int, s map[string]interface{}) {
-			out = append(out, fieldList(mid, mh, s, "field", fmt.Sprintf("Options.summaries.%d.field", i))...)
+			out = append(out, fieldSettingList(mid, mh, s, "field", fmt.Sprintf("Options.summaries.%d.field", i))...)
 		})
 		if ts, ok := opt["textStyles"].(map[string]interface{}); ok {
 			out = append(out, fieldList(mid, mh, ts, "wrappedFields", "Options.textStyles.wrappedFields")...)
@@ -59,14 +62,16 @@ func (b PageBlock) fieldRefs(pageModuleID uint64) (out []resourceref.FieldRef) {
 		blockOptEach(opt, "filterPresets", func(i int, p map[string]interface{}) {
 			blockOptEach(p, "filter", func(g int, group map[string]interface{}) {
 				blockOptEach(group, "filter", func(k int, row map[string]interface{}) {
-					out = append(out, resourceref.FieldsAt(mid, mh,
-						fmt.Sprintf("Options.filterPresets.%d.filter.%d.filter.%d.name", i, g, k),
-						resourceref.FieldInSetting, blockOptString(row, "name"))...)
+					at := fmt.Sprintf("Options.filterPresets.%d.filter.%d.filter.%d", i, g, k)
+					for _, r := range resourceref.FieldsAt(mid, mh, at+".name", resourceref.FieldInSetting, blockOptString(row, "name")) {
+						r.Entry = at
+						out = append(out, r)
+					}
 				})
 			})
 		})
 		out = append(out, fieldFilter(mid, mh, blockOptString(opt, "prefilter"), "Options.prefilter")...)
-		out = append(out, resourceref.FieldsAt(mid, mh, "Options.presort", resourceref.FieldInSetting, sortFields(blockOptString(opt, "presort"))...)...)
+		out = append(out, resourceref.AsEntries(resourceref.FieldsAt(mid, mh, "Options.presort", resourceref.FieldInSetting, sortFields(blockOptString(opt, "presort"))...))...)
 
 	case "Record":
 		out = append(out, fieldList(pageModuleID, "", opt, "fields", "Options.fields")...)
@@ -89,6 +94,7 @@ func (b PageBlock) fieldRefs(pageModuleID uint64) (out []resourceref.FieldRef) {
 						f = o["name"]
 					}
 					if r, ok := resourceref.FieldByID(cast.ToString(f), fmt.Sprintf("Options.drillDown.recordListOptions.fields.%d", i)); ok {
+						r.Entry = r.Path
 						out = append(out, r)
 					}
 				}
@@ -155,6 +161,7 @@ func (l PageLayout) FieldRefs(pageModuleID uint64) (out []resourceref.FieldRef) 
 	for i, r := range l.Config.Validation.RequiredFields {
 		path := fmt.Sprintf("Config.Validation.RequiredFields.%d", i)
 		if ref, ok := resourceref.FieldByID(r.Field, path+".Field"); ok {
+			ref.Entry = path
 			out = append(out, ref)
 		}
 		out = append(out, fieldExpression(pageModuleID, r.Condition, false, path+".Condition")...)
@@ -229,7 +236,14 @@ func (m Module) FieldRefs() (out []resourceref.FieldRef) {
 }
 
 // fieldList are the fields an option list names: names, or objects with one.
-func fieldList(mid uint64, mh string, opt map[string]interface{}, key, path string) (out []resourceref.FieldRef) {
+// Each is an entry its list can do without.
+func fieldList(mid uint64, mh string, opt map[string]interface{}, key, path string) []resourceref.FieldRef {
+	return resourceref.AsEntries(fieldSettingList(mid, mh, opt, key, path))
+}
+
+// fieldSettingList are the fields a list names where the list needs them all,
+// as a summary needs its field.
+func fieldSettingList(mid uint64, mh string, opt map[string]interface{}, key, path string) (out []resourceref.FieldRef) {
 	raw, _ := opt[key].([]interface{})
 	for i, v := range raw {
 		if o, ok := v.(map[string]interface{}); ok {

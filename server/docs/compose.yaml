@@ -1395,6 +1395,9 @@ paths:
                                 fields:
                                     type: object
                                     description: Fields
+                                fixUses:
+                                    type: boolean
+                                    description: With confirmConsequences, take the dropped fields out of the lists naming them where you may update what holds them
                                 handle:
                                     type: string
                                     description: Handle

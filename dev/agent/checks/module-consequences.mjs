@@ -327,3 +327,76 @@ drive('removing options the records hold asks where their values go', async page
     .sort()
   check('the spam record is cleared', statuses.join(',') === ',hold,open', statuses.join(','))
 })
+
+drive('fixing uses takes a dropped field out of the lists naming it', async page => {
+  const p = throwawayProject(`Fix uses ${Date.now().toString(36)}`)
+  const ns = api('GET', `/compose/namespace/${p.namespaceID}`)
+  const mod = api('POST', `/compose/namespace/${p.namespaceID}/module/`, {
+    name: 'Invoice',
+    handle: 'invoice',
+    meta: {},
+    fields: ['amount', 'note'].map(name => ({ name, label: name, kind: 'String' })),
+  })
+  const list = api('POST', `/compose/namespace/${p.namespaceID}/page/`, {
+    title: 'Invoices',
+    blocks: [
+      {
+        kind: 'RecordList',
+        title: 'Invoices',
+        options: { moduleID: mod.moduleID, fields: ['amount', 'note'] },
+        xywh: [0, 0, 48, 24],
+      },
+    ],
+  })
+  const chart = api('POST', `/compose/namespace/${p.namespaceID}/chart/`, {
+    name: 'Revenue',
+    config: {
+      reports: [
+        {
+          moduleID: mod.moduleID,
+          metrics: [{ field: 'amount', aggregate: 'SUM' }],
+          dimensions: [{ field: 'note' }],
+        },
+      ],
+    },
+  })
+
+  await page.open(`/compose/namespace/${ns.slug}/admin/modules/${mod.moduleID}/edit`, {
+    until: '[data-drag-item]',
+  })
+  await still(page)
+  await removeRow(page, 'amount')
+  await saveAsks(page)
+
+  const states = async () =>
+    (await page.raw.locator(inConsequences('consequences-use')).allInnerTexts()).map(squash)
+  check(
+    'it offers to fix the one list',
+    squash(
+      await page.raw
+        .locator(`${consequences} [data-checkbox]:has(${tid('consequences-fix')})`)
+        .innerText(),
+    ) === 'Remove the dropped field from the list that names it',
+  )
+  await page.raw.locator(`${inConsequences('consequences-fix')} input`).check()
+  await still(page)
+  const after = await states()
+  check(
+    'the page is fixed for you, the chart is not',
+    after.some(u => u.includes('Invoices') && u.endsWith('Fixed for you')) &&
+      after.some(u => u.includes('Revenue') && u.endsWith('Fix by hand')),
+    after.join(' | '),
+  )
+  await confirmSaves(page, 'the save fixing uses', 2)
+
+  const fields = api('GET', `/compose/namespace/${p.namespaceID}/page/${list.pageID}`).blocks[0]
+    .options.fields
+  check(
+    'the page no longer lists the field',
+    JSON.stringify(fields.map(f => f.name ?? f)) === '["note"]',
+    JSON.stringify(fields),
+  )
+  const metric = api('GET', `/compose/namespace/${p.namespaceID}/chart/${chart.chartID}`).config
+    .reports[0].metrics[0].field
+  check('the chart keeps its metric to fix by hand', metric === 'amount', metric)
+})

@@ -121,6 +121,7 @@ func (ctrl Module) beforeUpdate(ctx context.Context, res *types.Module, r *reque
 	res.Config = r.Config
 	res.Meta = r.Meta
 	res.Fields = r.Fields
+	res.FixUses = r.ConfirmConsequences && r.FixUses
 
 	return ctrl.refuseConsequences(ctx, r.NamespaceID, r.ModuleID, r.Fields, false, r.ConfirmConsequences)
 }

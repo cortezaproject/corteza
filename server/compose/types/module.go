@@ -50,6 +50,11 @@ type (
 		//          struct field is kept for the convenience for now since it allows us
 		//          easy encoding/decoding of the outgoing/incoming values
 		Name string `json:"name"`
+
+		// FixUses asks an update to take the fields it drops out of the lists
+		// naming them, where the person may update what holds the list. It is
+		// part of a request, never stored.
+		FixUses bool `json:"-"`
 	}
 
 	ModuleConfig struct {

@@ -46,6 +46,8 @@ type (
 		CanReadModule(context.Context, *types.Module) bool
 		CanUpdateModule(context.Context, *types.Module) bool
 		CanDeleteModule(context.Context, *types.Module) bool
+		CanUpdatePage(context.Context, *types.Page) bool
+		CanUpdatePageLayout(context.Context, *types.PageLayout) bool
 	}
 
 	ModuleService interface {
@@ -269,8 +271,17 @@ func (svc *module) onUpdate(ctx context.Context, s store.Storer, upd *types.Modu
 		return err
 	}
 
+	// Saving marks the dropped fields deleted, so they are told apart first.
+	dropped := droppedFields(old.Fields, res.Fields)
+
 	if err := updateModuleFields(ctx, s, res, old); err != nil {
 		return err
+	}
+
+	if upd.FixUses {
+		if err := svc.fixUses(ctx, s, ns, old, dropped); err != nil {
+			return err
+		}
 	}
 
 	// Persist module + field translations (a renamed module/field must write

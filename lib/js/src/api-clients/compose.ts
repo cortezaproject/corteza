@@ -2126,6 +2126,7 @@ export default class Compose {
       labels,
       updatedAt,
       confirmConsequences,
+      fixUses,
     } = (a as KV) || {}
     if (!namespaceID) {
       throw Error('field namespaceID is empty')
@@ -2159,6 +2160,7 @@ export default class Compose {
       labels,
       updatedAt,
       confirmConsequences,
+      fixUses,
     }
     return this.api()
       .request(cfg)

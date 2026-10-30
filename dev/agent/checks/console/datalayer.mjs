@@ -1166,3 +1166,53 @@ drive(
     )
   },
 )
+
+drive('deleting a field can take it out of the lists naming it', async page => {
+  const p = throwawayProject(`Fix uses ${Date.now().toString(36)}`)
+  const mod = api('POST', `/compose/namespace/${p.namespaceID}/module/`, {
+    name: 'Invoice',
+    handle: 'invoice',
+    meta: {},
+    fields: [
+      { name: 'amount', label: 'Amount', kind: 'String', options: {} },
+      { name: 'note', label: 'Note', kind: 'String', options: {} },
+    ],
+  })
+  const list = api('POST', `/compose/namespace/${p.namespaceID}/page/`, {
+    title: 'Invoices',
+    blocks: [
+      {
+        kind: 'RecordList',
+        title: 'Invoices',
+        options: { moduleID: mod.moduleID, fields: ['amount', 'note'] },
+        xywh: [0, 0, 48, 24],
+      },
+    ],
+  })
+  const listed = () =>
+    api('GET', `/compose/namespace/${p.namespaceID}/page/${list.pageID}`)
+      .blocks[0].options.fields.map(f => f.name ?? f)
+      .join(',')
+
+  await page.open(url(p.projectID, mod.moduleID), { until: fieldRow('Amount') })
+  await openField(page, 'Amount')
+  await page.click(inDialog('dl-field-delete'), { until: consequences })
+  await still(page)
+  await page.raw.locator(`${inConsequences('consequences-fix')} input`).check()
+  await still(page)
+  const uses = await texts(page, inConsequences('consequences-use'))
+  check(
+    'the list page is fixed for you',
+    uses.some(u => u.includes('Invoices') && u.endsWith('Fixed for you')),
+    uses.join(' | '),
+  )
+  check(
+    'nothing is left to break, so it deletes plainly',
+    (await text(page, inConsequences('consequences-confirm'))) === 'Delete',
+  )
+  await page.click(inConsequences('consequences-confirm'), { settle: 0 })
+  await gone(page, consequences)
+  check('the page keeps the field until the save', listed() === 'amount,note', listed())
+  await saves(page, 'the module without the field')
+  check('the save took it out of the list', listed() === 'note', listed())
+})

@@ -64,6 +64,10 @@ type (
 		Name         string `json:"name"`
 		Path         string `json:"path,omitempty"`
 		Form         string `json:"form"`
+
+		// Fixable is a list entry a save that fixes uses takes out: the person
+		// may update what holds it.
+		Fixable bool `json:"fixable,omitempty"`
 	}
 )
 

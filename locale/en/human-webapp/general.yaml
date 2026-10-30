@@ -53,6 +53,8 @@ editor:
     usedBy: Used by · {count}
     places: in one place | in one place | in {count} places
     fixByHand: Fix by hand
+    fixed: Fixed for you
+    fixUses: Remove the dropped field from the list that names it | Remove the dropped fields from the {count} lists that name them
     mayUse: May use it
     discard: Discard
     back: Back

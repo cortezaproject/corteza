@@ -309,6 +309,12 @@ func TestModuleConsequencesGateMCP(t *testing.T) {
 	)
 	h.makeRecord(m, &types.RecordValue{Name: "amount", Value: "12"})
 
+	helpers.AllowMe(h, types.PageRbacResource(0, 0), "read", "update")
+	list := &types.Page{ID: id.Next(), NamespaceID: ns.ID, Title: "Gates", CreatedAt: time.Now(), Blocks: types.PageBlocks{
+		{Kind: "RecordList", Options: map[string]interface{}{"moduleID": fmt.Sprint(m.ID), "fields": []interface{}{"amount", "note"}}},
+	}}
+	h.noError(store.CreateComposePage(context.Background(), service.DefaultStore, list))
+
 	tools := toolCapture{}
 	agentic.ModuleHandler(tools, nil)
 	call := func(tool string, args map[string]any) (*mcp.CallToolResult, error) {
@@ -329,11 +335,15 @@ func TestModuleConsequencesGateMCP(t *testing.T) {
 
 	_, err := call("compose_module_update", map[string]any{"removeFields": `["amount"]`})
 	h.a.ErrorContains(err, `field "amount": 1 records hold values here`)
+	h.a.ErrorContains(err, `"Gates" (Blocks.0.Options.fields.0) — fixUses takes it out`)
 	h.a.Equal([]string{"amount", "note"}, fieldNames())
 
-	_, err = call("compose_module_update", map[string]any{"removeFields": `["amount"]`, "confirmConsequences": true})
+	_, err = call("compose_module_update", map[string]any{"removeFields": `["amount"]`, "confirmConsequences": true, "fixUses": true})
 	h.a.NoError(err)
 	h.a.Equal([]string{"note"}, fieldNames())
+	got, err := store.LookupComposePageByID(context.Background(), service.DefaultStore, list.ID)
+	h.noError(err)
+	h.a.Equal([]interface{}{"note"}, got.Blocks[0].Options["fields"], "fixUses took it out of the page")
 
 	_, err = call("compose_module_delete", map[string]any{})
 	h.a.ErrorContains(err, "the module: 1 records hold values here")

@@ -936,6 +936,7 @@ async function handleSubmit({ valid }) {
       await settle(decision)
       payload.fields = module.value.fields
       payload.confirmConsequences = decision.confirmed
+      payload.fixUses = !!decision.fix
       pendingPayload = payload
       const updated = await conflict.run()
       if (!updated) return

@@ -224,4 +224,71 @@ describe('CConsequencesDialog', () => {
     ])
     w.unmount()
   })
+
+  it('fixes the lists naming a dropped field when asked, and then breaks nothing there', async () => {
+    const listed: ModuleConsequence = {
+      ...note,
+      uses: [
+        {
+          resourceType: 'corteza::compose:page',
+          resourceID: '1',
+          name: 'Invoices',
+          path: 'Blocks.0.Options.fields.0',
+          form: 'setting',
+          fixable: true,
+        },
+        {
+          resourceType: 'corteza::compose:page-layout',
+          resourceID: '2',
+          name: 'Invoice',
+          path: 'Config.Validation.RequiredFields.0.Field',
+          form: 'setting',
+          fixable: true,
+        },
+        {
+          resourceType: 'corteza::compose:chart',
+          resourceID: '3',
+          name: 'Revenue',
+          path: 'Config.Reports.0.Metrics.0.field',
+          form: 'setting',
+        },
+      ],
+    }
+    const w = await mountDialog({ changes: [listed] })
+    q('consequences-drop')?.querySelector('input')?.click()
+    await flushPromises()
+    expect(
+      q('consequences-fix')?.closest('[data-checkbox]')?.textContent?.replace(/\s+/g, ' ').trim(),
+    ).toBe('Remove the dropped fields from the 2 lists that name them')
+    const states = () => qq('consequences-use-state').map(e => e.textContent?.trim())
+    expect(states()).toEqual(['Fix by hand', 'Fix by hand', 'Fix by hand'])
+
+    q('consequences-fix')?.querySelector('input')?.click()
+    await flushPromises()
+    expect(states()).toEqual(['Fixed for you', 'Fixed for you', 'Fix by hand'])
+
+    confirmButton().click()
+    await flushPromises()
+    expect(text('consequences-still-broken')).toBe(
+      'One use will stay broken until it is fixed by hand. Go ahead anyway?',
+    )
+    confirmButton().click()
+    expect(w.emitted('confirm')).toEqual([[{ kept: [], keptOptions: {}, moves: {}, fix: true }]])
+    w.unmount()
+
+    const only = await mountDialog({ changes: [{ ...listed, uses: listed.uses.slice(0, 1) }] })
+    q('consequences-drop')?.querySelector('input')?.click()
+    q('consequences-fix')?.querySelector('input')?.click()
+    await flushPromises()
+    expect(confirmButton().textContent?.trim()).toBe('Delete')
+    confirmButton().click()
+    expect(only.emitted('confirm')).toEqual([[{ kept: [], keptOptions: {}, moves: {}, fix: true }]])
+    only.unmount()
+  })
+
+  it('offers no fix when no list can lose the field', async () => {
+    const w = await mountDialog({})
+    expect(q('consequences-fix')).toBeNull()
+    w.unmount()
+  })
 })

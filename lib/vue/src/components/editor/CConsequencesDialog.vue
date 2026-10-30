@@ -88,12 +88,18 @@
               <span v-if="u.places > 1" class="text-sm text-muted-color">
                 {{ t('general.editor.consequences.places', { count: u.places }, u.places) }}
               </span>
-              <CPill class="ml-auto" :tone="u.mention ? 'neutral' : 'attention'">
+              <CPill
+                class="ml-auto"
+                :tone="u.fixed ? 'positive' : u.mention ? 'neutral' : 'attention'"
+                data-test-id="consequences-use-state"
+              >
                 {{
                   t(
-                    u.mention
-                      ? 'general.editor.consequences.mayUse'
-                      : 'general.editor.consequences.fixByHand',
+                    u.fixed
+                      ? 'general.editor.consequences.fixed'
+                      : u.mention
+                        ? 'general.editor.consequences.mayUse'
+                        : 'general.editor.consequences.fixByHand',
                   )
                 }}
               </CPill>
@@ -101,6 +107,13 @@
           </ul>
         </div>
       </section>
+
+      <CCheckbox
+        v-if="fixableUses"
+        v-model="fix"
+        :label="t('general.editor.consequences.fixUses', { count: fixableUses }, fixableUses)"
+        data-test-id="consequences-fix"
+      />
 
       <CNotice v-if="asking" tone="attention" data-test-id="consequences-still-broken">
         {{ t('general.editor.consequences.stillBroken', { count: brokenUses }, brokenUses) }}
@@ -161,13 +174,18 @@ import CInputSelect from '../input/CInputSelect.vue'
 // that loses values needs an explicit choice: a field's values dropped or the
 // field kept, an option's records moved to a kept option, cleared or the
 // option kept. One still used asks a second time, in place, before it goes.
-// Nothing here saves: confirm hands back what to keep and where values move.
+// The lists naming a dropped field, where the person may update them, can
+// opt in to lose it, which fixes those uses.
+// Nothing here saves: confirm hands back what to keep, where values move and
+// whether to fix the lists.
 export interface ModuleConsequenceUse {
   resourceType: string
   resourceID: string
   name: string
   path?: string
   form: string
+  /** A list entry the save takes out when it fixes uses. */
+  fixable?: boolean
 }
 
 export interface ModuleConsequence {
@@ -191,6 +209,8 @@ export interface ConsequencesChoice {
   keptOptions: Record<string, string[]>
   /** Where each field's removed options' values go, by field ID then option: another option, or "" to clear them. */
   moves: Record<string, Record<string, string>>
+  /** Whether the save takes the dropped fields out of the lists naming them; left out when no list can. */
+  fix?: boolean
 }
 
 const props = withDefaults(
@@ -261,10 +281,14 @@ const keepOptions = computed(() =>
 // Whether the dialog is asking once more before breaking what uses it.
 const asking = ref(false)
 
+// Whether the lists naming a dropped field lose it.
+const fix = ref(false)
+
 watch(
   () => [props.visible, props.changes] as const,
   () => {
     asking.value = false
+    fix.value = false
     for (const k of Object.keys(choice)) delete choice[k]
     for (const k of Object.keys(target)) delete target[k]
     for (const c of props.changes) {
@@ -279,7 +303,7 @@ watch(
 )
 
 // A changed choice changes what breaks, so it asks afresh.
-watch(choice, () => (asking.value = false))
+watch([choice, fix], () => (asking.value = false))
 
 const ready = computed(() =>
   props.changes.every(c => {
@@ -291,7 +315,16 @@ const ready = computed(() =>
 // The changes that go ahead.
 const going = computed(() => props.changes.filter(c => choice[keyOf(c)] !== 'keep'))
 
-const brokenUses = computed(() => going.value.reduce((n, c) => n + c.uses.length, 0))
+// Whether a use is fixed by this save.
+const fixed = (u: ModuleConsequenceUse) => fix.value && !!u.fixable
+
+const fixableUses = computed(() =>
+  going.value.reduce((n, c) => n + c.uses.filter(u => u.fixable).length, 0),
+)
+
+const brokenUses = computed(() =>
+  going.value.reduce((n, c) => n + c.uses.filter(u => !fixed(u)).length, 0),
+)
 
 // Whether what goes ahead loses values or breaks a use; moving records to a
 // kept option loses nothing.
@@ -324,11 +357,19 @@ const kindLabel = (resourceType: string) => {
     : kind
 }
 
-// The uses of a change, one per configuration, with how many places in it.
+// The uses of a change, one per configuration, with how many places in it;
+// one is fixed when this save fixes every place.
 const holders = (c: ModuleConsequence) => {
   const out = new Map<
     string,
-    { key: string; resourceType: string; name: string; places: number; mention: boolean }
+    {
+      key: string
+      resourceType: string
+      name: string
+      places: number
+      mention: boolean
+      fixed: boolean
+    }
   >()
   for (const u of c.uses) {
     const key = `${u.resourceType}/${u.resourceID}`
@@ -338,16 +379,23 @@ const holders = (c: ModuleConsequence) => {
       name: u.name,
       places: 0,
       mention: true,
+      fixed: true,
     }
     h.places++
     h.mention = h.mention && u.form === 'mention'
+    h.fixed = h.fixed && fixed(u)
     out.set(key, h)
   }
   return [...out.values()]
 }
 
 function decided(): ConsequencesChoice {
-  const out: ConsequencesChoice = { kept: [], keptOptions: {}, moves: {} }
+  const out: ConsequencesChoice = {
+    kept: [],
+    keptOptions: {},
+    moves: {},
+    fix: fixableUses.value > 0 ? fix.value : undefined,
+  }
   for (const c of props.changes) {
     const k = keyOf(c)
     const id = c.fieldID || ''
