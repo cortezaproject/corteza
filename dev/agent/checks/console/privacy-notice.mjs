@@ -50,6 +50,14 @@ const noticeURL = (stage = 'context') => `/projects/${S.projectID}/${stage}/priv
 const openUsers = page => page.open(usersURL(), { until: tid(`eu-card-${S.userID}`) })
 const appURL = () => `${HUMAN_WEBAPP}/compose/namespace/${HANDLE}/pages/${S.pageID}`
 const inCard = (id, part) => `${tid(`eu-card-${id}`)} ${tid(`eu-card-${part}`)}`
+// Whether the end-user's card footer is one line: no detail under it, and the
+// privacy text no taller than one line of its own.
+const oneLineFooter = page =>
+  page.raw.$eval(inCard(S.userID, 'privacy'), el => {
+    const t = el.querySelector('[data-test-id="eu-card-privacy-text"]')
+    const lh = parseFloat(getComputedStyle(t).lineHeight)
+    return !el.querySelector('[data-test-id="eu-card-privacy-detail"]') && t.offsetHeight < lh * 1.5
+  })
 
 const acceptances = () => api('GET', `/system/projects/${S.projectID}/privacy-notices`).set || []
 const notice = () => api('GET', `/system/projects/${S.projectID}/privacy-notice`)
@@ -442,11 +450,14 @@ drive('the admin sees the acceptance and the filter drops Needs to accept', asyn
       `Accepted v1 on ${await dayOf(page, S.v1At)}`,
     ),
   )
+  check('one line on the card', (await oneLineFooter(page)) === true)
+  await page.click(inCard(S.userID, 'name'), { until: tid('eu-panel-privacy-detail') })
   check(
-    'accepted by themselves',
-    (await text(page, inCard(S.userID, 'privacy-detail'))) ===
+    'the panel says they accepted it themselves',
+    (await text(page, tid('eu-panel-privacy-detail'))) ===
       'Accepted by themselves in the application',
   )
+  await page.click(tid('eu-back'), { until: tid('eu-register') })
   const options = await filterOptions(page, 'eu')
   check(
     'the filter no longer offers Needs to accept: nobody does',
@@ -470,12 +481,15 @@ drive('publishing v2 asks the end-user again', async page => {
     'the end-user has to accept it',
     await textIs(page, inCard(S.userID, 'privacy-text'), "Hasn't accepted the current notice (v2)"),
   )
+  check('still one line on the card', (await oneLineFooter(page)) === true)
+  await page.click(inCard(S.userID, 'name'), { until: tid('eu-panel-privacy-last') })
   check(
-    'with what they accepted before',
-    (await text(page, inCard(S.userID, 'privacy-detail'))) ===
+    'the panel says what they accepted before',
+    (await text(page, tid('eu-panel-privacy-last'))) ===
       `Last accepted v1 on ${await dayOf(page, S.v1At)}`,
   )
   await shot(page, '05-published-v2')
+  await page.click(tid('eu-back'), { until: tid('eu-register') })
 
   const stale = await asUser('POST', `/system/projects/${S.projectID}/privacy-notice/self/accept`, {
     versionID: String(notice().versions.find(v => v.number === 1).projectPrivacyNoticeVersionID),
@@ -561,14 +575,15 @@ drive('an acceptance of v3 recorded on their behalf lets them straight in', asyn
       `Accepted v3 on ${await dayOf(page, rec?.acceptedAt)}`,
     ),
   )
-  check(
-    'recorded by whom, and how',
-    /^Recorded on their behalf by .+ · signed paper copy$/.test(
-      await text(page, inCard(S.userID, 'privacy-detail')),
-    ),
-    await text(page, inCard(S.userID, 'privacy-detail')),
-  )
+  check('one line on the card, however it was given', (await oneLineFooter(page)) === true)
   await page.click(inCard(S.userID, 'name'), { until: tid('eu-panel-privacy-accepted') })
+  check(
+    'the panel says who recorded it, and how',
+    /^Recorded on their behalf by .+ · signed paper copy$/.test(
+      await text(page, tid('eu-panel-privacy-detail')),
+    ),
+    await text(page, tid('eu-panel-privacy-detail')),
+  )
   check(
     'reopened, the end-user states the acceptance instead of offering it',
     (await page.raw.locator(tid('eu-panel-privacy')).count()) === 0,
