@@ -71,6 +71,7 @@ func TestEventLogListsWhatHappened(t *testing.T) {
 			Members: []uint64{reader, noData, noLog},
 			SectionReaders: map[string][]uint64{
 				"manage.eventLog":  {reader, noData},
+				"manage.incidents": {reader},
 				"build.dataLayer":  {reader, noLog},
 				"build.agents":     {reader, noData, noLog},
 				"context.policies": {reader, noData, noLog},
@@ -94,6 +95,7 @@ func TestEventLogListsWhatHappened(t *testing.T) {
 	add(5, other.ID, reader, day1, "corteza::compose:record/4/5/9", "create", "")
 	add(6, p.ID, 0, day2, "corteza::system:project/1", "update", "")
 	add(7, p.ID, reader, day2, "corteza::compose:record/4/5/6", "delete", "")
+	add(8, p.ID, reader, day2, "corteza::system:project-request/9", "create", "")
 
 	ids := func(entries []*ProjectEventLogEntry) []uint64 {
 		out := make([]uint64, len(entries))
@@ -105,10 +107,11 @@ func TestEventLogListsWhatHappened(t *testing.T) {
 
 	all, err := svc.EventLog(asUser(reader), p.ID, ProjectEventLogFilter{})
 	require.NoError(t, err)
-	require.Equal(t, []uint64{7, 6, 4, 2, 1}, ids(all), "records and failures kept; no read, no other version")
-	require.Equal(t, "agent execution timed out", all[2].Error)
-	require.Equal(t, "build.dataLayer", all[0].Area)
-	require.Equal(t, "setup", all[1].Area, "the project's own actions are shown under Setup")
+	require.Equal(t, []uint64{8, 7, 6, 4, 2, 1}, ids(all), "records and failures kept; no read, no other version")
+	require.Equal(t, "agent execution timed out", all[3].Error)
+	require.Equal(t, "manage", all[0].Area, "a request is shown under Manage, whatever its category")
+	require.Equal(t, "build.dataLayer", all[1].Area)
+	require.Equal(t, "setup", all[2].Area, "the project's own actions are shown under Setup")
 
 	page, err := svc.EventLog(asUser(reader), p.ID, ProjectEventLogFilter{BeforeActionID: 6, Limit: 2})
 	require.NoError(t, err)
@@ -129,7 +132,7 @@ func TestEventLogListsWhatHappened(t *testing.T) {
 	require.Equal(t, []uint64{4}, ids(onlyFailed))
 	wentThrough, err := svc.EventLog(asUser(reader), p.ID, ProjectEventLogFilter{Failed: &succeeded})
 	require.NoError(t, err)
-	require.Equal(t, []uint64{7, 6, 2, 1}, ids(wentThrough))
+	require.Equal(t, []uint64{8, 7, 6, 2, 1}, ids(wentThrough))
 
 	build, err := svc.EventLog(asUser(reader), p.ID, ProjectEventLogFilter{Stage: "build"})
 	require.NoError(t, err)
@@ -137,12 +140,12 @@ func TestEventLogListsWhatHappened(t *testing.T) {
 
 	counts, err := svc.EventLogCounts(asUser(reader), p.ID, ProjectEventLogFilter{})
 	require.NoError(t, err)
-	require.Equal(t, uint(5), counts.Events, "the counts leave out what the list does")
+	require.Equal(t, uint(6), counts.Events, "the counts leave out what the list does")
 	require.Equal(t, uint(1), counts.Errors)
 	require.ElementsMatch(t, actorIDs(reader, noData), counts.Actors, "the system is no one")
 	require.Len(t, counts.Days, 2)
 	require.Equal(t, ProjectEventLogDay{Day: "2026-10-22", Events: 3, Errors: 1}, *counts.Days[0])
-	require.Equal(t, ProjectEventLogDay{Day: "2026-10-23", Events: 2}, *counts.Days[1])
+	require.Equal(t, ProjectEventLogDay{Day: "2026-10-23", Events: 3}, *counts.Days[1])
 
 	theirCounts, err := svc.EventLogCounts(asUser(noData), p.ID, ProjectEventLogFilter{})
 	require.NoError(t, err)

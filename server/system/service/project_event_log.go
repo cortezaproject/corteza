@@ -116,9 +116,12 @@ func eventSections(kind, action string) (areas []string, ok bool) {
 }
 
 // eventArea is where the console shows an action: its first section, the
-// project's own actions under Setup when no section holds them.
+// project's own actions under Setup when no section holds them, and a request
+// under Manage, as the log does not say which category it is of.
 func eventArea(kind string, areas []string) string {
 	switch {
+	case kind == types.ProjectRequestResourceType:
+		return types.ProjectStageManage
 	case len(areas) > 0:
 		return areas[0]
 	case kind == types.ProjectResourceType:

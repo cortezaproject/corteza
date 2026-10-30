@@ -3,6 +3,8 @@
 // the server's: resource, action, description, error, delta, area
 // ("<stage>" or "<stage>.<section>", empty when no section shows it).
 
+import { typeOf } from './changelog'
+
 // The ranges offered, by key, in days back from today; 'ytd' is from the
 // first of January. No range is everything.
 export const RANGES = [
@@ -94,3 +96,15 @@ export const dayGroups = entries => {
 
 // The area's stage and section keys.
 export const areaParts = entry => String(entry.area || '').split('.')
+
+// The locale key an action is worded by when its kind and verb would read
+// wrong: a draft's namespace is cloned from the live one as the draft is made.
+const PHRASES = { 'compose:namespace clone': 'branched' }
+
+export const phraseOf = entry => PHRASES[`${typeOf(entry.resource)} ${entry.action}`] || ''
+
+// The log's own description, empty when it is a template left unfilled.
+export const described = entry => {
+  const text = String(entry.description || '')
+  return /\{\w+\}/.test(text) ? '' : text
+}

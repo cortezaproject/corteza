@@ -235,7 +235,9 @@ import {
   chartBins,
   chartTop,
   dayGroups,
+  described,
   eventQuery,
+  phraseOf,
 } from '../../config/eventLog'
 import { textMatches } from '../../config/registerFilters'
 import { STAGES, stageByKey } from '../../config/stages'
@@ -350,11 +352,13 @@ const capital = text => text.charAt(0).toUpperCase() + text.slice(1)
 const words = e => {
   if (isProjectAction(e)) {
     const key = `${C}.project.${e.action}`
-    return { object: te(key) ? t(key) : capital(e.description), done: '' }
+    return { object: te(key) ? t(key) : capital(described(e) || e.action), done: '' }
   }
+  const phrase = phraseOf(e)
+  if (phrase) return { object: t(`${E}.${phrase}`), done: '' }
   const doneKey = `${E}.done.${e.action}`
   const kind = kindOf(e)
-  if (!te(doneKey) || !kind) return { object: capital(e.description), done: '' }
+  if (!te(doneKey) || !kind) return { object: capital(described(e) || e.action), done: '' }
   const name = nameOf(e)
   return {
     object: capital(name ? t(`${E}.object`, { kind, name }) : kind),

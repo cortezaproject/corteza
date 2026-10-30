@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { chartBins, chartTop, dayGroups, eventQuery, rangeStart } from './eventLog'
+import {
+  chartBins,
+  chartTop,
+  dayGroups,
+  described,
+  eventQuery,
+  phraseOf,
+  rangeStart,
+} from './eventLog'
 
 const NOW = new Date('2026-10-30T15:00:00Z')
 
@@ -78,5 +86,21 @@ describe('dayGroups', () => {
       { actionID: '1', timestamp: at(9) },
     ])
     expect(groups.map(g => g.entries.map(e => e.actionID))).toEqual([['3'], ['2', '1']])
+  })
+})
+
+describe('phraseOf', () => {
+  it('words the namespace a draft is copied into, nothing else', () => {
+    expect(phraseOf({ resource: 'corteza::compose:namespace/9', action: 'clone' })).toBe('branched')
+    expect(phraseOf({ resource: 'corteza::compose:namespace/9', action: 'update' })).toBe('')
+    expect(phraseOf({ resource: 'corteza::compose:module/9', action: 'clone' })).toBe('')
+  })
+})
+
+describe('described', () => {
+  it('drops a description whose template was left unfilled', () => {
+    expect(described({ description: 'cloned {namespace}' })).toBe('')
+    expect(described({ description: 'updated module Candidate' })).toBe('updated module Candidate')
+    expect(described({})).toBe('')
   })
 })

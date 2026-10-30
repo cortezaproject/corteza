@@ -157,6 +157,7 @@ console:
     system: the system
     noArea: Project
     object: '{kind} "{name}"'
+    branched: Copied this version into a new draft
     by: by
     span: '{from} – {to}'
     stats:
