@@ -142,7 +142,8 @@ describe('STAGES', () => {
   })
 
   // The Service Desk shows Manage's sidebar: the work views, each category as
-  // a heading over the design's queues, the desk's settings, the event log.
+  // a heading over the design's queues, the desk's settings, the event log
+  // under its own heading.
   it('gives the Service Desk the grouped Manage sections', () => {
     const manage = stageByKey('manage')
     expect(DESK.nav).toBe('groups')
@@ -152,7 +153,7 @@ describe('STAGES', () => {
       ['work', 'project.console.groups.work', false],
       ['categories', '', true],
       ['settings', '', false],
-      ['log', '', false],
+      ['log', 'project.console.groups.log', false],
     ])
   })
 
