@@ -206,27 +206,14 @@ test.describe.serial('the Service Desk', () => {
     await expect(byTestId(page, `board-column-${userIDs[0]}`)).toBeVisible()
     await expect(byTestId(page, 'requests-new')).toHaveCount(0)
     await expect(byTestId(page, `board-card-${live[1]}`)).toHaveCount(0)
-    await byTestId(page, `board-move-${live[0]}`).click()
-    await page.getByRole('option', { name: OWNER.split('@')[0] }).click()
-    await expect(card(userIDs[0])).toBeVisible()
-    await expect(card('unassigned')).toHaveCount(0)
-    await shot(page, 'service-desk-board')
-
-    await page.reload()
-    await expect(card(userIDs[0])).toBeVisible()
-    await byTestId(page, `board-move-${live[0]}`).click()
-    await page.getByRole('option', { name: 'Unassigned' }).click()
-    await expect(card('unassigned')).toBeVisible()
-    await expect(card(userIDs[0])).toHaveCount(0)
-
     // Dragged onto a column, the card moves there; dropped back, it returns.
     // SortableJS runs its own pointer drag here, so the mouse moves in steps,
     // over a viewport wide enough to show every column without scrolling.
     await page.setViewportSize({ width: 1800, height: 1000 })
     const drag = async (column: string) => {
-      // A card can be carried once its members are known, as Move to shows,
-      // and once the loading screen a reload puts over it has gone.
-      await expect(byTestId(page, `board-move-${live[0]}`)).toBeVisible()
+      // A card can be carried once its members are known, and once the
+      // loading screen a reload puts over it has gone.
+      await expect(byTestId(page, `board-card-${live[0]}`)).toHaveAttribute('data-drag-item', '')
       await byTestId(page, `board-open-${live[0]}`).click({ trial: true })
       const from = await byTestId(page, `board-open-${live[0]}`).boundingBox()
       const to = await byTestId(page, `board-column-${column}`).boundingBox()
@@ -243,14 +230,16 @@ test.describe.serial('the Service Desk', () => {
     await expect(card(userIDs[0])).toBeVisible()
     await expect(card('unassigned')).toHaveCount(0)
     await expect(byTestId(page, 'request-panel')).toHaveCount(0)
+    await shot(page, 'service-desk-board')
     await page.reload()
     await expect(card(userIDs[0])).toBeVisible()
-    await shot(page, 'service-desk-board-dragged')
     await drag('unassigned')
     await expect(card('unassigned')).toBeVisible()
     await expect(card(userIDs[0])).toHaveCount(0)
+    await page.reload()
+    await expect(card('unassigned')).toBeVisible()
 
-    // A click opens the ticket; so does Enter.
+    // A click opens the ticket.
     await byTestId(page, `board-open-${live[0]}`).click()
     await expect(page).toHaveURL(new RegExp(`${live[0]}`))
   })
@@ -368,6 +357,6 @@ test.describe.serial('the Service Desk', () => {
 
     await page.goto('/desk/board')
     await expect(byTestId(page, `board-card-${live[0]}`)).toBeVisible()
-    await expect(byTestId(page, `board-move-${live[0]}`)).toHaveCount(0)
+    await expect(byTestId(page, `board-card-${live[0]}`)).not.toHaveAttribute('data-drag-item')
   })
 })

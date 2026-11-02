@@ -1,15 +1,17 @@
 <template>
-  <div class="overflow-x-auto pb-2" data-test-id="desk-board">
-    <div class="flex items-start gap-3 min-w-max">
+  <div class="overflow-x-auto overflow-y-hidden pb-2" data-test-id="desk-board">
+    <div class="flex items-start gap-3 min-w-max h-full">
       <section
         v-for="col in columns"
         :key="col.id || 'unassigned'"
-        class="w-72 shrink-0 flex flex-col gap-2 p-2 bg-emphasis border border-surface rounded-xl transition-opacity"
+        class="w-72 max-h-full shrink-0 flex flex-col bg-emphasis border border-surface rounded-xl overflow-hidden transition-opacity"
         :class="dragging && !accepts(dragging, col) && !holds(dragging, col) ? 'opacity-50' : ''"
         :data-test-id="`board-column-${col.id || 'unassigned'}`"
         :data-drop="dragging ? (accepts(dragging, col) ? 'open' : 'closed') : undefined"
       >
-        <header class="flex items-center gap-2 px-1 pt-1 pb-2">
+        <header
+          class="shrink-0 flex items-center gap-2 px-3 py-2.5 bg-surface border-b border-surface"
+        >
           <CUserAvatar v-if="col.id" :userID="col.id" :name="col.name" />
           <span
             v-else
@@ -28,7 +30,7 @@
           v-model="lists[col.id]"
           :drag-key="col.id"
           :group="group"
-          class="flex flex-col gap-2 min-h-16"
+          class="flex flex-col gap-2 min-h-16 p-2 overflow-y-auto"
           @start="onStart"
           @add="onAdd"
           @end="onEnd"
@@ -36,7 +38,7 @@
           <article
             v-for="r in lists[col.id]"
             :key="r.id"
-            class="bg-surface border border-surface rounded-lg overflow-hidden shadow-sm transition-shadow hover:shadow-md hover:border-surface-hover"
+            class="shrink-0 bg-surface border border-surface rounded-lg overflow-hidden shadow-sm transition-shadow hover:shadow-md hover:border-surface-hover"
             :class="optionsFor(r).length ? 'cursor-grab' : ''"
             :data-drag-item="optionsFor(r).length ? '' : undefined"
             :data-request-id="r.id"
@@ -58,31 +60,10 @@
               <span class="text-sm font-semibold whitespace-normal break-words">{{ r.title }}</span>
               <span class="text-caption whitespace-normal break-words">{{ lineOf(r) }}</span>
             </div>
-            <div
-              v-if="optionsFor(r).length"
-              class="flex items-center gap-2 px-3 py-2 border-t border-surface"
-            >
-              <span class="text-xs font-bold uppercase tracking-wide text-muted-color">
-                {{ $t(`${D}.board.moveTo`) }}
-              </span>
-              <CInputSelect
-                :model-value="r.assigneeID || null"
-                :options="optionsFor(r)"
-                option-label="name"
-                option-value="id"
-                :placeholder="$t(`${T}.unassigned`)"
-                :disabled="moving === r.id"
-                size="small"
-                class="flex-1 min-w-0"
-                :aria-label="$t(`${D}.board.moveRef`, { ref: r.ref })"
-                :data-test-id="`board-move-${r.id}`"
-                @update:model-value="$emit('move', r, $event)"
-              />
-            </div>
           </article>
           <div
             v-if="!lists[col.id]?.length"
-            class="px-3 py-4 text-center text-xs text-muted-color border border-dashed border-surface rounded-lg"
+            class="shrink-0 px-3 py-4 text-center text-xs text-muted-color border border-dashed border-surface rounded-lg"
           >
             {{ $t(`${D}.board.nothing`) }}
           </div>
@@ -100,9 +81,10 @@ import { PRIORITIES, PRIORITY_TONE } from '../../config/requests'
 
 // The Team board: the open requests shown, one column for each person
 // working them and one for those nobody is. A card opens its ticket; one the
-// viewer may change moves to another member of its project, dragged onto
-// their column or picked in Move to. While a card is carried, the columns it
-// cannot go to fade; a move that is refused or fails puts it back.
+// viewer may change is dragged onto the column of another member of its
+// project, or onto Unassigned. While a card is carried, the columns it cannot
+// go to fade; a move that is refused or fails puts it back. Each column
+// scrolls its own cards.
 const props = defineProps({
   requests: { type: Array, required: true },
   // Who gets a column even with nothing open: `{ id, name }`.
@@ -117,7 +99,7 @@ const props = defineProps({
 
 const emit = defineEmits(['open', 'move'])
 
-const { CDraggableList, CInputSelect, CPill, CUserAvatar } = components
+const { CDraggableList, CPill, CUserAvatar } = components
 const T = 'project.console.requests'
 const D = 'project.console.desk'
 const { t } = useI18n()

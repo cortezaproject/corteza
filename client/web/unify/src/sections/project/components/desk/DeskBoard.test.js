@@ -154,6 +154,5 @@ describe('DeskBoard', () => {
     expect(w.get('[data-test-id="board-card-r3"]').attributes()).not.toHaveProperty(
       'data-drag-item',
     )
-    expect(w.find('[data-test-id="board-move-r3"]').exists()).toBe(false)
   })
 })

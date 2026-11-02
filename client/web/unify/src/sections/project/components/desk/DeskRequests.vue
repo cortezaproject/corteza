@@ -1,5 +1,10 @@
 <template>
-  <div v-if="!openId" class="flex flex-col gap-3 lg:gap-4" data-test-id="requests-register">
+  <div
+    v-if="!openId"
+    class="flex flex-col gap-3 lg:gap-4"
+    :class="isBoard ? 'h-full' : ''"
+    data-test-id="requests-register"
+  >
     <CNotice v-if="bench" tone="attention" data-test-id="requests-test-bench">
       <span class="font-semibold">{{ $t(`${T}.testBenchTitle`) }}:</span>
       {{ $t(`${T}.testBenchLine`) }}
@@ -101,6 +106,7 @@
     />
     <DeskBoard
       v-else-if="isBoard"
+      class="flex-1 min-h-0"
       :requests="shown"
       :people="boardPeople"
       :name-of="memberName"

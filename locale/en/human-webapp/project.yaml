@@ -1805,8 +1805,6 @@ console:
       assignFailed: The selected requests could not be assigned
     board:
       nothing: Nothing open
-      moveTo: Move to
-      moveRef: 'Move {ref} to another member'
       moveFailed: The request could not be moved
   requests:
     new: New request
