@@ -1205,6 +1205,37 @@
   "updatedBy": "uint64",
   "deletedBy": "uint64"
 } },
+  { "project-external-form": {
+  "projectExternalFormID": "uint64",
+  "tenantID": "uint64",
+  "projectID": "uint64",
+  "name": "string",
+  "url": "string",
+  "access": "string",
+  "clientID": "uint64",
+  "meta": {
+  "description": "string",
+  "controls": "string",
+  "maintainer": {
+  "type": "string",
+  "userID": "uint64",
+  "name": "string",
+  "contact": "string"
+},
+  "source": {
+  "version": "string",
+  "repo": "string",
+  "ref": "string",
+  "note": "string"
+}
+},
+  "createdAt": "time.Time",
+  "updatedAt": "time.Time",
+  "deletedAt": "time.Time",
+  "createdBy": "uint64",
+  "updatedBy": "uint64",
+  "deletedBy": "uint64"
+} },
   { "project-knowledge-register": {
   "projectKnowledgeRegisterID": "uint64",
   "tenantID": "uint64",

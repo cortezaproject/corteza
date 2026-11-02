@@ -1,0 +1,18 @@
+errors:
+  generic: Something went wrong on the server, so the request couldn't be completed. Try again, and contact your administrator if it keeps happening.
+  clientNotInProject: The auth client has to be one of this project's own, from Build › Auth clients.
+  invalidAccess: A form is either public or needs sign-in.
+  invalidControl: One of the controls isn't a control an external form can have.
+  invalidID: The external form ID is missing or isn't valid.
+  invalidMaintainer: Say who maintains the form — an AI, a project member or an organisation — and name them.
+  invalidURL: The form's URL has to be a full http or https address.
+  maintainerNotMember: The person who maintains the form has to be a member of the project.
+  missingName: An external form needs a name.
+  missingProject: An external form needs a project.
+  notAllowedToCreate: You don't have permission to add external forms.
+  notAllowedToDelete: You don't have permission to remove this external form.
+  notAllowedToRead: You don't have permission to view this external form.
+  notAllowedToSearch: You don't have permission to search or list external forms.
+  notAllowedToUpdate: You don't have permission to change this external form.
+  notFound: This external form doesn't exist or has been removed.
+  staleData: Someone else changed this external form after you opened it. Refresh to see the latest version.

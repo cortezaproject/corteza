@@ -123,6 +123,8 @@ var baseMarkers = []baseMarker{
 	{"Manage request section editor", "project-context-editor", "corteza::system:project-request/*", "update"},
 	// Build › Auth clients shipped after the grants above were marked.
 	{"auth client section editor", "project-context-editor", "corteza::system:auth-client/*", "update"},
+	// Build › External Forms shipped after the grants above were marked.
+	{"external form builder", "project-builder", "corteza::system:project-external-form/*", "update"},
 }
 
 // baseMarkerMissing reports whether the base config should be re-imported,

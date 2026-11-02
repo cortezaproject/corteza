@@ -6405,6 +6405,130 @@ var (
 		}
 	}
 
+	// projectExternalFormTable represents projectExternalForms store table
+	//
+	// This value is auto-generated
+	projectExternalFormTable = goqu.T("project_external_forms")
+
+	// projectExternalFormSelectQuery assembles select query for fetching projectExternalForms
+	//
+	// This function is auto-generated
+	projectExternalFormSelectQuery = func(d goqu.DialectWrapper) *goqu.SelectDataset {
+		return d.Select(
+			"id",
+			"rel_tenant",
+			"rel_project",
+			"name",
+			"url",
+			"access",
+			"rel_auth_client",
+			"meta",
+			"created_at",
+			"updated_at",
+			"deleted_at",
+			"created_by",
+			"updated_by",
+			"deleted_by",
+		).From(projectExternalFormTable)
+	}
+
+	// projectExternalFormInsertQuery assembles query inserting projectExternalForms
+	//
+	// This function is auto-generated
+	projectExternalFormInsertQuery = func(d goqu.DialectWrapper, res *systemType.ProjectExternalForm) *goqu.InsertDataset {
+		return d.Insert(projectExternalFormTable).
+			Rows(goqu.Record{
+				"id":              res.ID,
+				"rel_tenant":      res.TenantID,
+				"rel_project":     res.ProjectID,
+				"name":            res.Name,
+				"url":             res.URL,
+				"access":          res.Access,
+				"rel_auth_client": res.ClientID,
+				"meta":            res.Meta,
+				"created_at":      res.CreatedAt,
+				"updated_at":      res.UpdatedAt,
+				"deleted_at":      res.DeletedAt,
+				"created_by":      res.CreatedBy,
+				"updated_by":      res.UpdatedBy,
+				"deleted_by":      res.DeletedBy,
+			})
+	}
+
+	// projectExternalFormUpsertQuery assembles (insert+on-conflict) query for replacing projectExternalForms
+	//
+	// This function is auto-generated
+	projectExternalFormUpsertQuery = func(d goqu.DialectWrapper, res *systemType.ProjectExternalForm) *goqu.InsertDataset {
+		var target = `,id`
+
+		return projectExternalFormInsertQuery(d, res).
+			OnConflict(
+				goqu.DoUpdate(target[1:],
+					goqu.Record{
+						"rel_tenant":      res.TenantID,
+						"rel_project":     res.ProjectID,
+						"name":            res.Name,
+						"url":             res.URL,
+						"access":          res.Access,
+						"rel_auth_client": res.ClientID,
+						"meta":            res.Meta,
+						"created_at":      res.CreatedAt,
+						"updated_at":      res.UpdatedAt,
+						"deleted_at":      res.DeletedAt,
+						"created_by":      res.CreatedBy,
+						"updated_by":      res.UpdatedBy,
+						"deleted_by":      res.DeletedBy,
+					},
+				),
+			)
+	}
+
+	// projectExternalFormUpdateQuery assembles query for updating projectExternalForms
+	//
+	// This function is auto-generated
+	projectExternalFormUpdateQuery = func(d goqu.DialectWrapper, res *systemType.ProjectExternalForm) *goqu.UpdateDataset {
+		return d.Update(projectExternalFormTable).
+			Set(goqu.Record{
+				"rel_tenant":      res.TenantID,
+				"rel_project":     res.ProjectID,
+				"name":            res.Name,
+				"url":             res.URL,
+				"access":          res.Access,
+				"rel_auth_client": res.ClientID,
+				"meta":            res.Meta,
+				"created_at":      res.CreatedAt,
+				"updated_at":      res.UpdatedAt,
+				"deleted_at":      res.DeletedAt,
+				"created_by":      res.CreatedBy,
+				"updated_by":      res.UpdatedBy,
+				"deleted_by":      res.DeletedBy,
+			}).
+			Where(projectExternalFormPrimaryKeys(res))
+	}
+
+	// projectExternalFormDeleteQuery assembles delete query for removing projectExternalForms
+	//
+	// This function is auto-generated
+	projectExternalFormDeleteQuery = func(d goqu.DialectWrapper, ee ...goqu.Expression) *goqu.DeleteDataset {
+		return d.Delete(projectExternalFormTable).Where(ee...)
+	}
+
+	// projectExternalFormDeleteQuery assembles delete query for removing projectExternalForms
+	//
+	// This function is auto-generated
+	projectExternalFormTruncateQuery = func(d goqu.DialectWrapper) *goqu.TruncateDataset {
+		return d.Truncate(projectExternalFormTable)
+	}
+
+	// projectExternalFormPrimaryKeys assembles set of conditions for all primary keys
+	//
+	// This function is auto-generated
+	projectExternalFormPrimaryKeys = func(res *systemType.ProjectExternalForm) goqu.Ex {
+		return goqu.Ex{
+			"id": res.ID,
+		}
+	}
+
 	// projectFriaScenarioTable represents projectFriaScenarios store table
 	//
 	// This value is auto-generated

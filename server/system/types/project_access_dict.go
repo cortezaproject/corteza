@@ -48,6 +48,7 @@ var (
 	RoleSections                 = []string{"build.roles", "build.users", "build.permissions"}
 	AutomationSections           = []string{"build.automations"}
 	AuthClientSections           = []string{"build.clients"}
+	ExternalFormSections         = []string{"build.externalForms"}
 )
 
 // ProjectResourceSections are, by RBAC resource type, the console sections a
@@ -71,6 +72,7 @@ var ProjectResourceSections = map[string][]string{
 	ProjectMonitoringRuleResourceType:     ProjectMonitoringRuleSections,
 	ProjectRequestResourceType:            ProjectRequestSections,
 	AuthClientResourceType:                AuthClientSections,
+	ProjectExternalFormResourceType:       ExternalFormSections,
 }
 
 func (r ProjectKnowledgeRegister) Dict() map[string]interface{} {
@@ -103,6 +105,10 @@ var ProjectRequestSections = []string{
 // Dict is the request's by the section of its type.
 func (r ProjectRequest) Dict() map[string]interface{} {
 	return projectaccess.DictOfChainSections(r.ProjectID, map[string]interface{}{"ID": r.ID}, r.Section())
+}
+
+func (r ProjectExternalForm) Dict() map[string]interface{} {
+	return projectaccess.DictOfBuildSections(r.ProjectID, map[string]interface{}{"ID": r.ID}, ExternalFormSections...)
 }
 
 func (r Agent) Dict() map[string]interface{} {

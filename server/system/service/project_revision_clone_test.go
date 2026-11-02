@@ -518,6 +518,19 @@ func TestCreateRevision_CopiesEveryProjectScopedKind(t *testing.T) {
 		},
 		CreatedAt: time.Now(),
 	}))
+	formClient := nextID()
+	require.NoError(t, store.CreateProjectExternalForm(ctx, s, &types.ProjectExternalForm{
+		ID:        nextID(),
+		ProjectID: parent.ID,
+		Name:      "Supplier registration",
+		Access:    types.ExternalFormAccessPublic,
+		ClientID:  formClient,
+		Meta: types.ProjectExternalFormMeta{
+			Controls: []string{"https", "bot"},
+			Source:   types.ProjectExternalFormSource{Version: "v1", Repo: "https://git.example.com/f", Ref: "v1"},
+		},
+		CreatedAt: time.Now(),
+	}))
 	require.NoError(t, store.CreateProjectKnowledgeRegister(ctx, s, &types.ProjectKnowledgeRegister{
 		ID:        nextID(),
 		ProjectID: parent.ID,
@@ -698,6 +711,14 @@ func TestCreateRevision_CopiesEveryProjectScopedKind(t *testing.T) {
 		resourceref.KindComposeModule + "/" + strconv.FormatUint(draftOrders.ID, 10),
 		resourceref.KindAgent + "/" + strconv.FormatUint(draftAgent.ID, 10),
 	}, draftDpias[0].Meta.Resources)
+
+	// External forms: per revision, the chain's auth client kept.
+	draftForms, _, err := store.SearchProjectExternalForms(ctx, s, types.ProjectExternalFormFilter{ProjectID: rev.ID})
+	require.NoError(t, err)
+	require.Len(t, draftForms, 1)
+	require.Equal(t, formClient, draftForms[0].ClientID)
+	require.Equal(t, []string{"https", "bot"}, draftForms[0].Meta.Controls)
+	require.Equal(t, "v1", draftForms[0].Meta.Source.Ref)
 
 	draftRegister, _, err := store.SearchProjectKnowledgeRegisters(ctx, s, types.ProjectKnowledgeRegisterFilter{ProjectID: rev.ID})
 	require.NoError(t, err)

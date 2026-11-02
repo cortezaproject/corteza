@@ -54,6 +54,7 @@ component: schema.#component & {
 		"project-policy":               project_policy
 		"project-sensitive-data":       project_sensitive_data
 		"project-dpia":                 project_dpia
+		"project-external-form":        project_external_form
 		"project-knowledge-register":   project_knowledge_register
 		"project-runtime-enforcement":  project_runtime_enforcement
 		"project-monitoring-rule":      project_monitoring_rule
@@ -181,6 +182,8 @@ component: schema.#component & {
 
 		"project-dpia.create": description: "Create DPIA processes"
 		"project-dpias.search": description: "List, search or filter DPIA processes"
+		"project-external-form.create": description: "Create external forms"
+		"project-external-forms.search": description: "List, search or filter external forms"
 
 		"project-knowledge-register.create": description: "Create knowledge register entries"
 		"project-knowledge-registers.search": description: "List, search or filter knowledge register entries"

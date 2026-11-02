@@ -403,7 +403,12 @@
       "projectRequestDesk approvals": "projectRequestDeskApprovals",
       "settings encryption": "settingsEncryption",
       "project eventLog": "projectEventLog",
-      "project eventLogCounts": "projectEventLogCounts"
+      "project eventLogCounts": "projectEventLogCounts",
+      "projectExternalForm list": "findProjectExternalForms",
+      "projectExternalForm create": "createProjectExternalForm",
+      "projectExternalForm read": "findProjectExternalFormByID",
+      "projectExternalForm update": "updateProjectExternalForm",
+      "projectExternalForm delete": "deleteProjectExternalForm"
     },
     "compose": {
       "namespace list": "findNamespaces",

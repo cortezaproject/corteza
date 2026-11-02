@@ -374,6 +374,19 @@ func SystemProjectDpiaRbacReferences(projectDpia string) (res *Ref, pp []*Ref, e
 	return
 }
 
+// SystemProjectExternalFormRbacReferences generates RBAC references
+//
+// Resources with "envoy: false" are skipped
+//
+// This function is auto-generated
+func SystemProjectExternalFormRbacReferences(projectExternalForm string) (res *Ref, pp []*Ref, err error) {
+	if projectExternalForm != "*" {
+		res = &Ref{ResourceType: types.ProjectExternalFormResourceType, Identifiers: MakeIdentifiers(projectExternalForm)}
+	}
+
+	return
+}
+
 // SystemProjectKnowledgeRegisterRbacReferences generates RBAC references
 //
 // Resources with "envoy: false" are skipped

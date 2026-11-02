@@ -195,6 +195,16 @@ func (svc *project) governanceLines(ctx context.Context, draft *types.Project) (
 		}
 	}
 
+	forms, _, err := store.SearchProjectExternalForms(ctx, svc.store, types.ProjectExternalFormFilter{ProjectID: draft.ID})
+	if err != nil {
+		return nil, err
+	}
+	for _, r := range forms {
+		if err = add("ef", r); err != nil {
+			return nil, err
+		}
+	}
+
 	kbr, _, err := store.SearchProjectKnowledgeRegisters(ctx, svc.store, types.ProjectKnowledgeRegisterFilter{ProjectID: draft.ID})
 	if err != nil {
 		return nil, err

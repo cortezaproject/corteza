@@ -97,6 +97,7 @@ type (
 		ProjectAiSystems
 		ProjectAiSystemEntrys
 		ProjectDpias
+		ProjectExternalForms
 		ProjectFriaScenarios
 		ProjectKnowledgeRegisters
 		ProjectMembers
@@ -816,6 +817,18 @@ type (
 		DeleteProjectDpiaByID(ctx context.Context, id uint64) error
 		TruncateProjectDpias(ctx context.Context) error
 		LookupProjectDpiaByID(ctx context.Context, id uint64) (*systemType.ProjectDpia, error)
+	}
+
+	ProjectExternalForms interface {
+		SearchProjectExternalForms(ctx context.Context, f systemType.ProjectExternalFormFilter) (systemType.ProjectExternalFormSet, systemType.ProjectExternalFormFilter, error)
+		CreateProjectExternalForm(ctx context.Context, rr ...*systemType.ProjectExternalForm) error
+		UpdateProjectExternalForm(ctx context.Context, rr ...*systemType.ProjectExternalForm) error
+		UpsertProjectExternalForm(ctx context.Context, rr ...*systemType.ProjectExternalForm) error
+		DeleteProjectExternalForm(ctx context.Context, rr ...*systemType.ProjectExternalForm) error
+
+		DeleteProjectExternalFormByID(ctx context.Context, id uint64) error
+		TruncateProjectExternalForms(ctx context.Context) error
+		LookupProjectExternalFormByID(ctx context.Context, id uint64) (*systemType.ProjectExternalForm, error)
 	}
 
 	ProjectFriaScenarios interface {
@@ -4627,6 +4640,64 @@ func TruncateProjectDpias(ctx context.Context, s ProjectDpias) error {
 // This function is auto-generated
 func LookupProjectDpiaByID(ctx context.Context, s ProjectDpias, id uint64) (*systemType.ProjectDpia, error) {
 	return s.LookupProjectDpiaByID(ctx, id)
+}
+
+// SearchProjectExternalForms returns all matching ProjectExternalForms from store
+//
+// This function is auto-generated
+func SearchProjectExternalForms(ctx context.Context, s ProjectExternalForms, f systemType.ProjectExternalFormFilter) (systemType.ProjectExternalFormSet, systemType.ProjectExternalFormFilter, error) {
+	return s.SearchProjectExternalForms(ctx, f)
+}
+
+// CreateProjectExternalForm creates one or more ProjectExternalForms in store
+//
+// This function is auto-generated
+func CreateProjectExternalForm(ctx context.Context, s ProjectExternalForms, rr ...*systemType.ProjectExternalForm) error {
+	return s.CreateProjectExternalForm(ctx, rr...)
+}
+
+// UpdateProjectExternalForm updates one or more (existing) ProjectExternalForms in store
+//
+// This function is auto-generated
+func UpdateProjectExternalForm(ctx context.Context, s ProjectExternalForms, rr ...*systemType.ProjectExternalForm) error {
+	return s.UpdateProjectExternalForm(ctx, rr...)
+}
+
+// UpsertProjectExternalForm creates new or updates existing one or more ProjectExternalForms in store
+//
+// This function is auto-generated
+func UpsertProjectExternalForm(ctx context.Context, s ProjectExternalForms, rr ...*systemType.ProjectExternalForm) error {
+	return s.UpsertProjectExternalForm(ctx, rr...)
+}
+
+// DeleteProjectExternalForm deletes one or more ProjectExternalForms from store
+//
+// This function is auto-generated
+func DeleteProjectExternalForm(ctx context.Context, s ProjectExternalForms, rr ...*systemType.ProjectExternalForm) error {
+	return s.DeleteProjectExternalForm(ctx, rr...)
+}
+
+// DeleteProjectExternalFormByID deletes one or more ProjectExternalForms from store
+//
+// This function is auto-generated
+func DeleteProjectExternalFormByID(ctx context.Context, s ProjectExternalForms, id uint64) error {
+	return s.DeleteProjectExternalFormByID(ctx, id)
+}
+
+// TruncateProjectExternalForms Deletes all ProjectExternalForms from store
+//
+// This function is auto-generated
+func TruncateProjectExternalForms(ctx context.Context, s ProjectExternalForms) error {
+	return s.TruncateProjectExternalForms(ctx)
+}
+
+// LookupProjectExternalFormByID searches for external form by ID
+//
+// It also returns deleted external forms.
+//
+// This function is auto-generated
+func LookupProjectExternalFormByID(ctx context.Context, s ProjectExternalForms, id uint64) (*systemType.ProjectExternalForm, error) {
+	return s.LookupProjectExternalFormByID(ctx, id)
 }
 
 // SearchProjectFriaScenarios returns all matching ProjectFriaScenarios from store

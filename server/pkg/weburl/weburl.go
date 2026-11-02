@@ -232,6 +232,11 @@ func DeskRequest(rootID uint64, section string, requestID uint64) string {
 	return abs(fmt.Sprintf("/desk/%s?project=%d&panel=%d", name, rootID, requestID))
 }
 
+// ProjectExternalForms is the project's external forms, in its Build stage.
+func ProjectExternalForms(projectID uint64) string {
+	return idPath(projectID, "/projects/%d/build/externalForms")
+}
+
 // ProjectDpia is the project's DPIA processes, in its Govern stage.
 func ProjectDpia(projectID uint64) string {
 	return idPath(projectID, "/projects/%d/govern/dpia")

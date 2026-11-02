@@ -14565,6 +14565,298 @@ export default class System {
     return `/projects/${projectID}/sensitive-data/${projectSensitiveDataID}`
   }
 
+  // List external forms
+  async projectExternalFormList(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const {
+      projectID,
+      query,
+      projectExternalFormID,
+      access,
+      deleted,
+      limit,
+      incTotal,
+      pageCursor,
+      sort,
+    } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.projectExternalFormListEndpoint({
+        projectID,
+      }),
+    }
+    cfg.params = {
+      query,
+      projectExternalFormID,
+      access,
+      deleted,
+      limit,
+      incTotal,
+      pageCursor,
+      sort,
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectExternalFormListCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectExternalFormList(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectExternalFormListEndpoint(a: KV): string {
+    const { projectID } = a || {}
+    return `/projects/${projectID}/external-forms/`
+  }
+
+  // Create external form
+  async projectExternalFormCreate(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const {
+      projectID,
+      name,
+      url,
+      access,
+      clientID,
+      description,
+      controls,
+      maintainerType,
+      maintainerUserID,
+      maintainerName,
+      maintainerContact,
+      sourceVersion,
+      sourceRepo,
+      sourceRef,
+      sourceNote,
+    } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: this.projectExternalFormCreateEndpoint({
+        projectID,
+      }),
+    }
+    cfg.data = {
+      name,
+      url,
+      access,
+      clientID,
+      description,
+      controls,
+      maintainerType,
+      maintainerUserID,
+      maintainerName,
+      maintainerContact,
+      sourceVersion,
+      sourceRepo,
+      sourceRef,
+      sourceNote,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectExternalFormCreateCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectExternalFormCreate(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectExternalFormCreateEndpoint(a: KV): string {
+    const { projectID } = a || {}
+    return `/projects/${projectID}/external-forms/`
+  }
+
+  // Read external form
+  async projectExternalFormRead(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID, projectExternalFormID } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    if (!projectExternalFormID) {
+      throw Error('field projectExternalFormID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.projectExternalFormReadEndpoint({
+        projectID,
+        projectExternalFormID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectExternalFormReadCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectExternalFormRead(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectExternalFormReadEndpoint(a: KV): string {
+    const { projectID, projectExternalFormID } = a || {}
+    return `/projects/${projectID}/external-forms/${projectExternalFormID}`
+  }
+
+  // Update external form
+  async projectExternalFormUpdate(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const {
+      projectID,
+      projectExternalFormID,
+      name,
+      url,
+      access,
+      clientID,
+      description,
+      controls,
+      maintainerType,
+      maintainerUserID,
+      maintainerName,
+      maintainerContact,
+      sourceVersion,
+      sourceRepo,
+      sourceRef,
+      sourceNote,
+      updatedAt,
+    } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    if (!projectExternalFormID) {
+      throw Error('field projectExternalFormID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'put',
+      url: this.projectExternalFormUpdateEndpoint({
+        projectID,
+        projectExternalFormID,
+      }),
+    }
+    cfg.data = {
+      name,
+      url,
+      access,
+      clientID,
+      description,
+      controls,
+      maintainerType,
+      maintainerUserID,
+      maintainerName,
+      maintainerContact,
+      sourceVersion,
+      sourceRepo,
+      sourceRef,
+      sourceNote,
+      updatedAt,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectExternalFormUpdateCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectExternalFormUpdate(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectExternalFormUpdateEndpoint(a: KV): string {
+    const { projectID, projectExternalFormID } = a || {}
+    return `/projects/${projectID}/external-forms/${projectExternalFormID}`
+  }
+
+  // Delete external form
+  async projectExternalFormDelete(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID, projectExternalFormID } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    if (!projectExternalFormID) {
+      throw Error('field projectExternalFormID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'delete',
+      url: this.projectExternalFormDeleteEndpoint({
+        projectID,
+        projectExternalFormID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectExternalFormDeleteCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectExternalFormDelete(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectExternalFormDeleteEndpoint(a: KV): string {
+    const { projectID, projectExternalFormID } = a || {}
+    return `/projects/${projectID}/external-forms/${projectExternalFormID}`
+  }
+
   // List DPIA processes
   async projectDpiaList(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
     const { projectID, query, projectDpiaID, result, deleted, limit, incTotal, pageCursor, sort } =

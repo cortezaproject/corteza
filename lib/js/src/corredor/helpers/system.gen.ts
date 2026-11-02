@@ -86,6 +86,12 @@ const refs: RefSpec = {
     by: [],
     parents: ['projectID'],
   },
+  projectExternalForm: {
+    idField: 'projectExternalFormID',
+    list: 'projectExternalFormList',
+    by: [],
+    parents: ['projectID'],
+  },
   projectDpia: {
     idField: 'projectDpiaID',
     list: 'projectDpiaList',
@@ -2510,6 +2516,61 @@ export default class GeneratedSystemHelper {
       args,
     )
     return this.SystemAPI.projectSensitiveDataDelete(args, extra)
+  }
+
+  // List external forms
+  // Mirrors SystemAPI.projectExternalFormList.
+  async findProjectExternalForms(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'projectID')
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    return this.SystemAPI.projectExternalFormList(args, extra)
+  }
+
+  // Create external form
+  // Mirrors SystemAPI.projectExternalFormCreate.
+  async createProjectExternalForm(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'projectID')
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    return this.SystemAPI.projectExternalFormCreate(args, extra)
+  }
+
+  // Read external form
+  // Mirrors SystemAPI.projectExternalFormRead.
+  async findProjectExternalFormByID(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    args.projectExternalFormID = await this.resolveRef(
+      'projectExternalForm',
+      args.projectExternalFormID,
+      args,
+    )
+    return this.SystemAPI.projectExternalFormRead(args, extra)
+  }
+
+  // Update external form
+  // Mirrors SystemAPI.projectExternalFormUpdate.
+  async updateProjectExternalForm(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    args.projectExternalFormID = await this.resolveRef(
+      'projectExternalForm',
+      args.projectExternalFormID,
+      args,
+    )
+    return this.SystemAPI.projectExternalFormUpdate(args, extra)
+  }
+
+  // Delete external form
+  // Mirrors SystemAPI.projectExternalFormDelete.
+  async deleteProjectExternalForm(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    args.projectExternalFormID = await this.resolveRef(
+      'projectExternalForm',
+      args.projectExternalFormID,
+      args,
+    )
+    return this.SystemAPI.projectExternalFormDelete(args, extra)
   }
 
   // List DPIA processes

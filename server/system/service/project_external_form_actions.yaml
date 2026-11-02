@@ -1,0 +1,114 @@
+# List of loggable service actions
+
+resource: system:project-external-form
+service: projectExternalForm
+title: "External Form Actions"
+
+defaultActionSeverity: notice
+
+defaultErrorSeverity: error
+
+import:
+  - github.com/crusttech/human/server/system/types
+
+props:
+  - name: projectExternalForm
+    type: "*types.ProjectExternalForm"
+    fields: [ name, ID ]
+  - name: new
+    type: "*types.ProjectExternalForm"
+    fields: [ name, ID ]
+  - name: update
+    type: "*types.ProjectExternalForm"
+    fields: [ name, ID ]
+  - name: search
+    type: "*types.ProjectExternalFormFilter"
+    fields: [ ]
+
+actions:
+  - action: search
+    title: "Search External Forms"
+    log: "searched for external forms"
+    severity: info
+
+  - action: lookup
+    title: "View External Form"
+    log: "looked-up for a {{projectExternalForm}}"
+    severity: info
+
+  - action: create
+    title: "Create External Form"
+    log: "created {{projectExternalForm}}"
+
+  - action: update
+    title: "Update External Form"
+    log: "updated {{projectExternalForm}}"
+
+  - action: delete
+    title: "Delete External Form"
+    log: "deleted {{projectExternalForm}}"
+
+errors:
+  - error: notFound
+    message: "external form not found"
+    severity: warning
+
+  - error: invalidID
+    message: "invalid ID"
+    severity: warning
+
+  - error: missingProject
+    message: "project is required"
+    severity: warning
+
+  - error: missingName
+    message: "name is required"
+    severity: warning
+
+  - error: invalidURL
+    message: "the form's URL must be an absolute http or https address"
+    severity: warning
+
+  - error: invalidAccess
+    message: "access must be public or signin"
+    severity: warning
+
+  - error: invalidControl
+    message: "a control is not one of the external form controls"
+    severity: warning
+
+  - error: invalidMaintainer
+    message: "the maintainer must be an AI, a project member or an organisation, named"
+    severity: warning
+
+  - error: maintainerNotMember
+    message: "a maintaining person must be a member of the project"
+    severity: warning
+
+  - error: clientNotInProject
+    message: "the auth client must be one of the project's own"
+    severity: warning
+
+  - error: staleData
+    message: "external form was modified by someone else after you've opened it. Please refresh to see the latest updated version"
+    severity: warning
+
+  - error: notAllowedToCreate
+    message: "not allowed to create an external form"
+    log: "failed to create an external form; insufficient permissions"
+
+  - error: notAllowedToRead
+    message: "not allowed to read this external form"
+    log: "failed to read {{projectExternalForm.name}}; insufficient permissions"
+
+  - error: notAllowedToSearch
+    message: "not allowed to search or list external forms"
+    log: "failed to search or list external forms; insufficient permissions"
+
+  - error: notAllowedToUpdate
+    message: "not allowed to update this external form"
+    log: "failed to update {{projectExternalForm.name}}; insufficient permissions"
+
+  - error: notAllowedToDelete
+    message: "not allowed to delete this external form"
+    log: "failed to delete {{projectExternalForm.name}}; insufficient permissions"

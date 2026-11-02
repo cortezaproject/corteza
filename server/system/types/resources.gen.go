@@ -53,6 +53,7 @@ const (
 	ProjectPolicyResourceType               = "corteza::system:project-policy"
 	ProjectSensitiveDataResourceType        = "corteza::system:project-sensitive-data"
 	ProjectDpiaResourceType                 = "corteza::system:project-dpia"
+	ProjectExternalFormResourceType         = "corteza::system:project-external-form"
 	ProjectKnowledgeRegisterResourceType    = "corteza::system:project-knowledge-register"
 	ProjectRuntimeEnforcementResourceType   = "corteza::system:project-runtime-enforcement"
 	ProjectMonitoringRuleResourceType       = "corteza::system:project-monitoring-rule"

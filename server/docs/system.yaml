@@ -55,6 +55,7 @@ tags:
     - name: Project FRIA risk scenarios
     - name: Project policies
     - name: Project sensitive data register
+    - name: Project external forms
     - name: Project DPIA processes
     - name: Project knowledge register
     - name: Project runtime enforcements
@@ -7860,6 +7861,297 @@ paths:
                     type: string
                     format: uint64
                     description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/projects/{projectID}/external-forms/:
+        get:
+            operationId: projectExternalForm.list
+            summary: List external forms
+            tags:
+                - Project external forms
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: query
+                  in: query
+                  required: false
+                  description: Search query (matches the name and URL)
+                  schema:
+                    type: string
+                - name: projectExternalFormID
+                  in: query
+                  required: false
+                  description: Filter by external form IDs
+                  schema:
+                    type: array
+                    items:
+                        type: string
+                - name: access
+                  in: query
+                  required: false
+                  description: Access filter (public|signin)
+                  schema:
+                    type: string
+                - name: deleted
+                  in: query
+                  required: false
+                  description: Deleted filter (0=exclude 1=only 2=include)
+                  schema:
+                    type: integer
+                - name: limit
+                  in: query
+                  required: false
+                  description: Limit
+                  schema:
+                    type: integer
+                - name: incTotal
+                  in: query
+                  required: false
+                  description: Include total count
+                  schema:
+                    type: boolean
+                - name: pageCursor
+                  in: query
+                  required: false
+                  description: Page cursor
+                  schema:
+                    type: string
+                - name: sort
+                  in: query
+                  required: false
+                  description: Sort
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+        post:
+            operationId: projectExternalForm.create
+            summary: Create external form
+            tags:
+                - Project external forms
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            requestBody:
+                required: false
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                access:
+                                    type: string
+                                    description: Who may open it (public|signin)
+                                clientID:
+                                    type: string
+                                    format: uint64
+                                    description: The project auth client it reaches @Human through; 0 for none yet
+                                controls:
+                                    type: array
+                                    items:
+                                        type: string
+                                    description: Keys of the security controls in place
+                                description:
+                                    type: string
+                                    description: Who fills it in and what it collects
+                                maintainerContact:
+                                    type: string
+                                    description: How to reach the maintainer
+                                maintainerName:
+                                    type: string
+                                    description: Name of the AI or organisation that maintains it
+                                maintainerType:
+                                    type: string
+                                    description: Who maintains it (ai|person|org)
+                                maintainerUserID:
+                                    type: string
+                                    format: uint64
+                                    description: The project member who maintains it
+                                name:
+                                    type: string
+                                    description: Name of the form
+                                sourceNote:
+                                    type: string
+                                    description: What changed in this version
+                                sourceRef:
+                                    type: string
+                                    description: Tag or commit the source is pinned at
+                                sourceRepo:
+                                    type: string
+                                    description: Repository URL of the source
+                                sourceVersion:
+                                    type: string
+                                    description: Version label of this version's source
+                                url:
+                                    type: string
+                                    description: Where the form is served
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/projects/{projectID}/external-forms/{projectExternalFormID}:
+        delete:
+            operationId: projectExternalForm.delete
+            summary: Delete external form
+            tags:
+                - Project external forms
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: projectExternalFormID
+                  in: path
+                  required: true
+                  description: External form ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+        get:
+            operationId: projectExternalForm.read
+            summary: Read external form
+            tags:
+                - Project external forms
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: projectExternalFormID
+                  in: path
+                  required: true
+                  description: External form ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+        put:
+            operationId: projectExternalForm.update
+            summary: Update external form
+            tags:
+                - Project external forms
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: projectExternalFormID
+                  in: path
+                  required: true
+                  description: External form ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            requestBody:
+                required: false
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                access:
+                                    type: string
+                                    description: Who may open it (public|signin)
+                                clientID:
+                                    type: string
+                                    format: uint64
+                                    description: The project auth client it reaches @Human through; 0 for none yet
+                                controls:
+                                    type: array
+                                    items:
+                                        type: string
+                                    description: Keys of the security controls in place
+                                description:
+                                    type: string
+                                    description: Who fills it in and what it collects
+                                maintainerContact:
+                                    type: string
+                                    description: How to reach the maintainer
+                                maintainerName:
+                                    type: string
+                                    description: Name of the AI or organisation that maintains it
+                                maintainerType:
+                                    type: string
+                                    description: Who maintains it (ai|person|org)
+                                maintainerUserID:
+                                    type: string
+                                    format: uint64
+                                    description: The project member who maintains it
+                                name:
+                                    type: string
+                                    description: Name of the form
+                                sourceNote:
+                                    type: string
+                                    description: What changed in this version
+                                sourceRef:
+                                    type: string
+                                    description: Tag or commit the source is pinned at
+                                sourceRepo:
+                                    type: string
+                                    description: Repository URL of the source
+                                sourceVersion:
+                                    type: string
+                                    description: Version label of this version's source
+                                updatedAt:
+                                    type: string
+                                    format: date-time
+                                    description: Last update timestamp
+                                url:
+                                    type: string
+                                    description: Where the form is served
             responses:
                 "200":
                     description: The result under "response", or the failure under "error".

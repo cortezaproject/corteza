@@ -403,6 +403,10 @@ func (svc *project) cloneProjectResources(ctx context.Context, s store.Storer, p
 		return fmt.Errorf("copy DPIA processes into revision: %w", err)
 	}
 
+	if err = svc.cloneProjectExternalForms(ctx, s, c); err != nil {
+		return fmt.Errorf("copy external forms into revision: %w", err)
+	}
+
 	if err = svc.cloneProjectKnowledgeRegister(ctx, s, c); err != nil {
 		return fmt.Errorf("copy knowledge register into revision: %w", err)
 	}
@@ -1377,6 +1381,38 @@ func (svc *project) cloneProjectDpias(ctx context.Context, s store.Storer, c *pr
 		cp.DeletedAt, cp.DeletedBy = nil, 0
 
 		if err = store.CreateProjectDpia(ctx, s, &cp); err != nil {
+			return err
+		}
+	}
+
+	return
+}
+
+// cloneProjectExternalForms copies the external forms. The auth client each
+// links and the member maintaining it belong to the whole chain, so they are
+// kept as they are.
+func (svc *project) cloneProjectExternalForms(ctx context.Context, s store.Storer, c *projectClone) (err error) {
+	ff, _, err := store.SearchProjectExternalForms(ctx, s, types.ProjectExternalFormFilter{
+		ProjectID: c.parent.ID,
+		Deleted:   filter.StateExcluded,
+	})
+	if err != nil {
+		return err
+	}
+
+	invoker := a.GetIdentityFromContext(ctx).Identity()
+
+	for _, src := range ff {
+		cp := *src.Clone()
+
+		cp.ID = nextID()
+		cp.ProjectID = c.draft.ID
+		cp.CreatedAt = *now()
+		cp.CreatedBy = invoker
+		cp.UpdatedAt, cp.UpdatedBy = nil, 0
+		cp.DeletedAt, cp.DeletedBy = nil, 0
+
+		if err = store.CreateProjectExternalForm(ctx, s, &cp); err != nil {
 			return err
 		}
 	}

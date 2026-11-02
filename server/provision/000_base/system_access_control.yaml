@@ -33,6 +33,7 @@ allow:
       - project-fria-scenarios.search
       - project-ai-systems.search
       - project-dpias.search
+      - project-external-forms.search
       - project-requests.search
       - agents.search
       - chatbots.search
@@ -67,6 +68,8 @@ allow:
     corteza::system:project-ai-system/*:
       - read
     corteza::system:project-dpia/*:
+      - read
+    corteza::system:project-external-form/*:
       - read
     corteza::system:project-request/*:
       - read
@@ -116,6 +119,9 @@ allow:
       - update
       - delete
       - source.manage
+    corteza::system:project-external-form/*:
+      - update
+      - delete
 
   # Policies, sensitive data, the knowledge register, risk scenarios and
   # frameworks, AI systems, DPIA processes, runtime enforcements and
@@ -220,6 +226,8 @@ allow:
       - project-sensitive-datas.search
       - project-dpia.create
       - project-dpias.search
+      - project-external-form.create
+      - project-external-forms.search
       - project-knowledge-register.create
       - project-knowledge-registers.search
       - project-runtime-enforcement.create
@@ -403,6 +411,11 @@ allow:
       - delete
 
     corteza::system:project-dpia/*:
+      - read
+      - update
+      - delete
+
+    corteza::system:project-external-form/*:
       - read
       - update
       - delete

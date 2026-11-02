@@ -189,6 +189,9 @@ type (
 		// optional projectDpia filter function called after the generated function
 		ProjectDpia func(*Store, systemType.ProjectDpiaFilter) ([]goqu.Expression, systemType.ProjectDpiaFilter, error)
 
+		// optional projectExternalForm filter function called after the generated function
+		ProjectExternalForm func(*Store, systemType.ProjectExternalFormFilter) ([]goqu.Expression, systemType.ProjectExternalFormFilter, error)
+
 		// optional projectFriaScenario filter function called after the generated function
 		ProjectFriaScenario func(*Store, systemType.ProjectFriaScenarioFilter) ([]goqu.Expression, systemType.ProjectFriaScenarioFilter, error)
 
@@ -2028,6 +2031,41 @@ func ProjectDpiaFilter(d drivers.Dialect, f systemType.ProjectDpiaFilter) (ee []
 	if f.Query != "" {
 		qq := make([]goqu.Expression, 0, 1)
 		qq = append(qq, goqu.C("name").ILike("%"+f.Query+"%"))
+		ee = append(ee, goqu.Or(qq...))
+	}
+
+	return ee, f, err
+}
+
+// ProjectExternalFormFilter returns logical expressions
+//
+// This function is called from Store.QueryProjectExternalForms() and can be extended
+// by setting Store.Filters.ProjectExternalForm. Extension is called after all expressions
+// are generated and can choose to ignore or alter them.
+//
+// This function is auto-generated
+func ProjectExternalFormFilter(d drivers.Dialect, f systemType.ProjectExternalFormFilter) (ee []goqu.Expression, _ systemType.ProjectExternalFormFilter, err error) {
+
+	if expr := stateNilComparison(d, "deleted_at", f.Deleted); expr != nil {
+		ee = append(ee, expr)
+	}
+
+	if len(f.ProjectExternalFormID) > 0 {
+		ee = append(ee, goqu.C("id").In(f.ProjectExternalFormID))
+	}
+
+	if f.ProjectID > 0 {
+		ee = append(ee, goqu.C("rel_project").Eq(f.ProjectID))
+	}
+
+	if val := strings.TrimSpace(f.Access); len(val) > 0 {
+		ee = append(ee, goqu.C("access").Eq(f.Access))
+	}
+
+	if f.Query != "" {
+		qq := make([]goqu.Expression, 0, 2)
+		qq = append(qq, goqu.C("name").ILike("%"+f.Query+"%"))
+		qq = append(qq, goqu.C("url").ILike("%"+f.Query+"%"))
 		ee = append(ee, goqu.Or(qq...))
 	}
 

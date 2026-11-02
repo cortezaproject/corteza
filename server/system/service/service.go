@@ -156,6 +156,7 @@ var (
 	DefaultProjectPolicy             *projectPolicy
 	DefaultProjectSensitiveData      *projectSensitiveData
 	DefaultProjectDpia               *projectDpia
+	DefaultProjectExternalForm       *projectExternalForm
 	DefaultProjectKnowledgeRegister  *projectKnowledgeRegister
 	DefaultProjectRuntimeEnforcement *projectRuntimeEnforcement
 	DefaultProjectMonitoringRule     *projectMonitoringRule
@@ -357,6 +358,7 @@ func Initialize(ctx context.Context, log *zap.Logger, s store.Storer, ws websock
 	DefaultProjectPolicy = ProjectPolicy()
 	DefaultProjectSensitiveData = ProjectSensitiveData()
 	DefaultProjectDpia = ProjectDpia()
+	DefaultProjectExternalForm = ProjectExternalForm()
 	DefaultProjectKnowledgeRegister = ProjectKnowledgeRegister()
 	DefaultProjectRuntimeEnforcement = ProjectRuntimeEnforcement()
 	DefaultProjectMonitoringRule = ProjectMonitoringRule()

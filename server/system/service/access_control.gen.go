@@ -164,6 +164,7 @@ func (svc accessControl) Resources() []rbac.Resource {
 		rbac.NewResource(types.ProjectPolicyRbacResource(0)),
 		rbac.NewResource(types.ProjectSensitiveDataRbacResource(0)),
 		rbac.NewResource(types.ProjectDpiaRbacResource(0)),
+		rbac.NewResource(types.ProjectExternalFormRbacResource(0)),
 		rbac.NewResource(types.ProjectKnowledgeRegisterRbacResource(0)),
 		rbac.NewResource(types.ProjectRuntimeEnforcementRbacResource(0)),
 		rbac.NewResource(types.ProjectMonitoringRuleRbacResource(0)),
@@ -734,6 +735,21 @@ func (svc accessControl) List() (out []map[string]string) {
 			"op":   "delete",
 		},
 		{
+			"type": types.ProjectExternalFormResourceType,
+			"any":  types.ProjectExternalFormRbacResource(0),
+			"op":   "read",
+		},
+		{
+			"type": types.ProjectExternalFormResourceType,
+			"any":  types.ProjectExternalFormRbacResource(0),
+			"op":   "update",
+		},
+		{
+			"type": types.ProjectExternalFormResourceType,
+			"any":  types.ProjectExternalFormRbacResource(0),
+			"op":   "delete",
+		},
+		{
 			"type": types.ProjectKnowledgeRegisterResourceType,
 			"any":  types.ProjectKnowledgeRegisterRbacResource(0),
 			"op":   "read",
@@ -1167,6 +1183,16 @@ func (svc accessControl) List() (out []map[string]string) {
 			"type": types.ComponentResourceType,
 			"any":  types.ComponentRbacResource(),
 			"op":   "project-dpias.search",
+		},
+		{
+			"type": types.ComponentResourceType,
+			"any":  types.ComponentRbacResource(),
+			"op":   "project-external-form.create",
+		},
+		{
+			"type": types.ComponentResourceType,
+			"any":  types.ComponentRbacResource(),
+			"op":   "project-external-forms.search",
 		},
 		{
 			"type": types.ComponentResourceType,
@@ -2090,6 +2116,27 @@ func (svc accessControl) CanDeleteProjectDpia(ctx context.Context, r *types.Proj
 	return svc.can(ctx, "delete", r)
 }
 
+// CanReadProjectExternalForm checks if current user can read external form
+//
+// This function is auto-generated
+func (svc accessControl) CanReadProjectExternalForm(ctx context.Context, r *types.ProjectExternalForm) bool {
+	return svc.can(ctx, "read", r)
+}
+
+// CanUpdateProjectExternalForm checks if current user can update external form
+//
+// This function is auto-generated
+func (svc accessControl) CanUpdateProjectExternalForm(ctx context.Context, r *types.ProjectExternalForm) bool {
+	return svc.can(ctx, "update", r)
+}
+
+// CanDeleteProjectExternalForm checks if current user can delete external form
+//
+// This function is auto-generated
+func (svc accessControl) CanDeleteProjectExternalForm(ctx context.Context, r *types.ProjectExternalForm) bool {
+	return svc.can(ctx, "delete", r)
+}
+
 // CanReadProjectKnowledgeRegister checks if current user can read knowledge register entry
 //
 // This function is auto-generated
@@ -2771,6 +2818,22 @@ func (svc accessControl) CanSearchProjectDpias(ctx context.Context) bool {
 	return svc.can(ctx, "project-dpias.search", r)
 }
 
+// CanCreateProjectExternalForm checks if current user can create external forms
+//
+// This function is auto-generated
+func (svc accessControl) CanCreateProjectExternalForm(ctx context.Context) bool {
+	r := &types.Component{}
+	return svc.can(ctx, "project-external-form.create", r)
+}
+
+// CanSearchProjectExternalForms checks if current user can list, search or filter external forms
+//
+// This function is auto-generated
+func (svc accessControl) CanSearchProjectExternalForms(ctx context.Context) bool {
+	r := &types.Component{}
+	return svc.can(ctx, "project-external-forms.search", r)
+}
+
 // CanCreateProjectKnowledgeRegister checks if current user can create knowledge register entries
 //
 // This function is auto-generated
@@ -2896,6 +2959,8 @@ func rbacResourceValidator(r string, oo ...string) error {
 		return rbacProjectSensitiveDataResourceValidator(r, oo...)
 	case types.ProjectDpiaResourceType:
 		return rbacProjectDpiaResourceValidator(r, oo...)
+	case types.ProjectExternalFormResourceType:
+		return rbacProjectExternalFormResourceValidator(r, oo...)
 	case types.ProjectKnowledgeRegisterResourceType:
 		return rbacProjectKnowledgeRegisterResourceValidator(r, oo...)
 	case types.ProjectRuntimeEnforcementResourceType:
@@ -3101,6 +3166,12 @@ func (svc accessControl) resourceLoader(ctx context.Context, resource string) (r
 		}
 
 		return loadProjectDpia(ctx, svc.store, ids[0])
+	case types.ProjectExternalFormResourceType:
+		if hasWildcard {
+			return rbac.NewResource(types.ProjectExternalFormRbacResource(ids[0])), nil
+		}
+
+		return loadProjectExternalForm(ctx, svc.store, ids[0])
 	case types.ProjectKnowledgeRegisterResourceType:
 		if hasWildcard {
 			return rbac.NewResource(types.ProjectKnowledgeRegisterRbacResource(ids[0])), nil
@@ -3339,6 +3410,12 @@ func rbacResourceOperations(r string) map[string]bool {
 			"update": true,
 			"delete": true,
 		}
+	case types.ProjectExternalFormResourceType:
+		return map[string]bool{
+			"read":   true,
+			"update": true,
+			"delete": true,
+		}
 	case types.ProjectKnowledgeRegisterResourceType:
 		return map[string]bool{
 			"read":   true,
@@ -3443,6 +3520,8 @@ func rbacResourceOperations(r string) map[string]bool {
 			"project-sensitive-datas.search":      true,
 			"project-dpia.create":                 true,
 			"project-dpias.search":                true,
+			"project-external-form.create":        true,
+			"project-external-forms.search":       true,
 			"project-knowledge-register.create":   true,
 			"project-knowledge-registers.search":  true,
 			"project-runtime-enforcement.create":  true,
@@ -4707,6 +4786,51 @@ func rbacProjectDpiaResourceValidator(r string, oo ...string) error {
 		if pp[i] != "*" {
 			if i > 0 && pp[i-1] == "*" {
 				return fmt.Errorf("invalid path wildcard level (%d) for projectDpia resource", i)
+			}
+
+			if _, err := cast.ToUint64E(pp[i]); err != nil {
+				return fmt.Errorf("invalid reference for %s: '%s'", prc[i], pp[i])
+			}
+		}
+	}
+	return nil
+}
+
+// rbacProjectExternalFormResourceValidator checks validity of RBAC resource and operations
+//
+// # Notes
+// Can be called without operations to check for validity of resource string only
+//
+// This function is auto-generated
+func rbacProjectExternalFormResourceValidator(r string, oo ...string) error {
+	if !strings.HasPrefix(r, types.ProjectExternalFormResourceType) {
+		// expecting resource to always include path
+		return fmt.Errorf("invalid resource type")
+	}
+
+	defOps := rbacResourceOperations(r)
+	for _, o := range oo {
+		if !defOps[o] {
+			return fmt.Errorf("invalid operation '%s' for projectExternalForm resource", o)
+		}
+	}
+
+	const sep = "/"
+	var (
+		pp  = strings.Split(strings.Trim(r[len(types.ProjectExternalFormResourceType):], sep), sep)
+		prc = []string{
+			"ID",
+		}
+	)
+
+	if len(pp) != len(prc) {
+		return fmt.Errorf("invalid resource path structure")
+	}
+
+	for i := 0; i < len(pp); i++ {
+		if pp[i] != "*" {
+			if i > 0 && pp[i-1] == "*" {
+				return fmt.Errorf("invalid path wildcard level (%d) for projectExternalForm resource", i)
 			}
 
 			if _, err := cast.ToUint64E(pp[i]); err != nil {

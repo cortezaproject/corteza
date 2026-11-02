@@ -10180,6 +10180,8 @@ Every operation is denied unless a role is granted it.
 | `project-sensitive-datas.search` | List, search or filter sensitive data register entries |
 | `project-dpia.create` | Create DPIA processes |
 | `project-dpias.search` | List, search or filter DPIA processes |
+| `project-external-form.create` | Create external forms |
+| `project-external-forms.search` | List, search or filter external forms |
 | `project-knowledge-register.create` | Create knowledge register entries |
 | `project-knowledge-registers.search` | List, search or filter knowledge register entries |
 | `project-runtime-enforcement.create` | Create runtime enforcements |
@@ -10439,6 +10441,14 @@ Every operation is denied unless a role is granted it.
 | `read` | Read DPIA process |
 | `update` | Update DPIA process |
 | `delete` | Delete DPIA process |
+
+## Project External Form
+
+| Operation | Description |
+| --- | --- |
+| `read` | Read external form |
+| `update` | Update external form |
+| `delete` | Delete external form |
 
 ## Project Knowledge Register
 
