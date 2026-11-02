@@ -1,13 +1,14 @@
 actionlog:
   list:
     chain:
+      alone: Nothing set this event off, and it set nothing off.
+      causedBy: caused by {cause}
       failed: The chain of events this one belongs to could not be loaded.
       folded: '{count} routine read, shown on request | {count} routine reads, shown on request'
-      lead: Each event sits under the event that caused it, timed from the first one. Pick an event to see its details above.
+      lead: The events in the order they happened, timed from the first one. Pick an event to see its details above.
       loading: Loading the chain of events
       thisEvent: This event
       title: Cause and effect
-      toggle: Show or hide the events this one caused
       truncated: Only the first {limit} events of this chain are shown.
       untraced: This event was logged before events were linked to their causes, so it has no recorded chain.
     columns:

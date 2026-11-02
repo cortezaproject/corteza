@@ -12,9 +12,10 @@ const byTime = (a, b) => time(a) - time(b) || (BigInt(a.actionID) < BigInt(b.act
 export const isRoutine = e => Number(e.severity) >= INFO
 
 // buildChain returns the rows to draw, depth first:
-//   { kind: 'entry', entry, depth, offsetMs, focus, children }
-//   { kind: 'folded', key, entries, depth }
-// offsetMs is the time since the chain's first entry.
+//   { kind: 'entry', entry, depth, offsetMs, focus, children, cause }
+//   { kind: 'folded', key, entries, depth, cause }
+// offsetMs is the time since the chain's first entry; cause is the entry a
+// row resulted from, or null at the top of the chain.
 export function buildChain(entries, focusID) {
   const byID = new Map(entries.map(e => [e.actionID, e]))
   const children = new Map()
@@ -41,12 +42,13 @@ export function buildChain(entries, focusID) {
   const rows = []
 
   const walk = (list, depth, parentKey) => {
+    const cause = byID.get(parentKey) || null
     let folded = null
     for (const e of [...list].sort(byTime)) {
       const kids = children.get(e.actionID) || []
       if (isRoutine(e) && !kids.length && !onPath.has(e.actionID)) {
         if (!folded) {
-          folded = { kind: 'folded', key: `${parentKey}:folded`, entries: [], depth }
+          folded = { kind: 'folded', key: `${parentKey}:folded`, entries: [], depth, cause }
           rows.push(folded)
         }
         folded.entries.push(e)
@@ -59,6 +61,7 @@ export function buildChain(entries, focusID) {
         offsetMs: time(e) - start,
         focus: e.actionID === focusID,
         children: kids.length,
+        cause,
       })
       walk(kids, depth + 1, e.actionID)
     }
@@ -66,6 +69,40 @@ export function buildChain(entries, focusID) {
 
   walk(roots, 0, 'root')
   return rows
+}
+
+// buildTimeline is the chain in the order it happened: buildChain's rows,
+// each folded group at the time of its first entry, the groups `unfolded`
+// names spelled out entry by entry. Rows keep their depth; an entry and what
+// it caused in the same millisecond keep cause first.
+export function buildTimeline(entries, focusID, unfolded = new Set()) {
+  const chain = buildChain(entries, focusID)
+  const first = chain.find(r => r.kind === 'entry')
+  const start = first ? time(first.entry) - first.offsetMs : 0
+  const rows = []
+  for (const row of chain) {
+    if (row.kind === 'folded' && unfolded.has(row.key)) {
+      for (const e of row.entries) {
+        rows.push({
+          kind: 'entry',
+          entry: e,
+          depth: row.depth,
+          offsetMs: time(e) - start,
+          focus: false,
+          children: 0,
+          cause: row.cause,
+        })
+      }
+    } else {
+      rows.push(row)
+    }
+  }
+
+  const at = row => (row.kind === 'entry' ? time(row.entry) : time(row.entries[0]))
+  return rows
+    .map((row, i) => ({ row, i }))
+    .sort((a, b) => at(a.row) - at(b.row) || a.i - b.i)
+    .map(({ row }) => row)
 }
 
 // formatOffset is an offset the way the tree shows it: "+0.02s", "+3.1s", "+2m 05s".

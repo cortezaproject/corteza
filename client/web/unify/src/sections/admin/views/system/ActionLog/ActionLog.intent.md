@@ -42,13 +42,16 @@ Strictly a viewer: no mutation of any kind.
   happened (type chip, action, severity pill, description, error, the raw
   resource), what changed (before → after per field), the state before the
   change folded, and the remaining recorded details.
-- `ChainTree.vue` — the event's trace as an indented tree of causes, each
-  entry timed from the first, the event marked "This event"; picking an entry
-  shows its details in the panel above. An event logged without a trace says
-  so instead.
-- `chain.js` — builds the tree from `parentActionID`; routine leaves (Info and
-  quieter, nothing under them) fold into one row per cause, except the event
-  and the path to it.
+- `ChainTree.vue` — the event's trace as a timeline: a rail of dots in the
+  order things happened, each entry timed from the first and saying what
+  caused it, the event marked "This event" with its dot filled; picking an
+  entry shows its details in the panel above. An event alone in its trace
+  says nothing set it off and it set nothing off; one logged without a trace
+  says so instead.
+- `chain.js` — builds the tree of causes from `parentActionID`; routine leaves
+  (Info and quieter, nothing under them) fold into one row per cause, except
+  the event and the path to it. `buildTimeline` lays the tree out in time
+  order, each row keeping its cause and depth.
 - `names.js` — reads and caches names per page; a record and a module field
   are named by their module.
 - `params.js` — the list request and the time ranges.

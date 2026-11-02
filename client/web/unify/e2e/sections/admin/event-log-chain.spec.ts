@@ -2,14 +2,14 @@ import { byTestId, expect, test } from '../../fixtures'
 
 // Contract under test: sections/admin/views/system/ActionLog — a row names
 // the resource it acted on (a record by its module); expanding it shows its
-// details and the trace it belongs to as a tree of causes, each entry indented
-// under the one it resulted from, the event itself marked, all within the
-// table's view; picking a resource type offers only the actions logged for it
+// details and the trace it belongs to in the order it happened, each entry
+// saying what caused it and keeping its depth, the event itself marked, all
+// within the table's view; picking a resource type offers only the actions logged for it
 // and shows as a chip; a picked user's chip names them, though no event does.
 //
 // The chain is a record create that sets off a TAQ, and the TAQ's update of
-// that record: create → TAQ exec → update. A tree that lost the parent link
-// draws every entry flat, at depth 0.
+// that record: create → TAQ exec → update. A chain that lost the parent link
+// puts every entry at depth 0, with no cause.
 //
 // Everything is created in a namespace of its own and removed in `afterAll`.
 
@@ -138,17 +138,19 @@ test.describe.serial('the event log', () => {
     const entries = byTestId(page, 'chain-entry')
     await expect(entries.first()).toBeVisible({ timeout: 30000 })
 
-    const create = entries.filter({ hasText: 'Record create' })
+    const create = entries.filter({ has: page.getByText('Record create', { exact: true }) })
     await expect(create).toHaveCount(1)
     await expect(create).toHaveAttribute('data-depth', '0')
 
     const exec = entries.filter({ hasText: TAQ })
     await expect(exec.first()).toHaveAttribute('data-depth', '1')
+    await expect(exec.first()).toContainText('caused by Record create')
 
     const update = entries.filter({ hasText: 'This event' })
     await expect(update).toHaveCount(1)
     await expect(update).toContainText('Record update')
     await expect(update).toHaveAttribute('data-depth', '2')
+    await expect(update).toContainText('caused by TAQ run and wait')
   })
 
   test('narrows the actions to a picked resource type, shown as a chip', async ({ page }) => {
