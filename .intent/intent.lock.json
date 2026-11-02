@@ -241,6 +241,11 @@
       "doc": "client/web/unify/e2e/e2e.intent.md",
       "t": "2026-10-28"
     },
+    "client/web/unify/e2e/sections/project/event-log.spec.ts": {
+      "h": "ad0e753031f0",
+      "doc": "client/web/unify/e2e/e2e.intent.md",
+      "t": "2026-11-02"
+    },
     "client/web/unify/e2e/sections/project/knowledge-bases.spec.ts": {
       "h": "4e9a09bc744e",
       "doc": "client/web/unify/e2e/e2e.intent.md",

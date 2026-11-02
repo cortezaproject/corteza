@@ -310,6 +310,15 @@ export const useConsoleStore = defineStore('project-console', () => {
     return set
   }
 
+  // One event's chain of cause and effect as the caller's log shows it; what
+  // it does not show comes back as blank, hidden entries.
+  async function loadEventChain(project, actionID) {
+    const chain = await $SystemAPI.projectEventChain({ projectID: project.projectID, actionID })
+    const set = chain.set || []
+    await ensureUsers(set.map(e => String(e.actorID || '')).filter(id => id && id !== '0'))
+    return { entries: set, traced: chain.traced !== false, truncated: !!chain.truncated }
+  }
+
   async function loadEventLogCounts(project, query = {}) {
     const counts = await $SystemAPI.projectEventLogCounts({
       projectID: project.projectID,
@@ -772,6 +781,7 @@ export const useConsoleStore = defineStore('project-console', () => {
     loadPlan,
     loadChangelog,
     loadEventLog,
+    loadEventChain,
     loadEventLogCounts,
     publish,
     updateGates,

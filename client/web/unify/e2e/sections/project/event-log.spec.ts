@@ -101,6 +101,16 @@ test.describe.serial('the event log', () => {
     ).toHaveText('1')
   })
 
+  test('an opened row shows its cause and effect', async ({ page }) => {
+    await open(page, `/projects/${projectID}/manage/eventLog`, 'event-log-list')
+
+    await recordEntry(page).locator('[data-test-id^="event-log-toggle-"]').click()
+    const chain = recordEntry(page).locator('[data-test-id^="event-log-chain-"]')
+    const focus = chain.locator('[data-test-id="chain-entry"]').filter({ hasText: 'This event' })
+    await expect(focus).toHaveCount(1)
+    await expect(focus).toContainText('Record created')
+  })
+
   test('the Service Desk asks for a project, then shows its log', async ({ page }) => {
     await open(page, '/desk/eventLog', 'desk-event-log-pick')
     const nav = await byTestId(page, 'section-nav')

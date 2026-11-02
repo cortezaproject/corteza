@@ -152,7 +152,7 @@ console:
     noMatch: No events match these filters.
     more: Show older events
     failed: Failed
-    showChanges: Show the field changes
+    showDetails: Show what changed and what caused it
     changed: changed (too long to show)
     system: the system
     noArea: Project

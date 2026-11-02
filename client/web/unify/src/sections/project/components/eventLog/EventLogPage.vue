@@ -146,14 +146,13 @@
                     {{ $t(`${E}.failed`) }}
                   </CPill>
                   <Button
-                    v-if="lines(e).length"
                     :icon="open[e.actionID] ? 'pi pi-chevron-up' : 'pi pi-chevron-down'"
                     severity="secondary"
                     size="small"
                     text
                     rounded
                     class="!w-6 !h-6"
-                    :aria-label="$t(`${E}.showChanges`)"
+                    :aria-label="$t(`${E}.showDetails`)"
                     :aria-expanded="!!open[e.actionID]"
                     :data-test-id="`event-log-toggle-${e.actionID}`"
                     @click="open[e.actionID] = !open[e.actionID]"
@@ -189,6 +188,15 @@
                     </template>
                   </li>
                 </ul>
+                <ChainTree
+                  v-if="open[e.actionID]"
+                  class="mt-1"
+                  :data-test-id="`event-log-chain-${e.actionID}`"
+                  :focusID="String(e.actionID)"
+                  :load="() => store.loadEventChain(props.project, e.actionID)"
+                  :label="chainLabel"
+                  :detail="chainDetail"
+                />
                 <div class="text-caption whitespace-normal break-words">
                   <span v-tooltip.top="formatDate(e.timestamp, locale)">
                     {{ relativeTime(e.timestamp, locale) }}
@@ -219,6 +227,7 @@
 
 <script setup>
 import { components } from '@planetcrust/human-vue'
+import ChainTree from '@/components/eventChain/ChainTree.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoleText } from '../../composables/useRoleText'
@@ -362,6 +371,10 @@ const words = e => {
 }
 
 const lines = e => deltaLines(e)
+
+// A chain entry in the feed's own words; the one that started it says who.
+const chainLabel = e => `${words(e).object} ${words(e).done}`.trim()
+const chainDetail = e => (Number(e.parentActionID) ? '' : who(e))
 
 const groups = computed(() => dayGroups(shown.value))
 
