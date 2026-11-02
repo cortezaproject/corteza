@@ -123,7 +123,7 @@
           <span
             v-if="data.actor || given(data.actorID)"
             v-tooltip.top="data.actorID"
-            :class="linkClass(filter.actorID === data.actorID)"
+            :class="plainLinkClass(filter.actorID === data.actorID)"
             @click.stop="drill('actorID', data.actorID)"
           >
             <CUserAvatar :userID="data.actorID" :name="actorLabel(data)" with-name />
@@ -136,7 +136,7 @@
             {{ $t('system.actionlog.list.via') }}
             <span
               v-if="given(data.agentID)"
-              :class="linkClass(filter.agentID === data.agentID)"
+              :class="plainLinkClass(filter.agentID === data.agentID)"
               @click.stop="drill('agentID', data.agentID)"
             >
               {{ names.name('agent', data.agentID) }}
@@ -144,7 +144,7 @@
             <template v-if="given(data.agentID) && given(data.authClientID)">·</template>
             <span
               v-if="given(data.authClientID)"
-              :class="linkClass(filter.authClientID === data.authClientID)"
+              :class="plainLinkClass(filter.authClientID === data.authClientID)"
               @click.stop="drill('authClientID', data.authClientID)"
             >
               {{ names.name('client', data.authClientID) }}
@@ -454,6 +454,12 @@ function drillEvent(data) {
       : { resource: resourceType(data.resource), action: data.action },
   )
 }
+
+// Who acted reads in the text's own colour; it still filters on a click.
+const plainLinkClass = active => [
+  'cursor-pointer hover:underline',
+  active ? 'font-medium underline' : '',
+]
 
 const linkClass = active => [
   'cursor-pointer hover:underline',
