@@ -260,7 +260,7 @@ async function start() {
     source: app.source || '',
     bridgeScript: BRIDGE_SCRIPT,
     hostScript: hostScriptSource({ origin: window.location.origin }),
-    cspInner: cspInner(app.origins),
+    cspInner: cspInner(app.origins, { cdnjs: !app.noCdnjs }),
     theme,
   })
 }

@@ -454,6 +454,13 @@ describe('sandbox policy', () => {
     ])
     expect(csp).toBe(cspInner())
   })
+
+  it('leaves cdnjs out when its project version has switched it off', () => {
+    const csp = cspInner(['https://cdn.jsdelivr.net'], { cdnjs: false })
+    expect(csp).toContain("script-src 'unsafe-inline' https://cdn.jsdelivr.net;")
+    expect(csp).not.toContain('cdnjs')
+    expect(cspInner()).toContain('https://cdnjs.cloudflare.com')
+  })
 })
 
 describe('navigation', () => {

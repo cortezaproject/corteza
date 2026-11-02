@@ -149,7 +149,7 @@ export const STAGES = [
       section('encryption', 'pi-lock', 'teal'),
       kindSection('aiProviders', 'system:llm-provider'),
       section('infraProviders', 'pi-server', 'orange'),
-      unbuilt(section('cdn', 'pi-globe', 'teal')),
+      section('cdn', 'pi-globe', 'teal'),
       kindSection('connections', 'system:connection'),
       unbuilt(section('history', 'pi-history', 'gray')),
     ],

@@ -112,6 +112,9 @@ const namespaceID = ref('')
 // The project the declared namespace belongs to, '0' for a standalone one: an
 // automation or chatbot handle is unique within a project, not across them.
 const namespaceProjectID = ref('0')
+// Whether the project version of the namespace the page reads has switched
+// cdnjs off.
+const namespaceNoCdnjs = ref(false)
 const moduleIDs = ref({})
 // Each declared module's name, keyed by handle: what a consent prompt calls it.
 const moduleNames = ref({})
@@ -523,6 +526,7 @@ async function namespaceIDFor(meta) {
       .catch(() => null)
     if (stored) {
       namespaceProjectID.value = String(stored.projectID || '0')
+      namespaceNoCdnjs.value = !!stored.noCdnjs
       return stored.namespaceID
     }
   }
@@ -543,6 +547,7 @@ async function moduleFor(handle, storedID) {
 async function namespaceIDBySlug(slug) {
   const { set = [] } = await $ComposeAPI.namespaceList({ slug, limit: 1 }).catch(() => ({}))
   namespaceProjectID.value = String(set[0]?.projectID || '0')
+  namespaceNoCdnjs.value = !!set[0]?.noCdnjs
   return set[0]?.namespaceID || ''
 }
 
@@ -605,6 +610,7 @@ async function build() {
   askToDelete.reset()
   namespaceID.value = ''
   namespaceProjectID.value = '0'
+  namespaceNoCdnjs.value = false
   moduleIDs.value = {}
   moduleNames.value = {}
   version.value = bridgeVersion(props.source)
@@ -617,7 +623,9 @@ async function build() {
     source: props.source,
     bridgeScript: BRIDGE_SCRIPT,
     hostScript: hostScriptSource({ origin: window.location.origin }),
-    cspInner: cspInner(frameMeta.value.origins),
+    cspInner: cspInner(frameMeta.value.origins, {
+      cdnjs: !frameMeta.value.noCdnjs && !namespaceNoCdnjs.value,
+    }),
     theme: themeInfo(),
   })
 }

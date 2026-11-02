@@ -16,15 +16,16 @@ export const CSP_OUTER = "frame-src 'none'"
 const ORIGIN = /^https:\/\/[a-z0-9.-]+(:[0-9]{1,5})?$/
 
 // The app's policy: no network calls of any kind; script from inline, cdnjs
-// and the origins the page lists; style, font and image from inline or data:
-// and those origins.
-export function cspInner(origins = []) {
+// unless its project version has switched it off, and the origins the page
+// lists; style, font and image from inline or data: and those origins.
+export function cspInner(origins = [], { cdnjs = true } = {}) {
   const listed = (origins || []).filter(o => ORIGIN.test(o)).join(' ')
   const from = base => (listed ? `${base} ${listed}` : base)
+  const script = cdnjs ? "'unsafe-inline' https://cdnjs.cloudflare.com" : "'unsafe-inline'"
 
   return (
     "default-src 'none'; " +
-    `script-src ${from("'unsafe-inline' https://cdnjs.cloudflare.com")}; ` +
+    `script-src ${from(script)}; ` +
     `style-src ${from("'unsafe-inline'")}; ` +
     `font-src ${from('data:')}; ` +
     `img-src ${from('data:')}; ` +

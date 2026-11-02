@@ -152,6 +152,11 @@ application in `sourceMeta`, a Custom block in its options, both set with
   whoever may change the page sets them — for a Custom block, anyone who may
   update the page — accepted knowing a listed origin sees every URL requested
   from it. `connect-src` stays `'none'` whatever is listed.
+  Ruling: a project's page (an application with a `projectID`, a Custom block
+  in a project's namespace) lists only hosts its version approves in Setup ›
+  Content Delivery Networks, refused when stored otherwise; a later decline
+  holds from the next store. cdnjs stays unless the version switches it off,
+  read at each serve.
 - `automations`, `chatbots` — handles of what it may run and open.
 - `links` — whether a link in the page opens when clicked; off (stored as
   nothing) is the default, and every link then does nothing.
@@ -177,7 +182,9 @@ could not carry it) and shown as:
 
 `<origins>` are the page's declared origins (`cspInner` in `host.js`), and a
 value that is not a bare https origin is dropped before it is written into the
-attribute.
+attribute. A version with cdnjs off leaves it out of `script-src` (`cspInner`
+`cdnjs: false`), by `noCdnjs` on served `sourceMeta`, the public payload and
+the namespace.
 
 Why two frames: the inner frame's opaque origin keeps it off the viewer's
 storage and session; the outer frame's `frame-src 'none'` is what stops the

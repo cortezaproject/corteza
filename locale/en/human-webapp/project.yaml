@@ -5604,6 +5604,118 @@ console:
       clientPlaceholder: Select an auth client
       noClient: "No client linked. This PWA can't sign anyone in, and it can't go live."
       missingClient: An auth client no longer in the project ({id})
+  cdns:
+    search: Search CDNs…
+    new: Add a CDN
+    count: "{approved} approved · {total} in all"
+    empty: This version lists no content delivery networks. Its custom apps, Custom and Content blocks and templates can load files only from cdnjs until one is added and approved.
+    emptyReadOnly: This version lists no content delivery networks.
+    loadFailed: The content delivery networks of this project version could not be loaded
+    createFailed: The content delivery network could not be added
+    saveFailed: The content delivery network could not be saved
+    deleteFailed: The content delivery network could not be removed
+    cdnjsFailed: cdnjs could not be switched
+    back: All CDNs
+    delete: Remove this CDN
+    deleteHeader: Remove this CDN?
+    deleteConfirm: "{name} will be removed from the project. Code that already loads from its hosts keeps working until it is next saved, which is then refused."
+    anyStatus: Any status
+    anyAi: AI or not
+    noHosts: No host yet
+    notInUse: Not in use
+    columns:
+      cdn: CDN
+      status: Status
+      ai: AI system
+      usedBy: Used by
+    status:
+      awaiting: Awaiting approval
+      approved: Approved
+      declined: Declined
+    ai:
+      "yes": Third-party AI system
+      "no": Not an AI system
+    assetsCount: "No assets | 1 asset · {names} | {count} assets · {names}"
+    decided:
+      approved: Approved by {name} · {date}
+      declined: Declined by {name} · {date}
+      awaiting: Waiting for a decision
+    uses:
+      application: Custom app › {name}
+      page: Page › {name}
+      template: Template › {name}
+    cdnjs:
+      name: cdnjs
+      operator: Cloudflare, Inc.
+      chip: Platform default
+      on: On
+      off: Off
+      description: "The CDN every page in {'@'}Human may load libraries from unless its project version switches it off. It serves open-source libraries, each pinned to an exact version."
+      switchOn: Switch on
+      switchOff: Switch off
+      offNote: Switched off for this version. Its custom apps and Custom blocks can no longer load from cdnjs, and code that does is refused when it is saved.
+    form:
+      newTitle: New content delivery network
+      create: Add this CDN
+      save: Save CDN
+      about: About this CDN
+      name: Name
+      namePlaceholder: e.g. jsDelivr
+      operator: Operator
+      operatorPlaceholder: Who runs it
+      description: What it is
+      descriptionPlaceholder: A sentence on what the service is
+      purpose: Why this project needs it
+      purposePlaceholder: What the project's code loads from it, and where
+      nature: What it serves and how it runs
+      naturePlaceholder: e.g. static JavaScript at a pinned version, checked against an integrity hash
+      hosts: Hosts
+      hostsHint: "The exact https addresses it is reached on, such as https://cdn.jsdelivr.net, with no path. Only an approved CDN's hosts can be loaded from."
+      hostPlaceholder: https://cdn.example.com
+      hostAdd: Add a host
+      hostRemove: Remove this host
+      hostsInvalid: Each host has to be an exact https address with no path and no wildcard.
+      hostsCdnjs: cdnjs is the platform's default. Switch it on or off on its own card instead of listing it.
+      ai: AI system
+      aiHint: Whether what it serves is an AI system, such as a model that runs in the browser and makes inferences from what people type.
+      aiYes: It serves an AI system
+      aiYesHint: Recorded as a third-party AI system
+      aiNo: It does not
+      aiNoHint: Deterministic files only
+      aiWhy: Why
+      aiWhyPlaceholder: What it serves and why that is or is not an AI system
+      aiSystem: AI system in Govern
+      aiSystemPlaceholder: Link one of this version's AI systems
+      missingAiSystem: An AI system no longer in this version ({id})
+      assets: Assets
+      assetsHint: The files it serves, each with its version and how it is pinned.
+      assetName: Name
+      assetVersion: Version
+      assetKind: Kind
+      assetPin: Pin
+      assetAdd: Add an asset
+      assetRemove: Remove this asset
+      assetsMissing: Every asset needs a name.
+      pinned: Pinned
+      unpinned: Not pinned
+      facts: Data and region
+      dataLeaves: Data that leaves
+      dataLeavesPlaceholder: e.g. the visitor's IP address when a file is fetched
+      region: Served from
+      regionPlaceholder: e.g. global edge, EU requests from EU locations
+      approval: Approval
+      approvalHint: Only an approved CDN's hosts can be loaded from. Record who decided, and why when it was declined.
+      approver: Decided by
+      approverPlaceholder: Pick the member who decided
+      approverMissing: Name the member who decided.
+      missingMember: A person no longer in the project ({id})
+      decidedAt: Decided on {date}
+      declineReason: Why it was declined
+      declineReasonPlaceholder: e.g. unpinned version and no integrity hash
+      declineReasonMissing: Say why it was declined.
+      usedBy: Used by
+      usedByHint: The custom apps, pages and templates of this version that load from one of its hosts.
+      notInUse: Nothing in this version loads from it yet.
   automations:
     search: Search automations…
     new: New automation

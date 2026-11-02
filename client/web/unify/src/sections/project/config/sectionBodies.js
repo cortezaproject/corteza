@@ -60,6 +60,7 @@ const BODIES = {
     connections: defineAsyncComponent(
       () => import('../components/connections/ConnectionPermits.vue'),
     ),
+    cdn: defineAsyncComponent(() => import('../components/cdns/CdnRegister.vue')),
   },
   context: {
     policies: defineAsyncComponent(() => import('../components/policies/PolicyRegister.vue')),
@@ -126,7 +127,7 @@ export const prefetchSectionBodies = () =>
 
 // Registers that show as cards or as a list.
 const VIEWS = {
-  setup: ['members', 'gates', 'connections'],
+  setup: ['members', 'gates', 'connections', 'cdn'],
   context: ['policies', 'sensitiveData', 'riskScenarios'],
   build: [
     'dataLayer',
