@@ -138,6 +138,10 @@ _projectDefs: {
 		{name: "Name", type: "string", json: "name"},
 		// Runs the version in production, rather than only holding backups.
 		{name: "Production", type: "bool", json: "production"},
+		// Run by the project itself rather than as a managed service.
+		{name: "SelfHosted", type: "bool", json: "selfHosted"},
+		// Where it fails over to, a region or site; empty when none is declared.
+		{name: "Failover", type: "string", json: "failover,omitempty"},
 	]}
 
 	ProjectMeta: {name: "ProjectMeta", fields: [

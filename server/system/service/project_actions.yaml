@@ -332,5 +332,5 @@ errors:
     log: 'failed to change the declared infrastructure of {{project.handle}}; insufficient permissions'
 
   - error: invalidInfrastructure
-    message: 'every infrastructure entry needs a name of at most 200 characters, each name once, and at most 50 entries'
+    message: 'every infrastructure entry needs a name of at most 200 characters, each name once, a failover target of at most 200 characters, and at most 50 entries'
     severity: warning

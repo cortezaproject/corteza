@@ -2457,7 +2457,7 @@ func ProjectErrInvalidInfrastructure(mm ...*projectActionProps) *errors.Error {
 	var e = errors.New(
 		errors.KindInternal,
 
-		p.Format("every infrastructure entry needs a name of at most 200 characters, each name once, and at most 50 entries", nil),
+		p.Format("every infrastructure entry needs a name of at most 200 characters, each name once, a failover target of at most 200 characters, and at most 50 entries", nil),
 
 		errors.Meta("type", "invalidInfrastructure"),
 		errors.Meta("resource", "system:project"),

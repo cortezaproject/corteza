@@ -9071,7 +9071,7 @@ paths:
                                     description: IDs of the entries the backups are held on
                                 entries:
                                     type: object
-                                    description: Declared entries, each {id, name}; an entry without an id is new
+                                    description: Declared entries, each {id, name, production, selfHosted, failover}; an entry without an id is new
             responses:
                 "200":
                     description: The result under "response", or the failure under "error".

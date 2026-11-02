@@ -160,6 +160,23 @@ func TestProject_SetInfrastructure(t *testing.T) {
 	require.Equal(t, hetzner, got.Entries[0].ID, "an entry keeps its ID")
 	require.Equal(t, []string{hetzner}, got.BackupAt)
 
+	t.Run("an entry keeps how it is hosted and its failover target", func(t *testing.T) {
+		got, err := svc.SetInfrastructure(asUser(owner), draft.ID, types.ProjectInfrastructureEntrySet{
+			{ID: hetzner, Name: "Hetzner — Helsinki", Production: true, SelfHosted: true, Failover: "  Falkenstein "},
+			{Name: "AWS — eu-central-1"},
+		}, true, []string{hetzner})
+		require.NoError(t, err)
+		require.True(t, got.Entries[0].SelfHosted)
+		require.Equal(t, "Falkenstein", got.Entries[0].Failover)
+		require.False(t, got.Entries[1].SelfHosted, "an entry is managed unless declared self-hosted")
+		require.Empty(t, got.Entries[1].Failover)
+
+		_, err = svc.SetInfrastructure(asUser(owner), draft.ID, types.ProjectInfrastructureEntrySet{
+			{Name: "OVH", Failover: strings.Repeat("x", infrastructureNameMax+1)},
+		}, false, nil)
+		require.Equal(t, "invalidInfrastructure", errType(err), "an overlong failover target is refused")
+	})
+
 	t.Run("a blank, repeated or overlong name is refused", func(t *testing.T) {
 		for _, entries := range []types.ProjectInfrastructureEntrySet{
 			{{Name: "  "}},

@@ -338,7 +338,7 @@ type (
 
 		// Entries POST parameter
 		//
-		// Declared entries, each {id, name}; an entry without an id is new
+		// Declared entries, each {id, name, production, selfHosted, failover}; an entry without an id is new
 		Entries types.ProjectInfrastructureEntrySet
 
 		// Backup POST parameter

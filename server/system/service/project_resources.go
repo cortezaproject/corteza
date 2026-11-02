@@ -305,9 +305,9 @@ func (svc *project) SetInfrastructure(ctx context.Context, projectID uint64, ent
 	return out, svc.recordAction(ctx, aProps, ProjectActionUpdate, err)
 }
 
-// normalizeInfrastructure trims the names, gives new entries an ID and keeps
-// only backup locations that name an entry. A blank, overlong or repeated name
-// is refused.
+// normalizeInfrastructure trims the names and failover targets, gives new
+// entries an ID and keeps only backup locations that name an entry. A blank,
+// overlong or repeated name, or an overlong failover target, is refused.
 func normalizeInfrastructure(entries types.ProjectInfrastructureEntrySet, backup bool, backupAt []string) (*types.ProjectInfrastructure, bool) {
 	if len(entries) > infrastructureEntriesMax {
 		return nil, false
@@ -337,7 +337,14 @@ func normalizeInfrastructure(entries types.ProjectInfrastructureEntrySet, backup
 		}
 		ids[id] = true
 
-		out.Entries = append(out.Entries, &types.ProjectInfrastructureEntry{ID: id, Name: name, Production: e.Production})
+		failover := strings.TrimSpace(e.Failover)
+		if len([]rune(failover)) > infrastructureNameMax {
+			return nil, false
+		}
+
+		out.Entries = append(out.Entries, &types.ProjectInfrastructureEntry{
+			ID: id, Name: name, Production: e.Production, SelfHosted: e.SelfHosted, Failover: failover,
+		})
 	}
 
 	seen := map[string]bool{}

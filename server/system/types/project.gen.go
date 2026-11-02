@@ -106,6 +106,8 @@ type (
 		ID         string `json:"id"`
 		Name       string `json:"name"`
 		Production bool   `json:"production"`
+		SelfHosted bool   `json:"selfHosted"`
+		Failover   string `json:"failover,omitempty"`
 	}
 
 	ProjectMeta struct {
@@ -662,6 +664,14 @@ func (r ProjectInfrastructureEntry) Diff(cmp *ProjectInfrastructureEntry) []*rev
 
 	if r.Production != cmp.Production {
 		out = append(out, &revisions.Change{Key: "production", Old: []any{cmp.Production}, New: []any{r.Production}})
+	}
+
+	if r.SelfHosted != cmp.SelfHosted {
+		out = append(out, &revisions.Change{Key: "selfHosted", Old: []any{cmp.SelfHosted}, New: []any{r.SelfHosted}})
+	}
+
+	if r.Failover != cmp.Failover {
+		out = append(out, &revisions.Change{Key: "failover", Old: []any{cmp.Failover}, New: []any{r.Failover}})
 	}
 
 	return out
