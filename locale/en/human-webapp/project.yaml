@@ -5297,6 +5297,168 @@ console:
       missingRole: A role no longer in the project ({id})
       missingUser: A person no longer in the project ({id})
       missingGroup: A group the project can no longer use ({id})
+  externalForms:
+    search: Search external forms…
+    new: Add a form
+    meetAll: "{count} of {total} meet all four"
+    warn: "External forms are built outside {'@'}Human and aren't covered by {'@'}Human Support. Each one names who maintains it, and its source is kept here so it can be handed over."
+    empty: This version has no external forms. Add one for each form its end-users fill in that is built outside {'@'}Human, so it can be checked before it goes live.
+    emptyReadOnly: This version has no external forms.
+    loadFailed: The external forms of this project version could not be loaded
+    createFailed: The external form could not be added
+    saveFailed: The external form could not be saved
+    deleteFailed: The external form could not be removed
+    back: All forms
+    delete: Remove this form
+    deleteHeader: Remove this form?
+    deleteConfirm: "{name} and its saved source will be removed from the project. Its auth client is left as it is."
+    rulesHead: Every external form in this project must
+    open: "No requirements open | 1 requirement open | {count} requirements open"
+    noURL: No URL yet
+    noSource: No source saved
+    sourceVersion: Source {version}
+    anyReadiness: Ready or not
+    anyAccess: Any access
+    columns:
+      form: Form
+      access: Access
+      readiness: Readiness
+      client: Auth client
+    access:
+      public: Public
+      signin: Sign-in required
+    readiness:
+      ready: Ready to go live
+      open: Requirements open
+    maintainers:
+      ai: An AI
+      person: A project member
+      org: An organisation
+    rules:
+      auth:
+        label: Auth client
+        rule: "Use an {'@'}Human Auth Client"
+        note: "Public and sign-in forms both reach {'@'}Human through one."
+      sec:
+        label: Secure by design
+        rule: Be secure by design
+        note: HTTPS, server-side validation, and abuse protection when public.
+      code:
+        label: Source saved
+        rule: Keep the source here
+        note: This version's code is saved and can be handed over.
+      maint:
+        label: Maintainer
+        rule: Name a maintainer
+        note: An AI, a project member or an organisation answers for it.
+    controls:
+      https:
+        label: Served over HTTPS only
+        note: No plain-HTTP fallback.
+      validate:
+        label: "Validated again on the {'@'}Human server"
+        note: Checks in the browser are never trusted on their own.
+      nostore:
+        label: Nothing kept in the browser after submit
+        note: No drafts or answers left in local storage.
+      csp:
+        label: Content Security Policy set
+        note: Blocks injected scripts and third-party trackers.
+      bot:
+        label: Bot and spam protection
+        note: A challenge such as Turnstile or hCaptcha.
+      rate:
+        label: Rate-limited per address
+        note: Caps how often one source can submit.
+      scope:
+        label: Client can only submit this form
+        note: The auth client's scope allows nothing else.
+      session:
+        label: Session times out when idle
+        note: Signed-in users are logged out after inactivity.
+    cardGate:
+      auth:
+        met: "{name}"
+        machine: "{name} is machine-to-machine"
+        missing: None linked
+      sec:
+        met: All {total} in place
+        open: "{count} of {total} missing"
+      code:
+        open: Nothing saved
+      maint:
+        open: Not named
+    gate:
+      auth:
+        public: Submits anonymously through {name}.
+        signin: Signs people in and submits through {name}.
+        machine: A sign-in form needs a client people sign in through. {name} is machine-to-machine.
+        missing: "Link an {'@'}Human Auth Client so the form can reach {'@'}Human."
+      sec:
+        met:
+          public: Every control a public form needs is in place.
+          signin: Every control a sign-in form needs is in place.
+        open: "No required controls are missing. | 1 of the {total} required controls is missing. | {count} of the {total} required controls are missing."
+      code:
+        met: Version {version}, pinned in its repository, can be handed over.
+        open: Save the version, repository and pinned tag or commit of this version's source.
+      maint:
+        met:
+          ai: An AI — {name}.
+          person: A project member — {name}.
+          org: An organisation — {name}.
+        open: "Name who maintains it. {'@'}Human Support doesn't cover external forms."
+    form:
+      newTitle: New external form
+      create: Add as draft
+      save: Save form
+      goLive: Go-live requirements
+      allMet: All four met
+      about: About this form
+      name: Name
+      namePlaceholder: Shown as the form's title
+      url: Form URL
+      urlInvalid: The URL has to be a full http or https address.
+      description: Description
+      descriptionPlaceholder: Who fills it in and what it collects
+      access: Access
+      accessHint: "Choose who can open the form. Either way, it talks to {'@'}Human only through its auth client."
+      accessNotes:
+        public: Anyone with the link can submit
+        signin: People sign in through the auth client
+      controls: Security controls
+      controlsHint: Tick each control the form has in place. Those its access needs are listed; all of them are required before it goes live.
+      when:
+        all: Always
+        public: Public only
+        signin: Sign-in only
+      client: Auth client
+      clientHint: "Every submission reaches {'@'}Human through this client, whether the form is public or needs sign-in. Sign-in forms need a client people sign in through. Clients are made in Build › Auth clients."
+      clientPick: Linked client
+      clientPlaceholder: Select an auth client
+      noClient: "No client linked. This form can't talk to {'@'}Human, and it can't go live."
+      missingClient: An auth client no longer in the project ({id})
+      maintainer: Who maintains it
+      maintainerHint: "External forms aren't covered by {'@'}Human Support, so someone has to answer for this one."
+      maintainerUser: Project member
+      maintainerUserPlaceholder: Pick a member…
+      maintainerName:
+        ai: Which AI
+        org: Organisation
+      maintainerNamePlaceholder:
+        ai: e.g. the AI that built it
+        org: An agency or vendor
+      maintainerContact: Contact
+      maintainerContactPlaceholder: An email address, or how to reach them
+      missingMember: A person no longer in the project ({id})
+      source: Source
+      sourceHint: Link the repository this version is deployed from, pinned to a tag or commit, so it can be handed over.
+      sourceVersion: Version
+      sourceRef: Tag or commit
+      sourceRefHint: Pins the link to exactly this version.
+      sourceRepo: Repository
+      sourceNote: What changed
+      sourceNotePlaceholder: What this version changes
   automations:
     search: Search automations…
     new: New automation

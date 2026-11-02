@@ -85,6 +85,9 @@ const BODIES = {
     users: defineAsyncComponent(() => import('../components/endUsers/EndUserRegister.vue')),
     clients: defineAsyncComponent(() => import('../components/authClients/AuthClientRegister.vue')),
     customApp: defineAsyncComponent(() => import('../components/customApps/CustomAppRegister.vue')),
+    externalForms: defineAsyncComponent(
+      () => import('../components/externalForms/ExternalFormRegister.vue'),
+    ),
   },
   govern: {
     sensitiveData,
@@ -124,7 +127,16 @@ export const prefetchSectionBodies = () =>
 const VIEWS = {
   setup: ['members', 'gates', 'connections'],
   context: ['policies', 'sensitiveData', 'riskScenarios'],
-  build: ['dataLayer', 'automations', 'agents', 'chatbots', 'roles', 'users', 'clients'],
+  build: [
+    'dataLayer',
+    'automations',
+    'agents',
+    'chatbots',
+    'roles',
+    'users',
+    'clients',
+    'externalForms',
+  ],
   govern: [
     'sensitiveData',
     'knowledgeBases',
