@@ -105,6 +105,16 @@ describe('CInputSelect', () => {
     expect(value(w).find('i').classes()).toContain('pi-star')
   })
 
+  it('finds the chosen value inside its group when options are grouped', () => {
+    const groups = [
+      { label: 'Fields', items: OPTIONS },
+      { label: 'Other', items: [{ value: 'link', label: 'Link' }] },
+    ]
+    const w = mountSelect({ options: groups, optionGroupChildren: 'items', modelValue: 'file' })
+    expect(value(w).text()).toBe('Uploaded file')
+    expect(w.findComponent({ name: 'Select' }).props('optionGroupChildren')).toBe('items')
+  })
+
   it('keeps the placeholder plain while nothing is chosen', () => {
     for (const look of ['plain', 'tile', 'chip', 'pill']) {
       const w = mountSelect({ optionLook: look, modelValue: '', placeholder: 'Pick a place' })

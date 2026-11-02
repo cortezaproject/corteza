@@ -7,6 +7,7 @@
     :options="options"
     :option-label="primeLabel"
     :option-value="optionValue"
+    :option-group-children="optionGroupChildren"
     :placeholder="placeholder"
     :disabled="disabled"
     :loading="loading"
@@ -98,6 +99,8 @@ const props = defineProps({
   },
   // Unset, the value is the whole option.
   optionValue: { type: [String, Function], default: undefined },
+  // The key of a group's options; set, `options` is a list of groups.
+  optionGroupChildren: { type: String, default: undefined },
   optionLook: {
     type: String,
     default: 'plain',
@@ -200,12 +203,19 @@ const countOf = option => read(option, props.optionCount) ?? null
 
 const valueOf = option => (props.optionValue ? read(option, props.optionValue) : option)
 
+// Every option, the groups' options when `options` is a list of groups.
+const flat = computed(() =>
+  props.optionGroupChildren
+    ? props.options.flatMap(g => g?.[props.optionGroupChildren] || [])
+    : props.options,
+)
+
 // The option the value names; with no `optionValue` an object value is the
 // option itself. '' and null are nothing chosen.
 function chosen(value) {
   if (value === '' || value == null) return null
   if (!props.optionValue && typeof value === 'object') return value
-  return props.options.find(o => valueOf(o) === value) ?? null
+  return flat.value.find(o => valueOf(o) === value) ?? null
 }
 
 const LABEL = 'flex-1 min-w-0 whitespace-normal break-words'
