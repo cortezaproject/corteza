@@ -181,3 +181,97 @@ func TestEventLogCountsTellKindsApart(t *testing.T) {
 	require.Contains(t, eventLogTypes(), "system:project")
 	require.Contains(t, eventLogTypes(), "system:agent")
 }
+
+// An event's chain holds every event of its trace, reads left out and what
+// they caused hung from their own cause; what the caller's view of the log
+// does not hold stays in it as a blank link. An event the caller's log does
+// not list has no chain to read.
+func TestEventChainKeepsWhatTheCallerCannotSeeAsBlanks(t *testing.T) {
+	svc, s := newTestProjectRevisionService(t)
+	log := &reportingActionlog{}
+	svc.actionlog = log
+	p := seedRevisionProject(t, s, "eventchain")
+	other := seedRevisionProject(t, s, "eventchain-other")
+
+	reader, noData := nextID(), nextID()
+	projectaccess.SetLookup(func(id uint64) projectaccess.Access {
+		return projectaccess.Access{
+			Members: []uint64{reader, noData},
+			SectionReaders: map[string][]uint64{
+				"manage.eventLog": {reader, noData},
+				"build.dataLayer": {reader},
+				"build.agents":    {reader, noData},
+			},
+		}
+	})
+	t.Cleanup(func() { projectaccess.SetLookup(nil) })
+
+	at := time.Date(2026, 11, 2, 12, 0, 0, 0, time.UTC)
+	add := func(id, rev, parent uint64, trace, resource, action string) {
+		log.actions = append(log.actions, &actionlog.Action{
+			ID: id, ResourceRevisionID: rev, ParentActionID: parent, TraceID: trace,
+			Timestamp: at.Add(time.Duration(id) * time.Millisecond),
+			Resource:  resource, Action: action, Description: action + " " + resource,
+		})
+	}
+	add(1, p.ID, 0, "t", "corteza::compose:record/4/5/6", "create")
+	add(2, p.ID, 1, "t", "system:agent/7", "run")
+	add(3, p.ID, 2, "t", "corteza::compose:record/4/5/6", "lookup")
+	add(4, p.ID, 3, "t", "corteza::compose:record/4/5/6", "update")
+	add(5, other.ID, 4, "t", "corteza::compose:record/4/5/9", "create")
+	add(6, 0, 0, "t", "system:auth", "authenticate")
+	add(7, p.ID, 0, "elsewhere", "corteza::compose:record/4/5/6", "delete")
+	add(8, p.ID, 0, "", "corteza::compose:record/4/5/6", "delete")
+
+	type link struct {
+		parent uint64
+		hidden bool
+	}
+	links := func(c *ProjectEventChain) map[uint64]link {
+		out := map[uint64]link{}
+		for _, e := range c.Set {
+			out[e.ID] = link{e.ParentActionID, e.Hidden}
+		}
+		return out
+	}
+
+	chain, err := svc.EventChain(asUser(reader), p.ID, 4)
+	require.NoError(t, err)
+	require.True(t, chain.Traced)
+	require.Equal(t, map[uint64]link{
+		1: {0, false},
+		2: {1, false},
+		4: {2, false},
+		5: {4, true},
+		6: {0, true},
+	}, links(chain), "the read is gone and the update hangs from the run; another version and the sign-in are blanks")
+	for _, e := range chain.Set {
+		if e.Hidden {
+			require.Empty(t, e.Resource+e.Action+e.Description, "a blank says nothing of what happened")
+			require.Zero(t, e.ActorID)
+			require.Nil(t, e.Severity)
+		}
+	}
+
+	theirs, err := svc.EventChain(asUser(noData), p.ID, 2)
+	require.NoError(t, err)
+	require.Equal(t, map[uint64]link{
+		1: {0, true},
+		2: {1, false},
+		4: {2, true},
+		5: {4, true},
+		6: {0, true},
+	}, links(theirs), "records are blanks without the data layer")
+
+	_, err = svc.EventChain(asUser(noData), p.ID, 4)
+	require.Error(t, err, "an event the caller's log does not list has no chain")
+	_, err = svc.EventChain(asUser(reader), p.ID, 5)
+	require.Error(t, err, "an event of another version is not this one's")
+	_, err = svc.EventChain(asUser(reader), p.ID, 3)
+	require.Error(t, err, "a read is not in the log")
+
+	untraced, err := svc.EventChain(asUser(reader), p.ID, 8)
+	require.NoError(t, err)
+	require.False(t, untraced.Traced)
+	require.Equal(t, map[uint64]link{8: {0, false}}, links(untraced))
+}

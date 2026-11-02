@@ -5175,6 +5175,14 @@ endpoints:
             - { type: string, name: stage, title: Only events shown in this stage's sections }
             - { type: string, name: outcome, title: 'Only events that failed (failed) or went through (succeeded)' }
             - { type: uint64, name: actorID, title: Only events of this user }
+      - name: eventChain
+        method: GET
+        title: Read one event's chain of cause and effect as the caller's event log shows it, what it does not show as blanks
+        path: '/{projectID}/event-log/{actionID}/chain'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+            - { type: uint64, name: actionID, required: true, title: Event ID }
       - name: eventLogCounts
         method: GET
         title: Count what was recorded against a project version, by day, as the event log lists it

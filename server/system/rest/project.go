@@ -93,6 +93,7 @@ type (
 		Changelog(ctx context.Context, projectID, beforeActionID uint64, limit uint) ([]*service.ProjectChangelogEntry, error)
 		EventLog(ctx context.Context, projectID uint64, f service.ProjectEventLogFilter) ([]*service.ProjectEventLogEntry, error)
 		EventLogCounts(ctx context.Context, projectID uint64, f service.ProjectEventLogFilter) (*service.ProjectEventLogCounts, error)
+		EventChain(ctx context.Context, projectID, actionID uint64) (*service.ProjectEventChain, error)
 		UpdateGates(ctx context.Context, projectID uint64, g types.ProjectGates) (*types.ProjectGateView, error)
 		RaiseGateRequest(ctx context.Context, projectID uint64, gate, note string) (*types.ProjectGateView, error)
 		SignGateRequest(ctx context.Context, projectID uint64, requestID, note string) (*types.ProjectGateView, error)
@@ -363,6 +364,10 @@ func (ctrl *Project) EventLogCounts(ctx context.Context, r *request.ProjectEvent
 		return nil, err
 	}
 	return ctrl.svc.EventLogCounts(ctx, r.ProjectID, f)
+}
+
+func (ctrl *Project) EventChain(ctx context.Context, r *request.ProjectEventChain) (interface{}, error) {
+	return ctrl.svc.EventChain(ctx, r.ProjectID, r.ActionID)
 }
 
 // eventLogFilter reads the event log's query; outcome is "failed",

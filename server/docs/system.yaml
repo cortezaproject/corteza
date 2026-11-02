@@ -8149,6 +8149,36 @@ paths:
                         application/json:
                             schema:
                                 type: object
+    /system/projects/{projectID}/event-log/{actionID}/chain:
+        get:
+            operationId: project.eventChain
+            summary: Read one event's chain of cause and effect as the caller's event log shows it, what it does not show as blanks
+            tags:
+                - Projects
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: actionID
+                  in: path
+                  required: true
+                  description: Event ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
     /system/projects/{projectID}/event-log/counts:
         get:
             operationId: project.eventLogCounts

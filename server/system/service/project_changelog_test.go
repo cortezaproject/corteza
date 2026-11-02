@@ -30,6 +30,9 @@ func (m *memoryActionlog) Find(_ context.Context, f actionlog.Filter) (actionlog
 		if f.BeforeActionID != 0 && a.ID >= f.BeforeActionID {
 			continue
 		}
+		if f.TraceID != "" && a.TraceID != f.TraceID {
+			continue
+		}
 		out = append(out, a)
 		if f.Limit > 0 && uint(len(out)) == f.Limit {
 			break

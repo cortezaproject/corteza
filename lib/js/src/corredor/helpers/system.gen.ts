@@ -2236,6 +2236,13 @@ export default class GeneratedSystemHelper {
     return this.SystemAPI.projectEventLog(args, extra)
   }
 
+  // Read one event's chain of cause and effect as the caller's event log shows it, what it does not show as blanks
+  async projectEventChain(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    return this.SystemAPI.projectEventChain(args, extra)
+  }
+
   // Count what was recorded against a project version, by day, as the event log lists it
   async projectEventLogCounts(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
     const args = argsOf(a, 'projectID')

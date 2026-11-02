@@ -419,7 +419,8 @@
       "projectCdn read": "findProjectCdnByID",
       "projectCdn update": "updateProjectCdn",
       "projectCdn delete": "deleteProjectCdn",
-      "projectCdn cdnjs": "projectCdnCdnjs"
+      "projectCdn cdnjs": "projectCdnCdnjs",
+      "project eventChain": "projectEventChain"
     },
     "compose": {
       "namespace list": "findNamespaces",

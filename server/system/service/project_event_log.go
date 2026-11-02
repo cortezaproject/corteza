@@ -308,3 +308,124 @@ func (svc *project) EventLogCounts(ctx context.Context, projectID uint64, f Proj
 	slices.Sort(out.Actors)
 	return out, nil
 }
+
+type (
+	// ProjectEventChain is one event's chain of cause and effect as a version's
+	// event log may show it.
+	ProjectEventChain struct {
+		Set []*ProjectEventChainEntry `json:"set"`
+		// Traced is false for an event logged before events were linked to
+		// their causes; Set then holds the event alone.
+		Traced bool `json:"traced"`
+		// Truncated says the chain held more than eventChainLimit events.
+		Truncated bool `json:"truncated"`
+	}
+
+	// ProjectEventChainEntry is one event of a chain: in full when the caller's
+	// view of the log holds it, otherwise only when it happened and what it
+	// resulted from.
+	ProjectEventChainEntry struct {
+		ID             uint64    `json:"actionID,string"`
+		ParentActionID uint64    `json:"parentActionID,string"`
+		Timestamp      time.Time `json:"timestamp"`
+		Hidden         bool      `json:"hidden,omitempty"`
+
+		ActorID     uint64              `json:"actorID,string,omitempty"`
+		Resource    string              `json:"resource,omitempty"`
+		Action      string              `json:"action,omitempty"`
+		Description string              `json:"description,omitempty"`
+		Error       string              `json:"error,omitempty"`
+		Severity    *actionlog.Severity `json:"severity,omitempty"`
+		Area        string              `json:"area,omitempty"`
+	}
+)
+
+// eventChainLimit is the store's ceiling on one page of a trace.
+const eventChainLimit = 1000
+
+// EventChain is the chain of cause and effect of one event of a version's
+// event log: every event of its trace, reads left out and what they caused
+// hung from their own cause, each in full only where the caller's view of the
+// log holds it. An event the caller's log does not list is not found.
+func (svc *project) EventChain(ctx context.Context, projectID, actionID uint64) (*ProjectEventChain, error) {
+	p, err := svc.readsEventLog(ctx, projectID)
+	if err != nil {
+		return nil, err
+	}
+
+	set, _, err := svc.actionlog.Find(ctx, actionlog.Filter{
+		ResourceRevisionID: p.ID,
+		BeforeActionID:     actionID + 1,
+		Limit:              1,
+	})
+	if err != nil {
+		return nil, err
+	}
+	if len(set) == 0 || set[0].ID != actionID {
+		return nil, ProjectErrNotFound()
+	}
+	ev := set[0]
+	if _, ok := eventPasses(ctx, p.ID, eventKind(ev.Resource), ev.Action, ProjectEventLogFilter{}); !ok {
+		return nil, ProjectErrNotFound()
+	}
+
+	if ev.TraceID == "" {
+		return &ProjectEventChain{Set: []*ProjectEventChainEntry{chainEntry(ctx, p.ID, ev, 0)}}, nil
+	}
+
+	trace, _, err := svc.actionlog.Find(ctx, actionlog.Filter{TraceID: ev.TraceID, Limit: eventChainLimit})
+	if err != nil {
+		return nil, err
+	}
+
+	parentOf := make(map[uint64]uint64, len(trace))
+	read := map[uint64]bool{}
+	for _, a := range trace {
+		parentOf[a.ID] = a.ParentActionID
+		if a.ID != ev.ID && slices.Contains(changelogSkippedActions, a.Action) {
+			read[a.ID] = true
+		}
+	}
+
+	// cause is the nearest cause of id that is not a read
+	cause := func(id uint64) uint64 {
+		for range trace {
+			if !read[id] {
+				break
+			}
+			id = parentOf[id]
+		}
+		return id
+	}
+
+	out := &ProjectEventChain{
+		Set:       make([]*ProjectEventChainEntry, 0, len(trace)),
+		Traced:    true,
+		Truncated: len(trace) >= eventChainLimit,
+	}
+	for _, a := range trace {
+		if !read[a.ID] {
+			out.Set = append(out.Set, chainEntry(ctx, p.ID, a, cause(a.ParentActionID)))
+		}
+	}
+	return out, nil
+}
+
+// chainEntry is a in a chain read on version projectID, hung from parent.
+func chainEntry(ctx context.Context, projectID uint64, a *actionlog.Action, parent uint64) *ProjectEventChainEntry {
+	e := &ProjectEventChainEntry{ID: a.ID, ParentActionID: parent, Timestamp: a.Timestamp}
+
+	area, ok := "", a.ResourceRevisionID == projectID
+	if ok {
+		area, ok = eventPasses(ctx, projectID, eventKind(a.Resource), a.Action, ProjectEventLogFilter{})
+	}
+	if !ok {
+		e.Hidden = true
+		return e
+	}
+
+	severity := a.Severity
+	e.ActorID, e.Resource, e.Action = a.ActorID, a.Resource, a.Action
+	e.Description, e.Error, e.Severity, e.Area = a.Description, a.Error, &severity, area
+	return e
+}

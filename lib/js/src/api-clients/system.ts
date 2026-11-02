@@ -12943,6 +12943,49 @@ export default class System {
     return `/projects/${projectID}/event-log`
   }
 
+  // Read one event&#x27;s chain of cause and effect as the caller&#x27;s event log shows it, what it does not show as blanks
+  async projectEventChain(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID, actionID } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    if (!actionID) {
+      throw Error('field actionID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.projectEventChainEndpoint({
+        projectID,
+        actionID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectEventChainCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectEventChain(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectEventChainEndpoint(a: KV): string {
+    const { projectID, actionID } = a || {}
+    return `/projects/${projectID}/event-log/${actionID}/chain`
+  }
+
   // Count what was recorded against a project version, by day, as the event log lists it
   async projectEventLogCounts(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
     const { projectID, from, to, stage, outcome, actorID } = (a as KV) || {}

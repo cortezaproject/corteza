@@ -545,6 +545,18 @@ type (
 		ActorID uint64 `json:",string"`
 	}
 
+	ProjectEventChain struct {
+		// ProjectID PATH parameter
+		//
+		// Project ID
+		ProjectID uint64 `json:",string"`
+
+		// ActionID PATH parameter
+		//
+		// Event ID
+		ActionID uint64 `json:",string"`
+	}
+
 	ProjectEventLogCounts struct {
 		// ProjectID PATH parameter
 		//
@@ -3147,6 +3159,53 @@ func (r *ProjectEventLog) Fill(req *http.Request) (err error) {
 
 		val = chi.URLParam(req, "projectID")
 		r.ProjectID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+	}
+
+	return err
+}
+
+// NewProjectEventChain request
+func NewProjectEventChain() *ProjectEventChain {
+	return &ProjectEventChain{}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectEventChain) Auditable() map[string]interface{} {
+	return map[string]interface{}{
+		"projectID": r.ProjectID,
+		"actionID":  r.ActionID,
+	}
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectEventChain) GetProjectID() uint64 {
+	return r.ProjectID
+}
+
+// Auditable returns all auditable/loggable parameters
+func (r ProjectEventChain) GetActionID() uint64 {
+	return r.ActionID
+}
+
+// Fill processes request and fills internal variables
+func (r *ProjectEventChain) Fill(req *http.Request) (err error) {
+
+	{
+		var val string
+		// path params
+
+		val = chi.URLParam(req, "projectID")
+		r.ProjectID, err = payload.ParseUint64(val), nil
+		if err != nil {
+			return err
+		}
+
+		val = chi.URLParam(req, "actionID")
+		r.ActionID, err = payload.ParseUint64(val), nil
 		if err != nil {
 			return err
 		}
