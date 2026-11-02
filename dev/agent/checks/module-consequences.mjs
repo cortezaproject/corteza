@@ -378,6 +378,38 @@ drive('fixing uses takes a dropped field out of the lists naming it', async page
         .innerText(),
     ) === 'Remove the dropped field from the list that names it',
   )
+  const hrefs = Object.fromEntries(
+    await page.raw
+      .locator(inConsequences('consequences-use-link'))
+      .evaluateAll(aa => aa.map(a => [a.textContent.trim(), a.getAttribute('href')])),
+  )
+  check(
+    'the page links to its console screen, the chart to its editor',
+    hrefs.Invoices?.endsWith(`/projects/${p.projectID}/build/pages?page=${list.pageID}`) &&
+      hrefs.Revenue?.endsWith(`/namespace/${ns.slug}/admin/charts/${chart.chartID}/edit`),
+    JSON.stringify(hrefs),
+  )
+  const [tab] = await Promise.all([
+    page.raw.context().waitForEvent('page'),
+    page.raw
+      .locator(inConsequences('consequences-use-link'))
+      .filter({ hasText: 'Revenue' })
+      .click(),
+  ])
+  // A new tab signs in through the auth callback first, which navigates more
+  // than once on its way to the link.
+  const lands = /\/admin\/charts\/\d+\/edit$/
+  for (let waited = 0; waited < 60000 && !lands.test(tab.url()); waited += 500) {
+    await new Promise(r => setTimeout(r, 500))
+  }
+  check(
+    'the link opens a new tab',
+    tab.url().endsWith(`/admin/charts/${chart.chartID}/edit`),
+    tab.url(),
+  )
+  await tab.close()
+  check('the dialog stays open', (await page.raw.locator(consequences).count()) === 1)
+
   await page.raw.locator(`${inConsequences('consequences-fix')} input`).check()
   await still(page)
   const after = await states()
@@ -399,4 +431,21 @@ drive('fixing uses takes a dropped field out of the lists naming it', async page
   const metric = api('GET', `/compose/namespace/${p.namespaceID}/chart/${chart.chartID}`).config
     .reports[0].metrics[0].field
   check('the chart keeps its metric to fix by hand', metric === 'amount', metric)
+
+  await page.open(`/compose/namespace/${ns.slug}/admin/modules`, { until: 'text=Invoice' })
+  const row = page.raw.locator('tr, [role="row"], li').filter({ hasText: 'Invoice' }).last()
+  await row.locator('button:has(.pi-ellipsis-v), button:has(.pi-ellipsis-h)').first().click()
+  await page.raw.getByRole('menuitem', { name: 'Delete' }).click()
+  await page.raw.locator(consequences).waitFor({ timeout: 10000 })
+  await still(page)
+  const listHrefs = await page.raw
+    .locator(inConsequences('consequences-use-link'))
+    .evaluateAll(aa => aa.map(a => a.getAttribute('href')))
+  check(
+    "the module list's delete links the page too",
+    listHrefs.some(h => h.endsWith(`/projects/${p.projectID}/build/pages?page=${list.pageID}`)),
+    JSON.stringify(listHrefs),
+  )
+  await page.raw.locator(inConsequences('consequences-discard')).click()
+  await gone(page, consequences)
 })

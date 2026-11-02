@@ -355,6 +355,7 @@
 
     <CConsequencesDialog
       v-bind="consequences.dialog"
+      :link-of="useLink"
       @confirm="consequences.onConfirm"
       @discard="consequences.onDiscard"
     />
@@ -442,6 +443,7 @@ import DalSettings from '@/sections/compose/components/Admin/Module/DalSettings.
 import UniqueValues from '@/sections/compose/components/Admin/Module/UniqueValues.vue'
 import RecordRevisionsSettings from '@/sections/compose/components/Admin/Module/RecordRevisionsSettings.vue'
 import { isReservedFieldName } from '@/sections/project/config/dataLayer'
+import { consequenceUseLink } from '@/sections/project/config/consequenceLinks'
 import FederationSettings from '@/sections/compose/components/Admin/Module/FederationSettings.vue'
 import DiscoverySettings from '@/sections/compose/components/Admin/Module/DiscoverySettings.vue'
 import DalSchemaAlterations from '@/sections/compose/components/Admin/Module/DalSchemaAlterations.vue'
@@ -1028,6 +1030,13 @@ async function handleClone() {
 
 // What saving or deleting the module costs, asked before either.
 const consequences = useModuleConsequences()
+
+// Where each configuration the dialog names is edited.
+const useLink = use =>
+  consequenceUseLink(router, {
+    projectID: props.namespace?.projectID,
+    namespace: props.namespace?.slug || props.namespace?.namespaceID,
+  })(use)
 
 // Carries out the consequences dialog's choice on the draft: fields and
 // options kept go back where the stored module has them, and each field

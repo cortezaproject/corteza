@@ -291,4 +291,18 @@ describe('CConsequencesDialog', () => {
     expect(q('consequences-fix')).toBeNull()
     w.unmount()
   })
+
+  it('links each configuration to where it is edited, in a new tab, when it has a place', async () => {
+    const w = await mountDialog({
+      linkOf: (u: { resourceType: string; resourceID: string }) =>
+        u.resourceType.endsWith('page') ? `/pages/${u.resourceID}` : undefined,
+    })
+    const links = qq('consequences-use-link') as HTMLAnchorElement[]
+    expect(links.map(a => [a.textContent?.trim(), a.getAttribute('href'), a.target])).toEqual([
+      ['Invoices', '/pages/1', '_blank'],
+    ])
+    expect(links[0].rel).toBe('noopener')
+    expect(qq('consequences-use').map(e => !!e.querySelector('a'))).toEqual([true, false])
+    w.unmount()
+  })
 })

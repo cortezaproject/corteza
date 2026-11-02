@@ -84,7 +84,18 @@
               data-test-id="consequences-use"
             >
               <CTypeChip :resource="u.resourceType" :label="kindLabel(u.resourceType)" />
-              <span class="font-medium whitespace-normal break-words">{{ u.name }}</span>
+              <a
+                v-if="u.href"
+                :href="u.href"
+                target="_blank"
+                rel="noopener"
+                class="text-primary font-medium hover:underline whitespace-normal break-words"
+                data-test-id="consequences-use-link"
+              >
+                {{ u.name }}
+                <i class="pi pi-external-link text-xs ml-1" aria-hidden="true" />
+              </a>
+              <span v-else class="font-medium whitespace-normal break-words">{{ u.name }}</span>
               <span v-if="u.places > 1" class="text-sm text-muted-color">
                 {{ t('general.editor.consequences.places', { count: u.places }, u.places) }}
               </span>
@@ -176,6 +187,8 @@ import CInputSelect from '../input/CInputSelect.vue'
 // option kept. One still used asks a second time, in place, before it goes.
 // The lists naming a dropped field, where the person may update them, can
 // opt in to lose it, which fixes those uses.
+// Each configuration's name links to where it is edited, in a new tab, when
+// the screen says where that is.
 // Nothing here saves: confirm hands back what to keep, where values move and
 // whether to fix the lists.
 export interface ModuleConsequenceUse {
@@ -186,6 +199,8 @@ export interface ModuleConsequenceUse {
   form: string
   /** A list entry the save takes out when it fixes uses. */
   fixable?: boolean
+  /** What the configuration is edited in: a layout's page, a trigger's workflow. */
+  parentID?: string
 }
 
 export interface ModuleConsequence {
@@ -223,6 +238,8 @@ const props = withDefaults(
     /** What the confirm does: delete the field or module, save the module, or apply a field's edit. */
     action?: 'delete' | 'save' | 'apply'
     busy?: boolean
+    /** Where a use's configuration is edited, as a link; none leaves its name plain. */
+    linkOf?: (use: ModuleConsequenceUse) => string | undefined
   }>(),
   { keepable: false, action: 'delete', busy: false },
 )
@@ -369,6 +386,7 @@ const holders = (c: ModuleConsequence) => {
       places: number
       mention: boolean
       fixed: boolean
+      href?: string
     }
   >()
   for (const u of c.uses) {
@@ -380,6 +398,7 @@ const holders = (c: ModuleConsequence) => {
       places: 0,
       mention: true,
       fixed: true,
+      href: props.linkOf?.(u),
     }
     h.places++
     h.mention = h.mention && u.form === 'mention'

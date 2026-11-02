@@ -1189,6 +1189,12 @@ drive('deleting a field can take it out of the lists naming it', async page => {
       },
     ],
   })
+  const chart = api('POST', `/compose/namespace/${p.namespaceID}/chart/`, {
+    name: 'Revenue',
+    config: {
+      reports: [{ moduleID: mod.moduleID, metrics: [{ field: 'amount', aggregate: 'SUM' }] }],
+    },
+  })
   const listed = () =>
     api('GET', `/compose/namespace/${p.namespaceID}/page/${list.pageID}`)
       .blocks[0].options.fields.map(f => f.name ?? f)
@@ -1198,6 +1204,43 @@ drive('deleting a field can take it out of the lists naming it', async page => {
   await openField(page, 'Amount')
   await page.click(inDialog('dl-field-delete'), { until: consequences })
   await still(page)
+  const hrefs = Object.fromEntries(
+    await page.raw
+      .locator(inConsequences('consequences-use-link'))
+      .evaluateAll(aa => aa.map(a => [a.textContent.trim(), a.getAttribute('href')])),
+  )
+  check(
+    'the page links to its console screen, the chart to its editor',
+    hrefs.Invoices?.endsWith(`/projects/${p.projectID}/build/pages?page=${list.pageID}`) &&
+      hrefs.Revenue?.endsWith(`/namespace/${p.namespaceID}/admin/charts/${chart.chartID}/edit`),
+    JSON.stringify(hrefs),
+  )
+  const [tab] = await Promise.all([
+    page.raw.context().waitForEvent('page'),
+    page.raw
+      .locator(inConsequences('consequences-use-link'))
+      .filter({ hasText: 'Revenue' })
+      .click(),
+  ])
+  // A new tab signs in through the auth callback first.
+  const editor = `${tid('chart-name')}, input#name, .p-inputtext`
+  for (
+    let waited = 0;
+    waited < 60000 && !/\/admin\/charts\/\d+\/edit$/.test(tab.url());
+    waited += 500
+  ) {
+    await new Promise(r => setTimeout(r, 500))
+  }
+  const opened = await tab
+    .locator(editor)
+    .first()
+    .waitFor({ timeout: 20000 })
+    .then(() => true)
+    .catch(() => false)
+  check("the chart's editor opens in a new tab", opened, tab.url())
+  await tab.close()
+  check('the dialog stays open', (await count(page, consequences)) === 1)
+
   await page.raw.locator(`${inConsequences('consequences-fix')} input`).check()
   await still(page)
   const uses = await texts(page, inConsequences('consequences-use'))
@@ -1207,9 +1250,12 @@ drive('deleting a field can take it out of the lists naming it', async page => {
     uses.join(' | '),
   )
   check(
-    'nothing is left to break, so it deletes plainly',
-    (await text(page, inConsequences('consequences-confirm'))) === 'Delete',
+    'the chart still breaks, so it deletes anyway',
+    (await text(page, inConsequences('consequences-confirm'))) === 'Delete anyway',
   )
+  await page.click(inConsequences('consequences-confirm'), {
+    until: inConsequences('consequences-still-broken'),
+  })
   await page.click(inConsequences('consequences-confirm'), { settle: 0 })
   await gone(page, consequences)
   check('the page keeps the field until the save', listed() === 'amount,note', listed())

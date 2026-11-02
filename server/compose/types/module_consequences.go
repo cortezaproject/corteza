@@ -68,6 +68,10 @@ type (
 		// Fixable is a list entry a save that fixes uses takes out: the person
 		// may update what holds it.
 		Fixable bool `json:"fixable,omitempty"`
+
+		// ParentID is what the holder is edited in: a layout's page, a
+		// trigger's workflow.
+		ParentID uint64 `json:"parentID,string,omitempty"`
 	}
 )
 

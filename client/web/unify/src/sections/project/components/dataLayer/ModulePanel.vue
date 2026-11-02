@@ -181,6 +181,7 @@
       />
       <CConsequencesDialog
         v-bind="consequences.dialog"
+        :link-of="useLink"
         @confirm="consequences.onConfirm"
         @discard="consequences.onDiscard"
       />
@@ -194,6 +195,7 @@ import { compose, NoID } from '@planetcrust/human-js'
 import { components, isHue, useConfirmDelete, useModuleConsequences } from '@planetcrust/human-vue'
 import { computed, inject, ref, toRaw, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
 import { usePanelSave } from '../../composables/usePanelSave'
 import { useSectionRead } from '../../composables/useAreaCapability'
 import { REGISTER_SECTIONS } from '../../config/projectRoles'
@@ -220,6 +222,7 @@ import {
   withModuleUi,
   withSelectOptions,
 } from '../../config/dataLayer'
+import { consequenceUseLink } from '../../config/consequenceLinks'
 import { fieldSensitivity } from '../../config/sensitiveData'
 import { toVersion, VERSION_ICON, VERSION_TONE } from '../../stores/console'
 import CompanionBanner from '../../companion/CompanionBanner.vue'
@@ -519,6 +522,15 @@ const movesOfRemovedOptions = async (f, d) => {
 
 // What removing a field costs, asked before it goes.
 const consequences = useModuleConsequences()
+
+// Where each configuration the dialog names is edited: in this project's
+// console, or in the editors a project opens too.
+const router = useRouter()
+const useLink = use =>
+  consequenceUseLink(router, {
+    projectID: props.project.projectID,
+    namespace: props.module.namespaceID,
+  })(use)
 
 const dropField = f => {
   const at = indexOf(f)

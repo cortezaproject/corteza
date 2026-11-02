@@ -2202,9 +2202,9 @@
       "t": "2026-10-30"
     },
     "client/web/unify/src/sections/compose/views/Admin/Modules/Edit.vue": {
-      "h": "99e7bd190470",
+      "h": "f7bdd5dd522a",
       "doc": "client/web/unify/src/sections/compose/views/Admin/Modules/Edit.intent.md",
-      "t": "2026-10-30"
+      "t": "2026-11-02"
     },
     "client/web/unify/src/sections/compose/views/Admin/Modules/List.permissions.test.js": {
       "h": "253f80db39cf",
@@ -2212,9 +2212,9 @@
       "t": "2026-10-30"
     },
     "client/web/unify/src/sections/compose/views/Admin/Modules/List.vue": {
-      "h": "14a7823cf262",
+      "h": "25af069ac052",
       "doc": "client/web/unify/src/sections/compose/views/Admin/Modules/List.intent.md",
-      "t": "2026-10-30"
+      "t": "2026-11-02"
     },
     "client/web/unify/src/sections/compose/views/Admin/Modules/Records/Create.vue": {
       "h": "851a90d23081",
@@ -4457,19 +4457,19 @@
       "t": "2026-10-27"
     },
     "lib/vue/src/components/editor/CConsequencesDialog.gallery.ts": {
-      "h": "cd845d37de43",
+      "h": "762b76592a01",
       "doc": "lib/vue/vue.intent.md",
-      "t": "2026-10-30"
+      "t": "2026-11-02"
     },
     "lib/vue/src/components/editor/CConsequencesDialog.test.ts": {
-      "h": "000e7e7b3c35",
+      "h": "66a7602c9504",
       "doc": "lib/vue/vue.intent.md",
-      "t": "2026-10-30"
+      "t": "2026-11-02"
     },
     "lib/vue/src/components/editor/CConsequencesDialog.vue": {
-      "h": "38c6509adf84",
+      "h": "41eaa8d9b748",
       "doc": "lib/vue/vue.intent.md",
-      "t": "2026-10-30"
+      "t": "2026-11-02"
     },
     "lib/vue/src/components/editor/CEditorSection.gallery.ts": {
       "h": "129389f6ea40",

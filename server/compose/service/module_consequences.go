@@ -33,6 +33,9 @@ type consequenceHolder struct {
 	// fixable is whether the list entries it holds may be taken out: it is a
 	// page, layout or other module the person may update.
 	fixable bool
+
+	// parentID is what it is edited in: a layout's page, a trigger's workflow.
+	parentID uint64
 }
 
 // Consequences is what saving the module with fields, or deleting it, would
@@ -341,7 +344,7 @@ func usesOfModule(holders []*consequenceHolder, m *types.Module) (out []*types.M
 }
 
 func (h *consequenceHolder) use(path, form string) *types.ModuleConsequenceUse {
-	return &types.ModuleConsequenceUse{ResourceType: h.resourceType, ResourceID: h.id, Name: h.name, Path: path, Form: form}
+	return &types.ModuleConsequenceUse{ResourceType: h.resourceType, ResourceID: h.id, ParentID: h.parentID, Name: h.name, Path: path, Form: form}
 }
 
 // droppedFields are the stored fields a save of fields leaves out.
@@ -391,7 +394,7 @@ func consequenceHolders(ctx context.Context, s store.Storer, ns *types.Namespace
 		}
 		out = append(out, &consequenceHolder{
 			resource: l, resourceType: types.PageLayoutResourceType, id: l.ID, name: name,
-			fields: l.FieldRefs(pageModule[l.PageID]),
+			parentID: l.PageID, fields: l.FieldRefs(pageModule[l.PageID]),
 		})
 	}
 
@@ -462,7 +465,7 @@ func consequenceHolders(ctx context.Context, s store.Storer, ns *types.Namespace
 	for _, t := range triggers {
 		out = append(out, &consequenceHolder{
 			resource: t, resourceType: automationTypes.TriggerResourceType, id: t.ID, name: t.EventType,
-			fields: t.FieldRefs(), modules: t.ResourceRefs(),
+			parentID: t.WorkflowID, fields: t.FieldRefs(), modules: t.ResourceRefs(),
 		})
 	}
 

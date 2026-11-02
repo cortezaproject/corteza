@@ -86,6 +86,7 @@ const opener = (label: string, props: Record<string, unknown>) =>
         }),
         h(CConsequencesDialog, {
           visible: open.value,
+          linkOf: (u: { resourceID: string }) => `#${u.resourceID}`,
           onDiscard: close,
           onConfirm: close,
           ...props,

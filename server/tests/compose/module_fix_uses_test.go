@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	automationTypes "github.com/crusttech/human/server/automation/types"
 	"github.com/crusttech/human/server/compose/service"
 	"github.com/crusttech/human/server/compose/types"
 	"github.com/crusttech/human/server/pkg/auth"
@@ -84,6 +85,14 @@ func TestModuleConsequencesFixUses(t *testing.T) {
 	}}}}
 	h.noError(store.CreateComposeChart(ctx, s, chart))
 
+	workflowID := id.Next()
+	trigger := &automationTypes.Trigger{ID: id.Next(), WorkflowID: workflowID, Enabled: true, ResourceType: "compose:record", EventType: "onAfterUpdate", CreatedAt: time.Now(),
+		Constraints: automationTypes.TriggerConstraintSet{
+			{Name: "module", Op: "=", Values: []string{mid}},
+			{Name: "record.values.amount", Op: "=", Values: []string{"1"}},
+		}}
+	h.noError(store.CreateAutomationTrigger(ctx, s, trigger))
+
 	fieldsJSON := func(names ...string) string {
 		var ff []string
 		for _, n := range names {
@@ -132,10 +141,14 @@ func TestModuleConsequencesFixUses(t *testing.T) {
 
 		h.a.Len(payload.Response.Changes, 1)
 		fixable := map[string]bool{}
+		parents := map[string]uint64{}
 		for _, u := range payload.Response.Changes[0].Uses {
 			if u.Path == "" {
 				// Mentions, which other tests' agents may make.
 				continue
+			}
+			if u.ParentID != 0 {
+				parents[u.Name] = u.ParentID
 			}
 			key := u.Name + " " + u.Path
 			h.a.False(fixable[key], "use %s listed once", key)
@@ -151,7 +164,10 @@ func TestModuleConsequencesFixUses(t *testing.T) {
 			"Line Fields.0.Options.queryFields.0":                              true,
 			"Locked Blocks.0.Options.fields.0":                                 false,
 			"Revenue Config.Reports.0.Metrics.0.field":                         false,
+			"onAfterUpdate Constraints.1.Name":                                 false,
 		}, fixable, string(raw))
+		h.a.Equal(map[string]uint64{"Invoice": record.ID, "onAfterUpdate": workflowID}, parents,
+			"a layout is edited in its page, a trigger in its workflow")
 	})
 
 	t.Run("a save that does not fix leaves the uses", func(t *testing.T) {

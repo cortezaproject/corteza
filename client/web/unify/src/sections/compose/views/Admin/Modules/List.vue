@@ -103,6 +103,7 @@
 
     <CConsequencesDialog
       v-bind="consequences.dialog"
+      :link-of="useLink"
       @confirm="consequences.onConfirm"
       @discard="consequences.onDiscard"
     />
@@ -124,6 +125,7 @@ import { computed, inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import ModuleImporter from '@/sections/compose/components/Modules/ModuleImporter.vue'
+import { consequenceUseLink } from '@/sections/project/config/consequenceLinks'
 
 const {
   CConsequencesDialog,
@@ -294,6 +296,13 @@ function getActionsMenuItems(module) {
 
 // What deleting a module costs, asked before the delete.
 const consequences = useModuleConsequences()
+
+// Where each configuration the dialog names is edited.
+const useLink = use =>
+  consequenceUseLink(router, {
+    projectID: props.namespace?.projectID,
+    namespace: props.namespace?.slug || props.namespace?.namespaceID,
+  })(use)
 
 // A module nothing uses and without records takes the plain confirm, any
 // other the consequences dialog.
