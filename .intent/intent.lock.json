@@ -97,9 +97,9 @@
       "t": "2026-10-19"
     },
     "client/web/unify/e2e/sections/admin/event-log-chain.spec.ts": {
-      "h": "78449f9abfa8",
+      "h": "d0150dc38704",
       "doc": "client/web/unify/e2e/e2e.intent.md",
-      "t": "2026-10-19"
+      "t": "2026-11-02"
     },
     "client/web/unify/e2e/sections/admin/user-impersonate.spec.ts": {
       "h": "e8f51ed9e4bb",
@@ -717,7 +717,7 @@
       "t": "2026-10-19"
     },
     "client/web/unify/src/sections/admin/views/system/ActionLog/List.vue": {
-      "h": "76bff1829a1c",
+      "h": "6155bc378ea2",
       "doc": "client/web/unify/src/sections/admin/views/system/ActionLog/List.intent.md",
       "t": "2026-11-02"
     },

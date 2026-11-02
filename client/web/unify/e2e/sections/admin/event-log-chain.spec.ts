@@ -5,7 +5,7 @@ import { byTestId, expect, test } from '../../fixtures'
 // details and the trace it belongs to as a tree of causes, each entry indented
 // under the one it resulted from, the event itself marked, all within the
 // table's view; picking a resource type offers only the actions logged for it
-// and shows as a chip.
+// and shows as a chip; a picked user's chip names them, though no event does.
 //
 // The chain is a record create that sets off a TAQ, and the TAQ's update of
 // that record: create → TAQ exec → update. A tree that lost the parent link
@@ -17,11 +17,13 @@ const STAMP = Date.now()
 const SLUG = `e2e_event_log_${STAMP}`
 const TAQ = `e2e_event_log_stamp_${STAMP}`
 const MODULE = `e2e-note-${STAMP}`
+const USER = `e2e Event log user ${STAMP}`
 
 test.describe.serial('the event log', () => {
   let namespaceID = ''
   let automationID = ''
   let recordID = ''
+  let userID = ''
 
   test.beforeAll(async ({ api }) => {
     const ns = await api.compose('namespaceCreate', {
@@ -109,6 +111,7 @@ test.describe.serial('the event log', () => {
     // Teardown is best effort; the names carry the e2e prefix.
     if (automationID) await api.automation('ngAutomationDelete', { automationID }).catch(() => {})
     if (namespaceID) await api.compose('namespaceDelete', { namespaceID }).catch(() => {})
+    if (userID) await api.system('userDelete', { userID }).catch(() => {})
   })
 
   test('draws a TAQ write under the record create that set it off', async ({ page }) => {
@@ -169,5 +172,26 @@ test.describe.serial('the event log', () => {
     const events = byTestId(page, 'event-cell')
     await expect(events.first()).toContainText('Record update')
     for (const text of await events.allInnerTexts()) expect(text).toContain('Record update')
+  })
+
+  test('names a picked user in the chip, though no event names them', async ({ page, api }) => {
+    const user = await api.system('userCreate', {
+      name: USER,
+      email: `e2e-eventlog-${STAMP}@local.dev`,
+      userGroupID: '0',
+    })
+    userID = user.userID
+
+    await page.goto('/admin/system/event-log')
+    await expect(byTestId(page, 'event-cell').first()).toBeVisible({ timeout: 30000 })
+
+    await byTestId(page, 'filter-open').click()
+    await byTestId(page, 'filter-menu').getByRole('combobox').first().click()
+    await page.locator('.p-select-overlay input').fill(USER)
+    await page.getByRole('option').filter({ hasText: USER }).click()
+
+    const chips = byTestId(page, 'active-filters')
+    await expect(chips).toContainText(USER)
+    await expect(chips).not.toContainText(userID)
   })
 })

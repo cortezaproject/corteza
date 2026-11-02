@@ -39,7 +39,8 @@ through what, and what it set off. Strictly read-only.
   action list offers only the actions logged for that type.
 - Every filter set shows as one removable chip above the table, the shared
   `CResourceList` chip row; one resource's chip adds its ID when its name is
-  its parent's or unknown.
+  its parent's or unknown. A picked user, agent, client or project is read by
+  its chip, so it shows a name even when no loaded event names it.
 - Clicking a value in a row filters by it, and clicking it again clears it:
   the event's words by resource type and action, the resource's name by that
   one resource (its history), the user, agent, client or project by itself.

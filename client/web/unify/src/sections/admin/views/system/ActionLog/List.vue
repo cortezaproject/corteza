@@ -498,7 +498,9 @@ async function load(reset = false) {
   }
 }
 
+// The filter's chips name what it picked, whether or not a row names it too.
 function reload() {
+  names.resolve([filter])
   load(true)
 }
 
