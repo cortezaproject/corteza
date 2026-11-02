@@ -14857,6 +14857,293 @@ export default class System {
     return `/projects/${projectID}/external-forms/${projectExternalFormID}`
   }
 
+  // List progressive web apps
+  async projectPwaList(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID, query, projectPwaID, access, deleted, limit, incTotal, pageCursor, sort } =
+      (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.projectPwaListEndpoint({
+        projectID,
+      }),
+    }
+    cfg.params = {
+      query,
+      projectPwaID,
+      access,
+      deleted,
+      limit,
+      incTotal,
+      pageCursor,
+      sort,
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectPwaListCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectPwaList(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectPwaListEndpoint(a: KV): string {
+    const { projectID } = a || {}
+    return `/projects/${projectID}/pwas/`
+  }
+
+  // Create progressive web app
+  async projectPwaCreate(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const {
+      projectID,
+      name,
+      url,
+      access,
+      clientID,
+      description,
+      controls,
+      stores,
+      maintainerType,
+      maintainerUserID,
+      maintainerName,
+      maintainerContact,
+      sourceVersion,
+      sourceRepo,
+      sourceRef,
+      sourceNote,
+    } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'post',
+      url: this.projectPwaCreateEndpoint({
+        projectID,
+      }),
+    }
+    cfg.data = {
+      name,
+      url,
+      access,
+      clientID,
+      description,
+      controls,
+      stores,
+      maintainerType,
+      maintainerUserID,
+      maintainerName,
+      maintainerContact,
+      sourceVersion,
+      sourceRepo,
+      sourceRef,
+      sourceNote,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectPwaCreateCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectPwaCreate(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectPwaCreateEndpoint(a: KV): string {
+    const { projectID } = a || {}
+    return `/projects/${projectID}/pwas/`
+  }
+
+  // Read progressive web app
+  async projectPwaRead(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID, projectPwaID } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    if (!projectPwaID) {
+      throw Error('field projectPwaID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'get',
+      url: this.projectPwaReadEndpoint({
+        projectID,
+        projectPwaID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectPwaReadCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectPwaRead(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectPwaReadEndpoint(a: KV): string {
+    const { projectID, projectPwaID } = a || {}
+    return `/projects/${projectID}/pwas/${projectPwaID}`
+  }
+
+  // Update progressive web app
+  async projectPwaUpdate(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const {
+      projectID,
+      projectPwaID,
+      name,
+      url,
+      access,
+      clientID,
+      description,
+      controls,
+      stores,
+      maintainerType,
+      maintainerUserID,
+      maintainerName,
+      maintainerContact,
+      sourceVersion,
+      sourceRepo,
+      sourceRef,
+      sourceNote,
+      updatedAt,
+    } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    if (!projectPwaID) {
+      throw Error('field projectPwaID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'put',
+      url: this.projectPwaUpdateEndpoint({
+        projectID,
+        projectPwaID,
+      }),
+    }
+    cfg.data = {
+      name,
+      url,
+      access,
+      clientID,
+      description,
+      controls,
+      stores,
+      maintainerType,
+      maintainerUserID,
+      maintainerName,
+      maintainerContact,
+      sourceVersion,
+      sourceRepo,
+      sourceRef,
+      sourceNote,
+      updatedAt,
+    }
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectPwaUpdateCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectPwaUpdate(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectPwaUpdateEndpoint(a: KV): string {
+    const { projectID, projectPwaID } = a || {}
+    return `/projects/${projectID}/pwas/${projectPwaID}`
+  }
+
+  // Delete progressive web app
+  async projectPwaDelete(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const { projectID, projectPwaID } = (a as KV) || {}
+    if (!projectID) {
+      throw Error('field projectID is empty')
+    }
+    if (!projectPwaID) {
+      throw Error('field projectPwaID is empty')
+    }
+    const cfg: AxiosRequestConfig = {
+      ...extra,
+      method: 'delete',
+      url: this.projectPwaDeleteEndpoint({
+        projectID,
+        projectPwaID,
+      }),
+    }
+
+    return this.api()
+      .request(cfg)
+      .then(result => stdResolve(result))
+  }
+
+  projectPwaDeleteCancellable(
+    a: KV,
+    extra: AxiosRequestConfig = {},
+  ): { response: (a: KV, extra?: AxiosRequestConfig) => Promise<KV>; cancel: () => void } {
+    const cancelTokenSource = axios.CancelToken.source()
+    const options = { ...extra, cancelToken: cancelTokenSource.token }
+
+    return {
+      response: () => this.projectPwaDelete(a, options),
+      cancel: () => {
+        cancelTokenSource.cancel()
+      },
+    }
+  }
+
+  projectPwaDeleteEndpoint(a: KV): string {
+    const { projectID, projectPwaID } = a || {}
+    return `/projects/${projectID}/pwas/${projectPwaID}`
+  }
+
   // List DPIA processes
   async projectDpiaList(a: KV, extra: AxiosRequestConfig = {}): Promise<KV> {
     const { projectID, query, projectDpiaID, result, deleted, limit, incTotal, pageCursor, sort } =

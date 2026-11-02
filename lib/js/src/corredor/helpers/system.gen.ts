@@ -92,6 +92,7 @@ const refs: RefSpec = {
     by: [],
     parents: ['projectID'],
   },
+  projectPwa: { idField: 'projectPwaID', list: 'projectPwaList', by: [], parents: ['projectID'] },
   projectDpia: {
     idField: 'projectDpiaID',
     list: 'projectDpiaList',
@@ -2571,6 +2572,49 @@ export default class GeneratedSystemHelper {
       args,
     )
     return this.SystemAPI.projectExternalFormDelete(args, extra)
+  }
+
+  // List progressive web apps
+  // Mirrors SystemAPI.projectPwaList.
+  async findProjectPwas(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'projectID')
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    return this.SystemAPI.projectPwaList(args, extra)
+  }
+
+  // Create progressive web app
+  // Mirrors SystemAPI.projectPwaCreate.
+  async createProjectPwa(a: IdArgs = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a, 'projectID')
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    return this.SystemAPI.projectPwaCreate(args, extra)
+  }
+
+  // Read progressive web app
+  // Mirrors SystemAPI.projectPwaRead.
+  async findProjectPwaByID(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    args.projectPwaID = await this.resolveRef('projectPwa', args.projectPwaID, args)
+    return this.SystemAPI.projectPwaRead(args, extra)
+  }
+
+  // Update progressive web app
+  // Mirrors SystemAPI.projectPwaUpdate.
+  async updateProjectPwa(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    args.projectPwaID = await this.resolveRef('projectPwa', args.projectPwaID, args)
+    return this.SystemAPI.projectPwaUpdate(args, extra)
+  }
+
+  // Delete progressive web app
+  // Mirrors SystemAPI.projectPwaDelete.
+  async deleteProjectPwa(a: Args = {}, extra: AxiosRequestConfig = {}): Promise<KV> {
+    const args = argsOf(a)
+    args.projectID = await this.resolveRef('project', args.projectID, args)
+    args.projectPwaID = await this.resolveRef('projectPwa', args.projectPwaID, args)
+    return this.SystemAPI.projectPwaDelete(args, extra)
   }
 
   // List DPIA processes

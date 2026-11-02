@@ -3439,6 +3439,82 @@ func TestProjectExternalFormSetIDs(t *testing.T) {
 	}
 }
 
+func TestProjectPwaSetWalk(t *testing.T) {
+	var (
+		value = make(ProjectPwaSet, 3)
+		req   = require.New(t)
+	)
+
+	{
+		err := value.Walk(func(*ProjectPwa) error { return nil })
+		req.NoError(err)
+	}
+
+	req.Error(value.Walk(func(*ProjectPwa) error { return fmt.Errorf("walk error") }))
+}
+
+func TestProjectPwaSetFilter(t *testing.T) {
+	var (
+		value = make(ProjectPwaSet, 3)
+		req   = require.New(t)
+	)
+
+	{
+		set, err := value.Filter(func(*ProjectPwa) (bool, error) { return true, nil })
+		req.NoError(err)
+		req.Equal(len(set), len(value))
+	}
+
+	{
+		found := false
+		set, err := value.Filter(func(*ProjectPwa) (bool, error) {
+			if !found {
+				found = true
+				return found, nil
+			}
+			return false, nil
+		})
+		req.NoError(err)
+		req.Len(set, 1)
+	}
+
+	{
+		_, err := value.Filter(func(*ProjectPwa) (bool, error) {
+			return false, fmt.Errorf("filter error")
+		})
+		req.Error(err)
+	}
+}
+
+func TestProjectPwaSetIDs(t *testing.T) {
+	var (
+		value = make(ProjectPwaSet, 3)
+		req   = require.New(t)
+	)
+
+	value[0] = new(ProjectPwa)
+	value[1] = new(ProjectPwa)
+	value[2] = new(ProjectPwa)
+	value[0].ID = 1
+	value[1].ID = 2
+	value[2].ID = 3
+
+	{
+		val := value.FindByID(2)
+		req.Equal(uint64(2), val.ID)
+	}
+
+	{
+		val := value.FindByID(4)
+		req.Nil(val)
+	}
+
+	{
+		val := value.IDs()
+		req.Equal(len(val), len(value))
+	}
+}
+
 func TestProjectKnowledgeRegisterSetWalk(t *testing.T) {
 	var (
 		value = make(ProjectKnowledgeRegisterSet, 3)

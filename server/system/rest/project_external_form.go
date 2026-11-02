@@ -19,7 +19,7 @@ type (
 	projectExternalFormPayload struct {
 		*types.ProjectExternalForm
 
-		Requirements []types.ProjectExternalFormRequirement `json:"requirements"`
+		Requirements []types.ProjectExternalRequirement `json:"requirements"`
 
 		CanUpdate bool `json:"canUpdate"`
 		CanDelete bool `json:"canDelete"`
@@ -72,8 +72,8 @@ func externalFormMeta(description string, controls []string, mType string, mUser
 	return types.ProjectExternalFormMeta{
 		Description: description,
 		Controls:    controls,
-		Maintainer:  types.ProjectExternalFormMaintainer{Type: mType, UserID: mUser, Name: mName, Contact: mContact},
-		Source:      types.ProjectExternalFormSource{Version: sVersion, Repo: sRepo, Ref: sRef, Note: sNote},
+		Maintainer:  types.ProjectExternalMaintainer{Type: mType, UserID: mUser, Name: mName, Contact: mContact},
+		Source:      types.ProjectExternalSource{Version: sVersion, Repo: sRepo, Ref: sRef, Note: sNote},
 	}
 }
 

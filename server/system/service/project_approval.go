@@ -205,6 +205,16 @@ func (svc *project) governanceLines(ctx context.Context, draft *types.Project) (
 		}
 	}
 
+	pwas, _, err := store.SearchProjectPwas(ctx, svc.store, types.ProjectPwaFilter{ProjectID: draft.ID})
+	if err != nil {
+		return nil, err
+	}
+	for _, r := range pwas {
+		if err = add("pwa", r); err != nil {
+			return nil, err
+		}
+	}
+
 	kbr, _, err := store.SearchProjectKnowledgeRegisters(ctx, svc.store, types.ProjectKnowledgeRegisterFilter{ProjectID: draft.ID})
 	if err != nil {
 		return nil, err

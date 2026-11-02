@@ -1,0 +1,20 @@
+errors:
+  generic: Something went wrong on the server, so the request couldn't be completed. Try again, and contact your administrator if it keeps happening.
+  clientNotInProject: The auth client has to be one of this project's own, from Build › Auth clients.
+  clientNotSignIn: A progressive web app signs people in, so its auth client has to be one people sign in through, not an outside system's.
+  invalidAccess: A progressive web app is either public or needs sign-in.
+  invalidControl: One of the controls isn't a control a progressive web app can have.
+  invalidID: The progressive web app ID is missing or isn't valid.
+  invalidMaintainer: Say who maintains the app — an AI, a project member or an organisation — and name them.
+  invalidStore: Each store needs a name, a kind and how it is encrypted.
+  invalidURL: The start URL has to be a full http or https address.
+  maintainerNotMember: The person who maintains the app has to be a member of the project.
+  missingName: A progressive web app needs a name.
+  missingProject: A progressive web app needs a project.
+  notAllowedToCreate: You don't have permission to add progressive web apps.
+  notAllowedToDelete: You don't have permission to remove this progressive web app.
+  notAllowedToRead: You don't have permission to view this progressive web app.
+  notAllowedToSearch: You don't have permission to search or list progressive web apps.
+  notAllowedToUpdate: You don't have permission to change this progressive web app.
+  notFound: This progressive web app doesn't exist or has been removed.
+  staleData: Someone else changed this progressive web app after you opened it. Refresh to see the latest version.

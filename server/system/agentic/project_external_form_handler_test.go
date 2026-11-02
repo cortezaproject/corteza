@@ -18,7 +18,7 @@ type fakeExternalForms struct {
 	clients map[uint64]*sysTypes.AuthClient
 }
 
-func (f fakeExternalForms) Requirements(_ context.Context, form *sysTypes.ProjectExternalForm) ([]sysTypes.ProjectExternalFormRequirement, error) {
+func (f fakeExternalForms) Requirements(_ context.Context, form *sysTypes.ProjectExternalForm) ([]sysTypes.ProjectExternalRequirement, error) {
 	return form.Requirements(f.clients[form.ClientID]), nil
 }
 
@@ -65,16 +65,16 @@ func externalFormFixture(t *testing.T) fakeExternalForms {
 			func(r *sysTypes.ProjectExternalForm, id uint64) { r.ID = id },
 			&sysTypes.ProjectExternalForm{
 				ID: 70, ProjectID: draftProjectID, Name: "Claim intake", URL: "https://forms.example.com/claim",
-				Access: sysTypes.ExternalFormAccessSignIn, ClientID: 40,
+				Access: sysTypes.ExternalAccessSignIn, ClientID: 40,
 				Meta: sysTypes.ProjectExternalFormMeta{
 					Description: "Claimants file a claim.",
 					Controls:    []string{"https", "validate", "nostore", "csp"},
-					Maintainer:  sysTypes.ProjectExternalFormMaintainer{Type: sysTypes.ExternalFormMaintainerOrg, Name: "Acme", Contact: "ops@acme.example"},
-					Source:      sysTypes.ProjectExternalFormSource{Version: "1.4.0", Repo: "git@example.com:acme/forms.git", Ref: "v1.4.0"},
+					Maintainer:  sysTypes.ProjectExternalMaintainer{Type: sysTypes.ExternalMaintainerOrg, Name: "Acme", Contact: "ops@acme.example"},
+					Source:      sysTypes.ProjectExternalSource{Version: "1.4.0", Repo: "git@example.com:acme/forms.git", Ref: "v1.4.0"},
 				},
 			},
-			&sysTypes.ProjectExternalForm{ID: 71, ProjectID: otherProjectID, Name: "Elsewhere", Access: sysTypes.ExternalFormAccessPublic},
-			&sysTypes.ProjectExternalForm{ID: 72, ProjectID: activeProjectID, Name: "Live intake", Access: sysTypes.ExternalFormAccessPublic},
+			&sysTypes.ProjectExternalForm{ID: 71, ProjectID: otherProjectID, Name: "Elsewhere", Access: sysTypes.ExternalAccessPublic},
+			&sysTypes.ProjectExternalForm{ID: 72, ProjectID: activeProjectID, Name: "Live intake", Access: sysTypes.ExternalAccessPublic},
 		),
 		clients: clients,
 	}

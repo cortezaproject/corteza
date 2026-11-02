@@ -25,28 +25,28 @@ var externalFormService = func() sysService.ProjectExternalFormService {
 }
 
 var (
-	externalFormAccesses    = []string{sysTypes.ExternalFormAccessPublic, sysTypes.ExternalFormAccessSignIn}
-	externalFormMaintainers = []string{sysTypes.ExternalFormMaintainerPerson, sysTypes.ExternalFormMaintainerAI, sysTypes.ExternalFormMaintainerOrg}
+	externalFormAccesses    = []string{sysTypes.ExternalAccessPublic, sysTypes.ExternalAccessSignIn}
+	externalFormMaintainers = []string{sysTypes.ExternalMaintainerPerson, sysTypes.ExternalMaintainerAI, sysTypes.ExternalMaintainerOrg}
 )
 
 // externalFormDetail is one form as the tools return it, keyed by the same
 // names the create and update tools take where they are flat.
 type externalFormDetail struct {
-	ExternalFormID   string                                    `json:"externalFormID"`
-	ProjectID        string                                    `json:"projectID"`
-	Name             string                                    `json:"name"`
-	URL              string                                    `json:"formURL,omitempty"`
-	Access           string                                    `json:"access"`
-	ClientID         string                                    `json:"clientID,omitempty"`
-	Description      string                                    `json:"description,omitempty"`
-	Controls         []string                                  `json:"controls"`
-	RequiredControls []string                                  `json:"requiredControls"`
-	Maintainer       sysTypes.ProjectExternalFormMaintainer    `json:"maintainer"`
-	Source           sysTypes.ProjectExternalFormSource        `json:"source"`
-	Requirements     []sysTypes.ProjectExternalFormRequirement `json:"requirements"`
-	Open             []string                                  `json:"open"`
-	CreatedAt        time.Time                                 `json:"createdAt"`
-	UpdatedAt        *time.Time                                `json:"updatedAt,omitempty"`
+	ExternalFormID   string                                `json:"externalFormID"`
+	ProjectID        string                                `json:"projectID"`
+	Name             string                                `json:"name"`
+	URL              string                                `json:"formURL,omitempty"`
+	Access           string                                `json:"access"`
+	ClientID         string                                `json:"clientID,omitempty"`
+	Description      string                                `json:"description,omitempty"`
+	Controls         []string                              `json:"controls"`
+	RequiredControls []string                              `json:"requiredControls"`
+	Maintainer       sysTypes.ProjectExternalMaintainer    `json:"maintainer"`
+	Source           sysTypes.ProjectExternalSource        `json:"source"`
+	Requirements     []sysTypes.ProjectExternalRequirement `json:"requirements"`
+	Open             []string                              `json:"open"`
+	CreatedAt        time.Time                             `json:"createdAt"`
+	UpdatedAt        *time.Time                            `json:"updatedAt,omitempty"`
 }
 
 // externalFormItem is a form in list mode.
@@ -232,7 +232,7 @@ func externalFormResult(ctx context.Context, f *sysTypes.ProjectExternalForm) (*
 }
 
 // openRequirements are the keys of the requirements not met.
-func openRequirements(req []sysTypes.ProjectExternalFormRequirement) []string {
+func openRequirements(req []sysTypes.ProjectExternalRequirement) []string {
 	out := []string{}
 	for _, r := range req {
 		if !r.Met {
@@ -266,7 +266,7 @@ func applyExternalFormArgs(ctx context.Context, p *sysTypes.Project, f *sysTypes
 
 	m := &f.Meta
 	setText(args, "description", &m.Description)
-	if err = setExternalFormControls(args, &m.Controls); err != nil {
+	if err = setExternalControls(args, sysTypes.ExternalFormControls, &m.Controls); err != nil {
 		return
 	}
 
@@ -288,9 +288,9 @@ func applyExternalFormArgs(ctx context.Context, p *sysTypes.Project, f *sysTypes
 	return nil
 }
 
-// setExternalFormControls overlays the controls, sent as a JSON array or a
-// comma-separated list; each must be a known control and is kept once.
-func setExternalFormControls(args map[string]any, dst *[]string) error {
+// setExternalControls overlays the controls, sent as a JSON array or a
+// comma-separated list; each must be one of cc and is kept once.
+func setExternalControls(args map[string]any, cc []sysTypes.ExternalControl, dst *[]string) error {
 	raw, ok := args["controls"]
 	if !ok || raw == nil {
 		return nil
@@ -307,15 +307,15 @@ func setExternalFormControls(args map[string]any, dst *[]string) error {
 		return err
 	}
 
-	allowed := make([]string, 0, len(sysTypes.ExternalFormControls))
-	for _, c := range sysTypes.ExternalFormControls {
+	allowed := make([]string, 0, len(cc))
+	for _, c := range cc {
 		allowed = append(allowed, c.Key)
 	}
 
 	out := make([]string, 0, len(vv))
 	for _, v := range vv {
 		k := strings.ToLower(strings.TrimSpace(v))
-		if !sysTypes.IsExternalFormControl(k) {
+		if !slices.Contains(allowed, k) {
 			return fmt.Errorf("controls must hold only %s; got %q", strings.Join(allowed, ", "), v)
 		}
 		if !slices.Contains(out, k) {

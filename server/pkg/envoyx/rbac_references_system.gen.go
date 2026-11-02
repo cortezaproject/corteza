@@ -387,6 +387,19 @@ func SystemProjectExternalFormRbacReferences(projectExternalForm string) (res *R
 	return
 }
 
+// SystemProjectPwaRbacReferences generates RBAC references
+//
+// Resources with "envoy: false" are skipped
+//
+// This function is auto-generated
+func SystemProjectPwaRbacReferences(projectPwa string) (res *Ref, pp []*Ref, err error) {
+	if projectPwa != "*" {
+		res = &Ref{ResourceType: types.ProjectPwaResourceType, Identifiers: MakeIdentifiers(projectPwa)}
+	}
+
+	return
+}
+
 // SystemProjectKnowledgeRegisterRbacReferences generates RBAC references
 //
 // Resources with "envoy: false" are skipped

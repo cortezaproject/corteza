@@ -165,6 +165,7 @@ func (svc accessControl) Resources() []rbac.Resource {
 		rbac.NewResource(types.ProjectSensitiveDataRbacResource(0)),
 		rbac.NewResource(types.ProjectDpiaRbacResource(0)),
 		rbac.NewResource(types.ProjectExternalFormRbacResource(0)),
+		rbac.NewResource(types.ProjectPwaRbacResource(0)),
 		rbac.NewResource(types.ProjectKnowledgeRegisterRbacResource(0)),
 		rbac.NewResource(types.ProjectRuntimeEnforcementRbacResource(0)),
 		rbac.NewResource(types.ProjectMonitoringRuleRbacResource(0)),
@@ -750,6 +751,21 @@ func (svc accessControl) List() (out []map[string]string) {
 			"op":   "delete",
 		},
 		{
+			"type": types.ProjectPwaResourceType,
+			"any":  types.ProjectPwaRbacResource(0),
+			"op":   "read",
+		},
+		{
+			"type": types.ProjectPwaResourceType,
+			"any":  types.ProjectPwaRbacResource(0),
+			"op":   "update",
+		},
+		{
+			"type": types.ProjectPwaResourceType,
+			"any":  types.ProjectPwaRbacResource(0),
+			"op":   "delete",
+		},
+		{
 			"type": types.ProjectKnowledgeRegisterResourceType,
 			"any":  types.ProjectKnowledgeRegisterRbacResource(0),
 			"op":   "read",
@@ -1193,6 +1209,16 @@ func (svc accessControl) List() (out []map[string]string) {
 			"type": types.ComponentResourceType,
 			"any":  types.ComponentRbacResource(),
 			"op":   "project-external-forms.search",
+		},
+		{
+			"type": types.ComponentResourceType,
+			"any":  types.ComponentRbacResource(),
+			"op":   "project-pwa.create",
+		},
+		{
+			"type": types.ComponentResourceType,
+			"any":  types.ComponentRbacResource(),
+			"op":   "project-pwas.search",
 		},
 		{
 			"type": types.ComponentResourceType,
@@ -2137,6 +2163,27 @@ func (svc accessControl) CanDeleteProjectExternalForm(ctx context.Context, r *ty
 	return svc.can(ctx, "delete", r)
 }
 
+// CanReadProjectPwa checks if current user can read progressive web app
+//
+// This function is auto-generated
+func (svc accessControl) CanReadProjectPwa(ctx context.Context, r *types.ProjectPwa) bool {
+	return svc.can(ctx, "read", r)
+}
+
+// CanUpdateProjectPwa checks if current user can update progressive web app
+//
+// This function is auto-generated
+func (svc accessControl) CanUpdateProjectPwa(ctx context.Context, r *types.ProjectPwa) bool {
+	return svc.can(ctx, "update", r)
+}
+
+// CanDeleteProjectPwa checks if current user can delete progressive web app
+//
+// This function is auto-generated
+func (svc accessControl) CanDeleteProjectPwa(ctx context.Context, r *types.ProjectPwa) bool {
+	return svc.can(ctx, "delete", r)
+}
+
 // CanReadProjectKnowledgeRegister checks if current user can read knowledge register entry
 //
 // This function is auto-generated
@@ -2834,6 +2881,22 @@ func (svc accessControl) CanSearchProjectExternalForms(ctx context.Context) bool
 	return svc.can(ctx, "project-external-forms.search", r)
 }
 
+// CanCreateProjectPwa checks if current user can create progressive web apps
+//
+// This function is auto-generated
+func (svc accessControl) CanCreateProjectPwa(ctx context.Context) bool {
+	r := &types.Component{}
+	return svc.can(ctx, "project-pwa.create", r)
+}
+
+// CanSearchProjectPwas checks if current user can list, search or filter progressive web apps
+//
+// This function is auto-generated
+func (svc accessControl) CanSearchProjectPwas(ctx context.Context) bool {
+	r := &types.Component{}
+	return svc.can(ctx, "project-pwas.search", r)
+}
+
 // CanCreateProjectKnowledgeRegister checks if current user can create knowledge register entries
 //
 // This function is auto-generated
@@ -2961,6 +3024,8 @@ func rbacResourceValidator(r string, oo ...string) error {
 		return rbacProjectDpiaResourceValidator(r, oo...)
 	case types.ProjectExternalFormResourceType:
 		return rbacProjectExternalFormResourceValidator(r, oo...)
+	case types.ProjectPwaResourceType:
+		return rbacProjectPwaResourceValidator(r, oo...)
 	case types.ProjectKnowledgeRegisterResourceType:
 		return rbacProjectKnowledgeRegisterResourceValidator(r, oo...)
 	case types.ProjectRuntimeEnforcementResourceType:
@@ -3172,6 +3237,12 @@ func (svc accessControl) resourceLoader(ctx context.Context, resource string) (r
 		}
 
 		return loadProjectExternalForm(ctx, svc.store, ids[0])
+	case types.ProjectPwaResourceType:
+		if hasWildcard {
+			return rbac.NewResource(types.ProjectPwaRbacResource(ids[0])), nil
+		}
+
+		return loadProjectPwa(ctx, svc.store, ids[0])
 	case types.ProjectKnowledgeRegisterResourceType:
 		if hasWildcard {
 			return rbac.NewResource(types.ProjectKnowledgeRegisterRbacResource(ids[0])), nil
@@ -3416,6 +3487,12 @@ func rbacResourceOperations(r string) map[string]bool {
 			"update": true,
 			"delete": true,
 		}
+	case types.ProjectPwaResourceType:
+		return map[string]bool{
+			"read":   true,
+			"update": true,
+			"delete": true,
+		}
 	case types.ProjectKnowledgeRegisterResourceType:
 		return map[string]bool{
 			"read":   true,
@@ -3522,6 +3599,8 @@ func rbacResourceOperations(r string) map[string]bool {
 			"project-dpias.search":                true,
 			"project-external-form.create":        true,
 			"project-external-forms.search":       true,
+			"project-pwa.create":                  true,
+			"project-pwas.search":                 true,
 			"project-knowledge-register.create":   true,
 			"project-knowledge-registers.search":  true,
 			"project-runtime-enforcement.create":  true,
@@ -4831,6 +4910,51 @@ func rbacProjectExternalFormResourceValidator(r string, oo ...string) error {
 		if pp[i] != "*" {
 			if i > 0 && pp[i-1] == "*" {
 				return fmt.Errorf("invalid path wildcard level (%d) for projectExternalForm resource", i)
+			}
+
+			if _, err := cast.ToUint64E(pp[i]); err != nil {
+				return fmt.Errorf("invalid reference for %s: '%s'", prc[i], pp[i])
+			}
+		}
+	}
+	return nil
+}
+
+// rbacProjectPwaResourceValidator checks validity of RBAC resource and operations
+//
+// # Notes
+// Can be called without operations to check for validity of resource string only
+//
+// This function is auto-generated
+func rbacProjectPwaResourceValidator(r string, oo ...string) error {
+	if !strings.HasPrefix(r, types.ProjectPwaResourceType) {
+		// expecting resource to always include path
+		return fmt.Errorf("invalid resource type")
+	}
+
+	defOps := rbacResourceOperations(r)
+	for _, o := range oo {
+		if !defOps[o] {
+			return fmt.Errorf("invalid operation '%s' for projectPwa resource", o)
+		}
+	}
+
+	const sep = "/"
+	var (
+		pp  = strings.Split(strings.Trim(r[len(types.ProjectPwaResourceType):], sep), sep)
+		prc = []string{
+			"ID",
+		}
+	)
+
+	if len(pp) != len(prc) {
+		return fmt.Errorf("invalid resource path structure")
+	}
+
+	for i := 0; i < len(pp); i++ {
+		if pp[i] != "*" {
+			if i > 0 && pp[i-1] == "*" {
+				return fmt.Errorf("invalid path wildcard level (%d) for projectPwa resource", i)
 			}
 
 			if _, err := cast.ToUint64E(pp[i]); err != nil {

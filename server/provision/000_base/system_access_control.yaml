@@ -34,6 +34,7 @@ allow:
       - project-ai-systems.search
       - project-dpias.search
       - project-external-forms.search
+      - project-pwas.search
       - project-requests.search
       - agents.search
       - chatbots.search
@@ -70,6 +71,8 @@ allow:
     corteza::system:project-dpia/*:
       - read
     corteza::system:project-external-form/*:
+      - read
+    corteza::system:project-pwa/*:
       - read
     corteza::system:project-request/*:
       - read
@@ -120,6 +123,9 @@ allow:
       - delete
       - source.manage
     corteza::system:project-external-form/*:
+      - update
+      - delete
+    corteza::system:project-pwa/*:
       - update
       - delete
 
@@ -228,6 +234,8 @@ allow:
       - project-dpias.search
       - project-external-form.create
       - project-external-forms.search
+      - project-pwa.create
+      - project-pwas.search
       - project-knowledge-register.create
       - project-knowledge-registers.search
       - project-runtime-enforcement.create
@@ -416,6 +424,11 @@ allow:
       - delete
 
     corteza::system:project-external-form/*:
+      - read
+      - update
+      - delete
+
+    corteza::system:project-pwa/*:
       - read
       - update
       - delete

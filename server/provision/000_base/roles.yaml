@@ -107,6 +107,7 @@ roles:
           - corteza::system:project-ai-system
           - corteza::system:project-dpia
           - corteza::system:project-external-form
+          - corteza::system:project-pwa
           - corteza::system:project-request
           - corteza::system:auth-client
           - corteza::system:agent
@@ -131,8 +132,8 @@ roles:
         Automatically assigned to the members of a project whose project role
         may edit its Build stage, on that project's namespace: they build its
         modules, pages and charts, and its agents, chatbots, knowledge bases,
-        automations, custom apps, end-user roles and external forms, and write
-        a draft's records.
+        automations, custom apps, end-user roles, external forms and
+        progressive web apps, and write a draft's records.
       context:
         expr: has(resource.projectBuilders, userID)
         resourceType:
@@ -144,6 +145,7 @@ roles:
           - corteza::system:role
           - corteza::system:application
           - corteza::system:project-external-form
+          - corteza::system:project-pwa
           - corteza::automation:workflow
           - corteza::automation:ng-automation
           - corteza::compose:namespace

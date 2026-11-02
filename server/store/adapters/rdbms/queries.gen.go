@@ -7553,6 +7553,130 @@ var (
 		}
 	}
 
+	// projectPwaTable represents projectPwas store table
+	//
+	// This value is auto-generated
+	projectPwaTable = goqu.T("project_pwas")
+
+	// projectPwaSelectQuery assembles select query for fetching projectPwas
+	//
+	// This function is auto-generated
+	projectPwaSelectQuery = func(d goqu.DialectWrapper) *goqu.SelectDataset {
+		return d.Select(
+			"id",
+			"rel_tenant",
+			"rel_project",
+			"name",
+			"url",
+			"access",
+			"rel_auth_client",
+			"meta",
+			"created_at",
+			"updated_at",
+			"deleted_at",
+			"created_by",
+			"updated_by",
+			"deleted_by",
+		).From(projectPwaTable)
+	}
+
+	// projectPwaInsertQuery assembles query inserting projectPwas
+	//
+	// This function is auto-generated
+	projectPwaInsertQuery = func(d goqu.DialectWrapper, res *systemType.ProjectPwa) *goqu.InsertDataset {
+		return d.Insert(projectPwaTable).
+			Rows(goqu.Record{
+				"id":              res.ID,
+				"rel_tenant":      res.TenantID,
+				"rel_project":     res.ProjectID,
+				"name":            res.Name,
+				"url":             res.URL,
+				"access":          res.Access,
+				"rel_auth_client": res.ClientID,
+				"meta":            res.Meta,
+				"created_at":      res.CreatedAt,
+				"updated_at":      res.UpdatedAt,
+				"deleted_at":      res.DeletedAt,
+				"created_by":      res.CreatedBy,
+				"updated_by":      res.UpdatedBy,
+				"deleted_by":      res.DeletedBy,
+			})
+	}
+
+	// projectPwaUpsertQuery assembles (insert+on-conflict) query for replacing projectPwas
+	//
+	// This function is auto-generated
+	projectPwaUpsertQuery = func(d goqu.DialectWrapper, res *systemType.ProjectPwa) *goqu.InsertDataset {
+		var target = `,id`
+
+		return projectPwaInsertQuery(d, res).
+			OnConflict(
+				goqu.DoUpdate(target[1:],
+					goqu.Record{
+						"rel_tenant":      res.TenantID,
+						"rel_project":     res.ProjectID,
+						"name":            res.Name,
+						"url":             res.URL,
+						"access":          res.Access,
+						"rel_auth_client": res.ClientID,
+						"meta":            res.Meta,
+						"created_at":      res.CreatedAt,
+						"updated_at":      res.UpdatedAt,
+						"deleted_at":      res.DeletedAt,
+						"created_by":      res.CreatedBy,
+						"updated_by":      res.UpdatedBy,
+						"deleted_by":      res.DeletedBy,
+					},
+				),
+			)
+	}
+
+	// projectPwaUpdateQuery assembles query for updating projectPwas
+	//
+	// This function is auto-generated
+	projectPwaUpdateQuery = func(d goqu.DialectWrapper, res *systemType.ProjectPwa) *goqu.UpdateDataset {
+		return d.Update(projectPwaTable).
+			Set(goqu.Record{
+				"rel_tenant":      res.TenantID,
+				"rel_project":     res.ProjectID,
+				"name":            res.Name,
+				"url":             res.URL,
+				"access":          res.Access,
+				"rel_auth_client": res.ClientID,
+				"meta":            res.Meta,
+				"created_at":      res.CreatedAt,
+				"updated_at":      res.UpdatedAt,
+				"deleted_at":      res.DeletedAt,
+				"created_by":      res.CreatedBy,
+				"updated_by":      res.UpdatedBy,
+				"deleted_by":      res.DeletedBy,
+			}).
+			Where(projectPwaPrimaryKeys(res))
+	}
+
+	// projectPwaDeleteQuery assembles delete query for removing projectPwas
+	//
+	// This function is auto-generated
+	projectPwaDeleteQuery = func(d goqu.DialectWrapper, ee ...goqu.Expression) *goqu.DeleteDataset {
+		return d.Delete(projectPwaTable).Where(ee...)
+	}
+
+	// projectPwaDeleteQuery assembles delete query for removing projectPwas
+	//
+	// This function is auto-generated
+	projectPwaTruncateQuery = func(d goqu.DialectWrapper) *goqu.TruncateDataset {
+		return d.Truncate(projectPwaTable)
+	}
+
+	// projectPwaPrimaryKeys assembles set of conditions for all primary keys
+	//
+	// This function is auto-generated
+	projectPwaPrimaryKeys = func(res *systemType.ProjectPwa) goqu.Ex {
+		return goqu.Ex{
+			"id": res.ID,
+		}
+	}
+
 	// projectRequestTable represents projectRequests store table
 	//
 	// This value is auto-generated

@@ -523,11 +523,22 @@ func TestCreateRevision_CopiesEveryProjectScopedKind(t *testing.T) {
 		ID:        nextID(),
 		ProjectID: parent.ID,
 		Name:      "Supplier registration",
-		Access:    types.ExternalFormAccessPublic,
+		Access:    types.ExternalAccessPublic,
 		ClientID:  formClient,
 		Meta: types.ProjectExternalFormMeta{
 			Controls: []string{"https", "bot"},
-			Source:   types.ProjectExternalFormSource{Version: "v1", Repo: "https://git.example.com/f", Ref: "v1"},
+			Source:   types.ProjectExternalSource{Version: "v1", Repo: "https://git.example.com/f", Ref: "v1"},
+		},
+		CreatedAt: time.Now(),
+	}))
+	require.NoError(t, store.CreateProjectPwa(ctx, s, &types.ProjectPwa{
+		ID:        nextID(),
+		ProjectID: parent.ID,
+		Name:      "Field inspections",
+		Access:    types.ExternalAccessSignIn,
+		ClientID:  formClient,
+		Meta: types.ProjectPwaMeta{
+			Stores: []types.ProjectPwaStore{{Name: "inspections", Kind: types.PwaStoreIndexedDB, Encryption: types.PwaEncryptionSession}},
 		},
 		CreatedAt: time.Now(),
 	}))
@@ -719,6 +730,13 @@ func TestCreateRevision_CopiesEveryProjectScopedKind(t *testing.T) {
 	require.Equal(t, formClient, draftForms[0].ClientID)
 	require.Equal(t, []string{"https", "bot"}, draftForms[0].Meta.Controls)
 	require.Equal(t, "v1", draftForms[0].Meta.Source.Ref)
+
+	// PWAs: per revision, their stores with them.
+	draftPwas, _, err := store.SearchProjectPwas(ctx, s, types.ProjectPwaFilter{ProjectID: rev.ID})
+	require.NoError(t, err)
+	require.Len(t, draftPwas, 1)
+	require.Equal(t, formClient, draftPwas[0].ClientID)
+	require.Equal(t, "inspections", draftPwas[0].Meta.Stores[0].Name)
 
 	draftRegister, _, err := store.SearchProjectKnowledgeRegisters(ctx, s, types.ProjectKnowledgeRegisterFilter{ProjectID: rev.ID})
 	require.NoError(t, err)

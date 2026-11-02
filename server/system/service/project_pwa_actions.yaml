@@ -1,0 +1,122 @@
+# List of loggable service actions
+
+resource: system:project-pwa
+service: projectPwa
+title: "Progressive Web App Actions"
+
+defaultActionSeverity: notice
+
+defaultErrorSeverity: error
+
+import:
+  - github.com/crusttech/human/server/system/types
+
+props:
+  - name: projectPwa
+    type: "*types.ProjectPwa"
+    fields: [ name, ID ]
+  - name: new
+    type: "*types.ProjectPwa"
+    fields: [ name, ID ]
+  - name: update
+    type: "*types.ProjectPwa"
+    fields: [ name, ID ]
+  - name: search
+    type: "*types.ProjectPwaFilter"
+    fields: [ ]
+
+actions:
+  - action: search
+    title: "Search Progressive Web Apps"
+    log: "searched for progressive web apps"
+    severity: info
+
+  - action: lookup
+    title: "View Progressive Web App"
+    log: "looked-up for a {{projectPwa}}"
+    severity: info
+
+  - action: create
+    title: "Create Progressive Web App"
+    log: "created {{projectPwa}}"
+
+  - action: update
+    title: "Update Progressive Web App"
+    log: "updated {{projectPwa}}"
+
+  - action: delete
+    title: "Delete Progressive Web App"
+    log: "deleted {{projectPwa}}"
+
+errors:
+  - error: notFound
+    message: "progressive web app not found"
+    severity: warning
+
+  - error: invalidID
+    message: "invalid ID"
+    severity: warning
+
+  - error: missingProject
+    message: "project is required"
+    severity: warning
+
+  - error: missingName
+    message: "name is required"
+    severity: warning
+
+  - error: invalidURL
+    message: "the start URL must be an absolute http or https address"
+    severity: warning
+
+  - error: invalidAccess
+    message: "access must be public or signin"
+    severity: warning
+
+  - error: invalidControl
+    message: "a control is not one of the progressive web app controls"
+    severity: warning
+
+  - error: invalidMaintainer
+    message: "the maintainer must be an AI, a project member or an organisation, named"
+    severity: warning
+
+  - error: maintainerNotMember
+    message: "a maintaining person must be a member of the project"
+    severity: warning
+
+  - error: clientNotInProject
+    message: "the auth client must be one of the project's own"
+    severity: warning
+
+  - error: clientNotSignIn
+    message: "a progressive web app signs people in, so its auth client must be one they sign in through"
+    severity: warning
+
+  - error: invalidStore
+    message: "each store needs a name, a kind (indexeddb, cache, local or opfs) and an encryption (session, device or none)"
+    severity: warning
+
+  - error: staleData
+    message: "progressive web app was modified by someone else after you've opened it. Please refresh to see the latest updated version"
+    severity: warning
+
+  - error: notAllowedToCreate
+    message: "not allowed to create a progressive web app"
+    log: "failed to create a progressive web app; insufficient permissions"
+
+  - error: notAllowedToRead
+    message: "not allowed to read this progressive web app"
+    log: "failed to read {{projectPwa.name}}; insufficient permissions"
+
+  - error: notAllowedToSearch
+    message: "not allowed to search or list progressive web apps"
+    log: "failed to search or list progressive web apps; insufficient permissions"
+
+  - error: notAllowedToUpdate
+    message: "not allowed to update this progressive web app"
+    log: "failed to update {{projectPwa.name}}; insufficient permissions"
+
+  - error: notAllowedToDelete
+    message: "not allowed to delete this progressive web app"
+    log: "failed to delete {{projectPwa.name}}; insufficient permissions"

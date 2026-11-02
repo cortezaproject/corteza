@@ -107,6 +107,7 @@ type (
 		ProjectPolicys
 		ProjectPrivacyNotices
 		ProjectPrivacyNoticeVersions
+		ProjectPwas
 		ProjectRequests
 		ProjectRiskFrameworks
 		ProjectRuntimeEnforcements
@@ -939,6 +940,18 @@ type (
 		TruncateProjectPrivacyNoticeVersions(ctx context.Context) error
 		LookupProjectPrivacyNoticeVersionByID(ctx context.Context, id uint64) (*systemType.ProjectPrivacyNoticeVersion, error)
 		LookupProjectPrivacyNoticeVersionByProjectIDNumber(ctx context.Context, projectID uint64, number int) (*systemType.ProjectPrivacyNoticeVersion, error)
+	}
+
+	ProjectPwas interface {
+		SearchProjectPwas(ctx context.Context, f systemType.ProjectPwaFilter) (systemType.ProjectPwaSet, systemType.ProjectPwaFilter, error)
+		CreateProjectPwa(ctx context.Context, rr ...*systemType.ProjectPwa) error
+		UpdateProjectPwa(ctx context.Context, rr ...*systemType.ProjectPwa) error
+		UpsertProjectPwa(ctx context.Context, rr ...*systemType.ProjectPwa) error
+		DeleteProjectPwa(ctx context.Context, rr ...*systemType.ProjectPwa) error
+
+		DeleteProjectPwaByID(ctx context.Context, id uint64) error
+		TruncateProjectPwas(ctx context.Context) error
+		LookupProjectPwaByID(ctx context.Context, id uint64) (*systemType.ProjectPwa, error)
 	}
 
 	ProjectRequests interface {
@@ -5226,6 +5239,64 @@ func LookupProjectPrivacyNoticeVersionByID(ctx context.Context, s ProjectPrivacy
 // This function is auto-generated
 func LookupProjectPrivacyNoticeVersionByProjectIDNumber(ctx context.Context, s ProjectPrivacyNoticeVersions, projectID uint64, number int) (*systemType.ProjectPrivacyNoticeVersion, error) {
 	return s.LookupProjectPrivacyNoticeVersionByProjectIDNumber(ctx, projectID, number)
+}
+
+// SearchProjectPwas returns all matching ProjectPwas from store
+//
+// This function is auto-generated
+func SearchProjectPwas(ctx context.Context, s ProjectPwas, f systemType.ProjectPwaFilter) (systemType.ProjectPwaSet, systemType.ProjectPwaFilter, error) {
+	return s.SearchProjectPwas(ctx, f)
+}
+
+// CreateProjectPwa creates one or more ProjectPwas in store
+//
+// This function is auto-generated
+func CreateProjectPwa(ctx context.Context, s ProjectPwas, rr ...*systemType.ProjectPwa) error {
+	return s.CreateProjectPwa(ctx, rr...)
+}
+
+// UpdateProjectPwa updates one or more (existing) ProjectPwas in store
+//
+// This function is auto-generated
+func UpdateProjectPwa(ctx context.Context, s ProjectPwas, rr ...*systemType.ProjectPwa) error {
+	return s.UpdateProjectPwa(ctx, rr...)
+}
+
+// UpsertProjectPwa creates new or updates existing one or more ProjectPwas in store
+//
+// This function is auto-generated
+func UpsertProjectPwa(ctx context.Context, s ProjectPwas, rr ...*systemType.ProjectPwa) error {
+	return s.UpsertProjectPwa(ctx, rr...)
+}
+
+// DeleteProjectPwa deletes one or more ProjectPwas from store
+//
+// This function is auto-generated
+func DeleteProjectPwa(ctx context.Context, s ProjectPwas, rr ...*systemType.ProjectPwa) error {
+	return s.DeleteProjectPwa(ctx, rr...)
+}
+
+// DeleteProjectPwaByID deletes one or more ProjectPwas from store
+//
+// This function is auto-generated
+func DeleteProjectPwaByID(ctx context.Context, s ProjectPwas, id uint64) error {
+	return s.DeleteProjectPwaByID(ctx, id)
+}
+
+// TruncateProjectPwas Deletes all ProjectPwas from store
+//
+// This function is auto-generated
+func TruncateProjectPwas(ctx context.Context, s ProjectPwas) error {
+	return s.TruncateProjectPwas(ctx)
+}
+
+// LookupProjectPwaByID searches for progressive web app by ID
+//
+// It also returns deleted progressive web apps.
+//
+// This function is auto-generated
+func LookupProjectPwaByID(ctx context.Context, s ProjectPwas, id uint64) (*systemType.ProjectPwa, error) {
+	return s.LookupProjectPwaByID(ctx, id)
 }
 
 // SearchProjectRequests returns all matching ProjectRequests from store

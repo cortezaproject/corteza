@@ -219,6 +219,9 @@ type (
 		// optional projectPrivacyNoticeVersion filter function called after the generated function
 		ProjectPrivacyNoticeVersion func(*Store, systemType.ProjectPrivacyNoticeVersionFilter) ([]goqu.Expression, systemType.ProjectPrivacyNoticeVersionFilter, error)
 
+		// optional projectPwa filter function called after the generated function
+		ProjectPwa func(*Store, systemType.ProjectPwaFilter) ([]goqu.Expression, systemType.ProjectPwaFilter, error)
+
 		// optional projectRequest filter function called after the generated function
 		ProjectRequest func(*Store, systemType.ProjectRequestFilter) ([]goqu.Expression, systemType.ProjectRequestFilter, error)
 
@@ -2343,6 +2346,41 @@ func ProjectPrivacyNoticeVersionFilter(d drivers.Dialect, f systemType.ProjectPr
 
 	if f.ProjectID > 0 {
 		ee = append(ee, goqu.C("rel_project").Eq(f.ProjectID))
+	}
+
+	return ee, f, err
+}
+
+// ProjectPwaFilter returns logical expressions
+//
+// This function is called from Store.QueryProjectPwas() and can be extended
+// by setting Store.Filters.ProjectPwa. Extension is called after all expressions
+// are generated and can choose to ignore or alter them.
+//
+// This function is auto-generated
+func ProjectPwaFilter(d drivers.Dialect, f systemType.ProjectPwaFilter) (ee []goqu.Expression, _ systemType.ProjectPwaFilter, err error) {
+
+	if expr := stateNilComparison(d, "deleted_at", f.Deleted); expr != nil {
+		ee = append(ee, expr)
+	}
+
+	if len(f.ProjectPwaID) > 0 {
+		ee = append(ee, goqu.C("id").In(f.ProjectPwaID))
+	}
+
+	if f.ProjectID > 0 {
+		ee = append(ee, goqu.C("rel_project").Eq(f.ProjectID))
+	}
+
+	if val := strings.TrimSpace(f.Access); len(val) > 0 {
+		ee = append(ee, goqu.C("access").Eq(f.Access))
+	}
+
+	if f.Query != "" {
+		qq := make([]goqu.Expression, 0, 2)
+		qq = append(qq, goqu.C("name").ILike("%"+f.Query+"%"))
+		qq = append(qq, goqu.C("url").ILike("%"+f.Query+"%"))
+		ee = append(ee, goqu.Or(qq...))
 	}
 
 	return ee, f, err

@@ -54,6 +54,7 @@ type (
 	ProjectSensitiveDataSet        []*ProjectSensitiveData
 	ProjectDpiaSet                 []*ProjectDpia
 	ProjectExternalFormSet         []*ProjectExternalForm
+	ProjectPwaSet                  []*ProjectPwa
 	ProjectKnowledgeRegisterSet    []*ProjectKnowledgeRegister
 	ProjectRuntimeEnforcementSet   []*ProjectRuntimeEnforcement
 	ProjectMonitoringRuleSet       []*ProjectMonitoringRule
@@ -2031,6 +2032,50 @@ func (set ProjectExternalFormSet) FindByID(ID uint64) *ProjectExternalForm {
 }
 
 func (set ProjectExternalFormSet) IDs() (IDs []uint64) {
+	IDs = make([]uint64, len(set))
+
+	for i := range set {
+		IDs[i] = set[i].ID
+	}
+
+	return
+}
+
+func (set ProjectPwaSet) Walk(w func(*ProjectPwa) error) (err error) {
+	for i := range set {
+		if err = w(set[i]); err != nil {
+			return
+		}
+	}
+
+	return
+}
+
+func (set ProjectPwaSet) Filter(f func(*ProjectPwa) (bool, error)) (out ProjectPwaSet, err error) {
+	var ok bool
+	out = ProjectPwaSet{}
+	for i := range set {
+		if ok, err = f(set[i]); err != nil {
+			return
+		} else if ok {
+			out = append(out, set[i])
+		}
+	}
+
+	return
+}
+
+func (set ProjectPwaSet) FindByID(ID uint64) *ProjectPwa {
+	for i := range set {
+		if set[i].ID == ID {
+			return set[i]
+		}
+	}
+
+	return nil
+}
+
+func (set ProjectPwaSet) IDs() (IDs []uint64) {
 	IDs = make([]uint64, len(set))
 
 	for i := range set {

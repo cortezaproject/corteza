@@ -2,13 +2,10 @@ package service
 
 import (
 	"context"
-	"net/url"
 	"slices"
 	"strings"
 
 	a "github.com/crusttech/human/server/pkg/auth"
-	"github.com/crusttech/human/server/pkg/errors"
-	"github.com/crusttech/human/server/store"
 	"github.com/crusttech/human/server/system/types"
 )
 
@@ -24,7 +21,7 @@ type (
 		Create(ctx context.Context, f *types.ProjectExternalForm) (*types.ProjectExternalForm, error)
 		Update(ctx context.Context, f *types.ProjectExternalForm) (*types.ProjectExternalForm, error)
 		DeleteByID(ctx context.Context, id uint64) error
-		Requirements(ctx context.Context, f *types.ProjectExternalForm) ([]types.ProjectExternalFormRequirement, error)
+		Requirements(ctx context.Context, f *types.ProjectExternalForm) ([]types.ProjectExternalRequirement, error)
 	}
 )
 
@@ -96,17 +93,14 @@ func (svc *projectExternalForm) normalize(ctx context.Context, p *types.Project,
 		return ProjectExternalFormErrMissingName()
 	}
 
-	if f.URL = strings.TrimSpace(f.URL); f.URL != "" {
-		u, err := url.Parse(f.URL)
-		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
-			return ProjectExternalFormErrInvalidURL()
-		}
+	if f.URL = strings.TrimSpace(f.URL); f.URL != "" && !isWebURL(f.URL) {
+		return ProjectExternalFormErrInvalidURL()
 	}
 
 	switch f.Access {
 	case "":
-		f.Access = types.ExternalFormAccessPublic
-	case types.ExternalFormAccessPublic, types.ExternalFormAccessSignIn:
+		f.Access = types.ExternalAccessPublic
+	case types.ExternalAccessPublic, types.ExternalAccessSignIn:
 	default:
 		return ProjectExternalFormErrInvalidAccess()
 	}
@@ -125,38 +119,23 @@ func (svc *projectExternalForm) normalize(ctx context.Context, p *types.Project,
 	}
 	m.Controls = controls
 
-	mt := &m.Maintainer
-	mt.Name, mt.Contact = strings.TrimSpace(mt.Name), strings.TrimSpace(mt.Contact)
-	switch mt.Type {
-	case "":
-		*mt = types.ProjectExternalFormMaintainer{}
-	case types.ExternalFormMaintainerPerson:
-		mt.Name = ""
-		if mt.UserID != 0 {
-			ok, err := isProjectMember(ctx, svc.store, p, mt.UserID)
-			if err != nil {
-				return err
-			}
-			if !ok {
-				return ProjectExternalFormErrMaintainerNotMember()
-			}
-		}
-	case types.ExternalFormMaintainerAI, types.ExternalFormMaintainerOrg:
-		mt.UserID = 0
-	default:
+	switch problem, err := normalizeExternalMaintainer(ctx, svc.store, p, &m.Maintainer); {
+	case err != nil:
+		return err
+	case problem == externalMaintainerNotMember:
+		return ProjectExternalFormErrMaintainerNotMember()
+	case problem == externalMaintainerInvalid:
 		return ProjectExternalFormErrInvalidMaintainer()
 	}
 
-	src := &m.Source
-	src.Version, src.Repo = strings.TrimSpace(src.Version), strings.TrimSpace(src.Repo)
-	src.Ref, src.Note = strings.TrimSpace(src.Ref), strings.TrimSpace(src.Note)
+	trimExternalSource(&m.Source)
 
 	if f.ClientID != 0 {
-		c, err := store.LookupAuthClientByID(ctx, svc.store, f.ClientID)
-		if err != nil && !errors.IsNotFound(err) {
+		c, err := projectAuthClient(ctx, svc.store, p, f.ClientID)
+		if err != nil {
 			return err
 		}
-		if c == nil || c.DeletedAt != nil || c.ProjectID != p.RootProjectID() {
+		if c == nil {
 			return ProjectExternalFormErrClientNotInProject()
 		}
 	}
@@ -166,16 +145,10 @@ func (svc *projectExternalForm) normalize(ctx context.Context, p *types.Project,
 
 // Requirements are the form's four go-live requirements; a client that was
 // deleted since it was linked counts as none.
-func (svc *projectExternalForm) Requirements(ctx context.Context, f *types.ProjectExternalForm) ([]types.ProjectExternalFormRequirement, error) {
-	var client *types.AuthClient
-	if f.ClientID != 0 {
-		c, err := store.LookupAuthClientByID(ctx, svc.store, f.ClientID)
-		if err != nil && !errors.IsNotFound(err) {
-			return nil, err
-		}
-		if c != nil && c.DeletedAt == nil {
-			client = c
-		}
+func (svc *projectExternalForm) Requirements(ctx context.Context, f *types.ProjectExternalForm) ([]types.ProjectExternalRequirement, error) {
+	client, err := liveAuthClient(ctx, svc.store, f.ClientID)
+	if err != nil {
+		return nil, err
 	}
 	return f.Requirements(client), nil
 }

@@ -52,6 +52,11 @@ func TestProjectHandlerRegistersTools(t *testing.T) {
 		"system_project_external_form_update": hmcp.RiskWrite,
 		"system_project_external_form_delete": hmcp.RiskDestructive,
 
+		"system_project_pwa_lookup": hmcp.RiskRead,
+		"system_project_pwa_create": hmcp.RiskWrite,
+		"system_project_pwa_update": hmcp.RiskWrite,
+		"system_project_pwa_delete": hmcp.RiskDestructive,
+
 		"system_project_end_user_notice_lookup":  hmcp.RiskRead,
 		"system_project_end_user_notice_update":  hmcp.RiskWrite,
 		"system_project_end_user_notice_publish": hmcp.RiskWrite,

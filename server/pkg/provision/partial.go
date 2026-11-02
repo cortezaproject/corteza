@@ -125,6 +125,8 @@ var baseMarkers = []baseMarker{
 	{"auth client section editor", "project-context-editor", "corteza::system:auth-client/*", "update"},
 	// Build › External Forms shipped after the grants above were marked.
 	{"external form builder", "project-builder", "corteza::system:project-external-form/*", "update"},
+	// Build › Progressive web apps shipped after the grants above were marked.
+	{"progressive web app builder", "project-builder", "corteza::system:project-pwa/*", "update"},
 }
 
 // baseMarkerMissing reports whether the base config should be re-imported,

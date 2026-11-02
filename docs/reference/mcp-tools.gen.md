@@ -2883,6 +2883,84 @@ Change a policy of a draft project. Only the arguments you send change; every ot
 | `updatedAt` | string |  | The updatedAt the lookup returned (its createdAt when it was never updated). When given, the update is refused with a staleData error if someone saved in between, so a decision made on an older view is not written over theirs. Omit to write regardless. |
 | `version` | string |  | Version label. Empty clears it. |
 
+### `system_project_pwa_create` {#system_project_pwa_create}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
+
+Register a progressive web app in a draft project (Build › Progressive web apps): an app end-users install that is built and hosted outside Human. Give its start URL, whether it needs sign-in or is public, the project auth client it signs people in through (system_project_auth_client_lookup; authorization_code only), everything it stores on the device and how each store is encrypted, the controls in place, who maintains it (a person is a member's userID from system_project_member_lookup) and the repository and pinned ref of its source. Ask the user for each; never assume a store is encrypted or a control is in place. The result carries the app's four go-live requirements, each met or not: auth (a live auth client of the project people sign in through — reason missing or machine), sec (every store declared and encrypted and every control its access requires — missing lists the controls, plain the unencrypted stores, noStores whether none is declared), code (source version, repository and pinned ref all set) and maint (a maintainer: a person with a userID, or an AI or organisation with a name); 'open' lists the unmet ones. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and these tools write only to that draft.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `name` | string | Yes | What the app is, e.g. "Field inspections". |
+| `projectID` | string | Yes | ID of the project the record belongs to, as a string: the draft revision's own ID, as system_project_lookup returns it. |
+| `access` | string |  | Who opens the app: signin (an end-user signed in to the application) or public (anyone, no sign-in). Defaults to signin. |
+| `clientID` | string |  | The project auth client the app signs people in through: its ID as a string or its handle, from system_project_auth_client_lookup. Only an authorization_code client people sign in through is accepted; a client_credentials client or a client of another project is refused. |
+| `controls` | string |  | The security controls in place, as a JSON array or a comma-separated list. Every PWA needs https (served over HTTPS only, the service worker and manifest included), csp (a Content Security Policy set), tokens (access tokens kept in memory, never in web storage), swscope (the service worker controls only the app's own paths) and cachepd (no personal data in the HTTP cache); a sign-in PWA also wipe (device data wiped on sign-out) and session (signed out after inactivity); a public PWA also rate (rate-limited per address) and scope (its client reaches public data only). |
+| `description` | string |  | Who uses the app and what they do with it. Markdown, shown formatted. |
+| `maintainerContact` | string |  | How to reach the maintainer, e.g. an email address. |
+| `maintainerName` | string |  | An AI or organisation maintainer's name. |
+| `maintainerType` | string |  | Who maintains the app: person (a project member, in maintainerUserID), ai (an AI agent, named in maintainerName) or org (an organisation, named in maintainerName). |
+| `maintainerUserID` | string |  | A person maintainer's user ID, as a string. Must be a member of the project — take it from system_project_member_lookup; the call fails for anyone else. |
+| `sourceNote` | string |  | Anything else about the source or how it is deployed. |
+| `sourceRef` | string |  | The pinned ref deployed: a tag or commit hash, not a branch. |
+| `sourceRepo` | string |  | The repository holding the app's source, e.g. a Git URL. |
+| `sourceVersion` | string |  | The version of the app's source that is deployed, e.g. "1.4.0". |
+| `stores` | string |  | Everything the app keeps on the device, as a JSON array of {"name", "kind", "encryption"}: kind indexeddb, cache (Cache Storage), local (local storage) or opfs; encryption session (AES-256-GCM, key from the Human session), device (AES-256-GCM, non-extractable device key) or none. An unencrypted store blocks go-live, and so does declaring none. The list is replaced whole. |
+| `url` | string |  | The URL the app starts at: an absolute http(s) URL. |
+
+### `system_project_pwa_delete` {#system_project_pwa_delete}
+
+<Badge type="danger" text="Deletes" /> Listed under `/api/mcp/project`.
+
+Remove a progressive web app from a draft project (Build › Progressive web apps). The app itself keeps running where it is hosted; only its record in the project goes, and its auth client stays. The delete is soft, but there is no undelete tool: treat it as final and confirm with the user first. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and these tools write only to that draft.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | ID of the project the record belongs to, as a string: the draft revision's own ID, as system_project_lookup returns it. |
+| `pwaID` | string | Yes | Progressive web app ID as a string. |
+
+### `system_project_pwa_lookup` {#system_project_pwa_lookup}
+
+<Badge type="tip" text="Reads" /> Listed under `/api/mcp/project`.
+
+Look up a project's progressive web apps (Build › Progressive web apps) — apps end-users install that are built and hosted outside Human and sign people in through one of the project's auth clients. Provide 'pwaID' to fetch one in full (stores, controls, maintainer, source, requirements); omit it to list the version's PWAs with each one's name, start URL, access, auth client and the requirements still open. A PWA belongs to one version, so each version lists its own. The result carries the app's four go-live requirements, each met or not: auth (a live auth client of the project people sign in through — reason missing or machine), sec (every store declared and encrypted and every control its access requires — missing lists the controls, plain the unencrypted stores, noStores whether none is declared), code (source version, repository and pinned ref all set) and maint (a maintainer: a person with a userID, or an AI or organisation with a name); 'open' lists the unmet ones.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | ID of the project the record belongs to, as a string: the draft revision's own ID, as system_project_lookup returns it. |
+| `access` | string |  | List filter: public or signin. |
+| `limit` | string |  | Maximum results, default 50, capped at 200. |
+| `pageCursor` | string |  | Cursor from a previous response, to fetch the next page. |
+| `pwaID` | string |  | Progressive web app ID as a string. Omit to list instead. |
+| `query` | string |  | List filter: matches the name. |
+
+### `system_project_pwa_update` {#system_project_pwa_update}
+
+<Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.
+
+Change a progressive web app of a draft project (Build › Progressive web apps). Only the arguments you send change; every other field, list included, keeps its stored value. Vocabularies as in system_project_pwa_create: access signin|public, controls https|csp|tokens|swscope|cachepd|wipe|session|rate|scope, store kind indexeddb|cache|local|opfs and encryption session|device|none, maintainerType person|ai|org. The result carries the app's four go-live requirements, each met or not: auth (a live auth client of the project people sign in through — reason missing or machine), sec (every store declared and encrypted and every control its access requires — missing lists the controls, plain the unencrypted stores, noStores whether none is declared), code (source version, repository and pinned ref all set) and maint (a maintainer: a person with a userID, or an AI or organisation with a name); 'open' lists the unmet ones. Refused unless the project is a draft: a published revision is changed by its owner creating a new revision in the console, and these tools write only to that draft.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `projectID` | string | Yes | ID of the project the record belongs to, as a string: the draft revision's own ID, as system_project_lookup returns it. |
+| `pwaID` | string | Yes | Progressive web app ID as a string. |
+| `access` | string |  | Who opens the app: signin (an end-user signed in to the application) or public (anyone, no sign-in). |
+| `clientID` | string |  | The project auth client the app signs people in through: its ID as a string or its handle, from system_project_auth_client_lookup. Only an authorization_code client people sign in through is accepted; a client_credentials client or a client of another project is refused. Empty unlinks it. |
+| `controls` | string |  | The security controls in place, as a JSON array or a comma-separated list. Every PWA needs https (served over HTTPS only, the service worker and manifest included), csp (a Content Security Policy set), tokens (access tokens kept in memory, never in web storage), swscope (the service worker controls only the app's own paths) and cachepd (no personal data in the HTTP cache); a sign-in PWA also wipe (device data wiped on sign-out) and session (signed out after inactivity); a public PWA also rate (rate-limited per address) and scope (its client reaches public data only). The list is replaced whole; empty clears it. |
+| `description` | string |  | Who uses the app and what they do with it. Markdown, shown formatted. Empty clears it. |
+| `maintainerContact` | string |  | How to reach the maintainer. Empty clears it. |
+| `maintainerName` | string |  | An AI or organisation maintainer's name. Empty clears it. |
+| `maintainerType` | string |  | Who maintains the app: person (a project member, in maintainerUserID), ai (an AI agent, named in maintainerName) or org (an organisation, named in maintainerName). Empty clears the maintainer. |
+| `maintainerUserID` | string |  | A person maintainer's user ID, as a string, from system_project_member_lookup. Empty clears it. |
+| `name` | string |  | New name. Cannot be emptied. |
+| `sourceNote` | string |  | Anything else about the source. Empty clears it. |
+| `sourceRef` | string |  | The pinned ref deployed: a tag or commit hash. Empty clears it. |
+| `sourceRepo` | string |  | The repository holding the source. Empty clears it. |
+| `sourceVersion` | string |  | The deployed version of the source. Empty clears it. |
+| `stores` | string |  | Everything the app keeps on the device, as a JSON array of {"name", "kind", "encryption"}: kind indexeddb, cache (Cache Storage), local (local storage) or opfs; encryption session (AES-256-GCM, key from the Human session), device (AES-256-GCM, non-extractable device key) or none. An unencrypted store blocks go-live, and so does declaring none. The list is replaced whole. [] clears it. |
+| `updatedAt` | string |  | The updatedAt the lookup returned (its createdAt when it was never updated). When given, the update is refused with a staleData error if someone saved in between, so a decision made on an older view is not written over theirs. Omit to write regardless. |
+| `url` | string |  | The URL the app starts at: an absolute http(s) URL. Empty clears it. |
+
 ### `system_project_record_create` {#system_project_record_create}
 
 <Badge type="warning" text="Writes" /> Listed under `/api/mcp/project`.

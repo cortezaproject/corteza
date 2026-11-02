@@ -316,6 +316,16 @@ func (r ProjectExternalForm) ProjectRef() uint64 {
 	return r.ProjectID
 }
 
+// ProjectRef returns the ID of the project ProjectPwa belongs to.
+//
+// It implements actionlog.ProjectResourcer, letting the action log attribute an
+// event to the project owning the affected resource.
+//
+// This function is auto-generated
+func (r ProjectPwa) ProjectRef() uint64 {
+	return r.ProjectID
+}
+
 // ProjectRef returns the ID of the project ProjectKnowledgeRegister belongs to.
 //
 // It implements actionlog.ProjectResourcer, letting the action log attribute an

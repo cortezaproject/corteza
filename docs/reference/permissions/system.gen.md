@@ -87,6 +87,8 @@ Every operation is denied unless a role is granted it.
 | `project-dpias.search` | List, search or filter DPIA processes |
 | `project-external-form.create` | Create external forms |
 | `project-external-forms.search` | List, search or filter external forms |
+| `project-pwa.create` | Create progressive web apps |
+| `project-pwas.search` | List, search or filter progressive web apps |
 | `project-knowledge-register.create` | Create knowledge register entries |
 | `project-knowledge-registers.search` | List, search or filter knowledge register entries |
 | `project-runtime-enforcement.create` | Create runtime enforcements |
@@ -354,6 +356,14 @@ Every operation is denied unless a role is granted it.
 | `read` | Read external form |
 | `update` | Update external form |
 | `delete` | Delete external form |
+
+## Project Pwa
+
+| Operation | Description |
+| --- | --- |
+| `read` | Read progressive web app |
+| `update` | Update progressive web app |
+| `delete` | Delete progressive web app |
 
 ## Project Knowledge Register
 

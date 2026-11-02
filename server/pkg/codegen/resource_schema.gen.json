@@ -1236,6 +1236,32 @@
   "updatedBy": "uint64",
   "deletedBy": "uint64"
 } },
+  { "project-pwa": {
+  "projectPwaID": "uint64",
+  "tenantID": "uint64",
+  "projectID": "uint64",
+  "name": "string",
+  "url": "string",
+  "access": "string",
+  "clientID": "uint64",
+  "meta": {
+  "description": "string",
+  "controls": "string",
+  "stores": {
+  "name": "string",
+  "kind": "string",
+  "encryption": "string"
+},
+  "maintainer": "ProjectExternalMaintainer",
+  "source": "ProjectExternalSource"
+},
+  "createdAt": "time.Time",
+  "updatedAt": "time.Time",
+  "deletedAt": "time.Time",
+  "createdBy": "uint64",
+  "updatedBy": "uint64",
+  "deletedBy": "uint64"
+} },
   { "project-knowledge-register": {
   "projectKnowledgeRegisterID": "uint64",
   "tenantID": "uint64",

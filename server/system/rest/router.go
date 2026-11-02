@@ -74,6 +74,7 @@ func MountRoutes() func(r chi.Router) {
 			handlers.NewProjectSensitiveData(ProjectSensitiveData{}.New()).MountRoutes(r, attributeToProject)
 			handlers.NewProjectDpia(ProjectDpia{}.New()).MountRoutes(r, attributeToProject)
 			handlers.NewProjectExternalForm(ProjectExternalForm{}.New()).MountRoutes(r, attributeToProject)
+			handlers.NewProjectPwa(ProjectPwa{}.New()).MountRoutes(r, attributeToProject)
 			handlers.NewProjectKnowledgeRegister(ProjectKnowledgeRegister{}.New()).MountRoutes(r, attributeToProject)
 			handlers.NewProjectRuntimeEnforcement(ProjectRuntimeEnforcement{}.New()).MountRoutes(r, attributeToProject)
 			handlers.NewProjectMonitoringRule(ProjectMonitoringRule{}.New()).MountRoutes(r, attributeToProject)

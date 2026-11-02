@@ -893,6 +893,36 @@ func ProjectExternalFormRbacResourceTpl() string {
 	return "%s/%s"
 }
 
+// RbacResource returns string representation of RBAC resource for ProjectPwa by calling ProjectPwaRbacResource fn
+//
+// RBAC resource is in the corteza::system:project-pwa/... format
+//
+// This function is auto-generated
+func (r ProjectPwa) RbacResource() string {
+	return ProjectPwaRbacResource(r.ID)
+}
+
+// ProjectPwaRbacResource returns string representation of RBAC resource for ProjectPwa
+//
+// RBAC resource is in the corteza::system:project-pwa/... format
+//
+// This function is auto-generated
+func ProjectPwaRbacResource(id uint64) string {
+	cpts := []interface{}{ProjectPwaResourceType}
+	if id != 0 {
+		cpts = append(cpts, strconv.FormatUint(id, 10))
+	} else {
+		cpts = append(cpts, "*")
+	}
+
+	return fmt.Sprintf(ProjectPwaRbacResourceTpl(), cpts...)
+
+}
+
+func ProjectPwaRbacResourceTpl() string {
+	return "%s/%s"
+}
+
 // RbacResource returns string representation of RBAC resource for ProjectKnowledgeRegister by calling ProjectKnowledgeRegisterRbacResource fn
 //
 // RBAC resource is in the corteza::system:project-knowledge-register/... format

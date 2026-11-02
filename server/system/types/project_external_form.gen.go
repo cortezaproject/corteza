@@ -34,20 +34,20 @@ type (
 	}
 
 	ProjectExternalFormMeta struct {
-		Description string                        `json:"description"`
-		Controls    []string                      `json:"controls"`
-		Maintainer  ProjectExternalFormMaintainer `json:"maintainer"`
-		Source      ProjectExternalFormSource     `json:"source"`
+		Description string                    `json:"description"`
+		Controls    []string                  `json:"controls"`
+		Maintainer  ProjectExternalMaintainer `json:"maintainer"`
+		Source      ProjectExternalSource     `json:"source"`
 	}
 
-	ProjectExternalFormMaintainer struct {
+	ProjectExternalMaintainer struct {
 		Type    string `json:"type"`
 		UserID  uint64 `json:"userID,string,omitempty"`
 		Name    string `json:"name"`
 		Contact string `json:"contact"`
 	}
 
-	ProjectExternalFormSource struct {
+	ProjectExternalSource struct {
 		Version string `json:"version"`
 		Repo    string `json:"repo"`
 		Ref     string `json:"ref"`
@@ -180,15 +180,15 @@ func (r ProjectExternalFormMeta) Diff(cmp *ProjectExternalFormMeta) []*revisions
 func (r *ProjectExternalFormMeta) Scan(src any) error          { return sql.ParseJSON(src, r) }
 func (r ProjectExternalFormMeta) Value() (driver.Value, error) { return json.Marshal(r) }
 
-func (r ProjectExternalFormMaintainer) Clone() *ProjectExternalFormMaintainer {
+func (r ProjectExternalMaintainer) Clone() *ProjectExternalMaintainer {
 	dup := r
 	return &dup
 }
 
-func (r ProjectExternalFormMaintainer) Diff(cmp *ProjectExternalFormMaintainer) []*revisions.Change {
+func (r ProjectExternalMaintainer) Diff(cmp *ProjectExternalMaintainer) []*revisions.Change {
 	out := make([]*revisions.Change, 0)
 	if cmp == nil {
-		cmp = &ProjectExternalFormMaintainer{}
+		cmp = &ProjectExternalMaintainer{}
 	}
 	if r.Type != cmp.Type {
 		out = append(out, &revisions.Change{Key: "type", Old: []any{cmp.Type}, New: []any{r.Type}})
@@ -209,18 +209,18 @@ func (r ProjectExternalFormMaintainer) Diff(cmp *ProjectExternalFormMaintainer) 
 	return out
 }
 
-func (r *ProjectExternalFormMaintainer) Scan(src any) error          { return sql.ParseJSON(src, r) }
-func (r ProjectExternalFormMaintainer) Value() (driver.Value, error) { return json.Marshal(r) }
+func (r *ProjectExternalMaintainer) Scan(src any) error          { return sql.ParseJSON(src, r) }
+func (r ProjectExternalMaintainer) Value() (driver.Value, error) { return json.Marshal(r) }
 
-func (r ProjectExternalFormSource) Clone() *ProjectExternalFormSource {
+func (r ProjectExternalSource) Clone() *ProjectExternalSource {
 	dup := r
 	return &dup
 }
 
-func (r ProjectExternalFormSource) Diff(cmp *ProjectExternalFormSource) []*revisions.Change {
+func (r ProjectExternalSource) Diff(cmp *ProjectExternalSource) []*revisions.Change {
 	out := make([]*revisions.Change, 0)
 	if cmp == nil {
-		cmp = &ProjectExternalFormSource{}
+		cmp = &ProjectExternalSource{}
 	}
 	if r.Version != cmp.Version {
 		out = append(out, &revisions.Change{Key: "version", Old: []any{cmp.Version}, New: []any{r.Version}})
@@ -241,8 +241,8 @@ func (r ProjectExternalFormSource) Diff(cmp *ProjectExternalFormSource) []*revis
 	return out
 }
 
-func (r *ProjectExternalFormSource) Scan(src any) error          { return sql.ParseJSON(src, r) }
-func (r ProjectExternalFormSource) Value() (driver.Value, error) { return json.Marshal(r) }
+func (r *ProjectExternalSource) Scan(src any) error          { return sql.ParseJSON(src, r) }
+func (r ProjectExternalSource) Value() (driver.Value, error) { return json.Marshal(r) }
 
 func ParseProjectExternalFormMeta(ss []string) (p ProjectExternalFormMeta, err error) {
 	if len(ss) == 0 {

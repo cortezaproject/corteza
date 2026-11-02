@@ -12,16 +12,18 @@ _project_external_formDefs: {
 	ProjectExternalFormMeta: {name: "ProjectExternalFormMeta", fields: [
 		{name: "Description", type: "string", json: "description"},
 		{name: "Controls", type: "string", slice: true, json: "controls"},
-		{name: "Maintainer", type: _project_external_formDefs.ProjectExternalFormMaintainer, json: "maintainer"},
-		{name: "Source", type: _project_external_formDefs.ProjectExternalFormSource, json: "source"},
+		{name: "Maintainer", type: _project_external_formDefs.ProjectExternalMaintainer, json: "maintainer"},
+		{name: "Source", type: _project_external_formDefs.ProjectExternalSource, json: "source"},
 	]}
-	ProjectExternalFormMaintainer: {name: "ProjectExternalFormMaintainer", fields: [
+	// Who maintains external software and its source; Progressive web apps
+	// (project_pwa.cue) use them too.
+	ProjectExternalMaintainer: {name: "ProjectExternalMaintainer", fields: [
 		{name: "Type", type: "string", json: "type"},
 		{name: "UserID", type: "uint64", json: "userID,string,omitempty"},
 		{name: "Name", type: "string", json: "name"},
 		{name: "Contact", type: "string", json: "contact"},
 	]}
-	ProjectExternalFormSource: {name: "ProjectExternalFormSource", fields: [
+	ProjectExternalSource: {name: "ProjectExternalSource", fields: [
 		{name: "Version", type: "string", json: "version"},
 		{name: "Repo", type: "string", json: "repo"},
 		{name: "Ref", type: "string", json: "ref"},

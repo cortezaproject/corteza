@@ -408,7 +408,12 @@
       "projectExternalForm create": "createProjectExternalForm",
       "projectExternalForm read": "findProjectExternalFormByID",
       "projectExternalForm update": "updateProjectExternalForm",
-      "projectExternalForm delete": "deleteProjectExternalForm"
+      "projectExternalForm delete": "deleteProjectExternalForm",
+      "projectPwa list": "findProjectPwas",
+      "projectPwa create": "createProjectPwa",
+      "projectPwa read": "findProjectPwaByID",
+      "projectPwa update": "updateProjectPwa",
+      "projectPwa delete": "deleteProjectPwa"
     },
     "compose": {
       "namespace list": "findNamespaces",

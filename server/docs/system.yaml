@@ -56,6 +56,7 @@ tags:
     - name: Project policies
     - name: Project sensitive data register
     - name: Project external forms
+    - name: Project progressive web apps
     - name: Project DPIA processes
     - name: Project knowledge register
     - name: Project runtime enforcements
@@ -10177,6 +10178,309 @@ paths:
                                         type: object
                                         description: types.ModuleMapping
                                     description: Per-module record migration mappings; anything omitted is taken from the deployment plan
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/projects/{projectID}/pwas/:
+        get:
+            operationId: projectPwa.list
+            summary: List progressive web apps
+            tags:
+                - Project progressive web apps
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: query
+                  in: query
+                  required: false
+                  description: Search query (matches the name and URL)
+                  schema:
+                    type: string
+                - name: projectPwaID
+                  in: query
+                  required: false
+                  description: Filter by progressive web app IDs
+                  schema:
+                    type: array
+                    items:
+                        type: string
+                - name: access
+                  in: query
+                  required: false
+                  description: Access filter (public|signin)
+                  schema:
+                    type: string
+                - name: deleted
+                  in: query
+                  required: false
+                  description: Deleted filter (0=exclude 1=only 2=include)
+                  schema:
+                    type: integer
+                - name: limit
+                  in: query
+                  required: false
+                  description: Limit
+                  schema:
+                    type: integer
+                - name: incTotal
+                  in: query
+                  required: false
+                  description: Include total count
+                  schema:
+                    type: boolean
+                - name: pageCursor
+                  in: query
+                  required: false
+                  description: Page cursor
+                  schema:
+                    type: string
+                - name: sort
+                  in: query
+                  required: false
+                  description: Sort
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+        post:
+            operationId: projectPwa.create
+            summary: Create progressive web app
+            tags:
+                - Project progressive web apps
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            requestBody:
+                required: false
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                access:
+                                    type: string
+                                    description: Who may open it (public|signin)
+                                clientID:
+                                    type: string
+                                    format: uint64
+                                    description: The project auth client it signs people in through; 0 for none yet
+                                controls:
+                                    type: array
+                                    items:
+                                        type: string
+                                    description: Keys of the security controls in place
+                                description:
+                                    type: string
+                                    description: Who uses it and what they do with it
+                                maintainerContact:
+                                    type: string
+                                    description: How to reach the maintainer
+                                maintainerName:
+                                    type: string
+                                    description: Name of the AI or organisation that maintains it
+                                maintainerType:
+                                    type: string
+                                    description: Who maintains it (ai|person|org)
+                                maintainerUserID:
+                                    type: string
+                                    format: uint64
+                                    description: The project member who maintains it
+                                name:
+                                    type: string
+                                    description: Name of the app
+                                sourceNote:
+                                    type: string
+                                    description: What changed in this version
+                                sourceRef:
+                                    type: string
+                                    description: Tag or commit the source is pinned at
+                                sourceRepo:
+                                    type: string
+                                    description: Repository URL of the source
+                                sourceVersion:
+                                    type: string
+                                    description: Version label of this version's source
+                                stores:
+                                    type: array
+                                    items:
+                                        type: object
+                                        description: types.ProjectPwaStore
+                                    description: What it keeps on the device, and how each store is encrypted
+                                url:
+                                    type: string
+                                    description: The URL the app starts at
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+    /system/projects/{projectID}/pwas/{projectPwaID}:
+        delete:
+            operationId: projectPwa.delete
+            summary: Delete progressive web app
+            tags:
+                - Project progressive web apps
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: projectPwaID
+                  in: path
+                  required: true
+                  description: Progressive web app ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+        get:
+            operationId: projectPwa.read
+            summary: Read progressive web app
+            tags:
+                - Project progressive web apps
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: projectPwaID
+                  in: path
+                  required: true
+                  description: Progressive web app ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            responses:
+                "200":
+                    description: The result under "response", or the failure under "error".
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+        put:
+            operationId: projectPwa.update
+            summary: Update progressive web app
+            tags:
+                - Project progressive web apps
+            parameters:
+                - name: projectID
+                  in: path
+                  required: true
+                  description: Project ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+                - name: projectPwaID
+                  in: path
+                  required: true
+                  description: Progressive web app ID
+                  schema:
+                    type: string
+                    format: uint64
+                    description: 64-bit integer as a string
+            requestBody:
+                required: false
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                access:
+                                    type: string
+                                    description: Who may open it (public|signin)
+                                clientID:
+                                    type: string
+                                    format: uint64
+                                    description: The project auth client it signs people in through; 0 for none yet
+                                controls:
+                                    type: array
+                                    items:
+                                        type: string
+                                    description: Keys of the security controls in place
+                                description:
+                                    type: string
+                                    description: Who uses it and what they do with it
+                                maintainerContact:
+                                    type: string
+                                    description: How to reach the maintainer
+                                maintainerName:
+                                    type: string
+                                    description: Name of the AI or organisation that maintains it
+                                maintainerType:
+                                    type: string
+                                    description: Who maintains it (ai|person|org)
+                                maintainerUserID:
+                                    type: string
+                                    format: uint64
+                                    description: The project member who maintains it
+                                name:
+                                    type: string
+                                    description: Name of the app
+                                sourceNote:
+                                    type: string
+                                    description: What changed in this version
+                                sourceRef:
+                                    type: string
+                                    description: Tag or commit the source is pinned at
+                                sourceRepo:
+                                    type: string
+                                    description: Repository URL of the source
+                                sourceVersion:
+                                    type: string
+                                    description: Version label of this version's source
+                                stores:
+                                    type: array
+                                    items:
+                                        type: object
+                                        description: types.ProjectPwaStore
+                                    description: What it keeps on the device, and how each store is encrypted
+                                updatedAt:
+                                    type: string
+                                    format: date-time
+                                    description: Last update timestamp
+                                url:
+                                    type: string
+                                    description: The URL the app starts at
             responses:
                 "200":
                     description: The result under "response", or the failure under "error".

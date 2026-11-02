@@ -374,7 +374,7 @@ func projectCreateNext(projectID uint64) string {
 			"system_project_monitoring_rule_*, Manage's incidents, feature requests, tasks and the like through "+
 			"system_project_request_*, and the build through "+
 			"system_project_<kind>_* (module, page, chart, record, knowledge_base, agent, chatbot, taq, workflow, "+
-			"trigger, application, role, end_user, auth_client, external_form, permission) — never the generic compose, agent, chatbot, role "+
+			"trigger, application, role, end_user, auth_client, external_form, pwa, permission) — never the generic compose, agent, chatbot, role "+
 			"or automation tools; system_project_status says what is missing",
 		projectID,
 	)

@@ -237,6 +237,11 @@ func ProjectExternalForms(projectID uint64) string {
 	return idPath(projectID, "/projects/%d/build/externalForms")
 }
 
+// ProjectPwas is the project's progressive web apps, in its Build stage.
+func ProjectPwas(projectID uint64) string {
+	return idPath(projectID, "/projects/%d/build/pwa")
+}
+
 // ProjectDpia is the project's DPIA processes, in its Govern stage.
 func ProjectDpia(projectID uint64) string {
 	return idPath(projectID, "/projects/%d/govern/dpia")

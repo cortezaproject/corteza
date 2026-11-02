@@ -6124,6 +6124,103 @@ endpoints:
             - { type: uint64, name: projectID, required: true, title: Project ID }
             - { type: uint64, name: projectExternalFormID, required: true, title: External form ID }
 
+  - title: Project progressive web apps
+    path: '/projects/{projectID}/pwas'
+    entrypoint: projectPwa
+    genController: true
+    compound: false
+    authentication:
+      - Client ID
+      - Session ID
+    imports:
+      - time
+      - github.com/crusttech/human/server/system/types
+    apis:
+      - name: list
+        method: GET
+        title: List progressive web apps
+        path: '/'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+          get:
+            - { type: string, name: query, title: Search query (matches the name and URL) }
+            - { type: '[]string', name: projectPwaID, title: Filter by progressive web app IDs }
+            - { type: string, name: access, title: 'Access filter (public|signin)' }
+            - { type: uint, name: deleted, title: 'Deleted filter (0=exclude 1=only 2=include)' }
+            - { type: uint, name: limit, title: Limit }
+            - { type: bool, name: incTotal, title: Include total count }
+            - { type: string, name: pageCursor, title: Page cursor }
+            - { type: string, name: sort, title: Sort }
+
+      - name: create
+        method: POST
+        title: Create progressive web app
+        path: '/'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+          post:
+            - { type: string, name: name, title: Name of the app }
+            - { type: string, name: url, title: The URL the app starts at, genHook: true }
+            - { type: string, name: access, title: 'Who may open it (public|signin)' }
+            - { type: uint64, name: clientID, title: "The project auth client it signs people in through; 0 for none yet" }
+            - { type: string, name: description, title: Who uses it and what they do with it, genHook: true }
+            - { type: '[]string', name: controls, title: Keys of the security controls in place, genHook: true }
+            - { type: '[]types.ProjectPwaStore', name: stores, title: 'What it keeps on the device, and how each store is encrypted', genHook: true }
+            - { type: string, name: maintainerType, title: 'Who maintains it (ai|person|org)', genHook: true }
+            - { type: uint64, name: maintainerUserID, title: The project member who maintains it, genHook: true }
+            - { type: string, name: maintainerName, title: Name of the AI or organisation that maintains it, genHook: true }
+            - { type: string, name: maintainerContact, title: How to reach the maintainer, genHook: true }
+            - { type: string, name: sourceVersion, title: Version label of this version's source, genHook: true }
+            - { type: string, name: sourceRepo, title: Repository URL of the source, genHook: true }
+            - { type: string, name: sourceRef, title: Tag or commit the source is pinned at, genHook: true }
+            - { type: string, name: sourceNote, title: What changed in this version, genHook: true }
+
+      - name: read
+        method: GET
+        title: Read progressive web app
+        path: '/{projectPwaID}'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+            - { type: uint64, name: projectPwaID, required: true, title: Progressive web app ID }
+
+      - name: update
+        method: PUT
+        title: Update progressive web app
+        path: '/{projectPwaID}'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+            - { type: uint64, name: projectPwaID, required: true, title: Progressive web app ID }
+          post:
+            - { type: string, name: name, title: Name of the app }
+            - { type: string, name: url, title: The URL the app starts at, genHook: true }
+            - { type: string, name: access, title: 'Who may open it (public|signin)' }
+            - { type: uint64, name: clientID, title: "The project auth client it signs people in through; 0 for none yet" }
+            - { type: string, name: description, title: Who uses it and what they do with it, genHook: true }
+            - { type: '[]string', name: controls, title: Keys of the security controls in place, genHook: true }
+            - { type: '[]types.ProjectPwaStore', name: stores, title: 'What it keeps on the device, and how each store is encrypted', genHook: true }
+            - { type: string, name: maintainerType, title: 'Who maintains it (ai|person|org)', genHook: true }
+            - { type: uint64, name: maintainerUserID, title: The project member who maintains it, genHook: true }
+            - { type: string, name: maintainerName, title: Name of the AI or organisation that maintains it, genHook: true }
+            - { type: string, name: maintainerContact, title: How to reach the maintainer, genHook: true }
+            - { type: string, name: sourceVersion, title: Version label of this version's source, genHook: true }
+            - { type: string, name: sourceRepo, title: Repository URL of the source, genHook: true }
+            - { type: string, name: sourceRef, title: Tag or commit the source is pinned at, genHook: true }
+            - { type: string, name: sourceNote, title: What changed in this version, genHook: true }
+            - { type: '*time.Time', name: updatedAt, title: Last update timestamp }
+
+      - name: delete
+        method: DELETE
+        title: Delete progressive web app
+        path: '/{projectPwaID}'
+        parameters:
+          path:
+            - { type: uint64, name: projectID, required: true, title: Project ID }
+            - { type: uint64, name: projectPwaID, required: true, title: Progressive web app ID }
+
   - title: Project DPIA processes
     path: '/projects/{projectID}/dpia'
     entrypoint: projectDpia

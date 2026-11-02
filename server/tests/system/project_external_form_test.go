@@ -107,7 +107,7 @@ func TestProjectExternalFormListHidesWhatCannotBeRead(t *testing.T) {
 
 	_, draft := h.repoMakeProjectChain()
 	h.noError(store.CreateProjectExternalForm(context.Background(), service.DefaultStore, &types.ProjectExternalForm{
-		ID: id.Next(), ProjectID: draft.ID, Name: "Hidden", Access: types.ExternalFormAccessPublic,
+		ID: id.Next(), ProjectID: draft.ID, Name: "Hidden", Access: types.ExternalAccessPublic,
 	}))
 
 	h.apiInit().

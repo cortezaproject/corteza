@@ -22,12 +22,12 @@ func testProjectExternalForms(t *testing.T, s store.ProjectExternalForms) {
 				ProjectID: projectID,
 				Name:      "Supplier registration",
 				URL:       "https://forms.example.com/suppliers",
-				Access:    types.ExternalFormAccessPublic,
+				Access:    types.ExternalAccessPublic,
 				ClientID:  id.Next(),
 				Meta: types.ProjectExternalFormMeta{
 					Controls:   []string{"https", "bot"},
-					Maintainer: types.ProjectExternalFormMaintainer{Type: types.ExternalFormMaintainerOrg, Name: "Acme"},
-					Source:     types.ProjectExternalFormSource{Version: "v1.0.0", Repo: "https://git.example.com/forms", Ref: "v1.0.0"},
+					Maintainer: types.ProjectExternalMaintainer{Type: types.ExternalMaintainerOrg, Name: "Acme"},
+					Source:     types.ProjectExternalSource{Version: "v1.0.0", Repo: "https://git.example.com/forms", Ref: "v1.0.0"},
 				},
 				CreatedAt: time.Now(),
 			}
@@ -60,10 +60,10 @@ func testProjectExternalForms(t *testing.T, s store.ProjectExternalForms) {
 
 	t.Run("search by project and access", func(t *testing.T) {
 		req, res := truncAndCreate(t)
-		set, _, err := s.SearchProjectExternalForms(ctx, types.ProjectExternalFormFilter{ProjectID: res.ProjectID, Access: types.ExternalFormAccessPublic})
+		set, _, err := s.SearchProjectExternalForms(ctx, types.ProjectExternalFormFilter{ProjectID: res.ProjectID, Access: types.ExternalAccessPublic})
 		req.NoError(err)
 		req.Len(set, 1)
-		set, _, err = s.SearchProjectExternalForms(ctx, types.ProjectExternalFormFilter{ProjectID: res.ProjectID, Access: types.ExternalFormAccessSignIn})
+		set, _, err = s.SearchProjectExternalForms(ctx, types.ProjectExternalFormFilter{ProjectID: res.ProjectID, Access: types.ExternalAccessSignIn})
 		req.NoError(err)
 		req.Empty(set)
 	})

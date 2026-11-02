@@ -63,6 +63,8 @@ func projectHoldings(t *testing.T, s store.Storer, p *types.Project) map[string]
 	n("authClient", len(ac), err)
 	ef, _, err := store.SearchProjectExternalForms(ctx, s, types.ProjectExternalFormFilter{ProjectID: id})
 	n("externalForm", len(ef), err)
+	pw, _, err := store.SearchProjectPwas(ctx, s, types.ProjectPwaFilter{ProjectID: id})
+	n("pwa", len(pw), err)
 
 	return out
 }
@@ -88,6 +90,7 @@ func seedProjectHoldings(t *testing.T, s store.Storer, p *types.Project, tag str
 	require.NoError(t, store.CreateProjectMember(ctx, s, &types.ProjectMember{ID: nextID(), ProjectID: p.ID, UserID: nextID(), Role: "builder"}))
 	require.NoError(t, store.CreateAuthClient(ctx, s, &types.AuthClient{ID: nextID(), ProjectID: p.ID, Handle: "client_" + tag, Meta: &types.AuthClientMeta{Name: "Client " + tag}}))
 	require.NoError(t, store.CreateProjectExternalForm(ctx, s, &types.ProjectExternalForm{ID: nextID(), ProjectID: p.ID, Name: "Form " + tag}))
+	require.NoError(t, store.CreateProjectPwa(ctx, s, &types.ProjectPwa{ID: nextID(), ProjectID: p.ID, Name: "App " + tag}))
 }
 
 // TL;DR: deleting a project takes every version of it and everything they
