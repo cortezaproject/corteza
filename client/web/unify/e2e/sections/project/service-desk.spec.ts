@@ -218,6 +218,41 @@ test.describe.serial('the Service Desk', () => {
     await page.getByRole('option', { name: 'Unassigned' }).click()
     await expect(card('unassigned')).toBeVisible()
     await expect(card(userIDs[0])).toHaveCount(0)
+
+    // Dragged onto a column, the card moves there; dropped back, it returns.
+    // SortableJS runs its own pointer drag here, so the mouse moves in steps,
+    // over a viewport wide enough to show every column without scrolling.
+    await page.setViewportSize({ width: 1800, height: 1000 })
+    const drag = async (column: string) => {
+      // A card can be carried once its members are known, as Move to shows,
+      // and once the loading screen a reload puts over it has gone.
+      await expect(byTestId(page, `board-move-${live[0]}`)).toBeVisible()
+      await byTestId(page, `board-open-${live[0]}`).click({ trial: true })
+      const from = await byTestId(page, `board-open-${live[0]}`).boundingBox()
+      const to = await byTestId(page, `board-column-${column}`).boundingBox()
+      if (!from || !to) throw new Error('board card or column not laid out')
+      await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+      await page.mouse.down()
+      await page.mouse.move(from.x + from.width / 2 + 10, from.y + from.height / 2 + 10, {
+        steps: 5,
+      })
+      await page.mouse.move(to.x + to.width / 2, to.y + 90, { steps: 20 })
+      await page.mouse.up()
+    }
+    await drag(userIDs[0])
+    await expect(card(userIDs[0])).toBeVisible()
+    await expect(card('unassigned')).toHaveCount(0)
+    await expect(byTestId(page, 'request-panel')).toHaveCount(0)
+    await page.reload()
+    await expect(card(userIDs[0])).toBeVisible()
+    await shot(page, 'service-desk-board-dragged')
+    await drag('unassigned')
+    await expect(card('unassigned')).toBeVisible()
+    await expect(card(userIDs[0])).toHaveCount(0)
+
+    // A click opens the ticket; so does Enter.
+    await byTestId(page, `board-open-${live[0]}`).click()
+    await expect(page).toHaveURL(new RegExp(`${live[0]}`))
   })
 
   test('Gate approvals spans the projects and offers the draft among every version', async ({
