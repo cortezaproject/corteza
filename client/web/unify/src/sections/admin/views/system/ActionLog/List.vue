@@ -103,6 +103,7 @@
             <template v-if="names.resourceName(data.resource)">
               <span class="text-muted-color">·</span>
               <span
+                class="whitespace-normal [overflow-wrap:anywhere]"
                 :class="linkClass(filter.resource === data.resource)"
                 data-test-id="event-resource"
                 @click.stop="drill('resource', data.resource)"
@@ -129,7 +130,7 @@
           </span>
           <span
             v-if="hasVia(data)"
-            class="text-xs text-muted-color whitespace-normal max-w-64"
+            class="text-xs text-muted-color whitespace-normal max-w-64 [overflow-wrap:anywhere]"
             data-test-id="actor-via"
           >
             {{ $t('system.actionlog.list.via') }}
@@ -155,6 +156,7 @@
       <template #body-project="{ data }">
         <span
           v-if="given(data.projectID)"
+          class="whitespace-normal [overflow-wrap:anywhere]"
           :class="linkClass(filter.projectID === data.projectID)"
           @click.stop="drill('projectID', data.projectID)"
         >
@@ -326,7 +328,12 @@ const fields = [
   { key: 'timestamp', sortable: false, header: t('system.actionlog.list.columns.when') },
   { key: 'event', sortable: false, wrap: true, header: t('system.actionlog.list.columns.event') },
   { key: 'actor', sortable: false, wrap: true, header: t('system.actionlog.list.columns.who') },
-  { key: 'project', sortable: false, header: t('system.actionlog.list.columns.project') },
+  {
+    key: 'project',
+    sortable: false,
+    wrap: true,
+    header: t('system.actionlog.list.columns.project'),
+  },
 ]
 
 const rangeOptions = RANGES.map(r => ({

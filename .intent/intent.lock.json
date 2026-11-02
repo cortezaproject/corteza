@@ -717,9 +717,9 @@
       "t": "2026-10-19"
     },
     "client/web/unify/src/sections/admin/views/system/ActionLog/List.vue": {
-      "h": "54d12e93166b",
+      "h": "76bff1829a1c",
       "doc": "client/web/unify/src/sections/admin/views/system/ActionLog/List.intent.md",
-      "t": "2026-10-29"
+      "t": "2026-11-02"
     },
     "client/web/unify/src/sections/admin/views/system/ActionLog/names.js": {
       "h": "b083b3d25694",

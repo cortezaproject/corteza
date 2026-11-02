@@ -31,8 +31,8 @@ through what, and what it set off. Strictly read-only.
     and the description when it says more than the event and an ID.
   - **Who** — the user, and under it "via" the agent and auth client.
   - **Project**.
-- Event and Who wrap and take the room the other columns leave, so the table
-  fits its view.
+- Event, Who and Project wrap and take the room the other columns leave, so the table
+  fits its view; a long name or handle breaks anywhere.
 - The toolbar: a time range (any time, last hour, 24 hours, 7 days, 30 days,
   or a custom from–to) and a Filter button opening user, resource type,
   action, severity ("at least") and origin. With a resource type picked, the
