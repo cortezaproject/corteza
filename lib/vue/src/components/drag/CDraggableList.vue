@@ -90,13 +90,14 @@ defineProps({
   clone: { type: Function, default: item => item },
 })
 
-const emit = defineEmits(['add', 'update', 'remove', 'end'])
+const emit = defineEmits(['start', 'add', 'update', 'remove', 'end'])
 
 // The page selects no text while an item is carried across it: SortableJS
 // clears the selection as the drag starts, and this keeps a new one from
 // following the pointer over every row it passes.
 function onStart(e) {
   document.body.classList.add('c-dragging')
+  emit('start', normalize(e))
 }
 
 function onEnd(e) {
