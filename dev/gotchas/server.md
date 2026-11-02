@@ -279,3 +279,7 @@ In the `tests/system` apitest assertions, `$.response.set[?(@.id=="1")].list` yi
 ### Every grant to `authenticated` is pinned by a test
 
 `system/envoy/provision_baseline_test.go` (`TestProvisionBaseAccessControl`) decodes `system_access_control.yaml` and fails on any rule granted to `authenticated` it does not list. A new project kind's `project-<kind>s.search` grant goes into its list of project searches in the same change.
+
+### An API error says what `*_actions.yaml` says, not the server locale file
+
+A service error reaches REST and MCP callers with the `message:` of its entry in `system/service/<x>_actions.yaml`; `locale/en/human-server/system/<x>.yaml` words the same key differently and is not what the caller reads. A check or test matching on an error's text takes its words from the actions file.
