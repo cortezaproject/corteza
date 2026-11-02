@@ -108,7 +108,7 @@ var (
 			"pages", "customApp", "chatbots", "externalForms", "pwa", "other", "guide",
 		},
 		ProjectStageGovern: {
-			"sensitiveData", "dpia", "knowledgeBases", "aiSystems", "riskScenarios", "privacyNotice",
+			"sensitiveData", "dpia", "privacyNotice", "knowledgeBases", "aiSystems", "riskScenarios",
 			"runtimeEnforcement", "monitoringRules", "residualRisk",
 		},
 		ProjectStageManage: {
