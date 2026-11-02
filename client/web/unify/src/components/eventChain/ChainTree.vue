@@ -1,18 +1,19 @@
 <template>
   <section class="text-sm" data-test-id="event-chain">
-    <p class="font-semibold mb-1">{{ $t('system.actionlog.list.chain.title') }}</p>
+    <p class="font-semibold mb-1">{{ $t('general.eventChain.title') }}</p>
 
-    <p v-if="!entry.traceID" class="text-muted-color">
-      {{ $t('system.actionlog.list.chain.untraced') }}
+    <p v-if="loading" class="text-muted-color">
+      {{ $t('general.eventChain.loading') }}
     </p>
-    <p v-else-if="loading" class="text-muted-color">
-      {{ $t('system.actionlog.list.chain.loading') }}
+    <p v-else-if="failed" class="text-red-500">{{ $t('general.eventChain.failed') }}</p>
+    <p v-else-if="!traced" class="text-muted-color" data-test-id="chain-untraced">
+      {{ $t('general.eventChain.untraced') }}
     </p>
-    <p v-else-if="failed" class="text-red-500">{{ $t('system.actionlog.list.chain.failed') }}</p>
 
     <template v-else>
       <p v-if="!lone" class="text-muted-color mb-2">
-        {{ $t('system.actionlog.list.chain.lead') }}
+        {{ $t('general.eventChain.lead') }}
+        <template v-if="selectable">{{ $t('general.eventChain.pick') }}</template>
       </p>
 
       <ol
@@ -25,6 +26,7 @@
           :data-test-id="row.kind === 'entry' ? 'chain-entry' : 'chain-folded'"
           :data-action-id="row.entry?.actionID"
           :data-depth="row.depth"
+          :data-hidden="row.entry?.hidden ? 'true' : undefined"
           :class="[
             'relative flex flex-col rounded px-2 py-1',
             row.kind === 'entry' && row.entry.actionID === selectedID
@@ -39,14 +41,23 @@
               row.focus
                 ? 'bg-primary border-primary'
                 : 'bg-surface-0 dark:bg-surface-900 border-surface-300 dark:border-surface-600',
+              row.entry?.hidden ? 'border-dashed' : '',
             ]"
           />
 
           <div v-if="row.kind === 'entry'" class="flex items-start gap-2">
-            <button
-              type="button"
-              class="text-left whitespace-normal break-words hover:underline"
-              @click="$emit('select', row.entry)"
+            <span v-if="row.entry.hidden" class="text-muted-color">
+              {{ $t('general.eventChain.hidden') }}
+            </span>
+            <component
+              :is="selectable ? 'button' : 'span'"
+              v-else
+              v-bind="selectable ? { type: 'button' } : {}"
+              :class="[
+                'text-left whitespace-normal break-words',
+                selectable ? 'hover:underline' : '',
+              ]"
+              @click="selectable && $emit('select', row.entry)"
             >
               <i
                 v-if="Number(row.entry.severity) <= 3"
@@ -56,16 +67,14 @@
                 v-else-if="Number(row.entry.severity) === 4"
                 class="pi pi-exclamation-triangle text-orange-500 mr-1"
               />
-              <span class="font-medium">
-                {{ describeEvent(row.entry.resource, row.entry.action) }}
-              </span>
+              <span class="font-medium">{{ label(row.entry) }}</span>
               <span v-if="detail(row.entry)" class="text-muted-color">
                 · {{ detail(row.entry) }}
               </span>
-            </button>
+            </component>
 
             <CPill v-if="row.focus" tone="blue" variant="outline" class="shrink-0">
-              {{ $t('system.actionlog.list.chain.thisEvent') }}
+              {{ $t('general.eventChain.thisEvent') }}
             </CPill>
 
             <span
@@ -81,77 +90,74 @@
             class="text-left text-muted-color hover:underline"
             @click="unfold(row.key)"
           >
-            {{
-              $t(
-                'system.actionlog.list.chain.folded',
-                { count: row.entries.length },
-                row.entries.length,
-              )
-            }}
+            {{ $t('general.eventChain.folded', { count: row.entries.length }, row.entries.length) }}
           </button>
 
           <span v-if="lone" class="text-xs text-muted-color" data-test-id="chain-alone">
-            {{ $t('system.actionlog.list.chain.alone') }}
+            {{ $t('general.eventChain.alone') }}
           </span>
           <span v-else-if="row.cause" class="text-xs text-muted-color" data-test-id="chain-cause">
-            {{
-              $t('system.actionlog.list.chain.causedBy', {
-                cause: describeEvent(row.cause.resource, row.cause.action),
-              })
-            }}
+            {{ $t('general.eventChain.causedBy', { cause: causeLabel(row.cause) }) }}
           </span>
         </li>
       </ol>
     </template>
 
     <p v-if="truncated" class="text-muted-color mt-2">
-      {{ $t('system.actionlog.list.chain.truncated', { limit: LIMIT }) }}
+      {{ $t('general.eventChain.truncated', { limit }) }}
     </p>
   </section>
 </template>
 
 <script setup>
-import { computed, inject, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { components } from '@planetcrust/human-vue'
-import { describeEvent } from '@/sections/admin/components/Dashboard/eventLabel'
 import { buildTimeline, formatOffset } from './chain'
 
 const { CPill } = components
 
+// An event's chain of cause and effect as a timeline. The screen says how
+// the chain is read and how an event is worded; an entry with `hidden` is a
+// link the reader may not see, shown only by when it happened.
 const props = defineProps({
-  entry: { type: Object, required: true },
-  // the entry whose details are open beside the tree
+  // the event the chain is read for
+  focusID: { type: String, required: true },
+  // load() resolves to { entries, traced, truncated }
+  load: { type: Function, required: true },
+  // label(entry) is the event in words; detail(entry) what sets it apart
+  label: { type: Function, required: true },
+  detail: { type: Function, default: () => '' },
+  // whether an entry can be picked, emitting `select`
+  selectable: { type: Boolean, default: false },
+  // the entry whose details are open beside the timeline
   selectedID: { type: String, default: '' },
-  // name(kind, id) and resolve(entries) from useNames
-  name: { type: Function, required: true },
-  resolve: { type: Function, required: true },
+  // the most entries one load returns
+  limit: { type: Number, default: 1000 },
 })
 
 defineEmits(['select'])
 
-const $SystemAPI = inject('$SystemAPI')
-
-// The store's own ceiling on one page.
-const LIMIT = 1000
+const { t } = useI18n()
 
 const entries = ref([])
+const traced = ref(true)
+const truncated = ref(false)
 const loading = ref(false)
 const failed = ref(false)
 const unfolded = ref(new Set())
 
-const truncated = computed(() => entries.value.length >= LIMIT)
-
-async function load() {
+async function reload() {
   entries.value = []
   failed.value = false
+  truncated.value = false
   unfolded.value = new Set()
-  if (!props.entry.traceID) return
-
   loading.value = true
   try {
-    const { set } = await $SystemAPI.actionlogList({ traceID: props.entry.traceID, limit: LIMIT })
-    entries.value = set ?? []
-    props.resolve(entries.value)
+    const out = await props.load()
+    entries.value = out.entries ?? []
+    traced.value = out.traced !== false
+    truncated.value = !!out.truncated
   } catch {
     failed.value = true
   } finally {
@@ -159,11 +165,11 @@ async function load() {
   }
 }
 
-watch(() => props.entry.actionID, load, { immediate: true })
+watch(() => props.focusID, reload, { immediate: true })
 
 // The chain in the order it happened, the folded groups picked spelled out.
 const visible = computed(() =>
-  buildTimeline(entries.value, props.entry.actionID, unfolded.value).map(row => ({
+  buildTimeline(entries.value, props.focusID, unfolded.value).map(row => ({
     ...row,
     key: row.kind === 'entry' ? row.entry.actionID : row.key,
   })),
@@ -171,6 +177,8 @@ const visible = computed(() =>
 
 // An event logged with nothing before or after it in its chain.
 const lone = computed(() => entries.value.length === 1)
+
+const causeLabel = e => (e.hidden ? t('general.eventChain.hiddenCause') : props.label(e))
 
 function unfold(key) {
   unfolded.value = new Set(unfolded.value).add(key)
@@ -184,15 +192,4 @@ const clock = ts =>
     hour12: false,
     fractionalSecondDigits: 3,
   })
-
-// detail is what sets a row apart from others of its kind: who acted at the
-// top of the chain, the tool and its risk, the agent's model.
-function detail(e) {
-  const m = e.meta || {}
-  if (m.tool) return m.risk ? `${m.tool} (${m.risk})` : m.tool
-  if (m.model) return m.model
-  if (m['ngAutomation.handle']) return m['ngAutomation.handle']
-  if (!e.parentActionID || e.parentActionID === '0') return props.name('user', e.actorID) || e.actor
-  return ''
-}
 </script>

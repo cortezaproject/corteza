@@ -696,28 +696,13 @@
       "doc": "client/web/unify/src/sections/admin/views/federation/Permissions/Index.intent.md",
       "t": "2026-07-23"
     },
-    "client/web/unify/src/sections/admin/views/system/ActionLog/chain.js": {
-      "h": "9da722c289e1",
-      "doc": "client/web/unify/src/sections/admin/views/system/ActionLog/ActionLog.intent.md",
-      "t": "2026-11-02"
-    },
-    "client/web/unify/src/sections/admin/views/system/ActionLog/chain.test.js": {
-      "h": "1cbb19c192c3",
-      "doc": "client/web/unify/src/sections/admin/views/system/ActionLog/ActionLog.intent.md",
-      "t": "2026-11-02"
-    },
-    "client/web/unify/src/sections/admin/views/system/ActionLog/ChainTree.vue": {
-      "h": "c66c25b9d612",
-      "doc": "client/web/unify/src/sections/admin/views/system/ActionLog/ActionLog.intent.md",
-      "t": "2026-11-02"
-    },
     "client/web/unify/src/sections/admin/views/system/ActionLog/EntryDetails.vue": {
       "h": "181df0a68c30",
       "doc": "client/web/unify/src/sections/admin/views/system/ActionLog/ActionLog.intent.md",
       "t": "2026-10-19"
     },
     "client/web/unify/src/sections/admin/views/system/ActionLog/List.vue": {
-      "h": "72042ad18a11",
+      "h": "2587246b1dec",
       "doc": "client/web/unify/src/sections/admin/views/system/ActionLog/List.intent.md",
       "t": "2026-11-02"
     },

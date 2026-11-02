@@ -117,6 +117,20 @@ error: Error
 error-expression: Error message (expression)
 error-title-expression: Error title (expression)
 error-title-description: Optional. Shown as the heading of the error notification; the generic heading is used when empty.
+eventChain:
+  alone: Nothing set this event off, and it set nothing off.
+  causedBy: caused by {cause}
+  hidden: An event you cannot see
+  hiddenCause: an event you cannot see
+  failed: The chain of events this one belongs to could not be loaded.
+  folded: '{count} routine read, shown on request | {count} routine reads, shown on request'
+  lead: The events in the order they happened, timed from the first one.
+  pick: Pick an event to see its details above.
+  loading: Loading the chain of events
+  thisEvent: This event
+  title: Cause and effect
+  truncated: Only the first {limit} events of this chain are shown.
+  untraced: This event was logged before events were linked to their causes, so it has no recorded chain.
 export: Export
 extendSession:
   labels:

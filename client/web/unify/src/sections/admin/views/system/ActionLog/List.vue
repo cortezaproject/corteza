@@ -185,10 +185,13 @@
           <EntryDetails :entry="selected[data.actionID] || data" :name="names.name" />
           <Divider class="!my-0" />
           <ChainTree
-            :entry="data"
+            :focusID="data.actionID"
+            :load="() => loadChain(data)"
+            :label="e => describeEvent(e.resource, e.action)"
+            :detail="chainDetail"
+            :limit="CHAIN_LIMIT"
+            selectable
             :selectedID="(selected[data.actionID] || data).actionID"
-            :name="names.name"
-            :resolve="names.resolve"
             @select="e => (selected[data.actionID] = e)"
           />
         </div>
@@ -284,7 +287,7 @@ import {
 import { namedByParent, useNames } from './names'
 import { PAGE_SIZE, RANGES, buildParams } from './params'
 import EntryDetails from './EntryDetails.vue'
-import ChainTree from './ChainTree.vue'
+import ChainTree from '@/components/eventChain/ChainTree.vue'
 
 const { CInputDateTime, CInputSelect, CInputUser, CResourceList, CUserAvatar, CViewContainer } =
   components
@@ -512,6 +515,31 @@ function reload() {
 
 function actorLabel(data) {
   return (given(data.actorID) && names.name('user', data.actorID)) || data.actor || ''
+}
+
+// The store's own ceiling on one page.
+const CHAIN_LIMIT = 1000
+
+// An event's whole trace, or the event alone when it was logged untraced.
+async function loadChain(entry) {
+  if (!entry.traceID) return { entries: [entry], traced: false }
+  const { set = [] } = await $SystemAPI.actionlogList({
+    traceID: entry.traceID,
+    limit: CHAIN_LIMIT,
+  })
+  names.resolve(set)
+  return { entries: set, traced: true, truncated: set.length >= CHAIN_LIMIT }
+}
+
+// What sets a chain entry apart from others of its kind: who acted at the top
+// of the chain, the tool and its risk, the agent's model.
+function chainDetail(e) {
+  const m = e.meta || {}
+  if (m.tool) return m.risk ? `${m.tool} (${m.risk})` : m.tool
+  if (m.model) return m.model
+  if (m['ngAutomation.handle']) return m['ngAutomation.handle']
+  if (!e.parentActionID || e.parentActionID === '0') return names.name('user', e.actorID) || e.actor
+  return ''
 }
 
 function loadOlder() {
