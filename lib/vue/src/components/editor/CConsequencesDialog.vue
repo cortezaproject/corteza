@@ -89,11 +89,13 @@
                 :href="u.href"
                 target="_blank"
                 rel="noopener"
-                class="text-primary font-medium hover:underline whitespace-normal break-words"
+                class="group inline-flex items-baseline gap-1 min-w-0 text-primary font-medium"
                 data-test-id="consequences-use-link"
               >
-                {{ u.name }}
-                <i class="pi pi-external-link text-xs ml-1" aria-hidden="true" />
+                <span class="group-hover:underline whitespace-normal break-words">
+                  {{ u.name }}
+                </span>
+                <i class="pi pi-external-link text-xs" aria-hidden="true" />
               </a>
               <span v-else class="font-medium whitespace-normal break-words">{{ u.name }}</span>
               <span v-if="u.places > 1" class="text-sm text-muted-color">
