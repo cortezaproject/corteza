@@ -181,54 +181,67 @@ func (p projectDpiaActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "nil")
 	}
 
-	if p.projectDpia != nil {
-		// replacement for "{{projectDpia}}" (in order how fields are defined)
+	if p.projectDpia == nil {
+		pairs = append(pairs, "{{projectDpia}}", "project dpia")
+	} else {
+		// replacement for "{{projectDpia}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{projectDpia}}",
-			fns(
-				p.projectDpia.Name,
+			actionlog.Subject(
+				"project dpia",
 				p.projectDpia.ID,
+				p.projectDpia.Name,
 			),
 		)
 		pairs = append(pairs, "{{projectDpia.name}}", fns(p.projectDpia.Name))
 		pairs = append(pairs, "{{projectDpia.ID}}", fns(p.projectDpia.ID))
 	}
 
-	if p.new != nil {
-		// replacement for "{{new}}" (in order how fields are defined)
+	if p.new == nil {
+		pairs = append(pairs, "{{new}}", "new")
+	} else {
+		// replacement for "{{new}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{new}}",
-			fns(
-				p.new.Name,
+			actionlog.Subject(
+				"new",
 				p.new.ID,
+				p.new.Name,
 			),
 		)
 		pairs = append(pairs, "{{new.name}}", fns(p.new.Name))
 		pairs = append(pairs, "{{new.ID}}", fns(p.new.ID))
 	}
 
-	if p.update != nil {
-		// replacement for "{{update}}" (in order how fields are defined)
+	if p.update == nil {
+		pairs = append(pairs, "{{update}}", "update")
+	} else {
+		// replacement for "{{update}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{update}}",
-			fns(
-				p.update.Name,
+			actionlog.Subject(
+				"update",
 				p.update.ID,
+				p.update.Name,
 			),
 		)
 		pairs = append(pairs, "{{update.name}}", fns(p.update.Name))
 		pairs = append(pairs, "{{update.ID}}", fns(p.update.ID))
 	}
 
-	if p.search != nil {
-		// replacement for "{{search}}" (in order how fields are defined)
+	if p.search == nil {
+		pairs = append(pairs, "{{search}}", "search")
+	} else {
+		// replacement for "{{search}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{search}}",
-			fns(),
+			actionlog.Subject(
+				"search",
+			),
 		)
 	}
 	return strings.NewReplacer(pairs...).Replace(in)

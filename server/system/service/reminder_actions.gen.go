@@ -198,14 +198,17 @@ func (p reminderActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "nil")
 	}
 
-	if p.reminder != nil {
-		// replacement for "{{reminder}}" (in order how fields are defined)
+	if p.reminder == nil {
+		pairs = append(pairs, "{{reminder}}", "reminder")
+	} else {
+		// replacement for "{{reminder}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{reminder}}",
-			fns(
-				p.reminder.Resource,
+			actionlog.Subject(
+				"reminder",
 				p.reminder.ID,
+				p.reminder.Resource,
 				p.reminder.AssignedTo,
 				p.reminder.AssignedBy,
 				p.reminder.RemindAt,
@@ -218,14 +221,17 @@ func (p reminderActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "{{reminder.remindAt}}", fns(p.reminder.RemindAt))
 	}
 
-	if p.new != nil {
-		// replacement for "{{new}}" (in order how fields are defined)
+	if p.new == nil {
+		pairs = append(pairs, "{{new}}", "new")
+	} else {
+		// replacement for "{{new}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{new}}",
-			fns(
-				p.new.Resource,
+			actionlog.Subject(
+				"new",
 				p.new.ID,
+				p.new.Resource,
 				p.new.AssignedTo,
 				p.new.AssignedBy,
 				p.new.RemindAt,
@@ -238,14 +244,17 @@ func (p reminderActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "{{new.remindAt}}", fns(p.new.RemindAt))
 	}
 
-	if p.updated != nil {
-		// replacement for "{{updated}}" (in order how fields are defined)
+	if p.updated == nil {
+		pairs = append(pairs, "{{updated}}", "updated")
+	} else {
+		// replacement for "{{updated}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{updated}}",
-			fns(
-				p.updated.Resource,
+			actionlog.Subject(
+				"updated",
 				p.updated.ID,
+				p.updated.Resource,
 				p.updated.AssignedTo,
 				p.updated.AssignedBy,
 				p.updated.RemindAt,
@@ -258,12 +267,15 @@ func (p reminderActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "{{updated.remindAt}}", fns(p.updated.RemindAt))
 	}
 
-	if p.filter != nil {
-		// replacement for "{{filter}}" (in order how fields are defined)
+	if p.filter == nil {
+		pairs = append(pairs, "{{filter}}", "filter")
+	} else {
+		// replacement for "{{filter}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{filter}}",
-			fns(
+			actionlog.Subject(
+				"filter",
 				p.filter.Resource,
 				p.filter.ReminderID,
 				p.filter.AssignedTo,

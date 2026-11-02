@@ -285,12 +285,15 @@ func (p recordActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "nil")
 	}
 
-	if p.record != nil {
-		// replacement for "{{record}}" (in order how fields are defined)
+	if p.record == nil {
+		pairs = append(pairs, "{{record}}", "record")
+	} else {
+		// replacement for "{{record}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{record}}",
-			fns(
+			actionlog.Subject(
+				"record",
 				p.record.ID,
 				p.record.ModuleID,
 				p.record.NamespaceID,
@@ -303,12 +306,15 @@ func (p recordActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "{{record.ownedBy}}", fns(p.record.OwnedBy))
 	}
 
-	if p.changed != nil {
-		// replacement for "{{changed}}" (in order how fields are defined)
+	if p.changed == nil {
+		pairs = append(pairs, "{{changed}}", "changed")
+	} else {
+		// replacement for "{{changed}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{changed}}",
-			fns(
+			actionlog.Subject(
+				"changed",
 				p.changed.ID,
 				p.changed.ModuleID,
 				p.changed.NamespaceID,
@@ -321,12 +327,15 @@ func (p recordActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "{{changed.ownedBy}}", fns(p.changed.OwnedBy))
 	}
 
-	if p.filter != nil {
-		// replacement for "{{filter}}" (in order how fields are defined)
+	if p.filter == nil {
+		pairs = append(pairs, "{{filter}}", "filter")
+	} else {
+		// replacement for "{{filter}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{filter}}",
-			fns(
+			actionlog.Subject(
+				"filter",
 				p.filter.Query,
 				p.filter.NamespaceID,
 				p.filter.ModuleID,
@@ -343,15 +352,18 @@ func (p recordActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "{{filter.limit}}", fns(p.filter.Limit))
 	}
 
-	if p.namespace != nil {
-		// replacement for "{{namespace}}" (in order how fields are defined)
+	if p.namespace == nil {
+		pairs = append(pairs, "{{namespace}}", "namespace")
+	} else {
+		// replacement for "{{namespace}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{namespace}}",
-			fns(
+			actionlog.Subject(
+				"namespace",
+				p.namespace.ID,
 				p.namespace.Name,
 				p.namespace.Slug,
-				p.namespace.ID,
 			),
 		)
 		pairs = append(pairs, "{{namespace.name}}", fns(p.namespace.Name))
@@ -359,15 +371,18 @@ func (p recordActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "{{namespace.ID}}", fns(p.namespace.ID))
 	}
 
-	if p.module != nil {
-		// replacement for "{{module}}" (in order how fields are defined)
+	if p.module == nil {
+		pairs = append(pairs, "{{module}}", "module")
+	} else {
+		// replacement for "{{module}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{module}}",
-			fns(
+			actionlog.Subject(
+				"module",
+				p.module.ID,
 				p.module.Name,
 				p.module.Handle,
-				p.module.ID,
 				p.module.NamespaceID,
 			),
 		)
@@ -380,12 +395,15 @@ func (p recordActionProps) Format(in string, err error) string {
 	pairs = append(pairs, "{{changedFields}}", fns(p.changedFields))
 	pairs = append(pairs, "{{field}}", fns(p.field))
 
-	if p.positionField != nil {
-		// replacement for "{{positionField}}" (in order how fields are defined)
+	if p.positionField == nil {
+		pairs = append(pairs, "{{positionField}}", "position field")
+	} else {
+		// replacement for "{{positionField}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{positionField}}",
-			fns(
+			actionlog.Subject(
+				"position field",
 				p.positionField.Name,
 				p.positionField.Label,
 			),
@@ -394,12 +412,15 @@ func (p recordActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "{{positionField.label}}", fns(p.positionField.Label))
 	}
 
-	if p.groupField != nil {
-		// replacement for "{{groupField}}" (in order how fields are defined)
+	if p.groupField == nil {
+		pairs = append(pairs, "{{groupField}}", "group field")
+	} else {
+		// replacement for "{{groupField}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{groupField}}",
-			fns(
+			actionlog.Subject(
+				"group field",
 				p.groupField.Name,
 				p.groupField.Label,
 			),
@@ -409,12 +430,15 @@ func (p recordActionProps) Format(in string, err error) string {
 	}
 	pairs = append(pairs, "{{value}}", fns(p.value))
 
-	if p.valueErrors != nil {
-		// replacement for "{{valueErrors}}" (in order how fields are defined)
+	if p.valueErrors == nil {
+		pairs = append(pairs, "{{valueErrors}}", "value errors")
+	} else {
+		// replacement for "{{valueErrors}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{valueErrors}}",
-			fns(
+			actionlog.Subject(
+				"value errors",
 				p.valueErrors.Set,
 			),
 		)

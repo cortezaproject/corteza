@@ -207,19 +207,22 @@ func (p attachmentActionProps) Format(in string, err error) string {
 	pairs = append(pairs, "{{mimetype}}", fns(p.mimetype))
 	pairs = append(pairs, "{{url}}", fns(p.url))
 
-	if p.attachment != nil {
-		// replacement for "{{attachment}}" (in order how fields are defined)
+	if p.attachment == nil {
+		pairs = append(pairs, "{{attachment}}", "attachment")
+	} else {
+		// replacement for "{{attachment}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{attachment}}",
-			fns(
+			actionlog.Subject(
+				"attachment",
+				p.attachment.ID,
 				p.attachment.Name,
 				p.attachment.Kind,
 				p.attachment.Url,
 				p.attachment.PreviewUrl,
 				p.attachment.Meta,
 				p.attachment.OwnerID,
-				p.attachment.ID,
 			),
 		)
 		pairs = append(pairs, "{{attachment.name}}", fns(p.attachment.Name))
@@ -231,12 +234,15 @@ func (p attachmentActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "{{attachment.ID}}", fns(p.attachment.ID))
 	}
 
-	if p.filter != nil {
-		// replacement for "{{filter}}" (in order how fields are defined)
+	if p.filter == nil {
+		pairs = append(pairs, "{{filter}}", "filter")
+	} else {
+		// replacement for "{{filter}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{filter}}",
-			fns(
+			actionlog.Subject(
+				"filter",
 				p.filter.Filter,
 				p.filter.Kind,
 				p.filter.Sort,
@@ -348,7 +354,7 @@ func AttachmentActionLookup(props ...*attachmentActionProps) *attachmentAction {
 		timestamp: time.Now(),
 		resource:  "system:attachment",
 		action:    "lookup",
-		log:       "looked-up for a {{attachment}}",
+		log:       "looked up {{attachment}}",
 		severity:  actionlog.Info,
 	}
 

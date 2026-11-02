@@ -192,12 +192,15 @@ func (p sinkActionProps) Format(in string, err error) string {
 	pairs = append(pairs, "{{contentType}}", fns(p.contentType))
 	pairs = append(pairs, "{{sinkParams}}", fns(p.sinkParams))
 
-	if p.mailHeader != nil {
-		// replacement for "{{mailHeader}}" (in order how fields are defined)
+	if p.mailHeader == nil {
+		pairs = append(pairs, "{{mailHeader}}", "mail header")
+	} else {
+		// replacement for "{{mailHeader}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{mailHeader}}",
-			fns(
+			actionlog.Subject(
+				"mail header",
 				p.mailHeader.To,
 				p.mailHeader.CC,
 				p.mailHeader.BCC,

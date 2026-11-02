@@ -181,54 +181,67 @@ func (p tenantActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "nil")
 	}
 
-	if p.tenant != nil {
-		// replacement for "{{tenant}}" (in order how fields are defined)
+	if p.tenant == nil {
+		pairs = append(pairs, "{{tenant}}", "tenant")
+	} else {
+		// replacement for "{{tenant}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{tenant}}",
-			fns(
-				p.tenant.Handle,
+			actionlog.Subject(
+				"tenant",
 				p.tenant.ID,
+				p.tenant.Handle,
 			),
 		)
 		pairs = append(pairs, "{{tenant.handle}}", fns(p.tenant.Handle))
 		pairs = append(pairs, "{{tenant.ID}}", fns(p.tenant.ID))
 	}
 
-	if p.new != nil {
-		// replacement for "{{new}}" (in order how fields are defined)
+	if p.new == nil {
+		pairs = append(pairs, "{{new}}", "new")
+	} else {
+		// replacement for "{{new}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{new}}",
-			fns(
-				p.new.Handle,
+			actionlog.Subject(
+				"new",
 				p.new.ID,
+				p.new.Handle,
 			),
 		)
 		pairs = append(pairs, "{{new.handle}}", fns(p.new.Handle))
 		pairs = append(pairs, "{{new.ID}}", fns(p.new.ID))
 	}
 
-	if p.update != nil {
-		// replacement for "{{update}}" (in order how fields are defined)
+	if p.update == nil {
+		pairs = append(pairs, "{{update}}", "update")
+	} else {
+		// replacement for "{{update}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{update}}",
-			fns(
-				p.update.Handle,
+			actionlog.Subject(
+				"update",
 				p.update.ID,
+				p.update.Handle,
 			),
 		)
 		pairs = append(pairs, "{{update.handle}}", fns(p.update.Handle))
 		pairs = append(pairs, "{{update.ID}}", fns(p.update.ID))
 	}
 
-	if p.search != nil {
-		// replacement for "{{search}}" (in order how fields are defined)
+	if p.search == nil {
+		pairs = append(pairs, "{{search}}", "search")
+	} else {
+		// replacement for "{{search}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{search}}",
-			fns(),
+			actionlog.Subject(
+				"search",
+			),
 		)
 	}
 	return strings.NewReplacer(pairs...).Replace(in)

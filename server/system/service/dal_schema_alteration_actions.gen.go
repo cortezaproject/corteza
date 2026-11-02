@@ -203,24 +203,30 @@ func (p dalSchemaAlterationActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "nil")
 	}
 
-	if p.dalSchemaAlteration != nil {
-		// replacement for "{{dalSchemaAlteration}}" (in order how fields are defined)
+	if p.dalSchemaAlteration == nil {
+		pairs = append(pairs, "{{dalSchemaAlteration}}", "dal schema alteration")
+	} else {
+		// replacement for "{{dalSchemaAlteration}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{dalSchemaAlteration}}",
-			fns(
+			actionlog.Subject(
+				"dal schema alteration",
 				p.dalSchemaAlteration.ID,
 			),
 		)
 		pairs = append(pairs, "{{dalSchemaAlteration.ID}}", fns(p.dalSchemaAlteration.ID))
 	}
 
-	if p.new != nil {
-		// replacement for "{{new}}" (in order how fields are defined)
+	if p.new == nil {
+		pairs = append(pairs, "{{new}}", "new")
+	} else {
+		// replacement for "{{new}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{new}}",
-			fns(
+			actionlog.Subject(
+				"new",
 				p.new.ID,
 			),
 		)
@@ -229,24 +235,30 @@ func (p dalSchemaAlterationActionProps) Format(in string, err error) string {
 	pairs = append(pairs, "{{apply}}", fns(p.apply))
 	pairs = append(pairs, "{{dismiss}}", fns(p.dismiss))
 
-	if p.existing != nil {
-		// replacement for "{{existing}}" (in order how fields are defined)
+	if p.existing == nil {
+		pairs = append(pairs, "{{existing}}", "existing")
+	} else {
+		// replacement for "{{existing}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{existing}}",
-			fns(
+			actionlog.Subject(
+				"existing",
 				p.existing.ID,
 			),
 		)
 		pairs = append(pairs, "{{existing.ID}}", fns(p.existing.ID))
 	}
 
-	if p.filter != nil {
-		// replacement for "{{filter}}" (in order how fields are defined)
+	if p.filter == nil {
+		pairs = append(pairs, "{{filter}}", "filter")
+	} else {
+		// replacement for "{{filter}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{filter}}",
-			fns(
+			actionlog.Subject(
+				"filter",
 				p.filter.AlterationID,
 				p.filter.BatchID,
 				p.filter.Kind,

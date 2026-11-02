@@ -158,12 +158,15 @@ func (p nodeSyncActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "nil")
 	}
 
-	if p.nodeSync != nil {
-		// replacement for "{{nodeSync}}" (in order how fields are defined)
+	if p.nodeSync == nil {
+		pairs = append(pairs, "{{nodeSync}}", "node sync")
+	} else {
+		// replacement for "{{nodeSync}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{nodeSync}}",
-			fns(
+			actionlog.Subject(
+				"node sync",
 				p.nodeSync.NodeID,
 				p.nodeSync.SyncStatus,
 				p.nodeSync.SyncType,
@@ -176,12 +179,15 @@ func (p nodeSyncActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "{{nodeSync.TimeOfAction}}", fns(p.nodeSync.TimeOfAction))
 	}
 
-	if p.nodeSyncFilter != nil {
-		// replacement for "{{nodeSyncFilter}}" (in order how fields are defined)
+	if p.nodeSyncFilter == nil {
+		pairs = append(pairs, "{{nodeSyncFilter}}", "node sync filter")
+	} else {
+		// replacement for "{{nodeSyncFilter}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{nodeSyncFilter}}",
-			fns(
+			actionlog.Subject(
+				"node sync filter",
 				p.nodeSyncFilter.Query,
 			),
 		)

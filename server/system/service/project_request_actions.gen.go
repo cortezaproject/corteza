@@ -234,65 +234,81 @@ func (p projectRequestActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "nil")
 	}
 
-	if p.projectRequest != nil {
-		// replacement for "{{projectRequest}}" (in order how fields are defined)
+	if p.projectRequest == nil {
+		pairs = append(pairs, "{{projectRequest}}", "project request")
+	} else {
+		// replacement for "{{projectRequest}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{projectRequest}}",
-			fns(
-				p.projectRequest.Title,
+			actionlog.Subject(
+				"project request",
 				p.projectRequest.ID,
+				p.projectRequest.Title,
 			),
 		)
 		pairs = append(pairs, "{{projectRequest.title}}", fns(p.projectRequest.Title))
 		pairs = append(pairs, "{{projectRequest.ID}}", fns(p.projectRequest.ID))
 	}
 
-	if p.new != nil {
-		// replacement for "{{new}}" (in order how fields are defined)
+	if p.new == nil {
+		pairs = append(pairs, "{{new}}", "new")
+	} else {
+		// replacement for "{{new}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{new}}",
-			fns(
-				p.new.Title,
+			actionlog.Subject(
+				"new",
 				p.new.ID,
+				p.new.Title,
 			),
 		)
 		pairs = append(pairs, "{{new.title}}", fns(p.new.Title))
 		pairs = append(pairs, "{{new.ID}}", fns(p.new.ID))
 	}
 
-	if p.update != nil {
-		// replacement for "{{update}}" (in order how fields are defined)
+	if p.update == nil {
+		pairs = append(pairs, "{{update}}", "update")
+	} else {
+		// replacement for "{{update}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{update}}",
-			fns(
-				p.update.Title,
+			actionlog.Subject(
+				"update",
 				p.update.ID,
+				p.update.Title,
 			),
 		)
 		pairs = append(pairs, "{{update.title}}", fns(p.update.Title))
 		pairs = append(pairs, "{{update.ID}}", fns(p.update.ID))
 	}
 
-	if p.search != nil {
-		// replacement for "{{search}}" (in order how fields are defined)
+	if p.search == nil {
+		pairs = append(pairs, "{{search}}", "search")
+	} else {
+		// replacement for "{{search}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{search}}",
-			fns(),
+			actionlog.Subject(
+				"search",
+			),
 		)
 	}
 
-	if p.version != nil {
-		// replacement for "{{version}}" (in order how fields are defined)
+	if p.version == nil {
+		pairs = append(pairs, "{{version}}", "version")
+	} else {
+		// replacement for "{{version}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{version}}",
-			fns(
-				p.version.Handle,
+			actionlog.Subject(
+				"version",
 				p.version.ID,
+				p.version.Handle,
 			),
 		)
 		pairs = append(pairs, "{{version.handle}}", fns(p.version.Handle))

@@ -178,48 +178,61 @@ func (p triggerActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "nil")
 	}
 
-	if p.trigger != nil {
-		// replacement for "{{trigger}}" (in order how fields are defined)
+	if p.trigger == nil {
+		pairs = append(pairs, "{{trigger}}", "trigger")
+	} else {
+		// replacement for "{{trigger}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{trigger}}",
-			fns(
+			actionlog.Subject(
+				"trigger",
 				p.trigger.ID,
 			),
 		)
 		pairs = append(pairs, "{{trigger.ID}}", fns(p.trigger.ID))
 	}
 
-	if p.new != nil {
-		// replacement for "{{new}}" (in order how fields are defined)
+	if p.new == nil {
+		pairs = append(pairs, "{{new}}", "new")
+	} else {
+		// replacement for "{{new}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{new}}",
-			fns(
+			actionlog.Subject(
+				"new",
 				p.new.ID,
 			),
 		)
 		pairs = append(pairs, "{{new.ID}}", fns(p.new.ID))
 	}
 
-	if p.update != nil {
-		// replacement for "{{update}}" (in order how fields are defined)
+	if p.update == nil {
+		pairs = append(pairs, "{{update}}", "update")
+	} else {
+		// replacement for "{{update}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{update}}",
-			fns(
+			actionlog.Subject(
+				"update",
 				p.update.ID,
 			),
 		)
 		pairs = append(pairs, "{{update.ID}}", fns(p.update.ID))
 	}
 
-	if p.filter != nil {
-		// replacement for "{{filter}}" (in order how fields are defined)
+	if p.filter == nil {
+		pairs = append(pairs, "{{filter}}", "filter")
+	} else {
+		// replacement for "{{filter}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{filter}}",
-			fns(),
+			actionlog.Subject(
+				"filter",
+			),
 		)
 	}
 	return strings.NewReplacer(pairs...).Replace(in)

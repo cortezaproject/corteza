@@ -196,57 +196,69 @@ func (p workflowActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "nil")
 	}
 
-	if p.workflow != nil {
-		// replacement for "{{workflow}}" (in order how fields are defined)
+	if p.workflow == nil {
+		pairs = append(pairs, "{{workflow}}", "workflow")
+	} else {
+		// replacement for "{{workflow}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{workflow}}",
-			fns(
-				p.workflow.Handle,
+			actionlog.Subject(
+				"workflow",
 				p.workflow.ID,
+				p.workflow.Handle,
 			),
 		)
 		pairs = append(pairs, "{{workflow.handle}}", fns(p.workflow.Handle))
 		pairs = append(pairs, "{{workflow.ID}}", fns(p.workflow.ID))
 	}
 
-	if p.new != nil {
-		// replacement for "{{new}}" (in order how fields are defined)
+	if p.new == nil {
+		pairs = append(pairs, "{{new}}", "new")
+	} else {
+		// replacement for "{{new}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{new}}",
-			fns(
-				p.new.Handle,
+			actionlog.Subject(
+				"new",
 				p.new.ID,
+				p.new.Handle,
 			),
 		)
 		pairs = append(pairs, "{{new.handle}}", fns(p.new.Handle))
 		pairs = append(pairs, "{{new.ID}}", fns(p.new.ID))
 	}
 
-	if p.update != nil {
-		// replacement for "{{update}}" (in order how fields are defined)
+	if p.update == nil {
+		pairs = append(pairs, "{{update}}", "update")
+	} else {
+		// replacement for "{{update}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{update}}",
-			fns(
-				p.update.Handle,
+			actionlog.Subject(
+				"update",
 				p.update.ID,
+				p.update.Handle,
 			),
 		)
 		pairs = append(pairs, "{{update.handle}}", fns(p.update.Handle))
 		pairs = append(pairs, "{{update.ID}}", fns(p.update.ID))
 	}
 
-	if p.trigger != nil {
-		// replacement for "{{trigger}}" (in order how fields are defined)
+	if p.trigger == nil {
+		pairs = append(pairs, "{{trigger}}", "trigger")
+	} else {
+		// replacement for "{{trigger}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{trigger}}",
-			fns(
+			actionlog.Subject(
+				"trigger",
+				p.trigger.ID,
 				p.trigger.EventType,
 				p.trigger.ResourceType,
-				p.trigger.ID,
 				p.trigger.StepID,
 			),
 		)
@@ -256,12 +268,16 @@ func (p workflowActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "{{trigger.stepID}}", fns(p.trigger.StepID))
 	}
 
-	if p.filter != nil {
-		// replacement for "{{filter}}" (in order how fields are defined)
+	if p.filter == nil {
+		pairs = append(pairs, "{{filter}}", "filter")
+	} else {
+		// replacement for "{{filter}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{filter}}",
-			fns(),
+			actionlog.Subject(
+				"filter",
+			),
 		)
 	}
 	return strings.NewReplacer(pairs...).Replace(in)

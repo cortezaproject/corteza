@@ -146,12 +146,15 @@ func (p accessControlActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "nil")
 	}
 
-	if p.rule != nil {
-		// replacement for "{{rule}}" (in order how fields are defined)
+	if p.rule == nil {
+		pairs = append(pairs, "{{rule}}", "rule")
+	} else {
+		// replacement for "{{rule}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{rule}}",
-			fns(
+			actionlog.Subject(
+				"rule",
 				p.rule.Operation,
 				p.rule.RoleID,
 				p.rule.Access,

@@ -182,36 +182,45 @@ func (p sharedModuleActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "nil")
 	}
 
-	if p.module != nil {
-		// replacement for "{{module}}" (in order how fields are defined)
+	if p.module == nil {
+		pairs = append(pairs, "{{module}}", "module")
+	} else {
+		// replacement for "{{module}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{module}}",
-			fns(
+			actionlog.Subject(
+				"module",
 				p.module.ID,
 			),
 		)
 		pairs = append(pairs, "{{module.ID}}", fns(p.module.ID))
 	}
 
-	if p.changed != nil {
-		// replacement for "{{changed}}" (in order how fields are defined)
+	if p.changed == nil {
+		pairs = append(pairs, "{{changed}}", "changed")
+	} else {
+		// replacement for "{{changed}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{changed}}",
-			fns(
+			actionlog.Subject(
+				"changed",
 				p.changed.ID,
 			),
 		)
 		pairs = append(pairs, "{{changed.ID}}", fns(p.changed.ID))
 	}
 
-	if p.filter != nil {
-		// replacement for "{{filter}}" (in order how fields are defined)
+	if p.filter == nil {
+		pairs = append(pairs, "{{filter}}", "filter")
+	} else {
+		// replacement for "{{filter}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{filter}}",
-			fns(
+			actionlog.Subject(
+				"filter",
 				p.filter.Query,
 				p.filter.Sort,
 				p.filter.Limit,
@@ -222,12 +231,15 @@ func (p sharedModuleActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "{{filter.limit}}", fns(p.filter.Limit))
 	}
 
-	if p.node != nil {
-		// replacement for "{{node}}" (in order how fields are defined)
+	if p.node == nil {
+		pairs = append(pairs, "{{node}}", "node")
+	} else {
+		// replacement for "{{node}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{node}}",
-			fns(
+			actionlog.Subject(
+				"node",
 				p.node.ID,
 				p.node.Name,
 			),

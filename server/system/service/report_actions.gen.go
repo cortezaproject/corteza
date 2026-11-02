@@ -184,54 +184,66 @@ func (p reportActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "nil")
 	}
 
-	if p.report != nil {
-		// replacement for "{{report}}" (in order how fields are defined)
+	if p.report == nil {
+		pairs = append(pairs, "{{report}}", "report")
+	} else {
+		// replacement for "{{report}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{report}}",
-			fns(
-				p.report.Handle,
+			actionlog.Subject(
+				"report",
 				p.report.ID,
+				p.report.Handle,
 			),
 		)
 		pairs = append(pairs, "{{report.handle}}", fns(p.report.Handle))
 		pairs = append(pairs, "{{report.ID}}", fns(p.report.ID))
 	}
 
-	if p.new != nil {
-		// replacement for "{{new}}" (in order how fields are defined)
+	if p.new == nil {
+		pairs = append(pairs, "{{new}}", "new")
+	} else {
+		// replacement for "{{new}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{new}}",
-			fns(
-				p.new.Handle,
+			actionlog.Subject(
+				"new",
 				p.new.ID,
+				p.new.Handle,
 			),
 		)
 		pairs = append(pairs, "{{new.handle}}", fns(p.new.Handle))
 		pairs = append(pairs, "{{new.ID}}", fns(p.new.ID))
 	}
 
-	if p.update != nil {
-		// replacement for "{{update}}" (in order how fields are defined)
+	if p.update == nil {
+		pairs = append(pairs, "{{update}}", "update")
+	} else {
+		// replacement for "{{update}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{update}}",
-			fns(
-				p.update.Handle,
+			actionlog.Subject(
+				"update",
 				p.update.ID,
+				p.update.Handle,
 			),
 		)
 		pairs = append(pairs, "{{update.handle}}", fns(p.update.Handle))
 		pairs = append(pairs, "{{update.ID}}", fns(p.update.ID))
 	}
 
-	if p.filter != nil {
-		// replacement for "{{filter}}" (in order how fields are defined)
+	if p.filter == nil {
+		pairs = append(pairs, "{{filter}}", "filter")
+	} else {
+		// replacement for "{{filter}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{filter}}",
-			fns(
+			actionlog.Subject(
+				"filter",
 				p.filter.Handle,
 				p.filter.Deleted,
 				p.filter.Sort,

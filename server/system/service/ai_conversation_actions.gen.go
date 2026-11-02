@@ -185,54 +185,66 @@ func (p aiConversationActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "nil")
 	}
 
-	if p.aiConversation != nil {
-		// replacement for "{{aiConversation}}" (in order how fields are defined)
+	if p.aiConversation == nil {
+		pairs = append(pairs, "{{aiConversation}}", "ai conversation")
+	} else {
+		// replacement for "{{aiConversation}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{aiConversation}}",
-			fns(
-				p.aiConversation.AgentID,
+			actionlog.Subject(
+				"ai conversation",
 				p.aiConversation.ID,
+				p.aiConversation.AgentID,
 			),
 		)
 		pairs = append(pairs, "{{aiConversation.agentID}}", fns(p.aiConversation.AgentID))
 		pairs = append(pairs, "{{aiConversation.ID}}", fns(p.aiConversation.ID))
 	}
 
-	if p.new != nil {
-		// replacement for "{{new}}" (in order how fields are defined)
+	if p.new == nil {
+		pairs = append(pairs, "{{new}}", "new")
+	} else {
+		// replacement for "{{new}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{new}}",
-			fns(
-				p.new.AgentID,
+			actionlog.Subject(
+				"new",
 				p.new.ID,
+				p.new.AgentID,
 			),
 		)
 		pairs = append(pairs, "{{new.agentID}}", fns(p.new.AgentID))
 		pairs = append(pairs, "{{new.ID}}", fns(p.new.ID))
 	}
 
-	if p.update != nil {
-		// replacement for "{{update}}" (in order how fields are defined)
+	if p.update == nil {
+		pairs = append(pairs, "{{update}}", "update")
+	} else {
+		// replacement for "{{update}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{update}}",
-			fns(
-				p.update.AgentID,
+			actionlog.Subject(
+				"update",
 				p.update.ID,
+				p.update.AgentID,
 			),
 		)
 		pairs = append(pairs, "{{update.agentID}}", fns(p.update.AgentID))
 		pairs = append(pairs, "{{update.ID}}", fns(p.update.ID))
 	}
 
-	if p.filter != nil {
-		// replacement for "{{filter}}" (in order how fields are defined)
+	if p.filter == nil {
+		pairs = append(pairs, "{{filter}}", "filter")
+	} else {
+		// replacement for "{{filter}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{filter}}",
-			fns(
+			actionlog.Subject(
+				"filter",
 				p.filter.AiConversationID,
 				p.filter.AgentID,
 				p.filter.Deleted,

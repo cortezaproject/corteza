@@ -199,15 +199,18 @@ func (p pageActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "nil")
 	}
 
-	if p.page != nil {
-		// replacement for "{{page}}" (in order how fields are defined)
+	if p.page == nil {
+		pairs = append(pairs, "{{page}}", "page")
+	} else {
+		// replacement for "{{page}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{page}}",
-			fns(
+			actionlog.Subject(
+				"page",
+				p.page.ID,
 				p.page.Title,
 				p.page.Handle,
-				p.page.ID,
 				p.page.NamespaceID,
 				p.page.ModuleID,
 			),
@@ -219,15 +222,18 @@ func (p pageActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "{{page.moduleID}}", fns(p.page.ModuleID))
 	}
 
-	if p.changed != nil {
-		// replacement for "{{changed}}" (in order how fields are defined)
+	if p.changed == nil {
+		pairs = append(pairs, "{{changed}}", "changed")
+	} else {
+		// replacement for "{{changed}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{changed}}",
-			fns(
+			actionlog.Subject(
+				"changed",
+				p.changed.ID,
 				p.changed.Title,
 				p.changed.Handle,
-				p.changed.ID,
 				p.changed.NamespaceID,
 				p.changed.Description,
 				p.changed.ModuleID,
@@ -247,12 +253,15 @@ func (p pageActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "{{changed.weight}}", fns(p.changed.Weight))
 	}
 
-	if p.filter != nil {
-		// replacement for "{{filter}}" (in order how fields are defined)
+	if p.filter == nil {
+		pairs = append(pairs, "{{filter}}", "filter")
+	} else {
+		// replacement for "{{filter}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{filter}}",
-			fns(
+			actionlog.Subject(
+				"filter",
 				p.filter.Query,
 				p.filter.Handle,
 				p.filter.Root,
@@ -271,15 +280,18 @@ func (p pageActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "{{filter.limit}}", fns(p.filter.Limit))
 	}
 
-	if p.namespace != nil {
-		// replacement for "{{namespace}}" (in order how fields are defined)
+	if p.namespace == nil {
+		pairs = append(pairs, "{{namespace}}", "namespace")
+	} else {
+		// replacement for "{{namespace}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{namespace}}",
-			fns(
+			actionlog.Subject(
+				"namespace",
+				p.namespace.ID,
 				p.namespace.Name,
 				p.namespace.Slug,
-				p.namespace.ID,
 			),
 		)
 		pairs = append(pairs, "{{namespace.name}}", fns(p.namespace.Name))

@@ -177,15 +177,21 @@ func (p {{ $.Service }}ActionProps) Format(in string, err error) string {
 	    pairs = append(pairs, "{{"{{"}}{{ $prop.Name }}}}", fns(p.{{ $prop.Name }}))
 	{{- else }}
 
-	if p.{{ $prop.Name }} != nil {
-	    // replacement for "{{"{{"}}{{ $prop.Name }}}}" (in order how fields are defined)
+	if p.{{ $prop.Name }} == nil {
+        pairs = append(pairs, "{{"{{"}}{{ $prop.Name }}}}", "{{ $prop.Name | snakecase | replace "_" " " }}")
+	} else {
+	    // replacement for "{{"{{"}}{{ $prop.Name }}}}": its ID first, then the fields as defined
         pairs = append(
             pairs,
             "{{"{{"}}{{ $prop.Name }}}}",
-            fns(
-            {{- range $f := $prop.Fields }}
+            actionlog.Subject(
+                "{{ $prop.Name | snakecase | replace "_" " " }}",
+            {{- range $f := $prop.Fields }}{{ if eq $f "ID" }}
                 p.{{ $prop.Name }}.{{ camelCase " " $f }},
-            {{- end }}
+            {{- end }}{{ end }}
+            {{- range $f := $prop.Fields }}{{ if ne $f "ID" }}
+                p.{{ $prop.Name }}.{{ camelCase " " $f }},
+            {{- end }}{{ end }}
             ),
         )
 

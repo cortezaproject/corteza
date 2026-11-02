@@ -181,54 +181,67 @@ func (p chatbotActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "nil")
 	}
 
-	if p.chatbot != nil {
-		// replacement for "{{chatbot}}" (in order how fields are defined)
+	if p.chatbot == nil {
+		pairs = append(pairs, "{{chatbot}}", "chatbot")
+	} else {
+		// replacement for "{{chatbot}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{chatbot}}",
-			fns(
-				p.chatbot.Handle,
+			actionlog.Subject(
+				"chatbot",
 				p.chatbot.ID,
+				p.chatbot.Handle,
 			),
 		)
 		pairs = append(pairs, "{{chatbot.handle}}", fns(p.chatbot.Handle))
 		pairs = append(pairs, "{{chatbot.ID}}", fns(p.chatbot.ID))
 	}
 
-	if p.new != nil {
-		// replacement for "{{new}}" (in order how fields are defined)
+	if p.new == nil {
+		pairs = append(pairs, "{{new}}", "new")
+	} else {
+		// replacement for "{{new}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{new}}",
-			fns(
-				p.new.Handle,
+			actionlog.Subject(
+				"new",
 				p.new.ID,
+				p.new.Handle,
 			),
 		)
 		pairs = append(pairs, "{{new.handle}}", fns(p.new.Handle))
 		pairs = append(pairs, "{{new.ID}}", fns(p.new.ID))
 	}
 
-	if p.update != nil {
-		// replacement for "{{update}}" (in order how fields are defined)
+	if p.update == nil {
+		pairs = append(pairs, "{{update}}", "update")
+	} else {
+		// replacement for "{{update}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{update}}",
-			fns(
-				p.update.Handle,
+			actionlog.Subject(
+				"update",
 				p.update.ID,
+				p.update.Handle,
 			),
 		)
 		pairs = append(pairs, "{{update.handle}}", fns(p.update.Handle))
 		pairs = append(pairs, "{{update.ID}}", fns(p.update.ID))
 	}
 
-	if p.filter != nil {
-		// replacement for "{{filter}}" (in order how fields are defined)
+	if p.filter == nil {
+		pairs = append(pairs, "{{filter}}", "filter")
+	} else {
+		// replacement for "{{filter}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{filter}}",
-			fns(),
+			actionlog.Subject(
+				"filter",
+			),
 		)
 	}
 	return strings.NewReplacer(pairs...).Replace(in)

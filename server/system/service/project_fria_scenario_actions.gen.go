@@ -181,54 +181,67 @@ func (p projectFriaScenarioActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "nil")
 	}
 
-	if p.projectFriaScenario != nil {
-		// replacement for "{{projectFriaScenario}}" (in order how fields are defined)
+	if p.projectFriaScenario == nil {
+		pairs = append(pairs, "{{projectFriaScenario}}", "project fria scenario")
+	} else {
+		// replacement for "{{projectFriaScenario}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{projectFriaScenario}}",
-			fns(
-				p.projectFriaScenario.Title,
+			actionlog.Subject(
+				"project fria scenario",
 				p.projectFriaScenario.ID,
+				p.projectFriaScenario.Title,
 			),
 		)
 		pairs = append(pairs, "{{projectFriaScenario.title}}", fns(p.projectFriaScenario.Title))
 		pairs = append(pairs, "{{projectFriaScenario.ID}}", fns(p.projectFriaScenario.ID))
 	}
 
-	if p.new != nil {
-		// replacement for "{{new}}" (in order how fields are defined)
+	if p.new == nil {
+		pairs = append(pairs, "{{new}}", "new")
+	} else {
+		// replacement for "{{new}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{new}}",
-			fns(
-				p.new.Title,
+			actionlog.Subject(
+				"new",
 				p.new.ID,
+				p.new.Title,
 			),
 		)
 		pairs = append(pairs, "{{new.title}}", fns(p.new.Title))
 		pairs = append(pairs, "{{new.ID}}", fns(p.new.ID))
 	}
 
-	if p.update != nil {
-		// replacement for "{{update}}" (in order how fields are defined)
+	if p.update == nil {
+		pairs = append(pairs, "{{update}}", "update")
+	} else {
+		// replacement for "{{update}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{update}}",
-			fns(
-				p.update.Title,
+			actionlog.Subject(
+				"update",
 				p.update.ID,
+				p.update.Title,
 			),
 		)
 		pairs = append(pairs, "{{update.title}}", fns(p.update.Title))
 		pairs = append(pairs, "{{update.ID}}", fns(p.update.ID))
 	}
 
-	if p.search != nil {
-		// replacement for "{{search}}" (in order how fields are defined)
+	if p.search == nil {
+		pairs = append(pairs, "{{search}}", "search")
+	} else {
+		// replacement for "{{search}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{search}}",
-			fns(),
+			actionlog.Subject(
+				"search",
+			),
 		)
 	}
 	return strings.NewReplacer(pairs...).Replace(in)

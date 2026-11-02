@@ -34,7 +34,7 @@ actions:
 
   - action: lookup
     title: "View System Attachment"
-    log: "looked-up for a {{attachment}}"
+    log: "looked up {{attachment}}"
     severity: info
 
   - action: create

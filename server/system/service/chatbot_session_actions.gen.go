@@ -170,12 +170,15 @@ func (p chatbotSessionActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "nil")
 	}
 
-	if p.session != nil {
-		// replacement for "{{session}}" (in order how fields are defined)
+	if p.session == nil {
+		pairs = append(pairs, "{{session}}", "session")
+	} else {
+		// replacement for "{{session}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{session}}",
-			fns(
+			actionlog.Subject(
+				"session",
 				p.session.ID,
 				p.session.ChatbotID,
 				p.session.Status,
@@ -186,12 +189,15 @@ func (p chatbotSessionActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "{{session.Status}}", fns(p.session.Status))
 	}
 
-	if p.handoff != nil {
-		// replacement for "{{handoff}}" (in order how fields are defined)
+	if p.handoff == nil {
+		pairs = append(pairs, "{{handoff}}", "handoff")
+	} else {
+		// replacement for "{{handoff}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{handoff}}",
-			fns(
+			actionlog.Subject(
+				"handoff",
 				p.handoff.ID,
 				p.handoff.SessionID,
 				p.handoff.Status,
@@ -202,12 +208,16 @@ func (p chatbotSessionActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "{{handoff.Status}}", fns(p.handoff.Status))
 	}
 
-	if p.search != nil {
-		// replacement for "{{search}}" (in order how fields are defined)
+	if p.search == nil {
+		pairs = append(pairs, "{{search}}", "search")
+	} else {
+		// replacement for "{{search}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{search}}",
-			fns(),
+			actionlog.Subject(
+				"search",
+			),
 		)
 	}
 	return strings.NewReplacer(pairs...).Replace(in)

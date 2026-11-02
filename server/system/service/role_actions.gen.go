@@ -248,16 +248,19 @@ func (p roleActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "nil")
 	}
 
-	if p.member != nil {
-		// replacement for "{{member}}" (in order how fields are defined)
+	if p.member == nil {
+		pairs = append(pairs, "{{member}}", "member")
+	} else {
+		// replacement for "{{member}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{member}}",
-			fns(
+			actionlog.Subject(
+				"member",
+				p.member.ID,
 				p.member.Handle,
 				p.member.Email,
 				p.member.Name,
-				p.member.ID,
 			),
 		)
 		pairs = append(pairs, "{{member.handle}}", fns(p.member.Handle))
@@ -266,29 +269,35 @@ func (p roleActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "{{member.ID}}", fns(p.member.ID))
 	}
 
-	if p.group != nil {
-		// replacement for "{{group}}" (in order how fields are defined)
+	if p.group == nil {
+		pairs = append(pairs, "{{group}}", "group")
+	} else {
+		// replacement for "{{group}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{group}}",
-			fns(
-				p.group.Handle,
+			actionlog.Subject(
+				"group",
 				p.group.ID,
+				p.group.Handle,
 			),
 		)
 		pairs = append(pairs, "{{group.handle}}", fns(p.group.Handle))
 		pairs = append(pairs, "{{group.ID}}", fns(p.group.ID))
 	}
 
-	if p.role != nil {
-		// replacement for "{{role}}" (in order how fields are defined)
+	if p.role == nil {
+		pairs = append(pairs, "{{role}}", "role")
+	} else {
+		// replacement for "{{role}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{role}}",
-			fns(
+			actionlog.Subject(
+				"role",
+				p.role.ID,
 				p.role.Handle,
 				p.role.Name,
-				p.role.ID,
 			),
 		)
 		pairs = append(pairs, "{{role.handle}}", fns(p.role.Handle))
@@ -296,15 +305,18 @@ func (p roleActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "{{role.ID}}", fns(p.role.ID))
 	}
 
-	if p.new != nil {
-		// replacement for "{{new}}" (in order how fields are defined)
+	if p.new == nil {
+		pairs = append(pairs, "{{new}}", "new")
+	} else {
+		// replacement for "{{new}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{new}}",
-			fns(
+			actionlog.Subject(
+				"new",
+				p.new.ID,
 				p.new.Handle,
 				p.new.Name,
-				p.new.ID,
 			),
 		)
 		pairs = append(pairs, "{{new.handle}}", fns(p.new.Handle))
@@ -312,15 +324,18 @@ func (p roleActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "{{new.ID}}", fns(p.new.ID))
 	}
 
-	if p.update != nil {
-		// replacement for "{{update}}" (in order how fields are defined)
+	if p.update == nil {
+		pairs = append(pairs, "{{update}}", "update")
+	} else {
+		// replacement for "{{update}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{update}}",
-			fns(
+			actionlog.Subject(
+				"update",
+				p.update.ID,
 				p.update.Handle,
 				p.update.Name,
-				p.update.ID,
 			),
 		)
 		pairs = append(pairs, "{{update.handle}}", fns(p.update.Handle))
@@ -328,15 +343,18 @@ func (p roleActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "{{update.ID}}", fns(p.update.ID))
 	}
 
-	if p.existing != nil {
-		// replacement for "{{existing}}" (in order how fields are defined)
+	if p.existing == nil {
+		pairs = append(pairs, "{{existing}}", "existing")
+	} else {
+		// replacement for "{{existing}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{existing}}",
-			fns(
+			actionlog.Subject(
+				"existing",
+				p.existing.ID,
 				p.existing.Handle,
 				p.existing.Name,
-				p.existing.ID,
 			),
 		)
 		pairs = append(pairs, "{{existing.handle}}", fns(p.existing.Handle))
@@ -344,15 +362,18 @@ func (p roleActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "{{existing.ID}}", fns(p.existing.ID))
 	}
 
-	if p.target != nil {
-		// replacement for "{{target}}" (in order how fields are defined)
+	if p.target == nil {
+		pairs = append(pairs, "{{target}}", "target")
+	} else {
+		// replacement for "{{target}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{target}}",
-			fns(
+			actionlog.Subject(
+				"target",
+				p.target.ID,
 				p.target.Handle,
 				p.target.Name,
-				p.target.ID,
 			),
 		)
 		pairs = append(pairs, "{{target.handle}}", fns(p.target.Handle))
@@ -360,12 +381,15 @@ func (p roleActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "{{target.ID}}", fns(p.target.ID))
 	}
 
-	if p.filter != nil {
-		// replacement for "{{filter}}" (in order how fields are defined)
+	if p.filter == nil {
+		pairs = append(pairs, "{{filter}}", "filter")
+	} else {
+		// replacement for "{{filter}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{filter}}",
-			fns(
+			actionlog.Subject(
+				"filter",
 				p.filter.Query,
 				p.filter.RoleID,
 				p.filter.MemberID,

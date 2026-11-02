@@ -169,15 +169,18 @@ func (p nodeActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "nil")
 	}
 
-	if p.node != nil {
-		// replacement for "{{node}}" (in order how fields are defined)
+	if p.node == nil {
+		pairs = append(pairs, "{{node}}", "node")
+	} else {
+		// replacement for "{{node}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{node}}",
-			fns(
+			actionlog.Subject(
+				"node",
+				p.node.ID,
 				p.node.Name,
 				p.node.BaseURL,
-				p.node.ID,
 				p.node.Status,
 			),
 		)
@@ -188,12 +191,15 @@ func (p nodeActionProps) Format(in string, err error) string {
 	}
 	pairs = append(pairs, "{{pairingURI}}", fns(p.pairingURI))
 
-	if p.filter != nil {
-		// replacement for "{{filter}}" (in order how fields are defined)
+	if p.filter == nil {
+		pairs = append(pairs, "{{filter}}", "filter")
+	} else {
+		// replacement for "{{filter}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{filter}}",
-			fns(
+			actionlog.Subject(
+				"filter",
 				p.filter.Query,
 				p.filter.Status,
 			),

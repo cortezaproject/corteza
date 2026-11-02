@@ -156,12 +156,15 @@ func (p apigwFilterActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "nil")
 	}
 
-	if p.filter != nil {
-		// replacement for "{{filter}}" (in order how fields are defined)
+	if p.filter == nil {
+		pairs = append(pairs, "{{filter}}", "filter")
+	} else {
+		// replacement for "{{filter}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{filter}}",
-			fns(
+			actionlog.Subject(
+				"filter",
 				p.filter.ID,
 				p.filter.Ref,
 			),
@@ -170,12 +173,15 @@ func (p apigwFilterActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "{{filter.ref}}", fns(p.filter.Ref))
 	}
 
-	if p.search != nil {
-		// replacement for "{{search}}" (in order how fields are defined)
+	if p.search == nil {
+		pairs = append(pairs, "{{search}}", "search")
+	} else {
+		// replacement for "{{search}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{search}}",
-			fns(
+			actionlog.Subject(
+				"search",
 				p.search.Kind,
 			),
 		)

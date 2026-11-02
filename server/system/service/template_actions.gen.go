@@ -190,15 +190,18 @@ func (p templateActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "nil")
 	}
 
-	if p.template != nil {
-		// replacement for "{{template}}" (in order how fields are defined)
+	if p.template == nil {
+		pairs = append(pairs, "{{template}}", "template")
+	} else {
+		// replacement for "{{template}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{template}}",
-			fns(
+			actionlog.Subject(
+				"template",
+				p.template.ID,
 				p.template.Handle,
 				p.template.Type,
-				p.template.ID,
 			),
 		)
 		pairs = append(pairs, "{{template.handle}}", fns(p.template.Handle))
@@ -206,15 +209,18 @@ func (p templateActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "{{template.ID}}", fns(p.template.ID))
 	}
 
-	if p.new != nil {
-		// replacement for "{{new}}" (in order how fields are defined)
+	if p.new == nil {
+		pairs = append(pairs, "{{new}}", "new")
+	} else {
+		// replacement for "{{new}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{new}}",
-			fns(
+			actionlog.Subject(
+				"new",
+				p.new.ID,
 				p.new.Handle,
 				p.new.Type,
-				p.new.ID,
 			),
 		)
 		pairs = append(pairs, "{{new.handle}}", fns(p.new.Handle))
@@ -222,15 +228,18 @@ func (p templateActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "{{new.ID}}", fns(p.new.ID))
 	}
 
-	if p.update != nil {
-		// replacement for "{{update}}" (in order how fields are defined)
+	if p.update == nil {
+		pairs = append(pairs, "{{update}}", "update")
+	} else {
+		// replacement for "{{update}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{update}}",
-			fns(
+			actionlog.Subject(
+				"update",
+				p.update.ID,
 				p.update.Handle,
 				p.update.Type,
-				p.update.ID,
 			),
 		)
 		pairs = append(pairs, "{{update.handle}}", fns(p.update.Handle))
@@ -238,12 +247,15 @@ func (p templateActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "{{update.ID}}", fns(p.update.ID))
 	}
 
-	if p.filter != nil {
-		// replacement for "{{filter}}" (in order how fields are defined)
+	if p.filter == nil {
+		pairs = append(pairs, "{{filter}}", "filter")
+	} else {
+		// replacement for "{{filter}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{filter}}",
-			fns(
+			actionlog.Subject(
+				"filter",
 				p.filter.TemplateID,
 				p.filter.Handle,
 				p.filter.Type,

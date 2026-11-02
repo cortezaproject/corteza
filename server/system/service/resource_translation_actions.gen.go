@@ -194,16 +194,19 @@ func (p resourceTranslationActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "nil")
 	}
 
-	if p.resourceTranslation != nil {
-		// replacement for "{{resourceTranslation}}" (in order how fields are defined)
+	if p.resourceTranslation == nil {
+		pairs = append(pairs, "{{resourceTranslation}}", "resource translation")
+	} else {
+		// replacement for "{{resourceTranslation}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{resourceTranslation}}",
-			fns(
+			actionlog.Subject(
+				"resource translation",
+				p.resourceTranslation.ID,
 				p.resourceTranslation.Lang,
 				p.resourceTranslation.Resource,
 				p.resourceTranslation.K,
-				p.resourceTranslation.ID,
 			),
 		)
 		pairs = append(pairs, "{{resourceTranslation.lang}}", fns(p.resourceTranslation.Lang))
@@ -212,16 +215,19 @@ func (p resourceTranslationActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "{{resourceTranslation.ID}}", fns(p.resourceTranslation.ID))
 	}
 
-	if p.new != nil {
-		// replacement for "{{new}}" (in order how fields are defined)
+	if p.new == nil {
+		pairs = append(pairs, "{{new}}", "new")
+	} else {
+		// replacement for "{{new}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{new}}",
-			fns(
+			actionlog.Subject(
+				"new",
+				p.new.ID,
 				p.new.Lang,
 				p.new.Resource,
 				p.new.K,
-				p.new.ID,
 			),
 		)
 		pairs = append(pairs, "{{new.lang}}", fns(p.new.Lang))
@@ -230,16 +236,19 @@ func (p resourceTranslationActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "{{new.ID}}", fns(p.new.ID))
 	}
 
-	if p.update != nil {
-		// replacement for "{{update}}" (in order how fields are defined)
+	if p.update == nil {
+		pairs = append(pairs, "{{update}}", "update")
+	} else {
+		// replacement for "{{update}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{update}}",
-			fns(
+			actionlog.Subject(
+				"update",
+				p.update.ID,
 				p.update.Lang,
 				p.update.Resource,
 				p.update.K,
-				p.update.ID,
 			),
 		)
 		pairs = append(pairs, "{{update.lang}}", fns(p.update.Lang))
@@ -248,12 +257,15 @@ func (p resourceTranslationActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "{{update.ID}}", fns(p.update.ID))
 	}
 
-	if p.filter != nil {
-		// replacement for "{{filter}}" (in order how fields are defined)
+	if p.filter == nil {
+		pairs = append(pairs, "{{filter}}", "filter")
+	} else {
+		// replacement for "{{filter}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{filter}}",
-			fns(
+			actionlog.Subject(
+				"filter",
 				p.filter.TranslationID,
 				p.filter.Lang,
 				p.filter.Resource,

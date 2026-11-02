@@ -198,15 +198,18 @@ func (p authActionProps) Format(in string, err error) string {
 	pairs = append(pairs, "{{email}}", fns(p.email))
 	pairs = append(pairs, "{{provider}}", fns(p.provider))
 
-	if p.credentials != nil {
-		// replacement for "{{credentials}}" (in order how fields are defined)
+	if p.credentials == nil {
+		pairs = append(pairs, "{{credentials}}", "credentials")
+	} else {
+		// replacement for "{{credentials}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{credentials}}",
-			fns(
+			actionlog.Subject(
+				"credentials",
+				p.credentials.ID,
 				p.credentials.Kind,
 				p.credentials.Label,
-				p.credentials.ID,
 			),
 		)
 		pairs = append(pairs, "{{credentials.kind}}", fns(p.credentials.Kind))
@@ -214,15 +217,18 @@ func (p authActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "{{credentials.ID}}", fns(p.credentials.ID))
 	}
 
-	if p.role != nil {
-		// replacement for "{{role}}" (in order how fields are defined)
+	if p.role == nil {
+		pairs = append(pairs, "{{role}}", "role")
+	} else {
+		// replacement for "{{role}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{role}}",
-			fns(
+			actionlog.Subject(
+				"role",
+				p.role.ID,
 				p.role.Handle,
 				p.role.Name,
-				p.role.ID,
 			),
 		)
 		pairs = append(pairs, "{{role.handle}}", fns(p.role.Handle))
@@ -230,15 +236,18 @@ func (p authActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "{{role.ID}}", fns(p.role.ID))
 	}
 
-	if p.user != nil {
-		// replacement for "{{user}}" (in order how fields are defined)
+	if p.user == nil {
+		pairs = append(pairs, "{{user}}", "user")
+	} else {
+		// replacement for "{{user}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{user}}",
-			fns(
+			actionlog.Subject(
+				"user",
+				p.user.ID,
 				p.user.Handle,
 				p.user.Name,
-				p.user.ID,
 				p.user.Email,
 				p.user.SuspendedAt,
 				p.user.DeletedAt,

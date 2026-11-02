@@ -189,12 +189,15 @@ func (p notificationActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "nil")
 	}
 
-	if p.mail != nil {
-		// replacement for "{{mail}}" (in order how fields are defined)
+	if p.mail == nil {
+		pairs = append(pairs, "{{mail}}", "mail")
+	} else {
+		// replacement for "{{mail}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{mail}}",
-			fns(
+			actionlog.Subject(
+				"mail",
 				p.mail.Subject,
 				p.mail.To,
 				p.mail.Cc,

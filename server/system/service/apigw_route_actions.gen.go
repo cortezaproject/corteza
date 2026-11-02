@@ -181,54 +181,67 @@ func (p apigwRouteActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "nil")
 	}
 
-	if p.route != nil {
-		// replacement for "{{route}}" (in order how fields are defined)
+	if p.route == nil {
+		pairs = append(pairs, "{{route}}", "route")
+	} else {
+		// replacement for "{{route}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{route}}",
-			fns(
-				p.route.Endpoint,
+			actionlog.Subject(
+				"route",
 				p.route.ID,
+				p.route.Endpoint,
 			),
 		)
 		pairs = append(pairs, "{{route.endpoint}}", fns(p.route.Endpoint))
 		pairs = append(pairs, "{{route.ID}}", fns(p.route.ID))
 	}
 
-	if p.new != nil {
-		// replacement for "{{new}}" (in order how fields are defined)
+	if p.new == nil {
+		pairs = append(pairs, "{{new}}", "new")
+	} else {
+		// replacement for "{{new}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{new}}",
-			fns(
-				p.new.Endpoint,
+			actionlog.Subject(
+				"new",
 				p.new.ID,
+				p.new.Endpoint,
 			),
 		)
 		pairs = append(pairs, "{{new.endpoint}}", fns(p.new.Endpoint))
 		pairs = append(pairs, "{{new.ID}}", fns(p.new.ID))
 	}
 
-	if p.update != nil {
-		// replacement for "{{update}}" (in order how fields are defined)
+	if p.update == nil {
+		pairs = append(pairs, "{{update}}", "update")
+	} else {
+		// replacement for "{{update}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{update}}",
-			fns(
-				p.update.Endpoint,
+			actionlog.Subject(
+				"update",
 				p.update.ID,
+				p.update.Endpoint,
 			),
 		)
 		pairs = append(pairs, "{{update.endpoint}}", fns(p.update.Endpoint))
 		pairs = append(pairs, "{{update.ID}}", fns(p.update.ID))
 	}
 
-	if p.search != nil {
-		// replacement for "{{search}}" (in order how fields are defined)
+	if p.search == nil {
+		pairs = append(pairs, "{{search}}", "search")
+	} else {
+		// replacement for "{{search}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{search}}",
-			fns(),
+			actionlog.Subject(
+				"search",
+			),
 		)
 	}
 	return strings.NewReplacer(pairs...).Replace(in)

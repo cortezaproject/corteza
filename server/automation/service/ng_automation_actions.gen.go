@@ -226,57 +226,69 @@ func (p ngAutomationActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "nil")
 	}
 
-	if p.ngAutomation != nil {
-		// replacement for "{{ngAutomation}}" (in order how fields are defined)
+	if p.ngAutomation == nil {
+		pairs = append(pairs, "{{ngAutomation}}", "ng automation")
+	} else {
+		// replacement for "{{ngAutomation}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{ngAutomation}}",
-			fns(
-				p.ngAutomation.Handle,
+			actionlog.Subject(
+				"ng automation",
 				p.ngAutomation.ID,
+				p.ngAutomation.Handle,
 			),
 		)
 		pairs = append(pairs, "{{ngAutomation.handle}}", fns(p.ngAutomation.Handle))
 		pairs = append(pairs, "{{ngAutomation.ID}}", fns(p.ngAutomation.ID))
 	}
 
-	if p.new != nil {
-		// replacement for "{{new}}" (in order how fields are defined)
+	if p.new == nil {
+		pairs = append(pairs, "{{new}}", "new")
+	} else {
+		// replacement for "{{new}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{new}}",
-			fns(
-				p.new.Handle,
+			actionlog.Subject(
+				"new",
 				p.new.ID,
+				p.new.Handle,
 			),
 		)
 		pairs = append(pairs, "{{new.handle}}", fns(p.new.Handle))
 		pairs = append(pairs, "{{new.ID}}", fns(p.new.ID))
 	}
 
-	if p.update != nil {
-		// replacement for "{{update}}" (in order how fields are defined)
+	if p.update == nil {
+		pairs = append(pairs, "{{update}}", "update")
+	} else {
+		// replacement for "{{update}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{update}}",
-			fns(
-				p.update.Handle,
+			actionlog.Subject(
+				"update",
 				p.update.ID,
+				p.update.Handle,
 			),
 		)
 		pairs = append(pairs, "{{update.handle}}", fns(p.update.Handle))
 		pairs = append(pairs, "{{update.ID}}", fns(p.update.ID))
 	}
 
-	if p.trigger != nil {
-		// replacement for "{{trigger}}" (in order how fields are defined)
+	if p.trigger == nil {
+		pairs = append(pairs, "{{trigger}}", "trigger")
+	} else {
+		// replacement for "{{trigger}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{trigger}}",
-			fns(
+			actionlog.Subject(
+				"trigger",
+				p.trigger.ID,
 				p.trigger.EventType,
 				p.trigger.ResourceType,
-				p.trigger.ID,
 				p.trigger.StepID,
 			),
 		)
@@ -286,12 +298,16 @@ func (p ngAutomationActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "{{trigger.stepID}}", fns(p.trigger.StepID))
 	}
 
-	if p.filter != nil {
-		// replacement for "{{filter}}" (in order how fields are defined)
+	if p.filter == nil {
+		pairs = append(pairs, "{{filter}}", "filter")
+	} else {
+		// replacement for "{{filter}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{filter}}",
-			fns(),
+			actionlog.Subject(
+				"filter",
+			),
 		)
 	}
 	pairs = append(pairs, "{{entry}}", fns(p.entry))

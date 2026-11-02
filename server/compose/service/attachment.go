@@ -125,7 +125,7 @@ func (svc attachment) Search(ctx context.Context, filter types.AttachmentFilter)
 
 func (svc attachment) FindByID(ctx context.Context, namespaceID, attachmentID uint64) (att *types.Attachment, err error) {
 	var (
-		aProps = &attachmentActionProps{}
+		aProps = &attachmentActionProps{attachment: &types.Attachment{ID: attachmentID}}
 	)
 
 	err = func() error {

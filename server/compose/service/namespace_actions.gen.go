@@ -187,15 +187,18 @@ func (p namespaceActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "nil")
 	}
 
-	if p.namespace != nil {
-		// replacement for "{{namespace}}" (in order how fields are defined)
+	if p.namespace == nil {
+		pairs = append(pairs, "{{namespace}}", "namespace")
+	} else {
+		// replacement for "{{namespace}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{namespace}}",
-			fns(
+			actionlog.Subject(
+				"namespace",
+				p.namespace.ID,
 				p.namespace.Name,
 				p.namespace.Slug,
-				p.namespace.ID,
 				p.namespace.Enabled,
 			),
 		)
@@ -205,15 +208,18 @@ func (p namespaceActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "{{namespace.enabled}}", fns(p.namespace.Enabled))
 	}
 
-	if p.changed != nil {
-		// replacement for "{{changed}}" (in order how fields are defined)
+	if p.changed == nil {
+		pairs = append(pairs, "{{changed}}", "changed")
+	} else {
+		// replacement for "{{changed}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{changed}}",
-			fns(
+			actionlog.Subject(
+				"changed",
+				p.changed.ID,
 				p.changed.Name,
 				p.changed.Slug,
-				p.changed.ID,
 				p.changed.Meta,
 				p.changed.Enabled,
 			),
@@ -226,12 +232,15 @@ func (p namespaceActionProps) Format(in string, err error) string {
 	}
 	pairs = append(pairs, "{{archiveFormat}}", fns(p.archiveFormat))
 
-	if p.filter != nil {
-		// replacement for "{{filter}}" (in order how fields are defined)
+	if p.filter == nil {
+		pairs = append(pairs, "{{filter}}", "filter")
+	} else {
+		// replacement for "{{filter}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{filter}}",
-			fns(
+			actionlog.Subject(
+				"filter",
 				p.filter.Query,
 				p.filter.Slug,
 				p.filter.Sort,

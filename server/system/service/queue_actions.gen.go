@@ -183,29 +183,35 @@ func (p queueActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "nil")
 	}
 
-	if p.queue != nil {
-		// replacement for "{{queue}}" (in order how fields are defined)
+	if p.queue == nil {
+		pairs = append(pairs, "{{queue}}", "queue")
+	} else {
+		// replacement for "{{queue}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{queue}}",
-			fns(
-				p.queue.Queue,
+			actionlog.Subject(
+				"queue",
 				p.queue.ID,
+				p.queue.Queue,
 			),
 		)
 		pairs = append(pairs, "{{queue.queue}}", fns(p.queue.Queue))
 		pairs = append(pairs, "{{queue.ID}}", fns(p.queue.ID))
 	}
 
-	if p.new != nil {
-		// replacement for "{{new}}" (in order how fields are defined)
+	if p.new == nil {
+		pairs = append(pairs, "{{new}}", "new")
+	} else {
+		// replacement for "{{new}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{new}}",
-			fns(
+			actionlog.Subject(
+				"new",
+				p.new.ID,
 				p.new.Queue,
 				p.new.Consumer,
-				p.new.ID,
 			),
 		)
 		pairs = append(pairs, "{{new.queue}}", fns(p.new.Queue))
@@ -213,15 +219,18 @@ func (p queueActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "{{new.ID}}", fns(p.new.ID))
 	}
 
-	if p.update != nil {
-		// replacement for "{{update}}" (in order how fields are defined)
+	if p.update == nil {
+		pairs = append(pairs, "{{update}}", "update")
+	} else {
+		// replacement for "{{update}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{update}}",
-			fns(
+			actionlog.Subject(
+				"update",
+				p.update.ID,
 				p.update.Queue,
 				p.update.Consumer,
-				p.update.ID,
 			),
 		)
 		pairs = append(pairs, "{{update.queue}}", fns(p.update.Queue))
@@ -229,12 +238,16 @@ func (p queueActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "{{update.ID}}", fns(p.update.ID))
 	}
 
-	if p.search != nil {
-		// replacement for "{{search}}" (in order how fields are defined)
+	if p.search == nil {
+		pairs = append(pairs, "{{search}}", "search")
+	} else {
+		// replacement for "{{search}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{search}}",
-			fns(),
+			actionlog.Subject(
+				"search",
+			),
 		)
 	}
 	return strings.NewReplacer(pairs...).Replace(in)

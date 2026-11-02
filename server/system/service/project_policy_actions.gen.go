@@ -181,54 +181,67 @@ func (p projectPolicyActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "nil")
 	}
 
-	if p.projectPolicy != nil {
-		// replacement for "{{projectPolicy}}" (in order how fields are defined)
+	if p.projectPolicy == nil {
+		pairs = append(pairs, "{{projectPolicy}}", "project policy")
+	} else {
+		// replacement for "{{projectPolicy}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{projectPolicy}}",
-			fns(
-				p.projectPolicy.Title,
+			actionlog.Subject(
+				"project policy",
 				p.projectPolicy.ID,
+				p.projectPolicy.Title,
 			),
 		)
 		pairs = append(pairs, "{{projectPolicy.title}}", fns(p.projectPolicy.Title))
 		pairs = append(pairs, "{{projectPolicy.ID}}", fns(p.projectPolicy.ID))
 	}
 
-	if p.new != nil {
-		// replacement for "{{new}}" (in order how fields are defined)
+	if p.new == nil {
+		pairs = append(pairs, "{{new}}", "new")
+	} else {
+		// replacement for "{{new}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{new}}",
-			fns(
-				p.new.Title,
+			actionlog.Subject(
+				"new",
 				p.new.ID,
+				p.new.Title,
 			),
 		)
 		pairs = append(pairs, "{{new.title}}", fns(p.new.Title))
 		pairs = append(pairs, "{{new.ID}}", fns(p.new.ID))
 	}
 
-	if p.update != nil {
-		// replacement for "{{update}}" (in order how fields are defined)
+	if p.update == nil {
+		pairs = append(pairs, "{{update}}", "update")
+	} else {
+		// replacement for "{{update}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{update}}",
-			fns(
-				p.update.Title,
+			actionlog.Subject(
+				"update",
 				p.update.ID,
+				p.update.Title,
 			),
 		)
 		pairs = append(pairs, "{{update.title}}", fns(p.update.Title))
 		pairs = append(pairs, "{{update.ID}}", fns(p.update.ID))
 	}
 
-	if p.search != nil {
-		// replacement for "{{search}}" (in order how fields are defined)
+	if p.search == nil {
+		pairs = append(pairs, "{{search}}", "search")
+	} else {
+		// replacement for "{{search}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{search}}",
-			fns(),
+			actionlog.Subject(
+				"search",
+			),
 		)
 	}
 	return strings.NewReplacer(pairs...).Replace(in)

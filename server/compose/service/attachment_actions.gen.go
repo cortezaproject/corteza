@@ -264,19 +264,22 @@ func (p attachmentActionProps) Format(in string, err error) string {
 	pairs = append(pairs, "{{mimetype}}", fns(p.mimetype))
 	pairs = append(pairs, "{{url}}", fns(p.url))
 
-	if p.attachment != nil {
-		// replacement for "{{attachment}}" (in order how fields are defined)
+	if p.attachment == nil {
+		pairs = append(pairs, "{{attachment}}", "attachment")
+	} else {
+		// replacement for "{{attachment}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{attachment}}",
-			fns(
+			actionlog.Subject(
+				"attachment",
+				p.attachment.ID,
 				p.attachment.Name,
 				p.attachment.Kind,
 				p.attachment.Url,
 				p.attachment.PreviewUrl,
 				p.attachment.Meta,
 				p.attachment.OwnerID,
-				p.attachment.ID,
 				p.attachment.NamespaceID,
 			),
 		)
@@ -290,12 +293,15 @@ func (p attachmentActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "{{attachment.namespaceID}}", fns(p.attachment.NamespaceID))
 	}
 
-	if p.filter != nil {
-		// replacement for "{{filter}}" (in order how fields are defined)
+	if p.filter == nil {
+		pairs = append(pairs, "{{filter}}", "filter")
+	} else {
+		// replacement for "{{filter}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{filter}}",
-			fns(
+			actionlog.Subject(
+				"filter",
 				p.filter.Filter,
 				p.filter.Kind,
 				p.filter.Sort,
@@ -306,15 +312,18 @@ func (p attachmentActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "{{filter.sort}}", fns(p.filter.Sort))
 	}
 
-	if p.namespace != nil {
-		// replacement for "{{namespace}}" (in order how fields are defined)
+	if p.namespace == nil {
+		pairs = append(pairs, "{{namespace}}", "namespace")
+	} else {
+		// replacement for "{{namespace}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{namespace}}",
-			fns(
+			actionlog.Subject(
+				"namespace",
+				p.namespace.ID,
 				p.namespace.Name,
 				p.namespace.Slug,
-				p.namespace.ID,
 			),
 		)
 		pairs = append(pairs, "{{namespace.name}}", fns(p.namespace.Name))
@@ -322,12 +331,15 @@ func (p attachmentActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "{{namespace.ID}}", fns(p.namespace.ID))
 	}
 
-	if p.record != nil {
-		// replacement for "{{record}}" (in order how fields are defined)
+	if p.record == nil {
+		pairs = append(pairs, "{{record}}", "record")
+	} else {
+		// replacement for "{{record}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{record}}",
-			fns(
+			actionlog.Subject(
+				"record",
 				p.record.ID,
 				p.record.ModuleID,
 				p.record.NamespaceID,
@@ -338,15 +350,18 @@ func (p attachmentActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "{{record.namespaceID}}", fns(p.record.NamespaceID))
 	}
 
-	if p.page != nil {
-		// replacement for "{{page}}" (in order how fields are defined)
+	if p.page == nil {
+		pairs = append(pairs, "{{page}}", "page")
+	} else {
+		// replacement for "{{page}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{page}}",
-			fns(
+			actionlog.Subject(
+				"page",
+				p.page.ID,
 				p.page.Handle,
 				p.page.Title,
-				p.page.ID,
 			),
 		)
 		pairs = append(pairs, "{{page.handle}}", fns(p.page.Handle))
@@ -354,15 +369,18 @@ func (p attachmentActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "{{page.ID}}", fns(p.page.ID))
 	}
 
-	if p.module != nil {
-		// replacement for "{{module}}" (in order how fields are defined)
+	if p.module == nil {
+		pairs = append(pairs, "{{module}}", "module")
+	} else {
+		// replacement for "{{module}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{module}}",
-			fns(
+			actionlog.Subject(
+				"module",
+				p.module.ID,
 				p.module.Handle,
 				p.module.Name,
-				p.module.ID,
 			),
 		)
 		pairs = append(pairs, "{{module.handle}}", fns(p.module.Handle))
@@ -471,7 +489,7 @@ func AttachmentActionLookup(props ...*attachmentActionProps) *attachmentAction {
 		timestamp: time.Now(),
 		resource:  "compose:attachment",
 		action:    "lookup",
-		log:       "looked-up for a {{attachment}}",
+		log:       "looked up {{attachment}}",
 		severity:  actionlog.Info,
 	}
 

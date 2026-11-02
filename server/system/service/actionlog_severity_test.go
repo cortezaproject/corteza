@@ -35,3 +35,25 @@ func TestRecordAction_Failure(t *testing.T) {
 		require.Equal(t, tc.desc, log.recorded[0].Description, name)
 	}
 }
+
+// A failed action names what it could not reach by the type and ID it was
+// asked for, or by its type alone, never by a placeholder or a struct.
+func TestRecordAction_FailureSubject(t *testing.T) {
+	for name, tc := range map[string]struct {
+		props *roleActionProps
+		desc  string
+	}{
+		"only the ID known": {&roleActionProps{role: &types.Role{ID: 7}}, "failed: looked-up for a role 7"},
+		"nothing known":     {&roleActionProps{}, "failed: looked-up for a role"},
+	} {
+		log := &recordingActionlog{}
+		svc := role{actionlog: log}
+
+		require.Error(t, svc.recordAction(context.Background(), tc.props, RoleActionLookup, RoleErrNotFound()), name)
+		require.Len(t, log.recorded, 1, name)
+		require.Equal(t, tc.desc, log.recorded[0].Description, name)
+	}
+
+	att := attachmentActionProps{attachment: &types.Attachment{ID: 5}}
+	require.Equal(t, "deleted attachment 5", att.Format("deleted {{attachment}}", nil))
+}

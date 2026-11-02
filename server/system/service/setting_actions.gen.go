@@ -144,12 +144,15 @@ func (p settingsActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "nil")
 	}
 
-	if p.settings != nil {
-		// replacement for "{{settings}}" (in order how fields are defined)
+	if p.settings == nil {
+		pairs = append(pairs, "{{settings}}", "settings")
+	} else {
+		// replacement for "{{settings}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{settings}}",
-			fns(
+			actionlog.Subject(
+				"settings",
 				p.settings.Name,
 				p.settings.Value,
 			),

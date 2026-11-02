@@ -72,7 +72,7 @@ func Attachment(store files.Store, opt options.AttachmentOpt, log *zap.Logger) *
 
 func (svc attachment) FindByID(ctx context.Context, ID uint64) (att *types.Attachment, err error) {
 	var (
-		aaProps = &attachmentActionProps{}
+		aaProps = &attachmentActionProps{attachment: &types.Attachment{ID: ID}}
 	)
 
 	err = func() (err error) {

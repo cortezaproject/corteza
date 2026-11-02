@@ -195,12 +195,15 @@ func (p notificationActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "nil")
 	}
 
-	if p.notification != nil {
-		// replacement for "{{notification}}" (in order how fields are defined)
+	if p.notification == nil {
+		pairs = append(pairs, "{{notification}}", "notification")
+	} else {
+		// replacement for "{{notification}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{notification}}",
-			fns(
+			actionlog.Subject(
+				"notification",
 				p.notification.ID,
 				p.notification.Recipient,
 				p.notification.CreatedBy,
@@ -215,12 +218,15 @@ func (p notificationActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "{{notification.config}}", fns(p.notification.Config))
 	}
 
-	if p.new != nil {
-		// replacement for "{{new}}" (in order how fields are defined)
+	if p.new == nil {
+		pairs = append(pairs, "{{new}}", "new")
+	} else {
+		// replacement for "{{new}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{new}}",
-			fns(
+			actionlog.Subject(
+				"new",
 				p.new.ID,
 				p.new.Recipient,
 				p.new.CreatedBy,
@@ -235,12 +241,15 @@ func (p notificationActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "{{new.config}}", fns(p.new.Config))
 	}
 
-	if p.updated != nil {
-		// replacement for "{{updated}}" (in order how fields are defined)
+	if p.updated == nil {
+		pairs = append(pairs, "{{updated}}", "updated")
+	} else {
+		// replacement for "{{updated}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{updated}}",
-			fns(
+			actionlog.Subject(
+				"updated",
 				p.updated.ID,
 				p.updated.Recipient,
 				p.updated.CreatedBy,
@@ -255,12 +264,15 @@ func (p notificationActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "{{updated.config}}", fns(p.updated.Config))
 	}
 
-	if p.filter != nil {
-		// replacement for "{{filter}}" (in order how fields are defined)
+	if p.filter == nil {
+		pairs = append(pairs, "{{filter}}", "filter")
+	} else {
+		// replacement for "{{filter}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{filter}}",
-			fns(
+			actionlog.Subject(
+				"filter",
 				p.filter.NotificationID,
 				p.filter.Recipient,
 				p.filter.Kind,

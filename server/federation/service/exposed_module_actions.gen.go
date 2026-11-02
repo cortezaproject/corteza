@@ -218,12 +218,15 @@ func (p exposedModuleActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "nil")
 	}
 
-	if p.module != nil {
-		// replacement for "{{module}}" (in order how fields are defined)
+	if p.module == nil {
+		pairs = append(pairs, "{{module}}", "module")
+	} else {
+		// replacement for "{{module}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{module}}",
-			fns(
+			actionlog.Subject(
+				"module",
 				p.module.ID,
 				p.module.ComposeNamespaceID,
 				p.module.ComposeModuleID,
@@ -236,12 +239,15 @@ func (p exposedModuleActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "{{module.NodeID}}", fns(p.module.NodeID))
 	}
 
-	if p.update != nil {
-		// replacement for "{{update}}" (in order how fields are defined)
+	if p.update == nil {
+		pairs = append(pairs, "{{update}}", "update")
+	} else {
+		// replacement for "{{update}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{update}}",
-			fns(
+			actionlog.Subject(
+				"update",
 				p.update.ID,
 				p.update.ComposeNamespaceID,
 				p.update.ComposeModuleID,
@@ -254,12 +260,15 @@ func (p exposedModuleActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "{{update.NodeID}}", fns(p.update.NodeID))
 	}
 
-	if p.create != nil {
-		// replacement for "{{create}}" (in order how fields are defined)
+	if p.create == nil {
+		pairs = append(pairs, "{{create}}", "create")
+	} else {
+		// replacement for "{{create}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{create}}",
-			fns(
+			actionlog.Subject(
+				"create",
 				p.create.ID,
 				p.create.ComposeNamespaceID,
 				p.create.ComposeModuleID,
@@ -272,12 +281,15 @@ func (p exposedModuleActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "{{create.NodeID}}", fns(p.create.NodeID))
 	}
 
-	if p.delete != nil {
-		// replacement for "{{delete}}" (in order how fields are defined)
+	if p.delete == nil {
+		pairs = append(pairs, "{{delete}}", "delete")
+	} else {
+		// replacement for "{{delete}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{delete}}",
-			fns(
+			actionlog.Subject(
+				"delete",
 				p.delete.ID,
 				p.delete.ComposeNamespaceID,
 				p.delete.ComposeModuleID,
@@ -290,12 +302,15 @@ func (p exposedModuleActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "{{delete.NodeID}}", fns(p.delete.NodeID))
 	}
 
-	if p.filter != nil {
-		// replacement for "{{filter}}" (in order how fields are defined)
+	if p.filter == nil {
+		pairs = append(pairs, "{{filter}}", "filter")
+	} else {
+		// replacement for "{{filter}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{filter}}",
-			fns(
+			actionlog.Subject(
+				"filter",
 				p.filter.Query,
 				p.filter.Sort,
 				p.filter.Limit,
@@ -306,12 +321,15 @@ func (p exposedModuleActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "{{filter.limit}}", fns(p.filter.Limit))
 	}
 
-	if p.node != nil {
-		// replacement for "{{node}}" (in order how fields are defined)
+	if p.node == nil {
+		pairs = append(pairs, "{{node}}", "node")
+	} else {
+		// replacement for "{{node}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{node}}",
-			fns(
+			actionlog.Subject(
+				"node",
 				p.node.ID,
 				p.node.Name,
 			),

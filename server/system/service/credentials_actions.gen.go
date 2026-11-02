@@ -159,17 +159,20 @@ func (p credentialsActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "nil")
 	}
 
-	if p.user != nil {
-		// replacement for "{{user}}" (in order how fields are defined)
+	if p.user == nil {
+		pairs = append(pairs, "{{user}}", "user")
+	} else {
+		// replacement for "{{user}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{user}}",
-			fns(
+			actionlog.Subject(
+				"user",
+				p.user.ID,
 				p.user.Handle,
 				p.user.Email,
 				p.user.Name,
 				p.user.Username,
-				p.user.ID,
 			),
 		)
 		pairs = append(pairs, "{{user.handle}}", fns(p.user.Handle))
@@ -179,12 +182,15 @@ func (p credentialsActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "{{user.ID}}", fns(p.user.ID))
 	}
 
-	if p.credentials != nil {
-		// replacement for "{{credentials}}" (in order how fields are defined)
+	if p.credentials == nil {
+		pairs = append(pairs, "{{credentials}}", "credentials")
+	} else {
+		// replacement for "{{credentials}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{credentials}}",
-			fns(
+			actionlog.Subject(
+				"credentials",
 				p.credentials.Kind,
 			),
 		)

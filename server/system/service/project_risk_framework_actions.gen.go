@@ -184,15 +184,18 @@ func (p projectRiskFrameworkActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "nil")
 	}
 
-	if p.projectRiskFramework != nil {
-		// replacement for "{{projectRiskFramework}}" (in order how fields are defined)
+	if p.projectRiskFramework == nil {
+		pairs = append(pairs, "{{projectRiskFramework}}", "project risk framework")
+	} else {
+		// replacement for "{{projectRiskFramework}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{projectRiskFramework}}",
-			fns(
+			actionlog.Subject(
+				"project risk framework",
+				p.projectRiskFramework.ID,
 				p.projectRiskFramework.Name,
 				p.projectRiskFramework.Handle,
-				p.projectRiskFramework.ID,
 			),
 		)
 		pairs = append(pairs, "{{projectRiskFramework.name}}", fns(p.projectRiskFramework.Name))
@@ -200,15 +203,18 @@ func (p projectRiskFrameworkActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "{{projectRiskFramework.ID}}", fns(p.projectRiskFramework.ID))
 	}
 
-	if p.new != nil {
-		// replacement for "{{new}}" (in order how fields are defined)
+	if p.new == nil {
+		pairs = append(pairs, "{{new}}", "new")
+	} else {
+		// replacement for "{{new}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{new}}",
-			fns(
+			actionlog.Subject(
+				"new",
+				p.new.ID,
 				p.new.Name,
 				p.new.Handle,
-				p.new.ID,
 			),
 		)
 		pairs = append(pairs, "{{new.name}}", fns(p.new.Name))
@@ -216,15 +222,18 @@ func (p projectRiskFrameworkActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "{{new.ID}}", fns(p.new.ID))
 	}
 
-	if p.update != nil {
-		// replacement for "{{update}}" (in order how fields are defined)
+	if p.update == nil {
+		pairs = append(pairs, "{{update}}", "update")
+	} else {
+		// replacement for "{{update}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{update}}",
-			fns(
+			actionlog.Subject(
+				"update",
+				p.update.ID,
 				p.update.Name,
 				p.update.Handle,
-				p.update.ID,
 			),
 		)
 		pairs = append(pairs, "{{update.name}}", fns(p.update.Name))
@@ -232,12 +241,16 @@ func (p projectRiskFrameworkActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "{{update.ID}}", fns(p.update.ID))
 	}
 
-	if p.search != nil {
-		// replacement for "{{search}}" (in order how fields are defined)
+	if p.search == nil {
+		pairs = append(pairs, "{{search}}", "search")
+	} else {
+		// replacement for "{{search}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{search}}",
-			fns(),
+			actionlog.Subject(
+				"search",
+			),
 		)
 	}
 	return strings.NewReplacer(pairs...).Replace(in)

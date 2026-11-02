@@ -183,54 +183,66 @@ func (p dataPrivacyActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "nil")
 	}
 
-	if p.dataPrivacyRequest != nil {
-		// replacement for "{{dataPrivacyRequest}}" (in order how fields are defined)
+	if p.dataPrivacyRequest == nil {
+		pairs = append(pairs, "{{dataPrivacyRequest}}", "data privacy request")
+	} else {
+		// replacement for "{{dataPrivacyRequest}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{dataPrivacyRequest}}",
-			fns(
-				p.dataPrivacyRequest.Kind,
+			actionlog.Subject(
+				"data privacy request",
 				p.dataPrivacyRequest.ID,
+				p.dataPrivacyRequest.Kind,
 			),
 		)
 		pairs = append(pairs, "{{dataPrivacyRequest.kind}}", fns(p.dataPrivacyRequest.Kind))
 		pairs = append(pairs, "{{dataPrivacyRequest.ID}}", fns(p.dataPrivacyRequest.ID))
 	}
 
-	if p.new != nil {
-		// replacement for "{{new}}" (in order how fields are defined)
+	if p.new == nil {
+		pairs = append(pairs, "{{new}}", "new")
+	} else {
+		// replacement for "{{new}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{new}}",
-			fns(
-				p.new.Kind,
+			actionlog.Subject(
+				"new",
 				p.new.ID,
+				p.new.Kind,
 			),
 		)
 		pairs = append(pairs, "{{new.kind}}", fns(p.new.Kind))
 		pairs = append(pairs, "{{new.ID}}", fns(p.new.ID))
 	}
 
-	if p.update != nil {
-		// replacement for "{{update}}" (in order how fields are defined)
+	if p.update == nil {
+		pairs = append(pairs, "{{update}}", "update")
+	} else {
+		// replacement for "{{update}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{update}}",
-			fns(
-				p.update.Kind,
+			actionlog.Subject(
+				"update",
 				p.update.ID,
+				p.update.Kind,
 			),
 		)
 		pairs = append(pairs, "{{update.kind}}", fns(p.update.Kind))
 		pairs = append(pairs, "{{update.ID}}", fns(p.update.ID))
 	}
 
-	if p.filter != nil {
-		// replacement for "{{filter}}" (in order how fields are defined)
+	if p.filter == nil {
+		pairs = append(pairs, "{{filter}}", "filter")
+	} else {
+		// replacement for "{{filter}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{filter}}",
-			fns(
+			actionlog.Subject(
+				"filter",
 				p.filter.Kind,
 				p.filter.Sort,
 			),

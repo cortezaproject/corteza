@@ -184,12 +184,15 @@ func (p moduleMappingActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "nil")
 	}
 
-	if p.created != nil {
-		// replacement for "{{created}}" (in order how fields are defined)
+	if p.created == nil {
+		pairs = append(pairs, "{{created}}", "created")
+	} else {
+		// replacement for "{{created}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{created}}",
-			fns(
+			actionlog.Subject(
+				"created",
 				p.created.FederationModuleID,
 				p.created.ComposeModuleID,
 			),
@@ -198,12 +201,15 @@ func (p moduleMappingActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "{{created.ComposeModuleID}}", fns(p.created.ComposeModuleID))
 	}
 
-	if p.mapping != nil {
-		// replacement for "{{mapping}}" (in order how fields are defined)
+	if p.mapping == nil {
+		pairs = append(pairs, "{{mapping}}", "mapping")
+	} else {
+		// replacement for "{{mapping}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{mapping}}",
-			fns(
+			actionlog.Subject(
+				"mapping",
 				p.mapping.FederationModuleID,
 				p.mapping.ComposeModuleID,
 			),
@@ -212,12 +218,15 @@ func (p moduleMappingActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "{{mapping.ComposeModuleID}}", fns(p.mapping.ComposeModuleID))
 	}
 
-	if p.changed != nil {
-		// replacement for "{{changed}}" (in order how fields are defined)
+	if p.changed == nil {
+		pairs = append(pairs, "{{changed}}", "changed")
+	} else {
+		// replacement for "{{changed}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{changed}}",
-			fns(
+			actionlog.Subject(
+				"changed",
 				p.changed.FederationModuleID,
 				p.changed.ComposeModuleID,
 			),
@@ -226,12 +235,15 @@ func (p moduleMappingActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "{{changed.ComposeModuleID}}", fns(p.changed.ComposeModuleID))
 	}
 
-	if p.filter != nil {
-		// replacement for "{{filter}}" (in order how fields are defined)
+	if p.filter == nil {
+		pairs = append(pairs, "{{filter}}", "filter")
+	} else {
+		// replacement for "{{filter}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{filter}}",
-			fns(
+			actionlog.Subject(
+				"filter",
 				p.filter.Query,
 				p.filter.Sort,
 				p.filter.Limit,

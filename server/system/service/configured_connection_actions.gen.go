@@ -184,54 +184,66 @@ func (p configuredConnectionActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "nil")
 	}
 
-	if p.connection != nil {
-		// replacement for "{{connection}}" (in order how fields are defined)
+	if p.connection == nil {
+		pairs = append(pairs, "{{connection}}", "connection")
+	} else {
+		// replacement for "{{connection}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{connection}}",
-			fns(
-				p.connection.Name,
+			actionlog.Subject(
+				"connection",
 				p.connection.ID,
+				p.connection.Name,
 			),
 		)
 		pairs = append(pairs, "{{connection.name}}", fns(p.connection.Name))
 		pairs = append(pairs, "{{connection.ID}}", fns(p.connection.ID))
 	}
 
-	if p.new != nil {
-		// replacement for "{{new}}" (in order how fields are defined)
+	if p.new == nil {
+		pairs = append(pairs, "{{new}}", "new")
+	} else {
+		// replacement for "{{new}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{new}}",
-			fns(
-				p.new.Name,
+			actionlog.Subject(
+				"new",
 				p.new.ID,
+				p.new.Name,
 			),
 		)
 		pairs = append(pairs, "{{new.name}}", fns(p.new.Name))
 		pairs = append(pairs, "{{new.ID}}", fns(p.new.ID))
 	}
 
-	if p.update != nil {
-		// replacement for "{{update}}" (in order how fields are defined)
+	if p.update == nil {
+		pairs = append(pairs, "{{update}}", "update")
+	} else {
+		// replacement for "{{update}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{update}}",
-			fns(
-				p.update.Name,
+			actionlog.Subject(
+				"update",
 				p.update.ID,
+				p.update.Name,
 			),
 		)
 		pairs = append(pairs, "{{update.name}}", fns(p.update.Name))
 		pairs = append(pairs, "{{update.ID}}", fns(p.update.ID))
 	}
 
-	if p.filter != nil {
-		// replacement for "{{filter}}" (in order how fields are defined)
+	if p.filter == nil {
+		pairs = append(pairs, "{{filter}}", "filter")
+	} else {
+		// replacement for "{{filter}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{filter}}",
-			fns(
+			actionlog.Subject(
+				"filter",
 				p.filter.ConnectionID,
 				p.filter.Query,
 				p.filter.Status,

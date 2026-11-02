@@ -181,54 +181,67 @@ func (p dalSensitivityLevelActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "nil")
 	}
 
-	if p.sensitivityLevel != nil {
-		// replacement for "{{sensitivityLevel}}" (in order how fields are defined)
+	if p.sensitivityLevel == nil {
+		pairs = append(pairs, "{{sensitivityLevel}}", "sensitivity level")
+	} else {
+		// replacement for "{{sensitivityLevel}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{sensitivityLevel}}",
-			fns(
-				p.sensitivityLevel.Handle,
+			actionlog.Subject(
+				"sensitivity level",
 				p.sensitivityLevel.ID,
+				p.sensitivityLevel.Handle,
 			),
 		)
 		pairs = append(pairs, "{{sensitivityLevel.handle}}", fns(p.sensitivityLevel.Handle))
 		pairs = append(pairs, "{{sensitivityLevel.ID}}", fns(p.sensitivityLevel.ID))
 	}
 
-	if p.new != nil {
-		// replacement for "{{new}}" (in order how fields are defined)
+	if p.new == nil {
+		pairs = append(pairs, "{{new}}", "new")
+	} else {
+		// replacement for "{{new}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{new}}",
-			fns(
-				p.new.Handle,
+			actionlog.Subject(
+				"new",
 				p.new.ID,
+				p.new.Handle,
 			),
 		)
 		pairs = append(pairs, "{{new.handle}}", fns(p.new.Handle))
 		pairs = append(pairs, "{{new.ID}}", fns(p.new.ID))
 	}
 
-	if p.update != nil {
-		// replacement for "{{update}}" (in order how fields are defined)
+	if p.update == nil {
+		pairs = append(pairs, "{{update}}", "update")
+	} else {
+		// replacement for "{{update}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{update}}",
-			fns(
-				p.update.Handle,
+			actionlog.Subject(
+				"update",
 				p.update.ID,
+				p.update.Handle,
 			),
 		)
 		pairs = append(pairs, "{{update.handle}}", fns(p.update.Handle))
 		pairs = append(pairs, "{{update.ID}}", fns(p.update.ID))
 	}
 
-	if p.search != nil {
-		// replacement for "{{search}}" (in order how fields are defined)
+	if p.search == nil {
+		pairs = append(pairs, "{{search}}", "search")
+	} else {
+		// replacement for "{{search}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{search}}",
-			fns(),
+			actionlog.Subject(
+				"search",
+			),
 		)
 	}
 	return strings.NewReplacer(pairs...).Replace(in)

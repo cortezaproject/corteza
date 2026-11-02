@@ -212,15 +212,18 @@ func (p userGroupActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "nil")
 	}
 
-	if p.member != nil {
-		// replacement for "{{member}}" (in order how fields are defined)
+	if p.member == nil {
+		pairs = append(pairs, "{{member}}", "member")
+	} else {
+		// replacement for "{{member}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{member}}",
-			fns(
+			actionlog.Subject(
+				"member",
+				p.member.ID,
 				p.member.Handle,
 				p.member.Email,
-				p.member.ID,
 			),
 		)
 		pairs = append(pairs, "{{member.handle}}", fns(p.member.Handle))
@@ -228,68 +231,83 @@ func (p userGroupActionProps) Format(in string, err error) string {
 		pairs = append(pairs, "{{member.ID}}", fns(p.member.ID))
 	}
 
-	if p.userGroup != nil {
-		// replacement for "{{userGroup}}" (in order how fields are defined)
+	if p.userGroup == nil {
+		pairs = append(pairs, "{{userGroup}}", "user group")
+	} else {
+		// replacement for "{{userGroup}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{userGroup}}",
-			fns(
-				p.userGroup.Handle,
+			actionlog.Subject(
+				"user group",
 				p.userGroup.ID,
+				p.userGroup.Handle,
 			),
 		)
 		pairs = append(pairs, "{{userGroup.handle}}", fns(p.userGroup.Handle))
 		pairs = append(pairs, "{{userGroup.ID}}", fns(p.userGroup.ID))
 	}
 
-	if p.new != nil {
-		// replacement for "{{new}}" (in order how fields are defined)
+	if p.new == nil {
+		pairs = append(pairs, "{{new}}", "new")
+	} else {
+		// replacement for "{{new}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{new}}",
-			fns(
-				p.new.Handle,
+			actionlog.Subject(
+				"new",
 				p.new.ID,
+				p.new.Handle,
 			),
 		)
 		pairs = append(pairs, "{{new.handle}}", fns(p.new.Handle))
 		pairs = append(pairs, "{{new.ID}}", fns(p.new.ID))
 	}
 
-	if p.update != nil {
-		// replacement for "{{update}}" (in order how fields are defined)
+	if p.update == nil {
+		pairs = append(pairs, "{{update}}", "update")
+	} else {
+		// replacement for "{{update}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{update}}",
-			fns(
-				p.update.Handle,
+			actionlog.Subject(
+				"update",
 				p.update.ID,
+				p.update.Handle,
 			),
 		)
 		pairs = append(pairs, "{{update.handle}}", fns(p.update.Handle))
 		pairs = append(pairs, "{{update.ID}}", fns(p.update.ID))
 	}
 
-	if p.existing != nil {
-		// replacement for "{{existing}}" (in order how fields are defined)
+	if p.existing == nil {
+		pairs = append(pairs, "{{existing}}", "existing")
+	} else {
+		// replacement for "{{existing}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{existing}}",
-			fns(
-				p.existing.Handle,
+			actionlog.Subject(
+				"existing",
 				p.existing.ID,
+				p.existing.Handle,
 			),
 		)
 		pairs = append(pairs, "{{existing.handle}}", fns(p.existing.Handle))
 		pairs = append(pairs, "{{existing.ID}}", fns(p.existing.ID))
 	}
 
-	if p.filter != nil {
-		// replacement for "{{filter}}" (in order how fields are defined)
+	if p.filter == nil {
+		pairs = append(pairs, "{{filter}}", "filter")
+	} else {
+		// replacement for "{{filter}}": its ID first, then the fields as defined
 		pairs = append(
 			pairs,
 			"{{filter}}",
-			fns(
+			actionlog.Subject(
+				"filter",
 				p.filter.UserGroupID,
 				p.filter.Handle,
 				p.filter.Deleted,
