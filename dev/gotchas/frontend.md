@@ -201,3 +201,7 @@ A local-midnight range spans 30 calendar days but not 30 × 864e5 ms: a day acro
 ### TAQ and workflow lists hide disabled ones
 
 `CResourceList` with `:states="['disabled', 'deleted']"` (the TAQ and workflow lists, admin and section alike) shows only enabled rows until the Filter popover adds Disabled. A check that makes a TAQ or workflow through the API and then looks for its row must create it `enabled: true`, or the row never appears and the wait times out with nothing on screen to say why. The agent list has only `deleted` among its states and shows an inactive agent.
+
+### `<component :is="'button'">` renders PrimeVue's Button
+
+A dynamic component given a string resolves it against registered components first, with the name capitalised, and `lib/vue/src/plugins/primevue-components.ts` registers PrimeVue's `Button` globally. So `:is="cond ? 'button' : 'span'"` draws a filled primary button, not a native `<button>`. A literal `<button>` in a template is compiled as the native element and is safe. Pick between native elements with `v-if`/`v-else`. A test that only checks text misses this; assert there is no `[data-pc-name="button"]`, as `ChainTree.test.js` and `CInputExpression.test.ts` do. `CCard` builds its root with `h(tag)`, which is also safe.
